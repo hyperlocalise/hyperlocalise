@@ -40,14 +40,6 @@ export const hyperlocaliseCliHtmlHeadMetaReleaseVersion = "1.17.0";
  */
 export const hyperlocaliseCliJsonImportSettingsReleaseVersion = "1.17.0";
 
-/**
- * First CLI release whose `hl run --output-entries` reports what happened to every string, and
- * whose lock lists a string only when its translation is in the written file. The same release
- * converts stored HTML translations from older key layouts itself and copies HTML strings with no
- * letters without a model call.
- */
-export const hyperlocaliseCliOutputEntriesReleaseVersion = "1.17.0";
-
 function parseReleaseVersion(version: string): number[] {
   return version
     .trim()
@@ -109,14 +101,4 @@ export function sandboxCliRunsJsonImportSettings(
   version: string = sandboxHyperlocaliseReleaseVersion,
 ): boolean {
   return isReleaseVersionAtLeast(version, hyperlocaliseCliJsonImportSettingsReleaseVersion);
-}
-
-/**
- * Whether the sandbox `hl run` writes `--output-entries`. Until it does, the job reads completed
- * keys from the lockfile and checks written HTML for source fallbacks itself.
- */
-export function sandboxCliWritesOutputEntries(
-  version: string = sandboxHyperlocaliseReleaseVersion,
-): boolean {
-  return isReleaseVersionAtLeast(version, hyperlocaliseCliOutputEntriesReleaseVersion);
 }

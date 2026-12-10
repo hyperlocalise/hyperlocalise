@@ -160,12 +160,6 @@ export function isHtmlCopySourceText(text: string): boolean {
   return plain.trim() !== "" && !/\p{L}/u.test(plain);
 }
 
-/** True when the extracted text carries inline-tag placeholders. */
-export function hasHtmlInlinePlaceholders(text: string): boolean {
-  HTML_INLINE_PLACEHOLDER.lastIndex = 0;
-  return HTML_INLINE_PLACEHOLDER.test(text);
-}
-
 /** Source-copy prefills for every key whose text has nothing to translate. */
 export function htmlCopySourcePrefills(
   sourceEntries: Record<string, string>,

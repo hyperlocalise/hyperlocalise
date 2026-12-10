@@ -154,19 +154,6 @@ describe("hlRunWrittenEntries", () => {
   });
 });
 
-describe("sandboxCliWritesOutputEntries", () => {
-  it("turns on with the CLI release that writes the file", async () => {
-    const { sandboxCliWritesOutputEntries, sandboxHyperlocaliseReleaseVersion } =
-      await import("@/lib/translation/sandbox-cli-version");
-    expect(sandboxCliWritesOutputEntries("1.16.0")).toBe(false);
-    expect(sandboxCliWritesOutputEntries("1.17.0")).toBe(true);
-    expect(sandboxCliWritesOutputEntries("v1.18.2")).toBe(true);
-    expect(sandboxCliWritesOutputEntries()).toBe(
-      sandboxCliWritesOutputEntries(sandboxHyperlocaliseReleaseVersion),
-    );
-  });
-});
-
 describe("readSandboxHlRunWrittenEntries", () => {
   it("reads written keys from the sandbox file", async () => {
     const { readSandboxHlRunWrittenEntries } = await import("@/lib/translation/hl-run-entries");

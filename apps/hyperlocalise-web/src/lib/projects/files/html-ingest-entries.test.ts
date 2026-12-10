@@ -21,10 +21,6 @@ import {
   applyHtmlIngestTranslations,
   extractHtmlIngestEntries,
   extractHtmlIngestEntriesInOrder,
-  htmlCliPrefillsFromPathEntries,
-  htmlCompletedPathKeysFromLock,
-  htmlPlaceholdersMatch,
-  htmlSourceFallbackPathKeys,
   isHashedHtmlEntryKey,
   isHtmlTranslationSourcePath,
   legacyHtmlSegmentKey,
@@ -237,160 +233,6 @@ describe("html key shape helpers", () => {
     expect(isHashedHtmlEntryKey("html.p")).toBe(false);
     expect(isHashedHtmlEntryKey("html.body.p")).toBe(false);
     expect(isHashedHtmlEntryKey("html.0123456789abcde")).toBe(false);
-  });
-});
-
-describe("htmlSourceFallbackPathKeys", () => {
-  const html = "<p>Hello <strong>world</strong>!</p><div>Other</div>";
-
-  it("flags folded units rendered entirely as source", () => {
-    const target = "<p>Hello <strong>world</strong>!</p><div>Autre</div>";
-    const fallbacks = htmlSourceFallbackPathKeys(html, extractHtmlIngestEntries(target));
-    expect(fallbacks.has("html.p")).toBe(true);
-    expect(fallbacks.has("html.p.strong")).toBe(true);
-    expect(fallbacks.has("html.div")).toBe(false);
-  });
-
-  it("keeps a unit when any of its path keys changed", () => {
-    const target = "<p>Bonjour <strong>world</strong>!</p><div>Autre</div>";
-    const fallbacks = htmlSourceFallbackPathKeys(html, extractHtmlIngestEntries(target));
-    expect([...fallbacks]).toEqual([]);
-  });
-
-  it("accepts identical output for cells with nothing to translate or a single token", () => {
-    // HL-1002: `2026` and `BTC/USDT` translate to themselves. Treating them as
-    // renderer fallbacks left the job stuck at 10 of 12 strings.
-    const source =
-      "<p>Follow a <b>top trader</b> and copy every trade <a>automatically</a>.</p>" +
-      "<table><tr><td>2026</td><td>BTC/USDT</td><td>&copy; 2026</td></tr></table>";
-    const target =
-      "<p>Sigue a un <b>trader destacado</b> y copia cada operación <a>automáticamente</a>.</p>" +
-      "<table><tr><td>2026</td><td>BTC/USDT</td><td>&copy; 2026</td></tr></table>";
-    const fallbacks = htmlSourceFallbackPathKeys(source, extractHtmlIngestEntries(target));
-    expect([...fallbacks]).toEqual([]);
-  });
-
-  it("accepts identical output for multi-word units and alt text without inline tags", () => {
-    // HL-1062: `App Store` and `Google Play` stay as they are in French. Treating
-    // them as renderer fallbacks failed the job at 29 of 33 strings.
-    const source =
-      '<p>Get the <b>app</b> today.</p><div>App Store</div><img src="a.png" alt="Google Play">';
-    const target =
-      '<p>Téléchargez l\'<b>application</b> aujourd\'hui.</p><div>App Store</div><img src="a.png" alt="Google Play">';
-    const fallbacks = htmlSourceFallbackPathKeys(source, extractHtmlIngestEntries(target));
-    expect([...fallbacks]).toEqual([]);
-  });
-
-  it("still flags a unit with inline tags rendered as source", () => {
-    const source = "<p>Copy every <b>trade</b></p><div>Other</div>";
-    const target = "<p>Copy every <b>trade</b></p><div>Autre</div>";
-    const fallbacks = htmlSourceFallbackPathKeys(source, extractHtmlIngestEntries(target));
-    expect([...fallbacks].sort()).toEqual(["html.p", "html.p.b"]);
-  });
-});
-
-describe("htmlCompletedPathKeysFromLock", () => {
-  it("maps a folded CLI hash onto split path keys", () => {
-    const html = "<p>Hello <strong>world</strong>!</p>";
-    const folded = extractHtmlIngestEntries(html, { foldInline: true });
-    const hash = legacyHtmlSegmentKey(folded["html.p"] ?? "", new Map());
-    expect(htmlCompletedPathKeysFromLock(html, [hash])).toEqual(["html.p", "html.p.strong"]);
-  });
-
-  it("keeps later sibling path suffixes when a later paragraph has inline tags", () => {
-    const html = "<p>Welcome</p><p>Click <strong>here</strong> now.</p>";
-    const folded = extractHtmlIngestEntries(html, { foldInline: true });
-    const occurrences = new Map<string, number>();
-    const firstHash = legacyHtmlSegmentKey(folded["html.p"] ?? "", occurrences);
-    const secondHash = legacyHtmlSegmentKey(folded["html.p.2"] ?? "", occurrences);
-
-    expect(htmlCompletedPathKeysFromLock(html, [firstHash])).toEqual(["html.p"]);
-    expect(htmlCompletedPathKeysFromLock(html, [secondHash])).toEqual([
-      "html.p.2",
-      "html.p.strong",
-      "html.p.3",
-    ]);
-    expect(htmlCompletedPathKeysFromLock(html, [firstHash, secondHash])).toEqual([
-      "html.p",
-      "html.p.2",
-      "html.p.strong",
-      "html.p.3",
-    ]);
-  });
-
-  it("does not treat an earlier sibling leftover as a completed path", () => {
-    const html = "<p>Welcome</p><p>Click <strong>here</strong> now.</p>";
-    const folded = extractHtmlIngestEntries(html, { foldInline: true });
-    const occurrences = new Map<string, number>();
-    legacyHtmlSegmentKey(folded["html.p"] ?? "", occurrences);
-    const secondHash = legacyHtmlSegmentKey(folded["html.p.2"] ?? "", occurrences);
-    expect(htmlCompletedPathKeysFromLock(html, [secondHash])).not.toContain("html.p");
-  });
-
-  it("strips #srx suffixes and occurrence suffixes before mapping", () => {
-    const html = "<p>Same</p><div>Same</div>";
-    const occurrences = new Map<string, number>();
-    const first = legacyHtmlSegmentKey("Same", occurrences);
-    const second = legacyHtmlSegmentKey("Same", occurrences);
-    expect(htmlCompletedPathKeysFromLock(html, [`${first}#srx.0`])).toEqual(["html.p"]);
-    expect(htmlCompletedPathKeysFromLock(html, [second])).toEqual(["html.div"]);
-  });
-
-  it("keeps CLI 1.13.4 tag-path lock keys", () => {
-    const html = "<p>Hello <strong>world</strong>!</p>";
-    expect(htmlCompletedPathKeysFromLock(html, ["html.p", "html.p.strong"])).toEqual([
-      "html.p",
-      "html.p.strong",
-    ]);
-  });
-
-  it("strips #srx from tag-path lock keys", () => {
-    const html = "<p>Hello</p>";
-    expect(htmlCompletedPathKeysFromLock(html, ["html.p#srx.0"])).toEqual(["html.p"]);
-  });
-
-  it("maps hashed keys and keeps path keys from the same lock", () => {
-    const html = "<p>Hello <strong>world</strong>!</p><div>Other</div>";
-    const folded = extractHtmlIngestEntries(html, { foldInline: true });
-    const hash = legacyHtmlSegmentKey(folded["html.p"] ?? "", new Map());
-    expect(htmlCompletedPathKeysFromLock(html, [hash, "html.div"])).toEqual([
-      "html.p",
-      "html.p.strong",
-      "html.div",
-    ]);
-  });
-});
-
-describe("htmlCliPrefillsFromPathEntries", () => {
-  it("converts complete path-key prefills into a folded CLI hash", () => {
-    const html = "<p>Hello <strong>world</strong>!</p>";
-    const folded = extractHtmlIngestEntries(html, { foldInline: true });
-    const hash = legacyHtmlSegmentKey(folded["html.p"] ?? "", new Map());
-    const prefills = htmlCliPrefillsFromPathEntries(html, {
-      "html.p": "Bonjour ",
-      "html.p.strong": "monde",
-    });
-    expect(Object.keys(prefills)).toEqual([hash]);
-    expect(prefills[hash]).toContain("Bonjour ");
-    expect(prefills[hash]).toContain("monde");
-  });
-
-  it("omits a folded unit when any child path key is missing", () => {
-    expect(
-      htmlCliPrefillsFromPathEntries("<p>Hello <strong>world</strong>!</p>", {
-        "html.p.strong": "monde",
-      }),
-    ).toEqual({});
-  });
-
-  it("keeps occurrence suffixes when only a later duplicate block is prefilled", () => {
-    const html = "<p>Same</p><div>Same</div>";
-    const occurrences = new Map<string, number>();
-    const first = legacyHtmlSegmentKey("Same", occurrences);
-    const second = legacyHtmlSegmentKey("Same", occurrences);
-    const prefills = htmlCliPrefillsFromPathEntries(html, { "html.div": "Même" });
-    expect(prefills[first]).toBeUndefined();
-    expect(prefills[second]).toBe("Même");
   });
 });
 
@@ -614,23 +456,6 @@ describe("sentence layout (CLI 1.16.0+)", () => {
     expect(out).toContain('content="Aperçu"');
     expect(out).toContain('content="Marque"');
   });
-
-  it("maps CLI lock keys and source fallbacks onto sentence keys", () => {
-    const html = "<p>Hello <strong>world</strong>!</p><p>Second line</p>";
-    const hash = legacyHtmlSegmentKey(
-      extractHtmlIngestEntries(html, SENTENCES)["html.p"] ?? "",
-      new Map(),
-    );
-
-    expect(htmlCompletedPathKeysFromLock(html, [hash, "html.p.2#srx.1"], SENTENCES)).toEqual([
-      "html.p",
-      "html.p.2",
-    ]);
-    const source = extractHtmlIngestEntries(html, SENTENCES);
-    expect([
-      ...htmlSourceFallbackPathKeys(html, { ...source, "html.p.2": "Deuxième ligne" }, SENTENCES),
-    ]).toEqual(["html.p"]);
-  });
 });
 
 describe("remapHtmlEntriesToSentenceKeys", () => {
@@ -664,17 +489,6 @@ describe("remapHtmlEntriesToSentenceKeys", () => {
   it("returns sentence-keyed entries unchanged", () => {
     const sentences = extractHtmlIngestEntries(html, SENTENCES);
     expect(remapHtmlEntriesToSentenceKeys(html, sentences)).toBe(sentences);
-  });
-
-  it("prefills the sentence-layout CLI by sentence key", () => {
-    const prefills = htmlCliPrefillsFromPathEntries(html, split, SENTENCES);
-    expect(Object.keys(prefills).sort()).toEqual(["html.p", "html.p.2"]);
-    expect(
-      htmlPlaceholdersMatch(
-        extractHtmlIngestEntries(html, SENTENCES)["html.p"] ?? "",
-        prefills["html.p"] ?? "",
-      ),
-    ).toBe(true);
   });
 });
 
@@ -747,15 +561,6 @@ describe("layout whitespace", () => {
         { sentences: true },
       ),
     ).toBe(html.replace("Dear trader,", "Cher trader,"));
-  });
-
-  it("still maps CLI 1.13.3 hashes, which covered the whitespace", () => {
-    const page = "<p>\n  Hello world\n</p>";
-    expect(
-      htmlCompletedPathKeysFromLock(page, [legacyHtmlSegmentKey("\n  Hello world\n", new Map())], {
-        sentences: true,
-      }),
-    ).toEqual(["html.p"]);
   });
 });
 

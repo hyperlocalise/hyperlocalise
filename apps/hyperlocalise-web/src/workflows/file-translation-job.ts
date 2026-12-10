@@ -98,7 +98,6 @@ import {
   collectFileTranslationPageStep,
   fileTranslationReportSchema,
   isFileTranslationCliHardFailure,
-  materializeSandboxLockfileCommand,
 } from "./file-translation-progress";
 import {
   pdfHlSourceContent,
@@ -496,7 +495,6 @@ async function runTranslationStep(
     getSandboxTranslationEnv,
     isSandboxDisconnectError,
     readSandboxCliTokenUsage,
-    readTranslatedFile,
     recoverTranslationSandboxSession,
     runSandboxCommand,
     sandboxI18nConfigPath,
@@ -506,8 +504,6 @@ async function runTranslationStep(
   } = await import("@/lib/translation/sandbox");
   const { appendHlRunReportOutput } = await import("@/lib/translation/cli-token-usage");
   const { loadSandboxByokCredential } = await import("@/lib/translation/sandbox-byok");
-  const { sandboxCliWritesOutputEntries } = await import("@/lib/translation/sandbox-cli-version");
-  const writesOutputEntries = sandboxCliWritesOutputEntries();
   const byok = options?.organizationId
     ? await loadSandboxByokCredential(options.organizationId, options.model)
     : null;
@@ -517,9 +513,7 @@ async function runTranslationStep(
   const reportPath = `/tmp/report-${invocationId}.json`;
   // What happened to every string. The CLI writes it even when the run fails.
   const entriesPath = `/tmp/entries-${invocationId}.json`;
-  const outputEntriesFlag = writesOutputEntries
-    ? ` --output-entries '${shellSingleQuote(entriesPath)}'`
-    : "";
+  const outputEntriesFlag = ` --output-entries '${shellSingleQuote(entriesPath)}'`;
   // Written on every run, so a recreated sandbox has it too.
   const importSettingsPath = await writeJsonImportSettingsToSandbox(
     sandboxId,
@@ -547,21 +541,9 @@ async function runTranslationStep(
     ([, entries]) => Object.keys(entries).length > 0,
   );
   if (localesWithPrefill.length > 0) {
-    const nested: Record<string, Record<string, string>> = {};
-    const {
-      htmlCliPrefillsFromPathEntries,
-      isHtmlTranslationSourcePath,
-      utf8FromStoredFileContent,
-    } = await import("@/lib/projects/files/html-ingest-entries");
-    // A CLI that writes --output-entries converts stored HTML translations from older key
-    // layouts itself and reports the ones it cannot use, so they go as they are.
-    const sourceHtml =
-      !writesOutputEntries && isHtmlTranslationSourcePath(inputFile)
-        ? utf8FromStoredFileContent(await readTranslatedFile(sandboxId, inputFile))
-        : "";
-    for (const [locale, entries] of localesWithPrefill) {
-      nested[locale] = sourceHtml ? htmlCliPrefillsFromPathEntries(sourceHtml, entries) : entries;
-    }
+    // The CLI converts stored HTML translations from older key layouts itself and reports the
+    // ones it cannot use, so they go as they are.
+    const nested = Object.fromEntries(localesWithPrefill);
     const prefilledPath = "/tmp/prefilled-by-locale.json";
     await writeFileToSandbox(sandboxId, prefilledPath, Buffer.from(JSON.stringify(nested), "utf8"));
     prefilledFlags = ` --prefilled-entries '${shellSingleQuote(prefilledPath)}'`;
@@ -592,20 +574,7 @@ async function runTranslationStep(
         timeoutMs: sandboxTranslationCommandTimeoutMs,
       },
     );
-    const writtenEntries = writesOutputEntries
-      ? await readHlRunWrittenEntries(sandboxId, entriesPath, options?.jobId)
-      : null;
-    if (!writtenEntries) {
-      try {
-        await runSandboxCommand(sandboxId, "bash", ["-lc", materializeSandboxLockfileCommand()]);
-      } catch (error) {
-        console.warn("[file-translation-workflow] lockfile materialize failed", {
-          jobId: options?.jobId,
-          sandboxId,
-          error: error instanceof Error ? error.message : "unknown",
-        });
-      }
-    }
+    const writtenEntries = await readHlRunWrittenEntries(sandboxId, entriesPath, options?.jobId);
     const { readTranslatedFile } = await import("@/lib/translation/sandbox");
     const report = (await readTranslatedFile(sandboxId, reportPath)).toString("utf8");
     const reportPayload = JSON.parse(report) as unknown;
@@ -615,7 +584,7 @@ async function runTranslationStep(
       ...result,
       progress,
       tokenUsage,
-      writtenKeysByLocale: writtenEntries?.writtenKeysByLocale ?? null,
+      writtenKeysByLocale: writtenEntries.writtenKeysByLocale,
     };
   } catch (error) {
     // Surface a stable marker so the workflow can recreate the sandbox when
@@ -638,25 +607,28 @@ async function runTranslationStep(
 }
 runTranslationStep.maxRetries = 0;
 
-/** Reads what `hl run --output-entries` wrote; null sends collect back to the lockfile. */
+/**
+ * Reads what `hl run --output-entries` wrote. The CLI writes it even when the run fails, so a
+ * missing or unreadable file means the run broke before it finished, and the step fails.
+ */
 async function readHlRunWrittenEntries(sandboxId: string, path: string, jobId?: string) {
   const { readTranslatedFile } = await import("@/lib/translation/sandbox");
   const { readSandboxHlRunWrittenEntries } = await import("@/lib/translation/hl-run-entries");
   const result = await readSandboxHlRunWrittenEntries(sandboxId, path, readTranslatedFile);
-  if (result.ok) {
-    console.info("[file-translation-workflow] hl run entries", {
+  if (!result.ok) {
+    console.warn("[file-translation-workflow] hl run entries not read", {
       jobId,
       sandboxId,
-      ...result.written.summary,
+      reason: result.reason,
     });
-    return result.written;
+    throw new Error(`hl run entries ${result.reason}`);
   }
-  console.warn("[file-translation-workflow] hl run entries not read", {
+  console.info("[file-translation-workflow] hl run entries", {
     jobId,
     sandboxId,
-    reason: result.reason,
+    ...result.written.summary,
   });
-  return null;
+  return result.written;
 }
 
 /** Writes a JSON source's Import filters into the sandbox; returns their path, or null. */
@@ -1828,7 +1800,6 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
           ),
           sourceEntries,
           sourceLocale: parsedInput.sourceLocale,
-          prefills: prefilledByLocale,
           confirmed: confirmedByLocale,
           writtenKeysByLocale: result.writtenKeysByLocale,
           hlRunFingerprint: `${page}:${attempt}:${result.succeeded}:${result.failed}:${result.exitCode ?? "na"}`,

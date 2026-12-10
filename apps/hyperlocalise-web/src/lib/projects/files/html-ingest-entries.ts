@@ -19,7 +19,7 @@ import {
 } from "@/lib/translation/sandbox-cli-version";
 
 import type { HlEntriesPayload } from "./hl-entries";
-import { hasHtmlInlinePlaceholders, isHtmlCopySourceText, unescapeHtml } from "./html-copy-source";
+import { unescapeHtml } from "./html-copy-source";
 
 const HEX_UPPER = "0123456789ABCDEF";
 const HASHED_HTML_KEY = /^html\.([0-9a-f]{16})(?:\.(\d+))?(#srx\.\d+)?$/;
@@ -352,140 +352,6 @@ export function rewriteHashedHtmlSegmentKeys(
     }
     return segment.key;
   });
-}
-
-export function legacyHtmlHashToPathKeys(
-  html: string,
-  options?: HtmlKeyLayoutOptions,
-): Map<string, string[]> {
-  const mapping = new Map<string, string[]>();
-  const occurrences = new Map<string, number>();
-  for (const unit of extractFoldedHtmlUnits(html, options)) {
-    // CLI 1.13.3 never hashed head segments.
-    if (unit.blockKey.startsWith("html.head.")) {
-      continue;
-    }
-    const legacy = legacyHtmlSegmentKey(unit.legacyText ?? unit.text, occurrences);
-    mapping.set(legacy, unit.pathKeys);
-  }
-  return mapping;
-}
-
-export function htmlCompletedPathKeysFromLock(
-  html: string,
-  completedLegacyKeys: readonly string[],
-  options?: HtmlKeyLayoutOptions,
-): string[] {
-  const hashToPaths = legacyHtmlHashToPathKeys(html, options);
-  const out = new Set<string>();
-  for (const key of completedLegacyKeys) {
-    const match = HASHED_HTML_KEY.exec(key);
-    const base = match ? `html.${match[1]}${match[2] ? `.${match[2]}` : ""}` : key;
-    const mapped = hashToPaths.get(base);
-    if (mapped && mapped.length > 0) {
-      for (const pathKey of mapped) {
-        out.add(pathKey);
-      }
-      continue;
-    }
-    // CLI 1.13.4+ writes tag-path lock keys: split (html.p, html.p.strong) up to
-    // 1.15.x, sentence keys (html.p) after. Hashed 1.13.3 keys expand above.
-    if (!match && base.startsWith("html.")) {
-      out.add(base.replace(/#srx\.\d+$/, ""));
-    }
-  }
-  return [...out];
-}
-
-/** The CLI renderer writes source text for a whole folded unit when a translation
- * drops placeholders or adds raw HTML, yet the lock still lists the unit as
- * completed. Treat units whose every path key still reads as source as fallbacks.
- *
- * Some units translate to themselves, so identical output is not a fallback:
- * - nothing to translate (`2026`, `©`, `—`): source is the only answer;
- * - no inline tags (`BTC/USDT`, `App Store`, alt text): no placeholder can be
- *   dropped, and brand names, codes and tickers often stay as they are. QA can
- *   still flag a translation that equals its source.
- * Without this, those units never count as translated and the job stalls. */
-export function htmlSourceFallbackPathKeys(
-  sourceHtml: string,
-  extracted: Record<string, string>,
-  options?: HtmlKeyLayoutOptions,
-): Set<string> {
-  const sourceTexts = new Map(
-    extractHtmlIngestEntriesInOrder(sourceHtml, options).map((entry) => [entry.key, entry.text]),
-  );
-  const out = new Set<string>();
-  for (const unit of extractFoldedHtmlUnits(sourceHtml, options)) {
-    if (unit.pathKeys.length === 0 || isHtmlIdentityTranslatable(unit.text)) {
-      continue;
-    }
-    const allSource = unit.pathKeys.every(
-      (key) => extracted[key]?.trim() === sourceTexts.get(key)?.trim(),
-    );
-    if (allSource) {
-      for (const key of unit.pathKeys) {
-        out.add(key);
-      }
-    }
-  }
-  return out;
-}
-
-function isHtmlIdentityTranslatable(unitText: string): boolean {
-  if (isHtmlCopySourceText(unitText)) {
-    return true;
-  }
-  return !hasHtmlInlinePlaceholders(unitText);
-}
-
-/**
- * Prefills for `hl run --prefilled-entries`, keyed the way the pinned CLI names its tasks.
- * Sentence-layout CLIs name tasks by sentence key, so stored translations (split keys from
- * earlier uploads included) are remapped onto sentence keys. Older CLIs get the folded unit
- * under its CLI 1.13.3 hash.
- */
-export function htmlCliPrefillsFromPathEntries(
-  html: string,
-  pathEntries: Record<string, string>,
-  options?: HtmlKeyLayoutOptions,
-): Record<string, string> {
-  if (Object.keys(pathEntries).length === 0) {
-    return {};
-  }
-  if (usesHtmlSentences(options)) {
-    const sentenceKeys = new Set(
-      extractHtmlIngestEntriesInOrder(html, { sentences: true }).map((entry) => entry.key),
-    );
-    const out: Record<string, string> = {};
-    for (const [key, value] of Object.entries(remapHtmlEntriesToSentenceKeys(html, pathEntries))) {
-      if (sentenceKeys.has(key) && value.trim()) {
-        out[key] = value;
-      }
-    }
-    return out;
-  }
-  const rewritten = rewriteHtmlIngestTexts(html, pathEntries, false);
-  const sourceUnits = extractFoldedHtmlUnits(html, { sentences: false });
-  const targetUnits = extractFoldedHtmlUnits(rewritten, { sentences: false });
-  if (sourceUnits.length !== targetUnits.length) {
-    return {};
-  }
-  const occurrences = new Map<string, number>();
-  const out: Record<string, string> = {};
-  for (let index = 0; index < sourceUnits.length; index += 1) {
-    const source = sourceUnits[index];
-    const target = targetUnits[index];
-    if (!source || !target) {
-      continue;
-    }
-    const legacy = legacyHtmlSegmentKey(source.legacyText ?? source.text, occurrences);
-    if (!source.pathKeys.every((key) => pathEntries[key]?.trim())) {
-      continue;
-    }
-    out[legacy] = target.text;
-  }
-  return out;
 }
 
 /**
