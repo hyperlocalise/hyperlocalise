@@ -7,12 +7,81 @@ import (
 	"testing"
 )
 
-func TestIsStrictFormatJSTemplate(t *testing.T) {
-	if !isStrictFormatJSTemplate(map[string]any{"hello": map[string]any{"defaultMessage": "Hello"}}) {
-		t.Fatalf("expected strict formatjs template")
+func TestMarshalJSONTargetRejectsAFormatJSMessageTheParserRejects(t *testing.T) {
+	// The parser fails on a defaultMessage that is not a string, so the writer must not
+	// read the file as nested JSON and write keys the parser never gave.
+	template := []byte(`{"hello":{"defaultMessage":"Hello"},"count":{"defaultMessage":3}}`)
+	if _, err := (JSONParser{}).Parse(template); err == nil {
+		t.Fatalf("expected the parser to reject the template")
 	}
-	if isStrictFormatJSTemplate(map[string]any{"hello": "Hello"}) {
-		t.Fatalf("did not expect strict formatjs template")
+	if _, err := MarshalJSONTarget("/tmp/messages.json", template, map[string]string{"hello": "Hallo"}, nil); err == nil {
+		t.Fatalf("expected the writer to reject the template")
+	}
+	if _, err := ParseJSONEntriesLenient("/tmp/messages.json", template); err == nil {
+		t.Fatalf("expected the lenient reader to reject the template")
+	}
+}
+
+func TestMarshalJSONTargetSetsDottedKeysInsideArrays(t *testing.T) {
+	template := []byte(`{
+  "steps": [
+    {"Click save.": "Click save.", "nested": [["Deep"]]},
+    "Plain"
+  ],
+  "menu.items": [{"a.b": "Dotted"}]
+}`)
+	parsed, err := (JSONParser{}).Parse(template)
+	if err != nil {
+		t.Fatalf("parse template: %v", err)
+	}
+	values := map[string]string{}
+	for key, text := range parsed {
+		values[key] = "de:" + text
+	}
+
+	content, err := MarshalJSONTarget("/tmp/en.json", template, values, nil)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	want := `{
+  "steps": [
+    {
+      "Click save.": "de:Click save.",
+      "nested": [
+        [
+          "de:Deep"
+        ]
+      ]
+    },
+    "de:Plain"
+  ],
+  "menu.items": [
+    {
+      "a.b": "de:Dotted"
+    }
+  ]
+}
+`
+	if string(content) != want {
+		t.Fatalf("unexpected output:\n%s", content)
+	}
+}
+
+func TestMarshalJSONTargetKeepsNumbersAsWritten(t *testing.T) {
+	template := []byte(`{"id": 12345678901234567890, "ratio": 1.0, "big": 1e3, "title": "Ads"}`)
+	content, err := MarshalJSONTarget("/tmp/en.json", template, map[string]string{"title": "Anzeigen"}, nil)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	want := "{\n  \"id\": 12345678901234567890,\n  \"ratio\": 1.0,\n  \"big\": 1e3,\n  \"title\": \"Anzeigen\"\n}\n"
+	if string(content) != want {
+		t.Fatalf("unexpected output:\n%s", content)
+	}
+}
+
+func TestMarshalJSONTargetRejectsTrailingContent(t *testing.T) {
+	if _, err := MarshalJSONTarget("/tmp/en.json", []byte(`{"a":"b"} {}`), nil, nil); err == nil {
+		t.Fatalf("expected trailing content to be rejected")
 	}
 }
 

@@ -24,15 +24,27 @@ type jsonPathSegment struct {
 func unmarshalJSONForPath(path string, content []byte, out any) error {
 	// A UTF-8 byte order mark, as Windows editors write, is not JSON syntax.
 	content = bytes.TrimPrefix(content, []byte("\ufeff"))
-	firstErr := json.Unmarshal(content, out)
+	firstErr := unmarshalJSONUsingNumber(content, out)
 	if firstErr == nil {
 		return nil
 	}
 	if strings.EqualFold(filepath.Ext(path), ".jsonc") {
 		resetUnmarshalTarget(out)
-		return json.Unmarshal(jsonc.ToJSON(content), out)
+		return unmarshalJSONUsingNumber(jsonc.ToJSON(content), out)
 	}
 	return firstErr
+}
+
+// unmarshalJSONUsingNumber is json.Unmarshal with numbers decoded as json.Number, so they
+// are written back as the file spells them: a float64 would round integers past 2^53
+// and write 1.0 as 1. Invalid JSON fails with json.Unmarshal's own error, as before.
+func unmarshalJSONUsingNumber(content []byte, out any) error {
+	if !json.Valid(content) {
+		return json.Unmarshal(content, out)
+	}
+	decoder := json.NewDecoder(bytes.NewReader(content))
+	decoder.UseNumber()
+	return decoder.Decode(out)
 }
 
 func resetUnmarshalTarget(out any) {
@@ -74,7 +86,13 @@ func MarshalJSONTarget(path string, template []byte, values map[string]string, p
 		}
 	}
 
-	if isStrictFormatJSTemplate(payload) {
+	// The same test the parser reads the file with, so both see the same keys; a message
+	// whose defaultMessage is not a string fails here as it fails there.
+	isFormatJS, err := IsStrictFormatJSRoot(payload)
+	if err != nil {
+		return nil, fmt.Errorf("decode template %q: %w", path, err)
+	}
+	if isFormatJS {
 		if pruneKeys != nil {
 			pruneFormatJSEntries(payload, pruneKeys)
 		}
@@ -94,27 +112,6 @@ func MarshalJSONTarget(path string, template []byte, values map[string]string, p
 		return nil, fmt.Errorf("marshal %q: %w", path, err)
 	}
 	return content, nil
-}
-
-func isStrictFormatJSTemplate(payload map[string]any) bool {
-	if len(payload) == 0 {
-		return false
-	}
-
-	for _, raw := range payload {
-		message, ok := raw.(map[string]any)
-		if !ok {
-			return false
-		}
-		defaultMessage, ok := message["defaultMessage"]
-		if !ok {
-			return false
-		}
-		if _, ok := defaultMessage.(string); !ok {
-			return false
-		}
-	}
-	return true
 }
 
 func pruneFormatJSEntries(payload map[string]any, keep map[string]struct{}) {
@@ -205,7 +202,11 @@ func ParseJSONEntriesLenient(path string, content []byte) (map[string]string, er
 	}
 
 	out := map[string]string{}
-	if isStrictFormatJSTemplate(payload) {
+	isFormatJS, err := IsStrictFormatJSRoot(payload)
+	if err != nil {
+		return nil, err
+	}
+	if isFormatJS {
 		for _, key := range sortedEntryKeysMapAny(payload) {
 			message := payload[key].(map[string]any)
 			raw, ok := message["defaultMessage"].(string)
@@ -326,39 +327,74 @@ type jsonPathCursor struct {
 	hasParent bool
 }
 
-func setExistingLiteralKey(node map[string]any, key, value string) bool {
-	if existing, ok := node[key]; ok {
-		if _, isString := existing.(string); isString {
-			node[key] = value
-			return true
+// setExistingKey sets the string the parser reads as key, walking the template the way
+// flattenJSON names its strings: a map key joins its parent with a dot and an array item
+// adds [i]. A map key may itself hold dots or brackets, so each place the key could split
+// is tried. It reports false when the template has no string by that name.
+func setExistingKey(node any, key, value string) bool {
+	switch typed := node.(type) {
+	case map[string]any:
+		if existing, ok := typed[key]; ok {
+			if _, isString := existing.(string); isString {
+				typed[key] = value
+				return true
+			}
 		}
-	}
-	for i := 0; i < len(key); i++ {
-		if key[i] != '.' {
-			continue
+		for i := 1; i < len(key); i++ {
+			var rest string
+			switch key[i] {
+			case '.':
+				rest = key[i+1:]
+			case '[':
+				rest = key[i:]
+			default:
+				continue
+			}
+			child, ok := typed[key[:i]]
+			if !ok || rest == "" {
+				continue
+			}
+			if _, isArray := child.([]any); isArray != (key[i] == '[') {
+				continue
+			}
+			if setExistingKey(child, rest, value) {
+				return true
+			}
 		}
-		prefix := key[:i]
-		suffix := key[i+1:]
-		if prefix == "" || suffix == "" {
-			continue
+	case []any:
+		if !strings.HasPrefix(key, "[") {
+			return false
 		}
-		child, ok := node[prefix]
-		if !ok {
-			continue
+		closeBracket := strings.IndexByte(key, ']')
+		if closeBracket < 0 {
+			return false
 		}
-		childMap, ok := child.(map[string]any)
-		if !ok {
-			continue
+		index, err := strconv.Atoi(key[1:closeBracket])
+		if err != nil || index < 0 || index >= len(typed) {
+			return false
 		}
-		if setExistingLiteralKey(childMap, suffix, value) {
-			return true
+		rest := key[closeBracket+1:]
+		switch {
+		case rest == "":
+			if _, isString := typed[index].(string); isString {
+				typed[index] = value
+				return true
+			}
+		case strings.HasPrefix(rest, "."):
+			if _, isMap := typed[index].(map[string]any); isMap {
+				return setExistingKey(typed[index], rest[1:], value)
+			}
+		case strings.HasPrefix(rest, "["):
+			if _, isArray := typed[index].([]any); isArray {
+				return setExistingKey(typed[index], rest, value)
+			}
 		}
 	}
 	return false
 }
 
 func setNestedValue(payload map[string]any, dottedKey, value string) {
-	if setExistingLiteralKey(payload, dottedKey, value) {
+	if setExistingKey(payload, dottedKey, value) {
 		return
 	}
 

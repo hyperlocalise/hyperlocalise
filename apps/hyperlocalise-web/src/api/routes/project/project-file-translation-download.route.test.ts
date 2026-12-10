@@ -401,7 +401,7 @@ describe("project file translation download route", () => {
     expect(response.headers.get("content-disposition")).toBe(
       "attachment; filename*=UTF-8''en-fr-FR.json",
     );
-    expect(response.headers.get("x-hyperlocalise-download-fallback")).toBe("json");
+    expect(response.headers.get("x-hyperlocalise-download-fallback")).toBeNull();
     expect(JSON.parse(await response.text())).toEqual({ greeting: "Bonjour" });
     expect(renderTranslationFileMock).not.toHaveBeenCalled();
   });
