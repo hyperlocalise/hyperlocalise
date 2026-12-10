@@ -23,7 +23,10 @@ import type { FileStorageAdapter } from "@/lib/file-storage/types";
 import { err, fromThrowableAsync, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 import { projectBranchService } from "@/lib/projects/branches/project-branch-service";
-import { readOfficeIngestSourceTexts } from "@/lib/projects/files/ingest-source-texts";
+import {
+  readOfficeIngestSourceTexts,
+  type IngestSourceTextsError,
+} from "@/lib/projects/files/ingest-source-texts";
 import { readOfficeSourceTexts } from "@/lib/projects/files/office-source-entries";
 import { loadProjectOfficeTranslationDownload } from "@/lib/projects/files/office-translation-download";
 import { getRepositorySourceFileImportSettings } from "@/lib/projects/files/source-file-import-settings";
@@ -87,6 +90,8 @@ export type TranslationAsSourceError =
   | { code: "file_build_failed" }
   | { code: "file_cannot_be_written" }
   | { code: "file_reads_differently" }
+  /** go-svc could not read the built file back just now; sending again may work. */
+  | { code: "file_check_unavailable" }
   | { code: "destination_file_replaced" }
   | { code: "destination_branch_protected" }
   | { code: "upload_failed" };
@@ -270,9 +275,19 @@ type BuildError = Extract<
       | "file_build_failed"
       | "file_cannot_be_written"
       | "file_reads_differently"
+      | "file_check_unavailable"
       | "source_file_not_ready";
   }
 >;
+
+/** A read-back go-svc could not make is no finding about the file, and is worth retrying. */
+function readBackFailure(
+  error: IngestSourceTextsError,
+): Extract<BuildError, { code: "file_reads_differently" | "file_check_unavailable" }> {
+  return error.code === "reader_unavailable"
+    ? { code: "file_check_unavailable" }
+    : { code: "file_reads_differently" };
+}
 
 /** A Word or Excel file, built the way its download is and read as the destination's ingest reads it. */
 async function buildAndReadOfficeFile(input: {
@@ -313,11 +328,16 @@ async function buildAndReadOfficeFile(input: {
     sourceLocale: input.locale,
     importSettings: input.importSettings,
   };
-  const readBack: Result<Record<string, string>, unknown> = sandboxCliParsesOffice()
-    ? await readOfficeIngestSourceTexts(readInput)
-    : await readOfficeSourceTexts(readInput);
+  if (!sandboxCliParsesOffice()) {
+    const readBack = await readOfficeSourceTexts(readInput);
+    if (isErr(readBack)) {
+      return err({ code: "file_reads_differently" });
+    }
+    return ok({ file: built.value, readBack: readBack.value });
+  }
+  const readBack = await readOfficeIngestSourceTexts(readInput);
   if (isErr(readBack)) {
-    return err({ code: "file_reads_differently" });
+    return err(readBackFailure(readBack.error));
   }
   return ok({ file: built.value, readBack: readBack.value });
 }
@@ -383,7 +403,7 @@ async function buildAndReadTextFile(input: {
     segmentation,
   });
   if (isErr(readBack)) {
-    return err({ code: "file_reads_differently" });
+    return err(readBackFailure(readBack.error));
   }
   return ok({ file: built.value, readBack: readBack.value });
 }

@@ -43683,6 +43683,10 @@
     "defaultMessage": "Enter a valid domain, like example.com.",
     "description": "Domain validation error"
   },
+  "ezVhzguWen": {
+    "defaultMessage": "The file could not be checked before sending, so it was not sent. Try again in a moment.",
+    "description": "Shown when a file is not sent because the app could not read the translated file back to check it; sending again may work"
+  },
   "ezhaX1jR0b": {
     "defaultMessage": "Connect GitLab so Hyperlocalise can inspect localized strings, review merge requests, and open localization fixes.",
     "description": "GitLab integration description on the integrations page"

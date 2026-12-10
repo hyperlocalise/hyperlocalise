@@ -10,8 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
 import type { ExtractTranslationFileRequest } from "@/lib/go-svc/go-svc-client.types";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
+import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
 import { err, fromThrowableAsync, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { inferSupportedOfficeTranslationFileFormat } from "@/lib/translation/file-formats";
 import { sandboxEntriesLocaleOptions } from "@/lib/translation/sandbox-cli-release";
@@ -22,7 +23,23 @@ import type { RepositorySourceFileImportSettings } from "./source-file-import-se
 
 const EXTRACT_TIMEOUT_MS = 30_000;
 
-export type IngestSourceTextsError = { code: "read_failed" };
+/**
+ * `read_failed`: the file cannot be read as its format, so ingest could not read it either.
+ * `reader_unavailable`: go-svc did not answer (unreachable, timed out, or failed itself), which
+ * says nothing about the file; reading it again later may work.
+ */
+export type IngestSourceTextsError = { code: "read_failed" } | { code: "reader_unavailable" };
+
+/** go-svc's answers about the file itself: unreadable, too large, or bad segmentation rules. */
+const FILE_REFUSAL_STATUSES: ReadonlySet<number> = new Set([400, 413, 422]);
+
+function extractFailure(cause: unknown): IngestSourceTextsError {
+  return cause instanceof GoSvcClientError &&
+    cause.status !== null &&
+    FILE_REFUSAL_STATUSES.has(cause.status)
+    ? { code: "read_failed" }
+    : { code: "reader_unavailable" };
+}
 
 /**
  * Each string of a file, by key, as ingest would store it when the sandbox reads the file: go-svc
@@ -45,7 +62,7 @@ export async function readIngestSourceTexts(input: {
     ),
   );
   if (isErr(extracted)) {
-    return err({ code: "read_failed" });
+    return err(extractFailure(extracted.error));
   }
 
   const entries = await fromThrowableAsync(

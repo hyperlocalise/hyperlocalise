@@ -69,6 +69,8 @@ const FAILURE_MESSAGES: Record<Exclude<FailureCode, "translations_not_approved">
   file_reads_differently:
     "The project to send to would read the translated file as different strings. Use translation as source… on the Files page says why.",
   file_cannot_be_written: "The file could not be written in that language.",
+  file_check_unavailable:
+    "Could not check the translated file before sending it. Retry the run, or send the file from the Files page.",
   file_build_failed: "Could not build the file. Try again.",
   upload_failed: "Could not store the file in the project to send to. Try again.",
 };

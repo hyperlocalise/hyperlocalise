@@ -23,6 +23,7 @@ import {
   conflictResponse,
   forbiddenResponse,
   internalErrorResponse,
+  serviceUnavailableResponse,
   notFoundResponse,
 } from "@/api/response.schema";
 import { invalidPublicBodyResponse } from "@/api/unknown-fields";
@@ -207,6 +208,12 @@ export function createPublicTranslationSourceRoutes(
         case "file_build_failed":
         case "upload_failed":
           return internalErrorResponse(c, error.code, "Could not send the file. Try again.");
+        case "file_check_unavailable":
+          return serviceUnavailableResponse(
+            c,
+            error.code,
+            "The file could not be checked before sending. Try again in a moment.",
+          );
         default:
           return badRequestResponse(c, error.code, BAD_REQUEST_MESSAGES[error.code]);
       }

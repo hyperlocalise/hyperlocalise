@@ -231,6 +231,7 @@ describe("Use translation as source step", () => {
       source_file_not_ready: "act",
       source_file_read_failed: "act",
       file_reads_differently: "act",
+      file_check_unavailable: "act",
       file_cannot_be_written: "act",
       file_build_failed: "act",
       upload_failed: "act",

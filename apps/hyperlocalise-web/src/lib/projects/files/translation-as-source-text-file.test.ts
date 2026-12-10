@@ -12,6 +12,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { isErr, isOk } from "@/lib/primitives/result/results";
 
 // oxlint-disable-next-line no-control-regex
@@ -178,16 +179,25 @@ describe("readTextSourceTexts", () => {
     expect(isOk(read) && read.value).toEqual({ "items.title": "Title" });
   });
 
-  it("reports a file go-svc cannot read", async () => {
-    extractMock.mockRejectedValue(new Error("extract_failed"));
+  it("reports a file go-svc cannot read apart from go-svc not answering", async () => {
+    const read = () =>
+      readTextSourceTexts({
+        sourcePath: "en.json",
+        content: Buffer.from("{"),
+        importSettings: undefined,
+        segmentation: normalizeSegmentationSettings(null),
+      });
 
-    const read = await readTextSourceTexts({
-      sourcePath: "en.json",
-      content: Buffer.from("{"),
-      importSettings: undefined,
-      segmentation: normalizeSegmentationSettings(null),
-    });
+    extractMock.mockRejectedValue(
+      new GoSvcClientError({ code: "extract_failed", message: "unreadable", status: 422 }),
+    );
+    const unreadable = await read();
+    expect(isErr(unreadable) && unreadable.error).toEqual({ code: "read_failed" });
 
-    expect(isErr(read) && read.error).toEqual({ code: "read_failed" });
+    extractMock.mockRejectedValue(
+      new GoSvcClientError({ code: "network_error", message: "Unable to reach go-svc" }),
+    );
+    const unreachable = await read();
+    expect(isErr(unreachable) && unreachable.error).toEqual({ code: "reader_unavailable" });
   });
 });

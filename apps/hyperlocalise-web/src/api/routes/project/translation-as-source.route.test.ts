@@ -33,6 +33,7 @@ import {
   normalizeImportSettings,
   type RepositorySourceFileImportSettings,
 } from "@/lib/projects/files/source-file-import-settings-schema";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { officeHlEntries } from "@/lib/projects/files/office-hl-entries.fixture";
 import { translationSourceFingerprintSql } from "@/lib/projects/files/translation-as-source-fingerprint";
 import { TRANSLATION_AS_SOURCE_UPLOAD_SURFACE } from "@/lib/projects/files/translation-as-source-support";
@@ -1422,15 +1423,34 @@ describe("translation as source routes", () => {
     expect(await fixture.destinationVersions()).toHaveLength(0);
   });
 
-  it("refuses a Word file when go-svc cannot read it", async () => {
+  it("refuses a Word file go-svc cannot read as reading differently", async () => {
     const fixture = await chainedProjectsFixture();
-    extractTranslationFileMock.mockRejectedValue(new Error("go-svc unavailable"));
+    extractTranslationFileMock.mockRejectedValue(
+      new GoSvcClientError({ code: "extract_failed", message: "unreadable", status: 422 }),
+    );
 
     const response = await fixture.send();
 
     expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({ error: "file_reads_differently" });
     expect(await fixture.destinationVersions()).toHaveLength(0);
+  });
+
+  it("asks to try again when go-svc does not answer, and sends once it does", async () => {
+    const fixture = await chainedProjectsFixture();
+    extractTranslationFileMock.mockRejectedValueOnce(
+      new GoSvcClientError({ code: "network_error", message: "Unable to reach go-svc" }),
+    );
+
+    const response = await fixture.send();
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ error: "file_check_unavailable" });
+    expect(await fixture.destinationVersions()).toHaveLength(0);
+
+    const again = await fixture.send();
+    expect(again.status).toBe(201);
+    expect(await fixture.destinationVersions()).toHaveLength(1);
   });
 
   it("refuses files that are not Word, Excel, JSON or HTML files", async () => {

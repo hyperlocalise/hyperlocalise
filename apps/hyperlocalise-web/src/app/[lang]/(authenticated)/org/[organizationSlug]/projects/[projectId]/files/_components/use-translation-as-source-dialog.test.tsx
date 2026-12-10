@@ -220,6 +220,21 @@ describe("UseTranslationAsSourceDialog", () => {
     );
   });
 
+  it("asks to try again when the file could not be checked", async () => {
+    apiMocks.getDestinations.mockResolvedValue(jsonResponse({ destinations: [englishProject] }));
+    apiMocks.send.mockResolvedValue(
+      jsonResponse({ error: "file_check_unavailable", message: "Server wording." }, 503),
+    );
+
+    renderDialog();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Send" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "could not be checked before sending, so it was not sent. Try again in a moment.",
+    );
+  });
+
   it("notes when the chosen project keeps approved translations after source changes", async () => {
     apiMocks.getDestinations.mockResolvedValue(
       jsonResponse({ destinations: [englishProject, frenchProject] }),

@@ -12,6 +12,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { isErr, type Result } from "@/lib/primitives/result/results";
 import { applyDocxTranslations, readDocxEntries } from "@/lib/translation/ooxml/docx-document";
 import { OOXML_TOKEN_MARKER } from "@/lib/translation/ooxml/ooxml-paragraph";
@@ -136,7 +137,9 @@ describe("readOfficeIngestSourceTexts", () => {
     expect(xls).toEqual({ ok: false, error: { code: "read_failed" } });
     expect(extractMock).not.toHaveBeenCalled();
 
-    extractMock.mockRejectedValue(new Error("422"));
+    extractMock.mockRejectedValue(
+      new GoSvcClientError({ code: "extract_failed", message: "unreadable", status: 422 }),
+    );
     const unreadable = await readOfficeIngestSourceTexts({
       sourcePath: "requests/report.docx",
       content: new Uint8Array([1, 2, 3]),
@@ -144,5 +147,34 @@ describe("readOfficeIngestSourceTexts", () => {
       importSettings: undefined,
     });
     expect(unreadable).toEqual({ ok: false, error: { code: "read_failed" } });
+  });
+
+  it("tells go-svc not answering apart from a file it cannot read", async () => {
+    const read = () =>
+      readOfficeIngestSourceTexts({
+        sourcePath: "requests/report.docx",
+        content: new Uint8Array([1, 2, 3]),
+        sourceLocale: "en-US",
+        importSettings: undefined,
+      });
+    const unavailable = { ok: false, error: { code: "reader_unavailable" } };
+
+    extractMock.mockRejectedValue(
+      new GoSvcClientError({ code: "network_error", message: "Unable to reach go-svc" }),
+    );
+    expect(await read()).toEqual(unavailable);
+
+    extractMock.mockRejectedValue(
+      new GoSvcClientError({ code: "internal_error", message: "boom", status: 502 }),
+    );
+    expect(await read()).toEqual(unavailable);
+
+    extractMock.mockRejectedValue(new DOMException("timed out", "TimeoutError"));
+    expect(await read()).toEqual(unavailable);
+
+    extractMock.mockRejectedValue(
+      new GoSvcClientError({ code: "payload_too_large", message: "too large", status: 413 }),
+    );
+    expect(await read()).toEqual({ ok: false, error: { code: "read_failed" } });
   });
 });

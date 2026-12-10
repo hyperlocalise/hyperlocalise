@@ -18,6 +18,7 @@ import {
   badRequestResponse,
   conflictResponse,
   internalErrorResponse,
+  serviceUnavailableResponse,
   notFoundResponse,
 } from "@/api/response.schema";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
@@ -87,6 +88,7 @@ const REFUSAL_MESSAGES: Record<
     | "source_file_not_found"
     | "file_build_failed"
     | "upload_failed"
+    | "file_check_unavailable"
     | "destination_file_replaced"
     | "destination_branch_protected"
   >,
@@ -343,6 +345,12 @@ export function createTranslationAsSourceRoutes(
           case "file_build_failed":
           case "upload_failed":
             return internalErrorResponse(c, error.code, "Could not send the file. Try again.");
+          case "file_check_unavailable":
+            return serviceUnavailableResponse(
+              c,
+              error.code,
+              "The file could not be checked before sending. Try again in a moment.",
+            );
           default:
             return badRequestResponse(c, error.code, REFUSAL_MESSAGES[error.code]);
         }
