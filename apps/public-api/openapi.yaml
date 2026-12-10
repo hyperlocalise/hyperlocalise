@@ -2343,9 +2343,11 @@ paths:
       summary: Re-import a bilingual file
       description: >-
         Requires `translations:approve` (admins, localization managers and reviewers). Native
-        projects only. Saves each row's target text as an
+        projects only. Saves each row's changed target text as an
         approved, imported translation of the string with the same key and file on the chosen
-        native version branch (`branch`; omit or leave empty for `main`). Rows without a
+        native version branch (`branch`; omit or leave empty for `main`). A row whose text
+        matches the current translation is left as it is, whatever its status, and counted in
+        `unchanged`. Rows without a
         key or target text, for another locale, for an unknown string, for a locked segment, or
         longer than the string's `maxLength` are skipped. With `filePath`, rows that name no file
         belong to it and rows that name another file are skipped. The format comes from the file
@@ -4496,12 +4498,18 @@ components:
               tuid: { type: string }
     BilingualImportCounts:
       type: object
-      required: [matched, imported, skipped, files]
+      required: [matched, imported, unchanged, skipped, files, tagMismatch]
       properties:
         matched: { type: integer, minimum: 0, description: Strings found for the file's rows. }
-        imported: { type: integer, minimum: 0, description: Translations saved or already up to date. }
+        imported: { type: integer, minimum: 0, description: Rows whose changed text was saved and approved. }
+        unchanged: { type: integer, minimum: 0, description: Rows whose text matches the current translation. They keep their status. }
         skipped: { type: integer, minimum: 0 }
         files: { type: integer, minimum: 0 }
+        tagMismatch: { type: integer, minimum: 0, description: Rows skipped because their inline tags differ from the source text's. Also counted in `skipped`. }
+        tagMismatchKeys:
+          type: array
+          description: The first 20 keys counted in `tagMismatch`. Omitted when there are none.
+          items: { type: string }
     WebhookEventType:
       type: string
       enum: [job.created, job.status_changed, job.assignee_changed, job.due_date_changed, job.details_changed]
