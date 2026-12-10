@@ -274,7 +274,7 @@ func TestSplitGitLabEgressAddresses(t *testing.T) {
 
 func TestValidateGitLabArchive(t *testing.T) {
 	allowPrivateGitLabHost(t)
-	depth, err := validateGitLabArchive(gitlabArchiveRequest{
+	_, depth, err := validateGitLabArchive(gitlabArchiveRequest{
 		BaseURL:            "https://gitlab.example.com",
 		RepositoryFullName: "group/sub/repo",
 		Revision:           "main",
@@ -287,7 +287,7 @@ func TestValidateGitLabArchive(t *testing.T) {
 	if depth != 1 {
 		t.Fatalf("expected default depth 1, got %d", depth)
 	}
-	if _, err := validateGitLabArchive(gitlabArchiveRequest{
+	if _, _, err := validateGitLabArchive(gitlabArchiveRequest{
 		BaseURL:            "https://gitlab.example.com",
 		RepositoryFullName: "../escape",
 		Revision:           "main",
@@ -351,4 +351,80 @@ func TestGitLabGitEnvBlocksRedirectsAndCredentialHelpers(t *testing.T) {
 	require.Contains(t, env, "GIT_CONFIG_KEY_0=credential.helper")
 	require.Contains(t, env, "GIT_CONFIG_KEY_1=http.followRedirects")
 	require.Contains(t, env, "GIT_CONFIG_VALUE_1=false")
+}
+
+func TestValidateGitLabBaseURLKeepsSubpathPrefix(t *testing.T) {
+	allowPrivateGitLabHost(t)
+	for _, raw := range []string{"https://git.acme.example/gitlab", "https://git.acme.example/gitlab/", "http://git.acme.example/tools/gitlab"} {
+		base, err := validateGitLabBaseURL(raw)
+		require.NoError(t, err, raw)
+		require.Equal(t, strings.TrimSuffix(strings.SplitN(raw, ".example", 2)[1], "/"), base.Path, raw)
+	}
+
+	base, err := validateGitLabBaseURL("https://gitlab.com/")
+	require.NoError(t, err)
+	require.Empty(t, base.Path)
+
+	for _, raw := range []string{
+		"https://git.acme.example/../admin",
+		"https://git.acme.example/gitlab/./x",
+		"https://git.acme.example/a%2Fb",
+		"https://git.acme.example/a%2e%2e",
+		"https://git.acme.example/a;b",
+		"https://git.acme.example//gitlab",
+		"https://git.acme.example/" + strings.Repeat("a", gitlabBasePathMaxLength),
+	} {
+		_, err := validateGitLabBaseURL(raw)
+		require.Error(t, err, raw)
+	}
+}
+
+func TestGitLabForwardUnderSubpath(t *testing.T) {
+	t.Setenv("WORKOS_COOKIE_PASSWORD", "this-is-a-test-cookie-password-at-least-32-characters")
+	allowPrivateGitLabHost(t)
+
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.EscapedPath() != "/gitlab/api/v4/projects/acme%2Fweb" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"id":7}`))
+	}))
+	defer upstream.Close()
+
+	upstreamURL, err := validateGitLabForward(gitlabForwardRequest{
+		BaseURL:     upstream.URL + "/gitlab/",
+		Path:        "/api/v4/projects/acme%2Fweb",
+		Method:      http.MethodGet,
+		AccessToken: "token",
+	})
+	require.NoError(t, err)
+	require.Equal(t, upstream.URL+"/gitlab/api/v4/projects/acme%2Fweb", upstreamURL.String())
+
+	resp, err := gitlabHTTPClient.Get(upstreamURL.String())
+	require.NoError(t, err)
+	defer func() { _ = resp.Body.Close() }()
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+}
+
+func TestGitLabCloneURLKeepsSubpathPrefix(t *testing.T) {
+	allowPrivateGitLabHost(t)
+	base, _, err := validateGitLabArchive(gitlabArchiveRequest{
+		BaseURL:            "https://git.acme.example/gitlab",
+		RepositoryFullName: "acme/web",
+		Revision:           "main",
+		AccessToken:        "token",
+	})
+	require.NoError(t, err)
+	require.Equal(t, "https://oauth2:secret@git.acme.example/gitlab/acme/web.git", gitlabCloneURL(base, "acme/web", "secret"))
+
+	root, _, err := validateGitLabArchive(gitlabArchiveRequest{
+		BaseURL:            "https://gitlab.com",
+		RepositoryFullName: "acme/web",
+		Revision:           "main",
+		AccessToken:        "token",
+	})
+	require.NoError(t, err)
+	require.Equal(t, "https://oauth2:secret@gitlab.com/acme/web.git", gitlabCloneURL(root, "acme/web", "secret"))
 }

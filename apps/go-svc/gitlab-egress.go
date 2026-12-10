@@ -38,6 +38,7 @@ const (
 	gitlabForwardWriteTimeout   = 60 * time.Second
 	gitlabArchiveTimeout        = 120 * time.Second
 	gitlabArchiveMaxFiles       = 5000
+	gitlabBasePathMaxLength     = 256
 	gitlabArchiveMaxBytes       = 50 << 20 // 50 MiB uncompressed
 	gitlabCloneDepthMax         = 50
 )
@@ -213,9 +214,10 @@ func (api *gitlabEgressAPI) serveEgress(w http.ResponseWriter, r *http.Request) 
 	_ = json.NewEncoder(w).Encode(map[string]any{"egress": map[string]any{"allowlist": addresses}})
 }
 
-// validateGitLabBaseURL parses the saved server address and rejects anything
-// that is not an http/https origin. Private hosts are rejected unless
-// ALLOW_PRIVATE_GITLAB=true is set for local development.
+// validateGitLabBaseURL parses the saved server address: an http/https origin,
+// optionally with a path prefix for a GitLab served under a subpath. Private
+// hosts are rejected unless ALLOW_PRIVATE_GITLAB=true is set for local
+// development.
 func validateGitLabBaseURL(raw string) (*url.URL, error) {
 	parsed, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || parsed == nil {
@@ -231,8 +233,9 @@ func validateGitLabBaseURL(raw string) (*url.URL, error) {
 	if host == "" {
 		return nil, errors.New("gitlab server address must have a host")
 	}
-	if parsed.Path != "" && parsed.Path != "/" {
-		return nil, errors.New("gitlab server address must not contain a path")
+	prefix, err := gitlabBasePathPrefix(parsed)
+	if err != nil {
+		return nil, err
 	}
 	if parsed.RawQuery != "" || parsed.Fragment != "" {
 		return nil, errors.New("gitlab server address must be an origin")
@@ -241,10 +244,32 @@ func validateGitLabBaseURL(raw string) (*url.URL, error) {
 		return nil, err
 	}
 	out := *parsed
-	out.Path = ""
+	out.Path = prefix
+	out.RawPath = ""
 	out.RawQuery = ""
 	out.Fragment = ""
 	return &out, nil
+}
+
+// gitlabBasePathPrefix returns the server address path without a trailing
+// slash. Only plain segments are allowed, so the prefix can never escape or
+// re-encode the /api/v4/ path appended to it.
+func gitlabBasePathPrefix(parsed *url.URL) (string, error) {
+	invalid := errors.New("invalid gitlab server address path")
+	escaped := parsed.EscapedPath()
+	if strings.Contains(escaped, "%") || len(escaped) > gitlabBasePathMaxLength {
+		return "", invalid
+	}
+	prefix := strings.TrimRight(escaped, "/")
+	if prefix == "" {
+		return "", nil
+	}
+	for _, segment := range strings.Split(strings.TrimPrefix(prefix, "/"), "/") {
+		if segment == "." || segment == ".." || !gitlabRepoNameSegment.MatchString(segment) {
+			return "", invalid
+		}
+	}
+	return prefix, nil
 }
 
 func allowPrivateGitLab() bool {
@@ -365,8 +390,8 @@ func validateGitLabForward(req gitlabForwardRequest) (*url.URL, error) {
 		return nil, errors.New("invalid gitlab access token")
 	}
 	upstream := *base
-	upstream.Path = decoded
-	upstream.RawPath = req.Path
+	upstream.Path = base.Path + decoded
+	upstream.RawPath = base.Path + req.Path
 	upstream.RawQuery = req.Query
 	return &upstream, nil
 }
@@ -539,47 +564,45 @@ func errorName(err error) string {
 	return "request_failed"
 }
 
-func validateGitLabArchive(req gitlabArchiveRequest) (depth int, err error) {
-	if _, err := validateGitLabBaseURL(req.BaseURL); err != nil {
-		return 0, err
+func validateGitLabArchive(req gitlabArchiveRequest) (base *url.URL, depth int, err error) {
+	base, err = validateGitLabBaseURL(req.BaseURL)
+	if err != nil {
+		return nil, 0, err
 	}
 	parts := strings.Split(req.RepositoryFullName, "/")
 	if len(parts) < 2 || len(parts) > 20 || len(req.RepositoryFullName) > 512 {
-		return 0, errors.New("invalid gitlab repository name")
+		return nil, 0, errors.New("invalid gitlab repository name")
 	}
 	for _, part := range parts {
 		if part == "." || part == ".." || !gitlabRepoNameSegment.MatchString(part) {
-			return 0, errors.New("invalid gitlab repository name")
+			return nil, 0, errors.New("invalid gitlab repository name")
 		}
 	}
 	revision := strings.TrimSpace(req.Revision)
 	if revision == "" || len(revision) > 255 || strings.HasPrefix(revision, "-") || strings.ContainsAny(revision, " \t\r\n~^:?*[") {
-		return 0, errors.New("invalid gitlab revision")
+		return nil, 0, errors.New("invalid gitlab revision")
 	}
 	depth = req.Depth
 	if depth <= 0 {
 		depth = 1
 	}
 	if depth > gitlabCloneDepthMax {
-		return 0, errors.New("gitlab clone depth is too large")
+		return nil, 0, errors.New("gitlab clone depth is too large")
 	}
 	if len(strings.TrimSpace(req.AccessToken)) == 0 || len(req.AccessToken) > 512 {
-		return 0, errors.New("invalid gitlab access token")
+		return nil, 0, errors.New("invalid gitlab access token")
 	}
-	return depth, nil
+	return base, depth, nil
 }
 
-func gitlabCloneURL(baseURL, repositoryFullName, accessToken string) (string, error) {
-	base, err := url.Parse(strings.TrimSpace(baseURL))
-	if err != nil {
-		return "", err
-	}
+func gitlabCloneURL(base *url.URL, repositoryFullName, accessToken string) string {
 	clone := *base
 	clone.User = url.UserPassword("oauth2", accessToken)
-	clone.Path = "/" + strings.Trim(strings.TrimSpace(repositoryFullName), "/") + ".git"
+	clone.Path = base.Path + "/" + strings.Trim(strings.TrimSpace(repositoryFullName), "/") + ".git"
+	clone.RawPath = ""
 	clone.RawQuery = ""
 	clone.Fragment = ""
-	return clone.String(), nil
+	return clone.String()
 }
 
 func (h *handler) gitlabArchive(w http.ResponseWriter, r *http.Request) {
@@ -596,14 +619,14 @@ func (h *handler) gitlabArchive(w http.ResponseWriter, r *http.Request) {
 		writeGitLabEgressError(w, http.StatusBadRequest, "invalid_body", "Invalid GitLab archive request")
 		return
 	}
-	depth, err := validateGitLabArchive(req)
+	base, depth, err := validateGitLabArchive(req)
 	if err != nil {
 		writeGitLabEgressError(w, http.StatusBadRequest, "invalid_gitlab_request", "Invalid GitLab archive request")
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), gitlabArchiveTimeout)
 	defer cancel()
-	archive, fileCount, err := cloneGitLabArchive(ctx, req, depth)
+	archive, fileCount, err := cloneGitLabArchive(ctx, base, req, depth)
 	if err != nil {
 		var notFound *gitlabArchiveNotFoundError
 		if errors.As(err, &notFound) {
@@ -642,11 +665,8 @@ type gitlabArchiveNotFoundError struct{ msg string }
 
 func (e *gitlabArchiveNotFoundError) Error() string { return e.msg }
 
-func cloneGitLabArchive(ctx context.Context, req gitlabArchiveRequest, depth int) ([]byte, int, error) {
-	cloneURL, err := gitlabCloneURL(req.BaseURL, req.RepositoryFullName, req.AccessToken)
-	if err != nil {
-		return nil, 0, err
-	}
+func cloneGitLabArchive(ctx context.Context, base *url.URL, req gitlabArchiveRequest, depth int) ([]byte, int, error) {
+	cloneURL := gitlabCloneURL(base, req.RepositoryFullName, req.AccessToken)
 	workdir, err := os.MkdirTemp("", "gitlab-archive-")
 	if err != nil {
 		return nil, 0, err
