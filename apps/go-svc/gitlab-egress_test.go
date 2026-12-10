@@ -86,6 +86,81 @@ func TestGitLabForwardRoundTrip(t *testing.T) {
 	}
 }
 
+func TestGitLabForwardKeepsEncodedPathSegments(t *testing.T) {
+	t.Setenv("WORKOS_COOKIE_PASSWORD", "this-is-a-test-cookie-password-at-least-32-characters")
+	t.Setenv("ALLOW_PRIVATE_GITLAB", "true")
+
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// A namespaced project arrives encoded; %2F must not become %252F,
+		// which GitLab would answer with 404.
+		if r.URL.EscapedPath() != "/api/v4/projects/acme%2Fweb" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		if r.URL.Query().Get("ref") != "main" {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"id":7}`))
+	}))
+	defer upstream.Close()
+
+	h := newHandler()
+	body, _ := json.Marshal(gitlabForwardRequest{
+		BaseURL:     upstream.URL,
+		Path:        "/api/v4/projects/acme%2Fweb",
+		Method:      http.MethodGet,
+		Query:       "ref=main",
+		AccessToken: "gl-token",
+		Accept:      "application/json",
+	})
+	req := httptest.NewRequest(http.MethodPost, "/internal/gitlab/forward", strings.NewReader(string(body)))
+	req.Header.Set("X-Go-Svc-Research-Token", serverCallToken())
+	rec := httptest.NewRecorder()
+	h.gitlabForward(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d: %s", rec.Code, rec.Body.String())
+	}
+	var out gitlabForwardResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
+	if out.Status != http.StatusOK {
+		t.Fatalf("expected upstream 200, got %d", out.Status)
+	}
+}
+
+func TestGitLabForwardRejectsDotDotAfterDecoding(t *testing.T) {
+	for _, path := range []string{
+		"/api/v4/projects/acme/..%2Fweb",
+		"/api/v4/projects/%2e%2e/web",
+	} {
+		if _, err := validateGitLabForward(gitlabForwardRequest{
+			BaseURL:     "https://gitlab.example.com",
+			Path:        path,
+			Method:      http.MethodGet,
+			AccessToken: "token",
+		}); err == nil {
+			t.Fatalf("expected path %q to be rejected", path)
+		}
+	}
+}
+
+func TestRedactGitLabQuery(t *testing.T) {
+	redacted := redactGitLabQuery("ref=main&private_token=secret&per_page=10")
+	if strings.Contains(redacted, "secret") {
+		t.Fatalf("token leaked into redacted query %q", redacted)
+	}
+	if !strings.Contains(redacted, "ref=main") || !strings.Contains(redacted, "per_page=10") {
+		t.Fatalf("redaction dropped safe parameters %q", redacted)
+	}
+	if got := redactGitLabQuery(""); got != "" {
+		t.Fatalf("expected empty redaction, got %q", got)
+	}
+}
+
 func TestGitLabForwardRequiresServiceToken(t *testing.T) {
 	t.Setenv("WORKOS_COOKIE_PASSWORD", "this-is-a-test-cookie-password-at-least-32-characters")
 	h := newHandler()

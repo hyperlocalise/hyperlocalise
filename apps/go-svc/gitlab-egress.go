@@ -284,13 +284,25 @@ func validateGitLabForward(req gitlabForwardRequest) (*url.URL, error) {
 	if req.Path == "" || !strings.HasPrefix(req.Path, "/api/v4/") {
 		return nil, errors.New("gitlab request path must start with /api/v4/")
 	}
-	if len(req.Path) > 2048 || strings.Contains(req.Path, "..") {
+	if len(req.Path) > 2048 {
 		return nil, errors.New("invalid gitlab request path")
 	}
 	for _, r := range req.Path {
 		if r < 0x20 || r == 0x7f {
 			return nil, errors.New("invalid gitlab request path")
 		}
+	}
+	// The web app sends API paths with encoded segments (a namespaced project
+	// as acme%2Fweb). url.URL escapes Path on serialization, so an
+	// already-encoded path must be stored as its decoded form plus the raw
+	// encoding — otherwise %2F becomes %252F and GitLab answers 404 for a
+	// repository the token can actually see.
+	decoded, err := url.PathUnescape(req.Path)
+	if err != nil {
+		return nil, errors.New("invalid gitlab request path")
+	}
+	if strings.Contains(decoded, "..") {
+		return nil, errors.New("invalid gitlab request path")
 	}
 	switch req.Method {
 	case http.MethodGet, http.MethodPost, http.MethodPut, http.MethodDelete:
@@ -315,9 +327,37 @@ func validateGitLabForward(req gitlabForwardRequest) (*url.URL, error) {
 		return nil, errors.New("invalid gitlab access token")
 	}
 	upstream := *base
-	upstream.Path = req.Path
+	upstream.Path = decoded
+	upstream.RawPath = req.Path
 	upstream.RawQuery = req.Query
 	return &upstream, nil
+}
+
+// gitlabEgressDebug enables request-detail logging for diagnosing failures
+// against allow-listed servers. Off by default: API paths name customer
+// repositories, so they are only logged when explicitly enabled.
+func gitlabEgressDebug() bool {
+	return strings.TrimSpace(os.Getenv("GITLAB_EGRESS_DEBUG")) == "true"
+}
+
+// redactGitLabQuery drops token-like parameters before logging. Our client
+// authenticates by header and never sends these, but a compromised caller must
+// not be able to smuggle a secret into the logs through the query string.
+func redactGitLabQuery(raw string) string {
+	if raw == "" {
+		return ""
+	}
+	values, err := url.ParseQuery(raw)
+	if err != nil {
+		return "?"
+	}
+	for key := range values {
+		lowered := strings.ToLower(key)
+		if strings.Contains(lowered, "token") || strings.Contains(lowered, "secret") || strings.Contains(lowered, "password") {
+			values.Set(key, "REDACTED")
+		}
+	}
+	return values.Encode()
 }
 
 func gitlabForwardTimeout(method string) time.Duration {
@@ -393,6 +433,27 @@ func (h *handler) gitlabForward(w http.ResponseWriter, r *http.Request) {
 	if len(body) > gitlabForwardMaxOutputBytes {
 		writeGitLabEgressError(w, http.StatusBadGateway, "gitlab_response_too_large", "GitLab response was too large")
 		return
+	}
+	// Upstream 4xx/5xx carry no customer data by default — just method and
+	// status. Set GITLAB_EGRESS_DEBUG=true to also log host, path and query
+	// (redacted) while diagnosing an allow-listed server.
+	if resp.StatusCode >= 400 {
+		attrs := []any{"method", req.Method, "status", resp.StatusCode}
+		if gitlabEgressDebug() {
+			attrs = append(attrs,
+				"host", upstream.Host,
+				"path", req.Path,
+				"query", redactGitLabQuery(req.Query),
+			)
+		}
+		slog.Warn("gitlab upstream answered with an error", attrs...)
+	} else if gitlabEgressDebug() {
+		slog.Debug("gitlab upstream answered",
+			"method", req.Method,
+			"status", resp.StatusCode,
+			"host", upstream.Host,
+			"path", req.Path,
+		)
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
