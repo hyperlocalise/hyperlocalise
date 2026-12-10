@@ -62,6 +62,60 @@ func TestEditorCatGroupedQueueSeparatesOfficeStringsByInlineTags(t *testing.T) {
 	}, counts)
 }
 
+// A paragraph repeated in a Word file is one row when merged, and saving it writes every copy
+// in the file with the same formatting. A copy whose label is italic is a different string, a
+// copy in another file is outside the scope, and an individual save writes one copy only.
+func TestEditorCatGroupedSaveReachesEveryCopyOfAnOfficeParagraph(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	file := mustEditorCatSourceFile(t, scope, "faq.docx")
+	other := mustEditorCatSourceFile(t, scope, "terms.docx")
+	source := "\x1eHLOXPH_6F30_0\x1fProof of payment:\x1eHLOXPH_6330_1\x1f A screenshot of the transfer."
+	bold := `{"HLOXPH_6F30_0": "<b>", "HLOXPH_6330_1": "</b>"}`
+	italic := `{"HLOXPH_6F30_0": "<i>", "HLOXPH_6330_1": "</i>"}`
+	key := func(fileID, name, tags string) string {
+		id := mustEditorCatKey(t, scope, fileID, name, source)
+		_, err := scope.Pool.Exec(t.Context(), `update project_translation_keys set inline_tags=$1::jsonb where id=$2`, tags, id)
+		require.NoError(t, err)
+		return id
+	}
+	copies := []string{
+		key(file, "word/document.xml#5", bold),
+		key(file, "word/document.xml#13", bold),
+		key(file, "word/document.xml#20", bold),
+		key(file, "word/document.xml#26", bold),
+	}
+	italicCopy := key(file, "word/document.xml#40", italic)
+	otherFile := key(other, "word/document.xml#5", bold)
+
+	text := `\u001eHLOXPH_6F30_0\u001fJustificatif de paiement :\u001eHLOXPH_6330_1\u001f Une capture du virement.`
+	translated := func(id string) bool {
+		var count int
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from project_translations where translation_key_id=$1 and target_locale='fr' and text like '%Justificatif%'`, id).Scan(&count))
+		return count == 1
+	}
+	save := func(id, group string) {
+		t.Helper()
+		body := `{"sourcePath":"faq.docx","targetLocale":"fr","externalStringId":"` + id + `","text":"` + text + `"` + group + `}`
+		rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"), body)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	}
+
+	queue := readGroupedCatQueue(t, api, scope, "sourcePath=faq.docx")
+	require.Len(t, queue.Segments, 2, "the four bold copies merge; the italic copy stays apart")
+
+	save(copies[1], "")
+	for i, id := range copies {
+		require.Equal(t, i == 1, translated(id), "an individual save writes only the copy edited")
+	}
+
+	save(copies[0], `,"group":{"sourcePath":"faq.docx"}`)
+	for _, id := range copies {
+		require.True(t, translated(id), "a merged save reaches every copy")
+	}
+	require.False(t, translated(italicCopy), "differently formatted copies are other strings")
+	require.False(t, translated(otherFile), "copies in another file are outside the scope")
+}
+
 func TestParseEditorCatSourcePaths(t *testing.T) {
 	require.Equal(t, []string{"a.json", "b.json"}, parseEditorCatSourcePaths(" a.json , b.json , a.json "))
 	require.Equal(t, []string{"locales/fr.json"}, parseEditorCatSourcePaths("locales/fr.json"))
