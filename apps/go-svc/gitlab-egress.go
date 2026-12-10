@@ -18,6 +18,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -646,6 +647,16 @@ func (h *handler) gitlabArchive(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// gitlabCloneDepthArg maps the requested depth to a fixed flag so no request
+// value reaches the git command line. Callers ask for a shallow checkout or
+// for recent history.
+func gitlabCloneDepthArg(depth int) string {
+	if depth <= 1 {
+		return "--depth=1"
+	}
+	return "--depth=" + strconv.Itoa(gitlabCloneDepthMax)
+}
+
 // gitlabGitEnv keeps git from prompting, using stored credentials, or following
 // redirects: a public host redirecting to a private address would bypass
 // rejectPrivateGitLabHost.
@@ -674,7 +685,7 @@ func cloneGitLabArchive(ctx context.Context, base *url.URL, req gitlabArchiveReq
 	defer func() { _ = os.RemoveAll(workdir) }()
 	checkoutDir := filepath.Join(workdir, "repo")
 
-	clone := exec.CommandContext(ctx, "git", "clone", "--depth", fmt.Sprint(depth), "--no-checkout", "--", cloneURL, checkoutDir)
+	clone := exec.CommandContext(ctx, "git", "clone", gitlabCloneDepthArg(depth), "--no-checkout", "--", cloneURL, checkoutDir)
 	clone.Env = gitlabGitEnv()
 	if out, err := clone.CombinedOutput(); err != nil {
 		output := string(out)
@@ -688,7 +699,7 @@ func cloneGitLabArchive(ctx context.Context, base *url.URL, req gitlabArchiveReq
 	checkout.Env = gitlabGitEnv()
 	if _, err := checkout.CombinedOutput(); err != nil {
 		// A commit outside the shallow history needs an explicit fetch first.
-		fetch := exec.CommandContext(ctx, "git", "-C", checkoutDir, "fetch", "--depth", fmt.Sprint(depth), "--", "origin", revision)
+		fetch := exec.CommandContext(ctx, "git", "-C", checkoutDir, "fetch", gitlabCloneDepthArg(depth), "--", "origin", revision)
 		fetch.Env = gitlabGitEnv()
 		if out, err := fetch.CombinedOutput(); err != nil {
 			output := string(out)

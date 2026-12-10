@@ -428,3 +428,10 @@ func TestGitLabCloneURLKeepsSubpathPrefix(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "https://oauth2:secret@gitlab.com/acme/web.git", gitlabCloneURL(root, "acme/web", "secret"))
 }
+
+func TestGitLabCloneDepthArgUsesFixedValues(t *testing.T) {
+	require.Equal(t, "--depth=1", gitlabCloneDepthArg(0))
+	require.Equal(t, "--depth=1", gitlabCloneDepthArg(1))
+	require.Equal(t, "--depth=50", gitlabCloneDepthArg(2))
+	require.Equal(t, "--depth=50", gitlabCloneDepthArg(gitlabCloneDepthMax))
+}
