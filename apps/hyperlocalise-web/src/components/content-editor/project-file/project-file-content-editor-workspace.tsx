@@ -365,8 +365,7 @@ export function ProjectFileContentEditorWorkspace({
   // A task owner groups identical strings within the task's file only: the group scope below
   // is this file, and the service refuses a wider one for them.
   const groupingSupported =
-    Boolean(catGoSvcClient) &&
-    isContentEditorGroupingAvailable({ provider: null }, sourcePath);
+    Boolean(catGoSvcClient) && isContentEditorGroupingAvailable({ provider: null }, sourcePath);
   const groupingMode = useContentEditorGroupingMode({
     client: goSvcClient,
     organizationSlug,

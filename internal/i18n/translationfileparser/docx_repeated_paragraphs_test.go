@@ -229,7 +229,7 @@ func readDOCXPart(t *testing.T, content []byte, name string) []byte {
 	if err != nil {
 		t.Fatalf("open %s: %v", name, err)
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 	data, err := io.ReadAll(file)
 	if err != nil {
 		t.Fatalf("read %s: %v", name, err)

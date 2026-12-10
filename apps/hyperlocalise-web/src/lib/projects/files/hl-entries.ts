@@ -78,8 +78,7 @@ export function entriesFromHlOutput(
             ? Math.trunc(value.maxLength)
             : undefined;
 
-      const inlineTags =
-        typeof value === "string" ? undefined : inlineTagsRecord(value.inlineTags);
+      const inlineTags = typeof value === "string" ? undefined : inlineTagsRecord(value.inlineTags);
 
       return {
         key: key.trim(),
