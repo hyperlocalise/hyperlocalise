@@ -1,8 +1,10 @@
 package main
 
 import (
+	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -187,6 +189,16 @@ func gitlabEgressOrgRequest(api *gitlabEgressAPI, workosUserID, method, path str
 	return rec
 }
 
+func stubNATParameter(t *testing.T, value string, err error) {
+	t.Helper()
+	gitlabEgressMu.Lock()
+	gitlabEgressCached = nil
+	gitlabEgressMu.Unlock()
+	original := readNATParameterValue
+	readNATParameterValue = func(context.Context, string) (string, error) { return value, err }
+	t.Cleanup(func() { readNATParameterValue = original })
+}
+
 func TestGitLabOrgEgressRequiresDatabase(t *testing.T) {
 	rec := gitlabEgressOrgRequest(&gitlabEgressAPI{}, "user_live", http.MethodGet, "/v1/orgs/acme/gitlab/egress", true)
 	require.Equal(t, http.StatusServiceUnavailable, rec.Code)
@@ -194,7 +206,6 @@ func TestGitLabOrgEgressRequiresDatabase(t *testing.T) {
 }
 
 func TestGitLabOrgEgressRequiresSession(t *testing.T) {
-	t.Setenv("GITLAB_EGRESS_ALLOWLIST", "203.0.113.10")
 	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
 	api := &gitlabEgressAPI{pool: scope.Pool, membership: scope.Membership("admin")}
 	rec := gitlabEgressOrgRequest(api, scope.WorkOSUserID, http.MethodGet, scope.OrgPath("/gitlab/egress"), false)
@@ -202,7 +213,7 @@ func TestGitLabOrgEgressRequiresSession(t *testing.T) {
 }
 
 func TestGitLabOrgEgressReturnsAllowlist(t *testing.T) {
-	t.Setenv("GITLAB_EGRESS_ALLOWLIST", "203.0.113.10, 203.0.113.11")
+	stubNATParameter(t, "203.0.113.10, 203.0.113.11", nil)
 	for _, role := range []string{"admin", "localization_manager", "developer"} {
 		t.Run(role, func(t *testing.T) {
 			scope := testenv.Seed(t, testenv.Options{Role: role})
@@ -215,7 +226,7 @@ func TestGitLabOrgEgressReturnsAllowlist(t *testing.T) {
 }
 
 func TestGitLabOrgEgressForbiddenRoles(t *testing.T) {
-	t.Setenv("GITLAB_EGRESS_ALLOWLIST", "203.0.113.10")
+	stubNATParameter(t, "203.0.113.10", nil)
 	for _, role := range []string{"reviewer", "translator", "member"} {
 		t.Run(role, func(t *testing.T) {
 			scope := testenv.Seed(t, testenv.Options{Role: role})
@@ -227,12 +238,21 @@ func TestGitLabOrgEgressForbiddenRoles(t *testing.T) {
 }
 
 func TestGitLabOrgEgressOrganizationIsolation(t *testing.T) {
-	t.Setenv("GITLAB_EGRESS_ALLOWLIST", "203.0.113.10")
+	stubNATParameter(t, "203.0.113.10", nil)
 	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
 	other := testenv.Seed(t, testenv.Options{Role: "admin"})
 	api := &gitlabEgressAPI{pool: scope.Pool, membership: scope.Membership("admin")}
 	rec := gitlabEgressOrgRequest(api, scope.WorkOSUserID, http.MethodGet, other.OrgPath("/gitlab/egress"), true)
 	require.Equal(t, http.StatusForbidden, rec.Code)
+}
+
+func TestGitLabOrgEgressUnavailableWhenParameterUnreadable(t *testing.T) {
+	stubNATParameter(t, "", errors.New("access denied"))
+	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
+	api := &gitlabEgressAPI{pool: scope.Pool, membership: scope.Membership("admin")}
+	rec := gitlabEgressOrgRequest(api, scope.WorkOSUserID, http.MethodGet, scope.OrgPath("/gitlab/egress"), true)
+	require.Equal(t, http.StatusServiceUnavailable, rec.Code)
+	require.Contains(t, rec.Body.String(), `"gitlab_egress_unavailable"`)
 }
 
 func TestSplitGitLabEgressAddresses(t *testing.T) {

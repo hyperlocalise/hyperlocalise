@@ -118,35 +118,37 @@ func gitlabEgressParameterName() string {
 	return defaultGitLabEgressParameterName
 }
 
-// resolveGitLabEgressAllowlist reads the NAT allowlist from the environment
-// (local development and tests) or from the shared SSM parameter.
-func resolveGitLabEgressAllowlist(ctx context.Context) ([]string, error) {
-	if raw := strings.TrimSpace(os.Getenv("GITLAB_EGRESS_ALLOWLIST")); raw != "" {
-		addresses := splitGitLabEgressAddresses(raw)
-		if len(addresses) == 0 {
-			return nil, errors.New("egress allowlist has no addresses")
-		}
-		return addresses, nil
+// readNATParameterValue reads one SSM parameter value. A variable so tests can
+// stub the AWS call without credentials.
+var readNATParameterValue = func(ctx context.Context, name string) (string, error) {
+	cfg, err := awsconfig.LoadDefaultConfig(ctx, awsconfig.WithRegion(strings.TrimSpace(os.Getenv("AWS_REGION"))))
+	if err != nil {
+		return "", fmt.Errorf("load AWS configuration: %w", err)
 	}
+	client := ssm.NewFromConfig(cfg)
+	output, err := client.GetParameter(ctx, &ssm.GetParameterInput{Name: aws.String(name)})
+	if err != nil {
+		return "", fmt.Errorf("read egress parameter: %w", err)
+	}
+	if output.Parameter == nil || output.Parameter.Value == nil {
+		return "", errors.New("egress parameter has no value")
+	}
+	return *output.Parameter.Value, nil
+}
+
+// resolveGitLabEgressAllowlist reads the NAT allowlist from the shared SSM
+// parameter named by NAT_EGRESS_PARAMETER_NAME.
+func resolveGitLabEgressAllowlist(ctx context.Context) ([]string, error) {
 	gitlabEgressMu.Lock()
 	defer gitlabEgressMu.Unlock()
 	if len(gitlabEgressCached) > 0 && time.Since(gitlabEgressCachedAt) < gitlabEgressCacheTTL {
 		return gitlabEgressCached, nil
 	}
-	name := gitlabEgressParameterName()
-	cfg, err := awsconfig.LoadDefaultConfig(ctx, awsconfig.WithRegion(strings.TrimSpace(os.Getenv("AWS_REGION"))))
+	raw, err := readNATParameterValue(ctx, gitlabEgressParameterName())
 	if err != nil {
-		return nil, fmt.Errorf("load AWS configuration: %w", err)
+		return nil, err
 	}
-	client := ssm.NewFromConfig(cfg)
-	output, err := client.GetParameter(ctx, &ssm.GetParameterInput{Name: aws.String(name)})
-	if err != nil {
-		return nil, fmt.Errorf("read egress parameter: %w", err)
-	}
-	if output.Parameter == nil || output.Parameter.Value == nil {
-		return nil, errors.New("egress parameter has no value")
-	}
-	addresses := splitGitLabEgressAddresses(*output.Parameter.Value)
+	addresses := splitGitLabEgressAddresses(raw)
 	if len(addresses) == 0 {
 		return nil, errors.New("egress parameter has no addresses")
 	}
