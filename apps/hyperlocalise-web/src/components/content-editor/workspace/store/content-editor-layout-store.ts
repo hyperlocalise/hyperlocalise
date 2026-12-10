@@ -27,6 +27,7 @@ import {
   normalizeContentEditorLayout,
   openContentEditorLayoutView,
   selectVisibleLayoutViews,
+  toggleContentEditorLayoutCenterMaximized,
   type ContentEditorLayoutCollapsedSidebars,
   type ContentEditorLayoutFamily,
   type ContentEditorLayoutModel,
@@ -289,6 +290,11 @@ export class ContentEditorLayoutStore {
     if (this.family) {
       this.requestModel(createDefaultContentEditorLayout(this.family));
     }
+  }
+
+  /** Maximizes the centre over the other panels, or restores them. */
+  toggleCenterMaximized() {
+    this.requestChange(toggleContentEditorLayoutCenterMaximized);
   }
 
   undo() {

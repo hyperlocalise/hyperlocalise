@@ -483,3 +483,14 @@ export function selectVisibleLayoutViews(model: ContentEditorLayoutModel): Conte
   }
   return views;
 }
+
+/** Maximizes the centre over the other panels, or restores them. */
+export function toggleContentEditorLayoutCenterMaximized(
+  model: ContentEditorLayoutModel,
+): ContentEditorLayoutModel {
+  const { maximizedTabsetId, ...rest } = model;
+  if (maximizedTabsetId === CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID) {
+    return rest;
+  }
+  return { ...rest, maximizedTabsetId: CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID };
+}

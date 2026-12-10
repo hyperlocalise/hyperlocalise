@@ -51,7 +51,7 @@ export const ContentEditorPageShell = observer(function ContentEditorPageShell({
   const workspace = useContentEditorWorkspace();
   const page = workspace.page;
   const ui = workspace.ui;
-  useContentEditorChromeHotkeys({ ui, hasFilesPanel: page.showFileSidebar });
+  useContentEditorChromeHotkeys({ workspace, hasFilesPanel: page.showFileSidebar });
   // The files view reads the page's actions from the store; it mounts in this same pass.
   useState(() => workspace.viewInputs.setPageActions(actions));
   useLayoutEffect(() => {

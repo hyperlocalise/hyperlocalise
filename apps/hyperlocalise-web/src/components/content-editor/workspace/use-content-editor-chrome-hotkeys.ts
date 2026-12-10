@@ -16,7 +16,8 @@ import { useHotkeys } from "react-hotkeys-hook";
 
 import { getCatShortcutHotkey } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
 
-import type { ContentEditorWorkspaceUiStore } from "./store/content-editor-workspace-ui-store";
+import { focusContentEditorLayoutTab } from "./content-editor-workspace-dom";
+import type { ContentEditorWorkspaceOrchestrator } from "./content-editor-workspace-orchestrator";
 
 const STRING_SEARCH_SELECTOR = "[data-content-editor-string-search='true']";
 const COMMENT_INPUT_SELECTOR = "[data-cat-comment-input='true']";
@@ -66,14 +67,26 @@ export function readSelectedText(): string {
   return window.getSelection()?.toString().trim() ?? "";
 }
 
+/** The panel number from a Ctrl/⌘+Alt+digit press; Alt changes `key` on macOS, so read `code`. */
+function panelNumberFromEvent(event: KeyboardEvent) {
+  const match = /^(?:Digit|Numpad)([1-9])$/.exec(event.code) ?? /^([1-9])$/.exec(event.key);
+  return match ? Number(match[1]) : null;
+}
+
 /** Shortcuts that act on the page chrome rather than the selected string. */
 export function useContentEditorChromeHotkeys({
-  ui,
+  workspace,
   hasFilesPanel,
 }: {
-  ui: ContentEditorWorkspaceUiStore;
+  workspace: ContentEditorWorkspaceOrchestrator;
   hasFilesPanel: boolean;
 }) {
+  const ui = workspace.ui;
+  const layout = workspace.layout;
+  // Layout shortcuts work while the docking host is on screen. The files and Details
+  // toggles follow it too: the UI store routes them to the docked sidebars.
+  const isDocked = layout.hostMounted;
+
   useHotkeys(
     getCatShortcutHotkey("toggleFilesPanel"),
     () => ui.toggleFilesPanel(),
@@ -86,6 +99,40 @@ export function useContentEditorChromeHotkeys({
     () => ui.toggleDetailsPanel(),
     { enableOnFormTags: false, preventDefault: true },
     [ui],
+  );
+
+  useHotkeys(
+    getCatShortcutHotkey("toggleBottomPanel"),
+    () => layout.toggleSlot("bottom"),
+    { enabled: isDocked, enableOnFormTags: false, preventDefault: true },
+    [isDocked, layout],
+  );
+
+  useHotkeys(
+    getCatShortcutHotkey("maximizeCenter"),
+    () => layout.toggleCenterMaximized(),
+    { enabled: isDocked, enableOnFormTags: false, preventDefault: true },
+    [isDocked, layout],
+  );
+
+  useHotkeys(
+    getCatShortcutHotkey("resetLayout"),
+    () => layout.resetLayout(),
+    { enabled: isDocked, enableOnFormTags: false, preventDefault: true },
+    [isDocked, layout],
+  );
+
+  useHotkeys(
+    getCatShortcutHotkey("focusPanel"),
+    (event) => {
+      const number = panelNumberFromEvent(event);
+      const view = number ? layout.visibleViews[number - 1] : undefined;
+      if (view) {
+        focusContentEditorLayoutTab(view);
+      }
+    },
+    { enabled: isDocked, enableOnFormTags: false, preventDefault: true },
+    [isDocked, layout],
   );
 
   useHotkeys(

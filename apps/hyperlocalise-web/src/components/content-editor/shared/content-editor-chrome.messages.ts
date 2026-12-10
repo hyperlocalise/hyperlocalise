@@ -364,6 +364,30 @@ export const contentEditorShortcutsDialogMessages = defineMessages({
     id: "+F5FHObn7V",
     description: "Keyboard shortcuts dialog row for focusing the comment box",
   },
+  focusPanel: {
+    defaultMessage: "Go to panel 1–9",
+    id: "40iJXLeUwP",
+    description:
+      "Keyboard shortcuts dialog row for moving focus to the first, second, … ninth panel on screen in the content editor",
+  },
+  toggleBottomPanel: {
+    defaultMessage: "Show or hide bottom panel",
+    id: "hXwMKn3UCt",
+    description:
+      "Keyboard shortcuts dialog row for collapsing or opening the panels below the editor",
+  },
+  maximizeCenter: {
+    defaultMessage: "Maximize or restore the editor",
+    id: "L7ZGuv33tS",
+    description:
+      "Keyboard shortcuts dialog row for letting the editing area fill the page, hiding the side panels, or bringing them back",
+  },
+  resetLayout: {
+    defaultMessage: "Reset layout",
+    id: "HwZJ8SbBa5",
+    description:
+      "Keyboard shortcuts dialog row for putting every content editor panel back where it started",
+  },
 });
 
 export const contentEditorSegmentActionsMessages = defineMessages({
