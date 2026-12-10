@@ -73,6 +73,8 @@ type Input struct {
 	// Target paths are resolved from planned tasks; PrefilledTargetPath must be empty.
 	PrefilledByLocale   map[string]map[string]string
 	PrefilledTargetPath string
+	// CollectEntries fills Report.Entries with the --output-entries result.
+	CollectEntries bool
 }
 
 // FixTarget selects a subset of planned translation tasks when non-empty.
@@ -227,15 +229,21 @@ type Task struct {
 	sourceContextFingerprint string
 	sourceFingerprint        string
 	sourceImage              []byte
-	copyFromTargetPath       string
+	// markdownLiterals maps the Markdown placeholder tokens of the source document to their
+	// markup, so a translation's link placeholders can be checked the way the renderer pairs them.
+	markdownLiterals   map[string]string
+	copyFromTargetPath string
 }
 
 type Failure struct {
 	TargetPath      string `json:"targetPath"`
+	TargetLocale    string `json:"targetLocale,omitempty"`
 	EntryKey        string `json:"entryKey"`
 	Reason          string `json:"reason"`
 	TranslationType string `json:"translationType,omitempty"`
 	Code            string `json:"code,omitempty"`
+	// resultCode is the --output-entries error code (see EntryError*).
+	resultCode string
 }
 
 type TokenUsage struct {
@@ -347,6 +355,9 @@ type Report struct {
 	ContextMemoryGenerated      int                       `json:"contextMemoryGenerated,omitempty"`
 	ContextMemoryFallbackGroups int                       `json:"contextMemoryFallbackGroups,omitempty"`
 	Warnings                    []string                  `json:"warnings,omitempty"`
+	// Entries is the per-string result, set when Input.CollectEntries is true. It is written
+	// to its own file (--output-entries), never into the report JSON.
+	Entries *EntriesResult `json:"-"`
 }
 
 type PruneCandidate struct {
@@ -374,6 +385,9 @@ type Service struct {
 
 	srxOverride string
 	srxDocs     map[string]*compiledSRX
+
+	// results records this run's outcomes. Run sets it; nil outside a run.
+	results *runResults
 
 	importOptions map[string]translationfileparser.ImportOptions
 }
@@ -691,6 +705,7 @@ func (s *Service) planTasks(cfg *config.I18NConfig, onlyBucket, onlyGroup string
 								PromptVersion:            promptVersion,
 								sourceTextHash:           snapshot.sourceTextHashes[key],
 								sourceContextFingerprint: snapshot.sourceContextFingerprints[key],
+								markdownLiterals:         snapshot.markdownLiterals,
 								SRXSpec:                  srxSpec,
 								SRXFingerprint:           srxFingerprint,
 								ImportSettings:           importSettings,
@@ -804,6 +819,7 @@ type plannedSourceSnapshot struct {
 	parserMode                string
 	sourceTextHashes          map[string]string
 	sourceContextFingerprints map[string]string
+	markdownLiterals          map[string]string
 }
 
 func normalizeTargetLocales(locales []string) ([]string, error) {
@@ -926,6 +942,7 @@ func (s *Service) loadSourceEntriesCached(parser *translationfileparser.Strategy
 		parserMode:                parserMode,
 		sourceTextHashes:          sourceTextHashes,
 		sourceContextFingerprints: sourceContextFingerprints,
+		markdownLiterals:          s.markdownPlaceholderLiterals(sourcePath),
 	}
 	sourceCache[cacheKey] = snapshot
 	return snapshot, nil

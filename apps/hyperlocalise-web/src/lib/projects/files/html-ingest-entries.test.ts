@@ -270,11 +270,22 @@ describe("htmlSourceFallbackPathKeys", () => {
     expect([...fallbacks]).toEqual([]);
   });
 
-  it("still flags a multi-word unit without inline tags rendered as source", () => {
-    const source = "<div>Copy every trade</div><div>Other</div>";
-    const target = "<div>Copy every trade</div><div>Autre</div>";
+  it("accepts identical output for multi-word units and alt text without inline tags", () => {
+    // HL-1062: `App Store` and `Google Play` stay as they are in French. Treating
+    // them as renderer fallbacks failed the job at 29 of 33 strings.
+    const source =
+      '<p>Get the <b>app</b> today.</p><div>App Store</div><img src="a.png" alt="Google Play">';
+    const target =
+      '<p>Téléchargez l\'<b>application</b> aujourd\'hui.</p><div>App Store</div><img src="a.png" alt="Google Play">';
     const fallbacks = htmlSourceFallbackPathKeys(source, extractHtmlIngestEntries(target));
-    expect([...fallbacks]).toEqual(["html.div"]);
+    expect([...fallbacks]).toEqual([]);
+  });
+
+  it("still flags a unit with inline tags rendered as source", () => {
+    const source = "<p>Copy every <b>trade</b></p><div>Other</div>";
+    const target = "<p>Copy every <b>trade</b></p><div>Autre</div>";
+    const fallbacks = htmlSourceFallbackPathKeys(source, extractHtmlIngestEntries(target));
+    expect([...fallbacks].sort()).toEqual(["html.p", "html.p.b"]);
   });
 });
 

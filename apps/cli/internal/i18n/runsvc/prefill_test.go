@@ -144,3 +144,33 @@ func TestApplyPrefilledEntriesTranslatesBrokenMarkdownPrefillsInstead(t *testing
 		t.Fatalf("expected rejected warning, got %v", warnings)
 	}
 }
+
+func TestApplyPrefilledEntriesTranslatesHTMLPrefillsMissingPlaceholders(t *testing.T) {
+	t.Parallel()
+	parsed, err := translationfileparser.HTMLParser{}.Parse([]byte(`<p>Get the <b>app</b> today.</p><img src="a.png" alt="App Store">`))
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	const tagKey, altKey = "html.p", "html.img.alt"
+	task := func(key string) Task {
+		return Task{TargetPath: "out-fr.html", TargetLocale: "fr", EntryKey: key, SourcePath: "in.html", SourceLocale: "en", SourceText: parsed[key]}
+	}
+	staged := map[string]stagedOutput{}
+	filtered, reused, _, err := applyPrefilledEntries([]Task{task(tagKey), task(altKey)}, staged, nil, map[string]map[string]string{
+		"fr": {
+			// The <b> placeholders are gone: the renderer would write the source.
+			tagKey: "Téléchargez l'application aujourd'hui.",
+			// Brand names stay as they are.
+			altKey: "App Store",
+		},
+	}, "")
+	if err != nil {
+		t.Fatalf("applyPrefilledEntries: %v", err)
+	}
+	if reused != 1 || len(filtered) != 1 || filtered[0].EntryKey != tagKey {
+		t.Fatalf("expected only the broken html entry left to translate, reused=%d filtered=%+v", reused, filtered)
+	}
+	if staged["out-fr.html"].entries[altKey] != "App Store" {
+		t.Fatalf("expected the identical alt text staged, got %+v", staged["out-fr.html"].entries)
+	}
+}

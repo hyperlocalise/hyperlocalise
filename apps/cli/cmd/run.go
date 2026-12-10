@@ -13,6 +13,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/hyperlocalise/hyperlocalise/apps/cli/internal/atomicfile"
 	"github.com/hyperlocalise/hyperlocalise/apps/cli/internal/cliotel"
 	"github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/runsvc"
 	"github.com/hyperlocalise/hyperlocalise/apps/cli/internal/progressui"
@@ -43,6 +44,7 @@ type runOptions struct {
 	targetLocales             []string
 	sourcePaths               []string
 	outputPath                string
+	outputEntriesPath         string
 	experimentalContextMemory bool
 	contextMemoryScope        string
 	contextMemoryMaxChars     int
@@ -92,6 +94,7 @@ func newRunCmd() *cobra.Command {
 	cmd.Flags().StringSliceVar(&o.locales, "locale", nil, "only run tasks for the given target locale(s)")
 	cmd.Flags().StringSliceVar(&o.targetLocaleAlias, "target-locale", nil, "alias for --locale")
 	cmd.Flags().StringVar(&o.outputPath, "output", "", "report output JSON path")
+	cmd.Flags().StringVar(&o.outputEntriesPath, "output-entries", "", "write each string's result (status, written value, error) as JSON to this path")
 	cmd.Flags().StringVar(&o.prefilledEntriesPath, "prefilled-entries", "", "JSON file of prefilled translations: flat {entryId:value} with --prefilled-target-path, or locale-keyed {locale:{entryId:value}}")
 	cmd.Flags().StringVar(&o.prefilledTargetPath, "prefilled-target-path", "", "target output path for flat --prefilled-entries (omit for locale-keyed maps)")
 	cmd.Flags().BoolVar(&o.experimentalContextMemory, "experimental-context-memory", o.experimentalContextMemory, "enable experimental two-stage context memory generation before translation")
@@ -337,6 +340,7 @@ func executeRun(cmd *cobra.Command, o runOptions) error {
 		PrefilledByLocale:         prefilled.ByLocale,
 		PrefilledTargetPath:       prefilledTargetPath,
 		SRX:                       o.srx,
+		CollectEntries:            strings.TrimSpace(o.outputEntriesPath) != "",
 	}
 	if renderer != nil {
 		input.OnEvent = func(event runsvc.Event) {
@@ -376,6 +380,10 @@ func executeRun(cmd *cobra.Command, o runOptions) error {
 	if writeErr := writeRunReportArtifact(o.outputPath, report, jsonDetail); writeErr != nil {
 		span.SetStatus(codes.Error, "write_run_report_artifact")
 		return fmt.Errorf("write run report artifact: %w", writeErr)
+	}
+	if writeErr := writeRunEntriesArtifact(o.outputEntriesPath, report.Entries); writeErr != nil {
+		span.SetStatus(codes.Error, "write_run_entries_artifact")
+		return fmt.Errorf("write run entries: %w", writeErr)
 	}
 
 	if err != nil {
@@ -427,6 +435,26 @@ func writeRunReportArtifact(path string, report runsvc.Report, jsonDetail string
 	}
 	out = append(out, '\n')
 	return os.WriteFile(trimmed, out, 0o644)
+}
+
+// writeRunEntriesArtifact writes --output-entries atomically: a reader never sees half a file,
+// even when the run itself failed.
+func writeRunEntriesArtifact(path string, entries *runsvc.EntriesResult) error {
+	trimmed := strings.TrimSpace(path)
+	if trimmed == "" {
+		return nil
+	}
+	if entries == nil {
+		entries = &runsvc.EntriesResult{SchemaVersion: runsvc.EntriesResultSchemaVersion, Files: []runsvc.EntriesResultFile{}}
+	}
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	enc.SetIndent("", "  ")
+	if err := enc.Encode(entries); err != nil {
+		return err
+	}
+	return atomicfile.WriteFile(trimmed, buf.Bytes(), atomicfile.Options{CreateDirs: true})
 }
 
 func writeRunReport(w io.Writer, report runsvc.Report, dryRun bool) error {

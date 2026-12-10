@@ -403,8 +403,9 @@ export function htmlCompletedPathKeysFromLock(
  *
  * Some units translate to themselves, so identical output is not a fallback:
  * - nothing to translate (`2026`, `©`, `—`): source is the only answer;
- * - one token with no inline tags (`BTC/USDT`, brand names): no placeholder
- *   can be dropped, and a code or ticker usually stays as it is.
+ * - no inline tags (`BTC/USDT`, `App Store`, alt text): no placeholder can be
+ *   dropped, and brand names, codes and tickers often stay as they are. QA can
+ *   still flag a translation that equals its source.
  * Without this, those units never count as translated and the job stalls. */
 export function htmlSourceFallbackPathKeys(
   sourceHtml: string,
@@ -435,7 +436,7 @@ function isHtmlIdentityTranslatable(unitText: string): boolean {
   if (isHtmlCopySourceText(unitText)) {
     return true;
   }
-  return !hasHtmlInlinePlaceholders(unitText) && !/\s/.test(unescapeHtml(unitText).trim());
+  return !hasHtmlInlinePlaceholders(unitText);
 }
 
 /**

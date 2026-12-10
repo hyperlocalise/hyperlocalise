@@ -1,0 +1,7 @@
+go test fuzz v1
+byte('M')
+byte('(')
+string("](")
+string("0")
+byte('\x00')
+byte('R')
