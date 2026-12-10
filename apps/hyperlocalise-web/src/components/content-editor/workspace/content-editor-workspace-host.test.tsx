@@ -57,6 +57,18 @@ function collapseRight(model: ContentEditorLayoutModel): ContentEditorLayoutMode
   return copy;
 }
 
+function popoutOf(view: "context" | "tm"): ContentEditorLayoutModel {
+  return {
+    version: 1,
+    root: {
+      type: "tabset",
+      id: `popout-${view}`,
+      selectedId: view,
+      tabs: [{ id: view, title: view, data: { view } }],
+    },
+  };
+}
+
 describe("ContentEditorWorkspaceHost", () => {
   beforeEach(() => {
     localStorage.clear();
@@ -73,6 +85,23 @@ describe("ContentEditorWorkspaceHost", () => {
       reason: "collapse",
       isUserInteraction: true,
     });
+    expect([...workspace.visibleViews]).toEqual(["grid"]);
+  });
+
+  it("keeps fetching for views popped out into another window", () => {
+    const workspace = createCatWorkspace(createContentEditorWorkspaceState());
+    workspace.ui.setDockingWorkspaceEnabled(true);
+    workspace.ui.setViewMode("side-by-side");
+    workspace.layout.openFamily("strings");
+    workspace.layout.handleModelChanged(collapseRight(workspace.layout.model!), {
+      reason: "collapse",
+      isUserInteraction: true,
+    });
+
+    workspace.layout.handlePopoutModelChanged("popout-1", popoutOf("context"));
+    expect([...workspace.visibleViews].sort()).toEqual(["context", "grid"]);
+
+    workspace.layout.handlePopoutClosed("popout-1");
     expect([...workspace.visibleViews]).toEqual(["grid"]);
   });
 

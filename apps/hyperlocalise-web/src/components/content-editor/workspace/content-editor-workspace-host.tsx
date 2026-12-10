@@ -42,6 +42,7 @@ import {
   type KeyboardMoveAnnouncementArgs,
   type PopoutWindow,
   type PopoutWindows,
+  type PopoutWorkspaceProps,
   type TabRenderProps,
   type WorkspaceChangedMeta,
   type WorkspaceClassNames,
@@ -403,6 +404,48 @@ function syncPopoutRootAttributes(popout: PopoutWindow) {
 }
 
 /**
+ * A popout window's workspace. It reports its model to the layout store, so the views it
+ * shows count as visible and keep fetching.
+ */
+function ContentEditorPopoutWorkspace({
+  popout,
+  defaultModel,
+  onModelChanged,
+  workspaceRef,
+}: PopoutWorkspaceProps<TabData, TabsetData> & { popout: PopoutWindow }) {
+  const layout = useContentEditorWorkspace().layout;
+  const popoutId = popout.id;
+  // The workspace reads its model once, when it mounts; later models arrive below.
+  const [initialModel] = useState(defaultModel);
+
+  useLayoutEffect(() => {
+    layout.handlePopoutModelChanged(popoutId, initialModel);
+    return () => layout.handlePopoutClosed(popoutId);
+  }, [layout, popoutId, initialModel]);
+
+  const handleModelChanged = useCallback(
+    (model: ContentEditorLayoutModel, meta: WorkspaceChangedMeta) => {
+      layout.handlePopoutModelChanged(popoutId, model);
+      // The library closes the window once its last tab moves out.
+      onModelChanged(model, meta);
+    },
+    [layout, popoutId, onModelChanged],
+  );
+
+  return (
+    <PopoutDocumentContext value={popout.window.document}>
+      <ContentEditorDockedWorkspace
+        {...SHARED_WORKSPACE_PROPS}
+        defaultModel={initialModel}
+        workspaceRef={workspaceRef}
+        onModelChanged={handleModelChanged}
+        className="bg-background"
+      />
+    </PopoutDocumentContext>
+  );
+}
+
+/**
  * Renders the editor's views in a dockable workspace, laid out from the saved layout of
  * the open file's family. Each family gets its own workspace instance.
  */
@@ -469,13 +512,7 @@ function ContentEditorWorkspaceHostForFamily({ className }: { className?: string
         onModelChanged={onModelChanged}
       />
       {popouts.render((props, popout) => (
-        <PopoutDocumentContext value={popout.window.document}>
-          <ContentEditorDockedWorkspace
-            {...SHARED_WORKSPACE_PROPS}
-            {...props}
-            className="bg-background"
-          />
-        </PopoutDocumentContext>
+        <ContentEditorPopoutWorkspace key={popout.id} popout={popout} {...props} />
       ))}
     </ContentEditorWorkspacePopoutsContext>
   );

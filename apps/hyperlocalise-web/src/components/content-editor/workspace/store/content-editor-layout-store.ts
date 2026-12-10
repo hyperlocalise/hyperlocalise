@@ -64,6 +64,11 @@ export class ContentEditorLayoutStore {
   model: ContentEditorLayoutModel | null = null;
   /** A model the host should apply with `setModel`, cleared once it reports the change. */
   pendingModel: ContentEditorLayoutModel | null = null;
+  /**
+   * The models of the open popout windows, by popout id. The library's `getState()` isn't
+   * observable, so each popout's workspace reports its model here.
+   */
+  popoutModels: ReadonlyMap<string, ContentEditorLayoutModel> = new Map();
   /** Bumped on every reported change, for persistence to save after. */
   revision = 0;
   private undoStack: ContentEditorLayoutModel[] = [];
@@ -79,6 +84,7 @@ export class ContentEditorLayoutStore {
       {
         model: observableRef,
         pendingModel: observableRef,
+        popoutModels: observableRef,
         undoStack: observableRef,
         applyingUndo: false,
         deps: false,
@@ -88,9 +94,20 @@ export class ContentEditorLayoutStore {
     );
   }
 
-  /** The views on screen; collapsed tabsets and background tabs don't count. */
+  /**
+   * The views on screen, in the main window and in popout windows; collapsed tabsets and
+   * background tabs don't count.
+   */
   get visibleViews(): readonly ContentEditorViewId[] {
-    return this.model ? selectVisibleLayoutViews(this.model) : [];
+    const views = this.model ? selectVisibleLayoutViews(this.model) : [];
+    for (const popoutModel of this.popoutModels.values()) {
+      for (const view of selectVisibleLayoutViews(popoutModel)) {
+        if (!views.includes(view)) {
+          views.push(view);
+        }
+      }
+    }
+    return views;
   }
 
   isVisible(id: ContentEditorViewId) {
@@ -123,6 +140,26 @@ export class ContentEditorLayoutStore {
     this.model = model;
     this.pendingModel = null;
     this.revision += 1;
+  }
+
+  /**
+   * A popout window's workspace mounted or changed. Popout changes don't go on the undo
+   * stack: undo restores the main window's layout only.
+   */
+  handlePopoutModelChanged(popoutId: string, model: ContentEditorLayoutModel) {
+    const next = new Map(this.popoutModels);
+    next.set(popoutId, model);
+    this.popoutModels = next;
+  }
+
+  /** A popout window closed; its tabs, if docked back, arrive through `handleModelChanged`. */
+  handlePopoutClosed(popoutId: string) {
+    if (!this.popoutModels.has(popoutId)) {
+      return;
+    }
+    const next = new Map(this.popoutModels);
+    next.delete(popoutId);
+    this.popoutModels = next;
   }
 
   /** Asks the host to replace the layout; the change comes back through `handleModelChanged`. */
