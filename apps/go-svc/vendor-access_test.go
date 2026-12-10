@@ -924,6 +924,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"GET cat/segments/{externalStringId}/comments",
 		"GET cat/segments/{externalStringId}/revisions",
 		"GET cat/segments/{externalStringId}/target",
+		// The translations of identical strings, only within the task's file.
+		"GET cat/segments/{externalStringId}/variants",
 		// Leaving the workspace: the caller's own membership.
 		"GET m/leave",
 		// The job list and a task's page, for the person's own open and waiting tasks.
