@@ -47,6 +47,9 @@ describe("wholeFileMatchesAdvancedQueueFilter", () => {
     );
     expect(wholeFileMatchesAdvancedQueueFilter(image, { comments: "with" })).toBe(false);
     expect(wholeFileMatchesAdvancedQueueFilter(image, { comments: "without" })).toBe(true);
+    expect(wholeFileMatchesAdvancedQueueFilter(image, { screenshots: "with" })).toBe(false);
+    expect(wholeFileMatchesAdvancedQueueFilter(image, { screenshots: "auto_only" })).toBe(false);
+    expect(wholeFileMatchesAdvancedQueueFilter(image, { screenshots: "without" })).toBe(true);
     expect(wholeFileMatchesAdvancedQueueFilter(image, { qaIssues: "with" })).toBe(false);
     expect(
       wholeFileMatchesAdvancedQueueFilter(image, {

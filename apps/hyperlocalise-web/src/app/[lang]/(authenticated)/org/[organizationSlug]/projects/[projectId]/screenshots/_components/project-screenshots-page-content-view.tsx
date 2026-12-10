@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useRef, useState, type DragEvent } from "react";
+import { useRef, useState, type DragEvent, type ReactNode } from "react";
 import {
   CheckCircleIcon,
   DotsThreeIcon,
@@ -107,6 +107,8 @@ export const DEFAULT_PROJECT_SCREENSHOTS_QUERY: ProjectScreenshotsQueryState = {
 };
 
 export type ProjectScreenshotsPageContentViewProps = {
+  /** How many strings have a screenshot; shown above the screenshots. */
+  coverageCard?: ReactNode;
   /** Opens the screenshot full screen, in edit mode for people who can manage. */
   onOpenScreenshot?: (screenshotId: string) => void;
   canManage: boolean;
@@ -188,6 +190,7 @@ function hasActiveFilters(query: ProjectScreenshotsQueryState) {
 
 export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageContentViewProps) {
   const {
+    coverageCard,
     onOpenScreenshot,
     canManage,
     isProviderProject,
@@ -276,6 +279,8 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
           <FormattedMessage {...messages.readOnlyNotice} />
         </TypographyP>
       ) : null}
+
+      {coverageCard}
 
       {canManage ? (
         <UploadPanel

@@ -363,17 +363,22 @@ describe("ContentEditorQueueToolbar", () => {
     await user.click(screen.getByRole("menuitem", { name: "Advanced Filter…" }));
 
     expect(await screen.findByRole("dialog", { name: "Advanced Filter" })).toBeInTheDocument();
-    expect(screen.queryByText("Screenshots")).not.toBeInTheDocument();
     // Native projects filter by their strings' tags through the labels fields.
     expect(screen.getByText("Labels: Include All")).toBeInTheDocument();
 
     await user.click(screen.getByLabelText("String type"));
     await user.click(screen.getByRole("option", { name: "ICU" }));
+    // Native strings filter by screenshot coverage, unreviewed automatic matches included.
+    await user.click(screen.getByLabelText("Screenshots"));
+    await user.click(screen.getByRole("option", { name: "Only unreviewed automatic matches" }));
     await user.click(screen.getByRole("button", { name: "Apply" }));
 
     expect(onQueueFilterChange).toHaveBeenCalledWith("all");
     expect(onQueueFilterQualifierChange).toHaveBeenCalledWith(undefined);
-    expect(onQueueAdvancedChange).toHaveBeenCalledWith({ stringType: "icu" });
+    expect(onQueueAdvancedChange).toHaveBeenCalledWith({
+      stringType: "icu",
+      screenshots: "auto_only",
+    });
   });
 
   it("hides the advanced filter for providers that do not support it", async () => {

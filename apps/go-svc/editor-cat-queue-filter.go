@@ -22,7 +22,10 @@ type editorCatAdvancedFilter struct {
 	QaIssues          string `json:"qaIssues"`
 	QaIssueType       string `json:"qaIssueType"`
 	Comments          string `json:"comments"`
-	Visibility        string `json:"visibility"`
+	// Visual context: with (a manual or accepted binding), without (no binding) or
+	// auto_only (only automatic matches nobody has accepted yet).
+	Screenshots string `json:"screenshots"`
+	Visibility  string `json:"visibility"`
 	// Native key tags, through the same label fields Crowdin labels use.
 	IncludeLabelMode string   `json:"includeLabelMode"`
 	IncludeLabelIDs  []string `json:"includeLabelIds"`
@@ -147,6 +150,11 @@ func compactEditorCatAdvancedFilter(filter editorCatAdvancedFilter) *editorCatAd
 		out.Comments = filter.Comments
 		has = true
 	}
+	switch filter.Screenshots {
+	case "with", "without", "auto_only":
+		out.Screenshots = filter.Screenshots
+		has = true
+	}
 	switch filter.Visibility {
 	case "visible", "hidden":
 		out.Visibility = filter.Visibility
@@ -258,6 +266,30 @@ func editorCatCommentsSQL(orgN, projectN, localeN int, without bool) string {
 		return `not ` + existsSQL
 	}
 	return existsSQL
+}
+
+// editorCatScreenshotsSQL keeps the keys in one visual-context coverage state. A manual
+// binding covers a key (accepting an automatic match makes it manual); a key with only
+// automatic bindings waits for review. The lookups use idx_project_visual_context_bindings_key.
+func editorCatScreenshotsSQL(state string, orgN, projectN int) string {
+	binding := func(source string) string {
+		sql := `exists (select 1 from project_visual_context_bindings vb where vb.organization_id=$` +
+			strconv.Itoa(orgN) + ` and vb.project_id=$` + strconv.Itoa(projectN) + ` and vb.translation_key_id=k.id`
+		if source != "" {
+			sql += ` and vb.source='` + source + `'`
+		}
+		return sql + `)`
+	}
+	switch state {
+	case "with":
+		return ` and ` + binding("manual")
+	case "without":
+		return ` and not ` + binding("")
+	case "auto_only":
+		return ` and ` + binding("auto") + ` and not ` + binding("manual")
+	default:
+		return ""
+	}
 }
 
 func editorCatHasIssuesSQL(orgN, projectN, localeN, issueTypeN int) string {
@@ -426,6 +458,7 @@ func editorCatAdvancedFilterSQL(filter *editorCatAdvancedFilter, orgN, projectN,
 	if filter.Comments == "without" {
 		sql += ` and ` + editorCatCommentsSQL(orgN, projectN, localeN, true)
 	}
+	sql += editorCatScreenshotsSQL(filter.Screenshots, orgN, projectN)
 	if filter.Visibility == "hidden" {
 		sql += ` and k.is_hidden = true`
 	}
@@ -505,6 +538,10 @@ func editorCatWholeFileMatchesAdvanced(subject editorCatWholeFileSubject, filter
 		return false
 	}
 	if filter.QaIssues == "with" || filter.QaIssueType != "" || filter.Comments == "with" {
+		return false
+	}
+	// A whole file has no strings to bind to a screenshot.
+	if filter.Screenshots == "with" || filter.Screenshots == "auto_only" {
 		return false
 	}
 	if filter.Visibility == "hidden" || len(filter.IncludeLabelIDs) > 0 || len(filter.ExcludeLabelIDs) > 0 || filter.JobID != "" {

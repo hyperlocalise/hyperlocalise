@@ -1,0 +1,268 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import Link from "next/link";
+import { useId, useState } from "react";
+import { ImageSquareIcon } from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
+import { FormattedMessage, useIntl } from "react-intl";
+
+import { Button } from "@/components/ui/button";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
+import { cn } from "@/lib/primitives/cn";
+import type {
+  ProjectVisualContextCoverageCounts,
+  ProjectVisualContextCoverageResponse,
+} from "@/lib/visual-context/project-screenshots.types";
+
+import { contextCoverageCardMessages as messages } from "./context-coverage-card.messages";
+import {
+  buildContextCoverageEditorHref,
+  CONTEXT_COVERAGE_COLLAPSED_FILE_COUNT,
+  contextCoveragePercents,
+} from "./context-coverage-model";
+
+const COVERED_TONE_CLASS = "bg-[var(--ds-green-700)]";
+const PENDING_TONE_CLASS = "bg-[var(--ds-amber-700)]";
+
+/** Prefix of every coverage query of a project, to refetch after bindings change. */
+export const contextCoverageQueryKey = (organizationSlug: string, projectId: string) =>
+  ["context-coverage", organizationSlug, projectId] as const;
+
+export type ContextCoverage = ProjectVisualContextCoverageResponse["coverage"];
+
+function CoverageBar({
+  counts,
+  label,
+  className,
+}: {
+  counts: ProjectVisualContextCoverageCounts;
+  label: string;
+  className?: string;
+}) {
+  const percents = contextCoveragePercents(counts);
+  return (
+    <div
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={percents.covered}
+      className={cn("relative flex h-1.5 w-full overflow-hidden rounded-full bg-muted", className)}
+    >
+      <div
+        className={cn("h-full transition-[width]", COVERED_TONE_CLASS)}
+        style={{ width: `${percents.covered}%` }}
+      />
+      <div
+        className={cn("h-full transition-[width]", PENDING_TONE_CLASS)}
+        style={{ width: `${percents.pending}%` }}
+      />
+    </div>
+  );
+}
+
+export function ContextCoverageCardView({
+  organizationSlug,
+  projectId,
+  coverage,
+  isError = false,
+}: {
+  organizationSlug: string;
+  projectId: string;
+  coverage: ContextCoverage | null;
+  isError?: boolean;
+}) {
+  const intl = useIntl();
+  const titleId = useId();
+  const [showAllFiles, setShowAllFiles] = useState(false);
+
+  if (isError) {
+    return (
+      <p className="text-[13px] leading-5 text-pretty text-muted-foreground">
+        <FormattedMessage {...messages.loadError} />
+      </p>
+    );
+  }
+  if (!coverage || coverage.totalStrings === 0) {
+    return null;
+  }
+
+  const percents = contextCoveragePercents(coverage);
+  const href = (state: "without" | "auto_only", sourcePath?: string | null) =>
+    buildContextCoverageEditorHref({
+      organizationSlug,
+      projectId,
+      branch: coverage.branch,
+      state,
+      sourcePath,
+    });
+  const files = showAllFiles
+    ? coverage.files
+    : coverage.files.slice(0, CONTEXT_COVERAGE_COLLAPSED_FILE_COUNT);
+  const canExpand = coverage.files.length > CONTEXT_COVERAGE_COLLAPSED_FILE_COUNT;
+  const barLabel = intl.formatMessage(messages.barLabel);
+
+  return (
+    <section
+      aria-labelledby={titleId}
+      className="flex flex-col gap-3 rounded-xl border border-border bg-card px-4 py-3"
+    >
+      <div className="flex items-start gap-3">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+          <ImageSquareIcon className="size-4" />
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <h2 id={titleId} className="text-sm font-medium text-foreground">
+            <FormattedMessage {...messages.title} />
+          </h2>
+          <p className="text-[13px] leading-5 text-pretty text-muted-foreground">
+            <FormattedMessage
+              {...messages.summary}
+              values={{
+                percent: intl.formatNumber(percents.covered / 100, { style: "percent" }),
+                covered: coverage.coveredStrings,
+                total: coverage.totalStrings,
+              }}
+            />
+            {coverage.pendingStrings > 0 ? (
+              <>
+                {" "}
+                <FormattedMessage
+                  {...messages.pendingSummary}
+                  values={{ count: coverage.pendingStrings }}
+                />
+              </>
+            ) : null}
+          </p>
+          <CoverageBar counts={coverage} label={barLabel} />
+          {coverage.uncoveredStrings > 0 || coverage.pendingStrings > 0 ? (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] leading-5">
+              {coverage.uncoveredStrings > 0 ? (
+                <Link href={href("without")} className="font-medium text-primary hover:underline">
+                  <FormattedMessage
+                    {...messages.uncoveredLink}
+                    values={{ count: coverage.uncoveredStrings }}
+                  />
+                </Link>
+              ) : null}
+              {coverage.pendingStrings > 0 ? (
+                <Link href={href("auto_only")} className="font-medium text-primary hover:underline">
+                  <FormattedMessage
+                    {...messages.pendingLink}
+                    values={{ count: coverage.pendingStrings }}
+                  />
+                </Link>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      </div>
+
+      {coverage.files.length > 1 ? (
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
+            <FormattedMessage {...messages.filesHeading} />
+          </span>
+          <ul className="flex flex-col">
+            {files.map((file) => {
+              const filePercents = contextCoveragePercents(file);
+              return (
+                <li
+                  key={file.sourcePath ?? ""}
+                  className="grid grid-cols-[minmax(0,1fr)_3rem] items-center gap-x-3 gap-y-1 border-t border-border/50 py-1.5 first:border-t-0 sm:grid-cols-[minmax(0,1fr)_8rem_3rem_9rem]"
+                >
+                  <span className="truncate font-mono text-[13px] text-foreground">
+                    {file.sourcePath ?? intl.formatMessage(messages.noFile)}
+                  </span>
+                  <CoverageBar counts={file} label={barLabel} className="hidden sm:flex" />
+                  <span className="text-end font-mono text-[13px] tabular-nums text-muted-foreground">
+                    {intl.formatNumber(filePercents.covered / 100, { style: "percent" })}
+                  </span>
+                  <span className="col-span-2 text-[13px] sm:col-span-1 sm:text-end">
+                    {file.uncoveredStrings === 0 && file.pendingStrings === 0 ? (
+                      <span className="text-muted-foreground">
+                        <FormattedMessage {...messages.fileComplete} />
+                      </span>
+                    ) : file.uncoveredStrings > 0 && file.sourcePath ? (
+                      <Link
+                        href={href("without", file.sourcePath)}
+                        className="font-medium text-primary hover:underline"
+                      >
+                        <FormattedMessage
+                          {...messages.fileUncoveredLink}
+                          values={{ count: file.uncoveredStrings }}
+                        />
+                      </Link>
+                    ) : null}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          {canExpand ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="w-fit"
+              onClick={() => setShowAllFiles((current) => !current)}
+            >
+              {showAllFiles ? (
+                <FormattedMessage {...messages.showFewerFiles} />
+              ) : (
+                <FormattedMessage
+                  {...messages.showAllFiles}
+                  values={{ count: coverage.files.length }}
+                />
+              )}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+/**
+ * How many of a native project's strings have a screenshot, with links that open the editor
+ * on the strings that still need one. Renders nothing while loading or when there are no strings.
+ */
+export function ContextCoverageCard({
+  organizationSlug,
+  projectId,
+  branch = DEFAULT_PROJECT_BRANCH_NAME,
+}: {
+  organizationSlug: string;
+  projectId: string;
+  branch?: string;
+}) {
+  const { client } = useGoSvcClient();
+  const coverageQuery = useQuery({
+    queryKey: [...contextCoverageQueryKey(organizationSlug, projectId), branch],
+    staleTime: 30_000,
+    queryFn: ({ signal }) =>
+      client.cat.visualContextCoverage(organizationSlug, projectId, { branch }, { signal }),
+  });
+
+  return (
+    <ContextCoverageCardView
+      organizationSlug={organizationSlug}
+      projectId={projectId}
+      coverage={coverageQuery.data?.coverage ?? null}
+      isError={coverageQuery.isError}
+    />
+  );
+}

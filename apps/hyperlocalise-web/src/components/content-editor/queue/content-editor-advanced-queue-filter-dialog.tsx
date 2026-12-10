@@ -42,6 +42,7 @@ import {
   advancedQueueFilterSupportsLabels,
   advancedQueueFilterSupportsPartialStatuses,
   advancedQueueFilterSupportsScreenshots,
+  advancedQueueFilterSupportsUnreviewedScreenshots,
   compactAdvancedQueueFilter,
   contentEditorAdvancedQueueFilterLabelLimit,
   nextAdvancedQueueFilterLabelIds,
@@ -252,6 +253,7 @@ export function ContentEditorAdvancedQueueFilterDialog({
   );
   const showLabels = advancedQueueFilterSupportsLabels(providerKind);
   const showScreenshots = advancedQueueFilterSupportsScreenshots(providerKind);
+  const showUnreviewedScreenshots = advancedQueueFilterSupportsUnreviewedScreenshots(providerKind);
   const showPartial = advancedQueueFilterSupportsPartialStatuses(providerKind);
   const selectPlaceholder = intl.formatMessage(messages.selectPlaceholder);
   const labelsQuery = useQuery({
@@ -305,6 +307,13 @@ export function ContentEditorAdvancedQueueFilterDialog({
     { value: "with", label: intl.formatMessage(messages.with) },
     { value: "without", label: intl.formatMessage(messages.without) },
   ];
+  const screenshotItems = showUnreviewedScreenshots
+    ? [
+        { value: "with", label: intl.formatMessage(messages.screenshotsWith) },
+        { value: "without", label: intl.formatMessage(messages.screenshotsWithout) },
+        { value: "auto_only", label: intl.formatMessage(messages.screenshotsAutoOnly) },
+      ]
+    : presenceItems;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -533,7 +542,7 @@ export function ContentEditorAdvancedQueueFilterDialog({
                   }))
                 }
                 placeholder={selectPlaceholder}
-                items={presenceItems}
+                items={screenshotItems}
               />
             </FilterRow>
           ) : null}

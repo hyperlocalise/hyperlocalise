@@ -155,6 +155,23 @@ export const contentEditorAdvancedFilterMessages = defineMessages({
     id: "2lyiINtqCm",
     description: "Label for the screenshots presence filter",
   },
+  screenshotsWith: {
+    defaultMessage: "Has a screenshot",
+    id: "hX+P2VPRW4",
+    description:
+      "Screenshots filter option for strings placed on a screenshot by hand or with an accepted match",
+  },
+  screenshotsWithout: {
+    defaultMessage: "No screenshot",
+    id: "CUd6ZL0jDc",
+    description: "Screenshots filter option for strings on no screenshot",
+  },
+  screenshotsAutoOnly: {
+    defaultMessage: "Only unreviewed automatic matches",
+    id: "ojGsOTXz42",
+    description:
+      "Screenshots filter option for strings found on a screenshot by automatic matching that nobody has reviewed yet",
+  },
   visibility: {
     defaultMessage: "Visibility",
     id: "kWx9tZbqdb",

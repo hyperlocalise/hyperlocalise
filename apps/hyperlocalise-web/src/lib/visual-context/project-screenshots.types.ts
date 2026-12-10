@@ -69,6 +69,31 @@ export type ProjectScreenshotListResponse = {
   canManage: boolean;
 };
 
+/**
+ * Visual context coverage counts. A string is covered when it has a manual binding
+ * (accepting an automatic match makes it manual), pending when it has only automatic
+ * bindings, and uncovered when it is on no screenshot. Hidden strings are not counted.
+ */
+export type ProjectVisualContextCoverageCounts = {
+  totalStrings: number;
+  coveredStrings: number;
+  pendingStrings: number;
+  uncoveredStrings: number;
+};
+
+export type ProjectVisualContextCoverageFile = ProjectVisualContextCoverageCounts & {
+  /** Null for strings that belong to no source file. */
+  sourcePath: string | null;
+};
+
+/** go-svc `GET .../visual-context/coverage`. Files come least covered first. */
+export type ProjectVisualContextCoverageResponse = {
+  coverage: ProjectVisualContextCoverageCounts & {
+    branch: string;
+    files: ProjectVisualContextCoverageFile[];
+  };
+};
+
 export const PROJECT_SCREENSHOT_PAGE_SIZE = 48;
 /** go-svc streams at most this many screenshots into one zip. */
 export const PROJECT_SCREENSHOT_ZIP_MAX = 100;

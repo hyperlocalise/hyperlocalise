@@ -21,6 +21,7 @@ import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { AiFeatureAction } from "@/components/billing/ai-feature-action";
 import { MarkdownPreview } from "@/components/markdown-editor/markdown-editor";
 import { QaAttentionCard } from "@/components/qa/qa-attention-card";
+import { ContextCoverageCard } from "@/components/visual-context/context-coverage-card";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
@@ -332,6 +333,7 @@ export type ProjectOverviewPageContentViewProps = {
   isLocaleProgressError: boolean;
   onCreateJob?: () => void;
   qaAttentionCard?: ReactNode;
+  contextCoverageCard?: ReactNode;
   renderLocaleAgentAction?: (row: ProjectLocaleProgressRow) => ReactNode;
 };
 
@@ -349,6 +351,7 @@ export function ProjectOverviewPageContentView({
   isLocaleProgressError,
   onCreateJob,
   qaAttentionCard,
+  contextCoverageCard,
   renderLocaleAgentAction,
 }: ProjectOverviewPageContentViewProps) {
   const intl = useIntl();
@@ -427,6 +430,7 @@ export function ProjectOverviewPageContentView({
           ) : project ? (
             <Rows spacing="4u">
               {qaAttentionCard}
+              {contextCoverageCard}
               <ProjectLocaleProgressList
                 locales={locales}
                 expectedLocaleCount={project.targetLocales.length}
@@ -601,6 +605,11 @@ export function ProjectOverviewPageContent({
         qaAttentionCard={
           isNative ? (
             <QaAttentionCard organizationSlug={organizationSlug} projectId={projectId} />
+          ) : null
+        }
+        contextCoverageCard={
+          isNative ? (
+            <ContextCoverageCard organizationSlug={organizationSlug} projectId={projectId} />
           ) : null
         }
         renderLocaleAgentAction={

@@ -14,6 +14,8 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   advancedQueueFilterSupportsLabels,
+  advancedQueueFilterSupportsScreenshots,
+  advancedQueueFilterSupportsUnreviewedScreenshots,
   includedTagsOnly,
   withIncludedTag,
   withoutShownScope,
@@ -149,6 +151,26 @@ describe("key job and tag filters", () => {
     expect(advancedQueueFilterSupportsLabels("native")).toBe(true);
     expect(advancedQueueFilterSupportsLabels("crowdin")).toBe(true);
     expect(advancedQueueFilterSupportsLabels("phrase")).toBe(false);
+  });
+});
+
+describe("screenshot coverage filter", () => {
+  it("round-trips each coverage state and rejects unknown ones", () => {
+    for (const screenshots of ["with", "without", "auto_only"] as const) {
+      expect(parseAdvancedQueueFilter(serializeAdvancedQueueFilter({ screenshots }))).toEqual({
+        screenshots,
+      });
+    }
+    expect(parseAdvancedQueueFilter(JSON.stringify({ screenshots: "some" }))).toBeUndefined();
+  });
+
+  it("offers screenshots on native and Crowdin projects, and unreviewed matches on native only", () => {
+    expect(advancedQueueFilterSupportsScreenshots(null)).toBe(true);
+    expect(advancedQueueFilterSupportsScreenshots("native")).toBe(true);
+    expect(advancedQueueFilterSupportsScreenshots("crowdin")).toBe(true);
+    expect(advancedQueueFilterSupportsScreenshots("phrase")).toBe(false);
+    expect(advancedQueueFilterSupportsUnreviewedScreenshots("native")).toBe(true);
+    expect(advancedQueueFilterSupportsUnreviewedScreenshots("crowdin")).toBe(false);
   });
 });
 
