@@ -182,6 +182,8 @@ export function selectDetailsPanelProps(
     intelligence: selectSegmentIntelligence(store, segment.id),
     segmentId: segment.id,
     segmentKey: segment.key,
+    ...(segment.occurrenceCount ? { occurrenceCount: segment.occurrenceCount } : {}),
+    targetLocale: segment.targetLocale,
     contentKind: segment.contentKind,
     targetText: segment.targetText,
     sourceText: segment.sourceText,

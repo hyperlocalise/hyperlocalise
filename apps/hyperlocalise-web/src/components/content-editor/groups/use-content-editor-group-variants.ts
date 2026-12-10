@@ -12,10 +12,12 @@
  * use of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { withCatBranch } from "@/lib/go-svc/go-svc-cat-api";
 
+import { flattenCatGroupCopies } from "./content-editor-group-copies";
 import { useContentEditorGrouping } from "./content-editor-grouping-context";
 
 type GroupedSegment = { occurrenceCount?: number; divergentLocales?: string[] };
@@ -34,16 +36,8 @@ export function catGroupVariantsQueryKeyRoot(organizationSlug: string, projectId
   return ["cat-group-variants", organizationSlug, projectId] as const;
 }
 
-/**
- * Distinct translations among the identical source strings a grouped row stands for.
- * Only fetched for rows the queue reports as divergent in `locale`.
- */
-export function useContentEditorGroupVariants(input: {
-  segment: GroupedSegment & { id: string };
-  locale: string;
-}) {
+function useCatGroupVariantsQuery(input: { segmentId: string; locale: string; enabled: boolean }) {
   const grouping = useContentEditorGrouping();
-  const enabled = useHasGroupTranslationVariants(input.segment, input.locale);
   return useQuery({
     queryKey: [
       ...catGroupVariantsQueryKeyRoot(grouping?.organizationSlug ?? "", grouping?.projectId ?? ""),
@@ -51,13 +45,13 @@ export function useContentEditorGroupVariants(input: {
       grouping?.sourcePaths ?? null,
       grouping?.branch ?? null,
       input.locale,
-      input.segment.id,
+      input.segmentId,
     ],
     queryFn: async ({ signal }) => {
       const body = await grouping!.client.cat.groupVariants(
         grouping!.organizationSlug,
         grouping!.projectId,
-        input.segment.id,
+        input.segmentId,
         {
           targetLocale: input.locale,
           sourcePath: grouping!.sourcePath,
@@ -68,7 +62,51 @@ export function useContentEditorGroupVariants(input: {
       );
       return body.variants;
     },
-    enabled,
+    enabled: input.enabled && grouping !== null,
     staleTime: 30_000,
   });
+}
+
+/**
+ * Distinct translations among the identical source strings a grouped row stands for.
+ * Only fetched for rows the queue reports as divergent in `locale`.
+ */
+export function useContentEditorGroupVariants(input: {
+  segment: GroupedSegment & { id: string };
+  locale: string;
+}) {
+  const enabled = useHasGroupTranslationVariants(input.segment, input.locale);
+  return useCatGroupVariantsQuery({ segmentId: input.segment.id, locale: input.locale, enabled });
+}
+
+/**
+ * Every copy a merged row stands for, with each copy's key, note and character limit.
+ * Shares the variants request, so a divergent row does not fetch twice.
+ */
+export function useContentEditorGroupCopies(input: {
+  segmentId?: string;
+  occurrenceCount?: number;
+  locale?: string;
+}) {
+  const grouping = useContentEditorGrouping();
+  const enabled =
+    grouping?.view === "grouped" &&
+    Boolean(input.segmentId) &&
+    Boolean(input.locale) &&
+    (input.occurrenceCount ?? 0) > 1;
+  const query = useCatGroupVariantsQuery({
+    segmentId: input.segmentId ?? "",
+    locale: input.locale ?? "",
+    enabled,
+  });
+  const copies = useMemo(
+    () => (query.data ? flattenCatGroupCopies(query.data) : undefined),
+    [query.data],
+  );
+  return {
+    enabled,
+    isLoading: enabled && query.isPending,
+    isError: enabled && query.isError,
+    copies,
+  };
 }

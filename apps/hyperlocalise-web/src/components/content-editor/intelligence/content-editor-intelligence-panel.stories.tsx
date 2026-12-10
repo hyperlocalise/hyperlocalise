@@ -11,7 +11,13 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useState, type ReactNode } from "react";
 import { expect, fn, userEvent } from "storybook/test";
+
+import { ContentEditorGroupingProvider } from "@/components/content-editor/groups/content-editor-grouping-context";
+import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
+import type { CatGroupVariant } from "@/lib/go-svc/go-svc-cat-groups.types";
 
 import {
   contentEditorSegmentsFixture,
@@ -202,5 +208,84 @@ export const LockedString: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Dashboard card", { exact: true })).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Use" })).not.toBeInTheDocument();
+  },
+};
+
+const mergedRowVariants: CatGroupVariant[] = [
+  {
+    text: "",
+    isApproved: false,
+    occurrences: [
+      {
+        id: "merged-1",
+        key: "header.cta.start",
+        sourcePath: "locales/en/common.json",
+        isLocked: false,
+        context: "Header button. Keep it short.",
+        maxLength: 12,
+      },
+      {
+        id: "merged-2",
+        key: "footer.links.start",
+        sourcePath: "locales/en/footer.json",
+        isLocked: false,
+        context: "Footer link to the onboarding guide.",
+      },
+    ],
+  },
+];
+
+function MergedRowGrouping({ children }: { children: ReactNode }) {
+  const [queryClient] = useState(
+    () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  );
+  const client = {
+    cat: { groupVariants: fn().mockResolvedValue({ variants: mergedRowVariants }) },
+  } as unknown as GoSvcClient;
+  return (
+    <QueryClientProvider client={queryClient}>
+      <ContentEditorGroupingProvider
+        value={{
+          view: "grouped",
+          preference: null,
+          changeView: fn(),
+          client,
+          organizationSlug: "acme",
+          projectId: "p1",
+          sourcePath: "*",
+          canEdit: true,
+          saveVariant: fn().mockResolvedValue(undefined),
+        }}
+      >
+        {children}
+      </ContentEditorGroupingProvider>
+    </QueryClientProvider>
+  );
+}
+
+export const MergedRowWithDifferentNotes: Story = {
+  decorators: [
+    (Story) => (
+      <MergedRowGrouping>
+        <Story />
+      </MergedRowGrouping>
+    ),
+  ],
+  args: {
+    intelligence: {
+      ...contentEditorIntelligenceFixture,
+      productMeaning: "Header button. Keep it short.",
+    },
+    segmentId: "merged-1",
+    occurrenceCount: 2,
+    targetLocale: "fr-FR",
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByText("The 2 copies merged into this row have different context notes."),
+    ).toBeInTheDocument();
+    await expect(canvas.getByText("Footer link to the onboarding guide.")).toBeInTheDocument();
+    await expect(canvas.getByText("header.cta.start")).toBeInTheDocument();
+    await expect(canvas.getByText("12 chars max")).toBeInTheDocument();
   },
 };

@@ -488,6 +488,43 @@ func TestEditorCatGroupedSaveAnywayStillBlocksPlaceholderMismatch(t *testing.T) 
 	}
 }
 
+func TestEditorCatGroupVariantsListEachCopysContextNote(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	file := mustEditorCatSourceFile(t, scope, "a.json")
+	header := mustEditorCatKey(t, scope, file, "header.cta", "Start")
+	footer := mustEditorCatKey(t, scope, file, "footer.cta", "Start")
+	blank := mustEditorCatKey(t, scope, file, "modal.cta", "Start")
+	_, err := scope.Pool.Exec(t.Context(), `update project_translation_keys set context='Header button', max_length=8 where id=$1`, header)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(t.Context(), `update project_translation_keys set context='Footer link' where id=$1`, footer)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(t.Context(), `update project_translation_keys set context='  ' where id=$1`, blank)
+	require.NoError(t, err)
+
+	path := editorCatPathFor(scope, "/files/detail/cat/segments/"+header+"/variants?targetLocale=fr&sourcePath=a.json&groupSourcePath=a.json")
+	rec := editorCatRequestScope(api, scope, http.MethodGet, path, "")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var body struct {
+		Variants []editorCatGroupVariant `json:"variants"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	require.Len(t, body.Variants, 1)
+
+	byID := map[string]editorCatGroupOccurrence{}
+	for _, occurrence := range body.Variants[0].Occurrences {
+		byID[occurrence.ID] = occurrence
+	}
+	require.Len(t, byID, 3)
+	require.NotNil(t, byID[header].Context)
+	require.Equal(t, "Header button", *byID[header].Context)
+	require.NotNil(t, byID[header].MaxLength)
+	require.Equal(t, 8, *byID[header].MaxLength)
+	require.NotNil(t, byID[footer].Context)
+	require.Equal(t, "Footer link", *byID[footer].Context)
+	require.Nil(t, byID[footer].MaxLength)
+	require.Nil(t, byID[blank].Context, "a blank note is omitted")
+}
+
 func TestEditorCatGroupVariantsRejectsForeignSegment(t *testing.T) {
 	foreign := testenv.Seed(t, testenv.Options{Role: "translator", WithProject: true})
 	foreignFile := mustEditorCatSourceFile(t, foreign, "a.json")

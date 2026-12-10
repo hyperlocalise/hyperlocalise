@@ -143,4 +143,35 @@ export const groupMessages = defineMessages({
       "These identical strings have different translations. Save each translation separately or use Apply to all.",
     description: "Error when saving a single translation for a grouped row whose copies disagree",
   },
+  copiesWithDifferentNotes: {
+    id: "1iRIvoloD1",
+    defaultMessage:
+      "The {count, plural, one {# copy} other {# copies}} merged into this row have different context notes.",
+    description: "Context section hint on a merged row whose copies carry different context notes",
+  },
+  copiesSharingNote: {
+    id: "ZidFx+XmFO",
+    defaultMessage: "Used by {count, plural, one {# copy} other {# copies}}",
+    description: "Context section label above the copies a merged row stands for",
+  },
+  noContextNote: {
+    id: "mU1vUaeGue",
+    defaultMessage: "No context note",
+    description: "Placeholder for merged-row copies that have no context note",
+  },
+  copyLimit: {
+    id: "RNVxsRVHIl",
+    defaultMessage: "{count, plural, one {# char} other {# chars}} max",
+    description: "Character limit of one copy of a merged row",
+  },
+  copiesLoadFailed: {
+    id: "UHS4xAMePz",
+    defaultMessage: "Could not load the context notes of the other copies.",
+    description: "Error when the copies of a merged row cannot be loaded in the Context section",
+  },
+  copiesAria: {
+    id: "G+0lih5Z5u",
+    defaultMessage: "Copies of this string",
+    description: "Accessible label for the list of copies a merged row stands for",
+  },
 });

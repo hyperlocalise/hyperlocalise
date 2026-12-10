@@ -46,6 +46,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCatShortcutHotkey } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
+import { ContentEditorMergedRowContext } from "@/components/content-editor/groups/content-editor-group-copy-notes";
 import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/workspace/content-editor-section-error-boundary";
 import { countRunes } from "@/lib/qa/count-runes";
 
@@ -83,6 +84,10 @@ export type ContentEditorDetailsSectionProps = {
   intelligence: ContentEditorSegmentIntelligence;
   segmentId?: string;
   segmentKey?: string;
+  /** Merged rows: how many copies the row stands for, including itself. */
+  occurrenceCount?: number;
+  /** The queue's target locale. Merged rows read their copies in it. */
+  targetLocale?: string;
   contentKind?: ContentEditorContentKind;
   targetText?: string;
   /** Shown, and editable where the project allows it, when given. */
@@ -361,19 +366,28 @@ export function ContentEditorDetailsContextSection(props: ContentEditorDetailsSe
       title={intl.formatMessage(contentEditorIntelligencePanelMessages.fileContextTitle)}
       icon={FileIcon}
     >
-      {hasFileContext ? (
-        <ContentEditorExpandableContent key={sectionKey(props)}>
-          <MarkdownContent
-            value={props.intelligence.productMeaning ?? ""}
-            contentClassName="px-0 py-0 text-sm leading-relaxed text-foreground"
-            ariaLabel={intl.formatMessage(contentEditorIntelligencePanelMessages.fileContextAria)}
-          />
-        </ContentEditorExpandableContent>
-      ) : (
-        <p className="text-sm leading-relaxed text-subtle-foreground">
-          <FormattedMessage {...contentEditorIntelligencePanelMessages.noFileContext} />
-        </p>
-      )}
+      <ContentEditorExpandableContent key={sectionKey(props)}>
+        <ContentEditorMergedRowContext
+          segmentId={props.segmentId}
+          occurrenceCount={props.occurrenceCount}
+          locale={props.targetLocale}
+          note={
+            hasFileContext ? (
+              <MarkdownContent
+                value={props.intelligence.productMeaning ?? ""}
+                contentClassName="px-0 py-0 text-sm leading-relaxed text-foreground"
+                ariaLabel={intl.formatMessage(
+                  contentEditorIntelligencePanelMessages.fileContextAria,
+                )}
+              />
+            ) : (
+              <p className="text-sm leading-relaxed text-subtle-foreground">
+                <FormattedMessage {...contentEditorIntelligencePanelMessages.noFileContext} />
+              </p>
+            )
+          }
+        />
+      </ContentEditorExpandableContent>
     </ContentEditorDetailsSection>
   );
 }

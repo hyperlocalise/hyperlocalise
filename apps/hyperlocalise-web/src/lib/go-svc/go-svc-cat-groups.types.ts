@@ -17,6 +17,8 @@ export interface CatGroupOccurrence {
   isLocked: boolean;
   /** Present when the key has a character limit; omitted or non-positive means none. */
   maxLength?: number | null;
+  /** The key's context note. Copies of one source string can carry different notes. */
+  context?: string | null;
 }
 
 /** One distinct translation shared by some occurrences of an identical source string. */
