@@ -31,7 +31,12 @@ export function ContentEditorQueueSkeletonList({
   const intl = useIntl();
 
   return (
-    <div className={cn("min-h-0 flex-1 overflow-hidden px-(--editor-panel-px) pb-(--editor-panel-py)", className)}>
+    <div
+      className={cn(
+        "min-h-0 flex-1 overflow-hidden px-(--editor-panel-px) pb-(--editor-panel-py)",
+        className,
+      )}
+    >
       <ul
         className="space-y-2"
         aria-busy="true"

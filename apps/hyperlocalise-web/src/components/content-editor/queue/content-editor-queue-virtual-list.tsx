@@ -112,7 +112,10 @@ export function ContentEditorQueueVirtualList({
   return (
     <div
       ref={parentRef}
-      className={cn("min-h-0 flex-1 overflow-auto [overflow-anchor:none] px-(--editor-panel-px) pb-(--editor-panel-py)", className)}
+      className={cn(
+        "min-h-0 flex-1 overflow-auto [overflow-anchor:none] px-(--editor-panel-px) pb-(--editor-panel-py)",
+        className,
+      )}
     >
       <ul className="relative w-full" style={{ height: `${virtualizer.getTotalSize()}px` }}>
         {virtualizer.getVirtualItems().map((virtualRow) => {

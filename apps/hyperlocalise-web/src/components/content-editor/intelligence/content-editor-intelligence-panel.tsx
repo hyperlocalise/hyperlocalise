@@ -404,7 +404,12 @@ export function ContentEditorIntelligencePanel({
       // No left border: the panel sits beside a resize handle that draws the line.
       className="flex h-full min-h-0 flex-col bg-background"
     >
-      <div className={cn("space-y-2 px-(--editor-panel-px) py-(--editor-panel-py)", embedded ? null : "border-b border-border")}>
+      <div
+        className={cn(
+          "space-y-2 px-(--editor-panel-px) py-(--editor-panel-py)",
+          embedded ? null : "border-b border-border",
+        )}
+      >
         {/* Embedded in the Details tab, the tab header already names the panel. */}
         {embedded ? null : (
           <div>
