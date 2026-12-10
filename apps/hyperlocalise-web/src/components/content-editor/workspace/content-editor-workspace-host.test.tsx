@@ -62,6 +62,20 @@ describe("ContentEditorWorkspaceHost", () => {
     localStorage.clear();
   });
 
+  it("fetches for the views the docking layout shows", () => {
+    const workspace = createCatWorkspace(createContentEditorWorkspaceState());
+    workspace.ui.setDockingWorkspaceEnabled(true);
+    workspace.ui.setViewMode("side-by-side");
+    workspace.layout.openFamily("strings");
+    expect([...workspace.visibleViews].sort()).toEqual(["grid", "tm"]);
+
+    workspace.layout.handleModelChanged(collapseRight(workspace.layout.model!), {
+      reason: "collapse",
+      isUserInteraction: true,
+    });
+    expect([...workspace.visibleViews]).toEqual(["grid"]);
+  });
+
   it("renders today's arrangement: the grid, with the Details tools beside it", () => {
     const workspace = renderHost();
 

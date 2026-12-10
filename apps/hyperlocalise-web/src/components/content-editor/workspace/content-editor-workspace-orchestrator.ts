@@ -34,6 +34,7 @@ import type {
   ContentEditorWorkspaceShell,
   ContentEditorWorkspaceState,
 } from "@/components/content-editor/shared/types";
+import { isContentEditorAssetContentKind } from "@/components/content-editor/shared/content-editor-content-kind";
 import { mapSegmentComments } from "@/components/content-editor/project-file/project-file-content-editor-mapper";
 import { ContentEditorPageStore } from "@/components/content-editor/page/content-editor-page-store";
 
@@ -56,6 +57,11 @@ import {
 import { composeLazySegmentView, composeSegmentView } from "./store/content-editor-segment-view";
 import { ContentEditorWorkspaceUiStore } from "./store/content-editor-workspace-ui-store";
 import { ContentEditorWorkspaceViewInputsStore } from "./store/content-editor-workspace-view-inputs-store";
+import {
+  contentEditorVisibleViewsEqual,
+  resolveContentEditorVisibleViews,
+} from "./views/content-editor-visible-views";
+import type { ContentEditorViewId } from "./views/content-editor-view-registry";
 
 import { ContentEditorGroupVariantsRegistry } from "../groups/content-editor-group-variants-store";
 import { ContentEditorImageGenerationStore } from "../multilingual/content-editor-image-generation-store";
@@ -183,6 +189,7 @@ export class ContentEditorWorkspaceOrchestrator {
         reviewSequence: false,
         fileScopeGeneration: false,
         loadingSegmentIds: computed({ equals: loadingSegmentIdsEqual }),
+        visibleViews: computed({ equals: contentEditorVisibleViewsEqual }),
       },
       { autoBind: true },
     );
@@ -573,6 +580,32 @@ export class ContentEditorWorkspaceOrchestrator {
 
   get intelligenceSegmentId() {
     return this.selectedSegmentId;
+  }
+
+  /**
+   * The registered views on screen, derived from today's fixed layouts, or from the
+   * docking layout while the docking workspace shows the string. The intelligence
+   * controller fetches only what these views show.
+   */
+  get visibleViews(): ReadonlySet<ContentEditorViewId> {
+    const segment = this.intelligenceSegmentView;
+    const isDocked =
+      this.ui.dockingWorkspaceEnabled &&
+      !this.viewInputs.isCompact &&
+      this.ui.viewMode !== "multilingual";
+    if (isDocked && segment && this.layout.model) {
+      return new Set(this.layout.visibleViews);
+    }
+    return resolveContentEditorVisibleViews({
+      viewMode: this.ui.viewMode,
+      isCompact: this.viewInputs.isCompact,
+      compactPanel: this.viewInputs.compactPanel,
+      multilingualViewAvailable: this.ui.multilingualViewAvailable,
+      hasSelectedSegment: Boolean(segment),
+      detailsPanelCollapsed: this.ui.detailsPanelCollapsed,
+      detailsTab: this.ui.detailsTab,
+      hasUnicodeTab: !segment || !isContentEditorAssetContentKind(segment.contentKind),
+    });
   }
 
   get intelligenceSegmentView(): ContentEditorSegment | undefined {

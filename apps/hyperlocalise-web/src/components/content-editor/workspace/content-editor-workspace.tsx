@@ -49,7 +49,6 @@ import {
   CONTENT_EDITOR_FILE_LAYOUT,
   CONTENT_EDITOR_MULTILINGUAL_LAYOUT,
   CONTENT_EDITOR_SIDE_BY_SIDE_LAYOUT,
-  isContentEditorDetailsViewId,
 } from "./views/content-editor-view-layouts";
 import { ContentEditorLayoutPane } from "./views/content-editor-view-outlet";
 import {
@@ -137,8 +136,7 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
     views.sync(inputs);
   });
 
-  const { multilingual, selectedSegment, onIntelligencePanelVisible, onLoadSegmentConcordance } =
-    inputs;
+  const { multilingual, selectedSegment } = inputs;
   const viewMode = store.ui.viewMode;
   const density = store.ui.density;
   const oneLine = store.ui.oneLine ? "true" : undefined;
@@ -177,48 +175,6 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
   const isDocked = store.ui.dockingWorkspaceEnabled && !isCompact && viewMode !== "multilingual";
   const isSideBySideDesktop = viewMode === "side-by-side" && !isCompact && !isDocked;
   const isFileView = viewMode === "file";
-  const selectedSegmentIdForIntelligence = store.intelligenceSegmentId;
-  const isDockedDetailsVisible =
-    isDocked &&
-    store.layout.visibleViews.some(
-      (view) => isContentEditorDetailsViewId(view) || view === "qa" || view === "comments",
-    );
-  const isIntelligencePanelVisible = Boolean(
-    selectedSegmentIdForIntelligence &&
-    (isDocked
-      ? isDockedDetailsVisible
-      : (!isCompact || activePanel === "ai") &&
-        !isSideBySideDesktop &&
-        viewMode !== "multilingual"),
-  );
-  const shouldLoadGlossaryConcordance = Boolean(
-    selectedSegmentIdForIntelligence && viewMode !== "multilingual",
-  );
-
-  useEffect(() => {
-    if (!selectedSegmentIdForIntelligence) {
-      return;
-    }
-
-    if (!isIntelligencePanelVisible && !isSideBySideDesktop) {
-      return;
-    }
-
-    onIntelligencePanelVisible?.(selectedSegmentIdForIntelligence);
-  }, [
-    isIntelligencePanelVisible,
-    isSideBySideDesktop,
-    onIntelligencePanelVisible,
-    selectedSegmentIdForIntelligence,
-  ]);
-
-  useEffect(() => {
-    if (!shouldLoadGlossaryConcordance) {
-      return;
-    }
-
-    onLoadSegmentConcordance?.(selectedSegmentIdForIntelligence);
-  }, [onLoadSegmentConcordance, selectedSegmentIdForIntelligence, shouldLoadGlossaryConcordance]);
 
   const showTranslationViewSkeleton = store.ui.translationViewLoading;
   const workspaceClassName = cn(

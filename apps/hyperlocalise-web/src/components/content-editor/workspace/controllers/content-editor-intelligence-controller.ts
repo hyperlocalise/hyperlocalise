@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { reaction, type IReactionDisposer } from "mobx";
 import type { IntlShape } from "react-intl";
 
 import {
@@ -22,6 +23,31 @@ import type {
 } from "@/components/content-editor/shared/dependencies";
 
 import type { ContentEditorWorkspaceOrchestrator } from "../content-editor-workspace-orchestrator";
+import type { ContentEditorViewId } from "../views/content-editor-view-registry";
+
+/** What the controller fetches for a string, keyed by the views that show it. */
+export type ContentEditorIntelligenceFetch = "concordance" | "agentContext" | "visualContext";
+
+/**
+ * The views that show each fetch. Concordance also feeds the glossary highlights and
+ * guidance around the editing surfaces, so those surfaces need it as well as TM.
+ */
+export const CONTENT_EDITOR_INTELLIGENCE_FETCH_VIEWS: Record<
+  ContentEditorIntelligenceFetch,
+  readonly ContentEditorViewId[]
+> = {
+  concordance: ["tm", "segment", "grid", "file-preview"],
+  agentContext: ["context", "agent"],
+  visualContext: ["visual"],
+};
+
+/** Whether any visible view shows `fetch`. */
+export function isContentEditorIntelligenceFetchVisible(
+  fetch: ContentEditorIntelligenceFetch,
+  visibleViews: ReadonlySet<ContentEditorViewId>,
+) {
+  return CONTENT_EDITOR_INTELLIGENCE_FETCH_VIEWS[fetch].some((view) => visibleViews.has(view));
+}
 
 export interface ContentEditorIntelligenceControllerPorts {
   intl: IntlShape;
@@ -39,6 +65,7 @@ export type ContentEditorIntelligenceWorkspace = Pick<
   | "fileScopeGeneration"
   | "getSegmentView"
   | "intelligence"
+  | "intelligenceSegmentId"
   | "isFileScopeCurrent"
   | "mergeSegmentIntelligence"
   | "removeFormatCheck"
@@ -47,6 +74,7 @@ export type ContentEditorIntelligenceWorkspace = Pick<
   | "selectedSegmentId"
   | "setVisualContextLoading"
   | "upsertFormatCheck"
+  | "visibleViews"
 >;
 
 export class ContentEditorIntelligenceController {
@@ -60,6 +88,7 @@ export class ContentEditorIntelligenceController {
   private concordanceGenerationBySegmentId = new Map<string, number>();
   private visualContextLoadingSegmentId: string | null = null;
   private disposed = false;
+  private visibleViewsDisposer?: IReactionDisposer;
 
   constructor(
     private readonly workspace: ContentEditorIntelligenceWorkspace,
@@ -82,7 +111,9 @@ export class ContentEditorIntelligenceController {
     }
     if (previousServices?.lookupSegmentContext !== ports.services?.lookupSegmentContext) {
       this.invalidateContextLookupGeneration();
-      this.panelVisible(this.workspace.selectedSegmentId);
+      if (this.visibleViewsDisposer) {
+        this.showVisibleViews(this.workspace.intelligenceSegmentId, this.workspace.visibleViews);
+      }
     }
     if (
       previousServices?.lookupSegmentVisualContext !== ports.services?.lookupSegmentVisualContext
@@ -93,11 +124,52 @@ export class ContentEditorIntelligenceController {
 
   start() {
     this.disposed = false;
+    this.visibleViewsDisposer?.();
+    // Fetch when a view becomes visible for the string; hidden views fetch nothing.
+    // Attempts are remembered per string, so reopening a view doesn't fetch again.
+    this.visibleViewsDisposer = reaction(
+      () => {
+        const segmentId = this.workspace.intelligenceSegmentId;
+        return {
+          segmentId,
+          hasSegment: Boolean(segmentId && this.workspace.getSegmentView(segmentId)),
+          visibleViews: this.workspace.visibleViews,
+        };
+      },
+      ({ segmentId, hasSegment, visibleViews }) => {
+        if (hasSegment) {
+          this.showVisibleViews(segmentId, visibleViews);
+        }
+      },
+      {
+        fireImmediately: true,
+        // visibleViews is a computed that keeps its set while the views are the same.
+        equals: (a, b) =>
+          a.segmentId === b.segmentId &&
+          a.hasSegment === b.hasSegment &&
+          a.visibleViews === b.visibleViews,
+      },
+    );
   }
 
   dispose() {
     this.disposed = true;
+    this.visibleViewsDisposer?.();
+    this.visibleViewsDisposer = undefined;
     this.inFlight.clear();
+  }
+
+  /** Fetches, for one string, what the visible views show and nothing else. */
+  showVisibleViews(segmentId: string, visibleViews: ReadonlySet<ContentEditorViewId>) {
+    if (isContentEditorIntelligenceFetchVisible("concordance", visibleViews)) {
+      this.ensureConcordance(segmentId);
+    }
+    if (isContentEditorIntelligenceFetchVisible("agentContext", visibleViews)) {
+      this.ensureCachedAgentContext(segmentId);
+    }
+    if (isContentEditorIntelligenceFetchVisible("visualContext", visibleViews)) {
+      this.ensureVisualContext(segmentId);
+    }
   }
 
   invalidateFileScope() {
@@ -202,40 +274,47 @@ export class ContentEditorIntelligenceController {
     void this.loadConcordance(segmentId);
   }
 
+  /** Fetches everything the Details stack shows for one string. */
   panelVisible(segmentId: string) {
+    this.ensureConcordance(segmentId);
+    this.ensureCachedAgentContext(segmentId);
+    this.ensureVisualContext(segmentId);
+  }
+
+  private ensureCachedAgentContext(segmentId: string) {
     const segment = this.workspace.getSegmentView(segmentId);
-    if (!segment) {
+    const lookupSegmentContext = this.ports.services?.lookupSegmentContext;
+    if (
+      !segment ||
+      !lookupSegmentContext ||
+      this.workspace.segmentIntelligence[segmentId]?.agentContext !== undefined ||
+      this.contextAttempts.has(segmentId)
+    ) {
       return;
     }
 
-    this.ensureConcordance(segmentId);
+    const contextGeneration = this.contextGeneration;
+    this.contextAttempts.add(segmentId);
+    void lookupSegmentContext(segment, { cachedOnly: true })
+      .then((agentContext) => {
+        if (
+          this.disposed ||
+          contextGeneration !== this.contextGeneration ||
+          !agentContext?.trim()
+        ) {
+          return;
+        }
+        this.workspace.mergeSegmentIntelligence(segmentId, { agentContext });
+        this.workspace.revealAgentContext(segmentId);
+        this.workspace.removeFormatCheck(segmentId, `context-lookup-failed-${segmentId}`);
+      })
+      .catch(() => undefined);
+  }
 
-    const { lookupSegmentContext, lookupSegmentVisualContext } = this.ports.services ?? {};
-
-    if (
-      lookupSegmentContext &&
-      this.workspace.segmentIntelligence[segmentId]?.agentContext === undefined &&
-      !this.contextAttempts.has(segmentId)
-    ) {
-      const contextGeneration = this.contextGeneration;
-      this.contextAttempts.add(segmentId);
-      void lookupSegmentContext(segment, { cachedOnly: true })
-        .then((agentContext) => {
-          if (
-            this.disposed ||
-            contextGeneration !== this.contextGeneration ||
-            !agentContext?.trim()
-          ) {
-            return;
-          }
-          this.workspace.mergeSegmentIntelligence(segmentId, { agentContext });
-          this.workspace.revealAgentContext(segmentId);
-          this.workspace.removeFormatCheck(segmentId, `context-lookup-failed-${segmentId}`);
-        })
-        .catch(() => undefined);
-    }
-
-    if (!lookupSegmentVisualContext) {
+  private ensureVisualContext(segmentId: string) {
+    const segment = this.workspace.getSegmentView(segmentId);
+    const lookupSegmentVisualContext = this.ports.services?.lookupSegmentVisualContext;
+    if (!segment || !lookupSegmentVisualContext) {
       return;
     }
     if (this.workspace.segmentIntelligence[segmentId]?.visualContext) {

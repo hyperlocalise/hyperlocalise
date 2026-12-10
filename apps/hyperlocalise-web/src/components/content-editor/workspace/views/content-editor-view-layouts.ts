@@ -10,9 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { CONTENT_EDITOR_DETAILS_SECTION_ORDER } from "@/components/content-editor/intelligence/content-editor-details-section-views";
-
-import type { ContentEditorDetailsSectionId } from "../store/content-editor-details-sections-store";
+import {
+  CONTENT_EDITOR_DETAILS_SECTION_ORDER,
+  type ContentEditorDetailsSectionId,
+} from "../store/content-editor-details-sections-store";
 import type { ContentEditorViewId } from "./content-editor-view-registry";
 
 /**

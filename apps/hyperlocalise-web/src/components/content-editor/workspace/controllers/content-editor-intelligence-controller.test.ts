@@ -26,7 +26,7 @@ const intl = {
 function createTestWorkspace(
   overrides: Parameters<typeof createContentEditorWorkspaceState>[0] = {},
 ) {
-  return createCatWorkspace(
+  const workspace = createCatWorkspace(
     createContentEditorWorkspaceState({
       selectedSegmentId: "seg-02",
       segments: [
@@ -64,6 +64,11 @@ function createTestWorkspace(
       ...overrides,
     }),
   );
+  // Only the strings list is on screen, so starting the controller fetches nothing
+  // and each test drives the fetch it covers. "visible views" sets its own layout.
+  workspace.viewInputs.setCompact(true);
+  workspace.viewInputs.showCompactPanel("queue");
+  return workspace;
 }
 
 let activeController: ContentEditorIntelligenceController | undefined;
@@ -683,13 +688,16 @@ describe("ContentEditorIntelligenceController", () => {
           }),
       );
       const newLookup = vi.fn().mockResolvedValue("New repository context.");
-      const { controller, workspace } = createController(undefined, {
+      const testWorkspace = createTestWorkspace();
+      // The repository's context is fetched again only while a view shows it.
+      testWorkspace.viewInputs.showCompactPanel("ai");
+      const { controller, workspace } = createController(testWorkspace, {
         intl,
         services: { lookupSegmentContext: oldLookup },
       });
       workspace.setTargetText("seg-02", "Unsaved draft");
 
-      controller.panelVisible("seg-02");
+      expect(oldLookup).toHaveBeenCalledTimes(1);
       controller.configure({
         intl,
         services: { lookupSegmentContext: newLookup },
@@ -707,6 +715,123 @@ describe("ContentEditorIntelligenceController", () => {
       await Promise.resolve();
 
       expect(workspace.segmentIntelligence["seg-02"]?.agentContext).toBe("New repository context.");
+    });
+  });
+
+  describe("visible views", () => {
+    function createVisibleViewsController(
+      layout: (workspace: ReturnType<typeof createTestWorkspace>) => void,
+    ) {
+      const services = {
+        lookupSegmentConcordance: vi.fn().mockResolvedValue({
+          glossaryTerms: [],
+          translationMemoryMatches: [],
+        }),
+        lookupSegmentContext: vi.fn().mockResolvedValue(null),
+        lookupSegmentVisualContext: vi.fn().mockResolvedValue({ screenshots: [] }),
+      };
+      const workspace = createTestWorkspace();
+      workspace.viewInputs.setCompact(false);
+      workspace.viewInputs.showCompactPanel("edit");
+      workspace.ui.setViewMode("comfortable", { persistViewMode: false });
+      workspace.ui.setDetailsPanelCollapsed(false, { persist: false });
+      layout(workspace);
+      const { controller } = createController(workspace, { intl, services });
+      return { controller, workspace, services };
+    }
+
+    function detailsLookupCounts(services: {
+      lookupSegmentContext: ReturnType<typeof vi.fn>;
+      lookupSegmentVisualContext: ReturnType<typeof vi.fn>;
+    }) {
+      return [
+        services.lookupSegmentContext.mock.calls.length,
+        services.lookupSegmentVisualContext.mock.calls.length,
+      ];
+    }
+
+    it("fetches what the visible Details views show when it starts", () => {
+      const { services } = createVisibleViewsController(() => undefined);
+
+      expect(services.lookupSegmentConcordance).toHaveBeenCalledTimes(1);
+      expect(detailsLookupCounts(services)).toEqual([1, 1]);
+    });
+
+    it("fetches only concordance for the editor while the Details panel is collapsed", () => {
+      const { services } = createVisibleViewsController((workspace) =>
+        workspace.ui.setDetailsPanelCollapsed(true, { persist: false }),
+      );
+
+      expect(services.lookupSegmentConcordance).toHaveBeenCalledTimes(1);
+      expect(detailsLookupCounts(services)).toEqual([0, 0]);
+    });
+
+    it("stops fetching while collapsed and fetches once when the panel reopens", () => {
+      const { workspace, services } = createVisibleViewsController((workspace) =>
+        workspace.ui.setDetailsPanelCollapsed(true, { persist: false }),
+      );
+
+      workspace.setSelectedSegmentId("seg-03");
+      expect(detailsLookupCounts(services)).toEqual([0, 0]);
+
+      workspace.ui.setDetailsPanelCollapsed(false, { persist: false });
+      expect(detailsLookupCounts(services)).toEqual([1, 1]);
+      expect(services.lookupSegmentContext).toHaveBeenCalledWith(
+        expect.objectContaining({ id: "seg-03" }),
+        { cachedOnly: true },
+      );
+
+      workspace.ui.setDetailsPanelCollapsed(true, { persist: false });
+      workspace.ui.setDetailsPanelCollapsed(false, { persist: false });
+      expect(detailsLookupCounts(services)).toEqual([1, 1]);
+    });
+
+    it("stops fetching Details when side by side switches to another tab", () => {
+      const { workspace, services } = createVisibleViewsController((workspace) => {
+        workspace.ui.setViewMode("side-by-side", { persistViewMode: false });
+        workspace.ui.openDetailsTab("qa");
+      });
+      expect(detailsLookupCounts(services)).toEqual([0, 0]);
+
+      workspace.setSelectedSegmentId("seg-03");
+      expect(detailsLookupCounts(services)).toEqual([0, 0]);
+      // The grid still highlights glossary terms, so concordance follows the selection.
+      expect(services.lookupSegmentConcordance).toHaveBeenCalledTimes(2);
+
+      workspace.ui.openDetailsTab("details");
+      expect(detailsLookupCounts(services)).toEqual([1, 1]);
+
+      workspace.ui.openDetailsTab("comments");
+      workspace.ui.openDetailsTab("details");
+      expect(detailsLookupCounts(services)).toEqual([1, 1]);
+    });
+
+    it("fetches nothing for a narrow-workspace tab that isn't selected", () => {
+      const { workspace, services } = createVisibleViewsController((workspace) => {
+        workspace.viewInputs.setCompact(true);
+        workspace.viewInputs.showCompactPanel("queue");
+      });
+      expect(services.lookupSegmentConcordance).not.toHaveBeenCalled();
+      expect(detailsLookupCounts(services)).toEqual([0, 0]);
+
+      workspace.viewInputs.showCompactPanel("ai");
+      expect(services.lookupSegmentConcordance).toHaveBeenCalledTimes(1);
+      expect(detailsLookupCounts(services)).toEqual([1, 1]);
+
+      workspace.viewInputs.showCompactPanel("queue");
+      workspace.viewInputs.showCompactPanel("ai");
+      expect(services.lookupSegmentConcordance).toHaveBeenCalledTimes(1);
+      expect(detailsLookupCounts(services)).toEqual([1, 1]);
+    });
+
+    it("fetches nothing after it is disposed", () => {
+      const { controller, workspace, services } = createVisibleViewsController((workspace) =>
+        workspace.ui.setDetailsPanelCollapsed(true, { persist: false }),
+      );
+      controller.dispose();
+
+      workspace.ui.setDetailsPanelCollapsed(false, { persist: false });
+      expect(detailsLookupCounts(services)).toEqual([0, 0]);
     });
   });
 
