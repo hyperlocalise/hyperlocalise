@@ -17,13 +17,13 @@ func activityQueryFrom(t *testing.T, rawQuery string) (reportingActivityQuery, e
 func TestReportingActivityQueryDefaults(t *testing.T) {
 	query, err := activityQueryFrom(t, "")
 	require.NoError(t, err)
-	require.Equal(t, reportingActivityQuery{unit: "words", step: "translation", format: "json"}, query)
+	require.Equal(t, reportingActivityQuery{unit: "words", step: "translation", format: "json", weekStart: "monday"}, query)
 
-	query, err = activityQueryFrom(t, "from=2026-06-01&to=2026-06-07&projectId=p1&jobId=j1&targetLocale=fr-FR&unit=strings&step=review&format=csv&extra=ignored")
+	query, err = activityQueryFrom(t, "from=2026-06-01&to=2026-06-07&projectId=p1&jobId=j1&targetLocale=fr-FR&unit=strings&step=review&format=csv&weekStart=friday&extra=ignored")
 	require.NoError(t, err)
 	require.Equal(t, reportingActivityQuery{
 		from: "2026-06-01", to: "2026-06-07", projectID: "p1", jobID: "j1", targetLocale: "fr-FR",
-		unit: "strings", step: "review", format: "csv",
+		unit: "strings", step: "review", format: "csv", weekStart: "friday",
 	}, query)
 }
 

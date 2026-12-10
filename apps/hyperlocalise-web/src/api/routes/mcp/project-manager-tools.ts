@@ -60,8 +60,11 @@ import {
   AI_USAGE_MEASURES,
 } from "@/lib/reporting/ai-usage-origins";
 import {
+  RAW_REPORT_INTERVALS,
   REPORT_STEPS,
   REPORT_UNITS,
+  REPORT_WEEK_STARTS,
+  VOLUME_WEIGHT_STEPS,
   WORD_COUNT_INTERVALS,
   WORD_COUNT_SPLITS,
 } from "@/lib/reporting/report-units";
@@ -81,6 +84,8 @@ const REPORT_REFUSAL_CODES = new Set([
   "invalid_report_query",
   "reports_busy",
   "report_timed_out",
+  "report_too_large",
+  "invalid_client_field",
 ]);
 
 /** A provider job's due date, or a native job's own. Needs externalJobDetails left-joined. */
@@ -158,7 +163,7 @@ const mcpGetReportInputSchema = z.object({
     .enum(REPORT_KINDS)
     .default("activity")
     .describe(
-      "activity (default): words arrived and finished in the dates, by where the text came from, with the previous period; words: word counts by match band, by project, task, week, language or task step, with a series over time; time: time people logged and automated run time; ai: AI calls, tokens, images, videos and billing's charge, grouped by one detail and optionally a second; costs: what was spent, by project; contributors: each person's finished work by match and post-edit band, time logged and pay.",
+      "activity (default): words arrived and finished in the dates, by where the text came from, with the previous period; words: word counts by match band, by project, task, week, language or task step, with a series over time; time: time people logged and automated run time; ai: AI calls, tokens, images, videos and billing's charge, grouped by one detail and optionally a second; costs: what was spent, by project; contributors: each person's finished work by match and post-edit band, time logged and pay. Raw rows for your own calculations, by day, week or month and any breakdowns: volume: words, characters, strings and weighted words finished (or arrived), split by the person who finished them; delivery: tasks with a due date, each on_time, late, overdue or pending, with counts and the on-time rate; mt-usage: machine-translated characters and words, all translated characters, and finished words by machine and human, by MT engine and profile.",
     ),
   from: mcpDay.optional().describe("Start date (YYYY-MM-DD, UTC). Defaults to 28 days ago."),
   to: mcpDay.optional().describe("End date (YYYY-MM-DD, UTC). Defaults to today."),
@@ -185,7 +190,9 @@ const mcpGetReportInputSchema = z.object({
   mode: z
     .enum(["arrived", "finished"])
     .optional()
-    .describe("Words only: strings that arrived (default) or were finished in the dates."),
+    .describe(
+      "words: strings that arrived (default) or were finished in the dates. volume: finished (default) or arrived.",
+    ),
   split: z
     .enum(WORD_COUNT_SPLITS)
     .optional()
@@ -251,6 +258,49 @@ const mcpGetReportInputSchema = z.object({
     .optional()
     .describe("AI only: a Hyperlocalise for Mac thread, as in the thread groups."),
   page: z.number().int().min(1).max(10_000).optional().describe("Page of rows, from 1."),
+  weekStart: z
+    .enum(REPORT_WEEK_STARTS)
+    .optional()
+    .describe(
+      "The day weeks start on, monday by default, for activity, words, ai and the raw reports. For weeks ending Thursday, friday.",
+    ),
+  interval: z
+    .enum(RAW_REPORT_INTERVALS)
+    .optional()
+    .describe(
+      "volume, delivery and mt-usage only: how long each row covers: day (default), week, month or the whole period.",
+    ),
+  breakdowns: z
+    .array(z.string().min(1).max(40))
+    .max(20)
+    .optional()
+    .describe(
+      "volume, delivery and mt-usage only: what to break rows down by, each once; [] for rows by date alone. volume (default: all but client): project, client, projectOwner, task, jobStatus, taskStep, step, sourceLocale, targetLocale, source, band, person, vendor. delivery (default: targetLocale): project, client, projectOwner, taskStep, sourceLocale, targetLocale, person, vendor. mt-usage (default: project, sourceLocale, targetLocale, engine, profile): project, client, task, taskStep, sourceLocale, targetLocale, engine, profile.",
+    ),
+  clientField: z
+    .string()
+    .min(1)
+    .max(100)
+    .optional()
+    .describe(
+      "volume, delivery and mt-usage only: the key of the project custom field that names the client; needed for a client breakdown.",
+    ),
+  sourceLocale: z
+    .string()
+    .min(2)
+    .max(35)
+    .optional()
+    .describe("volume, delivery and mt-usage only: source locale filter."),
+  dateBy: z
+    .enum(["due", "completed"])
+    .optional()
+    .describe("delivery only: count tasks by their due date (default) or when they finished."),
+  stepWeights: z
+    .partialRecord(z.enum(VOLUME_WEIGHT_STEPS), z.number().min(0).max(100))
+    .optional()
+    .describe(
+      "volume only: the weight of a word in each task step for weightedWords, for example { post_edit: 1, translate: 0.5 }. A step not named weighs 1.",
+    ),
 });
 
 function readJobMetadataString(inputPayload: unknown, field: "title" | "description") {
@@ -623,7 +673,7 @@ export function registerProjectManagerMcpTools(server: McpServer, apiAuth: ApiAu
     {
       annotations: MCP_READ_ONLY_TOOL,
       description:
-        "Get one of the Reports page's reports for accessible projects, with the same fields the page shows: activity (words arrived and finished, by where the text came from), words (word counts by match band), time (logged and automated time), ai (AI calls, tokens and billing's charge) or costs (what was spent). Days are UTC. Figures can lag the latest work by up to about 15 minutes; stillUpdating is true while recent work is still being counted. ai reads billing's records directly, so stillUpdating does not apply to it; calls whose charge billing has not recorded are counted in unrecordedCharges. Needs billing access.",
+        "Get one of the Reports page's reports for accessible projects, with the same fields the page shows: activity (words arrived and finished, by where the text came from), words (word counts by match band), time (logged and automated time), ai (AI calls, tokens and billing's charge), costs (what was spent), contributors, or raw rows for your own calculations: volume, delivery (on-time status of tasks with a due date) and mt-usage. Days are UTC. Figures can lag the latest work by up to about 15 minutes; stillUpdating is true while recent work is still being counted. ai reads billing's records directly, so stillUpdating does not apply to it; calls whose charge billing has not recorded are counted in unrecordedCharges. Needs billing access.",
       inputSchema: mcpGetReportInputSchema,
     },
     async (input, extra) => {

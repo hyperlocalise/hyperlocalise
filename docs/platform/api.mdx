@@ -512,10 +512,13 @@ Permission: `jobs:read`
     "sourceLocale": "en",
     "targetLocales": ["fr-FR"],
     "step": null,
-    "after": null
+    "after": null,
+    "delivery": "on_time"
   }
 }
 ```
+
+`delivery` says how the job did against `dueAt`: `on_time` (finished by it), `late` (finished after it), `overdue` (still open past it) or `pending` (still open before it). It is `null` when the job has no due date, or failed or was cancelled. The [`delivery` report](#raw-data-for-your-own-calculations) counts it across tasks.
 
 `step` is the job's step as a task for people: `translate`, `post_edit` or `proofread`, and `null` for AI jobs and jobs synced from another TMS. A post-edit task and a proofread task both have kind `proofread`, so read `step` to tell them apart. `after` is the ID of the job a task comes after, or `null`; while that job is unfinished the task's `status` is `queued`.
 
@@ -756,10 +759,15 @@ Permission: `reports:read`. Only keys created by admins and localization manager
 | `costs` | What was spent, by project |
 | `budgets` | Each project's budget, spend, what is still to come and forecast |
 | `contributors` | Each person's finished work by match band and post-edit band, time logged and pay |
+| `volume` | Raw rows: words, characters, strings and weighted words, finished or arrived, by any breakdowns |
+| `delivery` | Raw rows: tasks with a due date, each on time, late, overdue or pending, with counts and the on-time rate |
+| `mt-usage` | Raw rows: machine-translated characters and words, and finished words by machine and human, by MT engine |
 
 Query: the same as the page's tab. Every report takes `from` and `to` (`YYYY-MM-DD`, UTC, inclusive; the last 28 days by default), `projectId`, `jobId` and `targetLocale`; most take `step` (`translation` or `review`) and `unit` (`words`, `strings`, `characters` or `characters_with_spaces`). Give each parameter once.
 
-Add `format=csv`, or send `Accept: text/csv`, for the CSV the page downloads. `word-series` has no CSV.
+Add `format=csv`, or send `Accept: text/csv`, for the CSV the page downloads. Every report has one.
+
+Reports that count by week (`activity`, `words`, `word-series`, `ai-usage` and the raw reports below) take `weekStart`: `monday` (default) to `sunday`. For weeks that end on Thursday, use `weekStart=friday`.
 
 ```json
 {
@@ -794,6 +802,48 @@ Add `format=csv`, or send `Accept: text/csv`, for the CSV the page downloads. `w
 ```bash
 curl --fail-with-body "https://public-api.hyperlocalise.com/v1/reports/contributors?from=2026-10-01&to=2026-10-31&format=csv" \
   -H "x-api-key: $HYPERLOCALISE_API_KEY" -o contributors.csv
+```
+
+### Raw data for your own calculations
+
+`volume`, `delivery` and `mt-usage` answer rows rather than the page's views, so you can calculate weekly volume, weighted words, on-time rates and MT share yourself. Each row is a bar (`start`: its first day) and one value for each breakdown you ask for, with its measures summed. Rows with a project, task, person, vendor or project owner also carry its name (`projectName`, `taskName`, `personName`, `vendorName`, `projectOwnerName`). `totals` sums every row.
+
+| Parameter | Meaning |
+| --- | --- |
+| `interval` | How long each row covers: `day` (default), `week`, `month`, or `period` for one row per breakdown |
+| `weekStart` | The day weeks start on, `monday` by default |
+| `groupBy` | Comma-separated breakdowns, each once, for example `targetLocale,person`. Empty for rows by date alone |
+| `sourceLocale` | Source locale filter, beside `projectId`, `jobId` and `targetLocale` |
+| `clientField` | The key of the project custom field that names each project's client. Needed for the `client` breakdown |
+
+Breakdowns:
+
+| Report | Breakdowns | Default |
+| --- | --- | --- |
+| `volume` | `project`, `client`, `projectOwner`, `task`, `jobStatus`, `taskStep`, `step`, `sourceLocale`, `targetLocale`, `source`, `band`, `person`, `vendor` | every one but `client` |
+| `delivery` | `project`, `client`, `projectOwner`, `taskStep`, `sourceLocale`, `targetLocale`, `person`, `vendor` | `targetLocale` |
+| `mt-usage` | `project`, `client`, `task`, `taskStep`, `sourceLocale`, `targetLocale`, `engine`, `profile` | `project`, `sourceLocale`, `targetLocale`, `engine`, `profile` |
+
+- `taskStep` is what the task is for: `translate`, `post_edit` (machine translation post-editing), `proofread`, `other`, or `no_task` for work saved outside a task.
+- `person` is who finished the work; `vendor` is the vendor team the task was given to; `projectOwner` is the member who created the project. `source` is where the finished text came from: `memory`, `ai`, `person`, `import` or `unknown`.
+- A string in two tasks counts in each, as Word counts grouped by task counts it.
+
+**`volume`** measures `words`, `characters`, `charactersWithSpaces`, `strings` and `weightedWords`. It counts finished work by default; `mode=arrived` counts work as it arrived, with no person. `step` (`translation` or `review`) narrows it. `stepWeights` weighs each task step's words for `weightedWords`, for example `stepWeights=post_edit:1,translate:0.5`; a step you leave out weighs 1.
+
+**`mt-usage`** measures `mtCharacters` and `mtCharactersWithSpaces` (finished text that came from AI), `translatedCharacters` and `translatedCharactersWithSpaces` (all finished text), `mtWords`, `machineWords` (finished with no person), `humanWords` and `finishedWords`. `engine` is the AI model a task used most and `profile` is whose key it ran on: `our_ai`, `own_key` or `not_recorded`. Work outside a task has no engine. `step` defaults to `translation`.
+
+**`delivery`** lists every task for people with a due date in the period under `jobs` (with `delivery`, `dueAt`, `completedAt` and `hoursLate`), and counts them under `groups`: `onTime`, `late`, `overdue`, `pending` and `onTimeRate` (on time ÷ (on time + late + overdue), `null` when none). Each task counts on its own, so a translate task and the proofread task after it are two deliveries; a task for several languages counts in each language. `dateBy=completed` counts tasks by when they finished instead of when they were due. The CSV is the task list; add `table=groups` for the counts.
+
+Raw reports answer at most 50,000 rows. Past that you get `422 report_too_large`: choose fewer days, a longer `interval` or fewer breakdowns.
+
+```bash
+# Words per target language, in weeks ending Thursday, as CSV.
+curl --fail-with-body "https://public-api.hyperlocalise.com/v1/reports/volume?from=2026-11-01&to=2026-11-30&interval=week&weekStart=friday&groupBy=targetLocale&format=csv" \
+  -H "x-api-key: $HYPERLOCALISE_API_KEY" -o volume.csv
+
+# Month-to-date on-time delivery per target language and step.
+curl --fail-with-body "https://public-api.hyperlocalise.com/v1/reports/delivery?from=2026-12-01&interval=period&groupBy=targetLocale,taskStep" \
+  -H "x-api-key: $HYPERLOCALISE_API_KEY"
 ```
 
 ### A task's report

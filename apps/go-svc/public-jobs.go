@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/authz"
+	"github.com/hyperlocalise/hyperlocalise/internal/reporting"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -81,6 +82,9 @@ type publicJobEnvelope struct {
 	TargetLocales *[]string              `json:"targetLocales"`
 	Step          *string                `json:"step"`
 	After         *string                `json:"after"`
+	// Delivery is on_time, late, overdue or pending against dueAt; null without a due date,
+	// or for a failed or cancelled job. See reporting.DeliveryStatus.
+	Delivery *string `json:"delivery"`
 }
 
 type publicJobStatusEnvelope struct {
@@ -352,6 +356,7 @@ func (job publicJobRow) envelope() publicJobEnvelope {
 		TargetLocales: publicJobTargetLocales(job.targetLocales),
 		Step:          job.step,
 		After:         job.after,
+		Delivery:      reporting.DeliveryStatus(job.status, job.dueAt, job.completedAt, &job.updatedAt, time.Now()),
 	}
 }
 

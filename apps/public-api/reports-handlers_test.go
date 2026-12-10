@@ -213,3 +213,20 @@ func TestReportsAreLimitedPerWorkspace(t *testing.T) {
 	require.Equal(t, "rate_limited", errorCode(t, rec))
 	require.NotEmpty(t, rec.Header().Get("Retry-After"))
 }
+
+func TestReportsServeTheRawDataReports(t *testing.T) {
+	reports := &stubReports{answer: reportAnswer{status: 200, body: []byte(`{"kind":"volume"}`)}}
+	h := reportsTestHandler(reports, "reports:read")
+	for _, kind := range []string{"volume", "delivery", "mt-usage"} {
+		rec := sendReport(t, h, "/v1/reports/"+kind+"?groupBy=targetLocale,person&weekStart=friday")
+		require.Equal(t, http.StatusOK, rec.Code, kind)
+	}
+	require.Equal(t, []string{"volume", "delivery", "mt-usage"}, []string{reports.calls[0].kind, reports.calls[1].kind, reports.calls[2].kind})
+	require.Equal(t, map[string]string{"groupBy": "targetLocale,person", "weekStart": "friday"}, reports.calls[0].query)
+
+	// A report with too many rows says so, rather than looking like an outage.
+	tooLarge := &stubReports{answer: reportAnswer{status: http.StatusUnprocessableEntity, body: []byte(`{"error":"report_too_large","message":"Too many rows"}`)}}
+	rec := sendReport(t, reportsTestHandler(tooLarge, "reports:read"), "/v1/reports/volume")
+	require.Equal(t, http.StatusUnprocessableEntity, rec.Code)
+	require.Equal(t, "report_too_large", errorCode(t, rec))
+}

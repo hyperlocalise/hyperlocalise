@@ -91,6 +91,70 @@ export type WordCountGrouping = (typeof WORD_COUNT_GROUPINGS)[number];
 export const WORD_COUNT_SPLITS = ["project", "language", "band", "task_step"] as const;
 export type WordCountSplit = (typeof WORD_COUNT_SPLITS)[number];
 
+/** The days a report's weeks may start on (`weekStart`); Monday unless asked. */
+export const REPORT_WEEK_STARTS = [
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+  "sunday",
+] as const;
+export type ReportWeekStart = (typeof REPORT_WEEK_STARTS)[number];
+
+/** How long each row of a raw report (volume, delivery, mt-usage) covers. */
+export const RAW_REPORT_INTERVALS = ["day", "week", "month", "period"] as const;
+
+/** What each raw report's rows can be broken down by, as go-svc's reporting package names them. */
+export const RAW_REPORT_BREAKDOWNS = {
+  volume: [
+    "project",
+    "client",
+    "projectOwner",
+    "task",
+    "jobStatus",
+    "taskStep",
+    "step",
+    "sourceLocale",
+    "targetLocale",
+    "source",
+    "band",
+    "person",
+    "vendor",
+  ],
+  delivery: [
+    "project",
+    "client",
+    "projectOwner",
+    "taskStep",
+    "sourceLocale",
+    "targetLocale",
+    "person",
+    "vendor",
+  ],
+  "mt-usage": [
+    "project",
+    "client",
+    "task",
+    "taskStep",
+    "sourceLocale",
+    "targetLocale",
+    "engine",
+    "profile",
+  ],
+} as const;
+export type RawReportKind = keyof typeof RAW_REPORT_BREAKDOWNS;
+
+/** The task steps a volume report's `stepWeights` can weigh. */
+export const VOLUME_WEIGHT_STEPS = [
+  "translate",
+  "post_edit",
+  "proofread",
+  "other",
+  "no_task",
+] as const;
+
 /** How long each bar of the volume chart covers. */
 export const WORD_COUNT_INTERVALS = ["day", "week", "month"] as const;
 export type WordCountInterval = (typeof WORD_COUNT_INTERVALS)[number];

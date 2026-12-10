@@ -15,7 +15,7 @@ import (
 type reportingActivityQuery struct {
 	from, to                       string
 	projectID, jobID, targetLocale string
-	unit, step, format             string
+	unit, step, format, weekStart  string
 }
 
 func parseReportingActivityQuery(r *http.Request) (reportingActivityQuery, error) {
@@ -26,6 +26,7 @@ func parseReportingActivityQuery(r *http.Request) (reportingActivityQuery, error
 	query.unit = q.unit()
 	query.step = q.step("translation")
 	query.format = q.format()
+	query.weekStart = q.weekStart()
 	return query, q.err()
 }
 
@@ -105,7 +106,7 @@ func (api *API) Activity(r *http.Request, actor Actor) (any, int, error) {
 
 func readReportingActivity(ctx context.Context, db DB, context reportingContext, query reportingActivityQuery) (reportingActivity, error) {
 	scope := context.scope(query.projectID, query.jobID, query.targetLocale)
-	period := context.period(query.from, query.to)
+	period := context.period(query.from, query.to).withWeekStart(query.weekStart)
 	activity := reportingActivity{Period: period, Unit: query.unit, Step: query.step}
 	var err error
 	// The headline totals cover both steps; the charts show the chosen one.
@@ -190,13 +191,13 @@ func queryReportingActivity(ctx context.Context, db DB, scope reportingScope, pe
 // reportingSeriesBars are the bars of a series over a period: each summary row's bar from its
 // day, and every bar's start, the first on or before the first day bars are drawn for (the day
 // Reports started, when the period begins before it). Weeks start on Monday and months on the
-// first. Dates are stepped without a time zone, so the session's cannot move a day.
+// first, or on the period's week start. Dates are stepped without a time zone, so the session's cannot move a day.
 func reportingSeriesBars(args *reportingArgs, per string, period reportingPeriod) (start, starts string) {
 	from, to := args.add(period.barsFrom()), args.add(period.To)
 	switch per {
 	case "week":
-		return "date_trunc('week', s.day::timestamp)::date",
-			fmt.Sprintf("generate_series(date_trunc('week', %s::timestamp), %s::timestamp, '7 days'::interval)", from, to)
+		return reportingWeekSQL("s.day", period.WeekStart),
+			fmt.Sprintf("generate_series(%s::timestamp, %s::timestamp, '7 days'::interval)", "("+reportingWeekSQL(from, period.WeekStart)+")", to)
 	case "month":
 		return "date_trunc('month', s.day::timestamp)::date",
 			fmt.Sprintf("generate_series(date_trunc('month', %s::timestamp), %s::timestamp, '1 month'::interval)", from, to)

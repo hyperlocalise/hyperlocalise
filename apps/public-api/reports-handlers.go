@@ -27,6 +27,10 @@ var reportKinds = map[string]string{
 	"costs":        "costs",
 	"budgets":      "budgets",
 	"contributors": "contributors",
+	// Raw data for a customer's own calculations (HL-1008).
+	"volume":   "volume",
+	"delivery": "delivery",
+	"mt-usage": "mt-usage",
 }
 
 const (
@@ -168,7 +172,8 @@ func writeReportAnswer(w http.ResponseWriter, kind string, answer reportAnswer) 
 	case answer.status == http.StatusServiceUnavailable && (failure.Error == "reports_busy" || failure.Error == "report_timed_out"):
 		w.Header().Set("Retry-After", reportsBusyRetryAfter)
 		writeError(w, answer.status, failure.Error, failure.Message)
-	case (answer.status == http.StatusBadRequest || answer.status == http.StatusNotFound || answer.status == http.StatusForbidden) && failure.Error != "":
+	case (answer.status == http.StatusBadRequest || answer.status == http.StatusNotFound || answer.status == http.StatusForbidden ||
+		answer.status == http.StatusUnprocessableEntity) && failure.Error != "":
 		writeError(w, answer.status, failure.Error, failure.Message)
 	default:
 		// go-svc refused the service token or failed itself: not something the caller can fix.

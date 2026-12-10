@@ -59,7 +59,7 @@ Administrators with **billing:write** create and edit rate cards and budgets.
 
 Coding agents with billing access can call MCP `get_report` with `report` set to `activity`, `words`, `time`, `ai`, `costs`, or `contributors`, plus the same optional filters as the page (`from`, `to`, `projectId`, `jobId`, `targetLocale`, `step`, `unit`, and word-count `split` / `per` / `mode`). See [MCP tool reference](/platform/developers/mcp-tools#jobs).
 
-Scripts and BI tools can read the same reports from the public API with a `reports:read` key: `GET /v1/reports/{report}` and `GET /v1/jobs/{jobId}/report`, as JSON or CSV. See [Reports in the public API](/platform/api#reports).
+Scripts and BI tools can read the same reports from the public API with a `reports:read` key: `GET /v1/reports/{report}` and `GET /v1/jobs/{jobId}/report`, as JSON or CSV. For your own calculations, the `volume`, `delivery` and `mt-usage` reports give raw rows by day, week (starting on any weekday) or month, broken down by language, project, client, task step, person, vendor or MT engine. See [Reports in the public API](/platform/api#reports).
 
 Every tab with a table supports CSV export from the UI when you need a spreadsheet.
 
