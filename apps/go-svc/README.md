@@ -935,14 +935,26 @@ Appearance preferences reuse `user_preferences` (`theme`, `locale`, `timezone`,
 `hourCycle`, `editorDensity` comfortable|compact, `editorOneLine`). `GET /v1/me`
 returns `preferences: null` until the first `PATCH /v1/me/preferences`. The
 editor fields are optional on `PATCH`: when omitted, the stored values stay, and
-a first save starts at `compact` and `false`. `DELETE /v1/me` does not remove WorkOS users or
+a first save starts at `compact` and `false`. `editorTipsSeen` (content editor
+tips and tours already shown, lowercase slugs such as `nudge:grid+qa`) is merged
+into the stored list rather than replacing it, so two browsers never drop each
+other's tips. `DELETE /v1/me` does not remove WorkOS users or
 workspaces; it returns `409 account_deletion_not_supported`.
+
+Content editor layouts live in `user_editor_layouts`, one row per family
+(`strings`, `visual`). `model` is the dockable workspace model as the browser
+saved it; the server only checks it is a JSON object (256 KiB cap) and the
+browser normalizes it on every read. `PUT` replaces the family's row and stamps
+`updatedAt` with the server's clock; the browser keeps `localStorage` as a cache
+and the newer `updatedAt` wins. Popout windows are not saved.
 
 | Method | Path | Operation |
 |--------|------|-----------|
 | GET | `/v1/me` | Local user row plus notification and appearance preferences |
 | PATCH | `/v1/me/notification-preferences` | Replace the caller's email preferences |
 | PATCH | `/v1/me/preferences` | Replace the caller's appearance preferences |
+| GET | `/v1/me/editor-layouts/{family}` | `{ layout }` (`{ family, model, hiddenViews, updatedAt }`), or `{ layout: null }` |
+| PUT | `/v1/me/editor-layouts/{family}` | `{ model, hiddenViews }`: save the family's layout; returns `{ layout }` |
 | DELETE | `/v1/me` | Refuse destructive delete (`409`) |
 
 ## Account setup

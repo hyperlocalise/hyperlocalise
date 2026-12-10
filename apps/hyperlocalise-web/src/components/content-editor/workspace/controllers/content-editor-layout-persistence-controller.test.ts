@@ -1,0 +1,267 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { describe, expect, it, vi } from "vite-plus/test";
+
+import { ContentEditorLayoutStore } from "../store/content-editor-layout-store";
+import { createContentEditorLayoutPreset } from "../views/content-editor-layout-presets";
+import {
+  collectLayoutViewIds,
+  createDefaultContentEditorLayout,
+  hideContentEditorLayoutView,
+  normalizeContentEditorLayout,
+  type ContentEditorLayoutModel,
+} from "../views/content-editor-workspace-layout-model";
+import {
+  ContentEditorLayoutPersistenceController,
+  type ContentEditorLayoutServer,
+  type ContentEditorSavedLayout,
+} from "./content-editor-layout-persistence-controller";
+
+const LAYOUT_KEY = "content-editor-layout:v1:strings";
+const HIDDEN_KEY = "content-editor-layout-hidden:v1:strings";
+const UPDATED_AT_KEY = "content-editor-layout-updated-at:v1:strings";
+
+const userChange = (reason: string) => ({ reason, isUserInteraction: true });
+
+function memoryStorage(initial: Record<string, string> = {}) {
+  const items = new Map(Object.entries(initial));
+  return {
+    items,
+    getItem: (key: string) => items.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      items.set(key, value);
+    },
+  };
+}
+
+function fakeServer(remote: ContentEditorSavedLayout | null = null) {
+  const saves: { model: ContentEditorLayoutModel; hiddenViews: readonly string[] }[] = [];
+  const server: ContentEditorLayoutServer = {
+    load: vi.fn(async () => remote),
+    save: vi.fn(async (_family, layout) => {
+      saves.push(layout);
+      return { model: layout.model, hiddenViews: [...layout.hiddenViews], updatedAt: SERVER_TIME };
+    }),
+  };
+  return { server, saves };
+}
+
+const SERVER_TIME = "2026-12-10T05:00:00.000Z";
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+/** A store that reads the same storage the controller writes, like the browser. */
+function setup(storage: ReturnType<typeof memoryStorage>) {
+  const read = (key: string) => {
+    const raw = storage.getItem(key);
+    return raw ? (JSON.parse(raw) as unknown) : null;
+  };
+  const layout = new ContentEditorLayoutStore({
+    readSavedLayout: () => read(LAYOUT_KEY),
+    readHiddenViews: () => read(HIDDEN_KEY),
+  });
+  const controller = new ContentEditorLayoutPersistenceController(
+    { layout },
+    { storage, debounceMs: 0 },
+  );
+  return { layout, controller };
+}
+
+describe("ContentEditorLayoutPersistenceController with the account", () => {
+  it("replaces this browser's layout with a newer one from the account", async () => {
+    const grid = createContentEditorLayoutPreset("grid", "strings");
+    const storage = memoryStorage({
+      [LAYOUT_KEY]: JSON.stringify(createDefaultContentEditorLayout("strings")),
+      [UPDATED_AT_KEY]: "2026-12-01T00:00:00.000Z",
+    });
+    const { server, saves } = fakeServer({
+      model: grid,
+      hiddenViews: [],
+      updatedAt: SERVER_TIME,
+    });
+    const { layout, controller } = setup(storage);
+    controller.configure({ server });
+    controller.start();
+    layout.openFamily("strings");
+    await settle();
+
+    expect(server.load).toHaveBeenCalledWith("strings");
+    expect(layout.model).toEqual(normalizeContentEditorLayout(grid, "strings"));
+    expect(JSON.parse(storage.items.get(LAYOUT_KEY)!)).toEqual(grid);
+    expect(storage.items.get(UPDATED_AT_KEY)).toBe(SERVER_TIME);
+    expect(saves).toEqual([]);
+    controller.dispose();
+  });
+
+  it("sends this browser's layout when it's newer, or the account has none", async () => {
+    const saved = hideContentEditorLayoutView(createDefaultContentEditorLayout("strings"), "qa");
+    for (const remote of [
+      {
+        model: createDefaultContentEditorLayout("strings"),
+        hiddenViews: [],
+        updatedAt: "2026-12-01T00:00:00.000Z",
+      },
+      null,
+    ]) {
+      // Layouts saved before the account had them carry no time; they're sent too.
+      const storage = memoryStorage({
+        [LAYOUT_KEY]: JSON.stringify(saved),
+        [HIDDEN_KEY]: JSON.stringify(["qa"]),
+        ...(remote ? { [UPDATED_AT_KEY]: "2026-12-05T00:00:00.000Z" } : {}),
+      });
+      const { server, saves } = fakeServer(remote);
+      const { layout, controller } = setup(storage);
+      controller.configure({ server });
+      controller.start();
+      layout.openFamily("strings");
+      await settle();
+
+      expect(saves).toEqual([{ model: saved, hiddenViews: ["qa"] }]);
+      expect(layout.model).toEqual(
+        normalizeContentEditorLayout(saved, "strings", { hiddenViews: ["qa"] }),
+      );
+      controller.dispose();
+    }
+  });
+
+  it("falls back to the default layout when the account's copy isn't usable", async () => {
+    const storage = memoryStorage();
+    const { server } = fakeServer({
+      model: { nonsense: true },
+      hiddenViews: "qa",
+      updatedAt: SERVER_TIME,
+    });
+    const { layout, controller } = setup(storage);
+    controller.configure({ server });
+    controller.start();
+    layout.openFamily("strings");
+    await settle();
+
+    expect(layout.model).toEqual(createDefaultContentEditorLayout("strings"));
+    controller.dispose();
+  });
+
+  it("saves someone's own changes to the account, and takes the server's time", async () => {
+    const storage = memoryStorage();
+    const { server, saves } = fakeServer({
+      model: createDefaultContentEditorLayout("strings"),
+      hiddenViews: [],
+      updatedAt: "2026-12-01T00:00:00.000Z",
+    });
+    const { layout, controller } = setup(storage);
+    controller.configure({ server });
+    controller.start();
+    layout.openFamily("strings");
+    await settle();
+    // The account's copy was adopted; adopting it isn't a change to send back.
+    expect(saves).toEqual([]);
+
+    // The library adjusting sizes on its own isn't a newer layout.
+    layout.handleModelChanged(layout.model!, { reason: "resize", isUserInteraction: false });
+    await settle();
+    expect(saves).toEqual([]);
+
+    const moved = hideContentEditorLayoutView(layout.model!, "qa");
+    layout.handleModelChanged(moved, userChange("close"));
+    await settle();
+    expect(saves).toHaveLength(1);
+    expect(saves[0].model).toEqual(moved);
+    expect(saves[0].hiddenViews).toContain("qa");
+    expect(storage.items.get(UPDATED_AT_KEY)).toBe(SERVER_TIME);
+    controller.dispose();
+  });
+
+  it("doesn't send a layout loaded from the account back to it", async () => {
+    const grid = createContentEditorLayoutPreset("grid", "strings");
+    const storage = memoryStorage();
+    const { server, saves } = fakeServer({ model: grid, hiddenViews: [], updatedAt: SERVER_TIME });
+    const { layout, controller } = setup(storage);
+    controller.configure({ server });
+    controller.start();
+    layout.openFamily("strings");
+    layout.setHostMounted(true);
+    await settle();
+
+    // With the host on screen, the account's layout goes through `setModel`.
+    expect(layout.pendingModel).toEqual(normalizeContentEditorLayout(grid, "strings"));
+    layout.handleModelChanged(layout.pendingModel!, {
+      reason: "set-model",
+      isUserInteraction: false,
+    });
+    await settle();
+    expect(saves).toEqual([]);
+    expect(layout.canUndo).toBe(false);
+
+    // A preset someone picks afterwards is theirs, and is saved.
+    layout.applyPreset("focus");
+    layout.handleModelChanged(layout.pendingModel!, {
+      reason: "set-model",
+      isUserInteraction: false,
+    });
+    await settle();
+    expect(saves).toHaveLength(1);
+    controller.dispose();
+  });
+
+  it("doesn't save popout windows: their panels dock back when the layout loads", async () => {
+    const storage = memoryStorage();
+    const { server, saves } = fakeServer(null);
+    const { layout, controller } = setup(storage);
+    controller.configure({ server });
+    controller.start();
+    layout.openFamily("strings");
+    await settle();
+    saves.length = 0;
+
+    const main = hideContentEditorLayoutView(layout.model!, "qa");
+    layout.handlePopoutModelChanged("popout-1", createDefaultContentEditorLayout("strings"));
+    layout.handleModelChanged(main, userChange("tear-off"));
+    await settle();
+
+    expect(saves).toHaveLength(1);
+    expect(collectLayoutViewIds(saves[0].model).has("qa")).toBe(false);
+    expect(saves[0].hiddenViews).not.toContain("qa");
+
+    const elsewhere = new ContentEditorLayoutStore({
+      readSavedLayout: () => saves[0].model,
+      readHiddenViews: () => saves[0].hiddenViews,
+    });
+    elsewhere.openFamily("strings");
+    expect(collectLayoutViewIds(elsewhere.model!).has("qa")).toBe(true);
+    controller.dispose();
+  });
+
+  it("keeps layouts in this browser when the account can't be reached", async () => {
+    const storage = memoryStorage();
+    const server: ContentEditorLayoutServer = {
+      load: vi.fn(async () => {
+        throw new Error("offline");
+      }),
+      save: vi.fn(async () => {
+        throw new Error("offline");
+      }),
+    };
+    const { layout, controller } = setup(storage);
+    controller.configure({ server });
+    controller.start();
+    layout.openFamily("strings");
+    await settle();
+
+    const moved = hideContentEditorLayoutView(layout.model!, "qa");
+    layout.handleModelChanged(moved, userChange("close"));
+    await settle();
+    expect(JSON.parse(storage.items.get(LAYOUT_KEY)!)).toEqual(moved);
+    // Still stamped as newer, so the next visit sends it.
+    expect(storage.items.get(UPDATED_AT_KEY)).toBeTruthy();
+    controller.dispose();
+  });
+});

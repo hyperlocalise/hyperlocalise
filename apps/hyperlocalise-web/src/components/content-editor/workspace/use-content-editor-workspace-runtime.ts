@@ -36,7 +36,10 @@ import {
   ContentEditorIntelligenceController,
   type ContentEditorIntelligenceControllerPorts,
 } from "./controllers/content-editor-intelligence-controller";
-import { ContentEditorLayoutPersistenceController } from "./controllers/content-editor-layout-persistence-controller";
+import {
+  ContentEditorLayoutPersistenceController,
+  type ContentEditorLayoutServer,
+} from "./controllers/content-editor-layout-persistence-controller";
 import {
   ContentEditorNavigationController,
   type ContentEditorNavigationControllerPorts,
@@ -64,6 +67,8 @@ export interface UseCatWorkspaceRuntimeInput {
   /** When true, Next at the loaded-page boundary should fetch more queue rows. */
   hasMoreQueue?: boolean;
   onLoadMoreQueue?: () => void;
+  /** Saves layouts to the signed-in account; without it they stay in this browser. */
+  layoutServer?: ContentEditorLayoutServer | null;
 }
 
 export function useContentEditorWorkspaceRuntime({
@@ -79,6 +84,7 @@ export function useContentEditorWorkspaceRuntime({
   canLookupFreshContext = true,
   hasMoreQueue = false,
   onLoadMoreQueue,
+  layoutServer = null,
 }: UseCatWorkspaceRuntimeInput) {
   const intl = useIntl();
   const queueFilter = queueFilterProp ?? store.queueFilter;
@@ -197,6 +203,10 @@ export function useContentEditorWorkspaceRuntime({
     () => new ContentEditorLayoutPersistenceController(store),
     [store],
   );
+
+  useEffect(() => {
+    layoutPersistenceController.configure({ server: layoutServer });
+  }, [layoutPersistenceController, layoutServer]);
 
   useEffect(() => {
     store.attachControllers(

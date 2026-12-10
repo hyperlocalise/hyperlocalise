@@ -41,6 +41,7 @@ import type {
   ContentEditorQueueFilter,
   ContentEditorQueueSort,
 } from "@/components/content-editor/queue/content-editor-queue-filter";
+import { useOptionalUserPreferences } from "@/components/user-preferences/user-preferences-provider";
 import { ContentEditorQueueToolbarConnected } from "@/components/content-editor/queue/content-editor-queue-toolbar-connected";
 import { contentEditorWorkspaceContainerMessages } from "@/components/content-editor/shared/content-editor.messages";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
@@ -64,6 +65,7 @@ import type { ContentEditorPageNavigationGuardRef } from "./content-editor-page-
 import type { ContentEditorWorkspaceViewMode } from "./content-editor-workspace-view-mode";
 import { ContentEditorWorkspaceViewModeSync } from "./content-editor-workspace-view-mode-sync";
 import { ContentEditorRowPreferencesSync } from "./content-editor-row-preferences";
+import { ContentEditorTipsSync } from "./content-editor-tips-sync";
 import { useContentEditorWorkspaceRuntime } from "./use-content-editor-workspace-runtime";
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
 
@@ -193,6 +195,7 @@ const ContentEditorWorkspaceContainerObserver = observer(
     adaptiveWorkspaceEnabled = false,
     dockingWorkspaceEnabled = false,
   }: ContentEditorWorkspaceContainerProps & { store: ContentEditorWorkspaceOrchestrator }) {
+    const userPreferences = useOptionalUserPreferences();
     const controller = useContentEditorWorkspaceRuntime({
       store,
       dependencies,
@@ -206,6 +209,7 @@ const ContentEditorWorkspaceContainerObserver = observer(
       canLookupFreshContext,
       hasMoreQueue,
       onLoadMoreQueue,
+      layoutServer: userPreferences?.editorLayouts ?? null,
     });
 
     useEffect(() => {
@@ -258,6 +262,7 @@ const ContentEditorWorkspaceContainerObserver = observer(
       <>
         <ContentEditorChatDockPageContextBridge projectId={lazySegment?.projectId} />
         <ContentEditorRowPreferencesSync />
+        <ContentEditorTipsSync />
         {onPageLimitChange ? (
           <ContentEditorWorkspaceViewModeSync onPageLimitChange={onPageLimitChange} />
         ) : null}

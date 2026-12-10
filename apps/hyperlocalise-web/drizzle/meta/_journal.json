@@ -1646,6 +1646,13 @@
       "when": 1796888769600,
       "tag": "0234_project_translation_keys_inline_tags",
       "breakpoints": true
+    },
+    {
+      "idx": 235,
+      "version": "7",
+      "when": 1796892246386,
+      "tag": "0235_user_editor_layouts",
+      "breakpoints": true
     }
   ]
 }

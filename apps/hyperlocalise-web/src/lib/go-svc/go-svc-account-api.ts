@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { UserEditorLayoutFamily } from "@/lib/database/schema/user-editor-layouts";
 import type { UserNotificationPreferences } from "@/lib/notifications/user-notification-preferences";
 import type { UserPreferences } from "@/lib/user-preferences/user-preferences";
 
@@ -28,6 +29,19 @@ export type SessionAccount = {
 export type UpdateSessionProfileBody = {
   firstName: string;
   lastName: string;
+};
+
+/** A content editor layout saved to the account; `model` must be normalized before use. */
+export type SavedEditorLayout = {
+  family: UserEditorLayoutFamily;
+  model: unknown;
+  hiddenViews: string[];
+  updatedAt: string;
+};
+
+export type SaveEditorLayoutBody = {
+  model: object;
+  hiddenViews: readonly string[];
 };
 
 export class GoSvcAccountApi {
@@ -51,5 +65,25 @@ export class GoSvcAccountApi {
       body,
       ...options,
     });
+  }
+
+  async getEditorLayout(family: UserEditorLayoutFamily, options: GoSvcRequestOptions = {}) {
+    const { layout } = await this.request.json<{ layout: SavedEditorLayout | null }>(
+      `/v1/me/editor-layouts/${encodeURIComponent(family)}`,
+      options,
+    );
+    return layout;
+  }
+
+  async saveEditorLayout(
+    family: UserEditorLayoutFamily,
+    body: SaveEditorLayoutBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    const { layout } = await this.request.json<{ layout: SavedEditorLayout }>(
+      `/v1/me/editor-layouts/${encodeURIComponent(family)}`,
+      { method: "PUT", body, ...options },
+    );
+    return layout;
   }
 }

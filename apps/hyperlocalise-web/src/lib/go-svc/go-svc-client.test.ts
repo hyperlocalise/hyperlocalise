@@ -1075,6 +1075,7 @@ describe("GoSvcClient", () => {
       hourCycle: "h23",
       editorDensity: "compact",
       editorOneLine: false,
+      editorTipsSeen: [],
     });
     await client.account.updateProfile({ firstName: "Ada", lastName: "Lee" });
 

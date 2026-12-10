@@ -165,4 +165,40 @@ describe("OnboardingStore", () => {
     expect(localStorage.getItem("test-tip:v1:tour")).toBe("seen");
     expect(new OnboardingStore({ storage: storage() }).hasSeen("tour")).toBe(true);
   });
+  it("counts tips seen in another browser as seen, and closes them if on screen", () => {
+    const storage = createMemoryOnboardingTipStorage();
+    const store = new OnboardingStore({ flows: [welcome, tour], storage });
+    expect(store.startFlow("welcome")).toBe(true);
+    let renders = 0;
+    const dispose = autorun(() => {
+      store.hasSeen("tour");
+      renders += 1;
+    });
+
+    store.syncSeen(["welcome", "tour"]);
+    expect(store.active).toBeNull();
+    expect(store.hasSeen("tour")).toBe(true);
+    expect(renders).toBe(2);
+    // Remembered here too, so the next visit knows before the account loads.
+    expect(storage.hasSeen("tour")).toBe(true);
+    // Nothing new: nothing changes.
+    store.syncSeen(["tour"]);
+    expect(renders).toBe(2);
+    dispose();
+  });
+
+  it("lists tips seen in this browser before and during the visit", () => {
+    const storage = createLocalOnboardingTipStorage({
+      prefix: "tip:",
+      legacyKeys: { density: { key: "old-density", value: "true" } },
+    });
+    localStorage.setItem("tip:tour", "seen");
+    localStorage.setItem("old-density", "true");
+    localStorage.setItem("other:welcome", "seen");
+    const store = new OnboardingStore({ storage });
+    store.markSeen("nudge:a+b");
+
+    expect(store.listSeenTips().sort()).toEqual(["density", "nudge:a+b", "tour"]);
+    expect([...store.sessionSeenTips]).toEqual(["nudge:a+b"]);
+  });
 });

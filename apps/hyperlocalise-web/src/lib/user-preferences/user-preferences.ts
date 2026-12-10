@@ -31,6 +31,11 @@ export type UserPreferences = {
   editorDensity: UserEditorDensity;
   /** Clip editor rows to one line, except the active row. */
   editorOneLine: boolean;
+  /**
+   * Content editor tips and tours already shown, so they don't repeat in another browser.
+   * The server merges what's sent with what it has; it never forgets a tip.
+   */
+  editorTipsSeen: readonly string[];
 };
 
 /**
@@ -79,6 +84,7 @@ export function buildDefaultUserPreferences(locale: AppLocale): UserPreferences 
     hourCycle: defaultHourCycleForLocale(locale),
     editorDensity: DEFAULT_USER_EDITOR_DENSITY,
     editorOneLine: false,
+    editorTipsSeen: [],
   };
 }
 
@@ -116,5 +122,8 @@ export function parseUserPreferences(value: unknown): UserPreferences | null {
       ? record.editorDensity
       : LEGACY_USER_EDITOR_DENSITY,
     editorOneLine: record.editorOneLine === true,
+    editorTipsSeen: Array.isArray(record.editorTipsSeen)
+      ? record.editorTipsSeen.filter((tip): tip is string => typeof tip === "string")
+      : [],
   };
 }

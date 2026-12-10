@@ -259,7 +259,7 @@ describe("ContentEditorLayoutPersistenceController", () => {
 
   it("saves the latest layout per family after the debounce, and on dispose", () => {
     vi.useFakeTimers();
-    const storage = { setItem: vi.fn() };
+    const storage = { getItem: vi.fn(() => null), setItem: vi.fn() };
     const layout = new ContentEditorLayoutStore({ readSavedLayout: () => null });
     const controller = new ContentEditorLayoutPersistenceController(
       { layout },
@@ -275,7 +275,8 @@ describe("ContentEditorLayoutPersistenceController", () => {
     vi.advanceTimersByTime(99);
     expect(storage.setItem).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
-    expect(storage.setItem).toHaveBeenCalledTimes(2);
+    // The layout, its hidden panels, and when it was changed.
+    expect(storage.setItem).toHaveBeenCalledTimes(3);
     expect(storage.setItem).toHaveBeenCalledWith(
       "content-editor-layout:v1:strings",
       JSON.stringify(collapsed),
@@ -288,11 +289,11 @@ describe("ContentEditorLayoutPersistenceController", () => {
 
     layout.handleModelChanged(layout.model!, userChange("move"));
     controller.dispose();
-    expect(storage.setItem).toHaveBeenCalledTimes(4);
+    expect(storage.setItem).toHaveBeenCalledTimes(6);
   });
 
   it("saves Lock layout as soon as it changes", () => {
-    const storage = { setItem: vi.fn() };
+    const storage = { getItem: vi.fn(() => null), setItem: vi.fn() };
     const layout = new ContentEditorLayoutStore({ readSavedLayout: () => null });
     const controller = new ContentEditorLayoutPersistenceController({ layout }, { storage });
     controller.start();
