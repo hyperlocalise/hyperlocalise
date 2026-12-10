@@ -14,15 +14,21 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { extractHtmlIngestEntries } from "@/lib/projects/files/html-ingest-entries";
 
-const { readTranslatedFileMock, extractSandboxEntriesMock } = vi.hoisted(() => ({
-  readTranslatedFileMock: vi.fn(),
-  extractSandboxEntriesMock: vi.fn(),
-}));
+const { readTranslatedFileMock, extractSandboxEntriesMock, writeFileToSandboxMock } = vi.hoisted(
+  () => ({
+    readTranslatedFileMock: vi.fn(),
+    extractSandboxEntriesMock: vi.fn(),
+    writeFileToSandboxMock: vi.fn(),
+  }),
+);
 
 vi.mock("@/lib/translation/sandbox", () => ({
   readTranslatedFile: readTranslatedFileMock,
   extractSandboxEntries: extractSandboxEntriesMock,
+  writeFileToSandbox: writeFileToSandboxMock,
 }));
+
+import { repositorySourceFileImportSettingsSchema } from "@/lib/projects/files/source-file-import-settings-schema";
 
 import { collectFileTranslationPageStep } from "./file-translation-progress";
 
@@ -178,6 +184,72 @@ describe("collectFileTranslationPageStep", () => {
     });
     expect(extractSandboxEntriesMock).toHaveBeenCalledWith("sbx_pdf", "brochure-fr-FR.json", {
       sourcePath: "brochure.json",
+    });
+  });
+
+  it("rereads mapped Excel through the same import settings hl run used", async () => {
+    serveFiles({});
+    extractSandboxEntriesMock.mockResolvedValue({
+      ok: true,
+      entries: { "Strings!1:1": "Bon retour" },
+    });
+    const importSettings = repositorySourceFileImportSettingsSchema.parse({
+      excel: {
+        firstLineContainsHeader: false,
+        columns: { source: 0, targets: { fr: 10 } },
+      },
+    });
+
+    const delta = await collectFileTranslationPageStep({
+      sandboxId: "sbx_xlsx",
+      inputFilename: "strings.xlsx",
+      outputFilenames: { fr: "strings-fr.xlsx" },
+      sourceEntries: { "Strings!1:1": "Welcome back" },
+      sourceLocale: "en",
+      confirmed: {},
+      writtenKeysByLocale: { fr: ["Strings!1:1"] },
+      importSettings,
+    });
+
+    expect(delta).toEqual({ fr: { "Strings!1:1": "Bon retour" } });
+    expect(writeFileToSandboxMock).toHaveBeenCalledWith(
+      "sbx_xlsx",
+      ".hl-import-settings.json",
+      Buffer.from(JSON.stringify(importSettings), "utf8"),
+    );
+    expect(extractSandboxEntriesMock).toHaveBeenCalledWith("sbx_xlsx", "strings-fr.xlsx", {
+      sourcePath: "strings.xlsx",
+      sourceLocale: "en",
+      locale: "fr",
+      importSettingsPath: ".hl-import-settings.json",
+    });
+  });
+
+  it("reads HTML with extra meta names through hl entries, not the web parser", async () => {
+    serveFiles({ "page.fr.html": targetHtml });
+    extractSandboxEntriesMock.mockResolvedValue({
+      ok: true,
+      entries: { "html.head.meta.campaign": "Bienvenue" },
+    });
+    const importSettings = repositorySourceFileImportSettingsSchema.parse({
+      html: { metaNames: ["campaign"] },
+    });
+
+    const delta = await collectFileTranslationPageStep({
+      sandboxId: "sbx_html",
+      inputFilename: "page.html",
+      outputFilenames: { fr: "page.fr.html" },
+      sourceEntries: { "html.head.meta.campaign": "Welcome" },
+      confirmed: {},
+      writtenKeysByLocale: { fr: ["html.head.meta.campaign"] },
+      importSettings,
+    });
+
+    expect(delta).toEqual({ fr: { "html.head.meta.campaign": "Bienvenue" } });
+    expect(readTranslatedFileMock).not.toHaveBeenCalled();
+    expect(extractSandboxEntriesMock).toHaveBeenCalledWith("sbx_html", "page.fr.html", {
+      sourcePath: "page.html",
+      importSettingsPath: ".hl-import-settings.json",
     });
   });
 

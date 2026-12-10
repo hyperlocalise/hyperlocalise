@@ -1763,6 +1763,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
           sourceLocale: parsedInput.sourceLocale,
           confirmed: confirmedByLocale,
           writtenKeysByLocale: result.writtenKeysByLocale,
+          importSettings,
           hlRunFingerprint: `${page}:${attempt}:${result.succeeded}:${result.failed}:${result.exitCode ?? "na"}`,
         });
         let acceptedCount = 0;

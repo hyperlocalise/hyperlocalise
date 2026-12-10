@@ -18,13 +18,17 @@ export async function extractTranslationImportEntriesStep(input: {
   targetLocale: string;
   /** Names the source column of workbooks; other formats ignore it. */
   sourceLocale?: string | null;
+  /** Sandbox path of the source's import settings; omitted when the format has none. */
+  importSettingsPath?: string | null;
 }) {
   "use step";
   const { extractSandboxEntries } = await import("@/lib/translation/sandbox");
   const { sandboxEntriesLocaleOptions } = await import("@/lib/translation/sandbox-cli-release");
+  const importSettingsPath = input.importSettingsPath?.trim();
   const result = await extractSandboxEntries(input.sandboxId, input.filePath, {
     locale: input.targetLocale,
     ...sandboxEntriesLocaleOptions(input.filePath, input.sourceLocale, input.targetLocale),
+    ...(importSettingsPath ? { importSettingsPath } : {}),
   });
   if (!result.ok) {
     throw new Error(`failed to extract entries for ${input.filePath}: exitCode=${result.exitCode}`);

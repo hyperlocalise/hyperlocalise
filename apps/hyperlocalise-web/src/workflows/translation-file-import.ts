@@ -24,8 +24,10 @@ import {
   createSourceIngestSandboxStep,
   getProjectSourceLocaleStep,
   getStoredFileMetadataStep,
+  loadSourceFileImportSettingsByPathStep,
   prepareSourceIngestSandboxStep,
   stopSourceIngestSandboxStep,
+  writeImportSettingsStep,
   writeSourceIngestFileStep,
 } from "./steps/source-file-ingest";
 import { getStoredFileContentStep } from "./steps/translation-job";
@@ -143,11 +145,25 @@ async function extractAndImport(event: TranslationFileImportEventData) {
           projectId: event.projectId,
         })
       : null;
+    const importSettings = isXliffTranslation
+      ? null
+      : await loadSourceFileImportSettingsByPathStep({
+          organizationId: event.organizationId,
+          projectId: event.projectId,
+          sourcePath: event.sourcePath,
+          branchName: event.branchName,
+        });
+    const importSettingsPath = await writeImportSettingsStep(
+      sandboxId,
+      event.sourcePath,
+      importSettings,
+    );
     const extractedEntries = await extractTranslationImportEntriesStep({
       sandboxId,
       filePath: inputFilename,
       targetLocale: event.targetLocale,
       sourceLocale,
+      ...(importSettingsPath ? { importSettingsPath } : {}),
     });
     const { hlEntriesPayloadToStringMap } = await import("@/lib/projects/files/hl-entries");
     // XLIFF units are read by id; an id that is not a source key falls back to the unit's name.
