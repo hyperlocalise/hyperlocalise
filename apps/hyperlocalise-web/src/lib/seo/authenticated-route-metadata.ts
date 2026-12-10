@@ -66,6 +66,7 @@ export const AUTHENTICATED_PAGE_KEYS = [
   "projectAutomationNew",
   "projectAutomations",
   "projectBranches",
+  "projectScreenshots",
   "projectContentEditor",
   "projectFiles",
   "projectGuideline",
@@ -747,6 +748,18 @@ const AUTHENTICATED_ROUTE_COPY = {
       defaultMessage: "Create, sync, and merge version branches in this project.",
       id: "sT9wBranch3",
       description: "Document description for the native project version branches page",
+    },
+  },
+  projectScreenshots: {
+    title: {
+      defaultMessage: "Screenshots",
+      id: "vS4wShots1",
+      description: "Document title for the project Screenshots page",
+    },
+    description: {
+      defaultMessage: "Upload screenshots and match them to this project's strings.",
+      id: "vS5wShots2",
+      description: "Document description for the project Screenshots page",
     },
   },
   projectContentEditor: {

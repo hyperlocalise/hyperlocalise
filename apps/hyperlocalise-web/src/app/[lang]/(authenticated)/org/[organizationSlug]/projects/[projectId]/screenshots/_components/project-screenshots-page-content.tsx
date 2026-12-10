@@ -1,0 +1,451 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { keepPreviousData, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIntl } from "react-intl";
+import { toast } from "sonner";
+
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
+import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
+import { uploadVisualContextScreenshotFile } from "@/lib/translation/upload-native-visual-context";
+import {
+  createUploadRows,
+  runProjectScreenshotUploads,
+  type ProjectScreenshotUploadRow,
+} from "@/lib/visual-context/project-screenshot-uploads";
+import {
+  PROJECT_SCREENSHOT_PAGE_SIZE,
+  PROJECT_SCREENSHOT_ZIP_MAX,
+  type ProjectScreenshotListQuery,
+  type ProjectScreenshotMatchStatus,
+} from "@/lib/visual-context/project-screenshots.types";
+
+import { useProjectPageQuery } from "../../_components/project-page-shell";
+import {
+  matchScopeBody,
+  type ProjectScreenshotKeyOption,
+  type ProjectScreenshotMatchScope,
+} from "./project-screenshots-match-dialog";
+import { projectScreenshotsPageContentMessages as messages } from "./project-screenshots-page-content.messages";
+import {
+  DEFAULT_PROJECT_SCREENSHOTS_QUERY,
+  ProjectScreenshotsPageContentView,
+  type ProjectScreenshotsQueryState,
+} from "./project-screenshots-page-content-view";
+
+const SEARCH_DEBOUNCE_MS = 300;
+const MATCH_POLL_MS = 3000;
+const BULK_CONCURRENCY = 4;
+const FILE_LIST_LIMIT = 500;
+const KEY_SEARCH_LIMIT = 50;
+
+export const projectScreenshotsQueryKey = (organizationSlug: string, projectId: string) =>
+  ["project-screenshots", organizationSlug, projectId] as const;
+
+type TrackedMatch = { processId: string; name: string };
+
+function downloadBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+export function ProjectScreenshotsPageContent({
+  organizationSlug,
+  projectId,
+}: {
+  organizationSlug: string;
+  projectId: string;
+}) {
+  const intl = useIntl();
+  const queryClient = useQueryClient();
+  const { client } = useGoSvcClient();
+  const isProviderProject = Boolean(parseProviderProjectId(projectId));
+  const projectQuery = useProjectPageQuery(organizationSlug, projectId, {
+    enabled: !isProviderProject,
+  });
+
+  const [query, setQuery] = useState<ProjectScreenshotsQueryState>(
+    DEFAULT_PROJECT_SCREENSHOTS_QUERY,
+  );
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [offset, setOffset] = useState(0);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [uploads, setUploads] = useState<ProjectScreenshotUploadRow[]>([]);
+  const [matchAfterUpload, setMatchAfterUpload] = useState(false);
+  const [matchAfterUploadScope, setMatchAfterUploadScope] = useState<ProjectScreenshotMatchScope>({
+    kind: "project",
+  });
+  const [tracked, setTracked] = useState<Record<string, TrackedMatch>>({});
+  const [isMatching, setIsMatching] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
+  const [isRenaming, setIsRenaming] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(query.search.trim()), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [query.search]);
+
+  const listQuery: ProjectScreenshotListQuery = {
+    sort: query.sort,
+    limit: PROJECT_SCREENSHOT_PAGE_SIZE,
+    offset,
+    ...(debouncedSearch ? { q: debouncedSearch } : {}),
+    ...(query.filter !== "all" ? { filter: query.filter } : {}),
+    ...(query.source !== "all" ? { source: query.source } : {}),
+    ...(query.sourcePath ? { sourcePath: query.sourcePath } : {}),
+  };
+
+  const screenshotsQuery = useQuery({
+    queryKey: [...projectScreenshotsQueryKey(organizationSlug, projectId), listQuery],
+    enabled: !isProviderProject,
+    placeholderData: keepPreviousData,
+    queryFn: ({ signal }) =>
+      client.cat.listProjectScreenshots(organizationSlug, projectId, listQuery, { signal }),
+  });
+
+  const filesQuery = useQuery({
+    queryKey: ["project-screenshots-files", organizationSlug, projectId],
+    enabled: !isProviderProject,
+    staleTime: 60_000,
+    queryFn: async ({ signal }) => {
+      const body = await client.project.files(
+        organizationSlug,
+        projectId,
+        { limit: FILE_LIST_LIMIT, origin: "repository" },
+        { signal },
+      );
+      return [...new Set(body.files.map((file) => file.sourcePath))].sort();
+    },
+  });
+
+  const screenshots = useMemo(
+    () => screenshotsQuery.data?.screenshots ?? [],
+    [screenshotsQuery.data],
+  );
+  const canManage = screenshotsQuery.data?.canManage ?? false;
+
+  const invalidateList = useCallback(
+    () =>
+      queryClient.invalidateQueries({
+        queryKey: projectScreenshotsQueryKey(organizationSlug, projectId),
+      }),
+    [queryClient, organizationSlug, projectId],
+  );
+
+  // Poll the match runs this page started, plus any the list shows as running.
+  const pollTargets = useMemo(() => {
+    const targets = new Map<string, string>();
+    for (const screenshot of screenshots) {
+      if (screenshot.activeMatchProcess) {
+        targets.set(screenshot.id, screenshot.activeMatchProcess.id);
+      }
+    }
+    for (const [screenshotId, match] of Object.entries(tracked)) {
+      targets.set(screenshotId, match.processId);
+    }
+    return [...targets.entries()];
+  }, [screenshots, tracked]);
+
+  const processQueries = useQueries({
+    queries: pollTargets.map(([, processId]) => ({
+      queryKey: ["project-screenshot-match", organizationSlug, projectId, processId],
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        client.cat.visualContextMatchProcess(organizationSlug, projectId, processId, { signal }),
+      refetchInterval: (state: { state: { data?: { process: { status: string } } } }) => {
+        const status = state.state.data?.process.status;
+        return status === "completed" || status === "failed" ? false : MATCH_POLL_MS;
+      },
+    })),
+  });
+
+  const matchStatusById: Record<string, ProjectScreenshotMatchStatus> = {};
+  pollTargets.forEach(([screenshotId], index) => {
+    const status = processQueries[index]?.data?.process.status;
+    if (status === "queued" || status === "in_progress") {
+      matchStatusById[screenshotId] = status;
+    } else if (!status && tracked[screenshotId]) {
+      matchStatusById[screenshotId] = "queued";
+    }
+  });
+
+  const finishedKey = pollTargets
+    .map(([screenshotId], index) => {
+      const process = processQueries[index]?.data?.process;
+      return process && (process.status === "completed" || process.status === "failed")
+        ? `${screenshotId}:${process.id}`
+        : null;
+    })
+    .filter(Boolean)
+    .join(",");
+  const handledFinished = useRef(new Set<string>());
+
+  useEffect(() => {
+    if (!finishedKey) return;
+    let changed = false;
+    pollTargets.forEach(([screenshotId], index) => {
+      const process = processQueries[index]?.data?.process;
+      if (!process || (process.status !== "completed" && process.status !== "failed")) return;
+      if (handledFinished.current.has(process.id)) return;
+      handledFinished.current.add(process.id);
+      changed = true;
+      const match = tracked[screenshotId];
+      if (match) {
+        if (process.status === "completed") {
+          toast.success(
+            intl.formatMessage(messages.matchFinished, {
+              count: process.boundStringsCount ?? 0,
+              name: match.name,
+            }),
+          );
+        } else {
+          toast.error(intl.formatMessage(messages.matchFailed, { name: match.name }));
+        }
+      }
+    });
+    if (changed) {
+      setTracked((current) => {
+        const next = { ...current };
+        for (const id of Object.keys(next)) {
+          if (handledFinished.current.has(next[id]?.processId ?? "")) delete next[id];
+        }
+        return next;
+      });
+      void invalidateList();
+    }
+    // finishedKey changes exactly when a polled run finishes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [finishedKey]);
+
+  const onQueryChange = (next: Partial<ProjectScreenshotsQueryState>) => {
+    setQuery((current) => ({ ...current, ...next }));
+    setOffset(0);
+    setSelectedIds(new Set());
+  };
+
+  const targetLocale = projectQuery.data?.targetLocales[0];
+  const onSearchKeys = useCallback(
+    async (search: string, signal: AbortSignal): Promise<ProjectScreenshotKeyOption[]> => {
+      if (!targetLocale) return [];
+      const body = await client.cat.queue(
+        organizationSlug,
+        projectId,
+        {
+          sourcePath: "*",
+          targetLocale,
+          limit: KEY_SEARCH_LIMIT,
+          ...(search ? { search } : {}),
+        },
+        { signal },
+      );
+      return body.contentEditorQueue.segments.map((segment) => ({
+        id: segment.externalStringId,
+        key: segment.key,
+        sourceText: segment.sourceText,
+      }));
+    },
+    [client, organizationSlug, projectId, targetLocale],
+  );
+
+  const nameOf = (screenshotId: string) => {
+    const screenshot = screenshots.find((item) => item.id === screenshotId);
+    return (
+      screenshot?.name?.trim() || screenshot?.filename || intl.formatMessage(messages.untitled)
+    );
+  };
+
+  const onUploadFiles = (files: File[]) => {
+    const rows = createUploadRows(files);
+    setUploads((current) => [...current, ...rows]);
+    const match = matchAfterUpload ? matchScopeBody(matchAfterUploadScope) : undefined;
+    void runProjectScreenshotUploads({
+      rows,
+      files,
+      onRowChange: (row) =>
+        setUploads((current) => current.map((item) => (item.id === row.id ? row : item))),
+      errorMessage: (error) =>
+        goSvcErrorMessage(error, intl.formatMessage(messages.uploadGenericError)),
+      upload: async (file) => {
+        const result = await uploadVisualContextScreenshotFile({
+          client,
+          organizationSlug,
+          projectId,
+          file,
+          match,
+        });
+        if (result.process) {
+          const processId = result.process.id;
+          const name = result.screenshot.name ?? file.name;
+          setTracked((current) => ({ ...current, [result.screenshot.id]: { processId, name } }));
+        }
+        return { screenshotId: result.screenshot.id, processId: result.process?.id };
+      },
+    }).then(() => invalidateList());
+  };
+
+  const onMatch = async (screenshotIds: string[], scope: ProjectScreenshotMatchScope) => {
+    setIsMatching(true);
+    const body = matchScopeBody(scope);
+    let failed = 0;
+    let started = 0;
+    try {
+      await mapWithConcurrency(screenshotIds, BULK_CONCURRENCY, async (screenshotId) => {
+        try {
+          const { process } = await client.cat.matchVisualContextScreenshot(
+            organizationSlug,
+            projectId,
+            screenshotId,
+            body,
+          );
+          started += 1;
+          const name = nameOf(screenshotId);
+          setTracked((current) => ({
+            ...current,
+            [screenshotId]: { processId: process.id, name },
+          }));
+        } catch {
+          failed += 1;
+        }
+      });
+    } finally {
+      setIsMatching(false);
+    }
+    if (started > 0) {
+      toast.success(intl.formatMessage(messages.matchStarted, { count: started }));
+    }
+    if (failed > 0) {
+      toast.error(intl.formatMessage(messages.matchStartFailed, { count: failed }));
+    }
+    setSelectedIds(new Set());
+  };
+
+  const onDownload = async (screenshotIds: string[]) => {
+    if (screenshotIds.length > PROJECT_SCREENSHOT_ZIP_MAX) {
+      toast.error(
+        intl.formatMessage(messages.downloadTooMany, { max: PROJECT_SCREENSHOT_ZIP_MAX }),
+      );
+      return;
+    }
+    setIsDownloading(true);
+    try {
+      const download = await client.cat.downloadVisualContextScreenshots(
+        organizationSlug,
+        projectId,
+        screenshotIds,
+      );
+      downloadBlob(download.blob, download.filename ?? "screenshots.zip");
+    } catch (error) {
+      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.downloadFailed)));
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
+  const onRename = async (screenshotId: string, name: string) => {
+    setIsRenaming(true);
+    try {
+      await client.cat.renameVisualContextScreenshot(
+        organizationSlug,
+        projectId,
+        screenshotId,
+        name,
+      );
+      await invalidateList();
+      return true;
+    } catch (error) {
+      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.renameFailed)));
+      return false;
+    } finally {
+      setIsRenaming(false);
+    }
+  };
+
+  const onDelete = async (screenshotIds: string[]) => {
+    setIsDeleting(true);
+    let deleted = 0;
+    let failed = 0;
+    try {
+      await mapWithConcurrency(screenshotIds, BULK_CONCURRENCY, async (screenshotId) => {
+        try {
+          await client.cat.deleteVisualContextScreenshot(organizationSlug, projectId, screenshotId);
+          deleted += 1;
+        } catch {
+          failed += 1;
+        }
+      });
+    } finally {
+      setIsDeleting(false);
+    }
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      for (const id of screenshotIds) next.delete(id);
+      return next;
+    });
+    if (deleted > 0) {
+      toast.success(intl.formatMessage(messages.deleteFinished, { count: deleted }));
+    }
+    if (failed > 0) {
+      toast.error(intl.formatMessage(messages.deleteFailed, { count: failed }));
+    }
+    await invalidateList();
+  };
+
+  return (
+    <ProjectScreenshotsPageContentView
+      canManage={canManage}
+      isProviderProject={isProviderProject}
+      isLoading={screenshotsQuery.isPending}
+      isError={screenshotsQuery.isError}
+      onRetry={() => void screenshotsQuery.refetch()}
+      screenshots={screenshots}
+      total={screenshotsQuery.data?.total ?? 0}
+      offset={offset}
+      pageSize={PROJECT_SCREENSHOT_PAGE_SIZE}
+      onOffsetChange={setOffset}
+      query={query}
+      onQueryChange={onQueryChange}
+      files={filesQuery.data ?? []}
+      matchStatusById={matchStatusById}
+      selectedIds={selectedIds}
+      onSelectedIdsChange={setSelectedIds}
+      uploads={uploads}
+      onUploadFiles={onUploadFiles}
+      onClearUploads={() =>
+        setUploads((current) =>
+          current.filter((row) => row.status === "queued" || row.status === "uploading"),
+        )
+      }
+      matchAfterUpload={matchAfterUpload}
+      onMatchAfterUploadChange={setMatchAfterUpload}
+      matchAfterUploadScope={matchAfterUploadScope}
+      onMatchAfterUploadScopeChange={setMatchAfterUploadScope}
+      onSearchKeys={onSearchKeys}
+      onMatch={onMatch}
+      isMatching={isMatching}
+      onDownload={(ids) => void onDownload(ids)}
+      isDownloading={isDownloading}
+      onRename={onRename}
+      isRenaming={isRenaming}
+      onDelete={onDelete}
+      isDeleting={isDeleting}
+    />
+  );
+}

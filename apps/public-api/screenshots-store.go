@@ -77,20 +77,22 @@ type screenshotMarker struct {
 }
 
 type screenshot struct {
-	ID          string             `json:"id"`
-	Name        *string            `json:"name"`
-	Filename    string             `json:"filename"`
-	ContentType string             `json:"contentType"`
-	Status      string             `json:"status"`
-	Width       *int               `json:"width"`
-	Height      *int               `json:"height"`
-	ImageURL    *string            `json:"imageUrl"`
-	FigmaURL    *string            `json:"figmaUrl"`
-	Markers     []screenshotMarker `json:"markers"`
-	CreatedAt   time.Time          `json:"createdAt"`
-	UpdatedAt   time.Time          `json:"updatedAt"`
-	location    string             `json:"-"`
-	key         string             `json:"-"`
+	ID          string  `json:"id"`
+	Name        *string `json:"name"`
+	Filename    string  `json:"filename"`
+	ContentType string  `json:"contentType"`
+	Status      string  `json:"status"`
+	Width       *int    `json:"width"`
+	Height      *int    `json:"height"`
+	ImageURL    *string `json:"imageUrl"`
+	FigmaURL    *string `json:"figmaUrl"`
+	// Source is upload, figma, api or capture.
+	Source    string             `json:"source"`
+	Markers   []screenshotMarker `json:"markers"`
+	CreatedAt time.Time          `json:"createdAt"`
+	UpdatedAt time.Time          `json:"updatedAt"`
+	location  string             `json:"-"`
+	key       string             `json:"-"`
 }
 
 type screenshotUpload struct {
@@ -183,7 +185,8 @@ func (s *postgresStore) listScreenshots(ctx context.Context, actor principal, pr
 	}
 	pageSQL := where.page(filters.Limit, filters.Offset)
 	rows, err := s.pool.Query(ctx, `SELECT s.id, s.name, s.filename, s.content_type, s.status, s.width, s.height,
-			s.object_location, s.object_key, s.figma_url, s.created_at, s.updated_at
+			s.object_location, s.object_key, s.figma_url,
+			CASE WHEN s.figma_file_key IS NOT NULL THEN 'figma' ELSE s.source END, s.created_at, s.updated_at
 		`+from+` WHERE `+where.sql()+`
 		ORDER BY s.created_at DESC, s.id ASC`+pageSQL, where.args...)
 	if err != nil {
@@ -278,6 +281,7 @@ func (s *postgresStore) createScreenshot(ctx context.Context, actor principal, p
 		Filename:    filename,
 		ContentType: contentType,
 		Status:      "upload_pending",
+		Source:      "api",
 		Width:       input.Width,
 		Height:      input.Height,
 		Markers:     []screenshotMarker{},
@@ -288,8 +292,8 @@ func (s *postgresStore) createScreenshot(ctx context.Context, actor principal, p
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO project_visual_context_screenshots (
 				id, organization_id, project_id, name, filename, content_type,
-				object_location, object_key, status, width, height, created_by_user_id
-			) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'upload_pending',$9,$10,$11)`,
+				object_location, object_key, status, source, width, height, created_by_user_id
+			) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'upload_pending','api',$9,$10,$11)`,
 			screenshotID, actor.OrganizationID, scope.ID, name, filename, contentType,
 			location, objectKey, input.Width, input.Height, actor.UserID,
 		); err != nil {
@@ -567,7 +571,8 @@ func (s *postgresStore) loadScreenshot(ctx context.Context, db queryRower, actor
 	}
 	item, err := scanScreenshotRow(db.QueryRow(ctx, `
 		SELECT s.id, s.name, s.filename, s.content_type, s.status, s.width, s.height,
-			s.object_location, s.object_key, s.figma_url, s.created_at, s.updated_at
+			s.object_location, s.object_key, s.figma_url,
+			CASE WHEN s.figma_file_key IS NOT NULL THEN 'figma' ELSE s.source END, s.created_at, s.updated_at
 		FROM project_visual_context_screenshots s
 		WHERE s.id=$1 AND s.organization_id=$2 AND s.project_id=$3`,
 		screenshotID, actor.OrganizationID, scope.ID))
@@ -581,7 +586,7 @@ func scanScreenshotRow(row rowScanner) (screenshot, error) {
 	var item screenshot
 	if err := row.Scan(
 		&item.ID, &item.Name, &item.Filename, &item.ContentType, &item.Status, &item.Width, &item.Height,
-		&item.location, &item.key, &item.FigmaURL, &item.CreatedAt, &item.UpdatedAt,
+		&item.location, &item.key, &item.FigmaURL, &item.Source, &item.CreatedAt, &item.UpdatedAt,
 	); err != nil {
 		return screenshot{}, err
 	}

@@ -1,0 +1,194 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect, fn, userEvent, within } from "storybook/test";
+
+import {
+  projectScreenshotFilesFixture,
+  projectScreenshotUploadsFixture,
+  projectScreenshotsFixture,
+} from "./project-screenshots.fixture";
+import {
+  DEFAULT_PROJECT_SCREENSHOTS_QUERY,
+  ProjectScreenshotsPageContentView,
+} from "./project-screenshots-page-content-view";
+
+const meta = {
+  title: "App/Project/Screenshots/Page",
+  component: ProjectScreenshotsPageContentView,
+  parameters: {
+    layout: "fullscreen",
+  },
+  args: {
+    canManage: true,
+    isProviderProject: false,
+    isLoading: false,
+    isError: false,
+    onRetry: fn(),
+    screenshots: projectScreenshotsFixture,
+    total: projectScreenshotsFixture.length,
+    offset: 0,
+    pageSize: 48,
+    onOffsetChange: fn(),
+    query: DEFAULT_PROJECT_SCREENSHOTS_QUERY,
+    onQueryChange: fn(),
+    files: projectScreenshotFilesFixture,
+    matchStatusById: {},
+    selectedIds: new Set<string>(),
+    onSelectedIdsChange: fn(),
+    uploads: [],
+    onUploadFiles: fn(),
+    onClearUploads: fn(),
+    matchAfterUpload: false,
+    onMatchAfterUploadChange: fn(),
+    matchAfterUploadScope: { kind: "project" },
+    onMatchAfterUploadScopeChange: fn(),
+    onSearchKeys: fn(async () => [
+      { id: "key-1", key: "checkout.title", sourceText: "Checkout" },
+      { id: "key-2", key: "checkout.pay", sourceText: "Pay now" },
+    ]),
+    onMatch: fn(async () => undefined),
+    isMatching: false,
+    onDownload: fn(),
+    isDownloading: false,
+    onRename: fn(async () => true),
+    isRenaming: false,
+    onDelete: fn(async () => undefined),
+    isDeleting: false,
+  },
+} satisfies Meta<typeof ProjectScreenshotsPageContentView>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Populated: Story = {
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("heading", { name: "Screenshots" })).toBeInTheDocument();
+    await expect(canvas.getByText("Checkout")).toBeInTheDocument();
+    await expect(canvas.getByText("12 strings")).toBeInTheDocument();
+    await expect(canvas.getByText("4 automatic")).toBeInTheDocument();
+    await expect(canvas.getByText("Matching strings")).toBeInTheDocument();
+    await expect(canvas.getByText("Added by Ada Lovelace Dec 1, 2026")).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Upload screenshots" })).toBeInTheDocument();
+  },
+};
+
+export const Empty: Story = {
+  args: {
+    screenshots: [],
+    total: 0,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("No screenshots yet")).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Upload screenshots" })).toBeInTheDocument();
+  },
+};
+
+export const Loading: Story = {
+  args: {
+    isLoading: true,
+    screenshots: [],
+    total: 0,
+    query: { ...DEFAULT_PROJECT_SCREENSHOTS_QUERY, search: "check" },
+  },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector("[aria-busy='true']")).not.toBeNull();
+  },
+};
+
+export const NoResults: Story = {
+  args: {
+    screenshots: [],
+    total: 0,
+    query: { ...DEFAULT_PROJECT_SCREENSHOTS_QUERY, filter: "unbound" },
+  },
+  play: async ({ canvas, args }) => {
+    await expect(canvas.getByText("No screenshots match")).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Clear filters" }));
+    await expect(args.onQueryChange).toHaveBeenCalledWith({
+      search: "",
+      filter: "all",
+      source: "all",
+      sourcePath: null,
+    });
+  },
+};
+
+export const LoadError: Story = {
+  args: {
+    isError: true,
+    screenshots: [],
+    total: 0,
+    query: { ...DEFAULT_PROJECT_SCREENSHOTS_QUERY, search: "x" },
+  },
+  play: async ({ canvas, args }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Try again" }));
+    await expect(args.onRetry).toHaveBeenCalled();
+  },
+};
+
+export const ReadOnly: Story = {
+  args: {
+    canManage: false,
+    selectedIds: new Set(["shot-checkout"]),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole("button", { name: "Upload screenshots" })).toBeNull();
+    await expect(canvas.getByRole("button", { name: "Download .zip" })).toBeInTheDocument();
+    await expect(canvas.queryByRole("button", { name: "Delete" })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: "Match strings" })).toBeNull();
+  },
+};
+
+export const Uploading: Story = {
+  args: {
+    uploads: projectScreenshotUploadsFixture,
+    matchAfterUpload: true,
+    matchAfterUploadScope: { kind: "file", sourcePath: "locales/en/checkout.json" },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("1 of 4 uploaded")).toBeInTheDocument();
+    await expect(canvas.getByText(/1 failed/)).toBeInTheDocument();
+    await expect(canvas.getByText("Not a PNG, JPEG or WebP image")).toBeInTheDocument();
+    await expect(canvas.getByText(/Strings in locales\/en\/checkout\.json/)).toBeInTheDocument();
+  },
+};
+
+export const BulkDelete: Story = {
+  args: {
+    selectedIds: new Set(["shot-checkout", "shot-settings"]),
+  },
+  play: async ({ canvas, canvasElement, args }) => {
+    await expect(canvas.getByText("2 selected")).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Delete" }));
+    const dialog = within(canvasElement.ownerDocument.body);
+    await expect(await dialog.findByText("Delete 2 screenshots?")).toBeInTheDocument();
+    await expect(
+      dialog.getByText("19 string bindings will be removed with them. This can't be undone."),
+    ).toBeInTheDocument();
+    const deleteButtons = dialog.getAllByRole("button", { name: "Delete" });
+    await userEvent.click(deleteButtons[deleteButtons.length - 1] as HTMLElement);
+    await expect(args.onDelete).toHaveBeenCalledWith(["shot-checkout", "shot-settings"]);
+  },
+};
+
+export const ProviderProject: Story = {
+  args: {
+    isProviderProject: true,
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByText("Screenshots are only available in Hyperlocalise projects."),
+    ).toBeInTheDocument();
+  },
+};

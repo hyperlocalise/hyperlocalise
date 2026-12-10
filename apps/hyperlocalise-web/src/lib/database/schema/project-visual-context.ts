@@ -51,6 +51,11 @@ export const projectVisualContextScreenshots = pgTable(
     objectLocation: text("object_location").notNull(),
     objectKey: text("object_key").notNull(),
     status: text("status").notNull().default("upload_pending"),
+    /**
+     * Where the screenshot came from: `upload` (web app), `figma` (Figma plugin sync),
+     * `api` (public API) or `capture` (a client that captured the screen itself).
+     */
+    source: text("source").notNull().default("upload"),
     width: integer("width"),
     height: integer("height"),
     /**
@@ -93,6 +98,10 @@ export const projectVisualContextScreenshots = pgTable(
     check(
       "project_visual_context_screenshots_ready_file_check",
       sql`(${table.status} = 'upload_pending' and ${table.storedFileId} is null) or (${table.status} = 'ready' and ${table.storedFileId} is not null)`,
+    ),
+    check(
+      "project_visual_context_screenshots_source_check",
+      sql`${table.source} in ('upload', 'figma', 'api', 'capture')`,
     ),
     check(
       "project_visual_context_screenshots_content_type_check",

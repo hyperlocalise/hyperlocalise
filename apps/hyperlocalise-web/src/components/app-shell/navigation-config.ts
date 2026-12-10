@@ -40,6 +40,7 @@ import {
   FolderSimpleIcon,
   GearIcon,
   GitBranchIcon,
+  ImagesIcon,
   GlobeIcon,
   KeyIcon,
   LightningIcon,
@@ -356,6 +357,15 @@ export function buildProjectNavigationGroups(
         }),
         href: project("branches"),
         icon: GitBranchIcon,
+      },
+      {
+        label: intl.formatMessage({
+          defaultMessage: "Screenshots",
+          id: "MIqkWiDFln",
+          description: "Project sidebar navigation item for project screenshots",
+        }),
+        href: project("screenshots"),
+        icon: ImagesIcon,
       },
       {
         label: intl.formatMessage({

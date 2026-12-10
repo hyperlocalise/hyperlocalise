@@ -260,6 +260,7 @@ describe("path builders", () => {
       ["Files", "/org/acme/projects/proj_1/files"],
       ["Content Editor", "/org/acme/projects/proj_1/strings"],
       ["Branches", "/org/acme/projects/proj_1/branches"],
+      ["Screenshots", "/org/acme/projects/proj_1/screenshots"],
       ["QA", "/org/acme/projects/proj_1/qa"],
       ["Guideline", "/org/acme/projects/proj_1/knowledge"],
       ["Jobs", "/org/acme/projects/proj_1/jobs"],
@@ -290,6 +291,7 @@ describe("path builders", () => {
     expect(groups[1]?.items.map((item) => item.label)).toEqual(["Files", "Content Editor"]);
     expect(groups[2]?.items.map((item) => item.label)).toEqual([
       "Branches",
+      "Screenshots",
       "QA",
       "Guideline",
       "Jobs",

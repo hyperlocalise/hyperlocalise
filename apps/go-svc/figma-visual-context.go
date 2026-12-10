@@ -303,9 +303,9 @@ func (api *editorCatAPI) applyFigmaVisualContextSync(r *http.Request, payload fi
 	if _, err = tx.Exec(ctx, `
         insert into project_visual_context_screenshots (
             id, organization_id, project_id, stored_file_id, name, filename, content_type,
-            object_location, object_key, status, width, height,
+            object_location, object_key, status, source, width, height,
             figma_file_key, figma_node_id, figma_url
-        ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,'ready',$10,$11,$12,$13,$14)`,
+        ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,'ready','figma',$10,$11,$12,$13,$14)`,
 		screenshotID, payload.OrganizationID, payload.ProjectID, storedFileID, name, filename,
 		payload.ContentType, ref.LocationID, ref.Key, cfg.Width, cfg.Height,
 		payload.FileKey, payload.NodeID, payload.FigmaURL,
