@@ -20,13 +20,21 @@ import { cn } from "@/lib/primitives/cn";
 import { ArrowRightIcon, CheckIcon } from "@phosphor-icons/react";
 
 import { dropdownMenuMessages } from "./dropdown-menu.messages";
+import { usePopoutPortalContainer } from "@/components/ui/popout-document";
 
 function DropdownMenu({ ...props }: MenuPrimitive.Root.Props) {
   return <MenuPrimitive.Root data-slot="dropdown-menu" {...props} />;
 }
 
-function DropdownMenuPortal({ ...props }: MenuPrimitive.Portal.Props) {
-  return <MenuPrimitive.Portal data-slot="dropdown-menu-portal" {...props} />;
+function DropdownMenuPortal({ container, ...props }: MenuPrimitive.Portal.Props) {
+  const popoutContainer = usePopoutPortalContainer();
+  return (
+    <MenuPrimitive.Portal
+      data-slot="dropdown-menu-portal"
+      container={container ?? popoutContainer}
+      {...props}
+    />
+  );
 }
 
 function DropdownMenuTrigger({ ...props }: MenuPrimitive.Trigger.Props) {
@@ -42,8 +50,9 @@ function DropdownMenuContent({
   ...props
 }: MenuPrimitive.Popup.Props &
   Pick<MenuPrimitive.Positioner.Props, "align" | "alignOffset" | "side" | "sideOffset">) {
+  const popoutContainer = usePopoutPortalContainer();
   return (
-    <MenuPrimitive.Portal>
+    <MenuPrimitive.Portal container={popoutContainer}>
       <MenuPrimitive.Positioner
         // The blur layer is on the positioner, not the popup, so it stays put when the items scroll.
         className="isolate z-50 outline-none before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:rounded-2xl before:backdrop-blur-2xl before:backdrop-saturate-150"

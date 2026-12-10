@@ -136,6 +136,11 @@ export interface ContentEditorWorkspaceContainerProps {
    * Defaults to false — off for all users until enabled via Flags Explorer.
    */
   adaptiveWorkspaceEnabled?: boolean;
+  /**
+   * When true, the desktop workspace renders through the dockable workspace host with a
+   * layout saved per file family. Controlled by `release-content-editor-docking-workspace`.
+   */
+  dockingWorkspaceEnabled?: boolean;
 }
 
 const ContentEditorWorkspaceContainerObserver = observer(
@@ -186,6 +191,7 @@ const ContentEditorWorkspaceContainerObserver = observer(
     isImportingBilingualFile = false,
     fileScopeKey,
     adaptiveWorkspaceEnabled = false,
+    dockingWorkspaceEnabled = false,
   }: ContentEditorWorkspaceContainerProps & { store: ContentEditorWorkspaceOrchestrator }) {
     const controller = useContentEditorWorkspaceRuntime({
       store,
@@ -235,6 +241,10 @@ const ContentEditorWorkspaceContainerObserver = observer(
     useLayoutEffect(() => {
       store.ui.setAdaptiveWorkspaceEnabled(Boolean(adaptiveWorkspaceEnabled));
     }, [adaptiveWorkspaceEnabled, store]);
+
+    useLayoutEffect(() => {
+      store.ui.setDockingWorkspaceEnabled(Boolean(dockingWorkspaceEnabled));
+    }, [dockingWorkspaceEnabled, store]);
 
     // Cache hits make the query look ready before ContentEditorQueryBridge writes the
     // snapshot. Block bulk targets until both the query and the store agree.

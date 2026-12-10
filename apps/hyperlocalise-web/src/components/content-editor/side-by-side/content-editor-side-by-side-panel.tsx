@@ -280,6 +280,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   onSetMaxLength,
   primaryActionLabel,
   segmentShareUrl = null,
+  showDetailsPane = true,
   className,
   organizationSlug,
   projectId,
@@ -364,6 +365,8 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   onSetMaxLength?: (maxLength: number | null) => void | Promise<void>;
   primaryActionLabel?: string;
   segmentShareUrl?: string | null;
+  /** False when the docking workspace shows the Details tools in their own tabs. */
+  showDetailsPane?: boolean;
   className?: string;
   organizationSlug?: string;
   projectId?: string;
@@ -402,121 +405,131 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
       ? (segments[focusedIndex]?.index ?? focusedIndex + 1)
       : (pagination?.offset ?? 0) + 1;
   const totalSegments = pagination?.totalCount ?? (hasMoreQueue ? null : segments.length);
+  const editor = (
+    <div className="@container flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
+      <SideBySideFileToolbar
+        filename={fileContext.filename || fileContext.sourcePath}
+        totalCount={totalSegments}
+        position={segmentPosition}
+        onPrevious={hasPreviousSegment ? onPreviousSegment : undefined}
+        onNext={hasNextSegment ? onNextSegment : undefined}
+      />
+      <ContentEditorDensityPrompt />
+      <SideBySideColumnHeader
+        sourceLocale={fileContext.sourceLocale}
+        targetLocale={fileContext.targetLocale}
+        showSelection={showSelection && Boolean(onToggleSegmentChecked)}
+        compact={store.ui.density === "compact"}
+      />
+
+      <div className="flex min-h-0 flex-1 flex-col">
+        {isTranslationViewLoading && segments.length === 0 ? (
+          <ContentEditorQueueSkeletonList className="px-(--editor-cell-px) py-(--editor-row-py)" />
+        ) : segments.length === 0 ? (
+          <div className="flex flex-1 items-center justify-center gap-2 px-4 py-8 text-sm text-muted-foreground">
+            {showExtractingSpinner ? <Spinner /> : null}
+            <FormattedMessage {...emptyCopy.message} values={emptyCopy.values} />
+          </div>
+        ) : (
+          <ContentEditorPanelErrorBoundary
+            scope="editor"
+            resetKeys={[focusedSegmentId, segments.length]}
+          >
+            <ContentEditorSideBySideVirtualList
+              segments={segments}
+              focusedSegmentId={focusedSegmentId}
+              dirtySegmentIds={dirtySegmentIds}
+              canEdit={canEditTranslations}
+              loadingSegmentIds={loadingSegmentIds}
+              isApproving={isApproving}
+              isSavingDraft={isSavingDraft}
+              isPostingComment={isPostingComment}
+              isLookingUpContext={isLookingUpContext}
+              isAiSuggestionLoading={isAiSuggestionLoading}
+              isFormatChecksLoading={isFormatChecksLoading}
+              isImageBusy={isImageBusy}
+              isImageGenerating={isImageGenerating}
+              generatingImageSegmentId={generatingImageSegmentId}
+              canUseAiRecommendation={canUseAiRecommendation}
+              focusedIntelligence={focusedIntelligence}
+              aiRecommendationError={aiRecommendationError}
+              aiRecommendationCreditExhausted={aiRecommendationCreditExhausted}
+              formatChecks={formatChecks}
+              segmentFormatChecks={segmentFormatChecks}
+              formatCheckLoadingSegmentIds={formatCheckLoadingSegmentIds}
+              primaryActionLabel={primaryActionLabel}
+              segmentShareUrl={segmentShareUrl}
+              onFocusSegment={onFocusSegment}
+              onVisibleRangeChange={handleVisibleRangeChange}
+              onTargetChange={onTargetChange}
+              onApprove={onApprove}
+              onSaveDraft={onSaveDraft}
+              onAddToIssueSheet={onAddToIssueSheet}
+              onUseAiSuggestion={onUseAiSuggestion}
+              onUseTmMatch={onUseTmMatch}
+              onExplainGuideline={onExplainGuideline}
+              explainingGuidelineCheckId={explainingGuidelineCheckId}
+              onGenerateAiRecommendation={onGenerateAiRecommendation}
+              onTreatAsImage={onTreatAsImage}
+              onTreatAsVideo={onTreatAsVideo}
+              onRegenerateImage={onRegenerateImage}
+              onUploadImage={onUploadImage}
+              onToggleLocked={onToggleLocked}
+              checkedSegmentIds={checkedSegmentIds}
+              showSelection={showSelection}
+              onToggleSegmentChecked={onToggleSegmentChecked}
+              hasMore={hasMoreQueue}
+              isLoadingMore={isFetchingPage}
+              onNearEnd={onLoadMoreQueue}
+              density={store.ui.density}
+              oneLine={store.ui.oneLine}
+            />
+          </ContentEditorPanelErrorBoundary>
+        )}
+
+        <div className="flex shrink-0 items-center justify-between border-t border-border px-4 py-2 text-xs text-muted-foreground">
+          <p>
+            <FormattedMessage
+              {...contentEditorQueuePanelMessages.paginationSummary}
+              values={{
+                count: loadedCount,
+                more: hasMoreQueue ? "+" : "",
+              }}
+            />
+          </p>
+          {hasMoreQueue && onLoadMoreQueue ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 px-2 text-xs"
+              onClick={onLoadMoreQueue}
+              disabled={isFetchingPage}
+            >
+              {isFetchingPage ? <Spinner className="size-3.5" /> : null}
+              <FormattedMessage {...contentEditorQueuePanelMessages.loadMore} />
+            </Button>
+          ) : (
+            <span />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
+  if (!showDetailsPane) {
+    return (
+      <div className={cn("flex h-full min-h-0 min-w-0 flex-col bg-background", className)}>
+        {editor}
+      </div>
+    );
+  }
+
   return (
     <ContentEditorSideBySideResizableLayout
       className={cn("bg-background", className)}
       intelligenceCollapsed={store.ui.detailsPanelCollapsed}
       onIntelligenceCollapsedChange={(collapsed) => store.ui.setDetailsPanelCollapsed(collapsed)}
-      editor={
-        <div className="@container flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
-          <SideBySideFileToolbar
-            filename={fileContext.filename || fileContext.sourcePath}
-            totalCount={totalSegments}
-            position={segmentPosition}
-            onPrevious={hasPreviousSegment ? onPreviousSegment : undefined}
-            onNext={hasNextSegment ? onNextSegment : undefined}
-          />
-          <ContentEditorDensityPrompt />
-          <SideBySideColumnHeader
-            sourceLocale={fileContext.sourceLocale}
-            targetLocale={fileContext.targetLocale}
-            showSelection={showSelection && Boolean(onToggleSegmentChecked)}
-            compact={store.ui.density === "compact"}
-          />
-
-          <div className="flex min-h-0 flex-1 flex-col">
-            {isTranslationViewLoading && segments.length === 0 ? (
-              <ContentEditorQueueSkeletonList className="px-(--editor-cell-px) py-(--editor-row-py)" />
-            ) : segments.length === 0 ? (
-              <div className="flex flex-1 items-center justify-center gap-2 px-4 py-8 text-sm text-muted-foreground">
-                {showExtractingSpinner ? <Spinner /> : null}
-                <FormattedMessage {...emptyCopy.message} values={emptyCopy.values} />
-              </div>
-            ) : (
-              <ContentEditorPanelErrorBoundary
-                scope="editor"
-                resetKeys={[focusedSegmentId, segments.length]}
-              >
-                <ContentEditorSideBySideVirtualList
-                  segments={segments}
-                  focusedSegmentId={focusedSegmentId}
-                  dirtySegmentIds={dirtySegmentIds}
-                  canEdit={canEditTranslations}
-                  loadingSegmentIds={loadingSegmentIds}
-                  isApproving={isApproving}
-                  isSavingDraft={isSavingDraft}
-                  isPostingComment={isPostingComment}
-                  isLookingUpContext={isLookingUpContext}
-                  isAiSuggestionLoading={isAiSuggestionLoading}
-                  isFormatChecksLoading={isFormatChecksLoading}
-                  isImageBusy={isImageBusy}
-                  isImageGenerating={isImageGenerating}
-                  generatingImageSegmentId={generatingImageSegmentId}
-                  canUseAiRecommendation={canUseAiRecommendation}
-                  focusedIntelligence={focusedIntelligence}
-                  aiRecommendationError={aiRecommendationError}
-                  aiRecommendationCreditExhausted={aiRecommendationCreditExhausted}
-                  formatChecks={formatChecks}
-                  segmentFormatChecks={segmentFormatChecks}
-                  formatCheckLoadingSegmentIds={formatCheckLoadingSegmentIds}
-                  primaryActionLabel={primaryActionLabel}
-                  segmentShareUrl={segmentShareUrl}
-                  onFocusSegment={onFocusSegment}
-                  onVisibleRangeChange={handleVisibleRangeChange}
-                  onTargetChange={onTargetChange}
-                  onApprove={onApprove}
-                  onSaveDraft={onSaveDraft}
-                  onAddToIssueSheet={onAddToIssueSheet}
-                  onUseAiSuggestion={onUseAiSuggestion}
-                  onUseTmMatch={onUseTmMatch}
-                  onExplainGuideline={onExplainGuideline}
-                  explainingGuidelineCheckId={explainingGuidelineCheckId}
-                  onGenerateAiRecommendation={onGenerateAiRecommendation}
-                  onTreatAsImage={onTreatAsImage}
-                  onTreatAsVideo={onTreatAsVideo}
-                  onRegenerateImage={onRegenerateImage}
-                  onUploadImage={onUploadImage}
-                  onToggleLocked={onToggleLocked}
-                  checkedSegmentIds={checkedSegmentIds}
-                  showSelection={showSelection}
-                  onToggleSegmentChecked={onToggleSegmentChecked}
-                  hasMore={hasMoreQueue}
-                  isLoadingMore={isFetchingPage}
-                  onNearEnd={onLoadMoreQueue}
-                  density={store.ui.density}
-                  oneLine={store.ui.oneLine}
-                />
-              </ContentEditorPanelErrorBoundary>
-            )}
-
-            <div className="flex shrink-0 items-center justify-between border-t border-border px-4 py-2 text-xs text-muted-foreground">
-              <p>
-                <FormattedMessage
-                  {...contentEditorQueuePanelMessages.paginationSummary}
-                  values={{
-                    count: loadedCount,
-                    more: hasMoreQueue ? "+" : "",
-                  }}
-                />
-              </p>
-              {hasMoreQueue && onLoadMoreQueue ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-7 px-2 text-xs"
-                  onClick={onLoadMoreQueue}
-                  disabled={isFetchingPage}
-                >
-                  {isFetchingPage ? <Spinner className="size-3.5" /> : null}
-                  <FormattedMessage {...contentEditorQueuePanelMessages.loadMore} />
-                </Button>
-              ) : (
-                <span />
-              )}
-            </div>
-          </div>
-        </div>
-      }
+      editor={editor}
       intelligence={
         <ContentEditorPanelErrorBoundary scope="intelligence" resetKeys={[intelligenceSegmentId]}>
           <ContentEditorSideBySideIntelligencePanel

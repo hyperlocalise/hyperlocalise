@@ -36,6 +36,7 @@ import {
   ContentEditorIntelligenceController,
   type ContentEditorIntelligenceControllerPorts,
 } from "./controllers/content-editor-intelligence-controller";
+import { ContentEditorLayoutPersistenceController } from "./controllers/content-editor-layout-persistence-controller";
 import {
   ContentEditorNavigationController,
   type ContentEditorNavigationControllerPorts,
@@ -192,11 +193,27 @@ export function useContentEditorWorkspaceRuntime({
     validateFormat,
   ]);
 
+  const layoutPersistenceController = useMemo(
+    () => new ContentEditorLayoutPersistenceController(store),
+    [store],
+  );
+
   useEffect(() => {
-    store.attachControllers(intelligenceController, reviewController, navigationController);
+    store.attachControllers(
+      intelligenceController,
+      reviewController,
+      navigationController,
+      layoutPersistenceController,
+    );
     store.start();
     return () => store.dispose();
-  }, [intelligenceController, navigationController, reviewController, store]);
+  }, [
+    intelligenceController,
+    layoutPersistenceController,
+    navigationController,
+    reviewController,
+    store,
+  ]);
 
   const dependencies = useMemo<ContentEditorWorkspaceDependencies>(() => {
     const sendTextToGroupVariant = (segmentId: string, text: string) => {

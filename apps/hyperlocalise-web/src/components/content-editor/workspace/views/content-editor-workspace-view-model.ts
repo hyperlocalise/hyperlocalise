@@ -46,6 +46,11 @@ export function isSideBySideDesktop(store: Workspace) {
   return store.ui.viewMode === "side-by-side" && !store.viewInputs.isCompact;
 }
 
+/** True when the desktop workspace renders through the docking host, which lays out the tools. */
+export function isDockedWorkspace(store: Workspace) {
+  return store.ui.dockingWorkspaceEnabled && !store.viewInputs.isCompact;
+}
+
 /** Where the selected string sits in the queue, and whether there is one before or after it. */
 export function selectEditorNavigation(store: Workspace) {
   const { shell, queueSegments, selectedSegment, queuePagination, hasMoreQueue } =

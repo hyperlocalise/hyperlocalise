@@ -23,3 +23,9 @@ export const RELEASE_QA_SANDBOX_VCR_IMAGE_FLAG = "release-qa-sandbox-vcr-image";
  * Feature is off by default; enable per-org or globally via Flags Explorer for A/B testing.
  */
 export const RELEASE_CAT_ADAPTIVE_WORKSPACE_FLAG = "release-content-editor-adaptive-workspace";
+
+/**
+ * Dockable workspace for the Content Editor: the editor renders its views through
+ * `ContentEditorWorkspaceHost` with a saved layout. Off by default.
+ */
+export const RELEASE_CAT_DOCKING_WORKSPACE_FLAG = "release-content-editor-docking-workspace";

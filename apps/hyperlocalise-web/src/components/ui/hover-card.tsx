@@ -16,6 +16,7 @@ import { createContext, useContext, useMemo } from "react";
 import { PreviewCard as PreviewCardPrimitive } from "@base-ui/react/preview-card";
 
 import { cn } from "@/lib/primitives/cn";
+import { usePopoutPortalContainer } from "@/components/ui/popout-document";
 
 type HoverCardDelayContextValue = {
   closeDelay?: number;
@@ -58,8 +59,9 @@ function HoverCardContent({
   ...props
 }: PreviewCardPrimitive.Popup.Props &
   Pick<PreviewCardPrimitive.Positioner.Props, "align" | "alignOffset" | "side" | "sideOffset">) {
+  const popoutContainer = usePopoutPortalContainer();
   return (
-    <PreviewCardPrimitive.Portal data-slot="hover-card-portal">
+    <PreviewCardPrimitive.Portal container={popoutContainer} data-slot="hover-card-portal">
       <PreviewCardPrimitive.Positioner
         align={align}
         alignOffset={alignOffset}

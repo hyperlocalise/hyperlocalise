@@ -44,6 +44,8 @@ type DetailsSectionsState = {
   /** Resets each section's error boundary when the string changes. */
   resetKey: string | null;
   store: ContentEditorDetailsSectionsStore;
+  /** One section on its own in a workspace tab: always open, and titled by the tab. */
+  standalone: boolean;
 };
 
 const DetailsSectionsContext = createContext<DetailsSectionsState | null>(null);
@@ -54,9 +56,11 @@ const DetailsSectionsContext = createContext<DetailsSectionsState | null>(null);
  */
 export function ContentEditorDetailsSectionsProvider({
   resetKey,
+  standalone = false,
   children,
 }: {
   resetKey: string | null;
+  standalone?: boolean;
   children: ReactNode;
 }) {
   const idPrefix = useId();
@@ -64,8 +68,8 @@ export function ContentEditorDetailsSectionsProvider({
   const [ownStore] = useState(() => new ContentEditorDetailsSectionsStore());
   const store = workspaceStore ?? ownStore;
   const value = useMemo<DetailsSectionsState>(
-    () => ({ idPrefix, resetKey, store }),
-    [idPrefix, resetKey, store],
+    () => ({ idPrefix, resetKey, store, standalone }),
+    [idPrefix, resetKey, store, standalone],
   );
   return (
     <DetailsSectionsContext.Provider value={value}>{children}</DetailsSectionsContext.Provider>
@@ -101,11 +105,34 @@ export const ContentEditorDetailsSection = observer(function ContentEditorDetail
   const intl = useIntl();
   const sections = useDetailsSections();
   const bodyId = useId();
-  const collapsible = Boolean(sections && sectionId);
-  const collapsed = Boolean(sections && sectionId && sections.store.isCollapsed(sectionId));
+  const standalone = sections?.standalone ?? false;
+  const collapsible = Boolean(sections && sectionId) && !standalone;
+  const collapsed = Boolean(
+    collapsible && sections && sectionId && sections.store.isCollapsed(sectionId),
+  );
   const iconNode = icon
     ? createElement(icon, { className: "size-3.5 shrink-0 text-muted-foreground" })
     : null;
+
+  if (standalone) {
+    // The workspace tab already names the section, so only its badge and actions remain.
+    return (
+      <section aria-label={title}>
+        {badge || action ? (
+          <div className="flex items-center justify-end gap-2 pb-2">
+            {badge}
+            {action}
+          </div>
+        ) : null}
+        <ContentEditorSectionErrorBoundary
+          section={`intelligence.${sectionId ?? title}`}
+          resetKeys={[sections?.resetKey ?? null]}
+        >
+          {children}
+        </ContentEditorSectionErrorBoundary>
+      </section>
+    );
+  }
 
   return (
     <section

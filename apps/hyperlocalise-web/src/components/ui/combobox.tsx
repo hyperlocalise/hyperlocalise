@@ -24,6 +24,7 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { CaretDownIcon, CheckIcon, XIcon } from "@phosphor-icons/react";
+import { usePopoutPortalContainer } from "@/components/ui/popout-document";
 
 const Combobox = ComboboxPrimitive.Root;
 
@@ -105,8 +106,9 @@ function ComboboxContent({
     ComboboxPrimitive.Positioner.Props,
     "side" | "align" | "sideOffset" | "alignOffset" | "anchor"
   >) {
+  const popoutContainer = usePopoutPortalContainer();
   return (
-    <ComboboxPrimitive.Portal>
+    <ComboboxPrimitive.Portal container={popoutContainer}>
       <ComboboxPrimitive.Positioner
         side={side}
         sideOffset={sideOffset}

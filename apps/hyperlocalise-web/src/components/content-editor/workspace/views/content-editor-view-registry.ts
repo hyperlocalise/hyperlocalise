@@ -13,12 +13,14 @@
 import type { ComponentType } from "react";
 import type { MessageDescriptor } from "react-intl";
 import {
+  ChatCircleTextIcon,
   DatabaseIcon,
   EyeIcon,
   FileIcon,
   FolderSimpleIcon,
   ImagesIcon,
   ListBulletsIcon,
+  ListChecksIcon,
   ListMagnifyingGlassIcon,
   PencilSimpleLineIcon,
   RowsIcon,
@@ -42,6 +44,8 @@ export type ContentEditorViewId =
   | "grid"
   | "multilingual"
   | "file-preview"
+  | "qa"
+  | "comments"
   | ContentEditorDetailsSectionId;
 
 /** Surfaces are where you translate and live in the centre; tools can dock anywhere. */
@@ -205,6 +209,26 @@ export const CONTENT_EDITOR_VIEWS = [
     icon: ListMagnifyingGlassIcon,
     kind: "tool",
     load: () => import("./tools/content-editor-agent-view"),
+    availableFor: always,
+    singleton: true,
+    defaultSlot: "right",
+  },
+  {
+    id: "qa",
+    title: titles.qa,
+    icon: ListChecksIcon,
+    kind: "tool",
+    load: () => import("./tools/content-editor-qa-view"),
+    availableFor: always,
+    singleton: true,
+    defaultSlot: "right",
+  },
+  {
+    id: "comments",
+    title: titles.comments,
+    icon: ChatCircleTextIcon,
+    kind: "tool",
+    load: () => import("./tools/content-editor-comments-view"),
     availableFor: always,
     singleton: true,
     defaultSlot: "right",

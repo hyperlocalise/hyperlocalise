@@ -37,6 +37,7 @@ import { contentEditorWorkspaceMessages } from "@/components/content-editor/shar
 import { useContentEditorWorkspace } from "./content-editor-workspace-context";
 import type { ContentEditorWorkspacePersona } from "./content-editor-workspace-persona";
 import { contentEditorWorkspaceViewMessages } from "./content-editor-workspace.messages";
+import { ContentEditorWorkspaceHost } from "./content-editor-workspace-host";
 import { ContentEditorComfortableResizableLayout } from "./content-editor-workspace-resizable-layout";
 import {
   ContentEditorCompactWorkspaceSkeleton,
@@ -171,7 +172,8 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
     }
   }, [isAdaptiveEnabled, store, views, store.ui.resolvedPersona]);
 
-  const isSideBySideDesktop = viewMode === "side-by-side" && !isCompact;
+  const isDocked = store.ui.dockingWorkspaceEnabled && !isCompact && viewMode !== "multilingual";
+  const isSideBySideDesktop = viewMode === "side-by-side" && !isCompact && !isDocked;
   const isFileView = viewMode === "file";
 
   const showTranslationViewSkeleton = store.ui.translationViewLoading;
@@ -225,7 +227,7 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
         );
       }
 
-      if (isSideBySideDesktop) {
+      if (isSideBySideDesktop || isDocked) {
         return (
           <div
             ref={workspaceRef}
@@ -289,7 +291,9 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
       data-one-line={oneLine}
       className={workspaceClassName}
     >
-      {isCompact ? (
+      {isDocked ? (
+        <ContentEditorWorkspaceHost />
+      ) : isCompact ? (
         isFileView ? (
           filePane
         ) : (

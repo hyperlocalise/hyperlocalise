@@ -22,6 +22,7 @@ import type { WorkosFlagEntities } from "./workos-flag-entities";
 import {
   RELEASE_CAT_ALL_FILES_FLAG,
   RELEASE_CAT_ADAPTIVE_WORKSPACE_FLAG,
+  RELEASE_CAT_DOCKING_WORKSPACE_FLAG,
   RELEASE_QA_SANDBOX_VCR_IMAGE_FLAG,
   RELEASE_SANDBOX_VCR_IMAGE_FLAG,
 } from "./release-flag-keys";
@@ -29,6 +30,7 @@ import {
 export {
   RELEASE_CAT_ALL_FILES_FLAG,
   RELEASE_CAT_ADAPTIVE_WORKSPACE_FLAG,
+  RELEASE_CAT_DOCKING_WORKSPACE_FLAG,
   RELEASE_QA_SANDBOX_VCR_IMAGE_FLAG,
   RELEASE_SANDBOX_VCR_IMAGE_FLAG,
 } from "./release-flag-keys";
@@ -155,6 +157,27 @@ export async function isReleaseCatAdaptiveWorkspaceEnabled(
   try {
     return (
       (await releaseCatAdaptiveWorkspaceFlag.run({
+        identify: auth ? () => createWorkosIdentify(auth) : () => ({}),
+      })) === true
+    );
+  } catch {
+    return false;
+  }
+}
+
+export const releaseCatDockingWorkspaceFlag = flag<boolean, WorkosFlagEntities>({
+  key: RELEASE_CAT_DOCKING_WORKSPACE_FLAG,
+  description: "Dockable workspace for the Content Editor, with a layout saved per file family.",
+  defaultValue: false,
+  adapter: workosAdapter(),
+});
+
+export async function isReleaseCatDockingWorkspaceEnabled(
+  auth?: Pick<AppAuthContext, "activeOrganization" | "user">,
+): Promise<boolean> {
+  try {
+    return (
+      (await releaseCatDockingWorkspaceFlag.run({
         identify: auth ? () => createWorkosIdentify(auth) : () => ({}),
       })) === true
     );

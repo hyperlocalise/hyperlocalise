@@ -15,6 +15,7 @@ import { cva } from "class-variance-authority";
 
 import { cn } from "@/lib/primitives/cn";
 import { CaretDownIcon } from "@phosphor-icons/react/ssr";
+import { usePopoutPortalContainer } from "@/components/ui/popout-document";
 
 function NavigationMenu({
   align = "start",
@@ -110,8 +111,9 @@ function NavigationMenuPositioner({
   alignOffset = 0,
   ...props
 }: NavigationMenuPrimitive.Positioner.Props) {
+  const popoutContainer = usePopoutPortalContainer();
   return (
-    <NavigationMenuPrimitive.Portal>
+    <NavigationMenuPrimitive.Portal container={popoutContainer}>
       <NavigationMenuPrimitive.Positioner
         side={side}
         sideOffset={sideOffset}

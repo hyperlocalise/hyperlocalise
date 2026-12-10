@@ -21,6 +21,7 @@ import type { ContentEditorFormatCheck } from "@/components/content-editor/share
 import { ContentEditorPanelErrorBoundary } from "../../content-editor-panel-error-boundary";
 import { useContentEditorWorkspace } from "../../content-editor-workspace-context";
 import {
+  isDockedWorkspace,
   readViewInputs,
   selectAiRecommendationFailure,
   selectEditorNavigation,
@@ -211,6 +212,7 @@ const ContentEditorGridView = observer(function ContentEditorGridView() {
         }
         primaryActionLabel={shell.primaryActionLabel}
         segmentShareUrl={inputs.buildSegmentShareUrl?.(focusedSegment) ?? null}
+        showDetailsPane={!isDockedWorkspace(store)}
         organizationSlug={inputs.organizationSlug}
         projectId={inputs.projectId}
         onTmSegmentMutated={

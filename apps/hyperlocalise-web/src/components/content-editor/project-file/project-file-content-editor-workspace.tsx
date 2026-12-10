@@ -227,6 +227,7 @@ export function ProjectFileContentEditorWorkspace({
   pageNavigationGuardRef,
   canWriteDictionaries = false,
   adaptiveWorkspaceEnabled = false,
+  dockingWorkspaceEnabled = false,
   taskScoped = false,
   taskAiSuggestionAllowed = false,
   canReviewQaFindings = false,
@@ -258,6 +259,7 @@ export function ProjectFileContentEditorWorkspace({
   pageNavigationGuardRef?: ContentEditorPageNavigationGuardRef;
   canWriteDictionaries?: boolean;
   adaptiveWorkspaceEnabled?: boolean;
+  dockingWorkspaceEnabled?: boolean;
   /**
    * The person is here through a task they own and not through the project's team (a vendor,
    * or a member given a task outside their teams). They may read, save, comment, look up
@@ -2024,6 +2026,7 @@ export function ProjectFileContentEditorWorkspace({
                               fileScopeKey={`${sourcePath}:${externalResourceId ?? "source-path"}:${targetLocale}`}
                               pageNavigationGuardRef={resolvedPageNavigationGuardRef}
                               adaptiveWorkspaceEnabled={adaptiveWorkspaceEnabled}
+                              dockingWorkspaceEnabled={dockingWorkspaceEnabled}
                               lazySegment={{
                                 organizationSlug,
                                 projectId,
