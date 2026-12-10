@@ -27,8 +27,8 @@ describe("mapLocaleStatisticsToReadiness", () => {
         missingWordsCount: 29,
       }),
     ).toEqual({
-      translationProgress: 15,
-      approvalProgress: 3,
+      translationProgress: 14.71,
+      approvalProgress: 2.94,
       words: { total: 34, translated: 5, approved: 1 },
       phrases: { total: 8, translated: 5, approved: 4 },
     });
@@ -68,8 +68,8 @@ describe("loadProjectLocaleReadiness", () => {
     expect(client.getLocale).not.toHaveBeenCalledWith("proj-1", "loc-en");
     expect(readiness).toEqual({
       "fr-FR": {
-        translationProgress: 15,
-        approvalProgress: 3,
+        translationProgress: 14.71,
+        approvalProgress: 2.94,
         words: { total: 34, translated: 5, approved: 1 },
         phrases: { total: 8, translated: 5, approved: 4 },
       },
@@ -105,8 +105,8 @@ describe("loadProjectLocaleReadiness", () => {
         languageId: "loc-fr",
       }),
     ).resolves.toEqual({
-      translationProgress: 15,
-      approvalProgress: 3,
+      translationProgress: 14.71,
+      approvalProgress: 2.94,
       words: { total: 34, translated: 5, approved: 1 },
       phrases: { total: 8, translated: 5, approved: 4 },
     });

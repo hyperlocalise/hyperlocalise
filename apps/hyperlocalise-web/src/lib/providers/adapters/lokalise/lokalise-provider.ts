@@ -20,6 +20,7 @@ import {
   buildCatFilePagination,
   type ProjectFileContentEditorPaginationInput,
 } from "@/lib/projects/content-editor/project-file-content-editor-pagination";
+import { toProgressPercent } from "@/lib/projects/locale-progress/project-locale-progress";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
 import {
@@ -2511,14 +2512,6 @@ function countTranslationState(keys: LokaliseKey[], locale: string): LocaleProgr
   }
 
   return { total, translated, approved };
-}
-
-function toProgressPercent(completed: number, total: number) {
-  if (total <= 0) {
-    return 0;
-  }
-
-  return Math.round((completed / total) * 100);
 }
 
 async function listKeysByIds(client: LokaliseApiClient, projectId: string, keyIds: number[]) {

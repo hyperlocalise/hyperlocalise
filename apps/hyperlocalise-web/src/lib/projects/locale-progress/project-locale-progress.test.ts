@@ -31,9 +31,17 @@ describe("countNativeSourceWords", () => {
 
 describe("toProgressPercent", () => {
   it("rounds completed work against the total", () => {
-    expect(toProgressPercent(5, 34)).toBe(15);
+    expect(toProgressPercent(5, 34)).toBe(14.71);
     expect(toProgressPercent(0, 10)).toBe(0);
     expect(toProgressPercent(10, 0)).toBe(0);
+  });
+
+  it("never rounds partial progress to 100% or 0%", () => {
+    expect(toProgressPercent(128_997, 129_318)).toBe(99.75);
+    expect(toProgressPercent(164, 129_318)).toBe(0.13);
+    expect(toProgressPercent(129_317, 129_318)).toBe(99.99);
+    expect(toProgressPercent(1, 129_318)).toBe(0.01);
+    expect(toProgressPercent(10, 10)).toBe(100);
   });
 });
 
@@ -73,7 +81,7 @@ describe("buildLocaleProgressRow", () => {
       }),
     ).toEqual({
       locale: "vi-VN",
-      translationProgress: 15,
+      translationProgress: 14.71,
       approvalProgress: 0,
       words: { total: 34, translated: 5, approved: 0 },
       phrases: { total: 8, translated: 1, approved: 0 },
