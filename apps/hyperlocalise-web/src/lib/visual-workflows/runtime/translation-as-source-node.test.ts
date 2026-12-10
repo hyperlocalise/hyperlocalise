@@ -26,6 +26,12 @@ vi.mock("@/lib/projects/files/source-file-ingest", async (importOriginal) => {
   return { ...actual, enqueueSourceFileIngestAfterUpload: vi.fn(async () => {}) };
 });
 
+// go-svc reads a sent Word file as `hl entries` does.
+vi.mock("@/lib/go-svc/go-svc-server-client", async () => {
+  const { officeHlEntries } = await import("@/lib/projects/files/office-hl-entries.fixture");
+  return { createGoSvcServerClient: () => ({ translationFile: { extract: officeHlEntries } }) };
+});
+
 // Each send is an upload; without this, every upload waits on the activity log's queue.
 vi.mock("@/lib/activity-log/file-segment-events", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/activity-log/file-segment-events")>();
@@ -225,6 +231,7 @@ describe("Use translation as source step", () => {
       source_file_not_ready: "act",
       source_file_read_failed: "act",
       file_reads_differently: "act",
+      file_check_unavailable: "act",
       file_cannot_be_written: "act",
       file_build_failed: "act",
       upload_failed: "act",

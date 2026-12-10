@@ -973,12 +973,27 @@ func TestGlossaryTermPageTotalRespectsLocaleFilter(t *testing.T) {
 	require.Contains(t, rec.Body.String(), "Paiement")
 }
 
+// sourceTermIndexTestConcepts is how many concepts the index test's glossary gets: enough that
+// walking them costs more than looking the source term up.
+const sourceTermIndexTestConcepts = 5000
+
 func TestGlossaryImportDeduplicateLookupUsesSourceTermIndex(t *testing.T) {
 	_, scope := glossaryTestAPI(t, "admin")
 	target := scope.MustGlossary(t, "", "Target terms", "en-US")
 	tx, err := scope.Pool.Begin(t.Context())
 	require.NoError(t, err)
 	defer func() { _ = tx.Rollback(context.Background()) }()
+	// On near-empty tables the planner is free to drive from concepts and walk another terms
+	// index, whatever other tests left behind. Give the glossary the size an import meets, with
+	// fresh statistics, so the plan is the one a real glossary gets. All of it rolls back.
+	_, err = tx.Exec(t.Context(), `insert into glossary_concepts (glossary_id, primary_term)
+		select $1, 'Term ' || g from generate_series(1, $2::int) g`, target, sourceTermIndexTestConcepts)
+	require.NoError(t, err)
+	_, err = tx.Exec(t.Context(), `insert into glossary_terms (glossary_id, concept_id, locale, source_term, target_term)
+		select glossary_id, id, 'en-US', primary_term, primary_term from glossary_concepts where glossary_id = $1`, target)
+	require.NoError(t, err)
+	_, err = tx.Exec(t.Context(), `analyze glossary_concepts, glossary_terms`)
+	require.NoError(t, err)
 	// Small test tables favour a sequential scan; turn it off so the plan shows whether the index can be used.
 	_, err = tx.Exec(t.Context(), `set local enable_seqscan = off`)
 	require.NoError(t, err)

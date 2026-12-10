@@ -31,12 +31,10 @@ import type { OoxmlError } from "@/lib/translation/ooxml/ooxml-tree";
 import { readPptxEntries } from "@/lib/translation/ooxml/pptx-deck";
 import { getRepositorySourceFileImportSettings } from "@/lib/projects/files/source-file-import-settings";
 import {
-  importSettingsAreActive,
   normalizeImportSettings,
   type ExcelImportSettings,
   type RepositorySourceFileImportSettings,
 } from "@/lib/projects/files/source-file-import-settings-schema";
-import { sandboxCliParsesOffice } from "@/lib/translation/sandbox-cli-version";
 import { spreadsheetXlsxContent } from "@/lib/translation/xlsx/xls-workbook";
 import {
   loadXlsxWorkbook,
@@ -179,8 +177,9 @@ export async function loadProjectOfficeSourceEntries(input: {
 }
 
 /**
- * Source text by key of Office file content, read the way ingest reads an upload of it to a
- * project whose source locale is `sourceLocale`.
+ * Source text by key of Office file content, read the way ingest reads an upload of it in-process
+ * (while the sandbox CLI does not parse Office, and always for `.xls`) to a project whose source
+ * locale is `sourceLocale`. When the CLI parses Office, see `readOfficeIngestSourceTexts`.
  */
 export async function readOfficeSourceTexts(input: {
   sourcePath: string;
@@ -199,29 +198,11 @@ export async function readOfficeSourceTexts(input: {
     const entries = await readParagraphEntries(file);
     return isErr(entries) ? entries : ok(byKey(entries.value));
   }
-
-  const settings = normalizeImportSettings(input.importSettings);
-  const sandboxEntries = () =>
-    readWorkbookEntries(file, input.sourceLocale, input.sourceLocale ?? "");
-  // An .xlsx file is read in the sandbox, which knows no import settings. A file that has
-  // settings is then read again without a source locale (`parseHlEntriesStep`), and the
-  // sandbox's reading stands when that finds no string.
-  if (format === "xlsx" && sandboxCliParsesOffice() && importSettingsAreActive(settings)) {
-    const entries = await readWorkbookEntries(file, null, "", settings.excel);
-    if (isErr(entries)) {
-      return entries;
-    }
-    if (entries.value.length > 0) {
-      return ok(byKey(entries.value));
-    }
-    const fallback = await sandboxEntries();
-    return isErr(fallback) ? fallback : ok(byKey(fallback.value));
-  }
   const entries = await readWorkbookEntries(
     file,
     input.sourceLocale,
     input.sourceLocale ?? "",
-    settings.excel,
+    normalizeImportSettings(input.importSettings).excel,
   );
   return isErr(entries) ? entries : ok(byKey(entries.value));
 }

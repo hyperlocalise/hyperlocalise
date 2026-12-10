@@ -33,6 +33,8 @@ import {
   normalizeImportSettings,
   type RepositorySourceFileImportSettings,
 } from "@/lib/projects/files/source-file-import-settings-schema";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
+import { officeHlEntries } from "@/lib/projects/files/office-hl-entries.fixture";
 import { translationSourceFingerprintSql } from "@/lib/projects/files/translation-as-source-fingerprint";
 import { TRANSLATION_AS_SOURCE_UPLOAD_SURFACE } from "@/lib/projects/files/translation-as-source-support";
 import { uniqueTestProjectIdentifier } from "@/lib/projects/issue-identifier/test-project-identifier";
@@ -88,7 +90,8 @@ vi.mock("@/lib/projects/files/source-file-ingest", async (importOriginal) => {
   };
 });
 
-// go-svc reads a sent JSON or HTML file as `hl entries` does; see `flatJsonEntries`.
+// go-svc reads a sent file as `hl entries` does: Word and Excel with `officeHlEntries` unless a
+// test says otherwise, JSON with `flatJsonEntries`.
 vi.mock("@/lib/go-svc/go-svc-server-client", () => ({
   createGoSvcServerClient: () => ({ translationFile: { extract: extractTranslationFileMock } }),
 }));
@@ -474,6 +477,8 @@ async function changedSinceSent(fixture: ChainedProjects) {
 describe("translation as source routes", () => {
   beforeEach(() => {
     enqueueSourceFileIngestAfterUploadMock.mockClear();
+    extractTranslationFileMock.mockReset();
+    extractTranslationFileMock.mockImplementation(officeHlEntries);
   });
 
   afterEach(async () => {
@@ -1398,6 +1403,54 @@ describe("translation as source routes", () => {
     expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({ error: "file_reads_differently" });
     expect(await fixture.destinationVersions()).toHaveLength(0);
+  });
+
+  it("reads a Word file back through go-svc and refuses one it reads with other strings", async () => {
+    const fixture = await chainedProjectsFixture();
+    extractTranslationFileMock.mockImplementation(async (input) => ({
+      ...(await officeHlEntries(input)),
+      "word/document.xml#p999": "A paragraph the original does not have",
+    }));
+
+    const response = await fixture.send();
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ error: "file_reads_differently" });
+    expect(extractTranslationFileMock).toHaveBeenCalledWith(
+      expect.objectContaining({ request: { sourcePath: SOURCE_PATH } }),
+      expect.anything(),
+    );
+    expect(await fixture.destinationVersions()).toHaveLength(0);
+  });
+
+  it("refuses a Word file go-svc cannot read as reading differently", async () => {
+    const fixture = await chainedProjectsFixture();
+    extractTranslationFileMock.mockRejectedValue(
+      new GoSvcClientError({ code: "extract_failed", message: "unreadable", status: 422 }),
+    );
+
+    const response = await fixture.send();
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ error: "file_reads_differently" });
+    expect(await fixture.destinationVersions()).toHaveLength(0);
+  });
+
+  it("asks to try again when go-svc does not answer, and sends once it does", async () => {
+    const fixture = await chainedProjectsFixture();
+    extractTranslationFileMock.mockRejectedValueOnce(
+      new GoSvcClientError({ code: "network_error", message: "Unable to reach go-svc" }),
+    );
+
+    const response = await fixture.send();
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ error: "file_check_unavailable" });
+    expect(await fixture.destinationVersions()).toHaveLength(0);
+
+    const again = await fixture.send();
+    expect(again.status).toBe(201);
+    expect(await fixture.destinationVersions()).toHaveLength(1);
   });
 
   it("refuses files that are not Word, Excel, JSON or HTML files", async () => {

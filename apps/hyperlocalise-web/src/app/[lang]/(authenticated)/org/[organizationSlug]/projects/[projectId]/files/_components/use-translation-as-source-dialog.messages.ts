@@ -138,6 +138,13 @@ export const useTranslationAsSourceDialogMessages = defineMessages({
     description:
       "Shown when a file cannot be sent because the other project would split it into different strings",
   },
+  checkUnavailable: {
+    defaultMessage:
+      "The file could not be checked before sending, so it was not sent. Try again in a moment.",
+    id: "70si7Epdh2",
+    description:
+      "Shown when a file is not sent because the app could not read the translated file back to check it; sending again may work",
+  },
   notReady: {
     defaultMessage: "The file is still being read. Try again in a moment.",
     id: "AyjfFUnUax",
