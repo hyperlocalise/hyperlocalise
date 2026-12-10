@@ -69,6 +69,43 @@ describe("ContentEditorLayoutStore", () => {
     expect(layout.canUndo).toBe(false);
   });
 
+  it("counts the selected tabs of popout windows as visible", () => {
+    const layout = new ContentEditorLayoutStore({ readSavedLayout: () => null });
+    layout.openFamily("strings");
+    layout.handleModelChanged(withRightCollapsed(layout.model!, true), userChange("collapse"));
+    const revision = layout.revision;
+
+    const popout = (selectedId: string, collapsed = false): ContentEditorLayoutModel => ({
+      version: 1,
+      root: {
+        type: "tabset",
+        id: "popout",
+        selectedId,
+        collapsed,
+        tabs: [
+          { id: "tm", title: "tm", data: { view: "tm" } },
+          { id: "comments", title: "comments", data: { view: "comments" } },
+        ],
+      },
+    });
+
+    layout.handlePopoutModelChanged("a", popout("tm"));
+    expect(layout.visibleViews).toEqual(["grid", "tm"]);
+    // Background tabs in a popout don't count, as in the main window.
+    expect(layout.isVisible("comments")).toBe(false);
+
+    layout.handlePopoutModelChanged("a", popout("comments"));
+    expect(layout.visibleViews).toEqual(["grid", "comments"]);
+
+    layout.handlePopoutModelChanged("a", popout("comments", true));
+    expect(layout.visibleViews).toEqual(["grid"]);
+
+    layout.handlePopoutClosed("a");
+    expect(layout.popoutModels.size).toBe(0);
+    // Popout changes aren't layout changes to undo or save.
+    expect(layout.revision).toBe(revision);
+  });
+
   it("asks the host to apply the default on reset", () => {
     const layout = new ContentEditorLayoutStore({
       readSavedLayout: () => withRightCollapsed(createDefaultContentEditorLayout("strings"), true),
