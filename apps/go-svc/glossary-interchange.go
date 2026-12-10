@@ -29,7 +29,7 @@ type glossaryImportFinalizeRequest struct {
 	PreviewForMode *string           `json:"previewForMode"`
 	StrictLocale   *bool             `json:"strictLocale"`
 	LocaleMapping  map[string]string `json:"localeMapping"`
-	Deduplicate    bool              `json:"deduplicate"`
+	Deduplicate    *bool             `json:"deduplicate"`
 }
 
 type glossaryInterchangeDownloadResponse struct {
@@ -118,7 +118,7 @@ func (api *glossaryAPI) importGlossaryConceptsAsync(r *http.Request, actor gloss
 	options, err := json.Marshal(map[string]any{
 		"mode": mode, "previewForMode": payload.PreviewForMode,
 		"strictLocale": payload.StrictLocale, "localeMapping": payload.LocaleMapping,
-		"deduplicate": payload.Deduplicate,
+		"deduplicate": glossaryImportDeduplicateEnabled(payload.Deduplicate),
 	})
 	if err != nil {
 		return nil, 0, err

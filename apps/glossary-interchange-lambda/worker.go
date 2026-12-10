@@ -45,11 +45,18 @@ type interchangeImportOptions struct {
 	LocaleMapping map[string]string `json:"localeMapping"`
 	// Deduplicate merges a concept the file does not identify (by ID or primary term) into an
 	// existing concept whose source-language term has the same text, instead of adding a copy.
-	// For files from other tools, which carry none of our IDs.
-	Deduplicate bool `json:"deduplicate"`
+	// For files from other tools, which carry none of our IDs. On unless explicitly false
+	// (HL-1067): runs queued without the key, such as TMS glossary copies, merge too.
+	Deduplicate *bool `json:"deduplicate"`
 	// Actor names a public API token that started the import. Without it, the run's creator
 	// is recorded as a user.
 	Actor *interchangeImportActor `json:"actor"`
+}
+
+// deduplicateEnabled reports whether the import should merge concepts by source term.
+// It defaults to true when the options leave it unset.
+func (o interchangeImportOptions) deduplicateEnabled() bool {
+	return o.Deduplicate == nil || *o.Deduplicate
 }
 
 type interchangeImportActor struct {
@@ -364,7 +371,7 @@ func runImport(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Reg
 	for _, concept := range concepts {
 		counts, err := saveConcept(ctx, tx, glossaryID, concept, mode, saveConceptOptions{
 			sourceLocale: sourceLocale,
-			deduplicate:  importOptions.Deduplicate,
+			deduplicate:  importOptions.deduplicateEnabled(),
 		})
 		if err != nil {
 			return err

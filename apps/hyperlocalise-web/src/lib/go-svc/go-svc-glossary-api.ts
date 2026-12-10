@@ -185,7 +185,10 @@ export class GoSvcGlossaryApi {
       previewForMode?: "create" | "update" | "merge" | "replace";
       strictLocale?: boolean;
       localeMapping?: Record<string, string>;
-      /** Merge entries the file does not identify into existing ones with the same source term. */
+      /**
+       * Merge entries the file does not identify into existing ones with the same source term.
+       * Defaults to true; send false to keep such entries apart.
+       */
       deduplicate?: boolean;
     },
     options: GoSvcRequestOptions = {},

@@ -3309,12 +3309,13 @@ paths:
                 strictLocale: { type: boolean, default: true, description: Skip concepts without a term in the glossary source locale. }
                 deduplicate:
                   type: boolean
-                  default: false
+                  default: true
                   description: >-
                     Merge a concept the file does not identify by ID into an existing concept
                     whose source-language term has the same text (ignoring case), instead of
-                    adding a copy. Use it for files exported from other tools, which carry none
-                    of the glossary's IDs, so importing them again does not duplicate entries.
+                    adding a copy. Applies in every mode, so importing a file from another tool
+                    again does not duplicate entries. Send `false` to keep concepts that share a
+                    source term apart, for example the same word in two subjects.
       responses:
         "202":
           description: The queued import.
