@@ -123,7 +123,7 @@ func TestBilingualImportRoute(t *testing.T) {
 		store.bilingualCounts = bilingualImportCounts{Matched: 1, Imported: 1, Files: 1}
 		w := sendBilingualForm(t, resourcePrincipal(approveScopes...), store, map[string]string{"locale": "fr", "filePath": "en.json"}, "fixed.csv", csv)
 		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
-		require.JSONEq(t, `{"import":{"matched":1,"imported":1,"skipped":0,"files":1,"tagMismatch":0}}`, w.Body.String())
+		require.JSONEq(t, `{"import":{"matched":1,"imported":1,"unchanged":0,"skipped":0,"files":1,"tagMismatch":0}}`, w.Body.String())
 		require.Equal(t, "fr", store.bilingualImport.Locale)
 		require.Equal(t, ptr("en.json"), store.bilingualImport.FilePath)
 		require.Equal(t, "main", store.bilingualImport.Branch)

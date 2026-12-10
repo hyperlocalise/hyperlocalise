@@ -83,7 +83,7 @@ func TestBilingualRoundTripDatabase(t *testing.T) {
 		Rows:     []editor_export.Row{{Key: "home.title", TargetText: "Accueil"}},
 	})
 	require.NoError(t, err)
-	require.Equal(t, bilingualImportCounts{Matched: 1, Imported: 1, Files: 1}, counts)
+	require.Equal(t, bilingualImportCounts{Matched: 1, Unchanged: 1, Files: 1}, counts)
 	require.NoError(t, f.pool.QueryRow(ctx, `SELECT count(*) FROM project_translation_revisions WHERE translation_key_id = $1`, title.ID).Scan(&revisions))
 	require.Equal(t, 2, revisions)
 
@@ -93,6 +93,42 @@ func TestBilingualRoundTripDatabase(t *testing.T) {
 		Rows:     []editor_export.Row{{Key: "home.title", TargetText: "Accueil"}},
 	})
 	require.ErrorIs(t, err, errSourceFileNotFound)
+}
+
+// HL-1065: a file with one corrected row approves that row only. Rows whose text matches the
+// current translation keep their status and origin, whatever that status is.
+func TestBilingualImportLeavesUnchangedRowsAlone(t *testing.T) {
+	f := newDBFixture(t)
+	ctx := t.Context()
+	f.sourceFile(t, "en.json")
+	title := f.createString(t, "en.json", "home.title", "Home", nil)
+	cta := f.createString(t, "en.json", "home.cta", "Start", nil)
+	_, err := f.store.putTranslation(ctx, f.actor, f.project, title.ID, "fr", translationWrite{Text: "Maison", Status: "draft"})
+	require.NoError(t, err)
+	_, err = f.store.putTranslation(ctx, f.actor, f.project, cta.ID, "fr", translationWrite{Text: "Commence", Status: "draft"})
+	require.NoError(t, err)
+
+	counts, err := f.store.importBilingualRows(ctx, f.actor, f.project, bilingualImportInput{
+		Locale:   "fr",
+		FilePath: ptr("en.json"),
+		Rows: []editor_export.Row{
+			{Key: "home.title", TargetText: "Maison"},
+			{Key: "home.cta", TargetText: "Commencer"},
+		},
+	})
+	require.NoError(t, err)
+	require.Equal(t, bilingualImportCounts{Matched: 2, Imported: 1, Unchanged: 1, Files: 1}, counts)
+
+	untouched, err := f.store.getStringTranslation(ctx, f.actor, f.project, title.ID, "fr")
+	require.NoError(t, err)
+	require.Equal(t, "Maison", untouched.Text)
+	require.Equal(t, "draft", untouched.Status)
+	require.Nil(t, untouched.ReviewedByUserID)
+
+	corrected, err := f.store.getStringTranslation(ctx, f.actor, f.project, cta.ID, "fr")
+	require.NoError(t, err)
+	require.Equal(t, "Commencer", corrected.Text)
+	require.Equal(t, "approved", corrected.Status)
 }
 
 func TestBilingualImportStaysOnNamedBranch(t *testing.T) {
