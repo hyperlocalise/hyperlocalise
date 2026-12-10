@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/aiqa"
+	"github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/runsvc"
 	"github.com/hyperlocalise/hyperlocalise/internal/aisdk"
 )
 
@@ -183,6 +184,80 @@ func TestCheckCommandAIWithDiffStdinChecksChangedKeysOnly(t *testing.T) {
 		if check == "ai_omission" {
 			t.Errorf("--ai-check should limit checks, got %v", report.Checks)
 		}
+	}
+}
+
+func TestCheckCommandFixWithAIRunsDecisionPassOnce(t *testing.T) {
+	decider := &cleanDecider{}
+	useCheckAIDecider(t, decider, nil)
+	configPath, _ := setupCheckAIProject(t)
+
+	orig := runCheckFixSvc
+	t.Cleanup(func() { runCheckFixSvc = orig })
+	runCheckFixSvc = func(context.Context, runsvc.Input) (runsvc.Report, error) {
+		return runsvc.Report{}, nil
+	}
+
+	cmd := newRootCmd("")
+	out := bytes.NewBuffer(nil)
+	cmd.SetOut(out)
+	cmd.SetErr(out)
+	cmd.SetArgs([]string{"check", "--config", configPath, "--fix", "--no-fail", "--format", "json", "--ai", "--ai-check", "mistranslation"})
+	if err := cmd.Execute(); err != nil {
+		t.Fatalf("check --fix --ai: %v\n%s", err, out.String())
+	}
+
+	if got := strings.Join(decider.keys, ","); got != "cart,greeting" {
+		t.Errorf("keys sent = %q, want each key once", got)
+	}
+	_, afterOut, ok := strings.Cut(out.String(), "After fix:")
+	if !ok {
+		t.Fatalf("missing after-fix report in %s", out.String())
+	}
+	var after checkReport
+	if err := json.Unmarshal([]byte(afterOut), &after); err != nil {
+		t.Fatalf("decode after-fix report: %v\n%s", err, afterOut)
+	}
+	if after.AI == nil || after.AI.Keys != 2 {
+		t.Errorf("after-fix ai summary = %+v, want the first run's", after.AI)
+	}
+	found := false
+	for _, check := range after.Checks {
+		found = found || check == "ai_mistranslation"
+	}
+	if !found {
+		t.Errorf("after-fix checks %v missing ai_mistranslation", after.Checks)
+	}
+}
+
+func TestCarryOverCheckAIResultsKeepsFirstRunAIFindings(t *testing.T) {
+	initial := checkReport{
+		Checks: []string{checkNotLocalized, "ai_mistranslation"},
+		Findings: []checkFinding{
+			{Type: checkNotLocalized, Severity: checkSeverityError, Key: "missing"},
+			{Type: "ai_mistranslation", Severity: checkSeverityError, Key: "cart"},
+		},
+		AI: &checkAISummary{Keys: 2, Calls: 1},
+	}
+	after := checkReport{Checks: []string{checkNotLocalized}}
+
+	got := carryOverCheckAIResults(after, initial)
+	if len(got.Findings) != 1 || got.Findings[0].Type != "ai_mistranslation" {
+		t.Errorf("findings = %+v, want only the AI finding", got.Findings)
+	}
+	if got.Summary.Total != 1 || got.Summary.ByCheck["ai_mistranslation"] != 1 {
+		t.Errorf("summary = %+v", got.Summary)
+	}
+	if strings.Join(got.Checks, ",") != checkNotLocalized+",ai_mistranslation" {
+		t.Errorf("checks = %v", got.Checks)
+	}
+	if got.AI != initial.AI {
+		t.Errorf("ai summary not carried over")
+	}
+
+	plain := carryOverCheckAIResults(after, checkReport{Findings: initial.Findings[:1]})
+	if plain.AI != nil || len(plain.Findings) != 0 {
+		t.Errorf("without --ai the verify report should be unchanged, got %+v", plain)
 	}
 }
 

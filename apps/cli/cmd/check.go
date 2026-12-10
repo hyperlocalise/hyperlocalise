@@ -805,13 +805,14 @@ func executeCheckFix(cmd *cobra.Command, parentCtx context.Context, o checkOptio
 	}
 
 	_, verifySpan := tr.Start(parentCtx, "check.fix.verify")
-	after, err := runCheck(parentCtx, o)
+	after, err := runCheck(parentCtx, checkVerifyOptions(o))
 	if err != nil {
 		verifySpan.SetStatus(codes.Error, "verify_rerun")
 		verifySpan.End()
 		return nil, err
 	}
 	verifySpan.End()
+	after = carryOverCheckAIResults(after, initial)
 	if _, err := fmt.Fprintln(cmd.OutOrStdout(), ""); err != nil {
 		return nil, err
 	}
@@ -838,6 +839,38 @@ func executeCheckFix(cmd *cobra.Command, parentCtx context.Context, o checkOptio
 		}
 	}
 	return &after, nil
+}
+
+// checkVerifyOptions turns off --ai for the post-fix verify run. --fix never changes AI
+// findings (isFixableFindingType excludes them), so a second decision pass only adds cost.
+func checkVerifyOptions(o checkOptions) checkOptions {
+	o.ai = false
+	o.aiProvider = ""
+	o.aiModel = ""
+	o.aiChecks = nil
+	return o
+}
+
+// carryOverCheckAIResults copies the AI findings, AI check names and AI summary of the
+// first run into the verify report, which was run without --ai.
+func carryOverCheckAIResults(after, initial checkReport) checkReport {
+	if initial.AI == nil {
+		return after
+	}
+	for _, name := range initial.Checks {
+		if strings.HasPrefix(name, checkAIPrefix) {
+			after.Checks = append(after.Checks, name)
+		}
+	}
+	for _, f := range initial.Findings {
+		if strings.HasPrefix(f.Type, checkAIPrefix) {
+			after.Findings = append(after.Findings, f)
+		}
+	}
+	sortCheckFindings(after.Findings)
+	after.Summary = summarizeCheckFindings(after.Findings)
+	after.AI = initial.AI
+	return after
 }
 
 func buildFixTargetsFromFindings(findings []checkFinding, sourceEntryKeysByPacked map[string]map[string]string) []runsvc.FixTarget {
