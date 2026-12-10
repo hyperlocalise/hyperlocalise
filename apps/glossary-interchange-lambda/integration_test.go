@@ -514,6 +514,69 @@ func TestImportWithDeduplicateMergesBySourceTerm(t *testing.T) {
 	var german int
 	require.NoError(t, f.pool.QueryRow(t.Context(), `select count(*) from glossary_terms where glossary_id=$1 and locale='de-DE' and term='Kasse' and archived_at is null`, f.glossaryID).Scan(&german))
 	require.Equal(t, 1, german)
+
+	// HL-1022: the case-variant source term updates the existing term instead of adding a second one.
+	var sourceBefore glossaryTermRow
+	for _, term := range before {
+		if term.Locale == "en-US" {
+			sourceBefore = term
+		}
+	}
+	var source []glossaryTermRow
+	for _, term := range f.terms(t) {
+		if term.Locale == "en-US" {
+			source = append(source, term)
+		}
+	}
+	require.Len(t, source, 1, "the concept keeps a single en-US source term")
+	require.Equal(t, sourceBefore.ID, source[0].ID, "the existing term is updated in place")
+	require.Equal(t, "checkout", source[0].Term, "the import's casing wins")
+}
+
+func TestImportWithDeduplicatePrefersExactCaseTerm(t *testing.T) {
+	f := newGlossaryFixture(t)
+	seed := "conceptId,locale,term,primaryTerm,description\n" +
+		"apple,en-US,Apple,Apple,Upper\n" +
+		"apple,en-US,apple,Apple,Lower\n"
+	first := f.importRun(t, "csv", "create", []byte(seed), `{}`)
+	require.NoError(t, f.process(t, first, "import"))
+	require.Equal(t, "completed", f.state(t, first).Status)
+	require.Len(t, f.terms(t), 2)
+
+	// The primary term differs by case, so only the dedupe lookup can match the concept.
+	body := "conceptId,locale,term,primaryTerm,description\n" +
+		"other,en-US,apple,APPLE,Merged\n"
+	second := f.importRun(t, "csv", "merge", []byte(body), `{"deduplicate":true}`)
+	require.NoError(t, f.process(t, second, "import"))
+	state := f.state(t, second)
+	require.Equal(t, "completed", state.Status)
+	require.Equal(t, 1, state.Counts["termsMerged"])
+
+	terms := f.terms(t)
+	require.Len(t, terms, 2, "no case-variant duplicate is added")
+	descriptions := map[string]string{}
+	for _, term := range terms {
+		descriptions[term.Term] = term.Description
+	}
+	require.Equal(t, map[string]string{"Apple": "Upper", "apple": "Merged"}, descriptions, "the exact-case term is the one updated")
+}
+
+func TestImportMatchedByPrimaryTermKeepsExactTermUpsert(t *testing.T) {
+	f := newGlossaryFixture(t)
+	first := f.importRun(t, "csv", "create", []byte("conceptId,locale,term,primaryTerm,description\ncheckout,en-US,Checkout,Checkout,\n"), `{}`)
+	require.NoError(t, f.process(t, first, "import"))
+	require.Equal(t, "completed", f.state(t, first).Status)
+
+	// The primary term matches exactly, so dedupe never runs and the case-insensitive term
+	// match (scoped to dedupe matches) does not apply: the case variant is added as its own term.
+	second := f.importRun(t, "csv", "merge", []byte("conceptId,locale,term,primaryTerm,description\nother,en-US,checkout,Checkout,\n"), `{"deduplicate":true}`)
+	require.NoError(t, f.process(t, second, "import"))
+	require.Equal(t, "completed", f.state(t, second).Status)
+
+	require.Equal(t, 1, f.conceptCount(t))
+	terms := f.terms(t)
+	require.Len(t, terms, 2)
+	require.Equal(t, terms[0].ConceptID, terms[1].ConceptID)
 }
 
 func TestFindConceptBySourceTermUsesCaseInsensitiveSourceTermIndex(t *testing.T) {
