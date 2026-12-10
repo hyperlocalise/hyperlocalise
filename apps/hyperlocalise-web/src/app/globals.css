@@ -1747,3 +1747,17 @@ html,
   --editor-item-py-tight: 0.25rem;
   --editor-item-min-h: 1.75rem;
 }
+
+/*
+ * One line per segment. The workspace root sets `data-one-line`; source and target
+ * text in every grid row but the focused one is clipped to one line with an
+ * ellipsis. The clipped text stays in the DOM, so screen readers read all of it.
+ */
+[data-one-line="true"] [data-segment-row]:not([data-focused="true"]) [data-slot="segment-text"] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}

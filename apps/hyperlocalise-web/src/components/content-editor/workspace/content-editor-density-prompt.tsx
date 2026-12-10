@@ -1,0 +1,129 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { observer } from "mobx-react-lite";
+import { FormattedMessage, useIntl } from "react-intl";
+
+import { Button } from "@/components/ui/button";
+import { useEditorRowPreferences } from "@/components/user-preferences/user-preferences-provider";
+import { cn } from "@/lib/primitives/cn";
+
+import type { ContentEditorDensity } from "./content-editor-density";
+import { useContentEditorRowPreferenceActions } from "./content-editor-row-preferences";
+import { contentEditorRowSizeMessages as messages } from "./content-editor-row-size.messages";
+import { useContentEditorWorkspace } from "./content-editor-workspace-context";
+
+/**
+ * One-time card for people whose account is on Comfortable rows (everyone who used
+ * the editor before Compact existed). Either answer closes it for good.
+ */
+export const ContentEditorDensityPrompt = observer(function ContentEditorDensityPrompt({
+  className,
+}: {
+  className?: string;
+}) {
+  const intl = useIntl();
+  const store = useContentEditorWorkspace();
+  const account = useEditorRowPreferences();
+  const { setDensity } = useContentEditorRowPreferenceActions();
+
+  // Wait for the account: the browser's copy may be stale, and new accounts start Compact.
+  if (!account || account.editorDensity !== "comfortable" || store.ui.densityPromptSeen) {
+    return null;
+  }
+
+  const title = intl.formatMessage(messages.promptTitle);
+
+  return (
+    <section
+      aria-label={title}
+      className={cn(
+        "flex shrink-0 flex-wrap items-center gap-3 border-b border-border bg-muted/30 px-4 py-2.5",
+        className,
+      )}
+    >
+      <div className="flex shrink-0 items-end gap-2" aria-hidden>
+        <DensityThumbnail
+          density="comfortable"
+          caption={intl.formatMessage(messages.promptBefore)}
+        />
+        <span className="pb-4 text-xs text-muted-foreground">→</span>
+        <DensityThumbnail density="compact" caption={intl.formatMessage(messages.promptAfter)} />
+      </div>
+      <div className="min-w-48 flex-1">
+        <p className="text-sm font-medium text-foreground">{title}</p>
+        <p className="text-xs text-muted-foreground">
+          <FormattedMessage {...messages.promptBody} />
+        </p>
+      </div>
+      <div className="flex shrink-0 items-center gap-1.5">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => store.ui.markDensityPromptSeen()}
+        >
+          <FormattedMessage {...messages.promptKeep} />
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          onClick={() => {
+            store.ui.markDensityPromptSeen();
+            setDensity("compact");
+          }}
+        >
+          <FormattedMessage {...messages.promptTry} />
+        </Button>
+      </div>
+    </section>
+  );
+});
+
+const THUMBNAIL_ROWS: Record<ContentEditorDensity, number> = { comfortable: 3, compact: 6 };
+
+/** A small picture of the grid: the same height holds twice as many Compact rows. */
+function DensityThumbnail({
+  density,
+  caption,
+}: {
+  density: ContentEditorDensity;
+  caption: string;
+}) {
+  const isCompact = density === "compact";
+  return (
+    <figure className="flex flex-col items-center gap-1">
+      <div
+        className={cn(
+          "flex h-12 w-16 flex-col overflow-hidden rounded-md border border-border bg-background",
+          isCompact ? "gap-px p-1" : "gap-1 p-1",
+        )}
+      >
+        {Array.from({ length: THUMBNAIL_ROWS[density] }, (_, index) => (
+          <div
+            key={index}
+            className={cn(
+              "flex flex-1 gap-1",
+              isCompact ? "items-center" : "rounded-sm border border-border/70 p-0.5",
+            )}
+          >
+            <span className="h-1 flex-1 rounded-full bg-muted-foreground/40" />
+            <span className="h-1 flex-1 rounded-full bg-primary/50" />
+          </div>
+        ))}
+      </div>
+      <figcaption className="text-[0.625rem] text-muted-foreground">{caption}</figcaption>
+    </figure>
+  );
+}

@@ -30,7 +30,7 @@ import type { ContentEditorSegmentCheckHandler } from "@/components/content-edit
 import { isContentEditorImageGenerating } from "@/components/content-editor/project-file/content-editor-image-generation-state";
 import { cn } from "@/lib/primitives/cn";
 import {
-  SIDE_BY_SIDE_ROW_HEIGHT,
+  sideBySideRowEstimate,
   type ContentEditorDensity,
 } from "@/components/content-editor/workspace/content-editor-density";
 import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/workspace/content-editor-section-error-boundary";
@@ -295,6 +295,7 @@ export function ContentEditorSideBySideVirtualList({
   isLoadingMore = false,
   onNearEnd,
   density = "comfortable",
+  oneLine = false,
   className,
 }: {
   segments: ContentEditorSegment[];
@@ -343,6 +344,8 @@ export function ContentEditorSideBySideVirtualList({
   isLoadingMore?: boolean;
   onNearEnd?: () => void;
   density?: ContentEditorDensity;
+  /** Every row but the focused one is one line tall (the workspace root clips them). */
+  oneLine?: boolean;
   className?: string;
 }) {
   const parentRef = useRef<HTMLDivElement>(null);
@@ -414,7 +417,7 @@ export function ContentEditorSideBySideVirtualList({
   const virtualizer = useVirtualizer({
     count: segments.length,
     getScrollElement: () => parentRef.current,
-    estimateSize: () => SIDE_BY_SIDE_ROW_HEIGHT[density],
+    estimateSize: () => sideBySideRowEstimate(density, oneLine),
     overscan: 6,
     getItemKey,
     onChange: (instance) => {
@@ -430,13 +433,15 @@ export function ContentEditorSideBySideVirtualList({
 
   useEditorPageWindow(segments, parentRef, virtualizer);
 
-  // Rows change height with density: drop the old measurements and estimates.
-  const measuredDensity = useRef(density);
+  // Rows change height with density and One line per segment: drop the old
+  // measurements and estimates.
+  const measuredRowSize = useRef(`${density}:${oneLine}`);
   useLayoutEffect(() => {
-    if (measuredDensity.current === density) return;
-    measuredDensity.current = density;
+    const rowSize = `${density}:${oneLine}`;
+    if (measuredRowSize.current === rowSize) return;
+    measuredRowSize.current = rowSize;
     virtualizer.measure();
-  }, [density, virtualizer]);
+  }, [density, oneLine, virtualizer]);
 
   useEffect(() => {
     if (previousSelectedId.current === focusedSegmentId) return;

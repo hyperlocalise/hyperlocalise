@@ -300,6 +300,7 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
       <div
         ref={workspaceRef}
         data-density={store.ui.density}
+        data-one-line={store.ui.oneLine ? "true" : undefined}
         className={cn("flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden", className)}
       >
         {isImageFile ? (
@@ -368,6 +369,7 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
           <div
             ref={workspaceRef}
             data-density={store.ui.density}
+            data-one-line={store.ui.oneLine ? "true" : undefined}
             className={cn(
               "flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-background",
               className,
@@ -383,6 +385,7 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
           <div
             ref={workspaceRef}
             data-density={store.ui.density}
+            data-one-line={store.ui.oneLine ? "true" : undefined}
             className={cn(
               "flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-background",
               className,
@@ -398,6 +401,7 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
           <div
             ref={workspaceRef}
             data-density={store.ui.density}
+            data-one-line={store.ui.oneLine ? "true" : undefined}
             className={cn(
               "flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-background",
               className,
@@ -416,6 +420,7 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
         <div
           ref={workspaceRef}
           data-density={store.ui.density}
+          data-one-line={store.ui.oneLine ? "true" : undefined}
           className={cn(
             "flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-background",
             className,
@@ -437,6 +442,7 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
       <div
         ref={workspaceRef}
         data-density={store.ui.density}
+        data-one-line={store.ui.oneLine ? "true" : undefined}
         className={cn(
           "flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-background",
           className,
@@ -1150,6 +1156,7 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
       ref={workspaceRef}
       data-workspace-persona={isAdaptiveEnabled ? resolvedPersona : undefined}
       data-density={store.ui.density}
+      data-one-line={store.ui.oneLine ? "true" : undefined}
       className={cn(
         "flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-background",
         className,

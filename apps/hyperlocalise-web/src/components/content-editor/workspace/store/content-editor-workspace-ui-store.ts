@@ -29,7 +29,11 @@ import {
 } from "@/components/content-editor/workspace/content-editor-workspace-view-mode";
 import {
   readContentEditorDensity,
+  readContentEditorDensityPromptSeen,
+  readContentEditorOneLine,
   writeContentEditorDensity,
+  writeContentEditorDensityPromptSeen,
+  writeContentEditorOneLine,
   type ContentEditorDensity,
 } from "@/components/content-editor/workspace/content-editor-density";
 import {
@@ -88,8 +92,15 @@ export class ContentEditorWorkspaceUiStore {
   segmentActivityFilter: SegmentActivityFilter = "all";
   /** Collapsed sections of the Details tab. */
   readonly detailsSections = new ContentEditorDetailsSectionsStore();
-  /** Row size of the grid and tool lists; local to this browser for now. */
+  /**
+   * Row size of the grid and tool lists. Follows the account preference once it
+   * loads; this browser's copy is used until then.
+   */
   density: ContentEditorDensity = readContentEditorDensity();
+  /** Clip every row but the open one to one line. Follows the account preference. */
+  oneLine = readContentEditorOneLine();
+  /** The one-time "try Compact rows" card was answered in this browser. */
+  densityPromptSeen = readContentEditorDensityPromptSeen();
   /** Keyboard shortcut strip under the editor is turned off. */
   shortcutHintsHidden = readCatShortcutHintsHidden();
   /** Files whose strings are all hidden are left out of the file tree and picker. */
@@ -356,6 +367,24 @@ export class ContentEditorWorkspaceUiStore {
 
     this.density = density;
     writeContentEditorDensity(density);
+  }
+
+  setOneLine(oneLine: boolean) {
+    if (this.oneLine === oneLine) {
+      return;
+    }
+
+    this.oneLine = oneLine;
+    writeContentEditorOneLine(oneLine);
+  }
+
+  markDensityPromptSeen() {
+    if (this.densityPromptSeen) {
+      return;
+    }
+
+    this.densityPromptSeen = true;
+    writeContentEditorDensityPromptSeen();
   }
 
   setShortcutHintsHidden(hidden: boolean) {

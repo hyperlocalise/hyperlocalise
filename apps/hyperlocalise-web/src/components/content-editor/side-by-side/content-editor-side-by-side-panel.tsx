@@ -40,7 +40,9 @@ import type {
   ContentEditorSegmentIntelligence,
   ContentEditorTranslationMemoryMatch,
 } from "@/components/content-editor/shared/types";
+import { ContentEditorDensityPrompt } from "@/components/content-editor/workspace/content-editor-density-prompt";
 import { ContentEditorPanelErrorBoundary } from "@/components/content-editor/workspace/content-editor-panel-error-boundary";
+import { ContentEditorRowSizeMenu } from "@/components/content-editor/workspace/content-editor-row-size-menu";
 import { useContentEditorWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { ContentEditorSideBySideResizableLayout } from "@/components/content-editor/workspace/content-editor-workspace-resizable-layout";
 import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
@@ -143,6 +145,7 @@ function SideBySideFileToolbar({
         </Badge>
       ) : null}
       <div className="ms-auto flex shrink-0 items-center gap-1">
+        <ContentEditorRowSizeMenu className="me-1" />
         <Button
           type="button"
           variant="outline"
@@ -413,6 +416,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
             onPrevious={hasPreviousSegment ? onPreviousSegment : undefined}
             onNext={hasNextSegment ? onNextSegment : undefined}
           />
+          <ContentEditorDensityPrompt />
           <SideBySideColumnHeader
             sourceLocale={fileContext.sourceLocale}
             targetLocale={fileContext.targetLocale}
@@ -480,6 +484,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
                   isLoadingMore={isFetchingPage}
                   onNearEnd={onLoadMoreQueue}
                   density={store.ui.density}
+                  oneLine={store.ui.oneLine}
                 />
               </ContentEditorPanelErrorBoundary>
             )}

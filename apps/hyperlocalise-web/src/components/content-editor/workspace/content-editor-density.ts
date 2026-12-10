@@ -21,8 +21,18 @@ import {
  */
 export type ContentEditorDensity = "comfortable" | "compact";
 
-/** Kept in this browser until the account preference ships. */
+/**
+ * This browser's copy of the account's row size, so the editor opens at the right
+ * density before the account preferences load.
+ */
 export const CONTENT_EDITOR_DENSITY_STORAGE_KEY = "content-editor-density:v1";
+
+/** This browser's copy of the account's One line per segment setting. */
+export const CONTENT_EDITOR_ONE_LINE_STORAGE_KEY = "content-editor-one-line:v1";
+
+/** Set once the "try Compact rows" card has been answered, so it shows only once. */
+export const CONTENT_EDITOR_DENSITY_PROMPT_SEEN_STORAGE_KEY =
+  "content-editor-density-prompt-seen:v1";
 
 export const DEFAULT_CONTENT_EDITOR_DENSITY: ContentEditorDensity = "comfortable";
 
@@ -38,6 +48,22 @@ export const QUEUE_ROW_HEIGHT: Record<ContentEditorDensity, number> = {
   compact: 54,
 };
 
+/** One extra line of text, the typical wrap for a string longer than one line. */
+const SIDE_BY_SIDE_WRAPPED_LINE_ALLOWANCE: Record<ContentEditorDensity, number> = {
+  comfortable: 20,
+  compact: 18,
+};
+
+/**
+ * First height estimate for a side-by-side row. With One line per segment on, every
+ * row that isn't open is exactly one line, so the one-line height is exact; with it
+ * off, long strings wrap and the virtualizer corrects the estimate as rows are measured.
+ */
+export function sideBySideRowEstimate(density: ContentEditorDensity, oneLine: boolean) {
+  const oneLineHeight = SIDE_BY_SIDE_ROW_HEIGHT[density];
+  return oneLine ? oneLineHeight : oneLineHeight + SIDE_BY_SIDE_WRAPPED_LINE_ALLOWANCE[density];
+}
+
 export function isContentEditorDensity(
   value: string | null | undefined,
 ): value is ContentEditorDensity {
@@ -51,4 +77,20 @@ export function readContentEditorDensity(): ContentEditorDensity {
 
 export function writeContentEditorDensity(density: ContentEditorDensity) {
   writeBrowserLocalStorageItem(CONTENT_EDITOR_DENSITY_STORAGE_KEY, density);
+}
+
+export function readContentEditorOneLine(): boolean {
+  return readBrowserLocalStorageItem(CONTENT_EDITOR_ONE_LINE_STORAGE_KEY) === "true";
+}
+
+export function writeContentEditorOneLine(oneLine: boolean) {
+  writeBrowserLocalStorageItem(CONTENT_EDITOR_ONE_LINE_STORAGE_KEY, String(oneLine));
+}
+
+export function readContentEditorDensityPromptSeen(): boolean {
+  return readBrowserLocalStorageItem(CONTENT_EDITOR_DENSITY_PROMPT_SEEN_STORAGE_KEY) === "true";
+}
+
+export function writeContentEditorDensityPromptSeen() {
+  writeBrowserLocalStorageItem(CONTENT_EDITOR_DENSITY_PROMPT_SEEN_STORAGE_KEY, "true");
 }
