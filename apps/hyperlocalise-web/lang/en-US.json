@@ -3619,6 +3619,10 @@
     "defaultMessage": "Who does the template's steps",
     "description": "Name of the Apply job template step's assignment settings, as the workflow's issue list names them"
   },
+  "1wYDXIrhZD": {
+    "defaultMessage": "Target language columns",
+    "description": "Label for the Excel target locale to column index mapping"
+  },
   "1X3/JFUGHK": {
     "defaultMessage": "Reason (optional)",
     "description": "Stop workflow reason field"
@@ -18742,6 +18746,10 @@
   "GIDnN6ezS4": {
     "defaultMessage": "Additional image instructions",
     "description": "Image viewer: additionalInstructions"
+  },
+  "GilsBXwmtl": {
+    "defaultMessage": "One per line, as locale=column, for example fr=3. Translations for each locale are written to its column. Columns count from 0. Other locales are matched to a header in the first row.",
+    "description": "Hint for the Excel target locale to column index mapping"
   },
   "GILUuurR/X": {
     "defaultMessage": "QA Issue Ignored",
@@ -35030,6 +35038,10 @@
   "WS2bWPiAho": {
     "defaultMessage": "All locales",
     "description": "Option in the issue list locale filter that shows every locale"
+  },
+  "wsbJLQE2VI": {
+    "defaultMessage": "fr=3",
+    "description": "Placeholder for the Excel target locale to column index mapping"
   },
   "WSDHK7T+R3": {
     "defaultMessage": "No imported stories",

@@ -14,6 +14,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   defaultRepositorySourceFileImportSettings,
+  excelImportSettingsAreActive,
   importSettingsAreActive,
   normalizeImportSettings,
   repositorySourceFileImportSettingsSchema,
@@ -76,6 +77,38 @@ describe("repositorySourceFileImportSettingsSchema", () => {
     });
   });
 
+  it("accepts a target column for each locale", () => {
+    const parsed = repositorySourceFileImportSettingsSchema.parse({
+      excel: {
+        firstLineContainsHeader: false,
+        columns: { source: 1, targets: { fr: 2, "pt-BR": 3, zh_Hant: 4 } },
+      },
+    });
+    expect(parsed.excel.columns.targets).toEqual({ fr: 2, "pt-BR": 3, zh_Hant: 4 });
+  });
+
+  it("leaves Excel targets out when none are set", () => {
+    const parsed = repositorySourceFileImportSettingsSchema.parse({
+      excel: { columns: { source: 1 } },
+    });
+    expect(parsed.excel.columns).not.toHaveProperty("targets");
+  });
+
+  it("rejects target columns out of range or keyed by something other than a locale", () => {
+    for (const targets of [
+      { fr: -1 },
+      { fr: 256 },
+      { fr: 1.5 },
+      { "not a locale": 2 },
+      { "": 2 },
+    ]) {
+      expect(
+        repositorySourceFileImportSettingsSchema.safeParse({ excel: { columns: { targets } } })
+          .success,
+      ).toBe(false);
+    }
+  });
+
   it("rejects negative Excel column indexes", () => {
     const result = repositorySourceFileImportSettingsSchema.safeParse({
       excel: { columns: { source: -1 } },
@@ -104,6 +137,18 @@ describe("importSettingsAreActive", () => {
           keyPaths: ["*.text"],
         },
       }),
+    ).toBe(true);
+  });
+});
+
+describe("excelImportSettingsAreActive", () => {
+  it("is true when only target columns are set", () => {
+    const defaults = defaultRepositorySourceFileImportSettings();
+    expect(excelImportSettingsAreActive(defaults.excel)).toBe(false);
+    expect(excelImportSettingsAreActive({ columns: { targets: {} } })).toBe(false);
+    expect(excelImportSettingsAreActive({ columns: { targets: { fr: 2 } } })).toBe(true);
+    expect(
+      importSettingsAreActive({ ...defaults, excel: { columns: { targets: { fr: 2 } } } }),
     ).toBe(true);
   });
 });

@@ -12,7 +12,7 @@
  */
 
 /** Pinned hyperlocalise CLI release installed into every sandbox. */
-export const sandboxHyperlocaliseReleaseVersion = "1.16.0";
+export const sandboxHyperlocaliseReleaseVersion = "1.17.0";
 
 /**
  * First CLI release whose `hl entries` and `hl run` read and write `.xlsx`, `.docx`, and
@@ -32,13 +32,6 @@ export const hyperlocaliseCliHtmlSentenceReleaseVersion = "1.16.0";
  * `subject`) and the `og:` / `twitter:` title and description from the head.
  */
 export const hyperlocaliseCliHtmlHeadMetaReleaseVersion = "1.17.0";
-
-/**
- * First CLI release whose `hl run` reads a JSON source through the `import_settings` of its file
- * mapping (only the strings the file's Import filters include are translated) and writes JSON
- * targets in the source's key order. Earlier releases translate every string value and sort keys.
- */
-export const hyperlocaliseCliJsonImportSettingsReleaseVersion = "1.17.0";
 
 function parseReleaseVersion(version: string): number[] {
   return version
@@ -91,14 +84,4 @@ export function sandboxCliReadsHtmlHeadMeta(
   version: string = sandboxHyperlocaliseReleaseVersion,
 ): boolean {
   return isReleaseVersionAtLeast(version, hyperlocaliseCliHtmlHeadMetaReleaseVersion);
-}
-
-/**
- * Whether the sandbox `hl run` honours a file mapping's `import_settings`. Until it does, the
- * key is left out of the config: earlier releases refuse unknown config keys.
- */
-export function sandboxCliRunsJsonImportSettings(
-  version: string = sandboxHyperlocaliseReleaseVersion,
-): boolean {
-  return isReleaseVersionAtLeast(version, hyperlocaliseCliJsonImportSettingsReleaseVersion);
 }

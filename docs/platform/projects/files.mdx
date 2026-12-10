@@ -38,7 +38,7 @@ Provider-backed projects browse files from the connected TMS. Upload or organize
 
 ## Import filters and placeholders
 
-On a native file’s menu, **Import filters** control which strings ingest. HTML can skip extra tags. JSON and JSONC can include or exclude key paths, copy sibling fields as context or character limits, and mark HTML or ICU values. Excel can map key, source, context, and limit columns. Saving re-reads the file.
+On a native file’s menu, **Import filters** control which strings ingest. HTML can skip extra tags. JSON and JSONC can include or exclude key paths, copy sibling fields as context or character limits, and mark HTML or ICU values. Excel can map key, source, context, and limit columns, and the column each target language is written to (for example `fr=3`, counting columns from 0). A language without a mapped column is matched to a header in the first row. Saving re-reads the file.
 
 **Placeholder format** sets ICU, i18next, or auto-detect for QA and the Content Editor. Add **Custom placeholder patterns** (one regular expression per line) when the file uses extra placeholder syntax such as `[[name]]` or `⟦AMOUNT1⟧`. See [i18next and interpolation placeholders](/platform/tutorials/i18next).
 

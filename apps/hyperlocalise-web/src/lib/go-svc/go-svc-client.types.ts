@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { JsonImportSettings } from "@/lib/projects/files/source-file-import-settings-schema";
+import type { RepositorySourceFileImportSettings } from "@/lib/projects/files/source-file-import-settings-schema";
 import type { PretranslationPolicy } from "@/lib/projects/pretranslation-policy";
 
 export type GoSvcQueryValue = string | number | boolean | null | undefined;
@@ -769,8 +769,8 @@ export type ExtractTranslationFileRequest = {
   srx?: string;
   /** A custom SRX 2.0 file; wins over `srx`. */
   srxXml?: string;
-  /** Import filters, as `hl entries --import-settings` reads them. Only `json` is sent today. */
-  importSettings?: { json: JsonImportSettings };
+  /** Import settings, as `hl entries --import-settings` reads them. */
+  importSettings?: RepositorySourceFileImportSettings;
 };
 
 export type EditorExportBody = {

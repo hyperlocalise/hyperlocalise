@@ -17,7 +17,6 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
-  applyHtmlIngestEntryKeys,
   applyHtmlIngestTranslations,
   extractHtmlIngestEntries,
   extractHtmlIngestEntriesInOrder,
@@ -87,18 +86,6 @@ describe("extractHtmlIngestEntries", () => {
     expect(got["html.body.p"]).toBe("Hello");
     expect(Object.values(got)).not.toContain("Menu");
     expect(Object.values(got)).not.toContain("Legal");
-  });
-
-  it("marks ICU arguments when the HTML ICU sub-filter is on", () => {
-    const got = applyHtmlIngestEntryKeys(
-      "pages/home.html",
-      `<html><body><nav>Menu</nav><p>Hello {name}</p></body></html>`,
-      { leftover: "from cli" },
-      { excludedElements: ["nav"], icuSubfilter: true },
-    );
-    expect(got).toEqual({
-      "html.body.p": { text: "Hello {name}", format: "icu" },
-    });
   });
 
   it("extracts the formatting fixture with table and list paths", () => {
@@ -251,78 +238,6 @@ describe("utf8FromStoredFileContent", () => {
     expect(utf8FromStoredFileContent(new DataView(bytes.buffer))).toBe("<p>Hi</p>");
     expect(utf8FromStoredFileContent({ not: "bytes" })).toBe("");
     expect(utf8FromStoredFileContent(null)).toBe("");
-  });
-});
-
-describe("applyHtmlIngestEntryKeys", () => {
-  it("replaces hashed sandbox keys with tag-path keys", () => {
-    const html = "<html><body><h1>Welcome</h1><p>Hello world.</p></body></html>";
-    const hashedTitle = legacyHtmlSegmentKey("Welcome", new Map());
-    const hashedBody = legacyHtmlSegmentKey("Hello world.", new Map());
-
-    expect(
-      applyHtmlIngestEntryKeys("pages/home.html", html, {
-        [hashedTitle]: "Welcome",
-        [hashedBody]: "Hello world.",
-      }),
-    ).toEqual({
-      "html.body.h1": "Welcome",
-      "html.body.p": "Hello world.",
-    });
-  });
-
-  it("leaves non-HTML payloads unchanged", () => {
-    expect(applyHtmlIngestEntryKeys("locales/en.json", "{}", { "hello.title": "Hi" })).toEqual({
-      "hello.title": "Hi",
-    });
-  });
-
-  it("leaves the payload unchanged when source text is empty or has no extractable keys", () => {
-    expect(applyHtmlIngestEntryKeys("pages/home.html", "", { "html.p": "Hi" })).toEqual({
-      "html.p": "Hi",
-    });
-    expect(
-      applyHtmlIngestEntryKeys("pages/home.html", "<html></html>", { "html.p": "Hi" }),
-    ).toEqual({ "html.p": "Hi" });
-  });
-
-  it("returns extracted source text for hashed keys without SRX, not payload translations", () => {
-    const html = "<html><body><p>Hello world.</p></body></html>";
-    const hashed = legacyHtmlSegmentKey("Hello world.", new Map());
-    expect(
-      applyHtmlIngestEntryKeys("pages/home.html", html, {
-        [hashed]: "Bonjour le monde.",
-      }),
-    ).toEqual({
-      "html.body.p": "Hello world.",
-    });
-  });
-
-  it("remaps hashed SRX payload keys onto tag paths and keeps translated values", () => {
-    const html = "<html><body><p>Hello world.</p></body></html>";
-    const hashed = legacyHtmlSegmentKey("Hello world.", new Map());
-    expect(
-      applyHtmlIngestEntryKeys("pages/home.html", html, {
-        [`${hashed}#srx.0`]: "Bonjour",
-        [`${hashed}#srx.1`]: "le monde.",
-        leftover: "keep",
-      }),
-    ).toEqual({
-      "html.body.p#srx.0": "Bonjour",
-      "html.body.p#srx.1": "le monde.",
-      leftover: "keep",
-    });
-  });
-
-  it("keeps unmatched hashed SRX keys so a missing mapping cannot drop translations", () => {
-    const unknown = "html.0123456789abcdef#srx.0";
-    expect(
-      applyHtmlIngestEntryKeys("pages/home.html", "<html><body><p>Hello world.</p></body></html>", {
-        [unknown]: "Bonjour",
-      }),
-    ).toEqual({
-      [unknown]: "Bonjour",
-    });
   });
 });
 
