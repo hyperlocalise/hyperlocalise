@@ -99,10 +99,10 @@ describe("ContentEditorWorkspaceHost", () => {
     });
 
     workspace.layout.handlePopoutModelChanged("popout-1", popoutOf("context"));
-    expect([...workspace.visibleViews].sort()).toEqual(["context", "grid"]);
+    expect([...workspace.visibleViews].sort()).toEqual(["context", "files", "grid"]);
 
     workspace.layout.handlePopoutClosed("popout-1");
-    expect([...workspace.visibleViews]).toEqual(["grid"]);
+    expect([...workspace.visibleViews]).toEqual(["files", "grid"]);
   });
 
   it("renders today's arrangement: the grid, with the Details tools beside it", () => {

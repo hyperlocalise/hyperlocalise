@@ -91,15 +91,15 @@ describe("ContentEditorLayoutStore", () => {
     });
 
     layout.handlePopoutModelChanged("a", popout("tm"));
-    expect(layout.visibleViews).toEqual(["grid", "tm"]);
+    expect(layout.visibleViews).toEqual(["files", "grid", "tm"]);
     // Background tabs in a popout don't count, as in the main window.
     expect(layout.isVisible("comments")).toBe(false);
 
     layout.handlePopoutModelChanged("a", popout("comments"));
-    expect(layout.visibleViews).toEqual(["grid", "comments"]);
+    expect(layout.visibleViews).toEqual(["files", "grid", "comments"]);
 
     layout.handlePopoutModelChanged("a", popout("comments", true));
-    expect(layout.visibleViews).toEqual(["grid"]);
+    expect(layout.visibleViews).toEqual(["files", "grid"]);
 
     layout.handlePopoutClosed("a");
     expect(layout.popoutModels.size).toBe(0);
