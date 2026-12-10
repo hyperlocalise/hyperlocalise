@@ -230,6 +230,16 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "dPlaDB38Cm",
     description: "Catalog description for the AI translate node",
   },
+  nodeTranslate: {
+    defaultMessage: "Translate",
+    id: "tBCwNCwxpX",
+    description: "Visual workflow node title for translating text or files",
+  },
+  nodeTranslateHint: {
+    defaultMessage: "Translate text or files with shared project context",
+    id: "FYZkH5VHHr",
+    description: "Visual workflow node picker hint for Translate",
+  },
   nodeCreateTranslationJob: {
     defaultMessage: "Create translation job",
     id: "LpQRt+NA1h",
@@ -2949,6 +2959,26 @@ export const visualWorkflowEditorMessages = defineMessages({
     defaultMessage: "Optional bounded JSON object with translation context overrides.",
     id: "kk28w+hjbt",
     description: "Context override help on the create translation job step",
+  },
+  translateOutputFormat: {
+    defaultMessage: "Output format",
+    id: "5GZgb0WSMQ",
+    description: "Label for the Translate workflow node output format",
+  },
+  translateOutputStructured: {
+    defaultMessage: "Structured segments",
+    id: "8sj+IRiP8X",
+    description: "Structured output format option for the Translate workflow node",
+  },
+  translateOutputText: {
+    defaultMessage: "Text",
+    id: "U5kldfvnzd",
+    description: "Text output format option for the Translate workflow node",
+  },
+  translateOutputFile: {
+    defaultMessage: "Translated file",
+    id: "CfNHHNqCok",
+    description: "File output format option for the Translate workflow node",
   },
   createTaskStep: {
     defaultMessage: "Task",

@@ -42,6 +42,7 @@ export type VisualCatalogType =
   | "action.notify_slack"
   | "action.notify_email"
   | "action.machine_translate"
+  | "action.translate"
   | "action.create_translation_job"
   | "action.create_task"
   | "action.apply_job_template"
@@ -112,6 +113,7 @@ export type VisualConcatenateSegment =
 
 /** Who works on a human task: translating from scratch, post-editing a draft, or proofreading. */
 export type VisualTaskStep = "translate" | "edit" | "proofread";
+export type VisualTranslateOutputFormat = "text" | "structured" | "file";
 
 /**
  * The kinds a Job changed trigger can pick: the stored job kinds, and post-edit tasks as a kind of
@@ -430,6 +432,21 @@ export type VisualNodeConfig =
       useTranslationMemory?: boolean;
       /** The model to translate with, from a provider the workspace has a key for; unset uses the workspace default. */
       model?: VisualTranslationModel;
+      onError?: VisualNodeErrorBehavior;
+    }
+  | {
+      kind: "action.translate";
+      sourceKind: "string" | "file";
+      projectId: string;
+      sourceText: string;
+      sourceFileId: string;
+      sourceLocale: string;
+      /** Comma-separated locales. */
+      targetLocales: string;
+      instructions: string;
+      /** JSON or a template that resolves to structured translation context. */
+      contextOverrides: string;
+      outputFormat: VisualTranslateOutputFormat;
       onError?: VisualNodeErrorBehavior;
     }
   | {

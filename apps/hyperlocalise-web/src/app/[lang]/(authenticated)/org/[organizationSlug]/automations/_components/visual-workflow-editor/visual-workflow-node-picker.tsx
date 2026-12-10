@@ -175,6 +175,8 @@ function titleFor(type: VisualCatalogType) {
       return messages.nodeContentSync;
     case "action.machine_translate":
       return messages.nodeMachineTranslate;
+    case "action.translate":
+      return messages.nodeTranslate;
     case "action.create_translation_job":
       return messages.nodeCreateTranslationJob;
     case "action.create_task":
@@ -290,6 +292,8 @@ function hintFor(type: VisualCatalogType) {
       return messages.nodeContentSyncHint;
     case "action.machine_translate":
       return messages.nodeMachineTranslateHint;
+    case "action.translate":
+      return messages.nodeTranslateHint;
     case "action.create_translation_job":
       return messages.nodeCreateTranslationJobHint;
     case "action.create_task":

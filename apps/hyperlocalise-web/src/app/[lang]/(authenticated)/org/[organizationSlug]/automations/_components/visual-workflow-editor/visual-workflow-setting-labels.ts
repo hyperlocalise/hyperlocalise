@@ -81,6 +81,18 @@ const SETTING_LABELS: Partial<Record<VisualCatalogType, Record<string, MessageDe
     ...WHAT,
     ...ON_ERROR,
   },
+  "action.translate": {
+    sourceKind: messages.createTranslationJobSourceKind,
+    projectId: messages.localizationProjectId,
+    sourceText: messages.createTranslationJobSourceText,
+    sourceFileId: messages.localizationSourceFileId,
+    sourceLocale: messages.createTranslationJobSourceLocale,
+    targetLocales: messages.localizationTargetLocales,
+    instructions: messages.createTranslationJobInstructions,
+    contextOverrides: messages.createTranslationJobContextOverrides,
+    outputFormat: messages.translateOutputFormat,
+    ...ON_ERROR,
+  },
   "action.create_translation_job": {
     sourceKind: messages.createTranslationJobSourceKind,
     projectId: messages.localizationProjectId,

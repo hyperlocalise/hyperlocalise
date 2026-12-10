@@ -300,6 +300,11 @@ export function describeVisualWorkflowNode(
           },
         ],
       };
+    case "action.translate":
+      return {
+        subtitle: t(config.sourceKind === "file" ? messages.storedFile : messages.textContent),
+        rows: [],
+      };
     case "action.create_translation_job":
       return {
         subtitle: t(config.sourceKind === "file" ? messages.storedFile : messages.textContent),

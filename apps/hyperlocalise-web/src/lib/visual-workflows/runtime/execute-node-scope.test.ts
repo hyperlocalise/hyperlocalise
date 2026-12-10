@@ -25,6 +25,7 @@ const mocks = vi.hoisted(() => {
     },
     plain: {
       runMachineTranslateAction: action(),
+      runTranslateAction: action(),
       runCreateTaskAction: action(),
       runCheckProgressAction: action(),
       runQaChecksAction: action(),
@@ -156,6 +157,31 @@ describe("localisation steps with a scope", () => {
       targetLocales: "fr-FR",
       useTranslationMemory: true,
       model: undefined,
+    });
+
+    await run(
+      node("action.translate", {
+        sourceKind: "string",
+        sourceText: "Hello",
+        sourceLocale: "en",
+        targetLocales: ["fr-FR"],
+        contextOverrides: { campaign: "launch" },
+        outputFormat: "structured",
+      }),
+    );
+    expect(mocks.plain.runTranslateAction).toHaveBeenCalledWith({
+      organizationId,
+      idempotencyKey: "run_1/step/0",
+      sourceKind: "string",
+      projectId: "project_1",
+      sourceText: "Hello",
+      sourceFileId: "",
+      sourceLocale: "en",
+      targetLocales: ["fr-FR"],
+      instructions: "",
+      contextOverrides: { campaign: "launch" },
+      outputFormat: "structured",
+      signal: undefined,
     });
 
     // Rules pick a person for the tasks of a scope; on one file the step keeps one assignee.

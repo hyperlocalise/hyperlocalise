@@ -130,7 +130,9 @@ export function resolveWorkflowNodeInputs(
         );
     }
     if (
-      (node.type === "action.create_translation_job" || node.type === "action.run_qa") &&
+      (node.type === "action.translate" ||
+        node.type === "action.create_translation_job" ||
+        node.type === "action.run_qa") &&
       field.name === "targetLocales" &&
       !bound[field.name] &&
       (typeof value === "string" || Array.isArray(value))
@@ -140,7 +142,7 @@ export function resolveWorkflowNodeInputs(
       value = parseWorkflowList(value);
     }
     if (
-      node.type === "action.create_translation_job" &&
+      (node.type === "action.translate" || node.type === "action.create_translation_job") &&
       field.name === "contextOverrides" &&
       typeof value === "string"
     ) {

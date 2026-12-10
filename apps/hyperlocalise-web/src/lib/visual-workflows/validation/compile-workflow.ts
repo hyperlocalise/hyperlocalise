@@ -338,7 +338,10 @@ export function compileWorkflowIssues(
           config[field.name] === "")
       )
         add("invalid_node_config", node.id, undefined, { field: field.name, reason: "required" });
-    if (node.config.kind === "action.create_translation_job") {
+    if (
+      node.config.kind === "action.translate" ||
+      node.config.kind === "action.create_translation_job"
+    ) {
       const sourceField = node.config.sourceKind === "file" ? "sourceFileId" : "sourceText";
       if (!node.inputs?.[sourceField] && !node.config[sourceField].trim()) {
         add("invalid_node_config", node.id, undefined, {

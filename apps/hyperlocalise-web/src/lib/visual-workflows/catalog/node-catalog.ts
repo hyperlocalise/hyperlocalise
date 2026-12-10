@@ -132,6 +132,12 @@ export const VISUAL_NODE_CATALOG: readonly VisualNodeCatalogItem[] = [
     icon: TranslateIcon,
   },
   {
+    type: "action.translate",
+    category: "localization",
+    enabled: true,
+    icon: TranslateIcon,
+  },
+  {
     type: "action.create_translation_job",
     category: "localization",
     enabled: true,
@@ -473,6 +479,20 @@ export function createDefaultConfig(type: VisualCatalogType): VisualNodeConfig {
         sourceFileId: "",
         targetLocales: "",
         useTranslationMemory: true,
+        onError: "stop",
+      };
+    case "action.translate":
+      return {
+        kind: "action.translate",
+        sourceKind: "string",
+        projectId: "",
+        sourceText: "",
+        sourceFileId: "",
+        sourceLocale: "",
+        targetLocales: "",
+        instructions: "",
+        contextOverrides: "",
+        outputFormat: "structured",
         onError: "stop",
       };
     case "action.create_translation_job":
@@ -911,6 +931,8 @@ export function resolveNodeSubtitle(config: VisualNodeConfig): string {
       return config.from ? config.provider : "Email";
     case "action.machine_translate":
       return config.targetLocales.trim() || "All target locales";
+    case "action.translate":
+      return config.sourceKind === "file" ? "Stored file" : "Text content";
     case "action.create_translation_job":
       return config.sourceKind === "file" ? "Stored file" : "Text content";
     case "action.create_task":

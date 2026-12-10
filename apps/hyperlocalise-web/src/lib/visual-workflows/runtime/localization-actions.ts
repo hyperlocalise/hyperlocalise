@@ -39,6 +39,7 @@ import type {
   VisualAssignmentStrategy,
   VisualTaskAudienceRow,
   VisualTaskStep,
+  VisualTranslateOutputFormat,
   VisualTranslationModel,
 } from "../schema/types";
 import type { VisualWorkflowNodeExecutionResult } from "./execution-result";
@@ -57,6 +58,7 @@ type ActionInput = {
 type ProjectScope = { sourceLocale: string; targetLocales: string[] };
 
 const MAX_TRANSLATION_JOB_CONTEXT_CHARS = 20_000;
+const MAX_TRANSLATION_SOURCE_CHARS = 100_000;
 const MAX_INLINE_QA_FINDINGS = 100;
 const MODEL_ASSISTED_QA_CHECKS = new Set<TranslationQaCheckType>(["guideline", "quality_estimate"]);
 
@@ -175,6 +177,8 @@ export async function runCreateTranslationJobAction(
     targetLocales: unknown;
     instructions: string;
     contextOverrides: unknown;
+    metadata?: Record<string, string>;
+    idempotencyInputs?: Record<string, unknown>;
     signal?: AbortSignal;
   },
 ): Promise<VisualWorkflowNodeExecutionResult> {
@@ -187,6 +191,9 @@ export async function runCreateTranslationJobAction(
       "missing_translation_source",
       input.sourceKind === "string" ? "Enter source text." : "Choose a stored source file.",
     );
+  }
+  if (input.sourceKind === "string" && input.sourceText.length > MAX_TRANSLATION_SOURCE_CHARS) {
+    return failure("translation_source_too_large", "Translation source text is too large.");
   }
 
   const project = await loadProjectScope(input.organizationId, input.projectId);
@@ -201,7 +208,11 @@ export async function runCreateTranslationJobAction(
   }
 
   const { createTranslationJobEventQueue } = await import("@/lib/workflow/queues");
-  const metadata = input.idempotencyKey ? { workflowStepKey: input.idempotencyKey } : undefined;
+  const metadata = {
+    ...input.metadata,
+    ...(input.idempotencyKey ? { workflowStepKey: input.idempotencyKey } : {}),
+  };
+  const storedMetadata = Object.keys(metadata).length > 0 ? metadata : undefined;
   const idempotency = input.idempotencyKey
     ? {
         key: input.idempotencyKey,
@@ -215,12 +226,14 @@ export async function runCreateTranslationJobAction(
               sourceLocale: input.sourceLocale,
               targetLocales,
               context,
+              ...input.idempotencyInputs,
             }),
           )
           .digest("hex"),
       }
     : undefined;
   if (input.sourceKind === "string") {
+    if (input.signal?.aborted) return failure("execution_cancelled", "The workflow was cancelled.");
     const { enqueueStringTranslationJob } =
       await import("@/lib/projects/jobs/enqueue-string-translation-job");
     const result = await enqueueStringTranslationJob({
@@ -230,7 +243,7 @@ export async function runCreateTranslationJobAction(
       sourceLocale: input.sourceLocale,
       targetLocales,
       context,
-      metadata,
+      metadata: storedMetadata,
       idempotency,
       jobQueue: createTranslationJobEventQueue(),
     });
@@ -248,6 +261,7 @@ export async function runCreateTranslationJobAction(
 
   const { enqueueFileTranslationJob } =
     await import("@/lib/projects/jobs/enqueue-file-translation-job");
+  if (input.signal?.aborted) return failure("execution_cancelled", "The workflow was cancelled.");
   const result = await enqueueFileTranslationJob({
     organizationId: input.organizationId,
     projectId: input.projectId,
@@ -256,7 +270,7 @@ export async function runCreateTranslationJobAction(
     sourceLocale: input.sourceLocale,
     targetLocales,
     context,
-    metadata,
+    metadata: storedMetadata,
     idempotency,
     jobQueue: createTranslationJobEventQueue(),
   });
@@ -270,6 +284,49 @@ export async function runCreateTranslationJobAction(
       status: created.status,
       targetLocales,
       createdAt: created.createdAt,
+    },
+  };
+}
+
+/**
+ * Queues Translate through the same durable string/file job path used by the rest of the product.
+ * The node exposes only safe orchestration metadata while the job owns translated content,
+ * segment identity, model provenance and warnings.
+ */
+export async function runTranslateAction(
+  input: ActionInput & {
+    sourceKind: "string" | "file";
+    projectId: string;
+    sourceText: string;
+    sourceFileId: string;
+    sourceLocale: string;
+    targetLocales: unknown;
+    instructions: string;
+    contextOverrides: unknown;
+    outputFormat: VisualTranslateOutputFormat;
+    signal?: AbortSignal;
+  },
+): Promise<VisualWorkflowNodeExecutionResult> {
+  const result = await runCreateTranslationJobAction({
+    ...input,
+    metadata: {
+      workflowNode: "translate",
+      outputFormat: input.outputFormat,
+    },
+    idempotencyInputs: { outputFormat: input.outputFormat },
+  });
+  if (!result.ok) return result;
+
+  return {
+    ok: true,
+    output: {
+      ...result.output,
+      outputFormat: input.outputFormat,
+      provenance: {
+        kind: "translation_job",
+        sourceKind: input.sourceKind,
+      },
+      warnings: [],
     },
   };
 }

@@ -197,6 +197,28 @@ function humanApprovalNode(): VisualWorkflowRfNode {
   };
 }
 
+function translateNode(): VisualWorkflowRfNode {
+  const config = createDefaultConfig("action.translate");
+  if (config.kind !== "action.translate") throw new Error("expected Translate config");
+  return {
+    id: "translate",
+    type: "action.translate",
+    position: { x: 0, y: 0 },
+    ...getVisualNodeDimensions("action.translate"),
+    data: {
+      catalogType: "action.translate",
+      config: {
+        ...config,
+        projectId: "project-1",
+        sourceText: "Hello",
+        sourceLocale: "en-US",
+        targetLocales: "fr-FR, de-DE",
+      },
+      runStatus: "idle",
+    },
+  };
+}
+
 function mergeNode(): VisualWorkflowRfNode {
   return {
     id: "merge",
@@ -298,6 +320,37 @@ function callWorkflowNode(): VisualWorkflowRfNode {
 }
 
 describe("VisualWorkflowConfigPanel", () => {
+  it("configures Translate source, locales, context, and output format", async () => {
+    const user = userEvent.setup();
+    const onChangeConfig = vi.fn();
+
+    renderPanel(
+      <VisualWorkflowConfigPanel
+        node={translateNode()}
+        issues={[]}
+        onBack={vi.fn()}
+        onChangeConfig={onChangeConfig}
+        onChangeNodeType={vi.fn()}
+        onDeleteNode={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("combobox", { name: "Project" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Source type" })).toHaveTextContent("Text");
+    expect(screen.getByRole("textbox", { name: "Source text" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Source locale" })).toHaveTextContent("en-US");
+    expect(screen.getByRole("textbox", { name: "Target locales" })).toHaveTextContent(
+      "fr-FR, de-DE",
+    );
+    expect(screen.getByRole("textbox", { name: "Context overrides" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("combobox", { name: "Output format" }));
+    await user.click(await screen.findByRole("option", { name: "Translated file" }));
+    expect(onChangeConfig).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: "action.translate", outputFormat: "file" }),
+    );
+  });
+
   it("lets operators change the trigger type and delete the step", async () => {
     const user = userEvent.setup();
     const onChangeNodeType = vi.fn();

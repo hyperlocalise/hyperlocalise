@@ -2770,6 +2770,250 @@ export const CreateTranslationJobNarrow: Story = {
   },
 };
 
+const translateNodes: VisualWorkflowRfNode[] = [
+  {
+    id: "trigger-translate",
+    type: "trigger.manual",
+    position: { x: 80, y: 220 },
+    data: {
+      catalogType: "trigger.manual",
+      config: { kind: "trigger.manual" },
+      outputFields: [
+        { path: "projectId", type: "string" },
+        { path: "sourceText", type: "string" },
+        { path: "targetLocales", type: "array" },
+      ],
+      runStatus: "succeeded",
+      lastOutput: {
+        projectId: "project_demo",
+        sourceText: "Welcome to Hyperlocalise",
+        targetLocales: ["fr-FR", "de-DE"],
+      },
+    },
+  },
+  {
+    id: "translate",
+    type: "action.translate",
+    position: { x: 460, y: 180 },
+    data: {
+      catalogType: "action.translate",
+      config: {
+        kind: "action.translate",
+        sourceKind: "string",
+        projectId: "project_demo",
+        sourceText: "Welcome to Hyperlocalise",
+        sourceFileId: "",
+        sourceLocale: "en-AU",
+        targetLocales: "fr-FR, de-DE",
+        instructions: "Keep the product name unchanged.",
+        contextOverrides: '{"domain":"product","tone":"friendly"}',
+        outputFormat: "structured",
+        onError: "branch",
+      },
+      runStatus: "succeeded",
+      lastOutput: {
+        jobId: "job_story_translate",
+        status: "succeeded",
+        targetLocales: ["fr-FR", "de-DE"],
+        outputFormat: "structured",
+        segments: [
+          {
+            id: "segment_welcome",
+            source: "Welcome to Hyperlocalise",
+            translations: { "fr-FR": "Bienvenue sur Hyperlocalise" },
+          },
+        ],
+        provenance: { kind: "translation_job", sourceKind: "string" },
+        modelMetadata: { provider: "workspace-default", model: "configured-by-project" },
+        warnings: [],
+        createdAt: "2026-12-10T10:00:00.000Z",
+      },
+    },
+  },
+];
+
+const translateEdges: VisualWorkflowRfEdge[] = [
+  {
+    id: "trigger-translate-execution",
+    source: "trigger-translate",
+    target: "translate",
+    sourceHandle: "success",
+    targetHandle: "input",
+    data: { kind: "execution" },
+  },
+  ...[
+    ["projectId", "projectId"],
+    ["sourceText", "sourceText"],
+    ["targetLocales", "targetLocales"],
+  ].map(([sourceHandle, targetHandle]) => ({
+    id: `trigger-translate-${targetHandle}`,
+    source: "trigger-translate",
+    target: "translate",
+    sourceHandle,
+    targetHandle,
+    data: { kind: "data" as const },
+  })),
+];
+
+const translateStoryArgs = {
+  initialName: "Translate product content",
+  initialNodes: translateNodes,
+  initialEdges: translateEdges,
+  previewMode: true,
+  playgroundMode: true,
+};
+
+export const TranslateDefault: Story = {
+  name: "Translate — default",
+  args: {
+    ...translateStoryArgs,
+    initialNodes: translateNodes.map((node) =>
+      node.id === "translate"
+        ? {
+            ...node,
+            data: {
+              ...node.data,
+              config: {
+                kind: "action.translate" as const,
+                sourceKind: "string" as const,
+                projectId: "",
+                sourceText: "",
+                sourceFileId: "",
+                sourceLocale: "",
+                targetLocales: "",
+                instructions: "",
+                contextOverrides: "",
+                outputFormat: "structured" as const,
+                onError: "stop" as const,
+              },
+              runStatus: "idle" as const,
+              lastOutput: undefined,
+            },
+          }
+        : node,
+    ),
+    initialEdges: translateEdges.filter((edge) => edge.data?.kind === "execution"),
+  },
+};
+
+export const TranslateConfigured: Story = {
+  name: "Translate — configured and connected",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Translates through the shared durable project pipeline and exposes typed, inspectable output without live provider calls.",
+      },
+    },
+  },
+  args: translateStoryArgs,
+  play: async ({ canvas }) => {
+    const sourceInput = await canvas.findByLabelText(
+      "Data input: sourceText, string, optional",
+      {},
+      { timeout: 10_000 },
+    );
+    await expect(sourceInput).toBeInTheDocument();
+    await expect(
+      canvas.getByLabelText("Data output: segments, array, optional"),
+    ).toBeInTheDocument();
+    await expect(canvas.getByLabelText("Data output: warnings, array")).toBeInTheDocument();
+    await userEvent.click(sourceInput.closest(".react-flow__node")!);
+    await expect(canvas.getByRole("combobox", { name: "Source type" })).toHaveTextContent("Text");
+    await expect(canvas.getByRole("combobox", { name: "Output format" })).toHaveTextContent(
+      "Structured segments",
+    );
+  },
+};
+
+function translateState(
+  runStatus: "idle" | "running" | "succeeded" | "failed",
+  lastOutput?: Record<string, unknown>,
+  lastError?: { code: string; message: string },
+) {
+  return translateNodes.map((node) =>
+    node.id === "translate"
+      ? { ...node, data: { ...node.data, runStatus, lastOutput, lastError } }
+      : node,
+  );
+}
+
+export const TranslateValidationError: Story = {
+  name: "Translate — validation error",
+  args: {
+    ...translateStoryArgs,
+    initialNodes: translateNodes.map((node) =>
+      node.id === "translate" && node.data.config.kind === "action.translate"
+        ? {
+            ...node,
+            data: {
+              ...node.data,
+              config: { ...node.data.config, sourceText: "" },
+              runStatus: "idle" as const,
+              lastOutput: undefined,
+            },
+          }
+        : node,
+    ),
+    initialEdges: translateEdges.filter((edge) => edge.id !== "trigger-translate-sourceText"),
+  },
+  play: async ({ canvas }) => {
+    const node = await canvas.findByText("Translate", {}, { timeout: 10_000 });
+    await userEvent.click(node.closest(".react-flow__node")!);
+    await expect(canvas.getByRole("textbox", { name: "Source text" })).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+  },
+};
+
+export const TranslateRunning: Story = {
+  name: "Translate — running",
+  args: { ...translateStoryArgs, initialNodes: translateState("running") },
+};
+
+export const TranslateSucceeded: Story = {
+  name: "Translate — succeeded",
+  args: translateStoryArgs,
+};
+
+export const TranslateFailed: Story = {
+  name: "Translate — failed",
+  args: {
+    ...translateStoryArgs,
+    initialNodes: translateState("failed", undefined, {
+      code: "translation_job_failed",
+      message: "The translation job failed without exposing source content.",
+    }),
+  },
+};
+
+export const TranslatePermissionError: Story = {
+  name: "Translate — permission error",
+  args: {
+    ...translateStoryArgs,
+    initialNodes: translateState("failed", undefined, {
+      code: "project_not_found",
+      message: "Choose a project in this organization.",
+    }),
+  },
+};
+
+export const TranslateEmpty: Story = {
+  name: "Translate — empty",
+  args: { ...translateStoryArgs, initialNodes: translateState("idle") },
+};
+
+export const TranslateNarrow: Story = {
+  name: "Translate — narrow",
+  parameters: { viewport: { defaultViewport: "mobile1" } },
+  args: translateStoryArgs,
+  play: async ({ canvas }) => {
+    await expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).toHaveLength(2);
+    await expect(canvas.getByText(/job_story_translate/)).toBeInTheDocument();
+  },
+};
+
 const translationQaNodes: VisualWorkflowRfNode[] = [
   {
     id: "trigger-translation-qa",

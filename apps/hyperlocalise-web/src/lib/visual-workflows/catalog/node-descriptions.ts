@@ -55,6 +55,11 @@ export const VISUAL_NODE_DESCRIPTIONS: Record<
     purpose:
       "Translate a source file with AI and translation memory, with the workspace's default model or one the step names. Drafts land as needing review. The step ends as soon as its job is queued; the translation finishes later.",
   },
+  "action.translate": {
+    title: "Translate",
+    purpose:
+      "Translate text or a stored file through the project's shared translation pipeline, using its glossary, translation memory, knowledge and model context while preserving inspectable provenance and warnings.",
+  },
   "action.create_translation_job": {
     title: "Create translation job",
     purpose:

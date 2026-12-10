@@ -119,6 +119,7 @@ import {
   runCreateTaskAction,
   runMachineTranslateAction,
   runQaChecksAction,
+  runTranslateAction,
   runUpdateJobAction,
 } from "./localization-actions";
 
@@ -245,6 +246,90 @@ describe("runCreateTranslationJobAction", () => {
       signal: controller.signal,
     });
     expect(cancelled).toMatchObject({ ok: false, error: { code: "execution_cancelled" } });
+  });
+});
+
+describe("runTranslateAction", () => {
+  beforeEach(() => {
+    mocks.selectLimit.mockReset();
+    mocks.enqueueFileTranslationJob.mockReset();
+    mocks.enqueueStringTranslationJob.mockReset();
+    mocks.createTranslationJobEventQueue.mockClear();
+  });
+
+  it("queues string translation through the durable job seam with redacted metadata", async () => {
+    mocks.selectLimit.mockResolvedValueOnce([projectRow()]);
+    mocks.enqueueStringTranslationJob.mockResolvedValue({
+      ok: true,
+      jobId: "job_translate_string",
+      createdAt: new Date("2026-03-04T05:06:07.000Z"),
+      status: "queued",
+      replayed: false,
+    });
+
+    const result = await runTranslateAction({
+      organizationId,
+      idempotencyKey: "run-1/translate/0",
+      sourceKind: "string",
+      projectId,
+      sourceText: "Confidential source text",
+      sourceFileId: "",
+      sourceLocale: "en",
+      targetLocales: ["fr-FR"],
+      instructions: "Use the product glossary.",
+      contextOverrides: { campaign: "launch" },
+      outputFormat: "structured",
+    });
+
+    expect(result).toEqual({
+      ok: true,
+      output: {
+        jobId: "job_translate_string",
+        status: "queued",
+        targetLocales: ["fr-FR"],
+        createdAt: "2026-03-04T05:06:07.000Z",
+        outputFormat: "structured",
+        provenance: { kind: "translation_job", sourceKind: "string" },
+        warnings: [],
+      },
+    });
+    expect(mocks.enqueueStringTranslationJob).toHaveBeenCalledWith(
+      expect.objectContaining({
+        organizationId,
+        projectId,
+        metadata: {
+          workflowNode: "translate",
+          outputFormat: "structured",
+          workflowStepKey: "run-1/translate/0",
+        },
+        idempotency: {
+          key: "run-1/translate/0",
+          requestHash: expect.any(String),
+        },
+      }),
+    );
+    expect(JSON.stringify(result)).not.toContain("Confidential source text");
+  });
+
+  it("enforces source limits before creating a job", async () => {
+    const result = await runTranslateAction({
+      organizationId,
+      sourceKind: "string",
+      projectId,
+      sourceText: "x".repeat(100_001),
+      sourceFileId: "",
+      sourceLocale: "en",
+      targetLocales: ["fr-FR"],
+      instructions: "",
+      contextOverrides: {},
+      outputFormat: "text",
+    });
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: "translation_source_too_large" },
+    });
+    expect(mocks.enqueueStringTranslationJob).not.toHaveBeenCalled();
   });
 });
 

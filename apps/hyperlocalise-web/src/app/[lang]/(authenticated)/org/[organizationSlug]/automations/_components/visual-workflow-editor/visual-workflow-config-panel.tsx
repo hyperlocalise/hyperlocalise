@@ -2938,6 +2938,7 @@ export function VisualWorkflowConfigPanel({
           />
         ) : null}
         {config.kind === "action.machine_translate" ||
+        config.kind === "action.translate" ||
         config.kind === "action.create_translation_job" ||
         config.kind === "action.create_task" ||
         config.kind === "action.apply_job_template" ||
@@ -2968,7 +2969,7 @@ export function VisualWorkflowConfigPanel({
             onChangeConfig={onChangeConfig}
           />
         ) : null}
-        {config.kind === "action.create_translation_job" ? (
+        {config.kind === "action.translate" || config.kind === "action.create_translation_job" ? (
           <>
             <SelectField
               id="vw-create-translation-job-source-kind"
@@ -3046,6 +3047,26 @@ export function VisualWorkflowConfigPanel({
               onChange={(contextOverrides) => onChangeConfig({ ...config, contextOverrides })}
               placeholder={'{"domain":"commerce"}'}
             />
+            {config.kind === "action.translate" ? (
+              <SelectField
+                id="vw-translate-output-format"
+                label={intl.formatMessage(messages.translateOutputFormat)}
+                value={config.outputFormat}
+                items={[
+                  {
+                    value: "structured",
+                    label: intl.formatMessage(messages.translateOutputStructured),
+                  },
+                  { value: "text", label: intl.formatMessage(messages.translateOutputText) },
+                  { value: "file", label: intl.formatMessage(messages.translateOutputFile) },
+                ]}
+                onValueChange={(value) => {
+                  if (value === "text" || value === "structured" || value === "file") {
+                    onChangeConfig({ ...config, outputFormat: value });
+                  }
+                }}
+              />
+            ) : null}
           </>
         ) : null}
         {config.kind === "action.run_qa" ? (
