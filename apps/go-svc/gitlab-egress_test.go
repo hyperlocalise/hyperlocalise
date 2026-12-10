@@ -317,3 +317,38 @@ func TestBuildGitLabArchive(t *testing.T) {
 	}
 	_ = os.Getenv("")
 }
+
+func TestGitLabDialControlRejectsPrivateAddresses(t *testing.T) {
+	t.Setenv("ALLOW_PRIVATE_GITLAB", "")
+	require.Error(t, gitlabDialControl("tcp", "127.0.0.1:443", nil))
+	require.Error(t, gitlabDialControl("tcp", "10.0.0.5:443", nil))
+	require.Error(t, gitlabDialControl("tcp", "[::1]:443", nil))
+	require.NoError(t, gitlabDialControl("tcp", "8.8.8.8:443", nil))
+
+	allowPrivateGitLabHost(t)
+	require.NoError(t, gitlabDialControl("tcp", "127.0.0.1:443", nil))
+}
+
+func TestGitLabHTTPClientRefusesPrivateConnection(t *testing.T) {
+	t.Setenv("ALLOW_PRIVATE_GITLAB", "")
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer upstream.Close()
+
+	resp, err := gitlabHTTPClient.Get(upstream.URL)
+	if resp != nil {
+		_ = resp.Body.Close()
+	}
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "must be a public host")
+}
+
+func TestGitLabGitEnvBlocksRedirectsAndCredentialHelpers(t *testing.T) {
+	env := gitlabGitEnv()
+	require.Contains(t, env, "GIT_TERMINAL_PROMPT=0")
+	require.Contains(t, env, "GIT_ALLOW_PROTOCOL=http:https")
+	require.Contains(t, env, "GIT_CONFIG_KEY_0=credential.helper")
+	require.Contains(t, env, "GIT_CONFIG_KEY_1=http.followRedirects")
+	require.Contains(t, env, "GIT_CONFIG_VALUE_1=false")
+}

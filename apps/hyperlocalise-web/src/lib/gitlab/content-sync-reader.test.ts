@@ -20,8 +20,8 @@ function reader() {
 }
 
 function forwardedPaths() {
-  return forwardMock.mock.calls.map((call: [GitLabForwardInput]) => {
-    const input = call[0];
+  return forwardMock.mock.calls.map((call) => {
+    const input = call[0] as GitLabForwardInput;
     const query = input.query ? `?${input.query}` : "";
     return `${input.baseUrl}${input.path}${query}`;
   });

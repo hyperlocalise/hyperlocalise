@@ -48,8 +48,8 @@ function writer() {
 type Call = { url: string; method: string; body: unknown };
 
 function calls(): Call[] {
-  return forwardMock.mock.calls.map((call: [GitLabForwardInput]) => {
-    const input = call[0];
+  return forwardMock.mock.calls.map((call) => {
+    const input = call[0] as GitLabForwardInput;
     return {
       url: `${input.baseUrl}${input.path}${input.query ? `?${input.query}` : ""}`,
       method: input.method,

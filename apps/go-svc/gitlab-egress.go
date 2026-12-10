@@ -20,6 +20,7 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -246,9 +247,13 @@ func validateGitLabBaseURL(raw string) (*url.URL, error) {
 	return &out, nil
 }
 
+func allowPrivateGitLab() bool {
+	return strings.TrimSpace(os.Getenv("ALLOW_PRIVATE_GITLAB")) == "true"
+}
+
 // rejectPrivateGitLabHost is a variable so tests can override it.
 var rejectPrivateGitLabHost = func(host string) error {
-	if strings.TrimSpace(os.Getenv("ALLOW_PRIVATE_GITLAB")) == "true" {
+	if allowPrivateGitLab() {
 		return nil
 	}
 	if ip := net.ParseIP(host); ip != nil {
@@ -401,9 +406,36 @@ func gitlabForwardTimeout(method string) time.Duration {
 }
 
 var gitlabHTTPClient = &http.Client{
+	Transport: newGitLabTransport(),
 	CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
 		return http.ErrUseLastResponse
 	},
+}
+
+// newGitLabTransport re-checks the connected address so a host that resolved
+// public during validation cannot rebind to a private one before the dial.
+// Proxies are disabled: requests must leave through the NAT addresses.
+func newGitLabTransport() *http.Transport {
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.Proxy = nil
+	dialer := &net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second, Control: gitlabDialControl}
+	transport.DialContext = dialer.DialContext
+	return transport
+}
+
+func gitlabDialControl(_, address string, _ syscall.RawConn) error {
+	if allowPrivateGitLab() {
+		return nil
+	}
+	host, _, err := net.SplitHostPort(address)
+	if err != nil {
+		return err
+	}
+	ip := net.ParseIP(host)
+	if ip == nil || isRestrictedIP(ip) {
+		return errors.New("gitlab server address must be a public host")
+	}
+	return nil
 }
 
 func (h *handler) gitlabForward(w http.ResponseWriter, r *http.Request) {
@@ -591,6 +623,21 @@ func (h *handler) gitlabArchive(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// gitlabGitEnv keeps git from prompting, using stored credentials, or following
+// redirects: a public host redirecting to a private address would bypass
+// rejectPrivateGitLabHost.
+func gitlabGitEnv() []string {
+	return append(os.Environ(),
+		"GIT_TERMINAL_PROMPT=0",
+		"GIT_ALLOW_PROTOCOL=http:https",
+		"GIT_CONFIG_COUNT=2",
+		"GIT_CONFIG_KEY_0=credential.helper",
+		"GIT_CONFIG_VALUE_0=",
+		"GIT_CONFIG_KEY_1=http.followRedirects",
+		"GIT_CONFIG_VALUE_1=false",
+	)
+}
+
 type gitlabArchiveNotFoundError struct{ msg string }
 
 func (e *gitlabArchiveNotFoundError) Error() string { return e.msg }
@@ -607,8 +654,8 @@ func cloneGitLabArchive(ctx context.Context, req gitlabArchiveRequest, depth int
 	defer func() { _ = os.RemoveAll(workdir) }()
 	checkoutDir := filepath.Join(workdir, "repo")
 
-	clone := exec.CommandContext(ctx, "git", "clone", "--depth", fmt.Sprint(depth), "--no-checkout", cloneURL, checkoutDir)
-	clone.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0", "GIT_CONFIG_COUNT=1", "GIT_CONFIG_KEY_0=credential.helper", "GIT_CONFIG_VALUE_0=")
+	clone := exec.CommandContext(ctx, "git", "clone", "--depth", fmt.Sprint(depth), "--no-checkout", "--", cloneURL, checkoutDir)
+	clone.Env = gitlabGitEnv()
 	if out, err := clone.CombinedOutput(); err != nil {
 		output := string(out)
 		if isGitNotFoundOutput(output) {
@@ -618,11 +665,11 @@ func cloneGitLabArchive(ctx context.Context, req gitlabArchiveRequest, depth int
 	}
 	revision := strings.TrimSpace(req.Revision)
 	checkout := exec.CommandContext(ctx, "git", "-C", checkoutDir, "checkout", revision)
-	checkout.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+	checkout.Env = gitlabGitEnv()
 	if _, err := checkout.CombinedOutput(); err != nil {
 		// A commit outside the shallow history needs an explicit fetch first.
-		fetch := exec.CommandContext(ctx, "git", "-C", checkoutDir, "fetch", "--depth", fmt.Sprint(depth), "origin", revision)
-		fetch.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+		fetch := exec.CommandContext(ctx, "git", "-C", checkoutDir, "fetch", "--depth", fmt.Sprint(depth), "--", "origin", revision)
+		fetch.Env = gitlabGitEnv()
 		if out, err := fetch.CombinedOutput(); err != nil {
 			output := string(out)
 			if isGitNotFoundOutput(output) {
@@ -631,7 +678,7 @@ func cloneGitLabArchive(ctx context.Context, req gitlabArchiveRequest, depth int
 			return nil, 0, fmt.Errorf("git fetch failed: %w", err)
 		}
 		retry := exec.CommandContext(ctx, "git", "-C", checkoutDir, "checkout", revision)
-		retry.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+		retry.Env = gitlabGitEnv()
 		if out, err := retry.CombinedOutput(); err != nil {
 			if isGitNotFoundOutput(string(out)) {
 				return nil, 0, &gitlabArchiveNotFoundError{msg: "repository or revision not found"}
