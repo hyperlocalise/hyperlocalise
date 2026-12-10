@@ -110,7 +110,9 @@ describe("ContentEditorQueueToolbarConnected", () => {
       expect(screen.queryByRole("button", { name: "Approve selected" })).not.toBeInTheDocument();
 
       await user.click(trigger);
-      await user.click(await screen.findByRole("menuitemradio", { name: "Merge identical strings" }));
+      await user.click(
+        await screen.findByRole("menuitemradio", { name: "Merge identical strings" }),
+      );
       expect(changeView).toHaveBeenCalledWith("grouped");
     });
 
