@@ -8,6 +8,7 @@ import (
 	"image/png"
 	"net/http"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -248,6 +249,130 @@ func TestSweepStaleScreenshotUploadsKeepsRowsWhoseObjectSurvives(t *testing.T) {
 	require.ErrorIs(t, err, errScreenshotNotFound)
 	_, _, err = backing.Get(t.Context(), keys[1])
 	require.ErrorIs(t, err, objectstore.ErrNotFound)
+}
+
+// blockingDeleteStore, once armed, holds every Delete until release is closed.
+type blockingDeleteStore struct {
+	screenshotSigningStore
+	armed   *atomic.Bool
+	entered chan struct{}
+	release chan struct{}
+}
+
+func (s blockingDeleteStore) Delete(ctx context.Context, key string) error {
+	if s.armed.Load() {
+		select {
+		case s.entered <- struct{}{}:
+		default:
+		}
+		select {
+		case <-s.release:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+	return s.screenshotSigningStore.Delete(ctx, key)
+}
+
+// createStaleScreenshotUpload creates an uploaded but unfinalized screenshot and ages it past
+// screenshotStaleUploadAge. It returns the screenshot id and its object key.
+func createStaleScreenshotUpload(t *testing.T, f dbFixture, registry *objectstore.Registry) (string, string) {
+	t.Helper()
+	png := mustScreenshotPNG(t, 2, 2)
+	created, err := f.store.createScreenshot(t.Context(), f.actor, f.project, screenshotCreate{
+		Filename: "shot.png", ContentType: "image/png", ByteSize: int64(len(png)),
+	})
+	require.NoError(t, err)
+	key := strings.TrimPrefix(created.Upload.URL, "https://objects.test/upload/")
+	_, _, err = registry.Put(t.Context(), objectstore.PutInput{
+		Key: key, Body: bytes.NewReader(png), Size: int64(len(png)), ContentType: "image/png",
+	})
+	require.NoError(t, err)
+	// Let the create's own background sweep finish before the row turns stale.
+	require.Eventually(t, func() bool { return len(screenshotSweepSlots) == 0 }, 5*time.Second, 10*time.Millisecond)
+	f.exec(t, `UPDATE project_visual_context_screenshots SET created_at = now() - interval '2 hours'
+		WHERE id = $1`, created.Screenshot.ID)
+	return created.Screenshot.ID, key
+}
+
+func TestSweepStaleScreenshotUploadsBlocksConcurrentFinalize(t *testing.T) {
+	f := newDBFixture(t)
+	backing := screenshotSigningStore{Store: memory.New()}
+	blocking := blockingDeleteStore{
+		screenshotSigningStore: backing,
+		armed:                  &atomic.Bool{},
+		entered:                make(chan struct{}, 1),
+		release:                make(chan struct{}),
+	}
+	registry, err := objectstore.NewRegistry("r2-primary", map[string]objectstore.Store{"r2-primary": blocking})
+	require.NoError(t, err)
+	f.store.objects = registry
+	id, key := createStaleScreenshotUpload(t, f, registry)
+	scope, err := loadProjectScope(t.Context(), f.pool, f.actor, f.project)
+	require.NoError(t, err)
+
+	// The sweep locks the row and stops just before deleting its object.
+	blocking.armed.Store(true)
+	swept := make(chan struct{})
+	go func() {
+		defer close(swept)
+		f.store.sweepStaleScreenshotUploads(t.Context(), f.actor, scope)
+	}()
+	<-blocking.entered
+
+	// Finalize still finds the object, then waits on the sweep's row lock.
+	finalized := make(chan error, 1)
+	go func() {
+		_, err := f.store.finalizeScreenshot(t.Context(), f.actor, f.project, id, screenshotFinalize{})
+		finalized <- err
+	}()
+	require.Eventually(t, func() bool {
+		var waiting int
+		err := f.pool.QueryRow(t.Context(), `SELECT count(*) FROM pg_stat_activity
+			WHERE wait_event_type = 'Lock' AND query LIKE '%SET stored_file_id%'`).Scan(&waiting)
+		return err == nil && waiting > 0
+	}, 5*time.Second, 10*time.Millisecond, "finalize never waited on the sweep's row lock")
+
+	close(blocking.release)
+	<-swept
+	require.ErrorIs(t, <-finalized, errScreenshotNotPending)
+
+	_, err = f.store.getScreenshot(t.Context(), f.actor, f.project, id)
+	require.ErrorIs(t, err, errScreenshotNotFound)
+	_, _, err = backing.Get(t.Context(), key)
+	require.ErrorIs(t, err, objectstore.ErrNotFound)
+	var storedFiles int
+	require.NoError(t, f.pool.QueryRow(t.Context(),
+		`SELECT count(*) FROM stored_files WHERE storage_key = $1`, key).Scan(&storedFiles))
+	require.Zero(t, storedFiles)
+}
+
+func TestSweepStaleScreenshotUploadsSkipsRowsBeingFinalized(t *testing.T) {
+	f := newDBFixture(t)
+	backing := screenshotSigningStore{Store: memory.New()}
+	registry, err := objectstore.NewRegistry("r2-primary", map[string]objectstore.Store{"r2-primary": backing})
+	require.NoError(t, err)
+	f.store.objects = registry
+	id, key := createStaleScreenshotUpload(t, f, registry)
+	scope, err := loadProjectScope(t.Context(), f.pool, f.actor, f.project)
+	require.NoError(t, err)
+
+	// Hold the row lock the way a finalize does while it commits.
+	tx, err := f.pool.Begin(t.Context())
+	require.NoError(t, err)
+	_, err = tx.Exec(t.Context(), `SELECT 1 FROM project_visual_context_screenshots WHERE id = $1 FOR UPDATE`, id)
+	require.NoError(t, err)
+	// A sweep that waited on the lock would deadlock with this goroutine, so bound it.
+	sweepCtx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	f.store.sweepStaleScreenshotUploads(sweepCtx, f.actor, scope)
+	cancel()
+	require.NoError(t, tx.Rollback(t.Context()))
+
+	_, _, err = backing.Get(t.Context(), key)
+	require.NoError(t, err)
+	finalized, err := f.store.finalizeScreenshot(t.Context(), f.actor, f.project, id, screenshotFinalize{})
+	require.NoError(t, err)
+	require.Equal(t, "ready", finalized.Status)
 }
 
 func strPtr(v string) *string { return &v }

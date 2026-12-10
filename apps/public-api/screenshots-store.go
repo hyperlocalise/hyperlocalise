@@ -751,33 +751,41 @@ func (s *postgresStore) sweepStaleScreenshotUploadsInBackground(ctx context.Cont
 // object that fails to delete keeps its row and is retried by a later sweep instead of being
 // orphaned.
 func (s *postgresStore) sweepStaleScreenshotUploads(ctx context.Context, actor principal, scope projectScope) {
-	rows, err := s.pool.Query(ctx, `
+	if err := s.sweepStaleScreenshotUploadsTx(ctx, actor, scope); err != nil {
+		slog.WarnContext(ctx, "screenshot_stale_upload_sweep_failed", "project_id", scope.ID, "error", err)
+	}
+}
+
+// sweepStaleScreenshotUploadsTx holds row locks on the uploads it sweeps until their rows are
+// deleted. A finalize that reaches a locked row waits and then finds it gone, so it can never
+// mark ready an upload whose object the sweep deleted. A row that a finalize has already
+// locked is skipped, and its object is left alone.
+func (s *postgresStore) sweepStaleScreenshotUploadsTx(ctx context.Context, actor principal, scope projectScope) error {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin transaction: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	rows, err := tx.Query(ctx, `
 		SELECT id, object_location, object_key FROM project_visual_context_screenshots
 		WHERE organization_id=$1 AND project_id=$2 AND status='upload_pending'
 		  AND created_at < now() - make_interval(secs => $3)
 		ORDER BY created_at
-		LIMIT $4`,
+		LIMIT $4
+		FOR UPDATE SKIP LOCKED`,
 		actor.OrganizationID, scope.ID, screenshotStaleUploadAge.Seconds(), screenshotStaleUploadN,
 	)
 	if err != nil {
-		slog.WarnContext(ctx, "screenshot_stale_upload_sweep_failed", "project_id", scope.ID, "error", err)
-		return
+		return fmt.Errorf("claim stale screenshot uploads: %w", err)
 	}
 	type staleUpload struct{ id, location, key string }
-	stale := make([]staleUpload, 0)
-	for rows.Next() {
+	stale, err := collectRows(rows, func(row rowScanner) (staleUpload, error) {
 		var upload staleUpload
-		if err := rows.Scan(&upload.id, &upload.location, &upload.key); err != nil {
-			rows.Close()
-			slog.WarnContext(ctx, "screenshot_stale_upload_sweep_failed", "project_id", scope.ID, "error", err)
-			return
-		}
-		stale = append(stale, upload)
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		slog.WarnContext(ctx, "screenshot_stale_upload_sweep_failed", "project_id", scope.ID, "error", err)
-		return
+		err := row.Scan(&upload.id, &upload.location, &upload.key)
+		return upload, err
+	})
+	if err != nil {
+		return fmt.Errorf("scan stale screenshot uploads: %w", err)
 	}
 	removed := make([]string, 0, len(stale))
 	for _, upload := range stale {
@@ -788,15 +796,19 @@ func (s *postgresStore) sweepStaleScreenshotUploads(ctx context.Context, actor p
 		removed = append(removed, upload.id)
 	}
 	if len(removed) == 0 {
-		return
+		return nil
 	}
-	if _, err := s.pool.Exec(ctx, `
+	if _, err := tx.Exec(ctx, `
 		DELETE FROM project_visual_context_screenshots
 		WHERE id = ANY($1::uuid[]) AND organization_id=$2 AND project_id=$3 AND status='upload_pending'`,
 		removed, actor.OrganizationID, scope.ID,
 	); err != nil {
-		slog.WarnContext(ctx, "screenshot_stale_upload_sweep_failed", "project_id", scope.ID, "error", err)
+		return fmt.Errorf("delete stale screenshot uploads: %w", err)
 	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit stale screenshot sweep: %w", err)
+	}
+	return nil
 }
 
 func (s *postgresStore) deleteScreenshotObject(ctx context.Context, location, key string) {
