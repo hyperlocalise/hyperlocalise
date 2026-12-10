@@ -25,6 +25,7 @@ import {
   CAT_WORKSPACE_VIEW_MODE_STORAGE_KEY,
   writeCatWorkspaceViewMode,
 } from "@/components/content-editor/workspace/content-editor-workspace-view-mode";
+import { writeContentEditorDensity } from "@/components/content-editor/workspace/content-editor-density";
 
 const meta = {
   title: "CAT/Side by side",
@@ -35,6 +36,7 @@ const meta = {
   decorators: [
     (Story) => {
       writeCatWorkspaceViewMode("side-by-side");
+      writeContentEditorDensity("comfortable");
       return (
         <div className="h-svh min-w-[1100px] bg-background text-foreground">
           <Story />
@@ -201,6 +203,62 @@ export const Default: Story = {
     );
     await expect(canvas.getByText("https://placehold.co/640x360/png")).toBeInTheDocument();
     await expect(canvas.queryByRole("tab", { name: "Unicode table" })).not.toBeInTheDocument();
+  },
+};
+
+function sideBySideRows(canvasElement: HTMLElement) {
+  return Array.from(canvasElement.querySelectorAll<HTMLElement>("[data-index] > [data-density]"));
+}
+
+export const ComfortableDensity: Story = {
+  args: sideBySideArgs,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(sideBySideRows(canvasElement).length).toBeGreaterThan(1));
+
+    const rows = sideBySideRows(canvasElement);
+    await expect(rows.every((row) => row.dataset.density === "comfortable")).toBe(true);
+    // Comfortable keeps the per-cell footer with the key and has no floating toolbar.
+    await expect(canvas.getByText("dashboard.reviews.pending.card")).toBeInTheDocument();
+    await expect(canvasElement.querySelector('[data-slot="row-toolbar"]')).toBeNull();
+  },
+};
+
+export const CompactDensity: Story = {
+  args: sideBySideArgs,
+  decorators: [
+    (Story) => {
+      writeCatWorkspaceViewMode("side-by-side");
+      writeContentEditorDensity("compact");
+      return (
+        <div className="h-svh min-w-[1100px] bg-background text-foreground">
+          <Story />
+        </div>
+      );
+    },
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(sideBySideRows(canvasElement).length).toBeGreaterThan(1));
+
+    const rows = sideBySideRows(canvasElement);
+    await expect(rows.every((row) => row.dataset.density === "compact")).toBe(true);
+    // A one-line string fits in about 28px.
+    const shortestRow = Math.min(...rows.map((row) => row.getBoundingClientRect().height));
+    await expect(shortestRow).toBeLessThanOrEqual(32);
+
+    // The focused row floats one toolbar; its buttons keep a 24px target.
+    const toolbar = canvasElement.querySelector<HTMLElement>('[data-slot="row-toolbar"]');
+    await expect(toolbar).not.toBeNull();
+    const copyButton = within(toolbar as HTMLElement).getByRole("button", {
+      name: /Copy source/i,
+    });
+    await expect(copyButton.getBoundingClientRect().height).toBeGreaterThanOrEqual(24);
+    await expect(copyButton.getBoundingClientRect().width).toBeGreaterThanOrEqual(24);
+
+    // Cells are flat: no per-cell footer carrying the key.
+    await expect(canvas.queryByText("dashboard.reviews.pending.card")).not.toBeInTheDocument();
+    await expect(canvas.getByRole("textbox", { name: "Target translation" })).toBeInTheDocument();
   },
 };
 

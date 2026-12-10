@@ -66,7 +66,9 @@ import { analyzeCatMessageFormat } from "@/components/content-editor/message-for
 import { ContentEditorHiddenStringBadge } from "@/components/content-editor/segment/content-editor-hidden-string-badge";
 import { ContentEditorLockedStringBadge } from "@/components/content-editor/segment/content-editor-locked-string-badge";
 import {
+  QueueStatusDot,
   SegmentStatusBadge,
+  segmentStatusStripeClassName,
   shouldShowSegmentStatusBadge,
 } from "@/components/content-editor/segment/content-editor-segment-status";
 import {
@@ -88,6 +90,7 @@ import type {
   ContentEditorSegmentIntelligence,
   ContentEditorTranslationMemoryMatch,
 } from "@/components/content-editor/shared/types";
+import type { ContentEditorDensity } from "@/components/content-editor/workspace/content-editor-density";
 
 import { ContentEditorSideBySideAiSuggestion } from "./content-editor-side-by-side-ai-suggestion";
 import { ContentEditorSideBySideTmSuggestion } from "./content-editor-side-by-side-tm-suggestion";
@@ -108,10 +111,13 @@ import {
 } from "./content-editor-side-by-side-qa";
 import { ContentEditorSideBySideQaStatus } from "./content-editor-side-by-side-qa-status";
 
-// Matches the compact target editor so source and translation line up.
+// Comfortable only: matches the compact target editor so source and translation line up.
+// Compact rows drop the box and the footer and show plain cells between column rules.
 const CELL_BOX_CLASS_NAME = "rounded-lg border border-border bg-background px-2.5 py-1.5";
 const CELL_FOOTER_CLASS_NAME =
   "flex min-h-7 items-center gap-2 border-t border-border/70 px-2.5 py-0.5";
+/** Cell text follows the density's font size and line height. */
+const CELL_TEXT_CLASS_NAME = "text-(length:--editor-font-size) leading-(--editor-line-height)";
 
 function isImageEditorSegment(segment: ContentEditorSegment) {
   return segment.contentKind === "image_file" || segment.contentKind === "image_url";
@@ -166,6 +172,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   onToggleLocked,
   checkedSegmentIds,
   onCheckedChange,
+  density = "comfortable",
 }: {
   segment: ContentEditorSegment;
   isFocused: boolean;
@@ -207,6 +214,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   checkedSegmentIds?: ReadonlySet<string>;
   /** Shows the bulk-selection tick box when set (Select mode). */
   onCheckedChange?: (checked: boolean, extendRange: boolean) => void;
+  /** Compact flattens the cells, narrows the status column and floats the row toolbar. */
+  density?: ContentEditorDensity;
 }) {
   const intl = useIntl();
   const isMac = useIsMac();
@@ -216,6 +225,9 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   const resolvedPrimaryActionLabel =
     primaryActionLabel ?? intl.formatMessage(contentEditorEditorPanelMessages.approve);
   const isActive = isFocused || (isHovered ?? isPointerHovered);
+  const isCompact = density === "compact";
+  const cellBoxClassName = isCompact ? undefined : CELL_BOX_CLASS_NAME;
+  const actionButtonSize = isCompact ? "xs" : "sm";
   const isImageSegment = isImageEditorSegment(segment);
   const isVideoSegment = isVideoEditorSegment(segment);
   const isAssetSegment = isAssetEditorSegment(segment);
@@ -311,6 +323,20 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       {segment.isLocked ? <ContentEditorLockedStringBadge /> : null}
     </Box>
   );
+  const statusCell = isCompact ? (
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger
+          render={<span className="flex h-(--editor-line-height) items-center justify-center" />}
+        >
+          <QueueStatusDot status={segment.status} />
+        </TooltipTrigger>
+        <TooltipContent>{statusBadges}</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  ) : (
+    statusBadges
+  );
   const showMediaSourceEditor = isFocused && (showVideoSource || showImageSource);
   // Text sources render in a card whose footer holds the key, path, tags and copy/clear.
   const isSourceCard = !showMediaSourceEditor && !isAssetSegment;
@@ -350,31 +376,39 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         />
       </Button>
     ) : null;
-  const copyClearActions = showCopyClearActions ? (
-    <TooltipProvider>
-      <div
-        className={cn(
-          "flex shrink-0 items-center transition-opacity",
-          !isFocused && "opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100",
-        )}
+  const copyClearButtons = showCopyClearActions ? (
+    <>
+      <IconActionButton
+        label={copySourceLabel}
+        disabled={isTargetLoading}
+        onClick={() => onTargetChange(segment.sourceText)}
       >
-        <IconActionButton
-          label={copySourceLabel}
-          disabled={isTargetLoading}
-          onClick={() => onTargetChange(segment.sourceText)}
-        >
-          <CopyIcon className="size-3.5" aria-hidden />
-        </IconActionButton>
-        <IconActionButton
-          label={clearTargetLabel}
-          disabled={isTargetLoading || segment.targetText.length === 0}
-          onClick={() => onTargetChange("")}
-        >
-          <EraserIcon className="size-3.5" aria-hidden />
-        </IconActionButton>
-      </div>
-    </TooltipProvider>
+        <CopyIcon className="size-3.5" aria-hidden />
+      </IconActionButton>
+      <IconActionButton
+        label={clearTargetLabel}
+        disabled={isTargetLoading || segment.targetText.length === 0}
+        onClick={() => onTargetChange("")}
+      >
+        <EraserIcon className="size-3.5" aria-hidden />
+      </IconActionButton>
+    </>
   ) : null;
+  // Compact rows show these in the floating row toolbar instead.
+  const copyClearActions =
+    copyClearButtons && !isCompact ? (
+      <TooltipProvider>
+        <div
+          className={cn(
+            "flex shrink-0 items-center transition-opacity",
+            !isFocused &&
+              "opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100",
+          )}
+        >
+          {copyClearButtons}
+        </div>
+      </TooltipProvider>
+    ) : null;
   const occurrenceBadge =
     (segment.occurrenceCount ?? 0) > 1 ? (
       <ContentEditorOccurrenceBadge
@@ -430,7 +464,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         <Button
           type="button"
           variant="default"
-          size="sm"
+          size={actionButtonSize}
           onClick={onApprove}
           disabled={!canTriggerApprove}
         >
@@ -447,7 +481,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         <Button
           type="button"
           variant="outline"
-          size="sm"
+          size={actionButtonSize}
           onClick={onSaveDraft}
           disabled={!canTriggerReview}
         >
@@ -470,7 +504,19 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       }}
     />
   ) : null;
+  const toolbarLockToggle =
+    showToolbarLockToggle && onToggleLocked ? (
+      <ContentEditorSegmentLockToggle
+        isLocked={Boolean(segment.isLocked)}
+        onToggle={onToggleLocked}
+        disabled={isActionBlocked}
+      />
+    ) : null;
   const renderTargetToolbar = (trigger: ReactNode) => {
+    // Compact rows carry the actions in the floating row toolbar; only the AI trigger stays.
+    if (isCompact) {
+      return trigger ? <div className="flex justify-end">{trigger}</div> : null;
+    }
     if (!trigger && !showActionBar) {
       return null;
     }
@@ -480,24 +526,46 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         {primaryActions}
         <div className="ms-auto flex items-center gap-0.5">
           {trigger}
-          {showToolbarLockToggle && onToggleLocked ? (
-            <ContentEditorSegmentLockToggle
-              isLocked={Boolean(segment.isLocked)}
-              onToggle={onToggleLocked}
-              disabled={isActionBlocked}
-            />
-          ) : null}
+          {toolbarLockToggle}
           {secondaryActions}
         </div>
       </div>
     );
   };
   const reviewActions = renderTargetToolbar(null);
+  const rowToolbarSecondaryActions = isLockedTextTarget ? null : secondaryActions;
+  const hasRowToolbar =
+    isCompact &&
+    (Boolean(copyClearButtons) ||
+      (isFocused && Boolean(primaryActions || toolbarLockToggle || rowToolbarSecondaryActions)));
+  // One toolbar per Compact row, floated over the top end of the translation cell so the
+  // row keeps its height. The focused row makes room for it above the editor.
+  const rowToolbar = hasRowToolbar ? (
+    <TooltipProvider>
+      <div
+        data-slot="row-toolbar"
+        className={cn(
+          "absolute end-0 top-0 z-10 flex items-center gap-0.5 rounded-md border border-border bg-background shadow-xs transition-opacity",
+          !isFocused &&
+            "pointer-events-none opacity-0 group-focus-within/row:pointer-events-auto group-focus-within/row:opacity-100 group-hover/row:pointer-events-auto group-hover/row:opacity-100",
+        )}
+      >
+        {isFocused ? (
+          <>
+            {primaryActions}
+            {toolbarLockToggle}
+            {rowToolbarSecondaryActions}
+          </>
+        ) : null}
+        {copyClearButtons}
+      </div>
+    </TooltipProvider>
+  ) : null;
   const lockedTextTarget = (
     <Rows spacing="1.5u">
-      <div className={cn(CELL_BOX_CLASS_NAME, "bg-muted/40")}>
+      <div className={cn(cellBoxClassName, !isCompact && "bg-muted/40")}>
         {segment.targetText.trim() ? (
-          <Text size="small" wrapStyle="pretty">
+          <Text size="small" wrapStyle="pretty" className={CELL_TEXT_CLASS_NAME}>
             <ContentEditorMessagePreview
               message={segment.targetText}
               placeholderPatterns={segment.placeholderPatterns}
@@ -534,9 +602,12 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     <div
       className={cn(
         onCheckedChange ? SIDE_BY_SIDE_SELECTION_GRID_CLASS_NAME : SIDE_BY_SIDE_GRID_CLASS_NAME,
-        "group/row gap-y-2 border-b border-border px-4 py-3 transition-colors",
+        "group/row relative gap-y-(--editor-row-gap) border-b border-border px-(--editor-cell-px) py-(--editor-row-py) transition-colors",
         isFocused ? "bg-primary/5" : isActive && "bg-muted/40",
+        // The line box follows the row's own line height, so Compact sets it here too.
+        isCompact && CELL_TEXT_CLASS_NAME,
       )}
+      data-density={density}
       onMouseEnter={() => setIsPointerHovered(true)}
       onMouseLeave={() => setIsPointerHovered(false)}
       onFocus={onFocus}
@@ -550,7 +621,16 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           onCheckedChange={onCheckedChange}
         />
       ) : null}
-      <div className={SIDE_BY_SIDE_STATUS_AREA_CLASS_NAME}>{statusBadges}</div>
+      {isCompact ? (
+        <span
+          aria-hidden
+          className={cn(
+            "absolute inset-y-0 start-0 w-[3px]",
+            segmentStatusStripeClassName(segment.status),
+          )}
+        />
+      ) : null}
+      <div className={SIDE_BY_SIDE_STATUS_AREA_CLASS_NAME}>{statusCell}</div>
 
       <div className={SIDE_BY_SIDE_SOURCE_AREA_CLASS_NAME}>
         <Rows spacing="1u">
@@ -595,10 +675,25 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                 className="min-h-24"
               />
             </button>
+          ) : isCompact ? (
+            <div className="flex items-start gap-1.5" title={segment.key}>
+              <Text
+                size="small"
+                wrapStyle="pretty"
+                className={cn(CELL_TEXT_CLASS_NAME, "min-w-0 flex-1")}
+              >
+                <ContentEditorMessagePreview
+                  message={segment.sourceText}
+                  placeholderPatterns={segment.placeholderPatterns}
+                  companionMessage={segment.targetText}
+                />
+              </Text>
+              {occurrenceBadge}
+            </div>
           ) : (
             <div className="overflow-hidden rounded-lg border border-border bg-background">
               <div className="px-2.5 py-1.5">
-                <Text size="small" wrapStyle="pretty">
+                <Text size="small" wrapStyle="pretty" className={CELL_TEXT_CLASS_NAME}>
                   <ContentEditorMessagePreview
                     message={segment.sourceText}
                     placeholderPatterns={segment.placeholderPatterns}
@@ -638,7 +733,14 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         </Rows>
       </div>
 
-      <div className={cn(SIDE_BY_SIDE_TARGET_AREA_CLASS_NAME, "relative")}>
+      <div
+        className={cn(
+          SIDE_BY_SIDE_TARGET_AREA_CLASS_NAME,
+          "relative",
+          isCompact && "border-s border-border/70 ps-(--editor-cell-px)",
+          isCompact && isFocused && hasRowToolbar && "pt-7",
+        )}
+      >
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
             {isFocused && canEdit ? (
@@ -796,10 +898,15 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     </Row>
                   )
                 ) : isTargetLoading && !segment.targetText.trim() ? (
-                  <Skeleton className="h-10 w-full rounded-md" />
+                  <Skeleton
+                    className={cn(
+                      "w-full rounded-md",
+                      isCompact ? "h-(--editor-line-height)" : "h-10",
+                    )}
+                  />
                 ) : segment.targetText.trim() ? (
-                  <div className={CELL_BOX_CLASS_NAME}>
-                    <Text size="small" wrapStyle="pretty">
+                  <div className={cellBoxClassName}>
+                    <Text size="small" wrapStyle="pretty" className={CELL_TEXT_CLASS_NAME}>
                       <ContentEditorMessagePreview
                         message={segment.targetText}
                         placeholderPatterns={segment.placeholderPatterns}
@@ -811,10 +918,10 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     </Text>
                   </div>
                 ) : (
-                  <div className={cn(CELL_BOX_CLASS_NAME, "border-dashed")}>
+                  <div className={cn(cellBoxClassName, !isCompact && "border-dashed")}>
                     <Row spacing="1u" alignY="center">
                       <TranslateIcon className="size-4" aria-hidden />
-                      <Text size="small" tone="subtle">
+                      <Text size="small" tone="subtle" className={CELL_TEXT_CLASS_NAME}>
                         <FormattedMessage
                           defaultMessage="Click to translate"
                           id="G3IbmWT2r1"
@@ -828,7 +935,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             )}
           </div>
           {showCollapsedQaStatus ? (
-            <div className="shrink-0 pt-2">
+            <div className={cn("shrink-0", !isCompact && "pt-2")}>
               <ContentEditorSideBySideQaStatus
                 formatChecks={formatChecks}
                 isLoading={isFormatChecksLoading}
@@ -837,6 +944,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             </div>
           ) : null}
         </div>
+        {rowToolbar}
         {isDirty ? (
           <span
             className="absolute right-1 bottom-1 size-1.5 rounded-full bg-bud-400"

@@ -31,7 +31,7 @@ export function ContentEditorQueueSkeletonList({
   const intl = useIntl();
 
   return (
-    <div className={cn("min-h-0 flex-1 overflow-hidden px-4 pb-3", className)}>
+    <div className={cn("min-h-0 flex-1 overflow-hidden px-(--editor-panel-px) pb-(--editor-panel-py)", className)}>
       <ul
         className="space-y-2"
         aria-busy="true"
@@ -40,7 +40,7 @@ export function ContentEditorQueueSkeletonList({
         {Array.from({ length: rowCount }, (_, index) => (
           <li
             key={`content-editor-queue-skeleton-${index}`}
-            className="flex min-h-11 items-start gap-3 rounded-lg px-2 py-2.5"
+            className="flex min-h-(--editor-item-min-h) items-start gap-3 rounded-lg px-2 py-(--editor-item-py)"
           >
             <Skeleton className="mt-0.5 size-4 shrink-0 rounded bg-skeleton" />
             <Skeleton className="mt-0.5 h-4 w-5 shrink-0 rounded bg-skeleton" />

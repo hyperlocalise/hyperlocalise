@@ -19,6 +19,7 @@ import { Spinner } from "@/components/ui/spinner";
 
 import { resolveContentEditorQueueEmptyCopy } from "./content-editor-queue-empty-copy";
 import { ContentEditorQueueSkeletonList } from "./content-editor-queue-skeleton-list";
+import type { ContentEditorDensity } from "@/components/content-editor/workspace/content-editor-density";
 import { ContentEditorQueueVirtualList } from "./content-editor-queue-virtual-list";
 import type { ContentEditorQueueFilter } from "./content-editor-queue-filter";
 import {
@@ -55,6 +56,7 @@ export function ContentEditorQueuePanel({
   onLoadMoreQueue,
   ingestState,
   ingestError,
+  density,
 }: {
   segments: ContentEditorSegment[];
   selectedSegmentId: string;
@@ -72,6 +74,7 @@ export function ContentEditorQueuePanel({
   onLoadMoreQueue?: () => void;
   ingestState?: SourceFileIngestState | null;
   ingestError?: string | null;
+  density?: ContentEditorDensity;
 }) {
   const loadedCount = segments.length;
   const hasActiveFilter = queueFilter !== "all";
@@ -90,7 +93,7 @@ export function ContentEditorQueuePanel({
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-background lg:border-r lg:border-border">
-      <div className="shrink-0 border-b border-border px-4 py-3">
+      <div className="shrink-0 border-b border-border px-(--editor-panel-px) py-(--editor-panel-py)">
         <h2 className="text-sm font-semibold text-foreground">
           <FormattedMessage {...contentEditorQueuePanelMessages.queueTitle} />
         </h2>
@@ -106,7 +109,7 @@ export function ContentEditorQueuePanel({
       ) : (
         <>
           {showIngestBanner ? (
-            <div className="flex items-center gap-2 border-b border-border px-4 py-2 text-sm text-muted-foreground">
+            <div className="flex items-center gap-2 border-b border-border px-(--editor-panel-px) py-(--editor-item-py-tight) text-sm text-muted-foreground">
               <Spinner className="size-3.5" />
               <FormattedMessage {...contentEditorWorkspaceMessages.extractingSegments} />
             </div>
@@ -122,12 +125,13 @@ export function ContentEditorQueuePanel({
             hasMore={hasMoreQueue}
             isLoadingMore={isFetchingPage}
             onNearEnd={onLoadMoreQueue}
+            density={density}
           />
         </>
       )}
 
       {pagination ? (
-        <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border px-4 py-3">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border px-(--editor-panel-px) py-(--editor-panel-py)">
           <p className="text-xs text-muted-foreground">
             <FormattedMessage
               {...contentEditorQueuePanelMessages.paginationSummary}

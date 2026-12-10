@@ -19,6 +19,10 @@ import { useCallback, useEffect, useRef } from "react";
 import { useIntl } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
+import {
+  QUEUE_ROW_HEIGHT,
+  type ContentEditorDensity,
+} from "@/components/content-editor/workspace/content-editor-density";
 
 import { formatInternalMarkupForDisplay } from "@/components/content-editor/message-format/content-editor-internal-markup";
 import { ContentEditorHiddenStringBadge } from "@/components/content-editor/segment/content-editor-hidden-string-badge";
@@ -34,8 +38,6 @@ import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/w
 import { ContentEditorOccurrenceBadge } from "../groups/content-editor-occurrence-badge";
 import { isGroupTranslationDivergent } from "../groups/use-content-editor-group-variants";
 
-const ESTIMATED_ROW_HEIGHT = 88;
-
 export function ContentEditorQueueVirtualList({
   segments,
   selectedSegmentId,
@@ -47,6 +49,7 @@ export function ContentEditorQueueVirtualList({
   hasMore = false,
   isLoadingMore = false,
   onNearEnd,
+  density = "comfortable",
   className,
 }: {
   segments: ContentEditorSegment[];
@@ -59,6 +62,7 @@ export function ContentEditorQueueVirtualList({
   hasMore?: boolean;
   isLoadingMore?: boolean;
   onNearEnd?: () => void;
+  density?: ContentEditorDensity;
   className?: string;
 }) {
   const intl = useIntl();
@@ -75,7 +79,7 @@ export function ContentEditorQueueVirtualList({
   const virtualizer = useVirtualizer({
     count: segments.length,
     getScrollElement: () => parentRef.current,
-    estimateSize: () => ESTIMATED_ROW_HEIGHT,
+    estimateSize: () => QUEUE_ROW_HEIGHT[density],
     overscan: 8,
     getItemKey,
     onChange: (instance) => {
@@ -97,10 +101,18 @@ export function ContentEditorQueueVirtualList({
     checkForNearEnd(virtualizer.getVirtualItems());
   }, [checkForNearEnd, virtualizer]);
 
+  // Items change height with density: drop the old measurements and estimates.
+  const measuredDensity = useRef(density);
+  useEffect(() => {
+    if (measuredDensity.current === density) return;
+    measuredDensity.current = density;
+    virtualizer.measure();
+  }, [density, virtualizer]);
+
   return (
     <div
       ref={parentRef}
-      className={cn("min-h-0 flex-1 overflow-auto [overflow-anchor:none] px-4 pb-3", className)}
+      className={cn("min-h-0 flex-1 overflow-auto [overflow-anchor:none] px-(--editor-panel-px) pb-(--editor-panel-py)", className)}
     >
       <ul className="relative w-full" style={{ height: `${virtualizer.getTotalSize()}px` }}>
         {virtualizer.getVirtualItems().map((virtualRow) => {
@@ -127,7 +139,7 @@ export function ContentEditorQueueVirtualList({
               >
                 <div
                   className={cn(
-                    "flex min-h-11 w-full items-start gap-2 rounded-lg px-2 py-2.5 transition-colors",
+                    "flex min-h-(--editor-item-min-h) w-full items-start gap-2 rounded-lg px-2 py-(--editor-item-py) transition-colors",
                     selected
                       ? "bg-grove-500/10 ring-1 ring-inset ring-grove-400/25"
                       : "hover:bg-muted",
@@ -153,7 +165,7 @@ export function ContentEditorQueueVirtualList({
                       {String(segment.index).padStart(2, "0")}
                     </span>
                     <div className="min-w-0 flex-1 space-y-1">
-                      <p className="line-clamp-2 text-sm text-foreground">
+                      <p className="line-clamp-2 text-(length:--editor-font-size) leading-(--editor-line-height) text-foreground">
                         {formatInternalMarkupForDisplay(segment.sourceText)}
                       </p>
                       <ContentEditorSegmentKeyMeta
