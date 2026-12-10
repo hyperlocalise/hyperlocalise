@@ -146,7 +146,7 @@ func TestReportingVolumeNamesTheClientFromAProjectField(t *testing.T) {
 	option := uuid.NewString()
 	f.exec(`insert into custom_fields (id, organization_id, key, name, type) values ($1, $2, 'client', 'Client', 'single_select')`,
 		field, f.scope.OrganizationID)
-	f.exec(`insert into custom_field_options (id, field_id, value) values ($1, $2, 'WEEX')`, option, field)
+	f.exec(`insert into custom_field_options (id, field_id, value) values ($1, $2, 'Acme Corp')`, option, field)
 	f.exec(`insert into project_custom_field_values (project_id, field_id, value) values ($1, $2, to_jsonb($3::text))`,
 		f.scope.ProjectID, field, option)
 
@@ -155,7 +155,7 @@ func TestReportingVolumeNamesTheClientFromAProjectField(t *testing.T) {
 	})
 	rows := rawRows(volume)
 	require.Len(t, rows, 1)
-	require.Equal(t, "WEEX", rows[0]["client"])
+	require.Equal(t, "Acme Corp", rows[0]["client"])
 	require.Equal(t, "2026-06-01", rows[0]["start"])
 	require.Equal(t, float64(150), rows[0]["words"])
 

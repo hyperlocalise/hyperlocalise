@@ -6,7 +6,7 @@ Builds on [Reports reads and writes in go-svc](./2026-10-29-reports-go-svc-desig
 
 ## Context
 
-A customer moving off Phrase builds its weekly report from raw volume, delivery and MT data, the data Phrase Analytics exposes, and does the calculations itself: words per target language per week (weeks ending Thursday), week-on-week and 4-week changes, weighted words per provider (MT post-editing words × 1, other steps × 0.5), on-time delivery per target language month to date with the list of overdue jobs, and MT share per language pair. It needs the raw rows from the Reports API, as JSON or CSV, for any period and any combination of breakdowns.
+Customers build their own reports from raw volume, delivery and MT data and do the calculations themselves, for example: words per target language per week (weeks ending Thursday), week-on-week and 4-week changes, weighted words per provider (MT post-editing words × 1, other steps × 0.5), on-time delivery per target language month to date with the list of overdue jobs, and MT share per language pair. They need the raw rows from the Reports API, as JSON or CSV, for any period and any combination of breakdowns.
 
 Before this change the Reports API was the page's reports: word counts grouped one way at a time, Monday weeks only, a person's words in `contributors` but no vendor, no client, no delivery, and AI usage as calls and tokens rather than characters per language pair and engine. `word-series` had no CSV.
 
