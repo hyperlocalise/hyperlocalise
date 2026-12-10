@@ -63,6 +63,7 @@ import type { ContentEditorWorkspaceOrchestrator } from "./content-editor-worksp
 import type { ContentEditorPageNavigationGuardRef } from "./content-editor-page-navigation-guard";
 import type { ContentEditorWorkspaceViewMode } from "./content-editor-workspace-view-mode";
 import { ContentEditorWorkspaceViewModeSync } from "./content-editor-workspace-view-mode-sync";
+import { ContentEditorRowPreferencesSync } from "./content-editor-row-preferences";
 import { useContentEditorWorkspaceRuntime } from "./use-content-editor-workspace-runtime";
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
 
@@ -246,6 +247,7 @@ const ContentEditorWorkspaceContainerObserver = observer(
     return (
       <>
         <ContentEditorChatDockPageContextBridge projectId={lazySegment?.projectId} />
+        <ContentEditorRowPreferencesSync />
         {onPageLimitChange ? (
           <ContentEditorWorkspaceViewModeSync onPageLimitChange={onPageLimitChange} />
         ) : null}

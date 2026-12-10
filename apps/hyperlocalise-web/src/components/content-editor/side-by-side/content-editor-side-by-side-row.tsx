@@ -116,6 +116,12 @@ import { ContentEditorSideBySideQaStatus } from "./content-editor-side-by-side-q
 const CELL_BOX_CLASS_NAME = "rounded-lg border border-border bg-background px-2.5 py-1.5";
 const CELL_FOOTER_CLASS_NAME =
   "flex min-h-7 items-center gap-2 border-t border-border/70 px-2.5 py-0.5";
+/**
+ * Marks source and target text. With One line per segment on, the workspace root's
+ * `data-one-line` clips it to one line on every row but the focused one (`globals.css`);
+ * the full text stays in the DOM for screen readers.
+ */
+const SEGMENT_TEXT_SLOT = "segment-text";
 /** Cell text follows the density's font size and line height. */
 const CELL_TEXT_CLASS_NAME = "text-(length:--editor-font-size) leading-(--editor-line-height)";
 
@@ -608,6 +614,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         isCompact && CELL_TEXT_CLASS_NAME,
       )}
       data-density={density}
+      data-segment-row=""
+      data-focused={isFocused ? "true" : undefined}
       onMouseEnter={() => setIsPointerHovered(true)}
       onMouseLeave={() => setIsPointerHovered(false)}
       onFocus={onFocus}
@@ -681,6 +689,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                 size="small"
                 wrapStyle="pretty"
                 className={cn(CELL_TEXT_CLASS_NAME, "min-w-0 flex-1")}
+                data-slot={SEGMENT_TEXT_SLOT}
               >
                 <ContentEditorMessagePreview
                   message={segment.sourceText}
@@ -693,7 +702,12 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           ) : (
             <div className="overflow-hidden rounded-lg border border-border bg-background">
               <div className="px-2.5 py-1.5">
-                <Text size="small" wrapStyle="pretty" className={CELL_TEXT_CLASS_NAME}>
+                <Text
+                  size="small"
+                  wrapStyle="pretty"
+                  className={CELL_TEXT_CLASS_NAME}
+                  data-slot={SEGMENT_TEXT_SLOT}
+                >
                   <ContentEditorMessagePreview
                     message={segment.sourceText}
                     placeholderPatterns={segment.placeholderPatterns}
@@ -906,7 +920,12 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   />
                 ) : segment.targetText.trim() ? (
                   <div className={cellBoxClassName}>
-                    <Text size="small" wrapStyle="pretty" className={CELL_TEXT_CLASS_NAME}>
+                    <Text
+                      size="small"
+                      wrapStyle="pretty"
+                      className={CELL_TEXT_CLASS_NAME}
+                      data-slot={SEGMENT_TEXT_SLOT}
+                    >
                       <ContentEditorMessagePreview
                         message={segment.targetText}
                         placeholderPatterns={segment.placeholderPatterns}

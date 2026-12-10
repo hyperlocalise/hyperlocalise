@@ -19,6 +19,8 @@ import {
   QUEUE_ROW_HEIGHT,
   SIDE_BY_SIDE_ROW_HEIGHT,
   readContentEditorDensity,
+  readContentEditorOneLine,
+  sideBySideRowEstimate,
   writeContentEditorDensity,
 } from "./content-editor-density";
 import { ContentEditorWorkspaceUiStore } from "./store/content-editor-workspace-ui-store";
@@ -56,5 +58,32 @@ describe("content editor density", () => {
   it("estimates shorter rows in Compact", () => {
     expect(SIDE_BY_SIDE_ROW_HEIGHT.compact).toBeLessThan(SIDE_BY_SIDE_ROW_HEIGHT.comfortable);
     expect(QUEUE_ROW_HEIGHT.compact).toBeLessThan(QUEUE_ROW_HEIGHT.comfortable);
+  });
+
+  it("estimates one-line rows exactly and leaves room for a wrap otherwise", () => {
+    expect(sideBySideRowEstimate("compact", true)).toBe(SIDE_BY_SIDE_ROW_HEIGHT.compact);
+    expect(sideBySideRowEstimate("comfortable", true)).toBe(SIDE_BY_SIDE_ROW_HEIGHT.comfortable);
+    expect(sideBySideRowEstimate("compact", false)).toBeGreaterThan(
+      SIDE_BY_SIDE_ROW_HEIGHT.compact,
+    );
+  });
+
+  it("keeps One line per segment for the next visit, off by default", () => {
+    expect(readContentEditorOneLine()).toBe(false);
+
+    const ui = new ContentEditorWorkspaceUiStore();
+    ui.setOneLine(true);
+
+    expect(ui.oneLine).toBe(true);
+    expect(new ContentEditorWorkspaceUiStore().oneLine).toBe(true);
+  });
+
+  it("remembers that the Compact rows card was answered", () => {
+    const ui = new ContentEditorWorkspaceUiStore();
+    expect(ui.densityPromptSeen).toBe(false);
+
+    ui.markDensityPromptSeen();
+
+    expect(new ContentEditorWorkspaceUiStore().densityPromptSeen).toBe(true);
   });
 });
