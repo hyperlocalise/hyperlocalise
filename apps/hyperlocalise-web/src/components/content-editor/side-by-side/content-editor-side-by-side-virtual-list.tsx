@@ -29,6 +29,10 @@ import {
 import type { ContentEditorSegmentCheckHandler } from "@/components/content-editor/segment/content-editor-segment-checkbox";
 import { isContentEditorImageGenerating } from "@/components/content-editor/project-file/content-editor-image-generation-state";
 import { cn } from "@/lib/primitives/cn";
+import {
+  SIDE_BY_SIDE_ROW_HEIGHT,
+  type ContentEditorDensity,
+} from "@/components/content-editor/workspace/content-editor-density";
 import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/workspace/content-editor-section-error-boundary";
 
 import type {
@@ -41,7 +45,6 @@ import type {
 import { ContentEditorSideBySideRow } from "./content-editor-side-by-side-row";
 import { partitionSideBySideVirtualItems } from "./content-editor-side-by-side-visible-range";
 
-const ESTIMATED_ROW_HEIGHT = 72;
 const NO_FORMAT_CHECKS: ContentEditorFormatCheck[] = [];
 
 type SideBySideRowActionProps = {
@@ -291,6 +294,7 @@ export function ContentEditorSideBySideVirtualList({
   hasMore = false,
   isLoadingMore = false,
   onNearEnd,
+  density = "comfortable",
   className,
 }: {
   segments: ContentEditorSegment[];
@@ -338,6 +342,7 @@ export function ContentEditorSideBySideVirtualList({
   hasMore?: boolean;
   isLoadingMore?: boolean;
   onNearEnd?: () => void;
+  density?: ContentEditorDensity;
   className?: string;
 }) {
   const parentRef = useRef<HTMLDivElement>(null);
@@ -409,7 +414,7 @@ export function ContentEditorSideBySideVirtualList({
   const virtualizer = useVirtualizer({
     count: segments.length,
     getScrollElement: () => parentRef.current,
-    estimateSize: () => ESTIMATED_ROW_HEIGHT,
+    estimateSize: () => SIDE_BY_SIDE_ROW_HEIGHT[density],
     overscan: 6,
     getItemKey,
     onChange: (instance) => {
@@ -424,6 +429,14 @@ export function ContentEditorSideBySideVirtualList({
   });
 
   useEditorPageWindow(segments, parentRef, virtualizer);
+
+  // Rows change height with density: drop the old measurements and estimates.
+  const measuredDensity = useRef(density);
+  useLayoutEffect(() => {
+    if (measuredDensity.current === density) return;
+    measuredDensity.current = density;
+    virtualizer.measure();
+  }, [density, virtualizer]);
 
   useEffect(() => {
     if (previousSelectedId.current === focusedSegmentId) return;
@@ -504,6 +517,7 @@ export function ContentEditorSideBySideVirtualList({
                 segmentShareUrl={isFocused ? segmentShareUrl : null}
                 explainingGuidelineCheckId={explainingGuidelineCheckId}
                 checkedSegmentIds={checkedSegmentIds}
+                density={density}
                 selectable={showSelection && Boolean(onToggleSegmentChecked)}
                 actions={rowActions}
                 available={availableActions}

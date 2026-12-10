@@ -299,6 +299,7 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
     return (
       <div
         ref={workspaceRef}
+        data-density={store.ui.density}
         className={cn("flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden", className)}
       >
         {isImageFile ? (
@@ -356,6 +357,7 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
           onLoadMoreQueue={onLoadMoreQueue}
           ingestState={store.fileContext.ingestState}
           ingestError={store.fileContext.ingestError}
+          density={store.ui.density}
         />
       </ContentEditorPanelErrorBoundary>
     );
@@ -365,6 +367,7 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
         return (
           <div
             ref={workspaceRef}
+            data-density={store.ui.density}
             className={cn(
               "flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-background",
               className,
@@ -379,6 +382,7 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
         return (
           <div
             ref={workspaceRef}
+            data-density={store.ui.density}
             className={cn(
               "flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-background",
               className,
@@ -393,6 +397,7 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
         return (
           <div
             ref={workspaceRef}
+            data-density={store.ui.density}
             className={cn(
               "flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-background",
               className,
@@ -410,6 +415,7 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
       return (
         <div
           ref={workspaceRef}
+          data-density={store.ui.density}
           className={cn(
             "flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-background",
             className,
@@ -430,6 +436,7 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
     return (
       <div
         ref={workspaceRef}
+        data-density={store.ui.density}
         className={cn(
           "flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-background",
           className,
@@ -1066,6 +1073,7 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
           onLoadMoreQueue={onLoadMoreQueue}
           ingestState={store.fileContext.ingestState}
           ingestError={store.fileContext.ingestError}
+          density={store.ui.density}
         />
       </ContentEditorPanelErrorBoundary>
     );
@@ -1141,6 +1149,7 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
     <div
       ref={workspaceRef}
       data-workspace-persona={isAdaptiveEnabled ? resolvedPersona : undefined}
+      data-density={store.ui.density}
       className={cn(
         "flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-background",
         className,

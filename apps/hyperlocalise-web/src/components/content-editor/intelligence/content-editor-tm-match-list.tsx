@@ -150,7 +150,7 @@ function TranslationMemoryRow({
   const kindLabel = matchKindLabel(match);
 
   return (
-    <li className="px-3 py-3">
+    <li className="px-3 py-(--editor-panel-py)">
       <Rows spacing="1u">
         <Columns spacing="1.5u" alignY="start">
           <Column width="fluid">

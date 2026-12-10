@@ -293,7 +293,7 @@ export function ContentEditorGlossaryConceptCard({
     <article className="overflow-hidden rounded-xl bg-muted/40">
       <button
         type="button"
-        className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left transition-colors hover:bg-background/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex w-full items-center justify-between gap-3 px-3 py-(--editor-item-py-tight) text-left transition-colors hover:bg-background/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         aria-expanded={expanded}
         aria-controls={contentId}
         aria-label={intl.formatMessage(

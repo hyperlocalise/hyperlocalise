@@ -67,6 +67,20 @@ function segmentStatusPillDotClassName(status: ContentEditorSegmentStatus) {
   }
 }
 
+/** Colour of the thin status stripe on the start edge of a Compact grid row. */
+export function segmentStatusStripeClassName(status: ContentEditorSegmentStatus) {
+  switch (status) {
+    case "reviewed":
+      return "bg-grove-700 dark:bg-grove-300";
+    case "needs_review":
+      return "bg-beam-700 dark:bg-warning";
+    case "skipped":
+      return "bg-muted-foreground/40";
+    default:
+      return "bg-transparent";
+  }
+}
+
 /**
  * Hidden TMS strings are not translator work. Prefer the Hidden badge over
  * the Untranslated (pending) status label so they are not confused.
