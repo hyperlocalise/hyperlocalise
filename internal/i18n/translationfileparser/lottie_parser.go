@@ -48,7 +48,11 @@ func IsLottiePayload(payload map[string]any) bool {
 		return false
 	}
 	for _, field := range []string{"fr", "ip", "op"} {
-		if _, ok := payload[field].(float64); !ok {
+		// A payload decoded with UseNumber, as MarshalJSONTarget decodes it, holds
+		// json.Number.
+		switch payload[field].(type) {
+		case float64, json.Number:
+		default:
 			return false
 		}
 	}

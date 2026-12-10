@@ -350,35 +350,59 @@ describe("project file translation download route", () => {
     });
   });
 
-  it("downloads string translations as a JSON file", async () => {
+  it("writes a nested JSON download into its source file", async () => {
+    const source = '{\n  "home": {\n    "greeting": "Hello",\n    "farewell": "Goodbye"\n  }\n}\n';
+    const rendered =
+      '{\n  "home": {\n    "greeting": "Bonjour",\n    "farewell": "Goodbye"\n  }\n}\n';
     const fixture = await sourceFileFixture("lang/en.json");
-    await upsertProjectTranslationKeysFromEntries({
-      organizationId: fixture.organization.id,
-      projectId: fixture.project.id,
-      repositorySourceFileId: fixture.sourceFile.id,
-      entries: [{ key: "greeting", text: "Hello", context: null }],
+    await storeSourceVersion(fixture, "lang/en.json", {
+      contentType: "application/json",
+      content: source,
     });
-    const [key] = await db
-      .select({ id: schema.projectTranslationKeys.id })
-      .from(schema.projectTranslationKeys)
-      .where(eq(schema.projectTranslationKeys.repositorySourceFileId, fixture.sourceFile.id));
-    await db.insert(schema.projectTranslations).values({
-      organizationId: fixture.organization.id,
-      projectId: fixture.project.id,
-      translationKeyId: key.id,
-      targetLocale: LOCALE,
-      text: "Bonjour",
-      status: "approved",
-      provenance: "import",
-    });
+    await saveStringKeys(fixture, [
+      { key: "home.greeting", text: "Hello", translation: "Bonjour" },
+      { key: "home.farewell", text: "Goodbye" },
+    ]);
+    renderTranslationFileMock.mockResolvedValue(renderedFile(rendered));
 
     const response = await fixture.download();
 
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("application/json");
-    expect(response.headers.get("content-disposition")).toContain("en-fr-FR.json");
-    expect(JSON.parse(await response.text())).toEqual({ greeting: "Bonjour" });
+    expect(response.headers.get("content-disposition")).toBe(
+      "attachment; filename*=UTF-8''en-fr-FR.json",
+    );
     expect(response.headers.get("x-hyperlocalise-download-fallback")).toBeNull();
+    expect(await response.text()).toBe(rendered);
+    // Untranslated keys are left out so the writer keeps what the source has for them.
+    expect(renderTranslationFileMock).toHaveBeenCalledWith(
+      {
+        source: Buffer.from(source),
+        request: {
+          sourcePath: "en.json",
+          sourceLocale: "en-US",
+          targetLocale: LOCALE,
+          values: { "home.greeting": "Bonjour" },
+          sourceSpans: {},
+        },
+      },
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+  });
+
+  it("downloads JSON strings as flat JSON when the source file was not stored", async () => {
+    const fixture = await sourceFileFixture("lang/en.json");
+    await saveStringKeys(fixture, [{ key: "greeting", text: "Hello", translation: "Bonjour" }]);
+
+    const response = await fixture.download();
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("application/json");
+    expect(response.headers.get("content-disposition")).toBe(
+      "attachment; filename*=UTF-8''en-fr-FR.json",
+    );
+    expect(response.headers.get("x-hyperlocalise-download-fallback")).toBeNull();
+    expect(JSON.parse(await response.text())).toEqual({ greeting: "Bonjour" });
     expect(renderTranslationFileMock).not.toHaveBeenCalled();
   });
 

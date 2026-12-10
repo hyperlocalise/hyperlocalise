@@ -43,12 +43,10 @@ const SPAN_SOURCE_PAGE_SIZE = 2_000;
 const SRX_SPAN_KEY_PATTERN = /#srx\.\d+$/;
 
 /**
- * JSON-syntax catalogs download as key/value JSON; Lottie, subtitles and PDF have their
- * own writers.
+ * ARB downloads as key/value JSON; Lottie, subtitles and PDF have their own writers. JSON
+ * and JSONC are written into the source file like the other catalogs, keeping its nesting.
  */
 const OWN_DOWNLOAD_FORMATS: ReadonlySet<SupportedTranslationFileFormat> = new Set([
-  "json",
-  "jsonc",
   "arb",
   "lottie",
   "srt",
@@ -69,6 +67,12 @@ export type ProjectSourceFormatTranslationDownload =
   | { kind: "json" };
 
 const JSON_FALLBACK: ProjectSourceFormatTranslationDownload = { kind: "json" };
+
+/**
+ * JSON and JSONC that cannot be written into their source file still download as JSON,
+ * the format they are: the caller's own export, not marked as a fallback.
+ */
+const JSON_SYNTAX_FORMATS: ReadonlySet<SupportedTranslationFileFormat> = new Set(["json", "jsonc"]);
 
 function isWrittenInSourceFormat(sourcePath: string): boolean {
   const format = inferSupportedTranslationFileFormat(sourcePath);
@@ -173,19 +177,22 @@ export async function loadProjectSourceFormatTranslationDownload(input: {
   if (!isWrittenInSourceFormat(input.sourcePath)) {
     return null;
   }
+  const format = inferSupportedTranslationFileFormat(input.sourcePath);
+  const fallbackDownload =
+    format !== null && JSON_SYNTAX_FORMATS.has(format) ? null : JSON_FALLBACK;
   const fallBack = (reason: string, details: Record<string, unknown> = {}) => {
     logger.warn(
       {
         organizationId: input.organizationId,
         projectId: input.projectId,
         targetLocale: input.targetLocale,
-        format: inferSupportedTranslationFileFormat(input.sourcePath),
+        format,
         reason,
         ...details,
       },
       "translation file not written in its own format; downloading JSON",
     );
-    return JSON_FALLBACK;
+    return fallbackDownload;
   };
 
   const translations = await loadProjectTranslationsAsPrefilledEntries({
@@ -197,7 +204,7 @@ export async function loadProjectSourceFormatTranslationDownload(input: {
   });
   if (translations.loadedKeyCount === 0) {
     // The JSON download reports a file without strings.
-    return JSON_FALLBACK;
+    return fallbackDownload;
   }
 
   // The keys were extracted from the reconciled version, so that version is the template.
