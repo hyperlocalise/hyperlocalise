@@ -79,13 +79,13 @@ describe("ContentEditorWorkspaceHost", () => {
     workspace.ui.setDockingWorkspaceEnabled(true);
     workspace.ui.setViewMode("side-by-side");
     workspace.layout.openFamily("strings");
-    expect([...workspace.visibleViews].sort()).toEqual(["grid", "tm"]);
+    expect([...workspace.visibleViews].sort()).toEqual(["files", "grid", "tm"]);
 
     workspace.layout.handleModelChanged(collapseRight(workspace.layout.model!), {
       reason: "collapse",
       isUserInteraction: true,
     });
-    expect([...workspace.visibleViews]).toEqual(["grid"]);
+    expect([...workspace.visibleViews]).toEqual(["files", "grid"]);
   });
 
   it("keeps fetching for views popped out into another window", () => {
@@ -99,10 +99,10 @@ describe("ContentEditorWorkspaceHost", () => {
     });
 
     workspace.layout.handlePopoutModelChanged("popout-1", popoutOf("context"));
-    expect([...workspace.visibleViews].sort()).toEqual(["context", "grid"]);
+    expect([...workspace.visibleViews].sort()).toEqual(["context", "files", "grid"]);
 
     workspace.layout.handlePopoutClosed("popout-1");
-    expect([...workspace.visibleViews]).toEqual(["grid"]);
+    expect([...workspace.visibleViews]).toEqual(["files", "grid"]);
   });
 
   it("renders today's arrangement: the grid, with the Details tools beside it", () => {
@@ -122,7 +122,7 @@ describe("ContentEditorWorkspaceHost", () => {
       JSON.stringify(collapseRight(createDefaultContentEditorLayout("strings"))),
     );
     const restored = renderHost();
-    expect(restored.layout.visibleViews).toEqual(["grid"]);
+    expect(restored.layout.visibleViews).toEqual(["files", "grid"]);
     expect(screen.queryByTestId("view-tm")).toBeNull();
   });
 
@@ -146,6 +146,23 @@ describe("ContentEditorWorkspaceHost", () => {
 
     act(() => workspace.layout.undo());
     await waitFor(() => expect(workspace.layout.isVisible("tm")).toBe(true));
+  });
+
+  it("puts the files panel and Details tools in icon rails the toggles act on", async () => {
+    const workspace = renderHost();
+
+    expect(workspace.layout.hostMounted).toBe(true);
+    expect(screen.getByTestId("view-files")).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Files" })).toBeTruthy();
+    // An open sidebar's panel is named in its header, beside « and ⋯.
+    expect(screen.getByRole("heading", { name: "Files" })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Collapse panel" })).toHaveLength(2);
+
+    act(() => workspace.ui.toggleFilesPanel());
+    await waitFor(() => expect(workspace.layout.isVisible("files")).toBe(false));
+    expect(workspace.ui.filesPanelCollapsed).toBe(true);
+    // The rail stays, so the panel can come back.
+    expect(screen.getByRole("tab", { name: "Files" })).toBeTruthy();
   });
 
   it("keeps tools out of the centre's tab list", () => {

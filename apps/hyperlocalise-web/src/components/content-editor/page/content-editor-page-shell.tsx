@@ -77,7 +77,8 @@ export const ContentEditorPageShell = observer(function ContentEditorPageShell({
           sidebarCollapsed={ui.filesPanelCollapsed}
           onSidebarCollapsedChange={(collapsed) => ui.setFilesPanelCollapsed(collapsed)}
           sidebar={
-            page.showFileSidebar ? (
+            // While the dockable workspace is on screen, the files panel is its left sidebar.
+            page.showFileSidebar && !workspace.layout.hostMounted ? (
               <ContentEditorLayoutPane views={CONTENT_EDITOR_FILES_LAYOUT.panes.files} />
             ) : undefined
           }

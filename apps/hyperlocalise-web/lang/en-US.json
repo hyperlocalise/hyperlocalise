@@ -65422,5 +65422,13 @@
   "IKRvRUuLl3": {
     "defaultMessage": "Comments",
     "description": "Name of the content editor panel listing comments on the string"
+  },
+  "gBKgJqskMU": {
+    "defaultMessage": "{panel} · click to open, drag to move",
+    "description": "Tooltip on a content editor panel's icon in a side rail while the panel is tucked away or in the background"
+  },
+  "ReJb0wz9ib": {
+    "defaultMessage": "{panel} · click to tuck into the rail, drag to move",
+    "description": "Tooltip on the icon of the content editor panel that is open in a side rail; clicking it hides the panel"
   }
 }
