@@ -44,6 +44,9 @@ export const CONTENT_EDITOR_LAYOUT_PRESET_IDS = [
   "all-languages",
 ] as const;
 
+/** The Visual preset's panel for the segment editor, beside the centre. */
+export const CONTENT_EDITOR_LAYOUT_SEGMENT_TABSET_ID = "segment-editor";
+
 export type ContentEditorLayoutPresetId = (typeof CONTENT_EDITOR_LAYOUT_PRESET_IDS)[number];
 
 export function isContentEditorLayoutPresetId(
@@ -54,6 +57,11 @@ export function isContentEditorLayoutPresetId(
     (CONTENT_EDITOR_LAYOUT_PRESET_IDS as readonly string[]).includes(value)
   );
 }
+
+/** The grid presets are about seeing many strings at once, so they start with Compact rows. */
+export const CONTENT_EDITOR_COMPACT_ROW_PRESETS: ReadonlySet<ContentEditorLayoutPresetId> = new Set(
+  ["grid", "grid-context"],
+);
 
 /** Each family's starting layout for someone with no saved layout and nothing to map from. */
 const FAMILY_DEFAULT_PRESETS: Record<ContentEditorLayoutFamily, ContentEditorLayoutPresetId> = {
@@ -213,14 +221,25 @@ function createReviewLayout(family: ContentEditorLayoutFamily): ContentEditorLay
   );
 }
 
-/** Visual: the file preview in the centre, with the visual context tool open beside it. */
+/**
+ * Visual: the file preview in the centre, with the segment editor docked on its right
+ * and the tools tucked into the right rail. The editor is a surface, so its panel can't
+ * be dragged, and it tucks away with the right sidebar.
+ */
 function createVisualLayout(): ContentEditorLayoutModel {
   return model(
     split("root", "horizontal", [
       leftSidebar(["files"], { collapsed: true }),
       center(["file-preview", "grid"]),
+      tabset(CONTENT_EDITOR_LAYOUT_SEGMENT_TABSET_ID, ["segment"], {
+        size: "26rem",
+        minWidth: "20rem",
+        collapsible: true,
+        tabPlacement: "top",
+        disableDrag: true,
+      }),
       rightSidebar(CONTENT_EDITOR_LAYOUT_RIGHT_SIDEBAR_VIEWS, {
-        collapsed: false,
+        collapsed: true,
         selectedId: "visual",
       }),
     ]),

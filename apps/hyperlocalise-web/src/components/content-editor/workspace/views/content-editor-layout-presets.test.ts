@@ -14,6 +14,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   CONTENT_EDITOR_LAYOUT_PRESET_IDS,
+  CONTENT_EDITOR_LAYOUT_SEGMENT_TABSET_ID,
   contentEditorLayoutPresetFromLegacyChoice,
   createContentEditorLayoutPreset,
 } from "./content-editor-layout-presets";
@@ -25,7 +26,11 @@ import {
   normalizeContentEditorLayout,
   selectVisibleLayoutViews,
 } from "./content-editor-workspace-layout-model";
-import { listLayoutTabsets, selectLayoutSlotOf } from "./content-editor-workspace-layout-slots";
+import {
+  listLayoutTabsets,
+  selectLayoutSlotOf,
+  setLayoutSlotCollapsed,
+} from "./content-editor-workspace-layout-slots";
 
 const STRING_FAMILIES = ["text", "office-segments", "pdf-segments"] as const;
 
@@ -61,7 +66,7 @@ describe("content editor layout presets", () => {
     expect(visible("grid")).toEqual(["grid", "tm"]);
     expect(visible("grid-context")).toEqual(["context", "grid", "tm", "qa"]);
     expect(visible("review")).toEqual(["grid", "qa", "comments"]);
-    expect(visible("visual")).toEqual(["file-preview", "visual"]);
+    expect(visible("visual")).toEqual(["file-preview", "segment"]);
     expect(visible("all-languages")).toEqual(["multilingual", "tm"]);
 
     const grid = createContentEditorLayoutPreset("grid", "strings");
@@ -69,6 +74,12 @@ describe("content editor layout presets", () => {
     const gridContext = createContentEditorLayoutPreset("grid-context", "strings");
     expect(selectLayoutSlotOf(gridContext, "top")).toBe("top");
     expect(selectLayoutSlotOf(gridContext, "right-checks")).toBe("right");
+    const visual = createContentEditorLayoutPreset("visual", "visual");
+    // The segment editor is docked on the right, and tucks away with the right sidebar.
+    expect(selectLayoutSlotOf(visual, CONTENT_EDITOR_LAYOUT_SEGMENT_TABSET_ID)).toBe("right");
+    expect(selectVisibleLayoutViews(setLayoutSlotCollapsed(visual, "right", true))).toEqual([
+      "file-preview",
+    ]);
     const review = createContentEditorLayoutPreset("review", "strings");
     expect(selectLayoutSlotOf(review, "bottom-comments")).toBe("bottom");
   });

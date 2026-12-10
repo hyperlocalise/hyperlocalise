@@ -95,7 +95,7 @@ describe("content editor Layout menu", () => {
     await waitFor(() => expect(workspace.layout.isVisible("qa")).toBe(true));
   });
 
-  it("locks the layout: tab close buttons go and panel menus can't move or hide", async () => {
+  it("locks the layout: tab close buttons go, but the panel menu still works", async () => {
     const user = userEvent.setup();
     const workspace = renderEditor();
     act(() => workspace.layout.openView("comments"));
@@ -109,11 +109,20 @@ describe("content editor Layout menu", () => {
     await waitFor(() => expect(screen.queryByRole("button", { name: "Hide Comments" })).toBeNull());
 
     await user.click(screen.getByRole("button", { name: "Comments options" }));
-    const menu = screen.getByRole("menu");
-    expect(within(menu).getByRole("menuitem", { name: "Hide" }).getAttribute("aria-disabled")).toBe(
-      "true",
-    );
-    expect(within(menu).getByText("Unlock the layout to move or hide panels")).toBeTruthy();
+    await user.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: "Hide" }));
+    await waitFor(() => expect(workspace.layout.isHidden("comments")).toBe(true));
+  });
+
+  it("switches to Compact rows for the Grid presets, and offers All languages only with data", async () => {
+    const user = userEvent.setup();
+    const workspace = renderEditor();
+    expect(workspace.ui.density).not.toBe("compact");
+
+    await user.click(screen.getByRole("button", { name: "Layout" }));
+    expect(screen.queryByRole("menuitem", { name: /^All languages/ })).toBeNull();
+    await user.click(screen.getByRole("menuitem", { name: /^Grid \+ context/ }));
+    await waitFor(() => expect(workspace.layout.slotOf("top")).toBe("top"));
+    expect(workspace.ui.density).toBe("compact");
   });
 
   it("hides a panel from its ⋯ menu", async () => {

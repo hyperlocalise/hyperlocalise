@@ -103,16 +103,47 @@ describe("ContentEditorLayoutStore", () => {
     expect(layout.lastChange?.summary).toEqual({ kind: "reset" });
   });
 
-  it("describes drags for their toast, but not collapsing", () => {
+  it("keeps a drag's undo toast while panels are opened and tucked away", () => {
+    const layout = new ContentEditorLayoutStore({ readSavedLayout: () => null });
+    layout.openFamily("strings");
+    const opened = layout.model!;
+    const withoutQa = hideContentEditorLayoutView(opened, "qa");
+    layout.handleModelChanged(withoutQa, userChange("close"));
+    const change = layout.lastChange!;
+    expect(change.summary).toEqual({ kind: "hidden", view: "qa" });
+
+    // A rail click, and the header's sidebar toggle.
+    layout.handleModelChanged(withRightCollapsed(withoutQa, true), userChange("collapse"));
+    layout.toggleSlot("right");
+    layout.handleModelChanged(layout.pendingModel!, setModel);
+    expect(layout.lastChange).toBe(change);
+
+    layout.undoChange(change.id);
+    layout.handleModelChanged(layout.pendingModel!, setModel);
+    expect(layout.model).toBe(opened);
+  });
+
+  it("doesn't move or add panels that are open in a popout window", () => {
     const layout = new ContentEditorLayoutStore({ readSavedLayout: () => null });
     layout.openFamily("strings");
     const withoutQa = hideContentEditorLayoutView(layout.model!, "qa");
-    layout.handleModelChanged(withoutQa, userChange("close"));
-    expect(layout.lastChange?.summary).toEqual({ kind: "hidden", view: "qa" });
+    layout.handleModelChanged(withoutQa, userChange("transfer"));
+    layout.handlePopoutModelChanged("popout-1", {
+      version: 1,
+      root: {
+        type: "tabset",
+        id: "popout-qa",
+        selectedId: "qa",
+        tabs: [{ id: "qa", title: "qa", data: { view: "qa" } }],
+      },
+    });
+    expect(layout.isInPopout("qa")).toBe(true);
+    expect(layout.isHidden("qa")).toBe(false);
 
-    layout.handleModelChanged(withRightCollapsed(withoutQa, true), userChange("collapse"));
-    expect(layout.lastChange).toBeNull();
-    expect(layout.canUndo).toBe(true);
+    layout.moveViewToSlot("qa", "left");
+    layout.showView("qa");
+    layout.openView("qa");
+    expect(layout.pendingModel).toBeNull();
   });
 
   it("never lets the centre's last surface be hidden", () => {
@@ -154,13 +185,15 @@ describe("ContentEditorLayoutStore", () => {
     const opened = layout.model!;
 
     const collapsed = withRightCollapsed(opened, true);
-    layout.handleModelChanged(collapsed, userChange("collapse"));
+    layout.handleModelChanged(collapsed, userChange("move"));
     expect(layout.model).toBe(collapsed);
     expect(layout.isVisible("tm")).toBe(false);
     expect(layout.revision).toBe(1);
 
-    // Selecting a tab isn't something to undo.
+    // Selecting a tab, or opening and tucking panels, isn't something to undo.
     layout.handleModelChanged(withRightCollapsed(collapsed, true), userChange("select"));
+    layout.handleModelChanged(withRightCollapsed(collapsed, false), userChange("expand"));
+    layout.handleModelChanged(collapsed, userChange("collapse"));
     expect(layout.canUndo).toBe(true);
 
     layout.undo();

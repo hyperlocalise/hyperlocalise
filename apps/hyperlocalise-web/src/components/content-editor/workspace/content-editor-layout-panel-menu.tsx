@@ -25,7 +25,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
@@ -47,7 +46,8 @@ const EDGE_SLOTS = [
 
 /**
  * A panel's ⋯ menu: Move to, Collapse and Hide, so moving a panel never needs dragging.
- * `tabsetId` is the tabset the panel is in, for its current slot.
+ * `tabsetId` is the tabset the panel is in, for its current slot. Lock layout doesn't
+ * apply here: it stops accidental drags and closes, and a menu choice isn't accidental.
  */
 export const ContentEditorLayoutPanelMenu = observer(function ContentEditorLayoutPanelMenu({
   view,
@@ -66,7 +66,8 @@ export const ContentEditorLayoutPanelMenu = observer(function ContentEditorLayou
   const tabset = layout.tabsetOf(tabsetId);
   const isTool = view.kind === "tool";
   const canCollapse = Boolean(tabset?.collapsible && !tabset.collapsed);
-  const locked = layout.locked;
+  // A popout window's panels aren't in the main layout, so they can't move from here.
+  const inMainWindow = Boolean(tabset);
 
   return (
     <DropdownMenu>
@@ -76,7 +77,7 @@ export const ContentEditorLayoutPanelMenu = observer(function ContentEditorLayou
       <DropdownMenuContent align="end" className="w-52">
         {isTool ? (
           <DropdownMenuSub>
-            <DropdownMenuSubTrigger disabled={locked}>
+            <DropdownMenuSubTrigger disabled={!inMainWindow}>
               <ArrowsOutCardinalIcon aria-hidden />
               <FormattedMessage {...messages.moveTo} />
             </DropdownMenuSubTrigger>
@@ -98,20 +99,12 @@ export const ContentEditorLayoutPanelMenu = observer(function ContentEditorLayou
           <FormattedMessage {...messages.collapse} />
         </DropdownMenuItem>
         <DropdownMenuItem
-          disabled={locked || !layout.canHide(view.id)}
+          disabled={!inMainWindow || !layout.canHide(view.id)}
           onClick={() => layout.hideView(view.id)}
         >
           <EyeSlashIcon aria-hidden />
           <FormattedMessage {...messages.hide} />
         </DropdownMenuItem>
-        {locked ? (
-          <>
-            <DropdownMenuSeparator />
-            <p className="px-2 py-1.5 text-xs text-muted-foreground">
-              <FormattedMessage {...messages.lockedHint} />
-            </p>
-          </>
-        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );

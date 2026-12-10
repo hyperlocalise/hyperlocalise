@@ -177,11 +177,6 @@ export const contentEditorLayoutMessages = defineMessages({
     description:
       "Button on a content editor panel's tab that hides the panel; it can be shown again from the Layout menu",
   },
-  lockedHint: {
-    defaultMessage: "Unlock the layout to move or hide panels",
-    id: "c1PF5CBD2Z",
-    description: "Note in a content editor panel menu while the layout is locked",
-  },
   changeMovedLeft: {
     defaultMessage: "{panel} moved to the left sidebar",
     id: "b9lchND2gR",

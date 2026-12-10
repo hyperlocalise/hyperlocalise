@@ -44,7 +44,11 @@ import { contentEditorLayoutMessages as messages } from "./content-editor-layout
 import { useContentEditorRowPreferenceActions } from "./content-editor-row-preferences";
 import { contentEditorRowSizeMessages as rowSizeMessages } from "./content-editor-row-size.messages";
 import { useContentEditorWorkspace } from "./content-editor-workspace-context";
-import { CONTENT_EDITOR_LAYOUT_PRESET_IDS } from "./views/content-editor-layout-presets";
+import {
+  CONTENT_EDITOR_COMPACT_ROW_PRESETS,
+  CONTENT_EDITOR_LAYOUT_PRESET_IDS,
+  type ContentEditorLayoutPresetId,
+} from "./views/content-editor-layout-presets";
 import { CONTENT_EDITOR_VIEWS } from "./views/content-editor-view-registry";
 
 /** The help page about arranging the editor (HL-1051). */
@@ -67,6 +71,17 @@ export const ContentEditorLayoutMenu = observer(function ContentEditorLayoutMenu
   const store = useContentEditorWorkspace();
   const layout = store.layout;
   const { setDensity, setOneLine } = useContentEditorRowPreferenceActions();
+  // All languages needs every language's translations, which not every page loads.
+  const hasAllLanguages = Boolean(store.viewInputs.inputs?.multilingual);
+  const presets = CONTENT_EDITOR_LAYOUT_PRESET_IDS.filter(
+    (preset) => preset !== "all-languages" || hasAllLanguages,
+  );
+  const applyPreset = (preset: ContentEditorLayoutPresetId) => {
+    layout.applyPreset(preset);
+    if (CONTENT_EDITOR_COMPACT_ROW_PRESETS.has(preset) && store.ui.density !== "compact") {
+      setDensity("compact");
+    }
+  };
 
   return (
     <DropdownMenu>
@@ -89,10 +104,10 @@ export const ContentEditorLayoutMenu = observer(function ContentEditorLayoutMenu
           <DropdownMenuLabel>
             <FormattedMessage {...messages.startingLayouts} />
           </DropdownMenuLabel>
-          {CONTENT_EDITOR_LAYOUT_PRESET_IDS.map((preset) => {
+          {presets.map((preset) => {
             const labels = CONTENT_EDITOR_LAYOUT_PRESET_LABELS[preset];
             return (
-              <DropdownMenuItem key={preset} onClick={() => layout.applyPreset(preset)}>
+              <DropdownMenuItem key={preset} onClick={() => applyPreset(preset)}>
                 <span className="flex min-w-0 flex-col">
                   <span>{intl.formatMessage(labels.name)}</span>
                   <span className="truncate text-xs text-muted-foreground">

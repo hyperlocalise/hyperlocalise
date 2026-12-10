@@ -25,6 +25,8 @@ import {
   resolveCatFileViewCapabilities,
 } from "../../content-editor-file-view-capabilities";
 import { useContentEditorWorkspace } from "../../content-editor-workspace-context";
+import { getContentEditorView } from "../content-editor-view-registry";
+import { ContentEditorViewUnavailable } from "../content-editor-view-unavailable";
 import { readViewInputs, selectToggleSegmentChecked } from "../content-editor-workspace-view-model";
 
 /** Every target language of each string at once; a gallery for image files. */
@@ -33,7 +35,8 @@ const ContentEditorMultilingualView = observer(function ContentEditorMultilingua
   const inputs = readViewInputs(store);
   const { multilingual, shell, queueSegments, selectedSegment } = inputs;
   if (!multilingual) {
-    return null;
+    // Pages without every language's translations can't show this view.
+    return <ContentEditorViewUnavailable view={getContentEditorView("multilingual")} />;
   }
 
   const isLoading = Boolean(inputs.isQueueListLoading || inputs.isQueueDataPending);

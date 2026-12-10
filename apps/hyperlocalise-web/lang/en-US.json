@@ -14383,10 +14383,6 @@
     "defaultMessage": "Unsaved changes",
     "description": "Hint that a Hyperlab form has unsaved edits"
   },
-  "c1PF5CBD2Z": {
-    "defaultMessage": "Unlock the layout to move or hide panels",
-    "description": "Note in a content editor panel menu while the layout is locked"
-  },
   "C2KdlSEZoR": {
     "defaultMessage": "The translation is longer than the string's character limit.",
     "description": "One-line help for the character limit QA check"

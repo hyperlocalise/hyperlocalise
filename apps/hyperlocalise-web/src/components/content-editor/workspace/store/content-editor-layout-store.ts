@@ -109,8 +109,20 @@ export type ContentEditorLayoutLastChange = {
   summary: ContentEditorLayoutChangeSummary;
 };
 
-/** Changes that only move focus or sizes; they don't go on the undo stack. */
-const NON_UNDOABLE_REASONS: ReadonlySet<string> = new Set(["select", "resize", "raise"]);
+/**
+ * Changes that only move focus, sizes or open state; they don't go on the undo stack.
+ * Opening and tucking sidebars happens on every rail click, and would otherwise retire
+ * the undo toast of the move just before it.
+ */
+const NON_UNDOABLE_REASONS: ReadonlySet<string> = new Set([
+  "select",
+  "resize",
+  "raise",
+  "collapse",
+  "expand",
+  "maximize",
+  "restore",
+]);
 const UNDO_LIMIT = 50;
 
 export function readSavedContentEditorLayout(family: ContentEditorLayoutFamily): unknown {
@@ -229,6 +241,8 @@ export class ContentEditorLayoutStore {
   private applyingUndo = false;
   /** What the pending programmatic change does, for its toast. */
   private pendingSummary: ContentEditorLayoutChangeSummary | null = null;
+  /** False when the pending change only opens or tucks panels, like a rail click. */
+  private pendingUndoable = true;
   private readonly deps: ContentEditorLayoutStoreDeps;
 
   constructor(deps: ContentEditorLayoutStoreDeps = DEFAULT_DEPS) {
@@ -236,7 +250,7 @@ export class ContentEditorLayoutStore {
     this.locked = deps.readLocked?.() ?? false;
     makeAutoObservable<
       this,
-      "undoStack" | "nextUndoId" | "applyingUndo" | "pendingSummary" | "deps"
+      "undoStack" | "nextUndoId" | "applyingUndo" | "pendingSummary" | "pendingUndoable" | "deps"
     >(
       this,
       {
@@ -248,6 +262,7 @@ export class ContentEditorLayoutStore {
         nextUndoId: false,
         applyingUndo: false,
         pendingSummary: false,
+        pendingUndoable: false,
         deps: false,
         visibleViews: computedStruct,
         hiddenViews: computedStruct,
@@ -361,7 +376,11 @@ export class ContentEditorLayoutStore {
     const previous = this.model;
     if (this.applyingUndo) {
       this.lastChange = null;
-    } else if (previous && !NON_UNDOABLE_REASONS.has(change.reason)) {
+    } else if (
+      previous &&
+      !NON_UNDOABLE_REASONS.has(change.reason) &&
+      (change.reason !== "set-model" || this.pendingUndoable)
+    ) {
       const id = this.nextUndoId++;
       this.undoStack = [...this.undoStack, { id, model: previous }].slice(-UNDO_LIMIT);
       const summary =
@@ -375,6 +394,7 @@ export class ContentEditorLayoutStore {
     this.model = model;
     this.pendingModel = null;
     this.pendingSummary = null;
+    this.pendingUndoable = true;
     this.revision += 1;
   }
 
@@ -402,9 +422,11 @@ export class ContentEditorLayoutStore {
   requestModel(
     model: ContentEditorLayoutModel,
     summary: ContentEditorLayoutChangeSummary | null = null,
+    { undoable = true }: { undoable?: boolean } = {},
   ) {
     this.pendingModel = model;
     this.pendingSummary = summary;
+    this.pendingUndoable = undoable;
   }
 
   setHostMounted(mounted: boolean) {
@@ -419,6 +441,7 @@ export class ContentEditorLayoutStore {
   private requestChange(
     change: (model: ContentEditorLayoutModel) => ContentEditorLayoutModel,
     summary: ContentEditorLayoutChangeSummary | null = null,
+    options?: { undoable?: boolean },
   ) {
     const base = this.baseModel;
     if (!base) {
@@ -426,13 +449,26 @@ export class ContentEditorLayoutStore {
     }
     const next = change(base);
     if (next !== base) {
-      this.requestModel(next, summary);
+      // A change that builds on a pending undoable one stays undoable.
+      const undoable =
+        (options?.undoable ?? true) || (this.pendingModel !== null && this.pendingUndoable);
+      this.requestModel(next, summary ?? this.pendingSummary, { undoable });
     }
+  }
+
+  /** The panel is in a popout window: it isn't moved or added to the main window too. */
+  isInPopout(id: ContentEditorViewId) {
+    for (const popoutModel of this.popoutModels.values()) {
+      if (collectLayoutViewIds(popoutModel).has(id)) return true;
+    }
+    return false;
   }
 
   /** Tucks every sidebar in a slot into its rail, or opens them. */
   setSlotCollapsed(slot: ContentEditorLayoutEdgeSlot, collapsed: boolean) {
-    this.requestChange((model) => setLayoutSlotCollapsed(model, slot, collapsed));
+    this.requestChange((model) => setLayoutSlotCollapsed(model, slot, collapsed), null, {
+      undoable: false,
+    });
   }
 
   toggleSlot(slot: ContentEditorLayoutEdgeSlot) {
@@ -447,12 +483,21 @@ export class ContentEditorLayoutStore {
    * to its registry `defaultSlot`, joining that slot's rail when it's collapsed.
    */
   openView(id: ContentEditorViewId) {
-    this.requestChange((model) => openContentEditorLayoutView(model, id));
+    if (this.isInPopout(id)) {
+      return;
+    }
+    // Opening a panel that's already placed is like a rail click; placing one isn't.
+    const placed = this.baseModel ? collectLayoutViewIds(this.baseModel).has(id) : false;
+    this.requestChange((model) => openContentEditorLayoutView(model, id), null, {
+      undoable: !placed,
+    });
   }
 
   /** Tucks the tabset showing a view into its rail. */
   collapseView(id: ContentEditorViewId) {
-    this.requestChange((model) => collapseContentEditorLayoutView(model, id));
+    this.requestChange((model) => collapseContentEditorLayoutView(model, id), null, {
+      undoable: false,
+    });
   }
 
   /** Opens a view, or tucks it away when it's already on screen. */
@@ -470,6 +515,9 @@ export class ContentEditorLayoutStore {
 
   /** Shows a hidden panel from the Layout menu, with a toast. */
   showView(id: ContentEditorViewId) {
+    if (this.isInPopout(id)) {
+      return;
+    }
     this.requestChange((model) => openContentEditorLayoutView(model, id), {
       kind: "shown",
       view: id,
@@ -486,6 +534,9 @@ export class ContentEditorLayoutStore {
 
   /** Moves a panel to the left or right sidebar, or the top or bottom panel. */
   moveViewToSlot(id: ContentEditorViewId, slot: ContentEditorLayoutEdgeSlot) {
+    if (this.isInPopout(id)) {
+      return;
+    }
     this.requestChange((model) => moveContentEditorLayoutViewToSlot(model, id, slot), {
       kind: "moved",
       view: id,
