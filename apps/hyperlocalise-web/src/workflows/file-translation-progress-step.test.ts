@@ -12,10 +12,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import {
-  extractHtmlIngestEntries,
-  legacyHtmlSegmentKey,
-} from "@/lib/projects/files/html-ingest-entries";
+import { extractHtmlIngestEntries } from "@/lib/projects/files/html-ingest-entries";
 
 const { readTranslatedFileMock, extractSandboxEntriesMock } = vi.hoisted(() => ({
   readTranslatedFileMock: vi.fn(),
@@ -27,30 +24,22 @@ vi.mock("@/lib/translation/sandbox", () => ({
   extractSandboxEntries: extractSandboxEntriesMock,
 }));
 
-// These cases replay locks and outputs from CLI 1.13–1.15, which split HTML at every inline
-// tag, so the step must read with that layout rather than the pinned CLI's sentence keys.
-vi.mock("@/lib/translation/sandbox-cli-version", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/translation/sandbox-cli-version")>()),
-  sandboxCliFoldsHtmlSentences: () => false,
-}));
+import { collectFileTranslationPageStep } from "./file-translation-progress";
 
-import {
-  collectFileTranslationPageStep,
-  sandboxCliLockfileCopyPath,
-  sandboxCliLockfilePath,
-} from "./file-translation-progress";
+// The CLI writes sentence keys and copies letterless strings itself.
+const sourceHtml =
+  '<html><body><p>Get the <b>app</b> today.</p><p>2026</p><p>Broken</p><img src="a.png" alt="App Store"></body></html>';
+// "Broken" failed, so the file keeps its source; the alt text stays the same in French.
+const targetHtml =
+  '<html><body><p>Obtenez l\'<b>application</b> aujourd\'hui.</p><p>2026</p><p>Broken</p><img src="a.png" alt="App Store"></body></html>';
 
-const sourceHtml = "<p>Hello <strong>world</strong>!</p>";
-const targetHtml = "<p>Bonjour <strong>monde</strong>!</p>";
-
-function lockFor(outputFilename: string, completedKeys: string[]) {
-  return {
-    run_completed: {
-      [outputFilename]: Object.fromEntries(
-        completedKeys.map((key) => [key, { s: "Hello", t: "Bonjour" }]),
-      ),
-    },
-  };
+function serveFiles(files: Record<string, string>) {
+  readTranslatedFileMock.mockImplementation(async (_sandboxId: string, path: string) => {
+    if (path in files) {
+      return files[path];
+    }
+    throw new Error(`unexpected sandbox read: ${path}`);
+  });
 }
 
 beforeEach(() => {
@@ -58,446 +47,153 @@ beforeEach(() => {
   extractSandboxEntriesMock.mockResolvedValue({ ok: false });
 });
 
-describe("collectFileTranslationPageStep HTML lock wiring", () => {
-  it("rewrites hashed lock keys through the source HTML before collecting path entries", async () => {
-    const folded = extractHtmlIngestEntries(sourceHtml, { foldInline: true });
-    const hash = legacyHtmlSegmentKey(folded["html.p"] ?? "", new Map());
-    const sourceEntries = extractHtmlIngestEntries(sourceHtml);
+describe("collectFileTranslationPageStep", () => {
+  const sourceEntries = extractHtmlIngestEntries(sourceHtml);
+  const keyOf = (text: string) =>
+    Object.entries(sourceEntries).find(([, source]) => source.includes(text))![0];
 
-    readTranslatedFileMock.mockImplementation(async (_sandboxId: string, path: string) => {
-      if (path === ".hyperlocalise.lock.json") {
-        return JSON.stringify(lockFor("page.fr.html", [hash]));
-      }
-      if (path === "page.html") {
-        return sourceHtml;
-      }
-      if (path === "page.fr.html") {
-        return targetHtml;
-      }
-      throw new Error(`unexpected sandbox read: ${path}`);
+  it("collects exactly the HTML keys the CLI wrote, identical text included", async () => {
+    serveFiles({ "page.fr.html": targetHtml });
+    const written = [keyOf("Get the"), keyOf("2026"), "html.body.img.alt"];
+
+    const delta = await collectFileTranslationPageStep({
+      sandboxId: "sbx_html",
+      inputFilename: "page.html",
+      outputFilenames: { fr: "page.fr.html" },
+      sourceEntries,
+      confirmed: {},
+      writtenKeysByLocale: { fr: written },
     });
+
+    expect(Object.keys(delta.fr ?? {}).sort()).toEqual([...written].sort());
+    expect(delta.fr?.["html.body.img.alt"]).toBe("App Store");
+    expect(delta.fr?.[keyOf("2026")]).toBe("2026");
+    expect(delta.fr?.[keyOf("Get the")]).toContain("application");
+    // A failed string is not collected, though the file has its source text.
+    expect(delta.fr).not.toHaveProperty(keyOf("Broken"));
+    expect(readTranslatedFileMock).not.toHaveBeenCalledWith("sbx_html", "page.html");
+  });
+
+  it("skips confirmed keys and locales the CLI wrote nothing for", async () => {
+    serveFiles({ "page.fr.html": targetHtml, "page.de.html": sourceHtml });
+
+    const delta = await collectFileTranslationPageStep({
+      sandboxId: "sbx_html",
+      inputFilename: "page.html",
+      outputFilenames: { fr: "page.fr.html", de: "page.de.html" },
+      sourceEntries,
+      confirmed: { fr: { [keyOf("Get the")]: "déjà" } },
+      writtenKeysByLocale: { fr: [keyOf("Get the"), "html.body.img.alt"], de: [] },
+    });
+
+    expect(delta).toEqual({ fr: { "html.body.img.alt": "App Store" } });
+  });
+
+  it("collects written keys of other formats from hl entries", async () => {
+    serveFiles({});
+    extractSandboxEntriesMock.mockResolvedValue({
+      ok: true,
+      entries: { greeting: "Bonjour", farewell: "Au revoir", brand: "Acme" },
+    });
+
+    const delta = await collectFileTranslationPageStep({
+      sandboxId: "sbx_json",
+      inputFilename: "strings.json",
+      outputFilenames: { fr: "strings.fr.json" },
+      sourceEntries: { greeting: "Hello", farewell: "Goodbye", brand: "Acme" },
+      confirmed: {},
+      writtenKeysByLocale: { fr: ["greeting", "brand"] },
+    });
+
+    expect(delta).toEqual({ fr: { greeting: "Bonjour", brand: "Acme" } });
+  });
+
+  it("uses workbook keys as the CLI reports them, with no locale suffix to strip", async () => {
+    serveFiles({});
+    extractSandboxEntriesMock.mockResolvedValue({ ok: true, entries: { "home.title": "Accueil" } });
+
+    const delta = await collectFileTranslationPageStep({
+      sandboxId: "sbx_xlsx",
+      inputFilename: "strings.xlsx",
+      outputFilenames: { "fr-FR": "strings-fr-FR.xlsx" },
+      sourceEntries: { "home.title": "Home" },
+      sourceLocale: "en-US",
+      confirmed: {},
+      writtenKeysByLocale: { "fr-FR": ["home.title"] },
+    });
+
+    expect(delta).toEqual({ "fr-FR": { "home.title": "Accueil" } });
+  });
+
+  it("fails when a key the CLI reports written is missing from the file", async () => {
+    serveFiles({});
+    extractSandboxEntriesMock.mockResolvedValue({ ok: true, entries: { greeting: "Bonjour" } });
 
     await expect(
       collectFileTranslationPageStep({
-        sandboxId: "sbx_html",
-        inputFilename: "page.html",
-        outputFilenames: { "fr-FR": "page.fr.html" },
-        sourceEntries,
-        prefills: {},
+        sandboxId: "sbx_json",
+        inputFilename: "strings.json",
+        outputFilenames: { fr: "strings.fr.json" },
+        sourceEntries: { greeting: "Hello", farewell: "Goodbye" },
         confirmed: {},
+        writtenKeysByLocale: { fr: ["greeting", "farewell"] },
       }),
-    ).resolves.toEqual({
-      "fr-FR": {
-        "html.p": "Bonjour",
-        "html.p.strong": "monde",
-      },
+    ).rejects.toThrow("completed translation is missing from output");
+  });
+
+  it("does not read hl entries for a locale the CLI wrote nothing for", async () => {
+    serveFiles({});
+
+    const delta = await collectFileTranslationPageStep({
+      sandboxId: "sbx_json",
+      inputFilename: "strings.json",
+      outputFilenames: { fr: "strings.fr.json" },
+      sourceEntries: { greeting: "Hello" },
+      confirmed: {},
+      writtenKeysByLocale: { fr: [] },
     });
 
+    expect(delta).toEqual({});
     expect(extractSandboxEntriesMock).not.toHaveBeenCalled();
-    expect(readTranslatedFileMock).toHaveBeenCalledWith("sbx_html", sandboxCliLockfilePath);
-    expect(readTranslatedFileMock).toHaveBeenCalledWith("sbx_html", "page.html");
-    expect(readTranslatedFileMock).toHaveBeenCalledWith("sbx_html", "page.fr.html");
   });
 
-  it("collects Canva keys from hl entries only", async () => {
-    const key = "canva.t.2b52fdaa63b8822c";
-    const sourceEntries = { [key]: "Describe a Cat" };
-    const outputFilename = "page-1-vi-VN.json";
-
-    readTranslatedFileMock.mockImplementation(async (_sandboxId: string, path: string) => {
-      if (path === ".hyperlocalise.lock.json") {
-        return JSON.stringify(lockFor(outputFilename, [key]));
-      }
-      throw new Error(`unexpected sandbox read: ${path}`);
-    });
+  it("reads PDF block keys through the JSON hl output", async () => {
+    serveFiles({});
     extractSandboxEntriesMock.mockResolvedValue({
       ok: true,
-      entries: { [key]: "Mô tả một con mèo" },
+      entries: { "page-1#1": "Rapport annuel", "page-1#2": "Le chiffre a augmenté." },
     });
 
-    await expect(
-      collectFileTranslationPageStep({
-        sandboxId: "sbx_canva",
-        inputFilename: "page-1.json",
-        outputFilenames: { "vi-VN": outputFilename },
-        sourceEntries,
-        prefills: {},
-        confirmed: {},
-        hlRunFingerprint: "0:1:6:0:0",
-      }),
-    ).resolves.toEqual({
-      "vi-VN": { [key]: "Mô tả một con mèo" },
-    });
-    expect(readTranslatedFileMock).not.toHaveBeenCalledWith("sbx_canva", outputFilename);
-  });
-
-  it("collects PDF block keys from the JSON hl output", async () => {
-    const sourceEntries = { "page-1#1": "Annual report", "page-1#2": "Revenue grew." };
-    const outputFilename = "brochure-fr-FR.json";
-
-    readTranslatedFileMock.mockImplementation(async (_sandboxId: string, path: string) => {
-      if (path === ".hyperlocalise.lock.json") {
-        return JSON.stringify(lockFor(outputFilename, ["page-1#1", "page-1#2"]));
-      }
-      throw new Error(`unexpected sandbox read: ${path}`);
-    });
-    extractSandboxEntriesMock.mockResolvedValue({
-      ok: true,
-      entries: { "page-1#1": "Rapport annuel", "page-1#2": "Le chiffre d'affaires a augmenté." },
+    const delta = await collectFileTranslationPageStep({
+      sandboxId: "sbx_pdf",
+      inputFilename: "brochure.json",
+      outputFilenames: { "fr-FR": "brochure-fr-FR.json" },
+      sourceEntries: { "page-1#1": "Annual report", "page-1#2": "Revenue grew." },
+      confirmed: {},
+      writtenKeysByLocale: { "fr-FR": ["page-1#1", "page-1#2"] },
     });
 
-    await expect(
-      collectFileTranslationPageStep({
-        sandboxId: "sbx_pdf",
-        inputFilename: "brochure.json",
-        outputFilenames: { "fr-FR": outputFilename },
-        sourceEntries,
-        prefills: {},
-        confirmed: {},
-      }),
-    ).resolves.toEqual({
-      "fr-FR": {
-        "page-1#1": "Rapport annuel",
-        "page-1#2": "Le chiffre d'affaires a augmenté.",
-      },
+    expect(delta).toEqual({
+      "fr-FR": { "page-1#1": "Rapport annuel", "page-1#2": "Le chiffre a augmenté." },
     });
-    expect(extractSandboxEntriesMock).toHaveBeenCalledWith("sbx_pdf", outputFilename, {
+    expect(extractSandboxEntriesMock).toHaveBeenCalledWith("sbx_pdf", "brochure-fr-FR.json", {
       sourcePath: "brochure.json",
     });
   });
 
-  it("reads workbook outputs from the target column", async () => {
-    const outputFilename = "strings-fr-FR.xlsx";
-    readTranslatedFileMock.mockResolvedValue(
-      JSON.stringify(lockFor(outputFilename, ["home.title"])),
-    );
-    extractSandboxEntriesMock.mockResolvedValue({
-      ok: true,
-      entries: { "home.title": "Accueil" },
-    });
-
-    await expect(
-      collectFileTranslationPageStep({
-        sandboxId: "sbx_xlsx",
-        inputFilename: "strings.xlsx",
-        outputFilenames: { "fr-FR": outputFilename },
-        sourceEntries: { "home.title": "Home" },
-        sourceLocale: "en-US",
-        prefills: {},
-        confirmed: {},
-      }),
-    ).resolves.toEqual({ "fr-FR": { "home.title": "Accueil" } });
-    expect(extractSandboxEntriesMock).toHaveBeenCalledWith("sbx_xlsx", outputFilename, {
-      sourcePath: "strings.xlsx",
-      sourceLocale: "en-US",
-      locale: "fr-FR",
-    });
-  });
-
-  it("maps CLI shared-workbook lock keys onto source keys", async () => {
-    const outputFilename = "strings-fr-FR.xlsx";
-    readTranslatedFileMock.mockResolvedValue(
-      JSON.stringify(lockFor(outputFilename, ["home.title::fr-FR", "home.cta::fr-FR"])),
-    );
-    extractSandboxEntriesMock.mockResolvedValue({
-      ok: true,
-      entries: { "home.title": "Accueil", "home.cta": "Essai gratuit" },
-    });
-
-    await expect(
-      collectFileTranslationPageStep({
-        sandboxId: "sbx_xlsx",
-        inputFilename: "strings.xlsx",
-        outputFilenames: { "fr-FR": outputFilename },
-        sourceEntries: { "home.title": "Home", "home.cta": "Start free trial" },
-        sourceLocale: "en-US",
-        prefills: {},
-        confirmed: {},
-      }),
-    ).resolves.toEqual({
-      "fr-FR": { "home.title": "Accueil", "home.cta": "Essai gratuit" },
-    });
-  });
-
-  it("maps locale-suffixed CSV lock keys onto source keys", async () => {
-    const outputFilename = "strings-fr-FR.csv";
-    readTranslatedFileMock.mockResolvedValue(
-      JSON.stringify(lockFor(outputFilename, ["home.title::fr-FR"])),
-    );
-    extractSandboxEntriesMock.mockResolvedValue({
-      ok: true,
-      entries: { "home.title": "Accueil" },
-    });
-
-    await expect(
-      collectFileTranslationPageStep({
-        sandboxId: "sbx_csv",
-        inputFilename: "strings.csv",
-        outputFilenames: { "fr-FR": outputFilename },
-        sourceEntries: { "home.title": "Home" },
-        sourceLocale: "en-US",
-        prefills: {},
-        confirmed: {},
-      }),
-    ).resolves.toEqual({ "fr-FR": { "home.title": "Accueil" } });
-  });
-
-  it("throws when extracting a completed spreadsheet output fails", async () => {
-    const outputFilename = "strings-fr-FR.csv";
-    readTranslatedFileMock.mockResolvedValue(
-      JSON.stringify(lockFor(outputFilename, ["home.title::fr-FR"])),
-    );
-    extractSandboxEntriesMock.mockResolvedValue({ ok: false });
-
-    await expect(
-      collectFileTranslationPageStep({
-        sandboxId: "sbx_csv",
-        inputFilename: "strings.csv",
-        outputFilenames: { "fr-FR": outputFilename },
-        sourceEntries: { "home.title": "Home" },
-        sourceLocale: "en-US",
-        prefills: {},
-        confirmed: {},
-      }),
-    ).rejects.toThrow("failed to extract completed translations");
-  });
-
-  it("collects path-key lock completions written by CLI 1.13.4", async () => {
-    const sourceEntries = extractHtmlIngestEntries(sourceHtml);
-
-    readTranslatedFileMock.mockImplementation(async (_sandboxId: string, path: string) => {
-      if (path === ".hyperlocalise.lock.json") {
-        return JSON.stringify(lockFor("page.fr.html", ["html.p", "html.p.strong"]));
-      }
-      if (path === "page.html") {
-        return sourceHtml;
-      }
-      if (path === "page.fr.html") {
-        return targetHtml;
-      }
-      throw new Error(`unexpected sandbox read: ${path}`);
-    });
-
-    await expect(
-      collectFileTranslationPageStep({
-        sandboxId: "sbx_html_paths",
-        inputFilename: "page.html",
-        outputFilenames: { "fr-FR": "page.fr.html" },
-        sourceEntries,
-        prefills: {},
-        confirmed: {},
-      }),
-    ).resolves.toEqual({
-      "fr-FR": {
-        "html.p": "Bonjour",
-        "html.p.strong": "monde",
-      },
-    });
-  });
-
-  it("skips path-key completions the renderer fell back to source for", async () => {
-    const sourceEntries = extractHtmlIngestEntries(sourceHtml);
-
-    readTranslatedFileMock.mockImplementation(async (_sandboxId: string, path: string) => {
-      if (path === ".hyperlocalise.lock.json") {
-        return JSON.stringify(lockFor("page.fr.html", ["html.p", "html.p.strong"]));
-      }
-      if (path === "page.html" || path === "page.fr.html") {
-        return sourceHtml;
-      }
-      throw new Error(`unexpected sandbox read: ${path}`);
-    });
-
-    await expect(
-      collectFileTranslationPageStep({
-        sandboxId: "sbx_html_fallback",
-        inputFilename: "page.html",
-        outputFilenames: { "fr-FR": "page.fr.html" },
-        sourceEntries,
-        prefills: {},
-        confirmed: {},
-      }),
-    ).resolves.toEqual({});
-  });
-
-  it("omits confirmed HTML path keys and locales that have nothing new", async () => {
-    const folded = extractHtmlIngestEntries(sourceHtml, { foldInline: true });
-    const hash = legacyHtmlSegmentKey(folded["html.p"] ?? "", new Map());
-    const sourceEntries = extractHtmlIngestEntries(sourceHtml);
-
-    readTranslatedFileMock.mockImplementation(async (_sandboxId: string, path: string) => {
-      if (path === ".hyperlocalise.lock.json") {
-        return JSON.stringify(lockFor("page.fr.html", [hash]));
-      }
-      if (path === "page.html") {
-        return sourceHtml;
-      }
-      return targetHtml;
-    });
+  it("does not read an HTML output the CLI wrote nothing for", async () => {
+    serveFiles({});
 
     await expect(
       collectFileTranslationPageStep({
         sandboxId: "sbx_html",
         inputFilename: "page.html",
-        outputFilenames: { "fr-FR": "page.fr.html" },
+        outputFilenames: { fr: "page.fr.html" },
         sourceEntries,
-        prefills: {},
-        confirmed: {
-          "fr-FR": {
-            "html.p": "Bonjour",
-            "html.p.strong": "monde",
-          },
-        },
+        confirmed: {},
+        writtenKeysByLocale: {},
       }),
     ).resolves.toEqual({});
-  });
-
-  it("treats a missing lockfile as empty instead of failing the step", async () => {
-    readTranslatedFileMock.mockImplementation(async (_sandboxId: string, path: string) => {
-      throw new Error(`failed to read translated file: ${path}`);
-    });
-
-    await expect(
-      collectFileTranslationPageStep({
-        sandboxId: "sbx_missing_lock",
-        inputFilename: "strings.json",
-        outputFilenames: { "fr-FR": "strings.fr-FR.json" },
-        sourceEntries: { greeting: "Hello" },
-        prefills: {},
-        confirmed: {},
-      }),
-    ).resolves.toEqual({});
-    expect(readTranslatedFileMock).toHaveBeenCalledWith("sbx_missing_lock", sandboxCliLockfilePath);
-    expect(readTranslatedFileMock).toHaveBeenCalledWith(
-      "sbx_missing_lock",
-      sandboxCliLockfileCopyPath,
-    );
-    expect(extractSandboxEntriesMock).not.toHaveBeenCalled();
-  });
-
-  it("maps HTML path-key prefills when CLI 1.13.5 left an empty lock", async () => {
-    const sourceEntries = extractHtmlIngestEntries(sourceHtml);
-
-    readTranslatedFileMock.mockImplementation(async (_sandboxId: string, path: string) => {
-      if (path === sandboxCliLockfilePath) {
-        throw new Error(`failed to read translated file: ${path}`);
-      }
-      if (path === sandboxCliLockfileCopyPath) {
-        return "{}\n";
-      }
-      if (path === "page.html") {
-        return sourceHtml;
-      }
-      if (path === "page.fr.html") {
-        return targetHtml;
-      }
-      throw new Error(`unexpected sandbox read: ${path}`);
-    });
-
-    await expect(
-      collectFileTranslationPageStep({
-        sandboxId: "sbx_html_prefill",
-        inputFilename: "page.html",
-        outputFilenames: { "fr-FR": "page.fr.html" },
-        sourceEntries,
-        prefills: {
-          "fr-FR": {
-            "html.p": "Bonjour",
-            "html.p.strong": "monde",
-          },
-        },
-        confirmed: {},
-      }),
-    ).resolves.toEqual({
-      "fr-FR": {
-        "html.p": "Bonjour",
-        "html.p.strong": "monde",
-      },
-    });
-  });
-
-  it("maps hashed HTML prefills onto source path keys when the lockfile is missing", async () => {
-    const folded = extractHtmlIngestEntries(sourceHtml, { foldInline: true });
-    const hash = legacyHtmlSegmentKey(folded["html.p"] ?? "", new Map());
-    const sourceEntries = extractHtmlIngestEntries(sourceHtml);
-
-    readTranslatedFileMock.mockImplementation(async (_sandboxId: string, path: string) => {
-      if (path === sandboxCliLockfilePath || path === sandboxCliLockfileCopyPath) {
-        throw new Error(`failed to read translated file: ${path}`);
-      }
-      if (path === "page.html") {
-        return sourceHtml;
-      }
-      if (path === "page.fr.html") {
-        return targetHtml;
-      }
-      throw new Error(`unexpected sandbox read: ${path}`);
-    });
-
-    await expect(
-      collectFileTranslationPageStep({
-        sandboxId: "sbx_html_hashed_prefill",
-        inputFilename: "page.html",
-        outputFilenames: { "fr-FR": "page.fr.html" },
-        sourceEntries,
-        prefills: { "fr-FR": { [hash]: "Bonjour <strong>monde</strong>!" } },
-        confirmed: {},
-      }),
-    ).resolves.toEqual({
-      "fr-FR": {
-        "html.p": "Bonjour",
-        "html.p.strong": "monde",
-      },
-    });
-  });
-
-  it("collects prefill keys when the lockfile is missing", async () => {
-    const outputFilename = "strings-fr-FR.json";
-    readTranslatedFileMock.mockImplementation(async (_sandboxId: string, path: string) => {
-      throw new Error(`failed to read translated file: ${path}`);
-    });
-    extractSandboxEntriesMock.mockResolvedValue({
-      ok: true,
-      entries: { greeting: "Bonjour" },
-    });
-
-    await expect(
-      collectFileTranslationPageStep({
-        sandboxId: "sbx_prefill_lock",
-        inputFilename: "strings.json",
-        outputFilenames: { "fr-FR": outputFilename },
-        sourceEntries: { greeting: "Hello" },
-        prefills: { "fr-FR": { greeting: "Bonjour" } },
-        confirmed: {},
-      }),
-    ).resolves.toEqual({ "fr-FR": { greeting: "Bonjour" } });
-  });
-
-  it("reads the materialized lock copy when the hidden lockfile is unreadable", async () => {
-    const outputFilename = "strings-fr-FR.json";
-    readTranslatedFileMock.mockImplementation(async (_sandboxId: string, path: string) => {
-      if (path === sandboxCliLockfilePath) {
-        throw new Error(`failed to read translated file: ${path}`);
-      }
-      if (path === sandboxCliLockfileCopyPath) {
-        return JSON.stringify(lockFor(outputFilename, ["greeting"]));
-      }
-      throw new Error(`unexpected sandbox read: ${path}`);
-    });
-    extractSandboxEntriesMock.mockResolvedValue({
-      ok: true,
-      entries: { greeting: "Bonjour" },
-    });
-
-    await expect(
-      collectFileTranslationPageStep({
-        sandboxId: "sbx_lock_copy",
-        inputFilename: "strings.json",
-        outputFilenames: { "fr-FR": outputFilename },
-        sourceEntries: { greeting: "Hello" },
-        prefills: {},
-        confirmed: {},
-      }),
-    ).resolves.toEqual({ "fr-FR": { greeting: "Bonjour" } });
+    expect(readTranslatedFileMock).not.toHaveBeenCalled();
   });
 });

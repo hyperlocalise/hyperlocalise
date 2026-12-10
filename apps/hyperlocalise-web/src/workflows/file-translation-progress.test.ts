@@ -15,12 +15,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   collectCompletedTranslationPageEntries,
   collectHtmlTranslationPageEntries,
-  completedFileTranslationKeys,
   isFileTranslationCliHardFailure,
-  materializeSandboxLockfileCommand,
-  sandboxCliLockfileCopyPath,
-  sandboxCliLockfilePath,
-  sourceKeysFromFileTranslationLock,
 } from "./file-translation-progress";
 
 describe("collectCompletedTranslationPageEntries", () => {
@@ -29,27 +24,27 @@ describe("collectCompletedTranslationPageEntries", () => {
       collectCompletedTranslationPageEntries({
         keys: ["greeting"],
         extracted: { greeting: "Bonjour" },
-        prefills: {},
       }),
     ).toEqual({ greeting: "Bonjour" });
   });
 
-  it("skips prefill-only keys that are missing from the output", () => {
+  it("keeps a translation identical to its source", () => {
     expect(
       collectCompletedTranslationPageEntries({
-        keys: ["greeting", "workspace"],
-        extracted: { greeting: "Bonjour" },
-        prefills: { workspace: "Enable workspace knowledge" },
+        keys: ["brand"],
+        extracted: { brand: "App Store" },
       }),
-    ).toEqual({ greeting: "Bonjour" });
+    ).toEqual({ brand: "App Store" });
   });
 
-  it("throws when a lockfile-completed key is missing from the output", () => {
+  it.each([
+    ["missing", {}],
+    ["blank", { greeting: "  " }],
+  ])("throws when a written key is %s in the output", (_label, extracted) => {
     expect(() =>
       collectCompletedTranslationPageEntries({
         keys: ["greeting"],
-        extracted: {},
-        prefills: {},
+        extracted,
       }),
     ).toThrow("completed translation is missing from output");
   });
@@ -71,7 +66,7 @@ describe("collectHtmlTranslationPageEntries", () => {
           "html.143b270a32602d41": "ignored hashed key",
         },
         confirmed: {},
-        completedPathKeys: ["html.p", "html.p.strong", "html.p.strong.2"],
+        writtenKeys: ["html.p", "html.p.strong", "html.p.strong.2"],
       }),
     ).toEqual({
       "html.p": "Cette page teste ",
@@ -92,14 +87,14 @@ describe("collectHtmlTranslationPageEntries", () => {
           "html.p.strong": "les tableaux",
         },
         confirmed: { "html.p": "Cette page teste " },
-        completedPathKeys: ["html.p", "html.p.strong"],
+        writtenKeys: ["html.p", "html.p.strong"],
       }),
     ).toEqual({
       "html.p.strong": "les tableaux",
     });
   });
 
-  it("ignores source fallbacks that the lock did not complete", () => {
+  it("ignores source text the CLI did not report written", () => {
     expect(
       collectHtmlTranslationPageEntries({
         sourceEntries: {
@@ -113,7 +108,7 @@ describe("collectHtmlTranslationPageEntries", () => {
           "html.body.p": "English leftover",
         },
         confirmed: {},
-        completedPathKeys: ["html.p", "html.p.strong"],
+        writtenKeys: ["html.p", "html.p.strong"],
       }),
     ).toEqual({
       "html.p": "Cette page teste ",
@@ -121,7 +116,7 @@ describe("collectHtmlTranslationPageEntries", () => {
     });
   });
 
-  it("does not attach a later paragraph's lock to the first sibling path", () => {
+  it("does not attach a later paragraph's key to the first sibling path", () => {
     expect(
       collectHtmlTranslationPageEntries({
         sourceEntries: {
@@ -137,7 +132,7 @@ describe("collectHtmlTranslationPageEntries", () => {
           "html.p.3": " maintenant.",
         },
         confirmed: {},
-        completedPathKeys: ["html.p.2", "html.p.strong", "html.p.3"],
+        writtenKeys: ["html.p.2", "html.p.strong", "html.p.3"],
       }),
     ).toEqual({
       "html.p.2": "Cliquez ",
@@ -146,7 +141,7 @@ describe("collectHtmlTranslationPageEntries", () => {
     });
   });
 
-  it("skips blank source text, whitespace-only extracts, and empty lock completions", () => {
+  it("skips blank source text, whitespace-only extracts, and nothing written", () => {
     expect(
       collectHtmlTranslationPageEntries({
         sourceEntries: {
@@ -160,7 +155,7 @@ describe("collectHtmlTranslationPageEntries", () => {
           "html.p.2": "Monde",
         },
         confirmed: { "html.p.2": "" },
-        completedPathKeys: ["html.p", "html.p.strong", "html.p.2"],
+        writtenKeys: ["html.p", "html.p.strong", "html.p.2"],
       }),
     ).toEqual({});
     expect(
@@ -168,7 +163,7 @@ describe("collectHtmlTranslationPageEntries", () => {
         sourceEntries: { "html.p": "Hello" },
         extracted: { "html.p": "Bonjour" },
         confirmed: {},
-        completedPathKeys: [],
+        writtenKeys: [],
       }),
     ).toEqual({});
   });
@@ -219,126 +214,5 @@ describe("isFileTranslationCliHardFailure", () => {
 
   it("treats mixed success as progress when the CLI exits 0", () => {
     expect(isFileTranslationCliHardFailure({ succeeded: 2, failed: 1 }, 0)).toBe(false);
-  });
-});
-
-describe("completedFileTranslationKeys", () => {
-  it("reads keys for an exact output filename", () => {
-    expect(
-      completedFileTranslationKeys(
-        {
-          run_completed: {
-            "fr.json": {
-              greeting: { s: "Hello", t: "Bonjour" },
-              farewell: { s: "Bye", t: "Au revoir" },
-            },
-          },
-        },
-        "fr.json",
-      ),
-    ).toEqual(["greeting", "farewell"]);
-  });
-
-  it("matches a nested sandbox path by filename suffix", () => {
-    expect(
-      completedFileTranslationKeys(
-        {
-          run_completed: {
-            "sandbox/out/locales/de.json": {
-              greeting: { s: "Hello", t: "Hallo" },
-            },
-            "fr.json": {
-              other: { s: "Other", t: "Autre" },
-            },
-          },
-        },
-        "de.json",
-      ),
-    ).toEqual(["greeting"]);
-  });
-
-  it("returns no keys when the lock has no matching completed path", () => {
-    expect(completedFileTranslationKeys({ run_completed: {} }, "fr.json")).toEqual([]);
-    expect(completedFileTranslationKeys({}, "fr.json")).toEqual([]);
-  });
-
-  it("rejects a malformed lock so resume cannot invent completed keys", () => {
-    expect(() => completedFileTranslationKeys("not-a-lock", "fr.json")).toThrow();
-    expect(() =>
-      completedFileTranslationKeys(
-        { run_completed: { "fr.json": { greeting: { s: "Hello" } } } },
-        "fr.json",
-      ),
-    ).toThrow();
-  });
-});
-
-describe("sourceKeysFromFileTranslationLock", () => {
-  it.each(["strings.fr-FR.xlsx", "strings.fr-FR.csv", "out/strings.fr-FR.TSV"])(
-    "strips the shared-workbook locale suffix for %s",
-    (filename) => {
-      expect(
-        sourceKeysFromFileTranslationLock(
-          ["home.title::fr-FR", "home.cta::fr-FR", "Sheet1!B3::fr-FR"],
-          filename,
-          "fr-FR",
-        ),
-      ).toEqual(["home.title", "home.cta", "Sheet1!B3"]);
-    },
-  );
-
-  it("keeps both keys when a spreadsheet has foo and foo::locale", () => {
-    expect(
-      sourceKeysFromFileTranslationLock(
-        ["foo::fr-FR", "foo::fr-FR::fr-FR"],
-        "strings.fr-FR.xlsx",
-        "fr-FR",
-      ),
-    ).toEqual(["foo", "foo::fr-FR"]);
-  });
-
-  it("does not strip non-spreadsheet lock keys that end in the locale", () => {
-    expect(
-      sourceKeysFromFileTranslationLock(
-        ["path::key::fr-FR", "path::key"],
-        "strings.fr-FR.json",
-        "fr-FR",
-      ),
-    ).toEqual(["path::key::fr-FR", "path::key"]);
-  });
-
-  it("leaves spreadsheet keys without the target locale suffix unchanged", () => {
-    expect(
-      sourceKeysFromFileTranslationLock(
-        ["home.title", "home.cta::de-DE"],
-        "strings.fr-FR.csv",
-        "fr-FR",
-      ),
-    ).toEqual(["home.title", "home.cta::de-DE"]);
-  });
-
-  it("does not strip when the workflow locale is missing or blank", () => {
-    expect(sourceKeysFromFileTranslationLock(["home.title::fr-FR"], "file.csv")).toEqual([
-      "home.title::fr-FR",
-    ]);
-    expect(sourceKeysFromFileTranslationLock(["home.title::fr-FR"], "file.csv", "   ")).toEqual([
-      "home.title::fr-FR",
-    ]);
-  });
-
-  it("does not strip when lock locale casing differs from the workflow locale", () => {
-    expect(sourceKeysFromFileTranslationLock(["home.title::fr-fr"], "file.xlsx", "fr-FR")).toEqual([
-      "home.title::fr-fr",
-    ]);
-  });
-});
-
-describe("materializeSandboxLockfileCommand", () => {
-  it("copies the CLI lockfile or writes an empty object", () => {
-    expect(materializeSandboxLockfileCommand()).toBe(
-      `if [ -f '${sandboxCliLockfilePath}' ]; then ` +
-        `cp '${sandboxCliLockfilePath}' '${sandboxCliLockfileCopyPath}'; ` +
-        `else printf '%s\\n' '{}' > '${sandboxCliLockfileCopyPath}'; fi`,
-    );
   });
 });

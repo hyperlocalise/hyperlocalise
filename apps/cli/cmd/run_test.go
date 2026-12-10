@@ -2902,8 +2902,9 @@ func TestRunOutputEntriesWrittenWhenRunFails(t *testing.T) {
 	}
 }
 
-// The --output-entries document is a contract with other programs. This golden file fixes every
-// field name, its order and how values are escaped; a change here needs a schema decision.
+// The --output-entries document is a contract with other programs. The golden file
+// tests/hl-run/entries-v1.json fixes every field name, its order and how values are escaped; the
+// web app parses the same file. A change here needs a schema decision.
 func TestRunEntriesArtifactGolden(t *testing.T) {
 	entries := &runsvc.EntriesResult{
 		SchemaVersion: runsvc.EntriesResultSchemaVersion,
@@ -2931,71 +2932,12 @@ func TestRunEntriesArtifactGolden(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `{
-  "schemaVersion": 1,
-  "files": [
-    {
-      "source": "content/en/page.html",
-      "target": "dist/fr/page.html",
-      "locale": "fr",
-      "entries": [
-        {
-          "key": "html.body.p",
-          "status": "translated",
-          "value": "Obtenez l'\u001eHLHTPH_0420179F52CD_0\u001fapp\u001eHLHTPH_8D478171BE62_1\u001f & <co>"
-        },
-        {
-          "key": "html.body.p.2",
-          "status": "reused",
-          "value": "Télécharger"
-        },
-        {
-          "key": "html.body.p.3",
-          "status": "copied",
-          "value": "2026"
-        },
-        {
-          "key": "html.body.p.4",
-          "status": "failed",
-          "error": {
-            "code": "render_fallback",
-            "message": "the file was written with the source text"
-          }
-        },
-        {
-          "key": "html.body.p.5",
-          "status": "pending"
-        },
-        {
-          "key": "html.body.p.6",
-          "status": "skipped"
-        }
-      ]
-    }
-  ],
-  "unusedPrefills": [
-    {
-      "keys": [
-        "html.old"
-      ]
-    },
-    {
-      "locale": "fr",
-      "keys": [
-        "html.p.3"
-      ]
-    }
-  ],
-  "rejectedPrefills": [
-    {
-      "locale": "fr",
-      "keys": [
-        "html.body.p"
-      ]
-    }
-  ]
-}
-`
+	// Shared with the web app's reader (src/lib/translation/hl-run-entries.test.ts).
+	wantBytes, err := os.ReadFile(filepath.Join("..", "..", "..", "tests", "hl-run", "entries-v1.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := string(wantBytes)
 	if string(got) != want {
 		t.Fatalf("entries document changed:\n%s", got)
 	}
