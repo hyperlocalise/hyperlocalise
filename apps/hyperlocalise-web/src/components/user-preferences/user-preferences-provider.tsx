@@ -62,6 +62,23 @@ export function useUserPreferences() {
   return value;
 }
 
+export type EditorRowPreferences = Pick<UserPreferences, "editorDensity" | "editorOneLine">;
+
+/**
+ * The account's editor row settings, or null until they load (and outside the
+ * provider), so the editor keeps its own value instead of flashing a default.
+ */
+export function useEditorRowPreferences(): EditorRowPreferences | null {
+  const value = useContext(UserPreferencesContext);
+  return useMemo(() => {
+    if (!value || value.isLoading) {
+      return null;
+    }
+    const { editorDensity, editorOneLine } = value.preferences;
+    return { editorDensity, editorOneLine };
+  }, [value]);
+}
+
 export function UserPreferencesProvider({ children }: { children: ReactNode }) {
   const intl = useIntl();
   const locale = useAppLocale();

@@ -29,6 +29,8 @@ import {
 } from "@/components/ui/combobox";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Box } from "@/components/ui/layout/box";
+import { Column } from "@/components/ui/layout/column";
+import { Columns } from "@/components/ui/layout/columns";
 import { Rows } from "@/components/ui/layout/rows";
 import {
   Select,
@@ -37,6 +39,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { TypographyP } from "@/components/ui/typography";
 import { useUserPreferences } from "@/components/user-preferences/user-preferences-provider";
 import type { AppLocale } from "@/lib/app-i18n/locales";
@@ -45,6 +48,7 @@ import {
   listAutomationTimeZones,
 } from "@/lib/agents/automation-time-zones";
 import type { UserAppearanceTheme, UserHourCycle } from "@/lib/database/schema/user-preferences";
+import { isUserEditorDensity } from "@/lib/user-preferences/user-preferences";
 import { cn } from "@/lib/primitives/cn";
 
 import { preferencesFormMessages as messages } from "./preferences-form.messages";
@@ -238,6 +242,74 @@ export function PreferencesForm() {
             </SelectContent>
           </Select>
         </Field>
+      </Rows>
+
+      <Rows spacing="3u">
+        <SettingsSectionHeader
+          title={intl.formatMessage(messages.editorTitle)}
+          description={intl.formatMessage(messages.editorDescription)}
+        />
+        <Field>
+          <FieldLabel htmlFor="preferences-editor-density">
+            <FormattedMessage {...messages.rowSizeLabel} />
+          </FieldLabel>
+          <FieldDescription>
+            <FormattedMessage {...messages.rowSizeDescription} />
+          </FieldDescription>
+          <Select
+            value={preferences.editorDensity}
+            items={[
+              { value: "comfortable", label: intl.formatMessage(messages.rowSizeComfortable) },
+              { value: "compact", label: intl.formatMessage(messages.rowSizeCompact) },
+            ]}
+            disabled={isSaving}
+            onValueChange={(value) => {
+              if (isUserEditorDensity(value)) {
+                void update({ editorDensity: value });
+              }
+            }}
+          >
+            <SelectTrigger id="preferences-editor-density" className="w-[280px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem
+                value="comfortable"
+                label={intl.formatMessage(messages.rowSizeComfortable)}
+              >
+                <FormattedMessage {...messages.rowSizeComfortable} />
+              </SelectItem>
+              <SelectItem value="compact" label={intl.formatMessage(messages.rowSizeCompact)}>
+                <FormattedMessage {...messages.rowSizeCompact} />
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        </Field>
+        <Box paddingX="2u" paddingY="1.5u" border="standard" borderRadius="large">
+          <Columns spacing="2u" align="spaceBetween" alignY="center">
+            <Column width="fluid">
+              <Rows spacing="0.5u">
+                <FieldLabel htmlFor="preferences-editor-one-line" className="text-sm font-medium">
+                  <FormattedMessage {...messages.oneLineLabel} />
+                </FieldLabel>
+                <TypographyP className="leading-tight" size="small" tone="subtle">
+                  <FormattedMessage {...messages.oneLineDescription} />
+                </TypographyP>
+              </Rows>
+            </Column>
+            <Column width="content">
+              <Switch
+                id="preferences-editor-one-line"
+                checked={preferences.editorOneLine}
+                disabled={isSaving}
+                onCheckedChange={(checked) => {
+                  void update({ editorOneLine: checked });
+                }}
+                aria-label={intl.formatMessage(messages.oneLineLabel)}
+              />
+            </Column>
+          </Columns>
+        </Box>
       </Rows>
 
       {isSaving ? (

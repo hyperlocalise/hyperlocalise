@@ -65250,5 +65250,37 @@
   "zztNzAuBoJ": {
     "defaultMessage": "Enabled",
     "description": "Screen reader label for the repository enabled checkbox column"
+  },
+  "SLXaUALk3O": {
+    "defaultMessage": "Editor",
+    "description": "Section heading for content editor row settings on preferences"
+  },
+  "x7gQneg1OY": {
+    "defaultMessage": "How strings are laid out in the editor grid and panels.",
+    "description": "Helper text under the editor section on preferences"
+  },
+  "Dao1ejQ+vn": {
+    "defaultMessage": "Row size",
+    "description": "Label for the editor row size (density) select"
+  },
+  "SYINi/s8fh": {
+    "defaultMessage": "Compact fits about twice as many strings on screen.",
+    "description": "Helper text under the editor row size select"
+  },
+  "GfGPE+1VLU": {
+    "defaultMessage": "Comfortable",
+    "description": "Editor row size option with roomier rows"
+  },
+  "l+0Y15nTHj": {
+    "defaultMessage": "Compact",
+    "description": "Editor row size option with tighter rows"
+  },
+  "EBxF/UA5Ch": {
+    "defaultMessage": "One line per segment",
+    "description": "Label for the switch that clips editor rows to one line"
+  },
+  "3wFY4iC3df": {
+    "defaultMessage": "Long text is cut off with an ellipsis. The selected row always shows it in full.",
+    "description": "Helper text under the one line per segment switch"
   }
 }

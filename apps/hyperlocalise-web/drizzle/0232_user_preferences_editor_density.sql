@@ -1,0 +1,2 @@
+ALTER TABLE "user_preferences" ADD COLUMN "editor_density" text DEFAULT 'comfortable' NOT NULL;--> statement-breakpoint
+ALTER TABLE "user_preferences" ADD COLUMN "editor_one_line" boolean DEFAULT false NOT NULL;

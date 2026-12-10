@@ -1,0 +1,1 @@
+ALTER TABLE "user_preferences" ALTER COLUMN "editor_density" SET DEFAULT 'compact';

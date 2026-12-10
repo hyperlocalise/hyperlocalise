@@ -932,8 +932,10 @@ default 50), `range` (`24h` \| `7d` \| `30d` \| `all`). Response:
 Signed-in WorkOS user profile at `/v1/me`. Notification preferences reuse
 `user_notification_preferences` (`emailEnabled`, `emailFormat` digest|immediate).
 Appearance preferences reuse `user_preferences` (`theme`, `locale`, `timezone`,
-`hourCycle`). `GET /v1/me` returns `preferences: null` until the first
-`PATCH /v1/me/preferences`. `DELETE /v1/me` does not remove WorkOS users or
+`hourCycle`, `editorDensity` comfortable|compact, `editorOneLine`). `GET /v1/me`
+returns `preferences: null` until the first `PATCH /v1/me/preferences`. The
+editor fields are optional on `PATCH`: when omitted, the stored values stay, and
+a first save starts at `compact` and `false`. `DELETE /v1/me` does not remove WorkOS users or
 workspaces; it returns `409 account_deletion_not_supported`.
 
 | Method | Path | Operation |

@@ -90,6 +90,47 @@ export const preferencesFormMessages = defineMessages({
     id: "V7Cnf89/eC",
     description: "Live preview of the current time in the selected timezone and clock",
   },
+  editorTitle: {
+    defaultMessage: "Editor",
+    id: "SLXaUALk3O",
+    description: "Section heading for content editor row settings on preferences",
+  },
+  editorDescription: {
+    defaultMessage: "How strings are laid out in the editor grid and panels.",
+    id: "x7gQneg1OY",
+    description: "Helper text under the editor section on preferences",
+  },
+  rowSizeLabel: {
+    defaultMessage: "Row size",
+    id: "Dao1ejQ+vn",
+    description: "Label for the editor row size (density) select",
+  },
+  rowSizeDescription: {
+    defaultMessage: "Compact fits about twice as many strings on screen.",
+    id: "SYINi/s8fh",
+    description: "Helper text under the editor row size select",
+  },
+  rowSizeComfortable: {
+    defaultMessage: "Comfortable",
+    id: "GfGPE+1VLU",
+    description: "Editor row size option with roomier rows",
+  },
+  rowSizeCompact: {
+    defaultMessage: "Compact",
+    id: "l+0Y15nTHj",
+    description: "Editor row size option with tighter rows",
+  },
+  oneLineLabel: {
+    defaultMessage: "One line per segment",
+    id: "EBxF/UA5Ch",
+    description: "Label for the switch that clips editor rows to one line",
+  },
+  oneLineDescription: {
+    defaultMessage:
+      "Long text is cut off with an ellipsis. The selected row always shows it in full.",
+    id: "3wFY4iC3df",
+    description: "Helper text under the one line per segment switch",
+  },
   saving: {
     defaultMessage: "Saving…",
     id: "R57BrBtQO4",

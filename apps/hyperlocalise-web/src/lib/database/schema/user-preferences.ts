@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 import { users } from "./organizations";
 
@@ -20,8 +20,19 @@ export type UserAppearanceTheme = (typeof USER_APPEARANCE_THEMES)[number];
 export const USER_HOUR_CYCLES = ["h12", "h23"] as const;
 export type UserHourCycle = (typeof USER_HOUR_CYCLES)[number];
 
+/** Row size of the content editor grid and tool lists. */
+export const USER_EDITOR_DENSITIES = ["comfortable", "compact"] as const;
+export type UserEditorDensity = (typeof USER_EDITOR_DENSITIES)[number];
+
 /**
- * Account-scoped appearance: color theme, UI locale, timezone, and clock.
+ * Density for accounts that save preferences for the first time. Rows that
+ * existed before the editor density setting were backfilled to Comfortable.
+ */
+export const DEFAULT_USER_EDITOR_DENSITY: UserEditorDensity = "compact";
+
+/**
+ * Account-scoped appearance: color theme, UI locale, timezone, clock, and
+ * content editor row size (density, one line per segment).
  * Notification email delivery stays on user_notification_preferences.
  */
 export const userPreferences = pgTable("user_preferences", {
@@ -32,6 +43,11 @@ export const userPreferences = pgTable("user_preferences", {
   locale: text("locale").notNull(),
   timezone: text("timezone").notNull(),
   hourCycle: text("hour_cycle").$type<UserHourCycle>().notNull(),
+  editorDensity: text("editor_density")
+    .$type<UserEditorDensity>()
+    .notNull()
+    .default(DEFAULT_USER_EDITOR_DENSITY),
+  editorOneLine: boolean("editor_one_line").notNull().default(false),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
     .defaultNow()

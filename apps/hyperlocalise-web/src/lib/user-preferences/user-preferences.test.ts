@@ -27,13 +27,38 @@ describe("user preferences", () => {
         locale: "fr-FR",
         timezone: "Europe/Paris",
         hourCycle: "h23",
+        editorDensity: "compact",
+        editorOneLine: true,
       }),
     ).toEqual({
       theme: "dark",
       locale: "fr-FR",
       timezone: "Europe/Paris",
       hourCycle: "h23",
+      editorDensity: "compact",
+      editorOneLine: true,
     });
+  });
+
+  it("keeps Comfortable rows for bundles saved before the editor settings", () => {
+    expect(
+      parseUserPreferences({
+        theme: "light",
+        locale: "en",
+        timezone: "UTC",
+        hourCycle: "h12",
+      }),
+    ).toMatchObject({ editorDensity: "comfortable", editorOneLine: false });
+    expect(
+      parseUserPreferences({
+        theme: "light",
+        locale: "en",
+        timezone: "UTC",
+        hourCycle: "h12",
+        editorDensity: "dense",
+        editorOneLine: "yes",
+      }),
+    ).toMatchObject({ editorDensity: "comfortable", editorOneLine: false });
   });
 
   it("rejects incomplete or invalid bundles", () => {
@@ -62,6 +87,12 @@ describe("user preferences", () => {
     expect(preferences.locale).toBe("ja-JP");
     expect(preferences.timezone.length).toBeGreaterThan(0);
     expect(["h12", "h23"]).toContain(preferences.hourCycle);
+  });
+
+  it("starts new accounts on Compact rows without clipping", () => {
+    const preferences = buildDefaultUserPreferences("en");
+    expect(preferences.editorDensity).toBe("compact");
+    expect(preferences.editorOneLine).toBe(false);
   });
 
   it("maps English to a 12-hour cycle and a Unicode formatting locale", () => {

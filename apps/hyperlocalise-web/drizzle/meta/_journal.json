@@ -1625,6 +1625,20 @@
       "when": 1796807175902,
       "tag": "0231_pretranslation_strict_terminology",
       "breakpoints": true
+    },
+    {
+      "idx": 232,
+      "version": "7",
+      "when": 1796875219210,
+      "tag": "0232_user_preferences_editor_density",
+      "breakpoints": true
+    },
+    {
+      "idx": 233,
+      "version": "7",
+      "when": 1796875223293,
+      "tag": "0233_user_preferences_editor_density_default",
+      "breakpoints": true
     }
   ]
 }
