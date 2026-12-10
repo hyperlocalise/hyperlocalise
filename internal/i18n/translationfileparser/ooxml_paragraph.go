@@ -71,9 +71,11 @@ type ooxmlSpan struct {
 	atom  bool
 	plain bool
 	text  string
-	props []byte
-	link  *ooxmlNode
-	piece *ooxmlPiece
+	// props is the first run's properties as written; formatKey is what they look like.
+	props     []byte
+	formatKey string
+	link      *ooxmlNode
+	piece     *ooxmlPiece
 }
 
 type ooxmlParagraphSpans struct {
@@ -130,7 +132,8 @@ func (p *ooxmlParagraph) neighbourText(i int) *ooxmlPiece {
 }
 
 // baseProps is the formatting holding most of the paragraph's text outside
-// links, with ties going to the first one written.
+// links, with ties going to the first one written. Runs that differ only in
+// invisible properties count as one formatting, written as its first run's.
 func (p *ooxmlParagraph) baseProps() []byte {
 	order := []string{}
 	counts := map[string]int{}
@@ -139,7 +142,7 @@ func (p *ooxmlParagraph) baseProps() []byte {
 		if piece.atom || piece.link != nil {
 			continue
 		}
-		key := string(piece.props)
+		key := ooxmlFormatKey(piece.props)
 		if _, ok := counts[key]; !ok {
 			order = append(order, key)
 			values[key] = piece.props
@@ -159,6 +162,7 @@ func (p *ooxmlParagraph) baseProps() []byte {
 func (p *ooxmlParagraph) spans() ooxmlParagraphSpans {
 	p.resolveInheritance()
 	base := p.baseProps()
+	baseKey := ooxmlFormatKey(base)
 	out := ooxmlParagraphSpans{baseProps: base}
 	for i := range p.pieces {
 		piece := &p.pieces[i]
@@ -166,15 +170,16 @@ func (p *ooxmlParagraph) spans() ooxmlParagraphSpans {
 			out.spans = append(out.spans, ooxmlSpan{atom: true, piece: piece})
 			continue
 		}
-		plain := piece.link == nil && bytes.Equal(piece.props, base)
+		key := ooxmlFormatKey(piece.props)
+		plain := piece.link == nil && key == baseKey
 		if n := len(out.spans); n > 0 {
 			last := &out.spans[n-1]
-			if !last.atom && last.plain == plain && last.link == piece.link && bytes.Equal(last.props, piece.props) {
+			if !last.atom && last.plain == plain && last.link == piece.link && last.formatKey == key {
 				last.text += piece.text
 				continue
 			}
 		}
-		out.spans = append(out.spans, ooxmlSpan{plain: plain, text: piece.text, props: piece.props, link: piece.link})
+		out.spans = append(out.spans, ooxmlSpan{plain: plain, text: piece.text, props: piece.props, formatKey: key, link: piece.link})
 	}
 	for i := range out.spans {
 		span := &out.spans[i]

@@ -12,6 +12,7 @@
  */
 import { countRunes } from "@/lib/qa/count-runes";
 
+import { ooxmlFormatKey } from "./ooxml-format-key";
 import {
   OOXML_NAMESPACE_MARKUP,
   nodeIs,
@@ -65,7 +66,9 @@ type Span = {
   atom: boolean;
   plain: boolean;
   text: string;
+  /** The first run's properties as written; formatKey is what they look like. */
   props: string;
+  formatKey: string;
   link: OoxmlNode | null;
   piece: Piece | null;
 };
@@ -156,16 +159,23 @@ export class OoxmlParagraph {
     return undefined;
   }
 
-  /** The formatting holding most text outside links; ties go to the first one written. */
+  /**
+   * The formatting holding most text outside links; ties go to the first one written. Runs
+   * that differ only in invisible properties count as one formatting, written as its first
+   * run's.
+   */
   private baseProps(): string {
-    const counts = new Map<string, number>();
+    const counts = new Map<string, { props: string; count: number }>();
     for (const piece of this.pieces) {
       if (piece.atom || piece.link) continue;
-      counts.set(piece.props, (counts.get(piece.props) ?? 0) + countRunes(piece.text));
+      const key = ooxmlFormatKey(piece.props);
+      const entry = counts.get(key) ?? { props: piece.props, count: 0 };
+      entry.count += countRunes(piece.text);
+      counts.set(key, entry);
     }
     let best = "";
     let bestCount = -1;
-    for (const [props, count] of counts) {
+    for (const { props, count } of counts.values()) {
       if (count > bestCount) {
         best = props;
         bestCount = count;
@@ -177,20 +187,30 @@ export class OoxmlParagraph {
   spans(): ParagraphSpans {
     this.resolveInheritance();
     const baseProps = this.baseProps();
+    const baseKey = ooxmlFormatKey(baseProps);
     const spans: Span[] = [];
     for (const piece of this.pieces) {
       if (piece.atom) {
-        spans.push({ atom: true, plain: false, text: "", props: "", link: null, piece });
+        spans.push({
+          atom: true,
+          plain: false,
+          text: "",
+          props: "",
+          formatKey: "",
+          link: null,
+          piece,
+        });
         continue;
       }
-      const plain = piece.link === null && piece.props === baseProps;
+      const formatKey = ooxmlFormatKey(piece.props);
+      const plain = piece.link === null && formatKey === baseKey;
       const last = spans[spans.length - 1];
       if (
         last &&
         !last.atom &&
         last.plain === plain &&
         last.link === piece.link &&
-        last.props === piece.props
+        last.formatKey === formatKey
       ) {
         last.text += piece.text;
         continue;
@@ -200,6 +220,7 @@ export class OoxmlParagraph {
         plain,
         text: piece.text,
         props: piece.props,
+        formatKey,
         link: piece.link,
         piece: null,
       });
