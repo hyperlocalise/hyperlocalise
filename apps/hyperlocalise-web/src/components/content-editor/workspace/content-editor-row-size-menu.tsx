@@ -35,7 +35,10 @@ import { useContentEditorRowPreferenceActions } from "./content-editor-row-prefe
 import { contentEditorRowSizeMessages as messages } from "./content-editor-row-size.messages";
 import { useContentEditorWorkspace } from "./content-editor-workspace-context";
 
-/** Row size and One line per segment, in the grid header until the Layout menu ships. */
+/**
+ * Row size and One line per segment, in the grid header. The dockable workspace has
+ * them in the header's Layout menu instead.
+ */
 export const ContentEditorRowSizeMenu = observer(function ContentEditorRowSizeMenu({
   className,
 }: {
@@ -45,6 +48,10 @@ export const ContentEditorRowSizeMenu = observer(function ContentEditorRowSizeMe
   const store = useContentEditorWorkspace();
   const { setDensity, setOneLine } = useContentEditorRowPreferenceActions();
   const label = intl.formatMessage(messages.menuTrigger);
+
+  if (store.layout.hostMounted) {
+    return null;
+  }
 
   return (
     <DropdownMenu>

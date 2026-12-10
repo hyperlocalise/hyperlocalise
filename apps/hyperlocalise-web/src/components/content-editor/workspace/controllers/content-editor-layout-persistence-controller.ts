@@ -16,7 +16,10 @@ import type {
   ContentEditorWorkspaceOrchestrator,
   WorkspaceControllerLifecycle,
 } from "../content-editor-workspace-orchestrator";
+import type { ContentEditorViewId } from "../views/content-editor-view-registry";
 import {
+  CONTENT_EDITOR_LAYOUT_LOCKED_STORAGE_KEY,
+  contentEditorLayoutHiddenStorageKey,
   contentEditorLayoutStorageKey,
   type ContentEditorLayoutFamily,
   type ContentEditorLayoutModel,
@@ -42,14 +45,20 @@ function browserStorage(): ContentEditorLayoutStorage | null {
   }
 }
 
+type PendingLayout = {
+  model: ContentEditorLayoutModel;
+  hiddenViews: readonly ContentEditorViewId[];
+};
+
 /**
- * Saves each family's layout to local storage a short while after it last changed.
- * Reading goes through the layout store, which normalizes whatever was saved.
+ * Saves each family's layout, and the panels it hides, to local storage a short while
+ * after it last changed, and Lock layout as soon as it changes. Reading goes through the
+ * layout store, which normalizes whatever was saved.
  */
 export class ContentEditorLayoutPersistenceController implements WorkspaceControllerLifecycle {
-  private disposer?: IReactionDisposer;
+  private disposers: IReactionDisposer[] = [];
   private timer: ReturnType<typeof setTimeout> | null = null;
-  private readonly pending = new Map<ContentEditorLayoutFamily, ContentEditorLayoutModel>();
+  private readonly pending = new Map<ContentEditorLayoutFamily, PendingLayout>();
 
   constructor(
     private readonly workspace: ContentEditorLayoutPersistenceWorkspace,
@@ -60,24 +69,46 @@ export class ContentEditorLayoutPersistenceController implements WorkspaceContro
   ) {}
 
   start() {
-    this.disposer?.();
-    this.disposer = reaction(
-      () => this.workspace.layout.revision,
-      () => {
-        const { family, model } = this.workspace.layout;
-        if (!family || !model) {
-          return;
-        }
-        this.pending.set(family, model);
-        this.schedule();
-      },
-    );
+    this.disposeReactions();
+    this.disposers = [
+      reaction(
+        () => this.workspace.layout.revision,
+        () => {
+          const { family, model, hiddenViews } = this.workspace.layout;
+          if (!family || !model) {
+            return;
+          }
+          this.pending.set(family, { model, hiddenViews: [...hiddenViews] });
+          this.schedule();
+        },
+      ),
+      reaction(
+        () => this.workspace.layout.locked,
+        (locked) => this.write(CONTENT_EDITOR_LAYOUT_LOCKED_STORAGE_KEY, String(locked)),
+      ),
+    ];
   }
 
   dispose() {
-    this.disposer?.();
-    this.disposer = undefined;
+    this.disposeReactions();
     this.flush();
+  }
+
+  private disposeReactions() {
+    for (const dispose of this.disposers) dispose();
+    this.disposers = [];
+  }
+
+  private storage() {
+    return this.options.storage === undefined ? browserStorage() : this.options.storage;
+  }
+
+  private write(key: string, value: string) {
+    try {
+      this.storage()?.setItem(key, value);
+    } catch {
+      // Storage can be full or blocked; the layout still works for this visit.
+    }
   }
 
   /** Writes every layout waiting to be saved. */
@@ -86,13 +117,9 @@ export class ContentEditorLayoutPersistenceController implements WorkspaceContro
       clearTimeout(this.timer);
       this.timer = null;
     }
-    const storage = this.options.storage === undefined ? browserStorage() : this.options.storage;
-    for (const [family, model] of this.pending) {
-      try {
-        storage?.setItem(contentEditorLayoutStorageKey(family), JSON.stringify(model));
-      } catch {
-        // Storage can be full or blocked; the layout still works for this visit.
-      }
+    for (const [family, { model, hiddenViews }] of this.pending) {
+      this.write(contentEditorLayoutStorageKey(family), JSON.stringify(model));
+      this.write(contentEditorLayoutHiddenStorageKey(family), JSON.stringify(hiddenViews));
     }
     this.pending.clear();
   }

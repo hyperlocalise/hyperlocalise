@@ -13,12 +13,17 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { ContentEditorLayoutPersistenceController } from "../controllers/content-editor-layout-persistence-controller";
+import { createContentEditorLayoutPreset } from "../views/content-editor-layout-presets";
 import {
   createDefaultContentEditorLayout,
+  hideContentEditorLayoutView,
   selectVisibleLayoutViews,
   type ContentEditorLayoutModel,
 } from "../views/content-editor-workspace-layout-model";
-import { ContentEditorLayoutStore } from "./content-editor-layout-store";
+import {
+  ContentEditorLayoutStore,
+  isContentEditorLayoutChangeBlockedByLock,
+} from "./content-editor-layout-store";
 
 function withRightCollapsed(model: ContentEditorLayoutModel, collapsed: boolean) {
   const copy: ContentEditorLayoutModel = JSON.parse(JSON.stringify(model));
@@ -30,8 +35,105 @@ function withRightCollapsed(model: ContentEditorLayoutModel, collapsed: boolean)
 }
 
 const userChange = (reason: string) => ({ reason, isUserInteraction: true });
+const setModel = { reason: "set-model", isUserInteraction: false };
 
 describe("ContentEditorLayoutStore", () => {
+  it("starts a family without a saved layout from its first preset", () => {
+    const readInitialPreset = vi.fn(() => "grid" as const);
+    const layout = new ContentEditorLayoutStore({ readSavedLayout: () => null, readInitialPreset });
+    layout.openFamily("strings");
+    expect(readInitialPreset).toHaveBeenCalledWith("strings");
+    expect(layout.model).toEqual(createContentEditorLayoutPreset("grid", "strings"));
+
+    // Without an earlier choice, visual files start from Visual.
+    const fresh = new ContentEditorLayoutStore({ readSavedLayout: () => null });
+    fresh.openFamily("visual");
+    expect(fresh.model).toEqual(createContentEditorLayoutPreset("visual", "visual"));
+  });
+
+  it("keeps panels hidden that were hidden when the layout was saved", () => {
+    const saved = hideContentEditorLayoutView(createDefaultContentEditorLayout("strings"), "qa");
+    const layout = new ContentEditorLayoutStore({
+      readSavedLayout: () => JSON.parse(JSON.stringify(saved)),
+      readHiddenViews: () => ["qa", "not-a-view"],
+    });
+    layout.openFamily("strings");
+    expect(layout.isHidden("qa")).toBe(true);
+    expect(layout.isHidden("tm")).toBe(false);
+  });
+
+  it("applies presets, Move to, Hide and Show with a toast each, and undoes from the toast", () => {
+    const layout = new ContentEditorLayoutStore({ readSavedLayout: () => null });
+    layout.openFamily("strings");
+    const opened = layout.model!;
+
+    layout.applyPreset("review");
+    expect(layout.pendingModel).toEqual(createContentEditorLayoutPreset("review", "strings"));
+    layout.handleModelChanged(layout.pendingModel!, setModel);
+    expect(layout.lastChange?.summary).toEqual({ kind: "preset", preset: "review" });
+    const presetChange = layout.lastChange!;
+
+    layout.moveViewToSlot("tm", "left");
+    layout.handleModelChanged(layout.pendingModel!, setModel);
+    expect(layout.lastChange?.summary).toEqual({ kind: "moved", view: "tm", slot: "left" });
+    expect(layout.slotOf("left")).toBe("left");
+    expect(layout.isVisible("tm")).toBe(true);
+
+    // An older toast's Undo no longer applies.
+    layout.undoChange(presetChange.id);
+    expect(layout.pendingModel).toBeNull();
+
+    layout.hideView("tm");
+    layout.handleModelChanged(layout.pendingModel!, setModel);
+    expect(layout.lastChange?.summary).toEqual({ kind: "hidden", view: "tm" });
+    expect(layout.isHidden("tm")).toBe(true);
+
+    layout.showView("tm");
+    layout.handleModelChanged(layout.pendingModel!, setModel);
+    expect(layout.isHidden("tm")).toBe(false);
+
+    layout.undoChange(layout.lastChange!.id);
+    layout.handleModelChanged(layout.pendingModel!, setModel);
+    expect(layout.isHidden("tm")).toBe(true);
+    expect(layout.lastChange).toBeNull();
+
+    layout.resetLayout();
+    layout.handleModelChanged(layout.pendingModel!, setModel);
+    expect(layout.model).toEqual(opened);
+    expect(layout.lastChange?.summary).toEqual({ kind: "reset" });
+  });
+
+  it("describes drags for their toast, but not collapsing", () => {
+    const layout = new ContentEditorLayoutStore({ readSavedLayout: () => null });
+    layout.openFamily("strings");
+    const withoutQa = hideContentEditorLayoutView(layout.model!, "qa");
+    layout.handleModelChanged(withoutQa, userChange("close"));
+    expect(layout.lastChange?.summary).toEqual({ kind: "hidden", view: "qa" });
+
+    layout.handleModelChanged(withRightCollapsed(withoutQa, true), userChange("collapse"));
+    expect(layout.lastChange).toBeNull();
+    expect(layout.canUndo).toBe(true);
+  });
+
+  it("never lets the centre's last surface be hidden", () => {
+    const layout = new ContentEditorLayoutStore({ readSavedLayout: () => null });
+    layout.openFamily("strings");
+    expect(layout.canHide("grid")).toBe(false);
+    expect(layout.canHide("tm")).toBe(true);
+    layout.hideView("grid");
+    expect(layout.pendingModel).toBeNull();
+  });
+
+  it("counts drags the lock blocks, for the Unlock toast", () => {
+    const layout = new ContentEditorLayoutStore({ readSavedLayout: () => null });
+    expect(isContentEditorLayoutChangeBlockedByLock("move")).toBe(true);
+    expect(isContentEditorLayoutChangeBlockedByLock("close")).toBe(true);
+    expect(isContentEditorLayoutChangeBlockedByLock("select")).toBe(false);
+    expect(isContentEditorLayoutChangeBlockedByLock("collapse")).toBe(false);
+    layout.notifyChangeBlockedByLock();
+    expect(layout.blockedChangeCount).toBe(1);
+  });
+
   it("opens a family from its saved layout, or the default", () => {
     const saved = withRightCollapsed(createDefaultContentEditorLayout("strings"), true);
     const readSavedLayout = vi.fn((family: string) => (family === "strings" ? saved : "corrupt"));
@@ -140,15 +242,33 @@ describe("ContentEditorLayoutPersistenceController", () => {
     vi.advanceTimersByTime(99);
     expect(storage.setItem).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
-    expect(storage.setItem).toHaveBeenCalledTimes(1);
+    expect(storage.setItem).toHaveBeenCalledTimes(2);
     expect(storage.setItem).toHaveBeenCalledWith(
       "content-editor-layout:v1:strings",
       JSON.stringify(collapsed),
     );
+    // Panels the default leaves out count as hidden, so loading doesn't add them.
+    expect(storage.setItem).toHaveBeenCalledWith(
+      "content-editor-layout-hidden:v1:strings",
+      JSON.stringify(["strings", "segment", "multilingual", "file-preview"]),
+    );
 
     layout.handleModelChanged(layout.model!, userChange("move"));
     controller.dispose();
-    expect(storage.setItem).toHaveBeenCalledTimes(2);
+    expect(storage.setItem).toHaveBeenCalledTimes(4);
+  });
+
+  it("saves Lock layout as soon as it changes", () => {
+    const storage = { setItem: vi.fn() };
+    const layout = new ContentEditorLayoutStore({ readSavedLayout: () => null });
+    const controller = new ContentEditorLayoutPersistenceController({ layout }, { storage });
+    controller.start();
+    layout.setLocked(true);
+    expect(storage.setItem).toHaveBeenCalledWith("content-editor-layout-locked:v1", "true");
+    controller.dispose();
+    expect(
+      new ContentEditorLayoutStore({ readSavedLayout: () => null, readLocked: () => true }).locked,
+    ).toBe(true);
   });
 
   it("starts a family without a saved layout from the old panels' collapsed state", () => {

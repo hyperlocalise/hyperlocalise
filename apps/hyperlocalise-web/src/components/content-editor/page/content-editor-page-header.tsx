@@ -30,6 +30,7 @@ import {
   type ContentEditorShortcutId,
 } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
 import { ContentEditorQueueToolbarHost } from "@/components/content-editor/queue/content-editor-queue-toolbar-host";
+import { ContentEditorLayoutMenu } from "@/components/content-editor/workspace/content-editor-layout-menu";
 import { useContentEditorWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { contentEditorWorkspaceViewMessages } from "@/components/content-editor/workspace/content-editor-workspace.messages";
 import { Button } from "@/components/ui/button";
@@ -39,7 +40,6 @@ import { cn } from "@/lib/primitives/cn";
 import { useIsMac } from "@/hooks/use-is-mac";
 
 import { contentEditorPageHeaderMessages as messages } from "./content-editor-page-header.messages";
-
 import type { ContentEditorPageActions } from "./content-editor-page-shell";
 
 export const ContentEditorPageHeader = observer(function ContentEditorPageHeader({
@@ -146,6 +146,10 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
       <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2">
         {headerTrailing}
         <ContentEditorQueueToolbarHost />
+        {/* The dockable workspace's panels are arranged from the Layout menu. */}
+        {workspace.layout.hostMounted ? (
+          <ContentEditorLayoutMenu className="hidden lg:inline-flex" />
+        ) : null}
         {hasDetailsPanel ? (
           <ContentEditorPanelToggle
             className="hidden lg:inline-flex"

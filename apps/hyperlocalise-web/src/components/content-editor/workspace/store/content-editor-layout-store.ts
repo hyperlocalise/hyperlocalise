@@ -12,18 +12,43 @@
  */
 import { computedStruct, makeAutoObservable, observableRef } from "mobx";
 
+import type { ContentEditorFileViewFamily } from "../content-editor-file-view-capabilities";
 import {
   readCatDetailsPanelCollapsed,
   readCatFilesPanelCollapsed,
 } from "../content-editor-workspace-panel-state";
-import type {
-  ContentEditorViewId,
-  ContentEditorViewSlot,
+import {
+  readCatWorkspacePersona,
+  type ContentEditorWorkspacePersona,
+} from "../content-editor-workspace-persona";
+import {
+  CAT_WORKSPACE_VIEW_MODE_STORAGE_KEY,
+  isCatWorkspaceViewMode,
+} from "../content-editor-workspace-view-mode";
+import {
+  describeContentEditorLayoutChange,
+  type ContentEditorLayoutChangeSummary,
+} from "../views/content-editor-layout-change-summary";
+import {
+  contentEditorLayoutDefaultPreset,
+  contentEditorLayoutPresetFromLegacyChoice,
+  createContentEditorLayoutPreset,
+  type ContentEditorLayoutPresetId,
+} from "../views/content-editor-layout-presets";
+import {
+  CONTENT_EDITOR_VIEWS,
+  type ContentEditorViewId,
+  type ContentEditorViewSlot,
 } from "../views/content-editor-view-registry";
 import {
   collapseContentEditorLayoutView,
+  collectLayoutViewIds,
+  contentEditorLayoutHiddenStorageKey,
   contentEditorLayoutStorageKey,
-  createDefaultContentEditorLayout,
+  CONTENT_EDITOR_LAYOUT_LOCKED_STORAGE_KEY,
+  hideContentEditorLayoutView,
+  isContentEditorViewId,
+  moveContentEditorLayoutViewToSlot,
   normalizeContentEditorLayout,
   openContentEditorLayoutView,
   selectVisibleLayoutViews,
@@ -54,6 +79,34 @@ export type ContentEditorLayoutStoreDeps = {
    * panels' collapsed state in the layout before the dockable workspace.
    */
   readInitialCollapsedSidebars?: () => ContentEditorLayoutCollapsedSidebars;
+  /** The starting layout for a family with no saved layout, from the old view mode and personas. */
+  readInitialPreset?: (family: ContentEditorLayoutFamily) => ContentEditorLayoutPresetId | null;
+  /** The panels hidden when the family's layout was saved; anything it returns is filtered. */
+  readHiddenViews?: (family: ContentEditorLayoutFamily) => unknown;
+  readLocked?: () => boolean;
+};
+
+/** Changes the layout makes on its own when locked; selecting, collapsing and resizing still work. */
+const LOCK_BLOCKED_REASONS: ReadonlySet<string> = new Set([
+  "move",
+  "close",
+  "float",
+  "transfer",
+  "copy",
+  "add",
+  "tear-off",
+]);
+
+export function isContentEditorLayoutChangeBlockedByLock(reason: string) {
+  return LOCK_BLOCKED_REASONS.has(reason);
+}
+
+/** An entry on the undo stack; toasts undo their own change only, by id. */
+type UndoEntry = { id: number; model: ContentEditorLayoutModel };
+
+export type ContentEditorLayoutLastChange = {
+  id: number;
+  summary: ContentEditorLayoutChangeSummary;
 };
 
 /** Changes that only move focus or sizes; they don't go on the undo stack. */
@@ -76,17 +129,77 @@ export function readInitialContentEditorCollapsedSidebars(): ContentEditorLayout
   return { left: readCatFilesPanelCollapsed(), right: readCatDetailsPanelCollapsed() };
 }
 
+function readLocalStorage(key: string): string | null {
+  if (typeof window === "undefined") {
+    return null;
+  }
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+export function readSavedContentEditorHiddenViews(family: ContentEditorLayoutFamily): unknown {
+  const raw = readLocalStorage(contentEditorLayoutHiddenStorageKey(family));
+  try {
+    return raw ? (JSON.parse(raw) as unknown) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function readSavedContentEditorLayoutLocked(): boolean {
+  return readLocalStorage(CONTENT_EDITOR_LAYOUT_LOCKED_STORAGE_KEY) === "true";
+}
+
+/** The file families each layout family is made of, for reading their old personas. */
+const LAYOUT_FILE_FAMILIES: Record<
+  ContentEditorLayoutFamily,
+  readonly ContentEditorFileViewFamily[]
+> = {
+  strings: ["text", "office-segments", "pdf-segments"],
+  visual: ["image", "video", "office", "document"],
+};
+
+/**
+ * Maps the view mode and personas saved before the dockable workspace to a first preset.
+ * Only a view mode someone chose counts, not the default it fell back to.
+ */
+export function readInitialContentEditorLayoutPreset(
+  family: ContentEditorLayoutFamily,
+): ContentEditorLayoutPresetId {
+  const storedViewMode = readLocalStorage(CAT_WORKSPACE_VIEW_MODE_STORAGE_KEY);
+  const fileFamilies = LAYOUT_FILE_FAMILIES[family];
+  const personas: Partial<Record<ContentEditorFileViewFamily, ContentEditorWorkspacePersona>> = {};
+  for (const fileFamily of fileFamilies) {
+    const persona = readCatWorkspacePersona(fileFamily);
+    if (persona) personas[fileFamily] = persona;
+  }
+  return contentEditorLayoutPresetFromLegacyChoice(family, fileFamilies, {
+    viewMode: isCatWorkspaceViewMode(storedViewMode) ? storedViewMode : null,
+    personas,
+  });
+}
+
 const DEFAULT_DEPS: ContentEditorLayoutStoreDeps = {
   readSavedLayout: readSavedContentEditorLayout,
   readInitialCollapsedSidebars: readInitialContentEditorCollapsedSidebars,
+  readInitialPreset: readInitialContentEditorLayoutPreset,
+  readHiddenViews: readSavedContentEditorHiddenViews,
+  readLocked: readSavedContentEditorLayoutLocked,
 };
+
+function parseHiddenViews(value: unknown): ContentEditorViewId[] {
+  return Array.isArray(value) ? value.filter(isContentEditorViewId) : [];
+}
 
 /**
  * Mirrors the dockable workspace's `WorkspaceModel` for the open file family.
  *
  * The workspace host is the only writer of `model`, through `handleModelChanged`.
- * Programmatic changes (reset, undo, later presets and Move to) set `pendingModel`,
- * which the host applies with `setModel`; the host then reports the result back.
+ * Programmatic changes (presets, Move to, Hide, reset, undo) set `pendingModel`, which
+ * the host applies with `setModel`; the host then reports the result back.
  */
 export class ContentEditorLayoutStore {
   family: ContentEditorLayoutFamily | null = null;
@@ -105,22 +218,39 @@ export class ContentEditorLayoutStore {
    * toggles act on its sidebars instead of today's fixed panes.
    */
   hostMounted = false;
-  private undoStack: ContentEditorLayoutModel[] = [];
+  /** Dragging and closing panels is turned off; the Layout menu still works. */
+  locked = false;
+  /** The latest change worth a toast, with the undo entry that reverts it. */
+  lastChange: ContentEditorLayoutLastChange | null = null;
+  /** Bumped each time the lock blocks a drag or close, for the "Unlock" toast. */
+  blockedChangeCount = 0;
+  private undoStack: UndoEntry[] = [];
+  private nextUndoId = 1;
   private applyingUndo = false;
+  /** What the pending programmatic change does, for its toast. */
+  private pendingSummary: ContentEditorLayoutChangeSummary | null = null;
   private readonly deps: ContentEditorLayoutStoreDeps;
 
   constructor(deps: ContentEditorLayoutStoreDeps = DEFAULT_DEPS) {
     this.deps = deps;
-    makeAutoObservable<this, "undoStack" | "applyingUndo" | "deps">(
+    this.locked = deps.readLocked?.() ?? false;
+    makeAutoObservable<
+      this,
+      "undoStack" | "nextUndoId" | "applyingUndo" | "pendingSummary" | "deps"
+    >(
       this,
       {
         model: observableRef,
         pendingModel: observableRef,
         popoutModels: observableRef,
+        lastChange: observableRef,
         undoStack: observableRef,
+        nextUndoId: false,
         applyingUndo: false,
+        pendingSummary: false,
         deps: false,
         visibleViews: computedStruct,
+        hiddenViews: computedStruct,
       },
       { autoBind: true },
     );
@@ -144,6 +274,31 @@ export class ContentEditorLayoutStore {
 
   isVisible(id: ContentEditorViewId) {
     return this.visibleViews.includes(id);
+  }
+
+  /**
+   * Panels in neither the main window nor a popout window. The Layout menu lists them, so
+   * a hidden panel can always come back.
+   */
+  get hiddenViews(): readonly ContentEditorViewId[] {
+    if (!this.model) {
+      return [];
+    }
+    const present = collectLayoutViewIds(this.model);
+    for (const popoutModel of this.popoutModels.values()) {
+      for (const id of collectLayoutViewIds(popoutModel)) present.add(id);
+    }
+    return CONTENT_EDITOR_VIEWS.map((view) => view.id).filter((id) => !present.has(id));
+  }
+
+  isHidden(id: ContentEditorViewId) {
+    return this.hiddenViews.includes(id);
+  }
+
+  /** False for the centre's last surface, which the layout always keeps. */
+  canHide(id: ContentEditorViewId) {
+    const base = this.baseModel;
+    return Boolean(base && hideContentEditorLayoutView(base, id) !== base);
   }
 
   /** The slot a tabset is in, derived from the layout; null when it isn't in the layout. */
@@ -181,11 +336,22 @@ export class ContentEditorLayoutStore {
     }
     this.family = family;
     const saved = this.deps.readSavedLayout(family);
-    this.model =
-      saved === null || saved === undefined
-        ? createDefaultContentEditorLayout(family, this.deps.readInitialCollapsedSidebars?.())
-        : normalizeContentEditorLayout(saved, family);
+    if (saved === null || saved === undefined) {
+      const preset =
+        this.deps.readInitialPreset?.(family) ?? contentEditorLayoutDefaultPreset(family);
+      this.model = createContentEditorLayoutPreset(
+        preset,
+        family,
+        this.deps.readInitialCollapsedSidebars?.(),
+      );
+    } else {
+      this.model = normalizeContentEditorLayout(saved, family, {
+        hiddenViews: parseHiddenViews(this.deps.readHiddenViews?.(family)),
+      });
+    }
     this.pendingModel = null;
+    this.pendingSummary = null;
+    this.lastChange = null;
     this.undoStack = [];
     this.applyingUndo = false;
   }
@@ -193,12 +359,22 @@ export class ContentEditorLayoutStore {
   /** The host's `onModelChanged`: the single place `model` changes after a family opens. */
   handleModelChanged(model: ContentEditorLayoutModel, change: ContentEditorLayoutChange) {
     const previous = this.model;
-    if (previous && !this.applyingUndo && !NON_UNDOABLE_REASONS.has(change.reason)) {
-      this.undoStack = [...this.undoStack, previous].slice(-UNDO_LIMIT);
+    if (this.applyingUndo) {
+      this.lastChange = null;
+    } else if (previous && !NON_UNDOABLE_REASONS.has(change.reason)) {
+      const id = this.nextUndoId++;
+      this.undoStack = [...this.undoStack, { id, model: previous }].slice(-UNDO_LIMIT);
+      const summary =
+        change.reason === "set-model"
+          ? this.pendingSummary
+          : describeContentEditorLayoutChange(previous, model, change.reason);
+      // A change without a toast still retires the last one, whose undo no longer applies.
+      this.lastChange = summary ? { id, summary } : null;
     }
     this.applyingUndo = false;
     this.model = model;
     this.pendingModel = null;
+    this.pendingSummary = null;
     this.revision += 1;
   }
 
@@ -223,8 +399,12 @@ export class ContentEditorLayoutStore {
   }
 
   /** Asks the host to replace the layout; the change comes back through `handleModelChanged`. */
-  requestModel(model: ContentEditorLayoutModel) {
+  requestModel(
+    model: ContentEditorLayoutModel,
+    summary: ContentEditorLayoutChangeSummary | null = null,
+  ) {
     this.pendingModel = model;
+    this.pendingSummary = summary;
   }
 
   setHostMounted(mounted: boolean) {
@@ -236,14 +416,17 @@ export class ContentEditorLayoutStore {
     return this.pendingModel ?? this.model;
   }
 
-  private requestChange(change: (model: ContentEditorLayoutModel) => ContentEditorLayoutModel) {
+  private requestChange(
+    change: (model: ContentEditorLayoutModel) => ContentEditorLayoutModel,
+    summary: ContentEditorLayoutChangeSummary | null = null,
+  ) {
     const base = this.baseModel;
     if (!base) {
       return;
     }
     const next = change(base);
     if (next !== base) {
-      this.requestModel(next);
+      this.requestModel(next, summary);
     }
   }
 
@@ -285,10 +468,58 @@ export class ContentEditorLayoutStore {
     }
   }
 
+  /** Shows a hidden panel from the Layout menu, with a toast. */
+  showView(id: ContentEditorViewId) {
+    this.requestChange((model) => openContentEditorLayoutView(model, id), {
+      kind: "shown",
+      view: id,
+    });
+  }
+
+  /** Takes a panel out of the layout; the Layout menu lists it to bring it back. */
+  hideView(id: ContentEditorViewId) {
+    this.requestChange((model) => hideContentEditorLayoutView(model, id), {
+      kind: "hidden",
+      view: id,
+    });
+  }
+
+  /** Moves a panel to the left or right sidebar, or the top or bottom panel. */
+  moveViewToSlot(id: ContentEditorViewId, slot: ContentEditorLayoutEdgeSlot) {
+    this.requestChange((model) => moveContentEditorLayoutViewToSlot(model, id, slot), {
+      kind: "moved",
+      view: id,
+      slot,
+    });
+  }
+
+  /** Replaces the layout with a starting layout. */
+  applyPreset(preset: ContentEditorLayoutPresetId) {
+    if (this.family) {
+      this.requestModel(createContentEditorLayoutPreset(preset, this.family), {
+        kind: "preset",
+        preset,
+      });
+    }
+  }
+
+  /** Back to the family's starting layout. */
   resetLayout() {
     if (this.family) {
-      this.requestModel(createDefaultContentEditorLayout(this.family));
+      this.requestModel(
+        createContentEditorLayoutPreset(contentEditorLayoutDefaultPreset(this.family), this.family),
+        { kind: "reset" },
+      );
     }
+  }
+
+  setLocked(locked: boolean) {
+    this.locked = locked;
+  }
+
+  /** The lock blocked a drag or close; the host shows a toast with Unlock. */
+  notifyChangeBlockedByLock() {
+    this.blockedChangeCount += 1;
   }
 
   undo() {
@@ -298,6 +529,13 @@ export class ContentEditorLayoutStore {
     }
     this.undoStack = this.undoStack.slice(0, -1);
     this.applyingUndo = true;
-    this.requestModel(previous);
+    this.requestModel(previous.model);
+  }
+
+  /** Undoes a toast's change, if nothing has changed since. */
+  undoChange(id: number) {
+    if (this.undoStack.at(-1)?.id === id) {
+      this.undo();
+    }
   }
 }
