@@ -30,7 +30,10 @@ export const CONTENT_EDITOR_DENSITY_STORAGE_KEY = "content-editor-density:v1";
 /** This browser's copy of the account's One line per segment setting. */
 export const CONTENT_EDITOR_ONE_LINE_STORAGE_KEY = "content-editor-one-line:v1";
 
-/** Set once the "try Compact rows" card has been answered, so it shows only once. */
+/**
+ * Where the "try Compact rows" card was remembered before the guidance store
+ * (`density_prompt`), which still counts it as seen.
+ */
 export const CONTENT_EDITOR_DENSITY_PROMPT_SEEN_STORAGE_KEY =
   "content-editor-density-prompt-seen:v1";
 
@@ -85,12 +88,4 @@ export function readContentEditorOneLine(): boolean {
 
 export function writeContentEditorOneLine(oneLine: boolean) {
   writeBrowserLocalStorageItem(CONTENT_EDITOR_ONE_LINE_STORAGE_KEY, String(oneLine));
-}
-
-export function readContentEditorDensityPromptSeen(): boolean {
-  return readBrowserLocalStorageItem(CONTENT_EDITOR_DENSITY_PROMPT_SEEN_STORAGE_KEY) === "true";
-}
-
-export function writeContentEditorDensityPromptSeen() {
-  writeBrowserLocalStorageItem(CONTENT_EDITOR_DENSITY_PROMPT_SEEN_STORAGE_KEY, "true");
 }

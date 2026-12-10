@@ -56,6 +56,8 @@ import { PopoutDocumentContext } from "@/components/ui/popout-document";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 
+import { ContentEditorLayoutOnboarding } from "./content-editor-layout-onboarding";
+import { contentEditorLayoutOnboardingMessages as onboardingMessages } from "./content-editor-layout-onboarding.messages";
 import { ContentEditorLayoutPanelMenu } from "./content-editor-layout-panel-menu";
 import { ContentEditorLayoutToasts } from "./content-editor-layout-toasts";
 import { contentEditorLayoutMessages as layoutMessages } from "./content-editor-layout.messages";
@@ -71,6 +73,7 @@ import {
   type ContentEditorDropPlace,
 } from "./content-editor-workspace-drop-place";
 import { contentEditorWorkspaceHostMessages as messages } from "./content-editor-workspace-host.messages";
+import { CONTENT_EDITOR_TIPS } from "./store/content-editor-guidance-store";
 import { isContentEditorLayoutChangeBlockedByLock } from "./store/content-editor-layout-store";
 import {
   getContentEditorView,
@@ -160,7 +163,8 @@ const ContentEditorWorkspaceTab = observer(function ContentEditorWorkspaceTab({
   const intl = useIntl();
   const tabset = useParentTabsetState();
   const slot = useParentTabsetSlot();
-  const locked = useContentEditorWorkspace().layout.locked;
+  const { layout, guidance } = useContentEditorWorkspace();
+  const locked = layout.locked;
   const view = getContentEditorView(tab.data.view);
   const Icon = view.icon;
   const label = intl.formatMessage(view.title);
@@ -170,8 +174,8 @@ const ContentEditorWorkspaceTab = observer(function ContentEditorWorkspaceTab({
   // Rails, and side panels collapsed to a strip, show icons named by a tooltip. Top and
   // bottom panels collapse to a bar that keeps the tab names.
   if (!isRail && !(tabset?.isCollapsed && isSide)) {
-    return (
-      <div {...tabProps}>
+    const content = (
+      <>
         <Icon className="size-4 shrink-0" aria-hidden />
         <span className="truncate">{label}</span>
         {/* Closing a panel only hides it; surfaces can't be closed, so they get no button. */}
@@ -184,7 +188,19 @@ const ContentEditorWorkspaceTab = observer(function ContentEditorWorkspaceTab({
             <XIcon className="size-3" aria-hidden />
           </TabCloseButton>
         )}
-      </div>
+      </>
+    );
+    // Until someone has moved a panel once, tool tabs say how.
+    if (locked || view.kind !== "tool" || guidance.hasSeen(CONTENT_EDITOR_TIPS.tabTooltip)) {
+      return <div {...tabProps}>{content}</div>;
+    }
+    return (
+      <Tooltip>
+        <TooltipTrigger render={<div {...tabProps} />}>{content}</TooltipTrigger>
+        <TooltipContent side={slot === "top" ? "bottom" : "top"}>
+          {intl.formatMessage(onboardingMessages.tabHint)}
+        </TooltipContent>
+      </Tooltip>
     );
   }
   const isOpen = Boolean(tabset && !tabset.isCollapsed && tabset.selectedTabId === tab.id);
@@ -628,6 +644,7 @@ function ContentEditorWorkspaceHostForFamily({ className }: { className?: string
         onModelChanged={onModelChanged}
       />
       <ContentEditorLayoutToasts />
+      <ContentEditorLayoutOnboarding />
       {popouts.render((props, popout) => (
         <ContentEditorPopoutWorkspace key={popout.id} popout={popout} {...props} />
       ))}

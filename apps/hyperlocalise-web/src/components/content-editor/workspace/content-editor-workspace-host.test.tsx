@@ -25,6 +25,7 @@ import {
 } from "./content-editor-workspace-host";
 import { ContentEditorWorkspaceContext } from "./content-editor-workspace-context";
 import { createCatWorkspace } from "./content-editor-workspace-orchestrator";
+import { markContentEditorFirstRunSeen } from "./store/content-editor-guidance-store.fixture";
 import {
   contentEditorLayoutStorageKey,
   createDefaultContentEditorLayout,
@@ -72,6 +73,8 @@ function popoutOf(view: "context" | "tm"): ContentEditorLayoutModel {
 describe("ContentEditorWorkspaceHost", () => {
   beforeEach(() => {
     localStorage.clear();
+    // The first-run card is a modal; these tests are about what's behind it.
+    markContentEditorFirstRunSeen();
   });
 
   it("fetches for the views the docking layout shows", () => {

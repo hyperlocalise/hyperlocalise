@@ -31,10 +31,8 @@ import {
 } from "@/components/content-editor/workspace/content-editor-workspace-view-mode";
 import {
   readContentEditorDensity,
-  readContentEditorDensityPromptSeen,
   readContentEditorOneLine,
   writeContentEditorDensity,
-  writeContentEditorDensityPromptSeen,
   writeContentEditorOneLine,
   type ContentEditorDensity,
 } from "@/components/content-editor/workspace/content-editor-density";
@@ -114,8 +112,6 @@ export class ContentEditorWorkspaceUiStore {
   density: ContentEditorDensity = readContentEditorDensity();
   /** Clip every row but the open one to one line. Follows the account preference. */
   oneLine = readContentEditorOneLine();
-  /** The one-time "try Compact rows" card was answered in this browser. */
-  densityPromptSeen = readContentEditorDensityPromptSeen();
   /** Keyboard shortcut strip under the editor is turned off. */
   shortcutHintsHidden = readCatShortcutHintsHidden();
   /** Files whose strings are all hidden are left out of the file tree and picker. */
@@ -444,15 +440,6 @@ export class ContentEditorWorkspaceUiStore {
 
     this.oneLine = oneLine;
     writeContentEditorOneLine(oneLine);
-  }
-
-  markDensityPromptSeen() {
-    if (this.densityPromptSeen) {
-      return;
-    }
-
-    this.densityPromptSeen = true;
-    writeContentEditorDensityPromptSeen();
   }
 
   setShortcutHintsHidden(hidden: boolean) {

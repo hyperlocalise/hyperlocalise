@@ -15,6 +15,7 @@ import { fn } from "storybook/test";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { ContentEditorWorkspaceContainer } from "./content-editor-workspace-container";
+import { markContentEditorFirstRunSeen } from "./store/content-editor-guidance-store.fixture";
 import {
   contentEditorIntelligenceFixture,
   contentEditorSegmentsFixture,
@@ -112,6 +113,8 @@ export const Docked: Story = {
     initialViewMode: "side-by-side",
     dockingWorkspaceEnabled: true,
   },
+  // The first-run card is a modal; this story is about the workspace behind it.
+  beforeEach: () => markContentEditorFirstRunSeen(),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 

@@ -24,6 +24,7 @@ import { ContentEditorLayoutMenu } from "./content-editor-layout-menu";
 import { ContentEditorWorkspaceContext } from "./content-editor-workspace-context";
 import { ContentEditorWorkspaceHost } from "./content-editor-workspace-host";
 import { createCatWorkspace } from "./content-editor-workspace-orchestrator";
+import { markContentEditorFirstRunSeen } from "./store/content-editor-guidance-store.fixture";
 import { createContentEditorLayoutPreset } from "./views/content-editor-layout-presets";
 
 vi.mock("./views/content-editor-view-outlet", () => ({
@@ -49,6 +50,8 @@ function renderEditor() {
 describe("content editor Layout menu", () => {
   beforeEach(() => {
     localStorage.clear();
+    // The first-run card is a modal; these tests are about what's behind it.
+    markContentEditorFirstRunSeen();
     toast.mockClear();
     toast.dismiss.mockClear();
   });
