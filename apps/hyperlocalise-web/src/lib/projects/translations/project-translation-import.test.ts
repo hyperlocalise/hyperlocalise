@@ -184,6 +184,52 @@ describe("importApprovedTranslationsFromEntries", () => {
     );
   });
 
+  it("skips entries whose inline tags differ from the source when asked to", async () => {
+    const open = "\x1eHLHTPH_0A1B2C3D4E5F_0\x1f";
+    const close = "\x1eHLHTPH_9F8E7D6C5B4A_1\x1f";
+    whereMock
+      .mockImplementationOnce(() => ({ limit: limitMock }))
+      .mockImplementationOnce(
+        () =>
+          Promise.resolve([
+            { id: "key_1", key: "html.p", sourceText: `Read the ${open}terms${close}.` },
+            { id: "key_2", key: "html.p.2", sourceText: `See ${open}more${close}` },
+          ]) as unknown as {
+            limit: typeof limitMock;
+          },
+      );
+    limitMock.mockResolvedValueOnce([{ id: "repo_file_1" }]);
+
+    const result = await importApprovedProjectTranslationsFromEntries({
+      organizationId: "org_1",
+      projectId: "project_1",
+      sourcePath: "terms.html",
+      targetLocale: "fr",
+      entries: {
+        "html.p": `Lisez les ${open}conditions${close}.`,
+        "html.p.2": `Voir ${open}plus`,
+      },
+      actorUserId: "user_1",
+      requireMatchingInlineTags: true,
+    });
+
+    expect(result).toEqual({
+      matched: 2,
+      imported: 1,
+      skipped: 1,
+      empty: 0,
+      unmatched: 0,
+      unchanged: 0,
+      tagMismatchKeys: ["html.p.2"],
+    });
+    expect(valuesMock).toHaveBeenCalledWith([
+      expect.objectContaining({
+        translationKeyId: "key_1",
+        text: `Lisez les ${open}conditions${close}.`,
+      }),
+    ]);
+  });
+
   it("imports as needing review without marking anyone as reviewer", async () => {
     whereMock
       .mockImplementationOnce(() => ({ limit: limitMock }))

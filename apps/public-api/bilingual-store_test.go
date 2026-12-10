@@ -178,3 +178,36 @@ func TestBilingualImportRejectsProtectedBranch(t *testing.T) {
 	_, err = f.store.getStringTranslation(ctx, f.actor, f.project, title.ID, "fr")
 	require.ErrorIs(t, err, errTranslationNotFound)
 }
+
+func TestBilingualInlineTagsDatabase(t *testing.T) {
+	f := newDBFixture(t)
+	ctx := t.Context()
+	f.sourceFile(t, "terms.html")
+	const open, closeTag = "\x1eHLHTPH_0A1B2C3D4E5F_0\x1f", "\x1eHLHTPH_9F8E7D6C5B4A_1\x1f"
+	link := f.createString(t, "terms.html", "html.p", "Read the "+open+"terms"+closeTag+".", nil)
+	other := f.createString(t, "terms.html", "html.p.2", "See "+open+"more"+closeTag, nil)
+	f.exec(t, `UPDATE project_translation_keys SET inline_tags = $2::jsonb WHERE id = $1`,
+		link.ID, `{"HLHTPH_0A1B2C3D4E5F_0":"<a href=\"/terms\">","HLHTPH_9F8E7D6C5B4A_1":"</a>"}`)
+
+	rows, err := f.store.exportBilingualRows(ctx, f.actor, f.project, bilingualExportQuery{Locale: "fr"})
+	require.NoError(t, err)
+	require.Len(t, rows, 2)
+	require.Equal(t, map[string]string{"HLHTPH_0A1B2C3D4E5F_0": `<a href="/terms">`, "HLHTPH_9F8E7D6C5B4A_1": "</a>"}, rows[0].InlineTags)
+	require.Nil(t, rows[1].InlineTags)
+
+	counts, err := f.store.importBilingualRows(ctx, f.actor, f.project, bilingualImportInput{
+		Locale: "fr",
+		Rows: []editor_export.Row{
+			{Key: "html.p", TargetText: "Lisez les " + open + "conditions" + closeTag + ".", SourcePath: "terms.html"},
+			// The closing tag was deleted: the file would show the source, so the row is skipped.
+			{Key: "html.p.2", TargetText: "Voir " + open + "plus", SourcePath: "terms.html"},
+		},
+	})
+	require.NoError(t, err)
+	require.Equal(t, bilingualImportCounts{Matched: 2, Imported: 1, Skipped: 1, Files: 1, TagMismatch: 1, TagMismatchKeys: []string{"html.p.2"}}, counts)
+	saved, err := f.store.getStringTranslation(ctx, f.actor, f.project, link.ID, "fr")
+	require.NoError(t, err)
+	require.Equal(t, "Lisez les "+open+"conditions"+closeTag+".", saved.Text)
+	_, err = f.store.getStringTranslation(ctx, f.actor, f.project, other.ID, "fr")
+	require.ErrorIs(t, err, errTranslationNotFound)
+}

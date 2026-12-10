@@ -1142,6 +1142,8 @@ export const projectFileCatSegmentSchema = z.object({
   looksLikeImageUrl: z.boolean().optional(),
   looksLikeVideoUrl: z.boolean().optional(),
   sourceTextEditable: z.boolean().optional(),
+  /** Native files: the tag behind each inline-tag placeholder in `sourceText`, by placeholder name. */
+  inlineTags: z.record(z.string(), z.string()).optional(),
   /** Present when the queue spans multiple files (`sourcePath=*`). */
   sourcePath: z.string().optional(),
   /** Provider file format for this segment's file (All Files mode). */

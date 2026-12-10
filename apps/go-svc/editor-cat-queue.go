@@ -35,14 +35,17 @@ type editorCatSegment struct {
 	IsHidden  *bool    `json:"isHidden,omitempty"`
 	IsLocked  *bool    `json:"isLocked,omitempty"`
 	// Set when the string's file is one whose source text the platform can write back.
-	SourceTextEditable *bool   `json:"sourceTextEditable,omitempty"`
-	ContentKind        *string `json:"contentKind,omitempty"`
-	SourceAssetURL     *string `json:"sourceAssetUrl,omitempty"`
-	TargetAssetURL     *string `json:"targetAssetUrl,omitempty"`
-	ImageVariantID     *string `json:"imageVariantId,omitempty"`
-	LooksLikeImageURL  *bool   `json:"looksLikeImageUrl,omitempty"`
-	LooksLikeVideoURL  *bool   `json:"looksLikeVideoUrl,omitempty"`
-	SourcePath         *string `json:"sourcePath,omitempty"`
+	SourceTextEditable *bool `json:"sourceTextEditable,omitempty"`
+	// The tag behind each inline-tag placeholder in SourceText, by placeholder name. Ingest
+	// records it for HTML files; bilingual exports show these tags.
+	InlineTags        map[string]string `json:"inlineTags,omitempty"`
+	ContentKind       *string           `json:"contentKind,omitempty"`
+	SourceAssetURL    *string           `json:"sourceAssetUrl,omitempty"`
+	TargetAssetURL    *string           `json:"targetAssetUrl,omitempty"`
+	ImageVariantID    *string           `json:"imageVariantId,omitempty"`
+	LooksLikeImageURL *bool             `json:"looksLikeImageUrl,omitempty"`
+	LooksLikeVideoURL *bool             `json:"looksLikeVideoUrl,omitempty"`
+	SourcePath        *string           `json:"sourcePath,omitempty"`
 	// Set in all-files queues, where segments come from files with different settings.
 	MessageFormat *string `json:"messageFormat,omitempty"`
 	// Set in all-files queues alongside MessageFormat: the file's custom placeholder regexes.
@@ -697,7 +700,7 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 	selectCols := `k.id, k.key, k.source_text, k.context, k.type, k.max_length, k.metadata, k.is_hidden, (` +
 		sourcetext.KeyEditableSQL("k") + ` and not exists (select 1 from project_cat_segment_locks sl
             where sl.organization_id = k.organization_id and sl.project_id = k.project_id
-                and sl.external_string_id = k.id::text)), k.tags, k.design_url`
+                and sl.external_string_id = k.id::text)), k.tags, k.design_url, k.inline_tags`
 	if includeSourcePath {
 		selectCols += `, f.source_path, f.message_format, f.placeholder_patterns`
 	}
@@ -769,7 +772,7 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 		var sourcePath, messageFormat *string
 		var placeholderPatterns []string
 		var occurrenceCount int
-		dest := []any{&segment.ExternalStringID, &segment.Key, &segment.SourceText, &context, &keyType, &maxLength, &metadata, &hidden, &sourceTextEditable, &segment.Tags, &segment.DesignURL}
+		dest := []any{&segment.ExternalStringID, &segment.Key, &segment.SourceText, &context, &keyType, &maxLength, &metadata, &hidden, &sourceTextEditable, &segment.Tags, &segment.DesignURL, &segment.InlineTags}
 		if includeSourcePath {
 			dest = append(dest, &sourcePath, &messageFormat, &placeholderPatterns)
 		}

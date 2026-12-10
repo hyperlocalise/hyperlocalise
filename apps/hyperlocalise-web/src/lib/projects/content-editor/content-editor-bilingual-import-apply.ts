@@ -18,6 +18,7 @@ import { importApprovedProjectTranslationsFromEntries } from "@/lib/projects/tra
 
 import {
   groupCatBilingualImportEntries,
+  maxReportedTagMismatchKeys,
   type CatBilingualImportCounts,
 } from "./content-editor-bilingual-import";
 import {
@@ -51,6 +52,8 @@ export async function importCatBilingualRows(input: {
   let imported = 0;
   let unchanged = 0;
   let skipped = grouped.skipped;
+  let tagMismatch = 0;
+  const tagMismatchKeys: string[] = [];
 
   for (const [sourcePath, entries] of grouped.entriesByPath) {
     const result = await importApprovedProjectTranslationsFromEntries({
@@ -62,11 +65,19 @@ export async function importCatBilingualRows(input: {
       actorUserId: input.actorUserId ?? null,
       branchName: input.branchName,
       status: input.status ?? "approve_changed",
+      // A translation whose inline tags differ from the source would never reach the file.
+      requireMatchingInlineTags: true,
     });
     matched += result.matched;
     imported += result.imported;
     unchanged += result.unchanged;
     skipped += result.skipped;
+    for (const key of result.tagMismatchKeys ?? []) {
+      tagMismatch += 1;
+      if (tagMismatchKeys.length < maxReportedTagMismatchKeys) {
+        tagMismatchKeys.push(key);
+      }
+    }
     if (result.imported > 0) {
       await enqueueFileTranslationsImportedActivity({
         actorKind: input.actorUserId ? "user" : "system",
@@ -80,5 +91,13 @@ export async function importCatBilingualRows(input: {
     }
   }
 
-  return { matched, imported, unchanged, skipped, files: grouped.entriesByPath.size };
+  return {
+    matched,
+    imported,
+    unchanged,
+    skipped,
+    files: grouped.entriesByPath.size,
+    tagMismatch,
+    tagMismatchKeys,
+  };
 }

@@ -46,7 +46,15 @@ type bilingualImportCounts struct {
 	Imported int `json:"imported"`
 	Skipped  int `json:"skipped"`
 	Files    int `json:"files"`
+	// TagMismatch counts rows skipped because their inline tags differ from the source text's:
+	// the downloaded file would show the source instead. They are counted in Skipped too.
+	TagMismatch int `json:"tagMismatch"`
+	// TagMismatchKeys lists the first maxReportedTagMismatchKeys of those rows' keys.
+	TagMismatchKeys []string `json:"tagMismatchKeys,omitempty"`
 }
+
+// maxReportedTagMismatchKeys matches the web app's bilingual import result.
+const maxReportedTagMismatchKeys = 20
 
 // bilingualEntry is one target text for the string with Key in the file at Path. An empty Path
 // targets strings that belong to no file.
@@ -123,7 +131,7 @@ func (s *postgresStore) exportBilingualRows(ctx context.Context, actor principal
 	}
 	where.args = append(where.args, editor_export.MaxRows+1)
 	rows, err := s.pool.Query(ctx, fmt.Sprintf(`SELECT k.key, k.source_text, COALESCE(t.text, ''), COALESCE(f.source_path, ''),
-			COALESCE(t.origin::text, '')
+			COALESCE(t.origin::text, ''), k.inline_tags
 		%s
 		LEFT JOIN project_translations t ON t.translation_key_id = k.id AND t.target_locale = $3
 		WHERE %s
@@ -138,7 +146,7 @@ func (s *postgresStore) exportBilingualRows(ctx context.Context, actor principal
 	}
 	items, err := collectRows(rows, func(row rowScanner) (editor_export.Row, error) {
 		item := editor_export.Row{SourceLocale: sourceLocale, TargetLocale: query.Locale}
-		err := row.Scan(&item.Key, &item.SourceText, &item.TargetText, &item.SourcePath, &item.Origin)
+		err := row.Scan(&item.Key, &item.SourceText, &item.TargetText, &item.SourcePath, &item.Origin, &item.InlineTags)
 		return item, err
 	})
 	if err != nil {
@@ -151,10 +159,11 @@ func (s *postgresStore) exportBilingualRows(ctx context.Context, actor principal
 }
 
 type bilingualKey struct {
-	id        string
-	path      string
-	key       string
-	maxLength *int
+	id         string
+	path       string
+	key        string
+	maxLength  *int
+	sourceText string
 }
 
 // importBilingualRows saves the file's target texts as approved, imported translations, as the
@@ -218,6 +227,15 @@ func (s *postgresStore) importBilingualRows(ctx context.Context, actor principal
 				counts.Skipped++
 				continue
 			}
+			if !editor_export.InlineTagsMatch(key.sourceText, text) {
+				// The file would render the source text for this row, so it is not saved.
+				counts.Skipped++
+				counts.TagMismatch++
+				if len(counts.TagMismatchKeys) < maxReportedTagMismatchKeys {
+					counts.TagMismatchKeys = append(counts.TagMismatchKeys, key.key)
+				}
+				continue
+			}
 			counts.Imported++
 			importedByPath[key.path]++
 			snapshot, existed := before[key.id]
@@ -252,7 +270,7 @@ func lockBilingualKeys(ctx context.Context, tx pgx.Tx, actor principal, scope pr
 		paths[i], names[i] = entry.Path, entry.Key
 	}
 	// Same key row lock as lockString, taken in id order so concurrent imports cannot deadlock.
-	rows, err := tx.Query(ctx, `SELECT k.id, COALESCE(f.source_path, ''), k.key, k.max_length
+	rows, err := tx.Query(ctx, `SELECT k.id, COALESCE(f.source_path, ''), k.key, k.max_length, k.source_text
 		FROM project_translation_keys k
 		LEFT JOIN repository_source_files f ON f.id = k.repository_source_file_id
 		JOIN unnest($3::text[], $4::text[]) AS e(path, key) ON e.key = k.key AND e.path = COALESCE(f.source_path, '')
@@ -265,7 +283,7 @@ func lockBilingualKeys(ctx context.Context, tx pgx.Tx, actor principal, scope pr
 	}
 	return collectRows(rows, func(row rowScanner) (bilingualKey, error) {
 		var key bilingualKey
-		err := row.Scan(&key.id, &key.path, &key.key, &key.maxLength)
+		err := row.Scan(&key.id, &key.path, &key.key, &key.maxLength, &key.sourceText)
 		return key, err
 	})
 }

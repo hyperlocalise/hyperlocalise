@@ -1,0 +1,1 @@
+ALTER TABLE "project_translation_keys" ADD COLUMN "inline_tags" jsonb;

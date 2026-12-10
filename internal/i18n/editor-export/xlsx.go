@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"fmt"
 	"strconv"
-	"strings"
 
 	"github.com/xuri/excelize/v2"
 )
@@ -26,8 +25,10 @@ func SerializeXLSX(rows []Row) ([]byte, error) {
 		return nil, err
 	}
 
-	headerRow := make([]any, len(csvHeader))
-	for i, h := range csvHeader {
+	withInlineTags := rowsHaveInlineTags(rows)
+	header := spreadsheetHeader(withInlineTags)
+	headerRow := make([]any, len(header))
+	for i, h := range header {
 		headerRow[i] = h
 	}
 	if err := sw.SetRow("A1", headerRow); err != nil {
@@ -36,13 +37,10 @@ func SerializeXLSX(rows []Row) ([]byte, error) {
 
 	for rowIndex, row := range rows {
 		cell := "A" + strconv.Itoa(rowIndex+2)
-		rowData := []any{
-			row.Key,
-			row.SourceLocale,
-			row.TargetLocale,
-			row.SourceText,
-			row.TargetText,
-			row.SourcePath,
+		cells := spreadsheetCells(row, withInlineTags)
+		rowData := make([]any, len(cells))
+		for i, value := range cells {
+			rowData[i] = value
 		}
 		if err := sw.SetRow(cell, rowData); err != nil {
 			return nil, err
@@ -92,18 +90,9 @@ func ParseXLSX(body []byte) ([]Row, error) {
 	}
 	rows := make([]Row, 0, len(records)-1)
 	for _, record := range records[1:] {
-		key := strings.TrimSpace(csvCell(record, index, "key"))
-		if key == "" {
-			continue
+		if row, ok := spreadsheetRow(record, index); ok {
+			rows = append(rows, row)
 		}
-		rows = append(rows, Row{
-			Key:          key,
-			SourceLocale: strings.TrimSpace(csvCell(record, index, "source_locale")),
-			TargetLocale: strings.TrimSpace(csvCell(record, index, "target_locale")),
-			SourceText:   csvCell(record, index, "source_text"),
-			TargetText:   csvCell(record, index, "target_text"),
-			SourcePath:   strings.TrimSpace(csvCell(record, index, "source_path")),
-		})
 	}
 	return rows, nil
 }

@@ -231,6 +231,19 @@ export const contentEditorImportDialogMessages = defineMessages({
     description:
       "Follow-on toast text after bilingual import. {skipped} is unmatched or empty rows",
   },
+  importTagMismatch: {
+    defaultMessage:
+      "{count, plural, one {Skipped # row whose inline tags don’t match the source, so the file would show the source text: {keys}.} other {Skipped # rows whose inline tags don’t match the source, so the file would show the source text: {keys}.}}",
+    id: "/OerHtrI5Q",
+    description:
+      "Follow-on toast text after bilingual import. {count} is rows whose formatting tags (such as links or bold) were removed, added or changed by the translator; {keys} lists some of their string keys",
+  },
+  importTagMismatchMore: {
+    defaultMessage: "{count, plural, one {and # more} other {and # more}}",
+    id: "HDl4vYsI6l",
+    description:
+      "Bilingual import toast: appended to the list of string keys with mismatched tags when there are more than shown. {count} is how many are not listed",
+  },
 });
 
 export const contentEditorShortcutsDialogMessages = defineMessages({

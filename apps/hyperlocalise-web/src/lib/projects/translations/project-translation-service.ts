@@ -42,6 +42,7 @@ import {
 import { enqueueFileJobAgentTranslationActivities } from "@/lib/activity-log/file-segment-events";
 import { shouldRetrySameAsSourcePrefill } from "@/lib/projects/translations/should-retry-same-as-source-prefill";
 import { shouldPrefillTranslation } from "@/lib/projects/translations/translation-prefill";
+import { inlineTagsMatch } from "@/lib/projects/translations/inline-tag-match";
 import { normalizeTranslationMemorySourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
 import { isMemoryWritableForExecution } from "@/lib/memory/memory-capabilities";
 
@@ -392,6 +393,11 @@ export class ProjectTranslationService extends ProjectServiceBase {
       sendApprovedToReviewOnSourceChange?: boolean;
       /** Keep source text edited in the platform, by the three-way rule. */
       sourceTextEditable?: boolean;
+      /**
+       * The markup behind each key's inline-tag placeholders. When given, it replaces every
+       * written key's tags (a key missing from it has none); when omitted, keys keep theirs.
+       */
+      inlineTagsByKey?: ReadonlyMap<string, Record<string, string>>;
     },
     database: DatabaseClient = this.database,
   ): Promise<{ imported: number; updated: number; clashes: SourceFileSyncClash[] }> {
@@ -522,6 +528,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
           sourceFileVersionId: input.sourceFileVersionId ?? null,
           // A new string is changed by the version that adds it.
           sourceChangedVersionId: input.sourceFileVersionId ?? null,
+          inlineTags: input.inlineTagsByKey?.get(entry.key) ?? null,
         })),
       )
       .onConflictDoUpdate({
@@ -537,6 +544,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
           context: sql`excluded.context`,
           type: sql`excluded.type`,
           maxLength: sql`coalesce(excluded.max_length, ${schema.projectTranslationKeys.maxLength})`,
+          ...(input.inlineTagsByKey ? { inlineTags: sql`excluded.inline_tags` } : {}),
           sourceFileVersionId: sql`excluded.source_file_version_id`,
           // Moves only when this import changes the source text; an unchanged string keeps the
           // version that last changed it, and so does an import that names no version.
@@ -1750,6 +1758,12 @@ export class ProjectTranslationService extends ProjectServiceBase {
      * unit's `name` when its `id` is a translation tool's own id.
      */
     keyAliases?: Record<string, string>;
+    /**
+     * Skip an entry whose inline-tag placeholders differ from its key's source text: file
+     * renderers would drop it for the source text. Bilingual imports set this; skipped keys are
+     * listed in `tagMismatchKeys`.
+     */
+    requireMatchingInlineTags?: boolean;
   }): Promise<ImportedTranslationCounts> {
     const entryKeys = Object.keys(input.entries);
     if (entryKeys.length === 0) {
@@ -1813,12 +1827,13 @@ export class ProjectTranslationService extends ProjectServiceBase {
         ...entryKeys.flatMap((key) => (Object.hasOwn(keyAliases, key) ? [keyAliases[key]!] : [])),
       ]),
     ];
-    const sourceKeys: Array<{ id: string; key: string }> = [];
+    const sourceKeys: Array<{ id: string; key: string; sourceText: string }> = [];
     for (const keyBatch of chunkItems(lookupKeys, PROJECT_TRANSLATION_WRITE_BATCH_SIZE)) {
       const rows = await this.database
         .select({
           id: schema.projectTranslationKeys.id,
           key: schema.projectTranslationKeys.key,
+          sourceText: schema.projectTranslationKeys.sourceText,
         })
         .from(schema.projectTranslationKeys)
         .where(
@@ -1838,9 +1853,14 @@ export class ProjectTranslationService extends ProjectServiceBase {
     const reviewedByUserId = approved ? (input.actorUserId ?? null) : null;
     const actorUserId = input.actorUserId ?? null;
 
+    const tagMismatchKeys: string[] = [];
     const translationValues = keys.flatMap((key) => {
       const text = entries[key.key];
       if (!text?.trim()) {
+        return [];
+      }
+      if (input.requireMatchingInlineTags && !inlineTagsMatch(key.sourceText, text)) {
+        tagMismatchKeys.push(key.key);
         return [];
       }
 
@@ -1863,16 +1883,18 @@ export class ProjectTranslationService extends ProjectServiceBase {
 
     const matched = keys.length;
     const written = translationValues.length;
-    const empty = matched - written;
+    const tagMismatch = tagMismatchKeys.length;
+    const empty = matched - written - tagMismatch;
     const unmatched = entryKeys.length - matched;
     let unchanged = 0;
     const countsWith = (unchangedCount: number): ImportedTranslationCounts => ({
       matched,
       imported: written - unchangedCount,
-      skipped: empty + unmatched,
+      skipped: empty + unmatched + tagMismatch,
       empty,
       unmatched,
       unchanged: unchangedCount,
+      ...(input.requireMatchingInlineTags ? { tagMismatchKeys } : {}),
     });
 
     if (translationValues.length === 0) {
@@ -1977,6 +1999,11 @@ export type ImportedTranslationCounts = {
   empty: number;
   /** Entries whose key is not in the source file. */
   unmatched: number;
+  /**
+   * With `requireMatchingInlineTags`: matched entries skipped because their inline tags differ
+   * from the source text's. Counted in `skipped`.
+   */
+  tagMismatchKeys?: string[];
 };
 
 export const getRepositorySourceFileByPath = (
@@ -2043,14 +2070,14 @@ export const persistFileJobTranslations = (
  * Matches each imported entry to a source key: its own key first, then its alias. A source key
  * takes the first entry that names it, so an alias never overwrites an entry matched by key.
  */
-export function resolveImportedEntryKeys(
+export function resolveImportedEntryKeys<SourceKey extends { id: string; key: string }>(
   importedEntries: Record<string, string>,
   keyAliases: Record<string, string>,
-  sourceKeys: ReadonlyArray<{ id: string; key: string }>,
+  sourceKeys: ReadonlyArray<SourceKey>,
 ) {
   const sourceKeyByKey = new Map(sourceKeys.map((sourceKey) => [sourceKey.key, sourceKey]));
   const entries: Record<string, string> = {};
-  const keys: Array<{ id: string; key: string }> = [];
+  const keys: SourceKey[] = [];
   const claim = (key: string, text: string) => {
     const sourceKey = sourceKeyByKey.get(key);
     if (!sourceKey || Object.hasOwn(entries, key)) return false;

@@ -180,6 +180,7 @@ export async function collectCatFilteredExportRows(
         sourceLocale: input.sourceLocale,
         targetLocale: input.targetLocale,
         sourcePath: segment.sourcePath ?? input.sourcePath,
+        ...(segment.inlineTags ? { inlineTags: segment.inlineTags } : {}),
       });
     }
 
