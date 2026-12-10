@@ -200,7 +200,7 @@ func (s *Service) loadExistingTargetWithWarnings(path, targetLocale string) (map
 		if ext := strings.ToLower(filepath.Ext(path)); ext == ".json" || ext == ".jsonc" {
 			// JSON targets may include non-translatable metadata fields (numbers, bools, arrays).
 			// Recover string entries instead of failing the whole run.
-			recovered, recoverErr := parseJSONEntriesLenient(path, content)
+			recovered, recoverErr := translationfileparser.ParseJSONEntriesLenient(path, content)
 			if recoverErr == nil {
 				return recovered, nil, nil
 			}

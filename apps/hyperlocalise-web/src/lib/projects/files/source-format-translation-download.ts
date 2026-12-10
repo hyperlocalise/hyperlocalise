@@ -43,12 +43,10 @@ const SPAN_SOURCE_PAGE_SIZE = 2_000;
 const SRX_SPAN_KEY_PATTERN = /#srx\.\d+$/;
 
 /**
- * JSON-syntax catalogs download as key/value JSON; Lottie, subtitles and PDF have their
- * own writers.
+ * ARB downloads as key/value JSON; Lottie, subtitles and PDF have their own writers. JSON
+ * and JSONC are written into the source file like the other catalogs, keeping its nesting.
  */
 const OWN_DOWNLOAD_FORMATS: ReadonlySet<SupportedTranslationFileFormat> = new Set([
-  "json",
-  "jsonc",
   "arb",
   "lottie",
   "srt",
