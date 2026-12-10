@@ -79,8 +79,13 @@ describe("content editor view registry", () => {
     for (const fileFamily of ["image", "video"] as const) {
       expect(getContentEditorView("limit").availableFor({ fileFamily })).toBe(false);
       expect(getContentEditorView("source").availableFor({ fileFamily })).toBe(false);
+      expect(getContentEditorView("glossary").availableFor({ fileFamily })).toBe(false);
+      expect(getContentEditorView("unicode").availableFor({ fileFamily })).toBe(false);
       expect(getContentEditorView("tm").availableFor({ fileFamily })).toBe(true);
+      expect(getContentEditorView("activity").availableFor({ fileFamily })).toBe(true);
     }
     expect(getContentEditorView("limit").availableFor({ fileFamily: "text" })).toBe(true);
+    expect(getContentEditorView("glossary").availableFor({ fileFamily: "text" })).toBe(true);
+    expect(getContentEditorView("unicode").availableFor({ fileFamily: "text" })).toBe(true);
   });
 });

@@ -65615,6 +65615,22 @@
     "defaultMessage": "Comments",
     "description": "Name of the content editor panel listing comments on the string"
   },
+  "MGURUyiulz": {
+    "defaultMessage": "Glossary",
+    "description": "Name of the content editor panel listing glossary terms found in the string"
+  },
+  "KOtZJqOKGj": {
+    "defaultMessage": "Unicode",
+    "description": "Name of the content editor panel for inserting special characters"
+  },
+  "G9Z9Mzv+BN": {
+    "defaultMessage": "Activity",
+    "description": "Name of the content editor panel with the string's history"
+  },
+  "hNzK5/YrnL": {
+    "defaultMessage": "This string's history isn't available here.",
+    "description": "Shown in the content editor's Activity panel when the string was opened through a task or from the all-files view, where its history can't be shown"
+  },
   "gBKgJqskMU": {
     "defaultMessage": "{panel} · click to open, drag to move",
     "description": "Tooltip on a content editor panel's icon in a side rail while the panel is tucked away or in the background"

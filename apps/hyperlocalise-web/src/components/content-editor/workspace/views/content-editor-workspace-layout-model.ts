@@ -100,6 +100,9 @@ export const CONTENT_EDITOR_LAYOUT_RIGHT_SIDEBAR_VIEWS = [
   "source",
   "agent",
   "limit",
+  "glossary",
+  "unicode",
+  "activity",
 ] as const satisfies readonly ContentEditorViewId[];
 
 /** The left sidebar's tabs: the file tree, as today's files panel. */

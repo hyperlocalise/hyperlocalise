@@ -134,8 +134,10 @@ function AddConceptButton({
 }
 
 /**
- * Glossary guidance for the current segment. Owns the floating glossary panel and publishes the
- * match status shown in the app shell footer, independent of which details tab is visible.
+ * Glossary guidance for the current segment. The floating variant owns the panel the app shell
+ * footer opens and publishes the match status shown there, independent of which details tab is
+ * visible. The docked variant fills a workspace panel, is always open, and leaves the footer to
+ * the floating one.
  */
 export function ContentEditorGlossaryGuidance({
   intelligence,
@@ -156,6 +158,7 @@ export function ContentEditorGlossaryGuidance({
   canEditTranslations = true,
   isTranslationLocked = false,
   onGlossaryTermAdded,
+  variant = "floating",
 }: {
   intelligence: ContentEditorSegmentIntelligence | null;
   isLoading?: boolean;
@@ -175,8 +178,10 @@ export function ContentEditorGlossaryGuidance({
   canEditTranslations?: boolean;
   isTranslationLocked?: boolean;
   onGlossaryTermAdded?: () => void;
+  variant?: "floating" | "docked";
 }) {
   const intl = useIntl();
+  const isDocked = variant === "docked";
   const [isOpen, setIsOpen] = useState(false);
   const segmentScopeKey =
     segmentId ?? `${sourceText}\0${targetText}\0${sourceLocale}\0${targetLocale}`;
@@ -296,21 +301,31 @@ export function ContentEditorGlossaryGuidance({
     );
   }, [glossaryConceptKey, firstVisibleGlossaryConceptId]);
 
+  // The footer's match status and its open event belong to the floating panel alone.
   useEffect(() => {
+    if (isDocked) {
+      return;
+    }
     setCatGlossaryGuidanceStatus(
       isLoading
         ? { ...EMPTY_CAT_GLOSSARY_GUIDANCE_STATUS, isLoading: true }
         : { isLoading: false, matchCount, notRecommendedCount },
     );
-  }, [isLoading, matchCount, notRecommendedCount]);
+  }, [isDocked, isLoading, matchCount, notRecommendedCount]);
 
   useEffect(() => {
+    if (isDocked) {
+      return;
+    }
     return () => {
       setCatGlossaryGuidanceStatus(EMPTY_CAT_GLOSSARY_GUIDANCE_STATUS);
     };
-  }, []);
+  }, [isDocked]);
 
   useEffect(() => {
+    if (isDocked) {
+      return;
+    }
     function handleOpenGlossaryGuidance() {
       setIsOpen(true);
     }
@@ -319,7 +334,7 @@ export function ContentEditorGlossaryGuidance({
     return () => {
       window.removeEventListener(CAT_GLOSSARY_GUIDANCE_OPEN_EVENT, handleOpenGlossaryGuidance);
     };
-  }, []);
+  }, [isDocked]);
 
   function toggleGlossaryConcept(conceptId: string) {
     setExpandedGlossaryConceptIds((current) => {
@@ -339,7 +354,7 @@ export function ContentEditorGlossaryGuidance({
     setIsOpen(false);
   }
 
-  if (!isOpen) {
+  if (!isOpen && !isDocked) {
     return null;
   }
 
@@ -351,7 +366,12 @@ export function ContentEditorGlossaryGuidance({
 
   return (
     <section
-      className="fixed inset-x-2 bottom-[calc(var(--app-shell-plan-footer-height)+0.5rem)] z-50 flex h-[min(44rem,calc(100svh-var(--app-shell-plan-footer-height)-1rem))] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-2xl shadow-black/15 sm:inset-x-auto sm:right-3 sm:w-[38rem]"
+      className={
+        isDocked
+          ? "flex h-full min-h-0 flex-col overflow-hidden bg-background"
+          : "fixed inset-x-2 bottom-[calc(var(--app-shell-plan-footer-height)+0.5rem)] z-50 flex h-[min(44rem,calc(100svh-var(--app-shell-plan-footer-height)-1rem))] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-2xl shadow-black/15 sm:inset-x-auto sm:right-3 sm:w-[38rem]"
+      }
+      data-glossary-guidance={variant}
       aria-label={intl.formatMessage(contentEditorIntelligencePanelMessages.glossaryGuidance)}
       aria-busy={isLoading}
     >
@@ -389,17 +409,19 @@ export function ContentEditorGlossaryGuidance({
             </span>
           ) : null}
         </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-xs"
-          aria-label={intl.formatMessage(
-            contentEditorIntelligencePanelMessages.glossaryGuidanceClose,
-          )}
-          onClick={closePanel}
-        >
-          <XIcon className="size-3.5" />
-        </Button>
+        {isDocked ? null : (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            aria-label={intl.formatMessage(
+              contentEditorIntelligencePanelMessages.glossaryGuidanceClose,
+            )}
+            onClick={closePanel}
+          >
+            <XIcon className="size-3.5" />
+          </Button>
+        )}
       </header>
 
       <ScrollArea className="min-h-0 flex-1">

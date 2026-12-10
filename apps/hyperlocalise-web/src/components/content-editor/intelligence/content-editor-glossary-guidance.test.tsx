@@ -107,6 +107,25 @@ describe("ContentEditorGlossaryGuidance", () => {
     expect(getCatGlossaryGuidanceStatus().matchCount).toBe(0);
   });
 
+  it("shows the docked panel at once, without a close button or a footer status", () => {
+    renderWithContentEditorProviders(
+      <ContentEditorGlossaryGuidance
+        intelligence={intelligenceWithConcept}
+        segmentId="segment-1"
+        sourceText="Reseller"
+        variant="docked"
+      />,
+    );
+
+    const panel = screen.getByRole("region", { name: "Glossary guidance" });
+    expect(panel).toHaveAttribute("data-glossary-guidance", "docked");
+    expect(screen.getAllByText("Reseller").length).toBeGreaterThan(0);
+    expect(
+      screen.queryByRole("button", { name: "Close glossary guidance" }),
+    ).not.toBeInTheDocument();
+    expect(getCatGlossaryGuidanceStatus()).toEqual(EMPTY_CAT_GLOSSARY_GUIDANCE_STATUS);
+  });
+
   it("clears the footer status when unmounted", () => {
     const { unmount } = renderWithContentEditorProviders(
       <ContentEditorGlossaryGuidance

@@ -12,21 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ComponentProps,
-} from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage } from "react-intl";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/primitives/cn";
 
-import { ContentEditorGlossaryGuidance } from "@/components/content-editor/intelligence/content-editor-glossary-guidance";
 import { ContentEditorEditorIssuesSection } from "@/components/content-editor/issues/content-editor-editor-issues-section";
 import { ContentEditorSegmentKeyMeta } from "@/components/content-editor/segment/content-editor-segment-key-meta";
 import { ContentEditorSideBySidePanelSkeleton } from "@/components/content-editor/side-by-side/content-editor-side-by-side-panel";
@@ -35,6 +27,7 @@ import type { ContentEditorSegment } from "@/components/content-editor/shared/ty
 import { contentEditorWorkspaceMessages } from "@/components/content-editor/shared/content-editor.messages";
 
 import { useContentEditorWorkspace } from "./content-editor-workspace-context";
+import { ContentEditorWorkspaceGlossaryGuidance } from "./content-editor-workspace-glossary-guidance";
 import type { ContentEditorWorkspacePersona } from "./content-editor-workspace-persona";
 import { contentEditorWorkspaceViewMessages } from "./content-editor-workspace.messages";
 import { ContentEditorWorkspaceHost } from "./content-editor-workspace-host";
@@ -55,7 +48,6 @@ import {
   selectDetailsSegment,
   selectEditorNavigation,
   selectIssueStringLink,
-  selectSegmentIntelligence,
   selectWorkspacePermissions,
 } from "./views/content-editor-workspace-view-model";
 
@@ -84,35 +76,6 @@ function useIsCompactWorkspace(viewMode: string) {
   }, [element, viewMode]);
   return { isCompact, workspaceRef };
 }
-
-/**
- * Reads the segment's fields itself, so typing re-renders the glossary guidance
- * and not the whole workspace view around it.
- */
-const SegmentGlossaryGuidance = observer(function SegmentGlossaryGuidance({
-  segment,
-  ...props
-}: Omit<
-  ComponentProps<typeof ContentEditorGlossaryGuidance>,
-  | "segmentId"
-  | "sourceText"
-  | "targetText"
-  | "sourceLocale"
-  | "targetLocale"
-  | "isTranslationLocked"
-> & { segment: ContentEditorSegment }) {
-  return (
-    <ContentEditorGlossaryGuidance
-      {...props}
-      segmentId={segment.id}
-      sourceText={segment.sourceText}
-      targetText={segment.targetText}
-      sourceLocale={segment.sourceLocale}
-      targetLocale={segment.targetLocale}
-      isTranslationLocked={Boolean(segment.isLocked)}
-    />
-  );
-});
 
 /**
  * Lays out the workspace's views for the current view mode and width. The views read
@@ -408,28 +371,12 @@ const ContentEditorWorkspaceSegmentExtras = observer(
     }
 
     const { shell, organizationSlug, projectId } = inputs;
-    const { canAddComment, isNativeProject } = selectWorkspacePermissions(store);
+    const { canAddComment } = selectWorkspacePermissions(store);
     const issue = selectIssueStringLink(store, segment);
 
     return (
       <>
-        <SegmentGlossaryGuidance
-          segment={segment}
-          intelligence={selectSegmentIntelligence(store, segment.id)}
-          isLoading={store.isLoadingConcordance}
-          organizationSlug={organizationSlug}
-          projectId={projectId}
-          teamGlossaries={shell.fileContext.teamGlossaries}
-          contributorTeams={shell.fileContext.contributorTeams}
-          projectTeamId={shell.fileContext.projectTeamId}
-          canContributeTeamGlossary={
-            Boolean(shell.fileContext.canContributeTeamGlossary) && isNativeProject
-          }
-          teamName={shell.fileContext.teamName}
-          projectTeamSlug={shell.fileContext.projectTeamSlug}
-          canEditTranslations={shell.fileContext.canEditTranslations !== false}
-          onGlossaryTermAdded={() => inputs.onReloadConcordance?.(segment.id)}
-        />
+        <ContentEditorWorkspaceGlossaryGuidance segment={segment} variant="floating" />
         {issue.showNativeIssues && organizationSlug && projectId ? (
           <ContentEditorEditorIssuesSection
             organizationSlug={organizationSlug}

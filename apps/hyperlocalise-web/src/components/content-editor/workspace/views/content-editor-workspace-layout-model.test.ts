@@ -62,11 +62,23 @@ describe("content editor layout model", () => {
     expect(contentEditorLayoutStorageKey("strings")).toBe("content-editor-layout:v1:strings");
   });
 
-  it("puts every Details tool, QA checks and comments in the sidebar, TM first", () => {
+  it("puts every tool in the sidebar, TM first and glossary, Unicode and activity last", () => {
     expect([...CONTENT_EDITOR_LAYOUT_RIGHT_SIDEBAR_VIEWS].sort()).toEqual(
-      [...CONTENT_EDITOR_DETAILS_VIEW_IDS, "qa", "comments"].sort(),
+      [
+        ...CONTENT_EDITOR_DETAILS_VIEW_IDS,
+        "qa",
+        "comments",
+        "glossary",
+        "unicode",
+        "activity",
+      ].sort(),
     );
     expect(CONTENT_EDITOR_LAYOUT_RIGHT_SIDEBAR_VIEWS[0]).toBe("tm");
+    expect(CONTENT_EDITOR_LAYOUT_RIGHT_SIDEBAR_VIEWS.slice(-3)).toEqual([
+      "glossary",
+      "unicode",
+      "activity",
+    ]);
   });
 
   it("starts with today's side-by-side arrangement", () => {
