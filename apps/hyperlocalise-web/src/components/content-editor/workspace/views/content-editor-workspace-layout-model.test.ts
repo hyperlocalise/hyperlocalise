@@ -19,8 +19,11 @@ import {
   contentEditorLayoutFamilyForFileFamily,
   contentEditorLayoutStorageKey,
   createDefaultContentEditorLayout,
+  contentEditorLayoutSlotOf,
   normalizeContentEditorLayout,
   selectVisibleLayoutViews,
+  toggleContentEditorLayoutCenterMaximized,
+  toggleContentEditorLayoutSlot,
   type ContentEditorLayoutModel,
   type ContentEditorLayoutTabset,
 } from "./content-editor-workspace-layout-model";
@@ -149,5 +152,87 @@ describe("content editor layout model", () => {
     const maximized = createDefaultContentEditorLayout("strings");
     maximized.maximizedTabsetId = "right";
     expect(selectVisibleLayoutViews(maximized)).toEqual(["tm"]);
+  });
+
+  describe("slots", () => {
+    /** Files on the left, Grid above QA in the middle, the Details tools on the right. */
+    function fourSlotLayout(): ContentEditorLayoutModel {
+      const model = createDefaultContentEditorLayout("strings");
+      if (model.root.type !== "split") throw new Error("expected a split");
+      const [centerTabset, right] = model.root.children;
+      model.root.children = [
+        {
+          type: "tabset",
+          id: "left",
+          collapsible: true,
+          tabPlacement: "left",
+          tabs: [{ id: "files", data: { view: "files" } }],
+        },
+        {
+          type: "split",
+          id: "middle",
+          orientation: "vertical",
+          children: [
+            centerTabset!,
+            {
+              type: "tabset",
+              id: "bottom",
+              collapsible: true,
+              tabs: [{ id: "qa", data: { view: "qa" } }],
+            },
+          ],
+        },
+        right!,
+      ];
+      return model;
+    }
+
+    it("names each area by its side of the centre", () => {
+      const model = fourSlotLayout();
+      expect(contentEditorLayoutSlotOf(model, "left")).toBe("left");
+      expect(contentEditorLayoutSlotOf(model, "right")).toBe("right");
+      expect(contentEditorLayoutSlotOf(model, "bottom")).toBe("bottom");
+      expect(contentEditorLayoutSlotOf(model, CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID)).toBeNull();
+      expect(contentEditorLayoutSlotOf(model, "missing")).toBeNull();
+    });
+
+    it("reads left as after the centre in a right-to-left layout", () => {
+      const model = fourSlotLayout();
+      expect(contentEditorLayoutSlotOf(model, "left", { isRtl: true })).toBe("right");
+      expect(contentEditorLayoutSlotOf(model, "right", { isRtl: true })).toBe("left");
+      expect(contentEditorLayoutSlotOf(model, "bottom", { isRtl: true })).toBe("bottom");
+    });
+
+    it("collapses an area's panels, then opens them again", () => {
+      const model = fourSlotLayout();
+      const collapsed = toggleContentEditorLayoutSlot(model, "bottom")!;
+      expect(tabsets(collapsed).find((tabset) => tabset.id === "bottom")?.collapsed).toBe(true);
+      expect(selectVisibleLayoutViews(collapsed)).not.toContain("qa");
+
+      const opened = toggleContentEditorLayoutSlot(collapsed, "bottom")!;
+      expect(tabsets(opened).find((tabset) => tabset.id === "bottom")?.collapsed).toBe(false);
+      expect(selectVisibleLayoutViews(opened)).toContain("qa");
+    });
+
+    it("toggles the area on the person's left in a right-to-left layout", () => {
+      const model = fourSlotLayout();
+      const toggled = toggleContentEditorLayoutSlot(model, "left", { isRtl: true })!;
+      expect(tabsets(toggled).find((tabset) => tabset.id === "right")?.collapsed).toBe(true);
+      expect(tabsets(toggled).find((tabset) => tabset.id === "left")?.collapsed).toBeFalsy();
+    });
+
+    it("has nothing to toggle where there's no area", () => {
+      const model = createDefaultContentEditorLayout("strings");
+      expect(toggleContentEditorLayoutSlot(model, "left")).toBeNull();
+      expect(toggleContentEditorLayoutSlot(model, "bottom")).toBeNull();
+    });
+
+    it("maximizes the centre and restores it", () => {
+      const model = createDefaultContentEditorLayout("strings");
+      const maximized = toggleContentEditorLayoutCenterMaximized(model);
+      expect(maximized.maximizedTabsetId).toBe(CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID);
+      expect(selectVisibleLayoutViews(maximized)).toEqual(["grid"]);
+      expect(toggleContentEditorLayoutCenterMaximized(maximized)).toEqual(model);
+    });
   });
 });

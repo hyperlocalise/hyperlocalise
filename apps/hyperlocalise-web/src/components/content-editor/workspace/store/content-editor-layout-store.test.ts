@@ -112,4 +112,26 @@ describe("ContentEditorLayoutPersistenceController", () => {
     controller.dispose();
     expect(storage.setItem).toHaveBeenCalledTimes(2);
   });
+
+  it("toggles an area and the maximized centre through the host", () => {
+    const layout = new ContentEditorLayoutStore({ readSavedLayout: () => null });
+    layout.openFamily("strings");
+
+    expect(layout.toggleSlot("left")).toBe(false);
+    expect(layout.pendingModel).toBeNull();
+
+    expect(layout.toggleSlot("right")).toBe(true);
+    layout.handleModelChanged(layout.pendingModel!, userChange("set-model"));
+    expect(layout.isVisible("tm")).toBe(false);
+
+    layout.toggleCenterMaximized();
+    expect(layout.pendingModel?.maximizedTabsetId).toBe("center");
+    // A second press before the host applies the first undoes it.
+    layout.toggleCenterMaximized();
+    expect(layout.pendingModel?.maximizedTabsetId).toBeUndefined();
+
+    // Layout shortcuts go on the undo stack like any other change.
+    layout.undo();
+    expect(layout.pendingModel).toEqual(createDefaultContentEditorLayout("strings"));
+  });
 });

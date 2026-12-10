@@ -16,7 +16,14 @@ import { useHotkeys } from "react-hotkeys-hook";
 
 import { getCatShortcutHotkey } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
 
-import type { ContentEditorWorkspaceUiStore } from "./store/content-editor-workspace-ui-store";
+import {
+  findContentEditorWorkspaceElement,
+  focusContentEditorLayoutTab,
+  isRightToLeft,
+} from "./content-editor-workspace-dom";
+import type { ContentEditorWorkspaceOrchestrator } from "./content-editor-workspace-orchestrator";
+import type { ContentEditorLayoutSlot } from "./views/content-editor-workspace-layout-model";
+import { isDockingLayoutShown } from "./views/content-editor-workspace-view-model";
 
 const STRING_SEARCH_SELECTOR = "[data-content-editor-string-search='true']";
 const COMMENT_INPUT_SELECTOR = "[data-cat-comment-input='true']";
@@ -66,26 +73,88 @@ export function readSelectedText(): string {
   return window.getSelection()?.toString().trim() ?? "";
 }
 
+/** The panel number from a Ctrl/⌘+Alt+digit press; Alt changes `key` on macOS, so read `code`. */
+function panelNumberFromEvent(event: KeyboardEvent) {
+  const match = /^(?:Digit|Numpad)([1-9])$/.exec(event.code) ?? /^([1-9])$/.exec(event.key);
+  return match ? Number(match[1]) : null;
+}
+
 /** Shortcuts that act on the page chrome rather than the selected string. */
 export function useContentEditorChromeHotkeys({
-  ui,
+  workspace,
   hasFilesPanel,
 }: {
-  ui: ContentEditorWorkspaceUiStore;
+  workspace: ContentEditorWorkspaceOrchestrator;
   hasFilesPanel: boolean;
 }) {
+  const ui = workspace.ui;
+  const layout = workspace.layout;
+  // Read while rendering, so an observer caller re-binds when the docking host comes or goes.
+  const isDocked = isDockingLayoutShown(workspace);
+  const toggleSlot = (slot: ContentEditorLayoutSlot) =>
+    layout.toggleSlot(slot, { isRtl: isRightToLeft(findContentEditorWorkspaceElement()) });
+
+  // With docking, the left and right areas of the layout; otherwise (or when the layout
+  // has no such area) the files and Details panels, as before.
   useHotkeys(
     getCatShortcutHotkey("toggleFilesPanel"),
-    () => ui.toggleFilesPanel(),
-    { enabled: hasFilesPanel, enableOnFormTags: false, preventDefault: true },
-    [hasFilesPanel, ui],
+    () => {
+      if (isDocked && toggleSlot("left")) {
+        return;
+      }
+      if (hasFilesPanel) {
+        ui.toggleFilesPanel();
+      }
+    },
+    { enabled: hasFilesPanel || isDocked, enableOnFormTags: false, preventDefault: true },
+    [hasFilesPanel, isDocked, layout, ui],
   );
 
   useHotkeys(
     getCatShortcutHotkey("toggleDetailsPanel"),
-    () => ui.toggleDetailsPanel(),
+    () => {
+      if (isDocked) {
+        toggleSlot("right");
+        return;
+      }
+      ui.toggleDetailsPanel();
+    },
     { enableOnFormTags: false, preventDefault: true },
-    [ui],
+    [isDocked, layout, ui],
+  );
+
+  useHotkeys(
+    getCatShortcutHotkey("toggleBottomPanel"),
+    () => toggleSlot("bottom"),
+    { enabled: isDocked, enableOnFormTags: false, preventDefault: true },
+    [isDocked, layout],
+  );
+
+  useHotkeys(
+    getCatShortcutHotkey("maximizeCenter"),
+    () => layout.toggleCenterMaximized(),
+    { enabled: isDocked, enableOnFormTags: false, preventDefault: true },
+    [isDocked, layout],
+  );
+
+  useHotkeys(
+    getCatShortcutHotkey("resetLayout"),
+    () => layout.resetLayout(),
+    { enabled: isDocked, enableOnFormTags: false, preventDefault: true },
+    [isDocked, layout],
+  );
+
+  useHotkeys(
+    getCatShortcutHotkey("focusPanel"),
+    (event) => {
+      const number = panelNumberFromEvent(event);
+      const view = number ? layout.visibleViews[number - 1] : undefined;
+      if (view) {
+        focusContentEditorLayoutTab(view);
+      }
+    },
+    { enabled: isDocked, enableOnFormTags: false, preventDefault: true },
+    [isDocked, layout],
   );
 
   useHotkeys(

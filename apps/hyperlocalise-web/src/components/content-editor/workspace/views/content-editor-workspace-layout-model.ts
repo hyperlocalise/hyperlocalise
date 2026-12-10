@@ -340,3 +340,115 @@ export function selectVisibleLayoutViews(model: ContentEditorLayoutModel): Conte
   }
   return views;
 }
+
+/**
+ * Where a tabset sits around the centre, as the person sees it. The first split it shares
+ * with the centre decides: a horizontal split makes it a left or right area, a vertical one
+ * a top or bottom area. In a right-to-left layout, "left" is after the centre.
+ */
+export type ContentEditorLayoutSlot = "left" | "right" | "top" | "bottom";
+
+type LayoutPathStep = { node: ContentEditorLayoutNode; index: number };
+
+function pathTo(node: ContentEditorLayoutNode, id: string): LayoutPathStep[] | null {
+  if (node.type === "tabset") {
+    return node.id === id ? [] : null;
+  }
+  for (const [index, child] of node.children.entries()) {
+    const rest = pathTo(child, id);
+    if (rest) {
+      return [{ node, index }, ...rest];
+    }
+  }
+  return null;
+}
+
+/** The slot a docked tabset is in, or null for the centre and tabsets outside the layout. */
+export function contentEditorLayoutSlotOf(
+  model: ContentEditorLayoutModel,
+  tabsetId: string,
+  { isRtl = false }: { isRtl?: boolean } = {},
+): ContentEditorLayoutSlot | null {
+  if (tabsetId === CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID) {
+    return null;
+  }
+  const toCenter = pathTo(model.root, CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID);
+  const toTabset = pathTo(model.root, tabsetId);
+  if (!toCenter || !toTabset) {
+    return null;
+  }
+  for (const [depth, step] of toTabset.entries()) {
+    const centerStep = toCenter[depth];
+    if (!centerStep || centerStep.node !== step.node || step.node.type !== "split") {
+      return null;
+    }
+    if (centerStep.index === step.index) {
+      continue;
+    }
+    const isBefore = step.index < centerStep.index;
+    if (step.node.orientation === "vertical") {
+      return isBefore ? "top" : "bottom";
+    }
+    return isBefore !== isRtl ? "left" : "right";
+  }
+  return null;
+}
+
+function collectTabsets(node: ContentEditorLayoutNode, found: ContentEditorLayoutTabset[] = []) {
+  if (node.type === "tabset") {
+    found.push(node);
+  } else {
+    for (const child of node.children) collectTabsets(child, found);
+  }
+  return found;
+}
+
+function updateTabsets(
+  node: ContentEditorLayoutNode,
+  update: (tabset: ContentEditorLayoutTabset) => ContentEditorLayoutTabset,
+): ContentEditorLayoutNode {
+  if (node.type === "tabset") {
+    return update(node);
+  }
+  return { ...node, children: node.children.map((child) => updateTabsets(child, update)) };
+}
+
+/**
+ * Collapses every panel in a slot, or opens them all when they're all collapsed already.
+ * Returns null when the slot has no panel that can collapse, so there's nothing to toggle.
+ */
+export function toggleContentEditorLayoutSlot(
+  model: ContentEditorLayoutModel,
+  slot: ContentEditorLayoutSlot,
+  options: { isRtl?: boolean } = {},
+): ContentEditorLayoutModel | null {
+  const ids = new Set(
+    collectTabsets(model.root)
+      .filter((tabset) => tabset.collapsible)
+      .filter((tabset) => contentEditorLayoutSlotOf(model, tabset.id, options) === slot)
+      .map((tabset) => tabset.id),
+  );
+  if (ids.size === 0) {
+    return null;
+  }
+  const anyOpen = collectTabsets(model.root).some(
+    (tabset) => ids.has(tabset.id) && !tabset.collapsed,
+  );
+  return {
+    ...model,
+    root: updateTabsets(model.root, (tabset) =>
+      ids.has(tabset.id) ? { ...tabset, collapsed: anyOpen } : tabset,
+    ),
+  };
+}
+
+/** Maximizes the centre over the other panels, or restores them. */
+export function toggleContentEditorLayoutCenterMaximized(
+  model: ContentEditorLayoutModel,
+): ContentEditorLayoutModel {
+  const { maximizedTabsetId, ...rest } = model;
+  if (maximizedTabsetId === CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID) {
+    return rest;
+  }
+  return { ...rest, maximizedTabsetId: CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID };
+}

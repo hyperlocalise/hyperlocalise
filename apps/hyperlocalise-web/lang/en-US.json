@@ -65422,5 +65422,89 @@
   "IKRvRUuLl3": {
     "defaultMessage": "Comments",
     "description": "Name of the content editor panel listing comments on the string"
+  },
+  "2svba25U81": {
+    "defaultMessage": "{panel} can't be moved anywhere.",
+    "description": "Content editor: screen reader announcement when a panel can't be moved with the keyboard. {panel} is the panel's name"
+  },
+  "32VcPpfwuV": {
+    "defaultMessage": "Into the right rail",
+    "description": "Content editor: caption while dragging a panel over the strip of panel icons on the right side of the editor"
+  },
+  "40iJXLeUwP": {
+    "defaultMessage": "Go to panel 1–9",
+    "description": "Keyboard shortcuts dialog row for moving focus to the first, second, … ninth panel on screen in the content editor"
+  },
+  "9Q7A72m/Ta": {
+    "defaultMessage": "Next to {panel}, on the right",
+    "description": "Content editor: caption while dragging a panel over a target that places it to the right of another panel. {panel} is that panel's name, such as Grid"
+  },
+  "FDkOkcZN6A": {
+    "defaultMessage": "Along the left of the editor",
+    "description": "Content editor: caption while dragging a panel over a target that places it along the whole left side of the editor"
+  },
+  "FhrewQJKCu": {
+    "defaultMessage": "Below {panel}",
+    "description": "Content editor: caption while dragging a panel over a target that places it below another panel. {panel} is that panel's name, such as Grid"
+  },
+  "GBLwe0q6cq": {
+    "defaultMessage": "{panel} stays where it was.",
+    "description": "Content editor: screen reader announcement when moving a panel with the keyboard is cancelled. {panel} is the panel's name"
+  },
+  "HwZJ8SbBa5": {
+    "defaultMessage": "Reset layout",
+    "description": "Keyboard shortcuts dialog row for putting every content editor panel back where it started"
+  },
+  "HxPrAdffi9": {
+    "defaultMessage": "Into the left rail",
+    "description": "Content editor: caption while dragging a panel over the strip of panel icons on the left side of the editor"
+  },
+  "JQHG7aaM4Q": {
+    "defaultMessage": "Along the right of the editor",
+    "description": "Content editor: caption while dragging a panel over a target that places it along the whole right side of the editor"
+  },
+  "L7ZGuv33tS": {
+    "defaultMessage": "Maximize or restore the editor",
+    "description": "Keyboard shortcuts dialog row for letting the editing area fill the page, hiding the side panels, or bringing them back"
+  },
+  "LCxqLzthCe": {
+    "defaultMessage": "Next to {panel}, on the left",
+    "description": "Content editor: caption while dragging a panel over a target that places it to the left of another panel. {panel} is that panel's name, such as Grid"
+  },
+  "NwYu8JQQqQ": {
+    "defaultMessage": "Moved {panel}. {place}.",
+    "description": "Content editor: screen reader announcement after a panel is moved with the keyboard. {panel} is the panel's name; {place} is where it went, such as Below Grid"
+  },
+  "ObE8gk4Gy9": {
+    "defaultMessage": "Drop on a target to place the panel. Esc cancels.",
+    "description": "Content editor: hint shown the first time someone drags a panel, at the top of the editor"
+  },
+  "RDivfPmCMX": {
+    "defaultMessage": "Along the bottom of the editor",
+    "description": "Content editor: caption while dragging a panel over a target that places it along the whole bottom of the editor"
+  },
+  "fUw5O0Pipa": {
+    "defaultMessage": "Along the top of the editor",
+    "description": "Content editor: caption while dragging a panel over a target that places it along the whole top of the editor"
+  },
+  "hXwMKn3UCt": {
+    "defaultMessage": "Show or hide bottom panel",
+    "description": "Keyboard shortcuts dialog row for collapsing or opening the panels below the editor"
+  },
+  "p8tTh4rXZ6": {
+    "defaultMessage": "Moving {panel}. Use the arrow keys to choose where it goes, then press Enter. Esc cancels.",
+    "description": "Content editor: screen reader announcement when someone starts moving a panel with the keyboard. {panel} is the panel's name"
+  },
+  "uhPF9UBvpa": {
+    "defaultMessage": "Add as a tab in {panel}",
+    "description": "Content editor: caption while dragging a panel over a target that adds it as a tab next to another panel. {panel} is that panel's name, such as TM"
+  },
+  "y1PtdJTpSc": {
+    "defaultMessage": "Above {panel}",
+    "description": "Content editor: caption while dragging a panel over a target that places it above another panel. {panel} is that panel's name, such as Grid"
+  },
+  "zzKnktXE9T": {
+    "defaultMessage": "{place}. {position} of {count}.",
+    "description": "Content editor: screen reader announcement while choosing where to move a panel with the keyboard. {place} is where it would go, such as Below Grid; {position} and {count} are numbers"
   }
 }

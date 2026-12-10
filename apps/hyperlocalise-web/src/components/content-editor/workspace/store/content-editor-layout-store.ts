@@ -18,8 +18,11 @@ import {
   createDefaultContentEditorLayout,
   normalizeContentEditorLayout,
   selectVisibleLayoutViews,
+  toggleContentEditorLayoutCenterMaximized,
+  toggleContentEditorLayoutSlot,
   type ContentEditorLayoutFamily,
   type ContentEditorLayoutModel,
+  type ContentEditorLayoutSlot,
 } from "../views/content-editor-workspace-layout-model";
 
 /** Why the model changed, as the workspace host reports it. */
@@ -130,6 +133,33 @@ export class ContentEditorLayoutStore {
   resetLayout() {
     if (this.family) {
       this.requestModel(createDefaultContentEditorLayout(this.family));
+    }
+  }
+
+  /** The model to change next: a change already asked for, or else the current one. */
+  private get latestModel() {
+    return this.pendingModel ?? this.model;
+  }
+
+  /**
+   * Collapses the panels in a slot, or opens them. Returns false when the slot has none,
+   * so a shortcut can fall back to what it did before docking.
+   */
+  toggleSlot(slot: ContentEditorLayoutSlot, options: { isRtl?: boolean } = {}) {
+    const model = this.latestModel;
+    const next = model ? toggleContentEditorLayoutSlot(model, slot, options) : null;
+    if (!next) {
+      return false;
+    }
+    this.requestModel(next);
+    return true;
+  }
+
+  /** Maximizes the centre over the other panels, or restores them. */
+  toggleCenterMaximized() {
+    const model = this.latestModel;
+    if (model) {
+      this.requestModel(toggleContentEditorLayoutCenterMaximized(model));
     }
   }
 

@@ -51,6 +51,11 @@ export function isDockedWorkspace(store: Workspace) {
   return store.ui.dockingWorkspaceEnabled && !store.viewInputs.isCompact;
 }
 
+/** True when the docking host is on screen, so layout shortcuts have panels to act on. */
+export function isDockingLayoutShown(store: Workspace) {
+  return isDockedWorkspace(store) && store.ui.viewMode !== "multilingual";
+}
+
 /** Where the selected string sits in the queue, and whether there is one before or after it. */
 export function selectEditorNavigation(store: Workspace) {
   const { shell, queueSegments, selectedSegment, queuePagination, hasMoreQueue } =

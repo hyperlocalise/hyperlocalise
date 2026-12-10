@@ -24,6 +24,7 @@ import {
 } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
 import { contentEditorShortcutsDialogMessages as messages } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
+import { isDockingLayoutShown } from "@/components/content-editor/workspace/views/content-editor-workspace-view-model";
 import {
   Dialog,
   DialogContent,
@@ -64,6 +65,7 @@ export const ContentEditorShortcutsDialog = observer(function ContentEditorShort
   const isMac = useIsMac();
   const store = useOptionalCatWorkspace();
   const hintSwitchId = useId();
+  const isDocked = store ? isDockingLayoutShown(store) : false;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -85,7 +87,7 @@ export const ContentEditorShortcutsDialog = observer(function ContentEditorShort
                   {intl.formatMessage(GROUP_LABELS[group])}
                 </h3>
                 <dl className="divide-y divide-border">
-                  {getCatShortcutDialogRows(isMac, group).map(
+                  {getCatShortcutDialogRows(isMac, group, { isDocked }).map(
                     ({ id, label, keys, alternateKeys }) => (
                       <div key={id} className="flex items-center justify-between gap-4 py-2">
                         <dt className="text-sm text-foreground">{intl.formatMessage(label)}</dt>
