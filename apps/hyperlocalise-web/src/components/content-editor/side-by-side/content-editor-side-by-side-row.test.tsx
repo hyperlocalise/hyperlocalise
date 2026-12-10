@@ -1119,4 +1119,22 @@ describe("ContentEditorSideBySideRow in Compact density", () => {
     expect(container.querySelector('[data-slot="row-toolbar"]')).toBeNull();
     expect(screen.getByText("high impact")).toBeInTheDocument();
   });
+
+  it("marks the text that One line per segment clips, and which row is open", () => {
+    const { container, rerender, props, workspace } = renderRow({ isFocused: false });
+
+    const row = container.querySelector("[data-segment-row]");
+    expect(row).not.toHaveAttribute("data-focused");
+    const texts = container.querySelectorAll('[data-slot="segment-text"]');
+    expect(texts.length).toBeGreaterThanOrEqual(1);
+    expect(texts[0]).toHaveTextContent(props.segment.sourceText);
+
+    rerender(
+      <ContentEditorWorkspaceContext.Provider value={workspace}>
+        <ContentEditorSideBySideRow {...props} isFocused />
+      </ContentEditorWorkspaceContext.Provider>,
+    );
+
+    expect(container.querySelector("[data-segment-row]")).toHaveAttribute("data-focused", "true");
+  });
 });

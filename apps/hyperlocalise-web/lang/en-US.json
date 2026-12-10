@@ -65282,5 +65282,49 @@
   "3wFY4iC3df": {
     "defaultMessage": "Long text is cut off with an ellipsis. The selected row always shows it in full.",
     "description": "Helper text under the one line per segment switch"
+  },
+  "sht0O9Eota": {
+    "defaultMessage": "Row size",
+    "description": "Button in the content editor grid header that opens the row size settings"
+  },
+  "tCrpfyEb1t": {
+    "defaultMessage": "Row size",
+    "description": "Heading of the row size choices in the content editor row size menu"
+  },
+  "ZTV8vGQEBh": {
+    "defaultMessage": "Comfortable",
+    "description": "Row size option in the content editor: roomy rows with boxed cells"
+  },
+  "bbmHlBe60J": {
+    "defaultMessage": "Compact",
+    "description": "Row size option in the content editor: short rows that fit more strings"
+  },
+  "UEbhj3He8x": {
+    "defaultMessage": "One line per segment",
+    "description": "Toggle in the content editor row size menu: clip every row except the open one to one line"
+  },
+  "v3QSpHUP/T": {
+    "defaultMessage": "See about twice as many strings: try Compact rows",
+    "description": "Title of the one-time card in the content editor that suggests Compact rows"
+  },
+  "sW4cmoyGZy": {
+    "defaultMessage": "You can change this any time from Row size or in Settings.",
+    "description": "Body of the one-time card in the content editor that suggests Compact rows"
+  },
+  "QKO+f/WSg2": {
+    "defaultMessage": "Try it",
+    "description": "Button on the Compact rows card that switches the editor to Compact rows"
+  },
+  "LwPl+e+yXh": {
+    "defaultMessage": "Keep current",
+    "description": "Button on the Compact rows card that keeps the current row size and closes the card"
+  },
+  "m1ux+OsgWB": {
+    "defaultMessage": "Comfortable",
+    "description": "Caption under the 'before' picture on the Compact rows card"
+  },
+  "ikmhSoOprn": {
+    "defaultMessage": "Compact",
+    "description": "Caption under the 'after' picture on the Compact rows card"
   }
 }
