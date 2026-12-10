@@ -172,6 +172,7 @@ func (api *gitlabEgressAPI) register(mux *http.ServeMux, verifier SessionVerifie
 func (api *gitlabEgressAPI) serveEgress(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	if api.pool == nil {
+		slog.Warn("gitlab egress unavailable: no database pool")
 		writeGitLabEgressError(w, http.StatusServiceUnavailable, "gitlab_egress_unavailable", "Fixed egress addresses are temporarily unavailable")
 		return
 	}
