@@ -140,10 +140,21 @@ func TestSerializeTMX_ThenParse_RoundTripHLMDPH(t *testing.T) {
 	if len(candidates) != 1 {
 		t.Fatalf("Parse() len = %d, want 1", len(candidates))
 	}
-	if strings.Contains(candidates[0].SourceText, "\x1e") {
-		t.Fatalf("expected control chars stripped from export, got %q", candidates[0].SourceText)
+	if !strings.Contains(tmx, `<ph x="1" type="x-HLMDPH_8E6DFE8F53EA_0">`) {
+		t.Fatalf("expected internal placeholder exported as <ph>, got %s", tmx)
 	}
-	if strings.Contains(candidates[0].SourceText, "HLMDPH_") {
-		t.Fatalf("expected internal placeholder removed from export, got %q", candidates[0].SourceText)
+	if candidates[0].SourceText != row.SourceText {
+		t.Fatalf("expected internal placeholder restored on import, got %q", candidates[0].SourceText)
+	}
+}
+
+func TestParseTMXKeepsOtherPlaceholderContent(t *testing.T) {
+	tmx := `<tmx version="1.4"><header srclang="en"/><body><tu><tuv xml:lang="en"><seg>Use <ph x="1">&lt;b&gt;</ph>bold</seg></tuv><tuv xml:lang="fr"><seg>Utilisez <ph x="1">&lt;b&gt;</ph>gras</seg></tuv></tu></body></tmx>`
+	candidates, issues, _ := ParseTMX(tmx)
+	if len(issues) != 0 || len(candidates) != 1 {
+		t.Fatalf("ParseTMX() candidates=%+v issues=%+v", candidates, issues)
+	}
+	if candidates[0].SourceText != "Use <b>bold" {
+		t.Fatalf("expected third-party <ph> content kept as text, got %q", candidates[0].SourceText)
 	}
 }

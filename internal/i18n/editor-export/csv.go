@@ -3,6 +3,7 @@ package editor_export
 import (
 	"bytes"
 	"encoding/csv"
+	"encoding/json"
 	"fmt"
 	"strings"
 )
@@ -23,21 +24,97 @@ func escapeCSVCell(value string) string {
 	return value
 }
 
+// csvInlineTagsColumn holds a row's inline tags as JSON, so an import can turn
+// the tags written into the text cells back into placeholders.
+const csvInlineTagsColumn = "inline_tags"
+
+func rowsHaveInlineTags(rows []Row) bool {
+	for _, row := range rows {
+		if len(row.InlineTags) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// spreadsheetHeader is the CSV/XLSX header; the inline_tags column is added
+// only when a row has inline tags.
+func spreadsheetHeader(withInlineTags bool) []string {
+	if !withInlineTags {
+		return csvHeader
+	}
+	header := make([]string, 0, len(csvHeader)+1)
+	header = append(header, csvHeader...)
+	return append(header, csvInlineTagsColumn)
+}
+
+// spreadsheetCells returns one row's CSV/XLSX cells: inline tags appear as the
+// tags they stand for.
+func spreadsheetCells(row Row, withInlineTags bool) []string {
+	cells := []string{
+		row.Key,
+		row.SourceLocale,
+		row.TargetLocale,
+		readableInternalSegmentPlaceholders(row.SourceText, row.InlineTags),
+		readableInternalSegmentPlaceholders(row.TargetText, row.InlineTags),
+		row.SourcePath,
+	}
+	if withInlineTags {
+		cells = append(cells, encodeInlineTags(row.InlineTags))
+	}
+	return cells
+}
+
+func encodeInlineTags(tags map[string]string) string {
+	if len(tags) == 0 {
+		return ""
+	}
+	// json.Marshal sorts map keys, so the cell is stable.
+	encoded, err := json.Marshal(tags)
+	if err != nil {
+		return ""
+	}
+	return string(encoded)
+}
+
+func decodeInlineTags(cell string) map[string]string {
+	cell = strings.TrimSpace(cell)
+	if cell == "" {
+		return nil
+	}
+	var tags map[string]string
+	if err := json.Unmarshal([]byte(cell), &tags); err != nil {
+		return nil
+	}
+	return tags
+}
+
+// spreadsheetRow reads one CSV/XLSX record, restoring inline tags in the text.
+func spreadsheetRow(record []string, index map[string]int) (Row, bool) {
+	key := strings.TrimSpace(csvCell(record, index, "key"))
+	if key == "" {
+		return Row{}, false
+	}
+	tags := decodeInlineTags(csvCell(record, index, csvInlineTagsColumn))
+	return Row{
+		Key:          key,
+		SourceLocale: strings.TrimSpace(csvCell(record, index, "source_locale")),
+		TargetLocale: strings.TrimSpace(csvCell(record, index, "target_locale")),
+		SourceText:   restoreSpreadsheetPlaceholders(csvCell(record, index, "source_text"), tags),
+		TargetText:   restoreSpreadsheetPlaceholders(csvCell(record, index, "target_text"), tags),
+		SourcePath:   strings.TrimSpace(csvCell(record, index, "source_path")),
+		InlineTags:   tags,
+	}, true
+}
+
 // SerializeCSV writes a UTF-8 CSV export matching the web CAT filtered export.
 func SerializeCSV(rows []Row) []byte {
+	withInlineTags := rowsHaveInlineTags(rows)
 	var b strings.Builder
-	b.WriteString(strings.Join(csvHeader, ","))
+	b.WriteString(strings.Join(spreadsheetHeader(withInlineTags), ","))
 	b.WriteByte('\n')
 	for _, row := range rows {
-		cells := []string{
-			row.Key,
-			row.SourceLocale,
-			row.TargetLocale,
-			row.SourceText,
-			row.TargetText,
-			row.SourcePath,
-		}
-		for i, cell := range cells {
+		for i, cell := range spreadsheetCells(row, withInlineTags) {
 			if i > 0 {
 				b.WriteByte(',')
 			}
@@ -91,18 +168,9 @@ func ParseCSV(body []byte) ([]Row, error) {
 	}
 	rows := make([]Row, 0, len(records)-1)
 	for _, record := range records[1:] {
-		key := strings.TrimSpace(csvCell(record, index, "key"))
-		if key == "" {
-			continue
+		if row, ok := spreadsheetRow(record, index); ok {
+			rows = append(rows, row)
 		}
-		rows = append(rows, Row{
-			Key:          key,
-			SourceLocale: strings.TrimSpace(csvCell(record, index, "source_locale")),
-			TargetLocale: strings.TrimSpace(csvCell(record, index, "target_locale")),
-			SourceText:   csvCell(record, index, "source_text"),
-			TargetText:   csvCell(record, index, "target_text"),
-			SourcePath:   strings.TrimSpace(csvCell(record, index, "source_path")),
-		})
 	}
 	return rows, nil
 }

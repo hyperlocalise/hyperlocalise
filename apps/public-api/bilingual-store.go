@@ -123,7 +123,7 @@ func (s *postgresStore) exportBilingualRows(ctx context.Context, actor principal
 	}
 	where.args = append(where.args, editor_export.MaxRows+1)
 	rows, err := s.pool.Query(ctx, fmt.Sprintf(`SELECT k.key, k.source_text, COALESCE(t.text, ''), COALESCE(f.source_path, ''),
-			COALESCE(t.origin::text, '')
+			COALESCE(t.origin::text, ''), k.inline_tags
 		%s
 		LEFT JOIN project_translations t ON t.translation_key_id = k.id AND t.target_locale = $3
 		WHERE %s
@@ -138,7 +138,7 @@ func (s *postgresStore) exportBilingualRows(ctx context.Context, actor principal
 	}
 	items, err := collectRows(rows, func(row rowScanner) (editor_export.Row, error) {
 		item := editor_export.Row{SourceLocale: sourceLocale, TargetLocale: query.Locale}
-		err := row.Scan(&item.Key, &item.SourceText, &item.TargetText, &item.SourcePath, &item.Origin)
+		err := row.Scan(&item.Key, &item.SourceText, &item.TargetText, &item.SourcePath, &item.Origin, &item.InlineTags)
 		return item, err
 	})
 	if err != nil {

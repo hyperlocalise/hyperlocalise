@@ -19,6 +19,7 @@ import { ProjectTranslationService } from "@/lib/projects/translations/project-t
 import { sandboxCliFoldsHtmlSentences } from "@/lib/translation/sandbox-cli-version";
 
 import { hideKeysMissingFromSync, unhideKeysSyncHid } from "./hide-keys-missing-from-sync";
+import { htmlInlineTagsForTexts } from "./html-inline-tags";
 import { SYNC_REPORT_KEY_LIMIT, type SourceFileSyncReport } from "./source-file-sync-report";
 import { TRANSLATION_AS_SOURCE_UPLOAD_SURFACE } from "./translation-as-source-support";
 
@@ -127,6 +128,14 @@ export async function reconcileSourceFileTranslationKeys(input: {
     const { clashes } = await new ProjectTranslationService().upsertKeysFromEntries(
       {
         ...input,
+        ...(input.sourceHtml
+          ? {
+              inlineTagsByKey: htmlInlineTagsForTexts(
+                input.sourceHtml,
+                new Map(input.entries.map((entry) => [entry.key.trim(), entry.text])),
+              ),
+            }
+          : {}),
         preserveEmptySourceText: true,
         sendApprovedToReviewOnSourceChange:
           project?.approvedTranslationsOnSourceChange === "needs_review" &&

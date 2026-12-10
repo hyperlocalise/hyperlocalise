@@ -392,6 +392,11 @@ export class ProjectTranslationService extends ProjectServiceBase {
       sendApprovedToReviewOnSourceChange?: boolean;
       /** Keep source text edited in the platform, by the three-way rule. */
       sourceTextEditable?: boolean;
+      /**
+       * The markup behind each key's inline-tag placeholders. When given, it replaces every
+       * written key's tags (a key missing from it has none); when omitted, keys keep theirs.
+       */
+      inlineTagsByKey?: ReadonlyMap<string, Record<string, string>>;
     },
     database: DatabaseClient = this.database,
   ): Promise<{ imported: number; updated: number; clashes: SourceFileSyncClash[] }> {
@@ -522,6 +527,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
           sourceFileVersionId: input.sourceFileVersionId ?? null,
           // A new string is changed by the version that adds it.
           sourceChangedVersionId: input.sourceFileVersionId ?? null,
+          inlineTags: input.inlineTagsByKey?.get(entry.key) ?? null,
         })),
       )
       .onConflictDoUpdate({
@@ -537,6 +543,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
           context: sql`excluded.context`,
           type: sql`excluded.type`,
           maxLength: sql`coalesce(excluded.max_length, ${schema.projectTranslationKeys.maxLength})`,
+          ...(input.inlineTagsByKey ? { inlineTags: sql`excluded.inline_tags` } : {}),
           sourceFileVersionId: sql`excluded.source_file_version_id`,
           // Moves only when this import changes the source text; an unchanged string keeps the
           // version that last changed it, and so does an import that names no version.

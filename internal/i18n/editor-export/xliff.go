@@ -71,7 +71,7 @@ func writeXLIFFTransUnits(doc *strings.Builder, rows []Row, startIndex int) {
 		doc.WriteString("      <source xml:lang=\"")
 		doc.WriteString(escapeXML(row.SourceLocale))
 		doc.WriteString("\">")
-		doc.WriteString(escapeXML(row.SourceText))
+		doc.WriteString(escapeXMLInline(row.SourceText, row.InlineTags))
 		doc.WriteString("</source>\n")
 		doc.WriteString("      <target xml:lang=\"")
 		doc.WriteString(escapeXML(row.TargetLocale))
@@ -80,7 +80,7 @@ func writeXLIFFTransUnits(doc *strings.Builder, rows []Row, startIndex int) {
 			doc.WriteString("\" state-qualifier=\"mt-suggestion")
 		}
 		doc.WriteString("\">")
-		doc.WriteString(escapeXML(row.TargetText))
+		doc.WriteString(escapeXMLInline(row.TargetText, row.InlineTags))
 		doc.WriteString("</target>\n")
 		doc.WriteString("    </trans-unit>\n")
 	}
@@ -182,6 +182,13 @@ func ParseXLIFF(body []byte) ([]Row, error) {
 			case "trans-unit", "unit":
 				state.flush(&rows)
 				state.startUnit(xmlAttr(t, "id"))
+			case "alt-trans", "seg-source", "matches", "originaldata":
+				// Translation memory suggestions, segmented copies of the source and
+				// original code have their own <source>/<target>: they must not replace
+				// the unit's own text.
+				if err := decoder.Skip(); err != nil {
+					return nil, fmt.Errorf("parse xliff: %w", err)
+				}
 			case "source":
 				if lang := xmlAttr(t, "lang"); lang != "" && state.hasUnit {
 					state.current.SourceLocale = lang

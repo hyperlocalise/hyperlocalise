@@ -4,6 +4,8 @@ import (
 	"encoding/xml"
 	"io"
 	"regexp"
+	"sort"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 )
@@ -21,6 +23,15 @@ const (
 )
 
 var internalSegmentPlaceholderPattern = regexp.MustCompile("\x1eHL[A-Z]+PH_[A-Z0-9_]+_\\d+\x1f")
+
+// internalSegmentPlaceholderNamePattern matches a placeholder's name: the
+// marker without its \x1e and \x1f delimiters. Exports carry the name so an
+// import can rebuild the exact marker.
+var internalSegmentPlaceholderNamePattern = regexp.MustCompile(`^HL[A-Z]+PH_[A-Z0-9_]+_\d+$`)
+
+// readablePlaceholderPattern matches the {HL…PH_…} form that CSV and XLSX
+// exports write in place of internal markers.
+var readablePlaceholderPattern = regexp.MustCompile(`\{(HL[A-Z]+PH_[A-Z0-9_]+_\d+)\}`)
 
 var xmlReplacer = strings.NewReplacer(
 	"&", "&amp;",
@@ -71,6 +82,204 @@ func stripInternalSegmentPlaceholders(value string) string {
 		return value
 	}
 	return internalSegmentPlaceholderPattern.ReplaceAllString(value, "")
+}
+
+// placeholderName returns a marker's name: the marker without its delimiters.
+func placeholderName(marker string) string {
+	return marker[1 : len(marker)-1]
+}
+
+// placeholderMarker rebuilds the internal marker for a placeholder name.
+func placeholderMarker(name string) string {
+	return "\x1e" + name + "\x1f"
+}
+
+// readableInternalSegmentPlaceholders writes each internal marker as the tag
+// it stands for when tags has it, and as {name} otherwise, so spreadsheet
+// exports show inline tags. restoreSpreadsheetPlaceholders reverses it.
+func readableInternalSegmentPlaceholders(value string, tags map[string]string) string {
+	if value == "" || !strings.Contains(value, "\x1eHL") {
+		return value
+	}
+	return internalSegmentPlaceholderPattern.ReplaceAllStringFunc(value, func(marker string) string {
+		name := placeholderName(marker)
+		if tag, ok := tags[name]; ok {
+			return tag
+		}
+		return "{" + name + "}"
+	})
+}
+
+// restoreSpreadsheetPlaceholders turns a spreadsheet cell back into internal
+// markers: {name} always, and each tag in tags, in the order the placeholders
+// that share it are numbered. A tag used more often than the source has it
+// stays text.
+func restoreSpreadsheetPlaceholders(value string, tags map[string]string) string {
+	value = restoreReadableSegmentPlaceholders(value)
+	if len(tags) == 0 || value == "" {
+		return value
+	}
+	namesByTag := make(map[string][]string, len(tags))
+	for name, tag := range tags {
+		if tag == "" || !internalSegmentPlaceholderNamePattern.MatchString(name) {
+			continue
+		}
+		namesByTag[tag] = append(namesByTag[tag], name)
+	}
+	if len(namesByTag) == 0 {
+		return value
+	}
+	literals := make([]string, 0, len(namesByTag))
+	for tag, names := range namesByTag {
+		sort.Slice(names, func(i, j int) bool { return placeholderIndex(names[i]) < placeholderIndex(names[j]) })
+		literals = append(literals, tag)
+	}
+	// Longest first, so <a href="/x"> is not read as a shorter tag that starts it.
+	sort.Slice(literals, func(i, j int) bool {
+		if len(literals[i]) != len(literals[j]) {
+			return len(literals[i]) > len(literals[j])
+		}
+		return literals[i] < literals[j]
+	})
+
+	var builder strings.Builder
+	builder.Grow(len(value))
+	for pos := 0; pos < len(value); {
+		matched := false
+		for _, literal := range literals {
+			names := namesByTag[literal]
+			if len(names) == 0 || !strings.HasPrefix(value[pos:], literal) {
+				continue
+			}
+			builder.WriteString(placeholderMarker(names[0]))
+			namesByTag[literal] = names[1:]
+			pos += len(literal)
+			matched = true
+			break
+		}
+		if !matched {
+			builder.WriteByte(value[pos])
+			pos++
+		}
+	}
+	return builder.String()
+}
+
+// restoreReadableSegmentPlaceholders turns {name} back into internal markers.
+func restoreReadableSegmentPlaceholders(value string) string {
+	if !strings.Contains(value, "{HL") {
+		return value
+	}
+	return readablePlaceholderPattern.ReplaceAllStringFunc(value, func(match string) string {
+		return placeholderMarker(match[1 : len(match)-1])
+	})
+}
+
+// escapeXMLInline escapes element text and writes each internal marker as an
+// XLIFF 1.2 placeholder whose id is the marker name: <ph> holding the tag when
+// tags has it, <x/> otherwise. CAT tools protect both as tags, and
+// readXMLElementInner maps them back to the marker.
+func escapeXMLInline(value string, tags map[string]string) string {
+	if value == "" || !strings.Contains(value, "\x1eHL") {
+		return escapeXML(value)
+	}
+	var builder strings.Builder
+	builder.Grow(len(value) + 64)
+	pos := 0
+	for _, match := range internalSegmentPlaceholderPattern.FindAllStringIndex(value, -1) {
+		builder.WriteString(escapeXML(value[pos:match[0]]))
+		name := placeholderName(value[match[0]:match[1]])
+		if tag, ok := tags[name]; ok {
+			builder.WriteString(`<ph id="`)
+			builder.WriteString(name)
+			builder.WriteString(`" ctype="x-hl-inline">`)
+			builder.WriteString(escapeXML(tag))
+			builder.WriteString(`</ph>`)
+		} else {
+			builder.WriteString(`<x id="`)
+			builder.WriteString(name)
+			builder.WriteString(`" ctype="x-hl-inline" equiv-text="{`)
+			builder.WriteString(name)
+			builder.WriteString(`}"/>`)
+		}
+		pos = match[1]
+	}
+	builder.WriteString(escapeXML(value[pos:]))
+	return builder.String()
+}
+
+// tmxPlaceholderTypePrefix starts the type of a TMX <ph> that stands for an
+// internal marker: type="x-HLHTPH_…_0". TMX keeps user-defined types under x-.
+const tmxPlaceholderTypePrefix = "x-"
+
+// escapeTMXInline escapes segment text and writes each internal marker as a
+// TMX 1.4 <ph> whose type carries the marker name and whose content is the tag
+// (or {name} when tags lacks it). x pairs the same code in the source and
+// target segments.
+func escapeTMXInline(value string, tags map[string]string) string {
+	if value == "" || !strings.Contains(value, "\x1eHL") {
+		return escapeXML(value)
+	}
+	var builder strings.Builder
+	builder.Grow(len(value) + 64)
+	pos := 0
+	for _, match := range internalSegmentPlaceholderPattern.FindAllStringIndex(value, -1) {
+		builder.WriteString(escapeXML(value[pos:match[0]]))
+		name := placeholderName(value[match[0]:match[1]])
+		builder.WriteString(`<ph x="`)
+		builder.WriteString(strconv.Itoa(placeholderIndex(name) + 1))
+		builder.WriteString(`" type="`)
+		builder.WriteString(tmxPlaceholderTypePrefix)
+		builder.WriteString(name)
+		builder.WriteString(`">`)
+		if tag, ok := tags[name]; ok {
+			builder.WriteString(escapeXML(tag))
+		} else {
+			builder.WriteString("{" + name + "}")
+		}
+		builder.WriteString(`</ph>`)
+		pos = match[1]
+	}
+	builder.WriteString(escapeXML(value[pos:]))
+	return builder.String()
+}
+
+// placeholderIndex returns the number after a placeholder name's last underscore.
+func placeholderIndex(name string) int {
+	index, _ := strconv.Atoi(name[strings.LastIndexByte(name, '_')+1:])
+	return index
+}
+
+// inlinePlaceholderElementName reports whether an inline XLIFF or TMX element
+// stands for an internal marker, and returns the marker's name. XLIFF carries
+// the name in id; TMX in type, after x-.
+func inlinePlaceholderElementName(start xml.StartElement) (string, bool) {
+	switch xmlLocalName(start.Name) {
+	case "x", "ph", "bx", "ex", "bpt", "ept", "it":
+	default:
+		return "", false
+	}
+	if id := strings.TrimSpace(xmlAttr(start, "id")); internalSegmentPlaceholderNamePattern.MatchString(id) {
+		return id, true
+	}
+	if typ := strings.TrimSpace(xmlAttr(start, "type")); strings.HasPrefix(typ, tmxPlaceholderTypePrefix) {
+		name := typ[len(tmxPlaceholderTypePrefix):]
+		if internalSegmentPlaceholderNamePattern.MatchString(name) {
+			return name, true
+		}
+	}
+	return "", false
+}
+
+// InternalPlaceholderMarker returns the internal marker that an inline XLIFF
+// or TMX element exported by this package stands for. Other TMX readers use it
+// to restore inline tags; the caller skips the element's content.
+func InternalPlaceholderMarker(start xml.StartElement) (string, bool) {
+	name, ok := inlinePlaceholderElementName(start)
+	if !ok {
+		return "", false
+	}
+	return placeholderMarker(name), true
 }
 
 func stripBOM(body []byte) []byte {
@@ -128,11 +337,13 @@ func writeXMLStart(builder *strings.Builder, start xml.StartElement, selfClosing
 type xmlStartFrame struct {
 	start   xml.StartElement
 	written bool
+	// transparent frames (<mrk>) are never written: only their content is kept.
+	transparent bool
 }
 
 func flushXMLOpenStarts(builder *strings.Builder, stack []xmlStartFrame) {
 	for i := range stack {
-		if stack[i].written {
+		if stack[i].written || stack[i].transparent {
 			continue
 		}
 		writeXMLStart(builder, stack[i].start, false)
@@ -141,8 +352,10 @@ func flushXMLOpenStarts(builder *strings.Builder, stack []xmlStartFrame) {
 }
 
 // readXMLElementInner consumes tokens until the current element's end tag and
-// returns mixed content as CAT plain text: character data stays unescaped, and
-// nested inline tags are serialized so repaired <ph>/<g> markup round-trips.
+// returns mixed content as CAT plain text: character data stays unescaped,
+// <x/> and <ph> placeholders for internal markers become those markers again,
+// and other nested inline tags are serialized so repaired <ph>/<g> markup
+// round-trips.
 func readXMLElementInner(decoder *xml.Decoder) (string, error) {
 	var builder strings.Builder
 	var stack []xmlStartFrame
@@ -157,6 +370,24 @@ func readXMLElementInner(decoder *xml.Decoder) (string, error) {
 		}
 		switch t := token.(type) {
 		case xml.StartElement:
+			if name, ok := inlinePlaceholderElementName(t); ok {
+				// An exported internal marker: restore it and drop the element.
+				if err := decoder.Skip(); err != nil {
+					if err == io.EOF {
+						return builder.String(), io.ErrUnexpectedEOF
+					}
+					return "", err
+				}
+				flushXMLOpenStarts(&builder, stack)
+				builder.WriteString(placeholderMarker(name))
+				continue
+			}
+			if xmlLocalName(t.Name) == "mrk" {
+				// Segment and annotation markers wrap translatable text: keep the text, drop the marker.
+				depth++
+				stack = append(stack, xmlStartFrame{start: t, transparent: true})
+				continue
+			}
 			depth++
 			stack = append(stack, xmlStartFrame{start: t})
 		case xml.EndElement:
@@ -169,6 +400,9 @@ func readXMLElementInner(decoder *xml.Decoder) (string, error) {
 			}
 			frame := stack[len(stack)-1]
 			stack = stack[:len(stack)-1]
+			if frame.transparent {
+				continue
+			}
 			flushXMLOpenStarts(&builder, stack)
 			if !frame.written {
 				writeXMLStart(&builder, frame.start, true)
