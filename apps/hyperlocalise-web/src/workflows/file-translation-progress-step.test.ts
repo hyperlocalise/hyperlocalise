@@ -88,7 +88,7 @@ describe("collectFileTranslationPageStep HTML lock wiring", () => {
       }),
     ).resolves.toEqual({
       "fr-FR": {
-        "html.p": "Bonjour ",
+        "html.p": "Bonjour",
         "html.p.strong": "monde",
       },
     });
@@ -289,7 +289,7 @@ describe("collectFileTranslationPageStep HTML lock wiring", () => {
       }),
     ).resolves.toEqual({
       "fr-FR": {
-        "html.p": "Bonjour ",
+        "html.p": "Bonjour",
         "html.p.strong": "monde",
       },
     });
@@ -344,7 +344,7 @@ describe("collectFileTranslationPageStep HTML lock wiring", () => {
         prefills: {},
         confirmed: {
           "fr-FR": {
-            "html.p": "Bonjour ",
+            "html.p": "Bonjour",
             "html.p.strong": "monde",
           },
         },
@@ -402,7 +402,7 @@ describe("collectFileTranslationPageStep HTML lock wiring", () => {
         sourceEntries,
         prefills: {
           "fr-FR": {
-            "html.p": "Bonjour ",
+            "html.p": "Bonjour",
             "html.p.strong": "monde",
           },
         },
@@ -410,7 +410,7 @@ describe("collectFileTranslationPageStep HTML lock wiring", () => {
       }),
     ).resolves.toEqual({
       "fr-FR": {
-        "html.p": "Bonjour ",
+        "html.p": "Bonjour",
         "html.p.strong": "monde",
       },
     });
@@ -445,7 +445,7 @@ describe("collectFileTranslationPageStep HTML lock wiring", () => {
       }),
     ).resolves.toEqual({
       "fr-FR": {
-        "html.p": "Bonjour ",
+        "html.p": "Bonjour",
         "html.p.strong": "monde",
       },
     });

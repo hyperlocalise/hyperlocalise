@@ -125,6 +125,17 @@ export async function reconcileSourceFileTranslationKeys(input: {
           eq(schema.projects.organizationId, input.organizationId),
         ),
       );
+    if (input.sourceHtml) {
+      // Before the upsert overwrites each row's source text with whatever now sits at its key.
+      const { renameHtmlKeysToFollowSentences } = await import("./html-key-follow");
+      await renameHtmlKeysToFollowSentences(tx, {
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        repositorySourceFileId: file.id,
+        entries: input.entries,
+        sourceHtml: input.sourceHtml,
+      });
+    }
     const { clashes } = await new ProjectTranslationService().upsertKeysFromEntries(
       {
         ...input,
@@ -141,9 +152,18 @@ export async function reconcileSourceFileTranslationKeys(input: {
           project?.approvedTranslationsOnSourceChange === "needs_review" &&
           !version.keepApprovedTranslations,
         sourceTextEditable: project?.sourceTextEditable ?? false,
+        sourceWhitespaceInsignificant: input.sourceHtml !== undefined,
       },
       tx,
     );
+    if (input.sourceHtml) {
+      const { trimHtmlTranslationLayoutSpace } = await import("./html-key-follow");
+      await trimHtmlTranslationLayoutSpace(tx, {
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        repositorySourceFileId: file.id,
+      });
+    }
     if (input.sourceHtml && sandboxCliFoldsHtmlSentences()) {
       // Before missing keys are deleted or hidden, while split-key rows can still be read.
       const { carryHtmlSplitTranslationsToSentenceKeys } =

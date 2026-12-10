@@ -27,6 +27,12 @@ export const hyperlocaliseCliOfficeReleaseVersion = "1.13.4";
  */
 export const hyperlocaliseCliHtmlSentenceReleaseVersion = "1.16.0";
 
+/**
+ * First CLI release whose HTML parser also reads the email subject (`<meta name="email subject">`,
+ * `subject`) and the `og:` / `twitter:` title and description from the head.
+ */
+export const hyperlocaliseCliHtmlHeadMetaReleaseVersion = "1.17.0";
+
 function parseReleaseVersion(version: string): number[] {
   return version
     .trim()
@@ -67,4 +73,15 @@ export function sandboxCliFoldsHtmlSentences(
   version: string = sandboxHyperlocaliseReleaseVersion,
 ): boolean {
   return isReleaseVersionAtLeast(version, hyperlocaliseCliHtmlSentenceReleaseVersion);
+}
+
+/**
+ * Whether the sandbox CLI reads the email subject and social `<meta>` tags. Until it does, the
+ * web extractor reads only `<meta name="description">`, so file jobs wait on no key `hl run`
+ * never writes.
+ */
+export function sandboxCliReadsHtmlHeadMeta(
+  version: string = sandboxHyperlocaliseReleaseVersion,
+): boolean {
+  return isReleaseVersionAtLeast(version, hyperlocaliseCliHtmlHeadMetaReleaseVersion);
 }

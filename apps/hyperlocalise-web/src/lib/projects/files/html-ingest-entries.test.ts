@@ -20,6 +20,7 @@ import {
   applyHtmlIngestEntryKeys,
   applyHtmlIngestTranslations,
   extractHtmlIngestEntries,
+  extractHtmlIngestEntriesInOrder,
   htmlCliPrefillsFromPathEntries,
   htmlCompletedPathKeysFromLock,
   htmlPlaceholdersMatch,
@@ -35,9 +36,11 @@ import {
 
 // Calls without a layout follow the pinned CLI. Pin split layout here so these tests keep
 // describing CLI 1.13.4–1.15.x keys after the pin moves; sentence tests pass the layout.
+const cli = vi.hoisted(() => ({ readsHeadMeta: false }));
 vi.mock("@/lib/translation/sandbox-cli-version", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/translation/sandbox-cli-version")>()),
   sandboxCliFoldsHtmlSentences: () => false,
+  sandboxCliReadsHtmlHeadMeta: () => cli.readsHeadMeta,
 }));
 
 const testsHtmlDir = join(dirname(fileURLToPath(import.meta.url)), "../../../../../../tests/html");
@@ -105,7 +108,7 @@ describe("extractHtmlIngestEntries", () => {
   it("extracts the formatting fixture with table and list paths", () => {
     const got = extractHtmlIngestEntries(formattingFixture);
     expect(got["html.body.h1"]).toBe("HTML Formatting Test");
-    expect(got["html.body.p"]).toContain("This page tests ");
+    expect(got["html.body.p"]).toContain("This page tests");
     expect(got["html.body.p.strong"]).toContain("tables");
     expect(got["html.body.p.strong.2"]).toContain("bullet lists");
     expect(got["html.body.p"]).not.toContain("<strong>");
@@ -118,7 +121,7 @@ describe("extractHtmlIngestEntries", () => {
 
   it("splits inline tags into path keys", () => {
     const got = extractHtmlIngestEntries("<p>Hello <strong>world</strong>!</p>");
-    expect(got["html.p"]).toContain("Hello ");
+    expect(got["html.p"]).toContain("Hello");
     expect(got["html.p.strong"]).toContain("world");
     expect(got["html.p"]).not.toContain("<strong>");
     expect(got["html.p.strong"]).not.toContain("<strong>");
@@ -128,7 +131,7 @@ describe("extractHtmlIngestEntries", () => {
     const html =
       "<p>This page tests <strong>tables</strong>, <strong>bullet lists</strong>, numbered lists, and basic HTML styling.</p>";
     const got = extractHtmlIngestEntries(html);
-    expect(got["html.p"]).toContain("This page tests ");
+    expect(got["html.p"]).toContain("This page tests");
     expect(got["html.p.strong"]).toContain("tables");
     expect(got["html.p.strong.2"]).toContain("bullet lists");
     expect(got["html.p.2"]).toContain("numbered lists, and basic HTML styling.");
@@ -661,5 +664,152 @@ describe("remapHtmlEntriesToSentenceKeys", () => {
         prefills["html.p"] ?? "",
       ),
     ).toBe(true);
+  });
+});
+
+describe("email subject and social meta tags", () => {
+  const html = `<html><head>
+<meta name="email subject" content="Your weekly &amp; summary">
+<meta property="og:title" content="Shared title">
+<meta name="viewport" content="width=device-width">
+<meta name="preheader" content="Preheader copy">
+</head><body><p>Hi</p></body></html>`;
+
+  it("reads only the description until the pinned CLI reads more of the head", () => {
+    cli.readsHeadMeta = false;
+    expect(extractHtmlIngestEntries(html, { sentences: true })).toEqual({ "html.body.p": "Hi" });
+  });
+
+  it("reads the email subject, social tags and import-setting names, and writes them back", () => {
+    cli.readsHeadMeta = true;
+    try {
+      expect(extractHtmlIngestEntries(html, { sentences: true, metaNames: ["Preheader"] })).toEqual(
+        {
+          "html.head.meta.email-subject": "Your weekly & summary",
+          "html.head.meta.og:title": "Shared title",
+          "html.head.meta.preheader": "Preheader copy",
+          "html.body.p": "Hi",
+        },
+      );
+      const out = applyHtmlIngestTranslations(
+        html,
+        {
+          "html.head.meta.email-subject": 'Votre "résumé"',
+          "html.head.meta.preheader": "Pré-en-tête",
+        },
+        { sentences: true },
+      );
+      expect(out).toContain('<meta name="email subject" content="Votre &quot;résumé&quot;">');
+      expect(out).toContain('<meta name="preheader" content="Pré-en-tête">');
+      expect(out).toContain('<meta property="og:title" content="Shared title">');
+      expect(out).toContain('<meta name="viewport" content="width=device-width">');
+    } finally {
+      cli.readsHeadMeta = false;
+    }
+  });
+});
+
+describe("layout whitespace", () => {
+  const html = `<table><tr><td>
+    Dear trader,
+  </td></tr><tr><td>
+  <b>Bold</b> lead
+</td></tr></table>`;
+
+  it("keeps whitespace around a sentence out of the string", () => {
+    const got = extractHtmlIngestEntriesInOrder(html, { sentences: true });
+    expect(got.map((entry) => entry.key)).toEqual(["html.table.tr.td", "html.table.tr.td.2"]);
+    expect(got[0]?.text).toBe("Dear trader,");
+    expect(got[1]?.text).toMatch(
+      /^\x1eHLHTPH_[0-9A-F]{12}_0\x1fBold\x1eHLHTPH_[0-9A-F]{12}_1\x1f lead$/,
+    );
+    expect(extractHtmlIngestEntries(html, { sentences: false })["html.table.tr.td"]).toBe(
+      "Dear trader,",
+    );
+  });
+
+  it("keeps the layout when writing translations, including ones stored with it", () => {
+    expect(
+      applyHtmlIngestTranslations(
+        html,
+        { "html.table.tr.td": "\n    Cher trader,\n  " },
+        { sentences: true },
+      ),
+    ).toBe(html.replace("Dear trader,", "Cher trader,"));
+  });
+
+  it("still maps CLI 1.13.3 hashes, which covered the whitespace", () => {
+    const page = "<p>\n  Hello world\n</p>";
+    expect(
+      htmlCompletedPathKeysFromLock(page, [legacyHtmlSegmentKey("\n  Hello world\n", new Map())], {
+        sentences: true,
+      }),
+    ).toEqual(["html.p"]);
+  });
+});
+
+describe("shared email golden", () => {
+  it("emits the same strings as the Go parser and writes the page back unchanged", () => {
+    // tests/html/email-layout.json is asserted by html_parser_test.go too.
+    const html = readFileSync(join(testsHtmlDir, "email-layout.html"), "utf8");
+    const golden = JSON.parse(readFileSync(join(testsHtmlDir, "email-layout.json"), "utf8"));
+    cli.readsHeadMeta = true;
+    try {
+      const got = extractHtmlIngestEntries(html, { sentences: true });
+      expect(got).toEqual(golden);
+      expect(applyHtmlIngestTranslations(html, got, { sentences: true })).toBe(html);
+      const translated = applyHtmlIngestTranslations(
+        html,
+        { "html.body.table.tr.td": "\n  Cher trader,\n", "html.body.div": "Aperçu&nbsp;&zwnj;" },
+        { sentences: true },
+      );
+      expect(translated).toContain(
+        '<td style="font-size:16px">\n        Cher trader,\n      </td>',
+      );
+      expect(translated).toContain(">Aperçu&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;</div>");
+    } finally {
+      cli.readsHeadMeta = false;
+    }
+  });
+});
+
+describe("attributes and Outlook blocks", () => {
+  const html = `<p>Tap <img src="b.png" alt="bell"> to <a href="/x" title="Open alerts">turn on</a> alerts.</p>
+<form><input type=submit value=Send><input type="text" placeholder="Your email" value="keep"></form>
+<td><!--[if mso]><v:roundrect href="https://x"><center>Open Acme</center></v:roundrect><![endif]--><a href="https://x" aria-label="Open Acme">Open Acme</a></td>`;
+
+  it("reads the copy in attributes and Outlook blocks and writes it back", () => {
+    const got = extractHtmlIngestEntries(html, { sentences: true });
+    expect(got).toMatchObject({
+      "html.p.img.alt": "bell",
+      "html.p.a.title": "Open alerts",
+      "html.form.input.value": "Send",
+      "html.form.input.placeholder": "Your email",
+      "html.td.a.aria-label": "Open Acme",
+    });
+    expect(got["html.form.input.value.2"]).toBeUndefined();
+    expect(got["html.p"]).toMatch(/^Tap \x1eHLHTPH_/);
+    expect(got["html.td.if"]).toContain("Open Acme");
+    expect(got["html.td"]).toBeDefined();
+    expect(applyHtmlIngestTranslations(html, got, { sentences: true })).toBe(html);
+
+    const out = applyHtmlIngestTranslations(
+      html,
+      {
+        ...got,
+        "html.p.img.alt": 'cloche "rouge"',
+        "html.p.a.title": "Ouvrir les alertes",
+        "html.form.input.value": "Envoyer",
+        "html.td.if": got["html.td.if"]!.replace("Open Acme", "Ouvrir Acme"),
+      },
+      { sentences: true },
+    );
+    expect(out).toContain('alt="cloche &#34;rouge&#34;"');
+    expect(out).toContain('title="Ouvrir les alertes"');
+    expect(out).toContain('value="Envoyer"');
+    expect(out).toContain(
+      '<!--[if mso]><v:roundrect href="https://x"><center>Ouvrir Acme</center></v:roundrect><![endif]-->',
+    );
+    expect(out).toContain('aria-label="Open Acme"');
   });
 });

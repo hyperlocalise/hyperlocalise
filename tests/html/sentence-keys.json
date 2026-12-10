@@ -1,16 +1,16 @@
 {
-    "html.body.div": "Click ",
-    "html.body.div.2": " here \u001eHLHTPH_E0661A34CC11_0\u001f to begin",
+    "html.body.div": "Click \u001eHLHTPH_60CB21E18C52_0\u001f here \u001eHLHTPH_D62F3DD7BB8C_1\u001f to begin",
     "html.body.div.img.alt": "Copy icon",
     "html.body.h1": "Copy trading",
     "html.body.p": "Follow a \u001eHLHTPH_0420179F52CD_0\u001ftop trader\u001eHLHTPH_8D478171BE62_1\u001f and copy every trade \u001eHLHTPH_A55B2D0B7015_2\u001fautomatically\u001eHLHTPH_BF1DB34E6A89_3\u001f.",
     "html.body.p.2": "Read the \u001eHLHTPH_F68854AEE3F2_0\u001fterms\u001eHLHTPH_6AE46A63CEF6_1\u001f before you \u001eHLHTPH_A8D37AEF85DC_2\u001fstart\u001eHLHTPH_A6ABAFB0E2BE_3\u001f.",
     "html.body.p.3": "2026",
+    "html.body.p.a.title": "Terms of service",
     "html.body.table.tr.td": "BTC/USDT",
     "html.body.table.tr.td.2": "\u001eHLHTPH_2F6E95FBFB02_0\u001fBold\u001eHLHTPH_FBB464ACB33A_1\u001f cell",
-    "html.body.ul.li": "One \u001eHLHTPH_0A9918867BBB_0\u001ftwo\u001eHLHTPH_57E6C8D30F9A_1\u001f\n      ",
+    "html.body.ul.li": "One \u001eHLHTPH_0A9918867BBB_0\u001ftwo\u001eHLHTPH_57E6C8D30F9A_1\u001f",
     "html.body.ul.li.ul.li": "Nested item",
     "html.body.x-paragraph": "Read \u001eHLHTPH_0789C308850D_0\u001fmore\u001eHLHTPH_6AE46A63CEF6_1\u001f.",
     "html.head.meta.description": "Copy \"top\" traders automatically",
-    "html.head.title": "WEEX \u0026amp; Copy Trading"
+    "html.head.title": "Acme &amp; Copy Trading"
 }

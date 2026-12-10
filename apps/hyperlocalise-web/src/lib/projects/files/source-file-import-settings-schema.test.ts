@@ -33,6 +33,7 @@ describe("repositorySourceFileImportSettingsSchema", () => {
     });
     expect(parsed.html).toEqual({
       excludedElements: ["nav", "footer"],
+      metaNames: [],
       icuSubfilter: true,
     });
   });

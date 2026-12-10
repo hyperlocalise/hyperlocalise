@@ -25,8 +25,17 @@ const htmlTagNameSchema = z
 
 const excelColumnIndexSchema = z.number().int().min(0).max(255);
 
+const htmlMetaNameSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(64)
+  .regex(/^[A-Za-z][\w:.\- ]*$/, "Use a meta name or property");
+
 export const htmlImportSettingsSchema = z.object({
   excludedElements: z.array(htmlTagNameSchema).max(20).default([]),
+  /** Extra `<meta name|property>` values whose content is translated. */
+  metaNames: z.array(htmlMetaNameSchema).max(20).default([]),
   icuSubfilter: z.boolean().default(false),
 });
 
@@ -52,7 +61,11 @@ export const excelImportSettingsSchema = z.object({
 });
 
 export const repositorySourceFileImportSettingsSchema = z.object({
-  html: htmlImportSettingsSchema.default({ excludedElements: [], icuSubfilter: false }),
+  html: htmlImportSettingsSchema.default({
+    excludedElements: [],
+    metaNames: [],
+    icuSubfilter: false,
+  }),
   json: jsonImportSettingsSchema.default({
     keyPaths: [],
     excludeKeyPaths: [],
@@ -85,6 +98,7 @@ export function normalizeImportSettings(
 export function importSettingsAreActive(settings: RepositorySourceFileImportSettings): boolean {
   return (
     settings.html.excludedElements.length > 0 ||
+    settings.html.metaNames.length > 0 ||
     settings.html.icuSubfilter ||
     settings.json.keyPaths.length > 0 ||
     settings.json.excludeKeyPaths.length > 0 ||

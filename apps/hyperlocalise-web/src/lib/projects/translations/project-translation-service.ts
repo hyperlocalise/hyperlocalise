@@ -394,6 +394,11 @@ export class ProjectTranslationService extends ProjectServiceBase {
       /** Keep source text edited in the platform, by the three-way rule. */
       sourceTextEditable?: boolean;
       /**
+       * Whitespace inside the text is layout (native HTML), so a change to it alone is not a
+       * source change: approved translations stay approved and the key keeps its changed version.
+       */
+      sourceWhitespaceInsignificant?: boolean;
+      /**
        * The markup behind each key's inline-tag placeholders. When given, it replaces every
        * written key's tags (a key missing from it has none); when omitted, keys keep theirs.
        */
@@ -472,13 +477,17 @@ export class ProjectTranslationService extends ProjectServiceBase {
         : await existingQuery;
 
     const existingByKey = new Map(existing.map((row) => [row.key, row]));
+    const sameSource = (before: string, after: string) =>
+      input.sourceWhitespaceInsignificant
+        ? before.replace(/\s+/g, " ").trim() === after.replace(/\s+/g, " ").trim()
+        : before.trim() === after.trim();
     let updated = 0;
     const sourceChangedKeyIds: string[] = [];
     const clashes: SourceFileSyncClash[] = [];
     const rows = entries.map((entry) => {
       const row = existingByKey.get(entry.key);
       if (!row) {
-        return { ...entry, importedSourceText: entry.sourceText };
+        return { ...entry, importedSourceText: entry.sourceText, keepsChangedVersion: false };
       }
       updated += 1;
       const decision = decideImportedSourceText({
@@ -491,14 +500,13 @@ export class ProjectTranslationService extends ProjectServiceBase {
         clashes.push({ key: entry.key, fileText: entry.sourceText });
       }
       // Only text this import writes counts as a source change; a kept edit leaves translations.
-      if (
-        input.sendApprovedToReviewOnSourceChange &&
-        row.sourceText.trim() !== decision.text.trim()
-      ) {
+      const sourceUnchanged = sameSource(row.sourceText, decision.text);
+      if (input.sendApprovedToReviewOnSourceChange && !sourceUnchanged) {
         sourceChangedKeyIds.push(row.id);
       }
       return {
         ...entry,
+        keepsChangedVersion: input.sourceWhitespaceInsignificant === true && sourceUnchanged,
         // A clash keeps its base, so it is reported on every import until one side gives way.
         importedSourceText: decision.clash ? row.importedSourceText : entry.sourceText,
         sourceText: decision.text,
@@ -526,8 +534,11 @@ export class ProjectTranslationService extends ProjectServiceBase {
           type: entry.type,
           maxLength: entry.maxLength,
           sourceFileVersionId: input.sourceFileVersionId ?? null,
-          // A new string is changed by the version that adds it.
-          sourceChangedVersionId: input.sourceFileVersionId ?? null,
+          // A new string is changed by the version that adds it. Null keeps the key's version
+          // (the update below coalesces), for a change to layout whitespace alone.
+          sourceChangedVersionId: entry.keepsChangedVersion
+            ? null
+            : (input.sourceFileVersionId ?? null),
           inlineTags: input.inlineTagsByKey?.get(entry.key) ?? null,
         })),
       )
