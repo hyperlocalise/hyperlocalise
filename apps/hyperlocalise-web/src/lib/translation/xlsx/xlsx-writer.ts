@@ -15,7 +15,7 @@ import * as XLSX from "xlsx";
 
 import { err, fromThrowableAsync, isErr, ok, type Result } from "@/lib/primitives/result/results";
 
-import { xlsxLocaleColumn } from "./xlsx-columns";
+import { xlsxLocaleColumn, xlsxMappedTargetColumn } from "./xlsx-columns";
 import {
   isTranslatableXlsxCell,
   loadXlsxWorkbook,
@@ -206,6 +206,35 @@ function cellWritesForSourceColumn(
     }
   }
   return writes;
+}
+
+/**
+ * Writes for a sheet whose import settings map the target locale to a column. Existing cells
+ * there are kept when a row has no translation, and formulas are never overwritten.
+ */
+function cellWritesForMappedColumn(
+  sheet: XlsxSheet,
+  rowKeys: ReadonlyMap<number, string>,
+  values: Readonly<Record<string, string>>,
+  targetColumn: number,
+): CellWrite[] {
+  const writes: CellWrite[] = [];
+  for (const [row, key] of rowKeys) {
+    const value = values[key];
+    if (!value || sheet.rows.get(row)?.get(targetColumn)?.hasFormula) {
+      continue;
+    }
+    writes.push({ row, column: targetColumn, text: value });
+  }
+  return writes;
+}
+
+/** Columns the import settings read keys, source text, context or length limits from. */
+function settingsRoleColumns(options: XlsxImportOptions | undefined): number[] {
+  const columns = options?.columns;
+  return [columns?.identifier, columns?.source, columns?.context, columns?.maxLength].filter(
+    (column): column is number => column != null && column >= 0,
+  );
 }
 
 /** Row keys of each sheet as its import settings key them, by zero-based row. */
@@ -488,9 +517,11 @@ export function patchWorksheetXml(xml: string, patch: SheetPatch): string {
  * workbook. Cell-layout sheets receive values in place of the source text. Empty
  * values, unknown keys, and formula cells are skipped there.
  *
- * A workbook whose import settings name a source column is keyed by those settings. A sheet
- * whose first row is a header naming the source language in that column still gets a column
- * per language; in any other sheet each value replaces the source cell its key was read from.
+ * A workbook whose import settings name a source column is keyed by those settings. When the
+ * settings map `targetLocale` to a column (`columns.targets`), values go into that column and
+ * the source, key, context and limit columns are never written. Otherwise a sheet whose first
+ * row is a header naming the source language in that column still gets a column per language,
+ * and in any other sheet each value replaces the source cell its key was read from.
  */
 export async function applyXlsxTranslations(input: {
   template: Uint8Array;
@@ -513,11 +544,27 @@ export async function applyXlsxTranslations(input: {
       ? []
       : readXlsxEntries(workbook.value, sourceLocale, sourceLocale, input.importOptions);
   const settingsKeys = settingsEntries.length > 0 ? settingsRowKeys(settingsEntries) : null;
+  const mappedTargetColumn = xlsxMappedTargetColumn(
+    input.importOptions?.columns?.targets,
+    input.targetLocale,
+  );
+  // A target mapped onto the source, key, context or limit column would overwrite it.
+  if (
+    mappedTargetColumn >= 0 &&
+    settingsRoleColumns(input.importOptions).includes(mappedTargetColumn)
+  ) {
+    return err({ code: "invalid_xlsx" });
+  }
 
   for (const sheet of workbook.value.sheets) {
     const sourceColumn = xlsxLocaleColumn(sheet.columns, sourceLocale);
     let patch: SheetPatch;
-    if (settingsKeys && settingsSourceColumn !== null) {
+    if (settingsKeys && settingsSourceColumn !== null && mappedTargetColumn >= 0) {
+      const rowKeys = settingsKeys.get(sheet.name) ?? new Map<number, string>();
+      patch = {
+        writes: cellWritesForMappedColumn(sheet, rowKeys, input.values, mappedTargetColumn),
+      };
+    } else if (settingsKeys && settingsSourceColumn !== null) {
       const rowKeys = settingsKeys.get(sheet.name) ?? new Map<number, string>();
       const firstRowNamesLanguages =
         input.importOptions?.firstLineContainsHeader !== false &&
