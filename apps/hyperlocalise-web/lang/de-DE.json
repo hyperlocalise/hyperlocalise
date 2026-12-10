@@ -92,6 +92,9 @@
   "+2zqlpTfbd": {
     "defaultMessage": "Soll ich Übersetzungsaufgaben öffnen und das Markenbriefing als Kontext anhängen?"
   },
+  "+3Cf4z6D21": {
+    "defaultMessage": "Check images with yes-or-no answers"
+  },
   "+3RA79RJsm": {
     "defaultMessage": "Entwurf"
   },
@@ -211,6 +214,9 @@
   },
   "+BzVn5MdKT": {
     "defaultMessage": "Verknüpfen Sie dieses Crowdin-Projekt mit Hyperlocalise, damit Unterhaltungen auf das Projekt beschränkt bleiben können."
+  },
+  "+C3B/Oy2VP": {
+    "defaultMessage": "Starts from the project's settings. Changes apply to this job only."
   },
   "+CRu8NfvtB": {
     "defaultMessage": "JSON"
@@ -4124,6 +4130,9 @@
   "2SPuScjz1x": {
     "defaultMessage": "API-Schlüssel mit der Endung {suffix}"
   },
+  "2SVmX9uPhc": {
+    "defaultMessage": "Rows whose text changed are approved. Unchanged rows keep their status and label."
+  },
   "2SvRw0YeMm": {
     "defaultMessage": "Jira-Lokalisierung und Fehlerverfolgung | Hyperlocalise"
   },
@@ -4564,6 +4573,9 @@
   },
   "3+U5IQ9tdO": {
     "defaultMessage": "Brauche ich mit Hyperlocalise weiterhin menschliche Übersetzer?"
+  },
+  "3+VqUePFFT": {
+    "defaultMessage": "Pre-translation"
   },
   "3+pjmT77Xm": {
     "defaultMessage": "Abbrechen"
@@ -9389,6 +9401,9 @@
   "8Ml1kiEFp7": {
     "defaultMessage": "Der Contentful-Connector ermöglicht es Hyperlocalise-Agenten, strukturierte Inhalte zu übersetzen und Entwürfe in Ihren Space zurückzuschreiben."
   },
+  "8Mm54Id+jP": {
+    "defaultMessage": "All rows"
+  },
   "8MmPpIGj4f": {
     "defaultMessage": "Noch keine Aufträge im Workspace."
   },
@@ -9481,6 +9496,9 @@
   },
   "8TEiv4VOyd": {
     "defaultMessage": "Dieses Video konnte nicht abgespielt werden. Versuche, die Vorschau neu zu laden."
+  },
+  "8TIHhtJ4ET": {
+    "defaultMessage": "The app could not create this file in that language, so it was not sent."
   },
   "8Tkb0nDa4O": {
     "defaultMessage": "Sichtbar"
@@ -10114,6 +10132,9 @@
   },
   "982/NDmKgK": {
     "defaultMessage": "Von einer globalen Version zu dem, was jeder Markt bevorzugt"
+  },
+  "98bsbC4bQh": {
+    "defaultMessage": "Rows whose text changed need review in the Content Editor. Unchanged rows keep their status."
   },
   "98krmAHTt0": {
     "defaultMessage": "Spalte erstellt"
@@ -10789,6 +10810,9 @@
   },
   "9u8Sq8abiS": {
     "defaultMessage": "Projekt löschen?"
+  },
+  "9uLFUwwD5Z": {
+    "defaultMessage": "Off, strings without a memory match stay empty for your team to translate."
   },
   "9uLeJ8mf3J": {
     "defaultMessage": "Alle Prioritäten"
@@ -11572,6 +11596,9 @@
   },
   "Ajr/yjqPyf": {
     "defaultMessage": "Textkörper"
+  },
+  "Ak4wy2nlUB": {
+    "defaultMessage": "Translate the rest with AI"
   },
   "AkRNBWljz9": {
     "defaultMessage": "Bedingung hinzufügen"
@@ -12871,6 +12898,9 @@
   },
   "CFK4BGiWin": {
     "defaultMessage": "Bewertungsstatus"
+  },
+  "CFK7wGgf2H": {
+    "defaultMessage": "Confirm exact matches"
   },
   "CFMr/AO+mA": {
     "defaultMessage": "Aufgabe übersetzen"
@@ -14473,6 +14503,9 @@
   },
   "E/tbzQlD1j": {
     "defaultMessage": "Launch-Koordination"
+  },
+  "E02w8nO5kk": {
+    "defaultMessage": "Save 100% memory matches as approved instead of sending them to review."
   },
   "E03pcB7RV3": {
     "defaultMessage": "Testen Sie verschiedene Übersetzungen oder marktspezifische Botschaften, bevor Sie sie weltweit einführen."
@@ -19175,6 +19208,9 @@
   "JCxsiAlxGk": {
     "defaultMessage": "Lokalisierung durch deinen Coding-Agenten."
   },
+  "JCy020+8Np": {
+    "defaultMessage": "Choose how translation jobs fill strings from translation memory before AI translates the rest. A job can change these for itself."
+  },
   "JDEFlC3OT2": {
     "defaultMessage": "Was Sie benötigen"
   },
@@ -19204,6 +19240,9 @@
   },
   "JF5Ko4sIex": {
     "defaultMessage": "Quelltext speichern"
+  },
+  "JFn0km+KLn": {
+    "defaultMessage": "Extraction failed"
   },
   "JFrmFtTCwm": {
     "defaultMessage": "Wählen Sie mindestens eine Zielsprache aus."
@@ -19898,6 +19937,9 @@
   "K39ESVKzE4": {
     "defaultMessage": "Repository auswählen"
   },
+  "K3G0hDcAja": {
+    "defaultMessage": "Lock confirmed exact matches"
+  },
   "K3Hic0nQfc": {
     "defaultMessage": "Seit einiger Zeit kein Fortschritt. Sie können es gefahrlos erneut versuchen – wir übernehmen den festgefahrenen Lauf und starten einen neuen Versuch."
   },
@@ -20317,6 +20359,9 @@
   },
   "KZDkAG0zXs": {
     "defaultMessage": "Weitere Aktionen für diesen Befund"
+  },
+  "KZDyH/8BxQ": {
+    "defaultMessage": "{threshold}% or higher"
   },
   "KZGNl24qqC": {
     "defaultMessage": "Für Marken- und Marketingvideos, ja. Iris untertitelt und synchronisiert Videos lippensynchron, übernimmt Namen und Begriffe gemäß Ihrem Glossar und verarbeitet Bilder und eingeblendete Texte in derselben Kampagne."
@@ -23477,6 +23522,9 @@
   "O6LhF+oetb": {
     "defaultMessage": "Routing-Regeln"
   },
+  "O6f69vTmb0": {
+    "defaultMessage": "Changed rows"
+  },
   "O7B5and18u": {
     "defaultMessage": "Ebenen neu laden"
   },
@@ -24070,6 +24118,9 @@
   },
   "OmVf26hhof": {
     "defaultMessage": "Anbieterprojekt"
+  },
+  "OmdeTkR4uP": {
+    "defaultMessage": "Change pre-translation for this job"
   },
   "Omhk26keD1": {
     "defaultMessage": "Repository"
@@ -26002,6 +26053,9 @@
   },
   "Qw3AuwhQJ4": {
     "defaultMessage": "String ausgeblendet"
+  },
+  "QwO1K5FdM8": {
+    "defaultMessage": "Every row is approved and ready to download, including rows the file did not change."
   },
   "QwdmCJl7Sx": {
     "defaultMessage": "Produktvorführung abspielen"
@@ -28490,6 +28544,9 @@
   "TninassIY+": {
     "defaultMessage": "Nur der Schritt {step}"
   },
+  "Tnu8zR3u89": {
+    "defaultMessage": "Merge entries that are already in the glossary"
+  },
   "TnzQT7gNHf": {
     "defaultMessage": "Code kopieren"
   },
@@ -28624,6 +28681,9 @@
   },
   "TwmdWkBj1D": {
     "defaultMessage": "Bewerten Sie jeden Scan anhand des MQM auf einer Skala von 0 bis 100. Jeder Befund ist ein Fehler mit Typ und Schweregrad und kostet Punkte pro Quellwort: neutral 0, geringfügig 1, schwerwiegend 5, kritisch 25. Reviewer können Fehler in einer Übersetzung selbst markieren und Typ oder Schweregrad eines Befunds ändern; der Score wird sofort aktualisiert. Eine Sprache besteht, wenn sie den Schwellenwert erreicht und keine kritischen Fehler aufweist. QA-Schritte in Workflows bestehen oder scheitern anhand dieses Scores."
+  },
+  "Tx153iAZQW": {
+    "defaultMessage": "Strings whose best memory match scores below this are not filled from memory. Matches under 100% need review."
   },
   "TxDh7vr+WV": {
     "defaultMessage": "Ausgabe: marktreife Inhalte in größerem Umfang"
@@ -29020,6 +29080,9 @@
   },
   "UK+ou5Ws9N": {
     "defaultMessage": "Letzte 6 Monate"
+  },
+  "UK53vyc7Hy": {
+    "defaultMessage": "An entry whose source term matches an existing one, ignoring case, is added to it instead of being imported again."
   },
   "UK7jOz9fV2": {
     "defaultMessage": "Öffne einen deiner Arbeitsbereiche, nimm eine Einladung an oder erstelle einen neuen Arbeitsbereich."
@@ -34841,6 +34904,9 @@
   "afxCn+1ZKq": {
     "defaultMessage": "Wörter zum Übersetzen"
   },
+  "agFs7K/lV3": {
+    "defaultMessage": "Strict terminology"
+  },
   "agJVrVF8yQ": {
     "defaultMessage": "Übersetze Aktualisierungen von Help-Center-Artikeln in die konfigurierten Ziel-Lokalisierungen. Lies den aktualisierten Eintrag, lokalisiere Titel, Inhalt, SEO und CTAs, führe eine Qualitätssicherung durch und schreibe anschließend Entwürfe zur Überprüfung zurück. Veröffentliche nichts."
   },
@@ -36953,6 +37019,9 @@
   "d2FsXFZlna": {
     "defaultMessage": "Original"
   },
+  "d2Vw1I8vz1": {
+    "defaultMessage": "None of the translations matched a string in this file, so nothing was saved to the project. Check the file's Import filters, then run the job again."
+  },
   "d2e41ztTvV": {
     "defaultMessage": "Wie überprüft Hyperlocalise regulierte Inhalte?"
   },
@@ -37753,6 +37822,9 @@
   },
   "dqfMwoKwX/": {
     "defaultMessage": "Fehlgeschlagen"
+  },
+  "dqobvAelbr": {
+    "defaultMessage": "{unchanged, plural, one {Left # unchanged row as it was.} other {Left # unchanged rows as they were.}}"
   },
   "dqsMLe+pG9": {
     "defaultMessage": "Beschreiben Sie die Aufgabe in einfacher Sprache. Der Agent findet das richtige Projekt, die passenden Dateien und Schlüssel."
@@ -38788,6 +38860,9 @@
   },
   "evosYJYI3D": {
     "defaultMessage": "Eine i18n.yml im Repository definiert Gebietsschemata, Dateien und Zuordnungen."
+  },
+  "ewhECg3d7Q": {
+    "defaultMessage": "Translation memory match threshold"
   },
   "ewsP3JcRhN": {
     "defaultMessage": "Alle Projekte"
@@ -42590,6 +42665,9 @@
   "j+CBv2iqBK": {
     "defaultMessage": "Bewertung (USD)"
   },
+  "j+f6MEB67g": {
+    "defaultMessage": "Approve"
+  },
   "j+ggKPYEzH": {
     "defaultMessage": "Wird gepostet…"
   },
@@ -44168,6 +44246,9 @@
   "klJCqIQ+RC": {
     "defaultMessage": "Sonstige"
   },
+  "klLgOaggNz": {
+    "defaultMessage": "Segment extraction failed: {error}"
+  },
   "klx3Z6LqU/": {
     "defaultMessage": "Google Drive-Dateien wurden in die Warteschlange gestellt"
   },
@@ -44702,6 +44783,9 @@
   "lJ7p04/Ll3": {
     "defaultMessage": "Iris überarbeitet die Texte in Bildern, fügt Untertitel hinzu, vertont Videos mit gespeicherten Stimmen und prüft das Layout für jede Sprache."
   },
+  "lJ8sb0K3zs": {
+    "defaultMessage": "Lock the strings a job confirms, so they skip post-editing. Needs exact matches to be confirmed."
+  },
   "lJWf7wqFSd": {
     "defaultMessage": "Editor, Translation Memory und Glossar"
   },
@@ -45179,6 +45263,9 @@
   "lrOssJMmfp": {
     "defaultMessage": "6 Größen"
   },
+  "lrX3Gabgs6": {
+    "defaultMessage": "100% (exact only)"
+  },
   "lriqGB0bnm": {
     "defaultMessage": "Auswertungen"
   },
@@ -45304,6 +45391,9 @@
   },
   "m/ZGvnPBmi": {
     "defaultMessage": "Iris passt die Texte in Werbemitteln an, untertitelt Videos und synchronisiert Voiceovers für jeden Markt."
+  },
+  "m/a+RFhCzz": {
+    "defaultMessage": "Consistent characters and exact colours"
   },
   "m/ztao2VI0": {
     "defaultMessage": "Übereinstimmungsbereiche"
@@ -45457,6 +45547,9 @@
   },
   "m8DjFtqfAI": {
     "defaultMessage": "Hyperlocalise ist ein einziges Produkt. Projekte, Editor, Übersetzungsspeicher, Glossare, native Branches, KI-Qualitätsschätzungen, Zugriff für Dienstleister, Berichte mit Honorarsätzen und visuelle Workflows sind alle in einem Tarif enthalten. Übersetzer können eine KI fragen, die Ihr Repository liest, und Pull-Request-Prüfungen erkennen Lücken vor der Veröffentlichung. Teams, die bereits jahrelang mit Phrase arbeiten, können es anbinden und im Hintergrund weiterlaufen lassen."
+  },
+  "m8M5STxHul": {
+    "defaultMessage": "{count, number} unchanged, status kept"
   },
   "m8NpAC200k": {
     "defaultMessage": "QA-Berichte werden für native Projekte ausgeführt. Provider-Jobs werden hier nicht gescannt."
@@ -46567,6 +46660,9 @@
   },
   "nMNoXhRMk/": {
     "defaultMessage": "Mitglied konnte nicht aus dem Team entfernt werden."
+  },
+  "nMe3QpZZvE": {
+    "defaultMessage": "Skip translation memory and the project's pre-translation settings. The agent translates empty and rejected strings. Existing translations stay."
   },
   "nMgCp4t1y/": {
     "defaultMessage": "Verbinden"
@@ -50473,6 +50569,9 @@
   },
   "rXMDxSDgo4": {
     "defaultMessage": "Du bist der einzige Admin in diesem Arbeitsbereich. Mache ein anderes Mitglied zum Admin, bevor du den Arbeitsbereich verlässt."
+  },
+  "rXX3EL29EV": {
+    "defaultMessage": "Split a mix into vocals and backing stems"
   },
   "rXcEr0jm3Z": {
     "defaultMessage": "Arbeit aus GitHub, Slack, CMS und TMS erfasst"
@@ -56693,6 +56792,9 @@
   "yIJ8L6HdUp": {
     "defaultMessage": "Mit Agent übersetzen"
   },
+  "yILyJOAt/9": {
+    "defaultMessage": "None"
+  },
   "yIZkW24JC2": {
     "defaultMessage": "Mit dem Bereich „Für jedes Element“ sind keine Knoten verbunden."
   },
@@ -57139,6 +57241,9 @@
   },
   "yq/V+p8X/b": {
     "defaultMessage": "Wählen Sie eine Quelldatei aus der Liste der Projektdateien aus, um sie im Inhaltseditor zu öffnen."
+  },
+  "yq5NmFWqty": {
+    "defaultMessage": "Leave a string empty for your team when its AI translation still breaks a glossary term after a retry. Off, the translation is saved for review."
   },
   "yq6MdCpYKN": {
     "defaultMessage": "Noch keine Jobvorlagen. Beginnen Sie mit MTPE oder TEP und passen Sie die Schritte an."

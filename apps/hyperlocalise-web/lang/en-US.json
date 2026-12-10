@@ -5867,6 +5867,10 @@
     "defaultMessage": "{source} · {glossaryName} · {status}",
     "description": "Badge label summarizing a glossary match source, glossary, and term status"
   },
+  "3mYcpQiqOI": {
+    "defaultMessage": "All project repositories searches the project's linked code repositories (up to three), whatever provider they are on. When the project links none, it searches the workspace's enabled GitHub repositories instead, so link a GitLab or Bitbucket repository to the project or pick one here.",
+    "description": "Help text under the repository setting of the find string context step"
+  },
   "3ml8Juvu7i": {
     "defaultMessage": "GitHub disconnected",
     "description": "Toast after disconnecting GitHub"
@@ -9787,10 +9791,6 @@
     "defaultMessage": "Music from a short description",
     "description": "Card summary for the ElevenLabs Music model on the pricing page"
   },
-  "8TIHhtJ4ET": {
-    "defaultMessage": "The app could not create this file in that language, so it was not sent.",
-    "description": "Shown when a file cannot be sent because the app cannot write the file in the other project's source language"
-  },
   "7cvqogiF4e": {
     "defaultMessage": "{count, plural, one {# missing} other {# missing}}",
     "description": "Locale readiness summary segment for missing or stale locales"
@@ -10646,6 +10646,10 @@
   "8TEiv4VOyd": {
     "defaultMessage": "This video could not be played. Try reloading the preview.",
     "description": "Video refinement workspace: mediaError"
+  },
+  "8TIHhtJ4ET": {
+    "defaultMessage": "The app could not create this file in that language, so it was not sent.",
+    "description": "Shown when a file cannot be sent because the app cannot write the file in the other project's source language"
   },
   "8Tkb0nDa4O": {
     "defaultMessage": "Visible",
@@ -15083,6 +15087,10 @@
     "defaultMessage": "Exclude terms",
     "description": "Keyword research screen: exclude"
   },
+  "CngVEdK0Nz": {
+    "defaultMessage": "All project repositories",
+    "description": "Card subtitle of a Find string context step that searches every linked code repository of the project"
+  },
   "CnguAxNRwm": {
     "defaultMessage": "{count, plural, =0 {No fields} one {# field} other {# fields}}",
     "description": "Card subtitle of a step that sets or creates fields"
@@ -18290,6 +18298,10 @@
   "FtS1qUeQJM": {
     "defaultMessage": "{progress}% translated",
     "description": "Progress property fallback when readiness has a percentage but no formatted label"
+  },
+  "FuYV4j4Nxx": {
+    "defaultMessage": "Code repository",
+    "description": "Label for the code repository picker on the find string context step"
   },
   "Fuq0/iamLg": {
     "defaultMessage": "Bulk apply · {count} occurrences",
@@ -29423,10 +29435,6 @@
     "defaultMessage": "Use DeepL for the translation. Use Hyperlocalise when someone has to sign off that it's compliant.",
     "description": "Compare page takeaway for the regulation section on the DeepL page"
   },
-  "R7pL2mQx9Z": {
-    "defaultMessage": "Code repository",
-    "description": "Label for the code repository picker on the find string context step"
-  },
   "R7vhxRuwOx": {
     "defaultMessage": "Scheduled",
     "description": "Run history trigger source for scheduled runs"
@@ -32087,6 +32095,10 @@
     "defaultMessage": "No description",
     "description": "Missing meta description state in the Domains snippet mock"
   },
+  "Tnu8zR3u89": {
+    "defaultMessage": "Merge entries that are already in the glossary",
+    "description": "Glossary import option: merge imported entries into existing ones with the same source term"
+  },
   "TnzQT7gNHf": {
     "defaultMessage": "Copy code",
     "description": "Tooltip and aria label for the copy code button"
@@ -32662,6 +32674,10 @@
   "UK+ou5Ws9N": {
     "defaultMessage": "Last 6 months",
     "description": "Search Console last 6 months range"
+  },
+  "UK53vyc7Hy": {
+    "defaultMessage": "An entry whose source term matches an existing one, ignoring case, is added to it instead of being imported again.",
+    "description": "Explains the glossary import option that merges entries with matching source terms"
   },
   "UK7jOz9fV2": {
     "defaultMessage": "Open one of your workspaces, accept an invitation, or create a new workspace.",
@@ -36142,10 +36158,6 @@
   "Xo2+rtWc3U": {
     "defaultMessage": "Newest first",
     "description": "Crowdin glossary ordering option for newest glossaries"
-  },
-  "XoCdiT65X/": {
-    "defaultMessage": "All project repositories",
-    "description": "Card subtitle of a Find string context step that searches every linked code repository of the project"
   },
   "XoHGUdHRsc": {
     "defaultMessage": "No. Import only reads. Push writes approved translations back to the stories when you run it.",
@@ -39991,10 +40003,6 @@
     "defaultMessage": "DNS TXT",
     "description": "Verification method"
   },
-  "bSO/Rw0xv6": {
-    "defaultMessage": "All project repositories searches the project's linked code repositories (up to three), whatever provider they are on. When the project links none, it searches the workspace's enabled GitHub repositories instead, so link a GitLab or Bitbucket repository to the project or pick one here.",
-    "description": "Help text under the repository setting of the find string context step"
-  },
   "bSZGRrVpZH": {
     "defaultMessage": "Bring source files in from a repository and send finished translations back as a pull request or merge request.",
     "description": "Description of the project Sync panel"
@@ -40390,6 +40398,10 @@
   "boofVI7NrL": {
     "defaultMessage": "Suggested",
     "description": "Label before the skills and tools suggested from the automation name and instructions"
+  },
+  "bpJ1xythNM": {
+    "defaultMessage": "Search your GitHub, GitLab or Bitbucket repository for where new strings are used and save context for translators.",
+    "description": "Catalog description for the find string context step"
   },
   "bpXeDrx7oX": {
     "defaultMessage": "You run a large translation programme with vendors and need deep workflow and cost controls.",
@@ -52763,10 +52775,6 @@
     "defaultMessage": "Is the Statsig connector available?",
     "description": "Statsig integration FAQ about availability"
   },
-  "nqMUHl72yz": {
-    "defaultMessage": "Search your GitHub, GitLab or Bitbucket repository for where new strings are used and save context for translators.",
-    "description": "Catalog description for the find string context step"
-  },
   "nqNDxngDZS": {
     "defaultMessage": "Convert to {format}",
     "description": "Card subtitle of a Convert file step. {format} is such as JSON"
@@ -56666,6 +56674,10 @@
   "rXMDxSDgo4": {
     "defaultMessage": "You are the only admin of this workspace. Make another member an admin before you leave.",
     "description": "Why the only admin of a workspace cannot leave it"
+  },
+  "rXX3EL29EV": {
+    "defaultMessage": "Split a mix into vocals and backing stems",
+    "description": "Card summary for the ElevenLabs Stem Separation model on the pricing page"
   },
   "rXiH4Vb72C": {
     "defaultMessage": "Rewritten (under 50%)",
