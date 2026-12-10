@@ -10,12 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
-import { err, fromThrowableAsync, isErr, ok, type Result } from "@/lib/primitives/result/results";
+import { err, ok, type Result } from "@/lib/primitives/result/results";
 
-import { parseHlEntriesJson } from "./hl-entries";
 import { applyHtmlIngestTranslations } from "./html-ingest-entries";
-import { applyIngestKeyLayout } from "./ingest-key-layout";
+import { readIngestSourceTexts, type IngestSourceTextsError } from "./ingest-source-texts";
 import { writeJsonSourceText } from "./json-source-text-writer";
 import type { RepositorySourceFileImportSettings } from "./source-file-import-settings-schema";
 import {
@@ -23,8 +21,6 @@ import {
   type RepositorySourceFileSegmentationSettings,
 } from "./source-file-segmentation-schema";
 import { textTranslationAsSourceFormat } from "./translation-as-source-support";
-
-const EXTRACT_TIMEOUT_MS = 30_000;
 
 /** Key suffix of one sentence of a string that SRX segmentation split at ingest. */
 const SRX_SPAN_KEY_PATTERN = /#srx\.\d+$/;
@@ -78,38 +74,16 @@ export async function readTextSourceTexts(input: {
   content: Buffer;
   importSettings: RepositorySourceFileImportSettings | null | undefined;
   segmentation: RepositorySourceFileSegmentationSettings;
-}): Promise<Result<Record<string, string>, { code: "read_failed" }>> {
+}): Promise<Result<Record<string, string>, IngestSourceTextsError>> {
   const srx = resolveSandboxSrxCliSpec(input.segmentation);
-  const extracted = await fromThrowableAsync(
-    createGoSvcServerClient().translationFile.extract(
-      {
-        source: new Uint8Array(input.content),
-        request: {
-          sourcePath: input.sourcePath,
-          ...(srx.customSandboxContent
-            ? { srxXml: srx.customSandboxContent }
-            : srx.srxFlag
-              ? { srx: srx.srxFlag }
-              : {}),
-        },
-      },
-      { signal: AbortSignal.timeout(EXTRACT_TIMEOUT_MS) },
-    ),
-  );
-  if (isErr(extracted)) {
-    return err({ code: "read_failed" });
-  }
-
-  const entries = await fromThrowableAsync(
-    (async () =>
-      applyIngestKeyLayout(parseHlEntriesJson(extracted.value), {
-        sourcePath: input.sourcePath,
-        sourceContent: input.content,
-        importSettings: input.importSettings ?? undefined,
-      }))(),
-  );
-  if (isErr(entries)) {
-    return err({ code: "read_failed" });
-  }
-  return ok(Object.fromEntries(entries.value.map((entry) => [entry.key, entry.text])));
+  return readIngestSourceTexts({
+    sourcePath: input.sourcePath,
+    content: input.content,
+    importSettings: input.importSettings,
+    request: srx.customSandboxContent
+      ? { srxXml: srx.customSandboxContent }
+      : srx.srxFlag
+        ? { srx: srx.srxFlag }
+        : {},
+  });
 }

@@ -1,0 +1,58 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import type { ExtractTranslationFileRequest } from "@/lib/go-svc/go-svc-client.types";
+import { readDocxEntries } from "@/lib/translation/ooxml/docx-document";
+import { loadXlsxWorkbook, readXlsxEntries } from "@/lib/translation/xlsx/xlsx-workbook";
+
+import type { HlEntriesPayload } from "./hl-entries";
+
+/**
+ * A stand-in for go-svc's extract route on a Word or Excel file in tests: the app's Office reader,
+ * which the OOXML goldens and the Go parser's own tests hold to the same keys, given the request's
+ * locales as `hl entries` is.
+ */
+export async function officeHlEntries(input: {
+  source: Uint8Array;
+  request: ExtractTranslationFileRequest;
+}): Promise<HlEntriesPayload> {
+  const payload: HlEntriesPayload = {};
+  if (/\.docx$/i.test(input.request.sourcePath)) {
+    const entries = await readDocxEntries(input.source);
+    if (!entries.ok) {
+      throw new Error(`extract_failed: ${entries.error.code}`);
+    }
+    for (const entry of entries.value) {
+      payload[entry.key] = {
+        text: entry.text,
+        ...(entry.context ? { context: entry.context } : {}),
+      };
+    }
+    return payload;
+  }
+  if (/\.xlsx$/i.test(input.request.sourcePath)) {
+    const workbook = await loadXlsxWorkbook(input.source);
+    if (!workbook.ok) {
+      throw new Error(`extract_failed: ${workbook.error.code}`);
+    }
+    const sourceLocale = input.request.sourceLocale ?? null;
+    for (const entry of readXlsxEntries(workbook.value, sourceLocale, input.request.locale ?? "")) {
+      payload[entry.key] = {
+        text: entry.text,
+        ...(entry.comment ? { context: entry.comment } : {}),
+        ...(entry.maxLength > 0 ? { maxLength: entry.maxLength } : {}),
+      };
+    }
+    return payload;
+  }
+  throw new Error(`officeHlEntries reads only .docx and .xlsx, not ${input.request.sourcePath}`);
+}

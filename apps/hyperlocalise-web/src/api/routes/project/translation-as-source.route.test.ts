@@ -33,6 +33,7 @@ import {
   normalizeImportSettings,
   type RepositorySourceFileImportSettings,
 } from "@/lib/projects/files/source-file-import-settings-schema";
+import { officeHlEntries } from "@/lib/projects/files/office-hl-entries.fixture";
 import { translationSourceFingerprintSql } from "@/lib/projects/files/translation-as-source-fingerprint";
 import { TRANSLATION_AS_SOURCE_UPLOAD_SURFACE } from "@/lib/projects/files/translation-as-source-support";
 import { uniqueTestProjectIdentifier } from "@/lib/projects/issue-identifier/test-project-identifier";
@@ -88,7 +89,8 @@ vi.mock("@/lib/projects/files/source-file-ingest", async (importOriginal) => {
   };
 });
 
-// go-svc reads a sent JSON or HTML file as `hl entries` does; see `flatJsonEntries`.
+// go-svc reads a sent file as `hl entries` does: Word and Excel with `officeHlEntries` unless a
+// test says otherwise, JSON with `flatJsonEntries`.
 vi.mock("@/lib/go-svc/go-svc-server-client", () => ({
   createGoSvcServerClient: () => ({ translationFile: { extract: extractTranslationFileMock } }),
 }));
@@ -474,6 +476,8 @@ async function changedSinceSent(fixture: ChainedProjects) {
 describe("translation as source routes", () => {
   beforeEach(() => {
     enqueueSourceFileIngestAfterUploadMock.mockClear();
+    extractTranslationFileMock.mockReset();
+    extractTranslationFileMock.mockImplementation(officeHlEntries);
   });
 
   afterEach(async () => {
@@ -1392,6 +1396,35 @@ describe("translation as source routes", () => {
       file: jsonFile("locales/zh-CN.json", { title: "欢迎" }),
     });
     extractTranslationFileMock.mockResolvedValue({ "title#srx.0": "English", "title#srx.1": "x" });
+
+    const response = await fixture.send();
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ error: "file_reads_differently" });
+    expect(await fixture.destinationVersions()).toHaveLength(0);
+  });
+
+  it("reads a Word file back through go-svc and refuses one it reads with other strings", async () => {
+    const fixture = await chainedProjectsFixture();
+    extractTranslationFileMock.mockImplementation(async (input) => ({
+      ...(await officeHlEntries(input)),
+      "word/document.xml#p999": "A paragraph the original does not have",
+    }));
+
+    const response = await fixture.send();
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ error: "file_reads_differently" });
+    expect(extractTranslationFileMock).toHaveBeenCalledWith(
+      expect.objectContaining({ request: { sourcePath: SOURCE_PATH } }),
+      expect.anything(),
+    );
+    expect(await fixture.destinationVersions()).toHaveLength(0);
+  });
+
+  it("refuses a Word file when go-svc cannot read it", async () => {
+    const fixture = await chainedProjectsFixture();
+    extractTranslationFileMock.mockRejectedValue(new Error("go-svc unavailable"));
 
     const response = await fixture.send();
 

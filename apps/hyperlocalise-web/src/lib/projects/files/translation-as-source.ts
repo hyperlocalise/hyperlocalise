@@ -23,6 +23,7 @@ import type { FileStorageAdapter } from "@/lib/file-storage/types";
 import { err, fromThrowableAsync, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 import { projectBranchService } from "@/lib/projects/branches/project-branch-service";
+import { readOfficeIngestSourceTexts } from "@/lib/projects/files/ingest-source-texts";
 import { readOfficeSourceTexts } from "@/lib/projects/files/office-source-entries";
 import { loadProjectOfficeTranslationDownload } from "@/lib/projects/files/office-translation-download";
 import { getRepositorySourceFileImportSettings } from "@/lib/projects/files/source-file-import-settings";
@@ -52,6 +53,7 @@ import {
 } from "@/lib/projects/translations/project-translation-service";
 import { shouldPrefillTranslation } from "@/lib/projects/translations/translation-prefill";
 import { ooxmlHasLetter } from "@/lib/translation/ooxml/ooxml-paragraph";
+import { sandboxCliParsesOffice } from "@/lib/translation/sandbox-cli-version";
 
 type ProjectRecord = typeof schema.projects.$inferSelect;
 
@@ -272,7 +274,7 @@ type BuildError = Extract<
   }
 >;
 
-/** A Word or Excel file, built the way its download is and read with the app's Office reader. */
+/** A Word or Excel file, built the way its download is and read as the destination's ingest reads it. */
 async function buildAndReadOfficeFile(input: {
   scope: { organizationId: string; projectId: string; sourcePath: string; branchName: string };
   versionId: string;
@@ -303,12 +305,17 @@ async function buildAndReadOfficeFile(input: {
     return err({ code: "source_file_not_ready" });
   }
 
-  const readBack = await readOfficeSourceTexts({
+  // Read as the destination's ingest will: through the sandbox's parser when its CLI reads
+  // Office, otherwise with the app's Office reader. The destination path is never `.xls`.
+  const readInput = {
     sourcePath: input.destinationPath,
     content: built.value.content,
     sourceLocale: input.locale,
     importSettings: input.importSettings,
-  });
+  };
+  const readBack: Result<Record<string, string>, unknown> = sandboxCliParsesOffice()
+    ? await readOfficeIngestSourceTexts(readInput)
+    : await readOfficeSourceTexts(readInput);
   if (isErr(readBack)) {
     return err({ code: "file_reads_differently" });
   }
