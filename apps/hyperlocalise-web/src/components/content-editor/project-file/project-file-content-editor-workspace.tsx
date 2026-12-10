@@ -362,16 +362,16 @@ export function ProjectFileContentEditorWorkspace({
   });
   const showLocaleSelector = !targetLocaleProp && (targetLocales?.length ?? 0) > 0;
   // Decided before the queue loads so the grouped flag never flips the queue key mid-load.
-  // Groups of identical strings span files, so a task owner has none.
+  // A task owner groups identical strings within the task's file only: the group scope below
+  // is this file, and the service refuses a wider one for them.
   const groupingSupported =
-    !taskScoped &&
-    Boolean(catGoSvcClient) &&
-    isContentEditorGroupingAvailable({ provider: null }, sourcePath);
+    Boolean(catGoSvcClient) && isContentEditorGroupingAvailable({ provider: null }, sourcePath);
   const groupingMode = useContentEditorGroupingMode({
     client: goSvcClient,
     organizationSlug,
     projectId,
     enabled: groupingSupported,
+    readsProjectDefault: !taskScoped,
     initialSegmentKey,
     navigationGuardRef: resolvedPageNavigationGuardRef,
   });

@@ -36,6 +36,7 @@ import { contentEditorQueuePanelMessages } from "@/components/content-editor/sha
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/workspace/content-editor-section-error-boundary";
 import { ContentEditorOccurrenceBadge } from "../groups/content-editor-occurrence-badge";
+import { contentEditorRepeatCount } from "@/components/content-editor/groups/content-editor-repeat-count";
 import { isGroupTranslationDivergent } from "../groups/use-content-editor-group-variants";
 
 export function ContentEditorQueueVirtualList({
@@ -178,11 +179,11 @@ export function ContentEditorQueueVirtualList({
                         trailing={
                           segment.isHidden ||
                           segment.isLocked ||
-                          (segment.occurrenceCount ?? 0) > 1 ? (
+                          contentEditorRepeatCount(segment) > 0 ? (
                             <span className="flex shrink-0 items-center gap-1">
-                              {(segment.occurrenceCount ?? 0) > 1 ? (
+                              {contentEditorRepeatCount(segment) > 0 ? (
                                 <ContentEditorOccurrenceBadge
-                                  count={segment.occurrenceCount!}
+                                  count={contentEditorRepeatCount(segment)}
                                   divergent={isGroupTranslationDivergent(
                                     segment,
                                     segment.targetLocale,

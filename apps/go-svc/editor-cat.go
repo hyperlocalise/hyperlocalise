@@ -250,7 +250,7 @@ func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) 
 	route("GET "+cat+"/activity-logs", api.listActivityLogs)
 	taskRoute("GET "+cat, editorScopeQuery, api.getFile)
 	taskRoute("GET "+cat+"/segments/{externalStringId}/target", editorScopeQuery, api.getSegmentTarget)
-	route("GET "+cat+"/segments/{externalStringId}/variants", api.getSegmentGroupVariants)
+	taskRoute("GET "+cat+"/segments/{externalStringId}/variants", editorScopeQuery, api.getSegmentGroupVariants)
 	taskRoute("GET "+cat+"/segments/{externalStringId}/comments", editorScopeQuery, api.getSegmentComments)
 	taskRoute("GET "+cat+"/segments/{externalStringId}/revisions", editorScopeQuery, api.listSegmentRevisions)
 	taskRoute("POST "+cat+"/segments/{externalStringId}/revisions/{revisionId}/restore", editorScopeBody, api.restoreSegmentRevision)
@@ -620,8 +620,14 @@ func editorCatGroupSeparatesMediaSQL(alias string) string {
 	return "(coalesce(" + alias + ".metadata->>'contentKind', '') in ('image_url','video_url') or " + editorCatSourceLooksLikeMediaURLSQL(alias+".source_text") + ")"
 }
 
+// editorCatGroupIdentitySQL is what makes strings identical. Media strings only match
+// themselves. An Office string also carries its inline tags, because its placeholders record
+// only their position: a bold label and an italic one share text but not tags. HTML
+// placeholder names already encode their markup, so HTML tags add nothing.
 func editorCatGroupIdentitySQL(alias string) string {
-	return "case when " + editorCatGroupSeparatesMediaSQL(alias) + " then 'media:' || " + alias + ".id::text else 'text:' || " + alias + ".source_text end"
+	officeTags := "case when strpos(" + alias + ".source_text, chr(30) || 'HLOXPH_') > 0 and " + alias + ".inline_tags is not null" +
+		" then chr(31) || " + alias + ".inline_tags::text else '' end"
+	return "case when " + editorCatGroupSeparatesMediaSQL(alias) + " then 'media:' || " + alias + ".id::text else 'text:' || " + alias + ".source_text || " + officeTags + " end"
 }
 
 func editorCatExcludeCalloutFenceSQL(alias string) string {

@@ -15,6 +15,8 @@
 import { useState, useTransition } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import { ContentEditorOccurrenceBadge } from "@/components/content-editor/groups/content-editor-occurrence-badge";
+import { contentEditorRepeatCount } from "@/components/content-editor/groups/content-editor-repeat-count";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -155,8 +157,17 @@ export function ContentEditorOfficeSegmentFieldsPane({
                   const sourceText = officeFieldText(segment.sourceText);
                   return (
                     <li key={segment.id} className="flex flex-col gap-1">
-                      <span className="text-[11px] font-medium text-muted-foreground tabular-nums">
+                      <span className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground tabular-nums">
                         {label}
+                        {/* Grouped, this field saves to every identical paragraph. */}
+                        {contentEditorRepeatCount(segment) > 0 ? (
+                          <ContentEditorOccurrenceBadge
+                            count={contentEditorRepeatCount(segment)}
+                            divergent={Boolean(
+                              segment.divergentLocales?.includes(segment.targetLocale),
+                            )}
+                          />
+                        ) : null}
                       </span>
                       <p className="text-xs whitespace-pre-wrap text-muted-foreground">
                         {sourceText}

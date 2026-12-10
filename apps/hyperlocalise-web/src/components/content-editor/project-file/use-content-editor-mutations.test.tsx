@@ -429,6 +429,76 @@ describe("useContentEditorMutations", () => {
     await waitFor(() => expect(result.current.isSaving).toBe(false));
   });
 
+  describe("a repeated Word paragraph", () => {
+    const sourceText =
+      "\x1eHLOXPH_6F30_0\x1fProof of payment:\x1eHLOXPH_6330_1\x1f A screenshot of the transfer.";
+    const text =
+      "\x1eHLOXPH_6F30_0\x1fJustificatif de paiement :\x1eHLOXPH_6330_1\x1f Une capture du virement.";
+
+    function renderOfficeSave(
+      segment: { occurrenceCount?: number; repetitionCount?: number },
+      groupScope: { sourcePath: string } | null,
+    ) {
+      const saveTranslation = vi.fn().mockResolvedValue({ translation: createCatTranslation() });
+      const goSvcClient = { cat: { saveTranslation } } as unknown as GoSvcClient;
+      const { result } = renderCatMutations(
+        createCatFileResponse({
+          provider: undefined,
+          sourcePath: "help-center-faq.docx",
+          filename: "help-center-faq.docx",
+          segments: [
+            createCatSegment({
+              externalStringId: "paragraph-5",
+              key: "word/document.xml#5",
+              sourceText,
+              ...segment,
+            }),
+          ],
+        }).contentEditorFile,
+        goSvcClient,
+        undefined,
+        undefined,
+        groupScope,
+      );
+      return { result, saveTranslation };
+    }
+
+    // Merged, the paragraph is one row for its four copies: saving it writes every copy.
+    it("saves to every copy in the file when merged", async () => {
+      const { result, saveTranslation } = renderOfficeSave(
+        { occurrenceCount: 4 },
+        { sourcePath: "help-center-faq.docx" },
+      );
+      await act(async () => {
+        await result.current.saveTranslation({ externalStringId: "paragraph-5", text });
+      });
+      expect(saveTranslation).toHaveBeenCalledWith(
+        contentEditorApiTestContext.organizationSlug,
+        contentEditorApiTestContext.projectId,
+        expect.objectContaining({
+          externalStringId: "paragraph-5",
+          text,
+          group: { sourcePath: "help-center-faq.docx" },
+        }),
+        expect.anything(),
+      );
+    });
+
+    // Individual strings only mark the repetition; the save stays on the copy being edited,
+    // even with a group scope at hand.
+    it("saves one copy when strings are shown individually", async () => {
+      const { result, saveTranslation } = renderOfficeSave(
+        { repetitionCount: 4 },
+        { sourcePath: "help-center-faq.docx" },
+      );
+      await act(async () => {
+        await result.current.saveTranslation({ externalStringId: "paragraph-5", text });
+      });
+      expect(saveTranslation).toHaveBeenCalledTimes(1);
+      expect(saveTranslation.mock.calls[0]![2]).not.toHaveProperty("group");
+    });
+  });
+
   it("waits for the queue refresh after a grouped variant save", async () => {
     const saveTranslation = vi.fn().mockResolvedValue({ translation: createCatTranslation() });
     const goSvcClient = { cat: { saveTranslation } } as unknown as GoSvcClient;

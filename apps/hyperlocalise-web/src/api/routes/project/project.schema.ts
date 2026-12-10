@@ -584,6 +584,8 @@ export const projectSourceStringEntrySchema = z.object({
   type: z.string().optional(),
   maxLength: z.number().int().positive().max(100_000).optional(),
   id: z.number().optional(),
+  /** Office files: what each placeholder in text stands for, such as `<b>`, by placeholder name. */
+  inlineTags: z.record(z.string(), z.string()).optional(),
 });
 
 export const projectSourceStringsPreviewSchema = z.object({
@@ -1160,6 +1162,8 @@ export const projectFileCatSegmentSchema = z.object({
   groupStatus: z.enum(["pending", "needs_review", "reviewed"]).optional(),
   /** Grouped rows: locales whose occurrences do not share one translation. */
   divergentLocales: z.array(z.string()).optional(),
+  /** Individual queues: strings in scope that repeat this one's source, including it. */
+  repetitionCount: z.number().int().positive().optional(),
 });
 
 export const projectFileCatSegmentParamsSchema = z.object({

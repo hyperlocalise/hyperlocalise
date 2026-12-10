@@ -19,6 +19,9 @@ type IngestEntry struct {
 	Kind        string
 	Format      string
 	Context     string
+	// InlineTags names what each Office placeholder in Text stands for, such as <b> or
+	// <drawing/>, by placeholder name.
+	InlineTags map[string]string
 }
 
 var maxLengthCommentPattern = regexp.MustCompile(`(?i)(?:max[\s._-]?length|character[\s._-]?limit|hl:max-length)\s*[:=]\s*(\d+)`)

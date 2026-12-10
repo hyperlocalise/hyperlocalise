@@ -8,7 +8,12 @@
     {
       "key": "ppt/slides/slide2.xml#1",
       "text": "Ship \u001eHLOXPH_6F30_0\u001ffaster\u001eHLOXPH_6330_1\u001f today\nSlide \u001eHLOXPH_6130_2\u001f",
-      "context": "Slide 1, Body 2\nPreserve every placeholder token matching \\x1eHLOXPH_…\\x1f exactly (do not translate, remove, or rename them). Text between an opening and a closing token keeps that formatting, so move the pair with the words it wraps."
+      "context": "Slide 1, Body 2\nPreserve every placeholder token matching \\x1eHLOXPH_…\\x1f exactly (do not translate, remove, or rename them). Text between an opening and a closing token keeps that formatting, so move the pair with the words it wraps.",
+      "inlineTags": {
+        "HLOXPH_6130_2": "\u003cfield/\u003e",
+        "HLOXPH_6330_1": "\u003c/b\u003e",
+        "HLOXPH_6F30_0": "\u003cb=1\u003e"
+      }
     },
     {
       "key": "ppt/slides/slide1.xml#0",
@@ -25,7 +30,12 @@
     {
       "key": "ppt/slides/slide2.xml#1",
       "text": "Expédiez \u001eHLOXPH_6F30_0\u001fplus vite\u001eHLOXPH_6330_1\u001f aujourd'hui\nDiapositive \u001eHLOXPH_6130_2\u001f",
-      "context": "Slide 1, Body 2\nPreserve every placeholder token matching \\x1eHLOXPH_…\\x1f exactly (do not translate, remove, or rename them). Text between an opening and a closing token keeps that formatting, so move the pair with the words it wraps."
+      "context": "Slide 1, Body 2\nPreserve every placeholder token matching \\x1eHLOXPH_…\\x1f exactly (do not translate, remove, or rename them). Text between an opening and a closing token keeps that formatting, so move the pair with the words it wraps.",
+      "inlineTags": {
+        "HLOXPH_6130_2": "\u003cfield/\u003e",
+        "HLOXPH_6330_1": "\u003c/b\u003e",
+        "HLOXPH_6F30_0": "\u003cb=1\u003e"
+      }
     },
     {
       "key": "ppt/slides/slide1.xml#0",

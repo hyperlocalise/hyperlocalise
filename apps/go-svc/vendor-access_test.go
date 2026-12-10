@@ -500,12 +500,21 @@ func TestVendorEditorIsHeldToTheTask(t *testing.T) {
 			"another language":           f.queue(f.path, "de", ""),
 			"all files":                  f.queue("*", "fr", ""),
 			"several files":              f.queue(f.path, "fr", "&sourcePaths="+url.QueryEscape(f.otherPath)),
-			"groups of identical text":   f.queue(f.path, "fr", "&grouped=true"),
+			"groups across files":        f.queue("*", "fr", "&grouped=true"),
+			"groups with another file":   f.queue(f.path, "fr", "&grouped=true&sourcePaths="+url.QueryEscape(f.otherPath)),
 			"another branch":             f.queue(f.path, "fr", "&branch=feature"),
 			"a file that does not exist": f.queue("missing.json", "fr", ""),
 		} {
 			require.Equal(t, http.StatusForbidden, rec.Code, name+": "+rec.Body.String())
 		}
+	})
+
+	t.Run("identical strings within the task's file", func(t *testing.T) {
+		require.Equal(t, http.StatusOK, f.queue(f.path, "fr", "&grouped=true").Code)
+		variants := "/segments/" + f.keyID + "/variants?sourcePath=" + url.QueryEscape(f.path) + "&targetLocale=fr"
+		require.Equal(t, http.StatusOK, f.cat(http.MethodGet, variants+"&groupSourcePath="+url.QueryEscape(f.path), "").Code)
+		require.Equal(t, http.StatusForbidden, f.cat(http.MethodGet, variants+"&groupSourcePath=*", "").Code)
+		require.Equal(t, http.StatusForbidden, f.cat(http.MethodGet, variants+"&groupSourcePath="+url.QueryEscape(f.path)+"&groupSourcePaths="+url.QueryEscape(f.otherPath), "").Code)
 	})
 
 	t.Run("reads for one string", func(t *testing.T) {
@@ -535,8 +544,13 @@ func TestVendorEditorIsHeldToTheTask(t *testing.T) {
 		require.Equal(t, http.StatusForbidden, f.save(f.path, "de", f.keyID, false).Code)
 		// Naming the task's file does not reach a string of another file.
 		require.NotEqual(t, http.StatusOK, f.save(f.path, "fr", f.otherKey, false).Code)
-		group := `{"sourcePath":"` + f.path + `","targetLocale":"fr","externalStringId":"` + f.keyID + `","text":"Bonjour","group":{"sourcePath":"*"}}`
-		require.Equal(t, http.StatusForbidden, f.cat(http.MethodPost, "/translations", group).Code)
+		group := func(scope string) string {
+			return `{"sourcePath":"` + f.path + `","targetLocale":"fr","externalStringId":"` + f.keyID + `","text":"Bonjour","group":` + scope + `}`
+		}
+		require.Equal(t, http.StatusForbidden, f.cat(http.MethodPost, "/translations", group(`{"sourcePath":"*"}`)).Code)
+		require.Equal(t, http.StatusForbidden, f.cat(http.MethodPost, "/translations", group(`{"sourcePath":"`+f.path+`","sourcePaths":["`+f.otherPath+`"]}`)).Code)
+		rec := f.cat(http.MethodPost, "/translations", group(`{"sourcePath":"`+f.path+`"}`))
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 		comment := func(path, locale, key string) string {
 			return `{"sourcePath":"` + path + `","targetLocale":"` + locale + `","externalStringId":"` + key + `","text":"A note"}`
 		}
@@ -559,7 +573,6 @@ func TestVendorEditorIsHeldToTheTask(t *testing.T) {
 		ids := `"externalStringIds":["` + f.keyID + `"]`
 		for _, route := range []struct{ name, method, suffix, body string }{
 			{"activity log", http.MethodGet, "/activity-logs" + q, ""},
-			{"group variants", http.MethodGet, "/segments/" + f.keyID + "/variants" + q + "&groupSourcePath=" + url.QueryEscape(f.path), ""},
 			{"undo", http.MethodPost, "/operations/op-1/undo", `{}`},
 			{"parse back", http.MethodPost, "/document/parse-back", `{` + own + `,"content":""}`},
 			{"status", http.MethodPatch, "/translations/status", `{` + own + `,"externalStringId":"` + f.keyID + `","status":"approved"}`},
@@ -911,6 +924,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"GET cat/segments/{externalStringId}/comments",
 		"GET cat/segments/{externalStringId}/revisions",
 		"GET cat/segments/{externalStringId}/target",
+		// The translations of identical strings, only within the task's file.
+		"GET cat/segments/{externalStringId}/variants",
 		// Leaving the workspace: the caller's own membership.
 		"GET m/leave",
 		// The job list and a task's page, for the person's own open and waiting tasks.

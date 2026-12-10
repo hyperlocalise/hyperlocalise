@@ -336,6 +336,7 @@ export function projectFileCatToWorkspaceState(
     ...(segment.occurrenceCount ? { occurrenceCount: segment.occurrenceCount } : {}),
     ...(segment.groupStatus ? { groupStatus: segment.groupStatus } : {}),
     ...(segment.divergentLocales?.length ? { divergentLocales: segment.divergentLocales } : {}),
+    ...(segment.repetitionCount ? { repetitionCount: segment.repetitionCount } : {}),
   }));
 
   return {

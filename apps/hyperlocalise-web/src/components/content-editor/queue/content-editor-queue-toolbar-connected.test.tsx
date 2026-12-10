@@ -13,14 +13,20 @@
 // @vitest-environment happy-dom
 
 import { act, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vite-plus/test";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+
+import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 
 import { createContentEditorWorkspaceState } from "@/components/content-editor/shared/content-editor.fixture";
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import { ContentEditorWorkspaceContext } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { createCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-orchestrator";
 
+import { ContentEditorGroupingProvider } from "@/components/content-editor/groups/content-editor-grouping-context";
+
 import { ContentEditorQueueToolbarConnected } from "./content-editor-queue-toolbar-connected";
+import { CAT_QUEUE_TOOLBAR_HOST_ID } from "./content-editor-queue-toolbar-host";
 
 describe("ContentEditorQueueToolbarConnected", () => {
   it("names the language on bulk approve only in the multilingual layout", () => {
@@ -45,5 +51,75 @@ describe("ContentEditorQueueToolbarConnected", () => {
     act(() => workspace.ui.setViewMode("side-by-side", { persistViewMode: false }));
 
     expect(screen.getByRole("button", { name: "Approve selected" })).toBeInTheDocument();
+  });
+
+  describe("in File view", () => {
+    afterEach(() => {
+      document.getElementById(CAT_QUEUE_TOOLBAR_HOST_ID)?.remove();
+    });
+
+    function renderOfficeFileView(grouping: boolean) {
+      const host = document.createElement("div");
+      host.id = CAT_QUEUE_TOOLBAR_HOST_ID;
+      document.body.append(host);
+      const workspace = createCatWorkspace(
+        createContentEditorWorkspaceState({
+          selectedSegmentId: "seg-02",
+          fileContext: { sourcePath: "help-center-faq.docx" },
+        }),
+      );
+      workspace.ui.setViewMode("file", { persistViewMode: false });
+      const changeView = vi.fn();
+      const toolbar = (
+        <ContentEditorWorkspaceContext.Provider value={workspace}>
+          <ContentEditorQueueToolbarConnected onBulkApprove={vi.fn()} />
+        </ContentEditorWorkspaceContext.Provider>
+      );
+      renderWithContentEditorProviders(
+        grouping ? (
+          <ContentEditorGroupingProvider
+            value={{
+              view: "individual",
+              preference: null,
+              changeView,
+              client: {} as GoSvcClient,
+              organizationSlug: "acme",
+              projectId: "p1",
+              sourcePath: "help-center-faq.docx",
+              canEdit: true,
+              saveVariant: vi.fn(),
+            }}
+          >
+            {toolbar}
+          </ContentEditorGroupingProvider>
+        ) : (
+          toolbar
+        ),
+      );
+      return { changeView, host };
+    }
+
+    // Repeated Word paragraphs are edited in File view, beside the document. Merging them
+    // there must stay possible, or an edit to one copy never reaches the others.
+    it("offers Merge identical strings for an Office file", async () => {
+      const { changeView, host } = renderOfficeFileView(true);
+      const user = userEvent.setup();
+
+      const trigger = await screen.findByRole("button", { name: "View options" });
+      expect(host).toContainElement(trigger);
+      expect(screen.queryByRole("button", { name: "Approve selected" })).not.toBeInTheDocument();
+
+      await user.click(trigger);
+      await user.click(
+        await screen.findByRole("menuitemradio", { name: "Merge identical strings" }),
+      );
+      expect(changeView).toHaveBeenCalledWith("grouped");
+    });
+
+    it("shows nothing when the file cannot group", async () => {
+      renderOfficeFileView(false);
+      await act(async () => {});
+      expect(screen.queryByRole("button", { name: "View options" })).not.toBeInTheDocument();
+    });
   });
 });

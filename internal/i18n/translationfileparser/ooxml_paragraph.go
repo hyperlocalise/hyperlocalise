@@ -71,9 +71,11 @@ type ooxmlSpan struct {
 	atom  bool
 	plain bool
 	text  string
-	props []byte
-	link  *ooxmlNode
-	piece *ooxmlPiece
+	// props is the first run's properties as written; formatKey is what they look like.
+	props     []byte
+	formatKey string
+	link      *ooxmlNode
+	piece     *ooxmlPiece
 }
 
 type ooxmlParagraphSpans struct {
@@ -130,7 +132,8 @@ func (p *ooxmlParagraph) neighbourText(i int) *ooxmlPiece {
 }
 
 // baseProps is the formatting holding most of the paragraph's text outside
-// links, with ties going to the first one written.
+// links, with ties going to the first one written. Runs that differ only in
+// invisible properties count as one formatting, written as its first run's.
 func (p *ooxmlParagraph) baseProps() []byte {
 	order := []string{}
 	counts := map[string]int{}
@@ -139,7 +142,7 @@ func (p *ooxmlParagraph) baseProps() []byte {
 		if piece.atom || piece.link != nil {
 			continue
 		}
-		key := string(piece.props)
+		key := ooxmlFormatKey(piece.props)
 		if _, ok := counts[key]; !ok {
 			order = append(order, key)
 			values[key] = piece.props
@@ -159,6 +162,7 @@ func (p *ooxmlParagraph) baseProps() []byte {
 func (p *ooxmlParagraph) spans() ooxmlParagraphSpans {
 	p.resolveInheritance()
 	base := p.baseProps()
+	baseKey := ooxmlFormatKey(base)
 	out := ooxmlParagraphSpans{baseProps: base}
 	for i := range p.pieces {
 		piece := &p.pieces[i]
@@ -166,15 +170,16 @@ func (p *ooxmlParagraph) spans() ooxmlParagraphSpans {
 			out.spans = append(out.spans, ooxmlSpan{atom: true, piece: piece})
 			continue
 		}
-		plain := piece.link == nil && bytes.Equal(piece.props, base)
+		key := ooxmlFormatKey(piece.props)
+		plain := piece.link == nil && key == baseKey
 		if n := len(out.spans); n > 0 {
 			last := &out.spans[n-1]
-			if !last.atom && last.plain == plain && last.link == piece.link && bytes.Equal(last.props, piece.props) {
+			if !last.atom && last.plain == plain && last.link == piece.link && last.formatKey == key {
 				last.text += piece.text
 				continue
 			}
 		}
-		out.spans = append(out.spans, ooxmlSpan{plain: plain, text: piece.text, props: piece.props, link: piece.link})
+		out.spans = append(out.spans, ooxmlSpan{plain: plain, text: piece.text, props: piece.props, formatKey: key, link: piece.link})
 	}
 	for i := range out.spans {
 		span := &out.spans[i]
@@ -208,6 +213,81 @@ func (s ooxmlParagraphSpans) segment() string {
 		}
 	}
 	return strings.TrimRight(b.String(), " ")
+}
+
+// inlineTags names what each placeholder in segment() stands for, by placeholder name (the
+// token without its delimiters): <b> and </b> around bold text, <a> around a link, <drawing/>
+// for an image. Two strings with the same text and tags look the same on the page; exports
+// show the tags in place of placeholder names. Nil when the segment has no placeholders.
+func (s ooxmlParagraphSpans) inlineTags() map[string]string {
+	var tags map[string]string
+	ordinal, group, atom := 0, 0, 0
+	for _, span := range s.spans {
+		switch {
+		case span.atom:
+			if tags == nil {
+				tags = map[string]string{}
+			}
+			tags[ooxmlTokenName(ooxmlTokenAtom, atom, ordinal)] = "<" + ooxmlAtomTagName(span.piece) + "/>"
+			atom++
+			ordinal++
+		case span.plain:
+		default:
+			if tags == nil {
+				tags = map[string]string{}
+			}
+			words, ok := ooxmlFormatWords(span.props)
+			if !ok {
+				words = []string{"span"}
+			}
+			if span.link != nil {
+				words = append([]string{"a"}, words...)
+			}
+			if len(words) == 0 {
+				words = []string{"span"}
+			}
+			tags[ooxmlTokenName(ooxmlTokenOpen, group, ordinal)] = "<" + strings.Join(words, " ") + ">"
+			tags[ooxmlTokenName(ooxmlTokenClose, group, ordinal+1)] = "</" + ooxmlTagWordName(words[0]) + ">"
+			group++
+			ordinal += 2
+		}
+	}
+	return tags
+}
+
+func ooxmlTokenName(kind byte, index, ordinal int) string {
+	token := ooxmlToken(kind, index, ordinal)
+	return token[1 : len(token)-1]
+}
+
+// ooxmlTagWordName is a format word without its value: "color" for "color=C00000".
+func ooxmlTagWordName(word string) string {
+	if i := strings.IndexAny(word, "=("); i >= 0 {
+		return word[:i]
+	}
+	return word
+}
+
+// ooxmlAtomTagName names an object placeholder by its first element. A field is a run of
+// field characters, so its first element is a run.
+func ooxmlAtomTagName(piece *ooxmlPiece) string {
+	if piece == nil || len(piece.atomNodes) == 0 {
+		return "object"
+	}
+	node := piece.atomNodes[0]
+	// Alternate content names the object in its first choice: a text box's drawing.
+	for node.local == "AlternateContent" || node.local == "Choice" {
+		if len(node.children) == 0 {
+			break
+		}
+		node = node.children[0]
+	}
+	switch local := node.local; local {
+	case "r", "fldSimple", "fld":
+		return "field"
+	default:
+		return local
+	}
 }
 
 func ooxmlToken(kind byte, index, ordinal int) string {
@@ -472,6 +552,8 @@ type OOXMLEntry struct {
 	Key     string `json:"key"`
 	Text    string `json:"text"`
 	Context string `json:"context,omitempty"`
+	// InlineTags names what each placeholder in Text stands for; see inlineTags.
+	InlineTags map[string]string `json:"inlineTags,omitempty"`
 }
 
 func ooxmlEntryKey(partName string, index int) string {
@@ -484,7 +566,8 @@ func ooxmlPartEntries(partName string, paragraphs []*ooxmlParagraph) []OOXMLEntr
 		if paragraph.isFallback {
 			continue
 		}
-		text := paragraph.spans().segment()
+		spans := paragraph.spans()
+		text := spans.segment()
 		if !ooxmlHasLetter(text) {
 			continue
 		}
@@ -493,9 +576,10 @@ func ooxmlPartEntries(partName string, paragraphs []*ooxmlParagraph) []OOXMLEntr
 			context = strings.TrimSpace(context + "\n" + ooxmlPreservePlaceholdersLine)
 		}
 		entries = append(entries, OOXMLEntry{
-			Key:     ooxmlEntryKey(partName, paragraph.index),
-			Text:    text,
-			Context: context,
+			Key:        ooxmlEntryKey(partName, paragraph.index),
+			Text:       text,
+			Context:    context,
+			InlineTags: spans.inlineTags(),
 		})
 	}
 	return entries
@@ -558,7 +642,7 @@ func ooxmlEntriesToMaps(entries []OOXMLEntry) (map[string]string, map[string]str
 func ooxmlIngestEntries(entries []OOXMLEntry) map[string]IngestEntry {
 	out := make(map[string]IngestEntry, len(entries))
 	for _, entry := range entries {
-		out[entry.Key] = IngestEntry{Text: entry.Text, Context: entry.Context}
+		out[entry.Key] = IngestEntry{Text: entry.Text, Context: entry.Context, InlineTags: entry.InlineTags}
 	}
 	return out
 }

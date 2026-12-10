@@ -12,6 +12,7 @@
  */
 import { countRunes } from "@/lib/qa/count-runes";
 
+import { ooxmlFormatKey, ooxmlFormatWords } from "./ooxml-format-key";
 import {
   OOXML_NAMESPACE_MARKUP,
   nodeIs,
@@ -46,7 +47,13 @@ const LEAKED_TOKEN_NAME = /[^\S\n]*HLOXPH_[A-F0-9]+_[0-9]+[^\S\n]*/g;
 const EXTRA_HORIZONTAL_SPACE = /[^\S\n]{2,}/g;
 const LETTER_PATTERN = /\p{L}/u;
 
-export type OoxmlEntry = { key: string; text: string; context?: string };
+export type OoxmlEntry = {
+  key: string;
+  text: string;
+  context?: string;
+  /** What each placeholder in text stands for, by placeholder name; see `inlineTags`. */
+  inlineTags?: Record<string, string>;
+};
 
 type Piece = {
   atom: boolean;
@@ -65,7 +72,9 @@ type Span = {
   atom: boolean;
   plain: boolean;
   text: string;
+  /** The first run's properties as written; formatKey is what they look like. */
   props: string;
+  formatKey: string;
   link: OoxmlNode | null;
   piece: Piece | null;
 };
@@ -156,16 +165,23 @@ export class OoxmlParagraph {
     return undefined;
   }
 
-  /** The formatting holding most text outside links; ties go to the first one written. */
+  /**
+   * The formatting holding most text outside links; ties go to the first one written. Runs
+   * that differ only in invisible properties count as one formatting, written as its first
+   * run's.
+   */
   private baseProps(): string {
-    const counts = new Map<string, number>();
+    const counts = new Map<string, { props: string; count: number }>();
     for (const piece of this.pieces) {
       if (piece.atom || piece.link) continue;
-      counts.set(piece.props, (counts.get(piece.props) ?? 0) + countRunes(piece.text));
+      const key = ooxmlFormatKey(piece.props);
+      const entry = counts.get(key) ?? { props: piece.props, count: 0 };
+      entry.count += countRunes(piece.text);
+      counts.set(key, entry);
     }
     let best = "";
     let bestCount = -1;
-    for (const [props, count] of counts) {
+    for (const { props, count } of counts.values()) {
       if (count > bestCount) {
         best = props;
         bestCount = count;
@@ -177,20 +193,30 @@ export class OoxmlParagraph {
   spans(): ParagraphSpans {
     this.resolveInheritance();
     const baseProps = this.baseProps();
+    const baseKey = ooxmlFormatKey(baseProps);
     const spans: Span[] = [];
     for (const piece of this.pieces) {
       if (piece.atom) {
-        spans.push({ atom: true, plain: false, text: "", props: "", link: null, piece });
+        spans.push({
+          atom: true,
+          plain: false,
+          text: "",
+          props: "",
+          formatKey: "",
+          link: null,
+          piece,
+        });
         continue;
       }
-      const plain = piece.link === null && piece.props === baseProps;
+      const formatKey = ooxmlFormatKey(piece.props);
+      const plain = piece.link === null && formatKey === baseKey;
       const last = spans[spans.length - 1];
       if (
         last &&
         !last.atom &&
         last.plain === plain &&
         last.link === piece.link &&
-        last.props === piece.props
+        last.formatKey === formatKey
       ) {
         last.text += piece.text;
         continue;
@@ -200,6 +226,7 @@ export class OoxmlParagraph {
         plain,
         text: piece.text,
         props: piece.props,
+        formatKey,
         link: piece.link,
         piece: null,
       });
@@ -231,6 +258,35 @@ export class OoxmlParagraph {
       }
     }
     return out.replace(/ +$/, "");
+  }
+
+  /**
+   * Names what each placeholder in `segment()` stands for, by placeholder name (the token
+   * without its delimiters): <b> and </b> around bold text, <a> around a link, <drawing/> for
+   * an image. Two strings with the same text and tags look the same on the page; exports show
+   * the tags in place of placeholder names. Null when the segment has no placeholders.
+   */
+  inlineTags(): Record<string, string> | null {
+    let tags: Record<string, string> | null = null;
+    let ordinal = 0;
+    let group = 0;
+    let atom = 0;
+    for (const span of this.spans().spans) {
+      if (span.atom) {
+        tags ??= {};
+        tags[ooxmlTokenName(TOKEN_ATOM, atom++, ordinal++)] = `<${atomTagName(span.piece)}/>`;
+      } else if (!span.plain) {
+        tags ??= {};
+        let words = ooxmlFormatWords(span.props) ?? ["span"];
+        if (span.link) words = ["a", ...words];
+        if (words.length === 0) words = ["span"];
+        tags[ooxmlTokenName(TOKEN_OPEN, group, ordinal)] = `<${words.join(" ")}>`;
+        tags[ooxmlTokenName(TOKEN_CLOSE, group, ordinal + 1)] = `</${tagWordName(words[0]!)}>`;
+        group++;
+        ordinal += 2;
+      }
+    }
+    return tags;
   }
 
   write(out: string[], renderer: OoxmlRenderer, translated: string, writeText: OoxmlTextWriter) {
@@ -298,6 +354,32 @@ export class OoxmlParagraph {
       out.push(`</${run}>`);
     }
   }
+}
+
+function ooxmlTokenName(kind: string, index: number, ordinal: number): string {
+  const token = ooxmlToken(kind, index, ordinal);
+  return token.slice(1, -1);
+}
+
+/** A format word without its value: "color" for "color=C00000". */
+function tagWordName(word: string): string {
+  const end = word.search(/[=(]/);
+  return end >= 0 ? word.slice(0, end) : word;
+}
+
+/**
+ * Names an object placeholder by its first element. A field is a run of field characters, so
+ * its first element is a run; alternate content names the object in its first choice.
+ */
+function atomTagName(piece: Piece | null): string {
+  let node = piece?.atomNodes[0];
+  if (!node) return "object";
+  while ((node.local === "AlternateContent" || node.local === "Choice") && node.children[0]) {
+    node = node.children[0];
+  }
+  return node.local === "r" || node.local === "fldSimple" || node.local === "fld"
+    ? "field"
+    : node.local;
 }
 
 function ooxmlToken(kind: string, index: number, ordinal: number): string {
@@ -504,10 +586,12 @@ export function ooxmlPartEntries(
     const context = text.includes(OOXML_TOKEN_MARKER)
       ? `${paragraph.context}\n${PRESERVE_PLACEHOLDERS_LINE}`.trim()
       : paragraph.context;
+    const inlineTags = paragraph.inlineTags();
     entries.push({
       key: ooxmlEntryKey(partName, paragraph.index),
       text,
       ...(context ? { context } : {}),
+      ...(inlineTags ? { inlineTags } : {}),
     });
   }
   return entries;
