@@ -61,6 +61,8 @@ type editorCatVisualContextUploadBody struct {
 	SourcePath       *string                       `json:"sourcePath"`
 	ExternalStringID *string                       `json:"externalStringId"`
 	Marker           *editorCatVisualContextMarker `json:"marker"`
+	// Source is upload (the default) or capture. Figma and API screenshots come in elsewhere.
+	Source *string `json:"source"`
 }
 
 type editorCatVisualContextFinalizeBody struct {
@@ -160,6 +162,13 @@ func (api *editorCatAPI) createVisualContextScreenshot(r *http.Request, actor ed
 	if err := validateVisualContextMarker(body.Marker); err != nil {
 		return nil, 0, err
 	}
+	source := "upload"
+	if requested := optionalTrimmedVisualContext(body.Source); requested != "" {
+		if requested != "upload" && requested != "capture" {
+			return nil, 0, editorCatFailure(400, "invalid_project_payload", "Screenshot source must be upload or capture")
+		}
+		source = requested
+	}
 	var keyID string
 	if sourcePath != "" {
 		keyID, err = api.requireTranslationKey(r, actor, project, sourcePath, externalStringID)
@@ -192,10 +201,10 @@ func (api *editorCatAPI) createVisualContextScreenshot(r *http.Request, actor ed
 	_, err = tx.Exec(r.Context(), `
         insert into project_visual_context_screenshots (
             id, organization_id, project_id, name, filename, content_type,
-            object_location, object_key, status, width, height, created_by_user_id
-        ) values ($1,$2,$3,$4,$5,$6,$7,$8,'upload_pending',$9,$10,$11)`,
+            object_location, object_key, status, source, width, height, created_by_user_id
+        ) values ($1,$2,$3,$4,$5,$6,$7,$8,'upload_pending',$9,$10,$11,$12)`,
 		screenshotID, actor.organizationID, project.ID, name, filename, contentType,
-		location, objectKey, body.Width, body.Height, actor.userID,
+		location, objectKey, source, body.Width, body.Height, actor.userID,
 	)
 	if err != nil {
 		return nil, 0, err

@@ -65806,5 +65806,441 @@
   "PkqTnzW2PP": {
     "defaultMessage": "{count, plural, one {and # more} other {and # more}}",
     "description": "Bilingual import toast: appended to the list of string keys with mismatched tags when there are more than shown. {count} is how many are not listed"
+  },
+  "aNKMF1bkIn": {
+    "defaultMessage": "Screenshots",
+    "description": "Heading of the project Screenshots page"
+  },
+  "s2tc2vtPuM": {
+    "defaultMessage": "Screenshots show translators where each string appears. Upload them here, then match them to strings.",
+    "description": "Intro text on the project Screenshots page"
+  },
+  "rf9TAE4cgJ": {
+    "defaultMessage": "You can view screenshots. Ask a project manager to upload or change them.",
+    "description": "Notice on the Screenshots page for people who cannot upload screenshots"
+  },
+  "6bFw+EJ1vU": {
+    "defaultMessage": "Screenshots are only available in Hyperlocalise projects.",
+    "description": "Shown on the Screenshots page of a project connected to another TMS"
+  },
+  "zpNNXovNUM": {
+    "defaultMessage": "Couldn't load screenshots. Try again.",
+    "description": "Error when the project screenshots list fails to load"
+  },
+  "B8IwxYS6P1": {
+    "defaultMessage": "Try again",
+    "description": "Button that reloads the screenshots list after an error"
+  },
+  "NQV2u5OzsE": {
+    "defaultMessage": "Upload screenshots",
+    "description": "Button that opens the file picker for screenshot uploads"
+  },
+  "h3L8lm2372": {
+    "defaultMessage": "Drop images to upload",
+    "description": "Title of the drop area for screenshot uploads"
+  },
+  "gR2m5Uxycv": {
+    "defaultMessage": "PNG, JPEG or WebP, up to 10 MB each.",
+    "description": "Hint under the screenshot drop area about allowed files"
+  },
+  "CdrRdN+PDL": {
+    "defaultMessage": "Match strings after upload",
+    "description": "Checkbox that starts automatic string matching once screenshots are uploaded"
+  },
+  "993XUIJbpZ": {
+    "defaultMessage": "{done} of {total} uploaded",
+    "description": "Summary of a bulk screenshot upload in progress"
+  },
+  "k4j2gySSNF": {
+    "defaultMessage": "{failed, plural, one {# failed} other {# failed}}",
+    "description": "How many files of a bulk screenshot upload failed"
+  },
+  "omlJUz7M4K": {
+    "defaultMessage": "Waiting",
+    "description": "Status of a screenshot file waiting to upload"
+  },
+  "4kJnTKpdpU": {
+    "defaultMessage": "Uploading",
+    "description": "Status of a screenshot file that is uploading"
+  },
+  "6ybZglJfea": {
+    "defaultMessage": "Uploaded",
+    "description": "Status of a screenshot file that finished uploading"
+  },
+  "pL5baED22K": {
+    "defaultMessage": "Failed",
+    "description": "Status of a screenshot file that failed to upload"
+  },
+  "BiohhC+gYO": {
+    "defaultMessage": "Larger than 10 MB",
+    "description": "Why a screenshot file was not uploaded"
+  },
+  "AuKsB8+Azo": {
+    "defaultMessage": "Not a PNG, JPEG or WebP image",
+    "description": "Why a screenshot file was not uploaded"
+  },
+  "j/vtTwKoZl": {
+    "defaultMessage": "Upload failed",
+    "description": "Fallback reason a screenshot file failed to upload"
+  },
+  "Lt2rOo8OL3": {
+    "defaultMessage": "Clear",
+    "description": "Button that hides the finished screenshot upload list"
+  },
+  "TIp30YZ5zP": {
+    "defaultMessage": "Search by name, string or key",
+    "description": "Placeholder of the screenshot search field"
+  },
+  "7bOARqhz06": {
+    "defaultMessage": "Search screenshots",
+    "description": "Accessible label of the screenshot search field"
+  },
+  "w7VmUbNBaE": {
+    "defaultMessage": "Sort",
+    "description": "Accessible label of the screenshot sort menu"
+  },
+  "aZhR+uJord": {
+    "defaultMessage": "Newest first",
+    "description": "Screenshot sort option"
+  },
+  "ev2bLKAtQB": {
+    "defaultMessage": "Oldest first",
+    "description": "Screenshot sort option"
+  },
+  "Lu/Hkszk84": {
+    "defaultMessage": "Name",
+    "description": "Screenshot sort option"
+  },
+  "JW/8BOHoOM": {
+    "defaultMessage": "Most strings",
+    "description": "Screenshot sort option: most strings bound first"
+  },
+  "j3m0A/s6cW": {
+    "defaultMessage": "Fewest strings",
+    "description": "Screenshot sort option: fewest strings bound first"
+  },
+  "vHYE3GC6Xl": {
+    "defaultMessage": "Show",
+    "description": "Accessible label of the screenshot binding filter"
+  },
+  "+H3qVflmJO": {
+    "defaultMessage": "All screenshots",
+    "description": "Screenshot filter option that shows every screenshot"
+  },
+  "/yFjO//I45": {
+    "defaultMessage": "No strings",
+    "description": "Screenshot filter option: screenshots with no strings"
+  },
+  "1fDMxfhH9o": {
+    "defaultMessage": "Automatic matches to review",
+    "description": "Screenshot filter option: screenshots with automatically matched strings"
+  },
+  "rb9cFuKdPT": {
+    "defaultMessage": "Source",
+    "description": "Accessible label of the screenshot source filter"
+  },
+  "8VdTJi4Xw1": {
+    "defaultMessage": "All sources",
+    "description": "Screenshot source filter option that shows every source"
+  },
+  "xQ+1eLgKpE": {
+    "defaultMessage": "Upload",
+    "description": "Screenshot source: uploaded in the web app"
+  },
+  "BzQiTR2Sq+": {
+    "defaultMessage": "Figma",
+    "description": "Screenshot source: synced from Figma"
+  },
+  "2X/7AR8WGG": {
+    "defaultMessage": "API",
+    "description": "Screenshot source: created through the API"
+  },
+  "Zqnf16UW64": {
+    "defaultMessage": "Capture",
+    "description": "Screenshot source: a screen capture"
+  },
+  "SBX/yBFhJH": {
+    "defaultMessage": "File",
+    "description": "Accessible label of the screenshot file filter"
+  },
+  "t0B2qLAB6q": {
+    "defaultMessage": "All files",
+    "description": "Screenshot file filter option that shows every file"
+  },
+  "GVkpKa5i6Z": {
+    "defaultMessage": "{count, plural, one {# screenshot} other {# screenshots}}",
+    "description": "Number of screenshots that match the current filters"
+  },
+  "wjtB2HFGA3": {
+    "defaultMessage": "Select all on this page",
+    "description": "Checkbox that selects every screenshot on the current page"
+  },
+  "bhzcM1bpb0": {
+    "defaultMessage": "Select {name}",
+    "description": "Accessible label of the checkbox on a screenshot card"
+  },
+  "Ng/9pEe4bn": {
+    "defaultMessage": "{count, plural, one {# selected} other {# selected}}",
+    "description": "Number of selected screenshots"
+  },
+  "aj3XtMjue3": {
+    "defaultMessage": "Clear selection",
+    "description": "Button that clears the screenshot selection"
+  },
+  "oswDAo0deM": {
+    "defaultMessage": "Match strings",
+    "description": "Bulk action that matches strings to the selected screenshots"
+  },
+  "C9cSEyY4YM": {
+    "defaultMessage": "Download .zip",
+    "description": "Bulk action that downloads the selected screenshots as a zip file"
+  },
+  "WYyehvyLZp": {
+    "defaultMessage": "Select up to {max} screenshots to download at once.",
+    "description": "Error when too many screenshots are selected for a zip download"
+  },
+  "E1gJseddyy": {
+    "defaultMessage": "Couldn't download the screenshots. Try again.",
+    "description": "Error when the screenshot zip download fails"
+  },
+  "yLcSvifDU3": {
+    "defaultMessage": "Delete",
+    "description": "Bulk action that deletes the selected screenshots"
+  },
+  "WcAm/OkG+N": {
+    "defaultMessage": "{count, plural, one {# string} other {# strings}}",
+    "description": "Number of strings bound to a screenshot by hand"
+  },
+  "ONoEaEzwhi": {
+    "defaultMessage": "{count, plural, one {# automatic} other {# automatic}}",
+    "description": "Number of strings bound to a screenshot by automatic matching"
+  },
+  "hZ+WTBaYjM": {
+    "defaultMessage": "No strings",
+    "description": "Shown on a screenshot card with no strings bound"
+  },
+  "I7S2e/nYUS": {
+    "defaultMessage": "Added by {name} {date}",
+    "description": "Who added a screenshot and when, for example 'Added by Ada 3 days ago'"
+  },
+  "9lKxy9/67i": {
+    "defaultMessage": "Added {date}",
+    "description": "When a screenshot was added, when who added it is unknown"
+  },
+  "4ZC8/R2t0j": {
+    "defaultMessage": "Ready",
+    "description": "Status of a screenshot with no match running"
+  },
+  "zrOMk1oBNX": {
+    "defaultMessage": "Match queued",
+    "description": "Status of a screenshot whose string match is waiting to start"
+  },
+  "fRACb0zErU": {
+    "defaultMessage": "Matching strings",
+    "description": "Status of a screenshot whose string match is running"
+  },
+  "lmbmG1Logy": {
+    "defaultMessage": "{count, plural, one {Matched # string to {name}} other {Matched # strings to {name}}}",
+    "description": "Toast after an automatic string match finishes"
+  },
+  "B9ZGHoJCi6": {
+    "defaultMessage": "Couldn't match strings to {name}.",
+    "description": "Toast after an automatic string match fails"
+  },
+  "9I8do2c2jM": {
+    "defaultMessage": "{count, plural, one {Couldn't start matching for # screenshot.} other {Couldn't start matching for # screenshots.}}",
+    "description": "Toast when some match runs could not start"
+  },
+  "eoUr7VaC03": {
+    "defaultMessage": "{count, plural, one {Matching strings for # screenshot.} other {Matching strings for # screenshots.}}",
+    "description": "Toast after match runs start"
+  },
+  "4IxVVAvHUv": {
+    "defaultMessage": "Actions for {name}",
+    "description": "Accessible label of the menu button on a screenshot card"
+  },
+  "aG3pZQZjeU": {
+    "defaultMessage": "Rename",
+    "description": "Screenshot card menu item that renames the screenshot"
+  },
+  "5TgpTR3Fx0": {
+    "defaultMessage": "Match strings",
+    "description": "Screenshot card menu item that matches strings to this screenshot"
+  },
+  "7uF3cRYyKu": {
+    "defaultMessage": "Open image",
+    "description": "Screenshot card menu item that opens the full image in a new tab"
+  },
+  "j4hVrDdCQI": {
+    "defaultMessage": "Open in Figma",
+    "description": "Screenshot card menu item that opens the source Figma frame"
+  },
+  "z20In/xczF": {
+    "defaultMessage": "Delete",
+    "description": "Screenshot card menu item that deletes the screenshot"
+  },
+  "QzZT57Ajva": {
+    "defaultMessage": "Rename screenshot",
+    "description": "Title of the rename screenshot dialog"
+  },
+  "ZcyYy+S0Zt": {
+    "defaultMessage": "Name",
+    "description": "Label of the screenshot name field"
+  },
+  "9TkCgl6j8C": {
+    "defaultMessage": "Save",
+    "description": "Button that saves a screenshot's new name"
+  },
+  "nMdkAiAcsZ": {
+    "defaultMessage": "Couldn't rename the screenshot. Try again.",
+    "description": "Error when renaming a screenshot fails"
+  },
+  "SCTZqkdyvD": {
+    "defaultMessage": "Cancel",
+    "description": "Button that closes a screenshot dialog without changes"
+  },
+  "8sjcfy3YOP": {
+    "defaultMessage": "{count, plural, one {Delete # screenshot?} other {Delete # screenshots?}}",
+    "description": "Title of the delete screenshots confirmation"
+  },
+  "ITSHdzCuy2": {
+    "defaultMessage": "{bindings, plural, =0 {No strings are bound to them. This can't be undone.} one {# string binding will be removed with them. This can't be undone.} other {# string bindings will be removed with them. This can't be undone.}}",
+    "description": "Body of the delete screenshots confirmation, saying how many string bindings go with them"
+  },
+  "ozbZNHi2Qb": {
+    "defaultMessage": "Delete",
+    "description": "Button that confirms deleting screenshots"
+  },
+  "lcwwCq3iaC": {
+    "defaultMessage": "{count, plural, one {Deleted # screenshot.} other {Deleted # screenshots.}}",
+    "description": "Toast after screenshots are deleted"
+  },
+  "jcekxpnXRj": {
+    "defaultMessage": "{count, plural, one {Couldn't delete # screenshot.} other {Couldn't delete # screenshots.}}",
+    "description": "Toast when some screenshots could not be deleted"
+  },
+  "4d+mQesC/s": {
+    "defaultMessage": "No screenshots yet",
+    "description": "Title of the empty Screenshots page"
+  },
+  "Z0kvYp82TG": {
+    "defaultMessage": "Upload screenshots of your product, then match them to strings so translators see each string in place.",
+    "description": "Body of the empty Screenshots page"
+  },
+  "jXtxl8q096": {
+    "defaultMessage": "Screenshots added to this project will show here.",
+    "description": "Body of the empty Screenshots page for people who cannot upload"
+  },
+  "/CeQuO733r": {
+    "defaultMessage": "No screenshots match",
+    "description": "Title when no screenshots match the search and filters"
+  },
+  "Un99xAtvnF": {
+    "defaultMessage": "Try another search or clear the filters.",
+    "description": "Body when no screenshots match the search and filters"
+  },
+  "zXxKkgzd+w": {
+    "defaultMessage": "Clear filters",
+    "description": "Button that resets the screenshot search and filters"
+  },
+  "cJk08upDvM": {
+    "defaultMessage": "Previous",
+    "description": "Button that shows the previous page of screenshots"
+  },
+  "PlHvVFjUcu": {
+    "defaultMessage": "Next",
+    "description": "Button that shows the next page of screenshots"
+  },
+  "GyCl+0yQaV": {
+    "defaultMessage": "{from}–{to} of {total}",
+    "description": "Which screenshots are on the current page, for example '1–48 of 120'"
+  },
+  "AOg8krsspw": {
+    "defaultMessage": "Untitled screenshot",
+    "description": "Name shown for a screenshot without a name"
+  },
+  "nrTpn0g8tq": {
+    "defaultMessage": "{count, plural, one {Match strings to # screenshot} other {Match strings to # screenshots}}",
+    "description": "Title of the dialog that starts automatic string matching"
+  },
+  "3xS+saJzxh": {
+    "defaultMessage": "Match strings after upload",
+    "description": "Title of the dialog that picks which strings to match after upload"
+  },
+  "Bnn3m11gOc": {
+    "defaultMessage": "Hyperlocalise reads the text in each screenshot and binds the strings it finds. Strings you bound by hand stay as they are.",
+    "description": "Explains automatic string matching in the match dialog"
+  },
+  "4YV86+LAtx": {
+    "defaultMessage": "Look for",
+    "description": "Label of the match scope options"
+  },
+  "4AW9sLxPKq": {
+    "defaultMessage": "Every string in the project",
+    "description": "Match scope option: the whole project"
+  },
+  "PI+KFQONtz": {
+    "defaultMessage": "Strings in one file",
+    "description": "Match scope option: one source file"
+  },
+  "NtFILLJiPv": {
+    "defaultMessage": "Strings I pick",
+    "description": "Match scope option: chosen strings"
+  },
+  "wIXElICHBQ": {
+    "defaultMessage": "Choose a file",
+    "description": "Placeholder of the file picker in the match dialog"
+  },
+  "7PrhRLqKaK": {
+    "defaultMessage": "Search strings by text or key",
+    "description": "Placeholder of the string search in the match dialog"
+  },
+  "WCr/EL7U6X": {
+    "defaultMessage": "{count, plural, one {# string picked} other {# strings picked}}",
+    "description": "How many strings are picked for matching"
+  },
+  "JjXCaDq8Xg": {
+    "defaultMessage": "No strings found",
+    "description": "Shown when the string search in the match dialog finds nothing"
+  },
+  "dudlgiXq9e": {
+    "defaultMessage": "Pick up to {max} strings.",
+    "description": "Limit on how many strings can be picked for one match"
+  },
+  "gEjfKYZ9P1": {
+    "defaultMessage": "Start matching",
+    "description": "Button that starts automatic string matching"
+  },
+  "/UxIWxVrwO": {
+    "defaultMessage": "Use these strings",
+    "description": "Button that saves the match scope used after upload"
+  },
+  "MxecsTM3QK": {
+    "defaultMessage": "Every string in the project",
+    "description": "Summary of the match-after-upload scope"
+  },
+  "TKI3pJNP+v": {
+    "defaultMessage": "Strings in {file}",
+    "description": "Summary of the match-after-upload scope"
+  },
+  "HSMDgAXlpd": {
+    "defaultMessage": "{count, plural, one {# picked string} other {# picked strings}}",
+    "description": "Summary of the match-after-upload scope"
+  },
+  "1gNoUAFPdG": {
+    "defaultMessage": "Change",
+    "description": "Button that opens the match-after-upload scope dialog"
+  },
+  "MIqkWiDFln": {
+    "defaultMessage": "Screenshots",
+    "description": "Project sidebar navigation item for project screenshots"
+  },
+  "vS4wShots1": {
+    "defaultMessage": "Screenshots",
+    "description": "Document title for the project Screenshots page"
+  },
+  "vS5wShots2": {
+    "defaultMessage": "Upload screenshots and match them to this project's strings.",
+    "description": "Document description for the project Screenshots page"
   }
 }

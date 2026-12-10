@@ -4057,7 +4057,7 @@ components:
         source: { type: string, enum: [manual, auto] }
     Screenshot:
       type: object
-      required: [id, name, filename, contentType, status, width, height, imageUrl, figmaUrl, markers, createdAt, updatedAt]
+      required: [id, name, filename, contentType, status, width, height, imageUrl, figmaUrl, source, markers, createdAt, updatedAt]
       properties:
         id: { type: string, format: uuid }
         name: { type: [string, "null"] }
@@ -4074,6 +4074,13 @@ components:
           type: [string, "null"]
           format: uri
           description: Set when the Figma plugin synced this screenshot from a frame. Read-only.
+        source:
+          type: string
+          enum: [upload, figma, api, capture]
+          description: |
+            Where the screenshot came from. `api` for screenshots created through this API,
+            `figma` for Figma plugin syncs, `upload` for the web app and `capture` for screen
+            captures from Hyperlocalise apps. Read-only.
         markers:
           type: array
           items: { $ref: "#/components/schemas/ScreenshotMarker" }

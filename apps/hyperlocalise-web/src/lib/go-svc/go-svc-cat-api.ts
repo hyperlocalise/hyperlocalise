@@ -20,6 +20,10 @@ import type {
 import { catPath, orgPath, type GoSvcRequest } from "./go-svc-request";
 import type { TranslationSaveQaReport } from "@/lib/qa/revision-qa-check";
 import type {
+  ProjectScreenshotListQuery,
+  ProjectScreenshotListResponse,
+} from "@/lib/visual-context/project-screenshots.types";
+import type {
   CatConcordanceSearchBody,
   CatConcordanceSearchResponse,
 } from "./go-svc-cat-concordance-search.types";
@@ -496,6 +500,45 @@ export class GoSvcCatApi {
         bindingId,
       ),
       { method: "DELETE", ...options },
+    );
+  }
+
+  /** Every ready screenshot of a native project, for the project Screenshots page. */
+  listProjectScreenshots(
+    organizationSlug: string,
+    projectId: string,
+    query: ProjectScreenshotListQuery = {},
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectScreenshotListResponse>(
+      catPath(organizationSlug, projectId, "visual-context", "screenshots"),
+      { ...options, query },
+    );
+  }
+
+  renameVisualContextScreenshot(
+    organizationSlug: string,
+    projectId: string,
+    screenshotId: string,
+    name: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ screenshot: { id: string; name: string } }>(
+      catPath(organizationSlug, projectId, "visual-context", "screenshots", screenshotId),
+      { method: "PATCH", body: { name }, ...options },
+    );
+  }
+
+  /** go-svc streams the zip from object storage. */
+  downloadVisualContextScreenshots(
+    organizationSlug: string,
+    projectId: string,
+    screenshotIds: string[],
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.download(
+      catPath(organizationSlug, projectId, "visual-context", "screenshots", "download"),
+      { method: "POST", body: { screenshotIds }, ...options },
     );
   }
 

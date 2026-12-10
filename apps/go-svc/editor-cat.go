@@ -268,7 +268,10 @@ func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) 
 	route("PATCH "+cat+"/tm-segments/{entryId}", api.patchTmSegment)
 	route("DELETE "+cat+"/tm-segments/{entryId}/records/{recordId}", api.deleteTmSegmentRecord)
 	taskRoute("POST "+cat+"/visual-context", editorScopeBodyFile, api.loadVisualContext)
+	route("GET "+cat+"/visual-context/screenshots", api.listProjectVisualContextScreenshots)
 	route("POST "+cat+"/visual-context/screenshots", api.createVisualContextScreenshot)
+	route("POST "+cat+"/visual-context/screenshots/download", api.downloadVisualContextScreenshots)
+	route("PATCH "+cat+"/visual-context/screenshots/{screenshotId}", api.renameVisualContextScreenshot)
 	route("POST "+cat+"/visual-context/screenshots/{screenshotId}/finalize", api.finalizeVisualContextScreenshot)
 	route("POST "+cat+"/visual-context/screenshots/{screenshotId}/match", api.matchVisualContextScreenshot)
 	route("GET "+cat+"/visual-context/processes/{processId}", api.loadVisualContextMatchProcess)
@@ -509,8 +512,18 @@ func (api *editorCatAPI) handleWithBodyLimit(limit int64, fn func(*http.Request,
 			writeEditorCatError(w, r, "handle", err)
 			return
 		}
+		if stream, ok := value.(editorCatStreamResponse); ok {
+			stream.writeEditorCatStream(w, r)
+			return
+		}
 		editorJSON(ctx, w, status, value)
 	})
+}
+
+// editorCatStreamResponse is a handler result that writes its own body, such as a file
+// download, in place of JSON.
+type editorCatStreamResponse interface {
+	writeEditorCatStream(w http.ResponseWriter, r *http.Request)
 }
 
 func readEditorCatJSON(r *http.Request, dest any) error {

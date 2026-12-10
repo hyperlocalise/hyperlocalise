@@ -939,6 +939,8 @@ export const projectFileCatVisualContextUploadBodySchema = z.object({
   sourcePath: z.string().trim().min(1).max(2048).optional(),
   externalStringId: z.string().trim().min(1).max(128).optional(),
   marker: projectFileCatVisualContextMarkerSchema.optional(),
+  /** `capture` for a screen capture; defaults to `upload`. */
+  source: z.enum(["upload", "capture"]).optional(),
 });
 
 export const projectFileCatVisualContextBindingSchema = z.object({

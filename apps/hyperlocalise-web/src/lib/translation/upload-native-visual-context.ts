@@ -10,7 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ProjectFileContentEditorVisualContextMatchBody } from "@/api/routes/project/project.schema";
+import type {
+  ProjectFileContentEditorVisualContextFinalizeResponse,
+  ProjectFileContentEditorVisualContextMatchBody,
+} from "@/api/routes/project/project.schema";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import {
   VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES,
@@ -36,15 +39,21 @@ export function isVisualContextScreenshotTooLarge(file: File) {
   return file.size > VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES;
 }
 
-export async function uploadNativeVisualContextScreenshot(input: {
+/**
+ * Uploads one screenshot: create the row, PUT the bytes to object storage, then finalize.
+ * The string binding and the match run are optional; a failed upload removes the row.
+ */
+export async function uploadVisualContextScreenshotFile(input: {
   client: GoSvcClient;
   organizationSlug: string;
   projectId: string;
-  sourcePath: string;
-  externalStringId: string;
   file: File;
+  /** Binds the new screenshot to one string as it is created. */
+  binding?: { sourcePath: string; externalStringId: string };
+  /** Starts a match run once the upload is finalized. */
   match?: ProjectFileContentEditorVisualContextMatchBody;
-}): Promise<ContentEditorVisualContext> {
+  signal?: AbortSignal;
+}): Promise<ProjectFileContentEditorVisualContextFinalizeResponse> {
   if (isVisualContextScreenshotTooLarge(input.file)) {
     throw new VisualContextScreenshotTooLargeError();
   }
@@ -56,9 +65,9 @@ export async function uploadNativeVisualContextScreenshot(input: {
       contentType: input.file.type || "application/octet-stream",
       byteSize: input.file.size,
       name: input.file.name.replace(/\.[^.]+$/, "") || input.file.name,
-      sourcePath: input.sourcePath,
-      externalStringId: input.externalStringId,
+      ...input.binding,
     },
+    { signal: input.signal },
   );
   try {
     const headers = new Headers();
@@ -71,15 +80,17 @@ export async function uploadNativeVisualContextScreenshot(input: {
       method: created.upload.method,
       headers,
       body: input.file,
+      signal: input.signal,
     });
     if (!uploaded.ok) {
       throw new Error("Failed to upload screenshot");
     }
-    await input.client.cat.finalizeVisualContextScreenshot(
+    return await input.client.cat.finalizeVisualContextScreenshot(
       input.organizationSlug,
       input.projectId,
       created.screenshot.id,
       input.match ? { match: input.match } : {},
+      { signal: input.signal },
     );
   } catch (error) {
     await input.client.cat
@@ -87,6 +98,25 @@ export async function uploadNativeVisualContextScreenshot(input: {
       .catch(() => undefined);
     throw error;
   }
+}
+
+export async function uploadNativeVisualContextScreenshot(input: {
+  client: GoSvcClient;
+  organizationSlug: string;
+  projectId: string;
+  sourcePath: string;
+  externalStringId: string;
+  file: File;
+  match?: ProjectFileContentEditorVisualContextMatchBody;
+}): Promise<ContentEditorVisualContext> {
+  await uploadVisualContextScreenshotFile({
+    client: input.client,
+    organizationSlug: input.organizationSlug,
+    projectId: input.projectId,
+    file: input.file,
+    binding: { sourcePath: input.sourcePath, externalStringId: input.externalStringId },
+    match: input.match,
+  });
   const { visualContext } = await input.client.cat.visualContext(
     input.organizationSlug,
     input.projectId,
