@@ -90,6 +90,8 @@ export type XlsxImportOptions = {
     source?: number | null;
     context?: number | null;
     maxLength?: number | null;
+    /** Column each target locale's translations are written to, for example `{ fr: 10 }`. */
+    targets?: Readonly<Record<string, number>>;
   };
 };
 

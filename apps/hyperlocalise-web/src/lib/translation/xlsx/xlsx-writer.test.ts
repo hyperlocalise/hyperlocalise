@@ -250,6 +250,148 @@ describe("applyXlsxTranslations", () => {
     expect(sheet.C1).toBeUndefined();
   });
 
+  describe("with mapped target columns", () => {
+    // Headerless: A key, B English, C context, D limit, E French, F German.
+    function headerlessTemplate() {
+      return buildXlsxFixture([
+        {
+          name: "Strings",
+          cells: {
+            A1: "promo.title",
+            B1: "Trade with zero fees for ⟦DAYS1⟧ days",
+            C1: "Banner headline",
+            D1: "40",
+            A2: "promo.cta",
+            B2: "Join now",
+            C2: "Button",
+            D2: "14",
+            E2: "Ancien CTA",
+            F2: { formula: 'CONCAT("A","B")', cached: "AB" },
+            A3: "promo.legal",
+            B3: "Terms apply.",
+            C3: "Footer small print",
+            D3: "120",
+            E3: "Conditions existantes",
+          },
+        },
+      ]);
+    }
+    const headerlessOptions = {
+      firstLineContainsHeader: false,
+      columns: {
+        identifier: 0,
+        source: 1,
+        context: 2,
+        maxLength: 3,
+        targets: { fr: 4, de: 5 },
+      },
+    };
+
+    it("writes each language into its own column and leaves the other columns alone", async () => {
+      const out = await apply({
+        template: headerlessTemplate(),
+        values: {
+          "promo.title": "Échange sans frais pendant ⟦DAYS1⟧ jours",
+          "promo.cta": "Rejoignez maintenant",
+        },
+        sourceLocale: "en-US",
+        targetLocale: "fr-FR",
+        importOptions: headerlessOptions,
+      });
+      const sheet = XLSX.read(out, { type: "array", cellFormula: true }).Sheets.Strings!;
+      expect([sheet.A1?.v, sheet.B1?.v, sheet.C1?.v, sheet.D1?.v]).toEqual([
+        "promo.title",
+        "Trade with zero fees for ⟦DAYS1⟧ days",
+        "Banner headline",
+        "40",
+      ]);
+      expect([sheet.B2?.v, sheet.C2?.v]).toEqual(["Join now", "Button"]);
+      expect(sheet.E1?.v).toBe("Échange sans frais pendant ⟦DAYS1⟧ jours");
+      expect(sheet.E2?.v).toBe("Rejoignez maintenant");
+      // No translation for this row: the existing French stays.
+      expect(sheet.E3?.v).toBe("Conditions existantes");
+      expect(sheet.F2?.f).toBe('CONCAT("A","B")');
+    });
+
+    it("never overwrites a formula in the mapped column", async () => {
+      const out = await apply({
+        template: headerlessTemplate(),
+        values: { "promo.title": "Gebührenfrei", "promo.cta": "Jetzt beitreten" },
+        sourceLocale: "en-US",
+        targetLocale: "de-DE",
+        importOptions: headerlessOptions,
+      });
+      const sheet = XLSX.read(out, { type: "array", cellFormula: true }).Sheets.Strings!;
+      expect(sheet.F1?.v).toBe("Gebührenfrei");
+      expect(sheet.F2?.f).toBe('CONCAT("A","B")');
+      expect(sheet.B2?.v).toBe("Join now");
+    });
+
+    it("prefers a mapping for the exact tag over one for its language", async () => {
+      const out = await apply({
+        template: headerlessTemplate(),
+        values: { "promo.cta": "Joignez-vous" },
+        sourceLocale: "en-US",
+        targetLocale: "fr-CA",
+        importOptions: {
+          ...headerlessOptions,
+          columns: { ...headerlessOptions.columns, targets: { fr: 4, "fr-CA": 6 } },
+        },
+      });
+      const sheet = XLSX.read(out, { type: "array" }).Sheets.Strings!;
+      expect(sheet.G2?.v).toBe("Joignez-vous");
+      expect(sheet.E2?.v).toBe("Ancien CTA");
+    });
+
+    it("writes the mapped column on a sheet with a header row", async () => {
+      const out = await apply({
+        template: buildXlsxFixture([
+          {
+            name: "Requests",
+            cells: {
+              A1: "key",
+              B1: "description",
+              C1: "char_limit",
+              D1: "en_us",
+              E1: "zh_cn",
+              F1: "fr",
+              A2: "promo.cta",
+              B2: "Button",
+              C2: "14",
+              D2: "Join now",
+            },
+          },
+        ]),
+        values: { "promo.cta": "Rejoignez-nous" },
+        sourceLocale: "en-US",
+        targetLocale: "fr",
+        importOptions: {
+          firstLineContainsHeader: true,
+          columns: { identifier: 0, context: 1, maxLength: 2, source: 3, targets: { fr: 5 } },
+        },
+      });
+      const sheet = XLSX.read(out, { type: "array" }).Sheets.Requests!;
+      expect(sheet.D2?.v).toBe("Join now");
+      expect(sheet.E2).toBeUndefined();
+      expect(sheet.F2?.v).toBe("Rejoignez-nous");
+      expect(sheet.F1?.v).toBe("fr");
+    });
+
+    it("refuses a target mapped onto the source column", async () => {
+      const result = await applyXlsxTranslations({
+        template: headerlessTemplate(),
+        values: { "promo.cta": "Rejoignez maintenant" },
+        sourceLocale: "en-US",
+        targetLocale: "fr",
+        importOptions: {
+          ...headerlessOptions,
+          columns: { ...headerlessOptions.columns, targets: { fr: 1 } },
+        },
+      });
+      expect(isOk(result)).toBe(false);
+    });
+  });
+
   it("writes by the first row when the set source column has no text", async () => {
     const out = await apply({
       template: multilingualXlsxFixture(),
