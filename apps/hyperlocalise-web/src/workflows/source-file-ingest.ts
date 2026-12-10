@@ -48,6 +48,7 @@ import {
   writeSourceIngestFileStep,
   loadSourceFileSegmentationStep,
   loadSourceFileImportSettingsStep,
+  writeJsonImportSettingsStep,
   writeSourceFileSegmentationSrxStep,
 } from "./steps/source-file-ingest";
 import { getStoredFileContentStep } from "./steps/translation-job";
@@ -241,6 +242,11 @@ export async function sourceFileIngestWorkflow(event: SourceFileIngestEventData)
     await prepareSourceIngestSandboxStep(sandboxId);
     await writeSourceIngestFileStep(sandboxId, inputFilename, content);
 
+    const importSettings = await loadSourceFileImportSettingsStep({
+      organizationId: event.organizationId,
+      projectId: event.projectId,
+      repositorySourceFileId,
+    });
     let extractOptions: Parameters<typeof extractSourceIngestEntriesStep>[2];
     if (isSpreadsheet) {
       // Workbook keys address cells, so SRX spans would not map back onto the sheet.
@@ -259,7 +265,16 @@ export async function sourceFileIngestWorkflow(event: SourceFileIngestEventData)
         repositorySourceFileId,
       });
       const srxSandbox = await writeSourceFileSegmentationSrxStep(sandboxId, segmentation);
-      extractOptions = { srx: srxSandbox.srxFlag };
+      // A JSON file's Import filters are applied by `hl entries` itself.
+      const importSettingsPath = await writeJsonImportSettingsStep(
+        sandboxId,
+        event.sourcePath,
+        importSettings,
+      );
+      extractOptions = {
+        srx: srxSandbox.srxFlag,
+        ...(importSettingsPath ? { importSettingsPath } : {}),
+      };
     }
 
     const extractedEntries = await extractSourceIngestEntriesStep(
@@ -267,11 +282,6 @@ export async function sourceFileIngestWorkflow(event: SourceFileIngestEventData)
       inputFilename,
       extractOptions,
     );
-    const importSettings = await loadSourceFileImportSettingsStep({
-      organizationId: event.organizationId,
-      projectId: event.projectId,
-      repositorySourceFileId,
-    });
     let entries = await parseHlEntriesStep(extractedEntries, {
       sourcePath: event.sourcePath,
       sourceContent: content,

@@ -699,6 +699,14 @@ func (s *Service) collectPruneTargets(in Input, planned []Task, report *Report, 
 		return pruneTargets, pruneMetadata, nil
 	}
 
+	// A target written through import filters keeps the values its filters leave out (context
+	// and limit fields), which prune would read as stale keys and delete.
+	for _, task := range planned {
+		if task.ImportSettings != "" {
+			return nil, nil, fmt.Errorf("prune: %s is read through import_settings; run without --prune", task.SourcePath)
+		}
+	}
+
 	emitter.emit(Event{Kind: EventPhase, Phase: PhaseScanningPrune})
 	var err error
 	pruneMetadata, err = buildPlannedTargetMetadata(planned)

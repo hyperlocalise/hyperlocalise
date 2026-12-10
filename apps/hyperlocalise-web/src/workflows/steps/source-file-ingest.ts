@@ -71,15 +71,23 @@ export async function writeSourceIngestFileStep(
 export async function extractSourceIngestEntriesStep(
   sandboxId: string,
   filePath: string,
-  options?: { srx?: string; sourceLocale?: string; locale?: string },
+  options?: { srx?: string; sourceLocale?: string; locale?: string; importSettingsPath?: string },
 ) {
   "use step";
   const { extractSandboxEntries } = await import("@/lib/translation/sandbox");
-  const result = await extractSandboxEntries(sandboxId, filePath, {
-    srx: options?.srx,
-    sourceLocale: options?.sourceLocale,
-    locale: options?.locale,
-  });
+  const extract = (importSettingsPath?: string) =>
+    extractSandboxEntries(sandboxId, filePath, {
+      srx: options?.srx,
+      sourceLocale: options?.sourceLocale,
+      locale: options?.locale,
+      importSettingsPath,
+    });
+  let result = await extract(options?.importSettingsPath);
+  // Filters that read nothing keep the unfiltered reading, so a mistyped include never empties
+  // the file and deletes its strings. CLI releases before 1.17.0 return no entries instead.
+  if (result.ok && options?.importSettingsPath && Object.keys(result.entries).length === 0) {
+    result = await extract();
+  }
   if (!result.ok) {
     const { cliParserFailureReason, PARSER_ERROR_MARKER } =
       await import("@/lib/projects/files/cli-parser-failure-reason");
@@ -90,6 +98,33 @@ export async function extractSourceIngestEntriesStep(
     );
   }
   return result.entries;
+}
+
+/**
+ * Writes the file's JSON Import filters into the sandbox for `hl entries` and `hl run`, and
+ * returns their sandbox path, or null when the file is not JSON or has no active JSON filters.
+ */
+export async function writeJsonImportSettingsStep(
+  sandboxId: string,
+  sourcePath: string,
+  settings:
+    | import("@/lib/projects/files/source-file-import-settings-schema").RepositorySourceFileImportSettings
+    | null,
+): Promise<string | null> {
+  "use step";
+  const { jsonCliImportSettings, JSON_IMPORT_SETTINGS_SANDBOX_FILENAME } =
+    await import("@/lib/projects/files/json-import-settings-cli");
+  const cliSettings = jsonCliImportSettings(sourcePath, settings);
+  if (!cliSettings) {
+    return null;
+  }
+  const { writeFileToSandbox } = await import("@/lib/translation/sandbox");
+  await writeFileToSandbox(
+    sandboxId,
+    JSON_IMPORT_SETTINGS_SANDBOX_FILENAME,
+    Buffer.from(JSON.stringify(cliSettings), "utf8"),
+  );
+  return JSON_IMPORT_SETTINGS_SANDBOX_FILENAME;
 }
 
 export async function loadSourceFileSegmentationStep(input: {

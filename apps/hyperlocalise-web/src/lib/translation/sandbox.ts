@@ -80,7 +80,12 @@ export type ExtractSandboxEntriesOptions = {
   locale?: string;
   sourcePath?: string;
   srx?: string;
+  /** Sandbox path of the file's import filters (`hl entries --import-settings`). */
+  importSettingsPath?: string;
 };
+
+/** One `hl run` file mapping; `importSettings` is the sandbox path of its import filters. */
+export type SandboxRunFileMapping = { from: string; to: string; importSettings?: string | null };
 
 export { hlEntriesPayloadToStringMap };
 
@@ -542,9 +547,10 @@ export class HyperlocaliseCliConfigBuilder {
     instructions: string | null = null,
     context: SandboxTranslationContext | null = null,
     byok?: SandboxByokCredential | null,
+    importSettings?: string | null,
   ): string {
     return this.buildMultiFileMultiLocale(
-      [{ from: inputFile, to: outputPattern }],
+      [{ from: inputFile, to: outputPattern, importSettings }],
       sourceLocale,
       targetLocales,
       instructions,
@@ -555,7 +561,7 @@ export class HyperlocaliseCliConfigBuilder {
 
   /** One i18n.yml bucket with many source files for a single `hl run`. */
   buildMultiFileMultiLocale(
-    files: Array<{ from: string; to: string }>,
+    files: SandboxRunFileMapping[],
     sourceLocale: string | null,
     targetLocales: string[],
     instructions: string | null = null,
@@ -573,6 +579,9 @@ export class HyperlocaliseCliConfigBuilder {
     const fileLines = files.flatMap((file) => [
       `      - from: ${yamlString(file.from)}`,
       `        to: ${yamlString(file.to)}`,
+      ...(file.importSettings?.trim()
+        ? [`        import_settings: ${yamlString(file.importSettings.trim())}`]
+        : []),
     ]);
     const llmProfile = resolveSandboxLlmProfile(env, byok);
 
@@ -805,6 +814,7 @@ export class HyperlocaliseCliRunner {
     instructions: string | null = null,
     context: SandboxTranslationContext | null = null,
     byok?: SandboxByokCredential | null,
+    importSettings?: string | null,
   ): string {
     return this.configBuilder.buildMultiLocale(
       inputFile,
@@ -814,11 +824,12 @@ export class HyperlocaliseCliRunner {
       instructions,
       context,
       byok,
+      importSettings,
     );
   }
 
   buildMultiFileMultiLocaleConfig(
-    files: Array<{ from: string; to: string }>,
+    files: SandboxRunFileMapping[],
     sourceLocale: string | null,
     targetLocales: string[],
     instructions: string | null = null,
@@ -902,6 +913,10 @@ export class HyperlocaliseCliRunner {
     const sourceFlag = sourcePath ? ` --source ${shellQuote(sourcePath)}` : "";
     const srx = options?.srx?.trim();
     const srxFlag = srx ? ` --srx ${shellQuote(srx)}` : "";
+    const importSettingsPath = options?.importSettingsPath?.trim();
+    const importSettingsFlag = importSettingsPath
+      ? ` --import-settings ${shellQuote(importSettingsPath)}`
+      : "";
     // Sandbox command.output() concatenates NDJSON log chunks as JS strings. When a
     // UTF-8 multi-byte character (e.g. Vietnamese ề = E1 BB 81) is split across
     // chunks, each orphaned byte becomes U+FFFD (�). Write entries to a file and
@@ -910,7 +925,7 @@ export class HyperlocaliseCliRunner {
     try {
       const result = await this.lifecycle.runCommand(sandboxId, "bash", [
         "-lc",
-        `hl entries ${shellQuote(path)}${sourceLocaleFlag}${localeFlag}${sourceFlag}${srxFlag} > ${shellQuote(outputPath)}`,
+        `hl entries ${shellQuote(path)}${sourceLocaleFlag}${localeFlag}${sourceFlag}${srxFlag}${importSettingsFlag} > ${shellQuote(outputPath)}`,
       ]);
       if (result.exitCode !== 0) {
         return { ok: false, exitCode: result.exitCode, output: result.output };
@@ -1057,6 +1072,7 @@ export function buildMultiLocaleTempConfig(
   instructions: string | null = null,
   context: SandboxTranslationContext | null = null,
   byok?: SandboxByokCredential | null,
+  importSettings?: string | null,
 ) {
   return defaultRunner.buildMultiLocaleConfig(
     inputFile,
@@ -1066,11 +1082,12 @@ export function buildMultiLocaleTempConfig(
     instructions,
     context,
     byok,
+    importSettings,
   );
 }
 
 export function buildMultiFileMultiLocaleTempConfig(
-  files: Array<{ from: string; to: string }>,
+  files: SandboxRunFileMapping[],
   sourceLocale: string | null,
   targetLocales: string[],
   instructions: string | null = null,

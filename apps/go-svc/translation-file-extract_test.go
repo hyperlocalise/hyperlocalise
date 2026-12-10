@@ -61,6 +61,36 @@ func TestExtractTranslationFileReadsNestedJSONKeys(t *testing.T) {
 	require.Len(t, entries, 4)
 }
 
+func TestExtractTranslationFileAppliesJSONImportSettings(t *testing.T) {
+	mux, token := newTranslationFileRenderMux(t)
+
+	rec := postTranslationFileExtract(t, mux, token,
+		[]byte(`{"banner":{"content":"Trade now","context":"Headline","char_limit":20},"content":{"content":"Join","context":"Button","char_limit":8}}`),
+		translationFileExtractRequest{
+			SourcePath:     "records.json",
+			Locale:         "en",
+			ImportSettings: json.RawMessage(`{"json":{"keyPaths":["*.content"],"contextFields":["context"],"characterLimitFields":["char_limit"]}}`),
+		},
+	)
+
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	entries := decodeExtractedEntries(t, rec)
+	require.Len(t, entries, 2)
+	require.Equal(t, map[string]any{"text": "Join", "context": "Button", "maxLength": float64(8)}, entries["content.content"])
+	require.Contains(t, entries, "banner.content")
+}
+
+func TestExtractTranslationFileRefusesInvalidImportSettings(t *testing.T) {
+	mux, token := newTranslationFileRenderMux(t)
+
+	rec := postTranslationFileExtract(t, mux, token,
+		[]byte(`{"a":"b"}`),
+		translationFileExtractRequest{SourcePath: "en.json", Locale: "en", ImportSettings: json.RawMessage(`[1]`)},
+	)
+
+	require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
+}
+
 func TestExtractTranslationFileSplitsWithABuiltInTemplate(t *testing.T) {
 	mux, token := newTranslationFileRenderMux(t)
 

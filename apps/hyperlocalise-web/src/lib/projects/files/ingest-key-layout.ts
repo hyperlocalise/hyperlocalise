@@ -14,7 +14,6 @@ import type { ProjectSourceStringEntry } from "@/api/routes/project/project.sche
 
 import { applyHtmlIngestEntryKeys, utf8FromStoredFileContent } from "./html-ingest-entries";
 import { entriesFromHlOutput, type HlEntriesPayload } from "./hl-entries";
-import { applyJsonIngestEntries } from "./json-ingest-entries";
 import {
   importSettingsAreActive,
   normalizeImportSettings,
@@ -23,7 +22,8 @@ import {
 
 /**
  * The strings ingest stores for a file, from what `hl entries` read of it: HTML keyed by its
- * element paths, and JSON and Excel read through the file's import settings. Ingest and anything
+ * element paths, and Excel read through the file's import settings. A JSON file's Import filters
+ * are applied by `hl entries` itself (`--import-settings`), so its entries arrive filtered. Ingest and anything
  * that must predict it (a translation sent as another project's source) both go through here.
  */
 export async function applyIngestKeyLayout(
@@ -43,9 +43,6 @@ export async function applyIngestKeyLayout(
       metaNames: settings.html.metaNames,
       icuSubfilter: settings.html.icuSubfilter,
     });
-    if (importSettingsAreActive(settings)) {
-      payload = applyJsonIngestEntries(options.sourcePath, sourceText, payload, settings.json);
-    }
   }
   if (options?.sourcePath && options.sourceContent && importSettingsAreActive(settings)) {
     const { applyXlsxIngestEntries } = await import("./xlsx-ingest-entries");

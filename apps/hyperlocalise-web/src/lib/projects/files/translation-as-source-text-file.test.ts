@@ -156,7 +156,8 @@ describe("readTextSourceTexts", () => {
   });
 
   it("sends custom segmentation rules inline and applies JSON import settings", async () => {
-    extractMock.mockResolvedValue({ "items.title": "Title", "items.note": "Ignored" });
+    // go-svc applies the JSON filters, so it answers with the included strings only.
+    extractMock.mockResolvedValue({ "items.title": { text: "Title", context: "Ignored" } });
     const settings = normalizeImportSettings({
       json: { keyPaths: [], excludeKeyPaths: [], contextFields: ["note"] },
     } as never);
@@ -173,7 +174,13 @@ describe("readTextSourceTexts", () => {
     });
 
     expect(extractMock).toHaveBeenCalledWith(
-      expect.objectContaining({ request: { sourcePath: "en.json", srxXml: "<srx/>" } }),
+      expect.objectContaining({
+        request: {
+          sourcePath: "en.json",
+          srxXml: "<srx/>",
+          importSettings: { json: expect.objectContaining({ contextFields: ["note"] }) },
+        },
+      }),
       expect.anything(),
     );
     expect(isOk(read) && read.value).toEqual({ "items.title": "Title" });

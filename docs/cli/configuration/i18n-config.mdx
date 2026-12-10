@@ -96,6 +96,7 @@ Each file mapping uses:
 - `from`: source path template
 - `to`: target path template
 - optional `srx`: built-in sentence-break template (`default`, `html`, `markdown`) or a project-relative SRX 2.0 file. When set, `run` splits string values into sentence spans before translation and joins them back to the original keys on write. JSON and YAML stay unsplit unless `srx` is set. Already-segmented formats (XLIFF, PO, SRT, VTT, xcstrings, stringsdict) and FormatJS/ARB parser modes ignore `srx`. ICU, printf, and Fluent `{ $var }` values stay one unit. `hl run --srx` overrides this field for the whole invocation.
+- optional `import_settings`: a project-relative JSON file of import filters, the same file `hl entries --import-settings` reads. For a `.json` or `.jsonc` source, `run` translates only the strings its `json` filters include, gives each its sibling context and character limit, and leaves every other value as it is in the source. `--prune` is refused for a mapping with `import_settings`.
 
 Use `{{source}}`, `{{target}}`, and `{{localeDir}}` in templates. `{{localeDir}}` resolves to an empty segment when target equals source, and to the target locale otherwise.
 
@@ -112,6 +113,9 @@ buckets:
       - from: lang/{{source}}.json
         to: lang/{{target}}.json
         srx: rules/product.srx
+      - from: content/{{source}}.json
+        to: content/{{target}}.json
+        import_settings: content/import-settings.json
 ```
 
 ### PHP array locale mapping patterns
