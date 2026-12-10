@@ -532,6 +532,10 @@ func saveConcept(ctx context.Context, tx pgx.Tx, glossaryID string, c interchang
 	var counts importMutationCounts
 	var conceptID string
 	lookupErr := pgx.ErrNoRows
+	// matchedByDedupe is set only when the case-insensitive source-term lookup found the concept.
+	// Only then are incoming terms matched to existing ones ignoring case (HL-1022); concepts
+	// matched by ID or primary term keep the exact (concept_id, locale, term) upsert.
+	matchedByDedupe := false
 	stableID := strings.TrimPrefix(c.ID, "c-")
 	if _, err := uuid.Parse(stableID); err == nil {
 		lookupErr = tx.QueryRow(ctx, `select id from glossary_concepts where glossary_id=$1 and id=$2 and archived_at is null`, glossaryID, stableID).Scan(&conceptID)
@@ -545,6 +549,7 @@ func saveConcept(ctx context.Context, tx pgx.Tx, glossaryID string, c interchang
 	if lookupErr == pgx.ErrNoRows && options.deduplicate {
 		if sourceTerm := conceptSourceTerm(c, options.sourceLocale); sourceTerm != "" {
 			lookupErr = tx.QueryRow(ctx, findConceptBySourceTermSQL, glossaryID, options.sourceLocale, sourceTerm).Scan(&conceptID)
+			matchedByDedupe = lookupErr == nil
 		}
 	}
 	if lookupErr != nil && lookupErr != pgx.ErrNoRows {
@@ -604,7 +609,7 @@ func saveConcept(ctx context.Context, tx pgx.Tx, glossaryID string, c interchang
 					if glossaryTermBelongsToOtherConcept(existingConceptID, conceptID) {
 						return counts, permanentGlossaryInterchangeFailure(fmt.Errorf("term id %q belongs to another concept in this glossary", stableTermID))
 					}
-					if _, err = tx.Exec(ctx, `update glossary_terms set locale=$2,term=$3,source_term=$3,target_term=$3,description=$4,note=$5,part_of_speech=$6,gender=$7,term_type=$8,url=$9,lemma=$10,status=$11,case_sensitive=$12,forbidden=$13,provenance=$14,review_status=$15,updated_at=now() where id=$1`, stableTermID, t.Locale, t.Term, t.Description, t.Note, t.PartOfSpeech, t.Gender, t.TermType, t.URL, t.Lemma, status, t.CaseSensitive, t.Forbidden, provenance, reviewStatus); err != nil {
+					if err = updateGlossaryTerm(ctx, tx, stableTermID, t, status, provenance, reviewStatus); err != nil {
 						return counts, err
 					}
 					if mode == "merge" {
@@ -619,6 +624,27 @@ func saveConcept(ctx context.Context, tx pgx.Tx, glossaryID string, c interchang
 				}
 			}
 		}
+		if matchedByDedupe {
+			// The concept was matched ignoring case, so its existing term may differ from the
+			// incoming one only by case. The upsert below compares case exactly and would add a
+			// duplicate; update the existing term instead, as go-svc's lookupImportGlossaryTerm does.
+			var existingTermID string
+			err := tx.QueryRow(ctx, findConceptTermCaseInsensitiveSQL, glossaryID, conceptID, t.Locale, t.Term).Scan(&existingTermID)
+			if err == nil {
+				if err = updateGlossaryTerm(ctx, tx, existingTermID, t, status, provenance, reviewStatus); err != nil {
+					return counts, err
+				}
+				if mode == "merge" {
+					counts.TermsMerged++
+				} else {
+					counts.TermsUpdated++
+				}
+				continue
+			}
+			if err != pgx.ErrNoRows {
+				return counts, err
+			}
+		}
 		_, err := tx.Exec(ctx, `insert into glossary_terms (glossary_id,concept_id,locale,term,source_term,target_term,description,note,part_of_speech,gender,term_type,url,lemma,status,case_sensitive,forbidden,provenance,review_status) values ($1,$2,$3,$4,$4,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) on conflict (concept_id,locale,term) where concept_id is not null and locale is not null and term is not null do update set description=excluded.description,note=excluded.note,part_of_speech=excluded.part_of_speech,gender=excluded.gender,term_type=excluded.term_type,url=excluded.url,lemma=excluded.lemma,status=excluded.status,case_sensitive=excluded.case_sensitive,forbidden=excluded.forbidden,provenance=excluded.provenance,review_status=excluded.review_status,updated_at=now()`, glossaryID, conceptID, t.Locale, t.Term, t.Description, t.Note, t.PartOfSpeech, t.Gender, t.TermType, t.URL, t.Lemma, status, t.CaseSensitive, t.Forbidden, provenance, reviewStatus)
 		if err != nil {
 			return counts, err
@@ -630,6 +656,12 @@ func saveConcept(ctx context.Context, tx pgx.Tx, glossaryID string, c interchang
 		}
 	}
 	return counts, nil
+}
+
+// updateGlossaryTerm overwrites an existing term with the imported values, including its text.
+func updateGlossaryTerm(ctx context.Context, tx pgx.Tx, termID string, t interchangeTerm, status, provenance, reviewStatus string) error {
+	_, err := tx.Exec(ctx, `update glossary_terms set locale=$2,term=$3,source_term=$3,target_term=$3,description=$4,note=$5,part_of_speech=$6,gender=$7,term_type=$8,url=$9,lemma=$10,status=$11,case_sensitive=$12,forbidden=$13,provenance=$14,review_status=$15,updated_at=now() where id=$1`, termID, t.Locale, t.Term, t.Description, t.Note, t.PartOfSpeech, t.Gender, t.TermType, t.URL, t.Lemma, status, t.CaseSensitive, t.Forbidden, provenance, reviewStatus)
+	return err
 }
 
 func conceptMergeUpdate(conceptID string, c interchangeConcept) (string, []any) {
@@ -990,6 +1022,13 @@ const findConceptBySourceTermSQL = `select c.id from glossary_terms t
 	join glossary_concepts c on c.id = t.concept_id and c.glossary_id = $1 and c.archived_at is null
 	where t.glossary_id = $1 and t.archived_at is null and lower(t.source_term) = lower($3) and lower(t.locale) = lower($2)
 	order by c.created_at, c.id limit 1`
+
+// findConceptTermCaseInsensitiveSQL finds a live term of a concept in a locale whose text matches
+// ignoring case. An exact match wins, so rewriting the text never collides with another case
+// variant on the (concept_id, locale, term) unique key.
+const findConceptTermCaseInsensitiveSQL = `select id from glossary_terms
+	where glossary_id = $1 and concept_id = $2 and locale = $3 and lower(term) = lower($4) and archived_at is null
+	order by (term = $4) desc, created_at, id limit 1`
 
 // conceptSourceTerm returns the concept's first term in the glossary's source language.
 func conceptSourceTerm(c interchangeConcept, sourceLocale string) string {
