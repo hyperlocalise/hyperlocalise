@@ -101,10 +101,10 @@ export async function extractSourceIngestEntriesStep(
 }
 
 /**
- * Writes the file's JSON Import filters into the sandbox for `hl entries` and `hl run`, and
- * returns their sandbox path, or null when the file is not JSON or has no active JSON filters.
+ * Writes the file's import settings into the sandbox for `hl entries` and `hl run`, and returns
+ * their sandbox path, or null when the settings for the file's format are not active.
  */
-export async function writeJsonImportSettingsStep(
+export async function writeImportSettingsStep(
   sandboxId: string,
   sourcePath: string,
   settings:
@@ -112,19 +112,19 @@ export async function writeJsonImportSettingsStep(
     | null,
 ): Promise<string | null> {
   "use step";
-  const { jsonCliImportSettings, JSON_IMPORT_SETTINGS_SANDBOX_FILENAME } =
-    await import("@/lib/projects/files/json-import-settings-cli");
-  const cliSettings = jsonCliImportSettings(sourcePath, settings);
+  const { cliImportSettings, IMPORT_SETTINGS_SANDBOX_FILENAME } =
+    await import("@/lib/projects/files/import-settings-cli");
+  const cliSettings = cliImportSettings(sourcePath, settings);
   if (!cliSettings) {
     return null;
   }
   const { writeFileToSandbox } = await import("@/lib/translation/sandbox");
   await writeFileToSandbox(
     sandboxId,
-    JSON_IMPORT_SETTINGS_SANDBOX_FILENAME,
+    IMPORT_SETTINGS_SANDBOX_FILENAME,
     Buffer.from(JSON.stringify(cliSettings), "utf8"),
   );
-  return JSON_IMPORT_SETTINGS_SANDBOX_FILENAME;
+  return IMPORT_SETTINGS_SANDBOX_FILENAME;
 }
 
 export async function loadSourceFileSegmentationStep(input: {
@@ -170,15 +170,10 @@ export async function writeSourceFileSegmentationSrxStep(
 
 export async function parseHlEntriesStep(
   extractedEntries: HlEntriesPayload,
-  options?: {
-    sourcePath?: string;
-    sourceContent?: unknown;
-    importSettings?: import("@/lib/projects/files/source-file-import-settings-schema").RepositorySourceFileImportSettings;
-  },
 ): Promise<ProjectSourceStringEntry[]> {
   "use step";
   const { applyIngestKeyLayout } = await import("@/lib/projects/files/ingest-key-layout");
-  return applyIngestKeyLayout(extractedEntries, options);
+  return applyIngestKeyLayout(extractedEntries);
 }
 
 /**

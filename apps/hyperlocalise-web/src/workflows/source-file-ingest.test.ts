@@ -23,7 +23,7 @@ const mocks = vi.hoisted(() => ({
   loadSourceFileImportSettingsStep: vi.fn(),
   loadSourceFileSegmentationStep: vi.fn(),
   writeSourceFileSegmentationSrxStep: vi.fn(),
-  writeJsonImportSettingsStep: vi.fn(),
+  writeImportSettingsStep: vi.fn(),
   parseHlEntriesStep: vi.fn(),
   reconcileSourceFileTranslationKeysStep: vi.fn(),
   markSourceFileIngestStateStep: vi.fn(),
@@ -78,7 +78,7 @@ beforeEach(() => {
   });
   mocks.loadSourceFileSegmentationStep.mockResolvedValue({ enabled: false, template: "default" });
   mocks.writeSourceFileSegmentationSrxStep.mockResolvedValue({});
-  mocks.writeJsonImportSettingsStep.mockResolvedValue(null);
+  mocks.writeImportSettingsStep.mockResolvedValue(null);
   mocks.extractSourceIngestEntriesStep.mockResolvedValue({});
   mocks.parseHlEntriesStep.mockResolvedValue([]);
   mocks.reconcileSourceFileTranslationKeysStep.mockResolvedValue({ status: "ingested" });
@@ -127,14 +127,14 @@ describe("sourceFileIngestWorkflow reconciliation", () => {
   });
 });
 
-describe("sourceFileIngestWorkflow JSON Import filters", () => {
+describe("sourceFileIngestWorkflow import settings", () => {
   it("has hl entries read a JSON file through its Import filters", async () => {
     mocks.writeSourceFileSegmentationSrxStep.mockResolvedValue({ srxFlag: "default" });
-    mocks.writeJsonImportSettingsStep.mockResolvedValue(".hl-import-settings.json");
+    mocks.writeImportSettingsStep.mockResolvedValue(".hl-import-settings.json");
 
     await sourceFileIngestWorkflow(event);
 
-    expect(mocks.writeJsonImportSettingsStep).toHaveBeenCalledWith(
+    expect(mocks.writeImportSettingsStep).toHaveBeenCalledWith(
       "sandbox",
       event.sourcePath,
       expect.objectContaining({ json: expect.any(Object) }),
@@ -143,6 +143,27 @@ describe("sourceFileIngestWorkflow JSON Import filters", () => {
       srx: "default",
       importSettingsPath: ".hl-import-settings.json",
     });
+  });
+
+  it("has hl entries read a workbook through its column mapping", async () => {
+    cliRelease.parsesOffice = true;
+    mocks.getStoredFileMetadataStep.mockResolvedValue({ filename: "strings.xlsx" });
+    mocks.getProjectSourceLocaleStep.mockResolvedValue("en-US");
+    mocks.writeImportSettingsStep.mockResolvedValue(".hl-import-settings.json");
+
+    await sourceFileIngestWorkflow({ ...event, sourcePath: "copy/strings.xlsx" });
+
+    expect(mocks.writeImportSettingsStep).toHaveBeenCalledWith(
+      "sandbox",
+      "copy/strings.xlsx",
+      expect.objectContaining({ excel: expect.any(Object) }),
+    );
+    expect(mocks.extractSourceIngestEntriesStep).toHaveBeenCalledWith("sandbox", "strings.xlsx", {
+      sourceLocale: "en-US",
+      locale: "en-US",
+      importSettingsPath: ".hl-import-settings.json",
+    });
+    expect(mocks.parseHlEntriesStep).toHaveBeenCalledWith({});
   });
 
   it("extracts without import settings when the file has no JSON filters", async () => {
@@ -225,7 +246,7 @@ describe("sourceFileIngestWorkflow documents", () => {
     expect(mocks.ensureVideoVariantsForSourceFileStep).not.toHaveBeenCalled();
   });
 
-  it("passes HTML source text so ingest can assign tag-path keys", async () => {
+  it("stores the HTML keys hl entries reads", async () => {
     mocks.getProjectTargetLocalesStep.mockResolvedValue(["fr"]);
     mocks.parseHlEntriesStep.mockResolvedValue([
       { key: "html.body.p", text: "Hello", context: null, type: "string" },
@@ -237,10 +258,7 @@ describe("sourceFileIngestWorkflow documents", () => {
       status: "ingested",
       importedKeyCount: 1,
     });
-    expect(mocks.parseHlEntriesStep).toHaveBeenCalledWith(
-      {},
-      expect.objectContaining({ sourcePath: "pages/home.html", sourceContent: "{}" }),
-    );
+    expect(mocks.parseHlEntriesStep).toHaveBeenCalledWith({});
     // Reconcile gets the source too, to move split-key translations onto sentence keys.
     expect(mocks.reconcileSourceFileTranslationKeysStep).toHaveBeenCalledWith(
       expect.objectContaining({ sourcePath: "pages/home.html", sourceContent: "{}" }),

@@ -19,7 +19,7 @@ import type { HlEntriesPayload } from "./hl-entries";
 /**
  * A stand-in for go-svc's extract route on a Word or Excel file in tests: the app's Office reader,
  * which the OOXML goldens and the Go parser's own tests hold to the same keys, given the request's
- * locales as `hl entries` is.
+ * locales and Excel import settings as `hl entries` is.
  */
 export async function officeHlEntries(input: {
   source: Uint8Array;
@@ -44,8 +44,16 @@ export async function officeHlEntries(input: {
     if (!workbook.ok) {
       throw new Error(`extract_failed: ${workbook.error.code}`);
     }
-    const sourceLocale = input.request.sourceLocale ?? null;
-    for (const entry of readXlsxEntries(workbook.value, sourceLocale, input.request.locale ?? "")) {
+    // A column mapping picks the source column itself, so the locales are not needed.
+    const excel = input.request.importSettings?.excel;
+    const entries = excel
+      ? readXlsxEntries(workbook.value, null, "", excel)
+      : readXlsxEntries(
+          workbook.value,
+          input.request.sourceLocale ?? null,
+          input.request.locale ?? "",
+        );
+    for (const entry of entries) {
       payload[entry.key] = {
         text: entry.text,
         ...(entry.comment ? { context: entry.comment } : {}),

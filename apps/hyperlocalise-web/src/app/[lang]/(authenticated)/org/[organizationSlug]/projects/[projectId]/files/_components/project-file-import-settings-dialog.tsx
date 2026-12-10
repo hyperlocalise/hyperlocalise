@@ -63,6 +63,25 @@ function parseColumn(raw: string): number | null {
   return Number.isInteger(parsed) && parsed >= 0 && parsed <= 255 ? parsed : null;
 }
 
+function targetsText(targets: Record<string, number> | undefined): string {
+  return Object.entries(targets ?? {})
+    .map(([locale, column]) => `${locale}=${column}`)
+    .join("\n");
+}
+
+/** Reads `locale=column` lines; lines without a locale or a valid column are left out. */
+function parseTargets(text: string): Record<string, number> {
+  const targets: Record<string, number> = {};
+  for (const line of lines(text)) {
+    const [locale = "", column = ""] = line.split(/\s*[=:]\s*/, 2);
+    const index = parseColumn(column);
+    if (/^[A-Za-z]{2,3}(?:[-_][A-Za-z0-9]{1,8})*$/.test(locale.trim()) && index != null) {
+      targets[locale.trim()] = index;
+    }
+  }
+  return targets;
+}
+
 function importSettingsApi() {
   return apiClient.api.orgs[":organizationSlug"].projects[":projectId"].files["import-settings"];
 }
@@ -92,6 +111,9 @@ export function ProjectFileImportSettingsDialog({
   const excludePathsId = useId();
   const contextId = useId();
   const limitId = useId();
+  const targetsId = useId();
+  // The text as typed, so a line is not dropped while it is still being written.
+  const [targetsDraft, setTargetsDraft] = useState<string | null>(null);
   const queryKey = [
     "project-file-import-settings",
     organizationSlug,
@@ -428,6 +450,33 @@ export function ProjectFileImportSettingsDialog({
                     />
                   </div>
                 ))}
+                <Label htmlFor={targetsId}>
+                  <FormattedMessage {...messages.excelTargetsLabel} />
+                </Label>
+                <Textarea
+                  id={targetsId}
+                  value={targetsDraft ?? targetsText(settings.excel.columns.targets)}
+                  onChange={(event) => {
+                    setTargetsDraft(event.target.value);
+                    const targets = parseTargets(event.target.value);
+                    update({
+                      excel: {
+                        ...settings.excel,
+                        columns: {
+                          ...settings.excel.columns,
+                          targets: Object.keys(targets).length > 0 ? targets : undefined,
+                        },
+                      },
+                    });
+                  }}
+                  placeholder={intl.formatMessage(messages.excelTargetsPlaceholder)}
+                  className="max-h-28 font-mono text-sm"
+                  spellCheck={false}
+                  rows={3}
+                />
+                <p className="text-sm text-muted-foreground">
+                  <FormattedMessage {...messages.excelTargetsHint} />
+                </p>
               </>
             ) : null}
           </div>

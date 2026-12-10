@@ -159,6 +159,22 @@ export const projectFileImportSettingsDialogMessages = defineMessages({
     id: "vHbt+8Ajkh",
     description: "Label for the Excel max-length column index",
   },
+  excelTargetsLabel: {
+    defaultMessage: "Target language columns",
+    id: "1wYDXIrhZD",
+    description: "Label for the Excel target locale to column index mapping",
+  },
+  excelTargetsHint: {
+    defaultMessage:
+      "One per line, as locale=column, for example fr=3. Translations for each locale are written to its column. Columns count from 0. Other locales are matched to a header in the first row.",
+    id: "GilsBXwmtl",
+    description: "Hint for the Excel target locale to column index mapping",
+  },
+  excelTargetsPlaceholder: {
+    defaultMessage: "fr=3",
+    id: "wsbJLQE2VI",
+    description: "Placeholder for the Excel target locale to column index mapping",
+  },
   excelColumnPlaceholder: {
     defaultMessage: "Auto",
     id: "+QwpaztRql",

@@ -19,7 +19,7 @@ import { sandboxEntriesLocaleOptions } from "@/lib/translation/sandbox-cli-relea
 
 import { parseHlEntriesJson } from "./hl-entries";
 import { applyIngestKeyLayout } from "./ingest-key-layout";
-import { jsonCliImportSettings } from "./json-import-settings-cli";
+import { cliImportSettings } from "./import-settings-cli";
 import type { RepositorySourceFileImportSettings } from "./source-file-import-settings-schema";
 
 const EXTRACT_TIMEOUT_MS = 30_000;
@@ -45,7 +45,7 @@ function extractFailure(cause: unknown): IngestSourceTextsError {
 /**
  * Each string of a file, by key, as ingest would store it when the sandbox reads the file: go-svc
  * reads it with the parser the sandbox's `hl entries` runs, given `request`'s options, and the
- * app keys the result as ingest does (`applyIngestKeyLayout`) through `importSettings`.
+ * file's `importSettings`, and the app keys the result as ingest does (`applyIngestKeyLayout`).
  */
 export async function readIngestSourceTexts(input: {
   sourcePath: string;
@@ -60,7 +60,7 @@ export async function readIngestSourceTexts(input: {
         request: {
           ...input.request,
           sourcePath: input.sourcePath,
-          // A JSON file's Import filters are applied by the parser, as ingest's `hl entries` does.
+          // Import settings are applied by the parser, as ingest's `hl entries` does.
           ...importSettingsForExtract(input.sourcePath, input.importSettings),
         },
       },
@@ -72,12 +72,7 @@ export async function readIngestSourceTexts(input: {
   }
 
   const entries = await fromThrowableAsync(
-    (async () =>
-      applyIngestKeyLayout(parseHlEntriesJson(extracted.value), {
-        sourcePath: input.sourcePath,
-        sourceContent: input.content,
-        importSettings: input.importSettings ?? undefined,
-      }))(),
+    (async () => applyIngestKeyLayout(parseHlEntriesJson(extracted.value)))(),
   );
   if (isErr(entries)) {
     return err({ code: "read_failed" });
@@ -88,8 +83,8 @@ export async function readIngestSourceTexts(input: {
 function importSettingsForExtract(
   sourcePath: string,
   importSettings: RepositorySourceFileImportSettings | null | undefined,
-): { importSettings: NonNullable<ReturnType<typeof jsonCliImportSettings>> } | null {
-  const settings = jsonCliImportSettings(sourcePath, importSettings);
+): { importSettings: NonNullable<ReturnType<typeof cliImportSettings>> } | null {
+  const settings = cliImportSettings(sourcePath, importSettings);
   return settings ? { importSettings: settings } : null;
 }
 
@@ -97,8 +92,7 @@ function importSettingsForExtract(
  * Each string of a `.docx` or `.xlsx` file, by key, as ingest stores it when the sandbox CLI
  * parses Office, for a project whose source locale is `sourceLocale`. Ingest gives `hl entries`
  * no segmentation for Office files, and the source locale only for a workbook, which picks the
- * source column of a multilingual sheet. A workbook with import settings is then read again
- * without a source locale, inside `applyIngestKeyLayout`, as ingest does.
+ * source column of a multilingual sheet. The file's import settings are applied by the parser.
  */
 export async function readOfficeIngestSourceTexts(input: {
   sourcePath: string;

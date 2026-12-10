@@ -25,6 +25,13 @@ const htmlTagNameSchema = z
 
 const excelColumnIndexSchema = z.number().int().min(0).max(255);
 
+const excelTargetLocaleSchema = z
+  .string()
+  .trim()
+  .min(2)
+  .max(35)
+  .regex(/^[A-Za-z]{2,3}(?:[-_][A-Za-z0-9]{1,8})*$/, "Use a locale code");
+
 const htmlMetaNameSchema = z
   .string()
   .trim()
@@ -53,6 +60,8 @@ export const excelColumnSchemeSchema = z.object({
   source: excelColumnIndexSchema.nullable().optional(),
   context: excelColumnIndexSchema.nullable().optional(),
   maxLength: excelColumnIndexSchema.nullable().optional(),
+  /** Column each target locale's translations are written to, for example `{ fr: 3 }`. */
+  targets: z.record(excelTargetLocaleSchema, excelColumnIndexSchema).optional(),
 });
 
 export const excelImportSettingsSchema = z.object({
@@ -106,17 +115,29 @@ export function jsonImportSettingsAreActive(settings: JsonImportSettings): boole
   );
 }
 
+export function htmlImportSettingsAreActive(settings: HtmlImportSettings): boolean {
+  return (
+    settings.excludedElements.length > 0 || settings.metaNames.length > 0 || settings.icuSubfilter
+  );
+}
+
+export function excelImportSettingsAreActive(settings: ExcelImportSettings): boolean {
+  const { columns } = settings;
+  return (
+    settings.firstLineContainsHeader != null ||
+    columns.identifier != null ||
+    columns.source != null ||
+    columns.context != null ||
+    columns.maxLength != null ||
+    Object.keys(columns.targets ?? {}).length > 0
+  );
+}
+
 export function importSettingsAreActive(settings: RepositorySourceFileImportSettings): boolean {
   return (
-    settings.html.excludedElements.length > 0 ||
-    settings.html.metaNames.length > 0 ||
-    settings.html.icuSubfilter ||
+    htmlImportSettingsAreActive(settings.html) ||
     jsonImportSettingsAreActive(settings.json) ||
-    settings.excel.firstLineContainsHeader != null ||
-    settings.excel.columns.identifier != null ||
-    settings.excel.columns.source != null ||
-    settings.excel.columns.context != null ||
-    settings.excel.columns.maxLength != null
+    excelImportSettingsAreActive(settings.excel)
   );
 }
 

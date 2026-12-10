@@ -178,7 +178,9 @@ describe("readTextSourceTexts", () => {
         request: {
           sourcePath: "en.json",
           srxXml: "<srx/>",
-          importSettings: { json: expect.objectContaining({ contextFields: ["note"] }) },
+          importSettings: expect.objectContaining({
+            json: expect.objectContaining({ contextFields: ["note"] }),
+          }),
         },
       }),
       expect.anything(),

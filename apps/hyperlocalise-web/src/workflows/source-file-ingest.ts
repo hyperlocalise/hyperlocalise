@@ -48,7 +48,7 @@ import {
   writeSourceIngestFileStep,
   loadSourceFileSegmentationStep,
   loadSourceFileImportSettingsStep,
-  writeJsonImportSettingsStep,
+  writeImportSettingsStep,
   writeSourceFileSegmentationSrxStep,
 } from "./steps/source-file-ingest";
 import { getStoredFileContentStep } from "./steps/translation-job";
@@ -247,6 +247,13 @@ export async function sourceFileIngestWorkflow(event: SourceFileIngestEventData)
       projectId: event.projectId,
       repositorySourceFileId,
     });
+    // Import settings are applied by `hl entries` itself, for JSON, HTML and Excel alike.
+    const importSettingsPath = await writeImportSettingsStep(
+      sandboxId,
+      event.sourcePath,
+      importSettings,
+    );
+    const importSettingsOptions = importSettingsPath ? { importSettingsPath } : {};
     let extractOptions: Parameters<typeof extractSourceIngestEntriesStep>[2];
     if (isSpreadsheet) {
       // Workbook keys address cells, so SRX spans would not map back onto the sheet.
@@ -254,7 +261,10 @@ export async function sourceFileIngestWorkflow(event: SourceFileIngestEventData)
         organizationId: event.organizationId,
         projectId: event.projectId,
       });
-      extractOptions = sandboxEntriesLocaleOptions(inputFilename, sourceLocale);
+      extractOptions = {
+        ...sandboxEntriesLocaleOptions(inputFilename, sourceLocale),
+        ...importSettingsOptions,
+      };
     } else if (isOffice || isPdf) {
       // Document, slide, and PDF block keys address layout units, so SRX spans would not map back.
       extractOptions = {};
@@ -265,16 +275,7 @@ export async function sourceFileIngestWorkflow(event: SourceFileIngestEventData)
         repositorySourceFileId,
       });
       const srxSandbox = await writeSourceFileSegmentationSrxStep(sandboxId, segmentation);
-      // A JSON file's Import filters are applied by `hl entries` itself.
-      const importSettingsPath = await writeJsonImportSettingsStep(
-        sandboxId,
-        event.sourcePath,
-        importSettings,
-      );
-      extractOptions = {
-        srx: srxSandbox.srxFlag,
-        ...(importSettingsPath ? { importSettingsPath } : {}),
-      };
+      extractOptions = { srx: srxSandbox.srxFlag, ...importSettingsOptions };
     }
 
     const extractedEntries = await extractSourceIngestEntriesStep(
@@ -282,11 +283,7 @@ export async function sourceFileIngestWorkflow(event: SourceFileIngestEventData)
       inputFilename,
       extractOptions,
     );
-    let entries = await parseHlEntriesStep(extractedEntries, {
-      sourcePath: event.sourcePath,
-      sourceContent: content,
-      importSettings,
-    });
+    let entries = await parseHlEntriesStep(extractedEntries);
     let figmaTags: string[] = [];
     if (isFigmaPluginSourcePath(event.sourcePath)) {
       ({ entries, tags: figmaTags } = await applyFigmaKeyMetadataStep({

@@ -104,7 +104,7 @@ describe("readOfficeIngestSourceTexts", () => {
     expect(readBack).toEqual({ "home.title": "Welcome" });
   });
 
-  it("reads a workbook with import settings again without a source locale, as ingest does", async () => {
+  it("sends a workbook's import settings to the parser, as ingest does", async () => {
     const content = buildXlsxFixture([
       {
         name: "Sheet1",
@@ -124,6 +124,15 @@ describe("readOfficeIngestSourceTexts", () => {
       }),
     );
 
+    expect(extractMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        request: expect.objectContaining({
+          sourcePath: "requests/prices.xlsx",
+          importSettings: expect.objectContaining({ excel: importSettings.excel }),
+        }),
+      }),
+      expect.anything(),
+    );
     expect(readBack).toEqual({ greeting: "Hello", farewell: "Bye" });
   });
 

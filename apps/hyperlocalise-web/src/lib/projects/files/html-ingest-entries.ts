@@ -18,7 +18,6 @@ import {
   sandboxCliReadsHtmlHeadMeta,
 } from "@/lib/translation/sandbox-cli-version";
 
-import type { HlEntriesPayload } from "./hl-entries";
 import { unescapeHtml } from "./html-copy-source";
 
 const HEX_UPPER = "0123456789ABCDEF";
@@ -287,46 +286,6 @@ export function extractHtmlIngestEntries(
   return out;
 }
 
-const ICU_ARGUMENT = /\{[A-Za-z_]\w*(?:\s*,\s*(?:plural|select|selectordinal|number|date|time)\b)?/;
-
-export function applyHtmlIngestEntryKeys(
-  sourcePath: string,
-  sourceText: string,
-  payload: HlEntriesPayload,
-  options?: HtmlKeyLayoutOptions & {
-    excludedElements?: readonly string[];
-    metaNames?: readonly string[];
-    icuSubfilter?: boolean;
-  },
-): HlEntriesPayload {
-  if (!isHtmlTranslationSourcePath(sourcePath) || sourceText.length === 0) {
-    return payload;
-  }
-
-  const extracted = extractHtmlIngestEntries(sourceText, {
-    excludedElements: options?.excludedElements,
-    metaNames: options?.metaNames,
-    sentences: options?.sentences,
-  });
-  if (Object.keys(extracted).length === 0) {
-    return payload;
-  }
-
-  if (Object.keys(payload).some((key) => key.includes("#srx."))) {
-    return remapHashedHtmlPayload(sourceText, payload);
-  }
-
-  if (!options?.icuSubfilter) {
-    return extracted;
-  }
-
-  const out: HlEntriesPayload = {};
-  for (const [key, text] of Object.entries(extracted)) {
-    out[key] = ICU_ARGUMENT.test(text) ? { text, format: "icu" } : text;
-  }
-  return out;
-}
-
 export function rewriteHashedHtmlSegmentKey(html: string, key: string, sourceText: string): string {
   const mapping = legacyHtmlKeyToPathKey(html);
   return mapping.get(key) ?? mapping.get(legacyHtmlSegmentKey(sourceText, new Map())) ?? key;
@@ -430,27 +389,6 @@ export function htmlPlaceholdersMatch(sourceText: string, value: string): boolea
     seen.add(token);
   }
   return seen.size === expected.size;
-}
-
-function remapHashedHtmlPayload(html: string, payload: HlEntriesPayload): HlEntriesPayload {
-  const legacyToPath = legacyHtmlKeyToPathKey(html);
-
-  const out: HlEntriesPayload = {};
-  for (const [key, value] of Object.entries(payload)) {
-    const match = HASHED_HTML_KEY.exec(key);
-    if (!match) {
-      out[key] = value;
-      continue;
-    }
-    const base = `html.${match[1]}${match[2] ? `.${match[2]}` : ""}`;
-    const pathKey = legacyToPath.get(base);
-    if (!pathKey) {
-      out[key] = value;
-      continue;
-    }
-    out[`${pathKey}${match[3] ?? ""}`] = value;
-  }
-  return out;
 }
 
 type FoldedHtmlUnit = {

@@ -1379,8 +1379,10 @@ describe("translation as source routes", () => {
         entries,
       },
     });
-    // Ingest keys HTML by element path itself, from the file.
-    extractTranslationFileMock.mockResolvedValue({});
+    // go-svc reads HTML by element path, as `hl entries` does.
+    extractTranslationFileMock.mockImplementation(async (input: { source: Uint8Array }) =>
+      extractHtmlIngestEntries(Buffer.from(input.source).toString("utf8")),
+    );
 
     const response = await fixture.send();
 
