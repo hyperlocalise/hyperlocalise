@@ -49,10 +49,10 @@ func TestSerializeTMXXMLEscapesMarkup(t *testing.T) {
 	requireValidXML(t, []byte(tmx))
 }
 
-func TestSerializeTMXStripsInvalidControlCharacters(t *testing.T) {
+func TestSerializeTMXWritesInternalMarkersAsPlaceholders(t *testing.T) {
 	row := Row{
 		Key:          "hlmdph",
-		SourceText:   "\x1eHLMDPH_8E6DFE8F53EA_0\x1fAgents",
+		SourceText:   "\x1eHLMDPH_8E6DFE8F53EA_0\x1fAgents\x01",
 		TargetText:   "Agents",
 		SourceLocale: "en-US",
 		TargetLocale: "fr-FR",
@@ -60,8 +60,8 @@ func TestSerializeTMXStripsInvalidControlCharacters(t *testing.T) {
 	tmx := string(SerializeTMX([]Row{row}))
 	requireValidXML(t, []byte(tmx))
 	require.NotContains(t, tmx, "\x1e")
-	require.NotContains(t, tmx, "HLMDPH_")
-	require.Contains(t, tmx, "Agents")
+	require.NotContains(t, tmx, "\x01")
+	require.Contains(t, tmx, `<seg><ph x="1" type="x-HLMDPH_8E6DFE8F53EA_0">{HLMDPH_8E6DFE8F53EA_0}</ph>Agents</seg>`)
 }
 
 func TestSerializeTMXResultMetadata(t *testing.T) {

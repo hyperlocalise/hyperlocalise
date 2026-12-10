@@ -25,6 +25,8 @@ export type ContentEditorFilteredExportRow = {
   sourcePath?: string;
   /** Whether a machine or a person wrote `targetText`; XLIFF marks machine text. */
   origin?: TranslationOrigin;
+  /** The tag behind each inline-tag placeholder, by placeholder name; exports show these tags. */
+  inlineTags?: Record<string, string>;
 };
 
 export const maxCatFilteredExportSegments = 5_000;

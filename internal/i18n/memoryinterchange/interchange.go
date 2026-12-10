@@ -313,6 +313,17 @@ func ParseTMX(content string) ([]Candidate, []Issue, *string) {
 				}
 				switch value := inner.(type) {
 				case xml.StartElement:
+					if collecting {
+						if marker, ok := editor_export.InternalPlaceholderMarker(value); ok {
+							// An inline tag from a Hyperlocalise export: keep its marker, not its display text.
+							if decoder.Skip() != nil {
+								depth = 0
+								break
+							}
+							segment.WriteString(marker)
+							continue
+						}
+					}
 					depth++
 					if value.Name.Local == "tuv" {
 						currentLocale = ""

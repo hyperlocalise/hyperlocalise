@@ -25,7 +25,17 @@ export type CatBilingualImportCounts = {
   unchanged: number;
   skipped: number;
   files: number;
+  /**
+   * Rows skipped because their inline tags differ from the source text's, counted in `skipped`:
+   * the downloaded file would have shown the source instead.
+   */
+  tagMismatch: number;
+  /** The first of those rows' keys, at most `maxReportedTagMismatchKeys`. */
+  tagMismatchKeys: string[];
 };
+
+/** How many tag-mismatched keys an import result lists. */
+export const maxReportedTagMismatchKeys = 20;
 
 /** Imports a bilingual file with the approval choice the person picked. */
 export type CatBilingualImportHandler = (
@@ -126,7 +136,14 @@ export async function postCatBilingualImport(input: {
     throw new Error(input.fallbackMessage);
   }
   const counts = (body as { import: CatBilingualImportCounts }).import;
-  return { ...counts, unchanged: typeof counts.unchanged === "number" ? counts.unchanged : 0 };
+  return {
+    ...counts,
+    unchanged: typeof counts.unchanged === "number" ? counts.unchanged : 0,
+    tagMismatch: typeof counts.tagMismatch === "number" ? counts.tagMismatch : 0,
+    tagMismatchKeys: Array.isArray(counts.tagMismatchKeys)
+      ? counts.tagMismatchKeys.filter((key): key is string => typeof key === "string")
+      : [],
+  };
 }
 
 function isCatBilingualImportCounts(value: unknown): value is CatBilingualImportCounts {

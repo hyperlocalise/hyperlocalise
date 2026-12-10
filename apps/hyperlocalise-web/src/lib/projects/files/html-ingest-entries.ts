@@ -23,8 +23,11 @@ import { hasHtmlInlinePlaceholders, isHtmlCopySourceText, unescapeHtml } from ".
 
 const HEX_UPPER = "0123456789ABCDEF";
 const HASHED_HTML_KEY = /^html\.([0-9a-f]{16})(?:\.(\d+))?(#srx\.\d+)?$/;
-/** A tag starts with a letter, `/`, `!` or `?` after `<`: in `fees <0.02%` the `<` is text. */
-const HTML_TAG_PATTERN = /<[A-Za-z/!?](?:[^>"']*(?:"[^"]*"|'[^']*'))*[^>]*>/g;
+/**
+ * One HTML tag, quoted attributes included; inline tags in a segment become placeholders. A tag
+ * starts with a letter, `/`, `!` or `?` after `<`: in `fees <0.02%` the `<` is text.
+ */
+export const HTML_TAG_PATTERN = /<[A-Za-z/!?](?:[^>"']*(?:"[^"]*"|'[^']*'))*[^>]*>/g;
 // oxlint-disable-next-line no-control-regex
 const HTML_PLACEHOLDER_TOKEN = /\x1eHLHTPH_[0-9A-F]{12}_\d+\x1f/g;
 /** Quoted-attribute patterns for translated attributes: `img alt` and `meta content`. */

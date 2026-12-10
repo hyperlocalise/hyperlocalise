@@ -92,6 +92,13 @@ export const projectTranslationKeys = pgTable(
       .$type<Record<string, unknown>>()
       .notNull()
       .default(sql`'{}'::jsonb`),
+    /**
+     * The markup behind each inline-tag placeholder in the source text, by placeholder name (the
+     * `\x1eHL…PH_…\x1f` marker without its delimiters), such as `<a href="/terms">`. Ingest
+     * fills it for HTML files; bilingual exports show these tags instead of placeholder names.
+     * Null when ingest did not record any.
+     */
+    inlineTags: jsonb("inline_tags").$type<Record<string, string>>(),
     sourceFileVersionId: uuid("source_file_version_id").references(
       () => repositorySourceFileVersions.id,
       { onDelete: "set null" },

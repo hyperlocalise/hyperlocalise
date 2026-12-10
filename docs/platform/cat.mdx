@@ -120,6 +120,8 @@ On a native project, use **Import bilingual file…** in the queue **More action
 
 Under **Approve**, pick which rows are approved. **Changed rows** (the default) approves only rows whose text differs from the current translation; rows you did not touch keep their status and their machine or human label. **All rows** approves every row in the file. **None** sends the rows you changed to **Needs review** and approves nothing.
 
+Inline tags such as links and bold text export as tags your CAT tool protects: `<ph>` in XLIFF and TMX, and the tags themselves in CSV and XLSX, with an `inline_tags` column the import reads to restore them. Keep every tag of a row: a row whose tags were removed, added or repeated is skipped, because the downloaded file would show the source text instead, and the import lists the first of those keys.
+
 Use this to repair inline tags or placeholders outside the editor, then bring the corrected targets back. The import is scoped to the open file, or to every file when you are in the all-files queue, and it writes to the [version branch](/platform/projects/branches) you have open. Locale must match the current target locale. The same **5,000**-string cap applies.
 
 Provider-backed projects cannot re-import bilingual files.
