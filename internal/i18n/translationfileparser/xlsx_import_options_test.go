@@ -290,3 +290,151 @@ func TestStrategyParseSourceWithImportOptionsAppliesOnlyTheFilesOwnSettings(t *t
 		t.Fatalf("yaml values = %#v, want %#v", values, want)
 	}
 }
+
+func TestTargetsOrHeaderlessFlagAloneActivateTheScheme(t *testing.T) {
+	header := false
+	for name, opts := range map[string]ExcelImportOptions{
+		"targets only":       {Columns: ExcelColumnScheme{Targets: map[string]int{"fr": 10}}},
+		"headerless only":    {FirstLineContainsHeader: &header},
+		"headerless targets": {FirstLineContainsHeader: &header, Columns: ExcelColumnScheme{Targets: map[string]int{"fr": 10}}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if !opts.active() {
+				t.Fatalf("active() = false")
+			}
+		})
+	}
+	if (ExcelImportOptions{}).active() {
+		t.Fatalf("empty options are active")
+	}
+}
+
+func TestHeaderlessSheetWithoutMappedSourceIsRefused(t *testing.T) {
+	header := false
+	opts := ExcelImportOptions{FirstLineContainsHeader: &header, Columns: ExcelColumnScheme{Targets: map[string]int{"fr": 10}}}
+	template := headerlessMultilingualXLSX(t)
+
+	if _, err := ReadXLSXEntriesWithOptions(template, "en", "en", opts); err == nil || !strings.Contains(err.Error(), "map its source column") {
+		t.Fatalf("read err = %v, want a missing source column error", err)
+	}
+	if _, err := MarshalXLSXWithOptions(template, map[string]string{"Strings!A1": "Bon retour"}, "en", "fr", opts); err == nil || !strings.Contains(err.Error(), "map its source column") {
+		t.Fatalf("marshal err = %v, want a missing source column error", err)
+	}
+}
+
+func TestTargetsOnlyOnHeaderSheetWriteTheMappedColumn(t *testing.T) {
+	template := buildXLSX(t, map[string][]xlsxTestCell{
+		"Strings": {
+			{cell: "A1", value: "Key"},
+			{cell: "B1", value: "English"},
+			{cell: "C1", value: "Notes"},
+			{cell: "A2", value: "home.title"},
+			{cell: "B2", value: "Home"},
+		},
+	}, []string{"Strings"})
+	opts := ExcelImportOptions{Columns: ExcelColumnScheme{Targets: map[string]int{"fr": 4}}}
+
+	entries, err := ReadXLSXEntriesWithOptions(template, "en", "en", opts)
+	if err != nil || len(entries) != 1 || entries[0].Key != "home.title" {
+		t.Fatalf("entries = %#v, err = %v, want the header key", entries, err)
+	}
+	out, err := MarshalXLSXWithOptions(template, map[string]string{"home.title": "Accueil"}, "en", "fr", opts)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	if got := readXLSXCell(t, out, "Strings", "E2"); got != "Accueil" {
+		t.Fatalf("E2 = %q, want Accueil", got)
+	}
+	if got := readXLSXCell(t, out, "Strings", "B2"); got != "Home" {
+		t.Fatalf("B2 = %q, want the source kept", got)
+	}
+}
+
+func TestParseXLSXLocaleWithOptionsReadsMappedTargetColumn(t *testing.T) {
+	got, err := ParseXLSXLocaleWithOptions(headerlessMultilingualXLSX(t), "en", "fr", headerlessExcelOptions())
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	want := map[string]string{
+		"Strings!1:1": "Ancien accueil",
+		"Strings!2:2": "Ancienne connexion",
+		"Strings!3:3": "Inscription existante",
+	}
+	if len(got) != len(want) {
+		t.Fatalf("values = %#v, want %#v", got, want)
+	}
+	for key, value := range want {
+		if got[key] != value {
+			t.Fatalf("%s = %q, want %q", key, got[key], value)
+		}
+	}
+}
+
+func TestMergedHeaderCellIsNotADataRowKey(t *testing.T) {
+	workbook := excelize.NewFile()
+	defer func() { _ = workbook.Close() }()
+	for cell, value := range map[string]string{"A1": "key", "B1": "English", "B2": "Hello", "A3": "farewell", "B3": "Bye"} {
+		if err := workbook.SetCellValue("Sheet1", cell, value); err != nil {
+			t.Fatalf("set %s: %v", cell, err)
+		}
+	}
+	if err := workbook.MergeCell("Sheet1", "A1", "A2"); err != nil {
+		t.Fatalf("merge: %v", err)
+	}
+	buffer, err := workbook.WriteToBuffer()
+	if err != nil {
+		t.Fatalf("write workbook: %v", err)
+	}
+
+	for name, opts := range map[string]ExcelImportOptions{
+		"headers":  {},
+		"settings": {Columns: ExcelColumnScheme{Identifier: intPtr(0), Source: intPtr(1)}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			entries, err := ReadXLSXEntriesWithOptions(buffer.Bytes(), "en", "en", opts)
+			if err != nil {
+				t.Fatalf("read: %v", err)
+			}
+			if len(entries) != 2 || entries[0].Key != "Sheet1!2:2" || entries[1].Key != "farewell" {
+				t.Fatalf("entries = %#v, want row 2 keyed by its address", entries)
+			}
+		})
+	}
+}
+
+func TestMappedIdentifierRepeatedOnAnotherSheetGetsItsOwnKey(t *testing.T) {
+	template := buildXLSX(t, map[string][]xlsxTestCell{
+		"Web": {{cell: "A1", value: "cta"}, {cell: "B1", value: "Sign up"}},
+		"App": {{cell: "A1", value: "cta"}, {cell: "B1", value: "Download"}},
+	}, []string{"Web", "App"})
+	header := false
+	opts := ExcelImportOptions{FirstLineContainsHeader: &header, Columns: ExcelColumnScheme{
+		Identifier: intPtr(0), Source: intPtr(1), Targets: map[string]int{"fr": 2},
+	}}
+
+	entries, err := ReadXLSXEntriesWithOptions(template, "en", "en", opts)
+	if err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	if len(entries) != 2 || entries[0].Key != "cta" || entries[1].Key != "App!1:1" {
+		t.Fatalf("entries = %#v, want the second sheet's cta keyed by address", entries)
+	}
+	out, err := MarshalXLSXWithOptions(template, map[string]string{"cta": "S'inscrire", "App!1:1": "Télécharger"}, "en", "fr", opts)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	if web, app := readXLSXCell(t, out, "Web", "C1"), readXLSXCell(t, out, "App", "C1"); web != "S'inscrire" || app != "Télécharger" {
+		t.Fatalf("Web!C1 = %q, App!C1 = %q", web, app)
+	}
+}
+
+func TestParseSourceWithImportOptionsNotesSubfilterFormat(t *testing.T) {
+	html := []byte(`<html><body><p>{count, plural, one {# item} other {# items}}</p></body></html>`)
+	_, entryContext, err := NewDefaultStrategy().ParseSourceWithImportOptions("page.html", html, "en", ImportOptions{HTML: HTMLImportOptions{ICUSubfilter: true}})
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if !strings.Contains(entryContext["html.body.p"], "ICU MessageFormat") {
+		t.Fatalf("context = %#v, want an ICU note", entryContext)
+	}
+}

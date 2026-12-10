@@ -122,17 +122,6 @@ func (c ExcelColumnScheme) target(locale string) int {
 	return best
 }
 
-// roleColumns are the mapped columns that never receive a translation.
-func (c ExcelColumnScheme) roleColumns() []int {
-	var columns []int
-	for _, column := range []int{c.identifier(), c.source(), c.context(), c.maxLength()} {
-		if column >= 0 {
-			columns = append(columns, column)
-		}
-	}
-	return columns
-}
-
 func optionalColumnIndex(value *int) int {
 	if value == nil || *value < 0 {
 		return -1
@@ -140,11 +129,21 @@ func optionalColumnIndex(value *int) int {
 	return *value
 }
 
+// active is whether the workbook is read through a column scheme: any mapped column,
+// including a target column, or a first row marked as data. Without one, columns are found
+// by their first-row headers.
+func (o ExcelImportOptions) active() bool {
+	if o.Columns.active() || len(o.Columns.Targets) > 0 {
+		return true
+	}
+	return o.FirstLineContainsHeader != nil && !*o.FirstLineContainsHeader
+}
+
 func (o ExcelImportOptions) headerRow() bool {
 	if o.FirstLineContainsHeader != nil {
 		return *o.FirstLineContainsHeader
 	}
-	return o.Columns.active()
+	return o.active()
 }
 
 func (o ExcelImportOptions) firstDataRow() int {

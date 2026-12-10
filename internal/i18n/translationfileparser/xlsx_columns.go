@@ -250,17 +250,6 @@ func resolveXLSXHeaderColumns(headers []string) xlsxHeaderColumns {
 	return columns
 }
 
-// roleColumns are the key, comment, and length-limit columns the first row names.
-func (c xlsxHeaderColumns) roleColumns() []int {
-	var columns []int
-	for _, column := range []int{c.key, c.comment, c.maxLength} {
-		if column >= 0 {
-			columns = append(columns, column)
-		}
-	}
-	return columns
-}
-
 // localeColumn returns the best header column for locale, skipping role
 // columns and any excluded column. It returns -1 when no column matches.
 func (c xlsxHeaderColumns) localeColumn(locale string, exclude ...int) int {

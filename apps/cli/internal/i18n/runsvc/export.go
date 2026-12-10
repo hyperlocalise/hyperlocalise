@@ -16,6 +16,9 @@ type ExportInput struct {
 	TargetLocale string
 	Prefilled    map[string]string
 	ProjectRoot  string
+	// ImportSettings is the mapping's import settings file, relative to ProjectRoot. The
+	// prefilled values are keyed as the source is read through it.
+	ImportSettings string
 }
 
 // ExportPrefilledTarget writes the native file format for targetPath using prefilled segment values.
@@ -38,11 +41,12 @@ func ExportPrefilledTarget(in ExportInput) ([]byte, error) {
 		s.projectRoot = canonicalRoot
 	}
 
-	content, _, err := s.marshalTargetFile(
+	content, _, err := s.marshalTargetFileWithFallbacks(
 		targetPath,
 		sourcePath,
 		strings.TrimSpace(in.SourceLocale),
 		strings.TrimSpace(in.TargetLocale),
+		strings.TrimSpace(in.ImportSettings),
 		in.Prefilled,
 		in.Prefilled,
 		nil,

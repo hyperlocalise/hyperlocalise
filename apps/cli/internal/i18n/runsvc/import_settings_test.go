@@ -242,3 +242,112 @@ func TestRunWritesHeaderlessWorkbookIntoMappedTargetColumn(t *testing.T) {
 		}
 	}
 }
+
+func readWorkbookCells(t *testing.T, content []byte, cells ...string) map[string]string {
+	t.Helper()
+	workbook, err := excelize.OpenReader(bytes.NewReader(content))
+	if err != nil {
+		t.Fatalf("open workbook: %v", err)
+	}
+	defer func() { _ = workbook.Close() }()
+	out := map[string]string{}
+	for _, cell := range cells {
+		value, err := workbook.GetCellValue("Sheet1", cell)
+		if err != nil {
+			t.Fatalf("read %s: %v", cell, err)
+		}
+		out[cell] = value
+	}
+	return out
+}
+
+func TestFlushKeepsEarlierTranslationsOfMappedWorkbook(t *testing.T) {
+	sourcePath := "/tmp/strings.xlsx"
+	targetPath := "/tmp/strings.fr.xlsx"
+	settingsPath := "/tmp/strings.import-settings.json"
+	source := headerlessWorkbook(t)
+	// The target an earlier run wrote: both rows translated into the mapped column.
+	earlier := func() []byte {
+		workbook, err := excelize.OpenReader(bytes.NewReader(source))
+		if err != nil {
+			t.Fatalf("open source: %v", err)
+		}
+		defer func() { _ = workbook.Close() }()
+		for cell, value := range map[string]string{"B1": "BON RETOUR", "B2": "SE CONNECTER"} {
+			if err := workbook.SetCellStr("Sheet1", cell, value); err != nil {
+				t.Fatalf("set %s: %v", cell, err)
+			}
+		}
+		buffer, err := workbook.WriteToBuffer()
+		if err != nil {
+			t.Fatalf("write workbook: %v", err)
+		}
+		return buffer.Bytes()
+	}()
+
+	svc := newTestService()
+	svc.readFile = func(path string) ([]byte, error) {
+		switch path {
+		case sourcePath:
+			return source, nil
+		case targetPath:
+			return earlier, nil
+		case settingsPath:
+			return []byte(headerlessWorkbookImportSettings), nil
+		default:
+			return nil, os.ErrNotExist
+		}
+	}
+	var written []byte
+	svc.writeFile = serialWriteFile(func(_ string, content []byte) error {
+		written = append([]byte(nil), content...)
+		return nil
+	})
+
+	// This run translated only the second row again.
+	_, err := svc.flushOutputForTarget(targetPath, stagedOutput{
+		entries:        map[string]string{"Sheet1!2:2": "CONNEXION"},
+		sourcePath:     sourcePath,
+		sourceLocale:   "en",
+		targetLocale:   "fr",
+		importSettings: settingsPath,
+	}, nil)
+	if err != nil {
+		t.Fatalf("flush: %v", err)
+	}
+	got := readWorkbookCells(t, written, "A1", "B1", "A2", "B2")
+	want := map[string]string{"A1": "Welcome back", "B1": "BON RETOUR", "A2": "Log in", "B2": "CONNEXION"}
+	for cell, value := range want {
+		if got[cell] != value {
+			t.Fatalf("%s = %q, want %q", cell, got[cell], value)
+		}
+	}
+}
+
+func TestExportPrefilledTargetWritesMappedWorkbook(t *testing.T) {
+	dir := t.TempDir()
+	sourcePath := filepath.Join(dir, "strings.xlsx")
+	if err := os.WriteFile(sourcePath, headerlessWorkbook(t), 0o644); err != nil {
+		t.Fatalf("write source: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "settings.json"), []byte(headerlessWorkbookImportSettings), 0o644); err != nil {
+		t.Fatalf("write settings: %v", err)
+	}
+
+	content, err := ExportPrefilledTarget(ExportInput{
+		TargetPath:     filepath.Join(dir, "strings.fr.xlsx"),
+		SourcePath:     sourcePath,
+		SourceLocale:   "en",
+		TargetLocale:   "fr",
+		Prefilled:      map[string]string{"Sheet1!1:1": "Bon retour"},
+		ProjectRoot:    dir,
+		ImportSettings: "settings.json",
+	})
+	if err != nil {
+		t.Fatalf("ExportPrefilledTarget: %v", err)
+	}
+	got := readWorkbookCells(t, content, "A1", "B1", "B2")
+	if got["A1"] != "Welcome back" || got["B1"] != "Bon retour" || got["B2"] != "" {
+		t.Fatalf("cells = %#v, want the translation in B1 only", got)
+	}
+}
