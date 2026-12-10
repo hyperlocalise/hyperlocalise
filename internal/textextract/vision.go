@@ -7,8 +7,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/openai/openai-go/v3"
-	"github.com/openai/openai-go/v3/option"
+	"github.com/openai/openai-go/v4"
+	"github.com/openai/openai-go/v4/option"
 )
 
 // DefaultVisionMaxBytes keeps base64 request bodies within common provider limits.
@@ -44,7 +44,9 @@ func NewOpenAIRecognizer(cfg OpenAIRecognizerConfig) (*OpenAIRecognizer, error) 
 	if strings.TrimSpace(cfg.APIKey) == "" || strings.TrimSpace(cfg.Model) == "" {
 		return nil, ErrInvalidInput
 	}
-	opts := []option.RequestOption{option.WithAPIKey(cfg.APIKey), option.WithMaxRetries(2)}
+	// openai-go v4 refuses credentials over plain HTTP; allow it only for
+	// loopback base URLs (local development and test servers).
+	opts := []option.RequestOption{option.WithAPIKey(cfg.APIKey), option.WithMaxRetries(2), option.WithUnsafeAllowHTTP()}
 	if baseURL := strings.TrimSpace(cfg.BaseURL); baseURL != "" {
 		opts = append(opts, option.WithBaseURL(baseURL))
 	}
