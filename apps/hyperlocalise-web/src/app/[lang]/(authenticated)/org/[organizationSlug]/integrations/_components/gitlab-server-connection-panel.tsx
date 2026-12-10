@@ -34,6 +34,7 @@ import { createApiClient } from "@/lib/api-client";
 import { readApiError } from "@/lib/api-error";
 
 import { gitlabServerConnectionPanelMessages as messages } from "./gitlab-server-connection-panel.messages";
+import { GitLabEgressAddresses } from "./gitlab-egress-addresses";
 import { CollapsibleIntegrationRow } from "./integration-row";
 import { SimpleBrandIcon } from "./simple-brand-icon";
 import { gitlabConnectionsQueryKey, useGitLabConnections } from "./use-gitlab-server-connection";
@@ -593,20 +594,23 @@ export function GitLabServerConnectionPanel({
               </Select>
             </Field>
             {host === "server" ? (
-              <Field>
-                <FieldLabel htmlFor={serverUrlFieldId}>
-                  <FormattedMessage {...messages.serverUrlLabel} />
-                </FieldLabel>
-                <Input
-                  id={serverUrlFieldId}
-                  type="url"
-                  autoComplete="off"
-                  placeholder="https://gitlab.example.com"
-                  value={serverUrlValue}
-                  disabled={busy}
-                  onChange={(event) => setServerUrl(event.target.value)}
-                />
-              </Field>
+              <>
+                <Field>
+                  <FieldLabel htmlFor={serverUrlFieldId}>
+                    <FormattedMessage {...messages.serverUrlLabel} />
+                  </FieldLabel>
+                  <Input
+                    id={serverUrlFieldId}
+                    type="url"
+                    autoComplete="off"
+                    placeholder="https://gitlab.example.com"
+                    value={serverUrlValue}
+                    disabled={busy}
+                    onChange={(event) => setServerUrl(event.target.value)}
+                  />
+                </Field>
+                <GitLabEgressAddresses organizationSlug={organizationSlug} />
+              </>
             ) : null}
             <Field>
               <FieldLabel htmlFor={tokenFieldId}>

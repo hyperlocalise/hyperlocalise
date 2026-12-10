@@ -16,12 +16,13 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { eq } from "drizzle-orm";
 
 const mocks = vi.hoisted(() => ({
-  withPublicHttpFetch: vi.fn(),
+  forwardGitLabRequest: vi.fn(),
   assertProviderUrlResolvable: vi.fn(async () => undefined),
 }));
 
-vi.mock("@/lib/security/public-http-fetch", () => ({
-  withPublicHttpFetch: mocks.withPublicHttpFetch,
+vi.mock("@/lib/gitlab/gitlab-egress", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/gitlab/gitlab-egress")>()),
+  forwardGitLabRequestViaGoSvc: mocks.forwardGitLabRequest,
 }));
 vi.mock("@/lib/providers/shared/provider-url-resolve", () => ({
   assertProviderUrlResolvable: mocks.assertProviderUrlResolvable,
@@ -34,6 +35,7 @@ import { db, schema } from "@/lib/database/client";
 import { uniqueTestProjectIdentifier } from "@/lib/projects/issue-identifier/test-project-identifier";
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
 import { isErr, isOk } from "@/lib/primitives/result/results";
+import type { GitLabForwardInput, GitLabForwardOutput } from "@/lib/go-svc/go-svc-gitlab-api";
 
 import {
   checkSavedGitLabConnection,
@@ -57,10 +59,21 @@ async function seedScope() {
   };
 }
 
+function forwardedUrl(input: GitLabForwardInput) {
+  return `${input.baseUrl}${input.path}${input.query ? `?${input.query}` : ""}`;
+}
+
+async function forwarded(response: Response): Promise<GitLabForwardOutput> {
+  return {
+    status: response.status,
+    body: Buffer.from(await response.arrayBuffer()),
+    contentType: response.headers.get("content-type"),
+  };
+}
+
 function mockServer(answer: (url: string) => Response) {
-  mocks.withPublicHttpFetch.mockImplementation(
-    async (url: string, _init: unknown, handler: (response: Response) => unknown) =>
-      handler(answer(url)),
+  mocks.forwardGitLabRequest.mockImplementation(async (input: GitLabForwardInput) =>
+    forwarded(answer(forwardedUrl(input))),
   );
 }
 
@@ -75,7 +88,7 @@ describe("gitlab connections", () => {
   });
 
   afterEach(async () => {
-    mocks.withPublicHttpFetch.mockReset();
+    mocks.forwardGitLabRequest.mockReset();
     await fixture.cleanup();
   });
 
@@ -358,17 +371,15 @@ describe("gitlab connections", () => {
   });
 
   it("reports the refusal, not the stopped request, when the project check fails first", async () => {
-    mocks.withPublicHttpFetch.mockImplementation(
-      async (url: string, init: RequestInit, handler: (response: Response) => unknown) => {
-        if (url.includes("/api/v4/user")) {
-          // Answers only after the other request has failed and stopped this one.
-          await new Promise((_resolve, reject) =>
-            init.signal?.addEventListener("abort", () => reject(init.signal?.reason)),
-          );
-        }
-        return handler(Response.json({ message: "403 Forbidden" }, { status: 403 }));
-      },
-    );
+    mocks.forwardGitLabRequest.mockImplementation(async (input: GitLabForwardInput) => {
+      if (forwardedUrl(input).includes("/api/v4/user")) {
+        // Answers only after the other request has failed and stopped this one.
+        await new Promise((_resolve, reject) =>
+          input.signal?.addEventListener("abort", () => reject(input.signal?.reason)),
+        );
+      }
+      return forwarded(Response.json({ message: "403 Forbidden" }, { status: 403 }));
+    });
     const scope = await seedScope();
 
     const result = await saveGitLabConnection({
@@ -414,7 +425,7 @@ describe("gitlab connections", () => {
   });
 
   it("explains a connection that fails before any answer", async () => {
-    mocks.withPublicHttpFetch.mockRejectedValue(new Error("connect failed"));
+    mocks.forwardGitLabRequest.mockRejectedValue(new Error("connect failed"));
     const scope = await seedScope();
 
     const result = await saveGitLabConnection({
@@ -439,7 +450,7 @@ describe("gitlab connections", () => {
     });
 
     expect(isErr(result) && result.error.code).toBe("gitlab_token_invalid");
-    expect(mocks.withPublicHttpFetch).not.toHaveBeenCalled();
+    expect(mocks.forwardGitLabRequest).not.toHaveBeenCalled();
   });
 
   it("says whether a save made the connection or replaced it, and keeps who made it", async () => {
@@ -474,7 +485,7 @@ describe("gitlab connections", () => {
   });
 
   it("explains a server that doesn't answer in time", async () => {
-    mocks.withPublicHttpFetch.mockRejectedValue(
+    mocks.forwardGitLabRequest.mockRejectedValue(
       new DOMException("The operation was aborted due to timeout", "TimeoutError"),
     );
     const scope = await seedScope();

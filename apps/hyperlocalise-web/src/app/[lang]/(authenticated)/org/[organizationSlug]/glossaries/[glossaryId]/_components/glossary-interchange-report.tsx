@@ -103,7 +103,7 @@ export function GlossaryInterchangeReport({
       anchor.click();
       URL.revokeObjectURL(url);
     } catch (error) {
-      void error;
+      error;
       toast.error(intl.formatMessage(messages.downloadFailed));
     } finally {
       setDownloadPending(false);

@@ -12,19 +12,17 @@
  */
 import { createLogger } from "@/lib/log";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
-import { stopWaitingOnAbort } from "@/lib/primitives/abort/stop-waiting-on-abort";
 import { safeJsonParse } from "@/lib/primitives/safeJsonParse/safeJsonParse";
-import { withPublicHttpFetch } from "@/lib/security/public-http-fetch";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
+
+import { forwardGitLabRequestViaGoSvc } from "./gitlab-egress";
 
 import {
   GITLAB_API_ORIGIN,
   GITLAB_CLONE_MIN_ACCESS_LEVEL,
   GITLAB_PROJECT_MAX_PAGES,
   GITLAB_PROJECT_PAGE_SIZE,
-  GITLAB_SERVER_REQUEST_TIMEOUT_MS,
-  GITLAB_WRITE_REQUEST_TIMEOUT_MS,
 } from "./constants";
-import { isLocalDevGitLabServer } from "./server-url";
 import type {
   GitLabTokenAbilities,
   GitLabAccess,
@@ -122,40 +120,6 @@ function describeRequestFailure(error: unknown) {
 
 type GitLabResponse = { ok: boolean; status: number; body: Buffer };
 
-type GitLabRequestInit = {
-  headers: Record<string, string>;
-  method?: string;
-  body?: string;
-  signal?: AbortSignal;
-};
-
-async function readResponse(response: Response): Promise<GitLabResponse> {
-  const body = Buffer.from(await response.arrayBuffer());
-  return { ok: response.ok, status: response.status, body };
-}
-
-/**
- * A workspace's own server is an address someone typed, so each request pins the checked address
- * and refuses redirects, which could otherwise lead the token somewhere else.
- */
-async function requestGitLabServer(
-  url: URL,
-  baseUrl: string,
-  init: GitLabRequestInit,
-): Promise<GitLabResponse> {
-  const timeout = AbortSignal.timeout(
-    init.method ? GITLAB_WRITE_REQUEST_TIMEOUT_MS : GITLAB_SERVER_REQUEST_TIMEOUT_MS,
-  );
-  const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout;
-  if (isLocalDevGitLabServer(new URL(baseUrl))) {
-    return readResponse(await fetch(url, { ...init, signal, redirect: "error" }));
-  }
-  return stopWaitingOnAbort(
-    withPublicHttpFetch(url.toString(), { ...init, signal, redirect: "error" }, readResponse),
-    signal,
-  );
-}
-
 export type GitLabRequest = GitLabAccess & {
   path: string;
   query?: URLSearchParams;
@@ -167,48 +131,45 @@ export type GitLabRequest = GitLabAccess & {
 
 /**
  * One GitLab request with the token, answering the body as bytes. Every GitLab call goes
- * through here, so a relay or a fixed outgoing address would be added in one place.
+ * through here, forwarded through go-svc so it leaves from the VPC NAT addresses published
+ * by `GET /outbound-ip`. The call fails closed instead of falling back to direct Vercel
+ * egress, otherwise the allow-list guarantee would silently break.
  */
+/** go-svc answers `gitlab_timeout` when its own deadline for the GitLab server fires. */
+function isGitLabTimeout(error: unknown): boolean {
+  if (error instanceof GoSvcClientError) {
+    return error.code === "gitlab_timeout";
+  }
+  return error instanceof Error && error.name === "TimeoutError";
+}
+
 async function gitlabRequest(
   input: GitLabRequest & { accept: string },
 ): Promise<Result<GitLabResponse, GitLabApiError>> {
-  const headers: Record<string, string> = {
-    Authorization: `Bearer ${input.accessToken}`,
-    Accept: input.accept,
-  };
-  const init: GitLabRequestInit = { headers, signal: input.signal };
-  if (input.method && input.method !== "GET") {
-    init.method = input.method;
-  }
-  if (input.body !== undefined) {
-    headers["Content-Type"] = "application/json";
-    init.body = JSON.stringify(input.body);
-  }
-
-  let response: GitLabResponse;
+  let forwarded: { status: number; body: Buffer };
   try {
-    const url = new URL(`${input.baseUrl ?? GITLAB_API_ORIGIN}${input.path}`);
-    if (input.query) {
-      url.search = input.query.toString();
-    }
-    if (input.baseUrl) {
-      response = await requestGitLabServer(url, input.baseUrl, init);
-    } else {
-      // GitLab.com gets the same patience as a company server, so a run can't hang on it.
-      const timeout = AbortSignal.timeout(
-        init.method ? GITLAB_WRITE_REQUEST_TIMEOUT_MS : GITLAB_SERVER_REQUEST_TIMEOUT_MS,
-      );
-      response = await readResponse(
-        await fetch(url, {
-          ...init,
-          signal: init.signal ? AbortSignal.any([init.signal, timeout]) : timeout,
-        }),
-      );
-    }
+    forwarded = await forwardGitLabRequestViaGoSvc({
+      baseUrl: input.baseUrl ?? GITLAB_API_ORIGIN,
+      path: input.path,
+      method: input.method ?? "GET",
+      query: input.query?.toString() ?? "",
+      bodyJson: input.body === undefined ? "" : JSON.stringify(input.body),
+      accept: input.accept,
+      accessToken: input.accessToken,
+      signal: input.signal,
+    });
   } catch (error) {
-    logger.warn(describeRequestFailure(error), "gitlab request failed before an answer");
-    return err(requestFailed(0, error instanceof Error && error.name === "TimeoutError"));
+    logger.warn(describeRequestFailure(error), "gitlab egress forward failed");
+    return err(requestFailed(0, isGitLabTimeout(error)));
   }
+  if (forwarded.status === 504) {
+    return err(requestFailed(0, true));
+  }
+  const response: GitLabResponse = {
+    ok: forwarded.status >= 200 && forwarded.status < 300,
+    status: forwarded.status,
+    body: forwarded.body,
+  };
 
   if (response.status === 401 || response.status === 403) {
     // A saved address may not be GitLab at all, and GitLab answers these with JSON.

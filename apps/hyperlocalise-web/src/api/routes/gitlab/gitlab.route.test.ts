@@ -23,7 +23,7 @@ const mocks = vi.hoisted(() => ({
       null,
   ),
   listAccessibleGitLabProjects: vi.fn(),
-  withPublicHttpFetch: vi.fn(),
+  forwardGitLabRequest: vi.fn(),
   assertProviderUrlResolvable: vi.fn(async () => undefined),
   enqueueIntegrationConnectedActivity: vi.fn(async () => undefined),
   enqueueIntegrationCredentialRotatedActivity: vi.fn(async () => undefined),
@@ -37,9 +37,9 @@ vi.mock("@/lib/activity-log/integration-events", async (importOriginal) => ({
   enqueueIntegrationDisconnectedActivity: mocks.enqueueIntegrationDisconnectedActivity,
 }));
 
-vi.mock("@/lib/security/public-http-fetch", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/security/public-http-fetch")>()),
-  withPublicHttpFetch: mocks.withPublicHttpFetch,
+vi.mock("@/lib/gitlab/gitlab-egress", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/gitlab/gitlab-egress")>()),
+  forwardGitLabRequestViaGoSvc: mocks.forwardGitLabRequest,
 }));
 
 vi.mock("@/lib/providers/shared/provider-url-resolve", () => ({
@@ -64,9 +64,18 @@ import { createAuthTestFixture } from "@/api/test-auth.fixture";
 import { PRODUCT_USAGE_ANALYTICS_EVENTS } from "@/lib/analytics/events";
 import { serverAnalytics } from "@/lib/analytics/server";
 import { db } from "@/lib/database/client";
+import type { GitLabForwardInput, GitLabForwardOutput } from "@/lib/go-svc/go-svc-gitlab-api";
 
 const client = testClient<AppType>(createApp());
 const fixture = createAuthTestFixture();
+
+function forwardedJson(value: unknown, status = 200): GitLabForwardOutput {
+  return {
+    status,
+    body: Buffer.from(JSON.stringify(value)),
+    contentType: "application/json",
+  };
+}
 
 /** The saved connection's id from a save or mark answer. */
 async function savedId(response: Response): Promise<string> {
@@ -194,20 +203,17 @@ describe("gitlabRoutes", () => {
     });
 
     function mockGitLabServer(username = "translations-bot") {
-      mocks.withPublicHttpFetch.mockImplementation(
-        async (url: string, _init: unknown, handler: (response: Response) => unknown) =>
-          handler(
-            url.includes("/api/v4/user")
-              ? Response.json({ username })
-              : url.includes("/personal_access_tokens/self")
-                ? new Response("{}", { status: 404 }) // an older server
-                : Response.json([]),
-          ),
+      mocks.forwardGitLabRequest.mockImplementation(async (input: GitLabForwardInput) =>
+        input.path.includes("/api/v4/user")
+          ? forwardedJson({ username })
+          : input.path.includes("/personal_access_tokens/self")
+            ? forwardedJson({}, 404) // an older server
+            : forwardedJson([]),
       );
     }
 
     beforeEach(() => {
-      mocks.withPublicHttpFetch.mockReset();
+      mocks.forwardGitLabRequest.mockReset();
       mocks.assertProviderUrlResolvable.mockClear();
     });
 
@@ -325,7 +331,7 @@ describe("gitlabRoutes", () => {
 
       expect(refused.status).toBe(403);
       expect(missing.status).toBe(404);
-      expect(mocks.withPublicHttpFetch).not.toHaveBeenCalled();
+      expect(mocks.forwardGitLabRequest).not.toHaveBeenCalled();
     });
 
     it("checks a saved token live and reports when it stops working", async () => {
@@ -348,10 +354,7 @@ describe("gitlabRoutes", () => {
         readsProjects: false,
       });
 
-      mocks.withPublicHttpFetch.mockImplementation(
-        async (_url: string, _init: unknown, handler: (response: Response) => unknown) =>
-          handler(new Response("{}", { status: 401 })),
-      );
+      mocks.forwardGitLabRequest.mockImplementation(async () => forwardedJson({}, 401));
       const stopped = await check.$get({ param: { ...param, connectionId } }, { headers });
       expect(await stopped.json()).toMatchObject({
         working: false,
@@ -418,10 +421,7 @@ describe("gitlabRoutes", () => {
     });
 
     it("explains a rejected token and saves nothing", async () => {
-      mocks.withPublicHttpFetch.mockImplementation(
-        async (_url: string, _init: unknown, handler: (response: Response) => unknown) =>
-          handler(new Response("{}", { status: 401 })),
-      );
+      mocks.forwardGitLabRequest.mockImplementation(async () => forwardedJson({}, 401));
       const identity = fixture.createWorkosIdentityWithRole("admin");
       const headers = await fixture.authHeadersFor(identity);
       const param = { organizationSlug: identity.organization.slug ?? "missing-slug" };
@@ -450,7 +450,7 @@ describe("gitlabRoutes", () => {
 
       expect(saved.status).toBe(400);
       expect(await saved.json()).toMatchObject({ error: "gitlab_server_url_invalid" });
-      expect(mocks.withPublicHttpFetch).not.toHaveBeenCalled();
+      expect(mocks.forwardGitLabRequest).not.toHaveBeenCalled();
     });
 
     it("lets developers read the connections but not change them", async () => {
@@ -483,7 +483,7 @@ describe("gitlabRoutes", () => {
       expect([saved.status, replaced.status, removed.status, marked.status]).toEqual([
         403, 403, 403, 403,
       ]);
-      expect(mocks.withPublicHttpFetch).not.toHaveBeenCalled();
+      expect(mocks.forwardGitLabRequest).not.toHaveBeenCalled();
     });
   });
 });

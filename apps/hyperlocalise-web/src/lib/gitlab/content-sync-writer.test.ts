@@ -10,9 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { isErr, isOk } from "@/lib/primitives/result/results";
+import type { GitLabForwardInput } from "@/lib/go-svc/go-svc-gitlab-api";
 
 import { createGitLabContentSyncWriter } from "./content-sync-writer";
 
@@ -20,6 +21,14 @@ vi.mock("@/lib/log", async () => {
   const { createTestLogger } = await import("@/test/create-test-logger");
   return { createLogger: () => createTestLogger() };
 });
+
+const { forwardMock } = vi.hoisted(() => ({
+  forwardMock: vi.fn(),
+}));
+
+vi.mock("@/lib/go-svc/go-svc-server-client", () => ({
+  createGoSvcServerClient: () => ({ gitlab: { forward: forwardMock } }),
+}));
 
 const access = { accessToken: "token", baseUrl: null };
 const startFrom = { branch: "main", commitSha: "abc" };
@@ -38,32 +47,38 @@ function writer() {
 
 type Call = { url: string; method: string; body: unknown };
 
-function calls(fetchMock: ReturnType<typeof vi.fn>): Call[] {
-  return fetchMock.mock.calls.map((call) => {
-    const init = call[1] as RequestInit | undefined;
+function calls(): Call[] {
+  return forwardMock.mock.calls.map((call) => {
+    const input = call[0] as GitLabForwardInput;
     return {
-      url: String(call[0]),
-      method: init?.method ?? "GET",
-      body: typeof init?.body === "string" ? JSON.parse(init.body) : undefined,
+      url: `${input.baseUrl}${input.path}${input.query ? `?${input.query}` : ""}`,
+      method: input.method,
+      body: input.bodyJson ? JSON.parse(input.bodyJson) : undefined,
     };
   });
 }
 
 function json(value: unknown, status = 200) {
-  return new Response(JSON.stringify(value), { status });
+  return {
+    status,
+    body: Buffer.from(JSON.stringify(value)),
+    contentType: "application/json",
+  };
 }
 
 describe("createGitLabContentSyncWriter", () => {
+  beforeEach(() => {
+    forwardMock.mockReset();
+  });
+
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
   it("rebuilds the branch as one commit on the start commit, asking which files exist when not told", async () => {
-    const fetchMock = vi
-      .fn()
+    forwardMock
       .mockResolvedValueOnce(json({}, 404)) // fr.json at the start commit
       .mockResolvedValueOnce(json({ id: "def" }));
-    vi.stubGlobal("fetch", fetchMock);
 
     const result = await writer().commitFiles({
       branch: "hyperlocalise/translations-sync-1",
@@ -76,7 +91,7 @@ describe("createGitLabContentSyncWriter", () => {
     });
 
     expect(isOk(result) && result.value).toEqual({ commitSha: "def" });
-    const [file, commit] = calls(fetchMock);
+    const [file, commit] = calls();
     expect(file!.url).toBe(
       "https://gitlab.com/api/v4/projects/acme%2Fweb/repository/files/locales%2Ffr.json?ref=abc",
     );
@@ -107,7 +122,7 @@ describe("createGitLabContentSyncWriter", () => {
   });
 
   it("says what a refused write means: no push access or a protected branch, or the project's rules", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(json({ message: "403 Forbidden" }, 403)));
+    forwardMock.mockResolvedValueOnce(json({ message: "403 Forbidden" }, 403));
     const refused = await writer().commitFiles({
       branch: "b",
       startFrom,
@@ -118,7 +133,7 @@ describe("createGitLabContentSyncWriter", () => {
     expect(isErr(refused) && refused.error.message).toMatch(/api scope/);
     expect(isErr(refused) && refused.error.message).toMatch(/protected/);
 
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(json({ message: "rule" }, 400)));
+    forwardMock.mockResolvedValueOnce(json({ message: "rule" }, 400));
     const rules = await writer().commitFiles({
       branch: "b",
       startFrom,
@@ -129,11 +144,9 @@ describe("createGitLabContentSyncWriter", () => {
   });
 
   it("opens a merge request when the branch has none open", async () => {
-    const fetchMock = vi
-      .fn()
+    forwardMock
       .mockResolvedValueOnce(json([{ ...mergeRequest, iid: 2, state: "closed" }]))
       .mockResolvedValueOnce(json(mergeRequest));
-    vi.stubGlobal("fetch", fetchMock);
 
     const result = await writer().upsertReview({
       sourceBranch: "hyperlocalise/translations-sync-1",
@@ -147,7 +160,7 @@ describe("createGitLabContentSyncWriter", () => {
       id: "7",
       url: "https://gitlab.com/acme/web/-/merge_requests/7",
     });
-    const [lookup, create] = calls(fetchMock);
+    const [lookup, create] = calls();
     expect(lookup!.url).toBe(
       "https://gitlab.com/api/v4/projects/acme%2Fweb/merge_requests?source_branch=hyperlocalise%2Ftranslations-sync-1&per_page=20",
     );
@@ -165,8 +178,7 @@ describe("createGitLabContentSyncWriter", () => {
   });
 
   it("updates the open merge request into the target, never its title, and ignores forks' and other targets'", async () => {
-    const fetchMock = vi
-      .fn()
+    forwardMock
       .mockResolvedValueOnce(
         json([
           { ...mergeRequest, iid: 9, source_project_id: 8 }, // from a fork
@@ -175,7 +187,6 @@ describe("createGitLabContentSyncWriter", () => {
         ]),
       )
       .mockResolvedValueOnce(json(mergeRequest));
-    vi.stubGlobal("fetch", fetchMock);
 
     const result = await writer().upsertReview({
       sourceBranch: "b",
@@ -186,7 +197,7 @@ describe("createGitLabContentSyncWriter", () => {
     });
 
     expect(isOk(result) && result.value.id).toBe("7");
-    const [, update] = calls(fetchMock);
+    const [, update] = calls();
     expect(update).toEqual({
       url: "https://gitlab.com/api/v4/projects/acme%2Fweb/merge_requests/7",
       method: "PUT",
@@ -195,11 +206,9 @@ describe("createGitLabContentSyncWriter", () => {
   });
 
   it("moves an open merge request to a changed target", async () => {
-    const fetchMock = vi
-      .fn()
+    forwardMock
       .mockResolvedValueOnce(json([mergeRequest]))
       .mockResolvedValueOnce(json({ ...mergeRequest, target_branch: "develop" }));
-    vi.stubGlobal("fetch", fetchMock);
 
     await writer().upsertReview({
       sourceBranch: "b",
@@ -209,25 +218,22 @@ describe("createGitLabContentSyncWriter", () => {
       fingerprint: "fp3",
     });
 
-    expect(calls(fetchMock)[1]!.body).toEqual({
+    expect(calls()[1]!.body).toEqual({
       description: "D\n\n<!-- hyperlocalise-sync:fingerprint=fp3 -->",
       target_branch: "develop",
     });
   });
 
   it("finds the branch's review in any state, preferring an open one into the target, with its marks", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValueOnce(
-        json([
-          { ...mergeRequest, iid: 11, state: "closed" },
-          { ...mergeRequest, iid: 10, target_branch: "release" },
-          {
-            ...mergeRequest,
-            description: "Body\n\n<!-- hyperlocalise-sync:fingerprint=abc123 -->",
-          },
-        ]),
-      ),
+    forwardMock.mockResolvedValueOnce(
+      json([
+        { ...mergeRequest, iid: 11, state: "closed" },
+        { ...mergeRequest, iid: 10, target_branch: "release" },
+        {
+          ...mergeRequest,
+          description: "Body\n\n<!-- hyperlocalise-sync:fingerprint=abc123 -->",
+        },
+      ]),
     );
     const found = await writer().findReview({ sourceBranch: "b", targetBranch: "main" });
     expect(isOk(found) && found.value).toEqual({
@@ -238,43 +244,42 @@ describe("createGitLabContentSyncWriter", () => {
       closedBySync: false,
     });
 
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValueOnce(
-        json([
-          {
-            ...mergeRequest,
-            iid: 11,
-            state: "closed",
-            description: "Closed by Hyperlocalise.\n\n<!-- hyperlocalise-sync:closed -->",
-          },
-        ]),
-      ),
+    forwardMock.mockResolvedValueOnce(
+      json([
+        {
+          ...mergeRequest,
+          iid: 11,
+          state: "closed",
+          description: "Closed by Hyperlocalise.\n\n<!-- hyperlocalise-sync:closed -->",
+        },
+      ]),
     );
     const closed = await writer().findReview({ sourceBranch: "b", targetBranch: "main" });
     expect(isOk(closed) && closed.value).toMatchObject({ state: "closed", closedBySync: true });
 
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(json([])));
+    forwardMock.mockResolvedValueOnce(json([]));
     const none = await writer().findReview({ sourceBranch: "b", targetBranch: "main" });
     expect(isOk(none) && none.value).toBeNull();
   });
 
   it("deletes the sync branch, and treats one already gone as deleted", async () => {
-    const fetchMock = vi.fn().mockResolvedValueOnce(new Response(null, { status: 204 }));
-    vi.stubGlobal("fetch", fetchMock);
+    forwardMock.mockResolvedValueOnce({
+      status: 204,
+      body: Buffer.alloc(0),
+      contentType: null,
+    });
     expect(isOk(await writer().deleteBranch("hyperlocalise/translations-sync-1"))).toBe(true);
-    expect(calls(fetchMock)[0]).toMatchObject({
+    expect(calls()[0]).toMatchObject({
       url: "https://gitlab.com/api/v4/projects/acme%2Fweb/repository/branches/hyperlocalise%2Ftranslations-sync-1",
       method: "DELETE",
     });
 
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(json({}, 404)));
+    forwardMock.mockResolvedValueOnce(json({}, 404));
     expect(isOk(await writer().deleteBranch("gone"))).toBe(true);
   });
 
   it("closes a merge request with the reason and the sync's mark, keeping what it said before", async () => {
-    const fetchMock = vi
-      .fn()
+    forwardMock
       .mockResolvedValueOnce(
         json({
           ...mergeRequest,
@@ -283,12 +288,11 @@ describe("createGitLabContentSyncWriter", () => {
         }),
       )
       .mockResolvedValueOnce(json({ ...mergeRequest, state: "closed" }));
-    vi.stubGlobal("fetch", fetchMock);
 
     const result = await writer().closeReview({ id: "7", reason: "Nothing left to send." });
 
     expect(isOk(result)).toBe(true);
-    expect(calls(fetchMock)[1]).toEqual({
+    expect(calls()[1]).toEqual({
       url: "https://gitlab.com/api/v4/projects/acme%2Fweb/merge_requests/7",
       method: "PUT",
       body: {

@@ -14,12 +14,22 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const {
   createVercelSandboxWorkspaceMock,
+  disposeWorkspaceMock,
   loadGitLabPipesAccessTokenMock,
   loadGitLabConnectionCredentialsMock,
+  fetchGitLabArchiveViaGoSvcMock,
+  extractTarGzFilesMock,
+  sandboxGetMock,
+  sandboxWriteFilesMock,
 } = vi.hoisted(() => ({
   createVercelSandboxWorkspaceMock: vi.fn(),
+  disposeWorkspaceMock: vi.fn(),
   loadGitLabPipesAccessTokenMock: vi.fn(),
   loadGitLabConnectionCredentialsMock: vi.fn(),
+  fetchGitLabArchiveViaGoSvcMock: vi.fn(),
+  extractTarGzFilesMock: vi.fn(),
+  sandboxGetMock: vi.fn(),
+  sandboxWriteFilesMock: vi.fn(),
 }));
 
 vi.mock("./connections", () => ({
@@ -29,11 +39,28 @@ vi.mock("./connections", () => ({
 
 vi.mock("@/lib/agent-runtime/workspaces/vercel-sandbox-runtime", () => ({
   createVercelSandboxWorkspace: createVercelSandboxWorkspaceMock,
-  disposeWorkspace: vi.fn(),
+  disposeWorkspace: disposeWorkspaceMock,
 }));
 
 vi.mock("./pipes", () => ({
   loadGitLabPipesAccessToken: loadGitLabPipesAccessTokenMock,
+}));
+
+vi.mock("./gitlab-egress", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./gitlab-egress")>();
+  return {
+    ...actual,
+    fetchGitLabArchiveViaGoSvc: (...args: Parameters<typeof actual.fetchGitLabArchiveViaGoSvc>) =>
+      fetchGitLabArchiveViaGoSvcMock(...args),
+    extractTarGzFiles: (...args: Parameters<typeof actual.extractTarGzFiles>) =>
+      extractTarGzFilesMock(...args),
+  };
+});
+
+vi.mock("@vercel/sandbox", () => ({
+  Sandbox: {
+    get: (...args: unknown[]) => sandboxGetMock(...args),
+  },
 }));
 
 import { err, ok } from "@/lib/primitives/result/results";
@@ -43,16 +70,27 @@ import { createGitlabRepositorySandbox } from "./gitlab-repository-sandbox";
 describe("createGitlabRepositorySandbox", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.unstubAllEnvs();
     loadGitLabConnectionCredentialsMock.mockResolvedValue(ok(null));
+    fetchGitLabArchiveViaGoSvcMock.mockResolvedValue({
+      revision: "HEAD",
+      archive: Buffer.from("fake-tar-gz"),
+      fileCount: 1,
+    });
+    extractTarGzFilesMock.mockReturnValue([
+      { path: "README.md", content: Buffer.from("# web"), mode: 0o644 },
+      { path: "scripts/sync.sh", content: Buffer.from("#!/bin/sh"), mode: 0o755 },
+    ]);
+    sandboxGetMock.mockResolvedValue({ writeFiles: sandboxWriteFilesMock });
+    createVercelSandboxWorkspaceMock.mockResolvedValue({ id: "sbx_gitlab" });
   });
 
-  it("clones from the workspace's server with its token, whatever an old context says", async () => {
+  it("populates an empty sandbox from the go-svc archive, never a managed git source", async () => {
     loadGitLabConnectionCredentialsMock.mockResolvedValue(
       ok({ baseUrl: "https://git.acme.example/gitlab", accessToken: "server-token" }),
     );
-    createVercelSandboxWorkspaceMock.mockResolvedValue({ id: "sbx_gitlab" });
 
-    await createGitlabRepositorySandbox({
+    const sandboxId = await createGitlabRepositorySandbox({
       localOrganizationId: "org_1",
       workosUserId: null,
       gitlabContext: {
@@ -64,69 +102,98 @@ describe("createGitlabRepositorySandbox", () => {
       },
     });
 
+    expect(sandboxId).toBe("sbx_gitlab");
     expect(loadGitLabPipesAccessTokenMock).not.toHaveBeenCalled();
-    expect(createVercelSandboxWorkspaceMock).toHaveBeenCalledWith(
+    // Empty sandbox: Vercel's managed git source would bypass go-svc egress.
+    const workspaceInput = createVercelSandboxWorkspaceMock.mock.calls[0]?.[0] as
+      | Record<string, unknown>
+      | undefined;
+    expect(workspaceInput).not.toHaveProperty("source");
+    expect(fetchGitLabArchiveViaGoSvcMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        source: expect.objectContaining({
-          url: "https://git.acme.example/gitlab/acme/web.git",
-          password: "server-token",
-        }),
+        baseUrl: "https://git.acme.example/gitlab",
+        repositoryFullName: "acme/web",
+        revision: "HEAD",
+        depth: 1,
+        accessToken: "server-token",
       }),
     );
+    expect(sandboxWriteFilesMock).toHaveBeenCalledWith([
+      { path: "README.md", content: Buffer.from("# web"), mode: 0o644 },
+      { path: "scripts/sync.sh", content: Buffer.from("#!/bin/sh"), mode: 0o755 },
+    ]);
   });
 
-  it("never sends a GitLab.com token to a server named in an old context", async () => {
-    loadGitLabPipesAccessTokenMock.mockResolvedValue(ok("oauth-token"));
-    createVercelSandboxWorkspaceMock.mockResolvedValue({ id: "sbx_gitlab" });
+  it("resolves the revision from the commit before the branch", async () => {
+    loadGitLabConnectionCredentialsMock.mockResolvedValue(
+      ok({ baseUrl: "https://git.acme.example", accessToken: "server-token" }),
+    );
 
     await createGitlabRepositorySandbox({
       localOrganizationId: "org_1",
-      workosUserId: "user_1",
+      workosUserId: null,
       gitlabContext: {
         resolved: true,
         provider: "gitlab",
         projectId: 11,
         repositoryFullName: "acme/web",
-        httpUrlToRepo: "https://old-server.example/acme/web.git",
+        httpUrlToRepo: "https://git.acme.example/acme/web.git",
+        branch: "main",
+        commitSha: "abc123",
       },
     });
 
-    expect(createVercelSandboxWorkspaceMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        source: expect.objectContaining({ url: "https://gitlab.com/acme/web.git" }),
-      }),
+    expect(fetchGitLabArchiveViaGoSvcMock).toHaveBeenCalledWith(
+      expect.objectContaining({ revision: "abc123" }),
     );
   });
 
-  it("clones with oauth2 credentials and the Pipes access token", async () => {
-    loadGitLabPipesAccessTokenMock.mockResolvedValue(ok("oauth-token"));
-    createVercelSandboxWorkspaceMock.mockResolvedValue({ id: "sbx_gitlab" });
+  it("routes local development servers through go-svc as well", async () => {
+    loadGitLabConnectionCredentialsMock.mockResolvedValue(
+      ok({ baseUrl: "http://localhost:8929", accessToken: "server-token" }),
+    );
+
+    await createGitlabRepositorySandbox({
+      localOrganizationId: "org_1",
+      workosUserId: null,
+      gitlabContext: {
+        resolved: true,
+        provider: "gitlab",
+        projectId: 11,
+        repositoryFullName: "acme/web",
+        httpUrlToRepo: "http://localhost:8929/acme/web.git",
+      },
+    });
+
+    expect(fetchGitLabArchiveViaGoSvcMock).toHaveBeenCalledWith(
+      expect.objectContaining({ baseUrl: "http://localhost:8929" }),
+    );
+    const workspaceInput = createVercelSandboxWorkspaceMock.mock.calls[0]?.[0] as
+      | Record<string, unknown>
+      | undefined;
+    expect(workspaceInput).not.toHaveProperty("source");
+  });
+
+  it("disposes the empty sandbox when the archive fails", async () => {
+    loadGitLabConnectionCredentialsMock.mockResolvedValue(
+      ok({ baseUrl: "https://git.acme.example", accessToken: "server-token" }),
+    );
+    fetchGitLabArchiveViaGoSvcMock.mockRejectedValue(new Error("go-svc down"));
 
     await expect(
       createGitlabRepositorySandbox({
-        localOrganizationId: "org-local",
-        workosUserId: "user_workos",
+        localOrganizationId: "org_1",
+        workosUserId: null,
         gitlabContext: {
           resolved: true,
           provider: "gitlab",
           projectId: 11,
           repositoryFullName: "acme/web",
-          httpUrlToRepo: "https://gitlab.com/acme/web.git",
-          branch: "main",
+          httpUrlToRepo: "https://git.acme.example/acme/web.git",
         },
       }),
-    ).resolves.toBe("sbx_gitlab");
-
-    expect(createVercelSandboxWorkspaceMock).toHaveBeenCalledWith({
-      source: {
-        type: "git",
-        url: "https://gitlab.com/acme/web.git",
-        revision: "main",
-        depth: 1,
-        username: "oauth2",
-        password: "oauth-token",
-      },
-    });
+    ).rejects.toThrow();
+    expect(disposeWorkspaceMock).toHaveBeenCalledWith("sbx_gitlab");
   });
 
   it("throws a stable error code when GitLab is not connected", async () => {
