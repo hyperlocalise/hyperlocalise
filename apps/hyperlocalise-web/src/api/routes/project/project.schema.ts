@@ -584,6 +584,8 @@ export const projectSourceStringEntrySchema = z.object({
   type: z.string().optional(),
   maxLength: z.number().int().positive().max(100_000).optional(),
   id: z.number().optional(),
+  /** Office files: what each placeholder in text stands for, such as `<b>`, by placeholder name. */
+  inlineTags: z.record(z.string(), z.string()).optional(),
 });
 
 export const projectSourceStringsPreviewSchema = z.object({

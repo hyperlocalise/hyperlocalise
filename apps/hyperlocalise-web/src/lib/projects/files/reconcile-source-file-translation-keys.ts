@@ -23,6 +23,25 @@ import { htmlInlineTagsForTexts } from "./html-inline-tags";
 import { SYNC_REPORT_KEY_LIMIT, type SourceFileSyncReport } from "./source-file-sync-report";
 import { TRANSLATION_AS_SOURCE_UPLOAD_SURFACE } from "./translation-as-source-support";
 
+/**
+ * Office readers name what each placeholder stands for. Repeated paragraphs group by text and
+ * these tags, so a bold label and an italic one stay apart.
+ */
+function officeInlineTagsByKey(entries: ProjectSourceStringEntry[]): {
+  inlineTagsByKey?: ReadonlyMap<string, Record<string, string>>;
+} {
+  if (!entries.some((entry) => entry.inlineTags)) {
+    return {};
+  }
+  return {
+    inlineTagsByKey: new Map(
+      entries.flatMap((entry) =>
+        entry.inlineTags ? [[entry.key.trim(), entry.inlineTags] as const] : [],
+      ),
+    ),
+  };
+}
+
 export async function reconcileSourceFileTranslationKeys(input: {
   organizationId: string;
   projectId: string;
@@ -146,7 +165,7 @@ export async function reconcileSourceFileTranslationKeys(input: {
                 new Map(input.entries.map((entry) => [entry.key.trim(), entry.text])),
               ),
             }
-          : {}),
+          : officeInlineTagsByKey(input.entries)),
         preserveEmptySourceText: true,
         sendApprovedToReviewOnSourceChange:
           project?.approvedTranslationsOnSourceChange === "needs_review" &&

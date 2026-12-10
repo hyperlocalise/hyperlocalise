@@ -80,8 +80,25 @@ func ApplyToIngestEntries(
 				Kind:        entry.Kind,
 				Format:      entry.Format,
 				Context:     entry.Context,
+				InlineTags:  inlineTagsIn(entry.InlineTags, span.Text),
 			}
 		}
 	}
 	return split, nil, nil
+}
+
+// inlineTagsIn keeps the inline tags whose placeholder appears in text, so each sentence
+// carries only its own.
+func inlineTagsIn(tags map[string]string, text string) map[string]string {
+	var out map[string]string
+	for name, tag := range tags {
+		if !strings.Contains(text, "\x1e"+name+"\x1f") {
+			continue
+		}
+		if out == nil {
+			out = map[string]string{}
+		}
+		out[name] = tag
+	}
+	return out
 }

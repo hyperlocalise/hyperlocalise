@@ -115,6 +115,31 @@ describe("entriesFromHlOutput", () => {
     ]);
   });
 
+  it("keeps Office inline tags and drops malformed ones", () => {
+    const text = "\x1eHLOXPH_6F30_0\x1fProof of payment:\x1eHLOXPH_6330_1\x1f A receipt.";
+    expect(
+      entriesFromHlOutput({
+        "word/document.xml#5": {
+          text,
+          inlineTags: { HLOXPH_6F30_0: "<b>", HLOXPH_6330_1: "</b>" },
+        },
+        "word/document.xml#6": {
+          text: "Plain",
+          inlineTags: { HLOXPH_6130_0: 3 } as unknown as Record<string, string>,
+        },
+      }),
+    ).toEqual([
+      {
+        key: "word/document.xml#5",
+        text,
+        context: null,
+        type: "string",
+        inlineTags: { HLOXPH_6F30_0: "<b>", HLOXPH_6330_1: "</b>" },
+      },
+      { key: "word/document.xml#6", text: "Plain", context: null, type: "string" },
+    ]);
+  });
+
   it("keeps ordinary resource strings that look like callout fences", () => {
     expect(
       entriesFromHlOutput({

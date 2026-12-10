@@ -10,7 +10,8 @@ func ingestEntryNeedsObject(entry IngestEntry) bool {
 		entry.Path != "" ||
 		entry.Kind != "" ||
 		entry.Format != "" ||
-		entry.Context != ""
+		entry.Context != "" ||
+		len(entry.InlineTags) > 0
 }
 
 func ingestEntryObject(entry IngestEntry) map[string]any {
@@ -34,6 +35,9 @@ func ingestEntryObject(entry IngestEntry) map[string]any {
 	}
 	if entry.Context != "" {
 		payload["context"] = entry.Context
+	}
+	if len(entry.InlineTags) > 0 {
+		payload["inlineTags"] = entry.InlineTags
 	}
 	return payload
 }

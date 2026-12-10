@@ -14,6 +14,54 @@ func TestEditorCatGroupIdentitySQLUsesProvidedAlias(t *testing.T) {
 	require.Equal(t, strings.ReplaceAll(editorCatGroupIdentitySQL("k"), "k.", "rk."), editorCatGroupIdentitySQL("rk"))
 }
 
+func TestEditorCatGroupIdentitySQLAddsOfficeInlineTags(t *testing.T) {
+	identity := editorCatGroupIdentitySQL("k")
+	require.Contains(t, identity, "strpos(k.source_text, chr(30) || 'HLOXPH_') > 0")
+	require.Contains(t, identity, "chr(31) || k.inline_tags::text")
+}
+
+// Office placeholders record only their position, so a bold label and an italic one have the
+// same source text. Their inline tags keep them apart; runs that only differ invisibly were
+// already folded by the parser, so their copies share tags and group.
+func TestEditorCatGroupedQueueSeparatesOfficeStringsByInlineTags(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	// The group key does not depend on the file type; a text queue keeps the test off the
+	// generated-file preview that Office queues also load.
+	file := mustEditorCatSourceFile(t, scope, "faq.json")
+	text := "\x1eHLOXPH_6F30_0\x1fProof of payment:\x1eHLOXPH_6330_1\x1f A screenshot of the transfer."
+	bold := `{"HLOXPH_6F30_0": "<b>", "HLOXPH_6330_1": "</b>"}`
+	italic := `{"HLOXPH_6F30_0": "<i>", "HLOXPH_6330_1": "</i>"}`
+	for _, row := range []struct{ key, tags string }{
+		{"word/document.xml#5", bold},
+		{"word/document.xml#13", bold},
+		{"word/document.xml#20", bold},
+		{"word/document.xml#27", italic},
+		// Ingested before inline tags were recorded: grouped by text alone, as before.
+		{"word/document.xml#40", ""},
+	} {
+		id := mustEditorCatKey(t, scope, file, row.key, text)
+		if row.tags != "" {
+			_, err := scope.Pool.Exec(t.Context(), `update project_translation_keys set inline_tags=$1::jsonb where id=$2`, row.tags, id)
+			require.NoError(t, err)
+		}
+	}
+	mustEditorCatKey(t, scope, file, "word/document.xml#50", "Plain paragraph")
+	mustEditorCatKey(t, scope, file, "word/document.xml#51", "Plain paragraph")
+
+	queue := readGroupedCatQueue(t, api, scope, "sourcePath=faq.json")
+	counts := map[string]int{}
+	for _, segment := range queue.Segments {
+		require.NotNil(t, segment.OccurrenceCount)
+		counts[segment.Key] = *segment.OccurrenceCount
+	}
+	require.Equal(t, map[string]int{
+		"word/document.xml#13": 3,
+		"word/document.xml#27": 1,
+		"word/document.xml#40": 1,
+		"word/document.xml#50": 2,
+	}, counts)
+}
+
 func TestParseEditorCatSourcePaths(t *testing.T) {
 	require.Equal(t, []string{"a.json", "b.json"}, parseEditorCatSourcePaths(" a.json , b.json , a.json "))
 	require.Equal(t, []string{"locales/fr.json"}, parseEditorCatSourcePaths("locales/fr.json"))

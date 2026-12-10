@@ -51,6 +51,12 @@ function compareCodePoints(a: string, b: string): number {
   return left.length - right.length;
 }
 
+/** Quotes a value that would otherwise blur the word it sits in. */
+function formatValue(value: string): string {
+  if (value !== "" && !/[ ,()=<>"\t\n]/.test(value)) return value;
+  return `"${value.replaceAll('"', "'")}"`;
+}
+
 function formatAttrs(node: OoxmlNode): string[] {
   return node.attrs
     .filter(
@@ -59,7 +65,7 @@ function formatAttrs(node: OoxmlNode): string[] {
         !(attr.prefix === "" && attr.local === "xmlns") &&
         !INVISIBLE_FORMAT_ATTRS.has(attr.local),
     )
-    .map((attr) => `${attr.local}=${attr.value}`)
+    .map((attr) => `${attr.local}=${formatValue(attr.value)}`)
     .sort(compareCodePoints);
 }
 
@@ -69,15 +75,28 @@ function formatChildren(node: OoxmlNode): string[] {
     if (INVISIBLE_FORMAT_ELEMENTS.has(child.local)) continue;
     const attrs = formatAttrs(child);
     const grandchildren = formatChildren(child);
-    // rFonts with only a hint left names no font.
-    if (attrs.length === 0 && grandchildren.length === 0 && child.attrs.length > 0) continue;
-    children.push(formatNodeKey(child.local, attrs, grandchildren));
+    if (attrs.length === 0 && grandchildren.length === 0) {
+      // rFonts with only a hint left names no font.
+      if (child.attrs.length === 0) children.push(child.local);
+    } else if (grandchildren.length === 0 && attrs.length === 1 && attrs[0]!.startsWith("val=")) {
+      children.push(child.local + attrs[0]!.slice("val".length));
+    } else {
+      children.push(`${child.local}(${[...attrs, ...grandchildren].join(",")})`);
+    }
   }
   return children.sort(compareCodePoints);
 }
 
-function formatNodeKey(local: string, attrs: string[], children: string[]): string {
-  return `${local}[${attrs.join(",")}]{${children.join("")}}`;
+/**
+ * A run's visible formatting as sorted words such as "b", "i=0", "color=C00000" or
+ * "solidFill(srgbClr=FF0000)". Null when props cannot be read.
+ */
+export function ooxmlFormatWords(props: string): string[] | null {
+  if (props === "") return [];
+  const root = parseOoxmlTree(props);
+  if (isErr(root) || root.value.children.length !== 1) return null;
+  const element = root.value.children[0]!;
+  return [...formatAttrs(element), ...formatChildren(element)].sort(compareCodePoints);
 }
 
 /**
@@ -85,12 +104,6 @@ function formatNodeKey(local: string, attrs: string[], children: string[]): stri
  * Spans compare keys, and each span still writes its first run's markup.
  */
 export function ooxmlFormatKey(props: string): string {
-  if (props === "") return "";
-  const root = parseOoxmlTree(props);
-  if (isErr(root) || root.value.children.length !== 1) return props;
-  const element = root.value.children[0]!;
-  const attrs = formatAttrs(element);
-  const children = formatChildren(element);
-  if (attrs.length === 0 && children.length === 0) return "";
-  return formatNodeKey(element.local, attrs, children);
+  const words = ooxmlFormatWords(props);
+  return words === null ? props : words.join(" ");
 }

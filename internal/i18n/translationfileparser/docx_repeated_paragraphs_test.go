@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -53,10 +54,20 @@ func docxEntriesByParagraph(t *testing.T, entries []OOXMLEntry) map[int]OOXMLEnt
 }
 
 // docxRepetitionIdentity is what makes two Office strings the same repetition: the text with
-// its placeholders. Placeholders record only their position, so #27–29 still share text with
-// the bold labels; telling them apart needs what each placeholder stands for (HL-1069).
+// its placeholders, and what each placeholder stands for. Placeholders record only their
+// position, so a bold label and an italic one share text but not inline tags.
 func docxRepetitionIdentity(entry OOXMLEntry) string {
-	return entry.Text
+	names := make([]string, 0, len(entry.InlineTags))
+	for name := range entry.InlineTags {
+		names = append(names, name)
+	}
+	slices.Sort(names)
+	var b strings.Builder
+	b.WriteString(entry.Text)
+	for _, name := range names {
+		b.WriteString("\x1f" + name + "=" + entry.InlineTags[name])
+	}
+	return b.String()
 }
 
 // readableOOXML swaps each placeholder for {o0}, {c0} or {a0}.
@@ -110,6 +121,35 @@ func TestDOCXRepeatedParagraphsWithSameVisibleFormattingRepeat(t *testing.T) {
 					t.Errorf("#%d does not repeat #%d\n got: %q\nwant: %q",
 						index, group.indexes[0], readableOOXML(got), readableOOXML(want))
 				}
+			}
+		})
+	}
+}
+
+func TestDOCXRepeatedParagraphsWithDifferentInlineFormattingStayApart(t *testing.T) {
+	entries := readDOCXRepeatedParagraphs(t)
+	pairs := []struct {
+		name          string
+		bold, variant int
+		tag           string
+	}{
+		{"italic label", 5, 27, "<i>"},
+		{"hyperlinked label", 6, 28, "<a rStyle=Hyperlink>"},
+		{"red bold label", 7, 29, "<b color=C00000>"},
+	}
+	for _, pair := range pairs {
+		t.Run(pair.name, func(t *testing.T) {
+			if entries[pair.bold].Text != entries[pair.variant].Text {
+				t.Fatalf("#%d and #%d should share text", pair.variant, pair.bold)
+			}
+			if docxRepetitionIdentity(entries[pair.bold]) == docxRepetitionIdentity(entries[pair.variant]) {
+				t.Errorf("#%d repeats bold #%d: %q", pair.variant, pair.bold, readableOOXML(entries[pair.variant].Text))
+			}
+			if got := entries[pair.variant].InlineTags["HLOXPH_6F30_0"]; got != pair.tag {
+				t.Errorf("#%d opening tag = %q, want %q", pair.variant, got, pair.tag)
+			}
+			if got := entries[pair.bold].InlineTags["HLOXPH_6F30_0"]; got != "<b>" {
+				t.Errorf("#%d opening tag = %q, want <b>", pair.bold, got)
 			}
 		})
 	}

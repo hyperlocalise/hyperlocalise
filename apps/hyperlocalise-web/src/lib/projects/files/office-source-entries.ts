@@ -170,6 +170,7 @@ export async function loadProjectOfficeSourceEntries(input: {
       payload[entry.key] = {
         text: entry.text,
         ...(entry.context ? { context: entry.context } : {}),
+        ...(entry.inlineTags ? { inlineTags: entry.inlineTags } : {}),
       };
     }
   }

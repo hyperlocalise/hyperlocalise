@@ -19,6 +19,8 @@ export type HlEntryRecord = {
   context?: string | null;
   /** Content sub-filter from import settings. Not persisted on source strings. */
   format?: "html" | "icu";
+  /** Office files: what each placeholder in text stands for, by placeholder name. */
+  inlineTags?: Record<string, string>;
 };
 
 export type HlEntriesPayload = Record<string, string | HlEntryRecord>;
@@ -48,6 +50,19 @@ export function hlEntriesPayloadToStringMap(payload: HlEntriesPayload): Record<s
   return out;
 }
 
+/** Keeps string-to-string inline tags; anything else from `hl entries` output is dropped. */
+function inlineTagsRecord(value: unknown): Record<string, string> | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return undefined;
+  }
+  const tags = Object.fromEntries(
+    Object.entries(value).filter(
+      (entry): entry is [string, string] => typeof entry[1] === "string",
+    ),
+  );
+  return Object.keys(tags).length > 0 ? tags : undefined;
+}
+
 export function entriesFromHlOutput(
   payload: HlEntriesPayload,
   preserveEmptySourceText = false,
@@ -63,12 +78,16 @@ export function entriesFromHlOutput(
             ? Math.trunc(value.maxLength)
             : undefined;
 
+      const inlineTags =
+        typeof value === "string" ? undefined : inlineTagsRecord(value.inlineTags);
+
       return {
         key: key.trim(),
         text,
         context: typeof value === "string" ? null : (value.context ?? null),
         type: "string" as const,
         ...(maxLength !== undefined ? { maxLength } : {}),
+        ...(inlineTags ? { inlineTags } : {}),
       };
     })
     .filter(

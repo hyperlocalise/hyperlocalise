@@ -3,6 +3,7 @@ package entrysplit
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"strconv"
 	"strings"
 	"testing"
@@ -102,7 +103,7 @@ func TestApplyToIngestEntriesSkipsAndCopiesMetadata(t *testing.T) {
 		t.Fatalf("err = %v, warnings = %v", err, warnings)
 	}
 	for _, key := range []string{"single", "blank", "icu"} {
-		if got[key] != entries[key] {
+		if !reflect.DeepEqual(got[key], entries[key]) {
 			t.Fatalf("%s should pass through unchanged, got %+v", key, got[key])
 		}
 	}
