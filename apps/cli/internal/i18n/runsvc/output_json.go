@@ -3,6 +3,7 @@ package runsvc
 // JSON helpers support nested-key translation updates, pruning, and lenient recovery.
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -23,6 +24,8 @@ type jsonPathSegment struct {
 }
 
 func unmarshalJSONForPath(path string, content []byte, out any) error {
+	// A UTF-8 byte order mark, as Windows editors write, is not JSON syntax.
+	content = bytes.TrimPrefix(content, []byte("\ufeff"))
 	firstErr := json.Unmarshal(content, out)
 	if firstErr == nil {
 		return nil

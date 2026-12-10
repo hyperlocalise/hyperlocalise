@@ -50,6 +50,7 @@ func (p JSONParser) ParseIngestEntries(content []byte, opts JSONImportOptions) (
 }
 
 func (p JSONParser) parseIngestEntries(content []byte, opts JSONImportOptions) (map[string]IngestEntry, error) {
+	content = trimUTF8BOM(content)
 	var payload map[string]any
 	if err := json.Unmarshal(content, &payload); err != nil {
 		return nil, fmt.Errorf("json decode: %w", err)
@@ -234,6 +235,9 @@ func flattenJSONArrayWithOptions(state *jsonCollectState, prefix string, input [
 		switch typed := item.(type) {
 		case string:
 			state.values[itemKey] = typed
+		case float64, json.Number, bool, nil:
+			// As in objects: numbers, booleans and null hold no text.
+			continue
 		case map[string]any:
 			if err := flattenJSONWithOptions(state, itemKey, typed); err != nil {
 				return err

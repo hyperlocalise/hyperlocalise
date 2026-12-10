@@ -72,7 +72,11 @@ func MarshalFluent(template []byte, values map[string]string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	return doc.render(values)
+	out, err := doc.render(values)
+	if err != nil {
+		return nil, err
+	}
+	return keepUTF8BOM(template, out), nil
 }
 
 func (d fluentDocument) render(values map[string]string) ([]byte, error) {
@@ -129,6 +133,7 @@ func (d fluentDocument) render(values map[string]string) ([]byte, error) {
 }
 
 func parseFluentDocument(content []byte) (fluentDocument, error) {
+	content = trimUTF8BOM(content)
 	if !utf8.Valid(content) {
 		return fluentDocument{}, fmt.Errorf("fluent: content must be valid UTF-8")
 	}

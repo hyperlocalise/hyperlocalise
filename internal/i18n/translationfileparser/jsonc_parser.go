@@ -21,6 +21,7 @@ func (p JSONCParser) Parse(content []byte) (map[string]string, error) {
 }
 
 func (p JSONCParser) ParseIngestEntries(content []byte, opts JSONImportOptions) (map[string]IngestEntry, error) {
+	content = trimUTF8BOM(content)
 	entries, err := (JSONParser{}).ParseIngestEntries(jsonc.ToJSON(content), opts)
 	if err != nil {
 		return nil, err
@@ -42,6 +43,7 @@ func (p JSONCParser) ParseIngestEntries(content []byte, opts JSONImportOptions) 
 }
 
 func (p JSONCParser) ParseWithContext(content []byte) (map[string]string, map[string]string, error) {
+	content = trimUTF8BOM(content)
 	values, contextByKey, err := (JSONParser{}).ParseWithContext(jsonc.ToJSON(content))
 	if err != nil {
 		return nil, nil, err

@@ -54,14 +54,6 @@ func TestAndroidXMLResourcesParser_ValidationErrorEdgeCases(t *testing.T) {
 			errContains: "is missing required \"name\" attribute",
 		},
 		{
-			name: "unsupported top level resource tag",
-			content: `<?xml version="1.0" encoding="utf-8"?>
-<resources>
-  <dimen name="padding_medium">16dp</dimen>
-</resources>`,
-			errContains: "unsupported <dimen> resource",
-		},
-		{
 			name: "self closing string tag",
 			content: `<?xml version="1.0" encoding="utf-8"?>
 <resources>

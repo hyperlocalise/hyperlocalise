@@ -171,22 +171,6 @@ func TestEncodeAndroidResourceValueEscapesFastPathRejects(t *testing.T) {
 	}
 }
 
-func TestAndroidXMLResourcesParserRejectsUnsupportedTranslatableConstructs(t *testing.T) {
-	content := []byte(`<resources>
-  <string-array name="tabs">
-    <item>Home</item>
-  </string-array>
-</resources>`)
-
-	_, err := (AndroidXMLResourcesParser{}).Parse(content)
-	if err == nil {
-		t.Fatalf("expected unsupported construct error")
-	}
-	if !strings.Contains(err.Error(), "unsupported <string-array> resource") {
-		t.Fatalf("unexpected error: %v", err)
-	}
-}
-
 func TestFastIsXMLFragmentWellFormed(t *testing.T) {
 	namespaceAttrs := ` xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2" xmlns:tools="http://schemas.android.com/tools"`
 

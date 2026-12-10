@@ -25,6 +25,12 @@ type propertiesEntry struct {
 type propertiesDocument struct {
 	template string
 	entries  []propertiesEntry
+	// latin1 is set when the file was not UTF-8 and was read as ISO-8859-1, the
+	// encoding Java used for .properties files before Java 9.
+	latin1 bool
+	// escapeNonASCII is set when written values must keep the file ASCII-safe:
+	// it was ISO-8859-1, or it is ASCII and spells characters as \uXXXX escapes.
+	escapeNonASCII bool
 }
 
 type propertiesLogicalLine struct {
@@ -79,16 +85,23 @@ func MarshalJavaProperties(template []byte, values map[string]string) ([]byte, e
 }
 
 func parseJavaPropertiesDocument(content []byte) (propertiesDocument, error) {
-	if !utf8.Valid(content) {
-		return propertiesDocument{}, fmt.Errorf("properties decode: content must be valid UTF-8")
+	latin1 := !utf8.Valid(content)
+	var text string
+	if latin1 {
+		text = decodeLatin1(content)
+	} else {
+		text = string(content)
 	}
-
-	text := string(content)
 	// Pre-allocate from a sampled count of plausible property lines, not every
 	// physical newline. Blank- or comment-heavy files would otherwise reserve
 	// an entry slot and map bucket per line.
 	capHint := propertiesEntryCapHint(text)
-	doc := propertiesDocument{template: text, entries: make([]propertiesEntry, 0, capHint)}
+	doc := propertiesDocument{
+		template:       text,
+		entries:        make([]propertiesEntry, 0, capHint),
+		latin1:         latin1,
+		escapeNonASCII: latin1 || (isASCII(content) && strings.Contains(text, `\u`)),
+	}
 	seen := make(map[string]int, capHint)
 	var pendingComments []string
 	currentLine := 1
@@ -290,10 +303,15 @@ func (d propertiesDocument) render(values map[string]string) []byte {
 		}
 
 		b.WriteString(d.template[cursor:entry.valueStart])
-		if value, ok := values[entry.key]; ok {
+		if value, ok := values[entry.key]; ok && value != entry.sourceValue {
 			seen[entry.key] = struct{}{}
-			b.WriteString(encodeJavaPropertiesValue(value))
+			b.WriteString(d.encodeValue(value))
 		} else {
+			if ok {
+				// An unchanged value keeps its own spelling: escapes, line
+				// continuations and all.
+				seen[entry.key] = struct{}{}
+			}
 			b.WriteString(d.template[entry.valueStart:entry.valueEnd])
 		}
 		cursor = entry.valueEnd
@@ -302,7 +320,7 @@ func (d propertiesDocument) render(values map[string]string) []byte {
 
 	// BOLT OPTIMIZATION: If all keys in values were present in the template, bypass missing slice allocations.
 	if len(seen) == len(values) {
-		return []byte(b.String())
+		return d.encodeOutput(b.String())
 	}
 
 	missing := make([]string, 0, len(values)-len(seen))
@@ -314,7 +332,7 @@ func (d propertiesDocument) render(values map[string]string) []byte {
 	}
 	slices.Sort(missing)
 	if len(missing) == 0 {
-		return []byte(b.String())
+		return d.encodeOutput(b.String())
 	}
 
 	rendered := b.String()
@@ -326,10 +344,69 @@ func (d propertiesDocument) render(values map[string]string) []byte {
 	for _, key := range missing {
 		out.WriteString(encodeJavaPropertiesKey(key))
 		out.WriteByte('=')
-		out.WriteString(encodeJavaPropertiesValue(values[key]))
+		out.WriteString(d.encodeValue(values[key]))
 		out.WriteByte('\n')
 	}
-	return []byte(out.String())
+	return d.encodeOutput(out.String())
+}
+
+// encodeValue escapes a value for this file, spelling non-ASCII characters as
+// \uXXXX escapes when the file must stay ASCII-safe.
+func (d propertiesDocument) encodeValue(value string) string {
+	encoded := encodeJavaPropertiesValue(value)
+	if !d.escapeNonASCII || isASCII([]byte(encoded)) {
+		return encoded
+	}
+	var b strings.Builder
+	b.Grow(len(encoded) + 16)
+	for _, r := range encoded {
+		if r < utf8.RuneSelf {
+			b.WriteRune(r)
+			continue
+		}
+		if r > 0xFFFF {
+			// encodeJavaPropertiesValue already wrote these as surrogate escapes.
+			b.WriteRune(r)
+			continue
+		}
+		b.WriteString(`\u`)
+		b.WriteByte(hexDigits[(r>>12)&0xF])
+		b.WriteByte(hexDigits[(r>>8)&0xF])
+		b.WriteByte(hexDigits[(r>>4)&0xF])
+		b.WriteByte(hexDigits[r&0xF])
+	}
+	return b.String()
+}
+
+// encodeOutput writes the rendered file back in the encoding it was read in.
+func (d propertiesDocument) encodeOutput(rendered string) []byte {
+	if !d.latin1 {
+		return []byte(rendered)
+	}
+	out := make([]byte, 0, len(rendered))
+	for _, r := range rendered {
+		// Template text came from ISO-8859-1 bytes and new values are escaped to
+		// ASCII, so every rune fits in a byte.
+		out = append(out, byte(r))
+	}
+	return out
+}
+
+func decodeLatin1(content []byte) string {
+	runes := make([]rune, len(content))
+	for i, c := range content {
+		runes[i] = rune(c)
+	}
+	return string(runes)
+}
+
+func isASCII(content []byte) bool {
+	for _, c := range content {
+		if c >= utf8.RuneSelf {
+			return false
+		}
+	}
+	return true
 }
 
 func readPropertiesLogicalLine(text string, start, contentStart, contentEnd, next int, lineNumber int) (propertiesLogicalLine, int, int, error) {

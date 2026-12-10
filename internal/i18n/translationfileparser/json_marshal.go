@@ -28,12 +28,18 @@ func MarshalJSONIndent(v any) ([]byte, error) {
 // they have at the same path in template (JSON or JSONC), instead of sorted. Keys the template
 // does not have follow, sorted. A template that cannot be read gives sorted keys.
 func MarshalJSONIndentInTemplateOrder(v any, template []byte) ([]byte, error) {
-	order, err := readJSONKeyOrder(json.NewDecoder(bytes.NewReader(jsonc.ToJSON(template))))
+	return marshalJSONInTemplateOrder(v, template, ": ")
+}
+
+// marshalJSONInTemplateOrder is MarshalJSONIndentInTemplateOrder with a chosen
+// separator between each key and its value, such as Xcode's " : ".
+func marshalJSONInTemplateOrder(v any, template []byte, separator string) ([]byte, error) {
+	order, err := readJSONKeyOrder(json.NewDecoder(bytes.NewReader(jsonc.ToJSON(trimUTF8BOM(template)))))
 	if err != nil {
 		order = nil
 	}
 	var buf bytes.Buffer
-	if err := writeOrderedJSON(&buf, v, order, ""); err != nil {
+	if err := writeOrderedJSON(&buf, v, order, "", separator); err != nil {
 		return nil, err
 	}
 	buf.WriteByte('\n')
@@ -129,7 +135,7 @@ func (o *jsonKeyOrder) orderedKeys(value map[string]any) []string {
 
 const jsonIndentUnit = "  "
 
-func writeOrderedJSON(buf *bytes.Buffer, v any, order *jsonKeyOrder, indent string) error {
+func writeOrderedJSON(buf *bytes.Buffer, v any, order *jsonKeyOrder, indent, separator string) error {
 	switch typed := v.(type) {
 	case map[string]any:
 		if len(typed) == 0 {
@@ -146,8 +152,8 @@ func writeOrderedJSON(buf *bytes.Buffer, v any, order *jsonKeyOrder, indent stri
 			if err := writeJSONScalar(buf, key, inner); err != nil {
 				return err
 			}
-			buf.WriteString(": ")
-			if err := writeOrderedJSON(buf, typed[key], order.child(key), inner); err != nil {
+			buf.WriteString(separator)
+			if err := writeOrderedJSON(buf, typed[key], order.child(key), inner, separator); err != nil {
 				return err
 			}
 		}
@@ -165,7 +171,7 @@ func writeOrderedJSON(buf *bytes.Buffer, v any, order *jsonKeyOrder, indent stri
 				buf.WriteString(",\n")
 			}
 			buf.WriteString(inner)
-			if err := writeOrderedJSON(buf, item, order.item(index), inner); err != nil {
+			if err := writeOrderedJSON(buf, item, order.item(index), inner, separator); err != nil {
 				return err
 			}
 		}

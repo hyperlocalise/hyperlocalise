@@ -29,7 +29,7 @@ func IsLottieJSON(content []byte) bool {
 		return false
 	}
 	var payload map[string]any
-	if err := json.Unmarshal(content, &payload); err != nil {
+	if err := json.Unmarshal(trimUTF8BOM(content), &payload); err != nil {
 		return false
 	}
 	return IsLottiePayload(payload)
@@ -58,7 +58,7 @@ func IsLottiePayload(payload map[string]any) bool {
 // ParseLottie extracts editable text layer content from a Lottie animation.
 func ParseLottie(content []byte) (map[string]string, map[string]string, error) {
 	var payload map[string]any
-	if err := json.Unmarshal(content, &payload); err != nil {
+	if err := json.Unmarshal(trimUTF8BOM(content), &payload); err != nil {
 		return nil, nil, fmt.Errorf("json decode: %w", err)
 	}
 	if !IsLottiePayload(payload) {
@@ -176,7 +176,7 @@ type lottieReplacement struct {
 // number formatting, key order) is preserved byte-for-byte.
 func MarshalLottie(template []byte, values map[string]string) ([]byte, error) {
 	var payload map[string]any
-	if err := json.Unmarshal(template, &payload); err != nil {
+	if err := json.Unmarshal(trimUTF8BOM(template), &payload); err != nil {
 		return nil, fmt.Errorf("json decode: %w", err)
 	}
 	if !IsLottiePayload(payload) {
