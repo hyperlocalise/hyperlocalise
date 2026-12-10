@@ -33,8 +33,14 @@ type glossaryImportPayload struct {
 	StrictLocale    *bool             `json:"strictLocale"`
 	LocaleMapping   map[string]string `json:"localeMapping"`
 	// Deduplicate merges a concept the file does not identify into an existing concept whose
-	// source-language term has the same text, instead of adding a copy.
-	Deduplicate bool `json:"deduplicate"`
+	// source-language term has the same text, instead of adding a copy. On unless explicitly
+	// false (HL-1067).
+	Deduplicate *bool `json:"deduplicate"`
+}
+
+// glossaryImportDeduplicateEnabled resolves the deduplicate option: unset means true.
+func glossaryImportDeduplicateEnabled(deduplicate *bool) bool {
+	return deduplicate == nil || *deduplicate
 }
 
 type glossaryImportConcept struct {
@@ -1162,7 +1168,7 @@ func (api *glossaryAPI) applyGlossaryImport(ctx context.Context, actor glossaryA
 				return nil, nil, nil, "", lookupErr
 			}
 		}
-		if !exists && payload.Deduplicate {
+		if !exists && glossaryImportDeduplicateEnabled(payload.Deduplicate) {
 			if sourceTerm := importConceptSourceTerm(incoming, g.SourceLocale); sourceTerm != "" {
 				lookupErr := tx.QueryRow(ctx, findImportConceptBySourceTermSQL, g.ID, g.SourceLocale, sourceTerm).Scan(&existingID)
 				exists = lookupErr == nil

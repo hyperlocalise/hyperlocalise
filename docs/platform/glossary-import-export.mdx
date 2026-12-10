@@ -34,7 +34,7 @@ An import matches each entry to an existing concept in this order:
 
 An entry that matches nothing becomes a new concept. Files from other terminology tools carry their own IDs, so without the third step, importing the same terms twice can create a second copy. The option is selected by default in Platform. Clear it when two concepts may share a source term on purpose, for example the same word in two subjects.
 
-Through the public API, send the multipart field `deduplicate=true` with `POST /v1/glossaries/{glossaryId}/import`. It defaults to `false` there.
+The third step applies in every import mode, and the public API turns it on by default too. To turn it off for `POST /v1/glossaries/{glossaryId}/import`, send the multipart field `deduplicate=false`.
 
 TBX exports keep each term's status, forbidden flag, and review status, and imports read them back, so a glossary survives a round trip through TBX.
 

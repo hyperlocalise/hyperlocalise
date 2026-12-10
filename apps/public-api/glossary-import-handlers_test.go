@@ -58,6 +58,7 @@ func TestGlossaryImportRoute(t *testing.T) {
 		require.Equal(t, "tbx", store.importInput.Format)
 		require.Equal(t, "merge", store.importInput.Mode)
 		require.Equal(t, "terms.tbx", *store.importInput.SourceFilename)
+		require.True(t, store.importInput.Deduplicate, "deduplicate defaults to true (HL-1067)")
 		require.Contains(t, w.Body.String(), `"status":"queued"`)
 	})
 
@@ -67,7 +68,7 @@ func TestGlossaryImportRoute(t *testing.T) {
 			"format":       "CSV",
 			"mode":         "replace",
 			"strictLocale": "true",
-			"deduplicate":  "true",
+			"deduplicate":  "false",
 		}, []struct {
 			filename string
 			body     []byte
@@ -77,7 +78,7 @@ func TestGlossaryImportRoute(t *testing.T) {
 		require.Equal(t, "replace", store.importInput.Mode)
 		require.NotNil(t, store.importInput.StrictLocale)
 		require.True(t, *store.importInput.StrictLocale)
-		require.True(t, store.importInput.Deduplicate)
+		require.False(t, store.importInput.Deduplicate, "an explicit false turns the default off")
 	})
 
 	t.Run("rejects a developer token without glossaries:write", func(t *testing.T) {

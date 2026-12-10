@@ -334,7 +334,7 @@ func (api *glossaryAPI) runGlossaryTMSImport(ctx context.Context, conn tmsConnec
 		fail("tms_export_store_failed", "Could not store the exported glossary")
 		return
 	}
-	options, _ := json.Marshal(map[string]any{"mode": "merge", "previewForMode": nil, "strictLocale": nil, "localeMapping": nil})
+	options, _ := json.Marshal(map[string]any{"mode": "merge", "previewForMode": nil, "strictLocale": nil, "localeMapping": nil, "deduplicate": true})
 	updated, err := api.pool.Exec(ctx, `update glossary_import_runs set options=$2::jsonb, status='queued' where id=$1 and status='upload_pending'`, runID, options)
 	if err != nil || updated.RowsAffected() == 0 {
 		slog.Error("tms_glossary_import_queue_failed", "run_id", runID, "error", err)

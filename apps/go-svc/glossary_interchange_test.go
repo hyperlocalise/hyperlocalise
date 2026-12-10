@@ -710,30 +710,52 @@ func TestGlossaryTBXImportIntoAnotherGlossaryCreatesNewConcepts(t *testing.T) {
 }
 
 func TestGlossaryImportDeduplicateMergesBySourceTerm(t *testing.T) {
-	api, scope := glossaryTestAPI(t, "admin")
-	target := scope.MustGlossary(t, "", "Target terms", "en-US")
-	concept := mustGlossaryConcept(t, scope, target, "Checkout page", "Commerce", "Payment step")
-	mustGlossaryTerm(t, scope, target, concept, "en-US", "Checkout")
-
-	tbx := `<?xml version="1.0" encoding="UTF-8"?>
-<tbx type="TBX-Basic" style="dca" xml:lang="en-US" xmlns="urn:iso:std:iso:30042:ed-2">
-<text><body>
-<conceptEntry id="other-1">
-<langSec xml:lang="en-US"><termSec><term>checkout</term></termSec></langSec>
-<langSec xml:lang="de-DE"><termSec><term>Kasse</term></termSec></langSec>
-</conceptEntry>
-</body></text></tbx>`
-	payload, err := json.Marshal(map[string]any{"format": "tbx", "content": tbx, "mode": "merge", "deduplicate": true})
+	// Another tool's export: an unknown concept ID, no primary term, and the source term in
+	// different case, so only the source-term lookup can match the existing concept.
+	tbx, err := os.ReadFile(glossaryInterchangeFixturePath("dedupe-other-tool-export.tbx"))
 	require.NoError(t, err)
-	rec := glossaryRequest(api, scope, "POST", scope.OrgPath("/glossaries/"+target+"/concepts/import"), string(payload))
-	require.Equal(t, 201, rec.Code, rec.Body.String())
+	// HL-1067: merging by source term is on unless the request sends false.
+	for _, tc := range []struct {
+		name        string
+		deduplicate any
+		concepts    int
+	}{
+		{name: "explicitly true", deduplicate: true, concepts: 1},
+		{name: "omitted", deduplicate: nil, concepts: 1},
+		{name: "explicitly false", deduplicate: false, concepts: 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			api, scope := glossaryTestAPI(t, "admin")
+			target := scope.MustGlossary(t, "", "Target terms", "en-US")
+			concept := mustGlossaryConcept(t, scope, target, "Checkout page", "Commerce", "Payment step")
+			mustGlossaryTerm(t, scope, target, concept, "en-US", "Checkout")
 
-	var concepts int
-	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from glossary_concepts where glossary_id=$1 and archived_at is null`, target).Scan(&concepts))
-	require.Equal(t, 1, concepts, "the matching entry merges into the existing concept")
-	var german string
-	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select concept_id::text from glossary_terms where glossary_id=$1 and locale='de-DE' and term='Kasse'`, target).Scan(&german))
-	require.Equal(t, concept, german)
+			body := map[string]any{"format": "tbx", "content": string(tbx), "mode": "merge"}
+			if tc.deduplicate != nil {
+				body["deduplicate"] = tc.deduplicate
+			}
+			payload, err := json.Marshal(body)
+			require.NoError(t, err)
+			rec := glossaryRequest(api, scope, "POST", scope.OrgPath("/glossaries/"+target+"/concepts/import"), string(payload))
+			require.Equal(t, 201, rec.Code, rec.Body.String())
+
+			var concepts int
+			require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from glossary_concepts where glossary_id=$1 and archived_at is null`, target).Scan(&concepts))
+			require.Equal(t, tc.concepts, concepts)
+			if tc.concepts == 1 {
+				var german string
+				require.NoError(t, scope.Pool.QueryRow(t.Context(), `select concept_id::text from glossary_terms where glossary_id=$1 and locale='de-DE' and term='Kasse'`, target).Scan(&german))
+				require.Equal(t, concept, german, "the matching entry merges into the existing concept")
+			}
+		})
+	}
+}
+
+func TestGlossaryImportDeduplicateEnabledDefaultsToTrue(t *testing.T) {
+	on, off := true, false
+	require.True(t, glossaryImportDeduplicateEnabled(nil))
+	require.True(t, glossaryImportDeduplicateEnabled(&on))
+	require.False(t, glossaryImportDeduplicateEnabled(&off))
 }
 
 func TestGlossaryExportXLSXHTTP(t *testing.T) {

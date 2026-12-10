@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<tbx type="TBX-Basic" style="dca" xml:lang="en-US" xmlns="urn:iso:std:iso:30042:ed-2">
+  <tbxHeader><fileDesc><sourceDesc><p>HL-1067 test</p></sourceDesc></fileDesc></tbxHeader>
+  <text><body>
+    <conceptEntry id="ext-1">
+      <langSec xml:lang="en-US"><termSec><term>Checkout</term></termSec></langSec>
+      <langSec xml:lang="fr-FR"><termSec><term>Paiement</term></termSec></langSec>
+    </conceptEntry>
+  </body></text>
+</tbx>

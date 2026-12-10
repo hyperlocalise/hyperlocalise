@@ -533,6 +533,55 @@ func TestImportWithDeduplicateMergesBySourceTerm(t *testing.T) {
 	require.Equal(t, "checkout", source[0].Term, "the import's casing wins")
 }
 
+// HL-1067: imports merge by source term unless the options turn it off, so runs queued without
+// the key (TMS glossary copies, older clients) do not add a second copy of every concept.
+// The second fixture is another tool's export: its concept ID is not ours, it names no primary
+// term, and its source term differs only in case, so only the source-term lookup can match it.
+func TestImportDeduplicateDefaultsOnUnlessExplicitlyFalse(t *testing.T) {
+	existing, err := os.ReadFile(glossaryInterchangeFixturePath("dedupe-existing-concept.tbx"))
+	require.NoError(t, err)
+	otherTool, err := os.ReadFile(glossaryInterchangeFixturePath("dedupe-other-tool-export.tbx"))
+	require.NoError(t, err)
+	for _, tc := range []struct {
+		name     string
+		mode     string
+		options  string
+		concepts int
+	}{
+		{name: "merge without the key", mode: "merge", options: `{}`, concepts: 1},
+		{name: "merge with null", mode: "merge", options: `{"deduplicate":null}`, concepts: 1},
+		{name: "create without the key", mode: "create", options: `{}`, concepts: 1},
+		{name: "merge explicitly false", mode: "merge", options: `{"deduplicate":false}`, concepts: 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newGlossaryFixture(t)
+			first := f.importRun(t, "tbx", "merge", existing, `{}`)
+			require.NoError(t, f.process(t, first, "import"))
+			require.Equal(t, "completed", f.state(t, first).Status)
+
+			second := f.importRun(t, "tbx", tc.mode, otherTool, tc.options)
+			require.NoError(t, f.process(t, second, "import"))
+			require.Equal(t, "completed", f.state(t, second).Status)
+			require.Equal(t, tc.concepts, f.conceptCount(t))
+			if tc.mode == "merge" && tc.concepts == 1 {
+				require.Equal(t, 1, f.state(t, second).Counts["conceptsMerged"])
+				require.Len(t, f.terms(t), 3, "en-US, fr-FR and de-DE on the one concept")
+			}
+		})
+	}
+}
+
+func TestImportReplaceMergesSourceTermsWithinFileByDefault(t *testing.T) {
+	f := newGlossaryFixture(t)
+	body := "conceptId,locale,term,primaryTerm,description\n" +
+		"a,en-US,Checkout,Checkout,\n" +
+		"b,en-US,checkout,Pay,\n"
+	run := f.importRun(t, "csv", "replace", []byte(body), `{}`)
+	require.NoError(t, f.process(t, run, "import"))
+	require.Equal(t, "completed", f.state(t, run).Status)
+	require.Equal(t, 1, f.conceptCount(t), "concepts sharing a source term merge in every mode")
+}
+
 func TestImportWithDeduplicatePrefersExactCaseTerm(t *testing.T) {
 	f := newGlossaryFixture(t)
 	seed := "conceptId,locale,term,primaryTerm,description\n" +
