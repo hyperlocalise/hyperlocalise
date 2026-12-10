@@ -78,6 +78,94 @@ func TestJavaPropertiesReadsAndWritesLatin1(t *testing.T) {
 	}
 }
 
+func TestJavaPropertiesEscapesNewNonLatin1KeysInLatin1File(t *testing.T) {
+	// A key missing from an ISO-8859-1 template must be escaped, not cut to
+	// its low byte: "ключ" would otherwise start with ':' and become an empty key.
+	template := []byte("greeting=Gr\xfc\xdfe\n")
+	out, err := MarshalJavaProperties(template, map[string]string{
+		"greeting": "Grüße",
+		"ключ":     "З",
+		"emoji😀":   "ok",
+	})
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	want := "greeting=Gr\xfc\xdfe\n" +
+		"emoji\\uD83D\\uDE00=ok\n" +
+		"\\u043A\\u043B\\u044E\\u0447=\\u0417\n"
+	if string(out) != want {
+		t.Fatalf("got %q, want %q", out, want)
+	}
+	values, err := JavaPropertiesParser{}.Parse(out)
+	if err != nil {
+		t.Fatalf("reparse: %v", err)
+	}
+	if values["ключ"] != "З" || values["emoji😀"] != "ok" || values["greeting"] != "Grüße" {
+		t.Fatalf("reparsed values = %#v", values)
+	}
+}
+
+func TestJavaPropertiesNewKeyEncodingByFileEncoding(t *testing.T) {
+	tests := []struct {
+		name     string
+		template string
+		key      string
+		want     string
+	}{
+		{
+			name:     "ascii file with unicode escapes escapes new key",
+			template: "title=Caf\\u00e9\n",
+			key:      "ключ",
+			want:     "title=Caf\\u00e9\n\\u043A\\u043B\\u044E\\u0447=v\n",
+		},
+		{
+			name:     "utf-8 file keeps new key raw",
+			template: "title=Café\n",
+			key:      "ключ",
+			want:     "title=Café\nключ=v\n",
+		},
+		{
+			name:     "latin-1 file escapes latin-1 range key",
+			template: "title=Caf\xe9\n",
+			key:      "café",
+			want:     "title=Caf\xe9\ncaf\\u00E9=v\n",
+		},
+		{
+			name:     "latin-1 file escapes special and non-ascii key characters",
+			template: "title=Caf\xe9\n",
+			key:      "ключ ru",
+			want:     "title=Caf\xe9\n\\u043A\\u043B\\u044E\\u0447\\ ru=v\n",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			out, err := MarshalJavaProperties([]byte(tt.template), map[string]string{tt.key: "v"})
+			if err != nil {
+				t.Fatalf("marshal: %v", err)
+			}
+			if string(out) != tt.want {
+				t.Fatalf("got %q, want %q", out, tt.want)
+			}
+			values, err := JavaPropertiesParser{}.Parse(out)
+			if err != nil {
+				t.Fatalf("reparse: %v", err)
+			}
+			if values[tt.key] != "v" || values["title"] != "Café" {
+				t.Fatalf("reparsed values = %#v", values)
+			}
+		})
+	}
+}
+
+func TestJavaPropertiesLatin1OutputEscapesRunesAboveLatin1(t *testing.T) {
+	d := propertiesDocument{latin1: true}
+	got := string(d.encodeOutput("k=\u00e9\u0417\U0001F600\n"))
+	want := "k=\xe9\\u0417\\uD83D\\uDE00\n"
+	if got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+}
+
 func TestTOMLKeepsUnchangedValuesAsWritten(t *testing.T) {
 	template := []byte("note = \"\"\"\nTwo\nlines\"\"\"\nraw = 'C:\\path'\n")
 	values, err := TOMLParser{}.Parse(template)
