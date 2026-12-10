@@ -23,6 +23,7 @@ import type { ContentEditorDensity } from "./content-editor-density";
 import { useContentEditorRowPreferenceActions } from "./content-editor-row-preferences";
 import { contentEditorRowSizeMessages as messages } from "./content-editor-row-size.messages";
 import { useContentEditorWorkspace } from "./content-editor-workspace-context";
+import { CONTENT_EDITOR_TIPS } from "./store/content-editor-guidance-store";
 
 /**
  * One-time card for people whose account is on Comfortable rows (everyone who used
@@ -39,9 +40,14 @@ export const ContentEditorDensityPrompt = observer(function ContentEditorDensity
   const { setDensity } = useContentEditorRowPreferenceActions();
 
   // Wait for the account: the browser's copy may be stale, and new accounts start Compact.
-  if (!account || account.editorDensity !== "comfortable" || store.ui.densityPromptSeen) {
+  if (
+    !account ||
+    account.editorDensity !== "comfortable" ||
+    store.guidance.hasSeen(CONTENT_EDITOR_TIPS.densityPrompt)
+  ) {
     return null;
   }
+  const markSeen = () => store.guidance.markSeen(CONTENT_EDITOR_TIPS.densityPrompt);
 
   const title = intl.formatMessage(messages.promptTitle);
 
@@ -68,19 +74,14 @@ export const ContentEditorDensityPrompt = observer(function ContentEditorDensity
         </p>
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={() => store.ui.markDensityPromptSeen()}
-        >
+        <Button type="button" variant="ghost" size="sm" onClick={markSeen}>
           <FormattedMessage {...messages.promptKeep} />
         </Button>
         <Button
           type="button"
           size="sm"
           onClick={() => {
-            store.ui.markDensityPromptSeen();
+            markSeen();
             setDensity("compact");
           }}
         >

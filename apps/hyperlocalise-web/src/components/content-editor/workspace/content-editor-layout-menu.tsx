@@ -19,6 +19,7 @@ import {
   CaretDownIcon,
   LayoutIcon,
   SignpostIcon,
+  SquaresFourIcon,
 } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -36,6 +37,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { onboardingAnchorProps } from "@/components/onboarding/onboarding-flow";
 import { cn } from "@/lib/primitives/cn";
 
 import { isContentEditorDensity } from "./content-editor-density";
@@ -44,6 +46,7 @@ import { contentEditorLayoutMessages as messages } from "./content-editor-layout
 import { useContentEditorRowPreferenceActions } from "./content-editor-row-preferences";
 import { contentEditorRowSizeMessages as rowSizeMessages } from "./content-editor-row-size.messages";
 import { useContentEditorWorkspace } from "./content-editor-workspace-context";
+import { CONTENT_EDITOR_TIPS } from "./store/content-editor-guidance-store";
 import {
   CONTENT_EDITOR_COMPACT_ROW_PRESETS,
   CONTENT_EDITOR_LAYOUT_PRESET_IDS,
@@ -55,33 +58,44 @@ import { CONTENT_EDITOR_VIEWS } from "./views/content-editor-view-registry";
 export const CONTENT_EDITOR_LAYOUT_HELP_URL =
   "https://hyperlocalise.dev/platform/translation/editor-layout";
 
+/** The Layout button, which the layout tour points at. */
+export const CONTENT_EDITOR_LAYOUT_BUTTON_ANCHOR = "content-editor-layout-button";
+
 /**
- * The editor header's Layout menu: starting layouts, every panel (hidden ones unchecked,
- * so none is ever lost), row size, lock, undo and reset.
+ * The starting layouts this page offers, and picking one: the grid presets also switch
+ * to Compact rows. Read inside an observer.
  */
-export const ContentEditorLayoutMenu = observer(function ContentEditorLayoutMenu({
-  className,
-  onStartTour,
-}: {
-  className?: string;
-  /** Replays the layout tour; the item shows once the tour exists. */
-  onStartTour?: () => void;
-}) {
-  const intl = useIntl();
+export function useContentEditorLayoutPresets() {
   const store = useContentEditorWorkspace();
-  const layout = store.layout;
-  const { setDensity, setOneLine } = useContentEditorRowPreferenceActions();
+  const { setDensity } = useContentEditorRowPreferenceActions();
   // All languages needs every language's translations, which not every page loads.
   const hasAllLanguages = Boolean(store.viewInputs.inputs?.multilingual);
   const presets = CONTENT_EDITOR_LAYOUT_PRESET_IDS.filter(
     (preset) => preset !== "all-languages" || hasAllLanguages,
   );
   const applyPreset = (preset: ContentEditorLayoutPresetId) => {
-    layout.applyPreset(preset);
+    store.layout.applyPreset(preset);
     if (CONTENT_EDITOR_COMPACT_ROW_PRESETS.has(preset) && store.ui.density !== "compact") {
       setDensity("compact");
     }
   };
+  return { presets, applyPreset };
+}
+
+/**
+ * The editor header's Layout menu: starting layouts, every panel (hidden ones unchecked,
+ * so none is ever lost), row size, lock, undo and reset.
+ */
+export const ContentEditorLayoutMenu = observer(function ContentEditorLayoutMenu({
+  className,
+}: {
+  className?: string;
+}) {
+  const intl = useIntl();
+  const store = useContentEditorWorkspace();
+  const layout = store.layout;
+  const { setDensity, setOneLine } = useContentEditorRowPreferenceActions();
+  const { presets, applyPreset } = useContentEditorLayoutPresets();
 
   return (
     <DropdownMenu>
@@ -92,6 +106,7 @@ export const ContentEditorLayoutMenu = observer(function ContentEditorLayoutMenu
             variant="outline"
             size="sm"
             className={cn("h-7 gap-1.5 px-2", className)}
+            {...onboardingAnchorProps(CONTENT_EDITOR_LAYOUT_BUTTON_ANCHOR)}
           />
         }
       >
@@ -185,12 +200,14 @@ export const ContentEditorLayoutMenu = observer(function ContentEditorLayoutMenu
           <ArrowCounterClockwiseIcon aria-hidden />
           <FormattedMessage {...messages.resetLayout} />
         </DropdownMenuItem>
-        {onStartTour ? (
-          <DropdownMenuItem onClick={onStartTour}>
-            <SignpostIcon aria-hidden />
-            <FormattedMessage {...messages.takeTour} />
-          </DropdownMenuItem>
-        ) : null}
+        <DropdownMenuItem onClick={() => store.guidance.replayFlow(CONTENT_EDITOR_TIPS.firstRun)}>
+          <SquaresFourIcon aria-hidden />
+          <FormattedMessage {...messages.changeStartingLayout} />
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => store.guidance.replayFlow(CONTENT_EDITOR_TIPS.tour)}>
+          <SignpostIcon aria-hidden />
+          <FormattedMessage {...messages.takeTour} />
+        </DropdownMenuItem>
         <DropdownMenuItem
           render={<a href={CONTENT_EDITOR_LAYOUT_HELP_URL} target="_blank" rel="noreferrer" />}
         >

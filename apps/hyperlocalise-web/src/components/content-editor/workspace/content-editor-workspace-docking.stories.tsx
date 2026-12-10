@@ -20,6 +20,7 @@ import {
 } from "@/components/content-editor/shared/content-editor.fixture";
 
 import { ContentEditorWorkspaceContainer } from "./content-editor-workspace-container";
+import { markContentEditorFirstRunSeen } from "./store/content-editor-guidance-store.fixture";
 
 /*
  * Docking: dragging a panel onto every compass target (the five over a panel area and the
@@ -73,6 +74,8 @@ const meta = {
         localStorage.removeItem(key);
       }
     }
+    // The first-run card is a modal; these stories are about the workspace behind it.
+    markContentEditorFirstRunSeen();
   },
 } satisfies Meta<typeof ContentEditorWorkspaceContainer>;
 
@@ -424,4 +427,36 @@ export const KeyboardMove: Story = {
     ),
   ],
   play: async ({ canvasElement }) => playKeyboardMove(canvasElement),
+};
+
+function forgetTips() {
+  for (const key of Object.keys(localStorage)) {
+    if (key.startsWith("content-editor-tip:")) localStorage.removeItem(key);
+  }
+}
+
+/** Someone's first visit: the "How do you like to work?" card. */
+export const FirstRunCard: Story = {
+  decorators: KeyboardMove.decorators,
+  beforeEach: forgetTips,
+};
+
+/** Picking a starting layout on the first-run card, then the layout tour. */
+export const FirstRun: Story = {
+  decorators: KeyboardMove.decorators,
+  beforeEach: forgetTips,
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const picker = await body.findByRole("dialog", { name: "How do you like to work?" });
+    await userEvent.click(within(picker).getByRole("button", { name: /^Grid:/ }));
+
+    await body.findByText("This is where you translate");
+    await userEvent.click(body.getByRole("button", { name: "Next" }));
+    await body.findByText("Your tools live in panels");
+    await expect(
+      canvasElement.querySelector(
+        "[data-onboarding-highlight] [data-tab], [data-tab][data-onboarding-highlight]",
+      ),
+    ).not.toBeNull();
+  },
 };

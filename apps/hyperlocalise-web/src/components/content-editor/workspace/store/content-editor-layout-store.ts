@@ -51,6 +51,7 @@ import {
   moveContentEditorLayoutViewToSlot,
   normalizeContentEditorLayout,
   openContentEditorLayoutView,
+  placeContentEditorLayoutViewBeside,
   selectVisibleLayoutViews,
   toggleContentEditorLayoutCenterMaximized,
   type ContentEditorLayoutCollapsedSidebars,
@@ -542,6 +543,18 @@ export class ContentEditorLayoutStore {
       kind: "moved",
       view: id,
       slot,
+    });
+  }
+
+  /** Shows two panels at once: `view` in a new panel beside `neighbor`'s, with a toast. */
+  placeViewBeside(view: ContentEditorViewId, neighbor: ContentEditorViewId) {
+    if (this.isInPopout(view) || this.isInPopout(neighbor)) {
+      return;
+    }
+    this.requestChange((model) => placeContentEditorLayoutViewBeside(model, view, neighbor), {
+      kind: "beside",
+      view,
+      neighbor,
     });
   }
 

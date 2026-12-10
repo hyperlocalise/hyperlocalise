@@ -15,6 +15,7 @@
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 import {
+  CONTENT_EDITOR_DENSITY_PROMPT_SEEN_STORAGE_KEY,
   CONTENT_EDITOR_DENSITY_STORAGE_KEY,
   QUEUE_ROW_HEIGHT,
   SIDE_BY_SIDE_ROW_HEIGHT,
@@ -23,6 +24,10 @@ import {
   sideBySideRowEstimate,
   writeContentEditorDensity,
 } from "./content-editor-density";
+import {
+  CONTENT_EDITOR_TIPS,
+  createContentEditorGuidanceStore,
+} from "./store/content-editor-guidance-store";
 import { ContentEditorWorkspaceUiStore } from "./store/content-editor-workspace-ui-store";
 
 describe("content editor density", () => {
@@ -79,11 +84,21 @@ describe("content editor density", () => {
   });
 
   it("remembers that the Compact rows card was answered", () => {
-    const ui = new ContentEditorWorkspaceUiStore();
-    expect(ui.densityPromptSeen).toBe(false);
+    const guidance = createContentEditorGuidanceStore();
+    expect(guidance.hasSeen(CONTENT_EDITOR_TIPS.densityPrompt)).toBe(false);
 
-    ui.markDensityPromptSeen();
+    guidance.markSeen(CONTENT_EDITOR_TIPS.densityPrompt);
 
-    expect(new ContentEditorWorkspaceUiStore().densityPromptSeen).toBe(true);
+    expect(createContentEditorGuidanceStore().hasSeen(CONTENT_EDITOR_TIPS.densityPrompt)).toBe(
+      true,
+    );
+  });
+
+  it("counts the Compact rows card answered under its old key as seen", () => {
+    window.localStorage.setItem(CONTENT_EDITOR_DENSITY_PROMPT_SEEN_STORAGE_KEY, "true");
+
+    expect(createContentEditorGuidanceStore().hasSeen(CONTENT_EDITOR_TIPS.densityPrompt)).toBe(
+      true,
+    );
   });
 });

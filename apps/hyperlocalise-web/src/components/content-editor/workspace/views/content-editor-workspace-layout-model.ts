@@ -33,6 +33,7 @@ import {
   selectLayoutSlotOf,
   replaceLayoutTabsets,
   selectLayoutSlotTabsets,
+  unusedSplitId,
   type ContentEditorLayoutEdgeSlot,
 } from "./content-editor-workspace-layout-slots";
 
@@ -546,6 +547,65 @@ export function moveContentEditorLayoutViewToSlot(
   }
   const without = tabset ? removeLayoutView(model, view) : model;
   return placeLayoutView(without, view, { open: true, slot });
+}
+
+/**
+ * Shows two tools at once: takes `view` out of its tabset and puts it in a new panel
+ * beside `neighbor`'s, which shows `neighbor`. Sidebars stack the two (sidebars are
+ * narrow); the top, bottom and centre put them next to each other. Floating panels and
+ * surfaces are left alone.
+ */
+export function placeContentEditorLayoutViewBeside(
+  model: ContentEditorLayoutModel,
+  view: ContentEditorViewId,
+  neighbor: ContentEditorViewId,
+): ContentEditorLayoutModel {
+  if (view === neighbor || getContentEditorView(view).kind === "surface") {
+    return model;
+  }
+  const without = removeLayoutView(model, view);
+  const target = findLayoutViewTabset(without, neighbor);
+  if (!target || !findLayoutTabset(without.root, target.id)) {
+    return model;
+  }
+  const slot = selectLayoutSlotOf(without, target.id);
+  const isSide = slot === "left" || slot === "right";
+  let id = `${target.id}-${view}`;
+  for (let n = 2; findLayoutTabset(without.root, id); n += 1) id = `${target.id}-${view}-${n}`;
+  const placed: ContentEditorLayoutTabset = {
+    type: "tabset",
+    id,
+    size: 50,
+    collapsible: true,
+    tabPlacement: "top",
+    selectedId: view,
+    tabs: [createContentEditorLayoutViewTab(view)],
+  };
+  const shown: ContentEditorLayoutTabset = {
+    ...target,
+    selectedId: neighbor,
+    collapsed: false,
+    size: 50,
+  };
+  const pair: ContentEditorLayoutNode = {
+    type: "split",
+    id: unusedSplitId(without.root, `${target.id}-beside`),
+    orientation: isSide ? "vertical" : "horizontal",
+    children: [shown, placed],
+    // The pair takes the panel's place, and its share of the parent.
+    ...(target.size === undefined ? {} : { size: target.size }),
+  };
+  const visit = (node: ContentEditorLayoutNode): ContentEditorLayoutNode =>
+    node.type === "tabset"
+      ? node.id === target.id
+        ? pair
+        : node
+      : { ...node, children: node.children.map(visit) };
+  const next: ContentEditorLayoutModel = { ...without, root: visit(without.root) };
+  if (next.maximizedTabsetId === target.id) {
+    delete next.maximizedTabsetId;
+  }
+  return next;
 }
 
 /** Tucks the tabset showing a view into its rail, when it can collapse. */

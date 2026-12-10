@@ -1761,3 +1761,12 @@ html,
   overflow: hidden;
   overflow-wrap: anywhere;
 }
+
+/*
+ * Onboarding coach marks. `OnboardingFlowHost` marks the element a tip points at; the
+ * ring sits inside it, so it shows on elements that fill their container too.
+ */
+[data-onboarding-highlight] {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}

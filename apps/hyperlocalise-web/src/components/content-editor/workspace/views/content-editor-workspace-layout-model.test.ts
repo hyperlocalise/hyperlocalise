@@ -25,6 +25,7 @@ import {
   moveContentEditorLayoutViewToSlot,
   normalizeContentEditorLayout,
   openContentEditorLayoutView,
+  placeContentEditorLayoutViewBeside,
   selectVisibleLayoutViews,
   toggleContentEditorLayoutCenterMaximized,
   type ContentEditorLayoutModel,
@@ -295,5 +296,49 @@ describe("content editor layout model", () => {
     expect(maximized.maximizedTabsetId).toBe(CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID);
     expect(selectVisibleLayoutViews(maximized)).toEqual(["grid"]);
     expect(toggleContentEditorLayoutCenterMaximized(maximized)).toEqual(model);
+  });
+
+  it("stacks two sidebar tools to show them at once, in the sidebar's place", () => {
+    const base = createDefaultContentEditorLayout("strings");
+    const placed = placeContentEditorLayoutViewBeside(base, "qa", "tm");
+
+    expect(selectVisibleLayoutViews(placed)).toEqual(expect.arrayContaining(["tm", "qa"]));
+    const right = tabsets(placed).find((tabset) => tabset.id === "right");
+    expect(right?.tabs.map((tab) => tab.id)).not.toContain("qa");
+    expect(right?.selectedId).toBe("tm");
+    const qa = tabsets(placed).find((tabset) => tabset.tabs.some((tab) => tab.id === "qa"));
+    expect(qa?.tabs).toHaveLength(1);
+    expect(selectLayoutSlotOf(placed, qa!.id)).toBe("right");
+    // Normalizing keeps it, so it saves and reloads.
+    expect(collectLayoutViewIds(normalizeContentEditorLayout(placed, "strings"))).toEqual(
+      collectLayoutViewIds(base),
+    );
+  });
+
+  it("puts bottom panel tools next to each other", () => {
+    const base = moveContentEditorLayoutViewToSlot(
+      moveContentEditorLayoutViewToSlot(
+        createDefaultContentEditorLayout("strings"),
+        "qa",
+        "bottom",
+      ),
+      "comments",
+      "bottom",
+    );
+    const placed = placeContentEditorLayoutViewBeside(base, "comments", "qa");
+    const qa = tabsets(placed).find((tabset) => tabset.tabs.some((tab) => tab.id === "qa"))!;
+    const comments = tabsets(placed).find((tabset) =>
+      tabset.tabs.some((tab) => tab.id === "comments"),
+    )!;
+
+    expect(qa.id).not.toBe(comments.id);
+    expect(selectLayoutSlotOf(placed, comments.id)).toBe("bottom");
+    expect(selectVisibleLayoutViews(placed)).toEqual(expect.arrayContaining(["qa", "comments"]));
+  });
+
+  it("leaves surfaces and a panel beside itself alone", () => {
+    const base = createDefaultContentEditorLayout("strings");
+    expect(placeContentEditorLayoutViewBeside(base, "grid", "tm")).toBe(base);
+    expect(placeContentEditorLayoutViewBeside(base, "tm", "tm")).toBe(base);
   });
 });
