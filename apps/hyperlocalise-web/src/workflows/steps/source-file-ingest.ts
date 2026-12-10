@@ -149,6 +149,20 @@ export async function loadSourceFileImportSettingsStep(input: {
   return loadImportSettingsForIngest(input);
 }
 
+/** Saved import settings for `sourcePath` on its branch, or null when the file has none. */
+export async function loadSourceFileImportSettingsByPathStep(input: {
+  organizationId: string;
+  projectId: string;
+  sourcePath: string;
+  branchName?: string | null;
+}) {
+  "use step";
+  const { getRepositorySourceFileImportSettings } =
+    await import("@/lib/projects/files/source-file-import-settings");
+  const saved = await getRepositorySourceFileImportSettings(input);
+  return saved?.importSettings ?? null;
+}
+
 export async function writeSourceFileSegmentationSrxStep(
   sandboxId: string,
   settings: import("@/lib/projects/files/source-file-segmentation-schema").RepositorySourceFileSegmentationSettings,

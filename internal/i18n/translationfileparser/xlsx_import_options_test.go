@@ -370,6 +370,16 @@ func TestParseXLSXLocaleWithOptionsReadsMappedTargetColumn(t *testing.T) {
 	}
 }
 
+func TestParseXLSXLocaleWithoutOptionsDoesNotUseMappedRowKeys(t *testing.T) {
+	got, err := ParseXLSXLocale(headerlessMultilingualXLSX(t), "en", "fr")
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if _, ok := got["Strings!1:1"]; ok {
+		t.Fatalf("default parse keyed a headerless mapped row as Strings!1:1: %#v", got)
+	}
+}
+
 func TestMergedHeaderCellIsNotADataRowKey(t *testing.T) {
 	workbook := excelize.NewFile()
 	defer func() { _ = workbook.Close() }()

@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { CliImportSettings } from "@/lib/projects/files/import-settings-cli";
 import { z } from "zod";
 
 export const fileTranslationReportSchema = z.object({
@@ -95,15 +96,33 @@ export async function collectFileTranslationPageStep(input: {
    * written file, which has them as rendered (entities, layout whitespace).
    */
   writtenKeysByLocale: Record<string, string[]>;
+  /**
+   * The source's import settings, the same JSON `hl entries` and `hl run` already used. Mapped
+   * Excel rows and JSON/HTML filters key the file differently than the default layout, so collect
+   * must reread through them or written keys are missing from the extract.
+   */
+  importSettings?: CliImportSettings | null;
   /** Busts workflow step memoization when a new `hl run` finishes. */
   hlRunFingerprint?: string;
 }) {
   "use step";
-  const { readTranslatedFile, extractSandboxEntries } = await import("@/lib/translation/sandbox");
+  const { readTranslatedFile, extractSandboxEntries, writeFileToSandbox } =
+    await import("@/lib/translation/sandbox");
   const { hlEntriesPayloadToStringMap } = await import("@/lib/projects/files/hl-entries");
   const { sandboxEntriesLocaleOptions } = await import("@/lib/translation/sandbox-cli-release");
   const { extractHtmlIngestEntries, isHtmlTranslationSourcePath, utf8FromStoredFileContent } =
     await import("@/lib/projects/files/html-ingest-entries");
+  const { IMPORT_SETTINGS_SANDBOX_FILENAME } =
+    await import("@/lib/projects/files/import-settings-cli");
+  let importSettingsPath: string | undefined;
+  if (input.importSettings) {
+    await writeFileToSandbox(
+      input.sandboxId,
+      IMPORT_SETTINGS_SANDBOX_FILENAME,
+      Buffer.from(JSON.stringify(input.importSettings), "utf8"),
+    );
+    importSettingsPath = IMPORT_SETTINGS_SANDBOX_FILENAME;
+  }
   const htmlSource = isHtmlTranslationSourcePath(input.inputFilename);
   const delta: Record<string, Record<string, string>> = {};
   for (const [locale, filename] of Object.entries(input.outputFilenames)) {
@@ -111,11 +130,22 @@ export async function collectFileTranslationPageStep(input: {
     const confirmed = input.confirmed[locale] ?? {};
     if (htmlSource || isHtmlTranslationSourcePath(filename)) {
       if (writtenKeys.length === 0) continue;
+      let extracted: Record<string, string>;
+      if (importSettingsPath) {
+        const htmlExtracted = await extractSandboxEntries(input.sandboxId, filename, {
+          sourcePath: input.inputFilename,
+          importSettingsPath,
+        });
+        if (!htmlExtracted.ok) throw new Error("failed to extract completed translations");
+        extracted = hlEntriesPayloadToStringMap(htmlExtracted.entries);
+      } else {
+        extracted = extractHtmlIngestEntries(
+          utf8FromStoredFileContent(await readTranslatedFile(input.sandboxId, filename)),
+        );
+      }
       const collected = collectHtmlTranslationPageEntries({
         sourceEntries: input.sourceEntries,
-        extracted: extractHtmlIngestEntries(
-          utf8FromStoredFileContent(await readTranslatedFile(input.sandboxId, filename)),
-        ),
+        extracted,
         confirmed,
         writtenKeys,
       });
@@ -131,6 +161,7 @@ export async function collectFileTranslationPageStep(input: {
     const extracted = await extractSandboxEntries(input.sandboxId, filename, {
       sourcePath: input.inputFilename,
       ...sandboxEntriesLocaleOptions(filename, input.sourceLocale, locale),
+      ...(importSettingsPath ? { importSettingsPath } : {}),
     });
     if (!extracted.ok) throw new Error("failed to extract completed translations");
     const collected = collectCompletedTranslationPageEntries({
