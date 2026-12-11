@@ -173,6 +173,50 @@ func TestScreenshotStoreRejectsInvalidUploadAndAmbiguousKeys(t *testing.T) {
 	require.Equal(t, "b.json", *added[0].FilePath)
 }
 
+func TestScreenshotStoreBindsKeysOnDefaultBranchWhenClonesExist(t *testing.T) {
+	f := newDBFixture(t)
+	f.store.objects = screenshotObjects(t)
+	f.sourceFile(t, "en.json")
+	main := f.createString(t, "en.json", "home.title", "Home", nil)
+
+	var cloneFile string
+	require.NoError(t, f.pool.QueryRow(t.Context(), `INSERT INTO repository_source_files
+		(organization_id, project_id, source_path, branch_name)
+		VALUES ($1, $2, 'en.json', 'feature-checkout') RETURNING id`,
+		f.actor.OrganizationID, f.project).Scan(&cloneFile))
+	var clone string
+	require.NoError(t, f.pool.QueryRow(t.Context(), `INSERT INTO project_translation_keys
+		(organization_id, project_id, repository_source_file_id, key, source_text, normalized_source_text, branch_name, imported_source_text)
+		SELECT organization_id, project_id, $1, key, source_text, normalized_source_text, 'feature-checkout', imported_source_text
+		FROM project_translation_keys WHERE id = $2
+		RETURNING id`, cloneFile, main.ID).Scan(&clone))
+	require.NotEqual(t, main.ID, clone)
+
+	png := mustScreenshotPNG(t, 2, 2)
+	created, err := f.store.createScreenshot(t.Context(), f.actor, f.project, screenshotCreate{
+		Filename: "home.png", ContentType: "image/png", ByteSize: int64(len(png)),
+	})
+	require.NoError(t, err)
+
+	byKey, err := f.store.upsertScreenshotMarkers(t.Context(), f.actor, f.project, created.Screenshot.ID, []screenshotMarkerInput{{
+		Key: "home.title", FilePath: "en.json",
+	}})
+	require.NoError(t, err)
+	require.Equal(t, main.ID, byKey[0].StringID)
+
+	byName, err := f.store.upsertScreenshotMarkers(t.Context(), f.actor, f.project, created.Screenshot.ID, []screenshotMarkerInput{{
+		Key: "home.title",
+	}})
+	require.NoError(t, err)
+	require.Equal(t, main.ID, byName[0].StringID)
+
+	byCloneID, err := f.store.upsertScreenshotMarkers(t.Context(), f.actor, f.project, created.Screenshot.ID, []screenshotMarkerInput{{
+		StringID: clone,
+	}})
+	require.NoError(t, err)
+	require.Equal(t, clone, byCloneID[0].StringID)
+}
+
 func TestScreenshotStoreRequiresNativeAndStorage(t *testing.T) {
 	f := newDBFixture(t)
 	_, err := f.store.createScreenshot(t.Context(), f.actor, f.project, screenshotCreate{

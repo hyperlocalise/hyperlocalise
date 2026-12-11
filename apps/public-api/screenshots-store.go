@@ -753,7 +753,8 @@ type resolvedScreenshotString struct {
 
 // resolveScreenshotStrings resolves every input with at most two queries, one for string ids
 // and one for keys, instead of one per input. A key found in more than one file, after the
-// input's filePath narrows it, is ambiguous.
+// input's filePath narrows it, is ambiguous. Key names resolve on the default branch: each
+// version clone copies the same key and path, and the public API has no branch parameter.
 func resolveScreenshotStrings(ctx context.Context, db screenshotExec, actor principal, scope projectScope, inputs []screenshotMarkerInput) ([]resolvedScreenshotString, error) {
 	var ids, keys []string
 	seenIDs, seenKeys := map[string]bool{}, map[string]bool{}
@@ -774,14 +775,15 @@ func resolveScreenshotStrings(ctx context.Context, db screenshotExec, actor prin
 	}
 	byID := map[string]resolvedScreenshotString{}
 	byKey := map[string][]resolvedScreenshotString{}
-	load := func(condition string, values []string, add func(resolvedScreenshotString)) error {
+	load := func(condition string, values []string, extra []any, add func(resolvedScreenshotString)) error {
 		if len(values) == 0 {
 			return nil
 		}
+		args := append([]any{actor.OrganizationID, scope.ID, values}, extra...)
 		rows, err := db.Query(ctx, `SELECT k.id, k.key, f.source_path `+stringFrom+`
 			WHERE k.organization_id = $1 AND k.project_id = $2 AND `+condition+`
 			ORDER BY k.id`,
-			actor.OrganizationID, scope.ID, values)
+			args...)
 		if err != nil {
 			return fmt.Errorf("resolve screenshot strings: %w", err)
 		}
@@ -795,10 +797,10 @@ func resolveScreenshotStrings(ctx context.Context, db screenshotExec, actor prin
 		}
 		return rows.Err()
 	}
-	if err := load("k.id = ANY($3::uuid[])", ids, func(item resolvedScreenshotString) { byID[item.id] = item }); err != nil {
+	if err := load("k.id = ANY($3::uuid[])", ids, nil, func(item resolvedScreenshotString) { byID[item.id] = item }); err != nil {
 		return nil, err
 	}
-	if err := load("k.key = ANY($3::text[])", keys, func(item resolvedScreenshotString) {
+	if err := load("k.branch_name = $4 AND k.key = ANY($3::text[])", keys, []any{defaultBranchName}, func(item resolvedScreenshotString) {
 		byKey[item.key] = append(byKey[item.key], item)
 	}); err != nil {
 		return nil, err
