@@ -100,5 +100,12 @@ describe("screenshotFileStem", () => {
     expect(screenshotFileStem("Checkout/Pay button")).toBe("Checkout/Pay-button");
     expect(screenshotFileStem("../../etc/passwd")).toBe("etc/passwd");
     expect(() => screenshotFileStem("//")).toThrow();
+    expect(screenshotFileStem("-.home--/a b-")).toBe("home/a-b");
+  });
+
+  it("stays fast on long runs of dashes", () => {
+    const started = performance.now();
+    expect(screenshotFileStem(`${"-".repeat(100_000)}x${"-".repeat(100_000)}!`)).toBe("x");
+    expect(performance.now() - started).toBeLessThan(1000);
   });
 });

@@ -110,15 +110,26 @@ export async function hyperlocaliseScreenshot(
 export function screenshotFileStem(name: string): string {
   const segments = name
     .split("/")
-    .map((segment) =>
-      segment
-        .trim()
-        .replace(/[^A-Za-z0-9._-]+/g, "-")
-        .replace(/^[.-]+|-+$/g, ""),
-    )
+    .map((segment) => trimStemSegment(segment.trim().replace(/[^A-Za-z0-9._-]+/g, "-")))
     .filter((segment) => segment.length > 0);
   if (segments.length === 0) {
     throw new Error(`Screenshot name ${JSON.stringify(name)} has no usable characters`);
   }
   return segments.join("/");
+}
+
+/**
+ * Drops leading `.` and `-` (so no segment is `..` or hidden) and trailing `-`. A loop
+ * instead of a regex keeps this linear on long runs of `-`.
+ */
+function trimStemSegment(segment: string): string {
+  let start = 0;
+  while (start < segment.length && (segment[start] === "." || segment[start] === "-")) {
+    start++;
+  }
+  let end = segment.length;
+  while (end > start && segment[end - 1] === "-") {
+    end--;
+  }
+  return segment.slice(start, end);
 }
