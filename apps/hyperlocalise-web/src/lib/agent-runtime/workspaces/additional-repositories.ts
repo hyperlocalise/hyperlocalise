@@ -17,8 +17,8 @@ import { buildBitbucketCloneUrl, isBitbucketRepositoryFullName } from "@/lib/bit
 import { BITBUCKET_GIT_TOKEN_USERNAME } from "@/lib/bitbucket/constants";
 import { loadBitbucketAccess } from "@/lib/bitbucket/pipes";
 import { resolveGitLabAccess } from "@/lib/gitlab/access";
-import { buildGitLabCloneUrl } from "@/lib/gitlab/client";
-import { GITLAB_GIT_OAUTH_USERNAME } from "@/lib/gitlab/constants";
+import { GITLAB_API_ORIGIN } from "@/lib/gitlab/constants";
+import { writeGitLabArchiveToSandbox } from "@/lib/gitlab/gitlab-archive-sandbox";
 import { resolveGitLabPipesWorkosUserId } from "@/lib/gitlab/pipes";
 import { createLogger, serializeErrorForLog } from "@/lib/log";
 import { isErr } from "@/lib/primitives/result/results";
@@ -44,7 +44,13 @@ const ALREADY_CLONED_EXIT_CODE = 10;
  */
 const PREPARE_CLONE_SCRIPT = `if [ -d "$1/.git" ] && git -C "$1" rev-parse --verify --quiet HEAD >/dev/null 2>&1; then exit ${ALREADY_CLONED_EXIT_CODE}; fi; rm -rf -- "$1"`;
 
-type CloneSource = { url: string; username: string; password: string };
+/**
+ * How a repository reaches the sandbox. GitLab never uses `git`: its checkout comes through
+ * go-svc so the traffic leaves from the fixed VPC addresses GitLab servers allow-list.
+ */
+type CloneSource =
+  | { kind: "git"; url: string; username: string; password: string }
+  | { kind: "gitlab-archive"; baseUrl: string; accessToken: string };
 
 export type AdditionalRepositoryCloneResult = {
   repository: RepositoryRef;
@@ -82,6 +88,7 @@ async function resolveCloneSource(
       const octokit = await getInstallationOctokit(resolution.context.installationId);
       const { token } = (await octokit.auth({ type: "installation" })) as { token: string };
       return {
+        kind: "git",
         url: `https://github.com/${resolution.context.repositoryFullName}.git`,
         username: "x-access-token",
         password: token,
@@ -102,9 +109,9 @@ async function resolveCloneSource(
         return null;
       }
       return {
-        url: buildGitLabCloneUrl(access.value.baseUrl, repository.fullName),
-        username: GITLAB_GIT_OAUTH_USERNAME,
-        password: access.value.accessToken,
+        kind: "gitlab-archive",
+        baseUrl: access.value.baseUrl ?? GITLAB_API_ORIGIN,
+        accessToken: access.value.accessToken,
       };
     }
     case "bitbucket": {
@@ -116,6 +123,7 @@ async function resolveCloneSource(
         return null;
       }
       return {
+        kind: "git",
         url: buildBitbucketCloneUrl(repository.fullName),
         username: BITBUCKET_GIT_TOKEN_USERNAME,
         password: access.value.accessToken,
@@ -171,6 +179,20 @@ export async function cloneAdditionalRepositories(input: {
       if (!source) {
         log.warn({ provider: repository.provider }, "additional repository access unavailable");
         results.push({ repository, path, status: "failed" });
+        continue;
+      }
+      if (source.kind === "gitlab-archive") {
+        // Default branch, latest commit, the same as the `git clone --depth=1` below.
+        await writeGitLabArchiveToSandbox({
+          sandbox,
+          baseUrl: source.baseUrl,
+          accessToken: source.accessToken,
+          repositoryFullName: repository.fullName,
+          revision: "HEAD",
+          depth: 1,
+          pathPrefix: path,
+        });
+        results.push({ repository, path, status: "cloned" });
         continue;
       }
       const authorization = Buffer.from(`${source.username}:${source.password}`).toString("base64");

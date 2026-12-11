@@ -21,10 +21,9 @@ import { isErr } from "@/lib/primitives/result/results";
 
 import { resolveGitLabAccess } from "./access";
 import { GITLAB_API_ORIGIN } from "./constants";
-import { extractTarGzFiles, fetchGitLabArchiveViaGoSvc } from "./gitlab-egress";
+import { writeGitLabArchiveToSandbox } from "./gitlab-archive-sandbox";
 
 const logger = createLogger("gitlab-repository-sandbox");
-const SANDBOX_WRITE_BATCH_SIZE = 100;
 
 function gitlabRepositorySandboxRevisionKind(
   context: RepositoryAgentGitLabContext,
@@ -96,28 +95,20 @@ async function createGitlabSandboxFromGoSvcArchive(input: {
   log.info("creating empty sandbox for go-svc gitlab archive");
   const workspace = await createVercelSandboxWorkspace({ timeoutMs: input.timeoutMs });
   try {
-    const archive = await fetchGitLabArchiveViaGoSvc({
+    const sandbox = await Sandbox.get({ name: workspace.id });
+    const written = await writeGitLabArchiveToSandbox({
+      sandbox,
       baseUrl: input.baseUrl,
       repositoryFullName: input.repositoryFullName,
       revision: input.revision,
       depth: input.depth,
       accessToken: input.accessToken,
     });
-    if (input.depth > 1 && archive.depth === 1) {
+    if (input.depth > 1 && written.depth === 1) {
       log.warn(
-        { requestedDepth: input.depth, depth: archive.depth },
+        { requestedDepth: input.depth, depth: written.depth },
         "gitlab history too large; sandbox has only the latest commit",
       );
-    }
-    const files = extractTarGzFiles(archive.archive);
-    const sandbox = await Sandbox.get({ name: workspace.id });
-    for (let i = 0; i < files.length; i += SANDBOX_WRITE_BATCH_SIZE) {
-      const batch = files.slice(i, i + SANDBOX_WRITE_BATCH_SIZE).map((file) => ({
-        path: file.path,
-        content: file.content,
-        mode: file.mode,
-      }));
-      await sandbox.writeFiles(batch);
     }
     log.info({ sandboxId: workspace.id }, "vercel gitlab sandbox populated from go-svc archive");
     return workspace.id;
