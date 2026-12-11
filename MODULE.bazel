@@ -39,6 +39,7 @@ use_repo(
     "com_github_subosito_gotenv",
     "com_github_tetratelabs_wazero",
     "com_github_tidwall_jsonc",
+    "com_github_translated_lara_go",
     "com_github_valkey_io_valkey_go",
     "com_github_workos_workos_go_v10",
     "com_github_xuri_excelize_v2",

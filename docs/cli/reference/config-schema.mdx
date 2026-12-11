@@ -50,10 +50,11 @@ description: "Reference for the fields in the Hyperlocalise CLI i18n config: loc
 
 ## `mt`
 
-- `profiles` map of profile name -> `{ provider, api_key_env, base_url }`
-- supported providers: `google` | `deepl`
-- `api_key_env` (required): name of the environment variable holding the API key
-- `base_url`: optional for `google`; required for `deepl` and must be `https://api.deepl.com` or `https://api-free.deepl.com`
+- `profiles` map of profile name -> `{ provider, api_key_env, access_key_id_env, access_key_secret_env, base_url }`
+- supported providers: `google` | `deepl` | `lara`
+- `api_key_env` (required for `google` and `deepl`): name of the environment variable holding the API key
+- `access_key_id_env`, `access_key_secret_env` (required for `lara`): names of the environment variables holding the Lara access key ID and secret
+- `base_url`: optional for `google` and `lara`; required for `deepl` and must be `https://api.deepl.com` or `https://api-free.deepl.com`
 
 ## `storage`
 

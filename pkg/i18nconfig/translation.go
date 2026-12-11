@@ -12,6 +12,7 @@ const (
 
 	mtProviderGoogle = "google"
 	mtProviderDeepL  = "deepl"
+	mtProviderLara   = "lara"
 )
 
 type TranslationConfig struct {
@@ -43,6 +44,7 @@ type MTProfile struct {
 	AccessKeyIDEnv     string `json:"access_key_id_env,omitempty"`
 	SecretAccessKeyEnv string `json:"secret_access_key_env,omitempty"`
 	SessionTokenEnv    string `json:"session_token_env,omitempty"`
+	AccessKeySecretEnv string `json:"access_key_secret_env,omitempty"`
 	Region             string `json:"region,omitempty"`
 	BaseURL            string `json:"base_url,omitempty"`
 	CustomModel        string `json:"custom_model,omitempty"`
@@ -87,6 +89,13 @@ func validateMTProfile(fieldPrefix string, profile MTProfile) error {
 		}
 		if strings.TrimSpace(profile.BaseURL) == "" {
 			return fmt.Errorf("%s.base_url: must not be empty", fieldPrefix)
+		}
+	case mtProviderLara:
+		if strings.TrimSpace(profile.AccessKeyIDEnv) == "" {
+			return fmt.Errorf("%s.access_key_id_env: must not be empty", fieldPrefix)
+		}
+		if strings.TrimSpace(profile.AccessKeySecretEnv) == "" {
+			return fmt.Errorf("%s.access_key_secret_env: must not be empty", fieldPrefix)
 		}
 	default:
 		return fmt.Errorf("%s.provider: unsupported provider %q", fieldPrefix, profile.Provider)
