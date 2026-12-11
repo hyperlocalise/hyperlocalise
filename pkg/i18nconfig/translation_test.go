@@ -204,6 +204,28 @@ func TestLoadTranslationRouting(t *testing.T) {
 			errContains: "mt.profiles.deepl.base_url: must not be empty",
 		},
 		{
+			name: "mt profile lara missing access key id env",
+			content: `{
+			  "locales": {"source": "en-US", "targets": ["es-ES"]},
+			  "buckets": {"ui": {"files": [{"from": "a", "to": "b"}]}},
+			  "groups": {"g": {"targets": ["es-ES"], "buckets": ["ui"]}},
+			  "llm": {"profiles": {"default": {"provider": "openai", "model": "x", "prompt": "p"}}},
+			  "mt": {"profiles": {"lara": {"provider": "lara", "access_key_secret_env": "LARA_ACCESS_KEY_SECRET"}}}
+			}`,
+			errContains: "mt.profiles.lara.access_key_id_env: must not be empty",
+		},
+		{
+			name: "mt profile lara missing access key secret env",
+			content: `{
+			  "locales": {"source": "en-US", "targets": ["es-ES"]},
+			  "buckets": {"ui": {"files": [{"from": "a", "to": "b"}]}},
+			  "groups": {"g": {"targets": ["es-ES"], "buckets": ["ui"]}},
+			  "llm": {"profiles": {"default": {"provider": "openai", "model": "x", "prompt": "p"}}},
+			  "mt": {"profiles": {"lara": {"provider": "lara", "access_key_id_env": "LARA_ACCESS_KEY_ID"}}}
+			}`,
+			errContains: "mt.profiles.lara.access_key_secret_env: must not be empty",
+		},
+		{
 			name: "mt profile amazon is not yet an accepted provider",
 			content: `{
 			  "locales": {"source": "en-US", "targets": ["es-ES"]},

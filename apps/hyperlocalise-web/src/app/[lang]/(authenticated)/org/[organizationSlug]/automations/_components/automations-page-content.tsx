@@ -13,12 +13,14 @@
  * Version 2.0 or later.
  */
 import Link from "next/link";
+import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api-client-instance";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { createAutomationsApi } from "./automations-api";
 import type { AutomationListFilters } from "./automations-page-view-model";
@@ -103,6 +105,27 @@ export function AutomationsPageContent({
     enabled: workflowsListed,
     queryFn: () => injectedVisualWorkflowsApi.listVisualWorkflows(organizationSlug),
   });
+  const { client: goSvcClient, loading: accessTokenLoading } = useGoSvcClient();
+  // Names for the Project column. A project's own list has no such column. Same key as the
+  // automation editor's project picker, so the two share one request.
+  const projectsQuery = useQuery({
+    queryKey: ["projects", organizationSlug],
+    enabled: !projectId && !accessTokenLoading,
+    queryFn: async () => {
+      const body = await goSvcClient.project.list(organizationSlug);
+      return body.projects ?? [];
+    },
+  });
+  const projectNames = useMemo(() => {
+    if (projectId) {
+      return undefined;
+    }
+    if (projectsQuery.data) {
+      return new Map(projectsQuery.data.map((project) => [project.id, project.name]));
+    }
+    // A failed lookup still shows the list; its project cells read as unknown.
+    return projectsQuery.isError ? new Map<string, string>() : undefined;
+  }, [projectId, projectsQuery.data, projectsQuery.isError]);
   const autoReviewQuery = useQuery({
     queryKey: githubAutoReviewQueryKey(organizationSlug),
     enabled: !projectId,
@@ -132,6 +155,7 @@ export function AutomationsPageContent({
       automations={automationsQuery.data ?? []}
       visualWorkflows={visualWorkflowsQuery.data ?? []}
       workflowsAvailable={workflowsListed}
+      projectNames={projectNames}
       initialTypeFilter={initialTypeFilter}
       assistant={assistant}
       isLoading={automationsQuery.isLoading || (workflowsListed && visualWorkflowsQuery.isLoading)}
