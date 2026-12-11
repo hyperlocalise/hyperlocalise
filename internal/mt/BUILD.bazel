@@ -10,13 +10,17 @@ go_library(
         "engine.go",
         "errors.go",
         "google.go",
+        "lara.go",
         "microsoft.go",
         "types.go",
         "validate.go",
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/mt",
     visibility = ["//:__subpackages__"],
-    deps = ["@org_golang_x_text//language"],
+    deps = [
+        "@com_github_translated_lara_go//lara",
+        "@org_golang_x_text//language",
+    ],
 )
 
 go_test(
@@ -27,6 +31,7 @@ go_test(
         "deepl_test.go",
         "errors_test.go",
         "google_test.go",
+        "lara_test.go",
         "microsoft_test.go",
         "testhelpers_test.go",
         "validate_test.go",

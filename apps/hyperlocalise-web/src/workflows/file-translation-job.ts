@@ -53,7 +53,6 @@ import { imageGlossaryRetryFeedback } from "@/lib/projects/files/image-translati
 import { hyperlocaliseImageModelId } from "@/lib/providers/managed-model-ids";
 import type { JobEventInput } from "@/lib/job-events/job-events-contract";
 import {
-  captureFileAnalysisStep,
   captureFileCompletionsStep,
   claimTranslationJobStep,
   completeFileTranslationJobStep,
@@ -75,7 +74,7 @@ import {
   persistDocumentVariantBytesStep,
   recordJobEventsStep,
   resolveFilePretranslationPolicyStep,
-  reuseFileTranslationMemoryEntriesStep,
+  prepareFileLocaleMemoryStep,
   storeOutputFileStep,
 } from "./steps/translation-job";
 import { enqueueFileTranslationFollowUpStep } from "./steps/file-translation-follow-up";
@@ -112,6 +111,20 @@ import {
 
 const PDF_SCRIPT_UNSUPPORTED_MESSAGE = "pdf script unsupported";
 const PDF_RENDER_FAILED_MESSAGE = "pdf render failed";
+/** Strings in a file from which fewer languages are prepared at once. */
+const LARGE_FILE_STRING_COUNT = 2_000;
+const PREPARATION_CONCURRENCY = 4;
+const LARGE_FILE_PREPARATION_CONCURRENCY = 2;
+
+/**
+ * How many languages are prepared against the memory at once. Each holds its own matches and
+ * copies of the file's strings in one function, so a large file prepares fewer side by side.
+ */
+function filePreparationConcurrency(stringCount: number): number {
+  return stringCount >= LARGE_FILE_STRING_COUNT
+    ? LARGE_FILE_PREPARATION_CONCURRENCY
+    : PREPARATION_CONCURRENCY;
+}
 
 function shellSingleQuote(value: string) {
   return value.replaceAll("'", "'\\''");
@@ -1377,35 +1390,30 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
       Object.keys(sourceEntries).length * parsedInput.targetLocales.length,
     );
     const outputPattern = getSandboxOutputFilenamePattern(hlOutputBaseFilename);
-    const PREPARATION_CONCURRENCY = 4;
+    const preparationConcurrency = filePreparationConcurrency(sourceEntryCount);
     for (
       let offset = 0;
       offset < parsedInput.targetLocales.length;
-      offset += PREPARATION_CONCURRENCY
+      offset += preparationConcurrency
     ) {
       await Promise.all(
         parsedInput.targetLocales
-          .slice(offset, offset + PREPARATION_CONCURRENCY)
+          .slice(offset, offset + preparationConcurrency)
           .map(async (targetLocale) => {
             let tmPrefilled: Record<string, string> = {};
             let tmScores: Record<string, number> = {};
             if (sourceEntries) {
-              await captureFileAnalysisStep({
+              const tmReuse = await prepareFileLocaleMemoryStep({
                 organizationId,
                 projectId: claim.job.projectId,
                 jobId: claim.job.id,
                 sourceLocale: parsedInput.sourceLocale,
                 targetLocale,
                 sourceEntries,
+                reuseMemory: !parsedInput.ignoreTranslationMemory,
+                memoryThreshold: pretranslation.memoryThreshold,
               });
               if (!parsedInput.ignoreTranslationMemory) {
-                const tmReuse = await reuseFileTranslationMemoryEntriesStep({
-                  projectId: claim.job.projectId,
-                  sourceLocale: parsedInput.sourceLocale,
-                  targetLocale,
-                  sourceEntries,
-                  memoryThreshold: pretranslation.memoryThreshold,
-                });
                 const tmChecked = partitionPrefillsByCustomPlaceholders({
                   sourceEntries,
                   prefills: tmReuse.prefilled,

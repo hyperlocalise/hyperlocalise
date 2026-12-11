@@ -50,14 +50,6 @@ const CUSTOMER_LOGOS: readonly CustomerLogo[] = [
     className: "h-5 sm:h-6",
   },
   {
-    id: "wall-st-rank",
-    src: "/images/customers/wall-st-rank-logo.svg",
-    alt: heroSectionMessages.wallStRankAlt,
-    width: 3044,
-    height: 600,
-    className: "h-6 sm:h-7",
-  },
-  {
     id: "tourfinder",
     src: "/images/customers/tourfinder-logo.png",
     alt: heroSectionMessages.tourfinderAlt,

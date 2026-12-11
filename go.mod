@@ -45,6 +45,7 @@ require (
 	github.com/subosito/gotenv v1.6.0
 	github.com/tetratelabs/wazero v1.12.0
 	github.com/tidwall/jsonc v0.3.4
+	github.com/translated/lara-go v1.12.2
 	github.com/turbopuffer/turbopuffer-go/v2 v2.10.0
 	github.com/valkey-io/valkey-go v1.0.80
 	github.com/workos/workos-go/v10 v10.8.0

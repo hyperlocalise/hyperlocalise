@@ -113,6 +113,69 @@ func TestMTEngineFactoryBuildSelectedDeepLResolvesCredentialsAndBaseURL(t *testi
 	}
 }
 
+func TestMTEngineFactoryBuildSelectedLaraResolvesAccessKey(t *testing.T) {
+	profiles := map[string]config.MTProfile{
+		"lara": {Provider: "Lara", AccessKeyIDEnv: "LARA_ACCESS_KEY_ID", AccessKeySecretEnv: "LARA_ACCESS_KEY_SECRET"},
+	}
+	lookupEnv := lookupEnvFromMap(map[string]string{
+		"LARA_ACCESS_KEY_ID":     "lara-id",
+		"LARA_ACCESS_KEY_SECRET": "lara-secret",
+	})
+	ctor := &fakeConstructor{engine: &fakeMTEngine{id: "lara-engine"}}
+	registrations := map[string]mtProviderRegistration{
+		mtProviderLara: {constructor: ctor.construct, resolveConfig: resolveLaraConfig},
+	}
+
+	f := newTestMTEngineFactory(profiles, lookupEnv, registrations)
+
+	if err := f.BuildSelected([]string{"lara"}); err != nil {
+		t.Fatalf("BuildSelected: %v", err)
+	}
+	want := mt.Config{AccessKeyID: "lara-id", AccessKeySecret: "lara-secret"}
+	if ctor.calls != 1 || ctor.configs[0] != want {
+		t.Fatalf("constructor calls=%d configs=%+v, want one call with %+v", ctor.calls, ctor.configs, want)
+	}
+}
+
+func TestMTEngineFactoryLaraMissingSecretFailsSafely(t *testing.T) {
+	profiles := map[string]config.MTProfile{
+		"lara": {Provider: "lara", AccessKeyIDEnv: "LARA_ACCESS_KEY_ID", AccessKeySecretEnv: "LARA_ACCESS_KEY_SECRET"},
+	}
+	lookupEnv := lookupEnvFromMap(map[string]string{"LARA_ACCESS_KEY_ID": "lara-id"})
+	f := newTestMTEngineFactory(profiles, lookupEnv, defaultMTProviderRegistrations())
+
+	err := f.BuildSelected([]string{"lara"})
+	var cfgErr *MTEngineConfigError
+	if !errors.As(err, &cfgErr) || cfgErr.Field != "access_key_secret_env" {
+		t.Fatalf("BuildSelected error=%v, want access_key_secret_env MTEngineConfigError", err)
+	}
+	if strings.Contains(err.Error(), "lara-id") {
+		t.Fatalf("error leaks credential: %v", err)
+	}
+}
+
+func TestMTEngineFactoryDefaultRegistrationsBuildLaraEngine(t *testing.T) {
+	profiles := map[string]config.MTProfile{
+		"lara": {Provider: "lara", AccessKeyIDEnv: "LARA_ACCESS_KEY_ID", AccessKeySecretEnv: "LARA_ACCESS_KEY_SECRET"},
+	}
+	lookupEnv := lookupEnvFromMap(map[string]string{
+		"LARA_ACCESS_KEY_ID":     "lara-id",
+		"LARA_ACCESS_KEY_SECRET": "lara-secret",
+	})
+	f := newTestMTEngineFactory(profiles, lookupEnv, defaultMTProviderRegistrations())
+
+	if err := f.BuildSelected([]string{"lara"}); err != nil {
+		t.Fatalf("BuildSelected: %v", err)
+	}
+	engine, err := f.Engine("lara")
+	if err != nil {
+		t.Fatalf("Engine: %v", err)
+	}
+	if _, ok := engine.(*mt.LaraClient); !ok {
+		t.Fatalf("engine=%T, want *mt.LaraClient", engine)
+	}
+}
+
 func TestMTEngineFactoryMissingEnvVarOnlyFailsWhenProfileSelected(t *testing.T) {
 	profiles := map[string]config.MTProfile{
 		"broken-google": {Provider: "google", APIKeyEnv: "MISSING_GOOGLE_KEY"},

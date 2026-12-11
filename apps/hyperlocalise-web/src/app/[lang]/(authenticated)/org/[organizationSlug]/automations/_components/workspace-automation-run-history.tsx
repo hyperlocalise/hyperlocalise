@@ -16,6 +16,7 @@ import { useState, type ReactNode } from "react";
 import { CaretRightIcon, CheckIcon, CopyIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import { MarkdownContent } from "@/components/markdown-editor/markdown-editor";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type {
@@ -32,10 +33,18 @@ import {
   isIsoDateTime,
   isRunSummaryRecord,
   resolveRunHeadline,
+  resolveRunReport,
   runHasDetails,
 } from "./workspace-automation-run-summary";
 
 const EMPTY_CELL = "—";
+// Agent reports use ## and ### headings; at their editor size they overpower a table row.
+const RUN_REPORT_CONTENT_CLASS = cn(
+  "px-0 py-0 text-foreground",
+  "[&_h1]:mt-4 [&_h1]:mb-1.5 [&_h1]:text-sm [&_h1:first-child]:mt-0",
+  "[&_h2]:mt-4 [&_h2]:mb-1.5 [&_h2]:text-sm [&_h2:first-child]:mt-0",
+  "[&_h3]:mt-3 [&_h3]:mb-1 [&_h3]:text-sm [&_h3]:text-muted-foreground [&_h3:first-child]:mt-0",
+);
 const ROW_GRID =
   "grid grid-cols-[1.25rem_minmax(0,0.7fr)_minmax(0,0.8fr)_minmax(0,2fr)_minmax(0,1fr)] items-center gap-4";
 
@@ -200,10 +209,16 @@ function RawJsonBlock({ value }: { value: unknown }) {
   );
 }
 
-function RunDetails({ run }: { run: WorkspaceAutomationRunRecord }) {
+export function RunDetails({ run }: { run: WorkspaceAutomationRunRecord }) {
+  const intl = useIntl();
   const [showRaw, setShowRaw] = useState(false);
   const hasError = Object.keys(run.error ?? {}).length > 0;
-  const hasSummary = Object.keys(run.outputSummary).length > 0;
+  const report = resolveRunReport(run.outputSummary);
+  // The report is shown rendered above the fields, so the field list leaves it out.
+  const remainingSummary = report
+    ? Object.fromEntries(Object.entries(run.outputSummary).filter(([key]) => key !== report.key))
+    : run.outputSummary;
+  const hasRemainingSummary = Object.keys(remainingSummary).length > 0;
 
   return (
     <div className="flex flex-col gap-4 border-t border-border bg-background/40 px-4 py-4 ps-13">
@@ -220,7 +235,14 @@ function RunDetails({ run }: { run: WorkspaceAutomationRunRecord }) {
               <RunSummaryValue value={run.error} />
             </div>
           ) : null}
-          {hasSummary ? <RunSummaryValue value={run.outputSummary} /> : null}
+          {report ? (
+            <MarkdownContent
+              value={report.markdown}
+              contentClassName={RUN_REPORT_CONTENT_CLASS}
+              ariaLabel={intl.formatMessage(workspaceAutomationFormMessages.runSummaryReportAria)}
+            />
+          ) : null}
+          {hasRemainingSummary ? <RunSummaryValue value={remainingSummary} /> : null}
         </>
       )}
       <Button
@@ -263,7 +285,7 @@ function RunRow({ run }: { run: WorkspaceAutomationRunRecord }) {
         {formatRunStatus(intl, run.status)}
       </Badge>
       <span>{formatTriggerSource(intl, run.triggerSource)}</span>
-      <span className={cn("text-muted-foreground", open ? "break-words" : "truncate")}>
+      <span className="truncate text-muted-foreground" title={headline ?? undefined}>
         {headline ??
           (expandable
             ? intl.formatMessage(workspaceAutomationFormMessages.runSummaryNoHeadline)

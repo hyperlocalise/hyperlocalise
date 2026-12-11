@@ -30,6 +30,7 @@ const mocks = vi.hoisted(() => ({
   push: vi.fn(),
   listAutomations: vi.fn(),
   listVisualWorkflows: vi.fn(),
+  listProjects: vi.fn(),
   aiFeaturesStatus: { status: "allowed" as "loading" | "allowed" | "denied" },
 }));
 
@@ -48,6 +49,13 @@ vi.mock("next/link", () => ({
 }));
 
 vi.mock("@/lib/api-client-instance", () => ({ apiClient: {} }));
+
+vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
+  useGoSvcClient: () => ({
+    loading: false,
+    client: { project: { list: mocks.listProjects } },
+  }),
+}));
 
 vi.mock("./automations-api", () => ({ createAutomationsApi: () => ({}) }));
 
@@ -87,6 +95,15 @@ function promptBox() {
   return screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Describe the automation" });
 }
 
+/** The list's column header row. */
+function listHeader() {
+  const header = screen.getByText("Automation").parentElement;
+  if (!header) {
+    throw new Error("The automations list has no header row");
+  }
+  return header;
+}
+
 /** Resolves once the list request has settled and the page has taken its final layout. */
 async function listLoaded() {
   await waitFor(() => {
@@ -97,6 +114,7 @@ async function listLoaded() {
 beforeEach(() => {
   mocks.listAutomations.mockResolvedValue([]);
   mocks.listVisualWorkflows.mockResolvedValue([]);
+  mocks.listProjects.mockResolvedValue({ projects: [] });
 });
 
 afterEach(() => {
@@ -105,6 +123,55 @@ afterEach(() => {
 });
 
 describe("AutomationsPageContent", () => {
+  it("shows each automation's project on the workspace list", async () => {
+    mocks.listAutomations.mockResolvedValue([
+      createAutomationSummary({ id: "scoped", name: "Scoped agent", projectId: "project-1" }),
+      createAutomationSummary({ id: "unscoped", name: "Workspace agent", projectId: null }),
+      createAutomationSummary({ id: "gone", name: "Orphan agent", projectId: "deleted" }),
+    ]);
+    mocks.listProjects.mockResolvedValue({
+      projects: [{ id: "project-1", name: "Marketing Site" }],
+    });
+    renderPage();
+
+    const scopedRow = await screen.findByRole("link", { name: /Scoped agent/ });
+    expect(within(listHeader()).getByText("Project")).toBeTruthy();
+    expect(await within(scopedRow).findByText("Marketing Site")).toBeTruthy();
+    expect(
+      within(screen.getByRole("link", { name: /Workspace agent/ })).getByText("Workspace"),
+    ).toBeTruthy();
+    expect(
+      within(screen.getByRole("link", { name: /Orphan agent/ })).getByLabelText("Unknown project"),
+    ).toBeTruthy();
+    expect(mocks.listProjects).toHaveBeenCalledWith("acme");
+  });
+
+  it("finds an automation by its project's name", async () => {
+    mocks.listAutomations.mockResolvedValue([
+      createAutomationSummary({ id: "scoped", name: "Scoped agent", projectId: "project-1" }),
+      createAutomationSummary({ id: "other", name: "Other agent", projectId: null }),
+    ]);
+    mocks.listProjects.mockResolvedValue({
+      projects: [{ id: "project-1", name: "Marketing Site" }],
+    });
+    renderPage();
+    await screen.findByText("Marketing Site");
+
+    await userEvent.type(screen.getByRole("searchbox", { name: "Search automations" }), "market");
+
+    expect(screen.getByRole("link", { name: /Scoped agent/ })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Other agent/ })).toBeNull();
+  });
+
+  it("leaves the Project column off a project's own list", async () => {
+    mocks.listAutomations.mockResolvedValue([createAutomationSummary({ projectId: "proj_1" })]);
+    renderPage({ projectId: "proj_1" });
+    await listLoaded();
+
+    expect(within(listHeader()).queryByText("Project")).toBeNull();
+    expect(mocks.listProjects).not.toHaveBeenCalled();
+  });
+
   it("sends New automation to the page where a new automation starts", async () => {
     mocks.listAutomations.mockResolvedValue([createAutomationSummary()]);
     renderPage();

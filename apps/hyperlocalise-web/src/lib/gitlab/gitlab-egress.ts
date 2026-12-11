@@ -20,11 +20,46 @@ import type {
   GitLabForwardOutput,
 } from "@/lib/go-svc/go-svc-gitlab-api";
 
+/**
+ * Archive limits, mirrored from go-svc (`apps/go-svc/gitlab-egress.go`). The repository's own
+ * files and its `.git` directory each have their own budget, so recent history in a packfile
+ * cannot use up the budget for the files themselves.
+ */
 export const GITLAB_EGRESS_MAX_FILES = 5000;
 export const GITLAB_EGRESS_MAX_BYTES = 50 << 20;
+export const GITLAB_EGRESS_GIT_MAX_FILES = 500;
+export const GITLAB_EGRESS_GIT_MAX_BYTES = 30 << 20;
 export const GITLAB_EGRESS_MAX_PATH_LENGTH = 1024;
 
 const TAR_BLOCK_SIZE = 512;
+/** Per entry, at most a header, a PAX header with its body, and padding. */
+const TAR_ENTRY_OVERHEAD_BYTES = TAR_BLOCK_SIZE * 4;
+const TAR_MAX_BYTES =
+  GITLAB_EGRESS_MAX_BYTES +
+  GITLAB_EGRESS_GIT_MAX_BYTES +
+  (GITLAB_EGRESS_MAX_FILES + GITLAB_EGRESS_GIT_MAX_FILES) * TAR_ENTRY_OVERHEAD_BYTES +
+  1024 * 1024;
+
+type ArchiveBudget = { files: number; bytes: number; maxFiles: number; maxBytes: number };
+
+function isGitPath(path: string): boolean {
+  return path === ".git" || path.startsWith(".git/");
+}
+
+function addToBudget(budget: ArchiveBudget, size: number, git: boolean): void {
+  budget.files += 1;
+  budget.bytes += size;
+  if (budget.bytes > budget.maxBytes) {
+    throw new Error(
+      git ? "gitlab repository history is too large" : "gitlab repository is too large",
+    );
+  }
+  if (budget.files > budget.maxFiles) {
+    throw new Error(
+      git ? "gitlab repository history has too many files" : "gitlab repository has too many files",
+    );
+  }
+}
 const EXECUTABLE_FILE_MODE = 0o755;
 const REGULAR_FILE_MODE = 0o644;
 
@@ -50,7 +85,18 @@ export async function fetchGitLabArchiveViaGoSvc(
 export function extractTarFiles(tar: Buffer): GitLabArchiveFile[] {
   const files: GitLabArchiveFile[] = [];
   let offset = 0;
-  let totalBytes = 0;
+  const work: ArchiveBudget = {
+    files: 0,
+    bytes: 0,
+    maxFiles: GITLAB_EGRESS_MAX_FILES,
+    maxBytes: GITLAB_EGRESS_MAX_BYTES,
+  };
+  const git: ArchiveBudget = {
+    files: 0,
+    bytes: 0,
+    maxFiles: GITLAB_EGRESS_GIT_MAX_FILES,
+    maxBytes: GITLAB_EGRESS_GIT_MAX_BYTES,
+  };
   let longName: string | null = null;
   while (offset + TAR_BLOCK_SIZE <= tar.length) {
     const header = tar.subarray(offset, offset + TAR_BLOCK_SIZE);
@@ -84,20 +130,15 @@ export function extractTarFiles(tar: Buffer): GitLabArchiveFile[] {
       continue;
     }
     validateArchivePath(fullName);
+    const inGit = isGitPath(fullName);
+    addToBudget(inGit ? git : work, body.length, inGit);
     const content = Buffer.from(body);
-    totalBytes += content.length;
-    if (totalBytes > GITLAB_EGRESS_MAX_BYTES) {
-      throw new Error("gitlab repository is too large");
-    }
     const mode = parseTarOctal(header.subarray(100, 108));
     files.push({
       path: fullName,
       content,
       mode: Number.isSafeInteger(mode) && mode & 0o111 ? EXECUTABLE_FILE_MODE : REGULAR_FILE_MODE,
     });
-    if (files.length > GITLAB_EGRESS_MAX_FILES) {
-      throw new Error("gitlab repository has too many files");
-    }
   }
   return files;
 }
@@ -125,7 +166,7 @@ function readPaxPath(body: Buffer): string | null {
 
 export function extractTarGzFiles(archive: Buffer): GitLabArchiveFile[] {
   const tar = gunzipSync(archive);
-  if (tar.length > GITLAB_EGRESS_MAX_BYTES + 1024 * 1024) {
+  if (tar.length > TAR_MAX_BYTES) {
     throw new Error("gitlab repository is too large");
   }
   return extractTarFiles(Buffer.from(tar));

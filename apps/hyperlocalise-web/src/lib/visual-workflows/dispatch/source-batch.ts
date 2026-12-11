@@ -137,6 +137,16 @@ async function claimSourceBatchVersions(input: {
   onlyVersionId?: string;
 }): Promise<string | null> {
   return db.transaction(async (tx) => {
+    // Callers that claim the same batch at once take turns. With row locks alone, each one
+    // skipped the rows another had locked so far, so one sync was split across several runs.
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtextextended(${[
+        "source-batch-claim",
+        input.organizationId,
+        input.projectId,
+        input.batchId,
+      ].join(":")}, 0))`,
+    );
     const candidates = await tx
       .select({
         id: versions.id,

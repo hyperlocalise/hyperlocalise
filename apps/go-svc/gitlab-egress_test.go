@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	cryptorand "crypto/rand"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -20,6 +21,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
 	"github.com/stretchr/testify/require"
@@ -619,4 +621,232 @@ func TestCloneGitLabArchiveChecksOutBranchesAndKeepsHistory(t *testing.T) {
 		require.Equal(t, tc.head, strings.TrimSpace(files[".git/HEAD"]), tc.revision)
 		require.NotContains(t, files[".git/config"], "token", "the token must not be stored in the archive")
 	}
+}
+
+func TestGitLabArchiveReportsMissingGit(t *testing.T) {
+	t.Setenv("WORKOS_COOKIE_PASSWORD", "this-is-a-test-cookie-password-at-least-32-characters")
+	t.Setenv("PATH", t.TempDir())
+	h := newHandler()
+	body, err := json.Marshal(gitlabArchiveRequest{
+		BaseURL:            "https://gitlab.com",
+		RepositoryFullName: "acme/web",
+		Revision:           "main",
+		AccessToken:        "token",
+	})
+	require.NoError(t, err)
+	req := httptest.NewRequest(http.MethodPost, "/internal/gitlab/archive", bytes.NewReader(body))
+	req.Header.Set("X-Go-Svc-Research-Token", serverCallToken())
+	rec := httptest.NewRecorder()
+	h.gitlabArchive(rec, req)
+
+	require.Equal(t, http.StatusServiceUnavailable, rec.Code)
+	require.Contains(t, rec.Body.String(), `"gitlab_archive_unavailable"`)
+}
+
+func TestGitLabGitOutputTailKeepsEnd(t *testing.T) {
+	require.Equal(t, "fatal: oops", gitlabGitOutputTail([]byte("  fatal: oops\n")))
+	long := strings.Repeat("a", gitlabGitOutputTailBytes) + "END"
+	tail := gitlabGitOutputTail([]byte(long))
+	require.Len(t, tail, gitlabGitOutputTailBytes)
+	require.True(t, strings.HasSuffix(tail, "END"))
+}
+
+func TestGitLabGitOutputTailRedactsRemote(t *testing.T) {
+	base, err := url.Parse("https://gitlab.customer.corp/gitlab")
+	require.NoError(t, err)
+	cloneURL := gitlabCloneURL(base, "secret-team/payments")
+	out := []byte("fatal: unable to access '" + cloneURL + "/': The requested URL returned error: 403\n" +
+		"remote: gitlab.customer.corp denied secret-team/payments\n")
+	tail := gitlabGitOutputTail(out, gitlabGitRedactions(base, cloneURL, "secret-team/payments")...)
+	require.NotContains(t, tail, "gitlab.customer.corp")
+	require.NotContains(t, tail, "secret-team")
+	require.Contains(t, tail, "returned error: 403")
+}
+
+func TestGitLabGitOutputTailStaysValidUTF8(t *testing.T) {
+	// Each "機" is 3 bytes, so a 512-byte cut lands inside a rune.
+	tail := gitlabGitOutputTail([]byte("x" + strings.Repeat("機", gitlabGitOutputTailBytes)))
+	require.True(t, utf8.ValidString(tail))
+	require.LessOrEqual(t, len(tail), gitlabGitOutputTailBytes)
+	require.True(t, utf8.ValidString(gitlabGitOutputTail([]byte{'a', 0xff, 'b'})))
+}
+
+func setGitLabArchiveLimits(t *testing.T, workFiles int, workBytes int64, gitFiles int, gitBytes int64) {
+	t.Helper()
+	original := gitlabArchiveLimits
+	gitlabArchiveLimits.workFiles = workFiles
+	gitlabArchiveLimits.workBytes = workBytes
+	gitlabArchiveLimits.gitFiles = gitFiles
+	gitlabArchiveLimits.gitBytes = gitBytes
+	t.Cleanup(func() { gitlabArchiveLimits = original })
+}
+
+func writeGitLabArchiveTestFile(t *testing.T, path string, size int) {
+	t.Helper()
+	require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o755))
+	require.NoError(t, os.WriteFile(path, bytes.Repeat([]byte("x"), size), 0o644))
+}
+
+func TestBuildGitLabArchiveCountsGitApartFromWorkTree(t *testing.T) {
+	root := t.TempDir()
+	writeGitLabArchiveTestFile(t, filepath.Join(root, ".git", "objects", "pack", "pack-1.pack"), 800)
+	writeGitLabArchiveTestFile(t, filepath.Join(root, "messages.json"), 800)
+	// Each part fits its own 1000-byte budget, although together they do not.
+	setGitLabArchiveLimits(t, 10, 1000, 10, 1000)
+	_, count, err := buildGitLabArchive(root)
+	require.NoError(t, err)
+	require.Equal(t, 2, count)
+}
+
+func TestBuildGitLabArchiveReportsWhichPartIsTooLarge(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		file    string
+		history bool
+	}{
+		{"history", filepath.Join(".git", "objects", "pack", "pack-1.pack"), true},
+		{"work tree", filepath.Join("assets", "big.bin"), false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			writeGitLabArchiveTestFile(t, filepath.Join(root, tc.file), 2000)
+			setGitLabArchiveLimits(t, 10, 1000, 10, 1000)
+			_, _, err := buildGitLabArchive(root)
+			var tooLarge *gitlabArchiveTooLargeError
+			require.ErrorAs(t, err, &tooLarge)
+			require.Equal(t, tc.history, tooLarge.history)
+		})
+	}
+}
+
+func TestBuildGitLabArchiveLimitsFileCountPerPart(t *testing.T) {
+	root := t.TempDir()
+	for i := range 3 {
+		writeGitLabArchiveTestFile(t, filepath.Join(root, ".git", "refs", fmt.Sprintf("r%d", i)), 1)
+	}
+	setGitLabArchiveLimits(t, 10, 1000, 2, 1000)
+	_, _, err := buildGitLabArchive(root)
+	var tooLarge *gitlabArchiveTooLargeError
+	require.ErrorAs(t, err, &tooLarge)
+	require.True(t, tooLarge.history)
+}
+
+func TestIsGitLabArchiveGitPath(t *testing.T) {
+	require.True(t, isGitLabArchiveGitPath(".git/HEAD"))
+	require.False(t, isGitLabArchiveGitPath(".github/workflows/ci.yml"))
+	require.False(t, isGitLabArchiveGitPath("docs/.git/HEAD"))
+	require.False(t, isGitLabArchiveGitPath(".gitignore"))
+}
+
+func TestGitLabArchiveTooLargeMessage(t *testing.T) {
+	require.Contains(t, gitlabArchiveTooLargeMessage(&gitlabArchiveTooLargeError{history: true}), "history")
+	require.Contains(t, gitlabArchiveTooLargeMessage(&gitlabArchiveTooLargeError{}), "5000 files")
+}
+
+// gitlabArchiveTestRemote serves a bare repository built by setup over git's
+// smart HTTP protocol, as "acme/web".
+func gitlabArchiveTestRemote(t *testing.T, setup func(work string, run func(args ...string))) *url.URL {
+	t.Helper()
+	gitPath, err := exec.LookPath("git")
+	if err != nil {
+		t.Skip("git is not installed")
+	}
+	allowPrivateGitLabHost(t)
+	root := t.TempDir()
+	work := filepath.Join(root, "work")
+	require.NoError(t, os.MkdirAll(work, 0o755))
+	run := func(dir string, args ...string) {
+		t.Helper()
+		cmd := exec.Command(gitPath, args...)
+		cmd.Dir = dir
+		cmd.Env = append(os.Environ(),
+			"GIT_AUTHOR_NAME=test", "GIT_AUTHOR_EMAIL=test@example.com",
+			"GIT_COMMITTER_NAME=test", "GIT_COMMITTER_EMAIL=test@example.com",
+		)
+		out, err := cmd.CombinedOutput()
+		require.NoError(t, err, string(out))
+	}
+	run(work, "init", "-q", "-b", "main")
+	setup(work, func(args ...string) { run(work, args...) })
+	run(root, "clone", "-q", "--bare", work, filepath.Join(root, "acme", "web.git"))
+	server := httptest.NewServer(&cgi.Handler{
+		Path: gitPath,
+		Args: []string{"http-backend"},
+		Env:  []string{"GIT_PROJECT_ROOT=" + root, "GIT_HTTP_EXPORT_ALL=1"},
+	})
+	t.Cleanup(server.Close)
+	base, err := url.Parse(server.URL)
+	require.NoError(t, err)
+	return base
+}
+
+func gitlabArchiveTestFiles(t *testing.T, archive []byte) map[string]string {
+	t.Helper()
+	gz, err := gzip.NewReader(bytes.NewReader(archive))
+	require.NoError(t, err)
+	tr := tar.NewReader(gz)
+	files := map[string]string{}
+	for {
+		header, err := tr.Next()
+		if errors.Is(err, io.EOF) {
+			return files
+		}
+		require.NoError(t, err)
+		data, err := io.ReadAll(tr)
+		require.NoError(t, err)
+		files[header.Name] = string(data)
+	}
+}
+
+// historyHeavyRemote has a large file in an older commit only, so a deep
+// clone's pack is large while a depth-1 clone's is small.
+func historyHeavyRemote(t *testing.T) *url.URL {
+	return gitlabArchiveTestRemote(t, func(work string, run func(args ...string)) {
+		noise := make([]byte, 64<<10)
+		_, err := cryptorand.Read(noise) // random bytes do not compress
+		require.NoError(t, err)
+		require.NoError(t, os.WriteFile(filepath.Join(work, "big.bin"), noise, 0o644))
+		run("add", ".")
+		run("commit", "-q", "-m", "big")
+		require.NoError(t, os.Remove(filepath.Join(work, "big.bin")))
+		require.NoError(t, os.WriteFile(filepath.Join(work, "main.txt"), []byte("main"), 0o644))
+		run("add", "-A")
+		run("commit", "-q", "-m", "small")
+	})
+}
+
+func TestArchiveGitLabRepositoryFallsBackToDepthOneWhenHistoryIsTooLarge(t *testing.T) {
+	base := historyHeavyRemote(t)
+	setGitLabArchiveLimits(t, gitlabArchiveMaxFiles, gitlabArchiveMaxBytes, gitlabArchiveGitMaxFiles, 32<<10)
+	req := gitlabArchiveRequest{RepositoryFullName: "acme/web", Revision: "main", AccessToken: "token"}
+
+	archive, _, depth, err := archiveGitLabRepository(context.Background(), base, req, 50)
+	require.NoError(t, err)
+	require.Equal(t, 1, depth)
+	files := gitlabArchiveTestFiles(t, archive)
+	require.Equal(t, "main", files["main.txt"])
+	require.Equal(t, "ref: refs/heads/main", strings.TrimSpace(files[".git/HEAD"]))
+	for name := range files {
+		require.False(t, strings.HasPrefix(name, ".git/hooks/"), "sample hooks must not be archived: %s", name)
+	}
+}
+
+func TestArchiveGitLabRepositoryKeepsRequestedDepthWhenHistoryFits(t *testing.T) {
+	base := historyHeavyRemote(t)
+	req := gitlabArchiveRequest{RepositoryFullName: "acme/web", Revision: "main", AccessToken: "token"}
+
+	_, _, depth, err := archiveGitLabRepository(context.Background(), base, req, 50)
+	require.NoError(t, err)
+	require.Equal(t, gitlabCloneDepthMax, depth)
+}
+
+func TestArchiveGitLabRepositoryDoesNotRetryWhenWorkTreeIsTooLarge(t *testing.T) {
+	base := historyHeavyRemote(t)
+	setGitLabArchiveLimits(t, gitlabArchiveMaxFiles, 1, gitlabArchiveGitMaxFiles, gitlabArchiveGitMaxBytes)
+	req := gitlabArchiveRequest{RepositoryFullName: "acme/web", Revision: "main", AccessToken: "token"}
+
+	_, _, _, err := archiveGitLabRepository(context.Background(), base, req, 50)
+	var tooLarge *gitlabArchiveTooLargeError
+	require.ErrorAs(t, err, &tooLarge)
+	require.False(t, tooLarge.history)
 }

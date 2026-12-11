@@ -23,6 +23,7 @@ import {
   resolveAgentAutomationSummary,
   resolveAutomationListCounts,
   resolveAutomationListItems,
+  resolveAutomationProjectLabel,
   resolveAutomationTools,
   resolveUsableAutomationTemplates,
   resolveVisualWorkflowSummary,
@@ -102,6 +103,60 @@ describe("resolveAutomationListItems", () => {
     expect(filter({ status: "draft" })).toEqual(["workflow"]);
     expect(filter({ type: "agent" }).toSorted()).toEqual(["agent", "paused"]);
     expect(filter({ query: "  RELEASE " })).toEqual(["workflow"]);
+  });
+
+  it("carries each automation's project", () => {
+    const items = resolveAutomationListItems([agent], [workflow]);
+
+    expect(items.map((item) => [item.id, item.projectId])).toEqual([
+      ["workflow", null],
+      ["agent", "project-1"],
+    ]);
+  });
+
+  it("matches the search against project names too", () => {
+    const items = resolveAutomationListItems([agent], [workflow]);
+    const projectNames = new Map([["project-1", "Marketing Site"]]);
+
+    expect(
+      filterAutomationListItems(
+        items,
+        { status: "all", type: "all", query: "marketing" },
+        projectNames,
+      ).map((item) => item.id),
+    ).toEqual(["agent"]);
+    expect(
+      filterAutomationListItems(items, { status: "all", type: "all", query: "marketing" }),
+    ).toEqual([]);
+  });
+});
+
+describe("resolveAutomationProjectLabel", () => {
+  const projectNames = new Map([["project-1", "Marketing Site"]]);
+
+  it("names the project when it is known", () => {
+    expect(resolveAutomationProjectLabel({ projectId: "project-1" }, projectNames)).toEqual({
+      kind: "project",
+      name: "Marketing Site",
+    });
+  });
+
+  it("reads an automation without a project as the workspace's, even while names load", () => {
+    expect(resolveAutomationProjectLabel({ projectId: null }, projectNames)).toEqual({
+      kind: "workspace",
+    });
+    expect(resolveAutomationProjectLabel({ projectId: null }, undefined)).toEqual({
+      kind: "workspace",
+    });
+  });
+
+  it("waits for names, then marks a project it cannot find as unknown", () => {
+    expect(resolveAutomationProjectLabel({ projectId: "project-1" }, undefined)).toEqual({
+      kind: "loading",
+    });
+    expect(resolveAutomationProjectLabel({ projectId: "deleted" }, projectNames)).toEqual({
+      kind: "unknown",
+    });
   });
 });
 
