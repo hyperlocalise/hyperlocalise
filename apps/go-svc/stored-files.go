@@ -45,6 +45,7 @@ type storedFileRecord struct {
 	ID              string
 	OrganizationID  string
 	ProjectID       *string
+	CreatedByUserID *string
 	StorageProvider string
 	StorageKey      string
 	// Deprecated: a provider URL kept only for rows written to Vercel Blob. Use
@@ -68,16 +69,20 @@ type storedFileDownload struct {
 
 // storedFileCreateInput describes a new stored file. Body must yield exactly Size bytes.
 type storedFileCreateInput struct {
-	OrganizationID  string
-	ProjectID       *string
-	CreatedByUserID *string
-	Role            string
-	SourceKind      string
-	Filename        string
-	ContentType     string
-	Body            io.Reader
-	Size            int64
-	Metadata        map[string]any
+	// ID is optional. A caller that retries a write chooses it, so a retry finds the same row.
+	ID                  string
+	OrganizationID      string
+	ProjectID           *string
+	CreatedByUserID     *string
+	SourceInteractionID *string
+	SourceJobID         *string
+	Role                string
+	SourceKind          string
+	Filename            string
+	ContentType         string
+	Body                io.Reader
+	Size                int64
+	Metadata            map[string]any
 }
 
 // storedFileService reads, deletes, links to and creates stored files. It picks the store
@@ -119,13 +124,13 @@ func (s *storedFileService) Load(ctx context.Context, organizationID, storedFile
 		return storedFileRecord{}, errStoredFileNotFound
 	}
 	err := s.pool.QueryRow(ctx, `
-        select project_id, storage_provider, storage_key, storage_url, download_url,
+        select project_id, created_by_user_id::text, storage_provider, storage_key, storage_url, download_url,
             filename, content_type, byte_size, sha256
         from stored_files
         where id=$1 and organization_id=$2`,
 		storedFileID, organizationID,
 	).Scan(
-		&record.ProjectID, &record.StorageProvider, &record.StorageKey, &record.StorageURL, &record.DownloadURL,
+		&record.ProjectID, &record.CreatedByUserID, &record.StorageProvider, &record.StorageKey, &record.StorageURL, &record.DownloadURL,
 		&record.Filename, &record.ContentType, &record.ByteSize, &record.SHA256,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -215,8 +220,17 @@ func (s *storedFileService) Create(ctx context.Context, input storedFileCreateIn
 		return storedFileRecord{}, fmt.Errorf("%w: metadata: %w", errStoredFileInvalidInput, err)
 	}
 
-	id := "file_" + uuid.NewString()
-	key := storedFileKey(input.OrganizationID, input.ProjectID, id, filename)
+	id := strings.TrimSpace(input.ID)
+	keyID := id
+	if id == "" {
+		id = "file_" + uuid.NewString()
+		keyID = id
+	} else {
+		// Retries of one caller-chosen id can race. A key per attempt keeps the losing
+		// attempt from replacing or removing the winner's object.
+		keyID = id + "-" + uuid.NewString()
+	}
+	key := storedFileKey(input.OrganizationID, input.ProjectID, keyID, filename)
 	hash := sha256.New()
 	counted := &storedFileCountingReader{reader: io.TeeReader(input.Body, hash)}
 	ref, info, err := s.objects.Put(ctx, objectstore.PutInput{
@@ -238,6 +252,7 @@ func (s *storedFileService) Create(ctx context.Context, input storedFileCreateIn
 		ID:              id,
 		OrganizationID:  input.OrganizationID,
 		ProjectID:       input.ProjectID,
+		CreatedByUserID: input.CreatedByUserID,
 		StorageProvider: ref.LocationID,
 		StorageKey:      ref.Key,
 		// storage_url is NOT NULL. Object storage rows hold a reference, not a link.
@@ -253,10 +268,11 @@ func (s *storedFileService) Create(ctx context.Context, input storedFileCreateIn
 	}
 	_, err = s.pool.Exec(ctx, `
         insert into stored_files (
-            id, organization_id, project_id, created_by_user_id, role, source_kind,
+            id, organization_id, project_id, created_by_user_id, source_interaction_id, source_job_id, role, source_kind,
             storage_provider, storage_key, storage_url, filename, content_type, byte_size, sha256, etag, metadata
-        ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15::jsonb)`,
-		record.ID, record.OrganizationID, record.ProjectID, input.CreatedByUserID, input.Role, input.SourceKind,
+        ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17::jsonb)`,
+		record.ID, record.OrganizationID, record.ProjectID, input.CreatedByUserID, input.SourceInteractionID, input.SourceJobID,
+		input.Role, input.SourceKind,
 		record.StorageProvider, record.StorageKey, record.StorageURL, record.Filename, record.ContentType,
 		record.ByteSize, record.SHA256, etag, string(metadataJSON),
 	)

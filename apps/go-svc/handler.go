@@ -58,13 +58,15 @@ type validateSegmentResponse struct {
 }
 
 type handler struct {
-	validate              func(segmentvalidate.Request) []segmentvalidate.Check
-	spellChecker          SpellChecker
-	ofrep                 *experiment.OFREPHandler
-	ota                   *ota.Handler
-	research              researchService
-	gsc                   gscService
-	objects               *objectstore.Registry
+	validate     func(segmentvalidate.Request) []segmentvalidate.Check
+	spellChecker SpellChecker
+	ofrep        *experiment.OFREPHandler
+	ota          *ota.Handler
+	research     researchService
+	gsc          gscService
+	objects      *objectstore.Registry
+	// storedFiles reads and writes stored_files bytes in Vercel Blob or object storage.
+	storedFiles           *storedFileService
 	guidelines            *guidelines.Service
 	dictionaries          *dictionaryAPI
 	glossaries            *glossaryAPI
@@ -119,6 +121,7 @@ func newHandler() *handler {
 }
 
 func registerRoutes(mux *http.ServeMux, h *handler, verifier SessionVerifier) {
+	registerStoredFileRoutes(mux, h)
 	if h.dictionaries != nil {
 		h.dictionaries.register(mux, verifier)
 	}

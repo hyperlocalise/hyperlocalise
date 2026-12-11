@@ -31,6 +31,8 @@ type projectAPI struct {
 	activityLog activityLogPublisher
 	// tms reads live TMS projects; nil when the web app can't mint tokens.
 	tms *tmsImports
+	// storedFiles serves links to stored files. Nil until object storage is configured.
+	storedFiles *storedFileService
 
 	testBeforeUpdateWrite func()
 	testBeforeLocaleLock  func()
@@ -152,6 +154,7 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("GET "+orgRoutePrefix+"/tms/projects", bindActor(api, (*projectAPI).liveProjectsHandler))
 	route("GET "+orgRoutePrefix+"/tms/jobs", bindActor(api, (*projectAPI).liveWorkspaceJobsHandler))
 	route("GET "+project+"/files", bindActor(api, (*projectAPI).filesHandler))
+	route("GET "+orgRoutePrefix+"/files/{fileId}/download-url", bindActor(api, (*projectAPI).storedFileDownloadURLHandler))
 	routeFileUpload("POST "+project+"/files", bindActor(api, (*projectAPI).uploadFileHandler))
 	route("GET "+project+"/files/download", bindActor(api, (*projectAPI).downloadFileHandler))
 	routeFileUpload(

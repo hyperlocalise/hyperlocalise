@@ -139,7 +139,7 @@ func TestStoredFileServiceDownloadURL(t *testing.T) {
 func TestStoredFileServiceLoad(t *testing.T) {
 	projectID := "proj_1"
 	pool := &scriptPool{steps: []dbStep{
-		{op: opQueryRow, scan: []any{projectID, "primary", "k", "object://primary/k", nil, "a.json", "application/json", int64(4), "abcd"}},
+		{op: opQueryRow, scan: []any{projectID, nil, "primary", "k", "object://primary/k", nil, "a.json", "application/json", int64(4), "abcd"}},
 		{op: opQueryRow, err: pgx.ErrNoRows},
 	}}
 	service, _, _ := newStoredFileTestService(t, pool)

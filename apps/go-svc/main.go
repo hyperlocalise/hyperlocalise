@@ -255,12 +255,18 @@ func main() {
 	if blobErr != nil {
 		log.Fatalf("configure Vercel Blob: %v", blobErr)
 	}
+	h.storedFiles = &storedFileService{objects: h.objects}
+	if h.contentEditor.pool != nil {
+		h.storedFiles.pool = h.contentEditor.pool
+	}
 	if blobs != nil {
 		h.contentEditor.blobs = blobs
+		h.storedFiles.blobs = blobs
 	} else {
 		slog.Warn("vercel blob reads disabled", "reason", "BLOB_READ_WRITE_TOKEN not configured")
 	}
 	h.contentEditor.ai = h.irisGeneration
+	h.projects.storedFiles = h.storedFiles
 	h.sampleWorkspace.objects = h.objects
 	if h.irisGeneration != nil {
 		h.irisGeneration.objects = h.objects
