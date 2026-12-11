@@ -66,11 +66,14 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
 # (with git-remote-https) to clone GitLab repositories, and distroless has no
 # git. Same Debian 12 release as the builder, so the copied libhunspell links.
 # The nonroot user keeps distroless's UID/GID 65532.
+# git and ca-certificates are not pinned to exact versions here: Debian mirrors
+# drop superseded versions, so an exact pin would fail the prod image build on
+# the next security update. The runtime should take those updates anyway.
 FROM debian:bookworm-slim
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-        ca-certificates=20250419~deb12u2 \
-        git=1:2.39.5-0+deb12u3 \
+        ca-certificates \
+        git \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --gid 65532 nonroot \
     && useradd --uid 65532 --gid 65532 --create-home --home-dir /home/nonroot --shell /usr/sbin/nologin nonroot \

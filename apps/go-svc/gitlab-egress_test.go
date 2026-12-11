@@ -20,6 +20,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
 	"github.com/stretchr/testify/require"
@@ -647,4 +648,24 @@ func TestGitLabGitOutputTailKeepsEnd(t *testing.T) {
 	tail := gitlabGitOutputTail([]byte(long))
 	require.Len(t, tail, gitlabGitOutputTailBytes)
 	require.True(t, strings.HasSuffix(tail, "END"))
+}
+
+func TestGitLabGitOutputTailRedactsRemote(t *testing.T) {
+	base, err := url.Parse("https://gitlab.customer.corp/gitlab")
+	require.NoError(t, err)
+	cloneURL := gitlabCloneURL(base, "secret-team/payments")
+	out := []byte("fatal: unable to access '" + cloneURL + "/': The requested URL returned error: 403\n" +
+		"remote: gitlab.customer.corp denied secret-team/payments\n")
+	tail := gitlabGitOutputTail(out, gitlabGitRedactions(base, cloneURL, "secret-team/payments")...)
+	require.NotContains(t, tail, "gitlab.customer.corp")
+	require.NotContains(t, tail, "secret-team")
+	require.Contains(t, tail, "returned error: 403")
+}
+
+func TestGitLabGitOutputTailStaysValidUTF8(t *testing.T) {
+	// Each "機" is 3 bytes, so a 512-byte cut lands inside a rune.
+	tail := gitlabGitOutputTail([]byte("x" + strings.Repeat("機", gitlabGitOutputTailBytes)))
+	require.True(t, utf8.ValidString(tail))
+	require.LessOrEqual(t, len(tail), gitlabGitOutputTailBytes)
+	require.True(t, utf8.ValidString(gitlabGitOutputTail([]byte{'a', 0xff, 'b'})))
 }

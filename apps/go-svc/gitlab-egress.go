@@ -23,6 +23,7 @@ import (
 	"sync"
 	"syscall"
 	"time"
+	"unicode/utf8"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
@@ -59,15 +60,41 @@ func logGitLabGitAvailability() {
 	}
 }
 
+// gitlabGitRedacted replaces remote details in git output.
+const gitlabGitRedacted = "<redacted>"
+
 // gitlabGitOutputTail keeps the end of git's output for error reports. The
-// token travels in a header git does not print, and the clone URL carries no
-// credentials, so the output holds no secret.
-func gitlabGitOutputTail(out []byte) string {
-	text := strings.TrimSpace(string(out))
+// token travels in a header git does not print. git does quote the remote, so
+// every value in redact (clone URL, host, repository path) is replaced before
+// the text reaches logs or traces. The cut is moved to a rune boundary so the
+// result stays valid UTF-8.
+func gitlabGitOutputTail(out []byte, redact ...string) string {
+	text := strings.ToValidUTF8(string(out), "\uFFFD")
+	for _, value := range redact {
+		if value = strings.TrimSpace(value); value != "" {
+			text = strings.ReplaceAll(text, value, gitlabGitRedacted)
+		}
+	}
+	text = strings.TrimSpace(text)
 	if len(text) > gitlabGitOutputTailBytes {
-		text = text[len(text)-gitlabGitOutputTailBytes:]
+		start := len(text) - gitlabGitOutputTailBytes
+		for start < len(text) && !utf8.RuneStart(text[start]) {
+			start++
+		}
+		text = text[start:]
 	}
 	return text
+}
+
+// gitlabGitRedactions lists the remote details to strip from git output,
+// longest first so the clone URL is replaced whole before its parts.
+func gitlabGitRedactions(base *url.URL, cloneURL, repositoryFullName string) []string {
+	return []string{
+		cloneURL,
+		strings.TrimSuffix(cloneURL, ".git"),
+		base.Host,
+		strings.Trim(strings.TrimSpace(repositoryFullName), "/"),
+	}
 }
 
 type gitlabForwardRequest struct {
@@ -829,6 +856,7 @@ func cloneGitLabArchive(ctx context.Context, base *url.URL, req gitlabArchiveReq
 	remote := gitlabGitEnv(gitlabGitNetwork{resolve: pin, authorization: gitlabBasicAuthorization(req.AccessToken)})
 	local := gitlabGitEnv(gitlabGitNetwork{})
 	cloneURL := gitlabCloneURL(base, req.RepositoryFullName)
+	redact := gitlabGitRedactions(base, cloneURL, req.RepositoryFullName)
 	workdir, err := os.MkdirTemp("", "gitlab-archive-")
 	if err != nil {
 		return nil, 0, err
@@ -843,7 +871,7 @@ func cloneGitLabArchive(ctx context.Context, base *url.URL, req gitlabArchiveReq
 		if isGitNotFoundOutput(output) {
 			return nil, 0, &gitlabArchiveNotFoundError{msg: "repository or revision not found"}
 		}
-		return nil, 0, fmt.Errorf("git clone failed: %w: %s", err, gitlabGitOutputTail(out))
+		return nil, 0, fmt.Errorf("git clone failed: %w: %s", err, gitlabGitOutputTail(out, redact...))
 	}
 	revision := strings.TrimSpace(req.Revision)
 	checkout := exec.CommandContext(ctx, gitlabGitBinary, "-C", checkoutDir, "checkout", "-q", revision)
@@ -859,7 +887,7 @@ func cloneGitLabArchive(ctx context.Context, base *url.URL, req gitlabArchiveReq
 			if isGitNotFoundOutput(output) {
 				return nil, 0, &gitlabArchiveNotFoundError{msg: "repository or revision not found"}
 			}
-			return nil, 0, fmt.Errorf("git fetch failed: %w: %s", err, gitlabGitOutputTail(out))
+			return nil, 0, fmt.Errorf("git fetch failed: %w: %s", err, gitlabGitOutputTail(out, redact...))
 		}
 		fetchHead, err := os.ReadFile(filepath.Join(checkoutDir, ".git", "FETCH_HEAD"))
 		if err != nil {
@@ -874,7 +902,7 @@ func cloneGitLabArchive(ctx context.Context, base *url.URL, req gitlabArchiveReq
 			if isGitNotFoundOutput(string(out)) {
 				return nil, 0, &gitlabArchiveNotFoundError{msg: "repository or revision not found"}
 			}
-			return nil, 0, fmt.Errorf("git checkout failed: %w: %s", err, gitlabGitOutputTail(out))
+			return nil, 0, fmt.Errorf("git checkout failed: %w: %s", err, gitlabGitOutputTail(out, redact...))
 		}
 	}
 	return buildGitLabArchive(checkoutDir)
