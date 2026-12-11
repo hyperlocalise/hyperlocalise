@@ -34,12 +34,11 @@ import type {
   ContentEditorWorkspaceShell,
   ContentEditorWorkspaceState,
 } from "@/components/content-editor/shared/types";
-import { isContentEditorAssetContentKind } from "@/components/content-editor/shared/content-editor-content-kind";
 import { mapSegmentComments } from "@/components/content-editor/project-file/project-file-content-editor-mapper";
 import { ContentEditorPageStore } from "@/components/content-editor/page/content-editor-page-store";
 
-import type { ContentEditorWorkspaceViewMode } from "./content-editor-workspace-view-mode";
 import { resolveCatFileViewCapabilities } from "./content-editor-file-view-capabilities";
+import { contentEditorPageLimit } from "./content-editor-workspace-page-limit";
 import {
   ContentEditorQueueHydrator,
   DEFAULT_CONTENT_EDITOR_FILE_CONTEXT,
@@ -58,24 +57,42 @@ import { composeLazySegmentView, composeSegmentView } from "./store/content-edit
 import { ContentEditorWorkspaceUiStore } from "./store/content-editor-workspace-ui-store";
 import { ContentEditorWorkspaceViewInputsStore } from "./store/content-editor-workspace-view-inputs-store";
 import {
+  contentEditorLayoutDefaultPreset,
+  createContentEditorLayoutPreset,
+  type ContentEditorLayoutPresetId,
+} from "./views/content-editor-layout-presets";
+import {
   contentEditorVisibleViewsEqual,
-  resolveContentEditorVisibleViews,
+  resolveContentEditorCompactVisibleViews,
 } from "./views/content-editor-visible-views";
 import type { ContentEditorViewId } from "./views/content-editor-view-registry";
+import {
+  contentEditorLayoutFamilyForFileFamily,
+  selectVisibleLayoutViews,
+  type ContentEditorLayoutFamily,
+} from "./views/content-editor-workspace-layout-model";
 
 import { ContentEditorGroupVariantsRegistry } from "../groups/content-editor-group-variants-store";
 import { ContentEditorImageGenerationStore } from "../multilingual/content-editor-image-generation-store";
 import { MultilingualDrafts } from "../multilingual/content-editor-multilingual-drafts";
+import { ContentEditorPanelLocaleStore } from "./store/content-editor-panel-locale-store";
 import {
   createContentEditorGuidanceStore,
   type ContentEditorGuidanceStore,
 } from "./store/content-editor-guidance-store";
-import { ContentEditorLayoutStore } from "./store/content-editor-layout-store";
+import {
+  ContentEditorLayoutStore,
+  fixedContentEditorLayoutDeps,
+} from "./store/content-editor-layout-store";
 
 export { resolveFileContext } from "./content-editor-queue-hydrator";
 
 export type CreateCatWorkspaceOptions = {
-  initialViewMode?: ContentEditorWorkspaceViewMode;
+  /**
+   * Opens every file on this starting layout and leaves this browser's saved layouts alone,
+   * for demos and stories that need one arrangement.
+   */
+  layoutPreset?: ContentEditorLayoutPresetId;
   initialQueueFilter?: ContentEditorQueueFilter;
   initialQueueSort?: ContentEditorQueueSort;
   initialSearch?: string;
@@ -95,6 +112,9 @@ export interface WorkspaceControllerLifecycle {
 interface FileScopedStore {
   resetForFileScope(): void;
 }
+
+/** Views that list the queue's strings, which the queue toolbar filters and ticks. */
+const QUEUE_LIST_VIEWS: readonly ContentEditorViewId[] = ["strings", "grid", "multilingual"];
 
 const EMPTY_LOADING_SEGMENT_IDS: ReadonlySet<string> = new Set<string>();
 
@@ -119,6 +139,8 @@ function loadingSegmentIdsEqual(left: ReadonlySet<string>, right: ReadonlySet<st
  */
 export class ContentEditorWorkspaceOrchestrator {
   readonly multilingualDrafts = new MultilingualDrafts();
+  /** The Multilingual cell the tool panels follow, when its language is not the file's. */
+  readonly panelLocale = new ContentEditorPanelLocaleStore(this.multilingualDrafts);
   readonly imageGenerations = new ContentEditorImageGenerationStore();
   readonly groupVariants = new ContentEditorGroupVariantsRegistry();
   readonly queue = new ContentEditorQueueStore();
@@ -129,7 +151,7 @@ export class ContentEditorWorkspaceOrchestrator {
   /** What the page hands the workspace views; see {@link ContentEditorWorkspaceViewInputsStore}. */
   readonly viewInputs = new ContentEditorWorkspaceViewInputsStore();
   /** The dockable workspace's layout; see {@link ContentEditorLayoutStore}. */
-  readonly layout = new ContentEditorLayoutStore();
+  readonly layout: ContentEditorLayoutStore;
   /** Tips seen, the layout tour and nudges; see {@link ContentEditorGuidanceStore}. */
   readonly guidance: ContentEditorGuidanceStore = createContentEditorGuidanceStore();
   readonly targets = new ContentEditorSegmentTargetSync({
@@ -160,7 +182,10 @@ export class ContentEditorWorkspaceOrchestrator {
   private beforeUnloadHandler?: (event: BeforeUnloadEvent) => void;
 
   constructor(options?: CreateCatWorkspaceOptions) {
-    this.ui = new ContentEditorWorkspaceUiStore(options?.initialViewMode, { layout: this.layout });
+    this.layout = new ContentEditorLayoutStore(
+      options?.layoutPreset ? fixedContentEditorLayoutDeps(options.layoutPreset) : undefined,
+    );
+    this.ui = new ContentEditorWorkspaceUiStore({ layout: this.layout });
     this.queue.filter = options?.initialQueueFilter ?? "all";
     this.queue.sort = options?.initialQueueSort ?? "file_order";
     this.queue.search = options?.initialSearch ?? "";
@@ -181,6 +206,7 @@ export class ContentEditorWorkspaceOrchestrator {
       this.targets,
       this.groupVariants,
       this.multilingualDrafts,
+      this.panelLocale,
       this.imageGenerations,
     ];
     makeAutoObservable<this, "hydrator" | "fileScopedStores" | "controllers">(
@@ -588,29 +614,101 @@ export class ContentEditorWorkspaceOrchestrator {
     return this.selectedSegmentId;
   }
 
+  /** The layout family of the open file, which picks the docked layout and the narrow one. */
+  get layoutFamily(): ContentEditorLayoutFamily {
+    // Views outside the workspace (the files list) can render before its inputs sync.
+    const selectedSegment = this.viewInputs.inputs?.selectedSegment;
+    const fileContext = this.viewInputs.inputs?.shell.fileContext ?? this.fileContext;
+    const { family } = resolveCatFileViewCapabilities({
+      sourcePath: selectedSegment?.sourcePath ?? fileContext.sourcePath,
+      contentKind: selectedSegment?.contentKind,
+      providerKind: fileContext.providerKind,
+    });
+    return contentEditorLayoutFamilyForFileFamily(family);
+  }
+
   /**
-   * The registered views on screen, derived from today's fixed layouts, or from the
-   * docking layout while the docking workspace shows the string. The intelligence
+   * Whether the docked layout shows a view. Only wide workspaces dock their views, and the
+   * layout exists once its host has mounted, so this is false on narrow screens.
+   */
+  isDockedViewVisible(id: ContentEditorViewId) {
+    return !this.viewInputs.isCompact && this.layout.isVisible(id);
+  }
+
+  /** The narrow workspace shows the file preview in place of its tabs, as visual files dock it. */
+  get compactShowsFilePane() {
+    return contentEditorLayoutDefaultPreset(this.layoutFamily) === "visual";
+  }
+
+  /** The file preview is on screen: docked in the layout, or filling the narrow workspace. */
+  get showsFileView() {
+    return this.viewInputs.isCompact
+      ? this.compactShowsFilePane
+      : this.layout.isVisible("file-preview");
+  }
+
+  /**
+   * Only the file preview lists the file's content: no strings list or grid is on screen
+   * beside it, so the queue's search, filters and tick boxes have nothing to act on.
+   */
+  get showsFileViewOnly() {
+    if (this.viewInputs.isCompact) {
+      return this.compactShowsFilePane;
+    }
+    return (
+      this.layout.isVisible("file-preview") &&
+      !QUEUE_LIST_VIEWS.some((view) => this.layout.isVisible(view))
+    );
+  }
+
+  /** The grid of strings is on screen; it only docks, so narrow workspaces never show it. */
+  get showsGrid() {
+    return this.isDockedViewVisible("grid");
+  }
+
+  /** The all-languages grid is on screen; it only docks, so narrow workspaces never show it. */
+  get showsMultilingual() {
+    return this.isDockedViewVisible("multilingual");
+  }
+
+  /**
+   * Strings per queue page: fewer while the grid hydrates a row per string. Before the docked
+   * layout opens, a wide workspace expects the strings layout's default grid.
+   */
+  /**
+   * The wide workspace shows the grid, or will once the docked host opens the layout: until
+   * then, whether the family's starting preset shows it. Saves loading a page twice.
+   */
+  get expectsGrid() {
+    if (this.viewInputs.isCompact) {
+      return false;
+    }
+    if (this.layout.model) {
+      return this.showsGrid;
+    }
+    const family = this.layoutFamily;
+    const starting = createContentEditorLayoutPreset(this.layout.startingPresetFor(family), family);
+    return selectVisibleLayoutViews(starting).includes("grid");
+  }
+
+  get pageLimit() {
+    return contentEditorPageLimit({ gridVisible: this.expectsGrid });
+  }
+
+  /**
+   * The registered views on screen: the docked layout's while a wide workspace shows a
+   * string, otherwise the strings list or the narrow workspace's tab. The intelligence
    * controller fetches only what these views show.
    */
   get visibleViews(): ReadonlySet<ContentEditorViewId> {
     const segment = this.intelligenceSegmentView;
-    const isDocked =
-      this.ui.dockingWorkspaceEnabled &&
-      !this.viewInputs.isCompact &&
-      this.ui.viewMode !== "multilingual";
-    if (isDocked && segment && this.layout.model) {
+    if (!this.viewInputs.isCompact && segment) {
       return new Set(this.layout.visibleViews);
     }
-    return resolveContentEditorVisibleViews({
-      viewMode: this.ui.viewMode,
-      isCompact: this.viewInputs.isCompact,
-      compactPanel: this.viewInputs.compactPanel,
-      multilingualViewAvailable: this.ui.multilingualViewAvailable,
+    return resolveContentEditorCompactVisibleViews({
       hasSelectedSegment: Boolean(segment),
-      detailsPanelCollapsed: this.ui.detailsPanelCollapsed,
-      detailsTab: this.ui.detailsTab,
-      hasUnicodeTab: !segment || !isContentEditorAssetContentKind(segment.contentKind),
+      showsFilePane: this.compactShowsFilePane,
+      compactPanel: this.viewInputs.compactPanel,
     });
   }
 
@@ -627,7 +725,7 @@ export class ContentEditorWorkspaceOrchestrator {
   get loadingSegmentIds(): ReadonlySet<string> {
     const hasSelectedLoading = this.isSegmentTargetLoading && this.selectedSegmentId;
     const queueLoadingIds = this.segments.queueTargetLoadingSegmentIds;
-    const pendingViewportIds = this.ui.isSideBySideView
+    const pendingViewportIds = this.showsGrid
       ? this.ui.loadSideBySideSegmentIds.filter(
           (segmentId) =>
             !this.hasHydratedTarget(segmentId) &&
@@ -693,10 +791,6 @@ export class ContentEditorWorkspaceOrchestrator {
     targetLocale: string;
   }) {
     const filename = input.sourcePath.split("/").pop() ?? input.sourcePath;
-    // Capture the outgoing segment before clearing the queue — for All Files
-    // workspaces (sourcePath === "*") selectedSegmentView becomes undefined once
-    // the queue meta and selectedSegmentId are cleared below, so we read it first.
-    const outgoingSegment = input.sourcePath === "*" ? this.selectedSegmentView : undefined;
     this.fileScopeGeneration += 1;
     this.reviewSequence += 1;
     this.validationSequence += 1;
@@ -714,14 +808,6 @@ export class ContentEditorWorkspaceOrchestrator {
       canEditTranslations: true,
       canAddComments: true,
     };
-    // Update persona for the new file's content family eagerly (before the
-    // snapshot arrives) so the UI reflects the correct layout immediately.
-    const initialFamily = resolveCatFileViewCapabilities({
-      sourcePath: outgoingSegment?.sourcePath ?? input.sourcePath,
-      ...(outgoingSegment ? { contentKind: outgoingSegment.contentKind } : {}),
-      providerKind: this.fileContext.providerKind,
-    }).family;
-    this.ui.applyFileFamily(initialFamily);
     this.page.beginFileScopeChange(input.sourcePath, input.targetLocale);
     this.ui.setTranslationViewLoading(true);
     for (const controller of this.controllers) {
@@ -969,8 +1055,7 @@ export class ContentEditorWorkspaceOrchestrator {
   }
 
   setSelectionMode(enabled: boolean, options?: { persist?: boolean }) {
-    const shouldPersist = options?.persist ?? !this.ui.adaptiveWorkspaceEnabled;
-    this.queue.setSelectionMode(enabled, { persist: shouldPersist });
+    this.queue.setSelectionMode(enabled, { persist: options?.persist ?? true });
   }
 
   attemptPageNavigation(proceed: () => void) {

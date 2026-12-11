@@ -257,6 +257,7 @@ const TranslationCell = observer(function TranslationCell({
   onActivate,
   onFinish,
   onOpenTranslation,
+  onOpenCell,
 }: {
   config: ContentEditorMultilingualConfig;
   segment: ContentEditorSegment;
@@ -270,6 +271,7 @@ const TranslationCell = observer(function TranslationCell({
   onActivate: () => void;
   onFinish: (direction?: "down" | "next" | "previous") => void;
   onOpenTranslation?: (segment: ContentEditorSegment, locale: string) => void;
+  onOpenCell?: (cell: ContentEditorMultilingualOpenCell) => void;
 }) {
   const intl = useIntl();
   const identity = config.identities?.get(segment.id);
@@ -302,6 +304,13 @@ const TranslationCell = observer(function TranslationCell({
       drafts.get(cellKey, query.data?.text ?? "");
     }
   }, [active, editable, pending, query.data, drafts, cellKey]);
+  const loadedText = query.data === undefined ? undefined : (query.data?.text ?? "");
+  useEffect(() => {
+    // Reports the open cell once its text is known, whether a click or Tab or Enter opened it.
+    if (active && editable && loadedText !== undefined) {
+      onOpenCell?.({ key: cellKey, text: loadedText });
+    }
+  }, [active, editable, loadedText, cellKey]);
   const save = () => {
     if (draft && editable && config.onSaveTranslation) {
       void draft.save((text) => config.onSaveTranslation!(segment, locale, text));
@@ -570,6 +579,9 @@ function MultilingualHelpPopover() {
   );
 }
 
+/** The cell a translator opened: its key in the drafts and its saved text. */
+export type ContentEditorMultilingualOpenCell = { key: string; text: string };
+
 export const ContentEditorMultilingualTable = observer(function ContentEditorMultilingualTable({
   config,
   segments,
@@ -583,6 +595,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
   checkedSegmentIds,
   showSelection = false,
   onToggleSegmentChecked,
+  onSelectCell,
 }: {
   config: ContentEditorMultilingualConfig;
   segments: ContentEditorSegment[];
@@ -597,6 +610,12 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
   checkedSegmentIds?: ReadonlySet<string>;
   showSelection?: boolean;
   onToggleSegmentChecked?: ContentEditorSegmentCheckHandler;
+  /** A translation cell opened for editing: its string, its column's language and the cell. */
+  onSelectCell?: (
+    segment: ContentEditorSegment,
+    locale: string,
+    cell: ContentEditorMultilingualOpenCell,
+  ) => void;
 }) {
   const intl = useIntl();
   const keyIdPrefix = useId();
@@ -944,6 +963,11 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                         highlight={highlight}
                         onActivate={() =>
                           setActiveCell({ id: segment.id, locale: columns[column.index] })
+                        }
+                        onOpenCell={
+                          onSelectCell
+                            ? (cell) => onSelectCell(segment, columns[column.index], cell)
+                            : undefined
                         }
                         onFinish={(direction) =>
                           finishEditing(row.index, columns[column.index], direction)

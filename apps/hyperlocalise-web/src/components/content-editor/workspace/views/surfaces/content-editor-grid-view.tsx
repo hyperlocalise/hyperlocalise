@@ -21,18 +21,16 @@ import type { ContentEditorFormatCheck } from "@/components/content-editor/share
 import { ContentEditorPanelErrorBoundary } from "../../content-editor-panel-error-boundary";
 import { useContentEditorWorkspace } from "../../content-editor-workspace-context";
 import {
-  isDockedWorkspace,
   readViewInputs,
   selectAiRecommendationFailure,
   selectEditorNavigation,
   selectSegmentFormatChecks,
   selectSegmentIntelligence,
   selectToggleSegmentChecked,
-  selectUploadVisualContext,
   selectWorkspacePermissions,
 } from "../content-editor-workspace-view-model";
 
-/** Source and translation side by side, one row per string, with the Details pane beside. */
+/** Source and translation side by side, one row per string; the tools dock in their own panels. */
 const ContentEditorGridView = observer(function ContentEditorGridView() {
   const store = useContentEditorWorkspace();
   const notifyAiCreditRefusal = useAiCreditRefusalToast();
@@ -47,8 +45,6 @@ const ContentEditorGridView = observer(function ContentEditorGridView() {
   const canUseAiRecommendation = inputs.canUseAiRecommendation ?? false;
   const permissions = selectWorkspacePermissions(store);
   const { hasPreviousSegment, hasNextSegment } = selectEditorNavigation(store);
-  const intelligenceSegmentId = store.intelligenceSegmentId;
-  const intelligenceSegment = store.intelligenceSegmentView ?? null;
   const formatChecks = selectSegmentFormatChecks(store, focusedSegment.id);
   const { aiRecommendationError, aiRecommendationCreditExhausted } = selectAiRecommendationFailure(
     formatChecks,
@@ -65,26 +61,16 @@ const ContentEditorGridView = observer(function ContentEditorGridView() {
   return (
     <ContentEditorPanelErrorBoundary
       scope="editor"
-      resetKeys={[store.ui.viewMode, queueSearch, queueFilter, focusedSegment.id]}
+      resetKeys={[queueSearch, queueFilter, focusedSegment.id]}
     >
       <ContentEditorSideBySidePanel
         className="min-h-0 flex-1"
         segments={queueSegments}
         focusedSegmentId={focusedSegment.id}
-        intelligenceSegment={intelligenceSegment}
-        intelligence={
-          intelligenceSegment ? selectSegmentIntelligence(store, intelligenceSegment.id) : null
-        }
         dirtySegmentIds={store.dirtySegmentIds}
         loadingSegmentIds={store.loadingSegmentIds}
         canEditTranslations={permissions.canApprove}
-        canAddComment={permissions.canAddComment}
-        supportsIssueComments={permissions.supportsIssueComments}
-        isCommentsLoading={store.isIntelligenceCommentsLoading}
         isPostingComment={store.isPostingComment}
-        isResolvingComment={store.isResolvingComment}
-        resolvingCommentId={store.resolvingCommentId}
-        commentPostError={store.commentPostError}
         isLookingUpContext={store.isLookingUpContext}
         isApproving={store.isApproving}
         isSavingDraft={store.isSavingDraft}
@@ -100,16 +86,6 @@ const ContentEditorGridView = observer(function ContentEditorGridView() {
         formatChecks={formatChecks}
         segmentFormatChecks={shell.segmentFormatChecks}
         formatCheckLoadingSegmentIds={store.formatCheckLoadingSegmentIds}
-        isConcordanceLoading={store.isLoadingConcordance}
-        isVisualContextLoading={store.isLoadingVisualContext}
-        showAgentContext={store.revealedAgentContextSegmentIds.has(intelligenceSegmentId)}
-        showVisualContext={inputs.showVisualContext ?? false}
-        canUploadVisualContext={permissions.canUploadVisualContext}
-        isUploadingVisualContext={store.viewInputs.uploadingVisualContextSegmentIds.has(
-          intelligenceSegmentId,
-        )}
-        onUploadVisualContext={selectUploadVisualContext(store)}
-        canLookupFreshContext={inputs.canLookupContext ?? false}
         search={queueSearch}
         queueFilter={queueFilter}
         isFetchingPage={inputs.isQueueFetchingPage ?? false}
@@ -184,42 +160,9 @@ const ContentEditorGridView = observer(function ContentEditorGridView() {
                 review.onSetLocked?.([segmentId], !store.getSegmentView(segmentId)?.isLocked)
             : undefined
         }
-        onAskQuestion={
-          intelligenceSegment ? () => review.onAskQuestion(intelligenceSegment.id) : undefined
-        }
-        onRefreshContext={() =>
-          intelligenceSegment
-            ? review.onAskQuestion(intelligenceSegment.id, { forceRefresh: true })
-            : undefined
-        }
         onUseTmMatch={(segmentId, match) => editing.onUseTmMatch(segmentId, match)}
-        onAddComment={
-          review.onAddComment
-            ? (segmentId, input) => review.onAddComment?.(segmentId, input)
-            : undefined
-        }
-        onResolveComment={
-          review.onResolveComment
-            ? (segmentId, commentId) => review.onResolveComment?.(segmentId, commentId)
-            : undefined
-        }
-        showMaxLengthEditor={permissions.isNativeProject}
-        isMaxLengthSaving={inputs.isMaxLengthSaving ?? false}
-        onSetMaxLength={
-          editing.onSetMaxLength
-            ? (maxLength) => editing.onSetMaxLength!(intelligenceSegmentId, maxLength)
-            : undefined
-        }
         primaryActionLabel={shell.primaryActionLabel}
         segmentShareUrl={inputs.buildSegmentShareUrl?.(focusedSegment) ?? null}
-        showDetailsPane={!isDockedWorkspace(store)}
-        organizationSlug={inputs.organizationSlug}
-        projectId={inputs.projectId}
-        onTmSegmentMutated={
-          intelligenceSegment
-            ? () => inputs.onReloadConcordance?.(intelligenceSegment.id)
-            : undefined
-        }
       />
     </ContentEditorPanelErrorBoundary>
   );

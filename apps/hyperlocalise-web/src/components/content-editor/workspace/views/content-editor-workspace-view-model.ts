@@ -20,6 +20,11 @@ import type {
   ContentEditorSegment,
 } from "@/components/content-editor/shared/types";
 
+import {
+  actionableFormatChecks,
+  worstActionableFormatCheckStatus,
+} from "@/components/content-editor/side-by-side/content-editor-side-by-side-qa";
+
 import { resolveCatFileViewCapabilities } from "../content-editor-file-view-capabilities";
 import type { ContentEditorWorkspaceOrchestrator } from "../content-editor-workspace-orchestrator";
 import type { ContentEditorWorkspaceViewInputs } from "../store/content-editor-workspace-view-inputs-store";
@@ -41,14 +46,9 @@ export function readViewInputs(store: Workspace): ContentEditorWorkspaceViewInpu
   return inputs;
 }
 
-/** True on a wide side-by-side layout, where the Details tools follow the grid's focus. */
+/** True while the docked grid is on screen, where the Details tools follow the grid's focus. */
 export function isSideBySideDesktop(store: Workspace) {
-  return store.ui.viewMode === "side-by-side" && !store.viewInputs.isCompact;
-}
-
-/** True when the desktop workspace renders through the docking host, which lays out the tools. */
-export function isDockedWorkspace(store: Workspace) {
-  return store.ui.dockingWorkspaceEnabled && !store.viewInputs.isCompact;
+  return store.showsGrid;
 }
 
 /** Where the selected string sits in the queue, and whether there is one before or after it. */
@@ -80,13 +80,29 @@ export function selectEditorNavigation(store: Workspace) {
 
 export function selectSegmentIntelligence(store: Workspace, segmentId: string) {
   const { shell } = readViewInputs(store);
-  return resolveSegmentIntelligenceForDisplay(
+  const intelligence = resolveSegmentIntelligenceForDisplay(
     { intelligence: shell.intelligence, segmentIntelligence: shell.segmentIntelligence },
     segmentId,
   );
+  if (!selectPanelLocaleFocus(store, segmentId)) {
+    return intelligence;
+  }
+  // The followed cell's language: its own TM and glossary, and no suggestion for the file's.
+  const concordance = store.panelLocale.entry?.concordance;
+  return {
+    ...intelligence,
+    glossaryTerms: concordance?.glossaryTerms ?? [],
+    glossaryConcepts: concordance?.glossaryConcepts ?? [],
+    translationMemoryMatches: concordance?.translationMemoryMatches ?? [],
+    aiSuggestion: undefined,
+    aiReasoning: undefined,
+  };
 }
 
 export function selectSegmentFormatChecks(store: Workspace, segmentId: string) {
+  if (selectPanelLocaleFocus(store, segmentId)) {
+    return store.panelLocale.entry?.formatChecks ?? [];
+  }
   const { shell } = readViewInputs(store);
   return shell.segmentFormatChecks?.[segmentId] ?? shell.formatChecks;
 }
@@ -150,7 +166,149 @@ export function selectToggleSegmentChecked(store: Workspace): ContentEditorSegme
 /** The string the Details tools describe: the grid's focus side by side, else the selection. */
 export function selectDetailsSegment(store: Workspace): ContentEditorSegment | null {
   const { selectedSegment } = readViewInputs(store);
-  return isSideBySideDesktop(store) ? (store.intelligenceSegmentView ?? null) : selectedSegment;
+  const segment = isSideBySideDesktop(store)
+    ? (store.intelligenceSegmentView ?? null)
+    : selectedSegment;
+  const focus = segment ? selectPanelLocaleFocus(store, segment.id) : null;
+  // A Multilingual cell in another language: the tools describe that translation.
+  return segment && focus
+    ? { ...segment, targetLocale: focus.locale, targetText: store.panelLocale.text }
+    : segment;
+}
+
+/**
+ * The Multilingual cell the tool panels follow, while Multilingual is on screen and the cell
+ * is in a language other than the file's. With `segmentId`, only when the cell is that string's.
+ */
+export function selectPanelLocaleFocus(store: Workspace, segmentId?: string) {
+  const focus = store.panelLocale.focus;
+  if (!focus || focus.locale === store.fileContext.targetLocale) {
+    return null;
+  }
+  if (!store.showsMultilingual || (segmentId !== undefined && segmentId !== focus.segmentId)) {
+    return null;
+  }
+  return focus;
+}
+
+/** Whether the TM and glossary of the string the tools show are still loading. */
+export function selectIsConcordanceLoading(store: Workspace, segmentId: string) {
+  return selectPanelLocaleFocus(store, segmentId)
+    ? (store.panelLocale.entry?.concordanceLoading ?? true)
+    : store.isLoadingConcordance;
+}
+
+/** Whether the QA checks of the string the tools show are running. */
+export function selectIsCheckingFormat(store: Workspace, segmentId: string) {
+  return selectPanelLocaleFocus(store, segmentId)
+    ? (store.panelLocale.entry?.checking ?? false)
+    : store.isRunningFormatChecks || store.isValidating;
+}
+
+/** Fetches the string's TM and glossary again, for the language the tools show. */
+export function selectReloadConcordance(store: Workspace, segmentId: string) {
+  const inputs = readViewInputs(store);
+  if (selectPanelLocaleFocus(store, segmentId)) {
+    return () => {
+      const segment = selectDetailsSegment(store);
+      if (segment) {
+        void store.panelLocale.load(segment, inputs.dependencies.services, { force: true });
+      }
+    };
+  }
+  return inputs.onReloadConcordance ? () => inputs.onReloadConcordance!(segmentId) : undefined;
+}
+
+/** Writes text into the followed Multilingual cell and saves it; the save re-runs its QA. */
+function writePanelLocaleText(store: Workspace, segment: ContentEditorSegment, text: string) {
+  const inputs = readViewInputs(store);
+  const focus = selectPanelLocaleFocus(store, segment.id);
+  const save = inputs.multilingual?.onSaveTranslation;
+  if (!focus || !save) {
+    return;
+  }
+  const original = store.getSegmentView(segment.id) ?? segment;
+  void store.panelLocale.writeText(text, (value) =>
+    save(original, focus.locale, value, store.panelLocale.entry?.formatChecks),
+  );
+}
+
+/**
+ * Whether the open string's source text can be edited: the project allows it and you may.
+ * Undefined before the workspace has a string, so nothing is hidden while it loads.
+ */
+export function selectCanEditSourceText(store: Workspace, canEdit: boolean): boolean | undefined {
+  if (!store.viewInputs.inputs) {
+    return undefined;
+  }
+  const segment = selectDetailsSegment(store);
+  if (!segment) {
+    return undefined;
+  }
+  return canEdit && Boolean(segment.sourceTextEditable);
+}
+
+/** A count on a panel's tab or rail icon, and how loud it is. */
+export type ContentEditorViewBadge = {
+  count: number;
+  tone: "alert" | "warning" | "success" | "count";
+};
+
+/**
+ * What a panel holds for the string the Details tools follow, shown on its tab or rail
+ * icon so people see it without opening the panel. Null for panels with nothing to count.
+ */
+export function selectViewBadge(store: Workspace, viewId: string): ContentEditorViewBadge | null {
+  // Tabs can render before the workspace view syncs its inputs; there is no string yet.
+  if (!store.viewInputs.inputs) {
+    return null;
+  }
+  const segment = selectDetailsSegment(store);
+  if (!segment) {
+    return null;
+  }
+  const badge = (count: number, tone: ContentEditorViewBadge["tone"]) =>
+    count > 0 ? { count, tone } : null;
+
+  switch (viewId) {
+    case "qa": {
+      const issues = actionableFormatChecks(selectSegmentFormatChecks(store, segment.id));
+      const worst = worstActionableFormatCheckStatus(issues);
+      return badge(issues.length, worst === "fail" ? "alert" : "warning");
+    }
+    case "comments": {
+      if (selectPanelLocaleFocus(store, segment.id)) {
+        // The cell's language: counted once the Comments panel has loaded them.
+        const count = store.panelLocale.entry?.commentCount;
+        return count === undefined ? null : badge(count, "count");
+      }
+      return badge(
+        store.segmentComments.get(segment.id)?.length ?? segment.comments?.length ?? 0,
+        "count",
+      );
+    }
+    case "tm": {
+      if (selectIsConcordanceLoading(store, segment.id)) {
+        return null;
+      }
+      const matches = selectSegmentIntelligence(store, segment.id).translationMemoryMatches ?? [];
+      const hasFullMatch = matches.some((match) => match.matchPercent >= 100);
+      return badge(matches.length, hasFullMatch ? "success" : "count");
+    }
+    case "glossary":
+      // The Glossary panel lists concepts only, so the count does too.
+      return badge(
+        selectSegmentIntelligence(store, segment.id).glossaryConcepts?.length ?? 0,
+        "count",
+      );
+    case "visual":
+      return badge(
+        selectSegmentIntelligence(store, segment.id).visualContext?.screenshots?.length ?? 0,
+        "count",
+      );
+    default:
+      return null;
+  }
 }
 
 /** The file family of the open string, which decides which views apply to it. */
@@ -224,7 +382,19 @@ export function selectDetailsPanelProps(
       ? (maxLength) => editing.onSetMaxLength!(segment.id, maxLength)
       : undefined,
     onTmSegmentMutated: () => inputs.onReloadConcordance?.(segment.id),
-    scrollToTm: store.ui.adaptiveWorkspaceEnabled && store.ui.isTranslatorPersona,
+    ...(selectPanelLocaleFocus(store, segment.id)
+      ? {
+          // The followed Multilingual cell: TM, Insert and reloads act on its language.
+          isConcordanceLoading: selectIsConcordanceLoading(store, segment.id),
+          onUseTmMatch: (match: { targetText: string }) =>
+            writePanelLocaleText(store, segment, match.targetText),
+          onInsertCharacter: isContentEditorAssetContentKind(segment.contentKind)
+            ? undefined
+            : (character: string) =>
+                writePanelLocaleText(store, segment, `${store.panelLocale.text}${character}`),
+          onTmSegmentMutated: selectReloadConcordance(store, segment.id),
+        }
+      : {}),
   };
 }
 

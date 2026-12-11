@@ -142,7 +142,8 @@ export function ContentEditorCharacterMeter({
 }: {
   count: number;
   maxLength?: number | null;
-  variant?: "panel" | "compact";
+  /** `inline` fits one line of a grid cell: the bar and the count, without the status. */
+  variant?: "panel" | "compact" | "inline";
   className?: string;
 }) {
   const intl = useIntl();
@@ -165,6 +166,35 @@ export function ContentEditorCharacterMeter({
       values={{ count }}
     />
   );
+
+  if (variant === "inline") {
+    return (
+      <div
+        className={cn("flex min-w-0 items-center gap-1.5 text-xs whitespace-nowrap", className)}
+        data-state={state}
+        aria-live="polite"
+        aria-label={ariaLabel}
+      >
+        {hasLimit ? (
+          <CharacterMeterBar
+            state={state}
+            count={count}
+            maxLength={maxLength}
+            className="h-1 w-10 shrink-0"
+          />
+        ) : null}
+        <span
+          aria-hidden
+          className={cn(
+            "min-w-0 truncate tabular-nums",
+            state === "over" ? "font-medium text-flame-900" : "text-muted-foreground",
+          )}
+        >
+          {countLabel}
+        </span>
+      </div>
+    );
+  }
 
   if (variant === "compact") {
     return (

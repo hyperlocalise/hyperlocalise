@@ -65,6 +65,8 @@ export interface ContentEditorSegmentCommentInput {
   parentCommentId?: string;
   /** People mentioned in the text, who are notified (native projects). */
   mentionedUserIds?: string[];
+  /** The language the comment belongs to, when not the file's (a Multilingual cell). */
+  targetLocale?: string;
 }
 
 export interface ContentEditorSegmentComment {

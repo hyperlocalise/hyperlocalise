@@ -62,6 +62,11 @@ export const contentEditorKeyDetailsMessages = defineMessages({
     id: "qS9mjfnHgT",
     description: "Error when saving a string's tags fails",
   },
+  limitLabel: {
+    defaultMessage: "Limit",
+    id: "RrrnLj1dYn",
+    description: "Label of the row that holds the string's character limit",
+  },
   designLabel: {
     defaultMessage: "Design",
     id: "Gz2HjKPjOu",

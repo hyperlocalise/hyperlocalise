@@ -96,7 +96,8 @@ export const Results: Story = {
     await expect(canvas.getAllByText("Reseller").length).toBeGreaterThan(0);
     await expect(canvas.getByText("Partner Program")).toBeInTheDocument();
     await expect(canvas.getByText("Product UI")).toBeInTheDocument();
-    await expect(canvas.getAllByText("Product", { exact: true })).toHaveLength(2);
+    // No project team is set, so there is no team section to add concepts to.
+    await expect(canvas.queryByRole("heading", { name: "Product" })).not.toBeInTheDocument();
     await expect(
       canvas.getByText("A company or individual authorized to resell our product."),
     ).toBeInTheDocument();
@@ -174,11 +175,14 @@ export const UntranslatableConcept: Story = {
       void expect(canvas.getByRole("region", { name: "Glossary guidance" })).toBeInTheDocument();
     });
     await expect(canvas.getByText("Untranslatable")).toBeInTheDocument();
-    await expect(canvas.getByText("Hyperlocalise FR")).not.toBeInTheDocument();
+    await expect(canvas.queryByText("Hyperlocalise FR")).not.toBeInTheDocument();
 
-    await userEvent.click(canvas.getByRole("button", { name: "Show glossary concept details" }));
+    // The first concept opens on its own.
+    await expect(
+      canvas.getByRole("button", { name: "Hide glossary concept details" }),
+    ).toBeInTheDocument();
     await expect(canvas.getByText("Brand name that must stay in English.")).toBeInTheDocument();
-    await expect(canvas.getByText("Hyperlocalise FR")).not.toBeInTheDocument();
+    await expect(canvas.queryByText("Hyperlocalise FR")).not.toBeInTheDocument();
   },
 };
 
@@ -321,7 +325,22 @@ export const AddToSingleTeamGlossary: Story = {
 
 export const TeamSectionsWithOrgAndTeamMatches: Story = {
   args: {
-    intelligence: conceptIntelligence,
+    // Both concepts carry vi-VN terms, the string's language, so both show.
+    intelligence: {
+      ...conceptIntelligence,
+      glossaryConcepts: conceptIntelligence.glossaryConcepts?.map((concept) =>
+        concept.id === "concept-review"
+          ? {
+              ...concept,
+              sourceTerms: concept.sourceTerms.map((term) => ({ ...term, locale: "en-US" })),
+              targetTerms: concept.targetTerms.map((term) => ({ ...term, locale: "vi-VN" })),
+            }
+          : concept,
+      ),
+    },
+    // Adding a concept needs both languages.
+    sourceLocale: "en-US",
+    targetLocale: "vi-VN",
     canContributeTeamGlossary: true,
     projectTeamId: teamProductId,
     contributorTeams: [
@@ -339,10 +358,11 @@ export const TeamSectionsWithOrgAndTeamMatches: Story = {
       void expect(canvas.getByRole("region", { name: "Glossary guidance" })).toBeInTheDocument();
     });
     await expect(canvas.getByText("Partner Program")).toBeInTheDocument();
-    await expect(canvas.getByText("Reseller")).toBeInTheDocument();
+    // The concept names the term in its heading and in its term row.
+    await expect(canvas.getAllByText("Reseller").length).toBeGreaterThan(0);
     await expect(canvas.getByRole("heading", { name: "Product", level: 3 })).toBeInTheDocument();
     await expect(canvas.getByRole("heading", { name: "Marketing", level: 3 })).toBeInTheDocument();
-    await expect(canvas.getByText("Review")).toBeInTheDocument();
+    await expect(canvas.getAllByText("Review").length).toBeGreaterThan(0);
     await expect(canvas.getAllByRole("button", { name: "Add concept" })).toHaveLength(2);
     await expect(
       canvas.queryByText("Attach a team glossary to this project."),
@@ -444,7 +464,8 @@ export const FiltersSourceOnlyDuplicateConcepts: Story = {
       void expect(canvas.getByRole("region", { name: "Glossary guidance" })).toBeInTheDocument();
     });
     await expect(canvas.getByText("Số tiền")).toBeInTheDocument();
-    await expect(canvas.getAllByText("Amount", { exact: true })).toHaveLength(1);
+    // One concept is left: its heading and its source term row each name "Amount".
+    await expect(canvas.getAllByText("Amount", { exact: true })).toHaveLength(2);
   },
 };
 

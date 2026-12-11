@@ -19,7 +19,6 @@ import {
 } from "@/lib/translation/file-formats";
 
 import type { ContentEditorContentKind } from "@/components/content-editor/shared/types";
-import type { ContentEditorWorkspaceViewMode } from "./content-editor-workspace-view-mode";
 
 export type ContentEditorFileViewFamily =
   | "image"
@@ -42,43 +41,23 @@ export type ContentEditorFileViewerId =
 
 export type ContentEditorFileViewCapabilities = {
   family: ContentEditorFileViewFamily;
-  availableViews: readonly ContentEditorWorkspaceViewMode[];
-  defaultView: ContentEditorWorkspaceViewMode;
   viewerId: ContentEditorFileViewerId | null;
 };
 
-const SEGMENT_VIEWS = [
-  "comfortable",
-  "side-by-side",
-] as const satisfies readonly ContentEditorWorkspaceViewMode[];
-const MULTILINGUAL_SEGMENT_VIEWS = [
-  ...SEGMENT_VIEWS,
-  "multilingual",
-] as const satisfies readonly ContentEditorWorkspaceViewMode[];
-const FILE_ONLY_VIEWS = ["file"] as const satisfies readonly ContentEditorWorkspaceViewMode[];
-const DOCUMENT_AND_SEGMENT_VIEWS = [
-  ...SEGMENT_VIEWS,
-  "file",
-] as const satisfies readonly ContentEditorWorkspaceViewMode[];
-const DOCUMENT_AND_MULTILINGUAL_VIEWS = [
-  ...MULTILINGUAL_SEGMENT_VIEWS,
-  "file",
-] as const satisfies readonly ContentEditorWorkspaceViewMode[];
-const MULTILINGUAL_IMAGE_VIEWS = [
-  ...FILE_ONLY_VIEWS,
-  "multilingual",
-] as const satisfies readonly ContentEditorWorkspaceViewMode[];
+/** Families whose files are only edited as a whole file: they have no strings to list. */
+const FILE_ONLY_FAMILIES: ReadonlySet<ContentEditorFileViewFamily> = new Set([
+  "image",
+  "video",
+  "office",
+]);
+
+/** Whether a file family is edited as strings, so the string lists and grids apply to it. */
+export function contentEditorFileFamilyHasStrings(family: ContentEditorFileViewFamily) {
+  return !FILE_ONLY_FAMILIES.has(family);
+}
 
 function isNativeCatProvider(providerKind?: string | null): boolean {
   return providerKind == null || providerKind === "native";
-}
-
-function segmentViews(multilingualViewAvailable?: boolean) {
-  return multilingualViewAvailable ? MULTILINGUAL_SEGMENT_VIEWS : SEGMENT_VIEWS;
-}
-
-function documentAndSegmentViews(multilingualViewAvailable?: boolean) {
-  return multilingualViewAvailable ? DOCUMENT_AND_MULTILINGUAL_VIEWS : DOCUMENT_AND_SEGMENT_VIEWS;
 }
 
 function extensionOf(sourcePath: string): string | null {
@@ -109,8 +88,6 @@ export function resolveCatFileViewCapabilities(input: {
   contentKind?: ContentEditorContentKind | null;
   /** Crowdin and other TMS providers already expose markdown as string segments. */
   providerKind?: string | null;
-  /** The multilingual table needs a locale/key configuration the workspace may not have. */
-  multilingualViewAvailable?: boolean;
 }): ContentEditorFileViewCapabilities {
   const sourcePath = input.sourcePath?.trim() ?? "";
   const contentKind = input.contentKind ?? null;
@@ -119,8 +96,6 @@ export function resolveCatFileViewCapabilities(input: {
   if (contentKind === "image_file" || inferSupportedImageTranslationFileFormat(sourcePath)) {
     return {
       family: "image",
-      availableViews: input.multilingualViewAvailable ? MULTILINGUAL_IMAGE_VIEWS : FILE_ONLY_VIEWS,
-      defaultView: "file",
       viewerId: "image",
     };
   }
@@ -128,8 +103,6 @@ export function resolveCatFileViewCapabilities(input: {
   if (contentKind === "video_file" || inferSupportedVideoTranslationFileFormat(sourcePath)) {
     return {
       family: "video",
-      availableViews: FILE_ONLY_VIEWS,
-      defaultView: "file",
       viewerId: "video",
     };
   }
@@ -138,15 +111,11 @@ export function resolveCatFileViewCapabilities(input: {
     if (!nativeProject) {
       return {
         family: "text",
-        availableViews: segmentViews(input.multilingualViewAvailable),
-        defaultView: "side-by-side",
         viewerId: null,
       };
     }
     return {
       family: "pdf-segments",
-      availableViews: documentAndSegmentViews(input.multilingualViewAvailable),
-      defaultView: "side-by-side",
       viewerId: "pdf",
     };
   }
@@ -158,16 +127,12 @@ export function resolveCatFileViewCapabilities(input: {
     if (!nativeProject) {
       return {
         family: "text",
-        availableViews: segmentViews(input.multilingualViewAvailable),
-        defaultView: "side-by-side",
         viewerId: null,
       };
     }
 
     return {
       family: "office-segments",
-      availableViews: documentAndSegmentViews(input.multilingualViewAvailable),
-      defaultView: "side-by-side",
       viewerId: officeViewerIdForExtension(extension) ?? "docx",
     };
   }
@@ -177,8 +142,6 @@ export function resolveCatFileViewCapabilities(input: {
   if (officeFormat) {
     return {
       family: "office",
-      availableViews: FILE_ONLY_VIEWS,
-      defaultView: "file",
       viewerId: officeViewerIdForExtension(extension) ?? "docx",
     };
   }
@@ -187,16 +150,12 @@ export function resolveCatFileViewCapabilities(input: {
     if (!nativeProject) {
       return {
         family: "text",
-        availableViews: segmentViews(input.multilingualViewAvailable),
-        defaultView: "side-by-side",
         viewerId: null,
       };
     }
 
     return {
       family: "document",
-      availableViews: documentAndSegmentViews(input.multilingualViewAvailable),
-      defaultView: "file",
       viewerId:
         inferSupportedDocumentTranslationFileFormat(sourcePath) === "html" ? "html" : "markdown",
     };
@@ -205,24 +164,8 @@ export function resolveCatFileViewCapabilities(input: {
   // String Content Editor files and unknown paths stay in segment views.
   return {
     family: "text",
-    availableViews: segmentViews(input.multilingualViewAvailable),
-    defaultView: "side-by-side",
     viewerId: null,
   };
-}
-
-export function clampCatWorkspaceViewMode(
-  mode: ContentEditorWorkspaceViewMode,
-  capabilities: ContentEditorFileViewCapabilities,
-): ContentEditorWorkspaceViewMode {
-  if (capabilities.availableViews.includes(mode)) {
-    return mode;
-  }
-  return capabilities.defaultView;
-}
-
-export function isCatFileViewAvailable(capabilities: ContentEditorFileViewCapabilities) {
-  return capabilities.availableViews.includes("file");
 }
 
 export type ContentEditorDocumentView = {

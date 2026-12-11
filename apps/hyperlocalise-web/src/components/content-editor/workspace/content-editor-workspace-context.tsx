@@ -25,7 +25,7 @@ import {
   createCatWorkspace,
   type CreateCatWorkspaceOptions,
 } from "./content-editor-workspace-orchestrator";
-import type { ContentEditorWorkspaceViewMode } from "./content-editor-workspace-view-mode";
+import type { ContentEditorLayoutPresetId } from "./views/content-editor-layout-presets";
 
 export const ContentEditorWorkspaceContext =
   createContext<ContentEditorWorkspaceOrchestrator | null>(null);
@@ -33,7 +33,7 @@ export const ContentEditorWorkspaceContext =
 export function ContentEditorWorkspaceProvider({
   initialState,
   initialSegmentKeyOrId,
-  initialViewMode,
+  layoutPreset,
   initialQueueFilter,
   initialQueueSort,
   initialSearch,
@@ -41,7 +41,7 @@ export function ContentEditorWorkspaceProvider({
 }: {
   initialState: ContentEditorWorkspaceState;
   initialSegmentKeyOrId?: string | null;
-  initialViewMode?: ContentEditorWorkspaceViewMode;
+  layoutPreset?: ContentEditorLayoutPresetId;
   initialQueueFilter?: ContentEditorQueueFilter;
   initialQueueSort?: ContentEditorQueueSort;
   initialSearch?: string;
@@ -50,9 +50,9 @@ export function ContentEditorWorkspaceProvider({
   const store = useMemo(
     () => {
       const options: CreateCatWorkspaceOptions | undefined =
-        initialViewMode || initialQueueFilter || initialQueueSort || initialSearch
+        layoutPreset || initialQueueFilter || initialQueueSort || initialSearch
           ? {
-              ...(initialViewMode ? { initialViewMode } : {}),
+              ...(layoutPreset ? { layoutPreset } : {}),
               ...(initialQueueFilter ? { initialQueueFilter } : {}),
               ...(initialQueueSort ? { initialQueueSort } : {}),
               ...(initialSearch ? { initialSearch } : {}),

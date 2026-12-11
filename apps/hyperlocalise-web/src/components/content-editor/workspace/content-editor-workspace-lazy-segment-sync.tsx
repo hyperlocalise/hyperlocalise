@@ -33,6 +33,13 @@ import {
 
 import { useContentEditorWorkspace } from "./content-editor-workspace-context";
 import { isSegmentTargetQuerySettledWithoutData } from "./content-editor-workspace-segment-target-query-status";
+import type { ContentEditorViewId } from "./views/content-editor-view-registry";
+
+/** Views that don't read the selected string's own target and comments. */
+const MULTILINGUAL_ONLY_VIEWS: ReadonlySet<ContentEditorViewId> = new Set([
+  "multilingual",
+  "files",
+]);
 
 function useCatSegmentLazySync(input: {
   organizationSlug: string;
@@ -355,7 +362,12 @@ export const ContentEditorWorkspaceLazySegmentSync = observer(
       retainedSegmentIdentityRef,
     ]);
     const selectedSegmentId = store.selectedSegmentId;
-    const isSideBySideView = store.ui.isSideBySideView;
+    const isSideBySideView = store.showsGrid;
+    // The all-languages grid loads its own translations: skip the per-string sync while
+    // nothing else on screen reads the selected string.
+    const multilingualOnly =
+      store.showsMultilingual &&
+      store.layout.visibleViews.every((view) => MULTILINGUAL_ONLY_VIEWS.has(view));
     const loadSideBySideSegmentIds = store.ui.loadSideBySideSegmentIds;
 
     const adjacentSegmentIds = useMemo(() => {
@@ -376,7 +388,7 @@ export const ContentEditorWorkspaceLazySegmentSync = observer(
       externalResourceId,
       resourceType,
       contentEditorFile,
-      enabled: enabled && store.ui.viewMode !== "multilingual",
+      enabled: enabled && !multilingualOnly,
       segmentIds: isSideBySideView ? loadSideBySideSegmentIds : adjacentSegmentIds,
     });
 
@@ -388,7 +400,7 @@ export const ContentEditorWorkspaceLazySegmentSync = observer(
       externalResourceId,
       resourceType,
       contentEditorFile,
-      enabled: enabled && store.ui.viewMode !== "multilingual",
+      enabled: enabled && !multilingualOnly,
       segmentId: selectedSegmentId || null,
       syncComments: true,
       syncTargetLoading: true,

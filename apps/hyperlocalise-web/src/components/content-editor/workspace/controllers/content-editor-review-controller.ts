@@ -106,14 +106,12 @@ export type ContentEditorReviewWorkspace = Pick<
   | "setSelectedSegmentId"
   | "setTargetText"
   | "shellState"
+  | "showsGrid"
   | "toggleSegmentChecked"
 > & {
   readonly ui: Pick<
     ContentEditorWorkspaceOrchestrator["ui"],
-    | "isSideBySideView"
-    | "visibleSideBySideSegmentIds"
-    | "explainingGuidelineCheckId"
-    | "setExplainingGuidelineCheckId"
+    "visibleSideBySideSegmentIds" | "explainingGuidelineCheckId" | "setExplainingGuidelineCheckId"
   >;
 };
 
@@ -169,7 +167,7 @@ export class ContentEditorReviewController {
       }
     }
 
-    if (!this.workspace.ui.isSideBySideView) {
+    if (!this.workspace.showsGrid) {
       return;
     }
 
@@ -212,7 +210,7 @@ export class ContentEditorReviewController {
     this.visibleSegmentsDisposer?.();
     this.visibleSegmentsDisposer = reaction(
       () => {
-        if (!this.workspace.ui.isSideBySideView || !this.canRunChecks) {
+        if (!this.workspace.showsGrid || !this.canRunChecks) {
           return [] as Array<{ id: string; fingerprint: string }>;
         }
 
@@ -808,7 +806,7 @@ export class ContentEditorReviewController {
     }
   }
 
-  async resolveComment(segmentId: string, commentId: string) {
+  async resolveComment(segmentId: string, commentId: string, options?: { targetLocale?: string }) {
     const resolveComment = this.ports.review?.onResolveComment;
     if (!resolveComment) {
       return;
@@ -816,7 +814,9 @@ export class ContentEditorReviewController {
     const fileScopeGeneration = this.workspace.fileScopeGeneration;
     this.workspace.beginCommentResolve(commentId);
     try {
-      await resolveComment(segmentId, commentId);
+      await (options?.targetLocale
+        ? resolveComment(segmentId, commentId, options)
+        : resolveComment(segmentId, commentId));
     } catch (error) {
       if (!this.isCurrentFileScope(fileScopeGeneration)) {
         return;

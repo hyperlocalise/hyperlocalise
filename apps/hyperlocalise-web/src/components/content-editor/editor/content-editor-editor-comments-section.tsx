@@ -33,6 +33,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 
+import { ContentEditorCommentAvatar } from "@/components/content-editor/editor/content-editor-comment-avatar";
 import { ContentEditorCommentMentionComposer } from "@/components/content-editor/editor/content-editor-comment-mention-composer";
 import { contentEditorCommentThreadsMessages as threadMessages } from "@/components/content-editor/editor/content-editor-comment-threads.messages";
 import {
@@ -81,19 +82,29 @@ function ContentEditorEditorCommentItem({
 }) {
   return (
     <li className="space-y-1 rounded-lg border border-border bg-background p-3">
-      <div className="flex flex-wrap items-center gap-2 text-xs text-subtle-foreground">
-        {comment.type === "issue" ? (
-          <Badge variant="outline" className="border-flame-700/40 bg-flame-100/10 text-flame-100">
-            <FormattedMessage {...contentEditorEditorPanelMessages.commentIssueLabel} />
-          </Badge>
-        ) : null}
-        {comment.author ? (
-          <span className="font-medium text-foreground">{comment.author}</span>
-        ) : null}
-        {comment.createdAt ? <span>{formatCommentTimestamp(intl, comment.createdAt)}</span> : null}
-        {comment.status ? <span className="capitalize">{comment.status}</span> : null}
+      <div className="flex gap-2.5">
+        <ContentEditorCommentAvatar author={comment.author} authorUserId={comment.authorUserId} />
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-subtle-foreground">
+            {comment.type === "issue" ? (
+              <Badge
+                variant="outline"
+                className="border-flame-700/40 bg-flame-100/10 text-flame-100"
+              >
+                <FormattedMessage {...contentEditorEditorPanelMessages.commentIssueLabel} />
+              </Badge>
+            ) : null}
+            {comment.author ? (
+              <span className="font-medium text-foreground">{comment.author}</span>
+            ) : null}
+            {comment.createdAt ? (
+              <span>{formatCommentTimestamp(intl, comment.createdAt)}</span>
+            ) : null}
+            {comment.status ? <span className="capitalize">{comment.status}</span> : null}
+          </div>
+          <p className="text-sm leading-relaxed text-foreground">{comment.text}</p>
+        </div>
       </div>
-      <p className="text-sm leading-relaxed text-foreground">{comment.text}</p>
       {comment.type === "issue" && isOpenIssueStatus(comment.status) && onResolveComment ? (
         <div className="flex justify-end pt-1">
           <Button
@@ -213,18 +224,23 @@ function ThreadCommentBody({
   intl: IntlShape;
 }) {
   return (
-    <div className="space-y-1">
-      <div className="flex flex-wrap items-center gap-2 text-xs text-subtle-foreground">
-        {comment.author ? (
-          <span className="font-medium text-foreground">{comment.author}</span>
-        ) : null}
-        {comment.createdAt ? <span>{formatCommentTimestamp(intl, comment.createdAt)}</span> : null}
+    <div className="flex gap-2.5">
+      <ContentEditorCommentAvatar author={comment.author} authorUserId={comment.authorUserId} />
+      <div className="min-w-0 flex-1 space-y-1">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-subtle-foreground">
+          {comment.author ? (
+            <span className="font-medium text-foreground">{comment.author}</span>
+          ) : null}
+          {comment.createdAt ? (
+            <span>{formatCommentTimestamp(intl, comment.createdAt)}</span>
+          ) : null}
+        </div>
+        <MarkdownPreview
+          value={comment.text}
+          chrome="minimal"
+          className="border-0 bg-transparent p-0 text-sm leading-relaxed"
+        />
       </div>
-      <MarkdownPreview
-        value={comment.text}
-        chrome="minimal"
-        className="border-0 bg-transparent p-0 text-sm leading-relaxed"
-      />
     </div>
   );
 }

@@ -12,7 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { reaction } from "mobx";
 import { observer } from "mobx-react-lite";
+import { useEffect } from "react";
 
 import { ContentEditorMultilingualImageGallery } from "@/components/content-editor/multilingual/content-editor-multilingual-image-gallery";
 import {
@@ -33,6 +35,24 @@ import { readViewInputs, selectToggleSegmentChecked } from "../content-editor-wo
 const ContentEditorMultilingualView = observer(function ContentEditorMultilingualView() {
   const store = useContentEditorWorkspace();
   const inputs = readViewInputs(store);
+  // A save in the followed cell, typed or from a panel, runs that language's QA checks again.
+  useEffect(
+    () =>
+      reaction(
+        () => (store.panelLocale.focus ? store.panelLocale.savedText : null),
+        (savedText) => {
+          const focus = store.panelLocale.focus;
+          const segment = focus ? store.getSegmentView(focus.segmentId) : undefined;
+          if (focus && segment && savedText !== null) {
+            void store.panelLocale.check(
+              { ...segment, targetLocale: focus.locale, targetText: savedText },
+              store.viewInputs.inputs?.dependencies.services,
+            );
+          }
+        },
+      ),
+    [store],
+  );
   const { multilingual, shell, queueSegments, selectedSegment } = inputs;
   if (!multilingual) {
     // Pages without every language's translations can't show this view.
@@ -68,7 +88,8 @@ const ContentEditorMultilingualView = observer(function ContentEditorMultilingua
       onOpenTranslation={
         multilingual.onOpenTranslation
           ? (segment, locale) => {
-              store.ui.setViewMode("file");
+              // The translation opens in the file preview, which may be docked out of sight.
+              store.layout.openView("file-preview");
               multilingual.onOpenTranslation?.(segment, locale);
             }
           : undefined
@@ -88,6 +109,27 @@ const ContentEditorMultilingualView = observer(function ContentEditorMultilingua
       checkedSegmentIds={store.checkedSegmentIds}
       showSelection={store.selectionMode}
       onToggleSegmentChecked={selectToggleSegmentChecked(store)}
+      // Opening a cell selects its string, and the tool panels follow the cell's language.
+      onSelectCell={(segment, locale, cell) => {
+        if (segment.id !== shell.selectedSegmentId) {
+          inputs.dependencies.navigation.onSelectSegment(segment.id);
+        }
+        if (locale === shell.fileContext.targetLocale) {
+          store.panelLocale.setFocus(null);
+          return;
+        }
+        store.panelLocale.setFocus({
+          segmentId: segment.id,
+          locale,
+          cellKey: cell.key,
+          text: cell.text,
+        });
+        const view = store.getSegmentView(segment.id) ?? segment;
+        void store.panelLocale.load(
+          { ...view, targetLocale: locale, targetText: cell.text },
+          inputs.dependencies.services,
+        );
+      }}
     />
   );
 });

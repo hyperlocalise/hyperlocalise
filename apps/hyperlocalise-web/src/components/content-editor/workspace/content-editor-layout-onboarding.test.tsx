@@ -18,10 +18,10 @@ import { act } from "react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { createContentEditorWorkspaceState } from "@/components/content-editor/shared/content-editor.fixture";
+import { ContentEditorViewMenu } from "@/components/content-editor/queue/content-editor-view-menu";
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 
 import { CONTENT_EDITOR_NUDGE_TOAST_ID } from "./content-editor-layout-onboarding";
-import { ContentEditorLayoutMenu } from "./content-editor-layout-menu";
 import { ContentEditorWorkspaceContext } from "./content-editor-workspace-context";
 import { ContentEditorWorkspaceHost } from "./content-editor-workspace-host";
 import { createCatWorkspace } from "./content-editor-workspace-orchestrator";
@@ -42,7 +42,7 @@ function renderEditor() {
   const workspace = createCatWorkspace(createContentEditorWorkspaceState());
   renderWithContentEditorProviders(
     <ContentEditorWorkspaceContext.Provider value={workspace}>
-      <ContentEditorLayoutMenu />
+      <ContentEditorViewMenu />
       <div style={{ width: 1200, height: 800 }}>
         <ContentEditorWorkspaceHost />
       </div>
@@ -79,10 +79,10 @@ describe("content editor layout onboarding", () => {
     const workspace = renderEditor();
 
     const picker = await screen.findByRole("dialog", { name: "How do you like to work?" });
-    await user.click(within(picker).getByRole("button", { name: /^Grid:/ }));
+    await user.click(within(picker).getByRole("button", { name: /^Review:/ }));
 
     await waitFor(() =>
-      expect(workspace.layout.model).toEqual(createContentEditorLayoutPreset("grid", "strings")),
+      expect(workspace.layout.model).toEqual(createContentEditorLayoutPreset("review", "strings")),
     );
     expect(workspace.guidance.hasSeen(CONTENT_EDITOR_TIPS.firstRun)).toBe(true);
 
@@ -90,14 +90,14 @@ describe("content editor layout onboarding", () => {
     await user.click(screen.getByRole("button", { name: "Next" }));
     expect(await screen.findByText("Your tools live in panels")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Next" }));
-    expect(await screen.findByText("Change everything from Layout")).toBeInTheDocument();
+    expect(await screen.findByText("Change everything from View")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Done" }));
 
     await waitFor(() => expect(workspace.guidance.active).toBeNull());
     expect(workspace.guidance.hasSeen(CONTENT_EDITOR_TIPS.tour)).toBe(true);
   });
 
-  it("keeps the layout when the first-run card is skipped, and reopens it from Layout", async () => {
+  it("keeps the layout when the first-run card is skipped, and reopens it from View", async () => {
     const user = userEvent.setup();
     const workspace = renderEditor();
     const before = workspace.layout.model;
@@ -109,8 +109,10 @@ describe("content editor layout onboarding", () => {
     await user.click(await screen.findByRole("button", { name: "Skip tour" }));
     await waitFor(() => expect(workspace.guidance.active).toBeNull());
 
-    await user.click(screen.getByRole("button", { name: "Layout" }));
-    await user.click(screen.getByRole("menuitem", { name: "Change starting layout" }));
+    await user.click(screen.getByRole("button", { name: "View options" }));
+    screen.getByRole("menuitem", { name: "Help" }).focus();
+    await user.keyboard("{ArrowRight}");
+    await user.click(await screen.findByRole("menuitem", { name: "Change starting layout" }));
     expect(
       await screen.findByRole("dialog", { name: "How do you like to work?" }),
     ).toBeInTheDocument();

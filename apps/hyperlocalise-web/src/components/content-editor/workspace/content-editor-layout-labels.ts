@@ -16,6 +16,8 @@ import type { IntlShape, MessageDescriptor } from "react-intl";
 
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 
+import { contentEditorWorkspaceViewModeMessages as viewModeMessages } from "@/components/content-editor/shared/content-editor.messages";
+
 import { contentEditorLayoutMessages as messages } from "./content-editor-layout.messages";
 import type { ContentEditorLayoutChangeSummary } from "./views/content-editor-layout-change-summary";
 import type { ContentEditorLayoutPresetId } from "./views/content-editor-layout-presets";
@@ -29,13 +31,15 @@ export const CONTENT_EDITOR_LAYOUT_PRESET_LABELS: Record<
   ContentEditorLayoutPresetId,
   { name: MessageDescriptor; hint: MessageDescriptor }
 > = {
-  sidebars: { name: messages.presetSidebars, hint: messages.presetSidebarsHint },
+  sidebars: { name: viewModeMessages.sideBySideView, hint: messages.presetSidebarsHint },
   focus: { name: messages.presetFocus, hint: messages.presetFocusHint },
-  grid: { name: messages.presetGrid, hint: messages.presetGridHint },
   "grid-context": { name: messages.presetGridContext, hint: messages.presetGridContextHint },
   review: { name: messages.presetReview, hint: messages.presetReviewHint },
-  visual: { name: messages.presetVisual, hint: messages.presetVisualHint },
-  "all-languages": { name: messages.presetAllLanguages, hint: messages.presetAllLanguagesHint },
+  visual: { name: viewModeMessages.fileView, hint: messages.presetVisualHint },
+  "all-languages": {
+    name: viewModeMessages.multilingualView,
+    hint: messages.presetAllLanguagesHint,
+  },
 };
 
 /** The names of the places panels can move to, for Move to. */

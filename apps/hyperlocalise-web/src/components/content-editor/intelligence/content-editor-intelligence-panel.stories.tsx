@@ -13,7 +13,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
-import { expect, fn, userEvent } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 
 import { ContentEditorGroupingProvider } from "@/components/content-editor/groups/content-editor-grouping-context";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
@@ -187,13 +187,15 @@ export const LowMatchConfirmation: Story = {
     },
     onUseTmMatch: fn(),
   },
-  play: async ({ canvas, args }) => {
+  play: async ({ canvas, canvasElement, args }) => {
+    // The confirmation opens in a portal, outside the story's canvas.
+    const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(canvas.getByRole("button", { name: "Use" }));
-    await expect(canvas.getByRole("dialog")).toBeInTheDocument();
-    await expect(canvas.getByText("Apply low-quality TM match?")).toBeInTheDocument();
-    await expect(canvas.getByText(/only 62% similar/)).toBeInTheDocument();
+    const dialog = await body.findByRole("alertdialog");
+    await expect(within(dialog).getByText("Apply low-quality TM match?")).toBeInTheDocument();
+    await expect(within(dialog).getByText(/only 62% similar/)).toBeInTheDocument();
 
-    await userEvent.click(canvas.getByRole("button", { name: "Apply anyway" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Apply anyway" }));
     await expect(args.onUseTmMatch).toHaveBeenCalledWith(
       expect.objectContaining({ id: "tm-low-match", matchPercent: 62 }),
     );

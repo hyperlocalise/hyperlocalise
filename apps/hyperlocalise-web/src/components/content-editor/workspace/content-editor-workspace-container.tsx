@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-table";
+import { reaction } from "mobx";
 import { observer } from "mobx-react-lite";
 import { useEffect, useLayoutEffect } from "react";
 import { FormattedMessage } from "react-intl";
@@ -62,18 +63,20 @@ import {
 } from "./content-editor-workspace-context";
 import type { ContentEditorWorkspaceOrchestrator } from "./content-editor-workspace-orchestrator";
 import type { ContentEditorPageNavigationGuardRef } from "./content-editor-page-navigation-guard";
-import type { ContentEditorWorkspaceViewMode } from "./content-editor-workspace-view-mode";
-import { ContentEditorWorkspaceViewModeSync } from "./content-editor-workspace-view-mode-sync";
 import { ContentEditorRowPreferencesSync } from "./content-editor-row-preferences";
 import { ContentEditorTipsSync } from "./content-editor-tips-sync";
 import { useContentEditorWorkspaceRuntime } from "./use-content-editor-workspace-runtime";
+import type { ContentEditorLayoutPresetId } from "./views/content-editor-layout-presets";
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
 
 export interface ContentEditorWorkspaceContainerProps {
   multilingual?: ContentEditorMultilingualConfig;
   initialState: ContentEditorWorkspaceState;
-  /** Overrides persisted view-mode preference for this workspace instance. */
-  initialViewMode?: ContentEditorWorkspaceViewMode;
+  /**
+   * Opens every file on this starting layout and leaves this browser's saved layouts alone,
+   * for demos and stories that need one arrangement.
+   */
+  layoutPreset?: ContentEditorLayoutPresetId;
   queueSnapshot?: ContentEditorWorkspaceState | null;
   lazySegment?: {
     organizationSlug: string;
@@ -130,19 +133,6 @@ export interface ContentEditorWorkspaceContainerProps {
   isImportingBilingualFile?: boolean;
   /** Stable identity for the open file/locale. Changing this resets workspace data only. */
   fileScopeKey?: string;
-  /**
-   * When true, the adaptive workspace persona switcher (Translator / Designer / Reviewer)
-   * is visible and the UI auto-detects the persona from the file's content family.
-   *
-   * Controlled by the `release-content-editor-adaptive-workspace` feature flag.
-   * Defaults to false — off for all users until enabled via Flags Explorer.
-   */
-  adaptiveWorkspaceEnabled?: boolean;
-  /**
-   * When true, the desktop workspace renders through the dockable workspace host with a
-   * layout saved per file family. Controlled by `release-content-editor-docking-workspace`.
-   */
-  dockingWorkspaceEnabled?: boolean;
 }
 
 const ContentEditorWorkspaceContainerObserver = observer(
@@ -192,8 +182,6 @@ const ContentEditorWorkspaceContainerObserver = observer(
     onImportBilingualFile,
     isImportingBilingualFile = false,
     fileScopeKey,
-    adaptiveWorkspaceEnabled = false,
-    dockingWorkspaceEnabled = false,
   }: ContentEditorWorkspaceContainerProps & { store: ContentEditorWorkspaceOrchestrator }) {
     const userPreferences = useOptionalUserPreferences();
     const controller = useContentEditorWorkspaceRuntime({
@@ -238,18 +226,6 @@ const ContentEditorWorkspaceContainerObserver = observer(
       store.ui.setTranslationViewLoading(Boolean(isTranslationViewLoading));
     }, [isTranslationViewLoading, store]);
 
-    useLayoutEffect(() => {
-      store.ui.setMultilingualViewAvailable(Boolean(multilingual));
-    }, [multilingual, store]);
-
-    useLayoutEffect(() => {
-      store.ui.setAdaptiveWorkspaceEnabled(Boolean(adaptiveWorkspaceEnabled));
-    }, [adaptiveWorkspaceEnabled, store]);
-
-    useLayoutEffect(() => {
-      store.ui.setDockingWorkspaceEnabled(Boolean(dockingWorkspaceEnabled));
-    }, [dockingWorkspaceEnabled, store]);
-
     // Cache hits make the query look ready before ContentEditorQueryBridge writes the
     // snapshot. Block bulk targets until both the query and the store agree.
     const isQueueBulkBlocked =
@@ -264,7 +240,7 @@ const ContentEditorWorkspaceContainerObserver = observer(
         <ContentEditorRowPreferencesSync />
         <ContentEditorTipsSync />
         {onPageLimitChange ? (
-          <ContentEditorWorkspaceViewModeSync onPageLimitChange={onPageLimitChange} />
+          <ContentEditorPageLimitSync store={store} onPageLimitChange={onPageLimitChange} />
         ) : null}
         <ContentEditorFileScopeSync
           store={store}
@@ -394,7 +370,6 @@ const ContentEditorWorkspaceContainerObserver = observer(
             isDownloadingFilteredView={isDownloadingFilteredView}
             onImportBilingualFile={onImportBilingualFile}
             isImportingBilingualFile={isImportingBilingualFile}
-            adaptiveWorkspaceEnabled={adaptiveWorkspaceEnabled}
           />
         </ContentEditorPanelErrorBoundary>
 
@@ -406,7 +381,6 @@ const ContentEditorWorkspaceContainerObserver = observer(
             controller.queueFilter,
             queueSearch,
             queuePagination?.offset,
-            store.ui.viewMode,
           ]}
         >
           <ContentEditorWorkspaceView
@@ -482,6 +456,24 @@ const ContentEditorWorkspaceContainerObserver = observer(
   },
 );
 
+/** Reports the queue page size the layout on screen wants, so the page fetches that many. */
+function ContentEditorPageLimitSync({
+  store,
+  onPageLimitChange,
+}: {
+  store: ContentEditorWorkspaceOrchestrator;
+  onPageLimitChange: (pageLimit: number) => void;
+}) {
+  useEffect(
+    () =>
+      reaction(() => store.pageLimit, onPageLimitChange, {
+        fireImmediately: true,
+      }),
+    [onPageLimitChange, store],
+  );
+  return null;
+}
+
 function ContentEditorFileScopeSync({
   store,
   fileScopeKey,
@@ -509,7 +501,7 @@ function ContentEditorFileScopeSync({
 export function ContentEditorWorkspaceContainer({
   initialState,
   initialSegmentKeyOrId,
-  initialViewMode,
+  layoutPreset,
   queueFilter,
   queueSearch,
   queueSort,
@@ -520,7 +512,6 @@ export function ContentEditorWorkspaceContainer({
     <ContentEditorWorkspaceContainerInner
       initialState={initialState}
       initialSegmentKeyOrId={initialSegmentKeyOrId}
-      initialViewMode={initialViewMode}
       queueFilter={queueFilter}
       queueSearch={queueSearch}
       queueSort={queueSort}
@@ -536,7 +527,7 @@ export function ContentEditorWorkspaceContainer({
     <ContentEditorWorkspaceProvider
       initialState={initialState}
       initialSegmentKeyOrId={initialSegmentKeyOrId}
-      initialViewMode={initialViewMode}
+      layoutPreset={layoutPreset}
       initialQueueFilter={queueFilter}
       initialQueueSort={queueSort}
       initialSearch={queueSearch}

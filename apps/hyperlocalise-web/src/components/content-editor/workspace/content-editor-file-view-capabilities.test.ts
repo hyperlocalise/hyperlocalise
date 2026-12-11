@@ -13,10 +13,9 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
-  clampCatWorkspaceViewMode,
+  contentEditorFileFamilyHasStrings,
   contentEditorMultilingualGallerySegments,
   isCatDocumentFileViewSegmentId,
-  isCatFileViewAvailable,
   overlayCatDocumentFileViewSegment,
   isCatImageFileSegment,
   resolveCatFileViewCapabilities,
@@ -30,11 +29,8 @@ describe("cat-file-view-capabilities", () => {
 
     expect(capabilities).toEqual({
       family: "image",
-      availableViews: ["file"],
-      defaultView: "file",
       viewerId: "image",
     });
-    expect(isCatFileViewAvailable(capabilities)).toBe(true);
   });
 
   it("enables file view for image_file content kind", () => {
@@ -45,7 +41,6 @@ describe("cat-file-view-capabilities", () => {
 
     expect(capabilities.family).toBe("image");
     expect(capabilities.viewerId).toBe("image");
-    expect(capabilities.defaultView).toBe("file");
   });
 
   it("enables file view for video paths", () => {
@@ -55,11 +50,8 @@ describe("cat-file-view-capabilities", () => {
 
     expect(capabilities).toEqual({
       family: "video",
-      availableViews: ["file"],
-      defaultView: "file",
       viewerId: "video",
     });
-    expect(isCatFileViewAvailable(capabilities)).toBe(true);
   });
 
   it("enables file view for video_file content kind", () => {
@@ -70,7 +62,6 @@ describe("cat-file-view-capabilities", () => {
 
     expect(capabilities.family).toBe("video");
     expect(capabilities.viewerId).toBe("video");
-    expect(capabilities.defaultView).toBe("file");
   });
 
   it("offers file view for native PDF paths with block segments", () => {
@@ -80,11 +71,8 @@ describe("cat-file-view-capabilities", () => {
 
     expect(capabilities).toEqual({
       family: "pdf-segments",
-      availableViews: ["comfortable", "side-by-side", "file"],
-      defaultView: "side-by-side",
       viewerId: "pdf",
     });
-    expect(isCatFileViewAvailable(capabilities)).toBe(true);
   });
 
   it("keeps segment-only views for provider PDF paths", () => {
@@ -95,11 +83,8 @@ describe("cat-file-view-capabilities", () => {
 
     expect(capabilities).toEqual({
       family: "text",
-      availableViews: ["comfortable", "side-by-side"],
-      defaultView: "side-by-side",
       viewerId: null,
     });
-    expect(isCatFileViewAvailable(capabilities)).toBe(false);
   });
 
   it("keeps segment views for string resource files", () => {
@@ -109,11 +94,8 @@ describe("cat-file-view-capabilities", () => {
 
     expect(capabilities).toEqual({
       family: "text",
-      availableViews: ["comfortable", "side-by-side"],
-      defaultView: "side-by-side",
       viewerId: null,
     });
-    expect(isCatFileViewAvailable(capabilities)).toBe(false);
 
     expect(resolveCatFileViewCapabilities({ sourcePath: "ios/Localizable.strings" })).toEqual(
       capabilities,
@@ -128,53 +110,11 @@ describe("cat-file-view-capabilities", () => {
     expect(resolveCatFileViewCapabilities({ sourcePath: "" }).family).toBe("text");
   });
 
-  it("offers the multilingual view only when a table configuration exists", () => {
-    expect(
-      resolveCatFileViewCapabilities({
-        sourcePath: "locales/en.json",
-        multilingualViewAvailable: true,
-      }).availableViews,
-    ).toEqual(["comfortable", "side-by-side", "multilingual"]);
-
-    expect(
-      resolveCatFileViewCapabilities({
-        sourcePath: "locales/en.json",
-        multilingualViewAvailable: false,
-      }).availableViews,
-    ).toEqual(["comfortable", "side-by-side"]);
-  });
-
-  it("keeps keyless office and video on file view even when multilingual is configured", () => {
-    for (const input of [
-      { sourcePath: "docs/brief.docx", contentKind: "office_file" as const },
-      { sourcePath: "media/promo.mp4" },
-    ]) {
-      expect(
-        resolveCatFileViewCapabilities({ ...input, multilingualViewAvailable: true })
-          .availableViews,
-      ).toEqual(["file"]);
-    }
-  });
-
-  it("offers the multilingual gallery for images when a locale configuration exists", () => {
-    expect(
-      resolveCatFileViewCapabilities({
-        sourcePath: "marketing/hero.png",
-        multilingualViewAvailable: true,
-      }).availableViews,
-    ).toEqual(["file", "multilingual"]);
-    expect(
-      resolveCatFileViewCapabilities({ sourcePath: "marketing/hero.png" }).availableViews,
-    ).toEqual(["file"]);
-  });
-
   it("keeps keyless Office uploads on the stored-file viewers", () => {
     expect(
       resolveCatFileViewCapabilities({ sourcePath: "docs/brief.docx", contentKind: "office_file" }),
     ).toEqual({
       family: "office",
-      availableViews: ["file"],
-      defaultView: "file",
       viewerId: "docx",
     });
     expect(
@@ -201,8 +141,6 @@ describe("cat-file-view-capabilities", () => {
     ] as const) {
       expect(resolveCatFileViewCapabilities({ sourcePath })).toEqual({
         family: "office-segments",
-        availableViews: ["comfortable", "side-by-side", "file"],
-        defaultView: "side-by-side",
         viewerId,
       });
     }
@@ -211,20 +149,15 @@ describe("cat-file-view-capabilities", () => {
   it("opens segmented Excel workbooks in segment views with a spreadsheet File view", () => {
     expect(resolveCatFileViewCapabilities({ sourcePath: "sheets/rates.xlsx" })).toEqual({
       family: "office-segments",
-      availableViews: ["comfortable", "side-by-side", "file"],
-      defaultView: "side-by-side",
       viewerId: "xlsx",
     });
     expect(
       resolveCatFileViewCapabilities({
         sourcePath: "sheets/rates.xlsx",
         contentKind: "document",
-        multilingualViewAvailable: true,
       }),
     ).toEqual({
       family: "office-segments",
-      availableViews: ["comfortable", "side-by-side", "multilingual", "file"],
-      defaultView: "side-by-side",
       viewerId: "xlsx",
     });
   });
@@ -237,8 +170,6 @@ describe("cat-file-view-capabilities", () => {
       }),
     ).toEqual({
       family: "office",
-      availableViews: ["file"],
-      defaultView: "file",
       viewerId: "xlsx",
     });
   });
@@ -248,8 +179,6 @@ describe("cat-file-view-capabilities", () => {
       resolveCatFileViewCapabilities({ sourcePath: "sheets/rates.xlsx", providerKind: "crowdin" }),
     ).toEqual({
       family: "text",
-      availableViews: ["comfortable", "side-by-side"],
-      defaultView: "side-by-side",
       viewerId: null,
     });
   });
@@ -257,15 +186,11 @@ describe("cat-file-view-capabilities", () => {
   it("defaults native html, markdown, mdx, and asciidoc to document view and also offers segment views", () => {
     expect(resolveCatFileViewCapabilities({ sourcePath: "pages/home.html" })).toEqual({
       family: "document",
-      availableViews: ["comfortable", "side-by-side", "file"],
-      defaultView: "file",
       viewerId: "html",
     });
     expect(resolveCatFileViewCapabilities({ sourcePath: "pages/home.htm" }).viewerId).toBe("html");
     expect(resolveCatFileViewCapabilities({ sourcePath: "docs/intro.md" })).toEqual({
       family: "document",
-      availableViews: ["comfortable", "side-by-side", "file"],
-      defaultView: "file",
       viewerId: "markdown",
     });
     expect(resolveCatFileViewCapabilities({ sourcePath: "docs/page.mdx" }).viewerId).toBe(
@@ -273,8 +198,6 @@ describe("cat-file-view-capabilities", () => {
     );
     expect(resolveCatFileViewCapabilities({ sourcePath: "docs/guide.adoc" })).toEqual({
       family: "document",
-      availableViews: ["comfortable", "side-by-side", "file"],
-      defaultView: "file",
       viewerId: "markdown",
     });
     expect(
@@ -283,12 +206,6 @@ describe("cat-file-view-capabilities", () => {
         contentKind: "document",
       }).family,
     ).toBe("document");
-    expect(
-      resolveCatFileViewCapabilities({
-        sourcePath: "docs/intro.md",
-        multilingualViewAvailable: true,
-      }).availableViews,
-    ).toEqual(["comfortable", "side-by-side", "multilingual", "file"]);
   });
 
   it("keeps Crowdin markdown in string segment view", () => {
@@ -299,17 +216,12 @@ describe("cat-file-view-capabilities", () => {
       }),
     ).toEqual({
       family: "text",
-      availableViews: ["comfortable", "side-by-side"],
-      defaultView: "side-by-side",
       viewerId: null,
     });
     expect(
-      resolveCatFileViewCapabilities({
-        sourcePath: "docs/page.mdx",
-        providerKind: "crowdin",
-        multilingualViewAvailable: true,
-      }).availableViews,
-    ).toEqual(["comfortable", "side-by-side", "multilingual"]);
+      resolveCatFileViewCapabilities({ sourcePath: "docs/page.mdx", providerKind: "crowdin" })
+        .family,
+    ).toBe("text");
     expect(
       resolveCatFileViewCapabilities({
         sourcePath: "guide.md",
@@ -324,44 +236,17 @@ describe("cat-file-view-capabilities", () => {
       }),
     ).toEqual({
       family: "text",
-      availableViews: ["comfortable", "side-by-side"],
-      defaultView: "side-by-side",
       viewerId: null,
     });
   });
 
-  it("clamps disallowed modes to the family default", () => {
-    const text = resolveCatFileViewCapabilities({ sourcePath: "a.json" });
-    expect(clampCatWorkspaceViewMode("file", text)).toBe("side-by-side");
-    expect(clampCatWorkspaceViewMode("multilingual", text)).toBe("side-by-side");
-
-    const multilingualText = resolveCatFileViewCapabilities({
-      sourcePath: "a.json",
-      multilingualViewAvailable: true,
-    });
-    expect(clampCatWorkspaceViewMode("multilingual", multilingualText)).toBe("multilingual");
-
-    const image = resolveCatFileViewCapabilities({ sourcePath: "a.webp" });
-    expect(clampCatWorkspaceViewMode("comfortable", image)).toBe("file");
-    expect(clampCatWorkspaceViewMode("file", image)).toBe("file");
-    expect(clampCatWorkspaceViewMode("multilingual", image)).toBe("file");
-
-    const multilingualImage = resolveCatFileViewCapabilities({
-      sourcePath: "a.webp",
-      multilingualViewAvailable: true,
-    });
-    expect(clampCatWorkspaceViewMode("multilingual", multilingualImage)).toBe("multilingual");
-
-    const nativeMarkdown = resolveCatFileViewCapabilities({ sourcePath: "docs/intro.md" });
-    expect(clampCatWorkspaceViewMode("comfortable", nativeMarkdown)).toBe("comfortable");
-    expect(clampCatWorkspaceViewMode("file", nativeMarkdown)).toBe("file");
-
-    const crowdinMarkdown = resolveCatFileViewCapabilities({
-      sourcePath: "docs/intro.md",
-      providerKind: "crowdin",
-    });
-    expect(clampCatWorkspaceViewMode("file", crowdinMarkdown)).toBe("side-by-side");
-    expect(clampCatWorkspaceViewMode("comfortable", crowdinMarkdown)).toBe("comfortable");
+  it("knows which families are edited as strings", () => {
+    for (const family of ["text", "office-segments", "pdf-segments", "document"] as const) {
+      expect(contentEditorFileFamilyHasStrings(family)).toBe(true);
+    }
+    for (const family of ["image", "video", "office"] as const) {
+      expect(contentEditorFileFamilyHasStrings(family)).toBe(false);
+    }
   });
 
   it("overlays native markdown file view onto the stored document, not the selected key", () => {

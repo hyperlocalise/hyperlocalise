@@ -26,9 +26,10 @@ export const contentEditorViewTitleMessages = defineMessages({
     description: "Name of the content editor panel that lists the strings in the open file",
   },
   segment: {
-    defaultMessage: "Focus",
-    id: "kewKYLTi70",
-    description: "Name of the content editor panel that edits one string at a time",
+    defaultMessage: "Edit string",
+    id: "AtVVawoDIe",
+    description:
+      "Name of the content editor panel that edits one string at a time in a large box, beside the file preview",
   },
   grid: {
     defaultMessage: "Grid",
@@ -69,11 +70,6 @@ export const contentEditorViewTitleMessages = defineMessages({
     defaultMessage: "Source text",
     id: "5zpq/glDm+",
     description: "Name of the content editor panel that edits the string's source text",
-  },
-  limit: {
-    defaultMessage: "Character limit",
-    id: "EehMaiBVy4",
-    description: "Name of the content editor panel with the string's character limit",
   },
   agent: {
     defaultMessage: "Code context",

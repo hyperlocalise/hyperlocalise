@@ -204,8 +204,6 @@ export function JobContentEditorPageContent({
   initialQueueFilterQualifier,
   initialQueueAdvanced,
   contentEditorAllFilesEnabled = false,
-  adaptiveWorkspaceEnabled = false,
-  dockingWorkspaceEnabled = false,
   canWriteDictionaries = false,
   canManageAutomations = false,
 }: {
@@ -223,8 +221,6 @@ export function JobContentEditorPageContent({
   initialQueueFilterQualifier?: string;
   initialQueueAdvanced?: ContentEditorAdvancedQueueFilter;
   contentEditorAllFilesEnabled?: boolean;
-  adaptiveWorkspaceEnabled?: boolean;
-  dockingWorkspaceEnabled?: boolean;
   canWriteDictionaries?: boolean;
   canManageAutomations?: boolean;
 }) {
@@ -821,8 +817,6 @@ export function JobContentEditorPageContent({
           className="min-h-0 flex-1"
           pageNavigationGuardRef={pageNavigationGuardRef}
           canWriteDictionaries={canWriteDictionaries}
-          adaptiveWorkspaceEnabled={adaptiveWorkspaceEnabled}
-          dockingWorkspaceEnabled={dockingWorkspaceEnabled}
         />
       </ContentEditorPageRoot>
     );
@@ -989,8 +983,6 @@ export function JobContentEditorPageContent({
           className="min-h-0 flex-1"
           pageNavigationGuardRef={pageNavigationGuardRef}
           canWriteDictionaries={canWriteDictionaries}
-          adaptiveWorkspaceEnabled={adaptiveWorkspaceEnabled}
-          dockingWorkspaceEnabled={dockingWorkspaceEnabled}
         />
       </ContentEditorPageRoot>
     );
@@ -1117,8 +1109,6 @@ export function JobContentEditorPageContent({
         className="min-h-0 flex-1"
         pageNavigationGuardRef={pageNavigationGuardRef}
         canWriteDictionaries={canWriteDictionaries}
-        adaptiveWorkspaceEnabled={adaptiveWorkspaceEnabled}
-        dockingWorkspaceEnabled={dockingWorkspaceEnabled}
       />
     </ContentEditorPageRoot>
   );

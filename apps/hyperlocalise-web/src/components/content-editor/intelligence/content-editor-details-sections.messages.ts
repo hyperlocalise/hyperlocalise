@@ -58,11 +58,6 @@ export const contentEditorDetailsSectionsMessages = defineMessages({
     id: "Ke1LEiKAVv",
     description: "Jump chip that scrolls the Details tab to the source text editor",
   },
-  chipLimit: {
-    defaultMessage: "Limit",
-    id: "G5yjGtpnyv",
-    description: "Jump chip that scrolls the Details tab to the character limit",
-  },
   chipAgent: {
     defaultMessage: "Repo",
     id: "4RgH64khYv",

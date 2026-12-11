@@ -16,6 +16,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { createContentEditorWorkspaceState } from "@/components/content-editor/shared/content-editor.fixture";
 import type { ContentEditorSegmentConcordanceResult } from "@/components/content-editor/shared/dependencies";
 
+import { applyPendingContentEditorLayout } from "../store/content-editor-layout-store.fixture";
 import { createCatWorkspace } from "../content-editor-workspace-orchestrator";
 import { ContentEditorIntelligenceController } from "./content-editor-intelligence-controller";
 
@@ -733,11 +734,28 @@ describe("ContentEditorIntelligenceController", () => {
       const workspace = createTestWorkspace();
       workspace.viewInputs.setCompact(false);
       workspace.viewInputs.showCompactPanel("edit");
-      workspace.ui.setViewMode("comfortable", { persistViewMode: false });
-      workspace.ui.setDetailsPanelCollapsed(false, { persist: false });
+      // The grid, with the repository context open in the right sidebar.
+      workspace.layout.openFamily("strings");
+      showView(workspace, "context");
       layout(workspace);
       const { controller } = createController(workspace, { intl, services });
       return { controller, workspace, services };
+    }
+
+    function showView(
+      workspace: ReturnType<typeof createTestWorkspace>,
+      view: Parameters<ReturnType<typeof createTestWorkspace>["layout"]["openView"]>[0],
+    ) {
+      workspace.layout.openView(view);
+      applyPendingContentEditorLayout(workspace.layout);
+    }
+
+    function setRightSidebarCollapsed(
+      workspace: ReturnType<typeof createTestWorkspace>,
+      collapsed: boolean,
+    ) {
+      workspace.layout.setSlotCollapsed("right", collapsed);
+      applyPendingContentEditorLayout(workspace.layout);
     }
 
     function detailsLookupCounts(services: {
@@ -750,47 +768,53 @@ describe("ContentEditorIntelligenceController", () => {
       ];
     }
 
-    it("fetches what the visible Details views show when it starts", () => {
+    it("fetches what the visible docked views show when it starts", () => {
       const { services } = createVisibleViewsController(() => undefined);
 
       expect(services.lookupSegmentConcordance).toHaveBeenCalledTimes(1);
+      expect(detailsLookupCounts(services)).toEqual([1, 0]);
+    });
+
+    it("fetches visual context once its view is shown", () => {
+      const { workspace, services } = createVisibleViewsController(() => undefined);
+
+      showView(workspace, "visual");
       expect(detailsLookupCounts(services)).toEqual([1, 1]);
     });
 
-    it("fetches only concordance for the editor while the Details panel is collapsed", () => {
+    it("fetches only concordance for the grid while the right sidebar is collapsed", () => {
       const { services } = createVisibleViewsController((workspace) =>
-        workspace.ui.setDetailsPanelCollapsed(true, { persist: false }),
+        setRightSidebarCollapsed(workspace, true),
       );
 
       expect(services.lookupSegmentConcordance).toHaveBeenCalledTimes(1);
       expect(detailsLookupCounts(services)).toEqual([0, 0]);
     });
 
-    it("stops fetching while collapsed and fetches once when the panel reopens", () => {
+    it("stops fetching while collapsed and fetches once when the sidebar reopens", () => {
       const { workspace, services } = createVisibleViewsController((workspace) =>
-        workspace.ui.setDetailsPanelCollapsed(true, { persist: false }),
+        setRightSidebarCollapsed(workspace, true),
       );
 
       workspace.setSelectedSegmentId("seg-03");
       expect(detailsLookupCounts(services)).toEqual([0, 0]);
 
-      workspace.ui.setDetailsPanelCollapsed(false, { persist: false });
-      expect(detailsLookupCounts(services)).toEqual([1, 1]);
+      setRightSidebarCollapsed(workspace, false);
+      expect(detailsLookupCounts(services)).toEqual([1, 0]);
       expect(services.lookupSegmentContext).toHaveBeenCalledWith(
         expect.objectContaining({ id: "seg-03" }),
         { cachedOnly: true },
       );
 
-      workspace.ui.setDetailsPanelCollapsed(true, { persist: false });
-      workspace.ui.setDetailsPanelCollapsed(false, { persist: false });
-      expect(detailsLookupCounts(services)).toEqual([1, 1]);
+      setRightSidebarCollapsed(workspace, true);
+      setRightSidebarCollapsed(workspace, false);
+      expect(detailsLookupCounts(services)).toEqual([1, 0]);
     });
 
-    it("stops fetching Details when side by side switches to another tab", () => {
-      const { workspace, services } = createVisibleViewsController((workspace) => {
-        workspace.ui.setViewMode("side-by-side", { persistViewMode: false });
-        workspace.ui.openDetailsTab("qa");
-      });
+    it("stops fetching context when the sidebar switches to another tab", () => {
+      const { workspace, services } = createVisibleViewsController((workspace) =>
+        showView(workspace, "qa"),
+      );
       expect(detailsLookupCounts(services)).toEqual([0, 0]);
 
       workspace.setSelectedSegmentId("seg-03");
@@ -798,12 +822,12 @@ describe("ContentEditorIntelligenceController", () => {
       // The grid still highlights glossary terms, so concordance follows the selection.
       expect(services.lookupSegmentConcordance).toHaveBeenCalledTimes(2);
 
-      workspace.ui.openDetailsTab("details");
-      expect(detailsLookupCounts(services)).toEqual([1, 1]);
+      showView(workspace, "context");
+      expect(detailsLookupCounts(services)).toEqual([1, 0]);
 
-      workspace.ui.openDetailsTab("comments");
-      workspace.ui.openDetailsTab("details");
-      expect(detailsLookupCounts(services)).toEqual([1, 1]);
+      showView(workspace, "comments");
+      showView(workspace, "context");
+      expect(detailsLookupCounts(services)).toEqual([1, 0]);
     });
 
     it("fetches nothing for a narrow-workspace tab that isn't selected", () => {
@@ -826,11 +850,11 @@ describe("ContentEditorIntelligenceController", () => {
 
     it("fetches nothing after it is disposed", () => {
       const { controller, workspace, services } = createVisibleViewsController((workspace) =>
-        workspace.ui.setDetailsPanelCollapsed(true, { persist: false }),
+        setRightSidebarCollapsed(workspace, true),
       );
       controller.dispose();
 
-      workspace.ui.setDetailsPanelCollapsed(false, { persist: false });
+      setRightSidebarCollapsed(workspace, false);
       expect(detailsLookupCounts(services)).toEqual([0, 0]);
     });
   });

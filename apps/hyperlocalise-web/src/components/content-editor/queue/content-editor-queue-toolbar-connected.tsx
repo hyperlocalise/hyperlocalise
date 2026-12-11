@@ -66,7 +66,6 @@ export const ContentEditorQueueToolbarConnected = observer(
     isDownloadingFilteredView = false,
     onImportBilingualFile,
     isImportingBilingualFile = false,
-    adaptiveWorkspaceEnabled = false,
   }: {
     onQueueSearchChange?: (value: string) => void;
     onQueueFilterChange?: (filter: ContentEditorQueueFilter) => void;
@@ -97,8 +96,6 @@ export const ContentEditorQueueToolbarConnected = observer(
     isDownloadingFilteredView?: boolean;
     onImportBilingualFile?: CatBilingualImportHandler;
     isImportingBilingualFile?: boolean;
-    /** Gate for the adaptive workspace persona options in the View menu. Off by default. */
-    adaptiveWorkspaceEnabled?: boolean;
   }) {
     const store = useContentEditorWorkspace();
     const [host, setHost] = useState<HTMLElement | null | undefined>(undefined);
@@ -124,15 +121,16 @@ export const ContentEditorQueueToolbarConnected = observer(
       window.history.replaceState(null, "", url);
     }, []);
 
+    const fileViewOnly = store.showsFileViewOnly;
     useEffect(() => {
-      if (!store.ui.isFileView) {
+      if (!fileViewOnly) {
         return;
       }
 
-      // When the workspace switches into file view, clear selection mode so
-      // stale checkboxes do not carry over to a context without a queue list.
+      // When only the file preview is on screen, clear selection mode so stale
+      // checkboxes do not carry over to a context without a queue list.
       store.setSelectionMode(false);
-    }, [store, store.ui.isFileView]);
+    }, [store, fileViewOnly]);
 
     const handleSearchChange = useCallback(
       (value: string) => {
@@ -163,10 +161,13 @@ export const ContentEditorQueueToolbarConnected = observer(
       [onQueueSortChange, store],
     );
 
-    if (store.ui.isFileView) {
+    if (fileViewOnly) {
       // File view lists the queue's strings beside the document, so merging identical strings
       // still applies there. Keep the View menu, which holds that choice, without the queue tools.
-      return grouping && host ? createPortal(<ContentEditorViewMenu />, host) : null;
+      // The docked workspace's View menu also arranges its panels, so it always shows.
+      return (grouping || store.layout.hostMounted) && host
+        ? createPortal(<ContentEditorViewMenu />, host)
+        : null;
     }
 
     const toolbar = (
@@ -204,9 +205,7 @@ export const ContentEditorQueueToolbarConnected = observer(
         onDismissNewTaskHint={showNewTaskHint ? dismissNewTaskHint : undefined}
         onBulkEditTags={onBulkEditTags}
         isBulkActionPending={store.isBulkActionPending}
-        bulkActionLocale={
-          store.ui.viewMode === "multilingual" ? store.fileContext.targetLocale : undefined
-        }
+        bulkActionLocale={store.showsMultilingual ? store.fileContext.targetLocale : undefined}
         bulkProgress={
           store.isBulkActionPending && store.bulkTotalCount > 0
             ? `${store.bulkCompletedCount}/${store.bulkTotalCount}`
@@ -216,7 +215,6 @@ export const ContentEditorQueueToolbarConnected = observer(
         isDownloadingFilteredView={isDownloadingFilteredView}
         onImportBilingualFile={onImportBilingualFile}
         isImportingBilingualFile={isImportingBilingualFile}
-        adaptiveWorkspaceEnabled={adaptiveWorkspaceEnabled}
       />
     );
 

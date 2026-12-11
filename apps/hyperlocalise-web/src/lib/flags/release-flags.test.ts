@@ -16,12 +16,6 @@ const releaseFlagRunMocks = vi.hoisted(() => ({
   contentEditorAllFiles: vi.fn(),
   sandboxVcrImage: vi.fn(),
   qaSandboxVcrImage: vi.fn(),
-  catAdaptiveWorkspace: vi.fn(),
-  catDockingWorkspace: vi.fn(),
-}));
-
-vi.mock("./workos-adapter", () => ({
-  workosAdapter: vi.fn(),
 }));
 
 vi.mock("flags/next", () => ({
@@ -31,11 +25,7 @@ vi.mock("flags/next", () => ({
         ? releaseFlagRunMocks.sandboxVcrImage
         : definition.key === "release-qa-sandbox-vcr-image"
           ? releaseFlagRunMocks.qaSandboxVcrImage
-          : definition.key === "release-content-editor-adaptive-workspace"
-            ? releaseFlagRunMocks.catAdaptiveWorkspace
-            : definition.key === "release-content-editor-docking-workspace"
-              ? releaseFlagRunMocks.catDockingWorkspace
-              : releaseFlagRunMocks.contentEditorAllFiles;
+          : releaseFlagRunMocks.contentEditorAllFiles;
     return Object.assign(vi.fn(), {
       run,
       key: definition.key,
@@ -45,8 +35,6 @@ vi.mock("flags/next", () => ({
 
 import {
   isHyperlocaliseSandboxVcrImageEnabledForScope,
-  isReleaseCatAdaptiveWorkspaceEnabled,
-  isReleaseCatDockingWorkspaceEnabled,
   isReleaseContentEditorAllFilesEnabled,
   isReleaseQaSandboxVcrImageEnabled,
   isReleaseSandboxVcrImageEnabled,
@@ -119,72 +107,5 @@ describe("isReleaseSandboxVcrImageEnabled", () => {
     releaseFlagRunMocks.sandboxVcrImage.mockRejectedValue(new Error("flags unavailable"));
 
     await expect(isReleaseSandboxVcrImageEnabled()).resolves.toBe(false);
-  });
-});
-
-describe("isReleaseCatAdaptiveWorkspaceEnabled", () => {
-  it("passes WorkOS organization and user identity when auth context is provided", async () => {
-    releaseFlagRunMocks.catAdaptiveWorkspace.mockImplementation(
-      async (options: { identify: () => unknown }) => {
-        const identity = options.identify();
-        expect(identity).toEqual({
-          user: { id: "user_test_123" },
-          organization: { id: "org_test_456" },
-        });
-        return true;
-      },
-    );
-
-    const mockAuth = {
-      user: { workosUserId: "user_test_123" },
-      activeOrganization: { workosOrganizationId: "org_test_456" },
-    };
-
-    await expect(isReleaseCatAdaptiveWorkspaceEnabled(mockAuth as any)).resolves.toBe(true);
-  });
-
-  it("passes empty identify when auth context is omitted", async () => {
-    releaseFlagRunMocks.catAdaptiveWorkspace.mockImplementation(
-      async (options: { identify: () => unknown }) => {
-        const identity = options.identify();
-        expect(identity).toEqual({});
-        return true;
-      },
-    );
-
-    await expect(isReleaseCatAdaptiveWorkspaceEnabled()).resolves.toBe(true);
-  });
-
-  it("returns false when flag evaluation throws", async () => {
-    releaseFlagRunMocks.catAdaptiveWorkspace.mockRejectedValue(new Error("flag error"));
-
-    await expect(isReleaseCatAdaptiveWorkspaceEnabled()).resolves.toBe(false);
-  });
-});
-
-describe("isReleaseCatDockingWorkspaceEnabled", () => {
-  it("passes WorkOS organization and user identity when auth context is provided", async () => {
-    releaseFlagRunMocks.catDockingWorkspace.mockImplementation(
-      async (options: { identify: () => unknown }) => {
-        expect(options.identify()).toEqual({
-          user: { id: "user_test_123" },
-          organization: { id: "org_test_456" },
-        });
-        return true;
-      },
-    );
-
-    const mockAuth = {
-      user: { workosUserId: "user_test_123" },
-      activeOrganization: { workosOrganizationId: "org_test_456" },
-    };
-
-    await expect(isReleaseCatDockingWorkspaceEnabled(mockAuth as any)).resolves.toBe(true);
-  });
-
-  it("returns false when flag evaluation throws", async () => {
-    releaseFlagRunMocks.catDockingWorkspace.mockRejectedValue(new Error("flag error"));
-
-    await expect(isReleaseCatDockingWorkspaceEnabled()).resolves.toBe(false);
   });
 });

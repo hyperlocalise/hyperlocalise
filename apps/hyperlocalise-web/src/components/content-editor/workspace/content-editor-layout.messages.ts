@@ -16,20 +16,15 @@ import { defineMessages } from "react-intl";
 
 export const contentEditorLayoutMessages = defineMessages({
   layoutButton: {
-    defaultMessage: "Layout",
-    id: "z78cgA21NF",
+    defaultMessage: "Arrange panels",
+    id: "iIh4FMRU1+",
     description:
-      "Content editor header button that opens the menu of starting layouts, panels, row size and lock",
+      "Content editor View menu item that opens the starting layouts, the panels to show, and lock, undo and reset for the panel arrangement",
   },
   startingLayouts: {
     defaultMessage: "Starting layouts",
     id: "K9b/dWi+lK",
     description: "Heading above the list of ready-made content editor layouts in the Layout menu",
-  },
-  presetSidebars: {
-    defaultMessage: "Sidebars",
-    id: "lg7vqLG5Zu",
-    description: "Name of the content editor layout with files on the left and tools on the right",
   },
   presetSidebarsHint: {
     defaultMessage: "Files on the left, your tools on the right",
@@ -45,16 +40,6 @@ export const contentEditorLayoutMessages = defineMessages({
     defaultMessage: "One string at a time",
     id: "Shp/zmBYww",
     description: "One-line description of the Focus content editor layout",
-  },
-  presetGrid: {
-    defaultMessage: "Grid",
-    id: "x3KmqypoM7",
-    description: "Name of the content editor layout with the string grid above a panel of tools",
-  },
-  presetGridHint: {
-    defaultMessage: "Strings above, your tools below",
-    id: "9QvGbjC+9h",
-    description: "One-line description of the Grid content editor layout",
   },
   presetGridContext: {
     defaultMessage: "Grid + context",
@@ -77,20 +62,10 @@ export const contentEditorLayoutMessages = defineMessages({
     id: "RShePvTGA8",
     description: "One-line description of the Review content editor layout",
   },
-  presetVisual: {
-    defaultMessage: "Visual",
-    id: "IaF1Iob9jb",
-    description: "Name of the content editor layout that shows the file preview in the middle",
-  },
   presetVisualHint: {
     defaultMessage: "The file in the middle, its context beside it",
     id: "PV241xmO66",
     description: "One-line description of the Visual content editor layout",
-  },
-  presetAllLanguages: {
-    defaultMessage: "All languages",
-    id: "V+WDLh/WpF",
-    description: "Name of the content editor layout that shows every language's translation",
   },
   presetAllLanguagesHint: {
     defaultMessage: "Every language in one grid",
@@ -99,9 +74,15 @@ export const contentEditorLayoutMessages = defineMessages({
   },
   panels: {
     defaultMessage: "Panels",
-    id: "Gf/WnwBz9T",
+    id: "M47MDRCGbW",
     description:
-      "Heading above the checklist of content editor panels in the Layout menu; unchecked panels are hidden",
+      "Layout menu item that opens the checklist of content editor panels; unchecked panels are hidden",
+  },
+  help: {
+    defaultMessage: "Help",
+    id: "MsP2r78tdg",
+    description:
+      "Layout menu item that opens help for the content editor layout: change starting layout, tour, help page",
   },
   lockLayout: {
     defaultMessage: "Lock layout",
@@ -229,8 +210,8 @@ export const contentEditorLayoutMessages = defineMessages({
     description: "Toast after a content editor panel moved to its own browser window",
   },
   changeHidden: {
-    defaultMessage: "{panel} hidden. Show it again from Layout.",
-    id: "qcbuobHU1x",
+    defaultMessage: "{panel} hidden. Show it again from View.",
+    id: "8dG5A7zUii",
     description: "Toast after a content editor panel was hidden",
   },
   changeShown: {

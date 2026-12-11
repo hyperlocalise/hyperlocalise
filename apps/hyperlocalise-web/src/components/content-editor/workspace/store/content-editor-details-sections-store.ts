@@ -12,11 +12,6 @@
  */
 import { makeAutoObservable } from "mobx";
 
-import {
-  readBrowserLocalStorageItem,
-  writeBrowserLocalStorageItem,
-} from "@/lib/primitives/browser-local-storage/browser-local-storage";
-
 /** Sections of the Details tab that can be collapsed and jumped to. */
 export type ContentEditorDetailsSectionId =
   | "tm"
@@ -24,7 +19,6 @@ export type ContentEditorDetailsSectionId =
   | "key"
   | "visual"
   | "source"
-  | "limit"
   | "agent";
 
 /** The order the Details panel stacks its sections in. */
@@ -35,43 +29,11 @@ export const CONTENT_EDITOR_DETAILS_SECTION_ORDER = [
   "key",
   "visual",
   "source",
-  "limit",
 ] as const satisfies readonly ContentEditorDetailsSectionId[];
 
-export const CAT_DETAILS_COLLAPSED_SECTIONS_STORAGE_KEY =
-  "content-editor-details-collapsed-sections:v1";
-
-const SECTION_IDS = new Set<ContentEditorDetailsSectionId>([
-  "tm",
-  "context",
-  "key",
-  "visual",
-  "source",
-  "limit",
-  "agent",
-]);
-
-export function readCollapsedDetailsSections(): ContentEditorDetailsSectionId[] {
-  const raw = readBrowserLocalStorageItem(CAT_DETAILS_COLLAPSED_SECTIONS_STORAGE_KEY);
-  if (!raw) {
-    return [];
-  }
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) {
-      return [];
-    }
-    return parsed.filter((value): value is ContentEditorDetailsSectionId =>
-      SECTION_IDS.has(value as ContentEditorDetailsSectionId),
-    );
-  } catch {
-    return [];
-  }
-}
-
-/** Which Details sections are collapsed, remembered in this browser across strings and visits. */
+/** Which Details sections are collapsed, kept while moving between strings. */
 export class ContentEditorDetailsSectionsStore {
-  collapsed = new Set<ContentEditorDetailsSectionId>(readCollapsedDetailsSections());
+  collapsed = new Set<ContentEditorDetailsSectionId>();
 
   constructor() {
     makeAutoObservable(this, {}, { autoBind: true });
@@ -90,10 +52,6 @@ export class ContentEditorDetailsSectionsStore {
     } else {
       this.collapsed.delete(id);
     }
-    writeBrowserLocalStorageItem(
-      CAT_DETAILS_COLLAPSED_SECTIONS_STORAGE_KEY,
-      JSON.stringify([...this.collapsed]),
-    );
   }
 
   toggle(id: ContentEditorDetailsSectionId) {

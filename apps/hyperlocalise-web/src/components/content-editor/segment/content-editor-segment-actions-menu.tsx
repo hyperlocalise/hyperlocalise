@@ -18,6 +18,7 @@ import {
   ChatTextIcon,
   DotsThreeIcon,
 } from "@phosphor-icons/react";
+import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
@@ -43,12 +44,15 @@ export function ContentEditorSegmentActionsMenu({
   onAddToIssueSheet,
   isAddToIssueSheetDisabled = false,
   activity,
+  leadingItems,
   className,
 }: {
   segmentShareUrl?: string | null;
   onAddToIssueSheet?: () => void;
   isAddToIssueSheetDisabled?: boolean;
   activity?: SegmentActivitySelection;
+  /** Menu items for the string's own edits, listed first (Compact rows move them here). */
+  leadingItems?: ReactNode;
   className?: string;
 }) {
   const intl = useIntl();
@@ -56,7 +60,7 @@ export function ContentEditorSegmentActionsMenu({
   const canOpenActivity = Boolean(openActivity && activity);
   const hasShareOrIssue = Boolean(segmentShareUrl || onAddToIssueSheet);
 
-  if (!hasShareOrIssue && !canOpenActivity) {
+  if (!leadingItems && !hasShareOrIssue && !canOpenActivity) {
     return null;
   }
 
@@ -89,6 +93,8 @@ export function ContentEditorSegmentActionsMenu({
         <DotsThreeIcon className="size-4" aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
+        {leadingItems ? <DropdownMenuGroup>{leadingItems}</DropdownMenuGroup> : null}
+        {leadingItems && (hasShareOrIssue || canOpenActivity) ? <DropdownMenuSeparator /> : null}
         {hasShareOrIssue ? (
           <DropdownMenuGroup>
             {segmentShareUrl ? (

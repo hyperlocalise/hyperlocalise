@@ -131,6 +131,7 @@ export function ProjectFilesTree({
   collapsedFoldersStorageKey,
   fileSends,
   fileReceipts,
+  hideUploadedStatus = false,
 }: {
   files: ProjectFileRecord[];
   selectedSourcePath: string | null;
@@ -138,6 +139,8 @@ export function ProjectFilesTree({
   onActivateFile?: (sourcePath: string) => void;
   fileActions?: ProjectFileTreeActionsConfig;
   ariaLabel?: string;
+  /** Leaves files with no job unlabelled instead of "Uploaded", so names have room. */
+  hideUploadedStatus?: boolean;
   /** Persists collapsed folders in localStorage under this key. */
   collapsedFoldersStorageKey?: string;
   /** Marks files sent to another project as its source, after their latest job status. */
@@ -166,6 +169,7 @@ export function ProjectFilesTree({
         collapsedFoldersStorageKey={collapsedFoldersStorageKey}
         fileSends={fileSends}
         fileReceipts={fileReceipts}
+        hideUploadedStatus={hideUploadedStatus}
       />
     );
   }
@@ -183,6 +187,7 @@ export function ProjectFilesTree({
       collapsedFoldersStorageKey={collapsedFoldersStorageKey}
       fileSends={fileSends}
       fileReceipts={fileReceipts}
+      hideUploadedStatus={hideUploadedStatus}
     />
   );
 }
@@ -200,6 +205,7 @@ function ProjectFilesTreeView({
   collapsedFoldersStorageKey,
   fileSends,
   fileReceipts,
+  hideUploadedStatus = false,
 }: {
   files: ProjectFileRecord[];
   selectedSourcePath: string | null;
@@ -213,6 +219,7 @@ function ProjectFilesTreeView({
   collapsedFoldersStorageKey?: string;
   fileSends?: ProjectFilesTreeFileSends;
   fileReceipts?: ProjectFilesTreeFileReceipts;
+  hideUploadedStatus?: boolean;
 }) {
   const hasExternalSearch = searchQuery !== undefined;
   const intl = useIntl();
@@ -248,6 +255,7 @@ function ProjectFilesTreeView({
     onSelectFile,
     onActivateFile,
     progressLookup,
+    hideUploadedStatus,
   });
   const [activeFileContextMenu, setActiveFileContextMenu] = useState<ActiveFileContextMenu | null>(
     null,
@@ -288,6 +296,7 @@ function ProjectFilesTreeView({
       onActivateFile,
       onSelectFile,
       progressLookup,
+      hideUploadedStatus,
     };
   }, [
     fileActions,
@@ -298,6 +307,7 @@ function ProjectFilesTreeView({
     onActivateFile,
     onSelectFile,
     progressLookup,
+    hideUploadedStatus,
   ]);
 
   contextMenuHandlersRef.current = {
@@ -408,6 +418,7 @@ function ProjectFilesTreeView({
         fileReceipts: receiptsByPath,
         intl: latestIntl,
         progressLookup: lookup,
+        hideUploadedStatus: hideUploaded,
       } = latestStateRef.current;
       const file = files.get(context.item.path);
       if (!file) {
@@ -445,6 +456,10 @@ function ProjectFilesTreeView({
           latestIntl,
           receipt,
         );
+      }
+
+      if (!file.latestJob && hideUploaded) {
+        return null;
       }
 
       return {

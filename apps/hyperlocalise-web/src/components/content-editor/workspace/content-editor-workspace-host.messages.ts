@@ -15,6 +15,12 @@
 import { defineMessages } from "react-intl";
 
 export const contentEditorWorkspaceHostMessages = defineMessages({
+  tabWithCount: {
+    defaultMessage: "{panel} ({count, number})",
+    id: "7d/c67x/nr",
+    description:
+      "Accessible name of a content editor panel tab with a count of what it holds for the current string, e.g. QA checks (2)",
+  },
   workspaceLabel: {
     defaultMessage: "Editor panels",
     id: "twDkCHeCv4",
@@ -29,18 +35,6 @@ export const contentEditorWorkspaceHostMessages = defineMessages({
     defaultMessage: "Expand panel",
     id: "GY4dp8qLG4",
     description: "Button that opens a collapsed content editor side panel",
-  },
-  railTabOpen: {
-    defaultMessage: "{panel} · click to open, drag to move",
-    id: "gBKgJqskMU",
-    description:
-      "Tooltip on a content editor panel's icon in a side rail while the panel is tucked away or in the background",
-  },
-  railTabTuck: {
-    defaultMessage: "{panel} · click to tuck into the rail, drag to move",
-    id: "ReJb0wz9ib",
-    description:
-      "Tooltip on the icon of the content editor panel that is open in a side rail; clicking it hides the panel",
   },
   emptyPanel: {
     defaultMessage: "Drag a panel here",

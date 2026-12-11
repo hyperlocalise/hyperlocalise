@@ -125,7 +125,10 @@ export const CreateNew: Story = {
       "Shared with Product.",
     );
     await expect(within(dialog).getByRole("button", { name: "Create" })).toBeEnabled();
-    await expect(canvas.getByRole("button", { name: "Add concept" })).toBeInTheDocument();
+    // The open dialog hides the form behind it from assistive tech.
+    await expect(
+      canvas.getByRole("button", { name: "Add concept", hidden: true }),
+    ).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
     await expect(canvas.getByRole("combobox", { name: "Team glossary" })).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Add concept" })).toBeEnabled();

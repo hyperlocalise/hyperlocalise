@@ -19,11 +19,7 @@ import { isInVendorTeam, vendorHomePath } from "@/api/auth/vendor-access";
 import { normalizeProjectId } from "@/lib/projects/identity/project-id";
 import { findOwnedFileTask } from "@/lib/projects/jobs/task-access";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
-import {
-  isReleaseCatAdaptiveWorkspaceEnabled,
-  isReleaseCatDockingWorkspaceEnabled,
-  isReleaseContentEditorAllFilesEnabled,
-} from "@/lib/flags/release-flags";
+import { isReleaseContentEditorAllFilesEnabled } from "@/lib/flags/release-flags";
 import {
   parseCatWorkspaceQueueAdvancedParam,
   parseCatWorkspaceQueueFilterQualifierParam,
@@ -136,8 +132,6 @@ async function ProjectJobStringsPageLoader({
           }
           initialQueueSort={parseCatWorkspaceQueueSortParam(queueSort) ?? "file_order"}
           initialSearch={parseCatWorkspaceSearchParam(search)}
-          adaptiveWorkspaceEnabled={await isReleaseCatAdaptiveWorkspaceEnabled(auth)}
-          dockingWorkspaceEnabled={await isReleaseCatDockingWorkspaceEnabled(auth)}
         />
       );
     }
@@ -146,12 +140,9 @@ async function ProjectJobStringsPageLoader({
     }
   }
   const target = await resolveProjectResourceTarget(auth, projectId);
-  const [contentEditorAllFilesEnabled, adaptiveWorkspaceEnabled, dockingWorkspaceEnabled] =
-    await Promise.all([
-      isReleaseContentEditorAllFilesEnabled(contentEditorAllFilesProviderKindFromTarget(target)),
-      isReleaseCatAdaptiveWorkspaceEnabled(auth),
-      isReleaseCatDockingWorkspaceEnabled(auth),
-    ]);
+  const contentEditorAllFilesEnabled = await isReleaseContentEditorAllFilesEnabled(
+    contentEditorAllFilesProviderKindFromTarget(target),
+  );
 
   const initialQueueFilter = await resolveJobContentEditorInitialQueueFilter({
     auth,
@@ -175,8 +166,6 @@ async function ProjectJobStringsPageLoader({
       initialQueueFilterQualifier={parseCatWorkspaceQueueFilterQualifierParam(queueFilterQualifier)}
       initialQueueAdvanced={parseCatWorkspaceQueueAdvancedParam(queueAdvanced)}
       contentEditorAllFilesEnabled={contentEditorAllFilesEnabled}
-      adaptiveWorkspaceEnabled={adaptiveWorkspaceEnabled}
-      dockingWorkspaceEnabled={dockingWorkspaceEnabled}
       canWriteDictionaries={hasCapability(auth.membership.role, "dictionaries:write")}
       canManageAutomations={isWorkspaceOperatorRole(auth.membership.role)}
     />

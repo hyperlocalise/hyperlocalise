@@ -43,14 +43,25 @@ export const contentEditorTmSearchMessages = defineMessages({
     description:
       "Accessible label of the choice of which results the Details search box shows: all, context, translation memory or glossary",
   },
+  tmInputPlaceholder: {
+    defaultMessage: "Search translation memory ({shortcut})",
+    id: "rHZALsVH1T",
+    description:
+      "Placeholder of the search box in the CAT editor's TM panel, which searches translation memory and strings already translated in the project; {shortcut} is the keyboard shortcut, such as ⌘K",
+  },
+  glossaryInputPlaceholder: {
+    defaultMessage: "Search glossary",
+    id: "ko4vQ1mNsT",
+    description: "Placeholder of the search box in the CAT editor's Glossary panel",
+  },
   filterAll: {
     defaultMessage: "All",
     id: "g6kQdZaVQn",
     description: "Details search filter option: show every kind of result",
   },
   filterContext: {
-    defaultMessage: "Context",
-    id: "3wjizvyNMP",
+    defaultMessage: "This project",
+    id: "xQ0X5ah/H2",
     description:
       "Details search filter option: show other strings in the project that use the words",
   },

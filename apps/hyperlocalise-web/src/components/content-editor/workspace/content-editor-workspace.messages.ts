@@ -25,17 +25,6 @@ export const contentEditorWorkspaceViewMessages = defineMessages({
     id: "0x11s5ha3b",
     description: "Current segment index when more queue pages may exist and total count is unknown",
   },
-  resizeQueuePanel: {
-    defaultMessage: "Resize queue panel",
-    id: "e/sLamxaMH",
-    description: "Accessible name for the horizontal handle that resizes the CAT queue panel",
-  },
-  resizeIntelligencePanel: {
-    defaultMessage: "Resize translation intelligence panel",
-    id: "ml60MI46D3",
-    description:
-      "Accessible name for the horizontal handle that resizes the CAT translation intelligence panel",
-  },
   resizeFilesPanel: {
     defaultMessage: "Resize files panel",
     id: "35isho44eM",
@@ -50,15 +39,5 @@ export const contentEditorWorkspaceViewMessages = defineMessages({
     defaultMessage: "Hide files panel",
     id: "eUJApGyjuF",
     description: "Tooltip for the button that collapses the CAT files panel",
-  },
-  showDetailsPanel: {
-    defaultMessage: "Show details panel",
-    id: "0EcPa1ikHA",
-    description: "Tooltip for the button that expands the collapsed CAT segment details panel",
-  },
-  hideDetailsPanel: {
-    defaultMessage: "Hide details panel",
-    id: "9WEcM4n9w3",
-    description: "Tooltip for the button that collapses the CAT segment details panel",
   },
 });

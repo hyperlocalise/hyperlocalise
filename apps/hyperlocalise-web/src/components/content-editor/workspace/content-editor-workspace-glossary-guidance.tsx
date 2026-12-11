@@ -21,6 +21,8 @@ import type { ContentEditorSegment } from "@/components/content-editor/shared/ty
 import { useContentEditorWorkspace } from "./content-editor-workspace-context";
 import {
   readViewInputs,
+  selectIsConcordanceLoading,
+  selectReloadConcordance,
   selectSegmentIntelligence,
   selectWorkspacePermissions,
 } from "./views/content-editor-workspace-view-model";
@@ -79,7 +81,7 @@ export const ContentEditorWorkspaceGlossaryGuidance = observer(
         segment={segment}
         variant={variant}
         intelligence={selectSegmentIntelligence(store, segment.id)}
-        isLoading={store.isLoadingConcordance}
+        isLoading={selectIsConcordanceLoading(store, segment.id)}
         organizationSlug={organizationSlug}
         projectId={projectId}
         teamGlossaries={fileContext.teamGlossaries}
@@ -91,7 +93,7 @@ export const ContentEditorWorkspaceGlossaryGuidance = observer(
         teamName={fileContext.teamName}
         projectTeamSlug={fileContext.projectTeamSlug}
         canEditTranslations={fileContext.canEditTranslations !== false}
-        onGlossaryTermAdded={() => inputs.onReloadConcordance?.(segment.id)}
+        onGlossaryTermAdded={() => selectReloadConcordance(store, segment.id)?.()}
       />
     );
   },

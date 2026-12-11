@@ -46,7 +46,6 @@ import { ContentEditorSegmentKeyMeta } from "@/components/content-editor/segment
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 import { useImageNaturalSize } from "@/components/content-editor/shared/use-image-natural-size";
 import { isCatImageFileSegment } from "@/components/content-editor/workspace/content-editor-file-view-capabilities";
-import { ContentEditorWorkspaceViewSwitcherConnected } from "@/components/content-editor/workspace/content-editor-workspace-view-switcher-connected";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 
 import type { ContentEditorImageGenerationStore } from "./content-editor-image-generation-store";
@@ -568,7 +567,6 @@ export const ContentEditorMultilingualImageGallery = observer(
                 </DropdownMenuGroup>
               </DropdownMenuContent>
             </DropdownMenu>
-            <ContentEditorWorkspaceViewSwitcherConnected size="sm" variant="outline" />
           </div>
         </div>
         <div

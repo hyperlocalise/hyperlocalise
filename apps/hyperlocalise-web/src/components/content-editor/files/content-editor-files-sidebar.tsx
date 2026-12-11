@@ -196,6 +196,8 @@ export function ContentEditorFilesSidebar({
             onActivateFile={handleSelectFile}
             ariaLabel={intl.formatMessage(contentEditorFilesSidebarMessages.sourceFilesAriaLabel)}
             fillHeight
+            // The editor's narrow sidebar keeps the room for file names.
+            hideUploadedStatus
             fileProgress={fileProgress}
             searchQuery={searchQuery}
             collapsedFoldersStorageKey={
