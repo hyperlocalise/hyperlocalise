@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 )
 
@@ -122,6 +123,18 @@ func costScenarios(keys int) []costScenario {
 	}
 }
 
+// vacuum clears the dead rows earlier fixtures left behind. Without it, plans drift as the
+// tables bloat: a branch clone went from 5 s to 175 s after about 40 fixtures.
+func vacuum(t *testing.T) {
+	t.Helper()
+	pool, err := pgxpool.New(context.Background(), os.Getenv("DATABASE_URL"))
+	require.NoError(t, err)
+	defer pool.Close()
+	_, err = pool.Exec(context.Background(), `VACUUM ANALYZE project_translations, project_translation_keys,
+		sync_changes, project_translation_revisions, repository_source_files, project_branches`)
+	require.NoError(t, err)
+}
+
 func median(values []time.Duration) time.Duration {
 	sorted := slices.Clone(values)
 	slices.Sort(sorted)
@@ -154,10 +167,14 @@ func TestTriggerCostOnBulkWrites(t *testing.T) {
 	fmt.Fprintf(&table, "\n| Write | Keys | Rows logged | Off | On | Slowdown | Extra per logged row |\n| -- | -- | -- | -- | -- | -- | -- |\n")
 	for _, keys := range sizes {
 		for _, s := range costScenarios(keys) {
+			if only := os.Getenv("SPIKE_SYNC_COST_ONLY"); only != "" && !strings.Contains(s.name, only) {
+				continue
+			}
 			var off, on []time.Duration
 			var logged int64
 			for range costRepeats {
 				for _, trigger := range []bool{false, true} {
+					vacuum(t)
 					f := newFixture(t, keys)
 					f.exec(t, `ANALYZE project_translations; ANALYZE project_translation_keys`)
 					setTriggers(t, f, trigger)
