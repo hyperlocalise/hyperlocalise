@@ -412,27 +412,55 @@ func (api *editorCatAPI) finalizeVisualContextReplacement(r *http.Request, actor
 	}, http.StatusOK, nil
 }
 
+// lockVisualContextScreenshot locks a screenshot's row until tx ends.
+func lockVisualContextScreenshot(r *http.Request, tx pgx.Tx, actor editorCatActor, project editorCatProject, screenshotID string) error {
+	var id string
+	err := tx.QueryRow(r.Context(), `
+        select id from project_visual_context_screenshots
+        where id=$1 and organization_id=$2 and project_id=$3
+        for update`,
+		screenshotID, actor.organizationID, project.ID,
+	).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return editorCatFailure(404, "visual_context_screenshot_not_found", "Visual context screenshot not found")
+	}
+	return err
+}
+
 // discardVisualContextReplacement handles a replacement finalize whose swap failed with cause.
 // The upload is deleted only when the screenshot does not point at it: a retried finalize of
 // the same replacement shares its key, and another call may already have committed it as the
-// screenshot's image. In that case the replacement is reported as applied. When the screenshot
-// cannot be re-read, the upload is kept, because an orphaned object costs less than a
-// screenshot without its image.
+// screenshot's image. In that case the replacement is reported as applied. The check and the
+// delete hold the screenshot's row lock, which a finalize takes before it checks the upload, so
+// a finalize still in flight either commits first or finds the upload gone. When the
+// screenshot cannot be re-read, the upload is kept, because an orphaned object costs less than
+// a screenshot without its image.
 func (api *editorCatAPI) discardVisualContextReplacement(r *http.Request, actor editorCatActor, project editorCatProject, screenshotID, location, newKey string, cause error) error {
-	var currentKey string
-	err := api.pool.QueryRow(r.Context(), `
-        select object_key from project_visual_context_screenshots
-        where id=$1 and organization_id=$2 and project_id=$3`,
-		screenshotID, actor.organizationID, project.ID,
-	).Scan(&currentKey)
-	switch {
-	case err == nil && currentKey == newKey:
-		return editorCatFailure(409, "visual_context_replacement_already_applied", "This replacement is already the screenshot's image")
-	case err == nil, errors.Is(err, pgx.ErrNoRows):
+	applied := false
+	err := pgx.BeginFunc(r.Context(), api.pool, func(tx pgx.Tx) error {
+		var currentKey string
+		err := tx.QueryRow(r.Context(), `
+            select object_key from project_visual_context_screenshots
+            where id=$1 and organization_id=$2 and project_id=$3
+            for update`,
+			screenshotID, actor.organizationID, project.ID,
+		).Scan(&currentKey)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		if err == nil && currentKey == newKey {
+			applied = true
+			return nil
+		}
 		// The screenshot keeps another image, or is gone; nothing points at the upload.
 		api.deleteVisualContextObject(r, location, newKey)
-	default:
+		return nil
+	})
+	if err != nil {
 		slog.WarnContext(r.Context(), "visual_context_replacement_reload_failed", "error", err)
+	}
+	if applied {
+		return editorCatFailure(409, "visual_context_replacement_already_applied", "This replacement is already the screenshot's image")
 	}
 	return cause
 }
@@ -451,6 +479,22 @@ func (api *editorCatAPI) swapVisualContextImage(r *http.Request, actor editorCat
 		return nil, err
 	}
 	defer func() { _ = tx.Rollback(r.Context()) }()
+	// Hold the screenshot row before checking the upload: a failed finalize of the same
+	// replacement deletes it only while holding this lock (discardVisualContextReplacement), so
+	// the upload is either gone now or kept until this transaction ends.
+	if err := lockVisualContextScreenshot(r, tx, actor, project, screenshotID); err != nil {
+		return nil, err
+	}
+	store, err := api.objects.Resolve(swap.location)
+	if err != nil {
+		return nil, editorCatFailure(503, "object_storage_unavailable", "Visual context object storage is unavailable")
+	}
+	if _, err := store.Stat(r.Context(), swap.key); err != nil {
+		if errors.Is(err, objectstore.ErrNotFound) {
+			return nil, editorCatFailure(409, "visual_context_upload_missing", "The screenshot upload has not completed")
+		}
+		return nil, err
+	}
 	storedFileID := "file_" + uuid.NewString()
 	_, err = tx.Exec(r.Context(), `
         insert into stored_files (

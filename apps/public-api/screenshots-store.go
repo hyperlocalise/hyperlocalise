@@ -1174,27 +1174,60 @@ func (s *postgresStore) loadReadyScreenshotObject(ctx context.Context, actor pri
 	return location, key, storedFileID, nil
 }
 
+// lockScreenshotRow locks a screenshot's row until tx ends.
+func lockScreenshotRow(ctx context.Context, tx pgx.Tx, actor principal, projectID, screenshotID string) error {
+	var id string
+	err := tx.QueryRow(ctx, `
+		SELECT id FROM project_visual_context_screenshots
+		WHERE id=$1 AND organization_id=$2 AND project_id=$3
+		FOR UPDATE`,
+		screenshotID, actor.OrganizationID, projectID,
+	).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return errScreenshotNotFound
+	}
+	if err != nil {
+		return fmt.Errorf("lock screenshot: %w", err)
+	}
+	return nil
+}
+
 // discardReplacementUpload handles a replacement finalize whose swap failed with cause. The
 // upload is deleted only when the screenshot does not point at it: a retried finalize of the
 // same replacement shares its key, and another call may already have committed it as the
-// screenshot's image. In that case the replacement is reported as applied. When the screenshot
-// cannot be re-read, the upload is kept, because an orphaned object costs less than a
-// screenshot without its image.
+// screenshot's image. In that case the replacement is reported as applied. The check and the
+// delete hold the screenshot's row lock, which a finalize takes before it checks the upload, so
+// a finalize still in flight either commits first or finds the upload gone. When the
+// screenshot cannot be re-read, the upload is kept, because an orphaned object costs less than
+// a screenshot without its image.
 func (s *postgresStore) discardReplacementUpload(ctx context.Context, actor principal, projectID, screenshotID, location, newKey string, cause error) error {
-	var currentKey string
-	err := s.pool.QueryRow(ctx, `
-		SELECT object_key FROM project_visual_context_screenshots
-		WHERE id=$1 AND organization_id=$2 AND project_id=$3`,
-		screenshotID, actor.OrganizationID, projectID,
-	).Scan(&currentKey)
-	switch {
-	case err == nil && currentKey == newKey:
-		return errScreenshotReplacementApplied
-	case err == nil, errors.Is(err, pgx.ErrNoRows):
+	applied := false
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		var currentKey string
+		err := tx.QueryRow(ctx, `
+			SELECT object_key FROM project_visual_context_screenshots
+			WHERE id=$1 AND organization_id=$2 AND project_id=$3
+			FOR UPDATE`,
+			screenshotID, actor.OrganizationID, projectID,
+		).Scan(&currentKey)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		if err == nil && currentKey == newKey {
+			applied = true
+			return nil
+		}
 		// The screenshot keeps another image, or is gone; nothing points at the upload.
-		s.deleteScreenshotObject(ctx, location, newKey)
-	default:
+		if err := s.removeScreenshotObject(ctx, location, newKey); err != nil {
+			slog.WarnContext(ctx, "screenshot_object_delete_failed", "object_location", location, "error", err)
+		}
+		return nil
+	})
+	if err != nil {
 		slog.WarnContext(ctx, "screenshot_replacement_reload_failed", "error", err)
+	}
+	if applied {
+		return errScreenshotReplacementApplied
 	}
 	return cause
 }
@@ -1317,6 +1350,18 @@ func (s *postgresStore) finalizeScreenshotReplacement(ctx context.Context, actor
 	storedFileID := "file_" + uuid.NewString()
 	storageURL := fmt.Sprintf("object://%s/%s", location, newKey)
 	err = s.withNativeProject(ctx, actor, projectID, func(tx pgx.Tx, scope projectScope) error {
+		// Hold the screenshot row before checking the upload: a failed finalize of the same
+		// replacement deletes it only while holding this lock (discardReplacementUpload), so the
+		// upload is either gone now or kept until this transaction ends.
+		if err := lockScreenshotRow(ctx, tx, actor, scope.ID, screenshotID); err != nil {
+			return err
+		}
+		if _, err := store.Stat(ctx, newKey); err != nil {
+			if errors.Is(err, objectstore.ErrNotFound) {
+				return errScreenshotUploadMissing
+			}
+			return err
+		}
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO stored_files (
 				id, organization_id, project_id, created_by_user_id, role, source_kind,

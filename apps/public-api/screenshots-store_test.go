@@ -682,3 +682,44 @@ func TestScreenshotStoreReplacementCleanupKeepsCommittedUpload(t *testing.T) {
 	_, err = objects.Stat(t.Context(), orphanKey)
 	require.ErrorIs(t, err, objectstore.ErrNotFound)
 }
+
+// A finalize still in flight holds the screenshot row; cleanup waits for it rather than delete
+// an upload that finalize is about to commit.
+func TestScreenshotStoreReplacementCleanupWaitsForInFlightFinalize(t *testing.T) {
+	f := newDBFixture(t)
+	f.store.objects = screenshotObjects(t)
+	ready := readyScreenshot(t, f, "Home", nil)
+	objects, err := f.store.objects.Resolve(f.store.objects.DefaultLocationID())
+	require.NoError(t, err)
+	image := mustScreenshotPNG(t, 8, 6)
+	replacement, err := f.store.createScreenshotReplacement(t.Context(), f.actor, f.project, ready.ID, screenshotReplacementCreate{
+		Filename: "home.png", ContentType: "image/png", ByteSize: int64(len(image)),
+	})
+	require.NoError(t, err)
+	putScreenshotObject(t, f, replacement.Upload.URL, image)
+	newKey := strings.TrimPrefix(replacement.Upload.URL, "https://objects.test/upload/")
+
+	inFlight, err := f.pool.Begin(t.Context())
+	require.NoError(t, err)
+	defer func() { _ = inFlight.Rollback(t.Context()) }()
+	require.NoError(t, lockScreenshotRow(t.Context(), inFlight, f.actor, f.project, ready.ID))
+
+	done := make(chan error, 1)
+	go func() {
+		done <- f.store.discardReplacementUpload(t.Context(), f.actor, f.project, ready.ID,
+			f.store.objects.DefaultLocationID(), newKey, errScreenshotChanged)
+	}()
+	select {
+	case err := <-done:
+		t.Fatalf("cleanup did not wait for the in-flight finalize: %v", err)
+	case <-time.After(200 * time.Millisecond):
+	}
+
+	_, err = inFlight.Exec(t.Context(), `UPDATE project_visual_context_screenshots SET object_key=$2 WHERE id=$1`, ready.ID, newKey)
+	require.NoError(t, err)
+	require.NoError(t, inFlight.Commit(t.Context()))
+
+	require.ErrorIs(t, <-done, errScreenshotReplacementApplied)
+	_, err = objects.Stat(t.Context(), newKey)
+	require.NoError(t, err, "the committed image must survive")
+}
