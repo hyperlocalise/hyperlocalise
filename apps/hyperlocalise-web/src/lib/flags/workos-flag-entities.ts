@@ -33,6 +33,11 @@ export const WORKSPACE_DECIDE_MEDIA_FLAG = "workspace-decide-media";
  * until AI Gateway's zero data retention is confirmed for that model.
  */
 export const WORKSPACE_QE_VISUAL_CONTEXT_FLAG = "workspace-qe-visual-context";
+/**
+ * Screenshots bound to short UI strings go with their AI translation in native string jobs, to the
+ * workspace's translation model. Off until the translation eval shows a quality gain.
+ */
+export const WORKSPACE_TRANSLATE_VISUAL_CONTEXT_FLAG = "workspace-translate-visual-context";
 export const WORKSPACE_FEATURE_UNAVAILABLE_REASON = "feature-unavailable";
 
 export type WorkosFlagEntities = {

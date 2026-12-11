@@ -86,10 +86,23 @@ export type SandboxTranslationContext = {
   }>;
 };
 
+/** The screenshot a string is bound to, sent with its translation request. */
+export type StringTranslationVisualContext = {
+  /** Image bytes of the whole screenshot. */
+  data: Uint8Array;
+  mediaType: `image/${string}`;
+  /** Where the string sits on the screenshot, in percent of the image, when known. */
+  marker: { left: number; top: number; width: number; height: number } | null;
+  /** Set when the screenshot was synced from a Figma frame. */
+  figmaFrame: string | null;
+};
+
 export type StringTranslationGeneratorInput = {
   projectName: string;
   projectTranslationContext: string;
   jobInput: StringTranslationJobInput;
+  /** The screenshot of the UI the string appears in; only bound strings have one. */
+  visualContext?: StringTranslationVisualContext | null;
   contextSnapshot?: {
     knowledgeMemory?: string;
     glossaryTerms?: Array<{
