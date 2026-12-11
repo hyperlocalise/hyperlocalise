@@ -50,7 +50,9 @@ function addToBudget(budget: ArchiveBudget, size: number, git: boolean): void {
   budget.files += 1;
   budget.bytes += size;
   if (budget.bytes > budget.maxBytes) {
-    throw new Error(git ? "gitlab repository history is too large" : "gitlab repository is too large");
+    throw new Error(
+      git ? "gitlab repository history is too large" : "gitlab repository is too large",
+    );
   }
   if (budget.files > budget.maxFiles) {
     throw new Error(

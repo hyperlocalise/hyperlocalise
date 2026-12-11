@@ -98,7 +98,10 @@ describe("gitlab egress", () => {
   });
 
   it("rejects git history over its own byte limit", () => {
-    const tar = tarEntry(".git/objects/pack/pack-1.pack", Buffer.alloc(GITLAB_EGRESS_GIT_MAX_BYTES + 1));
+    const tar = tarEntry(
+      ".git/objects/pack/pack-1.pack",
+      Buffer.alloc(GITLAB_EGRESS_GIT_MAX_BYTES + 1),
+    );
 
     expect(() => extractTarFiles(tar)).toThrow("gitlab repository history is too large");
   });

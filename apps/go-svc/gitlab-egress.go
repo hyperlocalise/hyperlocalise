@@ -51,8 +51,8 @@ const (
 	// four limits in apps/hyperlocalise-web/src/lib/gitlab/gitlab-egress.ts.
 	gitlabArchiveGitMaxFiles = 500
 	gitlabArchiveGitMaxBytes = 30 << 20 // 30 MiB
-	gitlabCloneDepthMax         = 50
-	gitlabGitOutputTailBytes    = 512
+	gitlabCloneDepthMax      = 50
+	gitlabGitOutputTailBytes = 512
 )
 
 // gitlabGitBinary is the git CLI the archive route runs. The runtime image
