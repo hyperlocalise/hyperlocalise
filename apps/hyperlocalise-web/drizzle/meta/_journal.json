@@ -1667,6 +1667,13 @@
       "when": 1796939829571,
       "tag": "0237_screenshot_edit_mode",
       "breakpoints": true
+    },
+    {
+      "idx": 238,
+      "version": "7",
+      "when": 1796994346654,
+      "tag": "0238_noisy_kinsey_walden",
+      "breakpoints": true
     }
   ]
 }

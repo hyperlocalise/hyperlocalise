@@ -382,4 +382,189 @@ describe("ProjectBranchService", () => {
       );
     expect(greeting?.sourceText).toBe("Hello there");
   });
+
+  async function seedScreenshot(input: {
+    organizationId: string;
+    projectId: string;
+    name: string;
+    branchName?: string;
+  }) {
+    const id = randomUUID();
+    const storedFileId = `file_${randomUUID()}`;
+    const objectKey = `visual-context/${id}/shot.png`;
+    await db.insert(schema.storedFiles).values({
+      id: storedFileId,
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      role: "reference",
+      sourceKind: "editor_upload",
+      storageProvider: "local",
+      storageKey: objectKey,
+      storageUrl: objectKey,
+      filename: "shot.png",
+      contentType: "image/png",
+      byteSize: 10,
+      sha256: "sha",
+    });
+    const branch = input.branchName
+      ? await projectBranchService.getByName(input.projectId, input.branchName)
+      : null;
+    await db.insert(schema.projectVisualContextScreenshots).values({
+      id,
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      storedFileId,
+      name: input.name,
+      filename: "shot.png",
+      contentType: "image/png",
+      objectLocation: "local",
+      objectKey,
+      status: "ready",
+      branchId: branch?.ok ? branch.value.id : null,
+    });
+    return { id, storedFileId, objectKey };
+  }
+
+  async function keyId(projectId: string, branchName: string, key: string) {
+    const [row] = await db
+      .select({ id: schema.projectTranslationKeys.id })
+      .from(schema.projectTranslationKeys)
+      .where(
+        and(
+          eq(schema.projectTranslationKeys.projectId, projectId),
+          eq(schema.projectTranslationKeys.branchName, branchName),
+          eq(schema.projectTranslationKeys.key, key),
+        ),
+      );
+    return row!.id;
+  }
+
+  async function bind(input: {
+    organizationId: string;
+    projectId: string;
+    screenshotId: string;
+    translationKeyId: string;
+    markerLeft: number;
+  }) {
+    await db.insert(schema.projectVisualContextBindings).values({
+      ...input,
+      markerTop: 1,
+      markerWidth: 5,
+      markerHeight: 5,
+      source: "manual",
+    });
+  }
+
+  async function bindingsOf(screenshotId: string) {
+    const rows = await db
+      .select({
+        branchName: schema.projectTranslationKeys.branchName,
+        key: schema.projectTranslationKeys.key,
+        markerLeft: schema.projectVisualContextBindings.markerLeft,
+        missingFromImage: schema.projectVisualContextBindings.missingFromImage,
+      })
+      .from(schema.projectVisualContextBindings)
+      .innerJoin(
+        schema.projectTranslationKeys,
+        eq(schema.projectTranslationKeys.id, schema.projectVisualContextBindings.translationKeyId),
+      )
+      .where(eq(schema.projectVisualContextBindings.screenshotId, screenshotId));
+    return rows.sort((a, b) => a.key.localeCompare(b.key));
+  }
+
+  it("moves a merged branch's screenshots to main and replaces one with the same name", async () => {
+    const { organization, user, project } = await seedProject();
+    const base = { organizationId: organization.id, projectId: project.id };
+    const home = await seedScreenshot({ ...base, name: "Home" });
+    await bind({
+      ...base,
+      screenshotId: home.id,
+      translationKeyId: await keyId(project.id, "main", "greeting"),
+      markerLeft: 10,
+    });
+    const created = await projectBranchService.create({
+      ...base,
+      name: "feature/home",
+      createdByUserId: user.id,
+    });
+    expect(created.ok).toBe(true);
+    const branchHome = await seedScreenshot({ ...base, name: "Home", branchName: "feature/home" });
+    await bind({
+      ...base,
+      screenshotId: branchHome.id,
+      translationKeyId: await keyId(project.id, "feature/home", "greeting"),
+      markerLeft: 40,
+    });
+    const settings = await seedScreenshot({
+      ...base,
+      name: "Settings",
+      branchName: "feature/home",
+    });
+    await bind({
+      ...base,
+      screenshotId: settings.id,
+      translationKeyId: await keyId(project.id, "feature/home", "greeting"),
+      markerLeft: 30,
+    });
+
+    const merged = await projectBranchService.merge({
+      projectId: project.id,
+      sourceName: "feature/home",
+      strategy: "use_branch",
+    });
+    expect(merged.ok).toBe(true);
+
+    const shots = await db
+      .select({
+        id: schema.projectVisualContextScreenshots.id,
+        branchId: schema.projectVisualContextScreenshots.branchId,
+        objectKey: schema.projectVisualContextScreenshots.objectKey,
+        storedFileId: schema.projectVisualContextScreenshots.storedFileId,
+      })
+      .from(schema.projectVisualContextScreenshots)
+      .where(eq(schema.projectVisualContextScreenshots.projectId, project.id));
+    expect(shots.map((shot) => shot.id).sort()).toEqual([home.id, settings.id].sort());
+    expect(shots.every((shot) => shot.branchId === null)).toBe(true);
+    const replaced = shots.find((shot) => shot.id === home.id);
+    expect(replaced?.objectKey).toBe(branchHome.objectKey);
+    expect(replaced?.storedFileId).toBe(branchHome.storedFileId);
+    const [oldFile] = await db
+      .select({ id: schema.storedFiles.id })
+      .from(schema.storedFiles)
+      .where(eq(schema.storedFiles.id, home.storedFileId));
+    expect(oldFile).toBeUndefined();
+    expect(await bindingsOf(home.id)).toEqual([
+      { branchName: "main", key: "greeting", markerLeft: 40, missingFromImage: false },
+    ]);
+    expect(await bindingsOf(settings.id)).toEqual([
+      { branchName: "main", key: "greeting", markerLeft: 30, missingFromImage: false },
+    ]);
+  });
+
+  it("deletes a branch's own screenshots with the branch", async () => {
+    const { organization, user, project } = await seedProject();
+    const base = { organizationId: organization.id, projectId: project.id };
+    const mainShot = await seedScreenshot({ ...base, name: "Home" });
+    const created = await projectBranchService.create({
+      ...base,
+      name: "scratch",
+      createdByUserId: user.id,
+    });
+    expect(created.ok).toBe(true);
+    const branchShot = await seedScreenshot({ ...base, name: "Home", branchName: "scratch" });
+
+    const removed = await projectBranchService.remove({ projectId: project.id, name: "scratch" });
+    expect(removed.ok).toBe(true);
+
+    const shots = await db
+      .select({ id: schema.projectVisualContextScreenshots.id })
+      .from(schema.projectVisualContextScreenshots)
+      .where(eq(schema.projectVisualContextScreenshots.projectId, project.id));
+    expect(shots.map((shot) => shot.id)).toEqual([mainShot.id]);
+    const files = await db
+      .select({ id: schema.storedFiles.id })
+      .from(schema.storedFiles)
+      .where(eq(schema.storedFiles.id, branchShot.storedFileId));
+    expect(files).toEqual([]);
+  });
 });

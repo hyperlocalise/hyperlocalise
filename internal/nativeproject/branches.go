@@ -279,35 +279,43 @@ func UpdateBranch(ctx context.Context, db DB, input UpdateBranchInput) (BranchRe
 	return recordWithCounts(ctx, db, input.ProjectID, updated)
 }
 
-// DeleteBranch removes a non-default branch that has no active children, and its files and keys.
-func DeleteBranch(ctx context.Context, pool Pool, projectID, name string) error {
+// DeleteBranch removes a non-default branch that has no active children, and its files, keys
+// and screenshots. It returns the screenshot images the caller deletes from object storage.
+func DeleteBranch(ctx context.Context, pool Pool, projectID, name string) ([]ScreenshotObject, error) {
 	row, err := findActiveByName(ctx, pool, projectID, NormalizeBranchName(name))
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if row == nil {
-		return branchErr("branch_not_found")
+		return nil, branchErr("branch_not_found")
 	}
 	if row.IsDefault {
-		return branchErr("cannot_delete_default")
+		return nil, branchErr("cannot_delete_default")
 	}
 	if child, err := hasActiveChild(ctx, pool, row.ID); err != nil {
-		return err
+		return nil, err
 	} else if child {
-		return branchErr("cannot_delete_with_children")
+		return nil, branchErr("cannot_delete_with_children")
 	}
 	tx, err := pool.Begin(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	removed, err := deleteBranchScreenshots(ctx, tx, row.ID)
+	if err != nil {
+		return nil, err
+	}
 	if err := deleteBranchContent(ctx, tx, projectID, row.Name); err != nil {
-		return err
+		return nil, err
 	}
 	if _, err := tx.Exec(ctx, `delete from project_branches where id = $1`, row.ID); err != nil {
-		return err
+		return nil, err
 	}
-	return tx.Commit(ctx)
+	if err := tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+	return removed, nil
 }
 
 // PreviewMerge diffs source onto its parent, or onto targetName when set.
@@ -332,57 +340,67 @@ type MergeBranchInput struct {
 }
 
 // MergeBranch copies accepted changes onto the parent and marks the source merged.
-// deleteAfter defaults to true, which removes the source branch's files and keys.
-func MergeBranch(ctx context.Context, pool Pool, input MergeBranchInput) (BranchRecord, error) {
+// deleteAfter defaults to true, which removes the source branch's files and keys. The source
+// branch's screenshots always move to the target. It returns the screenshot images a merge
+// replaced, which the caller deletes from object storage.
+func MergeBranch(ctx context.Context, pool Pool, input MergeBranchInput) (BranchRecord, []ScreenshotObject, error) {
 	if err := validateOptionalBranchName(input.TargetName); err != nil {
-		return BranchRecord{}, err
+		return BranchRecord{}, nil, err
 	}
 	changes, err := PreviewMerge(ctx, pool, input.ProjectID, input.SourceName, input.TargetName)
 	if err != nil {
-		return BranchRecord{}, err
+		return BranchRecord{}, nil, err
 	}
 	source, target, err := mergePair(ctx, pool, input.ProjectID, input.SourceName, input.TargetName)
 	if err != nil {
-		return BranchRecord{}, err
+		return BranchRecord{}, nil, err
 	}
 	if child, err := hasActiveChild(ctx, pool, source.ID); err != nil {
-		return BranchRecord{}, err
+		return BranchRecord{}, nil, err
 	} else if child {
-		return BranchRecord{}, branchErr("has_child_branches")
+		return BranchRecord{}, nil, branchErr("has_child_branches")
 	}
 	tx, err := pool.Begin(ctx)
 	if err != nil {
-		return BranchRecord{}, err
+		return BranchRecord{}, nil, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	if err := applyBranchChanges(ctx, tx, source.OrganizationID, input.ProjectID, source.Name, target.Name, changes, input.Strategy); err != nil {
-		return BranchRecord{}, err
+		return BranchRecord{}, nil, err
 	}
 	if err := moveBranchJobs(ctx, tx, input.ProjectID, source.Name, target.Name); err != nil {
-		return BranchRecord{}, err
+		return BranchRecord{}, nil, err
+	}
+	removed, err := moveBranchScreenshots(ctx, tx, input.ProjectID, source, target)
+	if err != nil {
+		return BranchRecord{}, nil, err
 	}
 	if _, err := tx.Exec(ctx, `
 		update project_branches
 		set status = 'merged', merged_at = now(), merged_into_branch_id = $2, is_default = false, updated_at = now()
 		where id = $1`, source.ID, target.ID); err != nil {
-		return BranchRecord{}, err
+		return BranchRecord{}, nil, err
 	}
 	if input.DeleteAfter == nil || *input.DeleteAfter {
 		if err := deleteBranchContent(ctx, tx, input.ProjectID, source.Name); err != nil {
-			return BranchRecord{}, err
+			return BranchRecord{}, nil, err
 		}
 	}
 	if err := tx.Commit(ctx); err != nil {
-		return BranchRecord{}, err
+		return BranchRecord{}, nil, err
 	}
 	refreshed, err := findByID(ctx, pool, target.ID)
 	if err != nil {
-		return BranchRecord{}, err
+		return BranchRecord{}, nil, err
 	}
 	if refreshed == nil {
-		return BranchRecord{}, branchErr("branch_not_found")
+		return BranchRecord{}, nil, branchErr("branch_not_found")
 	}
-	return recordWithCounts(ctx, pool, input.ProjectID, *refreshed)
+	record, err := recordWithCounts(ctx, pool, input.ProjectID, *refreshed)
+	if err != nil {
+		return BranchRecord{}, nil, err
+	}
+	return record, removed, nil
 }
 
 // SyncBranch copies the parent into the branch.

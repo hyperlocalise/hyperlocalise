@@ -22,6 +22,8 @@ var screenshotErrorResponses = []storeErrorResponse{
 	{errScreenshotInvalidDimensions, http.StatusBadRequest, "invalid_body", "Screenshot width and height must be positive and within the supported limit"},
 	{errScreenshotAmbiguousKey, http.StatusBadRequest, "ambiguous_key", "This key exists in more than one file; pass stringId or filePath"},
 	{errTooManyScreenshotMarkers, http.StatusBadRequest, "too_many_markers", "A screenshot holds at most 1,000 markers"},
+	{errScreenshotBranchNotFound, http.StatusNotFound, "branch_not_found", "Branch not found"},
+	{errScreenshotBranchMismatch, http.StatusBadRequest, "branch_mismatch", "A branch screenshot can only mark strings from its own branch"},
 	{errScreenshotMarkerNeedsString, http.StatusBadRequest, "invalid_body", "Each marker picks a string with stringId, or key (and filePath when the key exists in more than one file)"},
 }
 
@@ -75,9 +77,10 @@ func (s apiServer) projectScreenshots(w http.ResponseWriter, r *http.Request) {
 	stringID := strings.TrimSpace(values.Get("stringId"))
 	key := strings.TrimSpace(values.Get("key"))
 	filePath := strings.TrimSpace(values.Get("filePath"))
+	branch := strings.TrimSpace(values.Get("branch"))
 	status, statusOK := parseScreenshotStatus(values.Get("status"))
 	_, stringIDErr := uuid.Parse(stringID)
-	if !statusOK || len(key) > 1000 || len(filePath) > 2048 || (stringID != "" && stringIDErr != nil) ||
+	if !statusOK || len(key) > 1000 || len(filePath) > 2048 || len(branch) > 256 || (stringID != "" && stringIDErr != nil) ||
 		(stringID != "" && key != "") {
 		writeError(w, http.StatusBadRequest, "invalid_query", "Filter with stringId or key, optional filePath and status=ready|upload_pending")
 		return
@@ -87,7 +90,7 @@ func (s apiServer) projectScreenshots(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	screenshots, total, err := s.store.listScreenshots(r.Context(), p, projectID, screenshotFilters{
-		StringID: stringID, Key: key, FilePath: filePath, Status: status, Limit: page.Limit, Offset: page.Offset,
+		Branch: branch, StringID: stringID, Key: key, FilePath: filePath, Status: status, Limit: page.Limit, Offset: page.Offset,
 	})
 	if err != nil {
 		writeScreenshotError(w, err, "list screenshots")
@@ -106,6 +109,7 @@ func (s apiServer) createScreenshot(w http.ResponseWriter, r *http.Request, proj
 		return
 	}
 	var body struct {
+		Branch      string                 `json:"branch"`
 		Filename    string                 `json:"filename"`
 		ContentType string                 `json:"contentType"`
 		ByteSize    int64                  `json:"byteSize"`
@@ -126,7 +130,7 @@ func (s apiServer) createScreenshot(w http.ResponseWriter, r *http.Request, proj
 		markers[i] = marker.input()
 	}
 	result, err := s.store.createScreenshot(r.Context(), p, projectID, screenshotCreate{
-		Filename: body.Filename, ContentType: body.ContentType, ByteSize: body.ByteSize,
+		Branch: body.Branch, Filename: body.Filename, ContentType: body.ContentType, ByteSize: body.ByteSize,
 		Name: body.Name, Width: body.Width, Height: body.Height, Markers: markers,
 	})
 	if err != nil {

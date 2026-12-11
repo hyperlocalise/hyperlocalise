@@ -18,6 +18,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/jackc/pgx/v5"
 	"golang.org/x/image/webp"
@@ -169,10 +170,17 @@ func (api *editorCatAPI) createVisualContextScreenshot(r *http.Request, actor ed
 		}
 		source = requested
 	}
+	branch, err := api.resolveVisualContextBranch(r, actor, project)
+	if err != nil {
+		return nil, 0, err
+	}
 	var keyID string
 	if sourcePath != "" {
 		keyID, err = api.requireTranslationKey(r, actor, project, sourcePath, externalStringID)
 		if err != nil {
+			return nil, 0, err
+		}
+		if err := api.requireVisualContextKeyOnBranch(r, branch, keyID); err != nil {
 			return nil, 0, err
 		}
 	}
@@ -201,10 +209,10 @@ func (api *editorCatAPI) createVisualContextScreenshot(r *http.Request, actor ed
 	_, err = tx.Exec(r.Context(), `
         insert into project_visual_context_screenshots (
             id, organization_id, project_id, name, filename, content_type,
-            object_location, object_key, status, source, width, height, created_by_user_id
-        ) values ($1,$2,$3,$4,$5,$6,$7,$8,'upload_pending',$9,$10,$11,$12)`,
+            object_location, object_key, status, source, width, height, created_by_user_id, branch_id
+        ) values ($1,$2,$3,$4,$5,$6,$7,$8,'upload_pending',$9,$10,$11,$12,$13)`,
 		screenshotID, actor.organizationID, project.ID, name, filename, contentType,
-		location, objectKey, source, body.Width, body.Height, actor.userID,
+		location, objectKey, source, body.Width, body.Height, actor.userID, branch.id,
 	)
 	if err != nil {
 		return nil, 0, err
@@ -467,6 +475,9 @@ func (api *editorCatAPI) bindVisualContextScreenshot(r *http.Request, actor edit
 	if err := api.rejectProtectedKey(r.Context(), project.ID, keyID); err != nil {
 		return nil, 0, err
 	}
+	if err := api.rejectVisualContextCrossBranchBinding(r, screenshotID, keyID); err != nil {
+		return nil, 0, err
+	}
 	binding, err := insertVisualContextBinding(r, api.pool, actor, project, screenshotID, keyID, body.Marker)
 	if err != nil {
 		return nil, 0, err
@@ -630,15 +641,29 @@ func (api *editorCatAPI) deleteVisualContextObject(r *http.Request, location, ke
 	}
 }
 
+// listVisualContextScreenshots returns the screenshots bound to a string. A string on a
+// version branch also gets main's screenshots of the same string (same key in the same
+// file), after the branch's own.
 func (api *editorCatAPI) listVisualContextScreenshots(r *http.Request, actor editorCatActor, project editorCatProject, keyID string) ([]editorCatVisualContextScreenshot, error) {
 	rows, err := api.pool.Query(r.Context(), `
+        with main_key as (
+            select mk.id
+            from project_translation_keys k
+            left join repository_source_files f on f.id = k.repository_source_file_id
+            join project_translation_keys mk on mk.project_id = k.project_id and mk.key = k.key
+                and mk.branch_name = `+visualContextDefaultBranchSQL+`
+            left join repository_source_files mf on mf.id = mk.repository_source_file_id
+            where k.id = $3 and k.organization_id = $1 and k.project_id = $2
+                and mk.id <> k.id and f.source_path is not distinct from mf.source_path
+        )
         select s.id, s.name, s.object_location, s.object_key, s.width, s.height, s.figma_url,
                b.marker_left, b.marker_top, b.marker_width, b.marker_height
         from project_visual_context_bindings b
         join project_visual_context_screenshots s on s.id = b.screenshot_id
-        where b.organization_id=$1 and b.project_id=$2 and b.translation_key_id=$3
-          and s.status='ready'
-        order by s.created_at desc, s.id`,
+        where b.organization_id=$1 and b.project_id=$2 and s.status='ready'
+          and (b.translation_key_id=$3
+            or (s.branch_id is null and b.translation_key_id in (select id from main_key)))
+        order by (s.branch_id is null), (b.translation_key_id = $3) desc, s.created_at desc, s.id`,
 		actor.organizationID, project.ID, keyID,
 	)
 	if err != nil {
@@ -652,12 +677,18 @@ func (api *editorCatAPI) listVisualContextScreenshots(r *http.Request, actor edi
 		marker            *editorCatVisualContextMarker
 	}
 	pending := make([]pendingShot, 0)
+	seen := map[string]struct{}{}
 	for rows.Next() {
 		var shot pendingShot
 		var left, top, width, height *float64
 		if err = rows.Scan(&shot.id, &shot.name, &shot.location, &shot.key, &shot.width, &shot.height, &shot.figmaURL, &left, &top, &width, &height); err != nil {
 			return nil, err
 		}
+		// A main screenshot bound to both the string and its main twin shows once, with the string's own marker.
+		if _, dup := seen[shot.id]; dup {
+			continue
+		}
+		seen[shot.id] = struct{}{}
 		shot.marker = visualContextMarkerFromColumns(left, top, width, height)
 		pending = append(pending, shot)
 	}
@@ -685,6 +716,83 @@ func (api *editorCatAPI) listVisualContextScreenshots(r *http.Request, actor edi
 		})
 	}
 	return screenshots, nil
+}
+
+// visualContextDefaultBranchSQL is the default branch's name for the project bound to $2.
+const visualContextDefaultBranchSQL = `coalesce((select db.name from project_branches db where db.project_id = $2 and db.is_default), 'main')`
+
+// visualContextBranch is the version branch a screenshot request works on.
+type visualContextBranch struct {
+	// id is nil on the default branch, whose screenshots carry no branch_id.
+	id   *string
+	name string
+}
+
+// resolveVisualContextBranch reads ?branch= (default main). A missing branch is a 404,
+// except main on a project that has not listed its branches yet.
+func (api *editorCatAPI) resolveVisualContextBranch(r *http.Request, actor editorCatActor, project editorCatProject) (visualContextBranch, error) {
+	name := nativeproject.ResolveBranchName(r.URL.Query().Get("branch"))
+	branch := visualContextBranch{name: name}
+	var id string
+	var isDefault bool
+	err := api.pool.QueryRow(r.Context(), `
+        select b.id::text, b.is_default
+        from project_branches b
+        where b.organization_id=$1 and b.project_id=$2 and b.name=$3 and b.status='active'`,
+		actor.organizationID, project.ID, name,
+	).Scan(&id, &isDefault)
+	if errors.Is(err, pgx.ErrNoRows) {
+		if name == nativeproject.DefaultBranchName {
+			return branch, nil
+		}
+		return branch, editorCatFailure(404, "branch_not_found", "Branch not found.")
+	}
+	if err != nil {
+		return branch, err
+	}
+	if !isDefault {
+		branch.id = &id
+	}
+	return branch, nil
+}
+
+// requireVisualContextKeyOnBranch keeps a branch screenshot to its own branch's strings.
+// Main screenshots bind as they always have.
+func (api *editorCatAPI) requireVisualContextKeyOnBranch(r *http.Request, branch visualContextBranch, keyID string) error {
+	if branch.id == nil {
+		return nil
+	}
+	var keyBranch string
+	if err := api.pool.QueryRow(r.Context(), `select branch_name from project_translation_keys where id=$1`, keyID).Scan(&keyBranch); err != nil {
+		return err
+	}
+	if keyBranch != branch.name {
+		return visualContextBranchMismatch()
+	}
+	return nil
+}
+
+func (api *editorCatAPI) rejectVisualContextCrossBranchBinding(r *http.Request, screenshotID, keyID string) error {
+	var mismatch bool
+	err := api.pool.QueryRow(r.Context(), `
+        select exists (
+            select 1
+            from project_visual_context_screenshots s
+            join project_branches b on b.id = s.branch_id
+            join project_translation_keys k on k.id = $2
+            where s.id = $1 and k.branch_name <> b.name
+        )`, screenshotID, keyID).Scan(&mismatch)
+	if err != nil {
+		return err
+	}
+	if mismatch {
+		return visualContextBranchMismatch()
+	}
+	return nil
+}
+
+func visualContextBranchMismatch() error {
+	return editorCatFailure(400, "visual_context_branch_mismatch", "A branch screenshot can only show strings from its own branch")
 }
 
 func visualContextMarkerFromColumns(left, top, width, height *float64) *editorCatVisualContextMarker {

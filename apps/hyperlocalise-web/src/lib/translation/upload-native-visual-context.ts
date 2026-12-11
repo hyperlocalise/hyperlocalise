@@ -53,6 +53,8 @@ export async function uploadVisualContextScreenshotFile(input: {
   binding?: { sourcePath: string; externalStringId: string };
   /** Starts a match run once the upload is finalized. */
   match?: ProjectFileContentEditorVisualContextMatchBody;
+  /** Version branch the screenshot belongs to. Omitted is main. */
+  branch?: string;
   signal?: AbortSignal;
 }): Promise<ProjectFileContentEditorVisualContextFinalizeResponse> {
   if (isVisualContextScreenshotTooLarge(input.file)) {
@@ -68,7 +70,7 @@ export async function uploadVisualContextScreenshotFile(input: {
       name: input.file.name.replace(/\.[^.]+$/, "") || input.file.name,
       ...input.binding,
     },
-    { signal: input.signal },
+    { signal: input.signal, ...(input.branch ? { query: { branch: input.branch } } : {}) },
   );
   try {
     await putSignedScreenshotUpload(created.upload, input.file, input.signal);
@@ -156,6 +158,8 @@ export async function uploadNativeVisualContextScreenshot(input: {
   externalStringId: string;
   file: File;
   match?: ProjectFileContentEditorVisualContextMatchBody;
+  /** The string's version branch; the screenshot is created there. Omitted is main. */
+  branch?: string;
 }): Promise<ContentEditorVisualContext> {
   await uploadVisualContextScreenshotFile({
     client: input.client,
@@ -164,6 +168,7 @@ export async function uploadNativeVisualContextScreenshot(input: {
     file: input.file,
     binding: { sourcePath: input.sourcePath, externalStringId: input.externalStringId },
     match: input.match,
+    branch: input.branch,
   });
   const { visualContext } = await input.client.cat.visualContext(
     input.organizationSlug,

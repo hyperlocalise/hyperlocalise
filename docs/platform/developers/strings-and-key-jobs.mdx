@@ -152,6 +152,10 @@ List screenshots with `GET .../screenshots`. Filter with `stringId` or `key`. Fi
 
 Without object storage the write routes return `503 screenshot_storage_unavailable`.
 
+### Screenshots on a version branch
+
+Send `branch` in the create body to put a screenshot on a [version branch](/platform/projects/branches#screenshots-on-a-branch). Its markers can only pick that branch's strings, so a `key` alone resolves on the branch; a string from another branch returns `400 branch_mismatch`. Add `?branch=` to `GET .../screenshots` to list the branch's screenshots first, then `main`'s. Without `branch`, both routes work on `main`. Each screenshot has a `branch` field, null on `main`. An unknown branch returns `404 branch_not_found`.
+
 ## Figma attachments
 
 A Figma attachment is the Figma file or frame that strings' design links point at. It reads and writes the same `designUrl` that the Content Editor shows in key details, so linguists see the link with no other step. Links to the same file and `node-id` group together, however they are spelled. Each string has one design link.

@@ -18,6 +18,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -57,6 +58,8 @@ var (
 	errTooManyScreenshotMarkers     = errors.New("a screenshot holds at most 1,000 markers")
 	errScreenshotMarkerNeedsString  = errors.New("each marker must pick one string")
 	errVisualContextInvalidImage    = errors.New("visual context upload is not a supported image")
+	errScreenshotBranchNotFound     = errors.New("screenshot branch not found")
+	errScreenshotBranchMismatch     = errors.New("a branch screenshot can only mark strings from its own branch")
 )
 
 type screenshotMarkerBox struct {
@@ -86,6 +89,8 @@ type screenshot struct {
 	Height      *int    `json:"height"`
 	ImageURL    *string `json:"imageUrl"`
 	FigmaURL    *string `json:"figmaUrl"`
+	// Branch is the version branch the screenshot belongs to; null on the default branch.
+	Branch *string `json:"branch"`
 	// Source is upload, figma, api or capture.
 	Source    string             `json:"source"`
 	Markers   []screenshotMarker `json:"markers"`
@@ -108,6 +113,8 @@ type screenshotCreateResult struct {
 }
 
 type screenshotFilters struct {
+	// Branch lists that branch's screenshots, then the default branch's. Empty is main.
+	Branch   string
 	StringID string
 	Key      string
 	FilePath string
@@ -117,6 +124,8 @@ type screenshotFilters struct {
 }
 
 type screenshotCreate struct {
+	// Branch is the version branch the screenshot belongs to. Empty is main.
+	Branch      string
 	Filename    string
 	ContentType string
 	ByteSize    int64
@@ -153,7 +162,19 @@ func (s *postgresStore) listScreenshots(ctx context.Context, actor principal, pr
 	if err := scope.requireNative(); err != nil {
 		return nil, 0, err
 	}
+	branchID, err := resolveScreenshotBranch(ctx, s.pool, scope, filters.Branch)
+	if err != nil {
+		return nil, 0, err
+	}
 	where := newSQLFilter("s.organization_id = $1 AND s.project_id = $2", actor.OrganizationID, scope.ID)
+	branchOrder := ""
+	if branchID == nil {
+		where.conditions = append(where.conditions, "s.branch_id IS NULL")
+	} else {
+		where.args = append(where.args, *branchID)
+		where.conditions = append(where.conditions, fmt.Sprintf("(s.branch_id IS NULL OR s.branch_id = $%d::uuid)", len(where.args)))
+		branchOrder = "(s.branch_id IS NULL), "
+	}
 	if filters.StringID != "" || filters.Key != "" || filters.FilePath != "" {
 		bound := []string{"b.screenshot_id = s.id", "k.id = b.translation_key_id"}
 		fileJoin := ""
@@ -186,9 +207,10 @@ func (s *postgresStore) listScreenshots(ctx context.Context, actor principal, pr
 	pageSQL := where.page(filters.Limit, filters.Offset)
 	rows, err := s.pool.Query(ctx, `SELECT s.id, s.name, s.filename, s.content_type, s.status, s.width, s.height,
 			s.object_location, s.object_key, s.figma_url,
-			CASE WHEN s.figma_file_key IS NOT NULL THEN 'figma' ELSE s.source END, s.created_at, s.updated_at
+			CASE WHEN s.figma_file_key IS NOT NULL THEN 'figma' ELSE s.source END, s.created_at, s.updated_at,
+			`+screenshotBranchNameSQL+`
 		`+from+` WHERE `+where.sql()+`
-		ORDER BY s.created_at DESC, s.id ASC`+pageSQL, where.args...)
+		ORDER BY `+branchOrder+`s.created_at DESC, s.id ASC`+pageSQL, where.args...)
 	if err != nil {
 		return nil, 0, fmt.Errorf("list screenshots: %w", err)
 	}
@@ -256,6 +278,15 @@ func (s *postgresStore) createScreenshot(ctx context.Context, actor principal, p
 	if err := scope.requireNative(); err != nil {
 		return screenshotCreateResult{}, err
 	}
+	branchID, err := resolveScreenshotBranch(ctx, s.pool, scope, input.Branch)
+	if err != nil {
+		return screenshotCreateResult{}, err
+	}
+	var branchName *string
+	if branchID != nil {
+		name := normalizeBranchName(input.Branch)
+		branchName = &name
+	}
 	s.sweepStaleScreenshotUploadsInBackground(ctx, actor, scope)
 	location := s.objects.DefaultLocationID()
 	signer, err := s.objects.Presigner(location)
@@ -282,6 +313,7 @@ func (s *postgresStore) createScreenshot(ctx context.Context, actor principal, p
 		ContentType: contentType,
 		Status:      "upload_pending",
 		Source:      "api",
+		Branch:      branchName,
 		Width:       input.Width,
 		Height:      input.Height,
 		Markers:     []screenshotMarker{},
@@ -292,10 +324,10 @@ func (s *postgresStore) createScreenshot(ctx context.Context, actor principal, p
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO project_visual_context_screenshots (
 				id, organization_id, project_id, name, filename, content_type,
-				object_location, object_key, status, source, width, height, created_by_user_id
-			) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'upload_pending','api',$9,$10,$11)`,
+				object_location, object_key, status, source, width, height, created_by_user_id, branch_id
+			) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'upload_pending','api',$9,$10,$11,$12)`,
 			screenshotID, actor.OrganizationID, scope.ID, name, filename, contentType,
-			location, objectKey, input.Width, input.Height, actor.UserID,
+			location, objectKey, input.Width, input.Height, actor.UserID, branchID,
 		); err != nil {
 			return fmt.Errorf("insert screenshot: %w", err)
 		}
@@ -521,8 +553,16 @@ func (s *postgresStore) deleteScreenshotMarker(ctx context.Context, actor princi
 
 func (s *postgresStore) upsertScreenshotMarkerRows(ctx context.Context, db screenshotExec, actor principal, scope projectScope, screenshotID string, inputs []screenshotMarkerInput) ([]screenshotMarker, error) {
 	markers := make([]screenshotMarker, 0, len(inputs))
+	if len(inputs) == 0 {
+		return markers, nil
+	}
+	var branch *string
+	if err := db.QueryRow(ctx, `SELECT `+screenshotBranchNameSQL+` FROM project_visual_context_screenshots s WHERE s.id = $1`,
+		screenshotID).Scan(&branch); err != nil {
+		return nil, fmt.Errorf("load screenshot branch: %w", err)
+	}
 	for _, input := range inputs {
-		keyID, err := resolveScreenshotString(ctx, db, actor, scope, input)
+		keyID, err := resolveScreenshotString(ctx, db, actor, scope, input, branch)
 		if err != nil {
 			return nil, err
 		}
@@ -572,7 +612,8 @@ func (s *postgresStore) loadScreenshot(ctx context.Context, db queryRower, actor
 	item, err := scanScreenshotRow(db.QueryRow(ctx, `
 		SELECT s.id, s.name, s.filename, s.content_type, s.status, s.width, s.height,
 			s.object_location, s.object_key, s.figma_url,
-			CASE WHEN s.figma_file_key IS NOT NULL THEN 'figma' ELSE s.source END, s.created_at, s.updated_at
+			CASE WHEN s.figma_file_key IS NOT NULL THEN 'figma' ELSE s.source END, s.created_at, s.updated_at,
+			`+screenshotBranchNameSQL+`
 		FROM project_visual_context_screenshots s
 		WHERE s.id=$1 AND s.organization_id=$2 AND s.project_id=$3`,
 		screenshotID, actor.OrganizationID, scope.ID))
@@ -582,11 +623,45 @@ func (s *postgresStore) loadScreenshot(ctx context.Context, db queryRower, actor
 	return item, err
 }
 
+// screenshotBranchNameSQL reads the branch name of screenshot row s; null on the default branch.
+const screenshotBranchNameSQL = `(SELECT br.name FROM project_branches br WHERE br.id = s.branch_id)`
+
+// resolveScreenshotBranch returns the branch_id screenshots on the named branch carry: nil
+// for the default branch (an empty name is main).
+func resolveScreenshotBranch(ctx context.Context, db queryRower, scope projectScope, name string) (*string, error) {
+	name = normalizeBranchName(name)
+	if name == "" {
+		name = nativeproject.DefaultBranchName
+	}
+	if !validBranchName(name) {
+		return nil, errScreenshotBranchNotFound
+	}
+	var id string
+	var isDefault bool
+	err := db.QueryRow(ctx, `
+		SELECT id::text, is_default FROM project_branches
+		WHERE project_id = $1 AND name = $2 AND status = 'active'`, scope.ID, name).Scan(&id, &isDefault)
+	if errors.Is(err, pgx.ErrNoRows) {
+		if name == nativeproject.DefaultBranchName {
+			return nil, nil
+		}
+		return nil, errScreenshotBranchNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("resolve screenshot branch: %w", err)
+	}
+	if isDefault {
+		return nil, nil
+	}
+	return &id, nil
+}
+
 func scanScreenshotRow(row rowScanner) (screenshot, error) {
 	var item screenshot
 	if err := row.Scan(
 		&item.ID, &item.Name, &item.Filename, &item.ContentType, &item.Status, &item.Width, &item.Height,
 		&item.location, &item.key, &item.FigmaURL, &item.Source, &item.CreatedAt, &item.UpdatedAt,
+		&item.Branch,
 	); err != nil {
 		return screenshot{}, err
 	}
@@ -681,11 +756,22 @@ func requireScreenshotRow(ctx context.Context, db queryRower, actor principal, s
 	return err
 }
 
-func resolveScreenshotString(ctx context.Context, db screenshotExec, actor principal, scope projectScope, input screenshotMarkerInput) (string, error) {
+// resolveScreenshotString finds the string a marker names. A branch screenshot (branch set)
+// only marks that branch's strings; a main screenshot resolves as it always has.
+func resolveScreenshotString(ctx context.Context, db screenshotExec, actor principal, scope projectScope, input screenshotMarkerInput, branch *string) (string, error) {
 	if input.StringID != "" {
 		item, err := loadString(ctx, db, actor, scope, input.StringID)
 		if err != nil {
 			return "", err
+		}
+		if branch != nil {
+			var keyBranch string
+			if err := db.QueryRow(ctx, `SELECT branch_name FROM project_translation_keys WHERE id = $1`, item.ID).Scan(&keyBranch); err != nil {
+				return "", fmt.Errorf("load screenshot string branch: %w", err)
+			}
+			if keyBranch != *branch {
+				return "", errScreenshotBranchMismatch
+			}
 		}
 		return item.ID, nil
 	}
@@ -693,6 +779,9 @@ func resolveScreenshotString(ctx context.Context, db screenshotExec, actor princ
 	from := stringFrom
 	if input.FilePath != "" {
 		where.add("f.source_path = ?", input.FilePath)
+	}
+	if branch != nil {
+		where.add("k.branch_name = ?", *branch)
 	}
 	rows, err := db.Query(ctx, `SELECT k.id `+from+` WHERE `+where.sql()+` ORDER BY k.id LIMIT 3`, where.args...)
 	if err != nil {
