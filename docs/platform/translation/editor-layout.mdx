@@ -1,0 +1,144 @@
+---
+title: "Customise your editor layout"
+sidebarTitle: "Editor layout"
+description: "Arrange the Hyperlocalise Content Editor your way: pick a starting layout, move, collapse and hide panels, undo or reset changes, lock the layout, and choose a row size."
+---
+
+The [Content Editor](/platform/cat) is made of panels you can arrange yourself. Pick a starting layout that feels familiar, then move any panel to where you want it. Your layout is saved to your account, so it follows you to other browsers.
+
+Everything on this page lives in the **View** menu in the editor header. Arranging panels needs a wide screen. On a narrow window, the editor shows only the place where you translate.
+
+## Pick a starting layout
+
+The first time you open the editor, a **How do you like to work?** card shows each starting layout as a small picture. Click one to use it, or skip the card. It doesn't come back on its own.
+
+To pick a different one later, open **View** → **Arrange panels** and choose a layout under **Starting layouts**. You can also open **View** → **Help** → **Change starting layout** to see the card again.
+
+| Starting layout | What you see |
+| --- | --- |
+| **Side by side** | Files on the left, the string grid in the middle, and your tools on the right |
+| **Focus** | One string at a time, with **TM**, **Comments** and **Key details** on the right |
+| **Grid + context** | **Context** above the string grid, your tools on the right, and **QA checks** with **Comments** below them |
+| **Review** | The string grid, with **QA checks** and **Comments** side by side below it |
+| **File view** | The file in the middle, the string you're editing beside it |
+| **Multilingual** | Every language in one grid, with **TM** and **Comments** below |
+
+**Multilingual** appears only where the editor has every language's translations loaded.
+
+Picking a starting layout replaces your current one. A message lets you **Undo** it.
+
+Text files, such as JSON or XLIFF, start with **Side by side**. Images, videos, Office files and documents start with **File view**. The editor keeps a separate layout for each of these two kinds of file, so arranging one doesn't change the other.
+
+### Coming from another tool
+
+Starting layouts have plain names, but some match tools you may know:
+
+- **Crowdin**: start with **Side by side**. It has the file list, the grid and a sidebar of tools in the same places.
+- **Smartling**: start with **Grid + context**. Visual context sits above the grid and your resources are on the right.
+- **Phrase**: start with **Review**, then move **TM** and **Glossary** to the bottom panel. You get the grid on top and your translation tools below it.
+- **Trados Studio** or **memoQ**: start with any layout and drag panels where you want them, as you would with their tool windows.
+
+## How the editor is organised
+
+The middle of the editor is where you translate: the string grid, **Edit string**, **File preview** or **All languages**. It always stays there. You can't close, move or collapse it.
+
+Your tools, such as **TM**, **Glossary**, **QA checks** and **Comments**, live in panels around it. Each panel belongs to one of four places:
+
+| Place | When you collapse it |
+| --- | --- |
+| **Left sidebar** | It becomes the left rail, a narrow strip of icons |
+| **Right sidebar** | It becomes the right rail, a narrow strip of icons |
+| **Top panel** | It shrinks to a bar of panel names |
+| **Bottom panel** | It shrinks to a bar of panel names |
+
+Each place can hold several panels as tabs, or stacked above each other.
+
+### Use the rails
+
+A sidebar's icons stay on its outer edge, whether the sidebar is open or not.
+
+- Click an icon to open the sidebar on that panel.
+- Click the open panel's icon again to tuck the sidebar back into its rail.
+- Drag an icon to move that panel somewhere else.
+
+A collapsed panel doesn't load anything until you open it.
+
+## Move a panel
+
+Every panel has a **⋯** menu. Open it and choose **Move to**, then **Left sidebar**, **Right sidebar**, **Top panel** or **Bottom panel**. You never need to drag.
+
+To drag instead, drag the panel's tab or rail icon. While you drag, targets appear on the panel under the pointer and along the edges of the editor. Each one says where the panel goes, such as "Next to Grid, on the right" or "Add as a tab in TM". Drop on a target to place the panel. Press <kbd>Esc</kbd> to cancel.
+
+A click on a tab never moves it. Dragging starts only once the pointer has moved a little.
+
+### Move a panel with the keyboard
+
+Focus a panel's tab and press <kbd>Ctrl</kbd>+<kbd>M</kbd>. Use the arrow keys to choose where it goes, then press <kbd>Enter</kbd>. <kbd>Esc</kbd> cancels. Screen readers announce each place as you move through them.
+
+## Show two panels at once
+
+Tabs in the same place hide each other. To see two panels together, such as **TM** and **QA checks**, drag one of them to a target beside or below the other.
+
+If you switch between the same two tabs often, the editor offers to put them side by side. Choose **Show side by side**, or **Not now**.
+
+## Collapse, hide and show panels
+
+- **Collapse** tucks a panel into its rail or bar. Find it in the panel's **⋯** menu, or use the collapse button in a sidebar's header.
+- **Hide** removes a panel from the screen. Find it in the panel's **⋯** menu.
+
+Hidden panels are never gone for good. Open **View** → **Arrange panels** → **Panels** to see every panel. Check a panel to show it again. It goes back to its usual place.
+
+A panel that doesn't apply to the open file, such as **Glossary** on an image, stays where you put it and shows **Not available for this file**. Your layout doesn't change when you switch files.
+
+## Undo or reset changes
+
+After each change, a message says what happened, such as "QA checks moved to the bottom panel", with an **Undo** button.
+
+You can also undo from the menu:
+
+- **View** → **Arrange panels** → **Undo layout change** undoes your last change.
+- **View** → **Arrange panels** → **Reset layout** puts every panel back where your starting layout had it.
+
+## Lock the layout
+
+If you click tabs quickly or share your screen, lock the layout so nothing moves by accident. Open **View** → **Arrange panels** and check **Lock layout**.
+
+While the layout is locked, you can still switch tabs, resize panels and open or collapse sidebars, but you can't drag or close panels. If you try, a message offers **Unlock**.
+
+The lock applies to every file.
+
+## Choose a row size
+
+Under **Row size** in the **View** menu, choose how much space each string takes:
+
+- **Comfortable** gives each string more room.
+- **Compact** fits about twice as many strings on screen. Choosing **Grid + context** switches to **Compact**.
+
+Check **One line per segment** to keep every row one line tall. Long text ends in an ellipsis. The string you're editing always shows in full. This suits scanning long files of short UI strings. It's off by default, because clipped text can hide problems during review. QA checks always check the full text.
+
+You can also change your row size in **Settings** → **Preferences** → **Row size**. Both settings follow your account.
+
+## Keyboard shortcuts
+
+On macOS, <kbd>Mod</kbd> is <kbd>⌘</kbd> and <kbd>Alt</kbd> is <kbd>⌥</kbd>. On Windows and Linux, <kbd>Mod</kbd> is <kbd>Ctrl</kbd>.
+
+| Action | Shortcut |
+| --- | --- |
+| Show or hide the left sidebar | <kbd>Mod</kbd>+<kbd>B</kbd> |
+| Show or hide the right sidebar | <kbd>Mod</kbd>+<kbd>Alt</kbd>+<kbd>B</kbd> |
+| Show or hide the bottom panel | <kbd>Mod</kbd>+<kbd>J</kbd> |
+| Go to panel 1–9 | <kbd>Mod</kbd>+<kbd>Alt</kbd>+<kbd>1</kbd>–<kbd>9</kbd> |
+| Maximize or restore the editor | <kbd>Mod</kbd>+<kbd>Alt</kbd>+<kbd>Enter</kbd> |
+| Reset layout | <kbd>Mod</kbd>+<kbd>Alt</kbd>+<kbd>0</kbd> |
+
+See all [Content Editor keyboard shortcuts](/platform/translation/keyboard-shortcuts).
+
+## Take the tour again
+
+Open **View** → **Help** → **Take the layout tour** to replay the three short tips about where you translate, how panels work and where to change your layout.
+
+## Related
+
+- [Review translations in the Content Editor](/platform/cat)
+- [Content Editor keyboard shortcuts](/platform/translation/keyboard-shortcuts)
+- [QA checks reference](/platform/translation/qa-checks)
