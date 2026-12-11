@@ -40,6 +40,30 @@ RUN set -eux; \
     mkdir -p "/runtime-libs/usr/lib/${triplet}"; \
     cp -P "/usr/lib/${triplet}/libhunspell-1.7.so.0" "/usr/lib/${triplet}/libhunspell-1.7.so.0.0.1" "/runtime-libs/usr/lib/${triplet}/"
 
+# Minimal git CLI for the distroless image: /internal/gitlab/archive runs
+# `git clone` over HTTPS. Only git, git-remote-http(s), the clone templates
+# and the shared libraries they link are staged. Libraries distroless/cc
+# already ships (glibc, libgcc, libstdc++, OpenSSL) are skipped so the
+# image's own copies are never overwritten. Builtins such as fetch-pack and
+# index-pack run as `git <cmd>`, so no dashed git-<cmd> links are needed.
+# Depends only on apt.
+RUN set -eux; \
+    triplet="$(gcc -dumpmachine)"; \
+    dest=/git-runtime; \
+    mkdir -p "${dest}/usr/bin" "${dest}/usr/lib/git-core" "${dest}/usr/share/git-core" "${dest}/usr/lib/${triplet}"; \
+    cp /usr/bin/git "${dest}/usr/bin/git"; \
+    ln -s ../../bin/git "${dest}/usr/lib/git-core/git"; \
+    cp /usr/lib/git-core/git-remote-http "${dest}/usr/lib/git-core/git-remote-http"; \
+    ln -s git-remote-http "${dest}/usr/lib/git-core/git-remote-https"; \
+    cp -r /usr/share/git-core/templates "${dest}/usr/share/git-core/templates"; \
+    ldd /usr/bin/git /usr/lib/git-core/git-remote-http \
+        | awk '$2 == "=>" && $3 ~ /^\// { print $3 }' \
+        | sort -u \
+        | grep -v -E '/(libc|libm|libdl|libpthread|librt|libresolv|libgcc_s|libstdc\+\+|libssl|libcrypto)\.so' \
+        | while read -r lib; do cp -L "${lib}" "${dest}/usr/lib/${triplet}/$(basename "${lib}")"; done; \
+    test -e "${dest}/usr/lib/${triplet}/libcurl-gnutls.so.4"; \
+    if ldd /usr/bin/git /usr/lib/git-core/git-remote-http | grep -q 'not found'; then exit 1; fi
+
 # Module inputs only. third_party is here because go.mod replaces
 # crowdin-api-client-go with ./third_party/crowdin-api-client-go.
 COPY go.mod go.sum orchestrion.tool.go ./
@@ -65,6 +89,7 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
 FROM gcr.io/distroless/cc-debian12:nonroot
 WORKDIR /
 COPY --link --from=builder /runtime-libs/ /
+COPY --link --from=builder /git-runtime/ /
 COPY --link --from=dictionaries /dictionaries-staging/hunspell/ /usr/share/hunspell/
 COPY --link --from=dictionaries /dictionaries-staging/licenses/ /usr/share/doc/hunspell-dictionaries/
 COPY --link --from=builder /service /service

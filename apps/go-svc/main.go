@@ -179,6 +179,7 @@ func main() {
 	h.reports = newReportingAPI()
 	h.pipes = &pipesAPI{activityLog: activityLogPublisher}
 	h.gitlabEgress = &gitlabEgressAPI{}
+	logGitLabGitAvailability()
 	h.workspaceIntegrations = &workspaceIntegrationsAPI{}
 	if workosClient != nil {
 		h.workspace.flags = workosWorkspaceFlags{client: workosClient}

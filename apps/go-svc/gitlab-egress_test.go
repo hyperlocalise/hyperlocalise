@@ -20,6 +20,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
 	"github.com/stretchr/testify/require"
@@ -619,4 +620,52 @@ func TestCloneGitLabArchiveChecksOutBranchesAndKeepsHistory(t *testing.T) {
 		require.Equal(t, tc.head, strings.TrimSpace(files[".git/HEAD"]), tc.revision)
 		require.NotContains(t, files[".git/config"], "token", "the token must not be stored in the archive")
 	}
+}
+
+func TestGitLabArchiveReportsMissingGit(t *testing.T) {
+	t.Setenv("WORKOS_COOKIE_PASSWORD", "this-is-a-test-cookie-password-at-least-32-characters")
+	t.Setenv("PATH", t.TempDir())
+	h := newHandler()
+	body, err := json.Marshal(gitlabArchiveRequest{
+		BaseURL:            "https://gitlab.com",
+		RepositoryFullName: "acme/web",
+		Revision:           "main",
+		AccessToken:        "token",
+	})
+	require.NoError(t, err)
+	req := httptest.NewRequest(http.MethodPost, "/internal/gitlab/archive", bytes.NewReader(body))
+	req.Header.Set("X-Go-Svc-Research-Token", serverCallToken())
+	rec := httptest.NewRecorder()
+	h.gitlabArchive(rec, req)
+
+	require.Equal(t, http.StatusServiceUnavailable, rec.Code)
+	require.Contains(t, rec.Body.String(), `"gitlab_archive_unavailable"`)
+}
+
+func TestGitLabGitOutputTailKeepsEnd(t *testing.T) {
+	require.Equal(t, "fatal: oops", gitlabGitOutputTail([]byte("  fatal: oops\n")))
+	long := strings.Repeat("a", gitlabGitOutputTailBytes) + "END"
+	tail := gitlabGitOutputTail([]byte(long))
+	require.Len(t, tail, gitlabGitOutputTailBytes)
+	require.True(t, strings.HasSuffix(tail, "END"))
+}
+
+func TestGitLabGitOutputTailRedactsRemote(t *testing.T) {
+	base, err := url.Parse("https://gitlab.customer.corp/gitlab")
+	require.NoError(t, err)
+	cloneURL := gitlabCloneURL(base, "secret-team/payments")
+	out := []byte("fatal: unable to access '" + cloneURL + "/': The requested URL returned error: 403\n" +
+		"remote: gitlab.customer.corp denied secret-team/payments\n")
+	tail := gitlabGitOutputTail(out, gitlabGitRedactions(base, cloneURL, "secret-team/payments")...)
+	require.NotContains(t, tail, "gitlab.customer.corp")
+	require.NotContains(t, tail, "secret-team")
+	require.Contains(t, tail, "returned error: 403")
+}
+
+func TestGitLabGitOutputTailStaysValidUTF8(t *testing.T) {
+	// Each "機" is 3 bytes, so a 512-byte cut lands inside a rune.
+	tail := gitlabGitOutputTail([]byte("x" + strings.Repeat("機", gitlabGitOutputTailBytes)))
+	require.True(t, utf8.ValidString(tail))
+	require.LessOrEqual(t, len(tail), gitlabGitOutputTailBytes)
+	require.True(t, utf8.ValidString(gitlabGitOutputTail([]byte{'a', 0xff, 'b'})))
 }
