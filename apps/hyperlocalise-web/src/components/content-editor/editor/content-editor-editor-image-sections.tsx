@@ -22,6 +22,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { ImageGenerationLoadingCard } from "@/components/ui/image-generation-loading-card";
+import { useImageGenerationReveal } from "@/components/ui/use-image-generation-reveal";
 import { useImageNaturalSize } from "@/components/content-editor/shared/use-image-natural-size";
 import { ContentEditorSegmentKeyMeta } from "@/components/content-editor/segment/content-editor-segment-key-meta";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
@@ -147,8 +148,12 @@ export function ContentEditorEditorImageTargetSection({
     (segment.contentKind === "image_url" && /^https?:\/\//i.test(segment.targetText)
       ? segment.targetText
       : null);
+  const generationReveal = useImageGenerationReveal({
+    generating: Boolean(isGenerating),
+    src: previewSrc,
+  });
   const sourceSize = useImageNaturalSize(
-    isGenerating
+    generationReveal.showLoader
       ? (segment.sourceAssetUrl ?? (isImageMode(segment) ? segment.sourceText : null))
       : null,
   );
@@ -162,11 +167,14 @@ export function ContentEditorEditorImageTargetSection({
         />
       </h3>
 
-      {isGenerating ? (
+      {generationReveal.showLoader ? (
         <ImageGenerationLoadingCard
           width={sourceSize?.width}
           height={sourceSize?.height}
           maxHeight="20rem"
+          revealSrc={generationReveal.revealSrc}
+          revealAlt={intl.formatMessage(contentEditorEditorPanelMessages.imageTargetAlt)}
+          onRevealComplete={generationReveal.onRevealComplete}
         />
       ) : isLoading ? (
         <div className="flex min-h-40 items-center justify-center border border-dashed border-border text-sm text-muted-foreground">

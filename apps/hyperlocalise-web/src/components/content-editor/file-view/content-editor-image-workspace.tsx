@@ -32,6 +32,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Spinner } from "@/components/ui/spinner";
 import { ImageGenerationLoadingCard } from "@/components/ui/image-generation-loading-card";
+import { useImageGenerationReveal } from "@/components/ui/use-image-generation-reveal";
 import { useImageNaturalSize } from "@/components/content-editor/shared/use-image-natural-size";
 import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhausted.messages";
 import { ContentEditorImageEditActions } from "@/components/content-editor/multilingual/image-edit/content-editor-image-edit-actions";
@@ -144,7 +145,12 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
   const [endpoint, setEndpoint] = useState<string | null>(null);
   const selected = layers?.regions.find((region) => region.id === selectedId) ?? layers?.regions[0];
   const busy = props.isBusy || generating || editing || status !== "idle";
-  const showGenerationCard = generating || editing || Boolean(props.isGenerating);
+  const generationReveal = useImageGenerationReveal({
+    generating: generating || editing || Boolean(props.isGenerating),
+    src: props.targetSrc,
+    failed: failedInstructions !== null || editFailed !== null,
+  });
+  const showGenerationCard = generationReveal.showLoader;
   const sourceSize = useImageNaturalSize(props.sourceSrc);
   const transition = { duration: reduceMotion ? 0 : 0.2, ease: "easeOut" as const };
   useEffect(() => {
@@ -536,6 +542,9 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                       width={sourceSize?.width}
                       height={sourceSize?.height}
                       maxHeight="70vh"
+                      revealSrc={generationReveal.revealSrc}
+                      revealAlt={intl.formatMessage(messages.targetAlt)}
+                      onRevealComplete={generationReveal.onRevealComplete}
                     />
                   </div>
                 ) : props.isLoading ? (

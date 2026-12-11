@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { useEffect, useState } from "react";
 import { expect } from "storybook/test";
 
 import { ImageGenerationLoadingCard } from "./image-generation-loading-card";
@@ -53,4 +54,19 @@ export const Portrait: Story = {
 
 export const UnknownDimensions: Story = {
   args: { width: undefined, height: undefined },
+};
+
+const REVEAL_SAMPLE_SRC = "/images/vimal-s-GBg3jyGS-Ug-unsplash.jpg";
+
+/** Loads for a few seconds, then reveals a finished image; replays when the story remounts. */
+export const Reveal: Story = {
+  args: { width: 1280, height: 720 },
+  render: function RevealStory(args) {
+    const [revealSrc, setRevealSrc] = useState<string | null>(null);
+    useEffect(() => {
+      const timer = window.setTimeout(() => setRevealSrc(REVEAL_SAMPLE_SRC), 5_000);
+      return () => window.clearTimeout(timer);
+    }, []);
+    return <ImageGenerationLoadingCard {...args} revealSrc={revealSrc} revealAlt="Sample" />;
+  },
 };

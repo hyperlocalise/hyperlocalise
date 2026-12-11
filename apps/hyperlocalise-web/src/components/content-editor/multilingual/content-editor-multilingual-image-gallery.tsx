@@ -39,6 +39,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ImageGenerationLoadingCard } from "@/components/ui/image-generation-loading-card";
+import { useImageGenerationReveal } from "@/components/ui/use-image-generation-reveal";
 import { ImageLightbox } from "@/components/ui/image-lightbox/image-lightbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useContentEditorSegmentTarget } from "@/components/content-editor/project-file/use-content-editor-segment-target";
@@ -183,6 +184,11 @@ const LocaleImageCard = observer(function LocaleImageCard({
     target?.targetAssetUrl ?? (target && HTTP_URL_PATTERN.test(target.text) ? target.text : null);
   const language = formatLocaleDisplayName(intl, locale);
   const isGenerating = generation?.isRunning === true;
+  const generationReveal = useImageGenerationReveal({
+    generating: isGenerating,
+    src: targetSrc,
+    failed: generation?.status === "failed",
+  });
   const isApproved = Boolean(target?.isApproved);
   const drawingTool = editStore.toolFor(segment.id, locale);
 
@@ -204,12 +210,15 @@ const LocaleImageCard = observer(function LocaleImageCard({
   };
 
   let body: ReactNode;
-  if (isGenerating) {
+  if (generationReveal.showLoader) {
     body = (
       <ImageGenerationLoadingCard
         width={sourceSize?.width}
         height={sourceSize?.height}
-        startedAt={generation.startedAt}
+        startedAt={generation?.startedAt}
+        revealSrc={generationReveal.revealSrc}
+        revealAlt={intl.formatMessage(messages.imageAlt, { language })}
+        onRevealComplete={generationReveal.onRevealComplete}
         className="rounded-lg"
       />
     );
