@@ -422,9 +422,11 @@ func TestScreenshotStoreReplacementKeepsMarkers(t *testing.T) {
 	require.ErrorIs(t, err, errScreenshotUploadMissing)
 
 	putScreenshotObject(t, f, replacement.Upload.URL, replacementImage)
-	replaced, err := f.store.finalizeScreenshotReplacement(t.Context(), f.actor, f.project, ready.ID, replacement.Replacement.ID,
+	result, err := f.store.finalizeScreenshotReplacement(t.Context(), f.actor, f.project, ready.ID, replacement.Replacement.ID,
 		screenshotReplacementFinalize{Filename: replacement.Replacement.Filename})
 	require.NoError(t, err)
+	require.Nil(t, result.Match, "no relocation without a match queue")
+	replaced := result.Screenshot
 	require.Equal(t, "home_v2.png", replaced.Filename)
 	require.Equal(t, 8, *replaced.Width)
 	require.Equal(t, 6, *replaced.Height)
@@ -451,4 +453,178 @@ func putScreenshotObject(t *testing.T, f dbFixture, uploadURL string, data []byt
 		Size: int64(len(data)), ContentType: "image/png", IfAbsent: true,
 	})
 	require.NoError(t, err)
+}
+
+type recordingMatchQueue struct {
+	ids []string
+	err error
+}
+
+func (q *recordingMatchQueue) enqueue(_ context.Context, processID string) error {
+	q.ids = append(q.ids, processID)
+	return q.err
+}
+
+// readyScreenshot creates and finalizes a 4x4 screenshot with the given markers.
+func readyScreenshot(t *testing.T, f dbFixture, name string, markers []screenshotMarkerInput) screenshot {
+	t.Helper()
+	image := mustScreenshotPNG(t, 4, 4)
+	created, err := f.store.createScreenshot(t.Context(), f.actor, f.project, screenshotCreate{
+		Filename: "shot.png", ContentType: "image/png", ByteSize: int64(len(image)), Name: strPtr(name), Markers: markers,
+	})
+	require.NoError(t, err)
+	putScreenshotObject(t, f, created.Upload.URL, image)
+	ready, err := f.store.finalizeScreenshot(t.Context(), f.actor, f.project, created.Screenshot.ID, screenshotFinalize{})
+	require.NoError(t, err)
+	return ready
+}
+
+func TestScreenshotStoreMatchReviewAndCoverage(t *testing.T) {
+	f := newDBFixture(t)
+	f.store.objects = screenshotObjects(t)
+	f.sourceFile(t, "locales/en.json")
+	home := f.createString(t, "locales/en.json", "home.title", "Home", nil)
+	pay := f.createString(t, "locales/en.json", "checkout.pay", "Pay", nil)
+	f.createString(t, "locales/en.json", "checkout.total", "Total", nil)
+	shot := readyScreenshot(t, f, "Home", []screenshotMarkerInput{{StringID: home.ID, Marker: &screenshotMarkerBox{Left: 1, Top: 1, Width: 10, Height: 10}}})
+
+	_, err := f.store.createScreenshotMatch(t.Context(), f.actor, f.project, shot.ID, screenshotMatchCreate{})
+	require.ErrorIs(t, err, errScreenshotMatchingUnavailable)
+
+	queue := &recordingMatchQueue{}
+	f.store.matches = queue
+	_, err = f.store.createScreenshotMatch(t.Context(), f.actor, f.project, shot.ID, screenshotMatchCreate{FilePath: "locales/en.json", Keys: []string{"x"}})
+	require.ErrorIs(t, err, errScreenshotMatchScope)
+	_, err = f.store.createScreenshotMatch(t.Context(), f.actor, f.project, shot.ID, screenshotMatchCreate{FilePath: "missing.json"})
+	require.ErrorIs(t, err, errSourceFileNotFound)
+	_, err = f.store.createScreenshotMatch(t.Context(), f.actor, f.project, shot.ID, screenshotMatchCreate{Keys: []string{"nope"}})
+	require.ErrorIs(t, err, errStringNotFound)
+
+	match, err := f.store.createScreenshotMatch(t.Context(), f.actor, f.project, shot.ID, screenshotMatchCreate{
+		StringIDs: []string{pay.ID}, Keys: []string{"checkout.pay", "checkout.total"},
+	})
+	require.NoError(t, err)
+	require.Equal(t, "queued", match.Status)
+	require.Equal(t, []string{match.ID}, queue.ids)
+	var keyIDs []string
+	require.NoError(t, f.pool.QueryRow(t.Context(),
+		`SELECT translation_key_ids::text[] FROM project_visual_context_match_processes WHERE id=$1`, match.ID).Scan(&keyIDs))
+	require.Len(t, keyIDs, 2)
+
+	_, err = f.store.createScreenshotMatch(t.Context(), f.actor, f.project, shot.ID, screenshotMatchCreate{})
+	require.ErrorIs(t, err, errScreenshotMatchInProgress)
+
+	// The lambda completes the run with one automatic marker.
+	_, err = f.pool.Exec(t.Context(), `
+		UPDATE project_visual_context_match_processes
+		SET status='completed', checked_strings_count=2, bound_strings_count=1, completed_at=now() WHERE id=$1`, match.ID)
+	require.NoError(t, err)
+	_, err = f.pool.Exec(t.Context(), `
+		INSERT INTO project_visual_context_bindings (organization_id, project_id, screenshot_id, translation_key_id,
+			marker_left, marker_top, marker_width, marker_height, source, match_process_id)
+		VALUES ($1,$2,$3,$4,20,20,10,5,'auto',$5)`, f.actor.OrganizationID, f.project, shot.ID, pay.ID, match.ID)
+	require.NoError(t, err)
+
+	got, err := f.store.getScreenshotMatch(t.Context(), f.actor, f.project, shot.ID, match.ID)
+	require.NoError(t, err)
+	require.Equal(t, "completed", got.Status)
+	require.Equal(t, 1, *got.BoundStrings)
+	require.Len(t, got.Markers, 1)
+	require.Equal(t, "auto", got.Markers[0].Source)
+	require.Equal(t, "checkout.pay", got.Markers[0].Key)
+	_, err = f.store.getScreenshotMatch(t.Context(), f.actor, f.project, shot.ID, uuid.NewString())
+	require.ErrorIs(t, err, errScreenshotMatchNotFound)
+
+	review, total, err := f.store.listScreenshots(t.Context(), f.actor, f.project, screenshotFilters{NeedsReview: true, Limit: 50})
+	require.NoError(t, err)
+	require.Equal(t, 1, total)
+	require.Equal(t, shot.ID, review[0].ID)
+
+	coverage, err := f.store.screenshotCoverage(t.Context(), f.actor, f.project, "")
+	require.NoError(t, err)
+	require.Equal(t, "main", coverage.Branch)
+	require.Equal(t, screenshotCoverageCounts{TotalStrings: 3, CoveredStrings: 1, PendingStrings: 1, UncoveredStrings: 1}, coverage.screenshotCoverageCounts)
+	require.Len(t, coverage.Files, 1)
+	require.Equal(t, "locales/en.json", *coverage.Files[0].FilePath)
+
+	accepted, err := f.store.acceptScreenshotMarker(t.Context(), f.actor, f.project, shot.ID, got.Markers[0].ID)
+	require.NoError(t, err)
+	require.Equal(t, "manual", accepted.Source)
+	require.Equal(t, 10.0, accepted.Marker.Width)
+	_, err = f.store.acceptScreenshotMarker(t.Context(), f.actor, f.project, shot.ID, uuid.NewString())
+	require.ErrorIs(t, err, errScreenshotMarkerNotFound)
+	coverage, err = f.store.screenshotCoverage(t.Context(), f.actor, f.project, "main")
+	require.NoError(t, err)
+	require.Equal(t, 2, coverage.CoveredStrings)
+	_, total, err = f.store.listScreenshots(t.Context(), f.actor, f.project, screenshotFilters{NeedsReview: true, Limit: 50})
+	require.NoError(t, err)
+	require.Zero(t, total)
+
+	renamed, err := f.store.renameScreenshot(t.Context(), f.actor, f.project, shot.ID, strPtr("  Home v2 "))
+	require.NoError(t, err)
+	require.Equal(t, "Home v2", *renamed.Name)
+	_, err = f.store.renameScreenshot(t.Context(), f.actor, f.project, shot.ID, strPtr(" "))
+	require.ErrorIs(t, err, errScreenshotNameRequired)
+	_, err = f.store.renameScreenshot(t.Context(), f.actor, f.project, uuid.NewString(), strPtr("x"))
+	require.ErrorIs(t, err, errScreenshotNotFound)
+}
+
+func TestScreenshotStoreReplacementQueuesRelocation(t *testing.T) {
+	f := newDBFixture(t)
+	f.store.objects = screenshotObjects(t)
+	f.sourceFile(t, "locales/en.json")
+	home := f.createString(t, "locales/en.json", "home.title", "Home", nil)
+	shot := readyScreenshot(t, f, "Home", []screenshotMarkerInput{{StringID: home.ID, Marker: &screenshotMarkerBox{Left: 1, Top: 1, Width: 10, Height: 10}}})
+	queue := &recordingMatchQueue{}
+	f.store.matches = queue
+
+	replace := func(relocate *bool) screenshotReplacementResult {
+		t.Helper()
+		image := mustScreenshotPNG(t, 6, 6)
+		replacement, err := f.store.createScreenshotReplacement(t.Context(), f.actor, f.project, shot.ID, screenshotReplacementCreate{
+			Filename: "home.png", ContentType: "image/png", ByteSize: int64(len(image)),
+		})
+		require.NoError(t, err)
+		putScreenshotObject(t, f, replacement.Upload.URL, image)
+		result, err := f.store.finalizeScreenshotReplacement(t.Context(), f.actor, f.project, shot.ID, replacement.Replacement.ID,
+			screenshotReplacementFinalize{Filename: replacement.Replacement.Filename, Relocate: relocate})
+		require.NoError(t, err)
+		return result
+	}
+
+	result := replace(nil)
+	require.NotNil(t, result.Match)
+	require.True(t, result.Match.Relocate)
+	require.Equal(t, []string{result.Match.ID}, queue.ids)
+	var relocate bool
+	require.NoError(t, f.pool.QueryRow(t.Context(),
+		`SELECT relocate_bindings FROM project_visual_context_match_processes WHERE id=$1`, result.Match.ID).Scan(&relocate))
+	require.True(t, relocate)
+
+	// The relocation run flags the marker; posting it again clears the flag.
+	_, err := f.pool.Exec(t.Context(), `
+		UPDATE project_visual_context_match_processes SET status='completed', completed_at=now() WHERE id=$1`, result.Match.ID)
+	require.NoError(t, err)
+	_, err = f.pool.Exec(t.Context(), `UPDATE project_visual_context_bindings SET missing_from_image=true WHERE screenshot_id=$1`, shot.ID)
+	require.NoError(t, err)
+	got, err := f.store.getScreenshot(t.Context(), f.actor, f.project, shot.ID)
+	require.NoError(t, err)
+	require.True(t, got.Markers[0].MissingFromImage)
+	_, err = f.store.upsertScreenshotMarkers(t.Context(), f.actor, f.project, shot.ID, []screenshotMarkerInput{{
+		StringID: home.ID, Marker: &screenshotMarkerBox{Left: 2, Top: 2, Width: 10, Height: 10},
+	}})
+	require.NoError(t, err)
+	got, err = f.store.getScreenshot(t.Context(), f.actor, f.project, shot.ID)
+	require.NoError(t, err)
+	require.False(t, got.Markers[0].MissingFromImage)
+
+	noRelocate := false
+	result = replace(&noRelocate)
+	require.Nil(t, result.Match)
+	require.Len(t, queue.ids, 1)
+
+	queue.err = errors.New("sqs down")
+	result = replace(nil)
+	require.Equal(t, "failed", result.Match.Status)
+	require.Equal(t, "enqueue_failed", *result.Match.Error)
 }

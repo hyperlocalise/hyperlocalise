@@ -138,6 +138,16 @@ jobs:
           HYPERLOCALISE_PROJECT_ID: ${{ vars.HYPERLOCALISE_PROJECT_ID }}
 ```
 
+To fail the build when too few strings have a screenshot, add:
+
+```yaml
+      - name: Check screenshot coverage
+        run: hyperlocalise screenshots coverage --min-covered 80
+        env:
+          HYPERLOCALISE_API_KEY: ${{ secrets.HYPERLOCALISE_API_KEY }}
+          HYPERLOCALISE_PROJECT_ID: ${{ vars.HYPERLOCALISE_PROJECT_ID }}
+```
+
 For Storybook, replace the test step with `npx storybook build` and `npx test-storybook` against the built Storybook.
 
 Use a project API key with `files:write`. Run the upload only on your main branch, so pull requests do not replace the screenshots linguists see. Add `--dry-run` to a pull request job to check the markers without uploading.
@@ -146,7 +156,7 @@ Use a project API key with `files:write`. Run the upload only on your main branc
 
 - **`ambiguous_key`**: the key exists in more than one file. Add `data-i18n-file`, pass `filePath` to the helper, or upload with `--match file:<path>`.
 - **`string_not_found`**: a key in the markers has no string in the project. Push your source files first with `hyperlocalise sync push`.
-- **No markers**: check that tagging runs in the test build, or that elements carry `data-i18n-key`.
+- **No markers**: check that tagging runs in the test build, or that elements carry `data-i18n-key`. For screens you cannot tag, upload with `--auto-match` to let Hyperlocalise find the text instead.
 
 ## See also
 

@@ -9,6 +9,7 @@ description: "Upload screenshots from CI and bind them to string keys, with no O
 hyperlocalise screenshots upload <glob>... [flags]
 hyperlocalise screenshots list [flags]
 hyperlocalise screenshots delete <id-or-name>... [flags]
+hyperlocalise screenshots coverage [flags]
 ```
 
 The commands call the public API. They work on native projects only.
@@ -61,6 +62,12 @@ Both use the public API's marker shape:
 
 When the CLI replaces an image, it sends every marker with a box, so boxes move to where the text now renders. It skips a marker without a box for a key the screenshot already binds, so it never clears a box someone drew.
 
+When an image has no markers with a box, the replacement keeps automatic relocation on. Hyperlocalise then moves the kept markers to where their text now sits and flags the ones it cannot find. When the image has exact boxes, the CLI turns relocation off so it cannot move them.
+
+### Automatic matching
+
+`--auto-match` asks Hyperlocalise to read each new screenshot and bind the strings whose text it finds, scoped by `--match`. Keys that already have a box are left out. Matching runs in the background; review its markers in the Content Editor. A replaced screenshot gets the relocation run instead.
+
 ### Match scope
 
 `--match` sets how keys resolve. Nothing runs OCR.
@@ -76,6 +83,7 @@ When the CLI replaces an image, it sends every marker with a box, so boxes move 
 - `--name-from`: `path` or `file`. Default: `path`
 - `--markers`: markers file for a single image
 - `--match`: `project`, `file:<path>`, or `keys:<k1,k2,..>`. Default: `project`
+- `--auto-match`: queue automatic text matching for new screenshots
 - `--dry-run`: plan the upload and validate markers. Makes no API calls and needs no API key.
 - `--project`, `--config`, `--api-url`, `--output` (`text` or `json`)
 
@@ -97,11 +105,21 @@ hyperlocalise screenshots delete <id-or-name>... [--dry-run]
 
 An argument that is a screenshot id deletes that screenshot. Any other argument deletes every screenshot with that exact name. A name that matches nothing is an error. `--dry-run` prints what it would delete.
 
+## coverage
+
+```bash
+hyperlocalise screenshots coverage [--branch <branch>] [--min-covered <percent>] [--output json]
+```
+
+Counts the branch's visible strings. Covered strings have a manual marker, pending strings have only automatic markers nobody accepted, and the rest are uncovered. Files come least covered first. `--min-covered` exits non-zero when the covered share is below the percentage.
+
 ## Examples
 
 ```bash
 hyperlocalise screenshots upload "hyperlocalise-screenshots/**/*.png"
 hyperlocalise screenshots upload shots/checkout.png --markers checkout.markers.json --match file:locales/en.json
+hyperlocalise screenshots upload "shots/*.png" --auto-match --match file:locales/en.json
+hyperlocalise screenshots coverage --min-covered 80
 hyperlocalise screenshots list --key checkout.pay
 hyperlocalise screenshots delete checkout --dry-run
 ```

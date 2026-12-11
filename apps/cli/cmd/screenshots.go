@@ -117,6 +117,7 @@ type screenshotsUploadOptions struct {
 	nameFrom    string
 	markersPath string
 	dryRun      bool
+	autoMatch   bool
 }
 
 // screenshotUploadPlan is one image the upload command sends.
@@ -136,7 +137,16 @@ type screenshotUploadResult struct {
 	// Action is created, replaced, or planned under --dry-run.
 	Action  string `json:"action"`
 	Markers int    `json:"markers"`
+	// MatchID is the automatic match or relocation run the upload queued, if any.
+	MatchID string `json:"matchId,omitempty"`
 	Error   string `json:"error,omitempty"`
+}
+
+// screenshotUploadOutcome is what one upload did.
+type screenshotUploadOutcome struct {
+	id       string
+	replaced bool
+	matchID  string
 }
 
 type screenshotUploadReport struct {
@@ -171,6 +181,7 @@ in HYPERLOCALISE_API_KEY, or the env var named by hyperlocalise.api_key_env.`,
 	cmd.AddCommand(newScreenshotsUploadCmd(&g))
 	cmd.AddCommand(newScreenshotsListCmd(&g))
 	cmd.AddCommand(newScreenshotsDeleteCmd(&g))
+	cmd.AddCommand(newScreenshotsCoverageCmd(&g))
 	return cmd
 }
 
@@ -209,7 +220,11 @@ when one image is uploaded. Both use the public API's shape:
 					return err
 				}
 			}
-			report, runErr := runScreenshotUploads(cmd.Context(), client, plans, o.dryRun)
+			scope, err := parseScreenshotMatch(o.match)
+			if err != nil {
+				return err
+			}
+			report, runErr := runScreenshotUploads(cmd.Context(), client, plans, screenshotRunOptions{dryRun: o.dryRun, autoMatch: o.autoMatch, scope: scope})
 			if err := writeScreenshotUploadReport(cmd.OutOrStdout(), report, g.output); err != nil {
 				return err
 			}
@@ -220,6 +235,7 @@ when one image is uploaded. Both use the public API's shape:
 	cmd.Flags().StringVar(&o.nameFrom, "name-from", o.nameFrom, "screenshot name: path (relative to the glob base, without extension) or file (file name without extension)")
 	cmd.Flags().StringVar(&o.markersPath, "markers", "", "markers file in the public API's shape (one image only)")
 	cmd.Flags().BoolVar(&o.dryRun, "dry-run", false, "plan the upload without calling the API")
+	cmd.Flags().BoolVar(&o.autoMatch, "auto-match", false, "after creating a screenshot, queue automatic text matching scoped by --match")
 	return cmd
 }
 
@@ -276,6 +292,97 @@ screenshot. Any other argument deletes every screenshot with that exact name.`,
 	}
 	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "list what would be deleted without deleting")
 	return cmd
+}
+
+type screenshotCoverageCounts struct {
+	TotalStrings     int `json:"totalStrings"`
+	CoveredStrings   int `json:"coveredStrings"`
+	PendingStrings   int `json:"pendingStrings"`
+	UncoveredStrings int `json:"uncoveredStrings"`
+}
+
+type screenshotCoverageFile struct {
+	FilePath *string `json:"filePath"`
+	screenshotCoverageCounts
+}
+
+type screenshotCoverage struct {
+	Branch string `json:"branch"`
+	screenshotCoverageCounts
+	Files []screenshotCoverageFile `json:"files"`
+}
+
+func newScreenshotsCoverageCmd(g *screenshotsGlobalOptions) *cobra.Command {
+	var branch string
+	var minCovered float64
+	cmd := &cobra.Command{
+		Use:   "coverage",
+		Short: "report which strings have a screenshot",
+		Long: `Counts a branch's visible strings. Covered strings have a manual marker,
+pending strings have only automatic markers nobody accepted, and the rest are
+uncovered. --min-covered fails the command below a percentage, for CI.`,
+		Args:         cobra.NoArgs,
+		SilenceUsage: true,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			if err := validateScreenshotsOutput(g.output); err != nil {
+				return err
+			}
+			if minCovered < 0 || minCovered > 100 {
+				return fmt.Errorf("--min-covered must be between 0 and 100")
+			}
+			client, err := newScreenshotsClient(*g)
+			if err != nil {
+				return err
+			}
+			path := client.projectPath("screenshots", "coverage")
+			if branch = strings.TrimSpace(branch); branch != "" {
+				path += "?" + url.Values{"branch": {branch}}.Encode()
+			}
+			var response struct {
+				Coverage screenshotCoverage `json:"coverage"`
+			}
+			if err := client.doJSON(cmd.Context(), http.MethodGet, path, nil, &response); err != nil {
+				return err
+			}
+			if err := writeScreenshotCoverage(cmd.OutOrStdout(), response.Coverage, g.output); err != nil {
+				return err
+			}
+			if percent := coveredPercent(response.Coverage.screenshotCoverageCounts); minCovered > 0 && percent < minCovered {
+				return fmt.Errorf("screenshot coverage %.1f%% is below --min-covered %.1f%%", percent, minCovered)
+			}
+			return nil
+		},
+	}
+	cmd.Flags().StringVar(&branch, "branch", "", "branch to count (default main)")
+	cmd.Flags().Float64Var(&minCovered, "min-covered", 0, "fail when less than this percent of strings is covered")
+	return cmd
+}
+
+func coveredPercent(counts screenshotCoverageCounts) float64 {
+	if counts.TotalStrings == 0 {
+		return 100
+	}
+	return float64(counts.CoveredStrings) * 100 / float64(counts.TotalStrings)
+}
+
+func writeScreenshotCoverage(w io.Writer, coverage screenshotCoverage, output string) error {
+	if output == "json" {
+		return writeScreenshotJSON(w, coverage)
+	}
+	for _, file := range coverage.Files {
+		path := "(no file)"
+		if file.FilePath != nil {
+			path = *file.FilePath
+		}
+		if _, err := fmt.Fprintf(w, "%s\tcovered=%d pending=%d uncovered=%d total=%d\n",
+			path, file.CoveredStrings, file.PendingStrings, file.UncoveredStrings, file.TotalStrings); err != nil {
+			return err
+		}
+	}
+	_, err := fmt.Fprintf(w, "branch=%s covered=%d pending=%d uncovered=%d total=%d covered_percent=%.1f\n",
+		coverage.Branch, coverage.CoveredStrings, coverage.PendingStrings, coverage.UncoveredStrings, coverage.TotalStrings,
+		coveredPercent(coverage.screenshotCoverageCounts))
+	return err
 }
 
 func validateScreenshotsOutput(output string) error {
@@ -579,7 +686,14 @@ func (s screenshotMatchScope) apply(markers []screenshotMarker) []screenshotMark
 	return out
 }
 
-func runScreenshotUploads(ctx context.Context, client *screenshotsClient, plans []screenshotUploadPlan, dryRun bool) (screenshotUploadReport, error) {
+type screenshotRunOptions struct {
+	dryRun    bool
+	autoMatch bool
+	scope     screenshotMatchScope
+}
+
+func runScreenshotUploads(ctx context.Context, client *screenshotsClient, plans []screenshotUploadPlan, o screenshotRunOptions) (screenshotUploadReport, error) {
+	dryRun := o.dryRun
 	report := screenshotUploadReport{Action: "upload", DryRun: dryRun, Planned: len(plans), Results: []screenshotUploadResult{}}
 	var failures []string
 	for _, plan := range plans {
@@ -589,8 +703,10 @@ func runScreenshotUploads(ctx context.Context, client *screenshotsClient, plans 
 			report.Results = append(report.Results, result)
 			continue
 		}
-		id, replaced, err := client.uploadOne(ctx, plan)
-		result.ScreenshotID = id
+		outcome, err := client.uploadOne(ctx, plan, o)
+		result.ScreenshotID = outcome.id
+		result.MatchID = outcome.matchID
+		replaced := outcome.replaced
 		switch {
 		case err != nil:
 			result.Action = "failed"
@@ -616,31 +732,78 @@ func runScreenshotUploads(ctx context.Context, client *screenshotsClient, plans 
 // uploadOne replaces the image of the newest ready screenshot with the plan's name and keeps
 // its markers, or creates a screenshot when there is none. Either way the plan's markers are
 // then set.
-func (c *screenshotsClient) uploadOne(ctx context.Context, plan screenshotUploadPlan) (string, bool, error) {
+//
+// On a replacement the API queues a relocation run that moves the kept markers to where their
+// text now sits. When the plan carries exact boxes the CLI turns it off, so the run cannot move
+// them. --auto-match queues text matching for a new screenshot only; a replaced one gets the
+// relocation run instead, and the API runs one at a time per screenshot.
+func (c *screenshotsClient) uploadOne(ctx context.Context, plan screenshotUploadPlan, o screenshotRunOptions) (screenshotUploadOutcome, error) {
 	content, err := os.ReadFile(plan.Path)
 	if err != nil {
-		return "", false, err
+		return screenshotUploadOutcome{}, err
 	}
 	existing, err := c.listAll(ctx, screenshotListFilter{Name: plan.Name, Status: "ready"})
 	if err != nil {
-		return "", false, fmt.Errorf("find screenshot %q: %w", plan.Name, err)
+		return screenshotUploadOutcome{}, fmt.Errorf("find screenshot %q: %w", plan.Name, err)
 	}
 	filename := filepath.Base(plan.Path)
 	if len(existing) == 0 {
 		id, err := c.create(ctx, plan, filename, content)
-		return id, false, err
+		outcome := screenshotUploadOutcome{id: id}
+		if err != nil || !o.autoMatch {
+			return outcome, err
+		}
+		outcome.matchID, err = c.startMatch(ctx, id, o.scope, plan.Markers)
+		return outcome, err
 	}
 	// The API lists newest first.
 	target := existing[0]
-	if err := c.replace(ctx, target.ID, filename, plan.ContentType, content); err != nil {
-		return target.ID, true, err
+	outcome := screenshotUploadOutcome{id: target.ID, replaced: true}
+	relocate := !slices.ContainsFunc(plan.Markers, func(marker screenshotMarker) bool { return marker.Marker != nil })
+	outcome.matchID, err = c.replace(ctx, target.ID, filename, plan.ContentType, content, relocate)
+	if err != nil {
+		return outcome, err
 	}
 	if markers := markersToRefresh(plan.Markers, target.Markers); len(markers) > 0 {
 		if err := c.upsertMarkers(ctx, target.ID, markers); err != nil {
-			return target.ID, true, err
+			return outcome, err
 		}
 	}
-	return target.ID, true, nil
+	return outcome, nil
+}
+
+// startMatch queues automatic text matching for the strings --match scopes, leaving out keys
+// the markers already place.
+func (c *screenshotsClient) startMatch(ctx context.Context, screenshotID string, scope screenshotMatchScope, markers []screenshotMarker) (string, error) {
+	body := map[string]any{}
+	switch {
+	case scope.filePath != "":
+		body["filePath"] = scope.filePath
+	case len(scope.keys) > 0:
+		var keys []string
+		for _, key := range scope.keys {
+			if !slices.ContainsFunc(markers, func(marker screenshotMarker) bool { return marker.Key == key && marker.Marker != nil }) {
+				keys = append(keys, key)
+			}
+		}
+		if len(keys) == 0 {
+			return "", nil
+		}
+		body["keys"] = keys
+	}
+	var response struct {
+		Match struct {
+			ID     string `json:"id"`
+			Status string `json:"status"`
+		} `json:"match"`
+	}
+	if err := c.doJSON(ctx, http.MethodPost, c.projectPath("screenshots", screenshotID, "matches"), body, &response); err != nil {
+		return "", fmt.Errorf("start automatic match: %w", err)
+	}
+	if response.Match.Status == "failed" {
+		return response.Match.ID, fmt.Errorf("automatic match %s could not be queued", response.Match.ID)
+	}
+	return response.Match.ID, nil
 }
 
 // markersToRefresh drops box-less markers for strings the screenshot already binds. Sending them
@@ -688,7 +851,7 @@ func (c *screenshotsClient) create(ctx context.Context, plan screenshotUploadPla
 	return id, nil
 }
 
-func (c *screenshotsClient) replace(ctx context.Context, screenshotID, filename, contentType string, content []byte) error {
+func (c *screenshotsClient) replace(ctx context.Context, screenshotID, filename, contentType string, content []byte, relocate bool) (string, error) {
 	var created struct {
 		Replacement struct {
 			ID       string `json:"id"`
@@ -698,14 +861,25 @@ func (c *screenshotsClient) replace(ctx context.Context, screenshotID, filename,
 	}
 	body := map[string]any{"filename": filename, "contentType": contentType, "byteSize": len(content)}
 	if err := c.doJSON(ctx, http.MethodPost, c.projectPath("screenshots", screenshotID, "replacement"), body, &created); err != nil {
-		return err
+		return "", err
 	}
 	if err := c.putObject(ctx, created.Upload, content); err != nil {
-		return err
+		return "", err
 	}
-	return c.doJSON(ctx, http.MethodPost,
+	var finalized struct {
+		Match *struct {
+			ID string `json:"id"`
+		} `json:"match"`
+	}
+	if err := c.doJSON(ctx, http.MethodPost,
 		c.projectPath("screenshots", screenshotID, "replacement", created.Replacement.ID, "finalize"),
-		map[string]any{"filename": created.Replacement.Filename}, nil)
+		map[string]any{"filename": created.Replacement.Filename, "relocate": relocate}, &finalized); err != nil {
+		return "", err
+	}
+	if finalized.Match != nil {
+		return finalized.Match.ID, nil
+	}
+	return "", nil
 }
 
 func (c *screenshotsClient) upsertMarkers(ctx context.Context, screenshotID string, markers []screenshotMarker) error {
@@ -879,6 +1053,9 @@ func writeScreenshotUploadReport(w io.Writer, report screenshotUploadReport, out
 		line := fmt.Sprintf("%s path=%s name=%q markers=%d", result.Action, result.Path, result.Name, result.Markers)
 		if result.ScreenshotID != "" {
 			line += " id=" + result.ScreenshotID
+		}
+		if result.MatchID != "" {
+			line += " match=" + result.MatchID
 		}
 		if result.Error != "" {
 			line += fmt.Sprintf(" error=%q", result.Error)

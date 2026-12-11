@@ -27,6 +27,10 @@ type fakeScreenshotsAPI struct {
 	calls   []string
 	markers map[string][]screenshotMarker
 	apiKeys []string
+	// relocate records each replacement finalize's relocate flag.
+	relocate []bool
+	matches  []map[string]any
+	coverage map[string]any
 }
 
 func newFakeScreenshotsAPI(t *testing.T) *fakeScreenshotsAPI {
@@ -92,7 +96,24 @@ func (a *fakeScreenshotsAPI) handle(w http.ResponseWriter, r *http.Request) {
 			"upload":      map[string]any{"url": a.server.URL + "/objects/" + parts[0] + "-replacement", "method": "PUT"},
 		})
 	case r.Method == http.MethodPost && len(parts) == 4 && parts[1] == "replacement" && parts[3] == "finalize":
-		writeTestJSON(w, http.StatusOK, map[string]any{"screenshot": a.shot(parts[0])})
+		var body struct {
+			Relocate bool `json:"relocate"`
+		}
+		decode(&body)
+		a.relocate = append(a.relocate, body.Relocate)
+		var match any
+		if body.Relocate {
+			match = map[string]string{"id": "relocation-1"}
+		}
+		writeTestJSON(w, http.StatusOK, map[string]any{"screenshot": a.shot(parts[0]), "match": match})
+	case r.Method == http.MethodPost && len(parts) == 2 && parts[1] == "matches":
+		var body map[string]any
+		decode(&body)
+		a.matches = append(a.matches, body)
+		writeTestJSON(w, http.StatusAccepted, map[string]any{"match": map[string]string{"id": "match-1", "status": "queued"}})
+	case r.Method == http.MethodGet && path == "/coverage":
+		require.Equal(a.t, "release", r.URL.Query().Get("branch"))
+		writeTestJSON(w, http.StatusOK, map[string]any{"coverage": a.coverage})
 	case r.Method == http.MethodPost && len(parts) == 2 && parts[1] == "markers":
 		var body struct {
 			Markers []screenshotMarker `json:"markers"`
@@ -191,6 +212,7 @@ func TestScreenshotsUploadCreatesThenReplaces(t *testing.T) {
 	require.Equal(t, "replaced", report.Results[0].Action)
 	require.Len(t, api.shots, 2)
 	require.Equal(t, []byte("png-3"), api.puts[api.shots[0].ID+"-replacement"])
+	require.Equal(t, []bool{false}, api.relocate, "exact boxes turn relocation off")
 	require.Equal(t, []screenshotMarker{{Key: "checkout.pay", Marker: &screenshotMarkerBox{Left: 10, Top: 20, Width: 30, Height: 5}}},
 		api.markers[api.shots[0].ID])
 }
@@ -269,4 +291,47 @@ func TestScreenshotsListAndDelete(t *testing.T) {
 func TestScreenshotNameFor(t *testing.T) {
 	require.Equal(t, "checkout/pay", screenshotNameFor(filepath.Join("shots", "checkout", "pay.png"), "shots", screenshotNameFromPath))
 	require.Equal(t, "pay", screenshotNameFor(filepath.Join("shots", "checkout", "pay.png"), "shots", screenshotNameFromFile))
+}
+
+func TestScreenshotsUploadRelocatesAndAutoMatches(t *testing.T) {
+	api := newFakeScreenshotsAPI(t)
+	t.Chdir(t.TempDir())
+	t.Setenv("HYPERLOCALISE_API_KEY", "key-1")
+	t.Setenv("HYPERLOCALISE_PROJECT_ID", "project-1")
+	writeTestFile(t, "shots/home.png", "png")
+	writeTestFile(t, "shots/home.markers.json", `{"markers":[{"key":"home.title","marker":{"left":1,"top":1,"width":5,"height":5}}]}`)
+
+	out, err := runScreenshotsCmd(t, "screenshots", "upload", "shots/home.png", "--api-url", api.server.URL,
+		"--auto-match", "--match", "keys:home.title,home.cta")
+	require.NoError(t, err, out)
+	require.Contains(t, out, "match=match-1")
+	require.Equal(t, []map[string]any{{"keys": []any{"home.cta"}}}, api.matches, "keys with boxes are not matched again")
+
+	// A replacement with no boxes keeps relocation on and reports its run.
+	require.NoError(t, os.Remove("shots/home.markers.json"))
+	out, err = runScreenshotsCmd(t, "screenshots", "upload", "shots/home.png", "--api-url", api.server.URL, "--auto-match")
+	require.NoError(t, err, out)
+	require.Equal(t, []bool{true}, api.relocate)
+	require.Contains(t, out, "replaced path=shots/home.png")
+	require.Contains(t, out, "match=relocation-1")
+	require.Len(t, api.matches, 1, "a replaced screenshot gets the relocation run, not another match")
+}
+
+func TestScreenshotsCoverage(t *testing.T) {
+	api := newFakeScreenshotsAPI(t)
+	t.Chdir(t.TempDir())
+	t.Setenv("HYPERLOCALISE_API_KEY", "key-1")
+	t.Setenv("HYPERLOCALISE_PROJECT_ID", "project-1")
+	api.coverage = map[string]any{
+		"branch": "release", "totalStrings": 4, "coveredStrings": 3, "pendingStrings": 1, "uncoveredStrings": 0,
+		"files": []any{map[string]any{"filePath": "en.json", "totalStrings": 4, "coveredStrings": 3, "pendingStrings": 1, "uncoveredStrings": 0}},
+	}
+
+	out, err := runScreenshotsCmd(t, "screenshots", "coverage", "--branch", "release", "--min-covered", "75", "--api-url", api.server.URL)
+	require.NoError(t, err, out)
+	require.Contains(t, out, "en.json\tcovered=3 pending=1 uncovered=0 total=4")
+	require.Contains(t, out, "covered_percent=75.0")
+
+	_, err = runScreenshotsCmd(t, "screenshots", "coverage", "--branch", "release", "--min-covered", "80", "--api-url", api.server.URL)
+	require.ErrorContains(t, err, "below --min-covered")
 }

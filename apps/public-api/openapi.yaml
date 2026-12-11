@@ -1456,6 +1456,12 @@ paths:
           in: query
           description: Only screenshots with exactly this name. The CLI uses it to find the screenshot an upload replaces.
           schema: { type: string, maxLength: 256 }
+        - name: needsReview
+          in: query
+          description: >-
+            With `true`, only screenshots that have an `auto` marker nobody accepted, or a marker
+            with `missingFromImage`.
+          schema: { type: boolean }
         - name: status
           in: query
           schema: { type: string, enum: [ready, upload_pending] }
@@ -1537,6 +1543,33 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ScreenshotResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+    patch:
+      operationId: renameScreenshot
+      tags: [Screenshots]
+      summary: Rename a screenshot
+      description: Requires `strings:write`. Native projects only. The CLI finds the screenshot an upload replaces by name.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 256 }
+      responses:
+        "200":
+          description: Renamed screenshot.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScreenshotResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -1927,9 +1960,13 @@ paths:
       summary: Finalize a screenshot image replacement
       description: >-
         Requires `strings:write`. Native projects only. Swaps in the uploaded image and keeps
-        the screenshot's name and every marker. Marker boxes stay where they were; send new
-        markers to move them. `filename` is the one the replacement response returned. Width
-        and height come from the image unless you send them. Missing uploads return
+        the screenshot's name and every marker. `filename` is the one the replacement response
+        returned. Width and height come from the image unless you send them. When automatic
+        matching is configured, a relocation run is queued (`match`): it moves each kept
+        marker to where its text now sits and sets `missingFromImage` on markers whose text is
+        gone. Send `relocate: false` when you post exact markers next, so the run does not
+        move them; `match` is then null. A run already in progress returns
+        `409 screenshot_match_in_progress`. Missing uploads return
         `409 screenshot_upload_missing`. Invalid images are discarded and return
         `415 screenshot_invalid_image`.
       requestBody:
@@ -1944,12 +1981,18 @@ paths:
                 filename: { type: string, minLength: 1, maxLength: 255 }
                 width: { type: [integer, "null"], minimum: 1, maximum: 10000 }
                 height: { type: [integer, "null"], minimum: 1, maximum: 10000 }
+                relocate: { type: boolean, default: true, description: Queue a relocation run for the kept markers. }
       responses:
         "200":
-          description: Screenshot with its new image.
+          description: Screenshot with its new image, and the relocation run when one was queued.
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/ScreenshotResponse" }
+              schema:
+                type: object
+                required: [screenshot, match]
+                properties:
+                  screenshot: { $ref: "#/components/schemas/Screenshot" }
+                  match: { oneOf: [{ $ref: "#/components/schemas/ScreenshotMatch" }, { type: "null" }] }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -1957,6 +2000,148 @@ paths:
         "409": { $ref: "#/components/responses/Conflict" }
         "413": { $ref: "#/components/responses/PayloadTooLarge" }
         "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/projects/{projectId}/screenshots/coverage:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+    get:
+      operationId: getScreenshotCoverage
+      tags: [Screenshots]
+      summary: Count which strings have a screenshot
+      description: >-
+        Requires `strings:read`. Native projects only. Counts a branch's visible strings. A
+        string is covered when it has a `manual` marker (accepting an `auto` marker makes it
+        manual), pending when it has only `auto` markers, and uncovered otherwise. Files come
+        least covered first. Use it in CI to find screens that still need screenshots.
+      parameters:
+        - name: branch
+          in: query
+          description: Branch to count. Default `main`.
+          schema: { type: string, maxLength: 255 }
+      responses:
+        "200":
+          description: Coverage.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [coverage]
+                properties:
+                  coverage: { $ref: "#/components/schemas/ScreenshotCoverage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/projects/{projectId}/screenshots/{screenshotId}/matches:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - $ref: "#/components/parameters/ScreenshotId"
+    post:
+      operationId: createScreenshotMatch
+      tags: [Screenshots]
+      summary: Match strings to a screenshot automatically
+      description: >-
+        Requires `strings:write`. Native projects only. The screenshot must be `ready`. Queues
+        a run that reads the image, finds where each candidate string's text sits, and binds it
+        with an `auto` marker. Scope candidates with `filePath`, or with `stringIds` and `keys`
+        (at most 500 together), not both; with neither, every visible string is a candidate.
+        Strings that already have context are skipped unless it is older than
+        `overrideContextOlderThanDays`. Poll the run with GET. Returns
+        `503 screenshot_matching_unavailable` when matching is not configured and
+        `409 screenshot_match_in_progress` while another run on the screenshot is queued or running.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                filePath: { type: string, maxLength: 2048 }
+                stringIds:
+                  type: array
+                  maxItems: 500
+                  items: { type: string, format: uuid }
+                keys:
+                  type: array
+                  maxItems: 500
+                  items: { type: string, maxLength: 1000 }
+                overrideContextOlderThanDays: { type: [integer, "null"], minimum: 1, maximum: 3650 }
+      responses:
+        "202":
+          description: Queued run. A run whose message could not be queued comes back `failed` with error `enqueue_failed`.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [match]
+                properties:
+                  match: { $ref: "#/components/schemas/ScreenshotMatch" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/projects/{projectId}/screenshots/{screenshotId}/matches/{matchId}:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - $ref: "#/components/parameters/ScreenshotId"
+      - name: matchId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      operationId: getScreenshotMatch
+      tags: [Screenshots]
+      summary: Get an automatic match run
+      description: >-
+        Requires `strings:read`. Native projects only. `markers` lists the `auto` markers the
+        run placed that nobody has accepted or moved yet.
+      responses:
+        "200":
+          description: Match run.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [match]
+                properties:
+                  match: { $ref: "#/components/schemas/ScreenshotMatch" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/projects/{projectId}/screenshots/{screenshotId}/markers/{markerId}/accept:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - $ref: "#/components/parameters/ScreenshotId"
+      - $ref: "#/components/parameters/MarkerId"
+    post:
+      operationId: acceptScreenshotMarker
+      tags: [Screenshots]
+      summary: Accept an automatic marker
+      description: >-
+        Requires `strings:write`. Native projects only. Makes an `auto` marker `manual`, so the
+        string counts as covered and later matches do not move it. Posting a marker with a box
+        also makes it manual.
+      responses:
+        "200":
+          description: Accepted marker.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [marker]
+                properties:
+                  marker: { $ref: "#/components/schemas/ScreenshotMarker" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
         "503": { $ref: "#/components/responses/Unavailable" }
   /v1/projects/{projectId}/screenshots/{screenshotId}/markers:
     parameters:
@@ -4133,7 +4318,7 @@ components:
         marker: { $ref: "#/components/schemas/ScreenshotMarkerBox" }
     ScreenshotMarker:
       type: object
-      required: [id, screenshotId, stringId, key, filePath, marker, source]
+      required: [id, screenshotId, stringId, key, filePath, marker, source, missingFromImage]
       properties:
         id: { type: string, format: uuid }
         screenshotId: { type: string, format: uuid }
@@ -4141,7 +4326,13 @@ components:
         key: { type: string }
         filePath: { type: [string, "null"] }
         marker: { oneOf: [{ $ref: "#/components/schemas/ScreenshotMarkerBox" }, { type: "null" }] }
-        source: { type: string, enum: [manual, auto] }
+        source:
+          type: string
+          enum: [manual, auto]
+          description: "`auto` markers come from automatic matching and wait for review; accept one to make it `manual`."
+        missingFromImage:
+          type: boolean
+          description: A relocation run did not find this string's text on the screenshot's current image.
     Screenshot:
       type: object
       required: [id, name, filename, contentType, status, width, height, imageUrl, figmaUrl, source, markers, createdAt, updatedAt]
@@ -4197,6 +4388,48 @@ components:
         key: { type: string }
         filePath: { type: [string, "null"] }
         designUrl: { type: string, format: uri, description: The string's design link as stored. }
+    ScreenshotMatch:
+      type: object
+      required: [id, screenshotId, status, relocate, checkedStrings, boundStrings, missingStrings, error, markers, createdAt, updatedAt, completedAt]
+      properties:
+        id: { type: string, format: uuid }
+        screenshotId: { type: string, format: uuid }
+        status: { type: string, enum: [queued, in_progress, completed, failed] }
+        relocate: { type: boolean, description: The run an image replacement queued. }
+        checkedStrings: { type: [integer, "null"] }
+        boundStrings: { type: [integer, "null"] }
+        missingStrings: { type: [integer, "null"], description: For a relocation run, kept markers whose text was not found. }
+        error: { type: [string, "null"] }
+        markers:
+          type: array
+          items: { $ref: "#/components/schemas/ScreenshotMarker" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        completedAt: { type: [string, "null"], format: date-time }
+    ScreenshotCoverageCounts:
+      type: object
+      required: [totalStrings, coveredStrings, pendingStrings, uncoveredStrings]
+      properties:
+        totalStrings: { type: integer }
+        coveredStrings: { type: integer }
+        pendingStrings: { type: integer }
+        uncoveredStrings: { type: integer }
+    ScreenshotCoverage:
+      allOf:
+        - $ref: "#/components/schemas/ScreenshotCoverageCounts"
+        - type: object
+          required: [branch, files]
+          properties:
+            branch: { type: string }
+            files:
+              type: array
+              items:
+                allOf:
+                  - $ref: "#/components/schemas/ScreenshotCoverageCounts"
+                  - type: object
+                    required: [filePath]
+                    properties:
+                      filePath: { type: [string, "null"] }
     ScreenshotResponse:
       type: object
       required: [screenshot]

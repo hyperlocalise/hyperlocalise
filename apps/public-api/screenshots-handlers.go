@@ -26,6 +26,12 @@ var screenshotErrorResponses = []storeErrorResponse{
 	{errScreenshotNotReady, http.StatusConflict, "screenshot_not_ready", "Finalize the screenshot before replacing its image"},
 	{errScreenshotReplacementApplied, http.StatusConflict, "screenshot_replacement_already_applied", "This replacement is already the screenshot's image"},
 	{errScreenshotChanged, http.StatusConflict, "screenshot_changed", "The screenshot changed while the new image was uploading"},
+	{errScreenshotNameRequired, http.StatusBadRequest, "invalid_body", "Send a non-empty name"},
+	{errScreenshotMatchNotFound, http.StatusNotFound, "screenshot_match_not_found", "Screenshot match not found"},
+	{errScreenshotMatchingUnavailable, http.StatusServiceUnavailable, "screenshot_matching_unavailable", "Automatic screenshot matching is not configured"},
+	{errScreenshotMatchInProgress, http.StatusConflict, "screenshot_match_in_progress", "This screenshot already has a match in progress"},
+	{errScreenshotMatchScope, http.StatusBadRequest, "invalid_body", "Match by filePath, or by up to 500 stringIds and keys, not both; overrideContextOlderThanDays is 1 to 3650"},
+	{errSourceFileNotFound, http.StatusBadRequest, "invalid_file_path", "filePath does not match a project source file"},
 	{errScreenshotMarkerNeedsString, http.StatusBadRequest, "invalid_body", "Each marker picks a string with stringId, or key (and filePath when the key exists in more than one file)"},
 }
 
@@ -80,9 +86,10 @@ func (s apiServer) projectScreenshots(w http.ResponseWriter, r *http.Request) {
 	key := strings.TrimSpace(values.Get("key"))
 	filePath := strings.TrimSpace(values.Get("filePath"))
 	name := strings.TrimSpace(values.Get("name"))
+	needsReview, needsReviewOK := parseOptionalBool(values.Get("needsReview"))
 	status, statusOK := parseScreenshotStatus(values.Get("status"))
 	_, stringIDErr := uuid.Parse(stringID)
-	if !statusOK || len(key) > 1000 || len(filePath) > 2048 || utf8.RuneCountInString(name) > screenshotMaxNameRunes || (stringID != "" && stringIDErr != nil) ||
+	if !statusOK || !needsReviewOK || len(key) > 1000 || len(filePath) > 2048 || utf8.RuneCountInString(name) > screenshotMaxNameRunes || (stringID != "" && stringIDErr != nil) ||
 		(stringID != "" && key != "") {
 		writeError(w, http.StatusBadRequest, "invalid_query", "Filter with stringId or key, optional filePath, name and status=ready|upload_pending")
 		return
@@ -92,7 +99,7 @@ func (s apiServer) projectScreenshots(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	screenshots, total, err := s.store.listScreenshots(r.Context(), p, projectID, screenshotFilters{
-		StringID: stringID, Key: key, FilePath: filePath, Name: name, Status: status, Limit: page.Limit, Offset: page.Offset,
+		StringID: stringID, Key: key, FilePath: filePath, Name: name, Status: status, NeedsReview: needsReview, Limit: page.Limit, Offset: page.Offset,
 	})
 	if err != nil {
 		writeScreenshotError(w, err, "list screenshots")
@@ -142,7 +149,7 @@ func (s apiServer) createScreenshot(w http.ResponseWriter, r *http.Request, proj
 }
 
 func (s apiServer) projectScreenshot(w http.ResponseWriter, r *http.Request) {
-	if !allowMethods(w, r, http.MethodGet, http.MethodDelete) {
+	if !allowMethods(w, r, http.MethodGet, http.MethodPatch, http.MethodDelete) {
 		return
 	}
 	projectID, ok := pathID(w, r, "projectId")
@@ -154,11 +161,28 @@ func (s apiServer) projectScreenshot(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	permission := "strings:read"
-	if r.Method == http.MethodDelete {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		permission = "strings:write"
 	}
 	p, ok := s.authenticateWithStore(w, r, permission)
 	if !ok {
+		return
+	}
+	if r.Method == http.MethodPatch {
+		var body struct {
+			Name *string `json:"name"`
+		}
+		if !decodeJSONBody(w, r, &body) {
+			return
+		}
+		item, err := s.store.renameScreenshot(r.Context(), p, projectID, screenshotID, body.Name)
+		if err != nil {
+			writeScreenshotError(w, err, "rename screenshot")
+			return
+		}
+		writeJSON(w, http.StatusOK, struct {
+			Screenshot screenshot `json:"screenshot"`
+		}{item})
 		return
 	}
 	if r.Method == http.MethodDelete {
@@ -269,14 +293,12 @@ func (s apiServer) projectScreenshotReplacementFinalize(w http.ResponseWriter, r
 	if !decodeJSONBody(w, r, &body) {
 		return
 	}
-	item, err := s.store.finalizeScreenshotReplacement(r.Context(), p, projectID, screenshotID, replacementID, body)
+	result, err := s.store.finalizeScreenshotReplacement(r.Context(), p, projectID, screenshotID, replacementID, body)
 	if err != nil {
 		writeScreenshotError(w, err, "finalize screenshot replacement")
 		return
 	}
-	writeJSON(w, http.StatusOK, struct {
-		Screenshot screenshot `json:"screenshot"`
-	}{item})
+	writeJSON(w, http.StatusOK, result)
 }
 
 // projectScreenshotMarkers lists a screenshot's key markers (GET) or adds and moves them (POST).
@@ -360,4 +382,137 @@ func (s apiServer) projectScreenshotMarker(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// projectScreenshotMatches starts an automatic match that binds the strings whose text it finds
+// on the screenshot.
+func (s apiServer) projectScreenshotMatches(w http.ResponseWriter, r *http.Request) {
+	if !allowMethods(w, r, http.MethodPost) {
+		return
+	}
+	projectID, ok := pathID(w, r, "projectId")
+	if !ok {
+		return
+	}
+	screenshotID, ok := pathID(w, r, "screenshotId")
+	if !ok {
+		return
+	}
+	p, ok := s.authenticateWithStore(w, r, "strings:write")
+	if !ok {
+		return
+	}
+	var body screenshotMatchCreate
+	if !decodeJSONBody(w, r, &body) {
+		return
+	}
+	match, err := s.store.createScreenshotMatch(r.Context(), p, projectID, screenshotID, body)
+	if err != nil {
+		writeScreenshotError(w, err, "create screenshot match")
+		return
+	}
+	writeJSON(w, http.StatusAccepted, struct {
+		Match screenshotMatch `json:"match"`
+	}{match})
+}
+
+func (s apiServer) projectScreenshotMatch(w http.ResponseWriter, r *http.Request) {
+	if !allowMethods(w, r, http.MethodGet) {
+		return
+	}
+	projectID, ok := pathID(w, r, "projectId")
+	if !ok {
+		return
+	}
+	screenshotID, ok := pathID(w, r, "screenshotId")
+	if !ok {
+		return
+	}
+	matchID, ok := pathID(w, r, "matchId")
+	if !ok {
+		return
+	}
+	p, ok := s.authenticateWithStore(w, r, "strings:read")
+	if !ok {
+		return
+	}
+	match, err := s.store.getScreenshotMatch(r.Context(), p, projectID, screenshotID, matchID)
+	if err != nil {
+		writeScreenshotError(w, err, "get screenshot match")
+		return
+	}
+	writeJSON(w, http.StatusOK, struct {
+		Match screenshotMatch `json:"match"`
+	}{match})
+}
+
+// projectScreenshotMarkerAccept keeps an automatic marker by making it manual.
+func (s apiServer) projectScreenshotMarkerAccept(w http.ResponseWriter, r *http.Request) {
+	if !allowMethods(w, r, http.MethodPost) {
+		return
+	}
+	projectID, ok := pathID(w, r, "projectId")
+	if !ok {
+		return
+	}
+	screenshotID, ok := pathID(w, r, "screenshotId")
+	if !ok {
+		return
+	}
+	markerID, ok := pathID(w, r, "markerId")
+	if !ok {
+		return
+	}
+	p, ok := s.authenticateWithStore(w, r, "strings:write")
+	if !ok {
+		return
+	}
+	marker, err := s.store.acceptScreenshotMarker(r.Context(), p, projectID, screenshotID, markerID)
+	if err != nil {
+		writeScreenshotError(w, err, "accept screenshot marker")
+		return
+	}
+	writeJSON(w, http.StatusOK, struct {
+		Marker screenshotMarker `json:"marker"`
+	}{marker})
+}
+
+// projectScreenshotCoverage counts which strings have a screenshot.
+func (s apiServer) projectScreenshotCoverage(w http.ResponseWriter, r *http.Request) {
+	if !allowMethods(w, r, http.MethodGet) {
+		return
+	}
+	projectID, ok := pathID(w, r, "projectId")
+	if !ok {
+		return
+	}
+	p, ok := s.authenticateWithStore(w, r, "strings:read")
+	if !ok {
+		return
+	}
+	branch := strings.TrimSpace(r.URL.Query().Get("branch"))
+	if len(branch) > 255 {
+		writeError(w, http.StatusBadRequest, "invalid_query", "branch is at most 255 characters")
+		return
+	}
+	coverage, err := s.store.screenshotCoverage(r.Context(), p, projectID, branch)
+	if err != nil {
+		writeScreenshotError(w, err, "screenshot coverage")
+		return
+	}
+	writeJSON(w, http.StatusOK, struct {
+		Coverage screenshotCoverage `json:"coverage"`
+	}{coverage})
+}
+
+// parseOptionalBool reads true or false; empty is false.
+func parseOptionalBool(value string) (bool, bool) {
+	switch strings.TrimSpace(value) {
+	case "", "false":
+		return false, true
+	case "true":
+		return true, true
+	default:
+		return false, false
+	}
 }

@@ -18,6 +18,10 @@ type fakeScreenshotStore struct {
 	replacementCreate screenshotReplacementCreate
 	replacementFinal  screenshotReplacementFinalize
 	replacementID     string
+	renamedTo         *string
+	matchCreate       screenshotMatchCreate
+	matchID           string
+	coverageBranch    string
 	screenshotMarkers []screenshotMarkerInput
 	screenshotID      string
 	markerID          string
@@ -83,12 +87,55 @@ func (s *fakeScreenshotStore) createScreenshotReplacement(_ context.Context, _ p
 	}, nil
 }
 
-func (s *fakeScreenshotStore) finalizeScreenshotReplacement(_ context.Context, _ principal, _, screenshotID, replacementID string, input screenshotReplacementFinalize) (screenshot, error) {
+func (s *fakeScreenshotStore) finalizeScreenshotReplacement(_ context.Context, _ principal, _, screenshotID, replacementID string, input screenshotReplacementFinalize) (screenshotReplacementResult, error) {
 	s.screenshotID, s.replacementID, s.replacementFinal = screenshotID, replacementID, input
+	if s.screenshotErr != nil {
+		return screenshotReplacementResult{}, s.screenshotErr
+	}
+	return screenshotReplacementResult{
+		Screenshot: screenshot{ID: screenshotID, Filename: input.Filename, Status: "ready", Markers: []screenshotMarker{}},
+		Match:      &screenshotMatch{ID: "match-1", ScreenshotID: screenshotID, Status: "queued", Relocate: true, Markers: []screenshotMarker{}},
+	}, nil
+}
+
+func (s *fakeScreenshotStore) renameScreenshot(_ context.Context, _ principal, _, screenshotID string, name *string) (screenshot, error) {
+	s.screenshotID, s.renamedTo = screenshotID, name
 	if s.screenshotErr != nil {
 		return screenshot{}, s.screenshotErr
 	}
-	return screenshot{ID: screenshotID, Filename: input.Filename, Status: "ready", Markers: []screenshotMarker{}}, nil
+	return screenshot{ID: screenshotID, Name: name, Status: "ready", Markers: []screenshotMarker{}}, nil
+}
+
+func (s *fakeScreenshotStore) createScreenshotMatch(_ context.Context, _ principal, _, screenshotID string, input screenshotMatchCreate) (screenshotMatch, error) {
+	s.screenshotID, s.matchCreate = screenshotID, input
+	if s.screenshotErr != nil {
+		return screenshotMatch{}, s.screenshotErr
+	}
+	return screenshotMatch{ID: "match-1", ScreenshotID: screenshotID, Status: "queued", Markers: []screenshotMarker{}}, nil
+}
+
+func (s *fakeScreenshotStore) getScreenshotMatch(_ context.Context, _ principal, _, screenshotID, matchID string) (screenshotMatch, error) {
+	s.screenshotID, s.matchID = screenshotID, matchID
+	if s.screenshotErr != nil {
+		return screenshotMatch{}, s.screenshotErr
+	}
+	return screenshotMatch{ID: matchID, ScreenshotID: screenshotID, Status: "completed", Markers: []screenshotMarker{}}, nil
+}
+
+func (s *fakeScreenshotStore) acceptScreenshotMarker(_ context.Context, _ principal, _, screenshotID, markerID string) (screenshotMarker, error) {
+	s.screenshotID, s.markerID = screenshotID, markerID
+	if s.screenshotErr != nil {
+		return screenshotMarker{}, s.screenshotErr
+	}
+	return screenshotMarker{ID: markerID, ScreenshotID: screenshotID, Source: "manual"}, nil
+}
+
+func (s *fakeScreenshotStore) screenshotCoverage(_ context.Context, _ principal, _, branch string) (screenshotCoverage, error) {
+	s.coverageBranch = branch
+	if s.screenshotErr != nil {
+		return screenshotCoverage{}, s.screenshotErr
+	}
+	return screenshotCoverage{Branch: "main", Files: []screenshotCoverageFile{}}, nil
 }
 
 func (s *fakeScreenshotStore) deleteScreenshot(_ context.Context, _ principal, _, screenshotID string) error {
@@ -154,12 +201,95 @@ func TestScreenshotRoutes(t *testing.T) {
 		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
 		require.Equal(t, replacementID, store.replacementID)
 		require.Equal(t, 4, *store.replacementFinal.Width)
+		require.Contains(t, w.Body.String(), `"match":{"id":"match-1"`)
+
+		w = sendResource(t, resourcePrincipal(writeScopes...), store, http.MethodPost,
+			"/v1/projects/project-1/screenshots/"+shotID+"/replacement/"+replacementID+"/finalize", `{"filename":"a.png","relocate":false}`)
+		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+		require.False(t, *store.replacementFinal.Relocate)
 
 		store.screenshotErr = errScreenshotNotReady
 		w = sendResource(t, resourcePrincipal(writeScopes...), store, http.MethodPost,
 			"/v1/projects/project-1/screenshots/"+shotID+"/replacement", `{"filename":"a.png","contentType":"image/png","byteSize":12}`)
 		require.Equal(t, http.StatusConflict, w.Code)
 		require.Contains(t, w.Body.String(), "screenshot_not_ready")
+	})
+
+	t.Run("rename needs write and a name", func(t *testing.T) {
+		w := sendResource(t, resourcePrincipal(readScopes...), &fakeResourceStore{}, http.MethodPatch,
+			"/v1/projects/project-1/screenshots/"+shotID, `{"name":"Checkout"}`)
+		require.Equal(t, http.StatusForbidden, w.Code)
+
+		store := &fakeResourceStore{}
+		w = sendResource(t, resourcePrincipal(writeScopes...), store, http.MethodPatch,
+			"/v1/projects/project-1/screenshots/"+shotID, `{"name":"Checkout"}`)
+		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+		require.Equal(t, "Checkout", *store.renamedTo)
+
+		store.screenshotErr = errScreenshotNameRequired
+		w = sendResource(t, resourcePrincipal(writeScopes...), store, http.MethodPatch,
+			"/v1/projects/project-1/screenshots/"+shotID, `{"name":" "}`)
+		require.Equal(t, http.StatusBadRequest, w.Code)
+	})
+
+	t.Run("matches start, read and map errors", func(t *testing.T) {
+		matchID := "6c0c0a2b-1740-4a1b-8c10-da370a090700"
+		store := &fakeResourceStore{}
+		w := sendResource(t, resourcePrincipal(writeScopes...), store, http.MethodPost,
+			"/v1/projects/project-1/screenshots/"+shotID+"/matches", `{"keys":["checkout.pay"],"overrideContextOlderThanDays":30}`)
+		require.Equal(t, http.StatusAccepted, w.Code, w.Body.String())
+		require.Equal(t, []string{"checkout.pay"}, store.matchCreate.Keys)
+		require.Equal(t, 30, *store.matchCreate.OverrideContextOlderThanDays)
+		require.Contains(t, w.Body.String(), `"match":{"id":"match-1"`)
+
+		w = sendResource(t, resourcePrincipal(readScopes...), store, http.MethodGet,
+			"/v1/projects/project-1/screenshots/"+shotID+"/matches/"+matchID, "")
+		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+		require.Equal(t, matchID, store.matchID)
+
+		for err, want := range map[error]int{
+			errScreenshotMatchingUnavailable: http.StatusServiceUnavailable,
+			errScreenshotMatchInProgress:     http.StatusConflict,
+			errScreenshotMatchScope:          http.StatusBadRequest,
+			errSourceFileNotFound:            http.StatusBadRequest,
+		} {
+			store.screenshotErr = err
+			w = sendResource(t, resourcePrincipal(writeScopes...), store, http.MethodPost,
+				"/v1/projects/project-1/screenshots/"+shotID+"/matches", `{}`)
+			require.Equal(t, want, w.Code, err.Error())
+		}
+		store.screenshotErr = errScreenshotMatchNotFound
+		w = sendResource(t, resourcePrincipal(readScopes...), store, http.MethodGet,
+			"/v1/projects/project-1/screenshots/"+shotID+"/matches/"+matchID, "")
+		require.Equal(t, http.StatusNotFound, w.Code)
+		require.Contains(t, w.Body.String(), "screenshot_match_not_found")
+	})
+
+	t.Run("accept a marker", func(t *testing.T) {
+		store := &fakeResourceStore{}
+		w := sendResource(t, resourcePrincipal(writeScopes...), store, http.MethodPost,
+			"/v1/projects/project-1/screenshots/"+shotID+"/markers/"+markerID+"/accept", "")
+		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+		require.Equal(t, markerID, store.markerID)
+		require.Contains(t, w.Body.String(), `"source":"manual"`)
+	})
+
+	t.Run("coverage and needsReview filter", func(t *testing.T) {
+		store := &fakeResourceStore{}
+		w := sendResource(t, resourcePrincipal(readScopes...), store, http.MethodGet,
+			"/v1/projects/project-1/screenshots/coverage?branch=release", "")
+		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+		require.Equal(t, "release", store.coverageBranch)
+		require.Contains(t, w.Body.String(), `"coverage":{"branch":"main"`)
+
+		w = sendResource(t, resourcePrincipal(readScopes...), store, http.MethodGet,
+			"/v1/projects/project-1/screenshots?needsReview=true", "")
+		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+		require.True(t, store.screenshotFilters.NeedsReview)
+
+		w = sendResource(t, resourcePrincipal(readScopes...), store, http.MethodGet,
+			"/v1/projects/project-1/screenshots?needsReview=yes", "")
+		require.Equal(t, http.StatusBadRequest, w.Code)
 	})
 
 	t.Run("list rejects mixed stringId and key", func(t *testing.T) {
