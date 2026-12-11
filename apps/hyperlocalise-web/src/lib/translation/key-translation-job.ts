@@ -48,8 +48,16 @@ import {
   listCachedProjectStringRepositoryContexts,
   stringContextKey,
 } from "@/lib/projects/string-context/project-string-context-service";
-import type { StringTranslationJobResult } from "@/lib/translation/domain";
-import { resolveWorkspaceKnowledgeFlag } from "@/lib/flags/workspace-flags";
+import type {
+  StringTranslationJobResult,
+  StringTranslationVisualContext,
+} from "@/lib/translation/domain";
+import {
+  resolveWorkspaceKnowledgeFlag,
+  resolveWorkspaceTranslateVisualContextFlag,
+} from "@/lib/flags/workspace-flags";
+import { loadQeVisualContext, type QeLoadVisualContext } from "@/lib/qa/quality-visual-context";
+import { countSourceWords } from "@/lib/reporting/word-analysis";
 import { loadProjectPretranslationPolicy } from "@/lib/projects/load-project-pretranslation-policy";
 import {
   DEFAULT_PRETRANSLATION_POLICY,
@@ -642,6 +650,18 @@ function fuzzyMatchesBySourceText(
   return bySourceText;
 }
 
+/**
+ * Most words a string may have for its bound screenshot to go with its translation. Short UI
+ * strings ("Save", "Home", "Sign in") are the ones whose meaning the text alone leaves open.
+ */
+export const VISUAL_CONTEXT_MAX_SOURCE_WORDS = 3;
+
+/** Whether a string is short enough for its screenshot to go with its translation. */
+export function isShortUiString(sourceText: string, sourceLocale: string): boolean {
+  const words = countSourceWords(sourceText, sourceLocale);
+  return words !== null && words > 0 && words <= VISUAL_CONTEXT_MAX_SOURCE_WORDS;
+}
+
 /** Most characters of saved repository context sent with a string, so prompts stay small. */
 export const MAX_REPOSITORY_CONTEXT_PROMPT_LENGTH = 2000;
 
@@ -694,6 +714,10 @@ export async function translateKeyBatch(input: {
   fuzzyMatches?: Record<string, KeyMemoryFuzzyMatches>;
   recordProvenance: boolean;
   items: KeyTranslationJobPlan["items"];
+  /** Whether bound screenshots go with short strings; the workspace flag by default. Tests replace it. */
+  visualContextEnabled?: (input: { organizationId: string }) => Promise<boolean>;
+  /** Loads the screenshot each string is bound to; tests replace it. */
+  loadVisualContext?: QeLoadVisualContext;
 }): Promise<KeyTranslationBatchResult> {
   const result: KeyTranslationBatchResult = { translated: {}, failed: {}, tokenUsage: null };
   const countFailed = (locales: string[]) => {
@@ -850,6 +874,17 @@ export async function translateKeyBatch(input: {
     countFailed(modelItems.flatMap((item) => item.targetLocales));
     return result;
   }
+  const visualContexts = await loadShortStringVisualContexts({
+    organizationId: input.organizationId,
+    projectId: input.projectId,
+    sourceLocale: input.sourceLocale,
+    keys: modelItems.flatMap((item) => {
+      const key = keysById.get(item.translationKeyId);
+      return key && !key.isHidden ? [key] : [];
+    }),
+    enabled: input.visualContextEnabled ?? resolveWorkspaceTranslateVisualContextFlag,
+    load: input.loadVisualContext ?? loadQeVisualContext,
+  });
   const contextBuilder = new TranslationContextBuilder();
   let provenancePending = input.recordProvenance;
 
@@ -920,6 +955,7 @@ export async function translateKeyBatch(input: {
         try {
           translation = await generator.translateStringJob({
             ...request,
+            visualContext: visualContexts.get(key.id) ?? null,
             jobInput: {
               ...request.jobInput,
               targetLocales,
@@ -1055,6 +1091,37 @@ export async function translateKeyBatch(input: {
   });
 
   return result;
+}
+
+/**
+ * The screenshots bound to the batch's short strings, by key id, when the workspace sends them. Uses
+ * QA's loader and limits (5 MB inline, 32 screenshots a step); a string without a readable
+ * screenshot is translated on text alone, and so is every string when loading fails.
+ */
+async function loadShortStringVisualContexts(input: {
+  organizationId: string;
+  projectId: string;
+  sourceLocale: string;
+  keys: ReadonlyArray<{ id: string; sourceText: string }>;
+  enabled: (input: { organizationId: string }) => Promise<boolean>;
+  load: QeLoadVisualContext;
+}): Promise<Map<string, StringTranslationVisualContext>> {
+  const short = input.keys.filter((key) => isShortUiString(key.sourceText, input.sourceLocale));
+  if (short.length === 0) return new Map();
+  try {
+    if (!(await input.enabled({ organizationId: input.organizationId }))) return new Map();
+    return await input.load({
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      translationKeyIds: short.map((key) => key.id),
+    });
+  } catch (error) {
+    console.warn("[key-translation-job] screenshots could not be loaded", {
+      projectId: input.projectId,
+      error: error instanceof Error ? error.name : "unknown error",
+    });
+    return new Map();
+  }
 }
 
 /**

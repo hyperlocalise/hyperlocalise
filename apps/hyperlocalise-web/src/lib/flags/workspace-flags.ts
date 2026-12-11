@@ -31,6 +31,7 @@ import {
   WORKSPACE_GLOSSARY_SEARCH_FLAG,
   WORKSPACE_HYPERLAB_FLAG,
   WORKSPACE_QE_VISUAL_CONTEXT_FLAG,
+  WORKSPACE_TRANSLATE_VISUAL_CONTEXT_FLAG,
   WORKSPACE_VISUAL_MOCK_FLAG,
   type WorkosFlagEntities,
   type WorkspaceFeatureFlagState,
@@ -84,6 +85,13 @@ export const workspaceQeVisualContextFlag = flag<boolean, WorkosFlagEntities>({
   key: WORKSPACE_QE_VISUAL_CONTEXT_FLAG,
   defaultValue: false,
   description: "Send bound screenshots with the QA scan's quality estimate to Gemini Decision 1.",
+  adapter: workosAdapter(),
+});
+
+export const workspaceTranslateVisualContextFlag = flag<boolean, WorkosFlagEntities>({
+  key: WORKSPACE_TRANSLATE_VISUAL_CONTEXT_FLAG,
+  defaultValue: false,
+  description: "Send bound screenshots of short UI strings with their AI translation.",
   adapter: workosAdapter(),
 });
 
@@ -269,6 +277,13 @@ export async function resolveWorkspaceQeVisualContextFlag(input: {
   organizationId: string;
 }): Promise<boolean> {
   return resolveOrganizationWorkspaceFlag(workspaceQeVisualContextFlag, input);
+}
+
+/** Whether a string translation job may send bound screenshots with short UI strings. */
+export async function resolveWorkspaceTranslateVisualContextFlag(input: {
+  organizationId: string;
+}): Promise<boolean> {
+  return resolveOrganizationWorkspaceFlag(workspaceTranslateVisualContextFlag, input);
 }
 
 export async function getWorkspaceFeatureFlagEnabled(
