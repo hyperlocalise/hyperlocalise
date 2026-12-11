@@ -165,6 +165,8 @@ type resourceStore interface {
 	createScreenshot(context.Context, principal, string, screenshotCreate) (screenshotCreateResult, error)
 	finalizeScreenshot(context.Context, principal, string, string, screenshotFinalize) (screenshot, error)
 	deleteScreenshot(context.Context, principal, string, string) error
+	createScreenshotReplacement(context.Context, principal, string, string, screenshotReplacementCreate) (screenshotReplacementCreateResult, error)
+	finalizeScreenshotReplacement(context.Context, principal, string, string, string, screenshotReplacementFinalize) (screenshot, error)
 	upsertScreenshotMarkers(context.Context, principal, string, string, []screenshotMarkerInput) ([]screenshotMarker, error)
 	deleteScreenshotMarker(context.Context, principal, string, string, string) error
 	listFigmaAttachments(context.Context, principal, string, figmaAttachmentFilters) ([]figmaAttachment, int, error)

@@ -1,0 +1,112 @@
+---
+title: "screenshots"
+description: "Upload screenshots from CI and bind them to string keys, with no OCR. List and delete project screenshots."
+---
+
+## Usage
+
+```bash
+hyperlocalise screenshots upload <glob>... [flags]
+hyperlocalise screenshots list [flags]
+hyperlocalise screenshots delete <id-or-name>... [flags]
+```
+
+The commands call the public API. They work on native projects only.
+
+## Authentication
+
+Use a project API key with `files:write`, or `strings:write`. `list` needs only `files:read` or `strings:read`.
+
+- The key comes from `HYPERLOCALISE_API_KEY`, or the env var that `hyperlocalise.api_key_env` names in `i18n.yml`.
+- The project comes from `--project`, `hyperlocalise.project_id`, or `HYPERLOCALISE_PROJECT_ID`.
+- The commands read `i18n.yml` when it exists. They also run without it.
+
+## upload
+
+`upload` sends every PNG, JPEG, or WebP image that the globs match. It skips other files.
+
+For each image:
+
+1. If a `ready` screenshot in the project has the same name, the CLI replaces its image. The screenshot keeps its name and its markers.
+2. Otherwise the CLI creates a screenshot with that name.
+3. The CLI then sets the image's markers.
+
+### Names
+
+`--name-from path` (the default) names a screenshot after its path below the glob's base folder, without the extension. `shots/checkout/pay.png` from `shots/**/*.png` becomes `checkout/pay`.
+
+`--name-from file` uses the file name without the extension. Two images with the same name in one upload are an error.
+
+A `name` in the markers file wins over both.
+
+### Markers
+
+The CLI reads markers from `<image>.markers.json` beside each image. The [test-runner helpers](/cli/guides/screenshots-from-ci) write that file. Pass `--markers <file.json>` instead when you upload one image.
+
+Both use the public API's marker shape:
+
+```json
+{
+  "name": "checkout",
+  "markers": [
+    { "key": "checkout.pay", "marker": { "left": 10, "top": 20, "width": 30, "height": 5 } },
+    { "key": "checkout.total", "filePath": "locales/en.json" }
+  ]
+}
+```
+
+- Each marker picks a string with `stringId`, or `key`. Add `filePath` when the key exists in more than one file.
+- `marker` is a box in percent of the image. Leave it out to bind the key without a box.
+- A screenshot holds at most 1,000 markers.
+
+When the CLI replaces an image, it sends every marker with a box, so boxes move to where the text now renders. It skips a marker without a box for a key the screenshot already binds, so it never clears a box someone drew.
+
+### Match scope
+
+`--match` sets how keys resolve. Nothing runs OCR.
+
+| Value | Effect |
+| --- | --- |
+| `project` | Keys resolve across the project. Default. |
+| `file:<path>` | Keys without a `filePath` resolve in this source file. |
+| `keys:<k1,k2,..>` | Also bind these keys to every image, without a box. |
+
+### Flags
+
+- `--name-from`: `path` or `file`. Default: `path`
+- `--markers`: markers file for a single image
+- `--match`: `project`, `file:<path>`, or `keys:<k1,k2,..>`. Default: `project`
+- `--dry-run`: plan the upload and validate markers. Makes no API calls and needs no API key.
+- `--project`, `--config`, `--api-url`, `--output` (`text` or `json`)
+
+The command exits non-zero when one or more images fail. The others still upload.
+
+## list
+
+```bash
+hyperlocalise screenshots list [--name <name>] [--key <key> [--file-path <path>]] [--output json]
+```
+
+Prints each screenshot's id, status, name, file name, and marker count, newest first.
+
+## delete
+
+```bash
+hyperlocalise screenshots delete <id-or-name>... [--dry-run]
+```
+
+An argument that is a screenshot id deletes that screenshot. Any other argument deletes every screenshot with that exact name. A name that matches nothing is an error. `--dry-run` prints what it would delete.
+
+## Examples
+
+```bash
+hyperlocalise screenshots upload "hyperlocalise-screenshots/**/*.png"
+hyperlocalise screenshots upload shots/checkout.png --markers checkout.markers.json --match file:locales/en.json
+hyperlocalise screenshots list --key checkout.pay
+hyperlocalise screenshots delete checkout --dry-run
+```
+
+## See also
+
+- [Screenshots from CI](/cli/guides/screenshots-from-ci)
+- [Strings, screenshots, and key jobs API](/platform/developers/strings-and-key-jobs)

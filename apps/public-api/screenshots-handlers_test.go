@@ -15,6 +15,9 @@ type fakeScreenshotStore struct {
 	screenshot        screenshot
 	screenshotCreate  screenshotCreate
 	screenshotFinal   screenshotFinalize
+	replacementCreate screenshotReplacementCreate
+	replacementFinal  screenshotReplacementFinalize
+	replacementID     string
 	screenshotMarkers []screenshotMarkerInput
 	screenshotID      string
 	markerID          string
@@ -69,6 +72,25 @@ func (s *fakeScreenshotStore) finalizeScreenshot(_ context.Context, _ principal,
 	return item, nil
 }
 
+func (s *fakeScreenshotStore) createScreenshotReplacement(_ context.Context, _ principal, _, screenshotID string, input screenshotReplacementCreate) (screenshotReplacementCreateResult, error) {
+	s.screenshotID, s.replacementCreate = screenshotID, input
+	if s.screenshotErr != nil {
+		return screenshotReplacementCreateResult{}, s.screenshotErr
+	}
+	return screenshotReplacementCreateResult{
+		Replacement: screenshotReplacement{ID: "replacement-1", Filename: input.Filename},
+		Upload:      screenshotUpload{URL: "https://objects.test/upload", Method: http.MethodPut},
+	}, nil
+}
+
+func (s *fakeScreenshotStore) finalizeScreenshotReplacement(_ context.Context, _ principal, _, screenshotID, replacementID string, input screenshotReplacementFinalize) (screenshot, error) {
+	s.screenshotID, s.replacementID, s.replacementFinal = screenshotID, replacementID, input
+	if s.screenshotErr != nil {
+		return screenshot{}, s.screenshotErr
+	}
+	return screenshot{ID: screenshotID, Filename: input.Filename, Status: "ready", Markers: []screenshotMarker{}}, nil
+}
+
 func (s *fakeScreenshotStore) deleteScreenshot(_ context.Context, _ principal, _, screenshotID string) error {
 	s.screenshotID, s.deletedScreenshot = screenshotID, true
 	return s.screenshotErr
@@ -104,6 +126,40 @@ func TestScreenshotRoutes(t *testing.T) {
 		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
 		require.Equal(t, screenshotFilters{StringID: shotID, Status: "ready", Limit: 10}, store.screenshotFilters)
 		require.Contains(t, w.Body.String(), `"pagination":{"offset":0,"limit":10,"total":1}`)
+	})
+
+	t.Run("list filters by name", func(t *testing.T) {
+		store := &fakeResourceStore{}
+		w := sendResource(t, resourcePrincipal(readScopes...), store, http.MethodGet,
+			"/v1/projects/project-1/screenshots?name=Checkout%20page", "")
+		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+		require.Equal(t, "Checkout page", store.screenshotFilters.Name)
+	})
+
+	t.Run("replacement signs an upload and finalizes", func(t *testing.T) {
+		replacementID := "7d0d1b3c-2850-4a2c-8d21-eb480a1a0800"
+		w := sendResource(t, resourcePrincipal(readScopes...), &fakeResourceStore{}, http.MethodPost,
+			"/v1/projects/project-1/screenshots/"+shotID+"/replacement", `{"filename":"a.png","contentType":"image/png","byteSize":12}`)
+		require.Equal(t, http.StatusForbidden, w.Code)
+
+		store := &fakeResourceStore{}
+		w = sendResource(t, resourcePrincipal(writeScopes...), store, http.MethodPost,
+			"/v1/projects/project-1/screenshots/"+shotID+"/replacement", `{"filename":"a.png","contentType":"image/png","byteSize":12}`)
+		require.Equal(t, http.StatusCreated, w.Code, w.Body.String())
+		require.Equal(t, int64(12), store.replacementCreate.ByteSize)
+		require.Contains(t, w.Body.String(), `"replacement":{"id":"replacement-1","filename":"a.png"}`)
+
+		w = sendResource(t, resourcePrincipal(writeScopes...), store, http.MethodPost,
+			"/v1/projects/project-1/screenshots/"+shotID+"/replacement/"+replacementID+"/finalize", `{"filename":"a.png","width":4}`)
+		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+		require.Equal(t, replacementID, store.replacementID)
+		require.Equal(t, 4, *store.replacementFinal.Width)
+
+		store.screenshotErr = errScreenshotNotReady
+		w = sendResource(t, resourcePrincipal(writeScopes...), store, http.MethodPost,
+			"/v1/projects/project-1/screenshots/"+shotID+"/replacement", `{"filename":"a.png","contentType":"image/png","byteSize":12}`)
+		require.Equal(t, http.StatusConflict, w.Code)
+		require.Contains(t, w.Body.String(), "screenshot_not_ready")
 	})
 
 	t.Run("list rejects mixed stringId and key", func(t *testing.T) {

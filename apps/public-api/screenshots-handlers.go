@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 )
@@ -22,6 +23,9 @@ var screenshotErrorResponses = []storeErrorResponse{
 	{errScreenshotInvalidDimensions, http.StatusBadRequest, "invalid_body", "Screenshot width and height must be positive and within the supported limit"},
 	{errScreenshotAmbiguousKey, http.StatusBadRequest, "ambiguous_key", "This key exists in more than one file; pass stringId or filePath"},
 	{errTooManyScreenshotMarkers, http.StatusBadRequest, "too_many_markers", "A screenshot holds at most 1,000 markers"},
+	{errScreenshotNotReady, http.StatusConflict, "screenshot_not_ready", "Finalize the screenshot before replacing its image"},
+	{errScreenshotReplacementApplied, http.StatusConflict, "screenshot_replacement_already_applied", "This replacement is already the screenshot's image"},
+	{errScreenshotChanged, http.StatusConflict, "screenshot_changed", "The screenshot changed while the new image was uploading"},
 	{errScreenshotMarkerNeedsString, http.StatusBadRequest, "invalid_body", "Each marker picks a string with stringId, or key (and filePath when the key exists in more than one file)"},
 }
 
@@ -75,11 +79,12 @@ func (s apiServer) projectScreenshots(w http.ResponseWriter, r *http.Request) {
 	stringID := strings.TrimSpace(values.Get("stringId"))
 	key := strings.TrimSpace(values.Get("key"))
 	filePath := strings.TrimSpace(values.Get("filePath"))
+	name := strings.TrimSpace(values.Get("name"))
 	status, statusOK := parseScreenshotStatus(values.Get("status"))
 	_, stringIDErr := uuid.Parse(stringID)
-	if !statusOK || len(key) > 1000 || len(filePath) > 2048 || (stringID != "" && stringIDErr != nil) ||
+	if !statusOK || len(key) > 1000 || len(filePath) > 2048 || utf8.RuneCountInString(name) > screenshotMaxNameRunes || (stringID != "" && stringIDErr != nil) ||
 		(stringID != "" && key != "") {
-		writeError(w, http.StatusBadRequest, "invalid_query", "Filter with stringId or key, optional filePath and status=ready|upload_pending")
+		writeError(w, http.StatusBadRequest, "invalid_query", "Filter with stringId or key, optional filePath, name and status=ready|upload_pending")
 		return
 	}
 	if filePath != "" && stringID == "" && key == "" {
@@ -87,7 +92,7 @@ func (s apiServer) projectScreenshots(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	screenshots, total, err := s.store.listScreenshots(r.Context(), p, projectID, screenshotFilters{
-		StringID: stringID, Key: key, FilePath: filePath, Status: status, Limit: page.Limit, Offset: page.Offset,
+		StringID: stringID, Key: key, FilePath: filePath, Name: name, Status: status, Limit: page.Limit, Offset: page.Offset,
 	})
 	if err != nil {
 		writeScreenshotError(w, err, "list screenshots")
@@ -197,6 +202,76 @@ func (s apiServer) projectScreenshotFinalize(w http.ResponseWriter, r *http.Requ
 	item, err := s.store.finalizeScreenshot(r.Context(), p, projectID, screenshotID, body)
 	if err != nil {
 		writeScreenshotError(w, err, "finalize screenshot")
+		return
+	}
+	writeJSON(w, http.StatusOK, struct {
+		Screenshot screenshot `json:"screenshot"`
+	}{item})
+}
+
+// projectScreenshotReplacement signs an upload for a new image of a ready screenshot.
+func (s apiServer) projectScreenshotReplacement(w http.ResponseWriter, r *http.Request) {
+	if !allowMethods(w, r, http.MethodPost) {
+		return
+	}
+	projectID, ok := pathID(w, r, "projectId")
+	if !ok {
+		return
+	}
+	screenshotID, ok := pathID(w, r, "screenshotId")
+	if !ok {
+		return
+	}
+	p, ok := s.authenticateWithStore(w, r, "strings:write")
+	if !ok {
+		return
+	}
+	var body struct {
+		Filename    string `json:"filename"`
+		ContentType string `json:"contentType"`
+		ByteSize    int64  `json:"byteSize"`
+	}
+	if !decodeJSONBody(w, r, &body) {
+		return
+	}
+	result, err := s.store.createScreenshotReplacement(r.Context(), p, projectID, screenshotID, screenshotReplacementCreate{
+		Filename: body.Filename, ContentType: body.ContentType, ByteSize: body.ByteSize,
+	})
+	if err != nil {
+		writeScreenshotError(w, err, "create screenshot replacement")
+		return
+	}
+	writeJSON(w, http.StatusCreated, result)
+}
+
+// projectScreenshotReplacementFinalize swaps in the uploaded image and keeps the markers.
+func (s apiServer) projectScreenshotReplacementFinalize(w http.ResponseWriter, r *http.Request) {
+	if !allowMethods(w, r, http.MethodPost) {
+		return
+	}
+	projectID, ok := pathID(w, r, "projectId")
+	if !ok {
+		return
+	}
+	screenshotID, ok := pathID(w, r, "screenshotId")
+	if !ok {
+		return
+	}
+	replacementID, ok := pathID(w, r, "replacementId")
+	if !ok {
+		return
+	}
+	p, ok := s.authenticateWithStore(w, r, "strings:write")
+	if !ok {
+		return
+	}
+	var body screenshotReplacementFinalize
+	if !decodeJSONBody(w, r, &body) {
+		return
+	}
+	item, err := s.store.finalizeScreenshotReplacement(r.Context(), p, projectID, screenshotID, replacementID, body)
+	if err != nil {
+		writeScreenshotError(w, err, "finalize screenshot replacement")
 		return
 	}
 	writeJSON(w, http.StatusOK, struct {

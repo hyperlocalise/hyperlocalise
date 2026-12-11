@@ -1452,6 +1452,10 @@ paths:
           in: query
           description: With `key`, only markers in this source file.
           schema: { type: string, maxLength: 2048 }
+        - name: name
+          in: query
+          description: Only screenshots with exactly this name. The CLI uses it to find the screenshot an upload replaces.
+          schema: { type: string, maxLength: 256 }
         - name: status
           in: query
           schema: { type: string, enum: [ready, upload_pending] }
@@ -1860,6 +1864,89 @@ paths:
       responses:
         "200":
           description: Ready screenshot.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScreenshotResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/projects/{projectId}/screenshots/{screenshotId}/replacement:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - $ref: "#/components/parameters/ScreenshotId"
+    post:
+      operationId: createScreenshotReplacement
+      tags: [Screenshots]
+      summary: Start replacing a screenshot's image
+      description: >-
+        Requires `strings:write`. Native projects only. The screenshot must be `ready`, or the
+        service returns `409 screenshot_not_ready`. Returns a replacement id and a time-limited
+        PUT URL. PUT the new image bytes with the returned headers, then finalize the
+        replacement. Nothing changes until then.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [filename, contentType, byteSize]
+              properties:
+                filename: { type: string, minLength: 1, maxLength: 255, description: A PNG, JPEG, or WebP file name. Spaces become underscores. }
+                contentType: { type: string, enum: [image/png, image/jpeg, image/jpg, image/webp] }
+                byteSize: { type: integer, format: int64, minimum: 1, maximum: 10485760 }
+      responses:
+        "201":
+          description: Replacement and upload request.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScreenshotReplacementCreateResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/projects/{projectId}/screenshots/{screenshotId}/replacement/{replacementId}/finalize:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - $ref: "#/components/parameters/ScreenshotId"
+      - name: replacementId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      operationId: finalizeScreenshotReplacement
+      tags: [Screenshots]
+      summary: Finalize a screenshot image replacement
+      description: >-
+        Requires `strings:write`. Native projects only. Swaps in the uploaded image and keeps
+        the screenshot's name and every marker. Marker boxes stay where they were; send new
+        markers to move them. `filename` is the one the replacement response returned. Width
+        and height come from the image unless you send them. Missing uploads return
+        `409 screenshot_upload_missing`. Invalid images are discarded and return
+        `415 screenshot_invalid_image`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [filename]
+              properties:
+                filename: { type: string, minLength: 1, maxLength: 255 }
+                width: { type: [integer, "null"], minimum: 1, maximum: 10000 }
+                height: { type: [integer, "null"], minimum: 1, maximum: 10000 }
+      responses:
+        "200":
+          description: Screenshot with its new image.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ScreenshotResponse" }
@@ -4132,6 +4219,17 @@ components:
       required: [screenshot, upload]
       properties:
         screenshot: { $ref: "#/components/schemas/Screenshot" }
+        upload: { $ref: "#/components/schemas/ScreenshotUpload" }
+    ScreenshotReplacementCreateResult:
+      type: object
+      required: [replacement, upload]
+      properties:
+        replacement:
+          type: object
+          required: [id, filename]
+          properties:
+            id: { type: string, format: uuid }
+            filename: { type: string, description: The sanitized file name to send to finalize. }
         upload: { $ref: "#/components/schemas/ScreenshotUpload" }
     Translation:
       type: object

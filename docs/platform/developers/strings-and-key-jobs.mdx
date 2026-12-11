@@ -148,7 +148,9 @@ curl --fail-with-body \
 
 Each marker picks a string with `stringId`, or `key` (and `filePath` when the key exists in more than one file). A missing `filePath` on an ambiguous key returns `400 ambiguous_key`. List a screenshot's markers with `GET .../screenshots/{screenshotId}/markers`, and add or replace them later with `POST` on the same path. Delete one marker or the whole screenshot with `DELETE`.
 
-List screenshots with `GET .../screenshots`. Filter with `stringId` or `key`. Figma-synced frames appear here with `figmaUrl`; this API does not write Figma fields. The [Figma plugin](/platform/connections/figma) still syncs frames on its own.
+To replace a screenshot's image and keep its markers, `POST .../screenshots/{screenshotId}/replacement` with `filename`, `contentType`, and `byteSize`. PUT the image to `upload.url`, then `POST .../replacement/{replacementId}/finalize` with the `filename` the response returned. Boxes stay where they were; post new markers to move them. The CLI's [`screenshots upload`](/cli/commands/screenshots) does this for you when a screenshot with the same name exists.
+
+List screenshots with `GET .../screenshots`. Filter with `stringId` or `key`, or with `name` for an exact screenshot name. Figma-synced frames appear here with `figmaUrl`; this API does not write Figma fields. The [Figma plugin](/platform/connections/figma) still syncs frames on its own.
 
 Without object storage the write routes return `503 screenshot_storage_unavailable`.
 

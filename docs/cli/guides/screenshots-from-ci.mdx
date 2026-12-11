@@ -1,0 +1,154 @@
+---
+title: "Screenshots from CI"
+description: "Capture screenshots in Playwright or Storybook tests, bind them to string keys with no OCR, and upload them on every push."
+---
+
+Your tests already render every screen. Capture those screens with `@hyperlocalise/screenshots` and upload them with the CLI. Linguists then see each string in context in the Content Editor.
+
+The helper binds each screenshot to keys from your DOM. It does not read text from pixels, so every marker is exact, and two strings with the same text never get mixed up.
+
+## How it works
+
+1. Your test calls the helper. It takes a PNG and finds every visible element that carries a key.
+2. It writes `<name>.png` and `<name>.markers.json` to `hyperlocalise-screenshots/`. Set `HYPERLOCALISE_SCREENSHOTS_DIR` to use another folder.
+3. `hyperlocalise screenshots upload` sends both. An upload with the same name replaces the image and keeps its markers.
+
+## Install
+
+```bash
+npm install --save-dev @hyperlocalise/screenshots
+```
+
+## Tag your keys
+
+The helper finds keys in two ways. Use either one, or both.
+
+### Key attributes
+
+Add `data-i18n-key` to elements that render a string. Add `data-i18n-file` when the key exists in more than one source file.
+
+```tsx
+<button data-i18n-key="checkout.pay">{t("checkout.pay")}</button>
+```
+
+`data-hl-key` also works. Pass `keyAttributes` to read other attributes.
+
+### Dev-mode tagging
+
+Tagging needs no change to your components. In test builds, it appends each message's key to the rendered text as invisible characters. The helper reads them and measures the text.
+
+For react-intl, next-intl, or any library that takes a message catalog:
+
+```ts
+import { tagMessages } from "@hyperlocalise/screenshots/tagging";
+
+const messages = process.env.NEXT_PUBLIC_TAG_I18N_KEYS ? tagMessages(en) : en;
+```
+
+For i18next:
+
+```ts
+import { i18nextKeyTagger, I18NEXT_POST_PROCESSOR_NAME } from "@hyperlocalise/screenshots/tagging";
+
+if (process.env.TAG_I18N_KEYS) {
+  i18next.use(i18nextKeyTagger());
+}
+i18next.init({ postProcess: process.env.TAG_I18N_KEYS ? [I18NEXT_POST_PROCESSOR_NAME] : [] });
+```
+
+<Warning>
+Turn tagging on in test builds only. The invisible characters are part of the text, so text assertions and copy-paste see them. Use `stripKeyTags` in assertions that compare rendered text.
+</Warning>
+
+## Playwright
+
+```ts
+import { test } from "@playwright/test";
+import { hyperlocaliseScreenshot } from "@hyperlocalise/screenshots";
+
+test("checkout", async ({ page }) => {
+  await page.goto("/checkout");
+  await hyperlocaliseScreenshot(page, "checkout");
+});
+```
+
+Options:
+
+- `fullPage`: capture the whole scrollable page. Default `false`.
+- `selector`: capture one element, such as a dialog.
+- `filePath`: source file for every key that does not name one.
+- `outputDir`, `keyAttributes`, `fileAttribute`, `textTags`.
+
+The helper keeps the first box for a key that renders more than once. It skips hidden elements and elements outside the captured area.
+
+## Storybook
+
+With the [Storybook test-runner](https://storybook.js.org/docs/writing-tests/test-runner), capture every story in `.storybook/test-runner.ts`:
+
+```ts
+import type { TestRunnerConfig } from "@storybook/test-runner";
+import { hyperlocaliseTestRunner } from "@hyperlocalise/screenshots";
+
+const config: TestRunnerConfig = {
+  ...hyperlocaliseTestRunner(),
+};
+
+export default config;
+```
+
+Each story becomes a screenshot named `<title>/<name>`, such as `Checkout/Pay button`, cropped to `#storybook-root`. Pass `screenshotName` to name it differently, or `selector: undefined` to capture the whole viewport. To capture only some stories, call `hyperlocaliseStoryScreenshot(page, context)` from your own `postVisit`.
+
+## GitHub Action
+
+Upload on each push to your main branch:
+
+```yaml
+name: Screenshots
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+
+      - name: Run tests
+        run: npx playwright test
+        env:
+          TAG_I18N_KEYS: "1"
+
+      - uses: hyperlocalise/hyperlocalise/install@v1
+        with:
+          version: latest
+
+      - name: Upload screenshots
+        run: hyperlocalise screenshots upload "hyperlocalise-screenshots/**/*.png"
+        env:
+          HYPERLOCALISE_API_KEY: ${{ secrets.HYPERLOCALISE_API_KEY }}
+          HYPERLOCALISE_PROJECT_ID: ${{ vars.HYPERLOCALISE_PROJECT_ID }}
+```
+
+For Storybook, replace the test step with `npx storybook build` and `npx test-storybook` against the built Storybook.
+
+Use a project API key with `files:write`. Run the upload only on your main branch, so pull requests do not replace the screenshots linguists see. Add `--dry-run` to a pull request job to check the markers without uploading.
+
+## Troubleshooting
+
+- **`ambiguous_key`**: the key exists in more than one file. Add `data-i18n-file`, pass `filePath` to the helper, or upload with `--match file:<path>`.
+- **`string_not_found`**: a key in the markers has no string in the project. Push your source files first with `hyperlocalise sync push`.
+- **No markers**: check that tagging runs in the test build, or that elements carry `data-i18n-key`.
+
+## See also
+
+- [`screenshots` command](/cli/commands/screenshots)
+- [CI automation](/cli/workflows/ci-automation)

@@ -379,3 +379,76 @@ func TestSweepStaleScreenshotUploadsSkipsRowsBeingFinalized(t *testing.T) {
 
 func strPtr(v string) *string { return &v }
 func intPtr(v int) *int       { return &v }
+
+func TestScreenshotStoreReplacementKeepsMarkers(t *testing.T) {
+	f := newDBFixture(t)
+	f.store.objects = screenshotObjects(t)
+	f.sourceFile(t, "locales/en.json")
+	home := f.createString(t, "locales/en.json", "home.title", "Home", nil)
+	original := mustScreenshotPNG(t, 4, 4)
+
+	created, err := f.store.createScreenshot(t.Context(), f.actor, f.project, screenshotCreate{
+		Filename: "home.png", ContentType: "image/png", ByteSize: int64(len(original)), Name: strPtr("Home"),
+		Markers: []screenshotMarkerInput{{StringID: home.ID, Marker: &screenshotMarkerBox{Left: 10, Top: 20, Width: 30, Height: 15}}},
+	})
+	require.NoError(t, err)
+
+	_, err = f.store.createScreenshotReplacement(t.Context(), f.actor, f.project, created.Screenshot.ID, screenshotReplacementCreate{
+		Filename: "home.png", ContentType: "image/png", ByteSize: 10,
+	})
+	require.ErrorIs(t, err, errScreenshotNotReady)
+
+	putScreenshotObject(t, f, created.Upload.URL, original)
+	ready, err := f.store.finalizeScreenshot(t.Context(), f.actor, f.project, created.Screenshot.ID, screenshotFinalize{})
+	require.NoError(t, err)
+
+	byName, total, err := f.store.listScreenshots(t.Context(), f.actor, f.project, screenshotFilters{Name: "Home", Limit: 50})
+	require.NoError(t, err)
+	require.Equal(t, 1, total)
+	require.Equal(t, ready.ID, byName[0].ID)
+	_, total, err = f.store.listScreenshots(t.Context(), f.actor, f.project, screenshotFilters{Name: "Checkout", Limit: 50})
+	require.NoError(t, err)
+	require.Zero(t, total)
+
+	replacementImage := mustScreenshotPNG(t, 8, 6)
+	replacement, err := f.store.createScreenshotReplacement(t.Context(), f.actor, f.project, ready.ID, screenshotReplacementCreate{
+		Filename: "home v2.png", ContentType: "image/png", ByteSize: int64(len(replacementImage)),
+	})
+	require.NoError(t, err)
+	require.Equal(t, "home_v2.png", replacement.Replacement.Filename)
+
+	_, err = f.store.finalizeScreenshotReplacement(t.Context(), f.actor, f.project, ready.ID, replacement.Replacement.ID,
+		screenshotReplacementFinalize{Filename: replacement.Replacement.Filename})
+	require.ErrorIs(t, err, errScreenshotUploadMissing)
+
+	putScreenshotObject(t, f, replacement.Upload.URL, replacementImage)
+	replaced, err := f.store.finalizeScreenshotReplacement(t.Context(), f.actor, f.project, ready.ID, replacement.Replacement.ID,
+		screenshotReplacementFinalize{Filename: replacement.Replacement.Filename})
+	require.NoError(t, err)
+	require.Equal(t, "home_v2.png", replaced.Filename)
+	require.Equal(t, 8, *replaced.Width)
+	require.Equal(t, 6, *replaced.Height)
+	require.Equal(t, "Home", *replaced.Name)
+	require.Len(t, replaced.Markers, 1)
+	require.Equal(t, home.ID, replaced.Markers[0].StringID)
+	require.Equal(t, 30.0, replaced.Markers[0].Marker.Width)
+	require.Contains(t, *replaced.ImageURL, replacement.Replacement.ID+"-home_v2.png")
+
+	objects, err := f.store.objects.Resolve(f.store.objects.DefaultLocationID())
+	require.NoError(t, err)
+	_, err = objects.Stat(t.Context(), strings.TrimPrefix(created.Upload.URL, "https://objects.test/upload/"))
+	require.ErrorIs(t, err, objectstore.ErrNotFound)
+
+	_, err = f.store.finalizeScreenshotReplacement(t.Context(), f.actor, f.project, ready.ID, replacement.Replacement.ID,
+		screenshotReplacementFinalize{Filename: replacement.Replacement.Filename})
+	require.ErrorIs(t, err, errScreenshotReplacementApplied)
+}
+
+func putScreenshotObject(t *testing.T, f dbFixture, uploadURL string, data []byte) {
+	t.Helper()
+	_, _, err := f.store.objects.Put(t.Context(), objectstore.PutInput{
+		Key: strings.TrimPrefix(uploadURL, "https://objects.test/upload/"), Body: bytes.NewReader(data),
+		Size: int64(len(data)), ContentType: "image/png", IfAbsent: true,
+	})
+	require.NoError(t, err)
+}
