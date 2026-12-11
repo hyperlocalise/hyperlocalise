@@ -43,7 +43,10 @@ func callJobWorkflow(ctx context.Context, actor projectActor, action string, ext
 func callWebWorkflow(ctx context.Context, path, action string, payload map[string]any) (any, int, error) {
 	baseURL := strings.TrimRight(tmsauth.BaseURLFromEnv(), "/")
 	if baseURL == "" || strings.TrimSpace(os.Getenv("WORKOS_COOKIE_PASSWORD")) == "" {
-		return nil, 0, projectFailure(http.StatusServiceUnavailable, "project_workflow_unconfigured", "This action needs the web app workflow service.")
+		return nil, 0, &projectError{
+			status: http.StatusServiceUnavailable, code: "project_workflow_unconfigured",
+			message: "This action needs the web app workflow service.", workflowRejected: true,
+		}
 	}
 	body, err := json.Marshal(map[string]any{"action": action, "payload": payload})
 	if err != nil {
@@ -69,12 +72,12 @@ func callWebWorkflow(ctx context.Context, path, action string, payload map[strin
 		return nil, 0, err
 	}
 	var decoded map[string]any
+	decodeErr := error(nil)
 	if len(raw) > 0 {
-		if err := json.Unmarshal(raw, &decoded); err != nil {
-			return nil, 0, fmt.Errorf("project workflow: %w", err)
-		}
+		decodeErr = json.Unmarshal(raw, &decoded)
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		// A non-2xx status is an answer even when its body is not JSON.
 		code, _ := decoded["error"].(string)
 		message, _ := decoded["message"].(string)
 		if code == "" {
@@ -84,12 +87,26 @@ func callWebWorkflow(ctx context.Context, path, action string, payload map[strin
 			message = "The web app workflow service rejected the action."
 		}
 		details, _ := decoded["details"].(map[string]any)
-		return nil, 0, projectFailureDetails(resp.StatusCode, code, message, details)
+		return nil, 0, &projectError{
+			status: resp.StatusCode, code: code, message: message, details: details,
+			workflowRejected: resp.StatusCode >= 400 && resp.StatusCode < 500,
+		}
+	}
+	if decodeErr != nil {
+		return nil, 0, fmt.Errorf("project workflow: %w", decodeErr)
 	}
 	if result, ok := decoded["result"]; ok {
 		return result, resp.StatusCode, nil
 	}
 	return decoded, resp.StatusCode, nil
+}
+
+// workflowRejected reports whether err says the web app definitely did not run a workflow
+// action. Timeouts, lost connections, 5xx answers and unreadable responses are not
+// rejections: the web app may have committed the action.
+func workflowRejected(err error) bool {
+	var failure *projectError
+	return errors.As(err, &failure) && failure.workflowRejected
 }
 
 func workflowPayload(actor projectActor, projectID string, extra map[string]any) map[string]any {
