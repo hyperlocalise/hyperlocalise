@@ -1,0 +1,156 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import type { GoSvcRequestOptions } from "./go-svc-client.types";
+import { orgPath, type GoSvcRequest } from "./go-svc-request";
+
+/** A version branch of a native project, as go-svc returns it. */
+export type ProjectBranchRecord = {
+  id: string;
+  projectId: string;
+  name: string;
+  title: string | null;
+  baseBranchId: string | null;
+  isDefault: boolean;
+  isProtected: boolean;
+  status: "active" | "merged";
+  lastSyncedAt: string | null;
+  createdByUserId: string | null;
+  mergedAt: string | null;
+  mergedIntoBranchId: string | null;
+  createdAt: string;
+  updatedAt: string;
+  fileCount: number;
+  keyCount: number;
+};
+
+/** One entry of the branch picker: a native project's active branches, or a TMS project's. */
+export type ProjectBranchOption = {
+  name: string;
+  title: string | null;
+};
+
+export type ProjectBranchMergeChange = {
+  kind: "added" | "changed" | "conflicted";
+  sourcePath: string | null;
+  key: string;
+  sourceText: string;
+  targetSourceText: string | null;
+  translations: Array<{ locale: string; text: string; status: string }>;
+};
+
+/** How a merge or sync settles a string both branches changed. */
+export type ProjectBranchConflictStrategy = "use_branch" | "use_base";
+
+export class GoSvcProjectBranchApi {
+  constructor(private readonly request: GoSvcRequest) {}
+
+  list(organizationSlug: string, projectId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ branches: ProjectBranchRecord[]; canManage: boolean }>(
+      branchesPath(organizationSlug, projectId),
+      options,
+    );
+  }
+
+  /** Lists the branches the files, screenshots and editor pickers offer. */
+  pickerOptions(organizationSlug: string, projectId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ branches: ProjectBranchOption[] }>(
+      orgPath(organizationSlug, "projects", projectId, "files", "branches"),
+      options,
+    );
+  }
+
+  create(
+    organizationSlug: string,
+    projectId: string,
+    body: { name: string; title?: string | null; baseBranchName?: string; clone?: boolean },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ branch: ProjectBranchRecord }>(
+      branchesPath(organizationSlug, projectId),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  update(
+    organizationSlug: string,
+    projectId: string,
+    branchName: string,
+    body: { title?: string | null; isProtected?: boolean },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ branch: ProjectBranchRecord }>(
+      branchesPath(organizationSlug, projectId, branchName),
+      { method: "PATCH", body, ...options },
+    );
+  }
+
+  delete(
+    organizationSlug: string,
+    projectId: string,
+    branchName: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.empty(branchesPath(organizationSlug, projectId, branchName), {
+      method: "DELETE",
+      ...options,
+    });
+  }
+
+  previewMerge(
+    organizationSlug: string,
+    projectId: string,
+    branchName: string,
+    query: { targetName?: string } = {},
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ changes: ProjectBranchMergeChange[] }>(
+      branchesPath(organizationSlug, projectId, branchName, "merge"),
+      { query, ...options },
+    );
+  }
+
+  merge(
+    organizationSlug: string,
+    projectId: string,
+    branchName: string,
+    body: {
+      strategy: ProjectBranchConflictStrategy;
+      targetName?: string;
+      deleteAfter?: boolean;
+    },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ branch: ProjectBranchRecord }>(
+      branchesPath(organizationSlug, projectId, branchName, "merge"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  sync(
+    organizationSlug: string,
+    projectId: string,
+    branchName: string,
+    body: { strategy: ProjectBranchConflictStrategy },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ branch: ProjectBranchRecord }>(
+      branchesPath(organizationSlug, projectId, branchName, "sync"),
+      { method: "POST", body, ...options },
+    );
+  }
+}
+
+// A branch name such as "feature/checkout" is one path segment: orgPath encodes its slash.
+function branchesPath(organizationSlug: string, projectId: string, ...segments: string[]) {
+  return orgPath(organizationSlug, "projects", projectId, "branches", ...segments);
+}

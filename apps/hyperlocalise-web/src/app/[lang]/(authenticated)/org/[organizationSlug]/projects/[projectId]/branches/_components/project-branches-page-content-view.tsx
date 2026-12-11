@@ -15,7 +15,7 @@
 import { GitBranchIcon, GitMergeIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import type { ProjectBranchApiRecord } from "@/api/routes/project/project-branches.schema";
+import type { ProjectBranchRecord } from "@/lib/go-svc/go-svc-project-branch-api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -81,7 +81,7 @@ export function ProjectBranchesPageContentView({
   isLoading: boolean;
   isError: boolean;
   errorMessage?: string;
-  branches: ProjectBranchApiRecord[];
+  branches: ProjectBranchRecord[];
   name: string;
   title: string;
   baseBranchName: string;
@@ -95,10 +95,10 @@ export function ProjectBranchesPageContentView({
   isSyncing: boolean;
   onDelete: (branchName: string) => void;
   isDeleting: boolean;
-  mergeBranch: ProjectBranchApiRecord | null;
+  mergeBranch: ProjectBranchRecord | null;
   mergeStrategy: "use_branch" | "use_base";
   onMergeStrategyChange: (value: "use_branch" | "use_base") => void;
-  onOpenMerge: (branch: ProjectBranchApiRecord) => void;
+  onOpenMerge: (branch: ProjectBranchRecord) => void;
   onCloseMerge: () => void;
   onConfirmMerge: () => void;
   isMerging: boolean;

@@ -36,25 +36,19 @@ import { defaultRepositorySourceFileImportSettings } from "@/lib/projects/files/
 
 import { insertStoredSourceFile } from "../public-jobs/public-jobs.fixture";
 import { createProjectTestFixture } from "./project.fixture";
-import type {
-  ProjectFilesResponse,
-  ProjectProviderBranchesResponse,
-  ProjectResponse,
-} from "./project.schema";
+import type { ProjectFilesResponse, ProjectResponse } from "./project.schema";
 
 const {
   countTmsProviderLiveOpenJobsForProjectMock,
   getTmsProviderLiveCatLabelsMock,
   getTmsProviderLiveProjectMock,
   listTmsProviderLiveFilesForProjectMock,
-  listTmsProviderLiveProjectBranchesMock,
   resolveApiAuthContextFromSessionMock,
 } = vi.hoisted(() => ({
   countTmsProviderLiveOpenJobsForProjectMock: vi.fn(),
   getTmsProviderLiveCatLabelsMock: vi.fn(),
   getTmsProviderLiveProjectMock: vi.fn(),
   listTmsProviderLiveFilesForProjectMock: vi.fn(),
-  listTmsProviderLiveProjectBranchesMock: vi.fn(),
   resolveApiAuthContextFromSessionMock: vi.fn(
     (options) =>
       globalThis.__resolveTestApiAuthContextFromSession?.(options) ??
@@ -79,7 +73,6 @@ vi.mock("@/lib/providers/jobs/tms-provider-live", async (importOriginal) => {
     getTmsProviderLiveCatLabels: getTmsProviderLiveCatLabelsMock,
     countTmsProviderLiveOpenJobsForProject: countTmsProviderLiveOpenJobsForProjectMock,
     listTmsProviderLiveFilesForProject: listTmsProviderLiveFilesForProjectMock,
-    listTmsProviderLiveProjectBranches: listTmsProviderLiveProjectBranchesMock,
   };
 });
 
@@ -237,108 +230,6 @@ describe("project detail route", () => {
 });
 
 describe("project file provider routes", () => {
-  it("lists live provider branches for provider-backed projects", async () => {
-    const admin = projectFixture.createWorkosIdentityWithRole("admin");
-    const headers = await projectFixture.authHeadersFor(admin);
-    const organizationId = globalThis.__testApiAuthContext!.organization.localOrganizationId;
-    const userId = globalThis.__testApiAuthContext!.user.localUserId;
-    const externalProjectId = "902809";
-    const projectId = encodeProviderProjectId({
-      providerKind: "crowdin",
-      externalProjectId,
-    });
-
-    await upsertOrganizationExternalTmsProviderCredential({
-      organizationId,
-      userId,
-      role: "admin",
-      providerKind: "crowdin",
-      displayName: "Crowdin",
-      secretMaterial: "crowdin-secret",
-    });
-    listTmsProviderLiveProjectBranchesMock.mockResolvedValue([
-      { name: "main", title: "Main" },
-      { name: "release/ios", title: null },
-    ]);
-
-    const response = await client.api.orgs[":organizationSlug"].projects[
-      ":projectId"
-    ].files.branches.$get(
-      {
-        param: {
-          organizationSlug: admin.organization.slug ?? "missing-slug",
-          projectId,
-        },
-      },
-      { headers },
-    );
-
-    expect(response.status).toBe(200);
-    const body = (await response.json()) as ProjectProviderBranchesResponse;
-    expect(body).toEqual({
-      branches: [
-        { name: "main", title: "Main" },
-        { name: "release/ios", title: null },
-      ],
-    });
-    expect(listTmsProviderLiveProjectBranchesMock).toHaveBeenCalledTimes(1);
-    expect(listTmsProviderLiveProjectBranchesMock).toHaveBeenCalledWith(
-      organizationId,
-      externalProjectId,
-      { actorUserId: userId },
-    );
-  });
-
-  it("lists the default main branch for native projects without calling the live provider", async () => {
-    const { identity, project } = await projectFixture.createStoredProjectFixture();
-    const headers = await projectFixture.authHeadersFor(identity);
-
-    const response = await client.api.orgs[":organizationSlug"].projects[
-      ":projectId"
-    ].files.branches.$get(
-      {
-        param: {
-          organizationSlug: identity.organization.slug ?? "missing-slug",
-          projectId: project.id,
-        },
-      },
-      { headers },
-    );
-
-    expect(response.status).toBe(200);
-    const body = (await response.json()) as ProjectProviderBranchesResponse;
-    expect(body).toEqual({ branches: [{ name: "main", title: null }] });
-    expect(listTmsProviderLiveProjectBranchesMock).not.toHaveBeenCalled();
-  });
-
-  it("returns provider unavailable when a provider project has no active matching connection", async () => {
-    const admin = projectFixture.createWorkosIdentityWithRole("admin");
-    const headers = await projectFixture.authHeadersFor(admin);
-    const projectId = encodeProviderProjectId({
-      providerKind: "crowdin",
-      externalProjectId: "902810",
-    });
-
-    const response = await client.api.orgs[":organizationSlug"].projects[
-      ":projectId"
-    ].files.branches.$get(
-      {
-        param: {
-          organizationSlug: admin.organization.slug ?? "missing-slug",
-          projectId,
-        },
-      },
-      { headers },
-    );
-
-    expect(response.status).toBe(404);
-    const body = (await response.json()) as { error: string; message: string };
-    expect(body).toMatchObject({
-      error: "no_active_tms_provider",
-    });
-    expect(listTmsProviderLiveProjectBranchesMock).not.toHaveBeenCalled();
-  });
-
   it("passes branch filters through when listing live provider project files", async () => {
     const admin = projectFixture.createWorkosIdentityWithRole("admin");
     const headers = await projectFixture.authHeadersFor(admin);

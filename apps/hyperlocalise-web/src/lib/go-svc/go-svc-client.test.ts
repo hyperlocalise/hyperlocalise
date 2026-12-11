@@ -114,6 +114,53 @@ describe("GoSvcClient", () => {
     expect(init.body).toBe('{"name":"Reviewers","slug":"reviewers"}');
   });
 
+  it("calls the native project branch routes with the branch name as one path segment", async () => {
+    const branch = { id: "branch-1", name: "feature/checkout" };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ branches: [], canManage: true }))
+      .mockResolvedValueOnce(Response.json({ branches: [{ name: "main", title: null }] }))
+      .mockResolvedValueOnce(Response.json({ branch }, { status: 201 }))
+      .mockResolvedValueOnce(Response.json({ branch }))
+      .mockResolvedValueOnce(Response.json({ branch }))
+      .mockResolvedValueOnce(Response.json({ changes: [] }))
+      .mockResolvedValueOnce(Response.json({ branch }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const client = clientWith(fetchMock);
+
+    await client.projectBranch.list("acme", "project-1");
+    await client.projectBranch.pickerOptions("acme", "project-1");
+    await client.projectBranch.create("acme", "project-1", {
+      name: "feature/checkout",
+      baseBranchName: "main",
+    });
+    await client.projectBranch.update("acme", "project-1", "feature/checkout", {
+      isProtected: true,
+    });
+    await client.projectBranch.sync("acme", "project-1", "feature/checkout", {
+      strategy: "use_base",
+    });
+    await client.projectBranch.previewMerge("acme", "project-1", "feature/checkout");
+    await client.projectBranch.merge("acme", "project-1", "feature/checkout", {
+      strategy: "use_branch",
+    });
+    await client.projectBranch.delete("acme", "project-1", "feature/checkout");
+
+    const base = `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/projects/project-1`;
+    const calls = fetchMock.mock.calls as Array<[string, RequestInit]>;
+    expect(calls.map(([url, init]) => [init.method ?? "GET", url])).toEqual([
+      ["GET", `${base}/branches`],
+      ["GET", `${base}/files/branches`],
+      ["POST", `${base}/branches`],
+      ["PATCH", `${base}/branches/feature%2Fcheckout`],
+      ["POST", `${base}/branches/feature%2Fcheckout/sync`],
+      ["GET", `${base}/branches/feature%2Fcheckout/merge`],
+      ["POST", `${base}/branches/feature%2Fcheckout/merge`],
+      ["DELETE", `${base}/branches/feature%2Fcheckout`],
+    ]);
+    expect(JSON.parse(calls[6][1].body as string)).toEqual({ strategy: "use_branch" });
+  });
+
   it("lists, creates, reads, updates, and deletes native projects", async () => {
     const fetchMock = vi
       .fn()
