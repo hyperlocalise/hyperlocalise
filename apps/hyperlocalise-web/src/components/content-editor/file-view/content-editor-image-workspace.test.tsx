@@ -213,7 +213,10 @@ describe("image workspace", () => {
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(onRegenerate).toHaveBeenCalledTimes(2));
-    await waitFor(() => expect(screen.queryByRole("progressbar")).not.toBeInTheDocument());
+    // The card stays up a moment for the new image to reveal, then gives way when none arrives.
+    await waitFor(() => expect(screen.queryByRole("progressbar")).not.toBeInTheDocument(), {
+      timeout: 4_000,
+    });
   });
   it("says the AI credit is used up when localising is refused for it, without a retry", async () => {
     vi.stubGlobal(
