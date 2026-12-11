@@ -14,8 +14,13 @@
 // Run summaries are free-form JSON written by whichever tools ran, and their shape changes as
 // tools are added. Everything here reads them by structure, never by a fixed list of fields.
 
+import { stripMarkdown } from "@/lib/markdown/strip-markdown";
+
 /** Keys whose string value is written for a person to read. */
 const PROSE_KEYS = ["summary", "digest", "message", "description", "title"] as const;
+
+/** Top-level keys whose string value may be a markdown report, such as an agent's final answer. */
+const REPORT_KEYS = ["summary", "digest", "message", "description"] as const;
 
 const ISO_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
 
@@ -72,12 +77,32 @@ function findProse(value: unknown, depth: number): string | null {
   return null;
 }
 
-/** One line for the collapsed row: the error if there is one, else the first readable sentence. */
+/**
+ * One line for the row: the error if there is one, else the first readable sentence. Agents write
+ * markdown, so its syntax is stripped here; the details show it rendered.
+ */
 export function resolveRunHeadline(run: {
   error: Record<string, unknown> | null;
   outputSummary: Record<string, unknown>;
 }): string | null {
-  return findProse(run.error, 0) ?? findProse(run.outputSummary, 0);
+  const prose = findProse(run.error, 0) ?? findProse(run.outputSummary, 0);
+  if (!prose) {
+    return null;
+  }
+  return stripMarkdown(prose) || null;
+}
+
+/** The top-level prose of a run, shown as rendered markdown above the rest of its fields. */
+export function resolveRunReport(
+  outputSummary: Record<string, unknown>,
+): { key: string; markdown: string } | null {
+  for (const key of REPORT_KEYS) {
+    const candidate = outputSummary[key];
+    if (typeof candidate === "string" && candidate.trim()) {
+      return { key, markdown: candidate.trim() };
+    }
+  }
+  return null;
 }
 
 export function runHasDetails(run: {

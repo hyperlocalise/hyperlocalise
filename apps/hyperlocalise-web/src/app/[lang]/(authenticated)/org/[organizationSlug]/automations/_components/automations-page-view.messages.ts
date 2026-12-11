@@ -60,6 +60,23 @@ export const automationsPageViewMessages = defineMessages({
     id: "MKBXn3R7sQ",
     description: "Automations list column header for when the automation last ran",
   },
+  columnProject: {
+    defaultMessage: "Project",
+    id: "zSzXVga8mZ",
+    description: "Column header for the project an automation belongs to in the automations list",
+  },
+  projectWorkspace: {
+    defaultMessage: "Workspace",
+    id: "0hsNq4zC9N",
+    description:
+      "Project column value for an automation that belongs to the whole workspace rather than one project",
+  },
+  projectUnknown: {
+    defaultMessage: "Unknown project",
+    id: "otIWkXduRW",
+    description:
+      "Accessible label for the project column when the automation's project could not be found",
+  },
   typeAgent: {
     defaultMessage: "Agent",
     id: "EivWPiu4Ba",

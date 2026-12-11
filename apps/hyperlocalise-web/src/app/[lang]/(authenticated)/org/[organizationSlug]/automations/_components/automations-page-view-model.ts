@@ -69,6 +69,7 @@ export type AutomationListItem =
       type: "agent";
       id: string;
       name: string;
+      projectId: string | null;
       status: AutomationListStatus;
       updatedAt: string;
       automation: WorkspaceAutomationRecord;
@@ -77,6 +78,7 @@ export type AutomationListItem =
       type: "workflow";
       id: string;
       name: string;
+      projectId: string | null;
       status: AutomationListStatus;
       updatedAt: string;
       workflow: VisualWorkflowRecord;
@@ -104,6 +106,7 @@ export function resolveAutomationListItems(
       type: "agent",
       id: automation.id,
       name: automation.name,
+      projectId: automation.projectId,
       status: automation.status === "active" ? "active" : "paused",
       updatedAt: automation.updatedAt,
       automation,
@@ -118,6 +121,7 @@ export function resolveAutomationListItems(
                 type: "workflow" as const,
                 id: workflow.id,
                 name: workflow.name,
+                projectId: workflow.projectId,
                 status: workflow.status,
                 updatedAt: workflow.updatedAt,
                 workflow,
@@ -139,17 +143,48 @@ export function resolveAutomationListCounts(items: AutomationListItem[]) {
   };
 }
 
+export type AutomationProjectLabel =
+  | { kind: "project"; name: string }
+  /** The automation belongs to the whole workspace, not one project. */
+  | { kind: "workspace" }
+  /** The project was deleted or is not visible to this person. */
+  | { kind: "unknown" }
+  /** Project names are still loading. */
+  | { kind: "loading" };
+
+export function resolveAutomationProjectLabel(
+  item: Pick<AutomationListItem, "projectId">,
+  projectNames: ReadonlyMap<string, string> | undefined,
+): AutomationProjectLabel {
+  if (!item.projectId) {
+    return { kind: "workspace" };
+  }
+  if (!projectNames) {
+    return { kind: "loading" };
+  }
+  const name = projectNames.get(item.projectId);
+  return name ? { kind: "project", name } : { kind: "unknown" };
+}
+
 export function filterAutomationListItems(
   items: AutomationListItem[],
   filters: AutomationListFilters,
+  projectNames?: ReadonlyMap<string, string>,
 ) {
   const query = filters.query.trim().toLocaleLowerCase();
+  const matchesQuery = (item: AutomationListItem) => {
+    if (!query || item.name.toLocaleLowerCase().includes(query)) {
+      return true;
+    }
+    const projectName = item.projectId ? projectNames?.get(item.projectId) : undefined;
+    return Boolean(projectName?.toLocaleLowerCase().includes(query));
+  };
 
   return items.filter(
     (item) =>
       (filters.status === "all" || item.status === filters.status) &&
       (filters.type === "all" || item.type === filters.type) &&
-      (!query || item.name.toLocaleLowerCase().includes(query)),
+      matchesQuery(item),
   );
 }
 
