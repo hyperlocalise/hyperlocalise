@@ -71,6 +71,65 @@ func registerStoredFileRoutes(mux *http.ServeMux, h *handler) {
 	internal("POST /internal/stored-files/delete", h.deleteStoredFile)
 	internal("POST /internal/stored-files/download-url", h.storedFileDownloadURL)
 	internal("POST /internal/stored-files", h.createStoredFile)
+	internal("POST /internal/uploads/claim", h.claimUploadForServer)
+}
+
+// uploadClaimRequest is a web server route claiming an upload a signed-in person made, for a
+// feature that still runs in the web app.
+type uploadClaimRequest struct {
+	UploadID            string         `json:"uploadId"`
+	OrganizationID      string         `json:"organizationId"`
+	UserID              string         `json:"userId"`
+	Purpose             string         `json:"purpose"`
+	ProjectID           *string        `json:"projectId,omitempty"`
+	Role                string         `json:"role"`
+	SourceKind          string         `json:"sourceKind"`
+	SourceInteractionID *string        `json:"sourceInteractionId,omitempty"`
+	SourceJobID         *string        `json:"sourceJobId,omitempty"`
+	Metadata            map[string]any `json:"metadata,omitempty"`
+}
+
+func (h *handler) claimUploadForServer(w http.ResponseWriter, r *http.Request) {
+	var req uploadClaimRequest
+	if !decodeProviderRequest(w, r, &req) {
+		return
+	}
+	projectID := ""
+	if req.ProjectID != nil {
+		projectID = strings.TrimSpace(*req.ProjectID)
+	}
+	upload, err := h.storedFiles.claimUpload(r.Context(), req.UploadID, uploadExpectation{
+		OrganizationID: strings.TrimSpace(req.OrganizationID),
+		UserID:         strings.TrimSpace(req.UserID),
+		Purpose:        strings.TrimSpace(req.Purpose),
+		ProjectID:      projectID,
+	})
+	if err != nil {
+		writeUploadClaimError(w, r, err)
+		return
+	}
+	record, err := h.storedFiles.storeClaimedUpload(r.Context(), upload, storedFileCreateInput{
+		SourceInteractionID: trimmedOptional(req.SourceInteractionID),
+		SourceJobID:         trimmedOptional(req.SourceJobID),
+		Role:                req.Role,
+		SourceKind:          req.SourceKind,
+		Metadata:            req.Metadata,
+	})
+	if err != nil {
+		writeUploadClaimError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, map[string]any{"file": storedFileResponse(record)})
+}
+
+func writeUploadClaimError(w http.ResponseWriter, r *http.Request, err error) {
+	var failure *projectError
+	if errors.As(uploadClaimFailure(err), &failure) {
+		noteRequest(r, "code", failure.code)
+		writeJSON(w, failure.status, map[string]string{"error": failure.code, "message": failure.message})
+		return
+	}
+	writeStoredFileError(w, r, err)
 }
 
 func (h *handler) loadStoredFileFromRequest(w http.ResponseWriter, r *http.Request) (storedFileRecord, storedFileRefRequest, bool) {

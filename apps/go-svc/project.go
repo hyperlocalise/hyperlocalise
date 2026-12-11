@@ -155,6 +155,7 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("GET "+orgRoutePrefix+"/tms/jobs", bindActor(api, (*projectAPI).liveWorkspaceJobsHandler))
 	route("GET "+project+"/files", bindActor(api, (*projectAPI).filesHandler))
 	route("GET "+orgRoutePrefix+"/files/{fileId}/download-url", bindActor(api, (*projectAPI).storedFileDownloadURLHandler))
+	route("POST "+orgRoutePrefix+"/uploads", bindActor(api, (*projectAPI).startUploadHandler))
 	routeFileUpload("POST "+project+"/files", bindActor(api, (*projectAPI).uploadFileHandler))
 	route("GET "+project+"/files/download", bindActor(api, (*projectAPI).downloadFileHandler))
 	routeFileUpload(

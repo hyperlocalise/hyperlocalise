@@ -1,0 +1,387 @@
+package main
+
+import (
+	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"path"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/authz"
+	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
+)
+
+// A user upload is two steps. POST /v1/orgs/{slug}/uploads checks the caller may upload for a
+// purpose and returns a signed PUT to object storage, plus an uploadId. The feature that uses
+// the file then claims the uploadId: go-svc checks the object, moves it to its stored file
+// key and records it. The uploadId is a signed token, so no row tracks a pending upload.
+// Objects under stagedUploadPrefix that are never claimed expire by a bucket lifecycle rule.
+
+const (
+	stagedUploadPrefix = "staged/"
+	// uploadSignedPutTTL is how long the browser has to start its PUT.
+	uploadSignedPutTTL = 15 * time.Minute
+	// uploadClaimTTL is how long an uploadId can be claimed after it was issued.
+	uploadClaimTTL = 2 * time.Hour
+	// uploadTokenVersion changes when the token payload changes shape.
+	uploadTokenVersion      = 1
+	uploadTokenKeyMessage   = "go-svc-file-upload"
+	uploadMaxFilenameLength = 255
+)
+
+const (
+	uploadPurposeProjectSource     = "project_source"
+	uploadPurposeTranslationImport = "translation_import"
+	uploadPurposeBilingualImport   = "bilingual_import"
+	uploadPurposeConversation      = "conversation_attachment"
+	uploadPurposeEditorImage       = "editor_image"
+	uploadPurposeAutomationFile    = "automation_file"
+)
+
+var (
+	errUploadInvalid        = errors.New("invalid upload")
+	errUploadNotFound       = errors.New("upload not found")
+	errUploadAlreadyClaimed = errors.New("upload already claimed")
+	errUploadSizeMismatch   = errors.New("upload size does not match")
+)
+
+// uploadPurposeRule says who may upload for a purpose, whether it belongs to a project, and how
+// large a file may be. The feature that claims the upload checks its own permissions again.
+type uploadPurposeRule struct {
+	maxBytes        int64
+	requiresProject bool
+	// contentTypes, when set, lists the only content types accepted.
+	contentTypes []string
+	allow        func(projectActor) bool
+}
+
+var uploadPurposeRules = map[string]uploadPurposeRule{
+	uploadPurposeProjectSource: {
+		maxBytes: projectFileUploadMaxBytes, requiresProject: true,
+		allow: func(a projectActor) bool { return a.canMutateProjects() || canWriteBackTranslation(a) },
+	},
+	uploadPurposeTranslationImport: {maxBytes: projectFileUploadMaxBytes, requiresProject: true, allow: canWriteBackTranslation},
+	uploadPurposeBilingualImport:   {maxBytes: projectFileUploadMaxBytes, requiresProject: true, allow: canWriteBackTranslation},
+	uploadPurposeConversation:      {maxBytes: 25 << 20, allow: func(a projectActor) bool { return !a.isVendor() }},
+	uploadPurposeEditorImage: {
+		maxBytes: 10 << 20, contentTypes: []string{"image/png", "image/jpeg", "image/webp"},
+		allow: func(a projectActor) bool { return !a.isVendor() },
+	},
+	uploadPurposeAutomationFile: {maxBytes: 25 << 20, allow: func(a projectActor) bool { return !a.isVendor() }},
+}
+
+func canWriteBackTranslation(a projectActor) bool {
+	return !a.isVendor() && authz.HasCapability(a.role, "write_back:translation")
+}
+
+// uploadToken is the signed content of an uploadId.
+type uploadToken struct {
+	Version        int    `json:"v"`
+	Nonce          string `json:"n"`
+	OrganizationID string `json:"o"`
+	UserID         string `json:"u"`
+	Purpose        string `json:"p"`
+	ProjectID      string `json:"pr,omitempty"`
+	LocationID     string `json:"l"`
+	Key            string `json:"k"`
+	Size           int64  `json:"s"`
+	ContentType    string `json:"ct"`
+	Filename       string `json:"f"`
+	ExpiresAt      int64  `json:"e"`
+}
+
+type uploadStartRequest struct {
+	Purpose     string  `json:"purpose"`
+	Filename    string  `json:"filename"`
+	ContentType string  `json:"contentType"`
+	ByteSize    int64   `json:"byteSize"`
+	ProjectID   *string `json:"projectId"`
+}
+
+type uploadStartResponse struct {
+	UploadID string                    `json:"uploadId"`
+	Upload   objectstore.SignedRequest `json:"upload"`
+}
+
+// uploadExpectation is what the feature claiming an upload knows about it.
+type uploadExpectation struct {
+	OrganizationID string
+	UserID         string
+	Purpose        string
+	ProjectID      string
+}
+
+// claimedUpload is a staged upload that has been checked and may be stored.
+type claimedUpload struct {
+	token uploadToken
+}
+
+func (c claimedUpload) Filename() string    { return c.token.Filename }
+func (c claimedUpload) ContentType() string { return c.token.ContentType }
+func (c claimedUpload) Size() int64         { return c.token.Size }
+
+// startUploadHandler is POST /v1/orgs/{organizationSlug}/uploads.
+func (api *projectAPI) startUploadHandler(r *http.Request, actor projectActor) (any, int, error) {
+	if api.storedFiles == nil || api.storedFiles.objects == nil {
+		return nil, 0, projectFailure(http.StatusServiceUnavailable, "object_storage_unavailable", "Object storage is unavailable")
+	}
+	var req uploadStartRequest
+	if err := decodeProjectBody(r, &req); err != nil {
+		return nil, 0, err
+	}
+	rule, ok := uploadPurposeRules[strings.TrimSpace(req.Purpose)]
+	if !ok {
+		return nil, 0, projectFailure(http.StatusBadRequest, "invalid_upload_purpose", "Unknown upload purpose")
+	}
+	if !rule.allow(actor) {
+		return nil, 0, projectForbidden()
+	}
+	filename := uploadFilename(req.Filename)
+	if filename == "" {
+		return nil, 0, projectFailure(http.StatusBadRequest, "invalid_upload_payload", "A filename is required")
+	}
+	if req.ByteSize < 0 {
+		return nil, 0, projectFailure(http.StatusBadRequest, "invalid_upload_payload", "byteSize must not be negative")
+	}
+	if req.ByteSize > rule.maxBytes {
+		return nil, 0, projectFailure(http.StatusRequestEntityTooLarge, "file_upload_too_large", "File upload is too large")
+	}
+	contentType := strings.TrimSpace(req.ContentType)
+	if contentType == "" {
+		contentType = "application/octet-stream"
+	}
+	if len(rule.contentTypes) > 0 && !containsFold(rule.contentTypes, contentType) {
+		return nil, 0, projectFailure(http.StatusBadRequest, "unsupported_upload_type", "This file type is not supported here")
+	}
+	projectID := ""
+	if req.ProjectID != nil {
+		projectID = strings.TrimSpace(*req.ProjectID)
+	}
+	if rule.requiresProject && projectID == "" {
+		return nil, 0, projectFailure(http.StatusBadRequest, "invalid_upload_payload", "projectId is required")
+	}
+	if projectID != "" {
+		if err := api.requireAccessibleNativeProject(r.Context(), actor, projectID); err != nil {
+			return nil, 0, err
+		}
+	}
+
+	location := api.storedFiles.objects.DefaultLocationID()
+	signer, err := api.storedFiles.objects.Presigner(location)
+	if err != nil {
+		return nil, 0, projectFailure(http.StatusServiceUnavailable, "object_storage_signing_unavailable", "Object storage signing is unavailable")
+	}
+	nonce := uuid.NewString()
+	token := uploadToken{
+		Version:        uploadTokenVersion,
+		Nonce:          nonce,
+		OrganizationID: actor.organizationID,
+		UserID:         actor.userID,
+		Purpose:        req.Purpose,
+		ProjectID:      projectID,
+		LocationID:     location,
+		Key:            stagedUploadKey(actor.organizationID, nonce, filename),
+		Size:           req.ByteSize,
+		ContentType:    contentType,
+		Filename:       filename,
+		ExpiresAt:      time.Now().Add(uploadClaimTTL).Unix(),
+	}
+	uploadID, err := signUploadToken(token)
+	if err != nil {
+		return nil, 0, err
+	}
+	signed, err := signer.PresignUpload(r.Context(), objectstore.Upload{
+		Key: token.Key, ContentType: contentType, ContentLength: req.ByteSize, IfAbsent: true,
+	}, uploadSignedPutTTL)
+	if err != nil {
+		return nil, 0, err
+	}
+	return uploadStartResponse{UploadID: uploadID, Upload: signed}, http.StatusCreated, nil
+}
+
+// claimUpload checks an uploadId against what the claiming feature expects and that its object
+// arrived with the size that was signed.
+func (s *storedFileService) claimUpload(ctx context.Context, uploadID string, expect uploadExpectation) (claimedUpload, error) {
+	token, err := verifyUploadToken(uploadID, time.Now())
+	if err != nil {
+		return claimedUpload{}, err
+	}
+	if token.OrganizationID != expect.OrganizationID || token.UserID != expect.UserID ||
+		token.Purpose != expect.Purpose || token.ProjectID != strings.TrimSpace(expect.ProjectID) {
+		return claimedUpload{}, errUploadInvalid
+	}
+	if s.objects == nil {
+		return claimedUpload{}, errStoredFileStorageUnavailable
+	}
+	store, err := s.objects.Resolve(token.LocationID)
+	if err != nil {
+		return claimedUpload{}, fmt.Errorf("%w: %s", errStoredFileStorageUnavailable, token.LocationID)
+	}
+	info, err := store.Stat(ctx, token.Key)
+	if errors.Is(err, objectstore.ErrNotFound) {
+		return claimedUpload{}, errUploadNotFound
+	}
+	if err != nil {
+		return claimedUpload{}, err
+	}
+	if info.Size != token.Size {
+		return claimedUpload{}, errUploadSizeMismatch
+	}
+	return claimedUpload{token: token}, nil
+}
+
+// storeClaimedUpload moves a claimed upload to its stored file key and records it. The stored
+// file id comes from the upload, so a second claim of the same upload fails instead of making
+// a second file.
+func (s *storedFileService) storeClaimedUpload(ctx context.Context, upload claimedUpload, input storedFileCreateInput) (storedFileRecord, error) {
+	store, err := s.objects.Resolve(upload.token.LocationID)
+	if err != nil {
+		return storedFileRecord{}, fmt.Errorf("%w: %s", errStoredFileStorageUnavailable, upload.token.LocationID)
+	}
+	body, _, err := store.Get(ctx, upload.token.Key)
+	if errors.Is(err, objectstore.ErrNotFound) {
+		return storedFileRecord{}, errUploadNotFound
+	}
+	if err != nil {
+		return storedFileRecord{}, err
+	}
+	defer func() { _ = body.Close() }()
+
+	input.ID = "file_" + upload.token.Nonce
+	input.OrganizationID = upload.token.OrganizationID
+	if upload.token.ProjectID != "" {
+		projectID := upload.token.ProjectID
+		input.ProjectID = &projectID
+	}
+	if input.CreatedByUserID == nil {
+		userID := upload.token.UserID
+		input.CreatedByUserID = &userID
+	}
+	if strings.TrimSpace(input.Filename) == "" {
+		input.Filename = upload.token.Filename
+	}
+	if strings.TrimSpace(input.ContentType) == "" {
+		input.ContentType = upload.token.ContentType
+	}
+	input.Body = io.LimitReader(body, upload.token.Size)
+	input.Size = upload.token.Size
+
+	record, err := s.Create(ctx, input)
+	if isUniqueViolation(err) {
+		return storedFileRecord{}, errUploadAlreadyClaimed
+	}
+	if err != nil {
+		return storedFileRecord{}, err
+	}
+	// The staged copy is no longer needed. A lifecycle rule removes it if this fails.
+	_ = store.Delete(ctx, upload.token.Key)
+	return record, nil
+}
+
+func stagedUploadKey(organizationID, nonce, filename string) string {
+	return stagedUploadPrefix + strings.Join([]string{
+		"organizations", storedFilePathPart(organizationID), "uploads", nonce, storedFilePathPart(filename),
+	}, "/")
+}
+
+// uploadFilename keeps the name a person sees, without directories or control characters.
+func uploadFilename(raw string) string {
+	name := strings.TrimSpace(path.Base(strings.ReplaceAll(raw, "\\", "/")))
+	if name == "." || name == "/" || strings.ContainsAny(name, "\x00\r\n") {
+		return ""
+	}
+	if len(name) > uploadMaxFilenameLength {
+		name = name[len(name)-uploadMaxFilenameLength:]
+	}
+	return name
+}
+
+func containsFold(values []string, value string) bool {
+	for _, candidate := range values {
+		if strings.EqualFold(candidate, value) {
+			return true
+		}
+	}
+	return false
+}
+
+func uploadTokenKey() ([]byte, error) {
+	secret := os.Getenv("WORKOS_COOKIE_PASSWORD")
+	if secret == "" {
+		return nil, fmt.Errorf("%w: upload signing is not configured", errStoredFileStorageUnavailable)
+	}
+	mac := hmac.New(sha256.New, []byte(secret))
+	_, _ = mac.Write([]byte(uploadTokenKeyMessage))
+	return mac.Sum(nil), nil
+}
+
+func signUploadToken(token uploadToken) (string, error) {
+	key, err := uploadTokenKey()
+	if err != nil {
+		return "", err
+	}
+	payload, err := json.Marshal(token)
+	if err != nil {
+		return "", err
+	}
+	encoded := base64.RawURLEncoding.EncodeToString(payload)
+	mac := hmac.New(sha256.New, key)
+	_, _ = mac.Write([]byte(encoded))
+	return encoded + "." + base64.RawURLEncoding.EncodeToString(mac.Sum(nil)), nil
+}
+
+func verifyUploadToken(raw string, now time.Time) (uploadToken, error) {
+	encoded, signature, ok := strings.Cut(strings.TrimSpace(raw), ".")
+	if !ok || encoded == "" || signature == "" {
+		return uploadToken{}, errUploadInvalid
+	}
+	key, err := uploadTokenKey()
+	if err != nil {
+		return uploadToken{}, err
+	}
+	mac := hmac.New(sha256.New, key)
+	_, _ = mac.Write([]byte(encoded))
+	provided, err := base64.RawURLEncoding.DecodeString(signature)
+	if err != nil || !hmac.Equal(provided, mac.Sum(nil)) {
+		return uploadToken{}, errUploadInvalid
+	}
+	payload, err := base64.RawURLEncoding.DecodeString(encoded)
+	if err != nil {
+		return uploadToken{}, errUploadInvalid
+	}
+	var token uploadToken
+	if err := json.Unmarshal(payload, &token); err != nil || token.Version != uploadTokenVersion {
+		return uploadToken{}, errUploadInvalid
+	}
+	if now.Unix() > token.ExpiresAt {
+		return uploadToken{}, errUploadNotFound
+	}
+	return token, nil
+}
+
+// uploadClaimFailure turns a claim error into the project error a person sees.
+func uploadClaimFailure(err error) error {
+	switch {
+	case errors.Is(err, errUploadInvalid):
+		return projectFailure(http.StatusBadRequest, "invalid_upload", "The upload is not valid here")
+	case errors.Is(err, errUploadNotFound):
+		return projectFailure(http.StatusBadRequest, "upload_not_found", "The upload expired or never finished")
+	case errors.Is(err, errUploadAlreadyClaimed):
+		return projectFailure(http.StatusConflict, "upload_already_used", "The upload was already used")
+	case errors.Is(err, errUploadSizeMismatch):
+		return projectFailure(http.StatusBadRequest, "upload_size_mismatch", "The uploaded file is not the expected size")
+	case errors.Is(err, errStoredFileStorageUnavailable):
+		return projectFailure(http.StatusServiceUnavailable, "object_storage_unavailable", "Object storage is unavailable")
+	default:
+		return err
+	}
+}
