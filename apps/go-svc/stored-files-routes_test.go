@@ -93,16 +93,23 @@ func TestStoredFileDeleteAndDownloadURLRoutes(t *testing.T) {
 	mux, pool, service := newStoredFileRouteTest(t,
 		storedFileRow(nil, nil, "primary", "k"),
 		storedFileRow(nil, nil, "primary", "k"),
-		storedFileRow(nil, nil, "primary", "k"),
 	)
 	s3, err := service.objects.Resolve("primary")
 	require.NoError(t, err)
-	putStoredFileTestObject(t, s3, "k", "data")
+	const key = "organizations/org_1/workspace/files/file_1/a.json"
+	putStoredFileTestObject(t, s3, key, "data")
 
-	rec := callStoredFileRoute(mux, "/internal/stored-files/delete", `{"organizationId":"org_1","storedFileId":"file_1"}`, "", true)
+	// Delete names the object, so it works after the caller removed the row.
+	rec := callStoredFileRoute(mux, "/internal/stored-files/delete", `{"organizationId":"org_2","storageProvider":"primary","storageKey":"`+key+`"}`, "", true)
+	require.Equal(t, http.StatusBadRequest, rec.Code)
+	rec = callStoredFileRoute(mux, "/internal/stored-files/delete", `{"organizationId":"org_1","storageProvider":"primary","storageKey":"organizations/org_1/../org_2/x"}`, "", true)
+	require.Equal(t, http.StatusBadRequest, rec.Code)
+	rec = callStoredFileRoute(mux, "/internal/stored-files/delete", `{"organizationId":"org_1","storageProvider":"primary","storageKey":"`+key+`"}`, "", true)
 	require.Equal(t, http.StatusNoContent, rec.Code, rec.Body.String())
-	_, err = s3.Stat(t.Context(), "k")
+	_, err = s3.Stat(t.Context(), key)
 	require.Error(t, err)
+	rec = callStoredFileRoute(mux, "/internal/stored-files/delete", `{"organizationId":"org_1","storageProvider":"primary","storageKey":"`+key+`"}`, "", true)
+	require.Equal(t, http.StatusNoContent, rec.Code, "a second delete is fine")
 
 	rec = callStoredFileRoute(mux, "/internal/stored-files/download-url", `{"organizationId":"org_1","storedFileId":"file_1","expiresInSeconds":60}`, "", true)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())

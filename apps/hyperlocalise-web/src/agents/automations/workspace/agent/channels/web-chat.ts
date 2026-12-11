@@ -38,7 +38,7 @@ import {
 } from "@/lib/billing/agent-runtime-usage";
 import { addInteractionMessage } from "@/lib/conversations/interactions";
 import { db, schema } from "@/lib/database/client";
-import { getFileStorageAdapter } from "@/lib/file-storage/get-file-storage-adapter";
+import { getStoredFileStore } from "@/lib/file-storage/stored-file-store";
 import { bufferFromStream } from "@/lib/primitives/streams";
 import { resolveHyperlocaliseAgentLanguageModel } from "@/lib/providers/organization-language-model";
 import { eq } from "drizzle-orm";
@@ -77,7 +77,7 @@ async function loadWebChatModelMessages(input: {
 }): Promise<ModelMessage[]> {
   const rows = await listRecentWebChatMessages(input.conversationId);
 
-  const adapter = getFileStorageAdapter();
+  const files = getStoredFileStore();
   const messages: ModelMessage[] = [];
 
   for (const row of rows) {
@@ -98,6 +98,8 @@ async function loadWebChatModelMessages(input: {
     for (const attachment of imageAttachments) {
       const [file] = await db
         .select({
+          id: schema.storedFiles.id,
+          organizationId: schema.storedFiles.organizationId,
           storageKey: schema.storedFiles.storageKey,
           contentType: schema.storedFiles.contentType,
         })
@@ -107,7 +109,7 @@ async function loadWebChatModelMessages(input: {
       if (!file) {
         continue;
       }
-      const stored = await adapter.get({ keyOrUrl: file.storageKey });
+      const stored = await files.read(file);
       if (!stored) {
         continue;
       }

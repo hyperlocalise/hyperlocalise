@@ -15,7 +15,7 @@ import { eq, inArray } from "drizzle-orm";
 
 import { addInteractionMessage } from "@/lib/conversations/interactions";
 import { db, schema } from "@/lib/database/client";
-import { getFileStorageAdapter } from "@/lib/file-storage/get-file-storage-adapter";
+import { getStoredFileStore } from "@/lib/file-storage/stored-file-store";
 import { createStoredFile } from "@/lib/file-storage/records";
 import { createLogger, serializeErrorForLog } from "@/lib/log";
 
@@ -153,10 +153,8 @@ async function cleanupStoredFiles(storedFiles: Array<typeof schema.storedFiles.$
       storedFiles.map((file) => file.id),
     ),
   );
-  const adapter = getFileStorageAdapter();
-  await Promise.allSettled(
-    storedFiles.map((file) => adapter.delete({ keyOrUrl: file.storageKey })),
-  );
+  const files = getStoredFileStore();
+  await Promise.allSettled(storedFiles.map((file) => files.delete(file)));
 }
 
 export function wrapThreadPostForInteraction<TState>(

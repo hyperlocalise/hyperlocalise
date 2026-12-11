@@ -20,6 +20,7 @@ import { createRequestBodyLimitMiddleware } from "@/api/middleware/request-body-
 import { badRequestResponse, payloadTooLargeResponse } from "@/api/response.schema";
 import { db, schema } from "@/lib/database/client";
 import { getFileStorageAdapter } from "@/lib/file-storage/get-file-storage-adapter";
+import { getStoredFileStore } from "@/lib/file-storage/stored-file-store";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
 import { createStoredFile } from "@/lib/file-storage/records";
 import { isEncodedProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
@@ -167,8 +168,7 @@ export function createFileRoutes(options: CreateFileRoutesOptions = {}) {
         return fileNotFoundResponse(c);
       }
 
-      const adapter = options.fileStorageAdapter ?? getFileStorageAdapter();
-      const storedObject = await adapter.get({ keyOrUrl: file.storageKey });
+      const storedObject = await getStoredFileStore(options.fileStorageAdapter).read(file);
 
       if (!storedObject) {
         return fileNotFoundResponse(c);

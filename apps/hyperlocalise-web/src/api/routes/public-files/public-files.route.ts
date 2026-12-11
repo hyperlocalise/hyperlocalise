@@ -23,7 +23,7 @@ import { getAccessibleProjectForApiKey } from "@/api/auth/api-key-access";
 import { publicApiAuthMiddleware } from "@/api/auth/workos-agent";
 import { canAccessStoredFile } from "@/api/auth/team-access";
 import { db, schema } from "@/lib/database/client";
-import { getFileStorageAdapter } from "@/lib/file-storage/get-file-storage-adapter";
+import { getStoredFileStore } from "@/lib/file-storage/stored-file-store";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
 import {
   uploadSourceFile,
@@ -215,8 +215,7 @@ export function createPublicFileRoutes(options: CreatePublicFileRoutesOptions = 
         return fileNotFoundResponse(c);
       }
 
-      const adapter = options.fileStorageAdapter ?? getFileStorageAdapter();
-      const storedObject = await adapter.get({ keyOrUrl: file.storageKey });
+      const storedObject = await getStoredFileStore(options.fileStorageAdapter).read(file);
 
       if (!storedObject) {
         return fileNotFoundResponse(c);

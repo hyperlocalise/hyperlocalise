@@ -153,7 +153,7 @@ export class GoSvcRequest {
     // 207 Multi-Status is in the 2xx window, but Crowdin job create uses it for a
     // partial failure. Treat it like an error so callers see createdCount/jobs.
     if (!response.ok || response.status === 207) {
-      throw await responseError(response);
+      throw await goSvcResponseError(response);
     }
     return response;
   }
@@ -217,7 +217,8 @@ function normalizeBaseUrl(value: string): string {
   return url.toString().replace(/\/+$/, "");
 }
 
-async function responseError(response: Response): Promise<GoSvcClientError> {
+/** Reads a failed go-svc response into the client error callers handle. */
+export async function goSvcResponseError(response: Response): Promise<GoSvcClientError> {
   let body: GoSvcErrorBody = {};
   try {
     const parsed: unknown = await response.json();

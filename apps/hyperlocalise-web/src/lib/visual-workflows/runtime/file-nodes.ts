@@ -14,7 +14,7 @@ import { and, eq } from "drizzle-orm";
 import { parseDocument, stringify as stringifyYaml } from "yaml";
 
 import { db, schema } from "@/lib/database/client";
-import { getFileStorageAdapter } from "@/lib/file-storage/get-file-storage-adapter";
+import { getStoredFileStore, type StoredFileLocator } from "@/lib/file-storage/stored-file-store";
 import { createStoredFile, getStoredFileForJobScope, sha256Hex } from "@/lib/file-storage/records";
 import type { GetStoredObjectResult } from "@/lib/file-storage/types";
 
@@ -46,7 +46,7 @@ export type FileReadDependencies = {
     projectId?: string | null;
     fileId: string;
   }): Promise<StoredFileForRead | null>;
-  getObject(input: { keyOrUrl: string }): Promise<GetStoredObjectResult | null>;
+  getObject(file: StoredFileLocator): Promise<GetStoredObjectResult | null>;
 };
 
 type StoredFileForWrite = {
@@ -114,7 +114,7 @@ const resolveWorkflowFileActor: ResolveFileActor = async (input) => {
 const defaultFileReadDependencies: FileReadDependencies = {
   resolveActor: resolveWorkflowFileActor,
   findFile: (input) => getStoredFileForJobScope(input),
-  getObject: (input) => getFileStorageAdapter().get(input),
+  getObject: (file) => getStoredFileStore().read(file),
 };
 
 const defaultFileWriteDependencies: FileWriteDependencies = {
@@ -452,7 +452,11 @@ export async function loadWorkflowStoredFile(input: {
         message: "The stored file exceeds the workflow size limit.",
       };
     }
-    const storedObject = await dependencies.getObject({ keyOrUrl: file.storageKey });
+    const storedObject = await dependencies.getObject({
+      id: file.id,
+      organizationId: input.organizationId,
+      storageKey: file.storageKey,
+    });
     if (!storedObject) {
       return {
         ok: false,
@@ -527,7 +531,11 @@ export async function executeFileReadNode(input: {
       return fileReadError("file_too_large", "The stored file exceeds the workflow size limit.");
     }
 
-    const storedObject = await dependencies.getObject({ keyOrUrl: file.storageKey });
+    const storedObject = await dependencies.getObject({
+      id: file.id,
+      organizationId: input.organizationId,
+      storageKey: file.storageKey,
+    });
     if (!storedObject) {
       return fileReadError("stored_file_content_missing", "The stored file content is missing.");
     }

@@ -15,6 +15,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import type { DatabaseTransaction } from "@/lib/database/client";
 import { db, schema } from "@/lib/database/client";
 import { getFileStorageAdapter } from "@/lib/file-storage/get-file-storage-adapter";
+import { getStoredFileStore } from "@/lib/file-storage/stored-file-store";
 import { createRepositorySourceFileVersion, createStoredFile } from "@/lib/file-storage/records";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
 import { createLogger } from "@/lib/log";
@@ -543,7 +544,12 @@ export async function removeSampleWorkspace(input: {
   const dictionaryIds = [...new Set(markers.flatMap((marker) => marker.dictionaryIds))];
 
   const storedFiles = await db
-    .select({ id: schema.storedFiles.id, storageKey: schema.storedFiles.storageKey })
+    .select({
+      id: schema.storedFiles.id,
+      organizationId: schema.storedFiles.organizationId,
+      storageProvider: schema.storedFiles.storageProvider,
+      storageKey: schema.storedFiles.storageKey,
+    })
     .from(schema.storedFiles)
     .where(
       and(
@@ -594,7 +600,7 @@ export async function removeSampleWorkspace(input: {
   });
 
   // Best effort: a file another record still points at (for example a job output) stays.
-  const adapter = input.fileStorageAdapter ?? getFileStorageAdapter();
+  const files = getStoredFileStore(input.fileStorageAdapter);
   for (const file of storedFiles) {
     const deleted = await db
       .delete(schema.storedFiles)
@@ -602,7 +608,7 @@ export async function removeSampleWorkspace(input: {
       .then(() => true)
       .catch(() => false);
     if (deleted) {
-      await adapter.delete({ keyOrUrl: file.storageKey }).catch(() => {});
+      await files.delete(file).catch(() => {});
     }
   }
 

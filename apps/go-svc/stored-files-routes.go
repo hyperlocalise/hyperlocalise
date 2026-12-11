@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"mime"
 	"mime/multipart"
@@ -177,11 +178,29 @@ func (h *handler) readStoredFile(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// storedFileObjectRequest names a stored file's object rather than its row, so a caller can
+// remove the bytes after it has removed the row.
+type storedFileObjectRequest struct {
+	OrganizationID  string `json:"organizationId"`
+	StorageProvider string `json:"storageProvider"`
+	StorageKey      string `json:"storageKey"`
+}
+
 func (h *handler) deleteStoredFile(w http.ResponseWriter, r *http.Request) {
-	record, _, ok := h.loadStoredFileFromRequest(w, r)
-	if !ok {
+	var req storedFileObjectRequest
+	if !decodeProviderRequest(w, r, &req) {
 		return
 	}
+	organizationID := strings.TrimSpace(req.OrganizationID)
+	key := strings.TrimSpace(req.StorageKey)
+	// Every stored file key starts with its organization, so a caller cannot reach another's.
+	if organizationID == "" || strings.TrimSpace(req.StorageProvider) == "" ||
+		!strings.HasPrefix(key, "organizations/"+storedFilePathPart(organizationID)+"/") ||
+		strings.Contains(key, "..") {
+		writeStoredFileError(w, r, fmt.Errorf("%w: a stored file object in this organization is required", errStoredFileInvalidInput))
+		return
+	}
+	record := storedFileRecord{OrganizationID: organizationID, StorageProvider: strings.TrimSpace(req.StorageProvider), StorageKey: key}
 	if err := h.storedFiles.Delete(r.Context(), record); err != nil {
 		writeStoredFileError(w, r, err)
 		return

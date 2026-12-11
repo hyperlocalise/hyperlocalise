@@ -23,6 +23,7 @@ import { normalizeProjectId } from "@/lib/projects/identity/project-id";
 import { db, schema } from "@/lib/database/client";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
 import { getFileStorageAdapter } from "@/lib/file-storage/get-file-storage-adapter";
+import { getStoredFileStore } from "@/lib/file-storage/stored-file-store";
 import { createStoredFile } from "@/lib/file-storage/records";
 import { getOwnedProject } from "@/api/routes/project/project.shared";
 import { addInteractionMessage, createInteraction } from "@/lib/conversations/interactions";
@@ -154,9 +155,8 @@ async function cleanupStoredFiles(
       storedFiles.map((file) => file.id),
     ),
   );
-  await Promise.allSettled(
-    storedFiles.map((file) => adapter.delete({ keyOrUrl: file.storageKey })),
-  );
+  const files = getStoredFileStore(adapter);
+  await Promise.allSettled(storedFiles.map((file) => files.delete(file)));
 }
 
 function tooManyFilesResponse(c: {

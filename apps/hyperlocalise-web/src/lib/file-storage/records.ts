@@ -21,6 +21,7 @@ import {
 
 import type { FileStorageAdapter } from "./types";
 import { getFileStorageAdapter } from "./get-file-storage-adapter";
+import { getStoredFileStore } from "./stored-file-store";
 
 async function readStoredObjectBody(body: ReadableStream) {
   const arrayBuffer = await new Response(body).arrayBuffer();
@@ -229,8 +230,7 @@ export async function getStoredFileContent(input: StoredFileScopeInput) {
     throw new Error(`Stored file ${input.fileId} not found`);
   }
 
-  const adapter = input.adapter ?? getFileStorageAdapter();
-  const storedObject = await adapter.get({ keyOrUrl: file.storageKey });
+  const storedObject = await getStoredFileStore(input.adapter).read(file);
   if (!storedObject) {
     throw new Error(`Stored file content for ${input.fileId} not found`);
   }
@@ -281,8 +281,9 @@ export async function deleteStoredFile(input: {
     return;
   }
 
-  const adapter = input.adapter ?? getFileStorageAdapter();
-  await adapter.delete({ keyOrUrl: file.storageKey }).catch(() => undefined);
+  await getStoredFileStore(input.adapter)
+    .delete(file)
+    .catch(() => undefined);
 
   const dbClient = input.db ?? db;
   await dbClient
