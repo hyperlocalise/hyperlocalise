@@ -172,7 +172,13 @@ func TestTriggerCostOnBulkWrites(t *testing.T) {
 			}
 			var off, on []time.Duration
 			var logged int64
-			for range costRepeats {
+			repeats := costRepeats
+			if raw := os.Getenv("SPIKE_SYNC_COST_REPEATS"); raw != "" {
+				var err error
+				repeats, err = strconv.Atoi(raw)
+				require.NoError(t, err)
+			}
+			for range repeats {
 				for _, trigger := range []bool{false, true} {
 					vacuum(t)
 					f := newFixture(t, keys)
