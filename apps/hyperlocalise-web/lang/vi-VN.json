@@ -38,6 +38,9 @@
   "+04m/XO8wC": {
     "defaultMessage": "Thao tác này sẽ xóa vĩnh viễn truy vấn và các bình luận của truy vấn. Bạn không thể hoàn tác thao tác này."
   },
+  "+09uxhxSIh": {
+    "defaultMessage": "Top panel"
+  },
   "+0IukqAGBP": {
     "defaultMessage": "Tự động hóa"
   },
@@ -91,6 +94,9 @@
   },
   "+2zqlpTfbd": {
     "defaultMessage": "Bạn muốn tôi mở các nhiệm vụ dịch thuật và đính kèm bản tóm tắt thương hiệu làm ngữ cảnh không?"
+  },
+  "+3Cf4z6D21": {
+    "defaultMessage": "Check images with yes-or-no answers"
   },
   "+3RA79RJsm": {
     "defaultMessage": "Bản nháp"
@@ -211,6 +217,9 @@
   },
   "+BzVn5MdKT": {
     "defaultMessage": "Kết nối dự án Crowdin này trong Hyperlocalise để các cuộc trò chuyện có thể duy trì trong phạm vi dự án."
+  },
+  "+C3B/Oy2VP": {
+    "defaultMessage": "Starts from the project's settings. Changes apply to this job only."
   },
   "+CRu8NfvtB": {
     "defaultMessage": "JSON"
@@ -992,6 +1001,9 @@
   "/1gR0B+OFk": {
     "defaultMessage": "Lịch sử nhập/xuất"
   },
+  "/20MPik6l5": {
+    "defaultMessage": "Starting layouts, row size, hidden panels and reset are all here."
+  },
   "/2DsRIRpZu": {
     "defaultMessage": "GitHub push và pull request · {repository} · {branches}"
   },
@@ -1258,6 +1270,9 @@
   },
   "/O89M/pt0V": {
     "defaultMessage": "Các trang đích và quảng cáo bị lệch giữa các ngôn ngữ sau đợt ra mắt ban đầu."
+  },
+  "/OerHtrI5Q": {
+    "defaultMessage": "{count, plural, one {Skipped # row whose inline tags don’t match the source, so the file would show the source text: {keys}.} other {Skipped # rows whose inline tags don’t match the source, so the file would show the source text: {keys}.}}"
   },
   "/OlbcrmkUX": {
     "defaultMessage": "Đánh dấu các chuỗi có chứa đối số ICU để chúng được xác thực là ICU."
@@ -1678,6 +1693,9 @@
   },
   "/t9gruUZ70": {
     "defaultMessage": "Người không có trong danh sách của nhóm"
+  },
+  "/tK9X5CdPX": {
+    "defaultMessage": "{panel} opened in a new window"
   },
   "/tWuXH6f0V": {
     "defaultMessage": "Web OTA trên bộ lưu trữ của riêng bạn"
@@ -2804,6 +2822,9 @@
   "0z0VW5nvlL": {
     "defaultMessage": "Không thể liệt kê các kho lưu trữ Bitbucket. Hãy kiểm tra kết nối trong mục Tích hợp."
   },
+  "0z1+HeNyrg": {
+    "defaultMessage": "Not available for this file"
+  },
   "0zGjUuW2Xm": {
     "defaultMessage": "Xuất bộ nhớ dịch ở định dạng TMX và bảng thuật ngữ từ Transifex. Đồng thời tải xuống các bản dịch mới nhất để không phải dịch lại nội dung nào."
   },
@@ -3128,6 +3149,9 @@
   "1PRAWetl+J": {
     "defaultMessage": "Các trang đích, email và biểu ngữ được ra mắt đồng thời tại cả sáu thị trường."
   },
+  "1PZ8kKYw1E": {
+    "defaultMessage": "Files"
+  },
   "1PcszZ/Z93": {
     "defaultMessage": "Mục tiêu ({locale})"
   },
@@ -3398,6 +3422,9 @@
   "1fSQakBNGg": {
     "defaultMessage": "Trang tiếp theo"
   },
+  "1fXpahfpRB": {
+    "defaultMessage": "Key details"
+  },
   "1fbz+5ygrq": {
     "defaultMessage": "Mở tệp"
   },
@@ -3433,6 +3460,9 @@
   },
   "1iMVYFQbGc": {
     "defaultMessage": "Không thể xóa dự án"
+  },
+  "1iRIvoloD1": {
+    "defaultMessage": "The {count, plural, one {# copy} other {# copies}} merged into this row have different context notes."
   },
   "1iXDNHE3jG": {
     "defaultMessage": "Sao chép"
@@ -3604,6 +3634,9 @@
   },
   "1wUO7p+IGh": {
     "defaultMessage": "AI token / tháng"
+  },
+  "1wYDXIrhZD": {
+    "defaultMessage": "Target language columns"
   },
   "1weHpJduuv": {
     "defaultMessage": "Đã đính kèm dự án thuật ngữ"
@@ -4124,6 +4157,9 @@
   "2SPuScjz1x": {
     "defaultMessage": "Khóa API có đuôi {suffix}"
   },
+  "2SVmX9uPhc": {
+    "defaultMessage": "Rows whose text changed are approved. Unchanged rows keep their status and label."
+  },
   "2SvRw0YeMm": {
     "defaultMessage": "Theo dõi vấn đề bản địa hóa trên Jira | Hyperlocalise"
   },
@@ -4478,6 +4514,9 @@
   "2sXsEe65Vu": {
     "defaultMessage": "Tra cứu thông tin mới nhất, tin tức và đối thủ cạnh tranh, kèm theo nguồn."
   },
+  "2svba25U81": {
+    "defaultMessage": "{panel} can't be moved anywhere."
+  },
   "2tQhE9LloD": {
     "defaultMessage": "Phân tích cú pháp phản hồi JSON"
   },
@@ -4565,6 +4604,9 @@
   "3+U5IQ9tdO": {
     "defaultMessage": "Tôi có còn cần biên dịch viên khi sử dụng Hyperlocalise không?"
   },
+  "3+VqUePFFT": {
+    "defaultMessage": "Pre-translation"
+  },
   "3+pjmT77Xm": {
     "defaultMessage": "Hủy"
   },
@@ -4636,6 +4678,9 @@
   },
   "32TT/pgWLo": {
     "defaultMessage": "Developer"
+  },
+  "32VcPpfwuV": {
+    "defaultMessage": "Into the right rail"
   },
   "32sQGI6Lre": {
     "defaultMessage": "Nhắm mục tiêu khách truy cập bằng các quy tắc thuộc tính được đánh giá theo thời gian thực"
@@ -5015,6 +5060,9 @@
   "3U55zi8ElG": {
     "defaultMessage": "Markets"
   },
+  "3U6kdfYYG7": {
+    "defaultMessage": "Layout reset"
+  },
   "3U75G4dbo+": {
     "defaultMessage": "Không có thẻ nào bắt đầu bằng “{tag}”. Nhấn Enter để vẫn lọc theo thẻ này."
   },
@@ -5282,6 +5330,9 @@
   "3mOQDWP5YA": {
     "defaultMessage": "Được xây dựng cho mọi đội ngũ vươn ra toàn cầu"
   },
+  "3mYcpQiqOI": {
+    "defaultMessage": "All project repositories searches the project's linked code repositories (up to three), whatever provider they are on. When the project links none, it searches the workspace's enabled GitHub repositories instead, so link a GitLab or Bitbucket repository to the project or pick one here."
+  },
   "3ml8Juvu7i": {
     "defaultMessage": "GitHub đã được ngắt kết nối"
   },
@@ -5410,6 +5461,9 @@
   },
   "3w6PJBQOmr": {
     "defaultMessage": "Ngôn ngữ đích"
+  },
+  "3wFY4iC3df": {
+    "defaultMessage": "Long text is cut off with an ellipsis. The selected row always shows it in full."
   },
   "3wOLsPOjf5": {
     "defaultMessage": "Nghiên cứu từ khóa"
@@ -5540,6 +5594,9 @@
   "40cOR2CWgx": {
     "defaultMessage": "{count, plural, one {Đã khám phá cơ sở mã, # lượt tìm kiếm} other {Đã khám phá cơ sở mã, # lượt tìm kiếm}}"
   },
+  "40iJXLeUwP": {
+    "defaultMessage": "Go to panel 1–9"
+  },
   "40qJqxVu6N": {
     "defaultMessage": "Locale"
   },
@@ -5566,6 +5623,9 @@
   },
   "42t+jTqT0q": {
     "defaultMessage": "Method"
+  },
+  "42viwbcWnc": {
+    "defaultMessage": "Use a token from a non-admin user with the Developer role on the projects to sync (Reporter can only pull), and the api scope to send merge requests; with read_api and read_repository only, syncs pull and say translations weren't sent. On GitLab 19.2 or later you can use a fine-grained token instead: grant Code Download and Push plus Merge Request Create and Read on the selected projects. Set an expiry."
   },
   "43koQMqx25": {
     "defaultMessage": "Đã cập nhật {date}"
@@ -5722,6 +5782,9 @@
   },
   "4FiXJbyF1T": {
     "defaultMessage": "Lưu bản nháp"
+  },
+  "4FlHUPOJdh": {
+    "defaultMessage": "{panel} moved to the bottom panel"
   },
   "4GcT6yvYDX": {
     "defaultMessage": "Không thể kết nối với Bitbucket. Hãy thử lại hoặc kiểm tra kết nối trong mục Tích hợp."
@@ -6329,6 +6392,9 @@
   "4uISQHTFH/": {
     "defaultMessage": "Tôi có thể nhận"
   },
+  "4uYwHl+rhT": {
+    "defaultMessage": "It is a fine-grained token: whether it can send merge requests depends on its permissions."
+  },
   "4unE4dcLxy": {
     "defaultMessage": "Làm thế nào để chuyển bộ nhớ dịch và bảng thuật ngữ từ Crowdin?"
   },
@@ -6586,6 +6652,9 @@
   },
   "58rI5iuou2": {
     "defaultMessage": "Được AI đánh giá, không tính điểm ({count})"
+  },
+  "590MOCWDxA": {
+    "defaultMessage": "Left sidebar"
   },
   "591N1TWgL4": {
     "defaultMessage": "Mô hình Hyperlocalise"
@@ -7085,6 +7154,9 @@
   "5f3K9erV3R": {
     "defaultMessage": "Quản lý các ví dụ bản dịch và gán bộ nhớ này cho các dự án."
   },
+  "5fD3E59DbW": {
+    "defaultMessage": "Not now"
+  },
   "5fi40yEK9q": {
     "defaultMessage": "Một cột ở mỗi đầu chỉ tính số ngày nằm trong khoảng thời gian này."
   },
@@ -7111,6 +7183,9 @@
   },
   "5hFx7hW2gZ": {
     "defaultMessage": "Nút thanh toán FR vẫn vượt quá giới hạn 32 ký tự trên thiết bị di động."
+  },
+  "5i+b6E81fD": {
+    "defaultMessage": "Skip tour"
   },
   "5i74xWBPzd": {
     "defaultMessage": "Người đánh giá"
@@ -7241,6 +7316,9 @@
   "5sOj7ewPzh": {
     "defaultMessage": "proofread"
   },
+  "5swI6NHLAw": {
+    "defaultMessage": "{panel} moved to the top panel"
+  },
   "5tFadU6T26": {
     "defaultMessage": "Content Studio có bao gồm bộ nhớ dịch và bảng thuật ngữ không?"
   },
@@ -7325,6 +7403,9 @@
   "5zK6mzfMaW": {
     "defaultMessage": "Khởi chạy quy trình làm việc"
   },
+  "5zpq/glDm+": {
+    "defaultMessage": "Source text"
+  },
   "6+1V85HtXZ": {
     "defaultMessage": "Trung bình"
   },
@@ -7396,6 +7477,9 @@
   },
   "62pAZqbZzL": {
     "defaultMessage": "Không thể tải các mục nhập"
+  },
+  "62sEofKppY": {
+    "defaultMessage": "Undo"
   },
   "62tRomIhNx": {
     "defaultMessage": "Một tin nhắn mỗi {minutes, number} phút"
@@ -8045,6 +8129,9 @@
   "6t7/wzXOzY": {
     "defaultMessage": "Cổng dữ liệu và dây nối hiển thị tại bước được chọn. Bật hiển thị dây nối để xem tất cả."
   },
+  "6u455bDKqX": {
+    "defaultMessage": "Back"
+  },
   "6uHZwOPqkd": {
     "defaultMessage": "Các chuỗi đã hợp nhất sẽ được tách lại sau khi bản nháp của Trình chỉnh sửa nội dung được lưu hoặc hủy. Bản dịch, phê duyệt, bình luận và các ngoại lệ tách riêng đã lưu sẽ không thay đổi."
   },
@@ -8161,6 +8248,9 @@
   },
   "70q4Jb+Em3": {
     "defaultMessage": "Các gói trả phí bao gồm hạn mức tín dụng AI hằng tháng, và trang giá niêm yết mức phí cho từng mô hình hình ảnh, video và giọng nói."
+  },
+  "70si7Epdh2": {
+    "defaultMessage": "The file could not be checked before sending, so it was not sent. Try again in a moment."
   },
   "712aIFkBYq": {
     "defaultMessage": "Yêu cầu quyền truy cập sớm vào Hyperlocalise."
@@ -9389,6 +9479,9 @@
   "8Ml1kiEFp7": {
     "defaultMessage": "Trình kết nối Contentful cho phép các agent của Hyperlocalise dịch nội dung có cấu trúc và ghi bản nháp trở lại không gian Contentful của bạn."
   },
+  "8Mm54Id+jP": {
+    "defaultMessage": "All rows"
+  },
   "8MmPpIGj4f": {
     "defaultMessage": "Chưa có công việc nào trong không gian làm việc."
   },
@@ -9481,6 +9574,9 @@
   },
   "8TEiv4VOyd": {
     "defaultMessage": "Không thể phát video này. Hãy thử tải lại bản xem trước."
+  },
+  "8TIHhtJ4ET": {
+    "defaultMessage": "The app could not create this file in that language, so it was not sent."
   },
   "8Tkb0nDa4O": {
     "defaultMessage": "Hiển thị"
@@ -10019,6 +10115,9 @@
   "9/rHOO9Hcc": {
     "defaultMessage": "Đang diễn ra quá trình đồng bộ. Bạn có thể bắt đầu một lần đồng bộ khác khi quá trình này hoàn tất."
   },
+  "905Rooa6Df": {
+    "defaultMessage": "{panel} moved to the right sidebar"
+  },
   "90JdQQe9zz": {
     "defaultMessage": "Nội dung"
   },
@@ -10114,6 +10213,9 @@
   },
   "982/NDmKgK": {
     "defaultMessage": "Từ một phiên bản toàn cầu đến phiên bản phù hợp với sở thích của từng thị trường"
+  },
+  "98bsbC4bQh": {
+    "defaultMessage": "Rows whose text changed need review in the Content Editor. Unchanged rows keep their status."
   },
   "98krmAHTt0": {
     "defaultMessage": "Đã tạo cột"
@@ -10373,6 +10475,9 @@
   "9Pt2hFyO/v": {
     "defaultMessage": "Đã bỏ qua"
   },
+  "9Q7A72m/Ta": {
+    "defaultMessage": "Next to {panel}, on the right"
+  },
   "9QCTpuVC0H": {
     "defaultMessage": "Tất cả ngôn ngữ"
   },
@@ -10387,6 +10492,9 @@
   },
   "9QrrRor3/1": {
     "defaultMessage": "Nó hoạt động với mọi ngôn ngữ"
+  },
+  "9QvGbjC+9h": {
+    "defaultMessage": "Strings above, your tools below"
   },
   "9RI9q5nn76": {
     "defaultMessage": "Ý nghĩa khác với bản gốc: sai, thừa, thiếu hoặc chưa được dịch."
@@ -10414,6 +10522,9 @@
   },
   "9S5sl/r811": {
     "defaultMessage": "Mô hình: {model}"
+  },
+  "9SZRw4E/kS": {
+    "defaultMessage": "{panel} now floats above the editor"
   },
   "9Smo/yfjr3": {
     "defaultMessage": "Mức độ ưu tiên"
@@ -10465,6 +10576,9 @@
   },
   "9WopMrDQia": {
     "defaultMessage": "Files"
+  },
+  "9Wy/ObsrtW": {
+    "defaultMessage": "Learn more"
   },
   "9XeOGxKmUC": {
     "defaultMessage": "Không. Hyperlocalise tích hợp sẵn một TMS gốc với quy trình làm việc của tác nhân AI, giúp các startup quản lý chuỗi văn bản, bản nháp và quá trình duyệt mà không cần thiết lập một hệ thống dịch riêng. Kết nối GitHub và Slack khi bạn sẵn sàng tự động hóa việc tiếp nhận và phát hành."
@@ -10790,6 +10904,9 @@
   "9u8Sq8abiS": {
     "defaultMessage": "Xóa dự án?"
   },
+  "9uLFUwwD5Z": {
+    "defaultMessage": "Off, strings without a memory match stay empty for your team to translate."
+  },
   "9uLeJ8mf3J": {
     "defaultMessage": "Tất cả mức độ ưu tiên"
   },
@@ -10987,6 +11104,9 @@
   },
   "A63A7LDcoP": {
     "defaultMessage": "Dịch bằng tác nhân"
+  },
+  "A67WV6RpeZ": {
+    "defaultMessage": "Couldn't load the outgoing addresses just now."
   },
   "A6HUkdtfW1": {
     "defaultMessage": "Iterable đã bị ngắt kết nối."
@@ -11572,6 +11692,9 @@
   },
   "Ajr/yjqPyf": {
     "defaultMessage": "Body"
+  },
+  "Ak4wy2nlUB": {
+    "defaultMessage": "Translate the rest with AI"
   },
   "AkRNBWljz9": {
     "defaultMessage": "Thêm điều kiện"
@@ -12872,6 +12995,9 @@
   "CFK4BGiWin": {
     "defaultMessage": "Trạng thái đánh giá"
   },
+  "CFK7wGgf2H": {
+    "defaultMessage": "Confirm exact matches"
+  },
   "CFMr/AO+mA": {
     "defaultMessage": "Dịch tác vụ"
   },
@@ -13387,6 +13513,9 @@
   },
   "CnbGz8i/pk": {
     "defaultMessage": "Loại trừ các thuật ngữ"
+  },
+  "CngVEdK0Nz": {
+    "defaultMessage": "All project repositories"
   },
   "CnguAxNRwm": {
     "defaultMessage": "{count, plural, =0 {Không có trường} one {# trường} other {# trường}}"
@@ -14099,6 +14228,9 @@
   "DaWwFtYx1u": {
     "defaultMessage": "Đặt lịch demo và chúng tôi sẽ nhập trực tiếp bản xuất TMX từ Transifex, xử lý bằng mô hình bạn chọn và kiểm tra theo hướng dẫn thương hiệu của bạn."
   },
+  "Dao1ejQ+vn": {
+    "defaultMessage": "Row size"
+  },
   "Db5EVZd7B1": {
     "defaultMessage": "Không thể tải các vấn đề được liên kết."
   },
@@ -14378,6 +14510,9 @@
   "DukW+nZE9G": {
     "defaultMessage": "{count, plural, one {# đã chọn} other {# đã chọn}}"
   },
+  "DulZj61iTR": {
+    "defaultMessage": "Lock layout"
+  },
   "DvvgU2P+3/": {
     "defaultMessage": "Tạo văn bản từ các chuỗi cố định và đầu vào có tên, được định kiểu."
   },
@@ -14473,6 +14608,9 @@
   },
   "E/tbzQlD1j": {
     "defaultMessage": "Điều phối ra mắt"
+  },
+  "E02w8nO5kk": {
+    "defaultMessage": "Save 100% memory matches as approved instead of sending them to review."
   },
   "E03pcB7RV3": {
     "defaultMessage": "Thử nghiệm các bản dịch khác nhau hoặc thông điệp phù hợp với từng thị trường trước khi triển khai toàn cầu."
@@ -14611,6 +14749,9 @@
   },
   "EBmQpNhtBF": {
     "defaultMessage": "{count, plural, one {# khoản phí cố định áp dụng cho toàn bộ tác vụ, không phải cho một ngôn ngữ, nên sẽ bị loại trừ khi chọn ngôn ngữ.} other {# khoản phí cố định áp dụng cho toàn bộ tác vụ, không phải cho các ngôn ngữ, nên sẽ bị loại trừ khi chọn ngôn ngữ.}}"
+  },
+  "EBxF/UA5Ch": {
+    "defaultMessage": "One line per segment"
   },
   "EByZwhmMeP": {
     "defaultMessage": "Có, để nghiên cứu. Bạn có thể xác minh bằng bản ghi DNS TXT, tệp HTML hoặc thẻ meta. Mỗi lần chỉ một tổ chức có thể xác minh một tên máy chủ."
@@ -14957,6 +15098,9 @@
   "EWXgktX4Dj": {
     "defaultMessage": "People"
   },
+  "EWdf5Yi0rF": {
+    "defaultMessage": "Files on the left, your tools on the right"
+  },
   "EWqf+wk5hx": {
     "defaultMessage": "Các từ được chấp nhận"
   },
@@ -15086,6 +15230,9 @@
   "EefMGzxdS7": {
     "defaultMessage": "Đồng bộ bản sao đã được phê duyệt tới Contentful, Webflow, các nền tảng quảng cáo và TMS của bạn mà không cần chuyển giao trùng lặp."
   },
+  "EehMaiBVy4": {
+    "defaultMessage": "Character limit"
+  },
   "EengjCh/Fw": {
     "defaultMessage": "Không chấp nhận loại tệp này."
   },
@@ -15169,6 +15316,9 @@
   },
   "Ekttc96ASG": {
     "defaultMessage": "Google Drive · đang đồng bộ"
+  },
+  "EkyrL1NGP7": {
+    "defaultMessage": "TM"
   },
   "ElILpHhT9z": {
     "defaultMessage": "Biến các vướng mắc trong quá trình dịch thuật thành issue trên Linear"
@@ -15638,6 +15788,9 @@
   "FD2HtB0rzZ": {
     "defaultMessage": "Sắp đến hạn"
   },
+  "FDkOkcZN6A": {
+    "defaultMessage": "Along the left of the editor"
+  },
   "FDx1dPH6dv": {
     "defaultMessage": "Chào {mention}, chúng ta có thể bản địa hóa bảng chiến dịch mùa xuân của Canva cho FR, DE và JA trước thứ Sáu không?"
   },
@@ -16082,6 +16235,9 @@
   "FhfJcoYtH4": {
     "defaultMessage": "Đã cập nhật {time}"
   },
+  "FhrewQJKCu": {
+    "defaultMessage": "Below {panel}"
+  },
   "Fhrua/1XPG": {
     "defaultMessage": "Xem lại bản dịch mà không cần đoán chuỗi đó có nghĩa là gì"
   },
@@ -16223,6 +16379,9 @@
   "Fs09fzK15p": {
     "defaultMessage": "Các tác nhân Hyperlocalise sử dụng bảng thuật ngữ mỗi khi dịch hoặc duyệt nội dung trong các dự án được giao."
   },
+  "FsBZjQSoST": {
+    "defaultMessage": "{panel} shown"
+  },
   "FsR2aF2lzP": {
     "defaultMessage": "Cho phép truy cập"
   },
@@ -16237,6 +16396,9 @@
   },
   "Fu+Wp27gS1": {
     "defaultMessage": "Hyperlocalise kết nối các tín hiệu thay đổi sản phẩm với quy trình xem xét và đồng bộ mà nhóm của bạn đã sử dụng sẵn."
+  },
+  "FuYV4j4Nxx": {
+    "defaultMessage": "Code repository"
   },
   "FuoKPzKv08": {
     "defaultMessage": "Description"
@@ -16291,6 +16453,9 @@
   },
   "Fza3LrdNjW": {
     "defaultMessage": "Các phiên bản cũ hơn"
+  },
+  "G+0lih5Z5u": {
+    "defaultMessage": "Copies of this string"
   },
   "G+NJ7A8R9g": {
     "defaultMessage": "Đang tải…"
@@ -16486,6 +16651,9 @@
   },
   "GBKBJKkpNl": {
     "defaultMessage": "Quảng cáo đa nền tảng"
+  },
+  "GBLwe0q6cq": {
+    "defaultMessage": "{panel} stays where it was."
   },
   "GBrU/Yf91B": {
     "defaultMessage": "giờ"
@@ -16760,6 +16928,9 @@
   "GXW9eoJ4Xx": {
     "defaultMessage": "Không thể tải các nhánh."
   },
+  "GY4dp8qLG4": {
+    "defaultMessage": "Expand panel"
+  },
   "GYOEi48Bxv": {
     "defaultMessage": "Tên tiêu đề"
   },
@@ -16850,6 +17021,12 @@
   "GeD3IIa8Fg": {
     "defaultMessage": "Cập nhật siêu dữ liệu được lưu trữ cùng dự án này."
   },
+  "Gf/WnwBz9T": {
+    "defaultMessage": "Panels"
+  },
+  "GfGPE+1VLU": {
+    "defaultMessage": "Comfortable"
+  },
   "GfQL0NJI1y": {
     "defaultMessage": "Liên hệ bộ phận hỗ trợ"
   },
@@ -16916,11 +17093,17 @@
   "GiGN7P8XzB": {
     "defaultMessage": "Thứ Ba 11:00"
   },
+  "GiIA1QJeQR": {
+    "defaultMessage": "{panel} doesn't apply to this kind of file. Open another file to use it."
+  },
   "GiM7BsX8W8": {
     "defaultMessage": "Được xây dựng dành cho các nhóm bản địa hóa, tăng trưởng và tiếp thị"
   },
   "Gif0fYZhZx": {
     "defaultMessage": "Tìm các thuật ngữ được chấp thuận và bị cấm trong bảng thuật ngữ của bạn."
+  },
+  "GilsBXwmtl": {
+    "defaultMessage": "One per line, as locale=column, for example fr=3. Translations for each locale are written to its column. Columns count from 0. Other locales are matched to a header in the first row."
   },
   "GimbvwJAM2": {
     "defaultMessage": "Xóa hàng {index}"
@@ -17201,6 +17384,9 @@
   "H+501fU+xu": {
     "defaultMessage": "Customer.io"
   },
+  "H+89AoJU00": {
+    "defaultMessage": "Allow-list these addresses on your GitLab server, for the port it listens on, so sync can reach it."
+  },
   "H+FDeSqW77": {
     "defaultMessage": "Vị trí xếp hạng đã được cập nhật từ SERP trực tiếp."
   },
@@ -17459,6 +17645,9 @@
   "HDUb3fboOf": {
     "defaultMessage": "Hyperlocalise soạn thảo hai phần đã chỉnh sửa bằng thuật ngữ trong bảng thuật ngữ sản phẩm cho 12 ngôn ngữ."
   },
+  "HDl4vYsI6l": {
+    "defaultMessage": "{count, plural, one {and # more} other {and # more}}"
+  },
   "HETvCDj5wB": {
     "defaultMessage": "Không có phát hiện nào khớp với các bộ lọc hiện tại. <clear>Xóa bộ lọc</clear>"
   },
@@ -17587,6 +17776,9 @@
   },
   "HPcVVY4tmz": {
     "defaultMessage": "Chính sách quyền riêng tư"
+  },
+  "HPn6nB8jWU": {
+    "defaultMessage": "Undo layout change"
   },
   "HPwF3Yy9mH": {
     "defaultMessage": "Nhận biết loại nội dung"
@@ -18068,6 +18260,9 @@
   "HwI92QKVOs": {
     "defaultMessage": "Không có bảng thuật ngữ nào khớp với bộ lọc của bạn. <clear>Xóa bộ lọc</clear>"
   },
+  "HwZJ8SbBa5": {
+    "defaultMessage": "Reset layout"
+  },
   "Hwhw6CkHL9": {
     "defaultMessage": "Đồng bộ quy trình làm việc"
   },
@@ -18076,6 +18271,9 @@
   },
   "HxAfB/1E4w": {
     "defaultMessage": "Xóa các tệp kiến thức"
+  },
+  "HxPrAdffi9": {
+    "defaultMessage": "Into the left rail"
   },
   "HxWBdm4nhz": {
     "defaultMessage": "Bản dịch chưa lưu"
@@ -18407,6 +18605,9 @@
   "IJZDgn/F0O": {
     "defaultMessage": "Áp dụng nguyên tắc cho mọi dự án hoặc chỉ cho những dự án được viết riêng cho nguyên tắc đó."
   },
+  "IKRvRUuLl3": {
+    "defaultMessage": "Comments"
+  },
   "IKd49tYfPp": {
     "defaultMessage": "Không thể đưa tác vụ đẩy Mailchimp vào hàng đợi."
   },
@@ -18475,6 +18676,9 @@
   },
   "IRQWT9S62n": {
     "defaultMessage": "Không thể đọc mã thông báo GitLab đã lưu của không gian làm việc. Hãy lưu lại kết nối trong mục Tích hợp."
+  },
+  "IRVh+Nb0Do": {
+    "defaultMessage": "Grid"
   },
   "IRcbylygLF": {
     "defaultMessage": "Đã xem xét"
@@ -18559,6 +18763,9 @@
   },
   "IaCrD12fkn": {
     "defaultMessage": "Dịch sai"
+  },
+  "IaF1Iob9jb": {
+    "defaultMessage": "Visual"
   },
   "IaFpYrF8qn": {
     "defaultMessage": "Kiểm tra hướng dẫn"
@@ -19175,6 +19382,9 @@
   "JCxsiAlxGk": {
     "defaultMessage": "Bản địa hóa từ tác nhân lập trình của bạn."
   },
+  "JCy020+8Np": {
+    "defaultMessage": "Choose how translation jobs fill strings from translation memory before AI translates the rest. A job can change these for itself."
+  },
   "JDEFlC3OT2": {
     "defaultMessage": "Bạn cần gì"
   },
@@ -19204,6 +19414,9 @@
   },
   "JF5Ko4sIex": {
     "defaultMessage": "Lưu văn bản nguồn"
+  },
+  "JFn0km+KLn": {
+    "defaultMessage": "Extraction failed"
   },
   "JFrmFtTCwm": {
     "defaultMessage": "Chọn ít nhất một ngôn ngữ đích."
@@ -19249,6 +19462,9 @@
   },
   "JJzY5hqU50": {
     "defaultMessage": "Tải lên thất bại"
+  },
+  "JKAfjCLPjr": {
+    "defaultMessage": "The layout is locked"
   },
   "JKFwC5ViAc": {
     "defaultMessage": "{projectName} sẽ bị xóa vĩnh viễn. Các tác vụ, tệp và ngữ cảnh dùng chung được liên kết với dự án này sẽ mất liên kết với dự án."
@@ -19339,6 +19555,9 @@
   },
   "JQBMUvJ47N": {
     "defaultMessage": "Gửi nội dung đã duyệt qua Resend"
+  },
+  "JQHG7aaM4Q": {
+    "defaultMessage": "Along the right of the editor"
   },
   "JQZCOawuKC": {
     "defaultMessage": "Ứng dụng Figma đã được cấp quyền. Quay lại Figma để hoàn tất kết nối."
@@ -19898,6 +20117,9 @@
   "K39ESVKzE4": {
     "defaultMessage": "Chọn một kho lưu trữ"
   },
+  "K3G0hDcAja": {
+    "defaultMessage": "Lock confirmed exact matches"
+  },
   "K3Hic0nQfc": {
     "defaultMessage": "Đã lâu không có tiến triển. Bạn có thể an toàn thử lại — chúng tôi sẽ thu hồi lần chạy bị đình trệ và bắt đầu một lần thử mới."
   },
@@ -19987,6 +20209,9 @@
   },
   "K9UI7j8gyt": {
     "defaultMessage": "Không. Intercom vẫn là nơi khách hàng đọc trung tâm trợ giúp. Hyperlocalise là nơi nội dung được dịch, kiểm tra và phê duyệt."
+  },
+  "K9b/dWi+lK": {
+    "defaultMessage": "Starting layouts"
   },
   "K9rOL1CMkZ": {
     "defaultMessage": "Mọi thị trường đều có cùng một trang, được xây dựng cho thị trường nội địa của bạn."
@@ -20317,6 +20542,9 @@
   },
   "KZDkAG0zXs": {
     "defaultMessage": "Các thao tác khác cho phát hiện này"
+  },
+  "KZDyH/8BxQ": {
+    "defaultMessage": "{threshold}% or higher"
   },
   "KZGNl24qqC": {
     "defaultMessage": "Có, với video thương hiệu và tiếp thị. Iris tạo phụ đề và lồng tiếng khớp khẩu hình, giữ nguyên tên riêng và thuật ngữ theo bảng thuật ngữ của bạn, đồng thời xử lý hình ảnh và văn bản trên màn hình trong cùng một chiến dịch."
@@ -20750,6 +20978,9 @@
   "L7RK+vOCAe": {
     "defaultMessage": "Với hỗ trợ Resend, các nhóm có thể gửi email giao dịch được bản địa hóa ngay trong cùng không gian làm việc nơi nội dung được xem xét và phê duyệt."
   },
+  "L7ZGuv33tS": {
+    "defaultMessage": "Maximize or restore the editor"
+  },
   "L7iavACo3u": {
     "defaultMessage": "Lần chạy tiếp theo theo lịch: <time>{nextRunAt}</time>"
   },
@@ -20848,6 +21079,9 @@
   },
   "LCvdY0etjh": {
     "defaultMessage": "Để trống cho Crowdin.com. Với Crowdin Enterprise, hãy dùng URL API của tổ chức của bạn bao gồm /api/v2, ví dụ https://yourorg.api.crowdin.com/api/v2. Có thể có hoặc không có dấu gạch chéo ở cuối."
+  },
+  "LCxqLzthCe": {
+    "defaultMessage": "Next to {panel}, on the left"
   },
   "LD1wAP4kgm": {
     "defaultMessage": "{count, plural, one {# trang bị ảnh hưởng} other {# trang bị ảnh hưởng}}"
@@ -21482,6 +21716,9 @@
   "Lvrd1itzcD": {
     "defaultMessage": "Lịch sử nhập/xuất khẩu"
   },
+  "LwPl+e+yXh": {
+    "defaultMessage": "Keep current"
+  },
   "LwRsugxcAC": {
     "defaultMessage": "Share"
   },
@@ -22091,11 +22328,17 @@
   "Ma7ERYjIOT": {
     "defaultMessage": "Ngắt kết nối"
   },
+  "MaJT/+wPMj": {
+    "defaultMessage": "{panel} moved next to {other}"
+  },
   "MaPGsx9bEV": {
     "defaultMessage": "Đẩy lên Braze"
   },
   "MaPXv2K8dr": {
     "defaultMessage": "Đã hoàn tất"
+  },
+  "Mags6I1jjM": {
+    "defaultMessage": "All languages"
   },
   "Mao2Mc+0tD": {
     "defaultMessage": "Đã kết nối"
@@ -23276,6 +23519,9 @@
   "NtZifTFkWL": {
     "defaultMessage": "Phù hợp với quy trình hiện có của bạn"
   },
+  "NtbpfOImxq": {
+    "defaultMessage": "This is where you translate"
+  },
   "NtgimRwM7t": {
     "defaultMessage": "Chúng tôi xây dựng Hyperlocalise với sự tôn trọng sâu sắc dành cho những người làm công việc bản địa hóa. Họ thường vô hình đối với người dùng cuối, nhưng công việc của họ giúp hàng triệu người tiếp cận các sản phẩm, ý tưởng và cơ hội giữa các nền văn hóa mỗi ngày."
   },
@@ -23314,6 +23560,9 @@
   },
   "NwFKmyGsjl": {
     "defaultMessage": "Customer.io"
+  },
+  "NwYu8JQQqQ": {
+    "defaultMessage": "Moved {panel}. {place}."
   },
   "NwknAq8TGX": {
     "defaultMessage": "Nội dung trên Contentful hoặc Webflow. Thông báo trong Slack. Bài viết trợ giúp trên Intercom. Bản dịch vào Crowdin, Lokalise, Phrase hoặc Smartling nếu bạn vẫn sử dụng chúng."
@@ -23359,6 +23608,9 @@
   },
   "Nywsookzn6": {
     "defaultMessage": "Cấu hình các trường hiển thị trên các issue trong dự án này. Các trường bị ẩn vẫn giữ nguyên giá trị."
+  },
+  "NzOzVmGk5P": {
+    "defaultMessage": "{name}: {hint}"
   },
   "NzQESVMr8k": {
     "defaultMessage": "Ứng dụng web"
@@ -23477,6 +23729,9 @@
   "O6LhF+oetb": {
     "defaultMessage": "Quy tắc định tuyến"
   },
+  "O6f69vTmb0": {
+    "defaultMessage": "Changed rows"
+  },
   "O7B5and18u": {
     "defaultMessage": "Tải lại các lớp"
   },
@@ -23587,6 +23842,9 @@
   },
   "OFZoTGQLF5": {
     "defaultMessage": "Các thay đổi đối với tệp nguồn trên Bitbucket"
+  },
+  "OG7tuiP21U": {
+    "defaultMessage": "QA checks"
   },
   "OGfnfxue9S": {
     "defaultMessage": "Tìm kiếm ID, tiêu đề, mô tả hoặc đường dẫn nguồn"
@@ -23897,6 +24155,9 @@
   "OawVGF0jzY": {
     "defaultMessage": "Lưu"
   },
+  "ObE8gk4Gy9": {
+    "defaultMessage": "Drop on a target to place the panel. Esc cancels."
+  },
   "ObS0tdzBTB": {
     "defaultMessage": "Xoay vòng hash"
   },
@@ -24070,6 +24331,9 @@
   },
   "OmVf26hhof": {
     "defaultMessage": "Dự án nhà cung cấp"
+  },
+  "OmdeTkR4uP": {
+    "defaultMessage": "Change pre-translation for this job"
   },
   "Omhk26keD1": {
     "defaultMessage": "Repository"
@@ -24335,6 +24599,9 @@
   "P4BtYAEPF2": {
     "defaultMessage": "Không thể tìm thấy tổ chức cho yêu cầu cài đặt này."
   },
+  "P4lZ2wXXGE": {
+    "defaultMessage": "Change everything from Layout"
+  },
   "P4ziQ35k5c": {
     "defaultMessage": "Tạo token"
   },
@@ -24454,6 +24721,9 @@
   },
   "PB1K/gpBSz": {
     "defaultMessage": "Khóa API"
+  },
+  "PB265CvM2+": {
+    "defaultMessage": "Copy {address}"
   },
   "PBC5y731D+": {
     "defaultMessage": "Mọi người trong nhóm này đều làm việc với tất cả ngôn ngữ theo vai trò của họ trong không gian làm việc."
@@ -24710,6 +24980,9 @@
   "PUc0yCkqDT": {
     "defaultMessage": "Thêm ít nhất một người hoặc nhóm."
   },
+  "PV241xmO66": {
+    "defaultMessage": "The file in the middle, its context beside it"
+  },
   "PV2k2eiaiP": {
     "defaultMessage": "Xóa đối tượng hợp nhất {index}"
   },
@@ -24872,6 +25145,9 @@
   "Pfyh/SkNqD": {
     "defaultMessage": "Lưu"
   },
+  "Pg7FC6RuIR": {
+    "defaultMessage": "{panel} added as a tab next to {other}"
+  },
   "PgR82rYXHf": {
     "defaultMessage": "Một vài điều bạn có thể thắc mắc."
   },
@@ -24922,6 +25198,9 @@
   },
   "PkiwQDKioj": {
     "defaultMessage": "Được xây dựng cho các nhóm bản địa hóa. Sắp ra mắt."
+  },
+  "PkmHuihpPR": {
+    "defaultMessage": "Collapse"
   },
   "Pl+u+xnyRi": {
     "defaultMessage": "Nội dung"
@@ -25453,6 +25732,9 @@
   },
   "QKJU+KFKm2": {
     "defaultMessage": "Chuyển đổi giữa các truy vấn người dùng tìm kiếm và các trang xếp hạng cho những truy vấn đó."
+  },
+  "QKO+f/WSg2": {
+    "defaultMessage": "Try it"
   },
   "QKWLDi+L9H": {
     "defaultMessage": "Issue"
@@ -26003,6 +26285,9 @@
   "Qw3AuwhQJ4": {
     "defaultMessage": "Chuỗi đã bị ẩn"
   },
+  "QwO1K5FdM8": {
+    "defaultMessage": "Every row is approved and ready to download, including rows the file did not change."
+  },
   "QwdmCJl7Sx": {
     "defaultMessage": "Phát video giới thiệu sản phẩm"
   },
@@ -26050,6 +26335,9 @@
   },
   "QzdzDh77vH": {
     "defaultMessage": "Đã cập nhật các đoạn bản địa hóa trong Iterable"
+  },
+  "Qzgs5+Eu9B": {
+    "defaultMessage": "Fixed outgoing addresses"
   },
   "QzojW3g7Ka": {
     "defaultMessage": "Reset"
@@ -26237,6 +26525,9 @@
   "RDYoEaU2oe": {
     "defaultMessage": "Contentful"
   },
+  "RDivfPmCMX": {
+    "defaultMessage": "Along the bottom of the editor"
+  },
   "RDjaEKH+1G": {
     "defaultMessage": "Trung tâm Tin cậy"
   },
@@ -26348,6 +26639,9 @@
   "RNFkjkR2en": {
     "defaultMessage": "Nguồn hướng dẫn được kết nối"
   },
+  "RNVxsRVHIl": {
+    "defaultMessage": "{count, plural, one {# char} other {# chars}} max"
+  },
   "RNhpJbIBLD": {
     "defaultMessage": "Dữ liệu nghiên cứu mẫu. Tính năng tìm kiếm sẽ khám phá các từ khóa mẫu hiện có; tính năng khám phá trực tiếp chưa được kết nối."
   },
@@ -26404,6 +26698,9 @@
   },
   "RSN+J7hbqE": {
     "defaultMessage": "Chưa lưu"
+  },
+  "RShePvTGA8": {
+    "defaultMessage": "QA and comments side by side below the strings"
   },
   "RSk6GpbkWr": {
     "defaultMessage": "Kỹ năng đã bị gỡ bỏ: {skill}"
@@ -26599,6 +26896,9 @@
   },
   "RduxbsDn4x": {
     "defaultMessage": "Lỗi"
+  },
+  "ReJb0wz9ib": {
+    "defaultMessage": "{panel} · click to tuck into the rail, drag to move"
   },
   "ReZgZHvqUS": {
     "defaultMessage": "Khớp gần đúng"
@@ -27179,6 +27479,9 @@
   "SLKwPUzO0o": {
     "defaultMessage": "Dùng cho các chỉnh sửa lỗi chính tả hoặc dấu câu. Bỏ chọn nếu ý nghĩa đã thay đổi để các bản dịch của chuỗi này được đưa trở lại để xem xét."
   },
+  "SLXaUALk3O": {
+    "defaultMessage": "Editor"
+  },
   "SLg8IXCI6V": {
     "defaultMessage": "Các nhóm nhỏ không thể xây dựng một quy trình mới cho từng quốc gia. Bạn cần một cách để mở rộng quy mô ra mắt thị trường mà không khiến đội ngũ sản phẩm bị quá tải."
   },
@@ -27311,6 +27614,9 @@
   "SUyUmQVkuI": {
     "defaultMessage": "Quy trình làm việc tích hợp sẵn trong sản phẩm"
   },
+  "SV+PAl5HC/": {
+    "defaultMessage": "One meta name or property per line. The description, email subject, subject, and Open Graph and Twitter titles and descriptions are always translated."
+  },
   "SVRTCpilEO": {
     "defaultMessage": "Các nhà quản lý bản địa hóa, đội ngũ tiếp thị và phát triển quốc tế, cùng các nhà phát triển cần nhanh chóng ra mắt tại các thị trường mới mà không làm ảnh hưởng đến chất lượng, thương hiệu hoặc việc tuân thủ quy định."
   },
@@ -27358,6 +27664,9 @@
   },
   "SYEyQ9llcS": {
     "defaultMessage": "GitHub"
+  },
+  "SYINi/s8fh": {
+    "defaultMessage": "Compact fits about twice as many strings on screen."
   },
   "SYIZFG7njP": {
     "defaultMessage": "Người dùng và công cụ tìm kiếm có thể tìm thấy đúng phiên bản của từng trang không — hreflang, định tuyến, sơ đồ trang web?"
@@ -27485,6 +27794,9 @@
   "ShnGyATeRG": {
     "defaultMessage": "Tệp tiếp theo"
   },
+  "Shp/zmBYww": {
+    "defaultMessage": "One string at a time"
+  },
   "Si4jICTmG4": {
     "defaultMessage": "Luôn áp dụng"
   },
@@ -27511,6 +27823,9 @@
   },
   "SjMR/pn7Sj": {
     "defaultMessage": "Lưu dưới dạng bản nháp"
+  },
+  "SjicdKi4pP": {
+    "defaultMessage": "Move to"
   },
   "SkGjZiASLT": {
     "defaultMessage": "Sao chép mã thông báo kết nối Canva này"
@@ -28490,6 +28805,9 @@
   "TninassIY+": {
     "defaultMessage": "Chỉ bước {step}"
   },
+  "Tnu8zR3u89": {
+    "defaultMessage": "Merge entries that are already in the glossary"
+  },
   "TnzQT7gNHf": {
     "defaultMessage": "Sao chép mã"
   },
@@ -28624,6 +28942,9 @@
   },
   "TwmdWkBj1D": {
     "defaultMessage": "Chấm điểm từng bản quét theo thang 100 bằng MQM. Mỗi lỗi phát hiện được có một loại và một mức độ nghiêm trọng, đồng thời bị trừ điểm cho mỗi từ trong nguồn: không đáng kể 0, nhẹ 1, nghiêm trọng 5, rất nghiêm trọng 25. Người đánh giá có thể tự đánh dấu lỗi trong bản dịch và thay đổi loại hoặc mức độ nghiêm trọng của lỗi; điểm số sẽ cập nhật ngay lập tức. Một ngôn ngữ đạt yêu cầu khi đạt ngưỡng và không có lỗi rất nghiêm trọng. Các bước QA trong quy trình làm việc sẽ đạt hoặc không đạt tùy theo điểm số này."
+  },
+  "Tx153iAZQW": {
+    "defaultMessage": "Strings whose best memory match scores below this are not filled from memory. Matches under 100% need review."
   },
   "TxDh7vr+WV": {
     "defaultMessage": "Tạo nội dung sẵn sàng tiếp thị với số lượng lớn"
@@ -28922,6 +29243,9 @@
   "UEGzjQDo3v": {
     "defaultMessage": "Mất điểm ở {dimension}"
   },
+  "UEbhj3He8x": {
+    "defaultMessage": "One line per segment"
+  },
   "UEepWsWbHg": {
     "defaultMessage": "Báo cáo chưa ghi nhận công việc nào · Ngày và tuần sử dụng UTC"
   },
@@ -28985,6 +29309,9 @@
   "UHMt7jDxTK": {
     "defaultMessage": "Phát hiện văn bản bị cắt ngắn và bố cục bị lỗi trước khi một tiêu đề tiếng Đức dài làm hỏng banner của bạn."
   },
+  "UHS4xAMePz": {
+    "defaultMessage": "Could not load the context notes of the other copies."
+  },
   "UHfy9Ji/Hm": {
     "defaultMessage": "Quy trình bản địa hóa SEO Semrush | Hyperlocalise"
   },
@@ -29020,6 +29347,9 @@
   },
   "UK+ou5Ws9N": {
     "defaultMessage": "6 tháng qua"
+  },
+  "UK53vyc7Hy": {
+    "defaultMessage": "An entry whose source term matches an existing one, ignoring case, is added to it instead of being imported again."
   },
   "UK7jOz9fV2": {
     "defaultMessage": "Mở một trong các không gian làm việc của bạn, chấp nhận lời mời hoặc tạo không gian làm việc mới."
@@ -29234,6 +29564,9 @@
   "UYjViR9HDf": {
     "defaultMessage": "Hãy dùng thử Hyperlocalise cho Mac trong chiến dịch tiếp theo của bạn."
   },
+  "UYkLi/lURD": {
+    "defaultMessage": "Bottom panel"
+  },
   "UYvjDpHNQf": {
     "defaultMessage": "Không. Hyperlocalise lấy nội dung từ kho lưu trữ, CMS và các công cụ được kết nối của bạn, rồi cung cấp bản dịch qua CLI, API, CDN hoặc SDK OTA."
   },
@@ -29324,6 +29657,9 @@
   "Ug3vLD78Ly": {
     "defaultMessage": "Đóng tab này và chọn Kết nối trong plugin Hyperlocalise trong Figma để thử lại."
   },
+  "UgDNG98r4F": {
+    "defaultMessage": "Code context"
+  },
   "UgGsS3G7nT": {
     "defaultMessage": "Tệp thay đổi trong Google Drive"
   },
@@ -29359,6 +29695,9 @@
   },
   "Uhw89WBq/5": {
     "defaultMessage": "Rollout"
+  },
+  "UiJmJvJUYs": {
+    "defaultMessage": "Context"
   },
   "UiXOndyUc4": {
     "defaultMessage": "Slack"
@@ -29638,6 +29977,9 @@
   },
   "V+EGj1aT6i": {
     "defaultMessage": "Nhãn liên kết"
+  },
+  "V+WDLh/WpF": {
+    "defaultMessage": "All languages"
   },
   "V-PkRAMN_s": {
     "defaultMessage": "Failed to delete Ahrefs connection."
@@ -30290,6 +30632,9 @@
   "VjG0Zt9Hr8": {
     "defaultMessage": "Kiểm tra"
   },
+  "VjykL9Ga5m": {
+    "defaultMessage": "Review"
+  },
   "VkNsZOH7xT": {
     "defaultMessage": "Chọn một tổ chức"
   },
@@ -30376,6 +30721,9 @@
   },
   "VpriA1wu00": {
     "defaultMessage": "Ngôn ngữ nguồn"
+  },
+  "Vprw7FJb/a": {
+    "defaultMessage": "Your tools live in panels"
   },
   "Vq0Rk5ZFcw": {
     "defaultMessage": "Không thể tải dự án"
@@ -30556,6 +30904,9 @@
   },
   "W096IYoO8c": {
     "defaultMessage": "Hơn 30 engine với tính năng tự động chọn"
+  },
+  "W0SxnlFLKU": {
+    "defaultMessage": "How do you like to work?"
   },
   "W0Vp+rbNpE": {
     "defaultMessage": "Ngày 1 đến 2"
@@ -31502,6 +31853,9 @@
   "X7vOeOtWkz": {
     "defaultMessage": "Hủy"
   },
+  "X8+ugFMs80": {
+    "defaultMessage": "preheader\nog:site_name"
+  },
   "X8Ne72AToU": {
     "defaultMessage": "Dự án gốc · Giao diện sản phẩm"
   },
@@ -31633,6 +31987,9 @@
   },
   "XFpqPsul6Y": {
     "defaultMessage": "Đã thay đổi: {fields}"
+  },
+  "XG8kjTAw1R": {
+    "defaultMessage": "Use a project or group access token, or a personal access token from a dedicated account that belongs only to the projects to sync: everyone here reaches what the token reaches. Give it the Developer role to send merge requests (Reporter pulls only) and the api scope; with read_api and read_repository only, syncs pull and say translations weren't sent. On a fine-grained token, grant Code Download and Push plus Merge Request Create and Read on the selected projects instead of scopes. Set an expiry."
   },
   "XGGC0fWZCi": {
     "defaultMessage": "Hyperlab là lớp thử nghiệm tích hợp sẵn của Hyperlocalise. Thử nghiệm thay đổi ngôn ngữ với một số người dùng trước khi áp dụng cho tất cả mọi người."
@@ -33671,6 +34028,9 @@
   "ZTUDmfl0Xm": {
     "defaultMessage": "Nhánh tích hợp sẵn với tính năng hợp nhất và bảo vệ, webhook tác vụ có chữ ký, cùng SDK OTA cho phép xuất bản lên bucket S3 của riêng bạn."
   },
+  "ZTV8vGQEBh": {
+    "defaultMessage": "Comfortable"
+  },
   "ZTpZqdYE6W": {
     "defaultMessage": "Details"
   },
@@ -33740,6 +34100,9 @@
   "ZXPdUvtPkF": {
     "defaultMessage": "Gán các giá trị vào ngữ cảnh quy trình làm việc."
   },
+  "ZXQskGZaN1": {
+    "defaultMessage": "Click a tab or rail icon to switch. Click the open icon again to tuck the sidebar into its rail. Drag any tab or icon to move it."
+  },
   "ZXvgvgc4pb": {
     "defaultMessage": "Dự án"
   },
@@ -33751,6 +34114,9 @@
   },
   "ZYGtQu6fCS": {
     "defaultMessage": "Từ tháng thứ 2 trở đi"
+  },
+  "ZYHW4LCRK/": {
+    "defaultMessage": "Every language in one grid"
   },
   "ZYJ/Beaygk": {
     "defaultMessage": "Đã lưu kết nối Customer.io."
@@ -33880,6 +34246,9 @@
   },
   "ZicQVyFd5S": {
     "defaultMessage": "Thuật ngữ trong bảng thuật ngữ cần được xem xét."
+  },
+  "ZidFx+XmFO": {
+    "defaultMessage": "Used by {count, plural, one {# copy} other {# copies}}"
   },
   "Zih4JSsZQU": {
     "defaultMessage": "Không thể tải các kho lưu trữ mã nguồn."
@@ -34841,6 +35210,9 @@
   "afxCn+1ZKq": {
     "defaultMessage": "Các từ cần dịch"
   },
+  "agFs7K/lV3": {
+    "defaultMessage": "Strict terminology"
+  },
   "agJVrVF8yQ": {
     "defaultMessage": "Dịch các bản cập nhật bài viết trung tâm trợ giúp sang các ngôn ngữ địa phương đã cấu hình. Đọc mục đã cập nhật, bản địa hóa tiêu đề, nội dung, SEO và CTA, thực hiện QA, sau đó ghi lại các bản nháp để xem xét. Không xuất bản."
   },
@@ -34870,6 +35242,9 @@
   },
   "ai2FI9MiCn": {
     "defaultMessage": "Thư mục dự án"
+  },
+  "ai3V+TaU6N": {
+    "defaultMessage": "Hide"
   },
   "aiO1R1BhW+": {
     "defaultMessage": "Kiểm tra bố cục và phông chữ cho từng thị trường"
@@ -35294,6 +35669,9 @@
   "b9SUUbCSr9": {
     "defaultMessage": "Chọn một tệp nguồn và ngôn ngữ đích cho từng tệp."
   },
+  "b9lchND2gR": {
+    "defaultMessage": "{panel} moved to the left sidebar"
+  },
   "b9pqYzF7KI": {
     "defaultMessage": "{actor} đã thay đổi loại từ {previousIssueType} thành {nextIssueType}"
   },
@@ -35528,6 +35906,9 @@
   "bO0LmLwS6C": {
     "defaultMessage": "Các công ty truyền thông muốn sử dụng dịch vụ lồng tiếng được quản lý, với các chuyên gia kiểm tra từng bản lồng tiếng."
   },
+  "bO1un8bDit": {
+    "defaultMessage": "It always stays here, whatever you do with the panels around it."
+  },
   "bOIgbrxaPd": {
     "defaultMessage": "Độ khó xếp hạng tự nhiên, từ 0 đến 100. Giá trị càng cao thì càng khó."
   },
@@ -35717,6 +36098,9 @@
   "bbfynfwu7y": {
     "defaultMessage": "Chưa theo dõi từ khóa nào."
   },
+  "bbmHlBe60J": {
+    "defaultMessage": "Compact"
+  },
   "bc/4smjeQZ": {
     "defaultMessage": "Thêm cột"
   },
@@ -35876,6 +36260,9 @@
   "blgD4379yD": {
     "defaultMessage": "Chưa có tên miền nào được liên kết. Hãy nhận một tên miền từ một cuộc kiểm tra bản địa hóa để bắt đầu."
   },
+  "bltD6s0fD+": {
+    "defaultMessage": "Layout changed to {preset}"
+  },
   "blxqR2KvgQ": {
     "defaultMessage": "Khoản tín dụng AI trị giá 2.000 USD mỗi tháng"
   },
@@ -35923,6 +36310,9 @@
   },
   "boofVI7NrL": {
     "defaultMessage": "Được đề xuất"
+  },
+  "bpJ1xythNM": {
+    "defaultMessage": "Search your GitHub, GitLab or Bitbucket repository for where new strings are used and save context for translators."
   },
   "bpLn5dtiqI": {
     "defaultMessage": "{count}h"
@@ -36262,6 +36652,9 @@
   },
   "cDw6CT/CPx": {
     "defaultMessage": "Chuyển đổi dự án"
+  },
+  "cE/qVnWTgU": {
+    "defaultMessage": "Loading outgoing addresses…"
   },
   "cE0bfQDgYq": {
     "defaultMessage": "Đồng bộ"
@@ -36953,6 +37346,9 @@
   "d2FsXFZlna": {
     "defaultMessage": "Bản gốc"
   },
+  "d2Vw1I8vz1": {
+    "defaultMessage": "None of the translations matched a string in this file, so nothing was saved to the project. Check the file's Import filters, then run the job again."
+  },
   "d2e41ztTvV": {
     "defaultMessage": "Hyperlocalise kiểm tra nội dung thuộc diện quản lý như thế nào?"
   },
@@ -37186,6 +37582,9 @@
   },
   "dFcLV0EmvT": {
     "defaultMessage": "Đã áp dụng bảng thuật ngữ và bộ nhớ"
+  },
+  "dFceO2Ft7y": {
+    "defaultMessage": "Hide {panel}"
   },
   "dFjAWBMZWz": {
     "defaultMessage": "Tên thương hiệu và sản phẩm được đọc theo cách chúng được ghi trong bảng thuật ngữ của bạn. Chỉ cần chỉnh sửa tên một lần, không phải trong từng kịch bản."
@@ -37753,6 +38152,9 @@
   },
   "dqfMwoKwX/": {
     "defaultMessage": "Không thành công"
+  },
+  "dqobvAelbr": {
+    "defaultMessage": "{unchanged, plural, one {Left # unchanged row as it was.} other {Left # unchanged rows as they were.}}"
   },
   "dqsMLe+pG9": {
     "defaultMessage": "Mô tả công việc bằng ngôn ngữ đơn giản. Tác nhân tìm đúng dự án, tệp và khóa."
@@ -38417,6 +38819,9 @@
   "eUfRa6PSO+": {
     "defaultMessage": "Role"
   },
+  "eUiqN+vJuY": {
+    "defaultMessage": "Strings"
+  },
   "eV19UWSNwx": {
     "defaultMessage": "tất cả ngôn ngữ của dự án"
   },
@@ -38788,6 +39193,9 @@
   },
   "evosYJYI3D": {
     "defaultMessage": "Một tệp i18n.yml trong repo xác định các ngôn ngữ, tệp và ánh xạ."
+  },
+  "ewhECg3d7Q": {
+    "defaultMessage": "Translation memory match threshold"
   },
   "ewsP3JcRhN": {
     "defaultMessage": "Tất cả dự án"
@@ -39337,6 +39745,9 @@
   },
   "fUsluXqG6t": {
     "defaultMessage": "Xác minh {domain}"
+  },
+  "fUw5O0Pipa": {
+    "defaultMessage": "Along the top of the editor"
   },
   "fVOROtw+GW": {
     "defaultMessage": "Vấn đề"
@@ -39950,6 +40361,9 @@
   "g61fLD4F1a": {
     "defaultMessage": "Gửi đến Linear"
   },
+  "g64qQl57i2": {
+    "defaultMessage": "{panel} moved"
+  },
   "g6MGL2n7Pv": {
     "defaultMessage": "Không có trong danh sách."
   },
@@ -40009,6 +40423,9 @@
   },
   "gB2EEgmaZX": {
     "defaultMessage": "So sánh Hyperlocalise với TMS và dịch máy | Hyperlocalise"
+  },
+  "gBKgJqskMU": {
+    "defaultMessage": "{panel} · click to open, drag to move"
   },
   "gBrgYSI8np": {
     "defaultMessage": "Di chuyển đối tượng hợp nhất {index} xuống dưới"
@@ -41045,6 +41462,9 @@
   "hIXJeNB+nI": {
     "defaultMessage": "{count, plural, one {# bộ nhớ dịch} other {# bộ nhớ dịch}}"
   },
+  "hIcmDCAi94": {
+    "defaultMessage": "Switching between {first} and {second} a lot? Show them side by side."
+  },
   "hInJax4uyv": {
     "defaultMessage": "{count, plural, one {Đã từ chối # mục} other {Đã từ chối # mục}}"
   },
@@ -41254,6 +41674,9 @@
   },
   "hXu3TQ7nei": {
     "defaultMessage": "Ghi chú về thị trường Nhật Bản"
+  },
+  "hXwMKn3UCt": {
+    "defaultMessage": "Show or hide bottom panel"
   },
   "hY9NZ6vOfp": {
     "defaultMessage": "Quá hạn từ {dueAt}"
@@ -41996,6 +42419,9 @@
   "iLbMGcVxAu": {
     "defaultMessage": "Đến hạn {date}"
   },
+  "iM4clet/ts": {
+    "defaultMessage": "Take the layout tour"
+  },
   "iM52fc7v5d": {
     "defaultMessage": "Chưa có thời gian nào được ghi nhận cho tác vụ này."
   },
@@ -42368,6 +42794,9 @@
   "ikhorRsHZ2": {
     "defaultMessage": "Thu gọn {name}"
   },
+  "ikmhSoOprn": {
+    "defaultMessage": "Compact"
+  },
   "il32pCskAo": {
     "defaultMessage": "Domains"
   },
@@ -42589,6 +43018,9 @@
   },
   "j+CBv2iqBK": {
     "defaultMessage": "Mức giá (USD)"
+  },
+  "j+f6MEB67g": {
+    "defaultMessage": "Approve"
   },
   "j+ggKPYEzH": {
     "defaultMessage": "Đang đăng…"
@@ -43910,6 +44342,9 @@
   "kTq8UVI+8c": {
     "defaultMessage": "Ngôn ngữ"
   },
+  "kU7nIVpAhl": {
+    "defaultMessage": "Right sidebar"
+  },
   "kU9ZZlDF/l": {
     "defaultMessage": "Hyperlocalise được xây dựng cho ai?"
   },
@@ -43957,6 +44392,9 @@
   },
   "kWfjLcxlRC": {
     "defaultMessage": "Không thể chỉnh sửa chuỗi bị khóa từ CAT. Trước tiên, hãy mở khóa chuỗi."
+  },
+  "kWpxuKjP5D": {
+    "defaultMessage": "{current} of {total}"
   },
   "kWx9tZbqdb": {
     "defaultMessage": "Hiển thị"
@@ -44078,6 +44516,9 @@
   "keLfuoYZXy": {
     "defaultMessage": "Theo dõi mọi ngôn ngữ theo thời gian thực"
   },
+  "kewKYLTi70": {
+    "defaultMessage": "Focus"
+  },
   "kezpjBwZx/": {
     "defaultMessage": "Đẩy lên Mailchimp"
   },
@@ -44167,6 +44608,9 @@
   },
   "klJCqIQ+RC": {
     "defaultMessage": "Other"
+  },
+  "klLgOaggNz": {
+    "defaultMessage": "Segment extraction failed: {error}"
   },
   "klx3Z6LqU/": {
     "defaultMessage": "Các tệp Google Drive đã được đưa vào hàng đợi"
@@ -44402,6 +44846,9 @@
   "kzwi13YrTF": {
     "defaultMessage": "Không bắt buộc. Thêm thông tin cụ thể về nhóm của bạn: giọng điệu, định dạng báo cáo, những điều cần bỏ qua."
   },
+  "l+0Y15nTHj": {
+    "defaultMessage": "Compact"
+  },
   "l+7NlLyT9G": {
     "defaultMessage": "Không có trong danh sách."
   },
@@ -44476,6 +44923,9 @@
   },
   "l4Dmkd+jWE": {
     "defaultMessage": "No comments yet. Start the discussion."
+  },
+  "l4GaBaVjSf": {
+    "defaultMessage": "Pick a starting layout. You can move any panel later, or come back here from Layout."
   },
   "l4izKn2eyP": {
     "defaultMessage": "Người được giao"
@@ -44702,6 +45152,9 @@
   "lJ7p04/Ll3": {
     "defaultMessage": "Iris viết lại nội dung trong ảnh, thêm phụ đề, lồng tiếng video bằng các giọng nói đã lưu và kiểm tra bố cục của từng ngôn ngữ."
   },
+  "lJ8sb0K3zs": {
+    "defaultMessage": "Lock the strings a job confirms, so they skip post-editing. Needs exact matches to be confirmed."
+  },
   "lJWf7wqFSd": {
     "defaultMessage": "Trình chỉnh sửa, bộ nhớ dịch thuật và bảng thuật ngữ"
   },
@@ -44854,6 +45307,9 @@
   },
   "lVVvqSGQ8E": {
     "defaultMessage": "Bản địa hóa và lồng tiếng video"
+  },
+  "lVc+XjDlSV": {
+    "defaultMessage": "Focus"
   },
   "lVdc+gO4U4": {
     "defaultMessage": "Human"
@@ -45010,6 +45466,9 @@
   },
   "lg/OPVxZqL": {
     "defaultMessage": "Tệp HTML"
+  },
+  "lg7vqLG5Zu": {
+    "defaultMessage": "Sidebars"
   },
   "lgEi9eqa79": {
     "defaultMessage": "Sắp ra mắt"
@@ -45179,6 +45638,9 @@
   "lrOssJMmfp": {
     "defaultMessage": "6 kích cỡ"
   },
+  "lrX3Gabgs6": {
+    "defaultMessage": "100% (exact only)"
+  },
   "lriqGB0bnm": {
     "defaultMessage": "Đánh giá"
   },
@@ -45305,6 +45767,9 @@
   "m/ZGvnPBmi": {
     "defaultMessage": "Iris điều chỉnh nội dung trong các mẫu quảng cáo, thêm phụ đề cho video và lồng tiếng cho từng thị trường."
   },
+  "m/a+RFhCzz": {
+    "defaultMessage": "Consistent characters and exact colours"
+  },
   "m/ztao2VI0": {
     "defaultMessage": "Các khoảng trùng khớp"
   },
@@ -45332,11 +45797,17 @@
   "m1oMYvDH4M": {
     "defaultMessage": "Mang tính xúc phạm, không phù hợp về văn hóa hoặc không thích hợp với độc giả mục tiêu."
   },
+  "m1ux+OsgWB": {
+    "defaultMessage": "Comfortable"
+  },
   "m2LULYgKKY": {
     "defaultMessage": "Lỗi nguồn"
   },
   "m2NrziyUjc": {
     "defaultMessage": "Dịch từ en-US sang vi-VN.\n\nBộ nhớ dịch, bảng thuật ngữ và ngưỡng chất lượng tối thiểu đã được áp dụng."
+  },
+  "m2WcecKhSy": {
+    "defaultMessage": "Grid + context"
   },
   "m2blG6jQZC": {
     "defaultMessage": "Đang đọc tệp nguồn…"
@@ -45457,6 +45928,9 @@
   },
   "m8DjFtqfAI": {
     "defaultMessage": "Hyperlocalise là một sản phẩm toàn diện. Dự án, trình biên tập, bộ nhớ dịch, bảng thuật ngữ, nhánh gốc, ước tính chất lượng bằng AI, quyền truy cập dành cho nhà cung cấp, báo cáo kèm bảng giá và quy trình trực quan đều có trong một gói. Biên dịch viên có thể hỏi AI đọc kho mã nguồn của bạn, còn các bước kiểm tra pull request sẽ phát hiện những chỗ còn thiếu trước khi phát hành. Các nhóm đã làm việc nhiều năm trên Phrase có thể kết nối Phrase và tiếp tục sử dụng nền tảng này ở phía sau."
+  },
+  "m8M5STxHul": {
+    "defaultMessage": "{count, number} unchanged, status kept"
   },
   "m8NpAC200k": {
     "defaultMessage": "Báo cáo QA được chạy trên các dự án gốc. Các tác vụ của nhà cung cấp không được quét tại đây."
@@ -45707,8 +46181,14 @@
   "mNP5HEKcOu": {
     "defaultMessage": "38 chuỗi mới từ GitHub"
   },
+  "mNWMrFeNih": {
+    "defaultMessage": "Copied."
+  },
   "mNhu5W2AEy": {
     "defaultMessage": "@hyperlocalise xem xét"
+  },
+  "mO9785Ohc4": {
+    "defaultMessage": "File preview"
   },
   "mOHGr3Qx1/": {
     "defaultMessage": "Hoạt động"
@@ -45793,6 +46273,9 @@
   },
   "mTsK/KrTgC": {
     "defaultMessage": "Xem lỗi thất bại"
+  },
+  "mU1vUaeGue": {
+    "defaultMessage": "No context note"
   },
   "mUAsBEj5Ug": {
     "defaultMessage": "Các phiên bản dành cho máy Mac dùng Apple Silicon và Intel. Hiện tại, Iris chỉ dành cho máy Mac nên chưa hỗ trợ Windows và Linux."
@@ -46043,6 +46526,9 @@
   "mmB4B2qHuo": {
     "defaultMessage": "Bản địa hóa các mẫu email, trong ứng dụng, thông báo đẩy và SMS của Iterable, cùng các đoạn nội dung."
   },
+  "mmGqNGF8FQ": {
+    "defaultMessage": "Skip"
+  },
   "mmKO3H+Z1c": {
     "defaultMessage": "Trích xuất phân đoạn không thành công: {error}"
   },
@@ -46213,6 +46699,9 @@
   },
   "mxeQQYVS7G": {
     "defaultMessage": "Workflow"
+  },
+  "mxnFiDwwYg": {
+    "defaultMessage": "Collapse panel"
   },
   "my8Mrq3y5R": {
     "defaultMessage": "Nhập tên."
@@ -46391,6 +46880,9 @@
   "n8zbO6fRBk": {
     "defaultMessage": "Hiển thị một phiên bản ở Đức và một phiên bản khác ở Pháp, hoặc chia khách truy cập trong một quốc gia. Giữ lại phiên bản chiến thắng, sau đó mở rộng sang nhiều thị trường hơn."
   },
+  "n9En4sve21": {
+    "defaultMessage": "Unlock"
+  },
   "n9PAvhdA7/": {
     "defaultMessage": "Mở trong không gian làm việc"
   },
@@ -46567,6 +47059,9 @@
   },
   "nMNoXhRMk/": {
     "defaultMessage": "Không thể xóa thành viên khỏi nhóm."
+  },
+  "nMe3QpZZvE": {
+    "defaultMessage": "Skip translation memory and the project's pre-translation settings. The agent translates empty and rejected strings. Existing translations stay."
   },
   "nMgCp4t1y/": {
     "defaultMessage": "Kết nối"
@@ -46946,6 +47441,9 @@
   "nkRTkzumcl": {
     "defaultMessage": "Quá trình quét đã dừng đột ngột."
   },
+  "nkU15KTBDC": {
+    "defaultMessage": "Show side by side"
+  },
   "nkxYJYYDTw": {
     "defaultMessage": "Đề xuất của AI"
   },
@@ -47122,6 +47620,9 @@
   },
   "nx0R7JXLot": {
     "defaultMessage": "Đang ngắt kết nối"
+  },
+  "nxH8YzSjk2": {
+    "defaultMessage": "Change starting layout"
   },
   "nxVF3ARuwj": {
     "defaultMessage": "ID lô nhập khẩu"
@@ -47539,6 +48040,9 @@
   },
   "oQnxh21y9E": {
     "defaultMessage": "Mời thành viên"
+  },
+  "oR7C1YSUb8": {
+    "defaultMessage": "{panel} options"
   },
   "oRDtAL/tPw": {
     "defaultMessage": "Video từ các liên kết"
@@ -48226,6 +48730,9 @@
   },
   "p8kpoQg2mL": {
     "defaultMessage": "Đã lưu các kho mã nguồn."
+  },
+  "p8tTh4rXZ6": {
+    "defaultMessage": "Moving {panel}. Use the arrow keys to choose where it goes, then press Enter. Esc cancels."
   },
   "p97Cor56nd": {
     "defaultMessage": "Thành viên"
@@ -49595,6 +50102,9 @@
   "qcbg+R1kQS": {
     "defaultMessage": "Không thể tải các công việc."
   },
+  "qcbuobHU1x": {
+    "defaultMessage": "{panel} hidden. Show it again from Layout."
+  },
   "qcuUGO7z6v": {
     "defaultMessage": "Token đầu ra"
   },
@@ -49645,6 +50155,9 @@
   },
   "qfnq4xZIyD": {
     "defaultMessage": "Đánh giá bởi con người là ưu tiên hàng đầu"
+  },
+  "qfyufrPlMk": {
+    "defaultMessage": "Layout changed"
   },
   "qg5PBt0HxC": {
     "defaultMessage": "Người hiệu đính"
@@ -50474,6 +50987,9 @@
   "rXMDxSDgo4": {
     "defaultMessage": "Bạn là quản trị viên duy nhất của không gian làm việc này. Hãy đặt một thành viên khác làm quản trị viên trước khi rời đi."
   },
+  "rXX3EL29EV": {
+    "defaultMessage": "Split a mix into vocals and backing stems"
+  },
   "rXcEr0jm3Z": {
     "defaultMessage": "Công việc được ghi nhận từ GitHub, Slack, CMS và TMS"
   },
@@ -51044,6 +51560,9 @@
   "sAOynMMuiJ": {
     "defaultMessage": "Thử lại"
   },
+  "sApDsS8/PK": {
+    "defaultMessage": "Drag a panel here"
+  },
   "sAqhqYjNht": {
     "defaultMessage": "Chọn kho lưu trữ mà trình kích hoạt GitHub theo dõi."
   },
@@ -51329,6 +51848,9 @@
   "sVrz//onkQ": {
     "defaultMessage": "Contentful"
   },
+  "sW4cmoyGZy": {
+    "defaultMessage": "You can change this any time from Row size or in Settings."
+  },
   "sWRqU6dJS0": {
     "defaultMessage": "Các mục bộ sưu tập CMS được bản địa hóa."
   },
@@ -51502,6 +52024,9 @@
   },
   "shqQx7NEn2": {
     "defaultMessage": "Các vai trò bản địa hóa được chỉ định thủ công trong Hyperlocalise. Chúng không được đồng bộ từ các nhóm thư mục SCIM."
+  },
+  "sht0O9Eota": {
+    "defaultMessage": "Row size"
   },
   "siHRtHWO8x": {
     "defaultMessage": "GitHub Action"
@@ -51986,6 +52511,9 @@
   "tCoNRn2dnG": {
     "defaultMessage": "Xóa tác vụ Crowdin?"
   },
+  "tCrpfyEb1t": {
+    "defaultMessage": "Row size"
+  },
   "tCw1pmceT2": {
     "defaultMessage": "Có. AI giúp đẩy nhanh bản nháp, trong khi người duyệt so sánh, tinh chỉnh, nhận xét và đưa ra quyết định phê duyệt cuối cùng."
   },
@@ -52066,6 +52594,9 @@
   },
   "tIgpOrubbi": {
     "defaultMessage": "Hyperlocalise đọc các tệp này và sử dụng chúng để kiểm tra hướng dẫn."
+  },
+  "tIkXN/mq2v": {
+    "defaultMessage": "Context above the strings, tools on the right"
   },
   "tItRctmig2": {
     "defaultMessage": "Giữ tiêu đề dưới 200 ký tự."
@@ -52622,6 +53153,9 @@
   "tw8Dxn5ajk": {
     "defaultMessage": "Đã thêm đối thủ cạnh tranh vào tra cứu này."
   },
+  "twDkCHeCv4": {
+    "defaultMessage": "Editor panels"
+  },
   "twTvvxBEK+": {
     "defaultMessage": "Quản lý bản địa hóa"
   },
@@ -52648,6 +53182,9 @@
   },
   "tyAE2cKpjv": {
     "defaultMessage": "Enter a hostname."
+  },
+  "tyH9nn99kc": {
+    "defaultMessage": "Also translate these meta tags"
   },
   "typi8awoP0": {
     "defaultMessage": "Ngắt kết nối"
@@ -53255,6 +53792,9 @@
   "uc3WQiSxaw": {
     "defaultMessage": "5 chỗ ngồi"
   },
+  "uc4IdRlNyC": {
+    "defaultMessage": "Done"
+  },
   "ucFIXhueP9": {
     "defaultMessage": "Đã nhập mẫu HTML"
   },
@@ -53320,6 +53860,9 @@
   },
   "uhOTpE/VkK": {
     "defaultMessage": "01 — Studio Nội dung Đa ngôn ngữ"
+  },
+  "uhPF9UBvpa": {
+    "defaultMessage": "Add as a tab in {panel}"
   },
   "uhRyrKXNRS": {
     "defaultMessage": "Mã thông báo của kết nối này chỉ có quyền đọc (không có phạm vi api), vì vậy quá trình đồng bộ có thể lấy dữ liệu nhưng không thể gửi yêu cầu hợp nhất."
@@ -53522,6 +54065,9 @@
   "uvpc5HKX9c": {
     "defaultMessage": "Tạo gợi ý bằng AI"
   },
+  "uvxqZuBKjC": {
+    "defaultMessage": "Next"
+  },
   "uwYFgFtfpi": {
     "defaultMessage": "Đã soạn bản dịch cho 5 ngôn ngữ"
   },
@@ -53677,6 +54223,9 @@
   },
   "v3NB6W1+Ym": {
     "defaultMessage": "Không nhất thiết. Hyperlab tập trung vào các thay đổi dành riêng cho từng thị trường bên cạnh nội dung đã bản địa hóa của bạn. Nhiều nhóm vẫn sử dụng công cụ thử nghiệm chính của mình cho các thử nghiệm sản phẩm toàn cầu."
+  },
+  "v3QSpHUP/T": {
+    "defaultMessage": "See about twice as many strings: try Compact rows"
   },
   "v3jXmIK6F3": {
     "defaultMessage": "50%"
@@ -53890,6 +54439,9 @@
   },
   "vJGZC1FhAF": {
     "defaultMessage": "Các thay đổi nguồn, cập nhật CMS và yêu cầu ra mắt không còn phụ thuộc vào việc có ai đó nhớ mở ticket nữa."
+  },
+  "vJYSH/I7Yd": {
+    "defaultMessage": "Drag to move · ⋯ for more"
   },
   "vJlOXa9rCH": {
     "defaultMessage": "{count, plural, one {# tệp} other {# tệp}}"
@@ -54256,6 +54808,9 @@
   },
   "vfXyrNNj+X": {
     "defaultMessage": "Sao chép tên"
+  },
+  "vfjgphTqXI": {
+    "defaultMessage": "Screenshots"
   },
   "vfy5VcVVbE": {
     "defaultMessage": "Đồng bộ đẩy và kéo"
@@ -55313,6 +55868,9 @@
   "wsUFAfa8Hd": {
     "defaultMessage": "Tìm kiếm từ loại..."
   },
+  "wsbJLQE2VI": {
+    "defaultMessage": "fr=3"
+  },
   "wt1W7lOL90": {
     "defaultMessage": "Lưu"
   },
@@ -55511,6 +56069,12 @@
   "x3IuYM1sci": {
     "defaultMessage": "Ưu tiên thị trường"
   },
+  "x3KmqypoM7": {
+    "defaultMessage": "Grid"
+  },
+  "x3MKWNzK6O": {
+    "defaultMessage": "Reset layout"
+  },
   "x3NCeF125H": {
     "defaultMessage": "Đã hoàn tất"
   },
@@ -55594,6 +56158,9 @@
   },
   "x7Zo60FQJD": {
     "defaultMessage": "Chọn"
+  },
+  "x7gQneg1OY": {
+    "defaultMessage": "How strings are laid out in the editor grid and panels."
   },
   "x7lBWitDFc": {
     "defaultMessage": "Không thể chạy lại quá trình kiểm tra."
@@ -56450,6 +57017,9 @@
   "y16oB+Jj83": {
     "defaultMessage": "Quyết định, nội dung chỉnh sửa hoặc tùy chọn được trích xuất"
   },
+  "y1PtdJTpSc": {
+    "defaultMessage": "Above {panel}"
+  },
   "y1omtoku7R": {
     "defaultMessage": "Mỗi cặp ngôn ngữ và bước chỉ có thể có một mức giá trên mỗi thẻ."
   },
@@ -56692,6 +57262,9 @@
   },
   "yIJ8L6HdUp": {
     "defaultMessage": "Dịch bằng tác nhân"
+  },
+  "yILyJOAt/9": {
+    "defaultMessage": "None"
   },
   "yIZkW24JC2": {
     "defaultMessage": "Không có nút nào được kết nối với vùng Mỗi mục."
@@ -57140,6 +57713,9 @@
   "yq/V+p8X/b": {
     "defaultMessage": "Chọn một tệp nguồn từ danh sách tệp dự án để mở trong Trình chỉnh sửa nội dung."
   },
+  "yq5NmFWqty": {
+    "defaultMessage": "Leave a string empty for your team when its AI translation still breaks a glossary term after a retry. Off, the translation is saved for review."
+  },
   "yq6MdCpYKN": {
     "defaultMessage": "Chưa có mẫu công việc nào. Hãy bắt đầu từ MTPE hoặc TEP rồi điều chỉnh các bước."
   },
@@ -57382,6 +57958,9 @@
   },
   "z6zYhTbWCz": {
     "defaultMessage": "Xem các tệp xuất từ {competitor} của bạn trong Hyperlocalise"
+  },
+  "z78cgA21NF": {
+    "defaultMessage": "Layout"
   },
   "z7zgiC7+v3": {
     "defaultMessage": "Chỉnh sửa {key} trong {language}"
@@ -58135,6 +58714,9 @@
   },
   "zz/Y8OSRLj": {
     "defaultMessage": "Chọn ngôn ngữ địa phương"
+  },
+  "zzKnktXE9T": {
+    "defaultMessage": "{place}. {position} of {count}."
   },
   "zztNzAuBoJ": {
     "defaultMessage": "Đã bật"
