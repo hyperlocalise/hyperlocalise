@@ -32,7 +32,7 @@ const (
 	screenshotMaxNameRunes = 256
 	// screenshotListPageSize is the public API's largest page.
 	screenshotListPageSize = 100
-	// screenshotMarkersSuffix names the markers file the test-runner helpers write beside each image.
+	// screenshotMarkersSuffix names the markers file a test run writes beside each image.
 	screenshotMarkersSuffix     = ".markers.json"
 	defaultScreenshotProjectEnv = "HYPERLOCALISE_PROJECT_ID"
 	defaultScreenshotAPIKeyEnv  = "HYPERLOCALISE_API_KEY"
@@ -63,7 +63,7 @@ type screenshotMarker struct {
 }
 
 // screenshotMarkersFile is the markers file shape: the public API's `markers` body, plus an
-// optional name the test-runner helpers set.
+// optional name a test run sets.
 type screenshotMarkersFile struct {
 	Name    string             `json:"name,omitempty"`
 	Markers []screenshotMarker `json:"markers"`
@@ -169,8 +169,8 @@ func newScreenshotsCmd() *cobra.Command {
 		Short: "upload, list and delete project screenshots",
 		Long: `Upload screenshots from CI and bind them to string keys, with no OCR.
 
-The test-runner helpers in @hyperlocalise/screenshots write <name>.png and
-<name>.markers.json side by side. "screenshots upload" sends both.
+Your tests write <name>.png and, optionally, <name>.markers.json side by
+side with any tool. "screenshots upload" sends both.
 
 Authentication uses a project API key with files:write (or strings:write)
 in HYPERLOCALISE_API_KEY, or the env var named by hyperlocalise.api_key_env.`,
