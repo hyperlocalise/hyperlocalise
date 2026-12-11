@@ -165,6 +165,13 @@ type resourceStore interface {
 	createScreenshot(context.Context, principal, string, screenshotCreate) (screenshotCreateResult, error)
 	finalizeScreenshot(context.Context, principal, string, string, screenshotFinalize) (screenshot, error)
 	deleteScreenshot(context.Context, principal, string, string) error
+	createScreenshotReplacement(context.Context, principal, string, string, screenshotReplacementCreate) (screenshotReplacementCreateResult, error)
+	finalizeScreenshotReplacement(context.Context, principal, string, string, string, screenshotReplacementFinalize) (screenshotReplacementResult, error)
+	renameScreenshot(context.Context, principal, string, string, *string) (screenshot, error)
+	createScreenshotMatch(context.Context, principal, string, string, screenshotMatchCreate) (screenshotMatch, error)
+	getScreenshotMatch(context.Context, principal, string, string, string) (screenshotMatch, error)
+	acceptScreenshotMarker(context.Context, principal, string, string, string) (screenshotMarker, error)
+	screenshotCoverage(context.Context, principal, string, string) (screenshotCoverage, error)
 	upsertScreenshotMarkers(context.Context, principal, string, string, []screenshotMarkerInput) ([]screenshotMarker, error)
 	deleteScreenshotMarker(context.Context, principal, string, string, string) error
 	listFigmaAttachments(context.Context, principal, string, figmaAttachmentFilters) ([]figmaAttachment, int, error)
@@ -185,6 +192,8 @@ type postgresStore struct {
 	// objects and glossaryImports are optional; glossary imports need both.
 	objects         *objectstore.Registry
 	glossaryImports glossaryImportQueue
+	// matches queues automatic screenshot matching; nil disables matching and relocation.
+	matches screenshotMatchQueue
 	// autumn checks the workspace's project limit; nil allows one project, as go-svc does.
 	autumn *autumnClient
 	// fileStores reads stored files by stored_files.storage_provider; downloads of a provider

@@ -1,0 +1,140 @@
+---
+title: "Screenshots from CI"
+description: "Upload the screenshots your tests already take, bind them to string keys with no OCR, and keep them current on every push."
+---
+
+Your tests already render every screen. Save those screenshots, describe where each key sits in a small JSON file, and upload both with the CLI. Linguists then see each string in context in the Content Editor.
+
+Use any tool that takes screenshots: Playwright, Cypress, Storybook, Chromatic, a mobile test suite, or your own scripts. Hyperlocalise only needs the image and, optionally, the markers file.
+
+## How it works
+
+1. Your tests write `<name>.png` (or `.jpg`, `.webp`).
+2. Optionally, they write `<name>.markers.json` beside it, with the keys on that screen and where they are.
+3. `hyperlocalise screenshots upload` sends both. An upload with the same name replaces the image and keeps its markers.
+
+Without a markers file, upload with `--auto-match` and Hyperlocalise finds the strings by their text instead.
+
+## The markers file
+
+```json
+{
+  "name": "checkout",
+  "markers": [
+    { "key": "checkout.pay", "marker": { "left": 10, "top": 20, "width": 30, "height": 5 } },
+    { "key": "checkout.total", "filePath": "locales/en.json" }
+  ]
+}
+```
+
+- `name` is optional. It names the screenshot instead of the image's path.
+- Each marker picks a string with `key`, or `stringId`. Add `filePath` when the key exists in more than one source file.
+- `marker` is the string's box, in percent of the image's width and height, from its top-left corner. Leave it out to bind the key without a box.
+- Up to 1,000 markers per image. Each key appears once.
+
+Markers come from your DOM, not from pixels, so they are exact, and two strings with the same text never get mixed up. A common way to find keys is a `data-i18n-key` attribute on the elements that render them:
+
+```tsx
+<button data-i18n-key="checkout.pay">{t("checkout.pay")}</button>
+```
+
+## Example: Playwright
+
+This helper is an example to adapt. It saves the screenshot, then measures every visible element with `data-i18n-key`:
+
+```ts
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
+import type { Page } from "@playwright/test";
+
+export async function screenshotWithKeys(page: Page, name: string, dir = "screenshots") {
+  const base = path.join(dir, name);
+  await mkdir(path.dirname(base), { recursive: true });
+  // Capture first: disabled animations jump to their end state, so boxes match the pixels.
+  await page.screenshot({ path: `${base}.png`, animations: "disabled" });
+  const markers = await page.evaluate(() => {
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    const seen = new Set<string>();
+    const result = [];
+    for (const element of document.querySelectorAll<HTMLElement>("[data-i18n-key]")) {
+      const key = element.dataset.i18nKey!;
+      const box = element.getBoundingClientRect();
+      const left = Math.max(box.left, 0);
+      const top = Math.max(box.top, 0);
+      const right = Math.min(box.right, width);
+      const bottom = Math.min(box.bottom, height);
+      if (seen.has(key) || right <= left || bottom <= top) continue;
+      seen.add(key);
+      result.push({
+        key,
+        filePath: element.dataset.i18nFile,
+        marker: {
+          left: (left / width) * 100,
+          top: (top / height) * 100,
+          width: ((right - left) / width) * 100,
+          height: ((bottom - top) / height) * 100,
+        },
+      });
+    }
+    return result;
+  });
+  await writeFile(`${base}.markers.json`, JSON.stringify({ name, markers }, null, 2));
+}
+```
+
+Call it from a test with `await screenshotWithKeys(page, "checkout")`. For a full-page capture, measure against the document's scroll size and add the scroll offset.
+
+## GitHub Action
+
+Upload on each push to your main branch:
+
+```yaml
+name: Screenshots
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run tests
+        run: npm ci && npx playwright install --with-deps chromium && npx playwright test
+
+      - uses: hyperlocalise/hyperlocalise/install@v1
+        with:
+          version: latest
+
+      - name: Upload screenshots
+        run: hyperlocalise screenshots upload "screenshots/**/*.png"
+        env:
+          HYPERLOCALISE_API_KEY: ${{ secrets.HYPERLOCALISE_API_KEY }}
+          HYPERLOCALISE_PROJECT_ID: ${{ vars.HYPERLOCALISE_PROJECT_ID }}
+```
+
+To fail the build when too few strings have a screenshot, add:
+
+```yaml
+      - name: Check screenshot coverage
+        run: hyperlocalise screenshots coverage --min-covered 80
+        env:
+          HYPERLOCALISE_API_KEY: ${{ secrets.HYPERLOCALISE_API_KEY }}
+          HYPERLOCALISE_PROJECT_ID: ${{ vars.HYPERLOCALISE_PROJECT_ID }}
+```
+
+Use a project API key with `files:write`. Run the upload only on your main branch, so pull requests do not replace the screenshots linguists see. Add `--dry-run` to a pull request job to check the markers without uploading.
+
+## Troubleshooting
+
+- **`ambiguous_key`**: the key exists in more than one file. Add `filePath` to the marker, or upload with `--match file:<path>`.
+- **`string_not_found`**: a key in the markers has no string in the project. Push your source files first with `hyperlocalise sync push`.
+- **No markers to write**: for screens you cannot tag, upload the image alone with `--auto-match`.
+
+## See also
+
+- [`screenshots` command](/cli/commands/screenshots)
+- [CI automation](/cli/workflows/ci-automation)

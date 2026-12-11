@@ -148,9 +148,36 @@ curl --fail-with-body \
 
 Each marker picks a string with `stringId`, or `key` (and `filePath` when the key exists in more than one file). A missing `filePath` on an ambiguous key returns `400 ambiguous_key`. List a screenshot's markers with `GET .../screenshots/{screenshotId}/markers`, and add or replace them later with `POST` on the same path. Delete one marker or the whole screenshot with `DELETE`.
 
-List screenshots with `GET .../screenshots`. Filter with `stringId` or `key`. Figma-synced frames appear here with `figmaUrl`; this API does not write Figma fields. The [Figma plugin](/platform/connections/figma) still syncs frames on its own.
+To replace a screenshot's image and keep its markers, `POST .../screenshots/{screenshotId}/replacement` with `filename`, `contentType`, and `byteSize`. PUT the image to `upload.url`, then `POST .../replacement/{replacementId}/finalize` with the `filename` the response returned. Boxes stay where they were; post new markers to move them. The CLI's [`screenshots upload`](/cli/commands/screenshots) does this for you when a screenshot with the same name exists.
 
-Without object storage the write routes return `503 screenshot_storage_unavailable`.
+List screenshots with `GET .../screenshots`. Filter with `stringId` or `key`, or with `name` for an exact screenshot name. Rename one with `PATCH .../screenshots/{screenshotId}` and `{ "name": "..." }`.
+
+### Automatic matching
+
+Automatic matching reads the image and binds each string whose text it finds, so you do not have to place every marker yourself. It runs in the background.
+
+```bash
+curl --fail-with-body \
+  -X POST "https://public-api.hyperlocalise.com/v1/projects/$PROJECT_ID/screenshots/$SCREENSHOT_ID/matches" \
+  -H "x-api-key: $HYPERLOCALISE_API_KEY" \
+  -H "content-type: application/json" \
+  -d '{ "filePath": "locales/en.json" }'
+```
+
+- Scope the candidates with `filePath`, or with up to 500 `stringIds` and `keys`, not both. Send `{}` to consider every visible string.
+- Strings that already have context are skipped. Pass `overrideContextOlderThanDays` to rematch context older than that.
+- The response is `202` with a `match` in `queued` status. Poll `GET .../screenshots/{screenshotId}/matches/{matchId}` until it is `completed` or `failed`. A completed run lists the markers it placed.
+- One run at a time per screenshot. Another request returns `409 screenshot_match_in_progress`.
+
+Markers the run places have `source: "auto"`. Accept one with `POST .../markers/{markerId}/accept`, which makes it `manual`. Posting a box for the string also makes it manual. Find screenshots that still need review with `GET .../screenshots?needsReview=true`.
+
+When you replace an image, a relocation run moves the kept markers to where their text now sits. A marker whose text is gone gets `missingFromImage: true`. Send `"relocate": false` to the replacement finalize when you post exact markers next, so the run does not move them. When another run is already in progress, the image is still replaced but no relocation run is queued, and `match` is `null`.
+
+### Coverage
+
+`GET .../screenshots/coverage?branch=main` counts the branch's visible strings: `coveredStrings` have a manual marker, `pendingStrings` have only automatic markers, and `uncoveredStrings` have none. Files come least covered first. Figma-synced frames appear here with `figmaUrl`; this API does not write Figma fields. The [Figma plugin](/platform/connections/figma) still syncs frames on its own.
+
+Without object storage the write routes return `503 screenshot_storage_unavailable`. Without automatic matching configured, the match route returns `503 screenshot_matching_unavailable`.
 
 ## Figma attachments
 

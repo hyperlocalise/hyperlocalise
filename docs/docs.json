@@ -563,6 +563,7 @@
                     "group": "Guides",
                     "pages": [
                       "cli/guides/react-intl",
+                      "cli/guides/screenshots-from-ci",
                       "cli/workflows/translate-changed-strings",
                       "cli/workflows/local-generation",
                       "cli/workflows/tms-curation-loop",
@@ -655,7 +656,8 @@
                             "group": "Sync translations",
                             "pages": [
                               "cli/commands/sync-push",
-                              "cli/commands/sync-pull"
+                              "cli/commands/sync-pull",
+                              "cli/commands/screenshots"
                             ]
                           },
                           {
