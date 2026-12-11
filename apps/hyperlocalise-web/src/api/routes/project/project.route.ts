@@ -41,7 +41,6 @@ import { createProjectContentSyncRoutes } from "@/api/routes/project/project-con
 import { createProjectRepositoryRoutes } from "@/api/routes/project/project-repositories.route";
 import { translationsNotFoundResponse } from "@/api/routes/public-translations/public-translations.shared";
 import {
-  enqueueFileUploadedActivity,
   enqueueStringSegmentApprovedActivity,
   enqueueStringSegmentCommentedActivity,
   enqueueStringSegmentHiddenActivity,
@@ -52,7 +51,6 @@ import {
 import { enqueueActivityLogEvent } from "@/lib/activity-log/activity-log-writer";
 import { db, schema } from "@/lib/database/client";
 import type { Project } from "@/lib/database/types";
-import { getFileStorageAdapter } from "@/lib/file-storage/get-file-storage-adapter";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
 import { PRODUCT_USAGE_ANALYTICS_EVENTS } from "@/lib/analytics/events";
 import { serverAnalytics } from "@/lib/analytics/server";
@@ -60,28 +58,14 @@ import { isReleaseContentEditorAllFilesEnabled } from "@/lib/flags/release-flags
 import { createLogger } from "@/lib/log";
 import { isProjectIdentifierTaken } from "@/lib/projects/issue-identifier/allocate-issue-identifier";
 import { projectIssueIdentifierSchema } from "@/lib/projects/issue-identifier/project-issue-identifier";
-import {
-  createRepositorySourceFileVersion,
-  createStoredFile,
-  getLatestRepositorySourceFileVersion,
-} from "@/lib/file-storage/records";
+import { getLatestRepositorySourceFileVersion } from "@/lib/file-storage/records";
 import { sourceContentType } from "@/lib/file-storage/source-file-metadata";
 import {
   isContentEditorAllFilesSourcePath,
   parseCatSourcePathsFilter,
 } from "@/lib/projects/content-editor-all-files";
-import { importCatBilingualRows } from "@/lib/projects/content-editor/content-editor-bilingual-import-apply";
-import { isTranslationFileCompatible } from "@/lib/projects/files/bilingual-file-inspection";
-import { getTranslationFileImport } from "@/lib/projects/files/translation-file-import-state";
-import { defaultTranslationImportStatus } from "@/lib/projects/files/translation-file-import-state-schema";
-import {
-  inferCatBilingualFormat,
-  maxCatFilteredExportSegments,
-} from "@/lib/projects/content-editor/content-editor-filtered-export";
-import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
 import { projectBranchService } from "@/lib/projects/branches/project-branch-service";
 import { listProjectKeyTags } from "@/lib/projects/jobs/key-job";
-import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 
 import {
   getTmsProviderLiveContentEditorAllFiles,
@@ -137,7 +121,6 @@ import {
   getProjectFileDetail,
   listFilteredProjectFiles,
 } from "@/lib/projects/files/project-file-service";
-import { enqueueSourceFileIngestAfterUpload } from "@/lib/projects/files/source-file-ingest";
 import { deleteRepositorySourceFile } from "@/lib/projects/files/source-file-delete";
 import {
   getRepositorySourceFileSegmentation,
@@ -219,11 +202,7 @@ import type {
   ProjectContentSyncQueue,
   TranslationQaScanQueue,
 } from "@/lib/workflow/types";
-import {
-  createTranslationFileImportQueue,
-  createTranslationJobEventQueue,
-  createTranslationQaScanQueue,
-} from "@/workflows/adapters";
+import { createTranslationJobEventQueue, createTranslationQaScanQueue } from "@/workflows/adapters";
 
 import {
   maxProjectFileUploadBytes,
@@ -258,8 +237,6 @@ import {
   projectFileImportSettingsQuerySchema,
   updateProjectFileImportSettingsBodySchema,
   projectFileStringContextBodySchema,
-  projectFileUploadBodySchema,
-  projectFileTranslationImportBodySchema,
   projectFileTranslationImportParamsSchema,
   projectFileTranslationDownloadQuerySchema,
   projectFileProgressQuerySchema,
@@ -274,14 +251,6 @@ import {
 import { getVisibleTeamIds, hasOrganizationWideProjectAccess } from "@/api/auth/team-access";
 import { normalizeProjectLocalePatch, type ProjectLocalePatchError } from "@/lib/i18n/locales";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
-import { assertNever } from "@/lib/primitives/assert-never/assert-never";
-import { env } from "@/lib/env";
-import {
-  deleteStagedProjectUpload,
-  isClientTokenRequest,
-  issueStagedProjectUploadToken,
-  readStagedProjectUpload,
-} from "@/api/routes/project/project-file-staged-upload";
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
 import { ensureOrganizationProjectRecord } from "@/lib/projects/organization/organization-project-service";
 import { normalizeProjectId } from "@/lib/projects/identity/project-id";
@@ -315,7 +284,6 @@ import {
   resolveProjectResourceTarget,
   scheduleProjectNotFoundDiagnostics,
   tmsProviderLiveErrorResponse,
-  unsupportedProjectFileResponse,
 } from "./project.shared";
 import { createJobRoutes } from "./job.route";
 import { createIssueSheetRoutes } from "./issue-sheet.route";
@@ -336,10 +304,7 @@ import {
 } from "@/lib/translation/content-editor-external-tm-segment";
 import {
   inferSupportedDocumentTranslationFileFormat,
-  inferSupportedFileTranslationFileFormat,
   inferSupportedImageTranslationFileFormat,
-  inferSupportedOfficeTranslationFileFormat,
-  inferSupportedSourceUploadFormat,
   inferSupportedVideoTranslationFileFormat,
   inferSupportedWholeFileTranslationFileFormat,
   looksLikeImageUrl,
@@ -956,73 +921,6 @@ function asStrings(value: unknown) {
   return values.filter((item): item is string => typeof item === "string");
 }
 
-type UploadedProjectFile = {
-  name: string;
-  type: string;
-  content: ArrayBuffer;
-};
-
-type UploadedProjectFileError = "file_required" | "staged_upload_not_found" | "file_too_large";
-
-/** Reads the file from the form body, or from blob storage when the browser staged it there. */
-async function resolveUploadedProjectFile(input: {
-  body: Record<string, unknown>;
-  projectId: string;
-  adapter: FileStorageAdapter;
-}): Promise<Result<UploadedProjectFile, UploadedProjectFileError>> {
-  const file = asFile(input.body.file);
-  if (file) {
-    return ok({ name: file.name, type: file.type, content: await file.arrayBuffer() });
-  }
-
-  const pathname = asString(input.body.uploadPathname)?.trim();
-  const filename = asString(input.body.filename)?.trim();
-  if (!pathname || !filename || filename.length > 512) {
-    return err("file_required");
-  }
-
-  const staged = await readStagedProjectUpload({
-    adapter: input.adapter,
-    projectId: input.projectId,
-    pathname,
-    maxBytes: maxProjectFileUploadBytes,
-  });
-  if (!staged.ok && staged.error === "invalid_pathname") {
-    return err("file_required");
-  }
-  // The bytes are in memory now, and a retry uploads again, so the staged copy is no longer needed.
-  await deleteStagedProjectUpload(input.adapter, pathname);
-  if (!staged.ok) {
-    return err(staged.error === "too_large" ? "file_too_large" : "staged_upload_not_found");
-  }
-  if (staged.content.byteLength === 0) {
-    return err("file_required");
-  }
-
-  return ok({
-    name: filename,
-    type: asString(input.body.contentType)?.trim() || staged.contentType || "",
-    content: staged.content,
-  });
-}
-
-function uploadedProjectFileErrorResponse(c: Context, error: UploadedProjectFileError) {
-  switch (error) {
-    case "file_required":
-      return invalidProjectPayloadResponse(c);
-    case "staged_upload_not_found":
-      return badRequestResponse(
-        c,
-        "staged_upload_not_found",
-        "The uploaded file could not be found. Upload it again.",
-      );
-    case "file_too_large":
-      return badRequestResponse(c, "file_upload_too_large", "File upload is too large");
-    default:
-      return assertNever(error);
-  }
-}
-
 async function getNativeContentEditorTranslationKey(input: {
   organizationId: string;
   projectId: string;
@@ -1332,8 +1230,6 @@ function mediaVariantMutationErrorResponse(
 
 export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
   const jobQueue = options.jobQueue ?? createTranslationJobEventQueue();
-  const translationFileImportQueue =
-    options.translationFileImportQueue ?? createTranslationFileImportQueue();
   const translationQaScanQueue = options.translationQaScanQueue ?? createTranslationQaScanQueue();
   return new Hono<{ Variables: AuthVariables }>()
     .use("*", workosAuthMiddleware)
@@ -4579,210 +4475,6 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
 
       return c.json({ files }, 200);
     })
-    .post(
-      "/:projectId/files/uploads",
-      validateProjectParams,
-      bodyLimit({
-        maxSize: 64 * 1024,
-        onError: (c) => badRequestResponse(c, "invalid_upload_payload"),
-      }),
-      async (c) => {
-        const role = c.var.auth.membership.role;
-        if (!isProjectMutationAllowed(role) && !isWriteBackTranslationAllowed(role)) {
-          return projectForbiddenResponse(c);
-        }
-
-        const params = c.req.valid("param");
-        const project = await getOwnedProject(c.var.auth, params.projectId);
-        if (!project) {
-          return projectNotFoundResponse(c);
-        }
-
-        const body: unknown = await c.req.json().catch(() => null);
-        if (!isClientTokenRequest(body)) {
-          return badRequestResponse(c, "invalid_upload_payload");
-        }
-
-        try {
-          const clientToken = await issueStagedProjectUploadToken({
-            request: c.req.raw,
-            body,
-            projectId: params.projectId,
-            maxBytes: maxProjectFileUploadBytes,
-            token: env.BLOB_READ_WRITE_TOKEN,
-          });
-          // Shape expected by the blob client's upload().
-          return c.json({ type: "blob.generate-client-token" as const, clientToken }, 200);
-        } catch (error) {
-          projectFileRouteLogger.warn(
-            {
-              projectId: params.projectId,
-              error: error instanceof Error ? error.message : "unknown",
-            },
-            "staged upload token rejected",
-          );
-          return badRequestResponse(c, "invalid_upload_payload");
-        }
-      },
-    )
-    .post(
-      "/:projectId/files",
-      validateProjectParams,
-      bodyLimit({
-        maxSize: maxProjectFileUploadBytes,
-        onError: (c) => badRequestResponse(c, "file_upload_too_large", "File upload is too large"),
-      }),
-      async (c) => {
-        if (!isProjectMutationAllowed(c.var.auth.membership.role)) {
-          return projectForbiddenResponse(c);
-        }
-
-        const params = c.req.valid("param");
-        const project = await getOwnedProject(c.var.auth, params.projectId);
-
-        if (!project) {
-          scheduleProjectNotFoundDiagnostics({
-            auth: c.var.auth,
-            projectId: params.projectId,
-            route: "project.files.upload",
-          });
-          return projectNotFoundResponse(c);
-        }
-
-        const body = await c.req.parseBody({ all: true });
-        const parsed = projectFileUploadBodySchema.safeParse({
-          sourcePath: asString(body.sourcePath),
-          sourceHash: asString(body.sourceHash),
-          commitSha: asString(body.commitSha),
-          workflowRunId: asString(body.workflowRunId),
-          keepApproved: asString(body.keepApproved),
-          branch: asString(body.branch),
-        });
-
-        if (!parsed.success) {
-          return invalidProjectPayloadResponse(c);
-        }
-
-        if (!inferSupportedSourceUploadFormat(parsed.data.sourcePath)) {
-          return unsupportedProjectFileResponse(c, parsed.data.sourcePath);
-        }
-
-        const adapter = options.fileStorageAdapter ?? getFileStorageAdapter();
-        const resolvedFile = await resolveUploadedProjectFile({
-          body,
-          projectId: params.projectId,
-          adapter,
-        });
-        if (isErr(resolvedFile)) {
-          return uploadedProjectFileErrorResponse(c, resolvedFile.error);
-        }
-        const file = resolvedFile.value;
-
-        await projectBranchService.ensureDefaultBranch({
-          organizationId: c.var.auth.organization.localOrganizationId,
-          projectId: params.projectId,
-          createdByUserId: c.var.auth.user.localUserId,
-        });
-        const writableBranch = await projectBranchService.assertWritable({
-          projectId: params.projectId,
-          branchName: parsed.data.branch,
-        });
-        if (!writableBranch.ok) {
-          if (writableBranch.error === "protected_branch") {
-            return conflictResponse(c, "protected_branch", "This branch is protected.");
-          }
-          return notFoundResponse(c, "branch_not_found", "Branch not found.");
-        }
-        const uploadBranchName = writableBranch.value;
-
-        let uploadedFile: typeof schema.storedFiles.$inferSelect | null = null;
-
-        const { storedFile, version } = await db
-          .transaction(async (tx) => {
-            uploadedFile = await createStoredFile({
-              organizationId: c.var.auth.organization.localOrganizationId,
-              projectId: params.projectId,
-              createdByUserId: c.var.auth.user.localUserId,
-              role: "source",
-              sourceKind: "repository_file",
-              filename: file.name,
-              contentType: file.type || sourceContentType(parsed.data.sourcePath),
-              content: file.content,
-              metadata: {
-                sourcePath: parsed.data.sourcePath,
-                sourceHash: parsed.data.sourceHash ?? null,
-                commitSha: parsed.data.commitSha ?? null,
-                workflowRunId: parsed.data.workflowRunId ?? null,
-                uploadSurface: "files_page",
-              },
-              adapter,
-              db: tx,
-            });
-
-            const version = await createRepositorySourceFileVersion({
-              storedFile: uploadedFile,
-              sourcePath: parsed.data.sourcePath,
-              branchName: uploadBranchName,
-              sourceHash: parsed.data.sourceHash,
-              commitSha: parsed.data.commitSha,
-              workflowRunId: parsed.data.workflowRunId,
-              uploadedByUserId: c.var.auth.user.localUserId,
-              uploadSurface: "files_page",
-              keepApprovedTranslations: parsed.data.keepApproved === "true",
-              db: tx,
-            });
-
-            return { storedFile: uploadedFile, version };
-          })
-          .catch(async (error) => {
-            if (uploadedFile) {
-              await adapter.delete({ keyOrUrl: uploadedFile.storageKey }).catch(() => undefined);
-            }
-            throw error;
-          });
-
-        void enqueueSourceFileIngestAfterUpload({
-          organizationId: c.var.auth.organization.localOrganizationId,
-          projectId: params.projectId,
-          storedFileId: storedFile.id,
-          sourceFileVersionId: version.id,
-          sourcePath: parsed.data.sourcePath,
-          sourceHash: parsed.data.sourceHash ?? storedFile.sha256,
-        }).catch((error) => {
-          projectFileRouteLogger.warn(
-            {
-              projectId: params.projectId,
-              sourceFileVersionId: version.id,
-              error: error instanceof Error ? error.message : "unknown",
-            },
-            "file-upload source ingest enqueue failed",
-          );
-        });
-
-        await enqueueFileUploadedActivity({
-          ...sessionActivityActor(c.var.auth.user.localUserId),
-          organizationId: c.var.auth.organization.localOrganizationId,
-          projectId: params.projectId,
-          sourcePath: parsed.data.sourcePath,
-          storedFileId: storedFile.id,
-          versionId: version.id,
-        });
-
-        return c.json(
-          {
-            file: {
-              id: storedFile.id,
-              sourceFileVersionId: version.id,
-              filename: storedFile.filename,
-              contentType: storedFile.contentType,
-              byteSize: storedFile.byteSize,
-              sha256: storedFile.sha256,
-            },
-          },
-          201,
-        );
-      },
-    )
     .delete(
       "/:projectId/files",
       validateProjectParams,
@@ -4835,343 +4527,6 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         );
 
         return c.body(null, 204);
-      },
-    )
-    .post(
-      "/:projectId/files/translations/import",
-      validateProjectParams,
-      bodyLimit({
-        maxSize: maxProjectFileUploadBytes,
-        onError: (c) => badRequestResponse(c, "file_upload_too_large", "File upload is too large"),
-      }),
-      async (c) => {
-        if (!isWriteBackTranslationAllowed(c.var.auth.membership.role)) {
-          return projectForbiddenResponse(c);
-        }
-
-        const params = c.req.valid("param");
-        const target = await resolveProjectResourceTarget(c.var.auth, params.projectId);
-        if (target.kind === "provider_unavailable") {
-          return providerProjectUnavailableResponse(c, target);
-        }
-
-        if (target.kind === "provider") {
-          return badRequestResponse(
-            c,
-            "provider_import_unsupported",
-            "Translation imports are only available for workspace files.",
-          );
-        }
-
-        const project = await getOwnedProjectRecord(c.var.auth, params.projectId);
-        if (!project) {
-          return projectNotFoundResponse(c);
-        }
-
-        const body = await c.req.parseBody({ all: true });
-        const parsed = projectFileTranslationImportBodySchema.safeParse({
-          sourcePath: asString(body.sourcePath),
-          locale: asString(body.locale),
-          branch: asString(body.branch),
-          status: asString(body.status),
-        });
-
-        if (!parsed.success) {
-          return invalidProjectPayloadResponse(c);
-        }
-
-        const adapter = options.fileStorageAdapter ?? getFileStorageAdapter();
-        const resolvedFile = await resolveUploadedProjectFile({
-          body,
-          projectId: params.projectId,
-          adapter,
-        });
-        if (isErr(resolvedFile)) {
-          return uploadedProjectFileErrorResponse(c, resolvedFile.error);
-        }
-        const file = resolvedFile.value;
-        const importStatus = parsed.data.status ?? defaultTranslationImportStatus;
-        if (!isTranslationFileCompatible(file.name, parsed.data.sourcePath)) {
-          return badRequestResponse(
-            c,
-            "translation_file_format_mismatch",
-            "Upload a file in the source file's format, or an XLIFF file.",
-          );
-        }
-
-        if (
-          !inferSupportedFileTranslationFileFormat(parsed.data.sourcePath) &&
-          !inferSupportedOfficeTranslationFileFormat(parsed.data.sourcePath)
-        ) {
-          return unsupportedProjectFileResponse(c, parsed.data.sourcePath);
-        }
-
-        if (!project.targetLocales.includes(parsed.data.locale)) {
-          return badRequestResponse(
-            c,
-            "invalid_target_locale",
-            "Locale is not a target locale of this project.",
-          );
-        }
-
-        await projectBranchService.ensureDefaultBranch({
-          organizationId: c.var.auth.organization.localOrganizationId,
-          projectId: params.projectId,
-          createdByUserId: c.var.auth.user.localUserId,
-        });
-        const writableBranch = await projectBranchService.assertWritable({
-          projectId: params.projectId,
-          branchName: parsed.data.branch,
-        });
-        if (!writableBranch.ok) {
-          if (writableBranch.error === "protected_branch") {
-            return conflictResponse(c, "protected_branch", "This branch is protected.");
-          }
-          return notFoundResponse(c, "branch_not_found", "Branch not found.");
-        }
-        const importBranchName = writableBranch.value;
-
-        const sourceFile = await getRepositorySourceFileByPath({
-          organizationId: c.var.auth.organization.localOrganizationId,
-          projectId: params.projectId,
-          sourcePath: parsed.data.sourcePath,
-          branchName: importBranchName,
-        });
-        if (!sourceFile) {
-          return notFoundResponse(c, "source_file_not_found", "Source file not found");
-        }
-
-        const storedFile = await createStoredFile({
-          organizationId: c.var.auth.organization.localOrganizationId,
-          projectId: params.projectId,
-          createdByUserId: c.var.auth.user.localUserId,
-          role: "reference",
-          sourceKind: "tms_file",
-          filename: file.name,
-          contentType: file.type || sourceContentType(parsed.data.sourcePath),
-          content: file.content,
-          metadata: {
-            sourcePath: parsed.data.sourcePath,
-            targetLocale: parsed.data.locale,
-            importStatus,
-            translationImport: { status: "queued" },
-            uploadSurface: "files_page_translation_import",
-          },
-          adapter,
-        });
-
-        try {
-          await translationFileImportQueue.enqueue({
-            organizationId: c.var.auth.organization.localOrganizationId,
-            projectId: params.projectId,
-            storedFileId: storedFile.id,
-            sourcePath: parsed.data.sourcePath,
-            targetLocale: parsed.data.locale,
-            actorUserId: c.var.auth.user.localUserId,
-            branchName: importBranchName,
-            importStatus,
-            translationFilename: file.name,
-          });
-        } catch (error) {
-          await db
-            .delete(schema.storedFiles)
-            .where(eq(schema.storedFiles.id, storedFile.id))
-            .catch(() => undefined);
-          await adapter.delete({ keyOrUrl: storedFile.storageKey }).catch(() => undefined);
-          throw error;
-        }
-
-        return c.json(
-          {
-            import: {
-              id: storedFile.id,
-              status: "queued" as const,
-              sourcePath: parsed.data.sourcePath,
-              locale: parsed.data.locale,
-              importStatus,
-            },
-          },
-          200,
-        );
-      },
-    )
-    .get(
-      "/:projectId/files/translations/import/:importId",
-      validateProjectFileTranslationImportParams,
-      async (c) => {
-        const params = c.req.valid("param");
-        const project = await getOwnedProjectRecord(c.var.auth, params.projectId);
-        if (!project) {
-          return projectNotFoundResponse(c);
-        }
-
-        const record = await getTranslationFileImport({
-          organizationId: c.var.auth.organization.localOrganizationId,
-          projectId: params.projectId,
-          importId: params.importId,
-        });
-        if (!record) {
-          return notFoundResponse(c, "translation_import_not_found", "Import not found.");
-        }
-
-        return c.json({ import: record }, 200);
-      },
-    )
-    .post(
-      "/:projectId/files/bilingual/import",
-      validateProjectParams,
-      bodyLimit({
-        maxSize: maxProjectFileUploadBytes,
-        onError: (c) => badRequestResponse(c, "file_upload_too_large", "File upload is too large"),
-      }),
-      async (c) => {
-        if (!isWriteBackTranslationAllowed(c.var.auth.membership.role)) {
-          return projectForbiddenResponse(c);
-        }
-
-        const params = c.req.valid("param");
-        const target = await resolveProjectResourceTarget(c.var.auth, params.projectId);
-        if (target.kind === "provider_unavailable") {
-          return providerProjectUnavailableResponse(c, target);
-        }
-        if (target.kind === "provider") {
-          return badRequestResponse(
-            c,
-            "provider_import_unsupported",
-            "Bilingual imports are only available for workspace files.",
-          );
-        }
-
-        const project = await getOwnedProjectRecord(c.var.auth, params.projectId);
-        if (!project) {
-          return projectNotFoundResponse(c);
-        }
-
-        const body = await c.req.parseBody({ all: true });
-        const parsed = projectFileTranslationImportBodySchema.safeParse({
-          sourcePath: asString(body.sourcePath),
-          locale: asString(body.locale),
-          branch: asString(body.branch),
-          status: asString(body.status),
-        });
-        if (!parsed.success) {
-          return invalidProjectPayloadResponse(c);
-        }
-
-        const resolvedFile = await resolveUploadedProjectFile({
-          body,
-          projectId: params.projectId,
-          adapter: options.fileStorageAdapter ?? getFileStorageAdapter(),
-        });
-        if (isErr(resolvedFile)) {
-          return uploadedProjectFileErrorResponse(c, resolvedFile.error);
-        }
-        const file = resolvedFile.value;
-
-        if (!project.targetLocales.includes(parsed.data.locale)) {
-          return badRequestResponse(
-            c,
-            "invalid_target_locale",
-            "Locale is not a target locale of this project.",
-          );
-        }
-
-        await projectBranchService.ensureDefaultBranch({
-          organizationId: c.var.auth.organization.localOrganizationId,
-          projectId: params.projectId,
-          createdByUserId: c.var.auth.user.localUserId,
-        });
-        const writableBranch = await projectBranchService.assertWritable({
-          projectId: params.projectId,
-          branchName: parsed.data.branch,
-        });
-        if (!writableBranch.ok) {
-          if (writableBranch.error === "protected_branch") {
-            return conflictResponse(c, "protected_branch", "This branch is protected.");
-          }
-          return notFoundResponse(c, "branch_not_found", "Branch not found.");
-        }
-
-        const isAllFiles = isContentEditorAllFilesSourcePath(parsed.data.sourcePath);
-        if (!isAllFiles) {
-          const sourceFile = await getRepositorySourceFileByPath({
-            organizationId: c.var.auth.organization.localOrganizationId,
-            projectId: params.projectId,
-            sourcePath: parsed.data.sourcePath,
-            branchName: parsed.data.branch,
-          });
-          if (!sourceFile) {
-            return notFoundResponse(c, "source_file_not_found", "Source file not found");
-          }
-        }
-
-        const format = inferCatBilingualFormat(file.name);
-        if (!format) {
-          return badRequestResponse(
-            c,
-            "unsupported_bilingual_format",
-            "Upload a CSV, TMX, XLF, XLIFF, or XLSX file exported from the Content Editor.",
-          );
-        }
-
-        const fileBytes = new Uint8Array(file.content);
-        let rows;
-        try {
-          const parsedFile = await createGoSvcServerClient().editorExport.parseFiltered({
-            format,
-            filename: file.name,
-            body: fileBytes,
-          });
-          rows = parsedFile.rows;
-        } catch (error) {
-          if (error instanceof GoSvcClientError && error.status === 400) {
-            return badRequestResponse(
-              c,
-              "invalid_bilingual_file",
-              error.message || "The bilingual file could not be parsed.",
-            );
-          }
-          return serviceUnavailableResponse(
-            c,
-            "bilingual_parse_unavailable",
-            "The bilingual import service is unavailable.",
-          );
-        }
-
-        if (rows.length === 0) {
-          return badRequestResponse(
-            c,
-            "empty_bilingual_file",
-            "The bilingual file does not contain any strings.",
-          );
-        }
-        if (rows.length > maxCatFilteredExportSegments) {
-          return badRequestResponse(
-            c,
-            "too_many_bilingual_rows",
-            "The bilingual file has more than 5,000 strings.",
-          );
-        }
-
-        try {
-          const result = await importCatBilingualRows({
-            organizationId: c.var.auth.organization.localOrganizationId,
-            projectId: params.projectId,
-            sourcePath: parsed.data.sourcePath,
-            targetLocale: parsed.data.locale,
-            rows,
-            actorUserId: c.var.auth.user.localUserId,
-            branchName: parsed.data.branch,
-            status: parsed.data.status ?? defaultTranslationImportStatus,
-          });
-          return c.json({ import: result }, 200);
-        } catch (error) {
-          const message =
-            error instanceof Error && error.message === "too many rows"
-              ? "The bilingual file has more than 5,000 strings."
-              : "Failed to import bilingual translations.";
-          return badRequestResponse(c, "bilingual_import_failed", message);
-        }
       },
     )
     .get("/:projectId/locale-progress", validateProjectParams, async (c) => {

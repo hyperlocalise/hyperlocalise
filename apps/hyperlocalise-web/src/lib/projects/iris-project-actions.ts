@@ -28,7 +28,6 @@ import {
   type ProjectAccessLevel,
 } from "@/lib/projects/access/project-grant-scope";
 import { getLatestRepositorySourceFileVersion } from "@/lib/file-storage/records";
-import { sourceContentType } from "@/lib/file-storage/source-file-metadata";
 import { resolvedProjectBranchName } from "@/lib/projects/branches/project-branch-name";
 import { projectBranchService } from "@/lib/projects/branches/project-branch-service";
 import { IssueSheetService } from "@/lib/projects/issue-sheet/issue-sheet-service";
@@ -96,7 +95,6 @@ import type {
   TranslationQaScanQueue,
 } from "@/lib/workflow/types";
 
-import { maxProjectFileUploadBytes } from "@/api/routes/project/project.schema";
 import type { issueSheetImportBodySchema } from "@/api/routes/project/issue-sheet.schema";
 import type { z } from "zod";
 
@@ -259,11 +257,6 @@ async function storedFileIdForPath(
   return version?.storedFileId ?? null;
 }
 
-function bytesOf(value: unknown): Uint8Array | null {
-  if (typeof value !== "string" || value.length === 0) return null;
-  return Uint8Array.from(Buffer.from(value, "base64"));
-}
-
 function asString(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
@@ -401,7 +394,7 @@ async function upload(
 ): Promise<ActionResult> {
   const sourcePath = asString(payload.sourcePath);
   if (!sourcePath) return fail(400, "invalid_request_body", "File and source path are required");
-  const file = await uploadedFileOf(organizationId, project.id, sourcePath, payload);
+  const file = await uploadedFileOf(organizationId, project.id, payload);
   if (!file.ok) return file.error;
   const uploaded = await uploadSourceFile({
     organizationId,
@@ -603,49 +596,19 @@ async function importStoredFileOf(
   return { ok: true as const, value: storedFile };
 }
 
-/**
- * The file of a source upload: the one go-svc stored, or bytes sent by an older go-svc.
- * TODO(HL-919): drop contentBase64 once go-svc stores every upload.
- */
-async function uploadedFileOf(
-  organizationId: string,
-  projectId: string,
-  sourcePath: string,
-  payload: Record<string, unknown>,
-) {
+/** The source file go-svc stored for this upload. */
+async function uploadedFileOf(organizationId: string, projectId: string, payload: Record<string, unknown>) {
   const storedFileId = asString(payload.storedFileId);
-  if (storedFileId) {
-    const storedFile = await loadProjectImportStoredFile({
-      organizationId,
-      projectId,
-      storedFileId,
-    });
-    if (!storedFile || storedFile.role !== "source") {
-      return {
-        ok: false as const,
-        error: fail(400, "invalid_request_body", "File and source path are required"),
-      };
-    }
-    return { ok: true as const, value: { storedFile } };
-  }
-  const bytes = bytesOf(payload.contentBase64);
-  if (!bytes) {
+  const storedFile = storedFileId
+    ? await loadProjectImportStoredFile({ organizationId, projectId, storedFileId })
+    : null;
+  if (!storedFile || storedFile.role !== "source") {
     return {
       ok: false as const,
       error: fail(400, "invalid_request_body", "File and source path are required"),
     };
   }
-  if (bytes.byteLength > maxProjectFileUploadBytes) {
-    return {
-      ok: false as const,
-      error: fail(400, "file_upload_too_large", "File upload is too large"),
-    };
-  }
-  const filename = asString(payload.filename) || sourcePath;
-  return {
-    ok: true as const,
-    value: { filename, contentType: sourceContentType(filename), content: bytes },
-  };
+  return { ok: true as const, value: { storedFile } };
 }
 
 async function translateFile(
