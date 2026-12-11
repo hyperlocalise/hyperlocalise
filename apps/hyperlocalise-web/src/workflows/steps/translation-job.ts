@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { getStepMetadata } from "workflow";
+
 import type {
   PretranslationOverride,
   PretranslationPolicy,
@@ -508,6 +510,9 @@ export async function storeOutputFileStep(input: {
  * Records one language's match analysis for Reports and fills its strings from the memory, in
  * one step so a large memory is matched once per language.
  */
+/** Retries of a language's memory step whose memory-match Lambda failed; one more attempt follows. */
+const PREPARE_FILE_LOCALE_MEMORY_MAX_RETRIES = 2;
+
 export async function prepareFileLocaleMemoryStep(input: {
   organizationId: string;
   projectId: string;
@@ -517,13 +522,53 @@ export async function prepareFileLocaleMemoryStep(input: {
   sourceEntries: Record<string, string>;
   reuseMemory: boolean;
   memoryThreshold?: number;
+  /** The parts the language's matching ran in before this step, if it ran in parts. */
+  matchedChunks?: number;
 }): Promise<{ prefilled: Record<string, string>; scoresByKey: Record<string, number> }> {
   "use step";
   const { prepareFileLocaleMemory } = await import("@/lib/translation/file-locale-memory");
   // Step results are stored with the run; the match details the workflow never reads would only
   // bloat them, as a large file holds a match per string.
-  return prepareFileLocaleMemory(input);
+  // A failed memory-match Lambda is retried; the last attempt goes on without fuzzy matches.
+  const { attempt } = getStepMetadata();
+  return prepareFileLocaleMemory({
+    ...input,
+    retryMatchFailures: attempt <= PREPARE_FILE_LOCALE_MEMORY_MAX_RETRIES,
+  });
 }
+prepareFileLocaleMemoryStep.maxRetries = PREPARE_FILE_LOCALE_MEMORY_MAX_RETRIES;
+
+/** How many parts a language's memory matching runs in; see `planFileLocaleMemory`. */
+export async function planFileLocaleMemoryStep(input: {
+  projectId: string;
+  sourceLocale: string;
+  targetLocale: string;
+  textCount: number;
+}): Promise<{ chunks: number }> {
+  "use step";
+  const { planFileLocaleMemory } = await import("@/lib/translation/file-locale-memory");
+  return planFileLocaleMemory(input);
+}
+
+/** Matches one part of a language's texts and keeps the matches; see `matchFileLocaleMemoryChunk`. */
+export async function matchFileLocaleMemoryChunkStep(input: {
+  jobId: string;
+  projectId: string;
+  sourceLocale: string;
+  targetLocale: string;
+  chunk: number;
+  chunkCount: number;
+  texts: string[];
+}): Promise<void> {
+  "use step";
+  const { matchFileLocaleMemoryChunk } = await import("@/lib/translation/file-locale-memory");
+  const { attempt } = getStepMetadata();
+  await matchFileLocaleMemoryChunk({
+    ...input,
+    retryMatchFailures: attempt <= PREPARE_FILE_LOCALE_MEMORY_MAX_RETRIES,
+  });
+}
+matchFileLocaleMemoryChunkStep.maxRetries = PREPARE_FILE_LOCALE_MEMORY_MAX_RETRIES;
 
 /** The project's pre-translation settings with the job's overrides. */
 export async function resolveFilePretranslationPolicyStep(input: {

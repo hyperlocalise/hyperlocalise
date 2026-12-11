@@ -39,6 +39,7 @@ import {
   sandboxEntriesLocaleOptions,
 } from "@/lib/translation/sandbox-cli-release";
 import { addCliTokenUsage, type CliTokenUsage } from "@/lib/translation/cli-token-usage";
+import { fileLocaleMemoryChunks } from "@/lib/translation/file-locale-memory-chunks";
 import {
   customPlaceholderFeedback,
   customPlaceholderInstructions,
@@ -74,6 +75,8 @@ import {
   persistDocumentVariantBytesStep,
   recordJobEventsStep,
   resolveFilePretranslationPolicyStep,
+  matchFileLocaleMemoryChunkStep,
+  planFileLocaleMemoryStep,
   prepareFileLocaleMemoryStep,
   storeOutputFileStep,
 } from "./steps/translation-job";
@@ -1403,6 +1406,30 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
             let tmPrefilled: Record<string, string> = {};
             let tmScores: Record<string, number> = {};
             if (sourceEntries) {
+              // A memory too large to match in one step is matched in parts first, a step each,
+              // so a long match is not cut off and a retry redoes only its own part.
+              const memoryPlan = await planFileLocaleMemoryStep({
+                projectId: claim.job.projectId,
+                sourceLocale: parsedInput.sourceLocale,
+                targetLocale,
+                textCount: new Set(Object.values(sourceEntries)).size,
+              });
+              let matchedChunks: number | undefined;
+              if (memoryPlan.chunks > 1) {
+                const chunks = fileLocaleMemoryChunks(sourceEntries, memoryPlan.chunks);
+                for (const [chunk, texts] of chunks.entries()) {
+                  await matchFileLocaleMemoryChunkStep({
+                    jobId: claim.job.id,
+                    projectId: claim.job.projectId,
+                    sourceLocale: parsedInput.sourceLocale,
+                    targetLocale,
+                    chunk,
+                    chunkCount: chunks.length,
+                    texts,
+                  });
+                }
+                matchedChunks = chunks.length;
+              }
               const tmReuse = await prepareFileLocaleMemoryStep({
                 organizationId,
                 projectId: claim.job.projectId,
@@ -1412,6 +1439,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
                 sourceEntries,
                 reuseMemory: !parsedInput.ignoreTranslationMemory,
                 memoryThreshold: pretranslation.memoryThreshold,
+                matchedChunks,
               });
               if (!parsedInput.ignoreTranslationMemory) {
                 const tmChecked = partitionPrefillsByCustomPlaceholders({
