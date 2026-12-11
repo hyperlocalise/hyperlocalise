@@ -62,7 +62,20 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
 RUN --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=1 GOOS=linux orchestrion go build -tags cgo_hunspell -trimpath -ldflags="-s -w" -o /service ./apps/go-svc
 
-FROM gcr.io/distroless/cc-debian12:nonroot
+# Debian slim instead of distroless: /internal/gitlab/archive runs the git CLI
+# (with git-remote-https) to clone GitLab repositories, and distroless has no
+# git. Same Debian 12 release as the builder, so the copied libhunspell links.
+# The nonroot user keeps distroless's UID/GID 65532.
+FROM debian:bookworm-slim
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates=20250419~deb12u2 \
+        git=1:2.39.5-0+deb12u3 \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --gid 65532 nonroot \
+    && useradd --uid 65532 --gid 65532 --create-home --home-dir /home/nonroot --shell /usr/sbin/nologin nonroot \
+    && git --version \
+    && test -x /usr/lib/git-core/git-remote-https
 WORKDIR /
 COPY --link --from=builder /runtime-libs/ /
 COPY --link --from=dictionaries /dictionaries-staging/hunspell/ /usr/share/hunspell/

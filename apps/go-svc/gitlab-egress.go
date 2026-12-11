@@ -29,6 +29,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/ssm"
 	"github.com/hyperlocalise/hyperlocalise/internal/authz"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 )
 
 const (
@@ -42,7 +44,31 @@ const (
 	gitlabBasePathMaxLength     = 256
 	gitlabArchiveMaxBytes       = 50 << 20 // 50 MiB uncompressed
 	gitlabCloneDepthMax         = 50
+	gitlabGitOutputTailBytes    = 512
 )
+
+// gitlabGitBinary is the git CLI the archive route runs. The runtime image
+// must ship it (see Dockerfile.ecs); without it every archive fails at once.
+const gitlabGitBinary = "git"
+
+// logGitLabGitAvailability reports at startup when the git CLI is missing, so
+// a runtime image without git is visible before the first archive request.
+func logGitLabGitAvailability() {
+	if _, err := exec.LookPath(gitlabGitBinary); err != nil {
+		slog.Error("git not found; /internal/gitlab/archive will fail", "error", err.Error())
+	}
+}
+
+// gitlabGitOutputTail keeps the end of git's output for error reports. The
+// token travels in a header git does not print, and the clone URL carries no
+// credentials, so the output holds no secret.
+func gitlabGitOutputTail(out []byte) string {
+	text := strings.TrimSpace(string(out))
+	if len(text) > gitlabGitOutputTailBytes {
+		text = text[len(text)-gitlabGitOutputTailBytes:]
+	}
+	return text
+}
 
 type gitlabForwardRequest struct {
 	BaseURL     string `json:"baseUrl"`
@@ -651,6 +677,12 @@ func (h *handler) gitlabArchive(w http.ResponseWriter, r *http.Request) {
 		writeGitLabEgressError(w, http.StatusBadRequest, "invalid_gitlab_request", "Invalid GitLab archive request")
 		return
 	}
+	if _, err := exec.LookPath(gitlabGitBinary); err != nil {
+		recordGitLabArchiveError(r, err)
+		slog.ErrorContext(r.Context(), "gitlab archive unavailable: git not found", "error", err.Error())
+		writeGitLabEgressError(w, http.StatusServiceUnavailable, "gitlab_archive_unavailable", "GitLab repository archiving is unavailable")
+		return
+	}
 	ctx, cancel := context.WithTimeout(r.Context(), gitlabArchiveTimeout)
 	defer cancel()
 	archive, fileCount, err := cloneGitLabArchive(ctx, base, req, depth)
@@ -664,7 +696,13 @@ func (h *handler) gitlabArchive(w http.ResponseWriter, r *http.Request) {
 			writeGitLabTimeout(w)
 			return
 		}
-		slog.Warn("gitlab archive failed", "error", err.Error())
+		recordGitLabArchiveError(r, err)
+		if errors.Is(err, exec.ErrNotFound) {
+			slog.ErrorContext(r.Context(), "gitlab archive unavailable: git not found", "error", err.Error())
+			writeGitLabEgressError(w, http.StatusServiceUnavailable, "gitlab_archive_unavailable", "GitLab repository archiving is unavailable")
+			return
+		}
+		slog.WarnContext(r.Context(), "gitlab archive failed", "error", err.Error())
 		writeGitLabEgressError(w, http.StatusBadGateway, "gitlab_archive_failed", "GitLab repository could not be archived")
 		return
 	}
@@ -675,6 +713,14 @@ func (h *handler) gitlabArchive(w http.ResponseWriter, r *http.Request) {
 		Archive:   base64.StdEncoding.EncodeToString(archive),
 		FileCount: fileCount,
 	})
+}
+
+// recordGitLabArchiveError puts the failure on the request span, whose status
+// the tracing middleware sets only to "HTTP <code>", so APM shows the cause.
+func recordGitLabArchiveError(r *http.Request, err error) {
+	span := trace.SpanFromContext(r.Context())
+	span.RecordError(err)
+	span.SetAttributes(attribute.String("gitlab.archive.error", err.Error()))
 }
 
 // gitlabCloneDepthArg maps the requested depth to a fixed flag so no request
@@ -790,45 +836,45 @@ func cloneGitLabArchive(ctx context.Context, base *url.URL, req gitlabArchiveReq
 	defer func() { _ = os.RemoveAll(workdir) }()
 	checkoutDir := filepath.Join(workdir, "repo")
 
-	clone := exec.CommandContext(ctx, "git", "clone", gitlabCloneDepthArg(depth), "--no-checkout", "--", cloneURL, checkoutDir)
+	clone := exec.CommandContext(ctx, gitlabGitBinary, "clone", gitlabCloneDepthArg(depth), "--no-checkout", "--", cloneURL, checkoutDir)
 	clone.Env = remote
 	if out, err := clone.CombinedOutput(); err != nil {
 		output := string(out)
 		if isGitNotFoundOutput(output) {
 			return nil, 0, &gitlabArchiveNotFoundError{msg: "repository or revision not found"}
 		}
-		return nil, 0, fmt.Errorf("git clone failed: %w", err)
+		return nil, 0, fmt.Errorf("git clone failed: %w: %s", err, gitlabGitOutputTail(out))
 	}
 	revision := strings.TrimSpace(req.Revision)
-	checkout := exec.CommandContext(ctx, "git", "-C", checkoutDir, "checkout", "-q", revision)
+	checkout := exec.CommandContext(ctx, gitlabGitBinary, "-C", checkoutDir, "checkout", "-q", revision)
 	checkout.Env = local
 	if _, err := checkout.CombinedOutput(); err != nil {
 		// A shallow clone holds only the default branch. Another branch, a tag,
 		// or a commit outside that history is fetched on its own; git records it
 		// only in FETCH_HEAD because no remote-tracking ref matches.
-		fetch := exec.CommandContext(ctx, "git", "-C", checkoutDir, "fetch", gitlabCloneDepthArg(depth), "--", "origin", revision)
+		fetch := exec.CommandContext(ctx, gitlabGitBinary, "-C", checkoutDir, "fetch", gitlabCloneDepthArg(depth), "--", "origin", revision)
 		fetch.Env = remote
 		if out, err := fetch.CombinedOutput(); err != nil {
 			output := string(out)
 			if isGitNotFoundOutput(output) {
 				return nil, 0, &gitlabArchiveNotFoundError{msg: "repository or revision not found"}
 			}
-			return nil, 0, fmt.Errorf("git fetch failed: %w", err)
+			return nil, 0, fmt.Errorf("git fetch failed: %w: %s", err, gitlabGitOutputTail(out))
 		}
 		fetchHead, err := os.ReadFile(filepath.Join(checkoutDir, ".git", "FETCH_HEAD"))
 		if err != nil {
 			return nil, 0, fmt.Errorf("git fetch left no FETCH_HEAD: %w", err)
 		}
-		retry := exec.CommandContext(ctx, "git", "-C", checkoutDir, "checkout", "-q", "--detach", "FETCH_HEAD")
+		retry := exec.CommandContext(ctx, gitlabGitBinary, "-C", checkoutDir, "checkout", "-q", "--detach", "FETCH_HEAD")
 		if branch, ok := gitlabFetchedBranch(string(fetchHead)); ok {
-			retry = exec.CommandContext(ctx, "git", "-C", checkoutDir, "checkout", "-q", "-B", branch, "FETCH_HEAD")
+			retry = exec.CommandContext(ctx, gitlabGitBinary, "-C", checkoutDir, "checkout", "-q", "-B", branch, "FETCH_HEAD")
 		}
 		retry.Env = local
 		if out, err := retry.CombinedOutput(); err != nil {
 			if isGitNotFoundOutput(string(out)) {
 				return nil, 0, &gitlabArchiveNotFoundError{msg: "repository or revision not found"}
 			}
-			return nil, 0, fmt.Errorf("git checkout failed: %w", err)
+			return nil, 0, fmt.Errorf("git checkout failed: %w: %s", err, gitlabGitOutputTail(out))
 		}
 	}
 	return buildGitLabArchive(checkoutDir)

@@ -620,3 +620,31 @@ func TestCloneGitLabArchiveChecksOutBranchesAndKeepsHistory(t *testing.T) {
 		require.NotContains(t, files[".git/config"], "token", "the token must not be stored in the archive")
 	}
 }
+
+func TestGitLabArchiveReportsMissingGit(t *testing.T) {
+	t.Setenv("WORKOS_COOKIE_PASSWORD", "this-is-a-test-cookie-password-at-least-32-characters")
+	t.Setenv("PATH", t.TempDir())
+	h := newHandler()
+	body, err := json.Marshal(gitlabArchiveRequest{
+		BaseURL:            "https://gitlab.com",
+		RepositoryFullName: "acme/web",
+		Revision:           "main",
+		AccessToken:        "token",
+	})
+	require.NoError(t, err)
+	req := httptest.NewRequest(http.MethodPost, "/internal/gitlab/archive", bytes.NewReader(body))
+	req.Header.Set("X-Go-Svc-Research-Token", serverCallToken())
+	rec := httptest.NewRecorder()
+	h.gitlabArchive(rec, req)
+
+	require.Equal(t, http.StatusServiceUnavailable, rec.Code)
+	require.Contains(t, rec.Body.String(), `"gitlab_archive_unavailable"`)
+}
+
+func TestGitLabGitOutputTailKeepsEnd(t *testing.T) {
+	require.Equal(t, "fatal: oops", gitlabGitOutputTail([]byte("  fatal: oops\n")))
+	long := strings.Repeat("a", gitlabGitOutputTailBytes) + "END"
+	tail := gitlabGitOutputTail([]byte(long))
+	require.Len(t, tail, gitlabGitOutputTailBytes)
+	require.True(t, strings.HasSuffix(tail, "END"))
+}
