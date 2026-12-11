@@ -180,6 +180,9 @@ func TestTriggerCostOnBulkWrites(t *testing.T) {
 			}
 			for range repeats {
 				for _, trigger := range []bool{false, true} {
+					if mode := os.Getenv("SPIKE_SYNC_COST_TRIGGER"); mode != "" && (mode == "on") != trigger {
+						continue
+					}
 					vacuum(t)
 					f := newFixture(t, keys)
 					f.exec(t, `ANALYZE project_translations; ANALYZE project_translation_keys`)
@@ -196,6 +199,10 @@ func TestTriggerCostOnBulkWrites(t *testing.T) {
 						off = append(off, elapsed)
 					}
 				}
+			}
+			if len(off) == 0 || len(on) == 0 {
+				t.Logf("%s, %d keys: off %v on %v", s.name, keys, off, on)
+				continue
 			}
 			mOff, mOn := median(off), median(on)
 			perRow := "n/a"
