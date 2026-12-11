@@ -13,7 +13,13 @@
 import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vite-plus/test";
 
-import { extractTarFiles, extractTarGzFiles } from "./gitlab-egress";
+import {
+  GITLAB_EGRESS_GIT_MAX_BYTES,
+  GITLAB_EGRESS_GIT_MAX_FILES,
+  GITLAB_EGRESS_MAX_BYTES,
+  extractTarFiles,
+  extractTarGzFiles,
+} from "./gitlab-egress";
 
 function tarEntry(name: string, content: Buffer, typeflag = "0", mode = 0o644): Buffer {
   const header = Buffer.alloc(512);
@@ -76,6 +82,50 @@ describe("gitlab egress", () => {
       { path: "build.sh", mode: 0o755 },
       { path: ".git/HEAD", mode: 0o644 },
     ]);
+  });
+
+  it("counts the git directory apart from the repository's own files", () => {
+    // Together these pass the 50 MiB file budget; each fits its own budget.
+    const tar = Buffer.concat([
+      tarEntry(".git/objects/pack/pack-1.pack", Buffer.alloc(GITLAB_EGRESS_GIT_MAX_BYTES - 1)),
+      tarEntry("assets/data.bin", Buffer.alloc(GITLAB_EGRESS_MAX_BYTES - 1)),
+    ]);
+
+    expect(extractTarFiles(tar).map((file) => file.path)).toEqual([
+      ".git/objects/pack/pack-1.pack",
+      "assets/data.bin",
+    ]);
+  });
+
+  it("rejects git history over its own byte limit", () => {
+    const tar = tarEntry(".git/objects/pack/pack-1.pack", Buffer.alloc(GITLAB_EGRESS_GIT_MAX_BYTES + 1));
+
+    expect(() => extractTarFiles(tar)).toThrow("gitlab repository history is too large");
+  });
+
+  it("rejects repository files over the byte limit", () => {
+    const tar = tarEntry("assets/data.bin", Buffer.alloc(GITLAB_EGRESS_MAX_BYTES + 1));
+
+    expect(() => extractTarFiles(tar)).toThrow("gitlab repository is too large");
+  });
+
+  it("rejects git history over its own file limit", () => {
+    const tar = Buffer.concat(
+      Array.from({ length: GITLAB_EGRESS_GIT_MAX_FILES + 1 }, (_, index) =>
+        tarEntry(`.git/refs/r${index}`, Buffer.from("x")),
+      ),
+    );
+
+    expect(() => extractTarFiles(tar)).toThrow("gitlab repository history has too many files");
+  });
+
+  it("does not count .github or .gitignore as git history", () => {
+    const tar = Buffer.concat([
+      tarEntry(".github/workflows/ci.yml", Buffer.alloc(GITLAB_EGRESS_GIT_MAX_BYTES + 1)),
+      tarEntry(".gitignore", Buffer.from("node_modules")),
+    ]);
+
+    expect(extractTarFiles(tar)).toHaveLength(2);
   });
 
   it("round-trips through gzip", () => {

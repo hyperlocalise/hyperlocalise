@@ -41,9 +41,16 @@ const (
 	gitlabForwardReadTimeout    = 15 * time.Second
 	gitlabForwardWriteTimeout   = 60 * time.Second
 	gitlabArchiveTimeout        = 120 * time.Second
-	gitlabArchiveMaxFiles       = 5000
+	gitlabArchiveMaxFiles       = 5000 // work-tree files; .git has its own limits
 	gitlabBasePathMaxLength     = 256
-	gitlabArchiveMaxBytes       = 50 << 20 // 50 MiB uncompressed
+	gitlabArchiveMaxBytes       = 50 << 20 // 50 MiB of work-tree files, uncompressed
+	// .git is counted apart from the work tree, so a packfile holding recent
+	// history cannot use up the work tree's budget. After a clone .git holds a
+	// few dozen files (packs, index, refs, up to ~100 loose objects from a
+	// small fetch); its bytes are almost all packfile. The web app mirrors all
+	// four limits in apps/hyperlocalise-web/src/lib/gitlab/gitlab-egress.ts.
+	gitlabArchiveGitMaxFiles = 500
+	gitlabArchiveGitMaxBytes = 30 << 20 // 30 MiB
 	gitlabCloneDepthMax         = 50
 	gitlabGitOutputTailBytes    = 512
 )
@@ -125,6 +132,22 @@ type gitlabArchiveResponse struct {
 	Revision  string `json:"revision"`
 	Archive   string `json:"archiveBase64"`
 	FileCount int    `json:"fileCount"`
+	// Depth is the clone depth actually used. It is 1 when recent history did
+	// not fit in the .git limits and the archive fell back to a shallow clone.
+	Depth int `json:"depth"`
+}
+
+// gitlabArchiveTooLargeError reports which part of the archive went over its
+// limit: the .git history, or the repository's own files.
+type gitlabArchiveTooLargeError struct {
+	history bool
+}
+
+func (e *gitlabArchiveTooLargeError) Error() string {
+	if e.history {
+		return "gitlab repository history is too large"
+	}
+	return "gitlab repository is too large"
 }
 
 var gitlabRepoNameSegment = regexp.MustCompile(`^[A-Za-z0-9_.\-]+$`)
@@ -712,11 +735,18 @@ func (h *handler) gitlabArchive(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), gitlabArchiveTimeout)
 	defer cancel()
-	archive, fileCount, err := cloneGitLabArchive(ctx, base, req, depth)
+	archive, fileCount, usedDepth, err := archiveGitLabRepository(ctx, base, req, depth)
 	if err != nil {
 		var notFound *gitlabArchiveNotFoundError
 		if errors.As(err, &notFound) {
 			writeGitLabEgressError(w, http.StatusNotFound, "gitlab_not_found", "GitLab repository or revision was not found")
+			return
+		}
+		var tooLarge *gitlabArchiveTooLargeError
+		if errors.As(err, &tooLarge) {
+			recordGitLabArchiveError(r, err)
+			slog.WarnContext(r.Context(), "gitlab archive too large", "history", tooLarge.history)
+			writeGitLabEgressError(w, http.StatusRequestEntityTooLarge, "gitlab_archive_too_large", gitlabArchiveTooLargeMessage(tooLarge))
 			return
 		}
 		if gitlabUpstreamTimedOut(ctx, err) {
@@ -739,7 +769,30 @@ func (h *handler) gitlabArchive(w http.ResponseWriter, r *http.Request) {
 		Revision:  strings.TrimSpace(req.Revision),
 		Archive:   base64.StdEncoding.EncodeToString(archive),
 		FileCount: fileCount,
+		Depth:     usedDepth,
 	})
+}
+
+func gitlabArchiveTooLargeMessage(err *gitlabArchiveTooLargeError) string {
+	if err.history {
+		return fmt.Sprintf("GitLab repository history is too large to load (over %d MiB in .git, even with only the latest commit)", gitlabArchiveGitMaxBytes>>20)
+	}
+	return fmt.Sprintf("GitLab repository is too large to load (over %d files or %d MiB)", gitlabArchiveMaxFiles, gitlabArchiveMaxBytes>>20)
+}
+
+// archiveGitLabRepository clones at the requested depth. When the work tree
+// fits but recent history does not fit in the .git limits, it clones again at
+// depth 1 so the caller gets a working repository with less history instead
+// of an error. It returns the depth it used.
+func archiveGitLabRepository(ctx context.Context, base *url.URL, req gitlabArchiveRequest, depth int) ([]byte, int, int, error) {
+	archive, fileCount, err := cloneGitLabArchive(ctx, base, req, depth)
+	var tooLarge *gitlabArchiveTooLargeError
+	if err == nil || !errors.As(err, &tooLarge) || !tooLarge.history || gitlabCloneDepth(depth) == 1 {
+		return archive, fileCount, gitlabCloneDepth(depth), err
+	}
+	slog.InfoContext(ctx, "gitlab archive history over limit; retrying at depth 1", "requested_depth", gitlabCloneDepth(depth))
+	archive, fileCount, err = cloneGitLabArchive(ctx, base, req, 1)
+	return archive, fileCount, 1, err
 }
 
 // recordGitLabArchiveError puts the failure on the request span, whose status
@@ -754,10 +807,16 @@ func recordGitLabArchiveError(r *http.Request, err error) {
 // value reaches the git command line. Callers ask for a shallow checkout or
 // for recent history.
 func gitlabCloneDepthArg(depth int) string {
+	return "--depth=" + strconv.Itoa(gitlabCloneDepth(depth))
+}
+
+// gitlabCloneDepth is the depth a request actually gets: 1 for a shallow
+// checkout, otherwise gitlabCloneDepthMax.
+func gitlabCloneDepth(depth int) int {
 	if depth <= 1 {
-		return "--depth=1"
+		return 1
 	}
-	return "--depth=" + strconv.Itoa(gitlabCloneDepthMax)
+	return gitlabCloneDepthMax
 }
 
 // gitlabGitEnv keeps git from prompting, using stored credentials, using a
@@ -863,8 +922,14 @@ func cloneGitLabArchive(ctx context.Context, base *url.URL, req gitlabArchiveReq
 	}
 	defer func() { _ = os.RemoveAll(workdir) }()
 	checkoutDir := filepath.Join(workdir, "repo")
+	// An empty template keeps git's sample hooks and other template files out
+	// of .git, so they are not archived or written into the sandbox.
+	templateDir := filepath.Join(workdir, "template")
+	if err := os.Mkdir(templateDir, 0o700); err != nil {
+		return nil, 0, err
+	}
 
-	clone := exec.CommandContext(ctx, gitlabGitBinary, "clone", gitlabCloneDepthArg(depth), "--no-checkout", "--", cloneURL, checkoutDir)
+	clone := exec.CommandContext(ctx, gitlabGitBinary, "clone", gitlabCloneDepthArg(depth), "--no-checkout", "--template="+templateDir, "--", cloneURL, checkoutDir)
 	clone.Env = remote
 	if out, err := clone.CombinedOutput(); err != nil {
 		output := string(out)
@@ -932,12 +997,48 @@ func isGitNotFoundOutput(output string) bool {
 		strings.Contains(lowered, "did not match any file")
 }
 
+// gitlabArchiveLimits holds the limits buildGitLabArchive applies. It is a
+// variable only so tests can lower it.
+var gitlabArchiveLimits = struct {
+	workFiles, gitFiles int
+	workBytes, gitBytes int64
+}{
+	workFiles: gitlabArchiveMaxFiles,
+	workBytes: gitlabArchiveMaxBytes,
+	gitFiles:  gitlabArchiveGitMaxFiles,
+	gitBytes:  gitlabArchiveGitMaxBytes,
+}
+
+// gitlabArchiveBudget tracks one part of the archive against its limits.
+type gitlabArchiveBudget struct {
+	files, maxFiles int
+	bytes, maxBytes int64
+	history         bool
+}
+
+// add counts one file, or reports that the part is over its limits.
+func (b *gitlabArchiveBudget) add(size int64) error {
+	if b.files+1 > b.maxFiles || b.bytes+size > b.maxBytes {
+		return &gitlabArchiveTooLargeError{history: b.history}
+	}
+	b.files++
+	b.bytes += size
+	return nil
+}
+
+// isGitLabArchiveGitPath reports whether rel (slash-separated, relative to
+// the checkout) is inside the top-level .git directory.
+func isGitLabArchiveGitPath(rel string) bool {
+	return rel == ".git" || strings.HasPrefix(rel, ".git/")
+}
+
 func buildGitLabArchive(root string) ([]byte, int, error) {
 	var buf bytes.Buffer
 	gz := gzip.NewWriter(&buf)
 	tw := tar.NewWriter(gz)
-	fileCount := 0
-	var totalBytes int64
+	limits := gitlabArchiveLimits
+	work := gitlabArchiveBudget{maxFiles: limits.workFiles, maxBytes: limits.workBytes}
+	git := gitlabArchiveBudget{maxFiles: limits.gitFiles, maxBytes: limits.gitBytes, history: true}
 	err := filepath.Walk(root, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
 			return err
@@ -952,26 +1053,32 @@ func buildGitLabArchive(root string) ([]byte, int, error) {
 		if !info.Mode().IsRegular() {
 			return nil
 		}
-		if fileCount >= gitlabArchiveMaxFiles {
-			return fmt.Errorf("gitlab repository has too many files")
+		name := filepath.ToSlash(rel)
+		budget := &work
+		if isGitLabArchiveGitPath(name) {
+			budget = &git
 		}
-		if totalBytes >= gitlabArchiveMaxBytes {
-			return fmt.Errorf("gitlab repository is too large")
+		// Check the size from the directory entry first, so an oversized
+		// file is never read into memory.
+		if err := budget.add(info.Size()); err != nil {
+			return err
 		}
 		data, err := os.ReadFile(path)
 		if err != nil {
 			return err
 		}
-		totalBytes += int64(len(data))
-		if totalBytes > gitlabArchiveMaxBytes {
-			return fmt.Errorf("gitlab repository is too large")
+		if extra := int64(len(data)) - info.Size(); extra > 0 {
+			if budget.bytes+extra > budget.maxBytes {
+				return &gitlabArchiveTooLargeError{history: budget.history}
+			}
+			budget.bytes += extra
 		}
 		mode := int64(0o644)
 		if info.Mode().Perm()&0o111 != 0 {
 			mode = 0o755
 		}
 		header := &tar.Header{
-			Name:    filepath.ToSlash(rel),
+			Name:    name,
 			Mode:    mode,
 			Size:    int64(len(data)),
 			ModTime: info.ModTime(),
@@ -982,7 +1089,6 @@ func buildGitLabArchive(root string) ([]byte, int, error) {
 		if _, err := tw.Write(data); err != nil {
 			return err
 		}
-		fileCount++
 		return nil
 	})
 	if err != nil {
@@ -997,5 +1103,5 @@ func buildGitLabArchive(root string) ([]byte, int, error) {
 	if err := gz.Close(); err != nil {
 		return nil, 0, err
 	}
-	return buf.Bytes(), fileCount, nil
+	return buf.Bytes(), work.files + git.files, nil
 }

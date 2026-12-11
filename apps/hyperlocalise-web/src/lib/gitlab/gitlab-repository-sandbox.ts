@@ -103,6 +103,12 @@ async function createGitlabSandboxFromGoSvcArchive(input: {
       depth: input.depth,
       accessToken: input.accessToken,
     });
+    if (input.depth > 1 && archive.depth === 1) {
+      log.warn(
+        { requestedDepth: input.depth, depth: archive.depth },
+        "gitlab history too large; sandbox has only the latest commit",
+      );
+    }
     const files = extractTarGzFiles(archive.archive);
     const sandbox = await Sandbox.get({ name: workspace.id });
     for (let i = 0; i < files.length; i += SANDBOX_WRITE_BATCH_SIZE) {
