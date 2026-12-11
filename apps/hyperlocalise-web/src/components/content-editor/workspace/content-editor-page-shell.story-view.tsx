@@ -12,21 +12,38 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useMemo, useState, type ComponentProps, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useMemo, useState, type ComponentProps, type ReactNode } from "react";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 import { ContentEditorPageRoot } from "@/components/content-editor/page/content-editor-page-root";
 import type { ContentEditorWorkspaceState } from "@/components/content-editor/shared/types";
+
+import { readStoryAddedGlossaryConcepts } from "@/components/content-editor/intelligence/content-editor-glossary-concepts-msw-handlers";
 import {
-  writeCatWorkspaceViewMode,
-  type ContentEditorWorkspaceViewMode,
-} from "@/components/content-editor/workspace/content-editor-workspace-view-mode";
+  addStoryComment,
+  resolveStoryComment,
+  saveStoryTranslation,
+} from "@/components/content-editor/multilingual/content-editor-multilingual-story-msw-handlers";
+import {
+  ContentEditorKeyDetailsEditingContext,
+  type ContentEditorKeyDetailsEditing,
+} from "@/components/content-editor/intelligence/content-editor-key-details";
+
+import {
+  ContentEditorTmSearchContext,
+  type ContentEditorTmSearch,
+} from "@/components/content-editor/intelligence/content-editor-tm-search-context";
+import {
+  contentEditorIntelligenceFixture,
+  contentEditorSegmentsFixture,
+} from "@/components/content-editor/shared/content-editor.fixture";
 
 import { ContentEditorWorkspaceContainer } from "./content-editor-workspace-container";
+import { useOptionalCatWorkspace } from "./content-editor-workspace-context";
 
 type ContentEditorPageShellWorkspaceEntry = {
   state: ContentEditorWorkspaceState;
-  initialViewMode: ContentEditorWorkspaceViewMode;
 };
 
 type ContentEditorPageShellStoryViewProps = {
@@ -35,10 +52,9 @@ type ContentEditorPageShellStoryViewProps = {
   workspaceBySourcePath: Record<string, ContentEditorPageShellWorkspaceEntry>;
   targetLocales?: string[];
   headerTrailing?: ReactNode;
-} & Omit<
-  ComponentProps<typeof ContentEditorWorkspaceContainer>,
-  "initialState" | "initialViewMode"
->;
+  /** Opens the files as part of a project, for panels that read the project (Activity). */
+  inProject?: boolean;
+} & Omit<ComponentProps<typeof ContentEditorWorkspaceContainer>, "initialState">;
 
 export function ContentEditorPageShellStoryView({
   files,
@@ -47,6 +63,7 @@ export function ContentEditorPageShellStoryView({
   targetLocales = ["vi", "fr-FR"],
   headerTrailing,
   className,
+  inProject = false,
   ...workspaceProps
 }: ContentEditorPageShellStoryViewProps) {
   const [selectedSourcePath, setSelectedSourcePath] = useState(initialSelectedSourcePath);
@@ -60,10 +77,6 @@ export function ContentEditorPageShellStoryView({
   const [targetLocale, setTargetLocale] = useState(
     activeEntry.state.fileContext.targetLocale ?? targetLocales[0] ?? "vi",
   );
-
-  useEffect(() => {
-    writeCatWorkspaceViewMode(activeEntry.initialViewMode);
-  }, [activeEntry.initialViewMode, selectedSourcePath]);
 
   const workspaceState = useMemo(
     () => ({
@@ -106,14 +119,254 @@ export function ContentEditorPageShellStoryView({
       headerTrailing={headerTrailing}
       className="mx-0 my-0 h-svh sm:mx-0 lg:mx-0"
     >
-      <ContentEditorWorkspaceContainer
-        initialState={workspaceState}
-        queueSnapshot={workspaceState}
-        fileScopeKey={`${selectedSourcePath}:${targetLocale}:${activeEntry.initialViewMode}`}
-        initialViewMode={activeEntry.initialViewMode}
-        className={className ?? "min-h-0 flex-1"}
-        {...workspaceProps}
-      />
+      <ContentEditorTmSearchContext.Provider value={inProject ? storyTmSearch : null}>
+        <StoryKeyDetailsEditing enabled={inProject}>
+          <StoryWorkspaceContainer
+            inProject={inProject}
+            initialState={workspaceState}
+            queueSnapshot={workspaceState}
+            fileScopeKey={`${selectedSourcePath}:${targetLocale}`}
+            className={className ?? "min-h-0 flex-1"}
+            lazySegment={
+              inProject
+                ? {
+                    organizationSlug: "story",
+                    projectId: "story",
+                    sourcePath: selectedSourcePath,
+                    targetLocale,
+                    contentEditorFile: null,
+                    // The fixtures already hold every string; nothing loads lazily.
+                    enabled: false,
+                  }
+                : undefined
+            }
+            // Every language's translations, as a project page loads them for Multilingual.
+            multilingual={
+              inProject
+                ? {
+                    organizationSlug: "story",
+                    projectId: "story",
+                    sourcePath: selectedSourcePath,
+                    sourceLocale: workspaceState.segments?.[0]?.sourceLocale ?? "en-US",
+                    targetLocales,
+                    // Reads go to the app route the story mocks.
+                    externalResourceId: "story-file",
+                    canEdit: true,
+                    onSaveTranslation: async (segment, locale, text) => {
+                      saveStoryTranslation(segment.id, locale, text);
+                    },
+                  }
+                : undefined
+            }
+            {...workspaceProps}
+          />
+        </StoryKeyDetailsEditing>
+      </ContentEditorTmSearchContext.Provider>
     </ContentEditorPageRoot>
   );
 }
+
+/**
+ * Lets a project story edit tags and design links as the project page does. Saves go
+ * straight into the workspace, so the panel shows the new values.
+ */
+function StoryKeyDetailsEditing({ enabled, children }: { enabled: boolean; children: ReactNode }) {
+  const store = useOptionalCatWorkspace();
+  const editing = useMemo<ContentEditorKeyDetailsEditing | null>(
+    () =>
+      enabled && store
+        ? {
+            isSaving: false,
+            canEditSegment: () => true,
+            onSetTags: async ({ segmentIds, addTags, removeTags }) => {
+              for (const segmentId of segmentIds) {
+                const current = store.segmentIntelligence[segmentId]?.keyTags ?? [];
+                const next = [...new Set([...current, ...addTags])].filter(
+                  (tag) => !removeTags.includes(tag),
+                );
+                store.mergeSegmentIntelligence(segmentId, { keyTags: next });
+              }
+            },
+            onSetDesignUrl: async ({ segmentId, designUrl }) => {
+              store.mergeSegmentIntelligence(segmentId, { designUrl: designUrl ?? undefined });
+            },
+          }
+        : null,
+    [enabled, store],
+  );
+  return (
+    <ContentEditorKeyDetailsEditingContext.Provider value={editing}>
+      {children}
+    </ContentEditorKeyDetailsEditingContext.Provider>
+  );
+}
+
+type StoryWorkspaceContainerProps = ComponentProps<typeof ContentEditorWorkspaceContainer> & {
+  inProject: boolean;
+};
+
+/**
+ * In a project story, edits from the panels land in the workspace as the project page's
+ * saves do: comments, resolving them, character limits, screenshot uploads and glossary
+ * concepts.
+ */
+function StoryWorkspaceContainer({
+  inProject,
+  editing,
+  review,
+  services,
+  ...props
+}: StoryWorkspaceContainerProps) {
+  const store = useOptionalCatWorkspace();
+  const queryClient = useQueryClient();
+  if (!inProject || !store) {
+    return (
+      <ContentEditorWorkspaceContainer
+        editing={editing}
+        review={review}
+        services={services}
+        {...props}
+      />
+    );
+  }
+
+  const comments = (segmentId: string) => store.getSegmentView(segmentId)?.comments ?? [];
+  return (
+    <ContentEditorWorkspaceContainer
+      {...props}
+      services={{
+        ...services,
+        // Keeps what the string already shows and adds concepts saved in this story.
+        lookupSegmentConcordance: async (segment) => {
+          const current = store.segmentIntelligence[segment.id];
+          const concepts = current?.glossaryConcepts ?? [];
+          const added = readStoryAddedGlossaryConcepts(segment.sourceText).filter(
+            (concept) => !concepts.some((item) => item.id === concept.id),
+          );
+          return {
+            glossaryTerms: current?.glossaryTerms ?? [],
+            glossaryConcepts: [...concepts, ...added],
+            translationMemoryMatches: current?.translationMemoryMatches ?? [],
+          };
+        },
+      }}
+      editing={{
+        ...editing,
+        onSetMaxLength: async (segmentId, maxLength) => {
+          await editing?.onSetMaxLength?.(segmentId, maxLength);
+          store.mergeSegmentIntelligence(segmentId, { maxLength: maxLength ?? undefined });
+        },
+        onUploadVisualContext: async (segmentId, file) => {
+          const current = store.segmentIntelligence[segmentId]?.visualContext?.screenshots ?? [];
+          const visualContext = {
+            screenshots: [
+              ...current,
+              {
+                id: `story-upload-${current.length + 1}`,
+                name: file.name,
+                imageUrl: URL.createObjectURL(file),
+                width: null,
+                height: null,
+                markers: [],
+              },
+            ],
+          };
+          store.mergeSegmentIntelligence(segmentId, { visualContext });
+          return visualContext;
+        },
+      }}
+      review={{
+        ...review,
+        onAddComment: async (segmentId, input) => {
+          await review?.onAddComment?.(segmentId, input);
+          if (input.targetLocale) {
+            // A Multilingual cell in another language keeps its own comments.
+            addStoryComment(segmentId, input.targetLocale, {
+              text: input.text,
+              type: input.type ?? "comment",
+              parentCommentId: input.parentCommentId,
+            });
+            await queryClient.invalidateQueries({ queryKey: STORY_COMMENTS_QUERY_KEY });
+            return;
+          }
+          const current = comments(segmentId);
+          store.segments.setComments(segmentId, [
+            ...current,
+            {
+              id: `story-comment-${current.length + 1}`,
+              type: input.type ?? "comment",
+              status: null,
+              text: input.text,
+              createdAt: new Date().toISOString(),
+              locale: store.getSegmentView(segmentId)?.targetLocale ?? null,
+              author: "You",
+              parentId: input.parentCommentId ?? null,
+            },
+          ]);
+        },
+        onResolveComment: async (segmentId, commentId, options) => {
+          await review?.onResolveComment?.(segmentId, commentId, options);
+          if (options?.targetLocale) {
+            resolveStoryComment(segmentId, options.targetLocale, commentId);
+            await queryClient.invalidateQueries({ queryKey: STORY_COMMENTS_QUERY_KEY });
+            return;
+          }
+          store.segments.setComments(
+            segmentId,
+            comments(segmentId).map((comment) =>
+              comment.id === commentId
+                ? { ...comment, resolvedAt: new Date().toISOString() }
+                : comment,
+            ),
+          );
+        },
+      }}
+    />
+  );
+}
+
+/** Searches the story's own strings, TM and glossary, as the project's search would. */
+const storyTmSearch: ContentEditorTmSearch = {
+  search: async ({ query }) => {
+    const needle = query.trim().toLocaleLowerCase();
+    const matches = (...texts: (string | undefined)[]) =>
+      texts.some((text) => text?.toLocaleLowerCase().includes(needle));
+    return {
+      translationMemoryEntries: (contentEditorIntelligenceFixture.translationMemoryMatches ?? [])
+        .filter((match) => matches(match.sourceText, match.targetText))
+        .map((match) => ({
+          id: match.id,
+          memoryName: "Product UI memory",
+          sourceText: match.sourceText,
+          targetText: match.targetText,
+          sourceLocale: "en-US",
+          targetLocale: "vi",
+          updatedAt: "2026-12-01T00:00:00.000Z",
+          modifiedByName: "Linh Tran",
+        })),
+      glossaryTerms: matches("Review", "Duyệt")
+        ? [
+            {
+              conceptId: "concept-review",
+              glossaryName: "Product UI",
+              sourceTerm: "Review",
+              targetTerm: "Duyệt",
+              forbidden: false,
+            },
+          ]
+        : [],
+      translatedStrings: contentEditorSegmentsFixture
+        .filter((segment) => segment.targetText && matches(segment.sourceText, segment.targetText))
+        .map((segment) => ({
+          translationKeyId: segment.id,
+          key: segment.key,
+          sourceText: segment.sourceText,
+          targetText: segment.targetText,
+          updatedAt: "2026-12-01T00:00:00.000Z",
+        })),
+    };
+  },
+};
+
+/** Every story comment query; a post in another language refetches them. */
+const STORY_COMMENTS_QUERY_KEY = ["project-file-content-editor-segment-comments"];

@@ -1081,27 +1081,116 @@ describe("ContentEditorSideBySideRow", () => {
 });
 
 describe("ContentEditorSideBySideRow in Compact density", () => {
-  it("floats approve, save draft, copy and clear in one row toolbar on the focused row", () => {
+  it("edits the focused row in its cell, with Approve and a menu at the end of the row", async () => {
+    const user = userEvent.setup();
     const { container } = renderRow({ density: "compact" });
 
-    const toolbar = container.querySelector<HTMLElement>('[data-slot="row-toolbar"]');
-    expect(toolbar).not.toBeNull();
-    const inToolbar = within(toolbar!);
-    expect(inToolbar.getByRole("button", { name: /Approve/i })).toBeInTheDocument();
-    expect(inToolbar.getByRole("button", { name: /Draft/i })).toBeInTheDocument();
-    expect(inToolbar.getByRole("button", { name: /Copy source/i })).toBeInTheDocument();
-    expect(inToolbar.getByRole("button", { name: /Clear target/i })).toBeInTheDocument();
+    // No action line or floating toolbar under the editor; the character count stays, on
+    // one line and in words, without the limit status.
+    expect(container.querySelector('[data-slot="target-toolbar"]')).toBeNull();
+    expect(container.querySelector('[data-slot="row-toolbar"]')).toBeNull();
+    const meter = container.querySelector<HTMLElement>("[data-state][aria-live='polite']");
+    expect(meter?.textContent).toMatch(/^\d+( \/ \d+)? characters$/);
+    const actions = container.querySelector<HTMLElement>('[data-slot="cell-actions"]');
+    expect(actions).not.toBeNull();
+    expect(within(actions!).getByRole("button", { name: /Approve/i })).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: /Approve/i })).toHaveLength(1);
+
+    // Draft, copy and clear move into the string's menu.
+    await user.click(within(actions!).getByRole("button", { name: "String actions" }));
+    expect(await screen.findByRole("menuitem", { name: /Draft/i })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: /Copy source/i })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: /Clear target/i })).toBeInTheDocument();
   });
 
   it("drops the source cell footer and shows the status as a dot", () => {
-    const { container } = renderRow({ density: "compact", isDirty: false });
+    const { container } = renderRow({ density: "compact", isDirty: false, isFocused: false });
 
     expect(container.querySelector("[data-density='compact']")).not.toBeNull();
-    // Tags and the key live in Details; the badge moves to the dot's tooltip.
+    // Tags and the key live in the Key details panel; the badge moves to the dot's tooltip.
     expect(screen.queryByText("high impact")).not.toBeInTheDocument();
     expect(screen.queryByText("Needs review")).not.toBeInTheDocument();
     expect(screen.getByRole("img", { name: /Needs review/i })).toBeInTheDocument();
+  });
+
+  it("keeps the focused row's source to its text", () => {
+    renderRow({ density: "compact", isDirty: false });
+
+    expect(screen.queryByText("high impact")).not.toBeInTheDocument();
+  });
+
+  it("shows the focused row's QA issues as the row's status mark, not under the editor", () => {
+    renderRow({
+      density: "compact",
+      formatChecks: [
+        {
+          id: "check-terminology",
+          label: "Terminology consistency",
+          status: "warn",
+          message: "Ambiguous noun: review",
+          category: "terminology",
+        },
+      ],
+    });
+
+    expect(screen.queryByText(/Ambiguous noun: review/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /1/ })).toHaveAttribute("data-status", "warn");
+  });
+
+  it("generates the AI suggestion from the string's menu", async () => {
+    const user = userEvent.setup();
+    const onGenerateAiRecommendation = vi.fn();
+    const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
+    const { container } = renderRow({
+      density: "compact",
+      canUseAiRecommendation: true,
+      intelligence: { ...state.intelligence!, aiSuggestion: undefined },
+      onUseAiSuggestion: vi.fn(),
+      onGenerateAiRecommendation,
+    });
+
+    expect(screen.queryByRole("button", { name: /Generate AI suggestion/i })).toBeNull();
+    const actions = container.querySelector<HTMLElement>('[data-slot="cell-actions"]')!;
+    await user.click(within(actions).getByRole("button", { name: "String actions" }));
+    await user.click(await screen.findByRole("menuitem", { name: /Generate AI suggestion/i }));
+    expect(onGenerateAiRecommendation).toHaveBeenCalledTimes(1);
+  });
+
+  it("uses the AI suggestion from the string's menu", async () => {
+    const user = userEvent.setup();
+    const onUseAiSuggestion = vi.fn();
+    const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
+    const { container } = renderRow({
+      density: "compact",
+      canUseAiRecommendation: true,
+      intelligence: state.intelligence!,
+      onUseAiSuggestion,
+      onGenerateAiRecommendation: vi.fn(),
+    });
+
+    const actions = container.querySelector<HTMLElement>('[data-slot="cell-actions"]')!;
+    await user.click(within(actions).getByRole("button", { name: "String actions" }));
+    await user.click(await screen.findByRole("menuitem", { name: /Use AI suggestion/i }));
+    expect(onUseAiSuggestion).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens the QA panel from the row's QA mark", async () => {
+    const user = userEvent.setup();
+    const { workspace } = renderRow({
+      density: "compact",
+      formatChecks: [
+        {
+          id: "check-terminology",
+          label: "Terminology consistency",
+          status: "warn",
+          message: "Ambiguous noun: review",
+          category: "terminology",
+        },
+      ],
+    });
+
+    await user.click(screen.getByRole("button", { name: /Format & QA warning/i }));
+    expect(workspace.ui.detailsTab).toBe("qa");
   });
 
   it("shows only copy and clear on a row that is not focused", () => {

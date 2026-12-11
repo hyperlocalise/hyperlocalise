@@ -20,7 +20,7 @@ import { cn } from "@/lib/primitives/cn";
 import { contentEditorSegmentStatusMessages } from "@/components/content-editor/shared/content-editor.messages";
 import type { ContentEditorSegmentStatus } from "@/components/content-editor/shared/types";
 
-function getSegmentStatusMessage(status: ContentEditorSegmentStatus): MessageDescriptor {
+export function getSegmentStatusMessage(status: ContentEditorSegmentStatus): MessageDescriptor {
   switch (status) {
     case "reviewed":
       return contentEditorSegmentStatusMessages.reviewed;

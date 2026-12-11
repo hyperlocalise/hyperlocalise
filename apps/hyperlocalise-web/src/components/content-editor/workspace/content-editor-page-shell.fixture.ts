@@ -22,14 +22,18 @@ import {
 } from "@/components/content-editor/file-view/content-editor-file-view.fixture";
 import {
   contentEditorIntelligenceFixture,
+  contentEditorSegmentsFixture,
   createContentEditorWorkspaceState,
 } from "@/components/content-editor/shared/content-editor.fixture";
+import {
+  STORY_TEAM_GLOSSARY,
+  STORY_TEAM_ID,
+} from "@/components/content-editor/intelligence/content-editor-glossary-concepts-msw-handlers";
 import type { ContentEditorWorkspaceState } from "@/components/content-editor/shared/types";
-import type { ContentEditorWorkspaceViewMode } from "@/components/content-editor/workspace/content-editor-workspace-view-mode";
 
+/** A fixture file's workspace. String files open on the grid; the rest on their preview. */
 export type ContentEditorPageShellWorkspaceEntry = {
   state: ContentEditorWorkspaceState;
-  initialViewMode: ContentEditorWorkspaceViewMode;
 };
 
 export const contentEditorPageShellProductJsonPath = "product/messages.json";
@@ -136,22 +140,96 @@ export const contentEditorPageShellFilesFixture = [
 
 export const contentEditorPageShellInitialSourcePath = contentEditorPageShellProductJsonPath;
 
+/** A screenshot of where the open string shows, drawn inline so the story needs no server. */
+export const contentEditorPageShellScreenshotUrl = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450"><rect width="800" height="450" fill="#f4f4f5"/><rect x="48" y="48" width="704" height="120" rx="16" fill="#fff" stroke="#e4e4e7"/><text x="80" y="104" font-family="sans-serif" font-size="28" fill="#18181b">Dashboard</text><text x="80" y="140" font-family="sans-serif" font-size="18" fill="#71717a">3 translations need review</text></svg>',
+)}`;
+
+/** Screenshots of the open string, as the screenshot lookup returns them. */
+export const contentEditorPageShellVisualContext = {
+  screenshots: [
+    {
+      id: "shot-dashboard",
+      name: "Dashboard",
+      imageUrl: contentEditorPageShellScreenshotUrl,
+      width: 800,
+      height: 450,
+      markers: [{ left: 6, top: 10.7, width: 88, height: 26.7 }],
+    },
+  ],
+};
+
 function createPageShellStringWorkspaceState(
   sourcePath: string,
   filename: string,
 ): ContentEditorWorkspaceState {
+  // The open string fills every panel: tags and a design link for Key details, a screenshot,
+  // a comment and a character limit.
   return createContentEditorWorkspaceState({
+    segments: contentEditorSegmentsFixture.map((segment) =>
+      segment.id === "seg-02"
+        ? {
+            ...segment,
+            maxLength: 80,
+            comments: [
+              {
+                id: "story-comment-1",
+                type: "comment" as const,
+                status: null,
+                text: "Keep “duyệt” here: the dashboard uses it for approvals everywhere.",
+                createdAt: "2026-12-10T09:30:00.000Z",
+                locale: segment.targetLocale,
+                author: "Linh Tran",
+                authorUserId: "user-linh",
+              },
+              {
+                id: "story-comment-2",
+                type: "comment" as const,
+                status: null,
+                text: "Agreed. I'll add it to the glossary so the others match.",
+                createdAt: "2026-12-10T10:05:00.000Z",
+                locale: segment.targetLocale,
+                author: "Sam Nguyen",
+                authorUserId: "user-sam",
+                parentId: "story-comment-1",
+              },
+            ],
+          }
+        : segment,
+    ),
     segmentIntelligence: {
       "seg-02": {
         ...contentEditorIntelligenceFixture,
         agentContext:
           "Cached repository context: this card is rendered in the dashboard overview after a project sync.",
+        maxLength: 80,
+        keyTags: ["dashboard", "high-impact"],
+        designUrl: "https://www.figma.com/design/story/dashboard?node-id=12-34",
+        visualContext: contentEditorPageShellVisualContext,
+        glossaryConcepts: [
+          {
+            id: "concept-review",
+            glossaryId: "glossary-product",
+            glossaryName: "Product UI",
+            glossaryUrl: "#",
+            conceptUrl: "#",
+            primaryTerm: "Review",
+            translatable: true,
+            sourceTerms: [{ id: "review-en", locale: "en", text: "Review", preferred: true }],
+            targetTerms: [{ id: "review-vi", locale: "vi", text: "Duyệt", preferred: true }],
+          },
+        ],
       },
     },
     fileContext: {
       ...createContentEditorWorkspaceState().fileContext,
       sourcePath,
       filename,
+      // The project's team keeps a glossary people here may add concepts to.
+      canContributeTeamGlossary: true,
+      projectTeamId: STORY_TEAM_ID,
+      contributorTeams: [{ id: STORY_TEAM_ID, name: "Product", slug: "product" }],
+      teamGlossaries: [STORY_TEAM_GLOSSARY],
     },
   });
 }
@@ -165,7 +243,6 @@ export function createContentEditorPageShellWorkspaceBySourcePath(): Record<
       sourcePath,
       {
         state: createPageShellStringWorkspaceState(sourcePath, filename),
-        initialViewMode: "side-by-side" as const,
       },
     ]),
   );
@@ -174,7 +251,6 @@ export function createContentEditorPageShellWorkspaceBySourcePath(): Record<
     ...stringWorkspaces,
     "marketing/hero.png": {
       state: createCatImageFileWorkspaceState(),
-      initialViewMode: "file",
     },
     "marketing/badge.jpeg": {
       state: createCatImageFileWorkspaceState({
@@ -182,7 +258,6 @@ export function createContentEditorPageShellWorkspaceBySourcePath(): Record<
         sourceText: "marketing/badge.jpeg",
         sourcePath: "marketing/badge.jpeg",
       }),
-      initialViewMode: "file",
     },
     "marketing/logo.webp": {
       state: createCatImageFileWorkspaceState({
@@ -190,31 +265,24 @@ export function createContentEditorPageShellWorkspaceBySourcePath(): Record<
         sourceText: "marketing/logo.webp",
         sourcePath: "marketing/logo.webp",
       }),
-      initialViewMode: "file",
     },
     "content/intro.md": {
       state: createCatDocumentFileWorkspaceState(),
-      initialViewMode: "file",
     },
     [contentEditorPageShellGuideMdxPath]: {
       state: createCatDocumentMdxFileWorkspaceState(),
-      initialViewMode: "file",
     },
     [contentEditorPageShellDocxPath]: {
       state: createCatOfficeDocxFileWorkspaceState(),
-      initialViewMode: "file",
     },
     [contentEditorPageShellXlsxPath]: {
       state: createCatOfficeXlsxFileWorkspaceState(),
-      initialViewMode: "file",
     },
     "decks/quarterly-review.pptx": {
       state: createCatOfficeFileWorkspaceState(),
-      initialViewMode: "file",
     },
     "onboarding/walkthrough.mp4": {
       state: createCatVideoFileWorkspaceState(),
-      initialViewMode: "file",
     },
   };
 }

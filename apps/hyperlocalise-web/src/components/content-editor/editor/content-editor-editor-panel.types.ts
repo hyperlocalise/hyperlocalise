@@ -81,7 +81,6 @@ export type ContentEditorEditorPanelProps = {
   onMarkMqmError?: (values: QaMqmFormValues) => Promise<void>;
   /**
    * When true, renders the keyboard shortcut hint bar below the action buttons.
-   * Enabled only in Translator persona when the adaptive workspace is active.
    */
   showKeyboardHints?: boolean;
 };

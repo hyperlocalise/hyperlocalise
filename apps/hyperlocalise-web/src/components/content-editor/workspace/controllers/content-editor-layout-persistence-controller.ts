@@ -32,7 +32,21 @@ export type ContentEditorLayoutPersistenceWorkspace = Pick<
   "layout"
 >;
 
-export type ContentEditorLayoutStorage = Pick<Storage, "getItem" | "setItem">;
+export type ContentEditorLayoutStorage = Pick<Storage, "getItem" | "setItem"> &
+  Partial<Pick<Storage, "removeItem" | "key" | "length">>;
+
+/**
+ * What the editor saved before the dockable workspace: the view mode, the per-file-family
+ * personas, and the fixed Details panel's collapsed state and sections. Nothing reads them
+ * any more, so they're removed once.
+ */
+export const CONTENT_EDITOR_LEGACY_LAYOUT_STORAGE_KEYS = [
+  "content-editor-workspace-view-mode:v1",
+  "content-editor-details-panel-collapsed:v1",
+  "content-editor-details-collapsed-sections:v1",
+] as const;
+export const CONTENT_EDITOR_LEGACY_PERSONA_STORAGE_KEY_PREFIX =
+  "content-editor-workspace-persona:v1";
 
 /** A family's layout as the account keeps it. `model` is normalized before use. */
 export type ContentEditorSavedLayout = {
@@ -138,7 +152,12 @@ export class ContentEditorLayoutPersistenceController implements WorkspaceContro
 
   start() {
     this.disposeReactions();
+    if (!this.workspace.layout.persistent) {
+      // A demo's layout: nothing to load from the account, and nothing to save.
+      return;
+    }
     this.started = true;
+    this.removeLegacyKeys();
     this.disposers = [
       reaction(
         () => this.workspace.layout.revision,
@@ -179,6 +198,30 @@ export class ContentEditorLayoutPersistenceController implements WorkspaceContro
 
   private storage() {
     return this.options.storage === undefined ? browserStorage() : this.options.storage;
+  }
+
+  /** Best effort: storage can be blocked, and the old keys are harmless if they stay. */
+  private removeLegacyKeys() {
+    try {
+      const storage = this.storage();
+      if (!storage?.removeItem) {
+        return;
+      }
+      const keys: string[] = [...CONTENT_EDITOR_LEGACY_LAYOUT_STORAGE_KEYS];
+      if (storage.key && storage.length !== undefined) {
+        for (let index = 0; index < storage.length; index += 1) {
+          const key = storage.key(index);
+          if (key?.startsWith(CONTENT_EDITOR_LEGACY_PERSONA_STORAGE_KEY_PREFIX)) {
+            keys.push(key);
+          }
+        }
+      }
+      for (const key of keys) {
+        storage.removeItem(key);
+      }
+    } catch {
+      // Nothing to do: the layout doesn't read these keys.
+    }
   }
 
   private write(key: string, value: string) {

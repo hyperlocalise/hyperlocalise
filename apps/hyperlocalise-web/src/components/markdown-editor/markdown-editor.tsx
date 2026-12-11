@@ -54,6 +54,11 @@ import {
 } from "./markdown-editor-mention-types";
 import { MarkdownEditorToolbar } from "./markdown-editor-toolbar";
 
+/** Whether the editor has focus; false while it isn't mounted, when it has no view. */
+function editorHasFocus(editor: Editor | null) {
+  return Boolean(editor && !editor.isDestroyed && editor.view.hasFocus());
+}
+
 export type { MarkdownMentionConfig, ParsedMarkdownMention } from "./markdown-editor-mention-types";
 export type { MarkdownEditorImageUploadConfig } from "./markdown-editor-image";
 export { extractMentionIdsFromMarkdown, parseMentionHref } from "./markdown-editor-mention-types";
@@ -432,7 +437,7 @@ export function MarkdownEditor({
     if (isMarkdownEditorChromeTarget(next)) {
       return;
     }
-    scheduleBlurCommit(() => Boolean(editor?.view.hasFocus()));
+    scheduleBlurCommit(() => editorHasFocus(editor));
   };
 
   useEffect(() => {
@@ -512,7 +517,7 @@ export function MarkdownEditor({
         },
         handleDOMEvents: {
           blur: (_view) => {
-            scheduleBlurCommit(() => editor.view.hasFocus());
+            scheduleBlurCommit(() => editorHasFocus(editor));
             return false;
           },
         },
@@ -521,13 +526,14 @@ export function MarkdownEditor({
   }, [editor, editorContentClassName, id, resolvedAriaLabel, scheduleBlurCommit]);
 
   // Editable TipTap leaves Link clicks to the browser when openOnClick is false.
-  // Capture mention: navigation so drafts don't open raw mention URLs.
+  // Capture mention: navigation so drafts don't open raw mention URLs. The wrapper takes
+  // the listener: the editor's own element only exists while it is mounted.
   useEffect(() => {
-    if (!editor) {
+    const dom = rootRef.current;
+    if (!editor || !dom) {
       return;
     }
 
-    const dom = editor.view.dom;
     const onClick = (event: MouseEvent) => {
       tryHandleMentionClick(event, onMentionNavigateRef.current);
     };
@@ -633,6 +639,7 @@ export function MarkdownContent({
     ariaLabel ?? intl.formatMessage(markdownEditorMessages.markdownContentAria);
   const onMentionNavigateRef = useRef(onMentionNavigate);
   onMentionNavigateRef.current = onMentionNavigate;
+  const rootRef = useRef<HTMLDivElement>(null);
 
   const editor = useEditor({
     extensions: markdownBaseExtensions,
@@ -681,13 +688,14 @@ export function MarkdownContent({
   }, [contentClassName, editor, resolvedAriaLabel]);
 
   // Non-editable TipTap skips Link click handling, so the browser follows
-  // <a href="mention:…"> (often target=_blank). Capture before that happens.
+  // <a href="mention:…"> (often target=_blank). Capture before that happens, on the
+  // wrapper: the editor's own element only exists while it is mounted.
   useEffect(() => {
-    if (!editor) {
+    const dom = rootRef.current;
+    if (!editor || !dom) {
       return;
     }
 
-    const dom = editor.view.dom;
     const onClick = (event: MouseEvent) => {
       tryHandleMentionClick(event, onMentionNavigateRef.current);
     };
@@ -708,7 +716,7 @@ export function MarkdownContent({
   }
 
   return (
-    <div className={className}>
+    <div ref={rootRef} className={className}>
       <EditorContent editor={editor} />
     </div>
   );

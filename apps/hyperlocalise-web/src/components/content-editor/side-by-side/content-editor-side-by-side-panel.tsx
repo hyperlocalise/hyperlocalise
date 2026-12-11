@@ -31,12 +31,10 @@ import {
   contentEditorQueuePanelMessages,
   contentEditorSideBySidePanelMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
-import { isContentEditorAssetContentKind } from "@/components/content-editor/shared/content-editor-content-kind";
 import { isSourceFileIngestInProgress } from "@/lib/projects/files/source-file-ingest-state";
 import type {
   ContentEditorFormatCheck,
   ContentEditorSegment,
-  ContentEditorSegmentCommentInput,
   ContentEditorSegmentIntelligence,
   ContentEditorTranslationMemoryMatch,
 } from "@/components/content-editor/shared/types";
@@ -44,18 +42,15 @@ import { ContentEditorDensityPrompt } from "@/components/content-editor/workspac
 import { ContentEditorPanelErrorBoundary } from "@/components/content-editor/workspace/content-editor-panel-error-boundary";
 import { ContentEditorRowSizeMenu } from "@/components/content-editor/workspace/content-editor-row-size-menu";
 import { useContentEditorWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
-import { ContentEditorSideBySideResizableLayout } from "@/components/content-editor/workspace/content-editor-workspace-resizable-layout";
 import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
 
 import {
   SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME,
-  SIDE_BY_SIDE_GRID_CLASS_NAME,
-  SIDE_BY_SIDE_SELECTION_GRID_CLASS_NAME,
   SIDE_BY_SIDE_SOURCE_AREA_CLASS_NAME,
   SIDE_BY_SIDE_STATUS_AREA_CLASS_NAME,
   SIDE_BY_SIDE_TARGET_AREA_CLASS_NAME,
+  sideBySideGridClassName,
 } from "./content-editor-side-by-side-grid";
-import { ContentEditorSideBySideIntelligencePanel } from "./content-editor-side-by-side-intelligence-panel";
 import { ContentEditorSideBySideVirtualList } from "./content-editor-side-by-side-virtual-list";
 
 function LocaleTag({ locale }: { locale?: string }) {
@@ -85,7 +80,7 @@ function SideBySideColumnHeader({
   return (
     <div
       className={cn(
-        showSelection ? SIDE_BY_SIDE_SELECTION_GRID_CLASS_NAME : SIDE_BY_SIDE_GRID_CLASS_NAME,
+        sideBySideGridClassName({ compact, selection: showSelection }),
         "shrink-0 border-b border-border bg-muted/30 px-(--editor-cell-px) py-(--editor-header-py) text-xs font-medium tracking-wide text-muted-foreground uppercase",
       )}
     >
@@ -94,8 +89,7 @@ function SideBySideColumnHeader({
       <p
         className={cn(
           SIDE_BY_SIDE_STATUS_AREA_CLASS_NAME,
-          "hidden @3xl:block",
-          compact && "@3xl:sr-only",
+          compact ? "sr-only" : "hidden @3xl:block",
         )}
       >
         <FormattedMessage {...contentEditorSideBySidePanelMessages.statusColumn} />
@@ -189,36 +183,24 @@ export function ContentEditorSideBySidePanelSkeleton({
   targetLocale?: string;
 }) {
   return (
-    <ContentEditorSideBySideResizableLayout
-      className={cn("bg-background", className)}
-      editor={
-        <div className="@container flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
-          <SideBySideColumnHeader sourceLocale={sourceLocale} targetLocale={targetLocale} />
-          <div className="flex min-h-0 flex-1 flex-col">
-            <ContentEditorQueueSkeletonList className="px-4 py-3" />
-          </div>
+    <div className={cn("flex h-full min-h-0 min-w-0 flex-col bg-background", className)}>
+      <div className="@container flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
+        <SideBySideColumnHeader sourceLocale={sourceLocale} targetLocale={targetLocale} />
+        <div className="flex min-h-0 flex-1 flex-col">
+          <ContentEditorQueueSkeletonList className="px-4 py-3" />
         </div>
-      }
-      intelligence={<div className="flex h-full min-h-0 flex-col bg-background" />}
-    />
+      </div>
+    </div>
   );
 }
 
 export const ContentEditorSideBySidePanel = observer(function ContentEditorSideBySidePanel({
   segments,
   focusedSegmentId,
-  intelligenceSegment,
-  intelligence,
   dirtySegmentIds,
   loadingSegmentIds,
   canEditTranslations,
-  canAddComment,
-  supportsIssueComments,
-  isCommentsLoading,
   isPostingComment,
-  isResolvingComment,
-  resolvingCommentId,
-  commentPostError,
   isLookingUpContext,
   isApproving = false,
   isSavingDraft = false,
@@ -234,14 +216,6 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   formatChecks = [],
   segmentFormatChecks,
   formatCheckLoadingSegmentIds,
-  isConcordanceLoading,
-  isVisualContextLoading,
-  showAgentContext,
-  showVisualContext,
-  canUploadVisualContext = false,
-  isUploadingVisualContext = false,
-  onUploadVisualContext,
-  canLookupFreshContext,
   search = "",
   queueFilter = "all",
   isFetchingPage = false,
@@ -270,36 +244,17 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   onRegenerateImage,
   onUploadImage,
   onToggleLocked,
-  onAskQuestion,
-  onRefreshContext,
   onUseTmMatch,
-  onAddComment,
-  onResolveComment,
-  showMaxLengthEditor = false,
-  isMaxLengthSaving = false,
-  onSetMaxLength,
   primaryActionLabel,
   segmentShareUrl = null,
-  showDetailsPane = true,
   className,
-  organizationSlug,
-  projectId,
-  onTmSegmentMutated,
 }: {
   segments: ContentEditorSegment[];
   focusedSegmentId: string;
-  intelligenceSegment: ContentEditorSegment | null;
-  intelligence: ContentEditorSegmentIntelligence | null;
   dirtySegmentIds?: ReadonlySet<string>;
   loadingSegmentIds?: ReadonlySet<string>;
   canEditTranslations: boolean;
-  canAddComment: boolean;
-  supportsIssueComments: boolean;
-  isCommentsLoading: boolean;
   isPostingComment: boolean;
-  isResolvingComment: boolean;
-  resolvingCommentId: string | null;
-  commentPostError?: string;
   isLookingUpContext: boolean;
   isApproving?: boolean;
   isSavingDraft?: boolean;
@@ -316,14 +271,6 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   formatChecks?: ContentEditorFormatCheck[];
   segmentFormatChecks?: Record<string, ContentEditorFormatCheck[]>;
   formatCheckLoadingSegmentIds?: ReadonlySet<string>;
-  isConcordanceLoading: boolean;
-  isVisualContextLoading: boolean;
-  showAgentContext: boolean;
-  showVisualContext: boolean;
-  canUploadVisualContext?: boolean;
-  isUploadingVisualContext?: boolean;
-  onUploadVisualContext?: (segmentId: string, file: File) => void | Promise<void>;
-  canLookupFreshContext: boolean;
   search?: string;
   queueFilter?: ContentEditorQueueFilter;
   isFetchingPage?: boolean;
@@ -352,28 +299,12 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   onRegenerateImage?: (segmentId: string) => void;
   onUploadImage?: (segmentId: string, file: File) => void;
   onToggleLocked?: (segmentId: string) => void | Promise<void>;
-  onAskQuestion?: () => void;
-  onRefreshContext?: () => void;
   onUseTmMatch?: (segmentId: string, match: ContentEditorTranslationMemoryMatch) => void;
-  onAddComment?: (
-    segmentId: string,
-    input: ContentEditorSegmentCommentInput,
-  ) => void | Promise<void>;
-  onResolveComment?: (segmentId: string, commentId: string) => void | Promise<void>;
-  showMaxLengthEditor?: boolean;
-  isMaxLengthSaving?: boolean;
-  onSetMaxLength?: (maxLength: number | null) => void | Promise<void>;
   primaryActionLabel?: string;
   segmentShareUrl?: string | null;
-  /** False when the docking workspace shows the Details tools in their own tabs. */
-  showDetailsPane?: boolean;
   className?: string;
-  organizationSlug?: string;
-  projectId?: string;
-  onTmSegmentMutated?: () => void;
 }) {
   const store = useContentEditorWorkspace();
-  const intelligenceSegmentId = store.intelligenceSegmentId;
   const handleVisibleRangeChange = useCallback(
     (range: { visibleSegmentIds: string[]; loadSegmentIds: string[] }) =>
       store.ui.setSideBySideViewport(range),
@@ -516,100 +447,9 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
     </div>
   );
 
-  if (!showDetailsPane) {
-    return (
-      <div className={cn("flex h-full min-h-0 min-w-0 flex-col bg-background", className)}>
-        {editor}
-      </div>
-    );
-  }
-
   return (
-    <ContentEditorSideBySideResizableLayout
-      className={cn("bg-background", className)}
-      intelligenceCollapsed={store.ui.detailsPanelCollapsed}
-      onIntelligenceCollapsedChange={(collapsed) => store.ui.setDetailsPanelCollapsed(collapsed)}
-      editor={editor}
-      intelligence={
-        <ContentEditorPanelErrorBoundary scope="intelligence" resetKeys={[intelligenceSegmentId]}>
-          <ContentEditorSideBySideIntelligencePanel
-            segment={intelligenceSegment}
-            intelligence={intelligence}
-            isLookingUpContext={isLookingUpContext}
-            isApproving={isApproving}
-            isSavingDraft={isSavingDraft}
-            isAiSuggestionLoading={isAiSuggestionLoading}
-            isFormatChecksLoading={isFormatChecksLoading}
-            formatChecks={formatChecks}
-            explainingGuidelineCheckId={explainingGuidelineCheckId}
-            onExplainGuideline={
-              onExplainGuideline && intelligenceSegment
-                ? (check) => onExplainGuideline(intelligenceSegmentId, check)
-                : undefined
-            }
-            isConcordanceLoading={isConcordanceLoading}
-            isVisualContextLoading={isVisualContextLoading}
-            showAgentContext={showAgentContext}
-            showVisualContext={showVisualContext}
-            canUploadVisualContext={canUploadVisualContext}
-            isUploadingVisualContext={isUploadingVisualContext}
-            onUploadVisualContext={
-              onUploadVisualContext && intelligenceSegment
-                ? (file) => onUploadVisualContext(intelligenceSegmentId, file)
-                : undefined
-            }
-            canEditTranslations={canEditTranslations}
-            canLookupFreshContext={canLookupFreshContext}
-            canAddComment={canAddComment}
-            supportsIssueComments={supportsIssueComments}
-            isCommentsLoading={isCommentsLoading}
-            isPostingComment={isPostingComment}
-            isResolvingComment={isResolvingComment}
-            resolvingCommentId={resolvingCommentId}
-            commentPostError={commentPostError}
-            onAskQuestion={onAskQuestion}
-            onRefreshContext={onRefreshContext}
-            onUseTmMatch={
-              onUseTmMatch && intelligenceSegment
-                ? (match) => onUseTmMatch(intelligenceSegmentId, match)
-                : undefined
-            }
-            onInsertCharacter={
-              intelligenceSegment &&
-              !isContentEditorAssetContentKind(intelligenceSegment.contentKind)
-                ? (character) =>
-                    onTargetChange(
-                      intelligenceSegmentId,
-                      `${intelligenceSegment.targetText}${character}`,
-                    )
-                : undefined
-            }
-            onAddComment={
-              onAddComment && intelligenceSegment
-                ? (input) => onAddComment(intelligenceSegmentId, input)
-                : undefined
-            }
-            onResolveComment={
-              onResolveComment && intelligenceSegment
-                ? (commentId) => onResolveComment(intelligenceSegmentId, commentId)
-                : undefined
-            }
-            onOpenIssueSheet={
-              onAddToIssueSheet && intelligenceSegment
-                ? () => onAddToIssueSheet(intelligenceSegmentId)
-                : undefined
-            }
-            showMaxLengthEditor={showMaxLengthEditor}
-            isMaxLengthSaving={isMaxLengthSaving}
-            onSetMaxLength={onSetMaxLength}
-            placement="right"
-            organizationSlug={organizationSlug}
-            projectId={projectId}
-            onTmSegmentMutated={onTmSegmentMutated}
-            className="h-full"
-          />
-        </ContentEditorPanelErrorBoundary>
-      }
-    />
+    <div className={cn("flex h-full min-h-0 min-w-0 flex-col bg-background", className)}>
+      {editor}
+    </div>
   );
 });

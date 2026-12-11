@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage } from "react-intl";
 
@@ -28,20 +28,16 @@ import { contentEditorWorkspaceMessages } from "@/components/content-editor/shar
 
 import { useContentEditorWorkspace } from "./content-editor-workspace-context";
 import { ContentEditorWorkspaceGlossaryGuidance } from "./content-editor-workspace-glossary-guidance";
-import type { ContentEditorWorkspacePersona } from "./content-editor-workspace-persona";
 import { contentEditorWorkspaceViewMessages } from "./content-editor-workspace.messages";
 import { ContentEditorWorkspaceHost } from "./content-editor-workspace-host";
-import { ContentEditorComfortableResizableLayout } from "./content-editor-workspace-resizable-layout";
 import {
   ContentEditorCompactWorkspaceSkeleton,
   ContentEditorEditorPanelSkeleton,
 } from "./content-editor-workspace-skeleton";
 import type { ContentEditorCompactPanel } from "./store/content-editor-workspace-view-inputs-store";
 import {
-  CONTENT_EDITOR_COMFORTABLE_LAYOUT,
+  CONTENT_EDITOR_COMPACT_LAYOUT,
   CONTENT_EDITOR_FILE_LAYOUT,
-  CONTENT_EDITOR_MULTILINGUAL_LAYOUT,
-  CONTENT_EDITOR_SIDE_BY_SIDE_LAYOUT,
 } from "./views/content-editor-view-layouts";
 import { ContentEditorLayoutPane } from "./views/content-editor-view-outlet";
 import {
@@ -52,8 +48,10 @@ import {
 } from "./views/content-editor-workspace-view-model";
 
 const COMPACT_WORKSPACE_QUERY = "(max-width: 1023px)";
+/** Narrower than this, in rem, the docked panels don't fit and the workspace uses its tabs. */
+const DOCKED_WORKSPACE_MIN_WIDTH_REM = 41;
 
-function useIsCompactWorkspace(viewMode: string) {
+function useIsCompactWorkspace() {
   const [isCompact, setIsCompact] = useState(false);
   const [element, setElement] = useState<HTMLDivElement | null>(null);
   const workspaceRef = useCallback((node: HTMLDivElement | null) => setElement(node), []);
@@ -61,7 +59,7 @@ function useIsCompactWorkspace(viewMode: string) {
     const mediaQuery = window.matchMedia(COMPACT_WORKSPACE_QUERY);
     const sync = () => {
       const rootRem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-      const minimumWidth = (viewMode === "comfortable" ? 55 : 41) * rootRem;
+      const minimumWidth = DOCKED_WORKSPACE_MIN_WIDTH_REM * rootRem;
       const width = element?.getBoundingClientRect().width ?? 0;
       setIsCompact(mediaQuery.matches || (width > 0 && width < minimumWidth));
     };
@@ -73,14 +71,14 @@ function useIsCompactWorkspace(viewMode: string) {
       resizeObserver.disconnect();
       mediaQuery.removeEventListener("change", sync);
     };
-  }, [element, viewMode]);
+  }, [element]);
   return { isCompact, workspaceRef };
 }
 
 /**
- * Lays out the workspace's views for the current view mode and width. The views read
- * what they show from the workspace stores; this component only syncs the page's
- * inputs into them and decides which views go where.
+ * Lays out the workspace's views for its width: docked panels when wide, tabs when narrow.
+ * The views read what they show from the workspace stores; this component only syncs the
+ * page's inputs into them and decides which views go where.
  */
 export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspaceView({
   className,
@@ -88,56 +86,29 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
 }: ContentEditorWorkspaceViewProps) {
   const store = useContentEditorWorkspace();
   const views = store.viewInputs;
-  const isAdaptiveEnabled = store.ui.adaptiveWorkspaceEnabled;
   // Views mount in this same pass, so they need the inputs before the first render.
   useState(() => {
     views.sync(inputs);
-    views.showCompactPanel(isAdaptiveEnabled && store.ui.isReviewerPersona ? "queue" : "edit");
+    views.showCompactPanel("edit");
     return null;
   });
   useLayoutEffect(() => {
     views.sync(inputs);
   });
 
-  const { multilingual, selectedSegment } = inputs;
-  const viewMode = store.ui.viewMode;
+  const { selectedSegment } = inputs;
   const density = store.ui.density;
   const oneLine = store.ui.oneLine ? "true" : undefined;
-  const resolvedPersona = store.ui.resolvedPersona;
-  const { isCompact, workspaceRef } = useIsCompactWorkspace(viewMode);
+  const { isCompact, workspaceRef } = useIsCompactWorkspace();
   useLayoutEffect(() => {
     views.setCompact(isCompact);
   }, [views, isCompact]);
   const activePanel = views.compactPanel;
-  const prevPersonaRef = useRef<ContentEditorWorkspacePersona | null>(null);
 
-  useEffect(() => {
-    if (!isAdaptiveEnabled) {
-      prevPersonaRef.current = null;
-      return;
-    }
-
-    const currentPersona = store.ui.resolvedPersona;
-    if (prevPersonaRef.current !== currentPersona) {
-      const prevPersona = prevPersonaRef.current;
-      prevPersonaRef.current = currentPersona;
-      if (currentPersona === "reviewer") {
-        views.showCompactPanel("queue");
-        store.setSelectionMode(true, { persist: false });
-      } else {
-        if (currentPersona === "translator") {
-          views.showCompactPanel("edit");
-        }
-        if (prevPersona === "reviewer") {
-          store.setSelectionMode(false, { persist: false });
-        }
-      }
-    }
-  }, [isAdaptiveEnabled, store, views, store.ui.resolvedPersona]);
-
-  const isDocked = store.ui.dockingWorkspaceEnabled && !isCompact && viewMode !== "multilingual";
-  const isSideBySideDesktop = viewMode === "side-by-side" && !isCompact && !isDocked;
-  const isFileView = viewMode === "file";
+  // Wide workspaces always dock their panels; the narrow one keeps its tabs, or shows the
+  // file preview for the files whose docked layout centres on it.
+  const isDocked = !isCompact;
+  const showsFilePane = store.compactShowsFilePane;
 
   const showTranslationViewSkeleton = store.ui.translationViewLoading;
   const workspaceClassName = cn(
@@ -145,22 +116,7 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
     className,
   );
 
-  if (viewMode === "multilingual" && multilingual) {
-    return (
-      <div
-        ref={workspaceRef}
-        data-density={density}
-        data-one-line={oneLine}
-        className={cn("flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden", className)}
-      >
-        <ContentEditorLayoutPane views={CONTENT_EDITOR_MULTILINGUAL_LAYOUT.panes.editor} />
-      </div>
-    );
-  }
-
-  const queuePane = (
-    <ContentEditorLayoutPane views={CONTENT_EDITOR_COMFORTABLE_LAYOUT.panes.queue} />
-  );
+  const queuePane = <ContentEditorLayoutPane views={CONTENT_EDITOR_COMPACT_LAYOUT.panes.queue} />;
 
   if (!selectedSegment) {
     if (showTranslationViewSkeleton) {
@@ -177,36 +133,6 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
         );
       }
 
-      if (isFileView) {
-        return (
-          <div
-            ref={workspaceRef}
-            data-density={density}
-            data-one-line={oneLine}
-            className={workspaceClassName}
-          >
-            <ContentEditorEditorPanelSkeleton />
-          </div>
-        );
-      }
-
-      if (isSideBySideDesktop || isDocked) {
-        return (
-          <div
-            ref={workspaceRef}
-            data-density={density}
-            data-one-line={oneLine}
-            className={workspaceClassName}
-          >
-            <ContentEditorSideBySidePanelSkeleton
-              className="min-h-0 flex-1"
-              sourceLocale={store.fileContext.sourceLocale}
-              targetLocale={store.fileContext.targetLocale}
-            />
-          </div>
-        );
-      }
-
       return (
         <div
           ref={workspaceRef}
@@ -214,14 +140,16 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
           data-one-line={oneLine}
           className={workspaceClassName}
         >
-          <ContentEditorComfortableResizableLayout
-            queue={queuePane}
-            editor={<ContentEditorEditorPanelSkeleton />}
-            intelligence={
-              <div className="flex h-full min-h-0 flex-col bg-background lg:border-l lg:border-border" />
-            }
-            intelligenceCollapsed={store.ui.detailsPanelCollapsed}
-          />
+          {store.expectsGrid ? (
+            <ContentEditorSideBySidePanelSkeleton
+              className="min-h-0 flex-1"
+              sourceLocale={store.fileContext.sourceLocale}
+              targetLocale={store.fileContext.targetLocale}
+            />
+          ) : (
+            // Layouts without the grid open on the file preview or the one-string editor.
+            <ContentEditorEditorPanelSkeleton />
+          )}
         </div>
       );
     }
@@ -238,82 +166,63 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
     );
   }
 
-  const editorPane = (
-    <ContentEditorLayoutPane views={CONTENT_EDITOR_COMFORTABLE_LAYOUT.panes.editor} />
-  );
+  const editorPane = <ContentEditorLayoutPane views={CONTENT_EDITOR_COMPACT_LAYOUT.panes.editor} />;
   const detailsPane = (
-    <ContentEditorLayoutPane views={CONTENT_EDITOR_COMFORTABLE_LAYOUT.panes.intelligence} />
+    <ContentEditorLayoutPane views={CONTENT_EDITOR_COMPACT_LAYOUT.panes.intelligence} />
   );
   const filePane = <ContentEditorLayoutPane views={CONTENT_EDITOR_FILE_LAYOUT.panes.editor} />;
 
   return (
     <div
       ref={workspaceRef}
-      data-workspace-persona={isAdaptiveEnabled ? resolvedPersona : undefined}
       data-density={density}
       data-one-line={oneLine}
       className={workspaceClassName}
     >
       {isDocked ? (
         <ContentEditorWorkspaceHost />
-      ) : isCompact ? (
-        isFileView ? (
-          filePane
-        ) : (
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-            <ContentEditorCompactSegmentHeader segment={selectedSegment} />
-
-            <Tabs
-              value={activePanel}
-              onValueChange={(value) => views.showCompactPanel(value as ContentEditorCompactPanel)}
-              className="min-h-0 flex-1 gap-0 overflow-hidden"
-            >
-              <TabsList className="mx-4 mt-3 grid h-10 w-auto grid-cols-3">
-                <TabsTrigger value="edit">
-                  <FormattedMessage {...contentEditorWorkspaceMessages.tabEdit} />
-                </TabsTrigger>
-                <TabsTrigger value="queue">
-                  <FormattedMessage {...contentEditorWorkspaceMessages.tabQueue} />
-                </TabsTrigger>
-                <TabsTrigger value="ai">
-                  <FormattedMessage {...contentEditorWorkspaceMessages.tabAi} />
-                </TabsTrigger>
-              </TabsList>
-              <TabsContent
-                value="edit"
-                className="mt-3 min-h-0 flex-1 overflow-hidden data-[state=active]:flex data-[state=active]:flex-col"
-              >
-                {editorPane}
-              </TabsContent>
-              <TabsContent
-                value="queue"
-                className="mt-3 min-h-0 flex-1 overflow-hidden data-[state=active]:flex data-[state=active]:flex-col"
-              >
-                {queuePane}
-              </TabsContent>
-              <TabsContent
-                value="ai"
-                className="mt-3 min-h-0 flex-1 overflow-hidden data-[state=active]:flex data-[state=active]:flex-col"
-              >
-                {activePanel === "ai" ? detailsPane : null}
-              </TabsContent>
-            </Tabs>
-          </div>
-        )
-      ) : isFileView ? (
+      ) : showsFilePane ? (
         filePane
-      ) : isSideBySideDesktop ? (
-        <ContentEditorLayoutPane views={CONTENT_EDITOR_SIDE_BY_SIDE_LAYOUT.panes.editor} />
       ) : (
-        <ContentEditorComfortableResizableLayout
-          queue={queuePane}
-          editor={editorPane}
-          intelligence={detailsPane}
-          intelligenceCollapsed={store.ui.detailsPanelCollapsed}
-          onIntelligenceCollapsedChange={(collapsed) =>
-            store.ui.setDetailsPanelCollapsed(collapsed)
-          }
-        />
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          <ContentEditorCompactSegmentHeader segment={selectedSegment} />
+
+          <Tabs
+            value={activePanel}
+            onValueChange={(value) => views.showCompactPanel(value as ContentEditorCompactPanel)}
+            className="min-h-0 flex-1 gap-0 overflow-hidden"
+          >
+            <TabsList className="mx-4 mt-3 grid h-10 w-auto grid-cols-3">
+              <TabsTrigger value="edit">
+                <FormattedMessage {...contentEditorWorkspaceMessages.tabEdit} />
+              </TabsTrigger>
+              <TabsTrigger value="queue">
+                <FormattedMessage {...contentEditorWorkspaceMessages.tabQueue} />
+              </TabsTrigger>
+              <TabsTrigger value="ai">
+                <FormattedMessage {...contentEditorWorkspaceMessages.tabAi} />
+              </TabsTrigger>
+            </TabsList>
+            <TabsContent
+              value="edit"
+              className="mt-3 min-h-0 flex-1 overflow-hidden data-[state=active]:flex data-[state=active]:flex-col"
+            >
+              {editorPane}
+            </TabsContent>
+            <TabsContent
+              value="queue"
+              className="mt-3 min-h-0 flex-1 overflow-hidden data-[state=active]:flex data-[state=active]:flex-col"
+            >
+              {queuePane}
+            </TabsContent>
+            <TabsContent
+              value="ai"
+              className="mt-3 min-h-0 flex-1 overflow-hidden data-[state=active]:flex data-[state=active]:flex-col"
+            >
+              {activePanel === "ai" ? detailsPane : null}
+            </TabsContent>
+          </Tabs>
+        </div>
       )}
       <ContentEditorWorkspaceSegmentExtras />
     </div>

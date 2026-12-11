@@ -198,7 +198,7 @@ export const ContentEditorWorkspaceSkeleton = observer(function ContentEditorWor
         <ContentEditorCompactWorkspaceSkeleton />
       </div>
 
-      {workspace?.ui.viewMode === "side-by-side" ? (
+      {workspace?.expectsGrid ? (
         <div className="hidden min-h-0 flex-1 @[55rem]:flex">
           <ContentEditorSideBySidePanelSkeleton className="flex-1" />
         </div>

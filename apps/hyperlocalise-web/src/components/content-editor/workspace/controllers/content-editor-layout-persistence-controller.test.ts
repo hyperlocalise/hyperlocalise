@@ -22,6 +22,7 @@ import {
   type ContentEditorLayoutModel,
 } from "../views/content-editor-workspace-layout-model";
 import {
+  CONTENT_EDITOR_LEGACY_LAYOUT_STORAGE_KEYS,
   ContentEditorLayoutPersistenceController,
   type ContentEditorLayoutServer,
   type ContentEditorSavedLayout,
@@ -76,9 +77,58 @@ function setup(storage: ReturnType<typeof memoryStorage>) {
   return { layout, controller };
 }
 
+/** A storage that can also list and remove keys, like `localStorage`. */
+function listableStorage(initial: Record<string, string> = {}) {
+  const storage = memoryStorage(initial);
+  return {
+    ...storage,
+    removeItem: (key: string) => {
+      storage.items.delete(key);
+    },
+    key: (index: number) => [...storage.items.keys()][index] ?? null,
+    get length() {
+      return storage.items.size;
+    },
+  };
+}
+
+describe("ContentEditorLayoutPersistenceController legacy keys", () => {
+  it("removes the keys of the old view modes, personas and fixed panels when it starts", () => {
+    const legacy = Object.fromEntries(
+      CONTENT_EDITOR_LEGACY_LAYOUT_STORAGE_KEYS.map((key) => [key, "true"]),
+    );
+    const storage = listableStorage({
+      ...legacy,
+      "content-editor-workspace-persona:v1:text": "reviewer",
+      "content-editor-workspace-persona:v1:image": "designer",
+      [LAYOUT_KEY]: JSON.stringify(createDefaultContentEditorLayout("strings")),
+    });
+    const layout = new ContentEditorLayoutStore({ readSavedLayout: () => null });
+    const controller = new ContentEditorLayoutPersistenceController(
+      { layout },
+      { storage, debounceMs: 0 },
+    );
+
+    controller.start();
+
+    expect([...storage.items.keys()]).toEqual([LAYOUT_KEY]);
+    controller.dispose();
+  });
+
+  it("starts when storage can't remove keys", () => {
+    const storage = memoryStorage({
+      [CONTENT_EDITOR_LEGACY_LAYOUT_STORAGE_KEYS[0]]: "comfortable",
+    });
+    const { controller } = setup(storage);
+
+    expect(() => controller.start()).not.toThrow();
+    controller.dispose();
+  });
+});
+
 describe("ContentEditorLayoutPersistenceController with the account", () => {
   it("replaces this browser's layout with a newer one from the account", async () => {
-    const grid = createContentEditorLayoutPreset("grid", "strings");
+    const grid = createContentEditorLayoutPreset("review", "strings");
     const storage = memoryStorage({
       [LAYOUT_KEY]: JSON.stringify(createDefaultContentEditorLayout("strings")),
       [UPDATED_AT_KEY]: "2026-12-01T00:00:00.000Z",
@@ -181,7 +231,7 @@ describe("ContentEditorLayoutPersistenceController with the account", () => {
   });
 
   it("doesn't send a layout loaded from the account back to it", async () => {
-    const grid = createContentEditorLayoutPreset("grid", "strings");
+    const grid = createContentEditorLayoutPreset("review", "strings");
     const storage = memoryStorage();
     const { server, saves } = fakeServer({ model: grid, hiddenViews: [], updatedAt: SERVER_TIME });
     const { layout, controller } = setup(storage);

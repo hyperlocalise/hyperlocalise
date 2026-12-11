@@ -206,7 +206,7 @@ describe("ContentEditorReviewController", () => {
           },
         ],
       });
-      workspace.ui.setViewMode("side-by-side");
+      workspace.layout.openFamily("strings");
       workspace.ui.setSideBySideViewport({
         visibleSegmentIds: ["seg-01", "seg-02", "seg-03"],
         loadSegmentIds: ["seg-01", "seg-02", "seg-03"],
@@ -241,7 +241,7 @@ describe("ContentEditorReviewController", () => {
           segments: [],
         }),
       );
-      workspace.ui.setViewMode("side-by-side");
+      workspace.layout.openFamily("strings");
       workspace.ui.setSideBySideViewport({
         visibleSegmentIds: ["seg-01", "seg-02"],
         loadSegmentIds: ["seg-01", "seg-02"],

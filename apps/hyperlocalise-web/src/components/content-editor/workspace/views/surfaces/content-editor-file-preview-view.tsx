@@ -47,7 +47,6 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
   const { canApprove, isNativeProject } = selectWorkspacePermissions(store);
   const { hasPreviousSegment, hasNextSegment } = selectEditorNavigation(store);
   const selectedSegmentIntelligence = selectSegmentIntelligence(store, editorSegment.id);
-  const isAdaptiveEnabled = store.ui.adaptiveWorkspaceEnabled;
   const capabilities = resolveCatFileViewCapabilities({
     sourcePath: editorSegment.sourcePath ?? shell.fileContext.sourcePath,
     contentKind: editorSegment.contentKind,
@@ -91,10 +90,7 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
     : undefined;
 
   return (
-    <ContentEditorPanelErrorBoundary
-      scope="editor"
-      resetKeys={[store.ui.viewMode, fileViewSegment.id]}
-    >
+    <ContentEditorPanelErrorBoundary scope="editor" resetKeys={[fileViewSegment.id]}>
       <ContentEditorFileViewPanel
         segment={fileViewSegment}
         viewerId={capabilities.viewerId}
@@ -228,9 +224,6 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
             ? (input) => editing.onEditImage!(fileViewSegment.id, input)
             : undefined
         }
-        adaptiveWorkspaceEnabled={isAdaptiveEnabled}
-        isDesignerPersona={isAdaptiveEnabled && store.ui.isDesignerPersona}
-        intelligence={selectedSegmentIntelligence}
       />
     </ContentEditorPanelErrorBoundary>
   );

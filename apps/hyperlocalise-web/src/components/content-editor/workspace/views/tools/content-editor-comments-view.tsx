@@ -13,8 +13,12 @@
  * Version 2.0 or later.
  */
 import { observer } from "mobx-react-lite";
+import { useEffect } from "react";
 
 import { ContentEditorEditorCommentsSection } from "@/components/content-editor/editor/content-editor-editor-comments-section";
+import { mapSegmentComments } from "@/components/content-editor/project-file/project-file-content-editor-mapper";
+import { useContentEditorSegmentComments } from "@/components/content-editor/project-file/use-content-editor-segment-comments";
+import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 import { Box } from "@/components/ui/layout/box";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
@@ -23,13 +27,37 @@ import { useContentEditorWorkspace } from "../../content-editor-workspace-contex
 import {
   readViewInputs,
   selectDetailsSegment,
+  selectPanelLocaleFocus,
   selectWorkspacePermissions,
 } from "../content-editor-workspace-view-model";
+import { ContentEditorPanelLocaleNote } from "./content-editor-panel-locale-note";
 
-/** The comments on the string the Details tools follow, where reviewers and PMs answer them. */
+/**
+ * The comments on the string the Details tools follow, where reviewers and PMs answer them.
+ * Following a Multilingual cell in another language, the comments of that language.
+ */
 const ContentEditorCommentsView = observer(function ContentEditorCommentsView() {
   const store = useContentEditorWorkspace();
   const segment = selectDetailsSegment(store);
+  const focus = segment ? selectPanelLocaleFocus(store, segment.id) : null;
+  const multilingual = store.viewInputs.inputs?.multilingual;
+  const identity = focus ? multilingual?.identities?.get(focus.segmentId) : undefined;
+  const cellComments = useContentEditorSegmentComments({
+    organizationSlug: multilingual?.organizationSlug ?? "",
+    projectId: multilingual?.projectId ?? "",
+    sourcePath: identity?.sourcePath || segment?.sourcePath || multilingual?.sourcePath || "",
+    externalResourceId: identity?.externalResourceId ?? multilingual?.externalResourceId,
+    resourceType: identity?.resourceType ?? multilingual?.resourceType,
+    targetLocale: focus?.locale ?? "",
+    externalStringId: focus?.segmentId ?? null,
+    enabled: Boolean(focus && multilingual),
+  });
+  const cellCommentCount = cellComments.data?.length;
+  useEffect(() => {
+    if (focus && cellCommentCount !== undefined) {
+      store.panelLocale.setCommentCount(focus.segmentId, focus.locale, cellCommentCount);
+    }
+  }, [store, focus?.segmentId, focus?.locale, cellCommentCount]);
   if (!segment) {
     return null;
   }
@@ -37,14 +65,23 @@ const ContentEditorCommentsView = observer(function ContentEditorCommentsView() 
   const { review } = readViewInputs(store).dependencies;
   const permissions = selectWorkspacePermissions(store);
   const segmentId = segment.id;
+  const shownSegment: ContentEditorSegment = focus
+    ? { ...segment, comments: cellComments.data ? mapSegmentComments(cellComments.data) : [] }
+    : segment;
+  const targetLocale = focus ? { targetLocale: focus.locale } : {};
 
   return (
     <ContentEditorPanelErrorBoundary scope="intelligence" resetKeys={[segmentId]}>
       <ScrollArea className="h-full min-h-0">
         <Box paddingX="2u" paddingY="2u" data-inspector-comments>
+          <ContentEditorPanelLocaleNote segmentId={segmentId} />
           <ContentEditorEditorCommentsSection
-            segment={segment}
-            isLoading={store.isIntelligenceCommentsLoading}
+            segment={shownSegment}
+            isLoading={
+              focus
+                ? cellComments.isPending && cellComments.fetchStatus !== "idle"
+                : store.isIntelligenceCommentsLoading
+            }
             isPostingComment={store.isPostingComment}
             isResolvingComment={store.isResolvingComment}
             resolvingCommentId={store.resolvingCommentId}
@@ -52,11 +89,13 @@ const ContentEditorCommentsView = observer(function ContentEditorCommentsView() 
             canAddComment={permissions.canAddComment}
             supportsIssueComments={permissions.supportsIssueComments}
             onAddComment={
-              review.onAddComment ? (input) => review.onAddComment?.(segmentId, input) : undefined
+              review.onAddComment
+                ? (input) => review.onAddComment?.(segmentId, { ...input, ...targetLocale })
+                : undefined
             }
             onResolveComment={
               review.onResolveComment
-                ? (commentId) => review.onResolveComment?.(segmentId, commentId)
+                ? (commentId) => review.onResolveComment?.(segmentId, commentId, targetLocale)
                 : undefined
             }
             onOpenIssueSheet={

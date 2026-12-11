@@ -52,7 +52,6 @@ const {
       initialQueueSort?: string;
       initialSearch?: string;
       onOpenTranslationLocale?: (locale: string, key: string) => void;
-      adaptiveWorkspaceEnabled?: boolean;
       projectSource?: "native" | "external_tms";
     }) => (
       <div
@@ -154,7 +153,6 @@ vi.mock("@/components/content-editor/project-file/project-file-content-editor-wo
     sourcePath: string;
     targetLocale: string;
     targetLocales?: string[];
-    adaptiveWorkspaceEnabled?: boolean;
     projectSource?: "native" | "external_tms";
   }) => ProjectFileContentEditorWorkspaceMock(props),
 }));
@@ -343,23 +341,6 @@ describe("ProjectFileContentEditorPageContent CAT shell", () => {
     expect(destination.searchParams.get("segment")).toBe("checkout.confirm");
     expect(destination.searchParams.get("search")).toBe("checkout.confirm");
     expect(destination.searchParams.get("queueFilter")).toBe("all");
-  });
-
-  it("propagates adaptiveWorkspaceEnabled prop to ProjectFileContentEditorWorkspace", async () => {
-    render(
-      <ContentEditorTestProviders>
-        <ProjectFileContentEditorPageContent
-          organizationSlug="acme"
-          projectId="proj_1"
-          sourcePath="en-US.json"
-          highlightLocale="vi"
-          adaptiveWorkspaceEnabled
-        />
-      </ContentEditorTestProviders>,
-    );
-    await screen.findByTestId("content-editor-workspace");
-    const props = ProjectFileContentEditorWorkspaceMock.mock.calls.at(-1)?.[0];
-    expect(props?.adaptiveWorkspaceEnabled).toBe(true);
   });
 
   it("tells the workspace when the project is a connected TMS", async () => {

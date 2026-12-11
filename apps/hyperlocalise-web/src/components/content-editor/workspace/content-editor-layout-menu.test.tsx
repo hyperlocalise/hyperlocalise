@@ -18,9 +18,9 @@ import { act } from "react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { createContentEditorWorkspaceState } from "@/components/content-editor/shared/content-editor.fixture";
+import { ContentEditorViewMenu } from "@/components/content-editor/queue/content-editor-view-menu";
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 
-import { ContentEditorLayoutMenu } from "./content-editor-layout-menu";
 import { ContentEditorWorkspaceContext } from "./content-editor-workspace-context";
 import { ContentEditorWorkspaceHost } from "./content-editor-workspace-host";
 import { createCatWorkspace } from "./content-editor-workspace-orchestrator";
@@ -38,7 +38,7 @@ function renderEditor() {
   const workspace = createCatWorkspace(createContentEditorWorkspaceState());
   renderWithContentEditorProviders(
     <ContentEditorWorkspaceContext.Provider value={workspace}>
-      <ContentEditorLayoutMenu />
+      <ContentEditorViewMenu />
       <div style={{ width: 1200, height: 800 }}>
         <ContentEditorWorkspaceHost />
       </div>
@@ -47,7 +47,16 @@ function renderEditor() {
   return workspace;
 }
 
-describe("content editor Layout menu", () => {
+type User = ReturnType<typeof userEvent.setup>;
+
+/** View ▸ Layout. Sub-menus open from the keyboard; a pointer moving to them closes them. */
+async function openLayoutMenu(user: User) {
+  await user.click(screen.getByRole("button", { name: "View options" }));
+  screen.getByRole("menuitem", { name: "Arrange panels" }).focus();
+  await user.keyboard("{ArrowRight}");
+}
+
+describe("content editor View menu's layout items", () => {
   beforeEach(() => {
     localStorage.clear();
     // The first-run card is a modal; these tests are about what's behind it.
@@ -60,8 +69,8 @@ describe("content editor Layout menu", () => {
     const user = userEvent.setup();
     const workspace = renderEditor();
 
-    await user.click(screen.getByRole("button", { name: "Layout" }));
-    await user.click(screen.getByRole("menuitem", { name: /^Review/ }));
+    await openLayoutMenu(user);
+    await user.click(await screen.findByRole("menuitem", { name: /^Review/ }));
 
     await waitFor(() =>
       expect(workspace.layout.model).toEqual(createContentEditorLayoutPreset("review", "strings")),
@@ -86,8 +95,10 @@ describe("content editor Layout menu", () => {
     act(() => workspace.layout.hideView("qa"));
     await waitFor(() => expect(workspace.layout.isHidden("qa")).toBe(true));
 
-    await user.click(screen.getByRole("button", { name: "Layout" }));
-    const qa = screen.getByRole("menuitemcheckbox", { name: "QA checks" });
+    await openLayoutMenu(user);
+    (await screen.findByRole("menuitem", { name: "Panels" })).focus();
+    await user.keyboard("{ArrowRight}");
+    const qa = await screen.findByRole("menuitemcheckbox", { name: "QA checks" });
     expect(qa.getAttribute("aria-checked")).toBe("false");
     // The centre's only surface can't be hidden.
     expect(
@@ -98,6 +109,23 @@ describe("content editor Layout menu", () => {
     await waitFor(() => expect(workspace.layout.isVisible("qa")).toBe(true));
   });
 
+  it("keeps row size on the first level and shows Undo only when there is a change", async () => {
+    const user = userEvent.setup();
+    const workspace = renderEditor();
+
+    await openLayoutMenu(user);
+    expect(screen.getByRole("menuitemradio", { name: "Compact" })).toBeTruthy();
+    await screen.findByRole("menuitem", { name: "Reset layout" });
+    expect(screen.queryByRole("menuitem", { name: "Undo layout change" })).toBeNull();
+    await user.keyboard("{Escape}{Escape}");
+
+    act(() => workspace.layout.hideView("qa"));
+    await waitFor(() => expect(workspace.layout.canUndo).toBe(true));
+    await openLayoutMenu(user);
+    await user.click(await screen.findByRole("menuitem", { name: "Undo layout change" }));
+    await waitFor(() => expect(workspace.layout.isHidden("qa")).toBe(false));
+  });
+
   it("locks the layout: tab close buttons go, but the panel menu still works", async () => {
     const user = userEvent.setup();
     const workspace = renderEditor();
@@ -106,8 +134,8 @@ describe("content editor Layout menu", () => {
     await waitFor(() => expect(workspace.layout.slotOf("bottom")).toBe("bottom"));
     expect(screen.getByRole("button", { name: "Hide Comments" })).toBeTruthy();
 
-    await user.click(screen.getByRole("button", { name: "Layout" }));
-    await user.click(screen.getByRole("menuitemcheckbox", { name: "Lock layout" }));
+    await openLayoutMenu(user);
+    await user.click(await screen.findByRole("menuitemcheckbox", { name: "Lock layout" }));
     expect(workspace.layout.locked).toBe(true);
     await waitFor(() => expect(screen.queryByRole("button", { name: "Hide Comments" })).toBeNull());
 
@@ -116,16 +144,18 @@ describe("content editor Layout menu", () => {
     await waitFor(() => expect(workspace.layout.isHidden("comments")).toBe(true));
   });
 
-  it("switches to Compact rows for the Grid presets, and offers All languages only with data", async () => {
+  it("offers the starting layouts by their view names, and Multilingual only with data", async () => {
     const user = userEvent.setup();
-    const workspace = renderEditor();
-    expect(workspace.ui.density).not.toBe("compact");
+    renderEditor();
 
-    await user.click(screen.getByRole("button", { name: "Layout" }));
-    expect(screen.queryByRole("menuitem", { name: /^All languages/ })).toBeNull();
-    await user.click(screen.getByRole("menuitem", { name: /^Grid \+ context/ }));
-    await waitFor(() => expect(workspace.layout.slotOf("top")).toBe("top"));
-    expect(workspace.ui.density).toBe("compact");
+    await openLayoutMenu(user);
+    await screen.findByRole("menuitem", { name: "Side by side" });
+    for (const name of ["Focus", "Grid + context", "Review", "File view"]) {
+      expect(screen.getByRole("menuitem", { name })).toBeTruthy();
+    }
+    // Side by side already shows the grid, so there is no separate Grid layout.
+    expect(screen.queryByRole("menuitem", { name: "Grid" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Multilingual" })).toBeNull();
   });
 
   it("hides a panel from its ⋯ menu", async () => {
@@ -137,7 +167,7 @@ describe("content editor Layout menu", () => {
 
     await waitFor(() => expect(workspace.layout.isHidden("tm")).toBe(true));
     expect(toast).toHaveBeenLastCalledWith(
-      "TM hidden. Show it again from Layout.",
+      "TM hidden. Show it again from View.",
       expect.anything(),
     );
   });

@@ -25,6 +25,33 @@ export const SIDE_BY_SIDE_GRID_CLASS_NAME =
 export const SIDE_BY_SIDE_SELECTION_GRID_CLASS_NAME =
   "grid grid-cols-[1rem_minmax(0,1fr)_minmax(0,1fr)] grid-rows-[auto_1fr] gap-x-(--editor-cell-px) [grid-template-areas:'check_status_target'_'check_source_target'] @3xl:grid-cols-[1rem_var(--editor-status-w)_minmax(0,1fr)_minmax(0,1fr)] @3xl:grid-rows-1 @3xl:[grid-template-areas:'check_status_source_target']";
 
+/**
+ * Compact keeps status, source and translation on one line at every width: its status
+ * column is a dot wide, so stacking it above the source would only add a line per row.
+ */
+export const SIDE_BY_SIDE_COMPACT_GRID_CLASS_NAME =
+  "grid grid-cols-[var(--editor-status-w)_minmax(0,1fr)_minmax(0,1fr)] gap-x-(--editor-cell-px) [grid-template-areas:'status_source_target']";
+
+/** The Compact template with the Select mode tick-box column; change both together. */
+export const SIDE_BY_SIDE_COMPACT_SELECTION_GRID_CLASS_NAME =
+  "grid grid-cols-[1rem_var(--editor-status-w)_minmax(0,1fr)_minmax(0,1fr)] gap-x-(--editor-cell-px) [grid-template-areas:'check_status_source_target']";
+
+/** The header and row template for a density, with or without the tick-box column. */
+export function sideBySideGridClassName({
+  compact,
+  selection,
+}: {
+  compact: boolean;
+  selection: boolean;
+}) {
+  if (compact) {
+    return selection
+      ? SIDE_BY_SIDE_COMPACT_SELECTION_GRID_CLASS_NAME
+      : SIDE_BY_SIDE_COMPACT_GRID_CLASS_NAME;
+  }
+  return selection ? SIDE_BY_SIDE_SELECTION_GRID_CLASS_NAME : SIDE_BY_SIDE_GRID_CLASS_NAME;
+}
+
 export const SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME = "[grid-area:check]";
 export const SIDE_BY_SIDE_STATUS_AREA_CLASS_NAME = "min-w-0 [grid-area:status]";
 export const SIDE_BY_SIDE_SOURCE_AREA_CLASS_NAME = "min-w-0 self-start [grid-area:source]";

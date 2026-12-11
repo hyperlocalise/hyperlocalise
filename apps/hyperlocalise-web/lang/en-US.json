@@ -1455,10 +1455,6 @@
     "defaultMessage": "Mark strings that contain ICU arguments so they validate as ICU.",
     "description": "Hint for the ICU sub-filter checkbox"
   },
-  "/PO5w1JP7C": {
-    "defaultMessage": "Full-screen visual asset comparison and upload",
-    "description": "Description tooltip for the Designer workspace persona"
-  },
   "/PUdIbjipz": {
     "defaultMessage": "Couldn't translate {locale}",
     "description": "Run step when a locale failed"
@@ -1490,10 +1486,6 @@
   "/QZxo6jgZM": {
     "defaultMessage": "Should AcmePay stay untranslated in Spanish onboarding?",
     "description": "Inbox assistant glossary question in content ops mock"
-  },
-  "/QkL5ZPMkl": {
-    "defaultMessage": "Original",
-    "description": "Label indicating the original or source asset locale in Designer mode metadata"
   },
   "/QuCM2WH7H": {
     "defaultMessage": "Source words × their languages",
@@ -2290,10 +2282,6 @@
   "0EY2asSqhT": {
     "defaultMessage": "Your release scripts",
     "description": "Smartling alternative page: keep list item"
-  },
-  "0EcPa1ikHA": {
-    "defaultMessage": "Show details panel",
-    "description": "Tooltip for the button that expands the collapsed CAT segment details panel"
   },
   "0Fkv13W/rO": {
     "defaultMessage": "Excellent",
@@ -6095,8 +6083,8 @@
     "defaultMessage": "Use a short verb. Maximum 24 characters. Prefer \"Jetzt starten\" over descriptive marketing phrases.",
     "description": "Brand guideline CTA body in content ops mock"
   },
-  "3wjizvyNMP": {
-    "defaultMessage": "Context",
+  "xQ0X5ah/H2": {
+    "defaultMessage": "This project",
     "description": "Details search filter option: show other strings in the project that use the words"
   },
   "3wxYCVb3wu": {
@@ -6838,10 +6826,6 @@
   "4c4SNAf5Be": {
     "defaultMessage": "Reject the match for {key}",
     "description": "Accessible label for rejecting an automatic match"
-  },
-  "4c8dlgeG1h": {
-    "defaultMessage": "Details",
-    "description": "Tab in the CAT details panel showing the focused string"
   },
   "4cSF1gEJIK": {
     "defaultMessage": "Crowdin task",
@@ -11255,10 +11239,6 @@
     "defaultMessage": "Claim a domain from a localisation audit to start keyword research.",
     "description": "Empty state description when the workspace has no claimed domains"
   },
-  "8x7A3iYxrD": {
-    "defaultMessage": "Focus or hover a string to see translation intelligence.",
-    "description": "Empty state when no segment is focused in side-by-side CAT view"
-  },
   "8xFCdSWcA4": {
     "defaultMessage": "Voice Selector",
     "description": "Accessible dialog title for the voice selector"
@@ -11751,10 +11731,6 @@
     "defaultMessage": "It runs in every language",
     "description": "Proof point 2 title for the agents automation product page"
   },
-  "9QvGbjC+9h": {
-    "defaultMessage": "Strings above, your tools below",
-    "description": "One-line description of the Grid content editor layout"
-  },
   "9RI9q5nn76": {
     "defaultMessage": "The meaning differs from the source: wrong, added, missing or untranslated.",
     "description": "Explains the MQM accuracy dimension to a reviewer"
@@ -11838,10 +11814,6 @@
   "9VyHOZMJ55": {
     "defaultMessage": "Title or description changed",
     "description": "Checkbox on the job changed trigger for runs when a job's title or description changes"
-  },
-  "9WEcM4n9w3": {
-    "defaultMessage": "Hide details panel",
-    "description": "Tooltip for the button that collapses the CAT segment details panel"
   },
   "9WGORyVfVo": {
     "defaultMessage": "German (Germany)",
@@ -12670,6 +12642,10 @@
   "Bgx5JgqZfN": {
     "defaultMessage": "The match could not be accepted.",
     "description": "Error toast when accepting an automatic match fails"
+  },
+  "CGYIg0J4PD": {
+    "defaultMessage": "Use AI suggestion",
+    "description": "Menu item on a content editor string that puts the generated AI suggestion into the translation"
   },
   "CInQQSKA9G": {
     "defaultMessage": "Loading screenshot…",
@@ -15323,10 +15299,6 @@
     "defaultMessage": "All domains",
     "description": "Sidebar link to return from a domain to the domains list"
   },
-  "CpSuBpt6f9": {
-    "defaultMessage": "Workspace mode",
-    "description": "Accessible label for the workspace persona (layout preset) switcher"
-  },
   "Cpqhu+50JL": {
     "defaultMessage": "Source text as written",
     "description": "Description skeleton heading for the source mistake issue template"
@@ -17179,10 +17151,6 @@
     "defaultMessage": "Cancel",
     "description": "Cancel button for low-quality TM match confirmation"
   },
-  "EehMaiBVy4": {
-    "defaultMessage": "Character limit",
-    "description": "Name of the content editor panel with the string's character limit"
-  },
   "EengjCh/Fw": {
     "defaultMessage": "This file type is not accepted",
     "description": "Refusal when a dropped file is not an accepted type"
@@ -18715,10 +18683,6 @@
     "defaultMessage": "Voice quality",
     "description": "Compare page title of a ElevenLabs strength"
   },
-  "G5yjGtpnyv": {
-    "defaultMessage": "Limit",
-    "description": "Jump chip that scrolls the Details tab to the character limit"
-  },
   "eGeBZHLHCF": {
     "defaultMessage": "Remove",
     "description": "Removes a string's tag from the screenshot"
@@ -18862,10 +18826,6 @@
   "GERghL+Meu": {
     "defaultMessage": "Run History",
     "description": "Tab label for automation run history"
-  },
-  "Gf/WnwBz9T": {
-    "defaultMessage": "Panels",
-    "description": "Heading above the checklist of content editor panels in the Layout menu; unchecked panels are hidden"
   },
   "GF4fi0yywp": {
     "defaultMessage": "Once for each sync or upload",
@@ -19591,6 +19551,10 @@
     "defaultMessage": "Design",
     "description": "Label of the row that holds the link to the design (such as a Figma frame) where the string appears"
   },
+  "RrrnLj1dYn": {
+    "defaultMessage": "Limit",
+    "description": "Label of the row that holds the string's character limit"
+  },
   "GzdUfM35EF": {
     "defaultMessage": "Page",
     "description": "Overview page path column"
@@ -19850,10 +19814,6 @@
   "HBz9wZo4b2": {
     "defaultMessage": "Title",
     "description": "Label of a job template step's optional task title prefix"
-  },
-  "HCZzZ6mMQr": {
-    "defaultMessage": "AI Context",
-    "description": "Button in file view header to open the AI Context drawer"
   },
   "HCf9e2zjMd": {
     "defaultMessage": "Hyperlocalise has medical, legal and financial presets that send work to human review. It checks drafts against the compliance files your team keeps in Google Drive, Notion or SharePoint, cites the source for every finding, re-audits on a schedule, and blocks publishing until critical findings are resolved.",
@@ -20359,10 +20319,6 @@
     "defaultMessage": "Welcome template drafted",
     "description": "Resend workflow step label"
   },
-  "HmIchM6Zb8": {
-    "defaultMessage": "AI-derived context, placement, and product meaning for this visual asset",
-    "description": "Description for AI Context drawer in file view"
-  },
   "HmM5vdsqD+": {
     "defaultMessage": "Close",
     "description": "Button that closes the rates panel"
@@ -20434,10 +20390,6 @@
   "Hp5jzWXprV": {
     "defaultMessage": "With an API key created under Settings, read from an environment variable such as HYPERLOCALISE_API_KEY. Keys can be limited to the permissions CI needs and revoked at any time.",
     "description": "localisation-cli-and-api use case FAQ answer 3"
-  },
-  "HpSZVN9p7L": {
-    "defaultMessage": "Layout",
-    "description": "Section label for workspace layout options in the Content Editor view menu"
   },
   "HpWuYIzCu4": {
     "defaultMessage": "Regional dialects for many languages.",
@@ -20754,10 +20706,6 @@
   "IAe5tAOYnm": {
     "defaultMessage": "Hyperlocalise for Mac runs on Iris, our AI localisation engine for multilingual assets. Adapt images, video, motion, and audio for every language. Download for Mac.",
     "description": "Meta description for the Iris product page"
-  },
-  "IaF1Iob9jb": {
-    "defaultMessage": "Visual",
-    "description": "Name of the content editor layout that shows the file preview in the middle"
   },
   "IAiTa2rGo8": {
     "defaultMessage": "Wednesday",
@@ -21238,10 +21186,6 @@
   "IkCkDVLrow": {
     "defaultMessage": "Market context",
     "description": "Market context row label in the campaign context mock"
-  },
-  "IkLXA6UrR5": {
-    "defaultMessage": "String details sections",
-    "description": "Accessible label for the vertical tab rail in the CAT details panel"
   },
   "IkjX3objbn": {
     "defaultMessage": "Load more text",
@@ -23783,10 +23727,6 @@
     "defaultMessage": "Could not save placeholder format.",
     "description": "Error when saving per-file placeholder format fails"
   },
-  "lg7vqLG5Zu": {
-    "defaultMessage": "Sidebars",
-    "description": "Name of the content editor layout with files on the left and tools on the right"
-  },
   "LGF7eaOQOM": {
     "defaultMessage": "Over 80%",
     "description": "Budget status: more than 80% of the budget is spent"
@@ -25691,10 +25631,6 @@
     "defaultMessage": "Word counts",
     "description": "Reports mock UI word counts use case title"
   },
-  "N6HeARlaSS": {
-    "defaultMessage": "Repository & Code Context",
-    "description": "Section title for code context in AI drawer"
-  },
   "N6O6G8ZqRN": {
     "defaultMessage": "now",
     "description": "Relative timestamp when an inbox event happened less than a minute ago"
@@ -26403,10 +26339,6 @@
     "defaultMessage": "Hash rotated. Update apps that still embed the old URL.",
     "description": "Success toast after rotating a CDN distribution hash"
   },
-  "NiBNvdtgqF": {
-    "defaultMessage": "Mode",
-    "description": "Section label for workspace persona options in the Content Editor view menu"
-  },
   "NiKahdIm+v": {
     "defaultMessage": "Export translation memory",
     "description": "Title for the translation memory TMX export dialog"
@@ -26622,10 +26554,6 @@
   "Nx+ZrjUtj2": {
     "defaultMessage": "Cancel",
     "description": "Cancel button in the remove member dialog"
-  },
-  "NxK3anx/eE": {
-    "defaultMessage": "Localized",
-    "description": "Label indicating the localized or target asset locale in Designer mode metadata"
   },
   "NxMkWJ+eS3": {
     "defaultMessage": "Choose a Hyperlocalise project for pull translations.",
@@ -27618,10 +27546,6 @@
   "OwqE5YCGeO": {
     "defaultMessage": "Glossaries",
     "description": "Accessible label for the glossaries list section"
-  },
-  "OwqU6nfgnC": {
-    "defaultMessage": "QA checks",
-    "description": "Tab in the CAT details panel listing format and QA checks"
   },
   "Ox+z02eprO": {
     "defaultMessage": "Save connection",
@@ -28903,10 +28827,6 @@
     "defaultMessage": "The box could not be saved.",
     "description": "Error toast when moving or resizing a box fails"
   },
-  "qcbuobHU1x": {
-    "defaultMessage": "{panel} hidden. Show it again from Layout.",
-    "description": "Toast after a content editor panel was hidden"
-  },
   "QCPDVZnz3I": {
     "defaultMessage": "Where do review requests land in Slack?",
     "description": "Slack integration FAQ about channels"
@@ -29990,10 +29910,6 @@
   "RKI1ij45Ie": {
     "defaultMessage": "No messages yet",
     "description": "Empty state title when a conversation has no messages"
-  },
-  "RKL5/xQyJD": {
-    "defaultMessage": "Queue, editor, and Translation Intelligence panels",
-    "description": "Description tooltip for the Translator workspace persona"
   },
   "RKhdKk2/eB": {
     "defaultMessage": "Ask a question to start chatting with {name}.",
@@ -33755,10 +33671,6 @@
     "defaultMessage": "Link label",
     "description": "Label for the link label input"
   },
-  "V+WDLh/WpF": {
-    "defaultMessage": "All languages",
-    "description": "Name of the content editor layout that shows every language's translation"
-  },
   "V/3PJDmV4F": {
     "defaultMessage": "{count} or more languages",
     "description": "Top row of the coverage factor table on the localisation audit landing page"
@@ -35815,10 +35727,6 @@
     "defaultMessage": "A market launch has ads, product videos, voice-over and landing pages as well as app strings. Those usually end up in other tools, with other vendors and other glossaries.",
     "description": "Lokalise alternative page: reason 3 body"
   },
-  "x3KmqypoM7": {
-    "defaultMessage": "Grid",
-    "description": "Name of the content editor layout with the string grid above a panel of tools"
-  },
   "X3WC1ONHHK": {
     "defaultMessage": "This language already has an approved image. Editing replaces it and sends it back to review.",
     "description": "Explanation that editing an approved gallery image overwrites it"
@@ -37023,10 +36931,6 @@
     "defaultMessage": "Marketing emails",
     "description": "Lokalise alternative page: migration step 1 visual item label"
   },
-  "YCP+NsYk19": {
-    "defaultMessage": "Translator",
-    "description": "Workspace persona optimised for string translation with queue, editor, and intelligence panels"
-  },
   "YCRoGFQJBc": {
     "defaultMessage": "Loops",
     "description": "Loops integration name on the integrations page"
@@ -37915,9 +37819,9 @@
     "defaultMessage": "Pick a string for the new box",
     "description": "Shown after drawing a box, above the string search"
   },
-  "z78cgA21NF": {
-    "defaultMessage": "Layout",
-    "description": "Content editor header button that opens the menu of starting layouts, panels, row size and lock"
+  "iIh4FMRU1+": {
+    "defaultMessage": "Arrange panels",
+    "description": "Content editor View menu item that opens the starting layouts, the panels to show, and lock, undo and reset for the panel arrangement"
   },
   "Z7KSDtyO43": {
     "defaultMessage": "Sending…",
@@ -38523,10 +38427,6 @@
     "defaultMessage": "Last 30 days",
     "description": "Activity filter option that shows changes from the last 30 days"
   },
-  "Zjsr28k65x": {
-    "defaultMessage": "Dense review table with bulk approve and QA issue tracking",
-    "description": "Description tooltip for the Reviewer workspace persona"
-  },
   "Zk9gPRADrN": {
     "defaultMessage": "Yes/No",
     "description": "Decide question type: yes or no"
@@ -38738,10 +38638,6 @@
   "ZsYP7x8uWu": {
     "defaultMessage": "Search files",
     "description": "Accessible label for the project files tree search input"
-  },
-  "ZsbAToAoYu": {
-    "defaultMessage": "Asset Intelligence",
-    "description": "Title for AI Context drawer in file view"
   },
   "ZsdiX4HgBy": {
     "defaultMessage": "Yes. Resend stays the delivery layer. Hyperlocalise is where copy is localised and approved before send.",
@@ -39987,10 +39883,6 @@
     "defaultMessage": "Give the rate card a name.",
     "description": "Error when a new card has no name"
   },
-  "b2N5Ti6nmm": {
-    "defaultMessage": "Designer",
-    "description": "Workspace persona optimised for visual asset localisation (images, videos, documents)"
-  },
   "b2PS+IZkKG": {
     "defaultMessage": "Duplicate step",
     "description": "Toolbar button that copies the selected workflow step beside itself"
@@ -40970,10 +40862,6 @@
   "bypuk8nZN6": {
     "defaultMessage": "Could not edit this image. Try again.",
     "description": "Error on a gallery card when an image edit failed"
-  },
-  "bz08WHCwL2": {
-    "defaultMessage": "AI asset context",
-    "description": "Accessible label for AI context button in file view"
   },
   "bzOXRQqAuL": {
     "defaultMessage": "See your whole localisation programme in one view",
@@ -43107,10 +42995,6 @@
     "defaultMessage": "Member Invite Resent",
     "description": "Activity log event type label for resent member invitations"
   },
-  "e/sLamxaMH": {
-    "defaultMessage": "Resize queue panel",
-    "description": "Accessible name for the horizontal handle that resizes the CAT queue panel"
-  },
   "e0CvlXJ4ct": {
     "defaultMessage": "Clear",
     "description": "Clear the HubSpot item selection"
@@ -43430,10 +43314,6 @@
   "eH/FP69BsJ": {
     "defaultMessage": "Default job template",
     "description": "Label for the select that picks the job template new jobs in a project start with"
-  },
-  "eHtPlX55/J": {
-    "defaultMessage": "Comments",
-    "description": "Tab in the CAT details panel listing comments on the focused string"
   },
   "eI7Cqkjjq4": {
     "defaultMessage": "Images and ads",
@@ -45363,6 +45243,14 @@
     "defaultMessage": "Estimated traffic is DataForSEO’s ETV estimate, captured on demand.",
     "description": "DataForSEO ETV disclosure"
   },
+  "rHZALsVH1T": {
+    "defaultMessage": "Search translation memory ({shortcut})",
+    "description": "Placeholder of the search box in the CAT editor's TM panel, which searches translation memory and strings already translated in the project; {shortcut} is the keyboard shortcut, such as ⌘K"
+  },
+  "ko4vQ1mNsT": {
+    "defaultMessage": "Search glossary",
+    "description": "Placeholder of the search box in the CAT editor's Glossary panel"
+  },
   "g6kQdZaVQn": {
     "defaultMessage": "All",
     "description": "Details search filter option: show every kind of result"
@@ -45730,10 +45618,6 @@
   "gTGmuKlxmZ": {
     "defaultMessage": "Mailchimp campaign localisation | Hyperlocalise",
     "description": "Mailchimp integration marketing page meta title"
-  },
-  "gTSRgtU4sZ": {
-    "defaultMessage": "Asset Placement",
-    "description": "Section title for placement in AI drawer"
   },
   "gTVgkDcRK6": {
     "defaultMessage": "{actor} marked this as no longer blocking {relatedIssue}",
@@ -49891,10 +49775,6 @@
     "defaultMessage": "Track every locale live",
     "description": "localisation-operations use case page: guide › steps › #3 › title"
   },
-  "kewKYLTi70": {
-    "defaultMessage": "Focus",
-    "description": "Name of the content editor panel that edits one string at a time"
-  },
   "kezpjBwZx/": {
     "defaultMessage": "Push to Mailchimp",
     "description": "Title of the Content editor dialog for choosing Mailchimp items to push"
@@ -52090,10 +51970,6 @@
   "mkH7b+PHw3": {
     "defaultMessage": "Import translation memory",
     "description": "Title for the translation memory file picker dialog"
-  },
-  "ml60MI46D3": {
-    "defaultMessage": "Resize translation intelligence panel",
-    "description": "Accessible name for the horizontal handle that resizes the CAT translation intelligence panel"
   },
   "mlKUWelgXh": {
     "defaultMessage": "Failed",
@@ -55955,6 +55831,14 @@
     "defaultMessage": "Forecast against budget",
     "description": "Column heading: how the forecast compares with the budget"
   },
+  "Z3n9AzmQIr": {
+    "defaultMessage": "Showing {language}",
+    "description": "Line at the top of a CAT editor tool panel when it shows the language of the cell clicked in the all-languages table, not the file's language"
+  },
+  "Xduo9ENAfV": {
+    "defaultMessage": "No translation memory matches for this string.",
+    "description": "Empty state for the TM tab in the CAT editor when the string has no matches"
+  },
   "qN0wGv1fCg": {
     "defaultMessage": "No QA checks for this string.",
     "description": "Empty state for the QA checks tab in the CAT details panel"
@@ -56154,10 +56038,6 @@
   "qb5M/SMiFT": {
     "defaultMessage": "Check how Google last crawled a page on this property.",
     "description": "Search Console URL inspection description"
-  },
-  "qbyieDePtF": {
-    "defaultMessage": "Details panel",
-    "description": "View menu toggle that shows or hides the string details panel"
   },
   "qcbg+R1kQS": {
     "defaultMessage": "Failed to load jobs.",
@@ -57530,10 +57410,6 @@
   "rwrDndqBDM": {
     "defaultMessage": "Iris, our AI localisation engine for multilingual assets, transcreates ad creative, images and video. It rewrites on-screen copy, adds subtitles and dubbing, and checks the layout in every language. Iris runs in Hyperlocalise for Mac, our desktop app.",
     "description": "Homepage FAQ answer 6"
-  },
-  "rwrbMkzbhM": {
-    "defaultMessage": "Reviewer",
-    "description": "Workspace persona with dense table layout and persistent bulk actions for QA review"
   },
   "rxbmdOIAMH": {
     "defaultMessage": "Send to Slack",
@@ -61951,10 +61827,6 @@
     "defaultMessage": "reopened a QA issue on a string",
     "description": "Action for an activity of reopening an ignored QA issue"
   },
-  "wEsY0WRe0u": {
-    "defaultMessage": "Product Meaning & Intent",
-    "description": "Section title for product meaning in AI drawer"
-  },
   "wF1nA47IyK": {
     "defaultMessage": "All projects",
     "description": "Project scope option for all projects"
@@ -64587,10 +64459,6 @@
     "defaultMessage": "Select project",
     "description": "Card subtitle of a step that still needs a project"
   },
-  "yppbhxn60H": {
-    "defaultMessage": "Activity",
-    "description": "Tab in the CAT details panel listing activity on the focused string"
-  },
   "ypyJIGOXrt": {
     "defaultMessage": "No segments match your search.",
     "description": "Empty state when CAT queue search returns no segments"
@@ -64714,10 +64582,6 @@
   "z+cw+XR/SP": {
     "defaultMessage": "Help center freshness",
     "description": "help-center-localisation use case page: guide › steps › #4 › visual › title"
-  },
-  "z+yNDK6TMM": {
-    "defaultMessage": "Comfortable",
-    "description": "CAT workspace view mode with queue, editor, and intelligence panels"
   },
   "z/ZDPJKYLB": {
     "defaultMessage": "Translation is close to the button and hero layout limits.",
@@ -65839,14 +65703,6 @@
     "defaultMessage": "This string's history isn't available here.",
     "description": "Shown in the content editor's Activity panel when the string was opened through a task or from the all-files view, where its history can't be shown"
   },
-  "gBKgJqskMU": {
-    "defaultMessage": "{panel} · click to open, drag to move",
-    "description": "Tooltip on a content editor panel's icon in a side rail while the panel is tucked away or in the background"
-  },
-  "ReJb0wz9ib": {
-    "defaultMessage": "{panel} · click to tuck into the rail, drag to move",
-    "description": "Tooltip on the icon of the content editor panel that is open in a side rail; clicking it hides the panel"
-  },
   "2svba25U81": {
     "defaultMessage": "{panel} can't be moved anywhere.",
     "description": "Content editor: screen reader announcement when a panel can't be moved with the keyboard. {panel} is the panel's name"
@@ -65991,13 +65847,9 @@
     "defaultMessage": "Click a tab or rail icon to switch. Click the open icon again to tuck the sidebar into its rail. Drag any tab or icon to move it.",
     "description": "Content editor layout tour, step 2: how to switch, tuck away and move panels"
   },
-  "P4lZ2wXXGE": {
-    "defaultMessage": "Change everything from Layout",
-    "description": "Content editor layout tour, step 3: title pointing at the Layout button"
-  },
   "/20MPik6l5": {
     "defaultMessage": "Starting layouts, row size, hidden panels and reset are all here.",
-    "description": "Content editor layout tour, step 3: what the Layout menu holds"
+    "description": "Content editor layout tour, step 3: what the View menu holds"
   },
   "5i+b6E81fD": {
     "defaultMessage": "Skip tour",
@@ -66530,5 +66382,29 @@
   "ojGsOTXz42": {
     "defaultMessage": "Only unreviewed automatic matches",
     "description": "Screenshots filter option for strings found on a screenshot by automatic matching that nobody has reviewed yet"
+  },
+  "M47MDRCGbW": {
+    "defaultMessage": "Panels",
+    "description": "Layout menu item that opens the checklist of content editor panels; unchecked panels are hidden"
+  },
+  "MsP2r78tdg": {
+    "defaultMessage": "Help",
+    "description": "Layout menu item that opens help for the content editor layout: change starting layout, tour, help page"
+  },
+  "7d/c67x/nr": {
+    "defaultMessage": "{panel} ({count, number})",
+    "description": "Accessible name of a content editor panel tab with a count of what it holds for the current string, e.g. QA checks (2)"
+  },
+  "AtVVawoDIe": {
+    "defaultMessage": "Edit string",
+    "description": "Name of the content editor panel that edits one string at a time in a large box, beside the file preview"
+  },
+  "kC76M7LFYi": {
+    "defaultMessage": "Change everything from View",
+    "description": "Content editor layout tour, step 3: title pointing at the View menu button"
+  },
+  "8dG5A7zUii": {
+    "defaultMessage": "{panel} hidden. Show it again from View.",
+    "description": "Toast after a content editor panel was hidden"
   }
 }

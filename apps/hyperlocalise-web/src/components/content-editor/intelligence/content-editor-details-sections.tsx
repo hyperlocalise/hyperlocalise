@@ -115,15 +115,11 @@ export const ContentEditorDetailsSection = observer(function ContentEditorDetail
     : null;
 
   if (standalone) {
-    // The workspace tab already names the section, so only its badge and actions remain.
+    // The workspace tab already names the section and shows its count on the tab or rail
+    // icon, so only its actions remain.
     return (
       <section aria-label={title}>
-        {badge || action ? (
-          <div className="flex items-center justify-end gap-2 pb-2">
-            {badge}
-            {action}
-          </div>
-        ) : null}
+        {action ? <div className="flex items-center justify-end gap-2 pb-2">{action}</div> : null}
         <ContentEditorSectionErrorBoundary
           section={`intelligence.${sectionId ?? title}`}
           resetKeys={[sections?.resetKey ?? null]}

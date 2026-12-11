@@ -27,11 +27,17 @@ import {
   openContentEditorLayoutView,
   placeContentEditorLayoutViewBeside,
   selectVisibleLayoutViews,
+  syncContentEditorEditorWithPreview,
   toggleContentEditorLayoutCenterMaximized,
   type ContentEditorLayoutModel,
   type ContentEditorLayoutTabset,
 } from "./content-editor-workspace-layout-model";
-import { selectLayoutSlotOf } from "./content-editor-workspace-layout-slots";
+import { createContentEditorLayoutPreset } from "./content-editor-layout-presets";
+import {
+  findLayoutViewTabset,
+  replaceLayoutTabsets,
+  selectLayoutSlotOf,
+} from "./content-editor-workspace-layout-slots";
 
 function tabsets(model: ContentEditorLayoutModel): ContentEditorLayoutTabset[] {
   const found: ContentEditorLayoutTabset[] = [];
@@ -352,5 +358,31 @@ describe("content editor layout model", () => {
     const base = createDefaultContentEditorLayout("strings");
     expect(placeContentEditorLayoutViewBeside(base, "grid", "tm")).toBe(base);
     expect(placeContentEditorLayoutViewBeside(base, "tm", "tm")).toBe(base);
+  });
+
+  it("opens the string editor with the file preview and tucks it away with the grid", () => {
+    const visual = createContentEditorLayoutPreset("visual", "visual");
+    const selectCentre = (model: ContentEditorLayoutModel, view: "grid" | "file-preview") =>
+      replaceLayoutTabsets(model, (tabset) =>
+        tabset.id === CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID
+          ? { ...tabset, selectedId: view }
+          : tabset,
+      );
+    const editorCollapsed = (model: ContentEditorLayoutModel) =>
+      Boolean(findLayoutViewTabset(model, "segment")?.collapsed);
+
+    // The preset starts on the preview, with the editor open: nothing to change.
+    expect(syncContentEditorEditorWithPreview(visual)).toBe(visual);
+
+    const onGrid = syncContentEditorEditorWithPreview(selectCentre(visual, "grid"));
+    expect(editorCollapsed(onGrid)).toBe(true);
+
+    const backOnPreview = syncContentEditorEditorWithPreview(selectCentre(onGrid, "file-preview"));
+    expect(editorCollapsed(backOnPreview)).toBe(false);
+  });
+
+  it("leaves layouts without the editor beside the preview alone", () => {
+    const strings = createDefaultContentEditorLayout("strings");
+    expect(syncContentEditorEditorWithPreview(strings)).toBe(strings);
   });
 });

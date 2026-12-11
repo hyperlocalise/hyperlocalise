@@ -14,6 +14,7 @@ import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { markContentEditorFirstRunSeen } from "@/components/content-editor/workspace/store/content-editor-guidance-store.fixture";
 
 import { guidelineFormatChecks } from "@/components/content-editor/project-file/content-editor-guideline-checks";
 import {
@@ -179,7 +180,7 @@ function vietnameseEditor() {
   });
 
   return {
-    initialViewMode: "side-by-side" as const,
+    layoutPreset: "sidebars" as const,
     initialState: createContentEditorWorkspaceState({
       segments,
       selectedSegmentId: SELECTED_SEGMENT_ID,
@@ -233,6 +234,8 @@ Avoid: Chào mừng.`;
 const meta = {
   title: "CAT/Guideline sheet",
   component: GuidelineSheetStory,
+  // The first-run card is a modal; these stories are about the editor behind it.
+  beforeEach: () => markContentEditorFirstRunSeen(),
   parameters: {
     layout: "fullscreen",
     docs: {

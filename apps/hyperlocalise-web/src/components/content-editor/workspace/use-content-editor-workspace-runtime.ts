@@ -301,8 +301,8 @@ export function useContentEditorWorkspaceRuntime({
           }
         : {}),
       onAddComment: (segmentId, input) => reviewController.addComment(segmentId, input),
-      onResolveComment: (segmentId, commentId) =>
-        reviewController.resolveComment(segmentId, commentId),
+      onResolveComment: (segmentId, commentId, options) =>
+        reviewController.resolveComment(segmentId, commentId, options),
       onAskQuestion: async (segmentId: string, options?: { forceRefresh?: boolean }) => {
         await onAskQuestion?.(segmentId, options);
         const receivedFreshContext = await intelligenceController.askQuestion(segmentId, options);

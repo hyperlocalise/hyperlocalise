@@ -449,6 +449,8 @@ export function useContentEditorMutations(input: {
       issueType?: ContentEditorIssueType;
       parentCommentId?: string;
       mentionedUserIds?: string[];
+      /** The language the comment belongs to; the file's language when unset. */
+      targetLocale?: string;
     }) => {
       const { sourcePath, externalResourceId } = resolveCatMutationFileIdentity(
         input,
@@ -465,7 +467,7 @@ export function useContentEditorMutations(input: {
             input.projectId,
             {
               sourcePath,
-              targetLocale: input.targetLocale,
+              targetLocale: mutationInput.targetLocale ?? input.targetLocale,
               externalStringId: mutationInput.externalStringId,
               text: mutationInput.text,
               type: mutationInput.type,
@@ -483,7 +485,7 @@ export function useContentEditorMutations(input: {
             organizationSlug: input.organizationSlug,
             projectId: input.projectId,
             sourcePath,
-            targetLocale: input.targetLocale,
+            targetLocale: mutationInput.targetLocale ?? input.targetLocale,
             externalStringId: mutationInput.externalStringId,
             text: mutationInput.text,
             type: mutationInput.type,
@@ -500,7 +502,7 @@ export function useContentEditorMutations(input: {
             },
             json: {
               sourcePath,
-              targetLocale: input.targetLocale,
+              targetLocale: mutationInput.targetLocale ?? input.targetLocale,
               externalStringId: mutationInput.externalStringId,
               externalResourceId,
               text: mutationInput.text,
@@ -532,7 +534,7 @@ export function useContentEditorMutations(input: {
         sourcePath,
         externalResourceId,
         resourceType,
-        targetLocale: input.targetLocale,
+        targetLocale: variables.targetLocale ?? input.targetLocale,
         externalStringId: variables.externalStringId,
       });
       await queryClient.cancelQueries({ queryKey: commentKey });
@@ -554,7 +556,7 @@ export function useContentEditorMutations(input: {
           sourcePath,
           externalResourceId,
           resourceType,
-          targetLocale: input.targetLocale,
+          targetLocale: variables.targetLocale ?? input.targetLocale,
           externalStringId: variables.externalStringId,
         }),
         invalidateSegmentComments({
@@ -563,7 +565,7 @@ export function useContentEditorMutations(input: {
           sourcePath,
           externalResourceId,
           resourceType,
-          targetLocale: input.targetLocale,
+          targetLocale: variables.targetLocale ?? input.targetLocale,
           externalStringId: variables.externalStringId,
         }),
       ]);
@@ -576,6 +578,8 @@ export function useContentEditorMutations(input: {
       externalCommentId: string;
       /** Reopen a resolved string comment thread instead (native projects only). */
       reopen?: boolean;
+      /** The language of the comment's thread; the file's language when unset. */
+      targetLocale?: string;
     }) => {
       const { sourcePath, externalResourceId } = resolveCatMutationFileIdentity(
         input,
@@ -641,7 +645,7 @@ export function useContentEditorMutations(input: {
         sourcePath,
         externalResourceId,
         resourceType,
-        targetLocale: input.targetLocale,
+        targetLocale: variables.targetLocale ?? input.targetLocale,
         externalStringId: variables.externalStringId,
       });
       await queryClient.cancelQueries({ queryKey: commentKey });
@@ -663,7 +667,7 @@ export function useContentEditorMutations(input: {
           sourcePath,
           externalResourceId,
           resourceType,
-          targetLocale: input.targetLocale,
+          targetLocale: variables.targetLocale ?? input.targetLocale,
           externalStringId: variables.externalStringId,
         }),
         invalidateSegmentComments({
@@ -672,7 +676,7 @@ export function useContentEditorMutations(input: {
           sourcePath,
           externalResourceId,
           resourceType,
-          targetLocale: input.targetLocale,
+          targetLocale: variables.targetLocale ?? input.targetLocale,
           externalStringId: variables.externalStringId,
         }),
       ]);

@@ -83,8 +83,9 @@ export function useContentEditorChromeHotkeys({
 }) {
   const ui = workspace.ui;
   const layout = workspace.layout;
-  // Layout shortcuts work while the docking host is on screen. The files and Details
-  // toggles follow it too: the UI store routes them to the docked sidebars.
+  // Layout shortcuts work while the docking host is on screen. The files toggle follows it
+  // too: the UI store routes it to the docked sidebar. The Details toggle opens or tucks
+  // the right sidebar, where the Details tools dock.
   const isDocked = layout.hostMounted;
 
   useHotkeys(
@@ -96,9 +97,9 @@ export function useContentEditorChromeHotkeys({
 
   useHotkeys(
     getCatShortcutHotkey("toggleDetailsPanel"),
-    () => ui.toggleDetailsPanel(),
-    { enableOnFormTags: false, preventDefault: true },
-    [ui],
+    () => layout.toggleSlot("right"),
+    { enabled: isDocked, enableOnFormTags: false, preventDefault: true },
+    [isDocked, layout],
   );
 
   useHotkeys(

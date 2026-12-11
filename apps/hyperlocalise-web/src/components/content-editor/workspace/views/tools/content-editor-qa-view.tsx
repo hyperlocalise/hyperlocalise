@@ -34,8 +34,10 @@ import { useContentEditorWorkspace } from "../../content-editor-workspace-contex
 import {
   readViewInputs,
   selectDetailsSegment,
+  selectIsCheckingFormat,
   selectSegmentFormatChecks,
 } from "../content-editor-workspace-view-model";
+import { ContentEditorPanelLocaleNote } from "./content-editor-panel-locale-note";
 
 /** The format and QA checks on the string the Details tools follow, with its scan history. */
 const ContentEditorQaView = observer(function ContentEditorQaView() {
@@ -50,7 +52,7 @@ const ContentEditorQaView = observer(function ContentEditorQaView() {
   const { dependencies, organizationSlug, projectId } = readViewInputs(store);
   const onExplainGuideline = dependencies.review.onExplainGuideline;
   const formatChecks = selectSegmentFormatChecks(store, segment.id);
-  const isLoading = store.isRunningFormatChecks || store.isValidating;
+  const isLoading = selectIsCheckingFormat(store, segment.id);
   // Scan history lives on native strings; task-scoped access does not reach project reports.
   const showQaHistory = Boolean(
     !taskScoped &&
@@ -64,6 +66,7 @@ const ContentEditorQaView = observer(function ContentEditorQaView() {
     <ContentEditorPanelErrorBoundary scope="intelligence" resetKeys={[segment.id]}>
       <ScrollArea className="h-full min-h-0">
         <Box paddingX="2u" paddingY="1.5u" data-qa-details>
+          <ContentEditorPanelLocaleNote segmentId={segment.id} />
           {isLoading || formatChecks.length > 0 ? (
             <ContentEditorEditorFormatChecksSection
               formatChecks={formatChecks}

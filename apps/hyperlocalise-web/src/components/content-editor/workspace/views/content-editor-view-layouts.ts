@@ -17,8 +17,9 @@ import {
 import type { ContentEditorViewId } from "./content-editor-view-registry";
 
 /**
- * Today's fixed layouts, described as the registered views each pane shows. A pane with
- * several Details tools stacks them in one scrolling column, as the Details panel does.
+ * The fixed panes outside the docked workspace (the narrow workspace's tabs and the page's
+ * files pane), described as the registered views each shows. A pane with several Details
+ * tools stacks them in one scrolling column.
  */
 export type ContentEditorFixedLayout<Pane extends string> = {
   panes: Record<Pane, readonly ContentEditorViewId[]>;
@@ -28,8 +29,8 @@ export type ContentEditorFixedLayout<Pane extends string> = {
 export const CONTENT_EDITOR_DETAILS_VIEW_IDS: readonly ContentEditorDetailsSectionId[] =
   CONTENT_EDITOR_DETAILS_SECTION_ORDER;
 
-/** Comfortable: strings, then the one-string editor, then the Details stack. */
-export const CONTENT_EDITOR_COMFORTABLE_LAYOUT = {
+/** The narrow workspace's tabs: strings, the one-string editor, and the Details stack. */
+export const CONTENT_EDITOR_COMPACT_LAYOUT = {
   panes: {
     queue: ["strings"],
     editor: ["segment"],
@@ -37,27 +38,14 @@ export const CONTENT_EDITOR_COMFORTABLE_LAYOUT = {
   },
 } as const satisfies ContentEditorFixedLayout<"queue" | "editor" | "intelligence">;
 
-/** Side by side: the grid, with the Details stack in the Details tab beside it. */
-export const CONTENT_EDITOR_SIDE_BY_SIDE_LAYOUT = {
-  panes: {
-    editor: ["grid"],
-    intelligence: CONTENT_EDITOR_DETAILS_VIEW_IDS,
-  },
-} as const satisfies ContentEditorFixedLayout<"editor" | "intelligence">;
-
 /** The page's left pane: the project's files. */
 export const CONTENT_EDITOR_FILES_LAYOUT = {
   panes: { files: ["files"] },
 } as const satisfies ContentEditorFixedLayout<"files">;
 
-/** The file view: the file preview fills the workspace. */
+/** The narrow workspace's file pane: the file preview. */
 export const CONTENT_EDITOR_FILE_LAYOUT = {
   panes: { editor: ["file-preview"] },
-} as const satisfies ContentEditorFixedLayout<"editor">;
-
-/** All languages: the multilingual grid fills the workspace. */
-export const CONTENT_EDITOR_MULTILINGUAL_LAYOUT = {
-  panes: { editor: ["multilingual"] },
 } as const satisfies ContentEditorFixedLayout<"editor">;
 
 const DETAILS_VIEW_ID_SET = new Set<ContentEditorViewId>(CONTENT_EDITOR_DETAILS_VIEW_IDS);

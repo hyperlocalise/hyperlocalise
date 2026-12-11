@@ -13,18 +13,14 @@
  * Version 2.0 or later.
  */
 import { Fragment, type ComponentType } from "react";
-import { ArrowClockwiseIcon, LightbulbIcon, ListMagnifyingGlassIcon } from "@phosphor-icons/react";
+import { LightbulbIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Spinner } from "@/components/ui/spinner";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
 import { Rows } from "@/components/ui/layout/rows";
-import { ContentEditorEditorShortcutKbd } from "@/components/content-editor/editor/content-editor-editor-shortcut-kbd";
-import { contentEditorFindContextMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import {
   contentEditorEditorPanelMessages,
   contentEditorIntelligencePanelMessages,
@@ -35,14 +31,12 @@ import {
   CONTENT_EDITOR_DETAILS_SECTION_ORDER,
   type ContentEditorDetailsSectionId,
 } from "@/components/content-editor/workspace/store/content-editor-details-sections-store";
-import { useIsMac } from "@/hooks/use-is-mac";
 import { cn } from "@/lib/primitives/cn";
 
 import {
   ContentEditorDetailsAgentSection,
   ContentEditorDetailsContextSection,
   ContentEditorDetailsKeySection,
-  ContentEditorDetailsLimitSection,
   ContentEditorDetailsSourceSection,
   ContentEditorDetailsTmSection,
   ContentEditorDetailsVisualSection,
@@ -55,6 +49,7 @@ import {
   type ContentEditorDetailsJumpChip,
 } from "./content-editor-details-sections";
 import { contentEditorDetailsSectionsMessages as detailsSectionsMessages } from "./content-editor-details-sections.messages";
+import { ContentEditorFindContextButton } from "./content-editor-find-context-button";
 import { ContentEditorLottieContextPanel } from "./content-editor-lottie-context-panel";
 import { ContentEditorTmSearchBody } from "./content-editor-tm-search";
 import { useContentEditorTmSearch } from "./content-editor-tm-search-context";
@@ -84,7 +79,6 @@ const DETAILS_SECTION_COMPONENTS: Record<
   key: ContentEditorDetailsKeySection,
   visual: ContentEditorDetailsVisualSection,
   source: ContentEditorDetailsSourceSection,
-  limit: ContentEditorDetailsLimitSection,
 };
 
 /** The Details stack: every Details section in one scrolling column. */
@@ -106,7 +100,6 @@ export function ContentEditorIntelligencePanel(props: ContentEditorIntelligenceP
     sections = CONTENT_EDITOR_DETAILS_SECTION_ORDER,
   } = props;
   const intl = useIntl();
-  const isMac = useIsMac();
   const sectionProps: ContentEditorDetailsSectionProps = props;
   const visibility = useContentEditorDetailsSectionVisibility(sectionProps);
   const hasAttemptedAgentLookup = intelligence.agentContext !== undefined;
@@ -126,7 +119,6 @@ export function ContentEditorIntelligencePanel(props: ContentEditorIntelligenceP
     key: intl.formatMessage(detailsSectionsMessages.chipKey),
     visual: intl.formatMessage(detailsSectionsMessages.chipVisual),
     source: intl.formatMessage(detailsSectionsMessages.chipSource),
-    limit: intl.formatMessage(detailsSectionsMessages.chipLimit),
   };
   const chipCounts: Partial<Record<ContentEditorDetailsSectionId, number>> = {
     tm: tmMatchCount > 0 ? tmMatchCount : undefined,
@@ -137,7 +129,7 @@ export function ContentEditorIntelligencePanel(props: ContentEditorIntelligenceP
     .map((id) => ({ id, label: chipLabels[id], count: chipCounts[id] }));
 
   // Lottie context sits between visual context and the source editor.
-  const lottieBeforeSection = sections.find((id) => id === "source" || id === "limit");
+  const lottieBeforeSection = sections.find((id) => id === "source");
   const lottieContext = (
     <ContentEditorSectionErrorBoundary
       section="intelligence.lottieContext"
@@ -147,30 +139,13 @@ export function ContentEditorIntelligencePanel(props: ContentEditorIntelligenceP
     </ContentEditorSectionErrorBoundary>
   );
 
-  const findContextTitle = intl.formatMessage(
-    isRefreshMode
-      ? contentEditorEditorPanelMessages.refreshContextTitle
-      : canLookupFreshContext
-        ? contentEditorEditorPanelMessages.findContextTitle
-        : contentEditorEditorPanelMessages.findContextUnavailableTitle,
-  );
-  const findContextContent = isLookingUpContext ? (
-    <>
-      <Spinner className="size-3.5" />
-      <FormattedMessage {...contentEditorEditorPanelMessages.findingContext} />
-    </>
-  ) : isRefreshMode ? (
-    <>
-      <ArrowClockwiseIcon className="size-3.5" />
-      <FormattedMessage {...contentEditorFindContextMessages.refreshContext} />
-    </>
-  ) : (
-    <>
-      <ListMagnifyingGlassIcon className="size-3.5" />
-      <FormattedMessage {...contentEditorEditorPanelMessages.findContext} />
-      <ContentEditorEditorShortcutKbd shortcut="findContext" isMac={isMac} />
-    </>
-  );
+  const findContextButtonProps = {
+    isLookingUpContext,
+    isRefreshMode,
+    canLookupFreshContext,
+    canTriggerFindContext,
+    onRefreshContext,
+  };
 
   return (
     <div
@@ -206,31 +181,21 @@ export function ContentEditorIntelligencePanel(props: ContentEditorIntelligenceP
             onInsert={canUseMatches ? onInsertCharacter : undefined}
             action={
               onFindContext ? (
-                <Button
-                  type="button"
+                <ContentEditorFindContextButton
+                  {...findContextButtonProps}
+                  onFindContext={onFindContext}
                   variant="ghost"
                   size="xs"
-                  onClick={isRefreshMode ? onRefreshContext : onFindContext}
-                  disabled={!canTriggerFindContext}
-                  title={findContextTitle}
-                >
-                  {findContextContent}
-                </Button>
+                />
               ) : null
             }
           />
         ) : onFindContext ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
+          <ContentEditorFindContextButton
+            {...findContextButtonProps}
+            onFindContext={onFindContext}
             className="w-full justify-center"
-            onClick={isRefreshMode ? onRefreshContext : onFindContext}
-            disabled={!canTriggerFindContext}
-            title={findContextTitle}
-          >
-            {findContextContent}
-          </Button>
+          />
         ) : null}
       </div>
 

@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,10 +10,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ContentEditorDetailsLimitSection } from "@/components/content-editor/intelligence/content-editor-details-section-views";
 
-import { ContentEditorDetailsToolView } from "./content-editor-details-tool-view";
+/** Strings fetched per queue page. */
+export const CONTENT_EDITOR_PAGE_LIMIT = 50;
+/** Strings fetched per page while the grid is on screen: every row hydrates its translation. */
+export const CONTENT_EDITOR_GRID_PAGE_LIMIT = 20;
 
-export default function ContentEditorLimitView() {
-  return <ContentEditorDetailsToolView section={ContentEditorDetailsLimitSection} />;
+export function contentEditorPageLimit({ gridVisible }: { gridVisible: boolean }) {
+  return gridVisible ? CONTENT_EDITOR_GRID_PAGE_LIMIT : CONTENT_EDITOR_PAGE_LIMIT;
 }

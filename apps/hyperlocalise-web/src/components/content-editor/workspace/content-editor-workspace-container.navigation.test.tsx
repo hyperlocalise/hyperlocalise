@@ -15,7 +15,7 @@
 import type { ReactElement } from "react";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
   contentEditorSegmentsFixture,
@@ -28,10 +28,7 @@ import {
 } from "@/components/content-editor/shared/content-editor-test-utils";
 
 import { ContentEditorWorkspaceContainer } from "./content-editor-workspace-container";
-import {
-  CAT_WORKSPACE_VIEW_MODE_STORAGE_KEY,
-  writeCatWorkspaceViewMode,
-} from "./content-editor-workspace-view-mode";
+import { markContentEditorFirstRunSeen } from "./store/content-editor-guidance-store.fixture";
 
 const ROW_HEIGHT = 88;
 
@@ -53,6 +50,9 @@ const virtualizerByCount = new Map<number, MockVirtualizer>();
 
 beforeEach(() => {
   virtualizerByCount.clear();
+  localStorage.clear();
+  // The first-run card is a modal; these tests are about the workspace behind it.
+  markContentEditorFirstRunSeen();
 });
 
 vi.mock("@tanstack/react-virtual", () => ({
@@ -109,6 +109,11 @@ function renderCatWorkspace(ui: ReactElement) {
   );
 }
 
+/** Focus tucks the strings list into the left rail; open it to pick strings. */
+async function openStringsList(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole("tab", { name: "Strings" }));
+}
+
 function getQueueSegmentButton(sourceText: string) {
   const queueButton = screen
     .getAllByText(sourceText)
@@ -126,18 +131,20 @@ describe("ContentEditorWorkspaceContainer queue navigation", () => {
     renderCatWorkspace(
       <ContentEditorWorkspaceContainer
         initialState={createUiCatWorkspaceState()}
-        initialViewMode="comfortable"
+        layoutPreset="focus"
         navigation={{ onSelectSegment }}
         services={{ validateFormat: mockValidateFormat }}
       />,
     );
 
+    await openStringsList(user);
     await user.click(getQueueSegmentButton("Reviews awaiting approval"));
 
     expect(onSelectSegment).toHaveBeenCalledWith("seg-01");
   });
 
   it("removes filtered-out queue rows when the server snapshot refreshes", async () => {
+    const user = userEvent.setup();
     const initialState = createUiCatWorkspaceState();
     const filteredState = createContentEditorWorkspaceState({
       selectedSegmentId: "seg-01",
@@ -151,8 +158,9 @@ describe("ContentEditorWorkspaceContainer queue navigation", () => {
       ],
     });
     const view = renderCatWorkspace(
-      <ContentEditorWorkspaceContainer initialState={initialState} initialViewMode="comfortable" />,
+      <ContentEditorWorkspaceContainer initialState={initialState} layoutPreset="focus" />,
     );
+    await openStringsList(user);
 
     expect(
       getQueueSegmentButton("Dashboard card showing how many reviews still need approval."),
@@ -162,7 +170,7 @@ describe("ContentEditorWorkspaceContainer queue navigation", () => {
       <div style={{ height: "900px", width: "1280px" }} className="bg-background text-foreground">
         <ContentEditorWorkspaceContainer
           initialState={initialState}
-          initialViewMode="comfortable"
+          layoutPreset="focus"
           queueSnapshot={filteredState}
         />
       </div>,
@@ -183,7 +191,7 @@ describe("ContentEditorWorkspaceContainer queue navigation", () => {
     renderCatWorkspace(
       <ContentEditorWorkspaceContainer
         initialState={createUiCatWorkspaceState()}
-        initialViewMode="comfortable"
+        layoutPreset="focus"
         navigation={{ onSelectSegment }}
         services={{ validateFormat: mockValidateFormat }}
       />,
@@ -192,6 +200,7 @@ describe("ContentEditorWorkspaceContainer queue navigation", () => {
     await waitForTargetEditor();
     typeIntoActiveContentEditorTarget(" unsaved");
 
+    await openStringsList(user);
     await user.click(getQueueSegmentButton("Reviews awaiting approval"));
 
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
@@ -204,7 +213,7 @@ describe("ContentEditorWorkspaceContainer queue navigation", () => {
     renderCatWorkspace(
       <ContentEditorWorkspaceContainer
         initialState={createUiCatWorkspaceState()}
-        initialViewMode="comfortable"
+        layoutPreset="focus"
         services={{ validateFormat: mockValidateFormat }}
       />,
     );
@@ -219,9 +228,8 @@ describe("ContentEditorWorkspaceContainer queue navigation", () => {
   });
 });
 
-describe("ContentEditorWorkspaceContainer side-by-side approve", () => {
+describe("ContentEditorWorkspaceContainer grid approve", () => {
   beforeEach(() => {
-    writeCatWorkspaceViewMode("side-by-side");
     Object.defineProperty(window, "matchMedia", {
       writable: true,
       configurable: true,
@@ -238,10 +246,6 @@ describe("ContentEditorWorkspaceContainer side-by-side approve", () => {
     });
   });
 
-  afterEach(() => {
-    window.localStorage.removeItem(CAT_WORKSPACE_VIEW_MODE_STORAGE_KEY);
-  });
-
   it("approves a dirty segment without opening the unsaved navigation dialog", async () => {
     const user = userEvent.setup();
     const onApprove = vi.fn().mockResolvedValue("reviewed");
@@ -249,6 +253,7 @@ describe("ContentEditorWorkspaceContainer side-by-side approve", () => {
     renderCatWorkspace(
       <ContentEditorWorkspaceContainer
         initialState={createUiCatWorkspaceState()}
+        layoutPreset="sidebars"
         review={{ onApprove }}
         services={{ validateFormat: mockValidateFormat }}
       />,

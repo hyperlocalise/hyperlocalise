@@ -10,9 +10,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ContentEditorFileViewFamily } from "../content-editor-file-view-capabilities";
-import type { ContentEditorWorkspacePersona } from "../content-editor-workspace-persona";
-import type { ContentEditorWorkspaceViewMode } from "../content-editor-workspace-view-mode";
 import type { ContentEditorViewId } from "./content-editor-view-registry";
 import {
   CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID,
@@ -37,7 +34,6 @@ import {
 export const CONTENT_EDITOR_LAYOUT_PRESET_IDS = [
   "sidebars",
   "focus",
-  "grid",
   "grid-context",
   "review",
   "visual",
@@ -58,12 +54,12 @@ export function isContentEditorLayoutPresetId(
   );
 }
 
-/** The grid presets are about seeing many strings at once, so they start with Compact rows. */
+/** Grid + context is about seeing many strings at once, so it starts with Compact rows. */
 export const CONTENT_EDITOR_COMPACT_ROW_PRESETS: ReadonlySet<ContentEditorLayoutPresetId> = new Set(
-  ["grid", "grid-context"],
+  ["grid-context"],
 );
 
-/** Each family's starting layout for someone with no saved layout and nothing to map from. */
+/** Each family's starting layout for someone with no saved layout. */
 const FAMILY_DEFAULT_PRESETS: Record<ContentEditorLayoutFamily, ContentEditorLayoutPresetId> = {
   strings: "sidebars",
   visual: "visual",
@@ -167,20 +163,6 @@ function createFocusLayout(): ContentEditorLayoutModel {
   );
 }
 
-/** Grid: strings above, your tools in a panel below. */
-function createGridLayout(family: ContentEditorLayoutFamily): ContentEditorLayoutModel {
-  const bottom: ContentEditorViewId[] = ["tm", "qa", "comments"];
-  return model(
-    split("root", "horizontal", [
-      leftSidebar(["files"], { collapsed: true }),
-      split("main", "vertical", [
-        center(gridSurfaces(family)),
-        panel("bottom", [...bottom, ...remainingTools(bottom)], "18rem"),
-      ]),
-    ]),
-  );
-}
-
 /** Grid + context: context above the grid, resources and checks stacked on the right. */
 function createGridContextLayout(family: ContentEditorLayoutFamily): ContentEditorLayoutModel {
   const checks: ContentEditorViewId[] = ["qa", "comments"];
@@ -268,8 +250,6 @@ export function createContentEditorLayoutPreset(
       return createDefaultContentEditorLayout(family, collapsed);
     case "focus":
       return createFocusLayout();
-    case "grid":
-      return createGridLayout(family);
     case "grid-context":
       return createGridContextLayout(family);
     case "review":
@@ -279,47 +259,4 @@ export function createContentEditorLayoutPreset(
     case "all-languages":
       return createAllLanguagesLayout();
   }
-}
-
-/** Where someone's first layout comes from, before the dockable workspace. */
-export type ContentEditorLegacyLayoutChoice = {
-  viewMode: ContentEditorWorkspaceViewMode | null;
-  /** The persona saved for each file family that has one. */
-  personas: Partial<Record<ContentEditorFileViewFamily, ContentEditorWorkspacePersona>>;
-};
-
-const LEGACY_VIEW_MODE_PRESETS: Record<
-  ContentEditorWorkspaceViewMode,
-  ContentEditorLayoutPresetId
-> = {
-  comfortable: "focus",
-  "side-by-side": "sidebars",
-  multilingual: "all-languages",
-  file: "visual",
-};
-
-/**
- * Picks someone's first preset for a family from the view mode and personas they used
- * before: a designer or reviewer persona wins, then the view mode, then the family default.
- */
-export function contentEditorLayoutPresetFromLegacyChoice(
-  family: ContentEditorLayoutFamily,
-  fileFamilies: readonly ContentEditorFileViewFamily[],
-  { viewMode, personas }: ContentEditorLegacyLayoutChoice,
-): ContentEditorLayoutPresetId {
-  const familyPersonas = fileFamilies.map((fileFamily) => personas[fileFamily]);
-  if (familyPersonas.includes("designer")) {
-    return "visual";
-  }
-  if (familyPersonas.includes("reviewer")) {
-    return "review";
-  }
-  if (viewMode) {
-    const preset = LEGACY_VIEW_MODE_PRESETS[viewMode];
-    // File view only means something for visual files.
-    if (preset !== "visual" || family === "visual") {
-      return preset;
-    }
-  }
-  return contentEditorLayoutDefaultPreset(family);
 }

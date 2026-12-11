@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { useState, type ReactNode } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { ProjectFilesBranchFilterView } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-branch-filter-view";
@@ -21,8 +22,12 @@ import {
   CAT_STORY_VIDEO_SOURCE_URL,
   CAT_STORY_VIDEO_TARGET_URL,
 } from "@/components/content-editor/file-view/content-editor-file-view.fixture";
+import { contentEditorActivityLogMswHandlers } from "@/components/content-editor/activity-log/content-editor-activity-log-msw-handlers";
+import { contentEditorMultilingualStoryMswHandlers } from "@/components/content-editor/multilingual/content-editor-multilingual-story-msw-handlers";
+import { contentEditorGlossaryConceptsMswHandlers } from "@/components/content-editor/intelligence/content-editor-glossary-concepts-msw-handlers";
 import { contentEditorDocumentMswHandlers } from "@/components/content-editor/file-view/content-editor-document-msw-handlers";
 import { contentEditorOfficeMswHandlers } from "@/components/content-editor/file-view/content-editor-office-msw-handlers";
+import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { mockValidateFormat } from "@/components/content-editor/shared/content-editor.fixture";
 
 import {
@@ -32,16 +37,31 @@ import {
   contentEditorPageShellInitialSourcePath,
   contentEditorPageShellProductJsonPath,
   contentEditorPageShellTreeSamplePaths,
+  contentEditorPageShellVisualContext,
   contentEditorPageShellXlsxPath,
   createContentEditorPageShellWorkspaceBySourcePath,
 } from "./content-editor-page-shell.fixture";
+import {
+  ContentEditorGroupingProvider,
+  type ContentEditorGroupingViewMode,
+} from "@/components/content-editor/groups/content-editor-grouping-context";
 import { ContentEditorIntercomPushButton } from "@/components/content-editor/page/content-editor-intercom-push-button";
 import { createContentEditorIntercomPushMswHandlers } from "@/components/content-editor/page/content-editor-intercom-push-msw-handlers";
 
 import { ContentEditorPageShellStoryView } from "./content-editor-page-shell.story-view";
+import { markContentEditorFirstRunSeen } from "./store/content-editor-guidance-store.fixture";
+import { clearSavedContentEditorLayouts } from "./store/content-editor-layout-store.fixture";
 
 const meta = {
   title: "CAT/Editor",
+  // The file tree and the Layout menu show only on wide screens; the test browser is narrow.
+  globals: { viewport: { value: "desktop", isRotated: false } },
+  beforeEach: () => {
+    // Each story opens files on their family's default layout.
+    clearSavedContentEditorLayouts();
+    // The first-run card is a modal; these stories are about the page behind it.
+    markContentEditorFirstRunSeen();
+  },
   component: ContentEditorPageShellStoryView,
   parameters: {
     layout: "fullscreen",
@@ -52,7 +72,13 @@ const meta = {
       },
     },
     msw: {
-      handlers: [...contentEditorDocumentMswHandlers, ...contentEditorOfficeMswHandlers],
+      handlers: [
+        ...contentEditorDocumentMswHandlers,
+        ...contentEditorOfficeMswHandlers,
+        ...contentEditorActivityLogMswHandlers,
+        ...contentEditorGlossaryConceptsMswHandlers,
+        ...contentEditorMultilingualStoryMswHandlers,
+      ],
     },
     docs: {
       description: {
@@ -67,6 +93,10 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 async function selectFileInTree(canvasElement: HTMLElement, sourcePath: string) {
+  // Visual files open with the files panel tucked into the left rail; open it.
+  if (!canvasElement.querySelector("file-tree-container")) {
+    await userEvent.click(within(canvasElement).getByRole("tab", { name: "Files" }));
+  }
   await waitFor(() => {
     void expect(canvasElement.querySelector("file-tree-container")).toBeTruthy();
   });
@@ -77,6 +107,10 @@ async function selectFileInTree(canvasElement: HTMLElement, sourcePath: string) 
     throw new Error(`Expected file tree row for ${sourcePath}`);
   }
 
+  // The tree ignores clicks while its list scrolls (it scrolls to the open file on load).
+  await waitFor(() =>
+    expect(treeContainer?.shadowRoot?.querySelector("[data-is-scrolling]")).toBeNull(),
+  );
   await userEvent.click(fileRow);
 }
 
@@ -85,25 +119,46 @@ export const Default: Story = {
     files: contentEditorPageShellFilesFixture,
     initialSelectedSourcePath: contentEditorPageShellInitialSourcePath,
     workspaceBySourcePath: createContentEditorPageShellWorkspaceBySourcePath(),
+    // Every optional handler the project page passes, so each feature shows here too: the
+    // editor hides an action (lock, save draft, comments, bulk actions…) without its handler.
     navigation: {
       onSelectSegment: fn(),
       onPreviousSegment: fn(),
       onNextSegment: fn(),
+      onPreviousUntranslatedSegment: fn(),
+      onNextUntranslatedSegment: fn(),
       onReviewInSequence: fn(),
     },
     editing: {
       onTargetChange: fn(),
       onUseAiSuggestion: fn(),
       onRegenerateImage: fn(),
+      onEditImage: fn().mockResolvedValue(undefined),
       onUploadImage: fn(),
+      onTreatAsImage: fn(),
+      onTreatAsVideo: fn(),
       onSetMaxLength: fn(),
     },
     review: {
       onApprove: fn(),
       onAskQuestion: fn(),
+      onSaveDraft: fn(),
+      onAddComment: fn(),
+      onResolveComment: fn(),
+      onAddToIssueSheet: fn(),
+      onExplainGuideline: fn(),
+      onMarkMqmError: fn().mockResolvedValue(undefined),
+      onSetLocked: fn(),
+      onBulkApprove: fn(),
+      onBulkSkip: fn(),
+      onBulkHide: fn(),
+      onBulkUnhide: fn(),
+      onBulkLock: fn(),
+      onBulkUnlock: fn(),
     },
     services: {
       validateFormat: mockValidateFormat,
+      lookupSegmentVisualContext: async () => contentEditorPageShellVisualContext,
       lookupSegmentContext: async () =>
         "Cached repository context: this card is rendered in the dashboard overview after a project sync.",
       generateAiRecommendation: async () => ({
@@ -115,7 +170,8 @@ export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 
-    await expect(canvas.getByRole("heading", { name: "Files" })).toBeInTheDocument();
+    // The docked Files panel names itself in its header, beside the list's own heading.
+    await expect(canvas.getAllByRole("heading", { name: "Files" }).length).toBeGreaterThan(0);
 
     await waitFor(() => {
       void expect(canvasElement.querySelector("file-tree-container")).toBeTruthy();
@@ -136,11 +192,14 @@ export const Default: Story = {
     await expect(canvas.getByRole("textbox", { name: "Target translation" })).toBeInTheDocument();
 
     await selectFileInTree(canvasElement, "marketing/hero.png");
-    await waitFor(() =>
-      expect(canvas.getByAltText("Localised image")).toHaveAttribute(
-        "src",
-        CAT_STORY_IMAGE_TARGET_URL,
-      ),
+    // Opening another file loads its workspace first.
+    await waitFor(
+      () =>
+        expect(canvas.getByAltText("Localised image")).toHaveAttribute(
+          "src",
+          CAT_STORY_IMAGE_TARGET_URL,
+        ),
+      { timeout: 5000 },
     );
     await expect(canvas.getByAltText("Original image")).toHaveAttribute(
       "src",
@@ -148,25 +207,19 @@ export const Default: Story = {
     );
 
     await selectFileInTree(canvasElement, "content/intro.md");
-    await waitFor(() =>
-      expect(
-        canvas.getByRole("heading", { level: 1, name: "Getting started" }),
-      ).toBeInTheDocument(),
-    );
-    await waitFor(() =>
-      expect(canvas.getByRole("heading", { level: 1, name: "Bắt đầu" })).toBeInTheDocument(),
+    // Documents open in File view on the translation; the source shows with Compare original.
+    await waitFor(
+      () => expect(canvas.getByRole("heading", { level: 1, name: "Bắt đầu" })).toBeInTheDocument(),
+      { timeout: 5000 },
     );
 
     await selectFileInTree(canvasElement, contentEditorPageShellGuideMdxPath);
-    await waitFor(() =>
-      expect(
-        canvas.getByRole("heading", { level: 1, name: "Component guide" }),
-      ).toBeInTheDocument(),
-    );
-    await waitFor(() =>
-      expect(
-        canvas.getByRole("heading", { level: 1, name: "Hướng dẫn thành phần" }),
-      ).toBeInTheDocument(),
+    await waitFor(
+      () =>
+        expect(
+          canvas.getByRole("heading", { level: 1, name: "Hướng dẫn thành phần" }),
+        ).toBeInTheDocument(),
+      { timeout: 5000 },
     );
 
     await selectFileInTree(canvasElement, contentEditorPageShellDocxPath);
@@ -182,7 +235,11 @@ export const Default: Story = {
     await expect(canvas.getByRole("button", { name: "Save edits" })).toBeEnabled();
 
     await selectFileInTree(canvasElement, "onboarding/walkthrough.mp4");
-    await waitFor(() => expect(canvasElement.querySelectorAll("video")).toHaveLength(2));
+    // The original and the translation; the editor beside the preview can show it too.
+    await waitFor(
+      () => expect(canvasElement.querySelectorAll("video").length).toBeGreaterThanOrEqual(2),
+      { timeout: 5000 },
+    );
     await expect(canvasElement.querySelectorAll("video")[0]).toHaveAttribute(
       "src",
       CAT_STORY_VIDEO_SOURCE_URL,
@@ -193,16 +250,83 @@ export const Default: Story = {
     );
 
     await selectFileInTree(canvasElement, "decks/quarterly-review.pptx");
-    await waitFor(() => expect(canvas.getByText("Tiến độ bản địa hóa")).toBeInTheDocument(), {
-      timeout: 15_000,
-    });
-    await expect(canvas.getByText("Slide 1")).toBeInTheDocument();
+    // Slide text arrives in runs and in the file's own Unicode form: match the whole text.
+    await waitFor(
+      () =>
+        expect(canvasElement.textContent?.normalize("NFC")).toContain(
+          "Tiến độ bản địa hóa".normalize("NFC"),
+        ),
+      { timeout: 15_000 },
+    );
+    // Slide 1 heads both the source and the translation.
+    await expect(canvas.getAllByText("Slide 1").length).toBeGreaterThan(0);
     await expect(canvas.getByRole("button", { name: "Save edits" })).toBeEnabled();
-    await expect(canvas.getByRole("button", { name: "Show source" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Hide source" })).toBeInTheDocument();
 
     await selectFileInTree(canvasElement, contentEditorPageShellProductJsonPath);
     await waitFor(() => expect(canvas.getByText("Source")).toBeInTheDocument());
     await expect(canvas.getByText("dashboard.reviews.pending.card")).toBeInTheDocument();
+  },
+};
+
+/**
+ * The docked workspace: the page header carries the Layout
+ * menu (starting layouts, panels, row size). Needs a viewport of at least 1024px.
+ */
+/**
+ * Stands in for a project page that can merge identical strings, so View shows "Show
+ * strings". Switching only moves the check: merging happens in the page's queue fetch.
+ */
+function StoryStringGrouping({ children }: { children: ReactNode }) {
+  const [preference, setPreference] = useState<ContentEditorGroupingViewMode | null>(null);
+  return (
+    <ContentEditorGroupingProvider
+      value={{
+        view: preference ?? "grouped",
+        preference,
+        changeView: setPreference,
+        // Every string here has one translation: no different translations to list.
+        client: {
+          cat: { groupVariants: async () => ({ variants: [] }) },
+        } as unknown as GoSvcClient,
+        organizationSlug: "story",
+        projectId: "story",
+        sourcePath: "*",
+        canEdit: true,
+        saveVariant: async () => undefined,
+      }}
+    >
+      {children}
+    </ContentEditorGroupingProvider>
+  );
+}
+
+export const Docked: Story = {
+  decorators: [
+    (Story) => (
+      <StoryStringGrouping>
+        <Story />
+      </StoryStringGrouping>
+    ),
+  ],
+  args: {
+    ...Default.args,
+    // Belongs to a project, so the string's Activity loads (from the mocked history).
+    inProject: true,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    await expect(canvas.getByRole("region", { name: "Editor panels" })).toBeInTheDocument();
+    // One View menu holds the layouts too; there is no separate Layout menu.
+    await expect(await canvas.findByRole("button", { name: "View options" })).toBeInTheDocument();
+    await expect(canvas.queryByRole("button", { name: "Layout" })).toBeNull();
+    // Rail icons carry what each panel holds for the focused string.
+    await waitFor(() =>
+      expect(canvas.getByRole("tab", { name: "QA checks (2)" })).toBeInTheDocument(),
+    );
+    await expect(canvas.getByRole("tab", { name: "TM (3)" })).toBeInTheDocument();
+    await expect(canvas.getByRole("tab", { name: /^Comments\b/ })).toBeInTheDocument();
   },
 };
 
@@ -263,6 +387,8 @@ export const IntercomPushInHeader: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("button", { name: "Push to Intercom" })).toBeEnabled();
+    // The button shows at once and enables once it has checked the Intercom connection.
+    const button = await canvas.findByRole("button", { name: "Push to Intercom" });
+    await waitFor(() => expect(button).toBeEnabled());
   },
 };

@@ -21,17 +21,10 @@ import { ContentEditorPanelErrorBoundary } from "../content-editor-panel-error-b
 import { useContentEditorWorkspace } from "../content-editor-workspace-context";
 import type { ContentEditorDetailsSectionId } from "../store/content-editor-details-sections-store";
 import { isContentEditorDetailsViewId } from "./content-editor-view-layouts";
-import {
-  getContentEditorView,
-  type ContentEditorViewAvailabilityContext,
-  type ContentEditorViewId,
-} from "./content-editor-view-registry";
+import { getContentEditorView, type ContentEditorViewId } from "./content-editor-view-registry";
 import { ContentEditorViewUnavailable } from "./content-editor-view-unavailable";
-import {
-  readViewInputs,
-  selectDetailsPanelProps,
-  selectFileFamily,
-} from "./content-editor-workspace-view-model";
+import { useViewAvailabilityContext } from "./use-content-editor-view-availability";
+import { readViewInputs, selectDetailsPanelProps } from "./content-editor-workspace-view-model";
 import ContentEditorFilePreviewView from "./surfaces/content-editor-file-preview-view";
 import ContentEditorFilesView from "./surfaces/content-editor-files-view";
 import ContentEditorGridView from "./surfaces/content-editor-grid-view";
@@ -65,14 +58,6 @@ function resolveViewComponent(id: ContentEditorViewId): ComponentType {
     lazyViews.set(id, view);
   }
   return view;
-}
-
-function useViewAvailabilityContext(): ContentEditorViewAvailabilityContext {
-  const store = useContentEditorWorkspace();
-  return {
-    fileFamily: selectFileFamily(store),
-    persona: store.ui.adaptiveWorkspaceEnabled ? store.ui.resolvedPersona : undefined,
-  };
 }
 
 /** Renders one registered view, or "Not available for this file" where it doesn't apply. */
