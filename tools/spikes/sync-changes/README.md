@@ -1,4 +1,4 @@
-# HL-1088 spike: trigger-fed change log
+# Harmonia spikes: trigger-fed change log (HL-1088) and bulk-write cost (HL-1094)
 
 Throwaway code. Nothing here is wired into a migration or a service.
 
@@ -69,11 +69,35 @@ It delivers changes only from transactions older than the oldest one still runni
 
 ## Not covered
 
-- Trigger cost on bulk writes. That is HL-1094.
+- Trigger cost on bulk writes. See the HL-1094 section below.
 - Postgres 18. The spike ran on 16.15 because Docker was not available. The snapshot functions exist since Postgres 13.
 - Reading from a replica. The reader was only run against the primary.
 - `TRUNCATE` and sessions with `session_replication_role = replica`. Row triggers do not fire for either.
 - Actor and operation id. A trigger cannot see them, as the ADR already says.
+
+## HL-1094: trigger cost on bulk writes
+
+`TestTriggerCostOnBulkWrites` (`cost_test.go`) runs each bulk write on a fresh project with the triggers off, then on. It takes the median of 3 runs and vacuums the tables before each fixture. Postgres 16.15, local container:
+
+| Write | Keys | Rows logged | Off | On | Slowdown |
+| -- | -- | -- | -- | -- | -- |
+| Branch create (clone) | 10,000 | 20,010 | 680 ms | 867 ms | 1.27× |
+| Public API bilingual import (5,000 rows) | 10,000 | 5,000 | 601 ms | 580 ms | none measurable |
+| Web app import of approved translations | 10,000 | 10,000 | 2.67 s | 2.51 s | none measurable |
+| Source change resets every approved translation | 10,000 | 20,010 | 278 ms | 439 ms | 1.58× |
+| Project delete (cascade) | 10,000 | 20,010 | 431 ms | 583 ms | 1.35× |
+| Branch create (clone) | 50,000 | 100,010 | 4.96 s | 5.85 s | 1.18× |
+| Public API bilingual import (5,000 rows) | 50,000 | 5,000 | 713 ms | 772 ms | 1.08× |
+| Web app import of approved translations | 50,000 | 50,000 | 13.9 s | 12.7 s | none measurable |
+| Source change resets every approved translation | 50,000 | 100,010 | 2.03 s | 2.78 s | 1.37× |
+| Project delete (cascade) | 50,000 | 100,010 | 2.25 s | 3.01 s | 1.34× |
+
+- **The trigger costs about 8 µs per logged row.** That is acceptable for every writer measured.
+- **Branch merge is noisy and slow either way.** Identical runs of a 50,000-key merge took 20 s to 32 s with the trigger off. Measured with `pg_stat_statements`, one run took 30.6 s off and 33.4 s on. About 75% of that is one per-key lookup in `applyBranchChanges` (`internal/nativeproject/branches.go`): 2.3 ms × 10,000 calls. The trigger adds about 0.03 ms per translation upsert. HL-1137 fixes the lookup.
+- **Cascades are not the problem.** `TestCascadeDeleteCost` deletes a source file with 50,000 keys: 2.68 s off, 3.31 s on. A `WHEN (pg_trigger_depth() < 2)` clause does not skip cascaded rows, because foreign-key actions do not raise the trigger depth.
+- **Vacuum between runs.** Without it, after about 40 fixtures, a branch clone plan went from 5 s to 175 s.
+
+Not run: snapshot size and the IndexedDB replica (`snapshot_test.go`, `replica-bench.mjs`). That is HL-1138.
 
 ## Run it
 
@@ -82,5 +106,11 @@ Needs a migrated database. The test installs `sync-changes.sql` itself. The conc
 ```
 export DATABASE_URL=postgresql://hyperlocalise:hyperlocalise@localhost:5432/hyperlocalise
 SPIKE_SYNC_CONCURRENT=1 go test ./tools/spikes/sync-changes/ -v -count=1
+# HL-1094: slow (about 15 minutes). Filter with SPIKE_SYNC_COST_KEYS, SPIKE_SYNC_COST_ONLY,
+# SPIKE_SYNC_COST_REPEATS and SPIKE_SYNC_COST_TRIGGER=on|off.
+SPIKE_SYNC_COST=1 go test ./tools/spikes/sync-changes/ -run 'TriggerCost|CascadeDelete' -v -count=1 -timeout 2h
+# HL-1138: snapshot sizes, then the browser replica benchmark on the files it writes.
+SPIKE_SYNC_SNAPSHOT=1 SPIKE_SYNC_SNAPSHOT_DIR=/tmp/snapshots go test ./tools/spikes/sync-changes/ -run SnapshotSize -v
+node tools/spikes/sync-changes/replica-bench.mjs /tmp/snapshots
 psql "$DATABASE_URL" -f tools/spikes/sync-changes/sync-changes-down.sql
 ```
