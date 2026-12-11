@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"time"
 
@@ -389,9 +390,7 @@ func (api *editorCatAPI) finalizeVisualContextReplacement(r *http.Request, actor
 		size: int(info.Size), digest: digest, width: body.Width, height: body.Height,
 	})
 	if err != nil {
-		// The screenshot keeps its old image; drop the upload nobody points at.
-		api.deleteVisualContextObject(r, location, newKey)
-		return nil, 0, err
+		return nil, 0, api.discardVisualContextReplacement(r, actor, project, screenshotID, location, newKey, err)
 	}
 	api.deleteVisualContextObject(r, location, oldKey)
 	if process != nil {
@@ -411,6 +410,31 @@ func (api *editorCatAPI) finalizeVisualContextReplacement(r *http.Request, actor
 		},
 		"process": process,
 	}, http.StatusOK, nil
+}
+
+// discardVisualContextReplacement handles a replacement finalize whose swap failed with cause.
+// The upload is deleted only when the screenshot does not point at it: a retried finalize of
+// the same replacement shares its key, and another call may already have committed it as the
+// screenshot's image. In that case the replacement is reported as applied. When the screenshot
+// cannot be re-read, the upload is kept, because an orphaned object costs less than a
+// screenshot without its image.
+func (api *editorCatAPI) discardVisualContextReplacement(r *http.Request, actor editorCatActor, project editorCatProject, screenshotID, location, newKey string, cause error) error {
+	var currentKey string
+	err := api.pool.QueryRow(r.Context(), `
+        select object_key from project_visual_context_screenshots
+        where id=$1 and organization_id=$2 and project_id=$3`,
+		screenshotID, actor.organizationID, project.ID,
+	).Scan(&currentKey)
+	switch {
+	case err == nil && currentKey == newKey:
+		return editorCatFailure(409, "visual_context_replacement_already_applied", "This replacement is already the screenshot's image")
+	case err == nil, errors.Is(err, pgx.ErrNoRows):
+		// The screenshot keeps another image, or is gone; nothing points at the upload.
+		api.deleteVisualContextObject(r, location, newKey)
+	default:
+		slog.WarnContext(r.Context(), "visual_context_replacement_reload_failed", "error", err)
+	}
+	return cause
 }
 
 type visualContextImageSwap struct {

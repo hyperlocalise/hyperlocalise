@@ -643,3 +643,42 @@ func TestScreenshotStoreReplacementQueuesRelocation(t *testing.T) {
 	require.Equal(t, 1, runs)
 	require.Equal(t, active.ID, queue.ids[len(queue.ids)-1])
 }
+
+// A retried finalize of the same replacement shares its upload key. When its swap fails after
+// another call committed that key, cleanup must keep the screenshot's live image.
+func TestScreenshotStoreReplacementCleanupKeepsCommittedUpload(t *testing.T) {
+	f := newDBFixture(t)
+	f.store.objects = screenshotObjects(t)
+	ready := readyScreenshot(t, f, "Home", nil)
+	objects, err := f.store.objects.Resolve(f.store.objects.DefaultLocationID())
+	require.NoError(t, err)
+	location := f.store.objects.DefaultLocationID()
+
+	upload := func() (screenshotReplacementCreateResult, string) {
+		image := mustScreenshotPNG(t, 8, 6)
+		replacement, err := f.store.createScreenshotReplacement(t.Context(), f.actor, f.project, ready.ID, screenshotReplacementCreate{
+			Filename: "home.png", ContentType: "image/png", ByteSize: int64(len(image)),
+		})
+		require.NoError(t, err)
+		putScreenshotObject(t, f, replacement.Upload.URL, image)
+		return replacement, strings.TrimPrefix(replacement.Upload.URL, "https://objects.test/upload/")
+	}
+
+	applied, appliedKey := upload()
+	_, err = f.store.finalizeScreenshotReplacement(t.Context(), f.actor, f.project, ready.ID, applied.Replacement.ID,
+		screenshotReplacementFinalize{Filename: applied.Replacement.Filename})
+	require.NoError(t, err)
+
+	// The losing call of a concurrent pair: its UPDATE matched no row.
+	err = f.store.discardReplacementUpload(t.Context(), f.actor, f.project, ready.ID, location, appliedKey, errScreenshotChanged)
+	require.ErrorIs(t, err, errScreenshotReplacementApplied)
+	_, err = objects.Stat(t.Context(), appliedKey)
+	require.NoError(t, err, "the screenshot's image must survive")
+
+	// An upload the screenshot does not point at is still dropped.
+	_, orphanKey := upload()
+	err = f.store.discardReplacementUpload(t.Context(), f.actor, f.project, ready.ID, location, orphanKey, errScreenshotChanged)
+	require.ErrorIs(t, err, errScreenshotChanged)
+	_, err = objects.Stat(t.Context(), orphanKey)
+	require.ErrorIs(t, err, objectstore.ErrNotFound)
+}
