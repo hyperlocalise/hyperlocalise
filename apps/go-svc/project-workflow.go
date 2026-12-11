@@ -114,13 +114,6 @@ func (api *projectAPI) accessibleWorkflowProject(r *http.Request, actor projectA
 	return projectID, nil
 }
 
-func (api *projectAPI) uploadFileHandler(r *http.Request, actor projectActor) (any, int, error) {
-	if !actor.canMutateProjects() {
-		return nil, 0, projectForbidden()
-	}
-	return api.forwardFileAction(r, actor, "upload_file")
-}
-
 func (api *projectAPI) downloadFileHandler(r *http.Request, actor projectActor) (any, int, error) {
 	projectID, err := api.accessibleWorkflowProject(r, actor)
 	if err != nil {
@@ -131,13 +124,6 @@ func (api *projectAPI) downloadFileHandler(r *http.Request, actor projectActor) 
 		"sourcePath": query.Get("sourcePath"),
 		"locale":     query.Get("locale"),
 	}))
-}
-
-func (api *projectAPI) importTranslationsHandler(r *http.Request, actor projectActor) (any, int, error) {
-	if !actor.canMutateProjects() {
-		return nil, 0, projectForbidden()
-	}
-	return api.forwardFileAction(r, actor, "import_translations")
 }
 
 func (api *projectAPI) translateFileHandler(r *http.Request, actor projectActor) (any, int, error) {
@@ -198,7 +184,7 @@ func (api *projectAPI) forwardFileAction(r *http.Request, actor projectActor, ac
 	if err := decodeProjectBody(r, &body); err != nil {
 		return nil, 0, err
 	}
-	if action == "upload_file" || action == "import_translations" || action == "file_settings_patch" || action == "use_translation_as_source" || action == "translate_file" || action == "create_job" {
+	if action == "file_settings_patch" || action == "use_translation_as_source" || action == "translate_file" || action == "create_job" {
 		if err := api.rejectProtectedBranchWrite(r, actor, projectID, action, body); err != nil {
 			return nil, 0, err
 		}

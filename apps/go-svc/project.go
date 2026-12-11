@@ -162,6 +162,8 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 		"POST "+project+"/files/translations/import",
 		bindActor(api, (*projectAPI).importTranslationsHandler),
 	)
+	route("GET "+project+"/files/translations/import/{importId}", bindActor(api, (*projectAPI).translationImportHandler))
+	routeFileUpload("POST "+project+"/files/bilingual/import", bindActor(api, (*projectAPI).bilingualImportHandler))
 	route("POST "+project+"/files/translate", bindActor(api, (*projectAPI).translateFileHandler))
 	route("GET "+project+"/files/settings", bindActor(api, (*projectAPI).fileSettingsGetHandler))
 	route("POST "+project+"/files/settings", bindActor(api, (*projectAPI).fileSettingsPatchHandler))

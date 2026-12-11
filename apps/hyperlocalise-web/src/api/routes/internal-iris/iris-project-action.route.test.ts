@@ -711,23 +711,69 @@ describe("internal iris project-action route", () => {
 
   it("enqueues translation imports onto the named version branch", async () => {
     const { organization, user, project } = await seedNativeProject();
-    const response = await postAction("import_translations", {
+    await projectBranchService.ensureDefaultBranch({
+      organizationId: organization.id,
+      projectId: project.id,
+      createdByUserId: user.id,
+    });
+    const created = await projectBranchService.create({
+      organizationId: organization.id,
+      projectId: project.id,
+      createdByUserId: user.id,
+      name: "feature-checkout",
+      clone: false,
+    });
+    expect(created.ok).toBe(true);
+    const source = await insertStoredSourceFile({
+      organizationId: organization.id,
+      projectId: project.id,
+      filename: "en.json",
+      contentType: "application/json",
+      sourceKind: "repository_file",
+      metadata: { sourcePath: "locales/en.json" },
+    });
+    await createRepositorySourceFileVersion({
+      storedFile: source,
+      sourcePath: "locales/en.json",
+      branchName: "feature-checkout",
+    });
+    // go-svc stores the uploaded translation file and passes its id.
+    const translation = await insertStoredSourceFile({
+      organizationId: organization.id,
+      projectId: project.id,
+      filename: "fr.json",
+      contentType: "application/json",
+      sourceKind: "tms_file",
+    });
+
+    const identity = {
       organizationId: organization.id,
       userId: user.id,
       projectId: project.id,
       sourcePath: "locales/en.json",
       locale: "fr-FR",
       branch: "feature-checkout",
-      contentBase64: Buffer.from('{"greeting":"Salut"}').toString("base64"),
+    };
+    const missingFile = await postAction("import_translations", identity);
+    expect(missingFile.status).toBe(400);
+
+    const response = await postAction("import_translations", {
+      ...identity,
+      storedFileId: translation.id,
     });
     expect(response.status).toBe(201);
+    await expect(response.json()).resolves.toMatchObject({
+      result: { import: { id: translation.id, status: "queued", locale: "fr-FR" } },
+    });
     expect(enqueuedImports).toHaveLength(1);
     expect(enqueuedImports[0]).toMatchObject({
       organizationId: organization.id,
       projectId: project.id,
+      storedFileId: translation.id,
       sourcePath: "locales/en.json",
       targetLocale: "fr-FR",
       branchName: "feature-checkout",
+      translationFilename: "fr.json",
     });
   });
 

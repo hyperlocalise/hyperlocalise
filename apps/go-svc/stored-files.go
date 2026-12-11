@@ -166,6 +166,17 @@ func (s *storedFileService) Delete(ctx context.Context, record storedFileRecord)
 	return err
 }
 
+// Remove deletes a stored file's row and then its bytes.
+func (s *storedFileService) Remove(ctx context.Context, record storedFileRecord) error {
+	if s.pool == nil {
+		return errStoredFileStorageUnavailable
+	}
+	if _, err := s.pool.Exec(ctx, `delete from stored_files where id = $1 and organization_id = $2`, record.ID, record.OrganizationID); err != nil {
+		return err
+	}
+	return s.Delete(ctx, record)
+}
+
 // DownloadURL returns a link to a stored file's bytes. An object storage row gets a signed
 // URL that lasts ttl (five minutes when ttl is zero, at most an hour). A Vercel Blob row gets
 // the URL stored with it, which does not expire.
