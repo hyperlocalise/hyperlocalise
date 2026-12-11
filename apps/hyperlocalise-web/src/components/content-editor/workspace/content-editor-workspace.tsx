@@ -28,6 +28,7 @@ import { contentEditorWorkspaceMessages } from "@/components/content-editor/shar
 
 import { useContentEditorWorkspace } from "./content-editor-workspace-context";
 import { ContentEditorWorkspaceGlossaryGuidance } from "./content-editor-workspace-glossary-guidance";
+import { ContentEditorWorkspaceTmMatchShortcuts } from "./content-editor-workspace-tm-match-shortcuts";
 import { contentEditorWorkspaceViewMessages } from "./content-editor-workspace.messages";
 import { ContentEditorWorkspaceHost } from "./content-editor-workspace-host";
 import {
@@ -286,6 +287,7 @@ const ContentEditorWorkspaceSegmentExtras = observer(
     return (
       <>
         <ContentEditorWorkspaceGlossaryGuidance segment={segment} variant="floating" />
+        <ContentEditorWorkspaceTmMatchShortcuts segment={segment} />
         {issue.showNativeIssues && organizationSlug && projectId ? (
           <ContentEditorEditorIssuesSection
             organizationSlug={organizationSlug}

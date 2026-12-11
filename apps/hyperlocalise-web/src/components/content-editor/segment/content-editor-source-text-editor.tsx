@@ -58,11 +58,14 @@ export function ContentEditorSourceTextEditor({
   segmentId,
   sourceText,
   isLocked,
+  readOnly = false,
   editing,
 }: {
   segmentId: string;
   sourceText: string;
   isLocked: boolean;
+  /** This person may not edit this string here, as the translation editor has it. */
+  readOnly?: boolean;
   editing: ContentEditorSourceTextEditing;
 }) {
   const intl = useIntl();
@@ -100,7 +103,8 @@ export function ContentEditorSourceTextEditor({
     setIsEditing(false);
   }
 
-  const canEdit = editing.canEdit && !isLocked;
+  // The same rule as the translation: no edit rights here, or a locked string, shows it only.
+  const canEdit = editing.canEdit && !isLocked && !readOnly;
   const blank = draft.trim().length === 0;
 
   async function save() {
