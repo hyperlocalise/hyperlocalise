@@ -36,6 +36,7 @@ const meta = {
     automations: automationsFixture,
     visualWorkflows: [createVisualWorkflowSummary()],
     workflowsAvailable: true,
+    projectNames: new Map([["project-1", "Marketing Site"]]),
     isLoading: false,
     now: fixedNow,
     autoReview: {
@@ -65,6 +66,13 @@ export const Default: Story = {
     await expect(canvas.getByText("Validate localisation on push")).toBeInTheDocument();
     await expect(canvas.getByText("Release localisation check")).toBeInTheDocument();
     await expect(canvas.getByText("Manual → 2 steps")).toBeInTheDocument();
+    await expect(canvas.getByText("Project")).toBeInTheDocument();
+    await expect(canvas.getAllByText("Marketing Site")).toHaveLength(2);
+    await expect(
+      within(canvas.getByRole("link", { name: /Release localisation check/ })).getByText(
+        "Workspace",
+      ),
+    ).toBeInTheDocument();
     await expect(canvas.getByRole("link", { name: /New automation/ })).toHaveAttribute(
       "href",
       "/org/acme/automations/create",
@@ -125,6 +133,44 @@ export const FilterByStatus: Story = {
     await userEvent.click(canvas.getByRole("tab", { name: "Paused 1" }));
     await expect(canvas.getByText("Manual release checklist")).toBeInTheDocument();
     await expect(canvas.queryByText("Weekly translation sync")).not.toBeInTheDocument();
+  },
+};
+
+export const SearchByProjectName: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(
+      canvas.getByRole("searchbox", { name: "Search automations" }),
+      "marketing",
+    );
+
+    await expect(canvas.getByText("Validate localisation on push")).toBeInTheDocument();
+    await expect(canvas.getByText("Weekly translation sync")).toBeInTheDocument();
+    await expect(canvas.queryByText("Release localisation check")).not.toBeInTheDocument();
+  },
+};
+
+export const ProjectNamesLoading: Story = {
+  args: {
+    projectNames: undefined,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Project")).toBeInTheDocument();
+    await expect(canvas.queryByText("Marketing Site")).not.toBeInTheDocument();
+    // An automation without a project needs no name, so it reads as the workspace's at once.
+    await expect(
+      within(canvas.getByRole("link", { name: /Release localisation check/ })).getByText(
+        "Workspace",
+      ),
+    ).toBeInTheDocument();
+  },
+};
+
+export const UnknownProject: Story = {
+  args: {
+    projectNames: new Map(),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByLabelText("Unknown project")).toHaveLength(2);
   },
 };
 

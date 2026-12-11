@@ -53,6 +53,7 @@ import {
   type WorkspaceAutomationTriggerConfig,
 } from "@/lib/agents/workspace-automation-types";
 import type { AiFeaturesAccessStatus } from "@/lib/billing/use-ai-features-access";
+import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
 import type { VisualWorkflowRecord } from "@/lib/visual-workflows/visual-workflow-types";
 
@@ -74,6 +75,7 @@ import {
   formatAutomationRelativeTimestamp,
   resolveAgentAutomationSummary,
   resolveAutomationListCounts,
+  resolveAutomationProjectLabel,
   resolveAutomationListItems,
   resolveVisualWorkflowSummary,
   resolveVisualWorkflowTriggerKind,
@@ -87,6 +89,9 @@ import { GithubAutoReviewRow } from "./github-auto-review-card";
 
 const AUTOMATION_LIST_GRID_CLASS =
   "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 sm:grid-cols-[minmax(0,1fr)_6rem_5.5rem_8rem]";
+/** The workspace list adds a Project column after the name; a project's own list does not. */
+const AUTOMATION_LIST_GRID_WITH_PROJECT_CLASS =
+  "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,10rem)_6rem_5.5rem_8rem]";
 
 const EMPTY_FILTERS: AutomationListFilters = { status: "all", type: "all", query: "" };
 
@@ -134,8 +139,11 @@ export const AUTOMATION_TYPE_ICONS: Record<AutomationListType, Icon> = {
   workflow: FlowArrowIcon,
 };
 
-function AutomationListSkeleton() {
+function AutomationListSkeleton({ showProject }: { showProject: boolean }) {
   const intl = useIntl();
+  const gridClass = showProject
+    ? AUTOMATION_LIST_GRID_WITH_PROJECT_CLASS
+    : AUTOMATION_LIST_GRID_CLASS;
 
   return (
     <div
@@ -145,7 +153,7 @@ function AutomationListSkeleton() {
       {Array.from({ length: 5 }).map((_, index) => (
         <div
           key={index}
-          className={`${AUTOMATION_LIST_GRID_CLASS} border-b border-border px-4 py-4 last:border-b-0`}
+          className={`${gridClass} border-b border-border px-4 py-4 last:border-b-0`}
         >
           <div className="flex min-w-0 items-center gap-3">
             <Skeleton className="size-7 shrink-0 rounded-md bg-muted" />
@@ -154,6 +162,9 @@ function AutomationListSkeleton() {
               <Skeleton className="h-3 w-2/5 rounded-full bg-muted" />
             </div>
           </div>
+          {showProject ? (
+            <Skeleton className="hidden h-4 w-20 rounded-full bg-muted sm:block" />
+          ) : null}
           <Skeleton className="hidden h-5 w-16 rounded-full bg-muted sm:block" />
           <Skeleton className="h-5 w-14 rounded-full bg-muted" />
           <Skeleton className="hidden h-4 w-12 rounded-full bg-muted sm:block" />
@@ -221,6 +232,45 @@ function AutomationTypeLabel({ type }: { type: AutomationListType }) {
       />
     </span>
   );
+}
+
+function AutomationProjectCell({
+  item,
+  projectNames,
+}: {
+  item: AutomationListItem;
+  projectNames: ReadonlyMap<string, string> | undefined;
+}) {
+  const intl = useIntl();
+  const label = resolveAutomationProjectLabel(item, projectNames);
+
+  switch (label.kind) {
+    case "project":
+      return (
+        <span className="block truncate text-sm text-foreground" title={label.name}>
+          {label.name}
+        </span>
+      );
+    case "workspace":
+      return (
+        <span className="block truncate text-sm text-muted-foreground">
+          <FormattedMessage {...automationsPageViewMessages.projectWorkspace} />
+        </span>
+      );
+    case "unknown":
+      return (
+        <span
+          className="text-sm text-muted-foreground"
+          aria-label={intl.formatMessage(automationsPageViewMessages.projectUnknown)}
+        >
+          —
+        </span>
+      );
+    case "loading":
+      return <Skeleton className="h-4 w-20 rounded-full bg-muted" />;
+    default:
+      return assertNever(label);
+  }
 }
 
 function AutomationStatusBadge({ status }: { status: AutomationListStatus }) {
@@ -343,6 +393,7 @@ export function AutomationsPageView({
   automations,
   visualWorkflows = [],
   workflowsAvailable = false,
+  projectNames,
   initialTypeFilter = "all",
   assistant,
   isLoading,
@@ -362,6 +413,8 @@ export function AutomationsPageView({
   visualWorkflows?: VisualWorkflowRecord[];
   /** Whether this person can see workflows, so the list offers to filter by type. */
   workflowsAvailable?: boolean;
+  /** Project names by id for the workspace list's Project column; undefined while loading. */
+  projectNames?: ReadonlyMap<string, string>;
   initialTypeFilter?: AutomationListFilters["type"];
   assistant?: AutomationsPageAssistant;
   isLoading: boolean;
@@ -389,7 +442,14 @@ export function AutomationsPageView({
     [automations, projectId, visualWorkflows],
   );
   const counts = useMemo(() => resolveAutomationListCounts(items), [items]);
-  const visibleItems = useMemo(() => filterAutomationListItems(items, filters), [filters, items]);
+  const visibleItems = useMemo(
+    () => filterAutomationListItems(items, filters, projectNames),
+    [filters, items, projectNames],
+  );
+  const showProject = !projectId;
+  const listGridClass = showProject
+    ? AUTOMATION_LIST_GRID_WITH_PROJECT_CLASS
+    : AUTOMATION_LIST_GRID_CLASS;
   const statusFilters = (["all", "active", "paused", "draft"] as const).filter(
     (status) => status !== "draft" || counts.draft > 0,
   );
@@ -550,11 +610,16 @@ export function AutomationsPageView({
           )}
           <div className="rounded-xl border border-border">
             <div
-              className={`${AUTOMATION_LIST_GRID_CLASS} hidden border-b border-border px-4 py-3 text-xs font-medium text-muted-foreground sm:grid`}
+              className={`${listGridClass} hidden border-b border-border px-4 py-3 text-xs font-medium text-muted-foreground sm:grid`}
             >
               <span>
                 <FormattedMessage {...automationsPageViewMessages.columnAutomation} />
               </span>
+              {showProject ? (
+                <span>
+                  <FormattedMessage {...automationsPageViewMessages.columnProject} />
+                </span>
+              ) : null}
               <span>
                 <FormattedMessage {...automationsPageViewMessages.columnType} />
               </span>
@@ -566,7 +631,7 @@ export function AutomationsPageView({
               </span>
             </div>
             {isLoading ? (
-              <AutomationListSkeleton />
+              <AutomationListSkeleton showProject={showProject} />
             ) : error ? (
               <div className="px-4 py-10">
                 <TypographyP className="text-flame-100" size="small" weight="medium">
@@ -595,7 +660,7 @@ export function AutomationsPageView({
                   {renderAutomationLink({
                     href: resolveAutomationItemHref(item, organizationSlug, automationsBasePath),
                     className: cn(
-                      AUTOMATION_LIST_GRID_CLASS,
+                      listGridClass,
                       "border-b border-border px-4 py-4 transition-colors last:border-b-0 hover:bg-muted",
                     ),
                     children: (
@@ -611,6 +676,11 @@ export function AutomationsPageView({
                             </p>
                           </div>
                         </div>
+                        {showProject ? (
+                          <span className="hidden min-w-0 sm:block">
+                            <AutomationProjectCell item={item} projectNames={projectNames} />
+                          </span>
+                        ) : null}
                         <span className="hidden sm:block">
                           <AutomationTypeLabel type={item.type} />
                         </span>
