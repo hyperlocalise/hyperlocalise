@@ -182,7 +182,8 @@ func TestScreenshotsUploadCreatesThenReplaces(t *testing.T) {
 	writeTestFile(t, "shots/home.png", "png-2")
 	writeTestFile(t, "shots/notes.txt", "ignored")
 
-	out, err := runScreenshotsCmd(t, "screenshots", "upload", "shots/**/*", "--api-url", api.server.URL, "--match", "keys:footer.legal")
+	// One at a time, so api.shots keeps the plans' order.
+	out, err := runScreenshotsCmd(t, "screenshots", "upload", "shots/**/*", "--api-url", api.server.URL, "--match", "keys:footer.legal", "--concurrency", "1")
 	require.NoError(t, err, out)
 	require.Contains(t, out, "action=upload complete=true planned=2 created=2 replaced=0 failed=0")
 	require.Len(t, api.shots, 2)
@@ -215,6 +216,32 @@ func TestScreenshotsUploadCreatesThenReplaces(t *testing.T) {
 	require.Equal(t, []bool{false}, api.relocate, "exact boxes turn relocation off")
 	require.Equal(t, []screenshotMarker{{Key: "checkout.pay", Marker: &screenshotMarkerBox{Left: 10, Top: 20, Width: 30, Height: 5}}},
 		api.markers[api.shots[0].ID])
+}
+
+func TestScreenshotsUploadRunsConcurrentlyInPlanOrder(t *testing.T) {
+	api := newFakeScreenshotsAPI(t)
+	dir := t.TempDir()
+	t.Chdir(dir)
+	t.Setenv("HYPERLOCALISE_API_KEY", "key-1")
+	t.Setenv("HYPERLOCALISE_PROJECT_ID", "project-1")
+	names := []string{}
+	for i := range 12 {
+		name := fmt.Sprintf("shot-%02d", i)
+		names = append(names, name)
+		writeTestFile(t, "shots/"+name+".png", "png-"+name)
+	}
+
+	out, err := runScreenshotsCmd(t, "screenshots", "upload", "shots/*.png", "--api-url", api.server.URL, "--concurrency", "5", "--output", "json")
+	require.NoError(t, err, out)
+	var report screenshotUploadReport
+	require.NoError(t, json.Unmarshal([]byte(out), &report))
+	require.True(t, report.Complete)
+	require.Equal(t, 12, report.Created)
+	require.Len(t, api.shots, 12)
+	for i, result := range report.Results {
+		require.Equal(t, names[i], result.Name)
+		require.Equal(t, []byte("png-"+names[i]), api.puts[result.ScreenshotID])
+	}
 }
 
 func TestScreenshotsUploadDryRunMakesNoRequests(t *testing.T) {
@@ -250,6 +277,9 @@ func TestScreenshotsUploadRejectsBadInput(t *testing.T) {
 
 	_, err = runScreenshotsCmd(t, "screenshots", "upload", "a/one.png", "--match", "files:x", "--dry-run")
 	require.ErrorContains(t, err, "--match must be")
+
+	_, err = runScreenshotsCmd(t, "screenshots", "upload", "a/one.png", "--concurrency", "0", "--dry-run")
+	require.ErrorContains(t, err, "--concurrency must be between 1 and 16")
 
 	_, err = runScreenshotsCmd(t, "screenshots", "upload", "*.gif", "--dry-run")
 	require.ErrorContains(t, err, "no PNG, JPEG or WebP images match")

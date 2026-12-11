@@ -627,4 +627,19 @@ func TestScreenshotStoreReplacementQueuesRelocation(t *testing.T) {
 	result = replace(nil)
 	require.Equal(t, "failed", result.Match.Status)
 	require.Equal(t, "enqueue_failed", *result.Match.Error)
+
+	// An active run must not fail the replacement: the new image is kept and no run is added.
+	queue.err = nil
+	active, err := f.store.createScreenshotMatch(t.Context(), f.actor, f.project, shot.ID, screenshotMatchCreate{})
+	require.NoError(t, err)
+	before := got.Filename
+	result = replace(nil)
+	require.Nil(t, result.Match)
+	require.Equal(t, before, result.Screenshot.Filename)
+	var runs int
+	require.NoError(t, f.pool.QueryRow(t.Context(), `
+		SELECT count(*) FROM project_visual_context_match_processes
+		WHERE screenshot_id=$1 AND status IN ('queued','in_progress')`, shot.ID).Scan(&runs))
+	require.Equal(t, 1, runs)
+	require.Equal(t, active.ID, queue.ids[len(queue.ids)-1])
 }

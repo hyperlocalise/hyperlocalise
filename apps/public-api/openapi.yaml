@@ -1965,8 +1965,8 @@ paths:
         matching is configured, a relocation run is queued (`match`): it moves each kept
         marker to where its text now sits and sets `missingFromImage` on markers whose text is
         gone. Send `relocate: false` when you post exact markers next, so the run does not
-        move them; `match` is then null. A run already in progress returns
-        `409 screenshot_match_in_progress`. Missing uploads return
+        move them; `match` is then null. When a run is already in progress the image is still
+        replaced, no relocation run is queued, and `match` is null. Missing uploads return
         `409 screenshot_upload_missing`. Invalid images are discarded and return
         `415 screenshot_invalid_image`.
       requestBody:

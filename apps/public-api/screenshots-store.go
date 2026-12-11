@@ -589,12 +589,13 @@ func (s *postgresStore) deleteScreenshotMarker(ctx context.Context, actor princi
 }
 
 func (s *postgresStore) upsertScreenshotMarkerRows(ctx context.Context, db screenshotExec, actor principal, scope projectScope, screenshotID string, inputs []screenshotMarkerInput) ([]screenshotMarker, error) {
+	resolvedStrings, err := resolveScreenshotStrings(ctx, db, actor, scope, inputs)
+	if err != nil {
+		return nil, err
+	}
 	markers := make([]screenshotMarker, 0, len(inputs))
-	for _, input := range inputs {
-		keyID, err := resolveScreenshotString(ctx, db, actor, scope, input)
-		if err != nil {
-			return nil, err
-		}
+	for i, input := range inputs {
+		keyID := resolvedStrings[i].id
 		var left, top, width, height *float64
 		if input.Marker != nil {
 			left, top, width, height = &input.Marker.Left, &input.Marker.Top, &input.Marker.Width, &input.Marker.Height
@@ -620,14 +621,10 @@ func (s *postgresStore) upsertScreenshotMarkerRows(ctx context.Context, db scree
 		if err != nil {
 			return nil, fmt.Errorf("upsert screenshot marker: %w", err)
 		}
-		item, err := loadString(ctx, db, actor, scope, keyID)
-		if err != nil {
-			return nil, err
-		}
 		marker.ScreenshotID = screenshotID
-		marker.StringID = item.ID
-		marker.Key = item.Key
-		marker.FilePath = item.FilePath
+		marker.StringID = keyID
+		marker.Key = resolvedStrings[i].key
+		marker.FilePath = resolvedStrings[i].filePath
 		marker.Marker = input.Marker
 		marker.Source = "manual"
 		markers = append(markers, marker)
@@ -747,43 +744,91 @@ func requireScreenshotRow(ctx context.Context, db queryRower, actor principal, s
 	return err
 }
 
-func resolveScreenshotString(ctx context.Context, db screenshotExec, actor principal, scope projectScope, input screenshotMarkerInput) (string, error) {
-	if input.StringID != "" {
-		item, err := loadString(ctx, db, actor, scope, input.StringID)
+// resolvedScreenshotString is the key a marker input names.
+type resolvedScreenshotString struct {
+	id       string
+	key      string
+	filePath *string
+}
+
+// resolveScreenshotStrings resolves every input with at most two queries, one for string ids
+// and one for keys, instead of one per input. A key found in more than one file, after the
+// input's filePath narrows it, is ambiguous.
+func resolveScreenshotStrings(ctx context.Context, db screenshotExec, actor principal, scope projectScope, inputs []screenshotMarkerInput) ([]resolvedScreenshotString, error) {
+	var ids, keys []string
+	seenIDs, seenKeys := map[string]bool{}, map[string]bool{}
+	for _, input := range inputs {
+		switch {
+		case input.StringID != "":
+			if _, err := uuid.Parse(input.StringID); err != nil {
+				return nil, errStringNotFound
+			}
+			if !seenIDs[input.StringID] {
+				seenIDs[input.StringID] = true
+				ids = append(ids, input.StringID)
+			}
+		case !seenKeys[input.Key]:
+			seenKeys[input.Key] = true
+			keys = append(keys, input.Key)
+		}
+	}
+	byID := map[string]resolvedScreenshotString{}
+	byKey := map[string][]resolvedScreenshotString{}
+	load := func(condition string, values []string, add func(resolvedScreenshotString)) error {
+		if len(values) == 0 {
+			return nil
+		}
+		rows, err := db.Query(ctx, `SELECT k.id, k.key, f.source_path `+stringFrom+`
+			WHERE k.organization_id = $1 AND k.project_id = $2 AND `+condition+`
+			ORDER BY k.id`,
+			actor.OrganizationID, scope.ID, values)
 		if err != nil {
-			return "", err
+			return fmt.Errorf("resolve screenshot strings: %w", err)
 		}
-		return item.ID, nil
-	}
-	where := newSQLFilter("k.organization_id = $1 AND k.project_id = $2 AND k.key = $3", actor.OrganizationID, scope.ID, input.Key)
-	from := stringFrom
-	if input.FilePath != "" {
-		where.add("f.source_path = ?", input.FilePath)
-	}
-	rows, err := db.Query(ctx, `SELECT k.id `+from+` WHERE `+where.sql()+` ORDER BY k.id LIMIT 3`, where.args...)
-	if err != nil {
-		return "", fmt.Errorf("resolve screenshot string: %w", err)
-	}
-	defer rows.Close()
-	ids := make([]string, 0, 2)
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			return "", err
+		defer rows.Close()
+		for rows.Next() {
+			var item resolvedScreenshotString
+			if err := rows.Scan(&item.id, &item.key, &item.filePath); err != nil {
+				return err
+			}
+			add(item)
 		}
-		ids = append(ids, id)
+		return rows.Err()
 	}
-	if err := rows.Err(); err != nil {
-		return "", err
+	if err := load("k.id = ANY($3::uuid[])", ids, func(item resolvedScreenshotString) { byID[item.id] = item }); err != nil {
+		return nil, err
 	}
-	switch len(ids) {
-	case 0:
-		return "", errStringNotFound
-	case 1:
-		return ids[0], nil
-	default:
-		return "", errScreenshotAmbiguousKey
+	if err := load("k.key = ANY($3::text[])", keys, func(item resolvedScreenshotString) {
+		byKey[item.key] = append(byKey[item.key], item)
+	}); err != nil {
+		return nil, err
 	}
+	resolved := make([]resolvedScreenshotString, 0, len(inputs))
+	for _, input := range inputs {
+		if input.StringID != "" {
+			item, ok := byID[input.StringID]
+			if !ok {
+				return nil, errStringNotFound
+			}
+			resolved = append(resolved, item)
+			continue
+		}
+		var found []resolvedScreenshotString
+		for _, item := range byKey[input.Key] {
+			if input.FilePath == "" || (item.filePath != nil && *item.filePath == input.FilePath) {
+				found = append(found, item)
+			}
+		}
+		switch len(found) {
+		case 0:
+			return nil, errStringNotFound
+		case 1:
+			resolved = append(resolved, found[0])
+		default:
+			return nil, errScreenshotAmbiguousKey
+		}
+	}
+	return resolved, nil
 }
 
 func (s *postgresStore) discardRejectedScreenshotUpload(ctx context.Context, actor principal, scope projectScope, screenshotID, location, key string) {
@@ -1280,11 +1325,11 @@ func (s *postgresStore) finalizeScreenshotReplacement(ctx context.Context, actor
 			}
 		}
 		if relocate {
-			process, err := insertScreenshotMatch(ctx, tx, actor, scope, screenshotID, screenshotMatchScopeResolved{relocate: true})
+			process, err := insertRelocationMatch(ctx, tx, actor, scope, screenshotID)
 			if err != nil {
 				return err
 			}
-			match = &process
+			match = process
 		}
 		return nil
 	})

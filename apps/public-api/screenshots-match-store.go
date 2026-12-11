@@ -40,6 +40,10 @@ var (
 	errScreenshotMatchScope          = errors.New("invalid screenshot match scope")
 )
 
+// screenshotMatchEnqueueTimeout bounds the queue send and its failure update once the request
+// context no longer does.
+const screenshotMatchEnqueueTimeout = 15 * time.Second
+
 // screenshotMatchQueue hands a match run to the visual context match lambda.
 type screenshotMatchQueue interface {
 	enqueue(ctx context.Context, processID string) error
@@ -208,26 +212,23 @@ func resolveScreenshotMatchScope(ctx context.Context, tx pgx.Tx, actor principal
 		resolved.sourceFileID = &fileID
 		return resolved, nil
 	}
-	seen := map[string]bool{}
-	add := func(id string) {
-		if !seen[id] {
-			seen[id] = true
-			resolved.keyIDs = append(resolved.keyIDs, id)
-		}
-	}
+	inputs := make([]screenshotMarkerInput, 0, len(input.StringIDs)+len(input.Keys))
 	for _, id := range input.StringIDs {
-		item, err := loadString(ctx, tx, actor, scope, strings.TrimSpace(id))
-		if err != nil {
-			return resolved, err
-		}
-		add(item.ID)
+		inputs = append(inputs, screenshotMarkerInput{StringID: strings.TrimSpace(id)})
 	}
 	for _, key := range input.Keys {
-		id, err := resolveScreenshotString(ctx, tx, actor, scope, screenshotMarkerInput{Key: strings.TrimSpace(key)})
-		if err != nil {
-			return resolved, err
+		inputs = append(inputs, screenshotMarkerInput{Key: strings.TrimSpace(key)})
+	}
+	items, err := resolveScreenshotStrings(ctx, tx, actor, scope, inputs)
+	if err != nil {
+		return resolved, err
+	}
+	seen := map[string]bool{}
+	for _, item := range items {
+		if !seen[item.id] {
+			seen[item.id] = true
+			resolved.keyIDs = append(resolved.keyIDs, item.id)
 		}
-		add(id)
 	}
 	return resolved, nil
 }
@@ -262,9 +263,39 @@ func insertScreenshotMatch(ctx context.Context, db screenshotExec, actor princip
 	return process, nil
 }
 
+// insertRelocationMatch queues a relocation run after an image replacement. It runs in a
+// savepoint: when another run is already active it returns nil and the replacement still
+// succeeds, because failing a CI upload over a busy matcher would lose the new image.
+func insertRelocationMatch(ctx context.Context, tx pgx.Tx, actor principal, scope projectScope, screenshotID string) (*screenshotMatch, error) {
+	savepoint, err := tx.Begin(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("begin relocation savepoint: %w", err)
+	}
+	process, err := insertScreenshotMatch(ctx, savepoint, actor, scope, screenshotID, screenshotMatchScopeResolved{relocate: true})
+	if errors.Is(err, errScreenshotMatchInProgress) {
+		if rollbackErr := savepoint.Rollback(ctx); rollbackErr != nil {
+			return nil, fmt.Errorf("rollback relocation savepoint: %w", rollbackErr)
+		}
+		slog.InfoContext(ctx, "screenshot_relocation_skipped_active_match", "screenshot_id", screenshotID)
+		return nil, nil
+	}
+	if err != nil {
+		_ = savepoint.Rollback(ctx)
+		return nil, err
+	}
+	if err := savepoint.Commit(ctx); err != nil {
+		return nil, fmt.Errorf("release relocation savepoint: %w", err)
+	}
+	return &process, nil
+}
+
 // enqueueScreenshotMatch marks the run failed when the message cannot be sent, so callers can
 // start another instead of waiting forever.
 func (s *postgresStore) enqueueScreenshotMatch(ctx context.Context, actor principal, projectID string, process *screenshotMatch) {
+	// The run row is already committed: finish sending, or record the failure, even when the
+	// caller hangs up.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), screenshotMatchEnqueueTimeout)
+	defer cancel()
 	err := s.matches.enqueue(ctx, process.ID)
 	if err == nil {
 		return

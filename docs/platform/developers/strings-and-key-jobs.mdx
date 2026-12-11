@@ -171,7 +171,7 @@ curl --fail-with-body \
 
 Markers the run places have `source: "auto"`. Accept one with `POST .../markers/{markerId}/accept`, which makes it `manual`. Posting a box for the string also makes it manual. Find screenshots that still need review with `GET .../screenshots?needsReview=true`.
 
-When you replace an image, a relocation run moves the kept markers to where their text now sits. A marker whose text is gone gets `missingFromImage: true`. Send `"relocate": false` to the replacement finalize when you post exact markers next, so the run does not move them.
+When you replace an image, a relocation run moves the kept markers to where their text now sits. A marker whose text is gone gets `missingFromImage: true`. Send `"relocate": false` to the replacement finalize when you post exact markers next, so the run does not move them. When another run is already in progress, the image is still replaced but no relocation run is queued, and `match` is `null`.
 
 ### Coverage
 

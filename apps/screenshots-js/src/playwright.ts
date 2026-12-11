@@ -80,14 +80,16 @@ export async function hyperlocaliseScreenshot(
     fullPage: options.fullPage ?? false,
     selector: options.selector,
   };
-  // Measure first, then capture with animations stopped, so boxes and pixels agree.
-  const collected = await page.evaluate<CollectedKeys, CollectArgs>(collectKeysInPage, args);
+  // Capture first, then measure. `animations: "disabled"` jumps finite animations and
+  // transitions to their end state, which stays after the capture, so measuring afterwards
+  // matches the pixels. Measuring first would record where entrance animations started.
   const target = options.selector ? page.locator(options.selector) : page;
   await target.screenshot({
     path: imagePath,
     animations: "disabled",
     ...(options.selector ? {} : { fullPage: args.fullPage }),
   });
+  const collected = await page.evaluate<CollectedKeys, CollectArgs>(collectKeysInPage, args);
 
   let markers = toMarkers(collected);
   if (options.filePath) {

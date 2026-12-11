@@ -14,6 +14,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/pathresolver"
@@ -118,6 +119,7 @@ type screenshotsUploadOptions struct {
 	markersPath string
 	dryRun      bool
 	autoMatch   bool
+	concurrency int
 }
 
 // screenshotUploadPlan is one image the upload command sends.
@@ -186,7 +188,7 @@ in HYPERLOCALISE_API_KEY, or the env var named by hyperlocalise.api_key_env.`,
 }
 
 func newScreenshotsUploadCmd(g *screenshotsGlobalOptions) *cobra.Command {
-	o := screenshotsUploadOptions{match: screenshotMatchProject, nameFrom: screenshotNameFromPath}
+	o := screenshotsUploadOptions{match: screenshotMatchProject, nameFrom: screenshotNameFromPath, concurrency: screenshotUploadDefaultConcurrency}
 	cmd := &cobra.Command{
 		Use:   "upload <glob>...",
 		Short: "upload screenshots and bind them to keys",
@@ -209,6 +211,9 @@ when one image is uploaded. Both use the public API's shape:
 			if err := validateScreenshotsOutput(g.output); err != nil {
 				return err
 			}
+			if o.concurrency < 1 || o.concurrency > screenshotUploadMaxConcurrency {
+				return fmt.Errorf("--concurrency must be between 1 and %d", screenshotUploadMaxConcurrency)
+			}
 			plans, err := planScreenshotUploads(args, o)
 			if err != nil {
 				return err
@@ -224,7 +229,7 @@ when one image is uploaded. Both use the public API's shape:
 			if err != nil {
 				return err
 			}
-			report, runErr := runScreenshotUploads(cmd.Context(), client, plans, screenshotRunOptions{dryRun: o.dryRun, autoMatch: o.autoMatch, scope: scope})
+			report, runErr := runScreenshotUploads(cmd.Context(), client, plans, screenshotRunOptions{dryRun: o.dryRun, autoMatch: o.autoMatch, scope: scope, concurrency: o.concurrency})
 			if err := writeScreenshotUploadReport(cmd.OutOrStdout(), report, g.output); err != nil {
 				return err
 			}
@@ -236,6 +241,7 @@ when one image is uploaded. Both use the public API's shape:
 	cmd.Flags().StringVar(&o.markersPath, "markers", "", "markers file in the public API's shape (one image only)")
 	cmd.Flags().BoolVar(&o.dryRun, "dry-run", false, "plan the upload without calling the API")
 	cmd.Flags().BoolVar(&o.autoMatch, "auto-match", false, "after creating a screenshot, queue automatic text matching scoped by --match")
+	cmd.Flags().IntVar(&o.concurrency, "concurrency", o.concurrency, "images to upload at once")
 	return cmd
 }
 
@@ -686,41 +692,70 @@ func (s screenshotMatchScope) apply(markers []screenshotMarker) []screenshotMark
 	return out
 }
 
+const (
+	// screenshotUploadDefaultConcurrency keeps a large CI run fast without flooding the API.
+	screenshotUploadDefaultConcurrency = 4
+	screenshotUploadMaxConcurrency     = 16
+)
+
 type screenshotRunOptions struct {
-	dryRun    bool
-	autoMatch bool
-	scope     screenshotMatchScope
+	dryRun      bool
+	autoMatch   bool
+	scope       screenshotMatchScope
+	concurrency int
 }
 
+// runScreenshotUploads uploads plans with up to o.concurrency at once. Plans have unique
+// names, so no two workers touch the same screenshot. Results keep the plans' order.
 func runScreenshotUploads(ctx context.Context, client *screenshotsClient, plans []screenshotUploadPlan, o screenshotRunOptions) (screenshotUploadReport, error) {
-	dryRun := o.dryRun
-	report := screenshotUploadReport{Action: "upload", DryRun: dryRun, Planned: len(plans), Results: []screenshotUploadResult{}}
-	var failures []string
-	for _, plan := range plans {
-		result := screenshotUploadResult{Path: plan.Path, Name: plan.Name, Markers: len(plan.Markers)}
-		if dryRun {
-			result.Action = "planned"
-			report.Results = append(report.Results, result)
-			continue
+	report := screenshotUploadReport{Action: "upload", DryRun: o.dryRun, Planned: len(plans), Results: make([]screenshotUploadResult, len(plans))}
+	errs := make([]error, len(plans))
+	for i, plan := range plans {
+		report.Results[i] = screenshotUploadResult{Path: plan.Path, Name: plan.Name, Markers: len(plan.Markers), Action: "planned"}
+	}
+	if !o.dryRun {
+		workers := min(max(o.concurrency, 1), len(plans))
+		next := make(chan int)
+		var wg sync.WaitGroup
+		for range workers {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				for i := range next {
+					outcome, err := client.uploadOne(ctx, plans[i], o)
+					result := &report.Results[i]
+					result.ScreenshotID = outcome.id
+					result.MatchID = outcome.matchID
+					switch {
+					case err != nil:
+						result.Action = "failed"
+						result.Error = err.Error()
+						errs[i] = err
+					case outcome.replaced:
+						result.Action = "replaced"
+					default:
+						result.Action = "created"
+					}
+				}
+			}()
 		}
-		outcome, err := client.uploadOne(ctx, plan, o)
-		result.ScreenshotID = outcome.id
-		result.MatchID = outcome.matchID
-		replaced := outcome.replaced
-		switch {
-		case err != nil:
-			result.Action = "failed"
-			result.Error = err.Error()
+		for i := range plans {
+			next <- i
+		}
+		close(next)
+		wg.Wait()
+	}
+	var failures []string
+	for i, result := range report.Results {
+		switch result.Action {
+		case "failed":
 			report.Failed++
-			failures = append(failures, fmt.Sprintf("%s: %v", plan.Path, err))
-		case replaced:
-			result.Action = "replaced"
+			failures = append(failures, fmt.Sprintf("%s: %v", result.Path, errs[i]))
+		case "replaced":
 			report.Replaced++
-		default:
-			result.Action = "created"
+		case "created":
 			report.Created++
 		}
-		report.Results = append(report.Results, result)
 	}
 	report.Complete = len(failures) == 0
 	if len(failures) > 0 {

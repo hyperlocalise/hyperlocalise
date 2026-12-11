@@ -10,20 +10,28 @@ import { hyperlocaliseScreenshot, screenshotFileStem, type PageLike } from "./pl
 import { hyperlocaliseTestRunner } from "./storybook";
 
 function fakePage(collected: CollectedKeys) {
-  const calls: { args?: CollectArgs; screenshot?: unknown; selector?: string } = {};
+  const calls: {
+    args?: CollectArgs;
+    screenshot?: unknown;
+    selector?: string;
+    order: string[];
+  } = { order: [] };
   const page: PageLike = {
     async evaluate<R, A>(_fn: (arg: A) => R | Promise<R>, arg: A): Promise<R> {
       calls.args = arg as unknown as CollectArgs;
+      calls.order.push("measure");
       return collected as unknown as R;
     },
     async screenshot(options) {
       calls.screenshot = options;
+      calls.order.push("screenshot");
     },
     locator(selector) {
       calls.selector = selector;
       return {
         async screenshot(options) {
           calls.screenshot = options;
+          calls.order.push("screenshot");
         },
       };
     },
@@ -50,6 +58,8 @@ describe("hyperlocaliseScreenshot", () => {
       animations: "disabled",
       fullPage: false,
     });
+    // Measured after the capture, once disabled animations sit at their end state.
+    expect(calls.order).toEqual(["screenshot", "measure"]);
     expect(calls.args).toMatchObject({
       keyAttributes: ["data-i18n-key", "data-hl-key"],
       textTags: true,
