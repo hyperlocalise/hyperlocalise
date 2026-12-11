@@ -1473,4 +1473,9 @@ export const workspaceAutomationFormMessages = defineMessages({
     id: "AcKddeQtF1",
     description: "Run history summary cell when a run has result details but no sentence to show",
   },
+  runSummaryReportAria: {
+    defaultMessage: "Run report",
+    id: "SJq7DxO3xL",
+    description: "Accessible label for the rendered markdown report an automation run wrote",
+  },
 });

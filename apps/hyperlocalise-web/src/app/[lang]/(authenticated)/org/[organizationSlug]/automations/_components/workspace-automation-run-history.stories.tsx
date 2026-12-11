@@ -1,0 +1,78 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect } from "storybook/test";
+
+import type { WorkspaceAutomationRunRecord } from "@/lib/agents/workspace-automation-types";
+
+import { automationRunsFixture } from "./automation-editor.fixture";
+import { RunHistoryTable } from "./workspace-automation-run-history";
+
+const markdownReportRun: WorkspaceAutomationRunRecord = {
+  ...automationRunsFixture[0]!,
+  id: "run_markdown",
+  triggerSource: "manual",
+  outputSummary: {
+    orchestratorEnqueuedAt: "2026-06-07T12:03:00.000Z",
+    summary: [
+      "## Repository Overview",
+      "`acme/website` holds the **interface** translation catalogs at the repository root and in `v2/`.",
+      "",
+      "## Translation Review Results",
+      "No translation catalog changes were found in the last 24 hours.",
+      "",
+      "### P0 — Critical",
+      "- None.",
+      "",
+      "### P1 — High",
+      "- None.",
+    ].join("\n"),
+  },
+};
+
+const meta = {
+  title: "App/Automations/Run history",
+  component: RunHistoryTable,
+  args: {
+    runs: [markdownReportRun, ...automationRunsFixture],
+  },
+} satisfies Meta<typeof RunHistoryTable>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Default: Story = {
+  play: async ({ canvas }) => {
+    // The collapsed row reads as plain text, without markdown syntax.
+    await expect(
+      canvas.getByText(/^Repository Overview acme\/website holds the interface/),
+    ).toBeInTheDocument();
+    await expect(canvas.queryByText(/## Repository Overview/)).not.toBeInTheDocument();
+  },
+};
+
+export const MarkdownReportExpanded: Story = {
+  play: async ({ canvas, userEvent }) => {
+    const [markdownRow] = canvas.getAllByRole("button", { expanded: false });
+    await userEvent.click(markdownRow!);
+
+    await expect(await canvas.findByLabelText("Run report")).toBeInTheDocument();
+    await expect(
+      await canvas.findByRole("heading", { name: "Repository Overview" }),
+    ).toBeInTheDocument();
+    await expect(canvas.getByRole("heading", { name: "P0 — Critical" })).toBeInTheDocument();
+    // The report is not listed again among the run's fields.
+    await expect(canvas.queryByText("Summary", { selector: "dt" })).not.toBeInTheDocument();
+    await expect(canvas.getByText("Orchestrator enqueued at")).toBeInTheDocument();
+  },
+};

@@ -16,6 +16,7 @@ import {
   humanizeRunSummaryKey,
   isIsoDateTime,
   resolveRunHeadline,
+  resolveRunReport,
   runHasDetails,
 } from "./workspace-automation-run-summary";
 
@@ -52,9 +53,40 @@ describe("resolveRunHeadline", () => {
     ).toBe("README added");
   });
 
+  it("strips markdown so the row reads as one line of plain text", () => {
+    expect(
+      resolveRunHeadline({
+        error: null,
+        outputSummary: {
+          summary:
+            "## Repository Overview\n`acme/app` holds **interface** catalogs.\n\n### P0 — Critical\n- None.",
+        },
+      }),
+    ).toBe("Repository Overview acme/app holds interface catalogs. P0 — Critical None.");
+  });
+
   it("returns null when nothing is written for a reader", () => {
     expect(resolveRunHeadline({ error: null, outputSummary: { validatedFiles: 12 } })).toBeNull();
     expect(resolveRunHeadline({ error: null, outputSummary: { summary: { open: 0 } } })).toBeNull();
+  });
+});
+
+describe("resolveRunReport", () => {
+  it("returns the first top-level prose field with its key", () => {
+    expect(
+      resolveRunReport({ orchestratorEnqueuedAt: "x", summary: "  ## Overview\nDone.  " }),
+    ).toEqual({ key: "summary", markdown: "## Overview\nDone." });
+    expect(resolveRunReport({ digest: "No output." })).toEqual({
+      key: "digest",
+      markdown: "No output.",
+    });
+  });
+
+  it("ignores nested prose, titles, blank strings and non-strings", () => {
+    expect(resolveRunReport({ step: { summary: "Nested" } })).toBeNull();
+    expect(resolveRunReport({ title: "README added" })).toBeNull();
+    expect(resolveRunReport({ summary: "   " })).toBeNull();
+    expect(resolveRunReport({ summary: { open: 0 } })).toBeNull();
   });
 });
 
