@@ -84,11 +84,18 @@ func (s *postgresStore) mergeProjectBranch(ctx context.Context, actor principal,
 	if err != nil {
 		return nativeproject.BranchRecord{}, err
 	}
-	return nativeproject.MergeBranch(ctx, s.pool, nativeproject.MergeBranchInput{
+	branch, removed, err := nativeproject.MergeBranch(ctx, s.pool, nativeproject.MergeBranchInput{
 		ProjectID:   id,
 		SourceName:  name,
 		TargetName:  merge.TargetName,
 		Strategy:    merge.Strategy,
 		DeleteAfter: merge.DeleteAfter,
 	})
+	if err != nil {
+		return nativeproject.BranchRecord{}, err
+	}
+	for _, object := range removed {
+		s.deleteScreenshotObject(ctx, object.Location, object.Key)
+	}
+	return branch, nil
 }

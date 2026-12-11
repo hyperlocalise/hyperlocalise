@@ -379,3 +379,51 @@ func TestSweepStaleScreenshotUploadsSkipsRowsBeingFinalized(t *testing.T) {
 
 func strPtr(v string) *string { return &v }
 func intPtr(v int) *int       { return &v }
+
+func TestScreenshotStoreBranches(t *testing.T) {
+	f := newDBFixture(t)
+	f.store.objects = screenshotObjects(t)
+	f.sourceFile(t, "locales/en.json")
+	mainHome := f.createString(t, "locales/en.json", "home.title", "Home", nil)
+	f.exec(t, `INSERT INTO project_branches (organization_id, project_id, name) VALUES ($1, $2, 'feature')`,
+		f.actor.OrganizationID, f.project)
+	var branchKey string
+	require.NoError(t, f.pool.QueryRow(t.Context(), `
+		INSERT INTO project_translation_keys (organization_id, project_id, key, branch_name, source_text, normalized_source_text)
+		VALUES ($1, $2, 'home.title', 'feature', 'Home', 'home') RETURNING id::text`,
+		f.actor.OrganizationID, f.project).Scan(&branchKey))
+	create := func(branch string, marker screenshotMarkerInput) (screenshotCreateResult, error) {
+		return f.store.createScreenshot(t.Context(), f.actor, f.project, screenshotCreate{
+			Branch: branch, Filename: "shot.png", ContentType: "image/png", ByteSize: 10,
+			Markers: []screenshotMarkerInput{marker},
+		})
+	}
+
+	onMain, err := create("", screenshotMarkerInput{StringID: mainHome.ID})
+	require.NoError(t, err)
+	require.Nil(t, onMain.Screenshot.Branch)
+	// A key alone resolves on the screenshot's branch, where it is unique.
+	onBranch, err := create("feature", screenshotMarkerInput{Key: "home.title"})
+	require.NoError(t, err)
+	require.Equal(t, "feature", *onBranch.Screenshot.Branch)
+	require.Equal(t, branchKey, onBranch.Screenshot.Markers[0].StringID)
+	_, err = create("feature", screenshotMarkerInput{StringID: mainHome.ID})
+	require.ErrorIs(t, err, errScreenshotBranchMismatch)
+	_, err = create("missing", screenshotMarkerInput{StringID: mainHome.ID})
+	require.ErrorIs(t, err, errScreenshotBranchNotFound)
+
+	ids := func(branch string) []string {
+		t.Helper()
+		listed, total, err := f.store.listScreenshots(t.Context(), f.actor, f.project, screenshotFilters{Branch: branch, Limit: 50})
+		require.NoError(t, err)
+		require.Equal(t, len(listed), total)
+		out := []string{}
+		for _, item := range listed {
+			out = append(out, item.ID)
+		}
+		return out
+	}
+	require.Equal(t, []string{onMain.Screenshot.ID}, ids(""))
+	require.Equal(t, []string{onMain.Screenshot.ID}, ids("main"))
+	require.Equal(t, []string{onBranch.Screenshot.ID, onMain.Screenshot.ID}, ids("feature"))
+}

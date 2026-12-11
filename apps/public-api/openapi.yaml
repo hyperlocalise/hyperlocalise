@@ -1438,8 +1438,13 @@ paths:
         `filePath` when the key exists in more than one file). Newest first. `imageUrl` is a
         time-limited download for `ready` screenshots. Figma-synced frames appear here with
         `figmaUrl`; this API does not create them. To attach a Figma link without an image, use
-        Figma attachments.
+        Figma attachments. Without `branch`, lists the default branch's screenshots. With a
+        version branch, lists that branch's screenshots first, then the default branch's.
       parameters:
+        - name: branch
+          in: query
+          description: Native version branch. Omitted or `main` is the default branch.
+          schema: { type: string, maxLength: 256 }
         - name: stringId
           in: query
           description: Only screenshots marked on this string. Do not send with `key`.
@@ -1485,7 +1490,10 @@ paths:
         and a time-limited PUT URL. PUT the image bytes (PNG, JPEG, or WebP, 1 byte to 10 MB)
         with the returned headers, then call finalize. Object storage must be configured or the
         service returns `503 screenshot_storage_unavailable`. Optional `markers` attach keys
-        before the image is ready. Figma fields are read-only.
+        before the image is ready. Figma fields are read-only. A screenshot on a version branch
+        (`branch`) marks only that branch's strings, moves to the target when the branch is
+        merged (replacing a target screenshot with the same name and keeping its markers), and
+        is deleted with the branch.
       requestBody:
         required: true
         content:
@@ -1495,6 +1503,7 @@ paths:
               additionalProperties: false
               required: [filename, contentType, byteSize]
               properties:
+                branch: { type: string, maxLength: 256, description: Native version branch. Omitted or `main` is the default branch. }
                 filename: { type: string, minLength: 1, maxLength: 255, description: A PNG, JPEG, or WebP file name. Spaces become underscores. }
                 contentType: { type: string, enum: [image/png, image/jpeg, image/jpg, image/webp] }
                 byteSize: { type: integer, format: int64, minimum: 1, maximum: 10485760 }
@@ -4057,10 +4066,13 @@ components:
         source: { type: string, enum: [manual, auto] }
     Screenshot:
       type: object
-      required: [id, name, filename, contentType, status, width, height, imageUrl, figmaUrl, source, markers, createdAt, updatedAt]
+      required: [id, name, filename, contentType, status, width, height, imageUrl, figmaUrl, branch, source, markers, createdAt, updatedAt]
       properties:
         id: { type: string, format: uuid }
         name: { type: [string, "null"] }
+        branch:
+          type: [string, "null"]
+          description: The version branch the screenshot belongs to. Null on the default branch.
         filename: { type: string }
         contentType: { type: string, enum: [image/png, image/jpeg, image/webp] }
         status: { type: string, enum: [upload_pending, ready] }

@@ -22,6 +22,11 @@ import {
   isValidProjectBranchName,
   normalizeProjectBranchName,
 } from "./project-branch-name";
+import {
+  deleteBranchScreenshots,
+  moveBranchScreenshots,
+  type BranchScreenshotObject,
+} from "./project-branch-screenshots";
 
 export type ProjectBranchStatus = "active" | "merged";
 
@@ -108,6 +113,20 @@ function toRecord(
 export class ProjectBranchService extends ProjectServiceBase {
   constructor(database: typeof db = db) {
     super(database, "project-branches");
+  }
+
+  /**
+   * Screenshot images live in go-svc's object storage, which this app cannot delete from. The
+   * rows are gone; the objects stay until storage lifecycle rules remove them.
+   */
+  private noteOrphanedScreenshotObjects(objects: BranchScreenshotObject[], projectId: string) {
+    if (objects.length === 0) {
+      return;
+    }
+    this.log.warn(
+      { projectId, count: objects.length },
+      "branch change left screenshot objects in storage",
+    );
   }
 
   async ensureDefaultBranch(input: {
@@ -293,7 +312,8 @@ export class ProjectBranchService extends ProjectServiceBase {
       return err("cannot_delete_with_children");
     }
 
-    await this.database.transaction(async (tx) => {
+    const removed = await this.database.transaction(async (tx) => {
+      const screenshots = await deleteBranchScreenshots(tx, row.id);
       await tx
         .delete(schema.projectTranslationKeys)
         .where(
@@ -312,7 +332,9 @@ export class ProjectBranchService extends ProjectServiceBase {
           ),
         );
       await tx.delete(schema.projectBranches).where(eq(schema.projectBranches.id, row.id));
+      return screenshots;
     });
+    this.noteOrphanedScreenshotObjects(removed, input.projectId);
     return ok(undefined);
   }
 
@@ -395,7 +417,7 @@ export class ProjectBranchService extends ProjectServiceBase {
       return err("has_child_branches");
     }
 
-    await this.database.transaction(async (tx) => {
+    const replaced = await this.database.transaction(async (tx) => {
       await applyBranchChanges(tx, {
         organizationId: source.organizationId,
         projectId: input.projectId,
@@ -408,6 +430,11 @@ export class ProjectBranchService extends ProjectServiceBase {
         projectId: input.projectId,
         fromBranchName: source.name,
         toBranchName: target.name,
+      });
+      const screenshots = await moveBranchScreenshots(tx, {
+        projectId: input.projectId,
+        source,
+        target,
       });
       await tx
         .update(schema.projectBranches)
@@ -438,7 +465,9 @@ export class ProjectBranchService extends ProjectServiceBase {
             ),
           );
       }
+      return screenshots;
     });
+    this.noteOrphanedScreenshotObjects(replaced, input.projectId);
 
     const counts = await this.countByBranchName(input.projectId, target.name);
     const refreshed = await this.findById(target.id);

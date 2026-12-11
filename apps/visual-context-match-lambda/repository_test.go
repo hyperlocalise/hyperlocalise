@@ -339,3 +339,33 @@ func TestHandleRunsMatchWorkerAgainstDatabase(t *testing.T) {
 	require.Equal(t, 1, attempts)
 	require.Equal(t, errorCodeScreenshotNotReady, *errorCode)
 }
+
+func TestPgMatchRepositoryLoadCandidatesKeepsBranchScreenshotsOnTheirBranch(t *testing.T) {
+	f := newMatchFixture(t)
+	mainKey := f.key(t, "home.title", "Welcome", false)
+	branchKey := uuid.NewString()
+	f.exec(t, `insert into project_translation_keys (id, organization_id, project_id, key, source_text, normalized_source_text, branch_name)
+		values ($1, $2, $3, 'home.title', 'Welcome', 'welcome', 'feature')`, branchKey, f.organizationID, f.projectID)
+	var branchID string
+	require.NoError(t, f.pool.QueryRow(t.Context(), `insert into project_branches (organization_id, project_id, name)
+		values ($1, $2, 'feature') returning id::text`, f.organizationID, f.projectID).Scan(&branchID))
+	f.exec(t, `update project_visual_context_screenshots set branch_id = $2 where id = $1`, f.otherShotID, branchID)
+
+	process, ok, err := f.repo.ClaimProcess(t.Context(), f.process(t, f.otherShotID, "queued", nil, nil))
+	require.NoError(t, err)
+	require.True(t, ok)
+	require.NotNil(t, process.BranchName)
+	require.Equal(t, "feature", *process.BranchName)
+	candidates, err := f.repo.LoadCandidates(t.Context(), process, 100)
+	require.NoError(t, err)
+	require.Equal(t, []string{branchKey}, candidateIDs(candidates))
+
+	// A main screenshot matches across the project, as it did before branches had screenshots.
+	process, ok, err = f.repo.ClaimProcess(t.Context(), f.process(t, f.screenshotID, "queued", nil, nil))
+	require.NoError(t, err)
+	require.True(t, ok)
+	require.Nil(t, process.BranchName)
+	candidates, err = f.repo.LoadCandidates(t.Context(), process, 100)
+	require.NoError(t, err)
+	require.ElementsMatch(t, []string{mainKey, branchKey}, candidateIDs(candidates))
+}

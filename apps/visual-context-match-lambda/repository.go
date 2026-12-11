@@ -21,6 +21,9 @@ type claimedProcess struct {
 	// already bound to it are always candidates, their boxes move to where the text now
 	// sits (manual ones too), and the ones not found again are flagged.
 	RelocateBindings bool
+	// BranchName is the version branch of a branch screenshot, whose candidates are that
+	// branch's strings only. Nil for a main screenshot, which matches as it always has.
+	BranchName       *string
 	Attempts         int
 	ScreenshotStatus string
 	ObjectLocation   string
@@ -53,13 +56,15 @@ func (r pgMatchRepository) ClaimProcess(ctx context.Context, processID string) (
         returning p.id::text, p.organization_id::text, p.project_id, p.screenshot_id::text,
             p.repository_source_file_id::text, p.translation_key_ids::text[],
             p.override_context_older_than_days, p.relocate_bindings, p.attempts,
-            s.status, s.object_location, s.object_key, s.content_type`,
+            s.status, s.object_location, s.object_key, s.content_type,
+            (select b.name from project_branches b where b.id = s.branch_id)`,
 		processID,
 	).Scan(
 		&process.ID, &process.OrganizationID, &process.ProjectID, &process.ScreenshotID,
 		&process.SourceFileID, &process.TranslationKeyIDs,
 		&process.OverrideDays, &process.RelocateBindings, &process.Attempts,
 		&process.ScreenshotStatus, &process.ObjectLocation, &process.ObjectKey, &process.ContentType,
+		&process.BranchName,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return process, false, nil
@@ -75,7 +80,7 @@ func (r pgMatchRepository) ClaimProcess(ctx context.Context, processID string) (
 // bound to another screenshot are skipped unless that context is older than
 // the override window (Smartling's overrideContextOlderThanDays semantics).
 // A relocation run also takes every string already bound to this screenshot, first,
-// so the limit never drops one of them.
+// so the limit never drops one of them. A branch screenshot only takes its branch's strings.
 func (r pgMatchRepository) LoadCandidates(ctx context.Context, process claimedProcess, limit int) ([]matchCandidate, error) {
 	rows, err := r.pool.Query(ctx, `
         select k.id::text, k.source_text
@@ -85,6 +90,7 @@ func (r pgMatchRepository) LoadCandidates(ctx context.Context, process claimedPr
         where k.organization_id=$1 and k.project_id=$2
           and (kept.id is not null or (
             k.is_hidden=false
+            and ($9::text is null or k.branch_name=$9::text)
             and trim(k.source_text) <> ':::' and trim(k.source_text) not like ':::callout%'
             and ($3::uuid is null or k.repository_source_file_id=$3::uuid)
             and ($4::uuid[] is null or k.id = any($4::uuid[]))
@@ -101,7 +107,7 @@ func (r pgMatchRepository) LoadCandidates(ctx context.Context, process claimedPr
         order by (kept.id is not null) desc
         limit $7`,
 		process.OrganizationID, process.ProjectID, process.SourceFileID, process.TranslationKeyIDs,
-		process.ScreenshotID, process.OverrideDays, limit, process.RelocateBindings,
+		process.ScreenshotID, process.OverrideDays, limit, process.RelocateBindings, process.BranchName,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("load match candidates: %w", err)

@@ -49,14 +49,16 @@ type editorCatVisualContextLibraryProcess struct {
 }
 
 type editorCatVisualContextLibraryScreenshot struct {
-	ID                  string                                `json:"id"`
-	Name                *string                               `json:"name"`
-	Filename            string                                `json:"filename"`
-	ImageURL            string                                `json:"imageUrl"`
-	Width               *int                                  `json:"width"`
-	Height              *int                                  `json:"height"`
-	Source              string                                `json:"source"`
-	FigmaURL            *string                               `json:"figmaUrl"`
+	ID       string  `json:"id"`
+	Name     *string `json:"name"`
+	Filename string  `json:"filename"`
+	ImageURL string  `json:"imageUrl"`
+	Width    *int    `json:"width"`
+	Height   *int    `json:"height"`
+	Source   string  `json:"source"`
+	FigmaURL *string `json:"figmaUrl"`
+	// BranchName is the version branch the screenshot belongs to; null on main.
+	BranchName          *string                               `json:"branchName"`
 	ManualBindingsCount int                                   `json:"manualBindingsCount"`
 	AutoBindingsCount   int                                   `json:"autoBindingsCount"`
 	ActiveMatchProcess  *editorCatVisualContextLibraryProcess `json:"activeMatchProcess"`
@@ -83,7 +85,8 @@ type editorCatVisualContextDownloadBody struct {
 //
 // Query: q (name, string key or source text), sort (newest, oldest, name, most_strings,
 // fewest_strings), filter (unbound, auto_matches), source (upload, figma, api, capture),
-// sourcePath (screenshots with a string from that file, on ?branch), limit and offset.
+// sourcePath (screenshots with a string from that file, on ?branch), branch, limit and offset.
+// A version branch lists its own screenshots first, then main's.
 func (api *editorCatAPI) listProjectVisualContextScreenshots(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
 	if err := requireNativeEditorCat(project); err != nil {
 		return nil, 0, err
@@ -102,7 +105,18 @@ func (api *editorCatAPI) listProjectVisualContextScreenshots(r *http.Request, ac
 		args = append(args, value)
 		return "$" + strconv.Itoa(len(args))
 	}
+	branch, err := api.resolveVisualContextBranch(r, actor, project)
+	if err != nil {
+		return nil, 0, err
+	}
 	conditions := []string{"s.organization_id=$1", "s.project_id=$2", "s.status='ready'"}
+	branchOrder := ""
+	if branch.id == nil {
+		conditions = append(conditions, "s.branch_id is null")
+	} else {
+		conditions = append(conditions, "(s.branch_id is null or s.branch_id = "+arg(*branch.id)+"::uuid)")
+		branchOrder = "(s.branch_id is null), "
+	}
 
 	if search := trimEditorCat(query.Get("q")); search != "" {
 		if utf8.RuneCountInString(search) > visualContextLibraryMaxQueryLen {
@@ -140,10 +154,14 @@ func (api *editorCatAPI) listProjectVisualContextScreenshots(r *http.Request, ac
 		if fileErr != nil {
 			return nil, 0, fileErr
 		}
+		// Main's screenshots on a branch are bound to main's copy of the file.
 		conditions = append(conditions, fmt.Sprintf(`exists (
             select 1 from project_visual_context_bindings fb
             join project_translation_keys fk on fk.id = fb.translation_key_id
-            where fb.screenshot_id = s.id and fk.repository_source_file_id = %s)`, arg(fileID)))
+            left join repository_source_files ff on ff.id = fk.repository_source_file_id
+            where fb.screenshot_id = s.id and (fk.repository_source_file_id = %s
+                or (s.branch_id is null and ff.source_path = %s and ff.branch_name = `+visualContextDefaultBranchSQL+`)))`,
+			arg(fileID), arg(sourcePath)))
 	}
 	order, err := visualContextLibraryOrder(trimEditorCat(query.Get("sort")))
 	if err != nil {
@@ -168,7 +186,7 @@ func (api *editorCatAPI) listProjectVisualContextScreenshots(r *http.Request, ac
 	limitArg, offsetArg := arg(limit), arg(offset)
 	rows, err := api.pool.Query(r.Context(), `
         select s.id, s.name, s.filename, s.object_location, s.object_key, s.width, s.height,
-               `+visualContextSourceSQL+`, s.figma_url,
+               `+visualContextSourceSQL+`, s.figma_url, br.name,
                coalesce(c.manual_count, 0), coalesce(c.auto_count, 0),
                p.id, p.status,
                u.id, nullif(trim(concat_ws(' ', u.first_name, u.last_name)), ''),
@@ -181,8 +199,9 @@ func (api *editorCatAPI) listProjectVisualContextScreenshots(r *http.Request, ac
             limit 1
         ) p on true
         left join users u on u.id = s.created_by_user_id
+        left join project_branches br on br.id = s.branch_id
         `+where+`
-        order by `+order+`
+        order by `+branchOrder+order+`
         limit `+limitArg+` offset `+offsetArg, args...)
 	if err != nil {
 		return nil, 0, err
@@ -193,7 +212,7 @@ func (api *editorCatAPI) listProjectVisualContextScreenshots(r *http.Request, ac
 		var shot editorCatVisualContextLibraryScreenshot
 		if err := rows.Scan(
 			&shot.ID, &shot.Name, &shot.Filename, &shot.objectLocation, &shot.objectKey, &shot.Width, &shot.Height,
-			&shot.Source, &shot.FigmaURL, &shot.ManualBindingsCount, &shot.AutoBindingsCount,
+			&shot.Source, &shot.FigmaURL, &shot.BranchName, &shot.ManualBindingsCount, &shot.AutoBindingsCount,
 			&shot.activeProcessID, &shot.activeProcessStatus,
 			&shot.createdByID, &shot.createdByName,
 			&shot.CreatedAt, &shot.UpdatedAt,
