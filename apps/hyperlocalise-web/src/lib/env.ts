@@ -311,6 +311,13 @@ export const env = createEnv({
      */
     GO_SVC_URL: z.url().optional(),
 
+    /**
+     * Name or ARN of the memory-match Lambda. When set, translation memory matching for file
+     * jobs and Reports runs there (it reads the entries itself) instead of loading and indexing
+     * them in this process, which stays the fallback when the Lambda fails.
+     */
+    MEMORY_MATCH_LAMBDA_FUNCTION: z.string().min(1).optional(),
+
     /** Private S3 bucket that stores hosted OTA objects. */
     OTA_S3_BUCKET: z.string().min(1).optional(),
 
@@ -477,6 +484,7 @@ export const env = createEnv({
         : undefined),
     E2E_BASE_URL: process.env.E2E_BASE_URL,
     GO_SVC_URL: process.env.GO_SVC_URL ?? (isTestEnv ? "http://127.0.0.1:8080" : undefined),
+    MEMORY_MATCH_LAMBDA_FUNCTION: process.env.MEMORY_MATCH_LAMBDA_FUNCTION,
     OTA_S3_BUCKET: process.env.OTA_S3_BUCKET,
     OTA_S3_REGION: process.env.OTA_S3_REGION,
     OTA_S3_ENDPOINT: process.env.OTA_S3_ENDPOINT,

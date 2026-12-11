@@ -1,0 +1,4364 @@
+{
+ "normalize": [
+  {
+   "input": "Plain text",
+   "expected": "plain text"
+  },
+  {
+   "input": "  Leading and trailing  ",
+   "expected": "leading and trailing"
+  },
+  {
+   "input": "Many\t\t\nkinds \r\n of　space",
+   "expected": "many kinds of space"
+  },
+  {
+   "input": "ＦＵＬＬＷＩＤＴＨ",
+   "expected": "fullwidth"
+  },
+  {
+   "input": "ΟΔΥΣΣΕΥΣ ΣΑΣ Σ",
+   "expected": "οδυσσευς σας σ"
+  },
+  {
+   "input": "İI",
+   "expected": "i̇i"
+  },
+  {
+   "input": "ẞ Straße",
+   "expected": "ß straße"
+  },
+  {
+   "input": "ﬁ ﬂ ㎏ ①",
+   "expected": "fi fl kg 1"
+  },
+  {
+   "input": "﻿bom﻿",
+   "expected": "bom"
+  },
+  {
+   "input": "nel",
+   "expected": "nel"
+  },
+  {
+   "input": "​zero width",
+   "expected": "​zero width"
+  },
+  {
+   "input": "é composed",
+   "expected": "é composed"
+  },
+  {
+   "input": "😀 Emoji",
+   "expected": "😀 emoji"
+  },
+  {
+   "input": "Ǆ ǅ ǆ",
+   "expected": "dž dž dž"
+  },
+  {
+   "input": "ΆΈΉ",
+   "expected": "άέή"
+  },
+  {
+   "input": "",
+   "expected": ""
+  }
+ ],
+ "similarity": [
+  {
+   "left": "kitten",
+   "right": "sitting",
+   "sourceSimilarity": 57,
+   "memoryMatchScore": 57
+  },
+  {
+   "left": "Save changes",
+   "right": "save changes",
+   "sourceSimilarity": 91,
+   "memoryMatchScore": 99
+  },
+  {
+   "left": "Save changes",
+   "right": "Save changes",
+   "sourceSimilarity": 100,
+   "memoryMatchScore": 100
+  },
+  {
+   "left": "",
+   "right": "",
+   "sourceSimilarity": 100,
+   "memoryMatchScore": 100
+  },
+  {
+   "left": "a",
+   "right": "",
+   "sourceSimilarity": 0,
+   "memoryMatchScore": 0
+  },
+  {
+   "left": "😀a",
+   "right": "😀b",
+   "sourceSimilarity": 50,
+   "memoryMatchScore": 50
+  },
+  {
+   "left": "flaw",
+   "right": "lawn",
+   "sourceSimilarity": 50,
+   "memoryMatchScore": 50
+  },
+  {
+   "left": "The quick brown fox",
+   "right": "The quick brown fax jumps",
+   "sourceSimilarity": 72,
+   "memoryMatchScore": 72
+  },
+  {
+   "left": "ＡＢＣ",
+   "right": "abc",
+   "sourceSimilarity": 0,
+   "memoryMatchScore": 99
+  }
+ ],
+ "groups": [
+  {
+   "name": "basics",
+   "sources": [
+    "Save changes",
+    "Save   your changes",
+    "Delete file",
+    "Your changes were saved.",
+    "Could not load the project. Try again later.",
+    "Yes",
+    "No",
+    "OK",
+    "a",
+    "",
+    "   "
+   ],
+   "queries": [
+    {
+     "text": "Save changes",
+     "index": {
+      "score": 100,
+      "normalizedText": "save changes"
+     },
+     "scan": {
+      "score": 100,
+      "normalizedText": "save changes"
+     }
+    },
+    {
+     "text": "save changes",
+     "index": {
+      "score": 99,
+      "normalizedText": "save changes"
+     },
+     "scan": {
+      "score": 99,
+      "normalizedText": "save changes"
+     }
+    },
+    {
+     "text": " Save changes ",
+     "index": {
+      "score": 99,
+      "normalizedText": "save changes"
+     },
+     "scan": {
+      "score": 99,
+      "normalizedText": "save changes"
+     }
+    },
+    {
+     "text": "Save your changes",
+     "index": {
+      "score": 99,
+      "normalizedText": "save your changes"
+     },
+     "scan": {
+      "score": 99,
+      "normalizedText": "save your changes"
+     }
+    },
+    {
+     "text": "Saved changes",
+     "index": {
+      "score": 92,
+      "normalizedText": "save changes"
+     },
+     "scan": {
+      "score": 92,
+      "normalizedText": "save changes"
+     }
+    },
+    {
+     "text": "Delete files",
+     "index": {
+      "score": 91,
+      "normalizedText": "delete file"
+     },
+     "scan": {
+      "score": 91,
+      "normalizedText": "delete file"
+     }
+    },
+    {
+     "text": "Your changes were saved",
+     "index": {
+      "score": 95,
+      "normalizedText": "your changes were saved."
+     },
+     "scan": {
+      "score": 95,
+      "normalizedText": "your changes were saved."
+     }
+    },
+    {
+     "text": "Could not load project. Try again later.",
+     "index": {
+      "score": 90,
+      "normalizedText": "could not load the project. try again later."
+     },
+     "scan": {
+      "score": 90,
+      "normalizedText": "could not load the project. try again later."
+     }
+    },
+    {
+     "text": "Yas",
+     "index": {
+      "score": 66,
+      "normalizedText": "yes"
+     },
+     "scan": {
+      "score": 66,
+      "normalizedText": "yes"
+     }
+    },
+    {
+     "text": "Ye",
+     "index": {
+      "score": 66,
+      "normalizedText": "yes"
+     },
+     "scan": {
+      "score": 66,
+      "normalizedText": "yes"
+     }
+    },
+    {
+     "text": "no",
+     "index": {
+      "score": 99,
+      "normalizedText": "no"
+     },
+     "scan": {
+      "score": 99,
+      "normalizedText": "no"
+     }
+    },
+    {
+     "text": "ok",
+     "index": {
+      "score": 99,
+      "normalizedText": "ok"
+     },
+     "scan": {
+      "score": 99,
+      "normalizedText": "ok"
+     }
+    },
+    {
+     "text": "a",
+     "index": {
+      "score": 100,
+      "normalizedText": "a"
+     },
+     "scan": {
+      "score": 100,
+      "normalizedText": "a"
+     }
+    },
+    {
+     "text": "b",
+     "index": {
+      "score": 0,
+      "normalizedText": null
+     },
+     "scan": {
+      "score": 0,
+      "normalizedText": null
+     }
+    },
+    {
+     "text": "",
+     "index": {
+      "score": 100,
+      "normalizedText": ""
+     },
+     "scan": {
+      "score": 100,
+      "normalizedText": ""
+     }
+    },
+    {
+     "text": " ",
+     "index": {
+      "score": 0,
+      "normalizedText": null
+     },
+     "scan": {
+      "score": 0,
+      "normalizedText": null
+     }
+    },
+    {
+     "text": "Something entirely different",
+     "index": {
+      "score": 25,
+      "normalizedText": "your changes were saved."
+     },
+     "scan": {
+      "score": 25,
+      "normalizedText": "your changes were saved."
+     }
+    }
+   ]
+  },
+  {
+   "name": "unicode normalization and case",
+   "sources": [
+    "ＡＢＣ　ｄｅｆ",
+    "ΟΔΥΣΣΕΥΣ",
+    "İstanbul",
+    "Straße",
+    "ﬁle name",
+    "tab\tand\nnewline",
+    "nbsp here",
+    "bom﻿inside",
+    "nelinside",
+    "Ⅻ chapter",
+    "Ǆemal"
+   ],
+   "queries": [
+    {
+     "text": "abc def",
+     "index": {
+      "score": 99,
+      "normalizedText": "abc def"
+     },
+     "scan": {
+      "score": 99,
+      "normalizedText": "abc def"
+     }
+    },
+    {
+     "text": "ΟΔΥΣΣΕΥΣ",
+     "index": {
+      "score": 100,
+      "normalizedText": "οδυσσευς"
+     },
+     "scan": {
+      "score": 100,
+      "normalizedText": "οδυσσευς"
+     }
+    },
+    {
+     "text": "οδυσσευς",
+     "index": {
+      "score": 99,
+      "normalizedText": "οδυσσευς"
+     },
+     "scan": {
+      "score": 99,
+      "normalizedText": "οδυσσευς"
+     }
+    },
+    {
+     "text": "istanbul",
+     "index": {
+      "score": 88,
+      "normalizedText": "i̇stanbul"
+     },
+     "scan": {
+      "score": 88,
+      "normalizedText": "i̇stanbul"
+     }
+    },
+    {
+     "text": "i̇stanbul",
+     "index": {
+      "score": 99,
+      "normalizedText": "i̇stanbul"
+     },
+     "scan": {
+      "score": 99,
+      "normalizedText": "i̇stanbul"
+     }
+    },
+    {
+     "text": "STRASSE",
+     "index": {
+      "score": 71,
+      "normalizedText": "straße"
+     },
+     "scan": {
+      "score": 71,
+      "normalizedText": "straße"
+     }
+    },
+    {
+     "text": "straße",
+     "index": {
+      "score": 99,
+      "normalizedText": "straße"
+     },
+     "scan": {
+      "score": 99,
+      "normalizedText": "straße"
+     }
+    },
+    {
+     "text": "file name",
+     "index": {
+      "score": 99,
+      "normalizedText": "file name"
+     },
+     "scan": {
+      "score": 99,
+      "normalizedText": "file name"
+     }
+    },
+    {
+     "text": "tab and newline",
+     "index": {
+      "score": 99,
+      "normalizedText": "tab and newline"
+     },
+     "scan": {
+      "score": 99,
+      "normalizedText": "tab and newline"
+     }
+    },
+    {
+     "text": "nbsp here",
+     "index": {
+      "score": 99,
+      "normalizedText": "nbsp here"
+     },
+     "scan": {
+      "score": 99,
+      "normalizedText": "nbsp here"
+     }
+    },
+    {
+     "text": "bom inside",
+     "index": {
+      "score": 99,
+      "normalizedText": "bom inside"
+     },
+     "scan": {
+      "score": 99,
+      "normalizedText": "bom inside"
+     }
+    },
+    {
+     "text": "bom﻿inside ",
+     "index": {
+      "score": 99,
+      "normalizedText": "bom inside"
+     },
+     "scan": {
+      "score": 99,
+      "normalizedText": "bom inside"
+     }
+    },
+    {
+     "text": "nel inside",
+     "index": {
+      "score": 90,
+      "normalizedText": "nelinside"
+     },
+     "scan": {
+      "score": 90,
+      "normalizedText": "nelinside"
+     }
+    },
+    {
+     "text": "xii chapter",
+     "index": {
+      "score": 99,
+      "normalizedText": "xii chapter"
+     },
+     "scan": {
+      "score": 99,
+      "normalizedText": "xii chapter"
+     }
+    },
+    {
+     "text": "ǆemal",
+     "index": {
+      "score": 99,
+      "normalizedText": "džemal"
+     },
+     "scan": {
+      "score": 99,
+      "normalizedText": "džemal"
+     }
+    }
+   ]
+  },
+  {
+   "name": "astral and private use ordering",
+   "sources": [
+    "ab😀d",
+    "abd",
+    "ab￠d",
+    "ab𝒳d",
+    "x😀",
+    "x",
+    "😀😀😀",
+    "😀"
+   ],
+   "queries": [
+    {
+     "text": "abzd",
+     "index": {
+      "score": 75,
+      "normalizedText": "abd"
+     },
+     "scan": {
+      "score": 75,
+      "normalizedText": "abd"
+     }
+    },
+    {
+     "text": "abcd",
+     "index": {
+      "score": 75,
+      "normalizedText": "abd"
+     },
+     "scan": {
+      "score": 75,
+      "normalizedText": "abd"
+     }
+    },
+    {
+     "text": "xy",
+     "index": {
+      "score": 50,
+      "normalizedText": "x😀"
+     },
+     "scan": {
+      "score": 50,
+      "normalizedText": "x😀"
+     }
+    },
+    {
+     "text": "😀😀",
+     "index": {
+      "score": 66,
+      "normalizedText": "😀😀😀"
+     },
+     "scan": {
+      "score": 66,
+      "normalizedText": "😀😀😀"
+     }
+    },
+    {
+     "text": "😀",
+     "index": {
+      "score": 100,
+      "normalizedText": "😀"
+     },
+     "scan": {
+      "score": 100,
+      "normalizedText": "😀"
+     }
+    },
+    {
+     "text": "😃",
+     "index": {
+      "score": 0,
+      "normalizedText": null
+     },
+     "scan": {
+      "score": 0,
+      "normalizedText": null
+     }
+    },
+    {
+     "text": "",
+     "index": {
+      "score": 0,
+      "normalizedText": null
+     },
+     "scan": {
+      "score": 0,
+      "normalizedText": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "ties beyond the candidate limit",
+   "sources": [
+    "Item 000",
+    "Item 001",
+    "Item 002",
+    "Item 003",
+    "Item 004",
+    "Item 005",
+    "Item 006",
+    "Item 007",
+    "Item 008",
+    "Item 009",
+    "Item 010",
+    "Item 011",
+    "Item 012",
+    "Item 013",
+    "Item 014",
+    "Item 015",
+    "Item 016",
+    "Item 017",
+    "Item 018",
+    "Item 019",
+    "Item 020",
+    "Item 021",
+    "Item 022",
+    "Item 023",
+    "Item 024",
+    "Item 025",
+    "Item 026",
+    "Item 027",
+    "Item 028",
+    "Item 029",
+    "Item 030",
+    "Item 031",
+    "Item 032",
+    "Item 033",
+    "Item 034",
+    "Item 035",
+    "Item 036",
+    "Item 037",
+    "Item 038",
+    "Item 039",
+    "Item 040",
+    "Item 041",
+    "Item 042",
+    "Item 043",
+    "Item 044",
+    "Item 045",
+    "Item 046",
+    "Item 047",
+    "Item 048",
+    "Item 049",
+    "Item 050",
+    "Item 051",
+    "Item 052",
+    "Item 053",
+    "Item 054",
+    "Item 055",
+    "Item 056",
+    "Item 057",
+    "Item 058",
+    "Item 059",
+    "Item 060",
+    "Item 061",
+    "Item 062",
+    "Item 063",
+    "Item 064",
+    "Item 065",
+    "Item 066",
+    "Item 067",
+    "Item 068",
+    "Item 069",
+    "Item 070",
+    "Item 071",
+    "Item 072",
+    "Item 073",
+    "Item 074",
+    "Item 075",
+    "Item 076",
+    "Item 077",
+    "Item 078",
+    "Item 079",
+    "Item 080",
+    "Item 081",
+    "Item 082",
+    "Item 083",
+    "Item 084",
+    "Item 085",
+    "Item 086",
+    "Item 087",
+    "Item 088",
+    "Item 089",
+    "Item 090",
+    "Item 091",
+    "Item 092",
+    "Item 093",
+    "Item 094",
+    "Item 095",
+    "Item 096",
+    "Item 097",
+    "Item 098",
+    "Item 099",
+    "Item 100",
+    "Item 101",
+    "Item 102",
+    "Item 103",
+    "Item 104",
+    "Item 105",
+    "Item 106",
+    "Item 107",
+    "Item 108",
+    "Item 109",
+    "Item 110",
+    "Item 111",
+    "Item 112",
+    "Item 113",
+    "Item 114",
+    "Item 115",
+    "Item 116",
+    "Item 117",
+    "Item 118",
+    "Item 119",
+    "Item 120",
+    "Item 121",
+    "Item 122",
+    "Item 123",
+    "Item 124",
+    "Item 125",
+    "Item 126",
+    "Item 127",
+    "Item 128",
+    "Item 129",
+    "Item 130",
+    "Item 131",
+    "Item 132",
+    "Item 133",
+    "Item 134",
+    "Item 135",
+    "Item 136",
+    "Item 137",
+    "Item 138",
+    "Item 139",
+    "Item 140",
+    "Item 141",
+    "Item 142",
+    "Item 143",
+    "Item 144",
+    "Item 145",
+    "Item 146",
+    "Item 147",
+    "Item 148",
+    "Item 149",
+    "Item 150",
+    "Item 151",
+    "Item 152",
+    "Item 153",
+    "Item 154",
+    "Item 155",
+    "Item 156",
+    "Item 157",
+    "Item 158",
+    "Item 159",
+    "Item 160",
+    "Item 161",
+    "Item 162",
+    "Item 163",
+    "Item 164",
+    "Item 165",
+    "Item 166",
+    "Item 167",
+    "Item 168",
+    "Item 169",
+    "Item 170",
+    "Item 171",
+    "Item 172",
+    "Item 173",
+    "Item 174",
+    "Item 175",
+    "Item 176",
+    "Item 177",
+    "Item 178",
+    "Item 179",
+    "Item 180",
+    "Item 181",
+    "Item 182",
+    "Item 183",
+    "Item 184",
+    "Item 185",
+    "Item 186",
+    "Item 187",
+    "Item 188",
+    "Item 189",
+    "Item 190",
+    "Item 191",
+    "Item 192",
+    "Item 193",
+    "Item 194",
+    "Item 195",
+    "Item 196",
+    "Item 197",
+    "Item 198",
+    "Item 199",
+    "Item 200",
+    "Item 201",
+    "Item 202",
+    "Item 203",
+    "Item 204",
+    "Item 205",
+    "Item 206",
+    "Item 207",
+    "Item 208",
+    "Item 209",
+    "Item 210",
+    "Item 211",
+    "Item 212",
+    "Item 213",
+    "Item 214",
+    "Item 215",
+    "Item 216",
+    "Item 217",
+    "Item 218",
+    "Item 219",
+    "Item 220",
+    "Item 221",
+    "Item 222",
+    "Item 223",
+    "Item 224",
+    "Item 225",
+    "Item 226",
+    "Item 227",
+    "Item 228",
+    "Item 229",
+    "Item 230",
+    "Item 231",
+    "Item 232",
+    "Item 233",
+    "Item 234",
+    "Item 235",
+    "Item 236",
+    "Item 237",
+    "Item 238",
+    "Item 239",
+    "Item 240",
+    "Item 241",
+    "Item 242",
+    "Item 243",
+    "Item 244",
+    "Item 245",
+    "Item 246",
+    "Item 247",
+    "Item 248",
+    "Item 249",
+    "Item 250",
+    "Item 251",
+    "Item 252",
+    "Item 253",
+    "Item 254",
+    "Item 255",
+    "Item 256",
+    "Item 257",
+    "Item 258",
+    "Item 259",
+    "Item 260",
+    "Item 261",
+    "Item 262",
+    "Item 263",
+    "Item 264",
+    "Item 265",
+    "Item 266",
+    "Item 267",
+    "Item 268",
+    "Item 269",
+    "Item 270",
+    "Item 271",
+    "Item 272",
+    "Item 273",
+    "Item 274",
+    "Item 275",
+    "Item 276",
+    "Item 277",
+    "Item 278",
+    "Item 279",
+    "Item 280",
+    "Item 281",
+    "Item 282",
+    "Item 283",
+    "Item 284",
+    "Item 285",
+    "Item 286",
+    "Item 287",
+    "Item 288",
+    "Item 289",
+    "Item 290",
+    "Item 291",
+    "Item 292",
+    "Item 293",
+    "Item 294",
+    "Item 295",
+    "Item 296",
+    "Item 297",
+    "Item 298",
+    "Item 299"
+   ],
+   "queries": [
+    {
+     "text": "Item 1000",
+     "index": {
+      "score": 88,
+      "normalizedText": "item 000"
+     },
+     "scan": {
+      "score": 88,
+      "normalizedText": "item 000"
+     }
+    },
+    {
+     "text": "Item 05",
+     "index": {
+      "score": 87,
+      "normalizedText": "item 045"
+     },
+     "scan": {
+      "score": 87,
+      "normalizedText": "item 045"
+     }
+    },
+    {
+     "text": "item 123",
+     "index": {
+      "score": 99,
+      "normalizedText": "item 123"
+     },
+     "scan": {
+      "score": 99,
+      "normalizedText": "item 123"
+     }
+    },
+    {
+     "text": "Item",
+     "index": {
+      "score": 50,
+      "normalizedText": "item 061"
+     },
+     "scan": {
+      "score": 50,
+      "normalizedText": "item 061"
+     }
+    },
+    {
+     "text": "Item 3",
+     "index": {
+      "score": 75,
+      "normalizedText": "item 036"
+     },
+     "scan": {
+      "score": 75,
+      "normalizedText": "item 036"
+     }
+    },
+    {
+     "text": "Item 299x",
+     "index": {
+      "score": 88,
+      "normalizedText": "item 299"
+     },
+     "scan": {
+      "score": 88,
+      "normalizedText": "item 299"
+     }
+    },
+    {
+     "text": "Itme 100",
+     "index": {
+      "score": 75,
+      "normalizedText": "item 100"
+     },
+     "scan": {
+      "score": 75,
+      "normalizedText": "item 100"
+     }
+    }
+   ]
+  },
+  {
+   "name": "short queries",
+   "sources": [
+    "Yes",
+    "Yep",
+    "Ya",
+    "Yeah",
+    "sey",
+    "eys",
+    "Nope",
+    "No",
+    "N",
+    "ん",
+    "はい",
+    "いいえ"
+   ],
+   "queries": [
+    {
+     "text": "Yas",
+     "index": {
+      "score": 66,
+      "normalizedText": "ya"
+     },
+     "scan": {
+      "score": 66,
+      "normalizedText": "ya"
+     }
+    },
+    {
+     "text": "Y",
+     "index": {
+      "score": 50,
+      "normalizedText": "ya"
+     },
+     "scan": {
+      "score": 50,
+      "normalizedText": "ya"
+     }
+    },
+    {
+     "text": "Yse",
+     "index": {
+      "score": 33,
+      "normalizedText": "sey"
+     },
+     "scan": {
+      "score": 33,
+      "normalizedText": "sey"
+     }
+    },
+    {
+     "text": "esy",
+     "index": {
+      "score": 33,
+      "normalizedText": "yes"
+     },
+     "scan": {
+      "score": 33,
+      "normalizedText": "yes"
+     }
+    },
+    {
+     "text": "No!",
+     "index": {
+      "score": 66,
+      "normalizedText": "no"
+     },
+     "scan": {
+      "score": 66,
+      "normalizedText": "no"
+     }
+    },
+    {
+     "text": "n",
+     "index": {
+      "score": 99,
+      "normalizedText": "n"
+     },
+     "scan": {
+      "score": 99,
+      "normalizedText": "n"
+     }
+    },
+    {
+     "text": "は",
+     "index": {
+      "score": 50,
+      "normalizedText": "はい"
+     },
+     "scan": {
+      "score": 50,
+      "normalizedText": "はい"
+     }
+    },
+    {
+     "text": "はいい",
+     "index": {
+      "score": 66,
+      "normalizedText": "はい"
+     },
+     "scan": {
+      "score": 66,
+      "normalizedText": "はい"
+     }
+    },
+    {
+     "text": "いえ",
+     "index": {
+      "score": 66,
+      "normalizedText": "いいえ"
+     },
+     "scan": {
+      "score": 66,
+      "normalizedText": "いいえ"
+     }
+    },
+    {
+     "text": "Yesss",
+     "index": {
+      "score": 60,
+      "normalizedText": "yes"
+     },
+     "scan": {
+      "score": 60,
+      "normalizedText": "yes"
+     }
+    },
+    {
+     "text": "Ye s",
+     "index": {
+      "score": 75,
+      "normalizedText": "yes"
+     },
+     "scan": {
+      "score": 75,
+      "normalizedText": "yes"
+     }
+    }
+   ]
+  },
+  {
+   "name": "random english",
+   "sources": [
+    "the invite later again cancel update and review",
+    "approve member your language delete project member file language changes open",
+    "save review update",
+    "open memory a billing changes translation and approve were",
+    "delete changes your new review delete your and plan account cancel",
+    "is not",
+    "later and language open",
+    "again try of loaded could try account save",
+    "open be member try of project to again your later",
+    "language account language",
+    "a member invite file saved",
+    "cancel project open be open your a billing new account",
+    "file open to",
+    "account member invite memory were delete later again",
+    "the translation save later new and not Settings delete not",
+    "were memory Settings your language billing open be new",
+    "not is to delete download open translation cancel try again project",
+    "file save were language delete",
+    "could new be",
+    "review to Upload delete invite changes were",
+    "memory is",
+    "save new review not a Upload Upload update",
+    "try billing",
+    "a account file saved your of cancel",
+    "open billing try file account project to save",
+    "download were cancel Settings later later the",
+    "account language update invite download of your open again is",
+    "save project is delete project is update",
+    "file save",
+    "to a saved a to again",
+    "not loaded",
+    "could billing",
+    "download account Settings to download the member",
+    "to not member changes file language and",
+    "be were Settings translation",
+    "save saved again Upload loaded not is team update",
+    "translation your try a save update",
+    "project your again cancel the member new",
+    "is team the is save were again project a be plan",
+    "language update plan were be language changes",
+    "delete project be language again member a review account",
+    "is were account the were were memory new changes",
+    "delete file",
+    "try new language to your",
+    "were a team Settings language loaded team loaded",
+    "update translation is is update loaded download loaded save approve delete",
+    "member approve",
+    "new saved loaded review translation billing billing download again",
+    "invite team save language translation billing save billing",
+    "billing memory your cancel open",
+    "is plan Settings language",
+    "were billing translation",
+    "the your Upload plan later download",
+    "invite language language file update a member save",
+    "Settings is later loaded team",
+    "member the cancel try save Upload could not language",
+    "could is translation file project is team member approve",
+    "is were saved Settings be",
+    "Upload be member Upload download could plan",
+    "memory be review changes your open new of download member",
+    "Upload of of later file later",
+    "Settings language a download",
+    "download of loaded changes Settings new open",
+    "invite file file",
+    "review cancel to memory save",
+    "billing later saved language team plan a file",
+    "download cancel changes be Upload changes be later",
+    "could approve review memory loaded and save delete could is",
+    "the is plan save memory save and file be",
+    "download save is",
+    "not loaded file loaded a is new file",
+    "translation to be open language again be account were Settings",
+    "download project Settings translation language billing your",
+    "new save approve translation Upload the is again again memory were",
+    "delete be file Settings file language could",
+    "open download approve download update team and of",
+    "file approve review review not of memory again of",
+    "project later the team project is file update account account Upload",
+    "cancel is Settings your cancel to",
+    "team team later changes file again account translation invite plan",
+    "Settings download a to Upload invite of",
+    "a loaded changes changes new be saved member Upload saved try",
+    "file could team language your review approve memory member later billing",
+    "later invite",
+    "the were saved were try loaded a save",
+    "team again billing is project changes translation invite",
+    "translation download Settings save",
+    "file is project open approve not",
+    "again download download member open download plan",
+    "member account cancel plan save your",
+    "update Upload save try",
+    "Settings not",
+    "your and plan",
+    "memory to Upload again changes delete cancel new cancel",
+    "the delete later review open to changes open",
+    "later to Settings a cancel team language later member",
+    "again file language saved again Settings",
+    "cancel again account Settings plan account a open",
+    "Upload download",
+    "were billing and later cancel again review a open",
+    "team changes update to saved cancel Upload open and is",
+    "saved to the to later",
+    "language project were Upload could delete were translation to",
+    "download open",
+    "of Settings approve team memory of",
+    "later project loaded a",
+    "new new your download could a memory a update",
+    "later approve were be plan",
+    "a not loaded loaded not to approve memory",
+    "not your memory plan",
+    "loaded changes",
+    "plan open try translation a Settings and of cancel of",
+    "be cancel cancel Upload and is to",
+    "loaded saved",
+    "update translation project new",
+    "project plan",
+    "language to be new",
+    "approve member later review loaded invite review save download team new",
+    "update again new the of save your",
+    "be saved a later the and the project member memory",
+    "could Upload again account the member a",
+    "Upload the plan could could team account translation",
+    "invite account",
+    "invite were translation saved Upload member language",
+    "loaded Upload review team could",
+    "changes saved open saved not update account the could update",
+    "and team plan be Upload team translation review billing invite",
+    "language approve try new",
+    "to file saved be member loaded save",
+    "later could delete changes approve",
+    "account a cancel member open delete invite account",
+    "project could your were",
+    "your memory try save changes new changes open plan",
+    "new billing invite approve your memory",
+    "plan again could Upload a your be save account save",
+    "language later is new delete a review saved loaded",
+    "were could of the again not member language the and",
+    "of changes",
+    "and review open not later and delete translation save save",
+    "new new memory open your could cancel were try language changes",
+    "invite plan loaded",
+    "is your loaded team file",
+    "billing and is could not update is try try delete account",
+    "later saved update",
+    "plan approve review changes download a language open plan",
+    "again a saved changes a account be Upload",
+    "the were project translation invite update new and update",
+    "cancel member approve delete invite",
+    "cancel of",
+    "account delete your changes saved approve project",
+    "Upload is changes Settings open account Upload review your member download",
+    "your try try Upload",
+    "approve team loaded approve not plan to delete update again account",
+    "delete account of approve Settings and download",
+    "is be account changes changes",
+    "member approve project update",
+    "again open of Upload plan file",
+    "a approve is approve Settings is the changes your the save",
+    "a account",
+    "not approve language changes your language be",
+    "plan a were language save again saved changes review review saved",
+    "be new Settings the your delete",
+    "be approve review",
+    "the language try new and open of",
+    "a invite project Settings not and",
+    "changes later account approve file loaded member Settings again again",
+    "to invite download member billing",
+    "member and a account try of language",
+    "again team save",
+    "download language your language translation to",
+    "new billing try a",
+    "changes Upload again were billing approve",
+    "saved a Upload changes a cancel",
+    "update open cancel review not file later not",
+    "language approve a be",
+    "memory member of review of saved",
+    "saved were project loaded cancel",
+    "download open again saved memory open plan new review",
+    "billing your",
+    "account delete",
+    "loaded and try translation Settings approve of",
+    "open new loaded the plan file",
+    "update is plan new save",
+    "project is",
+    "file later Settings translation language download plan language open",
+    "not approve a and to",
+    "is update saved loaded changes a",
+    "changes the Settings could is loaded save file",
+    "later again saved again delete update is download could team",
+    "a Settings plan to later your is project and",
+    "of member download changes project new file is",
+    "be translation billing",
+    "were project member member",
+    "project file approve review a",
+    "download again of saved billing",
+    "a and download again billing saved could project open update delete",
+    "again member and to to cancel",
+    "plan loaded file save Upload saved loaded",
+    "your try approve Settings",
+    "invite not new changes Settings",
+    "the team Upload project translation changes review",
+    "cancel a Upload",
+    "file open memory saved plan of to Settings",
+    "not try is team Upload billing the is",
+    "Settings could",
+    "cancel changes Settings changes again of team changes",
+    "a and delete team could update new cancel review open",
+    "not could Settings billing could project",
+    "delete member",
+    "try the loaded translation update",
+    "is delete saved saved be Settings invite language Settings download",
+    "delete memory translation Upload later review billing invite is billing",
+    "update new save new",
+    "cancel project invite could",
+    "billing invite try",
+    "billing update the of loaded a later could account could project",
+    "of member a update try file new Settings",
+    "translation approve invite the account",
+    "team download billing update not the",
+    "file changes later Upload team save billing your",
+    "again delete",
+    "could the later Upload save new your changes",
+    "to invite",
+    "could review save billing",
+    "review invite were save changes translation approve language your Upload",
+    "is language language project language could delete again file not",
+    "translation save try the a and to try",
+    "file new were a translation project Settings open",
+    "Upload language member delete open",
+    "and later billing team member delete delete new your",
+    "account and changes account a saved update",
+    "a open",
+    "approve not new of",
+    "Upload memory save member new account",
+    "is try new billing of of save team and not translation",
+    "file of account new a plan invite saved try",
+    "were save review again project",
+    "translation language to",
+    "file open not loaded team not to were memory loaded",
+    "were billing",
+    "save be loaded invite",
+    "billing plan cancel a",
+    "billing your open review file new approve",
+    "plan changes translation",
+    "saved could and",
+    "Upload the be not cancel to language",
+    "not try be member review",
+    "were review project file try saved download to member new of",
+    "cancel be not",
+    "of save your delete translation later file update review team member",
+    "Settings save a of project",
+    "plan project save language language memory translation of download",
+    "approve save delete changes",
+    "loaded plan delete update",
+    "project update loaded and open update not project team",
+    "could were",
+    "new to update member memory update changes the to",
+    "try of",
+    "again and not member not team translation",
+    "delete try the Settings memory of memory loaded",
+    "translation language plan be",
+    "billing to save the member plan open",
+    "update is memory account and",
+    "cancel the try cancel a saved file member of",
+    "could approve approve account project saved member review saved account",
+    "review were saved Settings language the Settings new translation is",
+    "later delete language could file cancel update project approve member",
+    "saved invite try a",
+    "team save download your loaded team",
+    "to billing changes delete",
+    "to try your try changes",
+    "billing Settings changes billing member",
+    "approve open Upload a Settings file is",
+    "changes the",
+    "open account and changes later be a the account the",
+    "saved later invite new not download delete translation could open",
+    "saved Settings new try not the delete Settings",
+    "review cancel delete loaded",
+    "be Upload member invite saved Upload of again to later",
+    "approve account saved be a account",
+    "be member",
+    "translation billing a loaded later of and approve invite member",
+    "project new team Settings project memory",
+    "update delete delete review translation",
+    "memory the try plan new project invite changes of download",
+    "not not",
+    "Settings download changes is is project of",
+    "loaded open new project",
+    "open later billing account",
+    "a invite cancel your billing plan",
+    "invite a project delete approve team Settings save Settings file your",
+    "billing update later save invite not try be again",
+    "saved account team to project",
+    "Upload invite a later",
+    "billing Upload",
+    "is cancel cancel Upload download changes and translation update",
+    "account again",
+    "translation team download try save plan of",
+    "member of team your",
+    "a could Upload invite update not",
+    "language download member memory loaded update file save",
+    "try were",
+    "could cancel try could plan",
+    "memory of cancel cancel be changes plan",
+    "language the is of approve project save Upload account Upload",
+    "to later again member your later",
+    "is account invite a update a were project download a",
+    "plan review try plan team language later your",
+    "translation account again the language could cancel",
+    "try file download later member try your",
+    "try memory review language try team delete cancel Settings",
+    "new project review Settings and open",
+    "could member saved later new download",
+    "memory plan team account later is saved a saved try delete",
+    "project and Upload",
+    "review Settings account review delete and were Settings save",
+    "language were again to Settings open were account later and",
+    "try to cancel Upload translation were team",
+    "project the plan memory changes delete billing",
+    "new not is member",
+    "could try could billing download account were review",
+    "of of changes were is memory save save",
+    "new review file project update",
+    "plan delete loaded Upload download download approve project download plan",
+    "download were were file Settings",
+    "plan new again",
+    "billing and file download language account",
+    "download Settings",
+    "account memory try were a not later of to a",
+    "is delete could file be and open saved Upload approve is",
+    "the translation of review to of be billing",
+    "member download delete review were changes",
+    "billing a account",
+    "the account Upload cancel plan a translation",
+    "not cancel invite not a save",
+    "could new your file billing project saved",
+    "loaded try try billing loaded review to be project",
+    "not open project",
+    "download account",
+    "a loaded save invite and language were Settings delete member",
+    "loaded be memory save",
+    "plan of language memory changes",
+    "plan invite file could",
+    "a approve loaded to account saved",
+    "a update memory changes a open file be later not",
+    "approve again plan plan invite saved review member new team your",
+    "account could again could cancel new download project",
+    "were file approve saved were a plan approve again",
+    "cancel save language plan your of and",
+    "member your memory your file language be file not be",
+    "of download",
+    "team could is project download update the save new memory",
+    "your new and delete account translation the were saved",
+    "changes translation to",
+    "file the be",
+    "loaded download",
+    "team later Upload of account memory is try open",
+    "Upload invite saved and not review and delete",
+    "open to review update try not team new were open of",
+    "Settings delete memory language language Settings",
+    "plan to billing memory could memory",
+    "account Upload be Upload and open cancel member cancel",
+    "the try approve try",
+    "new member try billing is",
+    "invite later saved open could",
+    "a not and again",
+    "try Upload",
+    "not open review changes the changes team new memory saved could",
+    "cancel approve not",
+    "member again approve try changes of plan",
+    "open the save again",
+    "billing file changes is of",
+    "were not translation",
+    "be Upload billing member Upload approve save team Upload",
+    "new language",
+    "Upload of a Settings to your language saved be",
+    "plan invite changes",
+    "changes cancel",
+    "changes again memory approve",
+    "could new try billing",
+    "were your review be language try again",
+    "file could update Upload changes",
+    "save your your could review be invite",
+    "open plan billing team translation were download again Upload changes translation",
+    "open your translation",
+    "and later of translation open cancel and be Settings later saved",
+    "your invite try Upload of not account",
+    "is team cancel later Settings",
+    "the open review",
+    "saved not Upload account the be changes download",
+    "approve file new billing not not",
+    "the review approve Settings were account could",
+    "cancel try to download invite approve try update a language",
+    "open is could file try download not delete open",
+    "invite later loaded approve file invite saved update",
+    "plan member project language later of saved invite",
+    "member to of delete changes again update",
+    "of Upload file review team be",
+    "billing account a save later download memory",
+    "translation download try open is file billing could later"
+   ],
+   "queries": [
+    {
+     "text": "delete memory translation Upload later rEview billing invite is billing",
+     "index": {
+      "score": 99,
+      "normalizedText": "delete memory translation upload later review billing invite is billing"
+     },
+     "scan": {
+      "score": 99,
+      "normalizedText": "delete memory translation upload later review billing invite is billing"
+     }
+    },
+    {
+     "text": "is cancel cancel Upload download  changes and translation update",
+     "index": {
+      "score": 99,
+      "normalizedText": "is cancel cancel upload download changes and translation update"
+     },
+     "scan": {
+      "score": 99,
+      "normalizedText": "is cancel cancel upload download changes and translation update"
+     }
+    },
+    {
+     "text": "were save review 😀again project",
+     "index": {
+      "score": 96,
+      "normalizedText": "were save review again project"
+     },
+     "scan": {
+      "score": 96,
+      "normalizedText": "were save review again project"
+     }
+    },
+    {
+     "text": "plan project save languaGe language memory translation of doWnload",
+     "index": {
+      "score": 99,
+      "normalizedText": "plan project save language language memory translation of download"
+     },
+     "scan": {
+      "score": 99,
+      "normalizedText": "plan project save language language memory translation of download"
+     }
+    },
+    {
+     "text": "member again approve try changes of plAn",
+     "index": {
+      "score": 99,
+      "normalizedText": "member again approve try changes of plan"
+     },
+     "scan": {
+      "score": 99,
+      "normalizedText": "member again approve try changes of plan"
+     }
+    },
+    {
+     "text": "billing a accout",
+     "index": {
+      "score": 94,
+      "normalizedText": "billing a account"
+     },
+     "scan": {
+      "score": 94,
+      "normalizedText": "billing a account"
+     }
+    },
+    {
+     "text": "lnguage project were Upload could delete wee translation to",
+     "index": {
+      "score": 96,
+      "normalizedText": "language project were upload could delete were translation to"
+     },
+     "scan": {
+      "score": 96,
+      "normalizedText": "language project were upload could delete were translation to"
+     }
+    },
+    {
+     "text": "😀mmber the cancel try savE Upload could not language",
+     "index": {
+      "score": 96,
+      "normalizedText": "member the cancel try save upload could not language"
+     },
+     "scan": {
+      "score": 96,
+      "normalizedText": "member the cancel try save upload could not language"
+     }
+    },
+    {
+     "text": "pla review tery plan team language later your",
+     "index": {
+      "score": 95,
+      "normalizedText": "plan review try plan team language later your"
+     },
+     "scan": {
+      "score": 95,
+      "normalizedText": "plan review try plan team language later your"
+     }
+    },
+    {
+     "text": "invite account",
+     "index": {
+      "score": 100,
+      "normalizedText": "invite account"
+     },
+     "scan": {
+      "score": 100,
+      "normalizedText": "invite account"
+     }
+    },
+    {
+     "text": " cncl a Upload",
+     "index": {
+      "score": 86,
+      "normalizedText": "cancel a upload"
+     },
+     "scan": {
+      "score": 86,
+      "normalizedText": "cancel a upload"
+     }
+    },
+    {
+     "text": "language ccouN la nguage",
+     "index": {
+      "score": 88,
+      "normalizedText": "language account language"
+     },
+     "scan": {
+      "score": 88,
+      "normalizedText": "language account language"
+     }
+    },
+    {
+     "text": "approve account saedx be a account",
+     "index": {
+      "score": 94,
+      "normalizedText": "approve account saved be a account"
+     },
+     "scan": {
+      "score": 94,
+      "normalizedText": "approve account saved be a account"
+     }
+    },
+    {
+     "text": "open new loaed thep lan  file",
+     "index": {
+      "score": 89,
+      "normalizedText": "open new loaded the plan file"
+     },
+     "scan": {
+      "score": 89,
+      "normalizedText": "open new loaded the plan file"
+     }
+    },
+    {
+     "text": "approve ope Upload a Seettings file is",
+     "index": {
+      "score": 94,
+      "normalizedText": "approve open upload a settings file is"
+     },
+     "scan": {
+      "score": 94,
+      "normalizedText": "approve open upload a settings file is"
+     }
+    },
+    {
+     "text": "update aain new the ofsav your",
+     "index": {
+      "score": 90,
+      "normalizedText": "update again new the of save your"
+     },
+     "scan": {
+      "score": 90,
+      "normalizedText": "update again new the of save your"
+     }
+    },
+    {
+     "text": "Uploa dOwnlad",
+     "index": {
+      "score": 86,
+      "normalizedText": "upload download"
+     },
+     "scan": {
+      "score": 86,
+      "normalizedText": "upload download"
+     }
+    },
+    {
+     "text": "project your Again céancel thE mmber new",
+     "index": {
+      "score": 95,
+      "normalizedText": "project your again cancel the member new"
+     },
+     "scan": {
+      "score": 95,
+      "normalizedText": "project your again cancel the member new"
+     }
+    },
+    {
+     "text": "DOwnloadé save is",
+     "index": {
+      "score": 94,
+      "normalizedText": "download save is"
+     },
+     "scan": {
+      "score": 94,
+      "normalizedText": "download save is"
+     }
+    },
+    {
+     "text": "could review sve xbilling",
+     "index": {
+      "score": 92,
+      "normalizedText": "could review save billing"
+     },
+     "scan": {
+      "score": 92,
+      "normalizedText": "could review save billing"
+     }
+    },
+    {
+     "text": "oe later billing account",
+     "index": {
+      "score": 92,
+      "normalizedText": "open later billing account"
+     },
+     "scan": {
+      "score": 92,
+      "normalizedText": "open later billing account"
+     }
+    },
+    {
+     "text": "a account file saved yurof canceel",
+     "index": {
+      "score": 91,
+      "normalizedText": "a account file saved your of cancel"
+     },
+     "scan": {
+      "score": 91,
+      "normalizedText": "a account file saved your of cancel"
+     }
+    },
+    {
+     "text": "filE could Update éUploaD changes",
+     "index": {
+      "score": 96,
+      "normalizedText": "file could update upload changes"
+     },
+     "scan": {
+      "score": 96,
+      "normalizedText": "file could update upload changes"
+     }
+    },
+    {
+     "text": "a lOaded changes changes new be saved memberUpload saved try",
+     "index": {
+      "score": 98,
+      "normalizedText": "a loaded changes changes new be saved member upload saved try"
+     },
+     "scan": {
+      "score": 98,
+      "normalizedText": "a loaded changes changes new be saved member upload saved try"
+     }
+    },
+    {
+     "text": "file laterSettings Translation language download plan language open",
+     "index": {
+      "score": 98,
+      "normalizedText": "file later settings translation language download plan language open"
+     },
+     "scan": {
+      "score": 98,
+      "normalizedText": "file later settings translation language download plan language open"
+     }
+    },
+    {
+     "text": "open account And changes later be a the account the",
+     "index": {
+      "score": 99,
+      "normalizedText": "open account and changes later be a the account the"
+     },
+     "scan": {
+      "score": 99,
+      "normalizedText": "open account and changes later be a the account the"
+     }
+    },
+    {
+     "text": "la ter and language opeN",
+     "index": {
+      "score": 95,
+      "normalizedText": "later and language open"
+     },
+     "scan": {
+      "score": 95,
+      "normalizedText": "later and language open"
+     }
+    },
+    {
+     "text": "plan invit chxange",
+     "index": {
+      "score": 84,
+      "normalizedText": "plan invite changes"
+     },
+     "scan": {
+      "score": 84,
+      "normalizedText": "plan invite changes"
+     }
+    },
+    {
+     "text": "cou ld newx be",
+     "index": {
+      "score": 85,
+      "normalizedText": "could new be"
+     },
+     "scan": {
+      "score": 85,
+      "normalizedText": "could new be"
+     }
+    },
+    {
+     "text": "member the cancel try save Upload could not laénguage",
+     "index": {
+      "score": 98,
+      "normalizedText": "member the cancel try save upload could not language"
+     },
+     "scan": {
+      "score": 98,
+      "normalizedText": "member the cancel try save upload could not language"
+     }
+    },
+    {
+     "text": "member download delete review were changEs",
+     "index": {
+      "score": 99,
+      "normalizedText": "member download delete review were changes"
+     },
+     "scan": {
+      "score": 99,
+      "normalizedText": "member download delete review were changes"
+     }
+    },
+    {
+     "text": "account member invite memory were d😀elete later again",
+     "index": {
+      "score": 98,
+      "normalizedText": "account member invite memory were delete later again"
+     },
+     "scan": {
+      "score": 98,
+      "normalizedText": "account member invite memory were delete later again"
+     }
+    },
+    {
+     "text": "no t",
+     "index": {
+      "score": 57,
+      "normalizedText": "not not"
+     },
+     "scan": {
+      "score": 57,
+      "normalizedText": "not not"
+     }
+    },
+    {
+     "text": "open plan blling team transélation were download again Upload changes tRAnslation",
+     "index": {
+      "score": 97,
+      "normalizedText": "open plan billing team translation were download again upload changes translation"
+     },
+     "scan": {
+      "score": 97,
+      "normalizedText": "open plan billing team translation were download again upload changes translation"
+     }
+    },
+    {
+     "text": "to later again member yo ur later",
+     "index": {
+      "score": 96,
+      "normalizedText": "to later again member your later"
+     },
+     "scan": {
+      "score": 96,
+      "normalizedText": "to later again member your later"
+     }
+    },
+    {
+     "text": "again DeleTe",
+     "index": {
+      "score": 99,
+      "normalizedText": "again delete"
+     },
+     "scan": {
+      "score": 99,
+      "normalizedText": "again delete"
+     }
+    },
+    {
+     "text": "the team Upload roJect translation changs review",
+     "index": {
+      "score": 96,
+      "normalizedText": "the team upload project translation changes review"
+     },
+     "scan": {
+      "score": 96,
+      "normalizedText": "the team upload project translation changes review"
+     }
+    },
+    {
+     "text": "team download eBillingx update not thee",
+     "index": {
+      "score": 92,
+      "normalizedText": "team download billing update not the"
+     },
+     "scan": {
+      "score": 92,
+      "normalizedText": "team download billing update not the"
+     }
+    },
+    {
+     "text": "revew cancel delete leadeD",
+     "index": {
+      "score": 92,
+      "normalizedText": "review cancel delete loaded"
+     },
+     "scan": {
+      "score": 92,
+      "normalizedText": "review cancel delete loaded"
+     }
+    },
+    {
+     "text": "aco unt agan",
+     "index": {
+      "score": 76,
+      "normalizedText": "account again"
+     },
+     "scan": {
+      "score": 76,
+      "normalizedText": "account again"
+     }
+    },
+    {
+     "text": "and 😀team xplan be Upload team translation review billing invite",
+     "index": {
+      "score": 96,
+      "normalizedText": "and team plan be upload team translation review billing invite"
+     },
+     "scan": {
+      "score": 96,
+      "normalizedText": "and team plan be upload team translation review billing invite"
+     }
+    },
+    {
+     "text": "of Upladfile review team bE",
+     "index": {
+      "score": 93,
+      "normalizedText": "of upload file review team be"
+     },
+     "scan": {
+      "score": 93,
+      "normalizedText": "of upload file review team be"
+     }
+    },
+    {
+     "text": "langage account lanGuage",
+     "index": {
+      "score": 96,
+      "normalizedText": "language account language"
+     },
+     "scan": {
+      "score": 96,
+      "normalizedText": "language account language"
+     }
+    },
+    {
+     "text": "changes the Sttins could is loaded savee File",
+     "index": {
+      "score": 93,
+      "normalizedText": "changes the settings could is loaded save file"
+     },
+     "scan": {
+      "score": 93,
+      "normalizedText": "changes the settings could is loaded save file"
+     }
+    },
+    {
+     "text": "Setxtings download a to Upload invite of",
+     "index": {
+      "score": 97,
+      "normalizedText": "settings download a to upload invite of"
+     },
+     "scan": {
+      "score": 97,
+      "normalizedText": "settings download a to upload invite of"
+     }
+    },
+    {
+     "text": "were  not translaTion",
+     "index": {
+      "score": 99,
+      "normalizedText": "were not translation"
+     },
+     "scan": {
+      "score": 99,
+      "normalizedText": "were not translation"
+     }
+    },
+    {
+     "text": "apprve team loaded approve not plan to deete update again account",
+     "index": {
+      "score": 97,
+      "normalizedText": "approve team loaded approve not plan to delete update again account"
+     },
+     "scan": {
+      "score": 97,
+      "normalizedText": "approve team loaded approve not plan to delete update again account"
+     }
+    },
+    {
+     "text": "loAded Upload review team could",
+     "index": {
+      "score": 99,
+      "normalizedText": "loaded upload review team could"
+     },
+     "scan": {
+      "score": 99,
+      "normalizedText": "loaded upload review team could"
+     }
+    },
+    {
+     "text": "the languag try new and open of",
+     "index": {
+      "score": 96,
+      "normalizedText": "the language try new and open of"
+     },
+     "scan": {
+      "score": 96,
+      "normalizedText": "the language try new and open of"
+     }
+    },
+    {
+     "text": "download open again saved memor oepen plan new review",
+     "index": {
+      "score": 96,
+      "normalizedText": "download open again saved memory open plan new review"
+     },
+     "scan": {
+      "score": 96,
+      "normalizedText": "download open again saved memory open plan new review"
+     }
+    },
+    {
+     "text": "cancel project inite could",
+     "index": {
+      "score": 96,
+      "normalizedText": "cancel project invite could"
+     },
+     "scan": {
+      "score": 96,
+      "normalizedText": "cancel project invite could"
+     }
+    },
+    {
+     "text": "of ownLOad",
+     "index": {
+      "score": 90,
+      "normalizedText": "of download"
+     },
+     "scan": {
+      "score": 90,
+      "normalizedText": "of download"
+     }
+    },
+    {
+     "text": "cancel Ap pove not",
+     "index": {
+      "score": 88,
+      "normalizedText": "cancel approve not"
+     },
+     "scan": {
+      "score": 88,
+      "normalizedText": "cancel approve not"
+     }
+    },
+    {
+     "text": "approéve member your language delete project member file language changeés open",
+     "index": {
+      "score": 97,
+      "normalizedText": "approve member your language delete project member file language changes open"
+     },
+     "scan": {
+      "score": 97,
+      "normalizedText": "approve member your language delete project member file language changes open"
+     }
+    },
+    {
+     "text": "Upload of a Settngs tO your language savdbe",
+     "index": {
+      "score": 93,
+      "normalizedText": "upload of a settings to your language saved be"
+     },
+     "scan": {
+      "score": 93,
+      "normalizedText": "upload of a settings to your language saved be"
+     }
+    },
+    {
+     "text": "save reviEw update",
+     "index": {
+      "score": 99,
+      "normalizedText": "save review update"
+     },
+     "scan": {
+      "score": 99,
+      "normalizedText": "save review update"
+     }
+    },
+    {
+     "text": "be aved a later th e and the project member memory",
+     "index": {
+      "score": 96,
+      "normalizedText": "be saved a later the and the project member memory"
+     },
+     "scan": {
+      "score": 96,
+      "normalizedText": "be saved a later the and the project member memory"
+     }
+    },
+    {
+     "text": "yourtryé try Upload",
+     "index": {
+      "score": 89,
+      "normalizedText": "your try try upload"
+     },
+     "scan": {
+      "score": 89,
+      "normalizedText": "your try try upload"
+     }
+    },
+    {
+     "text": "the werex Saved😀 wee try loaded a save",
+     "index": {
+      "score": 92,
+      "normalizedText": "the were saved were try loaded a save"
+     },
+     "scan": {
+      "score": 92,
+      "normalizedText": "the were saved were try loaded a save"
+     }
+    },
+    {
+     "text": "update dElee delete review translation",
+     "index": {
+      "score": 97,
+      "normalizedText": "update delete delete review translation"
+     },
+     "scan": {
+      "score": 97,
+      "normalizedText": "update delete delete review translation"
+     }
+    },
+    {
+     "text": "member member translation",
+     "index": {
+      "score": 60,
+      "normalizedText": "be were settings translation"
+     },
+     "scan": {
+      "score": 60,
+      "normalizedText": "be were settings translation"
+     }
+    },
+    {
+     "text": "loaded member not billing approve your and memory could review",
+     "index": {
+      "score": 41,
+      "normalizedText": "new billing invite approve your memory"
+     },
+     "scan": {
+      "score": 41,
+      "normalizedText": "new billing invite approve your memory"
+     }
+    },
+    {
+     "text": "team memory try to review saved translation",
+     "index": {
+      "score": 51,
+      "normalizedText": "update delete delete review translation"
+     },
+     "scan": {
+      "score": 51,
+      "normalizedText": "update delete delete review translation"
+     }
+    },
+    {
+     "text": "and could of project file review",
+     "index": {
+      "score": 40,
+      "normalizedText": "cancel project invite could"
+     },
+     "scan": {
+      "score": 40,
+      "normalizedText": "cancel project invite could"
+     }
+    },
+    {
+     "text": "review the account a project invite invite save new",
+     "index": {
+      "score": 49,
+      "normalizedText": "file of account new a plan invite saved try"
+     },
+     "scan": {
+      "score": 49,
+      "normalizedText": "file of account new a plan invite saved try"
+     }
+    },
+    {
+     "text": "your account new billing Settings again translation not is",
+     "index": {
+      "score": 43,
+      "normalizedText": "the account upload cancel plan a translation"
+     },
+     "scan": {
+      "score": 43,
+      "normalizedText": "the account upload cancel plan a translation"
+     }
+    },
+    {
+     "text": "save and is update",
+     "index": {
+      "score": 66,
+      "normalizedText": "save review update"
+     },
+     "scan": {
+      "score": 66,
+      "normalizedText": "save review update"
+     }
+    },
+    {
+     "text": "and invite your changes language",
+     "index": {
+      "score": 46,
+      "normalizedText": "invite not new changes settings"
+     },
+     "scan": {
+      "score": 46,
+      "normalizedText": "invite not new changes settings"
+     }
+    },
+    {
+     "text": "translation",
+     "index": {
+      "score": 55,
+      "normalizedText": "were not translation"
+     },
+     "scan": {
+      "score": 55,
+      "normalizedText": "were not translation"
+     }
+    },
+    {
+     "text": "invite member open file member open the loaded",
+     "index": {
+      "score": 41,
+      "normalizedText": "could member saved later new download"
+     },
+     "scan": {
+      "score": 41,
+      "normalizedText": "could member saved later new download"
+     }
+    },
+    {
+     "text": "your billing not update could the saved invite be",
+     "index": {
+      "score": 41,
+      "normalizedText": "translation billing a loaded later of and approve invite member"
+     },
+     "scan": {
+      "score": 41,
+      "normalizedText": "translation billing a loaded later of and approve invite member"
+     }
+    },
+    {
+     "text": "language",
+     "index": {
+      "score": 66,
+      "normalizedText": "new language"
+     },
+     "scan": {
+      "score": 66,
+      "normalizedText": "new language"
+     }
+    },
+    {
+     "text": "account",
+     "index": {
+      "score": 77,
+      "normalizedText": "a account"
+     },
+     "scan": {
+      "score": 77,
+      "normalizedText": "a account"
+     }
+    },
+    {
+     "text": "save the new delete saved open again later saved",
+     "index": {
+      "score": 43,
+      "normalizedText": "the were saved were try loaded a save"
+     },
+     "scan": {
+      "score": 43,
+      "normalizedText": "the were saved were try loaded a save"
+     }
+    },
+    {
+     "text": "were file billing your and language",
+     "index": {
+      "score": 51,
+      "normalizedText": "were billing translation"
+     },
+     "scan": {
+      "score": 51,
+      "normalizedText": "were billing translation"
+     }
+    },
+    {
+     "text": "again invite translation review Upload open the loaded",
+     "index": {
+      "score": 50,
+      "normalizedText": "invite were translation saved upload member language"
+     },
+     "scan": {
+      "score": 50,
+      "normalizedText": "invite were translation saved upload member language"
+     }
+    },
+    {
+     "text": "download",
+     "index": {
+      "score": 72,
+      "normalizedText": "of download"
+     },
+     "scan": {
+      "score": 72,
+      "normalizedText": "of download"
+     }
+    },
+    {
+     "text": "be",
+     "index": {
+      "score": 0,
+      "normalizedText": null
+     },
+     "scan": {
+      "score": 0,
+      "normalizedText": null
+     }
+    },
+    {
+     "text": "new save approve",
+     "index": {
+      "score": 56,
+      "normalizedText": "member approve"
+     },
+     "scan": {
+      "score": 56,
+      "normalizedText": "member approve"
+     }
+    },
+    {
+     "text": "the",
+     "index": {
+      "score": 16,
+      "normalizedText": "try of"
+     },
+     "scan": {
+      "score": 16,
+      "normalizedText": "try of"
+     }
+    },
+    {
+     "text": "plan not your be",
+     "index": {
+      "score": 43,
+      "normalizedText": "plan new again"
+     },
+     "scan": {
+      "score": 43,
+      "normalizedText": "plan new again"
+     }
+    },
+    {
+     "text": "changes a account file project language is changes invite new",
+     "index": {
+      "score": 47,
+      "normalizedText": "the team upload project translation changes review"
+     },
+     "scan": {
+      "score": 47,
+      "normalizedText": "the team upload project translation changes review"
+     }
+    },
+    {
+     "text": "approve try",
+     "index": {
+      "score": 57,
+      "normalizedText": "the try approve try"
+     },
+     "scan": {
+      "score": 57,
+      "normalizedText": "the try approve try"
+     }
+    },
+    {
+     "text": "download delete and not project changes",
+     "index": {
+      "score": 52,
+      "normalizedText": "member download delete review were changes"
+     },
+     "scan": {
+      "score": 52,
+      "normalizedText": "member download delete review were changes"
+     }
+    },
+    {
+     "text": "update member",
+     "index": {
+      "score": 69,
+      "normalizedText": "delete member"
+     },
+     "scan": {
+      "score": 69,
+      "normalizedText": "delete member"
+     }
+    },
+    {
+     "text": "is project again try the",
+     "index": {
+      "score": 43,
+      "normalizedText": "file is project open approve not"
+     },
+     "scan": {
+      "score": 43,
+      "normalizedText": "file is project open approve not"
+     }
+    },
+    {
+     "text": "Upload open file",
+     "index": {
+      "score": 50,
+      "normalizedText": "upload download"
+     },
+     "scan": {
+      "score": 50,
+      "normalizedText": "upload download"
+     }
+    },
+    {
+     "text": "project try account account memory your changes download",
+     "index": {
+      "score": 55,
+      "normalizedText": "saved not upload account the be changes download"
+     },
+     "scan": {
+      "score": 55,
+      "normalizedText": "saved not upload account the be changes download"
+     }
+    },
+    {
+     "text": "memory a language team were saved download file again",
+     "index": {
+      "score": 45,
+      "normalizedText": "the is plan save memory save and file be"
+     },
+     "scan": {
+      "score": 45,
+      "normalizedText": "the is plan save memory save and file be"
+     }
+    },
+    {
+     "text": "could your a",
+     "index": {
+      "score": 58,
+      "normalizedText": "could were"
+     },
+     "scan": {
+      "score": 58,
+      "normalizedText": "could were"
+     }
+    },
+    {
+     "text": "review to Upload delete invite changes were",
+     "index": {
+      "score": 100,
+      "normalizedText": "review to upload delete invite changes were"
+     },
+     "scan": {
+      "score": 100,
+      "normalizedText": "review to upload delete invite changes were"
+     }
+    },
+    {
+     "text": "to invite download member billing",
+     "index": {
+      "score": 100,
+      "normalizedText": "to invite download member billing"
+     },
+     "scan": {
+      "score": 100,
+      "normalizedText": "to invite download member billing"
+     }
+    },
+    {
+     "text": "Upload of a Settings to your language saved be",
+     "index": {
+      "score": 100,
+      "normalizedText": "upload of a settings to your language saved be"
+     },
+     "scan": {
+      "score": 100,
+      "normalizedText": "upload of a settings to your language saved be"
+     }
+    },
+    {
+     "text": "be approve review",
+     "index": {
+      "score": 100,
+      "normalizedText": "be approve review"
+     },
+     "scan": {
+      "score": 100,
+      "normalizedText": "be approve review"
+     }
+    },
+    {
+     "text": "language approve a be",
+     "index": {
+      "score": 100,
+      "normalizedText": "language approve a be"
+     },
+     "scan": {
+      "score": 100,
+      "normalizedText": "language approve a be"
+     }
+    },
+    {
+     "text": "open to review update try not team new were open of",
+     "index": {
+      "score": 100,
+      "normalizedText": "open to review update try not team new were open of"
+     },
+     "scan": {
+      "score": 100,
+      "normalizedText": "open to review update try not team new were open of"
+     }
+    },
+    {
+     "text": "Upload download",
+     "index": {
+      "score": 100,
+      "normalizedText": "upload download"
+     },
+     "scan": {
+      "score": 100,
+      "normalizedText": "upload download"
+     }
+    },
+    {
+     "text": "were not translation",
+     "index": {
+      "score": 100,
+      "normalizedText": "were not translation"
+     },
+     "scan": {
+      "score": 100,
+      "normalizedText": "were not translation"
+     }
+    },
+    {
+     "text": "update Upload save try",
+     "index": {
+      "score": 100,
+      "normalizedText": "update upload save try"
+     },
+     "scan": {
+      "score": 100,
+      "normalizedText": "update upload save try"
+     }
+    },
+    {
+     "text": "translation to be open language again be account were Settings",
+     "index": {
+      "score": 100,
+      "normalizedText": "translation to be open language again be account were settings"
+     },
+     "scan": {
+      "score": 100,
+      "normalizedText": "translation to be open language again be account were settings"
+     }
+    },
+    {
+     "text": "try",
+     "index": {
+      "score": 50,
+      "normalizedText": "try of"
+     },
+     "scan": {
+      "score": 50,
+      "normalizedText": "try of"
+     }
+    },
+    {
+     "text": "be",
+     "index": {
+      "score": 0,
+      "normalizedText": null
+     },
+     "scan": {
+      "score": 0,
+      "normalizedText": null
+     }
+    },
+    {
+     "text": "saved",
+     "index": {
+      "score": 33,
+      "normalizedText": "file save"
+     },
+     "scan": {
+      "score": 33,
+      "normalizedText": "file save"
+     }
+    },
+    {
+     "text": "download",
+     "index": {
+      "score": 72,
+      "normalizedText": "of download"
+     },
+     "scan": {
+      "score": 72,
+      "normalizedText": "of download"
+     }
+    },
+    {
+     "text": "be",
+     "index": {
+      "score": 0,
+      "normalizedText": null
+     },
+     "scan": {
+      "score": 0,
+      "normalizedText": null
+     }
+    },
+    {
+     "text": "your",
+     "index": {
+      "score": 25,
+      "normalizedText": "try were"
+     },
+     "scan": {
+      "score": 25,
+      "normalizedText": "try were"
+     }
+    },
+    {
+     "text": "try",
+     "index": {
+      "score": 50,
+      "normalizedText": "try of"
+     },
+     "scan": {
+      "score": 50,
+      "normalizedText": "try of"
+     }
+    },
+    {
+     "text": "is",
+     "index": {
+      "score": 0,
+      "normalizedText": null
+     },
+     "scan": {
+      "score": 0,
+      "normalizedText": null
+     }
+    },
+    {
+     "text": "open",
+     "index": {
+      "score": 66,
+      "normalizedText": "a open"
+     },
+     "scan": {
+      "score": 66,
+      "normalizedText": "a open"
+     }
+    },
+    {
+     "text": "memory",
+     "index": {
+      "score": 66,
+      "normalizedText": "memory is"
+     },
+     "scan": {
+      "score": 66,
+      "normalizedText": "memory is"
+     }
+    }
+   ]
+  },
+  {
+   "name": "random japanese",
+   "sources": [
+    "しましたしました翻訳がメモリ削除ファイルのを",
+    "保存削除が翻訳をプロジェクトファイルできません設定",
+    "設定を保存設定できません削除メモリできません保存削除ファイル",
+    "翻訳を",
+    "できませんの",
+    "できません設定",
+    "翻訳保存プロジェクト設定のがの削除できません設定プロジェクト",
+    "がメモリ翻訳設定がが翻訳しましたができません削除",
+    "設定できませんしました削除の",
+    "できません削除保存メモリメモリプロジェクトできません保存しましたファイル",
+    "設定しましたの保存のファイル削除",
+    "が削除できませんしましたを",
+    "設定プロジェクトのメモリしましたしましたメモリを保存",
+    "できませんメモリを翻訳できません設定翻訳翻訳プロジェクト",
+    "削除翻訳設定が削除保存翻訳削除翻訳翻訳",
+    "保存がメモリ翻訳保存",
+    "しましたの保存",
+    "保存のしましたしましたプロジェクトがファイルファイルのがファイル",
+    "ができません翻訳がをファイル",
+    "をしましたがしましたしました",
+    "を保存設定プロジェクトプロジェクトメモリのファイルが設定",
+    "プロジェクトがを翻訳保存ファイルファイルが",
+    "プロジェクト設定プロジェクトをが設定しました",
+    "できませんをメモリ",
+    "翻訳設定ファイル翻訳がをメモリ",
+    "保存設定削除の翻訳メモリメモリ削除",
+    "を削除をメモリ設定プロジェクトが保存",
+    "ファイルできませんファイル",
+    "翻訳プロジェクト削除設定翻訳プロジェクト",
+    "削除メモリの設定できません",
+    "をファイルファイル設定削除できません保存保存設定設定",
+    "削除削除の保存翻訳のの",
+    "メモリメモリ設定",
+    "しましたできませんファイルをがプロジェクト",
+    "プロジェクトしました設定プロジェクト翻訳の",
+    "をのの削除ファイルしました翻訳プロジェクトしました保存",
+    "削除ファイルメモリ",
+    "をしました",
+    "のできませんを設定をがしましたしましたメモリを",
+    "削除削除ファイル翻訳しましたのの",
+    "設定をプロジェクトしましたファイル保存",
+    "設定のファイルのしましたが保存保存削除メモリ",
+    "翻訳の削除翻訳メモリ",
+    "できませんをメモリ",
+    "メモリファイルプロジェクトがファイルメモリファイルしました設定プロジェクトが",
+    "を保存プロジェクト",
+    "翻訳設定削除ファイル保存削除メモリ",
+    "できませんメモリできませんメモリ",
+    "ファイル保存を保存のファイルのできませんが",
+    "翻訳できませんファイル保存翻訳しましたできません設定",
+    "の設定削除削除設定できませんのプロジェクトメモリ",
+    "設定しましたファイル翻訳削除ファイルできません設定できません保存削除",
+    "ファイル設定",
+    "をのプロジェクト翻訳プロジェクトしました設定しました",
+    "保存翻訳できません保存メモリ",
+    "設定メモリ翻訳のが翻訳翻訳",
+    "設定のががををの",
+    "できませんの削除翻訳がをできませんの保存",
+    "保存設定が",
+    "ファイルプロジェクト削除をファイルプロジェクトメモリ設定が",
+    "保存メモリのメモリプロジェクトをを設定",
+    "削除しました翻訳メモリしました設定できません",
+    "がプロジェクトプロジェクト削除できませんプロジェクト",
+    "できませんをメモリファイル削除をのファイル",
+    "が翻訳",
+    "がファイルプロジェクトできません保存設定",
+    "翻訳ファイルプロジェクト",
+    "プロジェクト保存",
+    "できません保存をプロジェクトをを",
+    "しましたの翻訳ののをの削除の",
+    "できませんしました設定メモリをのが翻訳プロジェクトのファイル",
+    "プロジェクト翻訳",
+    "メモリ削除を削除がのプロジェクト保存メモリ",
+    "保存プロジェクト削除設定保存削除ののファイル",
+    "メモリプロジェクトしましたがファイル",
+    "のメモリ保存",
+    "のの保存設定プロジェクト",
+    "プロジェクトできません設定設定",
+    "設定プロジェクトできません設定保存プロジェクトをしましたが設定",
+    "できません削除を削除プロジェクト",
+    "翻訳を保存プロジェクト削除をできませんできません保存が設定",
+    "翻訳しました翻訳が保存保存できません削除を保存翻訳",
+    "削除のしましたプロジェクトプロジェクト削除メモリをがプロジェクト",
+    "の設定が設定",
+    "しました保存保存をプロジェクト設定プロジェクトメモリ",
+    "をメモリのできませんできません",
+    "ファイルプロジェクトがファイル設定保存保存",
+    "翻訳できませんプロジェクトしました翻訳がプロジェクト設定しました設定翻訳",
+    "ができませんメモリ翻訳メモリをのメモリ設定",
+    "しました設定できません翻訳のをプロジェクト",
+    "翻訳の翻訳",
+    "できません保存プロジェクトをがが削除翻訳できません",
+    "できません設定できませんファイル",
+    "できませんできませんしましたできませんが",
+    "削除がしましたの設定設定しました翻訳できません",
+    "しましたできませんを",
+    "設定翻訳",
+    "ファイル保存設定のがファイル",
+    "がができませんできませんできません削除プロジェクト",
+    "翻訳削除をががメモリメモリできません",
+    "できません削除プロジェクト設定できませんしました削除翻訳設定翻訳",
+    "翻訳をを翻訳翻訳ががメモリができません",
+    "を設定しましたしましたののファイル削除プロジェクト",
+    "ファイルしましたををメモリプロジェクトできませんが翻訳メモリ",
+    "翻訳のメモリファイルファイルメモリできません削除削除",
+    "ののののできませんメモリしました",
+    "翻訳しましたををしましたメモリののしました",
+    "が設定",
+    "をしました",
+    "保存ファイル翻訳",
+    "翻訳しましたしました削除のファイルを削除",
+    "しましたがしました設定設定削除しました保存削除",
+    "しましたが保存ファイルしましたををが設定",
+    "削除メモリ設定プロジェクトを削除が保存",
+    "をできません翻訳が",
+    "が設定設定ののを設定ののが",
+    "メモリメモリ保存",
+    "保存の",
+    "削除設定翻訳設定設定の設定メモリプロジェクト",
+    "がメモリメモリ翻訳が削除メモリを設定",
+    "メモリできませんファイルをできません翻訳",
+    "できませんファイルがの設定",
+    "しましたの翻訳",
+    "をファイル保存できませんしました",
+    "設定できませんできませんをメモリ削除プロジェクト",
+    "削除の設定削除しました",
+    "設定削除設定をファイルをメモリ翻訳翻訳",
+    "翻訳保存設定の保存保存削除がファイル保存",
+    "削除翻訳",
+    "が翻訳プロジェクトできませんできませんがファイル設定保存",
+    "翻訳保存",
+    "削除メモリファイル翻訳できません設定保存の設定ファイル",
+    "をしましたできませんできませんプロジェクト保存がしました",
+    "保存しましたメモリ翻訳翻訳のできません保存",
+    "削除プロジェクトが削除保存保存がメモリ",
+    "しましたがプロジェクトメモリが設定翻訳ファイル削除をプロジェクト",
+    "プロジェクトメモリプロジェクトファイルプロジェクト",
+    "翻訳できません設定しましたを",
+    "の設定設定しましたを翻訳が設定しました設定プロジェクト",
+    "ファイルメモリのできませんを削除削除保存がメモリ",
+    "ファイル設定保存ファイルが",
+    "保存のプロジェクトのがファイルのをメモリ",
+    "できません削除ができませんできません",
+    "がプロジェクト保存がの翻訳をの",
+    "翻訳削除のできません削除を保存保存がファイルを",
+    "のメモリ",
+    "設定が削除翻訳が削除ファイル保存をメモリ",
+    "翻訳保存",
+    "メモリファイル削除プロジェクトプロジェクト翻訳をファイル設定保存",
+    "をがしましたしました",
+    "保存プロジェクトプロジェクト削除",
+    "をプロジェクトしましたをできませんを",
+    "の翻訳メモリ削除ののががファイル",
+    "設定がメモリしましたしましたファイルファイル削除翻訳削除プロジェクト",
+    "をファイルがプロジェクト設定",
+    "メモリメモリしました設定",
+    "プロジェクト保存プロジェクトしましたの保存設定の",
+    "プロジェクトしました設定プロジェクトプロジェクト翻訳できません保存できません",
+    "がプロジェクトファイルしましたができません設定のが",
+    "翻訳できませんファイル",
+    "メモリを削除を",
+    "をプロジェクトファイルしました",
+    "しました設定の保存削除できません設定設定",
+    "削除の",
+    "削除プロジェクトファイルのの",
+    "メモリ翻訳プロジェクトプロジェクトプロジェクトファイルプロジェクト",
+    "が削除",
+    "翻訳プロジェクトファイル設定を",
+    "がプロジェクトメモリできませんしました",
+    "設定しました保存が",
+    "のしました設定メモリ翻訳が",
+    "設定の",
+    "を翻訳できません削除削除をしましたできません削除の保存",
+    "の削除メモリを設定",
+    "プロジェクトプロジェクト保存プロジェクトメモリメモリメモリプロジェクト",
+    "を翻訳メモリのファイルが翻訳メモリ",
+    "翻訳を設定設定できません削除メモリできません削除",
+    "ファイルが削除保存が",
+    "をのメモリをできません翻訳設定削除",
+    "できませんのプロジェクト翻訳",
+    "ファイルの保存翻訳",
+    "メモリをのをメモリ保存",
+    "できませんメモリがの",
+    "ファイルプロジェクトファイル保存の",
+    "しました翻訳ファイル設定しました",
+    "しましたを翻訳を",
+    "ファイルプロジェクト翻訳のををできませんできませんプロジェクトがメモリ",
+    "メモリしました保存設定のをのプロジェクト保存",
+    "設定メモリメモリプロジェクトができません削除",
+    "がが",
+    "保存ファイルををを削除翻訳",
+    "ファイルを削除の",
+    "プロジェクトメモリが翻訳の設定しました",
+    "しましたファイルファイルファイル削除ファイル保存の翻訳",
+    "を翻訳しました翻訳メモリ",
+    "しました削除",
+    "ががプロジェクト翻訳プロジェクトできませんできません保存削除",
+    "削除しましたしました削除",
+    "翻訳削除のが設定プロジェクトできませんファイルプロジェクトしました削除",
+    "の設定しましたファイルメモリ",
+    "できませんプロジェクト削除をがのが翻訳翻訳できません",
+    "がメモリがプロジェクト削除",
+    "保存の",
+    "がプロジェクトしましたの",
+    "保存がの",
+    "プロジェクトプロジェクト保存保存しました保存ができません設定",
+    "をのプロジェクト保存できません削除メモリ",
+    "メモリ保存をしました",
+    "をできませんプロジェクトの削除削除削除がをできませんできません",
+    "プロジェクトプロジェクトをできません設定できません",
+    "翻訳ががしましたがメモリしましたメモリが翻訳",
+    "翻訳設定翻訳ファイル翻訳が",
+    "しました設定",
+    "のしました",
+    "を削除設定設定できませんを",
+    "メモリできません削除設定メモリしました",
+    "保存削除翻訳メモリ",
+    "削除保存保存ファイル翻訳のの",
+    "ファイルの削除設定の設定メモリのできません",
+    "設定翻訳をプロジェクト保存をしました",
+    "をできませんファイルしましたをしましたメモリ翻訳保存",
+    "メモリしましたが",
+    "のファイル",
+    "のファイルプロジェクトしました",
+    "プロジェクト保存ファイルできませんプロジェクトを削除の",
+    "削除プロジェクトプロジェクトメモリがが削除が翻訳ファイル保存",
+    "プロジェクト保存しましたをメモリプロジェクト設定できませんが",
+    "が設定の",
+    "しましたファイルメモリプロジェクトのプロジェクト",
+    "できませんできませんしましたできませんを",
+    "翻訳削除できませんをプロジェクト",
+    "保存の削除削除の",
+    "プロジェクトプロジェクト翻訳できませんメモリファイル削除できませんできません",
+    "できませんがプロジェクト削除しました保存",
+    "をしましたしました翻訳の削除メモリ",
+    "できませんを翻訳のプロジェクトメモリ削除ファイルできません保存",
+    "が設定",
+    "できません翻訳の削除",
+    "できませんできませんがしました削除設定しましたメモリ削除設定",
+    "メモリしましたがをメモリ削除をのしましたをメモリ",
+    "しましたが翻訳保存",
+    "設定しましたを削除が",
+    "しました設定",
+    "メモリ設定できません",
+    "プロジェクト保存ファイルできませんできませんがプロジェクト",
+    "ファイルががプロジェクトののファイルプロジェクトメモリプロジェクトしました",
+    "翻訳しました",
+    "メモリできませんできませんしました保存設定ファイルできませんメモリ",
+    "がしましたプロジェクト",
+    "できませんできません",
+    "をができませんできませんしました保存できませんの",
+    "保存翻訳メモリ削除翻訳削除しましたできません",
+    "プロジェクトしましたファイルしました",
+    "プロジェクトできませんプロジェクト",
+    "ファイル設定翻訳が削除翻訳を",
+    "削除ファイルををしました設定メモリがメモリメモリできません",
+    "が削除設定がをできません保存をメモリの",
+    "のできません",
+    "翻訳をしましたできません翻訳できませんのががしました",
+    "ファイルプロジェクト保存を",
+    "ファイルファイル保存しましたできません",
+    "メモリを削除ファイル削除メモリメモリ設定保存",
+    "がを",
+    "できません削除がををが削除が",
+    "を設定がファイル設定ファイルメモリ",
+    "翻訳設定プロジェクト",
+    "しましたプロジェクトファイル",
+    "できませんしましたを設定プロジェクト",
+    "を保存",
+    "削除削除",
+    "プロジェクト設定しましたが保存翻訳ファイルファイル翻訳できませんを",
+    "をが設定削除ファイル保存プロジェクト",
+    "のしました保存をファイル保存保存できませんファイルプロジェクト",
+    "できませんメモリできませんを設定",
+    "翻訳メモリ削除の翻訳しました",
+    "をメモリプロジェクトファイルのメモリ",
+    "ファイルできませんファイルしました削除削除翻訳翻訳削除プロジェクト",
+    "できませんしました設定メモリ翻訳ファイルできませんプロジェクトしました",
+    "翻訳ファイル保存できませんメモリプロジェクトプロジェクト",
+    "しました翻訳保存",
+    "しました保存メモリをを保存が保存メモリプロジェクトプロジェクト",
+    "プロジェクト削除しました",
+    "プロジェクトメモリしましたメモリしました削除ファイル",
+    "削除削除できませんプロジェクトのの",
+    "保存削除保存ファイルできません設定",
+    "しましたを設定ををプロジェクトを設定",
+    "設定できません設定を削除をの保存",
+    "ファイルを設定を",
+    "ファイルメモリ保存保存ができませんプロジェクトの",
+    "がプロジェクトを",
+    "できません設定削除設定ファイルがファイル設定のが",
+    "ファイルメモリ",
+    "ファイルをしました",
+    "設定削除",
+    "削除メモリメモリをがファイル設定",
+    "のプロジェクト保存プロジェクト翻訳のがファイル翻訳",
+    "ファイル保存削除メモリのプロジェクトメモリ設定保存プロジェクト保存",
+    "削除ののファイルのできませんプロジェクトが",
+    "ができませんメモリをできませんをファイル",
+    "設定翻訳できません削除削除",
+    "削除しました",
+    "をの保存保存しましたがしましたメモリ",
+    "翻訳保存をメモリできませんの削除できませんのしました保存",
+    "プロジェクトをできません",
+    "の削除設定ファイルを設定ファイル",
+    "しました設定設定",
+    "プロジェクトを設定をを保存翻訳しました削除しました",
+    "できませんしましたしましたしました翻訳のメモリ",
+    "削除を設定を設定翻訳ファイル",
+    "ののできません削除設定しましたができませんプロジェクトを",
+    "翻訳保存が",
+    "のできませんののプロジェクト保存設定をができません",
+    "できません設定",
+    "削除のの",
+    "ファイルファイルをプロジェクト",
+    "ファイル保存しましたできません翻訳プロジェクトの",
+    "がしましたプロジェクト翻訳できません",
+    "が設定しましたの",
+    "のプロジェクトのしました削除プロジェクト",
+    "がメモリの設定できませんが保存設定のしました",
+    "しましたプロジェクトしました",
+    "できませんの設定削除をプロジェクト翻訳をを",
+    "設定がをの削除ファイルが",
+    "保存ファイル",
+    "ファイル削除ファイル保存を設定設定プロジェクトできませんしましたが",
+    "がファイルがファイル削除できませんが",
+    "のをできませんしました",
+    "できません翻訳",
+    "の翻訳を削除しましたををできません",
+    "プロジェクト保存できません",
+    "しましたメモリ設定のが設定削除できませんを削除しました",
+    "削除プロジェクトのをメモリ",
+    "保存設定翻訳保存しましたの削除が翻訳",
+    "翻訳保存",
+    "がメモリをしましたを設定ファイル翻訳ファイル",
+    "削除保存",
+    "削除プロジェクトプロジェクトができませんが",
+    "翻訳保存翻訳ファイルのが保存",
+    "プロジェクトのできませんプロジェクトをメモリファイルメモリ",
+    "のをファイルファイル翻訳",
+    "がしました保存保存保存設定できませんを設定翻訳メモリ",
+    "のプロジェクトプロジェクトできませんプロジェクト設定",
+    "ファイルしました保存のしましたが設定のを削除メモリ",
+    "できません翻訳設定の設定メモリしました削除",
+    "を保存",
+    "しましたをが削除のしましたがが保存を翻訳",
+    "ののできません保存が削除削除翻訳保存プロジェクト",
+    "翻訳削除設定削除プロジェクトしましたプロジェクトのしました削除",
+    "できませんメモリ",
+    "しましたプロジェクト翻訳が翻訳の",
+    "削除削除メモリプロジェクト削除翻訳",
+    "メモリ保存設定のメモリ",
+    "設定翻訳保存ファイルプロジェクト保存翻訳保存の",
+    "をメモリしましたプロジェクト",
+    "のファイルプロジェクトファイル保存ファイル削除保存",
+    "保存のをメモリ保存",
+    "設定翻訳をがのプロジェクトできません翻訳プロジェクト",
+    "削除プロジェクトを保存設定設定できませんを翻訳保存",
+    "しましたを",
+    "プロジェクトをファイルのの",
+    "削除保存できませんの設定の翻訳設定",
+    "プロジェクトが削除",
+    "メモリ削除",
+    "保存できません設定",
+    "をプロジェクトファイル設定ファイル削除メモリ翻訳",
+    "保存削除の削除削除翻訳プロジェクト設定削除ファイル",
+    "メモリできませんメモリ設定をがのできません設定",
+    "がが保存",
+    "翻訳削除ファイルしましたメモリ保存設定翻訳削除保存",
+    "翻訳設定できませんメモリメモリの",
+    "保存削除削除設定ファイル削除を",
+    "削除プロジェクトファイルメモリファイル翻訳翻訳設定",
+    "保存をの",
+    "できませんメモリ設定設定ファイル",
+    "保存しました",
+    "設定を設定設定メモリを",
+    "のメモリ翻訳のしましたファイルが翻訳のがメモリ",
+    "プロジェクトがのプロジェクト設定",
+    "の削除保存削除メモリ削除",
+    "できません翻訳のプロジェクト翻訳",
+    "プロジェクト削除しましたファイルをの設定がプロジェクト",
+    "できませんファイル削除しましたをメモリできませんファイル",
+    "がが",
+    "設定できません",
+    "ファイルできませんできません翻訳しました削除メモリ",
+    "メモリ削除しましたファイル設定できません",
+    "が保存ファイル翻訳を",
+    "プロジェクト保存をできません",
+    "しましたできませんしました削除がしました保存しましたメモリ",
+    "ファイル設定を保存メモリファイル保存",
+    "削除設定が",
+    "プロジェクトができませんプロジェクト設定設定メモリプロジェクト保存メモリファイル",
+    "翻訳メモリ",
+    "がファイルしましたしました",
+    "メモリしました",
+    "設定メモリメモリ削除保存できませんファイルファイル設定保存",
+    "できませんプロジェクトの",
+    "削除翻訳設定できません削除翻訳を翻訳がメモリ",
+    "設定設定が設定のファイル翻訳しました",
+    "ファイル設定しましたをファイルファイル"
+   ],
+   "queries": [
+    {
+     "text": "ファイを設を",
+     "index": {
+      "score": 75,
+      "normalizedText": "ファイルを設定を"
+     },
+     "scan": {
+      "score": 75,
+      "normalizedText": "ファイルを設定を"
+     }
+    },
+    {
+     "text": "しましの翻訳",
+     "index": {
+      "score": 85,
+      "normalizedText": "しましたの翻訳"
+     },
+     "scan": {
+      "score": 85,
+      "normalizedText": "しましたの翻訳"
+     }
+    },
+    {
+     "text": "保存フ イルををを削除翻訳",
+     "index": {
+      "score": 92,
+      "normalizedText": "保存ファイルををを削除翻訳"
+     },
+     "scan": {
+      "score": 92,
+      "normalizedText": "保存ファイルををを削除翻訳"
+     }
+    },
+    {
+     "text": "設定しましたファイル翻訳削除ファイルできません設定できません保存削除",
+     "index": {
+      "score": 100,
+      "normalizedText": "設定しましたファイル翻訳削除ファイルできません設定できません保存削除"
+     },
+     "scan": {
+      "score": 100,
+      "normalizedText": "設定しましたファイル翻訳削除ファイルできません設定できません保存削除"
+     }
+    },
+    {
+     "text": "プロジ ェクトきませんプロジェクト",
+     "index": {
+      "score": 88,
+      "normalizedText": "プロジェクトできませんプロジェクト"
+     },
+     "scan": {
+      "score": 88,
+      "normalizedText": "プロジェクトできませんプロジェクト"
+     }
+    },
+    {
+     "text": "できませんプロジェク😀ト削除をがのが訳翻訳できません",
+     "index": {
+      "score": 92,
+      "normalizedText": "できませんプロジェクト削除をがのが翻訳翻訳できません"
+     },
+     "scan": {
+      "score": 92,
+      "normalizedText": "できませんプロジェクト削除をがのが翻訳翻訳できません"
+     }
+    },
+    {
+     "text": "翻訳を設定設定できません削除メモリできません削除",
+     "index": {
+      "score": 100,
+      "normalizedText": "翻訳を設定設定できません削除メモリできません削除"
+     },
+     "scan": {
+      "score": 100,
+      "normalizedText": "翻訳を設定設定できません削除メモリできません削除"
+     }
+    },
+    {
+     "text": "翻訳削除のできません削除を保保存がファイルを",
+     "index": {
+      "score": 95,
+      "normalizedText": "翻訳削除のできません削除を保存保存がファイルを"
+     },
+     "scan": {
+      "score": 95,
+      "normalizedText": "翻訳削除のできません削除を保存保存がファイルを"
+     }
+    },
+    {
+     "text": "をメモリプロ😀ジェクトファイルのメモリ",
+     "index": {
+      "score": 94,
+      "normalizedText": "をメモリプロジェクトファイルのメモリ"
+     },
+     "scan": {
+      "score": 94,
+      "normalizedText": "をメモリプロジェクトファイルのメモリ"
+     }
+    },
+    {
+     "text": "翻訳をしましたできません翻訳できませんのががしました",
+     "index": {
+      "score": 100,
+      "normalizedText": "翻訳をしましたできません翻訳できませんのががしました"
+     },
+     "scan": {
+      "score": 100,
+      "normalizedText": "翻訳をしましたできません翻訳できませんのががしました"
+     }
+    },
+    {
+     "text": "できませんメ😀モリがの",
+     "index": {
+      "score": 90,
+      "normalizedText": "できませんメモリがの"
+     },
+     "scan": {
+      "score": 90,
+      "normalizedText": "できませんメモリがの"
+     }
+    },
+    {
+     "text": " できませんメモリできませんメモリ",
+     "index": {
+      "score": 99,
+      "normalizedText": "できませんメモリできませんメモリ"
+     },
+     "scan": {
+      "score": 99,
+      "normalizedText": "できませんメモリできませんメモリ"
+     }
+    },
+    {
+     "text": "é😀訳保é存",
+     "index": {
+      "score": 50,
+      "normalizedText": "翻訳保存"
+     },
+     "scan": {
+      "score": 50,
+      "normalizedText": "翻訳保存"
+     }
+    },
+    {
+     "text": "設しましを削除が",
+     "index": {
+      "score": 80,
+      "normalizedText": "設定しましたを削除が"
+     },
+     "scan": {
+      "score": 80,
+      "normalizedText": "設定しましたを削除が"
+     }
+    },
+    {
+     "text": "翻訳削除設定é削除プロジェクトしましたプロジェクトのしeました削除",
+     "index": {
+      "score": 93,
+      "normalizedText": "翻訳削除設定削除プロジェクトしましたプロジェクトのしました削除"
+     },
+     "scan": {
+      "score": 93,
+      "normalizedText": "翻訳削除設定削除プロジェクトしましたプロジェクトのしました削除"
+     }
+    },
+    {
+     "text": "を保e存",
+     "index": {
+      "score": 75,
+      "normalizedText": "を保存"
+     },
+     "scan": {
+      "score": 75,
+      "normalizedText": "を保存"
+     }
+    },
+    {
+     "text": "翻訳をを翻訳翻訳ががメモリができません",
+     "index": {
+      "score": 100,
+      "normalizedText": "翻訳をを翻訳翻訳ががメモリができません"
+     },
+     "scan": {
+      "score": 100,
+      "normalizedText": "翻訳をを翻訳翻訳ががメモリができません"
+     }
+    },
+    {
+     "text": "を翻訳できせん削除削é除をしましたできません削除の 保存",
+     "index": {
+      "score": 89,
+      "normalizedText": "を翻訳できません削除削除をしましたできません削除の保存"
+     },
+     "scan": {
+      "score": 89,
+      "normalizedText": "を翻訳できません削除削除をしましたできません削除の保存"
+     }
+    },
+    {
+     "text": "の定設定しましたを翻訳が設定しました設定プロジェクト",
+     "index": {
+      "score": 96,
+      "normalizedText": "の設定設定しましたを翻訳が設定しました設定プロジェクト"
+     },
+     "scan": {
+      "score": 96,
+      "normalizedText": "の設定設定しましたを翻訳が設定しました設定プロジェクト"
+     }
+    },
+    {
+     "text": "がでませんできéませんできません削除プロジェクト",
+     "index": {
+      "score": 88,
+      "normalizedText": "がができませんできませんできません削除プロジェクト"
+     },
+     "scan": {
+      "score": 88,
+      "normalizedText": "がができませんできませんできません削除プロジェクト"
+     }
+    },
+    {
+     "text": "のをできませしした",
+     "index": {
+      "score": 81,
+      "normalizedText": "のをできませんしました"
+     },
+     "scan": {
+      "score": 81,
+      "normalizedText": "のをできませんしました"
+     }
+    },
+    {
+     "text": "プロジェトプロジェクト保存プロジェクトメモリメモリメモリプロジェクト",
+     "index": {
+      "score": 97,
+      "normalizedText": "プロジェクトプロジェクト保存プロジェクトメモリメモリメモリプロジェクト"
+     },
+     "scan": {
+      "score": 97,
+      "normalizedText": "プロジェクトプロジェクト保存プロジェクトメモリメモリメモリプロジェクト"
+     }
+    },
+    {
+     "text": "をしまた",
+     "index": {
+      "score": 80,
+      "normalizedText": "をしました"
+     },
+     "scan": {
+      "score": 80,
+      "normalizedText": "をしました"
+     }
+    },
+    {
+     "text": "設定を設定設定メモリxを",
+     "index": {
+      "score": 91,
+      "normalizedText": "設定を設定設定メモリを"
+     },
+     "scan": {
+      "score": 91,
+      "normalizedText": "設定を設定設定メモリを"
+     }
+    },
+    {
+     "text": "が😀が保é存",
+     "index": {
+      "score": 66,
+      "normalizedText": "がが保存"
+     },
+     "scan": {
+      "score": 66,
+      "normalizedText": "がが保存"
+     }
+    },
+    {
+     "text": "プロジェクトメモリプロジェクトフイルプロジェクト",
+     "index": {
+      "score": 96,
+      "normalizedText": "プロジェクトメモリプロジェクトファイルプロジェクト"
+     },
+     "scan": {
+      "score": 96,
+      "normalizedText": "プロジェクトメモリプロジェクトファイルプロジェクト"
+     }
+    },
+    {
+     "text": "できませんeファイル削除しましたをメモリできませんファイル",
+     "index": {
+      "score": 96,
+      "normalizedText": "できませんファイル削除しましたをメモリできませんファイル"
+     },
+     "scan": {
+      "score": 96,
+      "normalizedText": "できませんファイル削除しましたをメモリできませんファイル"
+     }
+    },
+    {
+     "text": "削除プロジェトファイルメモリファイル翻訳翻訳設定",
+     "index": {
+      "score": 96,
+      "normalizedText": "削除プロジェクトファイルメモリファイル翻訳翻訳設定"
+     },
+     "scan": {
+      "score": 96,
+      "normalizedText": "削除プロジェクトファイルメモリファイル翻訳翻訳設定"
+     }
+    },
+    {
+     "text": " がプロeジェクトし まし😀たの",
+     "index": {
+      "score": 80,
+      "normalizedText": "がプロジェクトしましたの"
+     },
+     "scan": {
+      "score": 80,
+      "normalizedText": "がプロジェクトしましたの"
+     }
+    },
+    {
+     "text": "がx翻訳",
+     "index": {
+      "score": 75,
+      "normalizedText": "が翻訳"
+     },
+     "scan": {
+      "score": 75,
+      "normalizedText": "が翻訳"
+     }
+    },
+    {
+     "text": "プロジェクトプロジェクeトをきません設定できませ😀ん",
+     "index": {
+      "score": 88,
+      "normalizedText": "プロジェクトプロジェクトをできません設定できません"
+     },
+     "scan": {
+      "score": 88,
+      "normalizedText": "プロジェクトプロジェクトをできません設定できません"
+     }
+    },
+    {
+     "text": "しましたプロジ クトeファイル",
+     "index": {
+      "score": 86,
+      "normalizedText": "しましたプロジェクトファイル"
+     },
+     "scan": {
+      "score": 86,
+      "normalizedText": "しましたプロジェクトファイル"
+     }
+    },
+    {
+     "text": "ファeイル設定を保存メモリファイルeé保存",
+     "index": {
+      "score": 85,
+      "normalizedText": "ファイル設定を保存メモリファイル保存"
+     },
+     "scan": {
+      "score": 85,
+      "normalizedText": "ファイル設定を保存メモリファイル保存"
+     }
+    },
+    {
+     "text": "éきません",
+     "index": {
+      "score": 66,
+      "normalizedText": "できませんの"
+     },
+     "scan": {
+      "score": 66,
+      "normalizedText": "できませんの"
+     }
+    },
+    {
+     "text": "翻訳削除のできまん削除を保存保存がファイルを",
+     "index": {
+      "score": 95,
+      "normalizedText": "翻訳削除のできません削除を保存保存がファイルを"
+     },
+     "scan": {
+      "score": 95,
+      "normalizedText": "翻訳削除のできません削除を保存保存がファイルを"
+     }
+    },
+    {
+     "text": "削除 のしましたプロジェクトプロジェク削除メモリをがプロジェクト",
+     "index": {
+      "score": 93,
+      "normalizedText": "削除のしましたプロジェクトプロジェクト削除メモリをがプロジェクト"
+     },
+     "scan": {
+      "score": 93,
+      "normalizedText": "削除のしましたプロジェクトプロジェクト削除メモリをがプロジェクト"
+     }
+    },
+    {
+     "text": "できまんの設定削除をプロジェクト翻訳をを",
+     "index": {
+      "score": 95,
+      "normalizedText": "できませんの設定削除をプロジェクト翻訳をを"
+     },
+     "scan": {
+      "score": 95,
+      "normalizedText": "できませんの設定削除をプロジェクト翻訳をを"
+     }
+    },
+    {
+     "text": "メモリプロジェクトしまし たがファイル",
+     "index": {
+      "score": 94,
+      "normalizedText": "メモリプロジェクトしましたがファイル"
+     },
+     "scan": {
+      "score": 94,
+      "normalizedText": "メモリプロジェクトしましたがファイル"
+     }
+    },
+    {
+     "text": "プロジェクトが除",
+     "index": {
+      "score": 88,
+      "normalizedText": "プロジェクトが削除"
+     },
+     "scan": {
+      "score": 88,
+      "normalizedText": "プロジェクトが削除"
+     }
+    },
+    {
+     "text": "削é除ロジェクトファイルメモリファイル翻x訳翻訳設定",
+     "index": {
+      "score": 88,
+      "normalizedText": "削除プロジェクトファイルメモリファイル翻訳翻訳設定"
+     },
+     "scan": {
+      "score": 88,
+      "normalizedText": "削除プロジェクトファイルメモリファイル翻訳翻訳設定"
+     }
+    },
+    {
+     "text": "メモリx でません削除設定メモeリしました",
+     "index": {
+      "score": 80,
+      "normalizedText": "メモリできません削除設定メモリしました"
+     },
+     "scan": {
+      "score": 80,
+      "normalizedText": "メモリできません削除設定メモリしました"
+     }
+    },
+    {
+     "text": "メモできません削除設定メモリしましeた",
+     "index": {
+      "score": 89,
+      "normalizedText": "メモリできません削除設定メモリしました"
+     },
+     "scan": {
+      "score": 89,
+      "normalizedText": "メモリできません削除設定メモリしました"
+     }
+    },
+    {
+     "text": "xできません翻訳",
+     "index": {
+      "score": 87,
+      "normalizedText": "できません翻訳"
+     },
+     "scan": {
+      "score": 87,
+      "normalizedText": "できません翻訳"
+     }
+    },
+    {
+     "text": "がファイeルしましたしました",
+     "index": {
+      "score": 92,
+      "normalizedText": "がファイルしましたしました"
+     },
+     "scan": {
+      "score": 92,
+      "normalizedText": "がファイルしましたしました"
+     }
+    },
+    {
+     "text": "xをしましたしました翻の削除メモリ",
+     "index": {
+      "score": 88,
+      "normalizedText": "をしましたしました翻訳の削除メモリ"
+     },
+     "scan": {
+      "score": 88,
+      "normalizedText": "をしましたしました翻訳の削除メモリ"
+     }
+    },
+    {
+     "text": "をプロジェクトしましたを できませんを",
+     "index": {
+      "score": 94,
+      "normalizedText": "をプロジェクトしましたをできませんを"
+     },
+     "scan": {
+      "score": 94,
+      "normalizedText": "をプロジェクトしましたをできませんを"
+     }
+    },
+    {
+     "text": "翻訳設😀ex定プロジェクト",
+     "index": {
+      "score": 76,
+      "normalizedText": "翻訳設定プロジェクト"
+     },
+     "scan": {
+      "score": 76,
+      "normalizedText": "翻訳設定プロジェクト"
+     }
+    },
+    {
+     "text": "xが削除",
+     "index": {
+      "score": 75,
+      "normalizedText": "が削除"
+     },
+     "scan": {
+      "score": 75,
+      "normalizedText": "が削除"
+     }
+    },
+    {
+     "text": "設定が削除翻訳が削除ファイルx保存をメモリ",
+     "index": {
+      "score": 95,
+      "normalizedText": "設定が削除翻訳が削除ファイル保存をメモリ"
+     },
+     "scan": {
+      "score": 95,
+      "normalizedText": "設定が削除翻訳が削除ファイル保存をメモリ"
+     }
+    },
+    {
+     "text": "削除プロジェトのメリ",
+     "index": {
+      "score": 76,
+      "normalizedText": "削除プロジェクトのをメモリ"
+     },
+     "scan": {
+      "score": 76,
+      "normalizedText": "削除プロジェクトのをメモリ"
+     }
+    },
+    {
+     "text": "éできまんをメモリ",
+     "index": {
+      "score": 77,
+      "normalizedText": "できませんをメモリ"
+     },
+     "scan": {
+      "score": 77,
+      "normalizedText": "できませんをメモリ"
+     }
+    },
+    {
+     "text": "できませんメモリきませんメモリ",
+     "index": {
+      "score": 93,
+      "normalizedText": "できませんメモリできませんメモリ"
+     },
+     "scan": {
+      "score": 93,
+      "normalizedText": "できませんメモリできませんメモリ"
+     }
+    },
+    {
+     "text": "がプロジェクト保存がの翻訳をの",
+     "index": {
+      "score": 100,
+      "normalizedText": "がプロジェクト保存がの翻訳をの"
+     },
+     "scan": {
+      "score": 100,
+      "normalizedText": "がプロジェクト保存がの翻訳をの"
+     }
+    },
+    {
+     "text": "ファイルメモリ保存保存ができませんプ😀ロジェクトの",
+     "index": {
+      "score": 96,
+      "normalizedText": "ファイルメモリ保存保存ができませんプロジェクトの"
+     },
+     "scan": {
+      "score": 96,
+      "normalizedText": "ファイルメモリ保存保存ができませんプロジェクトの"
+     }
+    },
+    {
+     "text": "のメモ😀リ",
+     "index": {
+      "score": 80,
+      "normalizedText": "のメモリ"
+     },
+     "scan": {
+      "score": 80,
+      "normalizedText": "のメモリ"
+     }
+    },
+    {
+     "text": "翻訳プロ ジクト削除設定翻訳プロジェクト",
+     "index": {
+      "score": 90,
+      "normalizedText": "翻訳プロジェクト削除設定翻訳プロジェクト"
+     },
+     "scan": {
+      "score": 90,
+      "normalizedText": "翻訳プロジェクト削除設定翻訳プロジェクト"
+     }
+    },
+    {
+     "text": "がができませんできませんできません削除プロジェクト",
+     "index": {
+      "score": 100,
+      "normalizedText": "がができませんできませんできません削除プロジェクト"
+     },
+     "scan": {
+      "score": 100,
+      "normalizedText": "がができませんできませんできません削除プロジェクト"
+     }
+    },
+    {
+     "text": "ファイル設定",
+     "index": {
+      "score": 100,
+      "normalizedText": "ファイル設定"
+     },
+     "scan": {
+      "score": 100,
+      "normalizedText": "ファイル設定"
+     }
+    },
+    {
+     "text": "削除保存ファイル翻訳のの",
+     "index": {
+      "score": 85,
+      "normalizedText": "削除保存保存ファイル翻訳のの"
+     },
+     "scan": {
+      "score": 85,
+      "normalizedText": "削除保存保存ファイル翻訳のの"
+     }
+    },
+    {
+     "text": "😀できませんしました設定メモリ翻訳ファxイルできま😀せんプロジェクトしました",
+     "index": {
+      "score": 92,
+      "normalizedText": "できませんしました設定メモリ翻訳ファイルできませんプロジェクトしました"
+     },
+     "scan": {
+      "score": 92,
+      "normalizedText": "できませんしました設定メモリ翻訳ファイルできませんプロジェクトしました"
+     }
+    },
+    {
+     "text": "が保存削除しましたプロジェクト保存が保存",
+     "index": {
+      "score": 55,
+      "normalizedText": "がしましたプロジェクト"
+     },
+     "scan": {
+      "score": 55,
+      "normalizedText": "がしましたプロジェクト"
+     }
+    },
+    {
+     "text": "できませんしましたできません翻訳を保存がが",
+     "index": {
+      "score": 51,
+      "normalizedText": "を翻訳できません削除削除をしましたできません削除の保存"
+     },
+     "scan": {
+      "score": 51,
+      "normalizedText": "を翻訳できません削除削除をしましたできません削除の保存"
+     }
+    },
+    {
+     "text": "ファイル翻訳しましたメモリ",
+     "index": {
+      "score": 61,
+      "normalizedText": "ファイルをしました"
+     },
+     "scan": {
+      "score": 61,
+      "normalizedText": "ファイルをしました"
+     }
+    },
+    {
+     "text": "の",
+     "index": {
+      "score": 0,
+      "normalizedText": null
+     },
+     "scan": {
+      "score": 0,
+      "normalizedText": null
+     }
+    },
+    {
+     "text": "プロジェクト設定",
+     "index": {
+      "score": 75,
+      "normalizedText": "プロジェクト翻訳"
+     },
+     "scan": {
+      "score": 75,
+      "normalizedText": "プロジェクト保存"
+     }
+    },
+    {
+     "text": "設定しましたののを翻訳がプロジェクトがを",
+     "index": {
+      "score": 50,
+      "normalizedText": "がしましたプロジェクト"
+     },
+     "scan": {
+      "score": 50,
+      "normalizedText": "がしましたプロジェクト"
+     }
+    },
+    {
+     "text": "を",
+     "index": {
+      "score": 50,
+      "normalizedText": "がを"
+     },
+     "scan": {
+      "score": 50,
+      "normalizedText": "がを"
+     }
+    },
+    {
+     "text": "しましたメモリメモリ",
+     "index": {
+      "score": 53,
+      "normalizedText": "のしました設定メモリ翻訳が"
+     },
+     "scan": {
+      "score": 53,
+      "normalizedText": "のしました設定メモリ翻訳が"
+     }
+    },
+    {
+     "text": "メモリメモリプロジェクトの",
+     "index": {
+      "score": 63,
+      "normalizedText": "保存メモリのメモリプロジェクトをを設定"
+     },
+     "scan": {
+      "score": 63,
+      "normalizedText": "保存メモリのメモリプロジェクトをを設定"
+     }
+    },
+    {
+     "text": "がをファイル保存翻訳",
+     "index": {
+      "score": 70,
+      "normalizedText": "ファイルの保存翻訳"
+     },
+     "scan": {
+      "score": 70,
+      "normalizedText": "ファイルの保存翻訳"
+     }
+    },
+    {
+     "text": "できませんメモリできませんをしましたプロジェクト",
+     "index": {
+      "score": 67,
+      "normalizedText": "できませんメモリを翻訳できません設定翻訳翻訳プロジェクト"
+     },
+     "scan": {
+      "score": 67,
+      "normalizedText": "できませんメモリを翻訳できません設定翻訳翻訳プロジェクト"
+     }
+    },
+    {
+     "text": "が翻訳が削除ファイルしましたプロジェクト",
+     "index": {
+      "score": 60,
+      "normalizedText": "をが設定削除ファイル保存プロジェクト"
+     },
+     "scan": {
+      "score": 60,
+      "normalizedText": "をが設定削除ファイル保存プロジェクト"
+     }
+    },
+    {
+     "text": "ファイル設定保存できません設定プロジェクト保存",
+     "index": {
+      "score": 58,
+      "normalizedText": "ファイル保存しましたできません翻訳プロジェクトの"
+     },
+     "scan": {
+      "score": 58,
+      "normalizedText": "ファイルメモリ保存保存ができませんプロジェクトの"
+     }
+    },
+    {
+     "text": "のファイルが保存の削除ファイルしました削除",
+     "index": {
+      "score": 47,
+      "normalizedText": "をファイル保存できませんしました"
+     },
+     "scan": {
+      "score": 47,
+      "normalizedText": "をファイル保存できませんしました"
+     }
+    },
+    {
+     "text": "をメモリを保存できませんのできませんできませんの",
+     "index": {
+      "score": 62,
+      "normalizedText": "をメモリのできませんできません"
+     },
+     "scan": {
+      "score": 62,
+      "normalizedText": "をメモリのできませんできません"
+     }
+    },
+    {
+     "text": "翻訳削除",
+     "index": {
+      "score": 50,
+      "normalizedText": "設定削除"
+     },
+     "scan": {
+      "score": 50,
+      "normalizedText": "翻訳保存"
+     }
+    },
+    {
+     "text": "翻訳",
+     "index": {
+      "score": 66,
+      "normalizedText": "翻訳を"
+     },
+     "scan": {
+      "score": 66,
+      "normalizedText": "翻訳を"
+     }
+    },
+    {
+     "text": "ファイルしましたできませんしました設定ファイル",
+     "index": {
+      "score": 56,
+      "normalizedText": "ファイルできませんファイル"
+     },
+     "scan": {
+      "score": 56,
+      "normalizedText": "ファイルできませんファイル"
+     }
+    },
+    {
+     "text": "メモリ",
+     "index": {
+      "score": 75,
+      "normalizedText": "のメモリ"
+     },
+     "scan": {
+      "score": 75,
+      "normalizedText": "のメモリ"
+     }
+    },
+    {
+     "text": "保存メモリ削除設定ファイル削除を",
+     "index": {
+      "score": 81,
+      "normalizedText": "保存削除削除設定ファイル削除を"
+     },
+     "scan": {
+      "score": 81,
+      "normalizedText": "保存削除削除設定ファイル削除を"
+     }
+    },
+    {
+     "text": "メモリが削除翻訳",
+     "index": {
+      "score": 62,
+      "normalizedText": "メモリを削除を"
+     },
+     "scan": {
+      "score": 62,
+      "normalizedText": "メモリを削除を"
+     }
+    },
+    {
+     "text": "メモリファイルプロジェクト",
+     "index": {
+      "score": 76,
+      "normalizedText": "翻訳ファイルプロジェクト"
+     },
+     "scan": {
+      "score": 76,
+      "normalizedText": "翻訳ファイルプロジェクト"
+     }
+    },
+    {
+     "text": "翻訳保存プロジェクト",
+     "index": {
+      "score": 80,
+      "normalizedText": "翻訳設定プロジェクト"
+     },
+     "scan": {
+      "score": 80,
+      "normalizedText": "翻訳設定プロジェクト"
+     }
+    },
+    {
+     "text": "プロジェクトメモリ翻訳しました設定できません",
+     "index": {
+      "score": 59,
+      "normalizedText": "プロジェクトメモリが翻訳の設定しました"
+     },
+     "scan": {
+      "score": 59,
+      "normalizedText": "プロジェクトメモリが翻訳の設定しました"
+     }
+    },
+    {
+     "text": "ファイル設定をしましたメモリ保存",
+     "index": {
+      "score": 56,
+      "normalizedText": "ファイルをしました"
+     },
+     "scan": {
+      "score": 56,
+      "normalizedText": "ファイルをしました"
+     }
+    },
+    {
+     "text": "翻訳ファイルがメモリ保存保存設定を翻訳",
+     "index": {
+      "score": 48,
+      "normalizedText": "翻訳削除ファイルしましたメモリ保存設定翻訳削除保存"
+     },
+     "scan": {
+      "score": 48,
+      "normalizedText": "翻訳削除ファイルしましたメモリ保存設定翻訳削除保存"
+     }
+    },
+    {
+     "text": "翻訳の翻訳が",
+     "index": {
+      "score": 83,
+      "normalizedText": "翻訳の翻訳"
+     },
+     "scan": {
+      "score": 83,
+      "normalizedText": "翻訳の翻訳"
+     }
+    },
+    {
+     "text": "できませんメモリ",
+     "index": {
+      "score": 100,
+      "normalizedText": "できませんメモリ"
+     },
+     "scan": {
+      "score": 100,
+      "normalizedText": "できませんメモリ"
+     }
+    },
+    {
+     "text": "削除保存翻訳をプロジェクト",
+     "index": {
+      "score": 61,
+      "normalizedText": "のの保存設定プロジェクト"
+     },
+     "scan": {
+      "score": 61,
+      "normalizedText": "のの保存設定プロジェクト"
+     }
+    },
+    {
+     "text": "がファイル設定翻訳設定",
+     "index": {
+      "score": 54,
+      "normalizedText": "ファイル設定"
+     },
+     "scan": {
+      "score": 54,
+      "normalizedText": "ファイル設定"
+     }
+    },
+    {
+     "text": "メモリ削除",
+     "index": {
+      "score": 100,
+      "normalizedText": "メモリ削除"
+     },
+     "scan": {
+      "score": 100,
+      "normalizedText": "メモリ削除"
+     }
+    },
+    {
+     "text": "ののできません保存が削除削除翻訳保存プロジェクト",
+     "index": {
+      "score": 100,
+      "normalizedText": "ののできません保存が削除削除翻訳保存プロジェクト"
+     },
+     "scan": {
+      "score": 100,
+      "normalizedText": "ののできません保存が削除削除翻訳保存プロジェクト"
+     }
+    },
+    {
+     "text": "削除翻訳設定できません削除翻訳を翻訳がメモリ",
+     "index": {
+      "score": 100,
+      "normalizedText": "削除翻訳設定できません削除翻訳を翻訳がメモリ"
+     },
+     "scan": {
+      "score": 100,
+      "normalizedText": "削除翻訳設定できません削除翻訳を翻訳がメモリ"
+     }
+    },
+    {
+     "text": "ファイル設定しましたをファイルファイル",
+     "index": {
+      "score": 100,
+      "normalizedText": "ファイル設定しましたをファイルファイル"
+     },
+     "scan": {
+      "score": 100,
+      "normalizedText": "ファイル設定しましたをファイルファイル"
+     }
+    },
+    {
+     "text": "ができませんメモリをできませんをファイル",
+     "index": {
+      "score": 100,
+      "normalizedText": "ができませんメモリをできませんをファイル"
+     },
+     "scan": {
+      "score": 100,
+      "normalizedText": "ができませんメモリをできませんをファイル"
+     }
+    },
+    {
+     "text": "保存翻訳メモリ削除翻訳削除しましたできません",
+     "index": {
+      "score": 100,
+      "normalizedText": "保存翻訳メモリ削除翻訳削除しましたできません"
+     },
+     "scan": {
+      "score": 100,
+      "normalizedText": "保存翻訳メモリ削除翻訳削除しましたできません"
+     }
+    },
+    {
+     "text": "メモリ保存設定のメモリ",
+     "index": {
+      "score": 100,
+      "normalizedText": "メモリ保存設定のメモリ"
+     },
+     "scan": {
+      "score": 100,
+      "normalizedText": "メモリ保存設定のメモリ"
+     }
+    },
+    {
+     "text": "が翻訳",
+     "index": {
+      "score": 100,
+      "normalizedText": "が翻訳"
+     },
+     "scan": {
+      "score": 100,
+      "normalizedText": "が翻訳"
+     }
+    },
+    {
+     "text": "ファイルメモリのできませんを削除削除保存がメモリ",
+     "index": {
+      "score": 100,
+      "normalizedText": "ファイルメモリのできませんを削除削除保存がメモリ"
+     },
+     "scan": {
+      "score": 100,
+      "normalizedText": "ファイルメモリのできませんを削除削除保存がメモリ"
+     }
+    },
+    {
+     "text": "の設定が設定",
+     "index": {
+      "score": 100,
+      "normalizedText": "の設定が設定"
+     },
+     "scan": {
+      "score": 100,
+      "normalizedText": "の設定が設定"
+     }
+    },
+    {
+     "text": "メモリ",
+     "index": {
+      "score": 75,
+      "normalizedText": "のメモリ"
+     },
+     "scan": {
+      "score": 75,
+      "normalizedText": "のメモリ"
+     }
+    },
+    {
+     "text": "の",
+     "index": {
+      "score": 0,
+      "normalizedText": null
+     },
+     "scan": {
+      "score": 0,
+      "normalizedText": null
+     }
+    },
+    {
+     "text": "の",
+     "index": {
+      "score": 0,
+      "normalizedText": null
+     },
+     "scan": {
+      "score": 0,
+      "normalizedText": null
+     }
+    },
+    {
+     "text": "設定",
+     "index": {
+      "score": 66,
+      "normalizedText": "設定の"
+     },
+     "scan": {
+      "score": 66,
+      "normalizedText": "設定の"
+     }
+    },
+    {
+     "text": "プロジェクト",
+     "index": {
+      "score": 75,
+      "normalizedText": "プロジェクト保存"
+     },
+     "scan": {
+      "score": 75,
+      "normalizedText": "プロジェクト翻訳"
+     }
+    },
+    {
+     "text": "プロジェクト",
+     "index": {
+      "score": 75,
+      "normalizedText": "プロジェクト保存"
+     },
+     "scan": {
+      "score": 75,
+      "normalizedText": "プロジェクト翻訳"
+     }
+    },
+    {
+     "text": "の",
+     "index": {
+      "score": 0,
+      "normalizedText": null
+     },
+     "scan": {
+      "score": 0,
+      "normalizedText": null
+     }
+    },
+    {
+     "text": "保存",
+     "index": {
+      "score": 66,
+      "normalizedText": "を保存"
+     },
+     "scan": {
+      "score": 66,
+      "normalizedText": "を保存"
+     }
+    },
+    {
+     "text": "保存",
+     "index": {
+      "score": 66,
+      "normalizedText": "を保存"
+     },
+     "scan": {
+      "score": 66,
+      "normalizedText": "を保存"
+     }
+    },
+    {
+     "text": "設定",
+     "index": {
+      "score": 66,
+      "normalizedText": "設定の"
+     },
+     "scan": {
+      "score": 66,
+      "normalizedText": "設定の"
+     }
+    }
+   ]
+  }
+ ]
+}

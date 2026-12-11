@@ -81,6 +81,7 @@ export * from "./schema/ota";
 
 export * from "./schema/reporting";
 export * from "./schema/job-change-events";
+export * from "./schema/memory-match-checkpoints";
 export * from "./schema/outbound-webhooks";
 export * from "./schema/user-preferences";
 export * from "./schema/user-editor-layouts";

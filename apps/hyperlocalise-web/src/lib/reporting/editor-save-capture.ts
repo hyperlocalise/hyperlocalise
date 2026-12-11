@@ -518,6 +518,7 @@ async function recordSaves(
         sourceTexts: texts,
       },
       memoryCache,
+      signal,
     );
   }
   for (const group of ordered) {

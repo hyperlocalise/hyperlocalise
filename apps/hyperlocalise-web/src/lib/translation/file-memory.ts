@@ -33,7 +33,10 @@ import { isSameAsSourceMemoryPrefill } from "@/lib/projects/translations/should-
 import type { MemoryMatch } from "@/lib/reporting/memory-match-index";
 import { findBestMemoryMatches } from "@/lib/reporting/memory-matches";
 import { EXACT_MEMORY_MATCH_SCORE } from "@/lib/translation/memory-match-score";
-import { normalizeTranslationMemorySourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
+import {
+  isMemoryLookupSized,
+  normalizeTranslationMemorySourceText,
+} from "@/lib/translation/normalizeTranslationMemorySourceText";
 
 export type FileTranslationMemoryReuseResult = {
   prefilled: Record<string, string>;
@@ -70,7 +73,6 @@ export const FILE_TRANSLATION_MEMORY_MAX_NORMALIZED_BYTES = 2000;
  * No memory entry's normalized source can be longer than the btree index allows, so longer
  * strings are not looked up: they cannot match, and they would only bloat the lookup's bind values.
  */
-const MEMORY_LOOKUP_MAX_NORMALIZED_BYTES = 2712;
 const MEMORY_LOOKUP_BATCH_SIZE = 500;
 
 function chunkItems<T>(items: readonly T[], size: number): T[][] {
@@ -84,10 +86,6 @@ function chunkItems<T>(items: readonly T[], size: number): T[][] {
 
 function sourceTextHash(sourceText: string) {
   return createHash("sha256").update(sourceText, "utf8").digest("hex");
-}
-
-function isLookupSized(normalizedSourceText: string) {
-  return Buffer.byteLength(normalizedSourceText, "utf8") <= MEMORY_LOOKUP_MAX_NORMALIZED_BYTES;
 }
 
 type MemoryLookupRow = {
@@ -143,6 +141,8 @@ export class FileTranslationMemoryStore {
      * text. Given, the memory is not scanned again: a text missing from it has no fuzzy match.
      */
     fuzzyMatches?: ReadonlyMap<string, MemoryMatch>;
+    /** Bounds the wait for fuzzy matching when `fuzzyMatches` is not given. */
+    signal?: AbortSignal;
   }): Promise<FileTranslationMemoryReuseResult> {
     const units = Object.entries(input.sourceEntries)
       .map(([key, sourceText]) => ({
@@ -151,7 +151,8 @@ export class FileTranslationMemoryStore {
         normalizedSourceText: normalizeTranslationMemorySourceText(sourceText),
       }))
       .filter(
-        (unit) => unit.sourceText.trim().length > 0 && isLookupSized(unit.normalizedSourceText),
+        (unit) =>
+          unit.sourceText.trim().length > 0 && isMemoryLookupSized(unit.normalizedSourceText),
       );
     if (units.length === 0) {
       return emptyFileTranslationMemoryReuseResult();
@@ -213,7 +214,9 @@ export class FileTranslationMemoryStore {
     }
     const best =
       input.fuzzyMatches ??
-      (await findBestMemoryMatches(lookup, [...new Set(remaining.map((unit) => unit.sourceText))]));
+      (await findBestMemoryMatches(lookup, [...new Set(remaining.map((unit) => unit.sourceText))], {
+        signal: input.signal,
+      }));
     const wanted = new Set<string>();
     for (const match of best.values()) {
       if (match.score >= threshold && match.normalizedText) wanted.add(match.normalizedText);
@@ -286,7 +289,8 @@ export class FileTranslationMemoryStore {
       ...new Set(
         input.sourceTexts.filter(
           (text) =>
-            text.trim().length > 0 && isLookupSized(normalizeTranslationMemorySourceText(text)),
+            text.trim().length > 0 &&
+            isMemoryLookupSized(normalizeTranslationMemorySourceText(text)),
         ),
       ),
     ];

@@ -461,7 +461,11 @@ describe("reporting capture", () => {
     const cache = new MemoryScoreCache();
     const selects = vi.spyOn(db, "select");
 
-    const first = await scoreAgainstMemory({ ...input, sourceTexts: ["Hello world"] }, { cache });
+    // An exact match is looked up without loading the memory; the close one loads it.
+    const first = await scoreAgainstMemory(
+      { ...input, sourceTexts: ["Hello world", "Hello wrld"] },
+      { cache },
+    );
     const loadsAfterFirst = selects.mock.calls.length;
     const second = await scoreAgainstMemory(
       { ...input, sourceTexts: ["Hello worlds", "Hello", "world", "Hello there world"] },
