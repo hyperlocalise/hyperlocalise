@@ -19,7 +19,6 @@ import { workosAuthMiddleware } from "@/api/auth/workos";
 import { createRequestBodyLimitMiddleware } from "@/api/middleware/request-body-limit";
 import { badRequestResponse, payloadTooLargeResponse } from "@/api/response.schema";
 import { db, schema } from "@/lib/database/client";
-import { getFileStorageAdapter } from "@/lib/file-storage/get-file-storage-adapter";
 import { getStoredFileStore } from "@/lib/file-storage/stored-file-store";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
 import { createStoredFile } from "@/lib/file-storage/records";
@@ -103,7 +102,7 @@ export function createFileRoutes(options: CreateFileRoutesOptions = {}) {
         projectId = project.id;
       }
 
-      const adapter = options.fileStorageAdapter ?? getFileStorageAdapter();
+      const adapter = options.fileStorageAdapter;
       const storedFile = await createStoredFile({
         organizationId: orgId,
         projectId,

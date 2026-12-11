@@ -3775,7 +3775,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           return projectNotFoundResponse(c);
         }
 
-        const adapter = options.fileStorageAdapter ?? getFileStorageAdapter();
+        const adapter = options.fileStorageAdapter;
         const organizationSlug =
           c.var.auth.organization.slug ?? c.var.auth.organization.localOrganizationId;
         const file = await getProjectFileDetail({

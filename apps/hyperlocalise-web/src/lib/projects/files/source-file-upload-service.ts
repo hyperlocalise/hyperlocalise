@@ -14,10 +14,10 @@ import { and, eq } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
-import { getFileStorageAdapter } from "@/lib/file-storage/get-file-storage-adapter";
 import {
   createRepositorySourceFileVersion,
   createStoredFile,
+  discardStoredFile,
   getStoredFileContent,
 } from "@/lib/file-storage/records";
 import { createLogger } from "@/lib/log";
@@ -171,7 +171,7 @@ async function uploadNativeSourceFile(
     });
   }
 
-  const adapter = input.fileStorageAdapter ?? getFileStorageAdapter();
+  const adapter = input.fileStorageAdapter;
   const file = input.file;
   const existingStoredFile = "storedFile" in file ? file.storedFile : null;
   let uploadedFile: typeof schema.storedFiles.$inferSelect | null = null;
@@ -227,7 +227,7 @@ async function uploadNativeSourceFile(
     })
     .catch(async (error) => {
       if (uploadedFile && !existingStoredFile) {
-        await adapter.delete({ keyOrUrl: uploadedFile.storageKey }).catch(() => {});
+        await discardStoredFile(uploadedFile, { adapter });
       }
       throw error;
     });

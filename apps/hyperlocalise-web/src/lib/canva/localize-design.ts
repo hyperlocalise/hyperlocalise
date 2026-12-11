@@ -20,7 +20,6 @@ import {
 } from "@/api/auth/api-key-access";
 import { db, schema } from "@/lib/database/client";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
-import { getFileStorageAdapter } from "@/lib/file-storage/get-file-storage-adapter";
 import {
   createRepositorySourceFileVersion,
   createStoredFile,
@@ -802,7 +801,7 @@ export async function collectCanvaDesign(input: {
 
   const designSlug = slugifyCanvaDesignTitle(input.designTitle, input.designId);
   const collectBatchId = randomUUID();
-  const adapter = input.fileStorageAdapter ?? getFileStorageAdapter();
+  const adapter = input.fileStorageAdapter;
   const pages: CollectedCanvaPageFile[] = [];
 
   for (const [pageIndex, pageSegments] of grouped) {

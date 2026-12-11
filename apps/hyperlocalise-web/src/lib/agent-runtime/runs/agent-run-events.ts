@@ -17,6 +17,7 @@ import { addInteractionMessage } from "@/lib/conversations/interactions";
 import { db, schema } from "@/lib/database/client";
 import { getStoredFileStore } from "@/lib/file-storage/stored-file-store";
 import { createStoredFile } from "@/lib/file-storage/records";
+import { storedFileAppUrlFor } from "@/lib/file-storage/stored-file-app-url";
 import { createLogger, serializeErrorForLog } from "@/lib/log";
 
 const logger = createLogger("agent-run-events");
@@ -134,12 +135,14 @@ async function persistPostFiles(interactionId: string, files: PostableFile[]) {
       : new Error("failed to store agent post file");
   }
 
-  return storedFiles.map((file) => ({
-    id: file.id,
-    filename: file.filename,
-    contentType: file.contentType,
-    url: file.downloadUrl ?? file.storageUrl,
-  }));
+  return Promise.all(
+    storedFiles.map(async (file) => ({
+      id: file.id,
+      filename: file.filename,
+      contentType: file.contentType,
+      url: await storedFileAppUrlFor(file),
+    })),
+  );
 }
 
 async function cleanupStoredFiles(storedFiles: Array<typeof schema.storedFiles.$inferSelect>) {

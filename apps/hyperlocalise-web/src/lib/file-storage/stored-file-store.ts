@@ -86,6 +86,15 @@ export function createAdapterStoredFileStore(adapter: FileStorageAdapter): Store
   };
 }
 
+/**
+ * The object adapter to write through instead of go-svc: the one a test passed, or the
+ * in-memory adapter under test. Null in the running app, where go-svc stores every file.
+ */
+export function localFileStorageAdapter(adapter?: FileStorageAdapter): FileStorageAdapter | null {
+  if (adapter) return adapter;
+  return isTestEnv ? getFileStorageAdapter() : null;
+}
+
 let goSvcStore: StoredFileStore | null = null;
 
 /**
