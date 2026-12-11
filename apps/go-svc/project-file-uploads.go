@@ -115,10 +115,22 @@ func (api *projectAPI) forwardStoredFileAction(r *http.Request, actor projectAct
 		return nil, 0, err
 	}
 	result, status, err := callProjectWorkflow(r.Context(), action, workflowPayload(actor, projectID, body))
-	if record != nil && (err != nil || transient) {
+	if record != nil && removeStoredFileAfterWorkflow(err, transient) {
 		api.removeStoredFile(*record)
 	}
 	return result, status, err
+}
+
+// removeStoredFileAfterWorkflow says whether a file stored for a workflow action can go once
+// the action returns. The web app may have committed a file version or queued an import that
+// points at the file even when its answer is lost (stored_file_id cascades on delete), so the
+// file goes only when the web app definitely refused the action, or when a transient action
+// finished with it. A file kept after an unknown outcome is at worst an orphan.
+func removeStoredFileAfterWorkflow(err error, transient bool) bool {
+	if err != nil {
+		return workflowRejected(err)
+	}
+	return transient
 }
 
 // storeProjectFileFromBody stores the file a request names by uploadId or carries as

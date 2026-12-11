@@ -83,6 +83,10 @@ type projectError struct {
 	status        int
 	code, message string
 	details       map[string]any
+	// workflowRejected marks a web app workflow call that definitely did not run: it was
+	// never sent, or the web app answered with a 4xx. Any other failure leaves the outcome
+	// unknown.
+	workflowRejected bool
 }
 
 func (e *projectError) Error() string { return e.code }
