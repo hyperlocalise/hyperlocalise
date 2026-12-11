@@ -377,6 +377,53 @@ describe("applyXlsxTranslations", () => {
       expect(sheet.F1?.v).toBe("fr");
     });
 
+    function targetsOnlyTemplate() {
+      return buildXlsxFixture([
+        {
+          name: "Requests",
+          cells: {
+            A1: "key",
+            B1: "en_us",
+            C1: "fr",
+            A2: "promo.cta",
+            B2: "Join now",
+            C2: "Ancien CTA",
+            A3: "promo.legal",
+            B3: "Terms apply.",
+          },
+        },
+      ]);
+    }
+
+    it("writes the mapped column when the settings map only target columns", async () => {
+      const out = await apply({
+        template: targetsOnlyTemplate(),
+        values: { "promo.cta": "Rejoignez-nous", "promo.legal": "Conditions applicables." },
+        sourceLocale: "en-US",
+        targetLocale: "fr",
+        importOptions: { columns: { targets: { fr: 3 } } },
+      });
+      const sheet = XLSX.read(out, { type: "array" }).Sheets.Requests!;
+      expect(sheet.D2?.v).toBe("Rejoignez-nous");
+      expect(sheet.D3?.v).toBe("Conditions applicables.");
+      // The column headed "fr" is not the mapped one, and no column is appended.
+      expect(sheet.C2?.v).toBe("Ancien CTA");
+      expect(sheet.C3).toBeUndefined();
+      expect(sheet.E1).toBeUndefined();
+      expect([sheet.A2?.v, sheet.B2?.v]).toEqual(["promo.cta", "Join now"]);
+    });
+
+    it("refuses a target mapped onto a column the first row names as a role", async () => {
+      const result = await applyXlsxTranslations({
+        template: targetsOnlyTemplate(),
+        values: { "promo.cta": "Rejoignez-nous" },
+        sourceLocale: "en-US",
+        targetLocale: "fr",
+        importOptions: { columns: { targets: { fr: 0 } } },
+      });
+      expect(isOk(result)).toBe(false);
+    });
+
     it("refuses a target mapped onto the source column", async () => {
       const result = await applyXlsxTranslations({
         template: headerlessTemplate(),

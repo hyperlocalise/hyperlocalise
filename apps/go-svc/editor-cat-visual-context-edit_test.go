@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -186,6 +187,29 @@ func TestEditorCatVisualContextReplaceKeepsBindingsAndQueuesRelocation(t *testin
 
 	again := editorCatRequestScope(api, scope, http.MethodPost, finalizePath, finalizeBody)
 	require.Equal(t, http.StatusConflict, again.Code, again.Body.String())
+
+	// A concurrent retry that loses the swap must not delete the image the winner committed.
+	request := httptest.NewRequestWithContext(t.Context(), http.MethodPost, finalizePath, nil)
+	actor := editorCatActor{userID: scope.UserID, organizationID: scope.OrganizationID}
+	project := editorCatProject{ID: scope.ProjectID}
+	changed := editorCatFailure(409, "visual_context_screenshot_changed", "changed")
+	err = api.discardVisualContextReplacement(request, actor, project, screenshotID, "r2-primary", newKey, changed)
+	var failure *editorCatError
+	require.ErrorAs(t, err, &failure)
+	require.Equal(t, "visual_context_replacement_already_applied", failure.code)
+	_, err = store.Stat(t.Context(), newKey)
+	require.NoError(t, err, "the screenshot's image must survive")
+
+	// An upload the screenshot does not point at is still dropped.
+	orphanKey := newKey + "-orphan"
+	_, _, err = api.objects.Put(t.Context(), objectstore.PutInput{
+		Key: orphanKey, Body: bytes.NewReader(payload), Size: int64(len(payload)), ContentType: "image/png", IfAbsent: true,
+	})
+	require.NoError(t, err)
+	err = api.discardVisualContextReplacement(request, actor, project, screenshotID, "r2-primary", orphanKey, changed)
+	require.ErrorIs(t, err, changed)
+	_, err = store.Stat(t.Context(), orphanKey)
+	require.ErrorIs(t, err, objectstore.ErrNotFound)
 }
 
 func TestEditorCatVisualContextReplaceRejectsInvalidImage(t *testing.T) {
