@@ -116,6 +116,9 @@ export async function storeSlackFileAttachments(input: StoreSlackFileAttachments
       },
     });
     const url = await storedFileAppUrlFor(file);
+    if (!url) {
+      throw new Error(`Stored Slack file ${file.id} has no retrievable URL`);
+    }
 
     storedFiles.push({
       id: file.id,

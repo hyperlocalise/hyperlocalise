@@ -205,7 +205,9 @@ describe("postCatBilingualImport", () => {
 
   it("reads a storage failure as the fallback message", async () => {
     const { client } = bilingualClient({ import: {} });
-    const putFails = vi.fn(async () => new Response(null, { status: 403 })) as unknown as typeof fetch;
+    const putFails = vi.fn(
+      async () => new Response(null, { status: 403 }),
+    ) as unknown as typeof fetch;
 
     await expect(
       postCatBilingualImport(

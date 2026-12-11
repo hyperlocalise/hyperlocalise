@@ -597,7 +597,11 @@ async function importStoredFileOf(
 }
 
 /** The source file go-svc stored for this upload. */
-async function uploadedFileOf(organizationId: string, projectId: string, payload: Record<string, unknown>) {
+async function uploadedFileOf(
+  organizationId: string,
+  projectId: string,
+  payload: Record<string, unknown>,
+) {
   const storedFileId = asString(payload.storedFileId);
   const storedFile = storedFileId
     ? await loadProjectImportStoredFile({ organizationId, projectId, storedFileId })

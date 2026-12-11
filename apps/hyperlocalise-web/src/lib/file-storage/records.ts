@@ -20,7 +20,6 @@ import {
 } from "@/lib/projects/branches/project-branch-name";
 
 import type { FileStorageAdapter } from "./types";
-import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
 
 import { getStoredFileStore, localFileStorageAdapter } from "./stored-file-store";
 
@@ -235,6 +234,7 @@ export async function createStoredFile(input: CreateStoredFileInput) {
 }
 
 async function createStoredFileThroughGoSvc(input: CreateStoredFileInput) {
+  const { createGoSvcServerClient } = await import("@/lib/go-svc/go-svc-server-client");
   const created = await createGoSvcServerClient().storedFile.create({
     id: input.id,
     organizationId: input.organizationId,

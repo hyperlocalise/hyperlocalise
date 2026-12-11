@@ -174,9 +174,7 @@ export async function queueTranslationFileImport(
 /** Imports a bilingual file exported from the Content Editor into one locale. */
 export async function importBilingualFile(
   input: ProjectFileImportInput,
-): Promise<
-  Result<Awaited<ReturnType<typeof importCatBilingualRows>>, ProjectFileImportError>
-> {
+): Promise<Result<Awaited<ReturnType<typeof importCatBilingualRows>>, ProjectFileImportError>> {
   if (!input.targetLocales.includes(input.locale)) {
     return failure(400, "invalid_target_locale", "Locale is not a target locale of this project.");
   }
@@ -237,7 +235,11 @@ export async function importBilingualFile(
     return failure(400, "empty_bilingual_file", "The bilingual file does not contain any strings.");
   }
   if (rows.length > maxCatFilteredExportSegments) {
-    return failure(400, "too_many_bilingual_rows", "The bilingual file has more than 5,000 strings.");
+    return failure(
+      400,
+      "too_many_bilingual_rows",
+      "The bilingual file has more than 5,000 strings.",
+    );
   }
 
   try {

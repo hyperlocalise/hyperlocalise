@@ -15,7 +15,7 @@
 import Link from "next/link";
 import { useQueries } from "@tanstack/react-query";
 import { ArrowRightIcon, CheckCircleIcon, WarningCircleIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
+import { FormattedMessage, type IntlShape } from "react-intl";
 import { toast } from "sonner";
 
 import { Spinner } from "@/components/ui/spinner";
@@ -65,7 +65,6 @@ export function useTranslationImportRows(input: {
   projectId: string;
   imports: readonly StartedTranslationImport[];
 }): { rows: TranslationImportRow[]; phase: TranslationImportsPhase } {
-  const intl = useIntl();
   const { client: goSvcClient } = useGoSvcClient();
   const queries = useQueries({
     queries: input.imports.map((started) => ({

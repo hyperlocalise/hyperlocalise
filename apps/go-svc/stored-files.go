@@ -232,7 +232,7 @@ func (s *storedFileService) Create(ctx context.Context, input storedFileCreateIn
 	}
 
 	id := strings.TrimSpace(input.ID)
-	keyID := id
+	var keyID string
 	if id == "" {
 		id = "file_" + uuid.NewString()
 		keyID = id

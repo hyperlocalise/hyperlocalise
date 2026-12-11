@@ -22,10 +22,7 @@ import type {
   WorkspaceFileRecord,
 } from "@/api/routes/project/project.schema";
 import { db, schema } from "@/lib/database/client";
-import {
-  getStoredFileStore,
-  type StoredFileLocator,
-} from "@/lib/file-storage/stored-file-store";
+import { getStoredFileStore, type StoredFileLocator } from "@/lib/file-storage/stored-file-store";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
 import { normalizeSourcePath } from "@/lib/file-storage/records";
 import { normalizeProjectFileContent } from "@/lib/projects/files/project-file-content";

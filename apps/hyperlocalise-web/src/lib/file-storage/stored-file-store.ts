@@ -10,7 +10,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
 import type { GoSvcStoredFileApi } from "@/lib/go-svc/go-svc-stored-file-api";
 
 import { getFileStorageAdapter } from "./get-file-storage-adapter";
@@ -98,12 +97,29 @@ export function localFileStorageAdapter(adapter?: FileStorageAdapter): FileStora
 let goSvcStore: StoredFileStore | null = null;
 
 /**
+ * The go-svc store, loading the server client on first use: importing it reads the
+ * server env, which modules that only import this file should not need.
+ */
+function lazyGoSvcStoredFileStore(): StoredFileStore {
+  let store: Promise<StoredFileStore> | null = null;
+  const load = () =>
+    (store ??= import("@/lib/go-svc/go-svc-server-client").then(({ createGoSvcServerClient }) =>
+      createGoSvcStoredFileStore(createGoSvcServerClient().storedFile),
+    ));
+  return {
+    read: async (file, options) => (await load()).read(file, options),
+    delete: async (file) => (await load()).delete(file),
+    downloadUrl: async (file, options) => (await load()).downloadUrl(file, options),
+  };
+}
+
+/**
  * The stored file store. Pass a test adapter to read from it instead of go-svc.
  */
 export function getStoredFileStore(adapter?: FileStorageAdapter): StoredFileStore {
   if (adapter) return createAdapterStoredFileStore(adapter);
   if (isTestEnv) return createAdapterStoredFileStore(getFileStorageAdapter());
-  goSvcStore ??= createGoSvcStoredFileStore(createGoSvcServerClient().storedFile);
+  goSvcStore ??= lazyGoSvcStoredFileStore();
   return goSvcStore;
 }
 

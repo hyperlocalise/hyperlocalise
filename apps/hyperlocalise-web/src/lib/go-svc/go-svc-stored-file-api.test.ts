@@ -15,7 +15,10 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { DEFAULT_GO_SVC_BASE_URL, GoSvcClientError, GoSvcRequest } from "./go-svc-request";
 import { GoSvcStoredFileApi, uploadFileThroughGoSvc } from "./go-svc-stored-file-api";
 
-function storedFileApi(fetchMock: ReturnType<typeof vi.fn>, auth: "service" | "session" = "service") {
+function storedFileApi(
+  fetchMock: ReturnType<typeof vi.fn>,
+  auth: "service" | "session" = "service",
+) {
   return new GoSvcStoredFileApi(
     new GoSvcRequest({
       ...(auth === "service"

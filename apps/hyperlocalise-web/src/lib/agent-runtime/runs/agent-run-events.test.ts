@@ -59,6 +59,12 @@ vi.mock("@/lib/file-storage/records", () => ({
   createStoredFile: createStoredFileMock,
 }));
 
+vi.mock("@/lib/file-storage/stored-file-app-url", () => ({
+  storedFileAppUrlFor: vi.fn(
+    async (file: { id: string }) => `/api/orgs/acme/files/${encodeURIComponent(file.id)}`,
+  ),
+}));
+
 vi.mock("@/lib/log", () => ({
   createLogger: vi.fn(() => ({
     child: vi.fn(),
@@ -192,7 +198,7 @@ describe("wrapThreadPostForInteraction", () => {
           id: "file_123",
           filename: "banner-fr.webp",
           contentType: "image/webp",
-          url: "https://files.example/banner-fr.webp?download=1",
+          url: "/api/orgs/acme/files/file_123",
         },
       ],
       interactionId: "interaction_123",

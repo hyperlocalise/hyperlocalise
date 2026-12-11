@@ -102,7 +102,11 @@ export class GoSvcStoredFileApi {
   async read(
     ref: GoSvcStoredFileRef,
     options: { signal?: AbortSignal } = {},
-  ): Promise<{ body: ReadableStream<Uint8Array>; contentType: string | null; etag: string | null } | null> {
+  ): Promise<{
+    body: ReadableStream<Uint8Array>;
+    contentType: string | null;
+    etag: string | null;
+  } | null> {
     const response = await this.request.response("/internal/stored-files/read", {
       method: "POST",
       body: ref,

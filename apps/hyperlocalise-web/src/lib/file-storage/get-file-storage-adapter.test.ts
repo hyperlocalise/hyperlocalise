@@ -10,6 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import path from "node:path";
+
 import { describe, expect, it } from "vite-plus/test";
 
 import { getFileStorageAdapter } from "./get-file-storage-adapter";
@@ -30,18 +33,19 @@ describe("getFileStorageAdapter", () => {
 });
 
 describe("web app dependencies", () => {
-  it("does not reach object storage from the web app", async () => {
-    const { readFileSync, readdirSync, statSync } = await import("node:fs");
-    const { join } = await import("node:path");
-    const root = join(process.cwd(), "src");
+  it("does not reach object storage from the web app", () => {
+    const root = path.join(process.cwd(), "src");
     const offenders: string[] = [];
     const walk = (dir: string) => {
       for (const name of readdirSync(dir)) {
-        const path = join(dir, name);
-        if (statSync(path).isDirectory()) {
-          walk(path);
-        } else if (/\.(ts|tsx)$/.test(name) && /from "@vercel\/blob/.test(readFileSync(path, "utf8"))) {
-          offenders.push(path.slice(root.length + 1));
+        const file = path.join(dir, name);
+        if (statSync(file).isDirectory()) {
+          walk(file);
+        } else if (
+          /\.(ts|tsx)$/.test(name) &&
+          /from "@vercel\/blob/.test(readFileSync(file, "utf8"))
+        ) {
+          offenders.push(file.slice(root.length + 1));
         }
       }
     };

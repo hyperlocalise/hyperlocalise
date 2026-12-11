@@ -36,7 +36,10 @@ describe("createGoSvcStoredFileStore", () => {
     const store = createGoSvcStoredFileStore(api);
 
     await expect(store.read(file)).resolves.toBeNull();
-    expect(api.read).toHaveBeenCalledWith({ organizationId: "org_1", storedFileId: "file_1" }, undefined);
+    expect(api.read).toHaveBeenCalledWith(
+      { organizationId: "org_1", storedFileId: "file_1" },
+      undefined,
+    );
 
     await store.downloadUrl(file, { expiresInSeconds: 60 });
     expect(api.downloadUrl).toHaveBeenCalledWith({

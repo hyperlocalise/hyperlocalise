@@ -12,7 +12,7 @@
  */
 import { eq } from "drizzle-orm";
 
-import { db, schema } from "@/lib/database/client";
+import type { schema } from "@/lib/database/client";
 
 type LinkableStoredFile = Pick<
   typeof schema.storedFiles.$inferSelect,
@@ -44,6 +44,8 @@ export async function storedFileAppUrlFor(
 }
 
 async function organizationSlugOf(organizationId: string): Promise<string | null> {
+  // Loaded here so modules that only build links do not need the database env.
+  const { db, schema } = await import("@/lib/database/client");
   const [organization] = await db
     .select({ slug: schema.organizations.slug })
     .from(schema.organizations)

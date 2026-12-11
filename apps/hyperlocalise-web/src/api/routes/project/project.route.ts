@@ -237,7 +237,6 @@ import {
   projectFileImportSettingsQuerySchema,
   updateProjectFileImportSettingsBodySchema,
   projectFileStringContextBodySchema,
-  projectFileTranslationImportParamsSchema,
   projectFileTranslationDownloadQuerySchema,
   projectFileProgressQuerySchema,
   projectFilesQuerySchema,
@@ -563,16 +562,6 @@ const validateProjectParams = validator("param", (value, c) => {
       "project id param validation failed",
     );
     return projectNotFoundResponse(c);
-  }
-
-  return parsed.data;
-});
-
-const validateProjectFileTranslationImportParams = validator("param", (value, c) => {
-  const parsed = projectFileTranslationImportParamsSchema.safeParse(value);
-
-  if (!parsed.success) {
-    return invalidProjectPayloadResponse(c);
   }
 
   return parsed.data;
