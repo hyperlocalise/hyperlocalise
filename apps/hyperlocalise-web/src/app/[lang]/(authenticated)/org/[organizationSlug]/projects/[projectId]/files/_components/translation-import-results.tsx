@@ -19,6 +19,8 @@ import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import { toast } from "sonner";
 
 import { Spinner } from "@/components/ui/spinner";
+import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
   isTranslationFileImportFinished,
   type TranslationFileImportRecord,
@@ -64,6 +66,7 @@ export function useTranslationImportRows(input: {
   imports: readonly StartedTranslationImport[];
 }): { rows: TranslationImportRow[]; phase: TranslationImportsPhase } {
   const intl = useIntl();
+  const { client: goSvcClient } = useGoSvcClient();
   const queries = useQueries({
     queries: input.imports.map((started) => ({
       queryKey: translationImportQueryKey(
@@ -72,11 +75,10 @@ export function useTranslationImportRows(input: {
         started.importId ?? started.key,
       ),
       queryFn: () =>
-        fetchTranslationImport({
+        fetchTranslationImport(goSvcClient, {
           organizationSlug: input.organizationSlug,
           projectId: input.projectId,
           importId: started.importId as string,
-          fallbackMessage: intl.formatMessage(messages.failedImport),
         }),
       enabled: Boolean(started.importId),
       refetchInterval: (query: { state: { data?: TranslationFileImportRecord } }) =>
@@ -225,6 +227,7 @@ export function TranslationImportsTitleIcon({ phase }: { phase: TranslationImpor
  * rather than React state, so it outlives the dialog.
  */
 export function watchTranslationImportsInBackground(input: {
+  client: Pick<GoSvcClient, "project">;
   organizationSlug: string;
   projectId: string;
   imports: readonly StartedTranslationImport[];
@@ -240,11 +243,10 @@ export function watchTranslationImportsInBackground(input: {
 
   const tick = async () => {
     for (const [importId, started] of pending) {
-      const record = await fetchTranslationImport({
+      const record = await fetchTranslationImport(input.client, {
         organizationSlug: input.organizationSlug,
         projectId: input.projectId,
         importId,
-        fallbackMessage: input.intl.formatMessage(messages.failedImport),
       }).catch(() => null);
       if (!record || !isTranslationFileImportFinished(record.state)) continue;
 

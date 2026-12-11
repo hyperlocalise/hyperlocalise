@@ -11,8 +11,8 @@
  * Version 2.0 or later.
  */
 import { isContentEditorAllFilesSourcePath } from "@/lib/projects/content-editor-all-files";
-import { readApiResponseError } from "@/lib/api-error";
-import { setProjectUploadFile } from "@/lib/projects/files/staged-upload-client";
+import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
+import { uploadProjectFile } from "@/lib/projects/files/project-upload-client";
 
 import type { TranslationImportStatus } from "@/lib/projects/files/translation-file-import-state-schema";
 
@@ -85,57 +85,49 @@ export function groupCatBilingualImportEntries(input: {
   return { entriesByPath, skipped };
 }
 
-export function catBilingualImportApiPath(organizationSlug: string, projectId: string) {
-  return `/api/orgs/${encodeURIComponent(organizationSlug)}/projects/${encodeURIComponent(projectId)}/files/bilingual/import`;
-}
-
-export async function postCatBilingualImport(input: {
-  organizationSlug: string;
-  projectId: string;
-  sourcePath: string;
-  locale: string;
-  file: File;
-  fallbackMessage: string;
-  /** Native version branch; omit for the default branch. */
-  branch?: string | null;
-  /** What the import does with each row; the server approves changed rows when omitted. */
-  status?: TranslationImportStatus;
-}): Promise<CatBilingualImportCounts> {
-  const form = new FormData();
-  form.set("sourcePath", input.sourcePath);
-  form.set("locale", input.locale);
-  if (input.status) {
-    form.set("status", input.status);
-  }
-  await setProjectUploadFile(form, {
-    organizationSlug: input.organizationSlug,
-    projectId: input.projectId,
-    file: input.file,
-    fallbackMessage: input.fallbackMessage,
-  });
-  const branch = input.branch?.trim();
-  if (branch) {
-    form.set("branch", branch);
-  }
-
-  const response = await fetch(catBilingualImportApiPath(input.organizationSlug, input.projectId), {
-    method: "POST",
-    body: form,
-  });
-  if (!response.ok) {
-    throw await readApiResponseError(response, input.fallbackMessage);
-  }
-
-  const body: unknown = await response.json().catch(() => null);
-  if (
-    !body ||
-    typeof body !== "object" ||
-    !("import" in body) ||
-    !isCatBilingualImportCounts((body as { import: unknown }).import)
-  ) {
+/** Uploads a bilingual file through go-svc and imports it into one locale. */
+export async function postCatBilingualImport(
+  client: Pick<GoSvcClient, "project" | "storedFile">,
+  input: {
+    organizationSlug: string;
+    projectId: string;
+    sourcePath: string;
+    locale: string;
+    file: File;
+    fallbackMessage: string;
+    /** Native version branch; omit for the default branch. */
+    branch?: string | null;
+    /** What the import does with each row; the server approves changed rows when omitted. */
+    status?: TranslationImportStatus;
+  },
+  fetchImpl?: typeof fetch,
+): Promise<CatBilingualImportCounts> {
+  const uploadId = await uploadProjectFile(
+    client,
+    {
+      organizationSlug: input.organizationSlug,
+      projectId: input.projectId,
+      purpose: "bilingual_import",
+      file: input.file,
+      fallbackMessage: input.fallbackMessage,
+    },
+    fetchImpl,
+  );
+  const body = await client.project.importBilingual<unknown>(
+    input.organizationSlug,
+    input.projectId,
+    {
+      uploadId,
+      sourcePath: input.sourcePath,
+      locale: input.locale,
+      ...(input.status ? { status: input.status } : {}),
+      branch: input.branch?.trim() || null,
+    },
+  );
+  if (!isCatBilingualImportCounts(body?.import)) {
     throw new Error(input.fallbackMessage);
   }
-  const counts = (body as { import: CatBilingualImportCounts }).import;
+  const counts = body.import;
   return {
     ...counts,
     unchanged: typeof counts.unchanged === "number" ? counts.unchanged : 0,
