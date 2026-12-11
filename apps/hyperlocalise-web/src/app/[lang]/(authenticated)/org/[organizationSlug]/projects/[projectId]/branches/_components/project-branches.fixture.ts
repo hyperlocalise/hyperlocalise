@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ProjectBranchApiRecord } from "@/api/routes/project/project-branches.schema";
+import type { ProjectBranchRecord } from "@/lib/go-svc/go-svc-project-branch-api";
 
 export const projectBranchesStoryNow = "2026-06-06T12:00:00.000Z";
 
@@ -18,9 +18,7 @@ const mainBranchId = "11111111-1111-4111-8111-111111111111";
 const featureBranchId = "22222222-2222-4222-8222-222222222222";
 const releaseBranchId = "33333333-3333-4333-8333-333333333333";
 
-function createProjectBranchRecord(
-  overrides: Partial<ProjectBranchApiRecord>,
-): ProjectBranchApiRecord {
+function createProjectBranchRecord(overrides: Partial<ProjectBranchRecord>): ProjectBranchRecord {
   return {
     id: mainBranchId,
     projectId: "project_website",
@@ -78,12 +76,12 @@ export const projectBranchesMergedFixture = createProjectBranchRecord({
   keyCount: 0,
 });
 
-export const projectBranchesFixture: ProjectBranchApiRecord[] = [
+export const projectBranchesFixture: ProjectBranchRecord[] = [
   projectBranchesMainFixture,
   projectBranchesFeatureFixture,
 ];
 
-export const projectBranchesWithHistoryFixture: ProjectBranchApiRecord[] = [
+export const projectBranchesWithHistoryFixture: ProjectBranchRecord[] = [
   projectBranchesMainFixture,
   projectBranchesFeatureFixture,
   projectBranchesMergedFixture,

@@ -40,6 +40,7 @@ import { GoSvcPipesApi } from "./go-svc-pipes-api";
 import { GoSvcPdfApi } from "./go-svc-pdf-api";
 import { GoSvcPlaintextApi } from "./go-svc-plaintext-api";
 import { GoSvcProjectApi } from "./go-svc-project-api";
+import { GoSvcProjectBranchApi } from "./go-svc-project-branch-api";
 import { GoSvcProjectTemplateApi } from "./go-svc-project-template-api";
 import { GoSvcProjectGrantApi } from "./go-svc-project-grant-api";
 import { GoSvcTeamApi } from "./go-svc-team-api";
@@ -76,6 +77,7 @@ export class GoSvcClient {
   readonly pdf: GoSvcPdfApi;
   readonly plaintext: GoSvcPlaintextApi;
   readonly project: GoSvcProjectApi;
+  readonly projectBranch: GoSvcProjectBranchApi;
   readonly projectTemplate: GoSvcProjectTemplateApi;
   readonly qaReport: GoSvcQaReportApi;
   readonly reports: GoSvcReportsApi;
@@ -111,6 +113,7 @@ export class GoSvcClient {
     this.pdf = new GoSvcPdfApi(request);
     this.plaintext = new GoSvcPlaintextApi(request);
     this.project = new GoSvcProjectApi(request);
+    this.projectBranch = new GoSvcProjectBranchApi(request);
     this.projectTemplate = new GoSvcProjectTemplateApi(request);
     this.qaReport = new GoSvcQaReportApi(request);
     this.reports = new GoSvcReportsApi(request);

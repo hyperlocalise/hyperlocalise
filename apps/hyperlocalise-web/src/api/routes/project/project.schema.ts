@@ -307,15 +307,6 @@ export const projectFileProgressResponseSchema = z.object({
   files: z.array(projectFileProgressRecordSchema),
 });
 
-export const projectProviderBranchesResponseSchema = z.object({
-  branches: z.array(
-    z.object({
-      name: z.string(),
-      title: z.string().nullable().optional(),
-    }),
-  ),
-});
-
 export const workspaceFileRecordSchema = projectFileRecordSchema.extend({
   projectId: z.string(),
   projectName: z.string(),
@@ -1275,7 +1266,6 @@ export type ProjectsResponse = z.infer<typeof projectsResponseSchema>;
 export type ProjectFileRecord = z.infer<typeof projectFileRecordSchema>;
 export type ProjectFilesResponse = z.infer<typeof projectFilesResponseSchema>;
 export type ProjectFilesQuery = z.infer<typeof projectFilesQuerySchema>;
-export type ProjectProviderBranchesResponse = z.infer<typeof projectProviderBranchesResponseSchema>;
 export type ProjectFileProgressRecord = z.infer<typeof projectFileProgressRecordSchema>;
 export type ProjectHiddenFileRecord = z.infer<typeof projectHiddenFileRecordSchema>;
 export type ProjectFileDetailQuery = z.infer<typeof projectFileDetailQuerySchema>;

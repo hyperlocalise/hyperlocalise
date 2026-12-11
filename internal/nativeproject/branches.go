@@ -547,8 +547,7 @@ func recordWithCounts(ctx context.Context, db DB, projectID string, row branchRo
 // moveBranchJobs moves the jobs on a merged branch to the branch it merged into, so they open
 // the same files and strings there once the merged branch's content is gone. A file job moves to
 // the latest upload of the file at the same path; a key job to the string with the same key in
-// the same file. A file or string the target lacks stays where it was. Keep in step with
-// `moveBranchJobs` in apps/hyperlocalise-web/src/lib/projects/branches/project-branch-service.ts.
+// the same file. A file or string the target lacks stays where it was.
 func moveBranchJobs(ctx context.Context, db DB, projectID, fromName, toName string) error {
 	if _, err := db.Exec(ctx, `
 		update translation_job_details tjd

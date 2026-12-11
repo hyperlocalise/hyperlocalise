@@ -95,7 +95,6 @@ import {
   listTmsProviderLiveFileProgress,
   listTmsProviderLiveFilesForProject,
   listTmsProviderLiveHiddenFiles,
-  listTmsProviderLiveProjectBranches,
   saveTmsProviderLiveCatTranslation,
   saveTmsProviderLiveCatComment,
   setTmsProviderLiveCatStringsHidden,
@@ -321,7 +320,6 @@ import { createJobRoutes } from "./job.route";
 import { createIssueSheetRoutes } from "./issue-sheet.route";
 import { createProjectAssetRoutes } from "./project-assets.route";
 import { createTranslationAsSourceRoutes } from "./translation-as-source.route";
-import { createProjectBranchRoutes } from "./project-branches.route";
 import {
   generateContentEditorAiRecommendation,
   loadContentEditorSegmentConcordance,
@@ -1360,7 +1358,6 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         deferAfterResponse: options.deferAfterResponse,
       }),
     )
-    .route("/:projectId/branches", createProjectBranchRoutes())
     .route("/:projectId/ota-distributions", createOtaDistributionRoutes())
     .get(
       "/:projectId/files/detail/cat/queue",
@@ -4442,38 +4439,6 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         });
       },
     )
-    .get("/:projectId/files/branches", validateProjectParams, async (c) => {
-      const params = c.req.valid("param");
-      const target = await resolveProjectResourceTarget(c.var.auth, params.projectId);
-      if (target.kind === "provider_unavailable") {
-        return providerProjectUnavailableResponse(c, target);
-      }
-
-      if (target.kind !== "provider") {
-        const project = await getOwnedProjectRecord(c.var.auth, params.projectId);
-        if (!project) {
-          return projectNotFoundResponse(c);
-        }
-        await projectBranchService.ensureDefaultBranch({
-          organizationId: project.organizationId,
-          projectId: project.id,
-          createdByUserId: project.createdByUserId,
-        });
-        const branches = await projectBranchService.listActivePickerOptions(project.id);
-        return c.json({ branches }, 200);
-      }
-
-      try {
-        const branches = await listTmsProviderLiveProjectBranches(
-          c.var.auth.organization.localOrganizationId,
-          target.externalProjectId,
-          { actorUserId: c.var.auth.user.localUserId },
-        );
-        return c.json({ branches }, 200);
-      } catch (error) {
-        return tmsProviderLiveErrorResponse(c, error);
-      }
-    })
     .get(
       "/:projectId/file-progress",
       validateProjectParams,

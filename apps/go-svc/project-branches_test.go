@@ -409,3 +409,38 @@ func TestProjectBranchMergeMovesItsJobs(t *testing.T) {
 	require.NoError(t, rows.Err())
 	require.Equal(t, []string{"main", "main"}, branches)
 }
+
+// The web app sends a branch name such as "feature/checkout" as one encoded path segment.
+func TestProjectBranchRoutesAcceptEncodedSlashInBranchName(t *testing.T) {
+	testenv.Require(t)
+	scope := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
+	api := &projectAPI{pool: scope.Pool, membership: scope.Membership("admin")}
+	branches := scope.OrgPath("/projects/" + scope.ProjectID + "/branches")
+
+	created := projectMutationRequest(api, scope, http.MethodPost, branches, map[string]any{"name": "feature/checkout"})
+	require.Equal(t, http.StatusCreated, created.Code, created.Body.String())
+
+	updated := projectMutationRequest(api, scope, http.MethodPatch, branches+"/feature%2Fcheckout", map[string]any{"isProtected": true})
+	require.Equal(t, http.StatusOK, updated.Code, updated.Body.String())
+	require.Contains(t, updated.Body.String(), `"name":"feature/checkout"`)
+	require.Contains(t, updated.Body.String(), `"isProtected":true`)
+
+	preview := projectMutationRequest(api, scope, http.MethodGet, branches+"/feature%2Fcheckout/merge", nil)
+	require.Equal(t, http.StatusOK, preview.Code, preview.Body.String())
+
+	deleted := projectMutationRequest(api, scope, http.MethodDelete, branches+"/feature%2Fcheckout", nil)
+	require.Equal(t, http.StatusNoContent, deleted.Code, deleted.Body.String())
+}
+
+func TestProjectFileBranchesHidesInaccessibleProject(t *testing.T) {
+	testenv.Require(t)
+	scope := testenv.Seed(t, testenv.Options{Role: "member", WithProject: true})
+	otherTeam := scope.MustTeam(t, "other-team", "Other team", "")
+	_, err := scope.Pool.Exec(t.Context(), `update projects set team_id=$1 where id=$2`, otherTeam, scope.ProjectID)
+	require.NoError(t, err)
+	scope.MustTeam(t, "my-team", "My team", "member")
+	api := &projectAPI{pool: scope.Pool, membership: scope.Membership("member")}
+
+	rec := projectRequest(api, scope, scope.OrgPath("/projects/"+scope.ProjectID+"/files/branches"))
+	require.Equal(t, http.StatusNotFound, rec.Code, rec.Body.String())
+}
