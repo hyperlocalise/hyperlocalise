@@ -135,6 +135,7 @@ export function unitLabel(intl: IntlShape, unit: ReportUnit) {
 
 const BAND_MESSAGES = {
   repetition: messages.band_repetition,
+  "101": messages.band_101,
   "100": messages.band_100,
   "95-99": messages["band_95-99"],
   "85-94": messages["band_85-94"],

@@ -1865,6 +1865,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               targetEntries: accepted,
               approvedKeys: acceptedKeysIn(approvedKeysByLocale[targetLocale]),
               lockKeys: acceptedKeysIn(lockKeysByLocale[targetLocale]),
+              memoryKeys: acceptedKeysIn(memoryKeysByLocale[targetLocale]),
             });
             if (persisted) {
               projectAcceptedCount += Object.keys(accepted).length;

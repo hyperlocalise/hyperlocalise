@@ -98,12 +98,29 @@ func usdString(value *big.Int) string {
 
 // reportingPaidPercent is the share of a match band a rate line pays, from its band percentages.
 // The unavailable band (the memory could not be read when the string arrived) is paid as new
-// work. Spent and the estimate both price by this one rule.
+// work, and the in-context band ("101") as a 100% match unless the line prices it. Spent and the
+// estimate both price by this one rule.
 func reportingPaidPercent(raw []byte, bucket string) (int, error) {
 	if bucket == "unavailable" {
 		bucket = "new"
 	}
+	if bucket == "101" && !reportingPercentagesHave(raw, bucket) {
+		bucket = "100"
+	}
 	return reportingPayablePercent(raw, bucket)
+}
+
+// reportingPercentagesHave reports whether a rate line's band percentages price the band.
+func reportingPercentagesHave(raw []byte, bucket string) bool {
+	if len(raw) == 0 || isJSONNull(raw) {
+		return false
+	}
+	var percentages map[string]*float64
+	if err := json.Unmarshal(raw, &percentages); err != nil {
+		return false
+	}
+	value, ok := percentages[bucket]
+	return ok && value != nil
 }
 
 // unitCost is the cost of a number of units (words or characters) at a per-unit rate and

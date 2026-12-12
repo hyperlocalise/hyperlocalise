@@ -26,13 +26,15 @@ export function usdString(value: bigint): string {
 }
 /**
  * The share of a match band a rate line pays, from its band percentages. The unavailable band
- * (the memory could not be read when the string arrived) is paid as new work. Spent and the
- * estimate both price by this one rule.
+ * (the memory could not be read when the string arrived) is paid as new work, and the in-context
+ * band ("101") as a 100% match unless the line prices it. Spent and the estimate both price by
+ * this one rule.
  */
 export function paidPercent(
   percentages: Partial<Record<MatchBucket, number>> | null,
   bucket: MatchBucket,
 ): number {
+  if (bucket === "101") return percentages?.["101"] ?? percentages?.["100"] ?? 100;
   return percentages?.[bucket === "unavailable" ? "new" : bucket] ?? 100;
 }
 

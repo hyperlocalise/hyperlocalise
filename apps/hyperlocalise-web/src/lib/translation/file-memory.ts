@@ -32,15 +32,23 @@ import { listHiddenProjectTranslationKeysForSourcePath } from "@/lib/projects/tr
 import { isSameAsSourceMemoryPrefill } from "@/lib/projects/translations/should-retry-same-as-source-prefill";
 import type { MemoryMatch } from "@/lib/reporting/memory-match-index";
 import { findBestMemoryMatches } from "@/lib/reporting/memory-matches";
-import { EXACT_MEMORY_MATCH_SCORE } from "@/lib/translation/memory-match-score";
+import {
+  memoryEntryContextKey,
+  type MemoryUnitContext,
+} from "@/lib/translation/memory-entry-context";
+import {
+  EXACT_MEMORY_MATCH_SCORE,
+  IN_CONTEXT_MEMORY_MATCH_SCORE,
+} from "@/lib/translation/memory-match-score";
 import { normalizeTranslationMemorySourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
 
 export type FileTranslationMemoryReuseResult = {
   prefilled: Record<string, string>;
   matchesByKey: Record<string, AgentRunTranslationMemoryMatchUsage[]>;
   /**
-   * The match score of each prefilled key, 0 to 100 on the scale Reports uses
-   * (`memoryMatchScore`): 100 only when the memory holds exactly this source text.
+   * The match score of each prefilled key on the scale Reports uses (`memoryMatchScore`): 100
+   * only when the memory holds exactly this source text, and 101 when that unit was also
+   * translated under the key's own string key and context note (in context).
    */
   scoresByKey: Record<string, number>;
 };
@@ -95,16 +103,26 @@ type MemoryLookupRow = {
   memoryId: string;
   sourceText: string;
   normalizedSourceText: string;
+  contextKey: string;
   sourceLocale: string;
   targetLocale: string;
   targetText: string;
   provenance: string;
   matchScore: number;
   externalKey: string | null;
+  updatedAt: Date | null;
   memoryName: string;
   externalProviderKind: typeof schema.memories.$inferSelect.externalProviderKind;
   externalMemoryId: string | null;
 };
+
+/** Orders a source's units so the most recently written one is reused first. */
+function newestUnitFirst(left: MemoryLookupRow, right: MemoryLookupRow) {
+  return (
+    (right.updatedAt?.getTime() ?? 0) - (left.updatedAt?.getTime() ?? 0) ||
+    left.id.localeCompare(right.id)
+  );
+}
 
 function toMatchUsage(row: MemoryLookupRow, matchScore: number) {
   return toAgentRunTranslationMemoryMatchUsage(
@@ -138,6 +156,11 @@ export class FileTranslationMemoryStore {
     sourceEntries: Record<string, string>;
     /** The lowest match score reused, 50 to 100. Defaults to exact matches only. */
     memoryThreshold?: number;
+    /**
+     * The string key and context note of each entry, by entry key. An exact match whose memory
+     * unit has the same context scores 101 (in context) and is preferred over one that does not.
+     */
+    sourceContexts?: Readonly<Record<string, MemoryUnitContext>>;
     /**
      * Fuzzy matches already found for these source texts (`findFuzzyMatches`), keyed by source
      * text. Given, the memory is not scanned again: a text missing from it has no fuzzy match.
@@ -173,34 +196,43 @@ export class FileTranslationMemoryStore {
 
     // Exact approved text remains reusable when a key was renamed or the TM
     // came from an import without file-job metadata. Keep raw source equality
-    // so normalization cannot erase placeholder/case differences.
+    // so normalization cannot erase placeholder/case differences. A source has a
+    // unit per context; the one translated in the string's own context wins.
     const reusableByUnit = new Map<string, MemoryLookupRow>();
-    for (const row of rows) {
+    const inContextByUnit = new Map<string, MemoryLookupRow>();
+    for (const row of [...rows].sort(newestUnitFirst)) {
       if (!row.targetText?.trim()) continue;
-      reusableByUnit.set([row.memoryId, row.sourceText, row.targetLocale].join("\0"), row);
+      if (isSameAsSourceMemoryPrefill({ sourceText: row.sourceText, targetText: row.targetText })) {
+        continue;
+      }
+      const unitKey = [row.memoryId, row.sourceText, row.targetLocale].join("\0");
+      if (!reusableByUnit.has(unitKey)) reusableByUnit.set(unitKey, row);
+      if (row.contextKey) {
+        const contextUnitKey = [unitKey, row.contextKey].join("\0");
+        if (!inContextByUnit.has(contextUnitKey)) inContextByUnit.set(contextUnitKey, row);
+      }
     }
 
     const result = emptyFileTranslationMemoryReuseResult();
     for (const unit of units) {
-      for (const memoryId of memoryIds) {
-        const row = reusableByUnit.get([memoryId, unit.sourceText, input.targetLocale].join("\0"));
-        if (!row) {
-          continue;
-        }
-        if (
-          isSameAsSourceMemoryPrefill({
-            sourceText: unit.sourceText,
-            targetText: row.targetText,
-          })
-        ) {
-          continue;
-        }
-
-        result.prefilled[unit.key] = row.targetText;
-        result.matchesByKey[unit.key] = [toMatchUsage(row, EXACT_MEMORY_MATCH_SCORE)];
-        result.scoresByKey[unit.key] = EXACT_MEMORY_MATCH_SCORE;
-        break;
+      const contextKey = memoryEntryContextKey(input.sourceContexts?.[unit.key]);
+      const exactKeys = memoryIds.map((memoryId) =>
+        [memoryId, unit.sourceText, input.targetLocale].join("\0"),
+      );
+      const inContext = contextKey
+        ? exactKeys
+            .map((unitKey) => inContextByUnit.get([unitKey, contextKey].join("\0")))
+            .find((row) => row !== undefined)
+        : undefined;
+      const row =
+        inContext ?? exactKeys.map((unitKey) => reusableByUnit.get(unitKey)).find(Boolean);
+      if (!row) {
+        continue;
       }
+      const score = inContext ? IN_CONTEXT_MEMORY_MATCH_SCORE : EXACT_MEMORY_MATCH_SCORE;
+      result.prefilled[unit.key] = row.targetText;
+      result.matchesByKey[unit.key] = [toMatchUsage(row, score)];
+      result.scoresByKey[unit.key] = score;
     }
 
     const threshold = input.memoryThreshold ?? EXACT_MEMORY_MATCH_SCORE;
@@ -249,11 +281,13 @@ export class FileTranslationMemoryStore {
       if (!match?.normalizedText || match.score < threshold) continue;
       const candidates = rowsByNormalized.get(match.normalizedText);
       if (!candidates?.length) continue;
-      const row = candidates.reduce((winner, candidate) =>
-        (memoryRank.get(candidate.memoryId) ?? 0) < (memoryRank.get(winner.memoryId) ?? 0)
-          ? candidate
-          : winner,
-      );
+      const row = [...candidates]
+        .sort(newestUnitFirst)
+        .reduce((winner, candidate) =>
+          (memoryRank.get(candidate.memoryId) ?? 0) < (memoryRank.get(winner.memoryId) ?? 0)
+            ? candidate
+            : winner,
+        );
       if (
         isSameAsSourceMemoryPrefill({ sourceText: unit.sourceText, targetText: row.targetText })
       ) {
@@ -343,6 +377,8 @@ export class FileTranslationMemoryStore {
           memoryId: schema.memoryEntries.memoryId,
           sourceText: schema.memoryEntries.sourceText,
           normalizedSourceText: schema.memoryEntries.normalizedSourceText,
+          contextKey: schema.memoryEntries.contextKey,
+          updatedAt: schema.memoryEntries.updatedAt,
           sourceLocale: schema.memoryEntries.sourceLocale,
           targetLocale: schema.memoryEntries.targetLocale,
           targetText: schema.memoryEntries.targetText,
@@ -433,9 +469,11 @@ export class FileTranslationMemoryStore {
     const valueByConflictKey = new Map<string, typeof schema.memoryEntries.$inferInsert>();
     for (const unit of persistableUnits) {
       const normalized = unit.normalizedSourceText;
+      // Each key is its own unit (`context_key`), so one source text keeps every translation.
+      const contextKey = memoryEntryContextKey({ segmentKey: unit.key });
       for (const memoryId of memoryIds) {
         valueByConflictKey.set(
-          `${memoryId}:${input.sourceLocale}:${input.targetLocale}:${normalized}`,
+          [memoryId, input.sourceLocale, input.targetLocale, normalized, contextKey].join("\0"),
           {
             memoryId,
             sourceLocale: input.sourceLocale,
@@ -469,9 +507,12 @@ export class FileTranslationMemoryStore {
         schema.memoryEntries.sourceLocale,
         schema.memoryEntries.targetLocale,
         schema.memoryEntries.normalizedSourceText,
+        schema.memoryEntries.contextKey,
       ],
       setWhere: sql`${schema.memoryEntries.reviewStatus} <> 'approved'`,
       set: {
+        // The unit takes the source it was translated from, so its source and target agree.
+        sourceText: sql`excluded.source_text`,
         targetText: sql`excluded.target_text`,
         provenance: sql`excluded.provenance`,
         reviewStatus: sql`excluded.review_status`,

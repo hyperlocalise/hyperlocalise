@@ -73,7 +73,10 @@ import {
   findFileTranslationMemoryFuzzyMatches,
   reuseFileTranslationMemoryEntries,
 } from "@/lib/translation/file-memory";
-import { EXACT_MEMORY_MATCH_SCORE } from "@/lib/translation/memory-match-score";
+import {
+  EXACT_MEMORY_MATCH_SCORE,
+  isConfirmableMemoryMatchScore,
+} from "@/lib/translation/memory-match-score";
 import {
   OrganizationModelResolver,
   StringTranslationOutputError,
@@ -332,13 +335,18 @@ export async function persistKeyJobTranslations(input: {
     text: string;
     /** QA checks the job ran on the text, stored on its revision. */
     qaCheck?: TranslationRevisionQaCheck | null;
-    /** Saved as approved: an exact memory match the project confirms. */
+    /** Saved as approved: an exact or in-context memory match the project confirms. */
     approved?: boolean;
     /** With `approved`: also locked, so it skips post-editing. */
     lock?: boolean;
   }>;
   /** Shown in the activity log next to each translation the agent wrote. */
   activity?: { modelId: string | null; sourcePath: string | null };
+  /**
+   * Who wrote the texts: the model (`machine`, the default) or the translation memory
+   * (`memory`), so Reports and the editor tell machine translation from memory reuse.
+   */
+  origin?: "machine" | "memory";
 }): Promise<string[] | null> {
   const candidates = input.translations.filter((translation) => translation.text.trim() !== "");
   if (candidates.length === 0) {
@@ -423,7 +431,7 @@ export async function persistKeyJobTranslations(input: {
             text: translation.text,
             status: translation.approved ? ("approved" as const) : ("needs_review" as const),
             provenance: "translation_job" as const,
-            origin: "machine" as const,
+            origin: input.origin ?? ("machine" as const),
             sourceJobId: input.jobId,
             reviewedAt: translation.approved ? reviewedAt : null,
           })),
@@ -591,10 +599,25 @@ async function findKeyMemoryMatches(input: {
   items: KeyTranslationJobPlan["items"];
   keysById: ReadonlyMap<
     string,
-    { id: string; sourceText: string; isHidden: boolean; placeholderPatterns: string[] | null }
+    {
+      id: string;
+      key: string;
+      context: string | null;
+      sourceText: string;
+      isHidden: boolean;
+      placeholderPatterns: string[] | null;
+    }
   >;
 }): Promise<Map<string, KeyMemoryMatch>> {
   const entriesByLocale = new Map<string, Record<string, string>>();
+  // A string's memory unit is keyed by its key and context note, as approved translations are
+  // promoted, so an exact match from the same string scores 101 (in context).
+  const sourceContexts = Object.fromEntries(
+    [...input.keysById.values()].map((key) => [
+      key.id,
+      { segmentKey: key.key, context: key.context },
+    ]),
+  );
   for (const item of input.items) {
     const key = input.keysById.get(item.translationKeyId);
     if (!key || key.isHidden || !key.sourceText.trim()) continue;
@@ -612,6 +635,7 @@ async function findKeyMemoryMatches(input: {
         sourceLocale: input.sourceLocale,
         targetLocale,
         sourceEntries,
+        sourceContexts,
         memoryThreshold: input.memoryThreshold,
         fuzzyMatches: input.fuzzyMatches
           ? fuzzyMatchesBySourceText(sourceEntries, input.fuzzyMatches[targetLocale] ?? {})
@@ -798,7 +822,7 @@ export async function translateKeyBatch(input: {
         sourceLocale: input.sourceLocale,
         overwriteUnapproved: input.overwriteUnapproved,
         translations: matched.map((match) => {
-          const approved = policy.confirmExactMatches && match.score === EXACT_MEMORY_MATCH_SCORE;
+          const approved = policy.confirmExactMatches && isConfirmableMemoryMatchScore(match.score);
           return {
             locale: match.locale,
             text: match.text,
@@ -807,6 +831,7 @@ export async function translateKeyBatch(input: {
           };
         }),
         activity: { modelId: null, sourcePath: key.sourcePath },
+        origin: "memory",
       });
       if (written === null) {
         result.stopped = true;
@@ -1189,6 +1214,8 @@ async function recordKeyTranslationAnalysis(
   const keys = await db
     .select({
       id: schema.projectTranslationKeys.id,
+      key: schema.projectTranslationKeys.key,
+      context: schema.projectTranslationKeys.context,
       sourceText: schema.projectTranslationKeys.sourceText,
     })
     .from(schema.projectTranslationKeys)
@@ -1203,6 +1230,9 @@ async function recordKeyTranslationAnalysis(
       ),
     );
   const sourceTextById = new Map(keys.map((key) => [key.id, key.sourceText] as const));
+  const segmentContexts = Object.fromEntries(
+    keys.map((key) => [key.id, { segmentKey: key.key, context: key.context }] as const),
+  );
   const entriesByLocale = new Map<string, Record<string, string>>();
   for (const item of input.items) {
     const sourceText = sourceTextById.get(item.translationKeyId);
@@ -1224,6 +1254,7 @@ async function recordKeyTranslationAnalysis(
       sourceLocale: input.sourceLocale,
       targetLocale,
       sourceEntries,
+      segmentContexts,
     });
   }
 }

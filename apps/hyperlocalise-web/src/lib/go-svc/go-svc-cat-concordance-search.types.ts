@@ -21,7 +21,10 @@ export interface CatConcordanceSearchBody {
   scope: CatConcordanceSearchScope;
 }
 
-/** An approved entry of one of the project's translation memories that contains the phrase. */
+/**
+ * An approved or pending entry of one of the project's translation memories that contains the
+ * phrase. `needsReview` marks a pending one.
+ */
 export interface CatTmSearchEntry {
   id: string;
   memoryId: string;
@@ -34,6 +37,7 @@ export interface CatTmSearchEntry {
   /** ISO timestamp of the entry's last change. */
   updatedAt: string;
   modifiedByName: string | null;
+  needsReview?: boolean;
 }
 
 /** A term of one of the project's glossaries; `targetTerm` is empty when it has no translation. */

@@ -561,8 +561,9 @@ export const memoryEntries = pgTable(
     targetLocale: text("target_locale").notNull(),
     // Original source string stored for exact or fuzzy lookup.
     sourceText: text("source_text").notNull(),
-    // Normalized source text used for deterministic uniqueness and search.
-    // Compute this with `normalizeTranslationMemorySourceText()` so every write path dedupes identically.
+    // Normalized source text used for deterministic uniqueness and search. Case is kept, so "US"
+    // and "us" are separate units. Compute this with `normalizeTranslationMemorySourceText()`
+    // (Go: `memoryinterchange.NormalizeSourceText`) so every write path dedupes identically.
     normalizedSourceText: text("normalized_source_text").notNull(),
     // Previously accepted translation for the source string.
     targetText: text("target_text").notNull(),
@@ -597,6 +598,16 @@ export const memoryEntries = pgTable(
       .$type<Record<string, unknown>>()
       .notNull()
       .default(sql`'{}'::jsonb`),
+    // The unit's context identity, part of its uniqueness key: an md5 of the string key
+    // (`metadata.segmentKey`) and context note (`metadata.context`) it was translated under, or
+    // '' when it has neither. One source text keeps a unit per context, so a homograph keeps
+    // both translations and an in-context (101%) match can find its own.
+    // Keep the expression in step with `memoryEntryContextKey()`
+    // (`lib/translation/memory-entry-context.ts`) and `memoryinterchange.ContextKey` (Go).
+    contextKey: text("context_key").notNull().generatedAlwaysAs(sql`case
+      when coalesce(metadata->>'segmentKey', '') = '' and coalesce(metadata->>'context', '') = '' then ''
+      else md5(coalesce(metadata->>'segmentKey', '') || chr(31) || coalesce(metadata->>'context', ''))
+    end`),
     // Generated Postgres full-text document used for fast lexical TM retrieval.
     searchVector: tsvector("search_vector").generatedAlwaysAs(sql`
       setweight(to_tsvector('simple', coalesce(source_text, '')), 'A') ||
@@ -622,11 +633,12 @@ export const memoryEntries = pgTable(
       "memory_entries_match_score_check",
       sql`${table.matchScore} >= 0 AND ${table.matchScore} <= 100`,
     ),
-    uniqueIndex("memory_entries_memory_locale_source_key").on(
+    uniqueIndex("memory_entries_memory_locale_source_context_key").on(
       table.memoryId,
       table.sourceLocale,
       table.targetLocale,
       table.normalizedSourceText,
+      table.contextKey,
     ),
     uniqueIndex("memory_entries_memory_external_key").on(table.memoryId, table.externalKey),
     index("idx_memory_entries_external_key").on(table.externalKey),

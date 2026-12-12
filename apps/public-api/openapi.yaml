@@ -1265,7 +1265,7 @@ paths:
                   default: draft
                 origin:
                   type: string
-                  enum: [machine, machine_post_edited, human, unknown]
+                  enum: [machine, machine_post_edited, memory, human, unknown]
                   description: Who wrote `text`. Omit to apply the rule for a person's edit.
       responses:
         "200":
@@ -1303,7 +1303,7 @@ paths:
         - name: origin
           in: query
           description: Only translations of this origin. See the `Translation` schema's `origin`.
-          schema: { type: string, enum: [machine, machine_post_edited, human, unknown] }
+          schema: { type: string, enum: [machine, machine_post_edited, memory, human, unknown] }
         - name: key
           in: query
           description: Only translations of strings with these keys. Repeat for up to 100 keys.
@@ -4535,10 +4535,11 @@ components:
           description: The last writer. Overwritten by every save; use `origin` for machine or human authorship.
         origin:
           type: string
-          enum: [machine, machine_post_edited, human, unknown]
+          enum: [machine, machine_post_edited, memory, human, unknown]
           description: >-
             Whether a machine or a person wrote `text`. `machine`: a translation job or the agent,
             or kept unchanged by a person. `machine_post_edited`: machine text a person changed.
+            `memory`: filled by a translation job from the translation memory, kept unchanged.
             `human`: a person's own text. `unknown`: imported with no record of who wrote it.
             Approving or rejecting doesn't change it.
         reviewedByUserId: { type: [string, "null"], format: uuid }

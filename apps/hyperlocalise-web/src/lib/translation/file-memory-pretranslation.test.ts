@@ -265,12 +265,14 @@ describe("persistFileJobTranslations pre-translation", () => {
       },
       approvedKeys: ["exact"],
       lockKeys: ["exact"],
+      memoryKeys: ["exact"],
     });
 
     const rows = await db
       .select({
         translationKeyId: schema.projectTranslations.translationKeyId,
         status: schema.projectTranslations.status,
+        origin: schema.projectTranslations.origin,
         reviewedAt: schema.projectTranslations.reviewedAt,
       })
       .from(schema.projectTranslations)
@@ -280,6 +282,9 @@ describe("persistFileJobTranslations pre-translation", () => {
     expect(byKey.get(keyId.exact!)?.reviewedAt).not.toBeNull();
     expect(byKey.get(keyId.ai!)?.status).toBe("needs_review");
     expect(byKey.get(keyId.ai!)?.reviewedAt).toBeNull();
+    // The memory's text is labelled memory, the model's machine.
+    expect(byKey.get(keyId.exact!)?.origin).toBe("memory");
+    expect(byKey.get(keyId.ai!)?.origin).toBe("machine");
     expect(byKey.has(keyId.locked!)).toBe(false);
 
     const locks = await db

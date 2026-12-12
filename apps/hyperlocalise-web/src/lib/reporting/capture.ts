@@ -27,6 +27,15 @@ import { paidPercent, unitCost } from "./money";
 import { memoryUnavailable } from "./memory-unavailable";
 import { markSummaryDays, summaryDay, type SummaryMark } from "./summary";
 import { reportingStart } from "./reporting-start";
+import {
+  memoryEntryContextKey,
+  type MemoryUnitContext,
+} from "@/lib/translation/memory-entry-context";
+import { normalizeTranslationMemorySourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
+import {
+  EXACT_MEMORY_MATCH_SCORE,
+  IN_CONTEXT_MEMORY_MATCH_SCORE,
+} from "@/lib/translation/memory-match-score";
 
 export { getReportingStart, reportingStart } from "./reporting-start";
 
@@ -180,7 +189,57 @@ type AnalysisInput = {
   billable?: boolean;
   /** When each string's work was done, by segment id; recorded instead of the write time. */
   occurredAt?: Record<string, Date>;
+  /**
+   * Each string's key and context note, by segment id. An exact match whose memory unit was
+   * translated in the same context is recorded as in context (101).
+   */
+  segmentContexts?: Record<string, MemoryUnitContext>;
 };
+
+/**
+ * The `sourceText\0contextKey` pairs of the given exact matches that the memory holds an approved
+ * unit for in that context.
+ */
+async function inContextMemoryUnits(input: {
+  memoryIds: string[];
+  sourceLocale: string;
+  targetLocale: string;
+  candidates: { sourceText: string; contextKey: string }[];
+}): Promise<Set<string>> {
+  const found = new Set<string>();
+  if (input.memoryIds.length === 0 || input.candidates.length === 0) return found;
+  for (let offset = 0; offset < input.candidates.length; offset += REPORTING_BATCH_SIZE) {
+    const batch = input.candidates.slice(offset, offset + REPORTING_BATCH_SIZE);
+    const rows = await db
+      .select({
+        sourceText: schema.memoryEntries.sourceText,
+        contextKey: schema.memoryEntries.contextKey,
+      })
+      .from(schema.memoryEntries)
+      .where(
+        and(
+          inArray(schema.memoryEntries.memoryId, input.memoryIds),
+          eq(schema.memoryEntries.sourceLocale, input.sourceLocale),
+          eq(schema.memoryEntries.targetLocale, input.targetLocale),
+          eq(schema.memoryEntries.reviewStatus, "approved"),
+          // The normalized source leads the lookup index; the raw source decides the match.
+          inArray(schema.memoryEntries.normalizedSourceText, [
+            ...new Set(
+              batch.map((candidate) => normalizeTranslationMemorySourceText(candidate.sourceText)),
+            ),
+          ]),
+          inArray(schema.memoryEntries.sourceText, [
+            ...new Set(batch.map((candidate) => candidate.sourceText)),
+          ]),
+          inArray(schema.memoryEntries.contextKey, [
+            ...new Set(batch.map((candidate) => candidate.contextKey)),
+          ]),
+        ),
+      );
+    for (const row of rows) found.add(`${row.sourceText}\0${row.contextKey}`);
+  }
+  return found;
+}
 
 /** Options for a caller that must know when a write fails: `strict` throws instead of logging. */
 type StrictWriteOptions = { strict?: boolean };
@@ -268,6 +327,40 @@ async function writeReportingAnalysis(
       console.warn("reporting_match_analysis_unavailable", { jobId: input.jobId });
     }
   }
+  // Exact matches translated in the string's own context are in context (101).
+  const contextKeyOf = new Map<string, string>();
+  if (memoryIds && input.segmentContexts) {
+    for (const [segmentId, sourceText] of Object.entries(input.sourceEntries)) {
+      const contextKey = memoryEntryContextKey(input.segmentContexts[segmentId]);
+      if (contextKey && scores.get(sourceText) === EXACT_MEMORY_MATCH_SCORE) {
+        contextKeyOf.set(segmentId, contextKey);
+      }
+    }
+  }
+  let inContext = new Set<string>();
+  if (memoryIds && contextKeyOf.size > 0) {
+    try {
+      inContext = await inContextMemoryUnits({
+        memoryIds,
+        sourceLocale: input.sourceLocale,
+        targetLocale: input.targetLocale,
+        candidates: [...contextKeyOf].map(([segmentId, contextKey]) => ({
+          sourceText: input.sourceEntries[segmentId]!,
+          contextKey,
+        })),
+      });
+    } catch (error) {
+      // The strings keep their exact (100) score.
+      console.warn("reporting_in_context_match_unavailable", { jobId: input.jobId, error });
+    }
+  }
+  const scoreOf = (segmentId: string, sourceText: string) => {
+    const score = scores.get(sourceText) ?? null;
+    const contextKey = contextKeyOf.get(segmentId);
+    return contextKey && inContext.has(`${sourceText}\0${contextKey}`)
+      ? IN_CONTEXT_MEMORY_MATCH_SCORE
+      : score;
+  };
   const revisionOf = (sourceText: string) => createHash("sha256").update(sourceText).digest("hex");
   return db.transaction(async (tx) => {
     // One writer at a time per job (or, outside a job, project), language and step. Without it,
@@ -293,7 +386,7 @@ async function writeReportingAnalysis(
       const sourceRevision = revisionOf(sourceText);
       const repetition = seen.has(sourceRevision) || recordedEarlier.has(sourceRevision);
       seen.add(sourceRevision);
-      const score = memoryIds ? (scores.get(sourceText) ?? null) : null;
+      const score = memoryIds ? scoreOf(segmentId, sourceText) : null;
       const characters = countSourceCharacters(sourceText, input.sourceLocale);
       return {
         organizationId: input.organizationId,

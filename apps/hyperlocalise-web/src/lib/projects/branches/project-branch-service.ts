@@ -15,7 +15,7 @@ import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import { ProjectServiceBase } from "@/lib/projects/project-service-base";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
-import { normalizeTranslationMemorySourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
+import { foldTranslationSourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
 
 import {
   DEFAULT_PROJECT_BRANCH_NAME,
@@ -1194,7 +1194,7 @@ async function applyBranchChanges(
           key: snapshot.key,
           branchName: input.targetBranchName,
           sourceText: snapshot.sourceText,
-          normalizedSourceText: normalizeTranslationMemorySourceText(snapshot.sourceText),
+          normalizedSourceText: foldTranslationSourceText(snapshot.sourceText),
           context: snapshot.context,
           type: snapshot.type,
           maxLength: snapshot.maxLength,
@@ -1216,7 +1216,7 @@ async function applyBranchChanges(
     const rows = batch.map(({ id, snapshot }) => ({
       id,
       source_text: snapshot.sourceText,
-      normalized_source_text: normalizeTranslationMemorySourceText(snapshot.sourceText),
+      normalized_source_text: foldTranslationSourceText(snapshot.sourceText),
       context: snapshot.context,
       type: snapshot.type,
       max_length: snapshot.maxLength,

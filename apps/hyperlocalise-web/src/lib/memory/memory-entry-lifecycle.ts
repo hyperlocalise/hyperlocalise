@@ -17,6 +17,25 @@ import type { Memory } from "@/lib/database/types";
 import { createLogger } from "@/lib/log";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
 import { normalizeTranslationMemorySourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
+import {
+  memoryEntryContextKey,
+  type MemoryUnitContext,
+} from "@/lib/translation/memory-entry-context";
+
+/** A metadata value as Postgres' `->>` reads it: a string as is, null or missing as empty. */
+function metadataText(metadata: Record<string, unknown>, key: string): string {
+  const value = metadata[key];
+  if (value === null || value === undefined) return "";
+  return typeof value === "string" ? value : JSON.stringify(value);
+}
+
+/** The key and context note in an entry's metadata, which make its `context_key`. */
+function metadataContext(metadata: Record<string, unknown>): MemoryUnitContext {
+  return {
+    segmentKey: metadataText(metadata, "segmentKey"),
+    context: metadataText(metadata, "context"),
+  };
+}
 
 import type { MemoryEntryEventActorKind, MemoryEntryEventType } from "@/lib/database/schema";
 
@@ -285,6 +304,11 @@ export async function updateMemoryEntrySafely(input: {
     const nextSourceLocale = input.updates.sourceLocale ?? existing.sourceLocale;
     const nextTargetLocale = input.updates.targetLocale ?? existing.targetLocale;
     const nextNormalizedSourceText = normalizeTranslationMemorySourceText(nextSourceText);
+    // The unit's context (`context_key`) follows its metadata's key and context note.
+    const nextContextKey =
+      input.updates.metadata !== undefined
+        ? memoryEntryContextKey(metadataContext(input.updates.metadata))
+        : existing.contextKey;
     const fields = changedFieldNames(existing, input.updates);
 
     if (fields.length === 0) {
@@ -294,7 +318,8 @@ export async function updateMemoryEntrySafely(input: {
     if (
       nextNormalizedSourceText !== existing.normalizedSourceText ||
       nextSourceLocale !== existing.sourceLocale ||
-      nextTargetLocale !== existing.targetLocale
+      nextTargetLocale !== existing.targetLocale ||
+      nextContextKey !== existing.contextKey
     ) {
       const [duplicate] = await tx
         .select({ id: schema.memoryEntries.id })
@@ -305,6 +330,7 @@ export async function updateMemoryEntrySafely(input: {
             eq(schema.memoryEntries.sourceLocale, nextSourceLocale),
             eq(schema.memoryEntries.targetLocale, nextTargetLocale),
             eq(schema.memoryEntries.normalizedSourceText, nextNormalizedSourceText),
+            eq(schema.memoryEntries.contextKey, nextContextKey),
             ne(schema.memoryEntries.id, existing.id),
           ),
         )

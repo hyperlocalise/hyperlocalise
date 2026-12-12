@@ -3,11 +3,18 @@ package main
 import (
 	"net/http"
 	"strings"
+	"unicode/utf8"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 )
 
 // editorCatTmBestMatchMaxSegments matches the targets rectangle, so one page of the editor grid
 // costs one request.
 const editorCatTmBestMatchMaxSegments = 50
+
+// editorCatTmBestMatchCandidateLimit is how many memory entries each string's best match is
+// chosen from.
+const editorCatTmBestMatchCandidateLimit = 50
 
 type editorCatTmBestMatchSegment struct {
 	ExternalStringID string `json:"externalStringId"`
@@ -47,8 +54,10 @@ func (body *editorCatTmBestMatchesBody) validate() error {
 }
 
 // loadTmBestMatches returns the best translation memory match score for each string on a page of
-// the editor grid, scored the way the concordance scores the top match for one string. Strings
-// with no match, or with blank source text, are left out.
+// the editor grid, scored the way the concordance scores the top match for one string
+// (memoryinterchange.MatchScore against each candidate entry, 101 when the entry was translated
+// under the string's own key and context note). Strings with no match in the lowest band or
+// above, or with blank source text, are left out.
 func (api *editorCatAPI) loadTmBestMatches(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
 	if err := requireNativeEditorCat(project); err != nil {
 		return nil, 0, err
@@ -61,49 +70,70 @@ func (api *editorCatAPI) loadTmBestMatches(r *http.Request, actor editorCatActor
 		return nil, 0, err
 	}
 	ids := make([]string, 0, len(body.Segments))
-	patterns := make([]string, 0, len(body.Segments))
+	sources := make([]string, 0, len(body.Segments))
+	normalized := make([]string, 0, len(body.Segments))
+	lengths := make([]int32, 0, len(body.Segments))
+	sourceByID := make(map[string]string, len(body.Segments))
 	for _, segment := range body.Segments {
 		if trimEditorCat(segment.SourceText) == "" {
 			continue
 		}
 		ids = append(ids, segment.ExternalStringID)
-		patterns = append(patterns, "%"+escapeEditorCatIlike(segment.SourceText)+"%")
+		sources = append(sources, segment.SourceText)
+		normalized = append(normalized, normalizeMemorySourceText(segment.SourceText))
+		lengths = append(lengths, int32(utf8.RuneCountInString(segment.SourceText)))
+		sourceByID[segment.ExternalStringID] = segment.SourceText
 	}
 	matches := make([]editorCatTmBestMatch, 0, len(ids))
 	if len(ids) == 0 {
 		return map[string]any{"matches": matches}, http.StatusOK, nil
 	}
+	// A segment that is one of the project's strings brings its key and context note, so the unit
+	// translated from that same string is found in context.
 	rows, err := api.pool.Query(r.Context(), `
         with requested as (
-            select * from unnest($5::text[], $6::text[]) as r(id, pattern)
+            select * from unnest($5::text[], $6::text[], $7::text[], $8::int[]) as r(id, source, normalized, length)
         )
-        select r.id, best.match_score
+        select r.id, coalesce(k.key, ''), coalesce(k.context, ''), candidate.source_text, candidate.context_key
         from requested r
+        left join project_translation_keys k
+            on k.id::text = r.id and k.organization_id=$1 and k.project_id=$2
         cross join lateral (
-            select e.match_score
+            select e.source_text, e.context_key
             from project_memories pm
             join memories m on m.id = pm.memory_id
             join memory_entries e on e.memory_id = m.id
             where pm.project_id=$2 and m.organization_id=$1 and m.source='native'
               and e.source_locale=$3 and e.target_locale=$4
               and e.review_status='approved'
-              and e.source_text ilike r.pattern escape '\'
-            order by e.match_score desc
-            limit 1
-        ) best`, actor.organizationID, project.ID, body.SourceLocale, body.TargetLocale, ids, patterns)
+              and `+editorCatMemoryCandidateSQL("r.normalized", "r.source", "r.length")+`
+            order by (e.normalized_source_text = r.normalized) desc, e.updated_at desc, e.id
+            limit $9
+        ) candidate`, actor.organizationID, project.ID, body.SourceLocale, body.TargetLocale,
+		ids, sources, normalized, lengths, editorCatTmBestMatchCandidateLimit)
 	if err != nil {
 		return nil, 0, err
 	}
 	defer rows.Close()
+	best := make(map[string]int, len(ids))
 	for rows.Next() {
-		var match editorCatTmBestMatch
-		if err := rows.Scan(&match.ExternalStringID, &match.MatchPercent); err != nil {
+		var id, key, context, entrySource, entryContextKey string
+		if err := rows.Scan(&id, &key, &context, &entrySource, &entryContextKey); err != nil {
 			return nil, 0, err
 		}
-		matches = append(matches, match)
+		score := memoryinterchange.MatchScoreInContext(sourceByID[id], entrySource,
+			memoryinterchange.ContextKey(key, context), entryContextKey)
+		if score > best[id] {
+			best[id] = score
+		}
 	}
 	if err := rows.Err(); err != nil {
 		return nil, 0, err
+	}
+	for _, id := range ids {
+		if score := best[id]; score >= memoryinterchange.LowestBandScore {
+			matches = append(matches, editorCatTmBestMatch{ExternalStringID: id, MatchPercent: score})
+		}
 	}
 	noteRequest(r, "segments", len(body.Segments), "matched", len(matches))
 	return map[string]any{"matches": matches}, http.StatusOK, nil

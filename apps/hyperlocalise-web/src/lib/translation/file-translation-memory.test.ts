@@ -39,6 +39,8 @@ type ReusableMemoryEntryRow = {
     sourceTextHash: string;
   };
   normalizedSourceText?: string;
+  contextKey?: string;
+  updatedAt?: Date | null;
   targetLocale?: string;
   targetText?: string;
 };
@@ -159,6 +161,7 @@ vi.mock("@/lib/database/client", () => ({
     memoryEntries: {
       externalKey: "externalKey",
       id: "id",
+      contextKey: "contextKey",
       matchScore: "matchScore",
       memoryId: "memoryId",
       metadata: "metadata",
@@ -169,6 +172,7 @@ vi.mock("@/lib/database/client", () => ({
       sourceText: "sourceText",
       targetLocale: "targetLocale",
       targetText: "targetText",
+      updatedAt: "updatedAt",
     },
     memories: {
       capabilityMode: "capabilityMode",
@@ -186,6 +190,7 @@ vi.mock("@/lib/database/client", () => ({
   },
 }));
 
+import { memoryEntryContextKey } from "./memory-entry-context";
 import {
   FILE_TRANSLATION_MEMORY_WRITE_BATCH_SIZE,
   persistFileTranslationMemoryEntries,
@@ -199,7 +204,7 @@ describe("persistFileTranslationMemoryEntries", () => {
     listAttachedMemoryIdsMock.mockResolvedValue(["memory_1", "memory_2"]);
   });
 
-  it("dedupes duplicate normalized sources before batch upsert", async () => {
+  it("keeps a memory unit per string key and case instead of folding sources together", async () => {
     await persistFileTranslationMemoryEntries({
       jobId: "job_1",
       projectId: "project_1",
@@ -223,12 +228,14 @@ describe("persistFileTranslationMemoryEntries", () => {
 
     const [values] = valuesMock.mock.calls[0];
 
-    expect(values).toHaveLength(4);
+    expect(values).toHaveLength(6);
     expect(values.map((value) => `${value.memoryId}:${value.normalizedSourceText}`)).toEqual([
+      "memory_1:Hello World",
+      "memory_2:Hello World",
       "memory_1:hello world",
       "memory_2:hello world",
-      "memory_1:goodbye",
-      "memory_2:goodbye",
+      "memory_1:Goodbye",
+      "memory_2:Goodbye",
     ]);
     expect(
       values.find(
@@ -242,6 +249,52 @@ describe("persistFileTranslationMemoryEntries", () => {
       targetText: "Salut le monde",
     });
     expect(values.every((value) => value.reviewStatus === "pending")).toBe(true);
+  });
+
+  it("writes 'US' and 'us' as separate units, each keeping its own source", async () => {
+    listAttachedMemoryIdsMock.mockResolvedValueOnce(["memory_1"]);
+
+    await persistFileTranslationMemoryEntries({
+      jobId: "job_1",
+      projectId: "project_1",
+      sourceEntries: { country: "US", pronoun: "us" },
+      sourceFileHash: "hash_1",
+      sourceLocale: "en",
+      sourcePath: "locales/en.json",
+      targetEntries: { country: "États-Unis", pronoun: "nous" },
+      targetLocale: "fr",
+    });
+
+    const [values] = valuesMock.mock.calls[0];
+    expect(
+      values.map((value) => [value.sourceText, value.normalizedSourceText, value.targetText]),
+    ).toEqual([
+      ["US", "US", "États-Unis"],
+      ["us", "us", "nous"],
+    ]);
+  });
+
+  it("upserts on the unit's context and refreshes its source text with its target", async () => {
+    await persistFileTranslationMemoryEntries({
+      jobId: "job_1",
+      projectId: "project_1",
+      sourceEntries: { first: "Hello" },
+      sourceFileHash: "hash_1",
+      sourceLocale: "en",
+      sourcePath: "locales/en.json",
+      targetEntries: { first: "Bonjour" },
+      targetLocale: "fr",
+    });
+
+    expect(onConflictDoUpdateMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        target: ["memoryId", "sourceLocale", "targetLocale", "normalizedSourceText", "contextKey"],
+        set: expect.objectContaining({
+          sourceText: { sql: "excluded.source_text" },
+          targetText: { sql: "excluded.target_text" },
+        }),
+      }),
+    );
   });
 
   it("uses the database clock for conflict update timestamps", async () => {
@@ -414,7 +467,7 @@ describe("reuseFileTranslationMemoryEntries", () => {
       ["eq", "targetLocale", "fr"],
       ["eq", "reviewStatus", "approved"],
       ["inArray", "memoryId", ["memory_1"]],
-      ["inArray", "normalizedSourceText", ["hello"]],
+      ["inArray", "normalizedSourceText", ["Hello"]],
     );
   });
 
@@ -429,13 +482,13 @@ describe("reuseFileTranslationMemoryEntries", () => {
     });
 
     expect(inArrayMock).toHaveBeenCalledWith("memoryId", ["memory_1", "memory_2"]);
-    expect(inArrayMock).toHaveBeenCalledWith("normalizedSourceText", ["hello"]);
+    expect(inArrayMock).toHaveBeenCalledWith("normalizedSourceText", ["Hello"]);
     expect(andMock).toHaveBeenCalledWith(
       ["eq", "sourceLocale", "en"],
       ["eq", "targetLocale", "fr"],
       ["eq", "reviewStatus", "approved"],
       ["inArray", "memoryId", ["memory_1", "memory_2"]],
-      ["inArray", "normalizedSourceText", ["hello"]],
+      ["inArray", "normalizedSourceText", ["Hello"]],
     );
   });
 
@@ -610,5 +663,90 @@ describe("reuseFileTranslationMemoryEntries", () => {
     expect(lookupBatches[1]).toHaveLength(1);
     expect(lookupBatches.flat()).toHaveLength(501);
     expect(whereMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("fills 'US' from the 'US' unit and 'us' from the 'us' unit, never across case", async () => {
+    listAttachedMemoryIdsMock.mockResolvedValueOnce(["memory_1"]);
+    const unit = (id: string, sourceText: string, targetText: string): ReusableMemoryEntryRow => ({
+      id,
+      memoryId: "memory_1",
+      sourceText,
+      normalizedSourceText: sourceText,
+      contextKey: "",
+      updatedAt: new Date("2026-01-01T00:00:00Z"),
+      sourceLocale: "en",
+      targetLocale: "fr",
+      targetText,
+      provenance: "approved_job",
+      matchScore: 100,
+      externalKey: null,
+      memoryName: "Project TM",
+      externalProviderKind: null,
+      externalMemoryId: null,
+    });
+    whereMock.mockResolvedValueOnce([
+      unit("us_upper", "US", "États-Unis"),
+      unit("us_lower", "us", "nous"),
+    ]);
+
+    const result = await reuseFileTranslationMemoryEntries({
+      projectId: "project_1",
+      sourceEntries: { country: "US", pronoun: "us" },
+      sourceLocale: "en",
+      targetLocale: "fr",
+    });
+
+    expect(inArrayMock).toHaveBeenCalledWith("normalizedSourceText", ["US", "us"]);
+    expect(result.prefilled).toEqual({ country: "États-Unis", pronoun: "nous" });
+    expect(result.scoresByKey).toEqual({ country: 100, pronoun: 100 });
+  });
+
+  it("scores a homograph's own context 101 and keeps each context's translation", async () => {
+    listAttachedMemoryIdsMock.mockResolvedValueOnce(["memory_1"]);
+    const verb = { segmentKey: "dialog.close", context: "Button that closes the dialog" };
+    const adjective = { segmentKey: "distance.close", context: "Adjective: near" };
+    const unit = (
+      id: string,
+      context: typeof verb,
+      targetText: string,
+      updatedAt: string,
+    ): ReusableMemoryEntryRow => ({
+      id,
+      memoryId: "memory_1",
+      sourceText: "Close",
+      normalizedSourceText: "Close",
+      contextKey: memoryEntryContextKey(context),
+      updatedAt: new Date(updatedAt),
+      sourceLocale: "en",
+      targetLocale: "fr",
+      targetText,
+      provenance: "approved_job",
+      matchScore: 100,
+      externalKey: null,
+      memoryName: "Project TM",
+      externalProviderKind: null,
+      externalMemoryId: null,
+    });
+    // The adjective is newer, so a string in no known context gets it as a plain exact match.
+    whereMock.mockResolvedValueOnce([
+      unit("close_verb", verb, "Fermer", "2026-01-01T00:00:00Z"),
+      unit("close_adjective", adjective, "Proche", "2026-02-01T00:00:00Z"),
+    ]);
+
+    const result = await reuseFileTranslationMemoryEntries({
+      projectId: "project_1",
+      sourceEntries: { verb: "Close", adjective: "Close", other: "Close" },
+      sourceContexts: {
+        verb,
+        adjective,
+        other: { segmentKey: "footer.close", context: null },
+      },
+      sourceLocale: "en",
+      targetLocale: "fr",
+    });
+
+    expect(result.prefilled).toEqual({ verb: "Fermer", adjective: "Proche", other: "Proche" });
+    expect(result.scoresByKey).toEqual({ verb: 101, adjective: 101, other: 100 });
+    expect(result.matchesByKey.verb?.[0]).toMatchObject({ matchScore: 101 });
   });
 });

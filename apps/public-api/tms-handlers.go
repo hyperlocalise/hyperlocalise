@@ -348,7 +348,7 @@ func (s apiServer) stringTranslation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if body.Origin != "" && !translationorigin.Valid(body.Origin) {
-		writeError(w, http.StatusBadRequest, "invalid_body", "origin must be machine, machine_post_edited, human, or unknown")
+		writeError(w, http.StatusBadRequest, "invalid_body", "origin must be machine, machine_post_edited, memory, human, or unknown")
 		return
 	}
 	item, err := s.store.putTranslation(r.Context(), p, projectID, stringID, locale, translationWrite{Text: *body.Text, Status: body.Status, Origin: body.Origin})

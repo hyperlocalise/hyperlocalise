@@ -52,6 +52,27 @@ func SourceLookupKey(sourceLocale, targetLocale, sourceText string) string {
 	return sourceLocale + "\x00" + targetLocale + "\x00" + NormalizeSourceText(sourceText)
 }
 
+// CandidateContextKey is the memory_entries.context_key an imported unit gets: imports store the
+// unit's x-context prop in metadata.context and set no string key.
+func CandidateContextKey(candidate Candidate) string {
+	return ContextKey("", strings.TrimSpace(candidate.Context))
+}
+
+// EntryLookupKey identifies a memory unit the way the unique index does. A unit without context
+// gets the plain SourceLookupKey, so imports without context plan exactly as before.
+func EntryLookupKey(sourceLocale, targetLocale, normalizedSourceText, contextKey string) string {
+	key := sourceLocale + "\x00" + targetLocale + "\x00" + normalizedSourceText
+	if contextKey != "" {
+		key += "\x00" + contextKey
+	}
+	return key
+}
+
+// CandidateLookupKey is EntryLookupKey for an imported unit.
+func CandidateLookupKey(candidate Candidate) string {
+	return EntryLookupKey(candidate.SourceLocale, candidate.TargetLocale, NormalizeSourceText(candidate.SourceText), CandidateContextKey(candidate))
+}
+
 // PlanImportActions plans an add-mode import. It mirrors planImportActions from the removed
 // inline importer.
 func PlanImportActions(
@@ -87,7 +108,7 @@ func PlanImportActionsWithMode(
 	}
 
 	for _, candidate := range candidates {
-		nextSourceKey := SourceLookupKey(candidate.SourceLocale, candidate.TargetLocale, candidate.SourceText)
+		nextSourceKey := CandidateLookupKey(candidate)
 		if candidate.ExternalKey != nil && *candidate.ExternalKey != "" && hasKey(reservedExternal, *candidate.ExternalKey) {
 			existing := existingByExternalKey[*candidate.ExternalKey]
 			if existing.ID == "" {

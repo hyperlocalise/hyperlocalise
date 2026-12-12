@@ -55,7 +55,7 @@ func TestEditorCatSetSourceTextNeedsTheSetting(t *testing.T) {
 	var sourceText, normalized string
 	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select source_text, normalized_source_text from project_translation_keys where id=$1`, keyID).Scan(&sourceText, &normalized))
 	require.Equal(t, "Hi", sourceText)
-	require.Equal(t, normalizeMemorySourceText("Hi"), normalized)
+	require.Equal(t, foldProjectKeySourceText("Hi"), normalized)
 
 	rec = editorCatRequestScope(api, scope, http.MethodPost, path, editorCatSourceTextBody(keyID, "  ", false))
 	require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
