@@ -9,7 +9,7 @@ import (
 )
 
 func TestEditorCatTmSegmentGetAndPatch(t *testing.T) {
-	api, scope := editorCatTestAPI(t, "translator")
+	api, scope := editorCatTestAPI(t, "localization_manager")
 	memoryID := scope.MustMemory(t, "", "Product TM")
 	mustAttachMemory(t, scope, scope.ProjectID, memoryID)
 	frenchID := mustMemoryEntry(t, scope, memoryID, "en", "fr", "Good morning.", "Bonjour.")
@@ -63,7 +63,7 @@ func TestEditorCatTmSegmentDeleteLocale(t *testing.T) {
 	require.Equal(t, 1, activity)
 }
 
-func TestEditorCatTmSegmentDeleteNeedsMemoryWrite(t *testing.T) {
+func TestEditorCatTmSegmentWritesNeedMemoryWrite(t *testing.T) {
 	for _, role := range []string{"translator", "reviewer", "developer"} {
 		t.Run(role, func(t *testing.T) {
 			api, scope := editorCatTestAPI(t, role)
@@ -72,11 +72,22 @@ func TestEditorCatTmSegmentDeleteNeedsMemoryWrite(t *testing.T) {
 			frenchID := mustMemoryEntry(t, scope, memoryID, "en", "fr", "Hello", "Bonjour")
 			germanID := mustMemoryEntry(t, scope, memoryID, "en", "de", "Hello", "Hallo")
 
+			// Reading the entry stays open to anyone who can open the editor.
+			get := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/tm-segments/"+frenchID), "")
+			require.Equal(t, http.StatusOK, get.Code, get.Body.String())
+
 			rec := editorCatRequestScope(api, scope, http.MethodDelete, editorCatPathFor(scope, "/files/detail/cat/tm-segments/"+frenchID+"/records/"+germanID), "")
 			require.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
 			var remaining int
 			require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from memory_entries where memory_id=$1`, memoryID).Scan(&remaining))
 			require.Equal(t, 2, remaining)
+
+			// Editing a shared entry reaches every project that uses the memory, as deleting does.
+			patch := editorCatRequestScope(api, scope, http.MethodPatch, editorCatPathFor(scope, "/files/detail/cat/tm-segments/"+frenchID), `{"sourceText":"Hello","records":[{"id":"`+frenchID+`","text":"Salut","expectedVersion":1}]}`)
+			require.Equal(t, http.StatusForbidden, patch.Code, patch.Body.String())
+			var target string
+			require.NoError(t, scope.Pool.QueryRow(t.Context(), `select target_text from memory_entries where id=$1`, frenchID).Scan(&target))
+			require.Equal(t, "Bonjour", target)
 		})
 	}
 }
@@ -96,7 +107,7 @@ func TestEditorCatTmSegmentRejectsMemberAndUnattached(t *testing.T) {
 }
 
 func TestEditorCatTmSegmentStaleVersion(t *testing.T) {
-	api, scope := editorCatTestAPI(t, "translator")
+	api, scope := editorCatTestAPI(t, "localization_manager")
 	memoryID := scope.MustMemory(t, "", "Product TM")
 	mustAttachMemory(t, scope, scope.ProjectID, memoryID)
 	entryID := mustMemoryEntry(t, scope, memoryID, "en", "fr", "Hello", "Bonjour")

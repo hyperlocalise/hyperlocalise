@@ -974,6 +974,29 @@ func TestEditorCatResolveComment(t *testing.T) {
 	require.Contains(t, rec.Body.String(), `"status":"resolved"`)
 }
 
+func TestEditorCatConcordanceGlossaryMatchesWholeTerms(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	glossaryID := scope.MustGlossary(t, "", "Product terms", "en")
+	mustAttachGlossary(t, scope, scope.ProjectID, glossaryID)
+	artID := mustGlossaryConcept(t, scope, glossaryID, "Art", "", "")
+	mustGlossaryTerm(t, scope, glossaryID, artID, "en", "art")
+	mustGlossaryTerm(t, scope, glossaryID, artID, "fr", "art")
+	startID := mustGlossaryConcept(t, scope, glossaryID, "Start", "", "")
+	mustGlossaryTerm(t, scope, glossaryID, startID, "en", "start")
+	mustGlossaryTerm(t, scope, glossaryID, startID, "fr", "démarrer")
+
+	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/concordance"), `{"sourceLocale":"en","targetLocale":"fr","sourceText":"Start the import"}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var body struct {
+		Concordance struct {
+			GlossaryTerms []editorCatGlossaryTerm `json:"glossaryTerms"`
+		} `json:"concordance"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	require.Len(t, body.Concordance.GlossaryTerms, 1, "\"art\" inside \"Start\" is not the term")
+	require.Equal(t, "start", body.Concordance.GlossaryTerms[0].Source)
+}
+
 func TestEditorCatConcordance(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "translator")
 	glossaryID := scope.MustGlossary(t, "", "Product terms", "en")
@@ -999,7 +1022,7 @@ func TestEditorCatConcordance(t *testing.T) {
 	require.True(t, body.Concordance.GlossaryTerms[0].Approved)
 	// The score is computed from the sources, not the stored quality hint.
 	require.Equal(t, 100, body.Concordance.TranslationMemoryMatches[0].MatchPercent)
-	require.True(t, body.Concordance.TranslationMemoryMatches[0].CanEdit)
+	require.False(t, body.Concordance.TranslationMemoryMatches[0].CanEdit, "editing a shared memory is for managers")
 	require.False(t, body.Concordance.TranslationMemoryMatches[0].CanDelete, "deleting from a shared memory is for managers")
 	require.Equal(t, &editorCatTmSegmentRef{
 		Kind:     "native",

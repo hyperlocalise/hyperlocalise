@@ -29,6 +29,7 @@ import type {
   ExternalTmsTranslationUnit,
 } from "@/lib/providers/jobs/tms-provider-types";
 import {
+  glossaryTermsForTargetLocale,
   sourceContainsTerm,
   validateGlossaryTermsInTranslation,
 } from "@/lib/glossary/validate-glossary-terms-in-translation";
@@ -74,14 +75,25 @@ async function loadFileGlossaryTerms(input: {
   return attachedTerms
     .filter((term) => sourceContainsTerm(input.sourceText, term))
     .slice(0, 50)
-    .map(({ sourceTerm, targetTerm, targetLocale, description, forbidden, caseSensitive }) => ({
-      sourceTerm,
-      targetTerm,
-      targetLocale,
-      description,
-      forbidden,
-      caseSensitive,
-    }));
+    .map(
+      ({
+        sourceTerm,
+        targetTerm,
+        targetLocale,
+        description,
+        forbidden,
+        caseSensitive,
+        acceptedTargetTerms,
+      }) => ({
+        sourceTerm,
+        targetTerm,
+        targetLocale,
+        description,
+        forbidden,
+        caseSensitive,
+        ...(acceptedTargetTerms ? { acceptedTargetTerms } : {}),
+      }),
+    );
 }
 
 export type ProviderAgentFileTranslationResult = {
@@ -835,6 +847,7 @@ export async function translateProviderJobFiles(input: {
             targetLocale: term.targetLocale,
             forbidden: term.forbidden ?? null,
             caseSensitive: term.caseSensitive ?? null,
+            acceptedTargetTerms: term.acceptedTargetTerms ?? null,
           }));
 
           for (let preparedIndex = 0; preparedIndex < preparedFiles.length; preparedIndex += 1) {
@@ -865,9 +878,7 @@ export async function translateProviderJobFiles(input: {
                 const glossaryFailures = validateGlossaryTermsInTranslation({
                   sourceText: prepared.sourceText,
                   translatedText,
-                  terms: glossaryTermsForValidation.filter(
-                    (term) => term.targetLocale === targetLocale,
-                  ),
+                  terms: glossaryTermsForTargetLocale(glossaryTermsForValidation, targetLocale),
                 });
                 if (glossaryFailures.length > 0) {
                   warnings.push(

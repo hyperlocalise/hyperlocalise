@@ -10,12 +10,23 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  concordanceSourceContainsTerm,
+  filterByGlossaryLocale,
+  textContainsGlossaryTerm,
+} from "./glossary-term-match";
+
 export type GlossaryTermConstraint = {
   sourceTerm: string;
   targetTerm: string;
   targetLocale: string;
   forbidden: boolean | null;
   caseSensitive?: boolean | null;
+  /**
+   * Other target terms that also satisfy a preferred term, such as admitted terms of the same
+   * concept. Using one of them is not a `missing_preferred_term`.
+   */
+  acceptedTargetTerms?: readonly string[] | null;
 };
 
 export type GlossaryValidationFailure = {
@@ -33,15 +44,12 @@ export type GlossaryTranslationUnit = {
   translatedText: string;
 };
 
+/** Whether the source text holds the glossary term, on token boundaries ("art" is not in "start"). */
 export function sourceContainsTerm(
   sourceText: string,
   term: { sourceTerm: string; caseSensitive: boolean },
 ) {
-  if (term.caseSensitive) {
-    return sourceText.includes(term.sourceTerm);
-  }
-
-  return sourceText.toLocaleLowerCase().includes(term.sourceTerm.toLocaleLowerCase());
+  return concordanceSourceContainsTerm(sourceText, term);
 }
 
 /** One retry instruction for a glossary failure, shared by text and image jobs. */
@@ -52,9 +60,7 @@ export function glossaryFailureFeedback(failure: GlossaryValidationFailure) {
 }
 
 function translationContainsTerm(text: string, term: string, caseSensitive: boolean) {
-  return caseSensitive
-    ? text.includes(term)
-    : text.toLocaleLowerCase().includes(term.toLocaleLowerCase());
+  return textContainsGlossaryTerm(text, { term, caseSensitive });
 }
 
 export function validateGlossaryTermsInTranslation(input: {
@@ -83,7 +89,12 @@ export function validateGlossaryTermsInTranslation(input: {
       continue;
     }
 
-    if (term.forbidden === false && !hasTarget) {
+    const hasAcceptedTarget =
+      hasTarget ||
+      (term.acceptedTargetTerms ?? []).some((accepted) =>
+        translationContainsTerm(input.translatedText, accepted, caseSensitive),
+      );
+    if (term.forbidden === false && !hasAcceptedTarget) {
       failures.push({
         sourceTerm: term.sourceTerm,
         targetTerm: term.targetTerm,
@@ -100,8 +111,19 @@ function translationUnitKey(unit: Pick<GlossaryTranslationUnit, "externalStringI
   return `${unit.externalStringId}:${unit.locale}`;
 }
 
+/**
+ * The terms for a target locale: those for exactly that locale, or, when there are none, those
+ * for its language (`fr` terms for `fr-FR`).
+ */
+export function glossaryTermsForTargetLocale<T extends { targetLocale?: string | null }>(
+  terms: readonly T[],
+  locale: string,
+): T[] {
+  return filterByGlossaryLocale(terms, locale, (term) => term.targetLocale);
+}
+
 function glossaryTermsForLocale(terms: GlossaryTermConstraint[], locale: string) {
-  return terms.filter((term) => term.targetLocale === locale);
+  return glossaryTermsForTargetLocale(terms, locale);
 }
 
 export function validateGlossaryForTranslationUnits(

@@ -9,6 +9,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/glossarymatch"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 )
 
@@ -78,9 +79,19 @@ func (api *editorCatAPI) loadConcordance(r *http.Request, actor editorCatActor, 
 	}}, 200, nil
 }
 
+const (
+	// editorCatGlossaryCandidateLimit is how many terms the substring prefilter hands to the
+	// token-boundary match; editorCatConcordanceGlossaryLimit is how many the concordance returns.
+	editorCatGlossaryCandidateLimit   = 200
+	editorCatConcordanceGlossaryLimit = 20
+)
+
+// searchConcordanceGlossary returns the project's approved glossary terms found in the source
+// text. The query narrows candidates by substring; glossarymatch then keeps only terms on token
+// boundaries ("art" is not in "start"), with the term's case sensitivity.
 func (api *editorCatAPI) searchConcordanceGlossary(r *http.Request, actor editorCatActor, project editorCatProject, sourceLocale, targetLocale, sourceText string) ([]editorCatGlossaryTerm, error) {
 	rows, err := api.pool.Query(r.Context(), `
-        select st.id::text, st.term, coalesce(tt.term, ''), coalesce(tt.forbidden, false)
+        select st.id::text, st.term, coalesce(tt.term, ''), coalesce(tt.forbidden, false), st.case_sensitive
         from project_glossaries pg
         join glossaries g on g.id = pg.glossary_id
         join glossary_terms st on st.glossary_id = g.id and st.locale=$3 and st.archived_at is null
@@ -91,7 +102,7 @@ func (api *editorCatAPI) searchConcordanceGlossary(r *http.Request, actor editor
           and st.term <> ''
           and $5 ilike '%' || replace(replace(replace(st.term, E'\\', E'\\\\'), '%', E'\\%'), '_', E'\\_') || '%' escape '\'
         order by pg.priority, st.term
-        limit 20`, actor.organizationID, project.ID, sourceLocale, targetLocale, sourceText)
+        limit $6`, actor.organizationID, project.ID, sourceLocale, targetLocale, sourceText, editorCatGlossaryCandidateLimit)
 	if err != nil {
 		return nil, err
 	}
@@ -99,8 +110,12 @@ func (api *editorCatAPI) searchConcordanceGlossary(r *http.Request, actor editor
 	terms := make([]editorCatGlossaryTerm, 0)
 	for rows.Next() {
 		var term editorCatGlossaryTerm
-		if err := rows.Scan(&term.ID, &term.Source, &term.Target, &term.Forbidden); err != nil {
+		var caseSensitive bool
+		if err := rows.Scan(&term.ID, &term.Source, &term.Target, &term.Forbidden, &caseSensitive); err != nil {
 			return nil, err
+		}
+		if len(terms) >= editorCatConcordanceGlossaryLimit || !glossarymatch.ContainsTerm(sourceText, term.Source, caseSensitive) {
+			continue
 		}
 		term.Approved = !term.Forbidden && term.Target != ""
 		terms = append(terms, term)
@@ -174,8 +189,8 @@ func (api *editorCatAPI) searchConcordanceMemory(r *http.Request, actor editorCa
 		if match.MatchPercent < memoryinterchange.LowestBandScore {
 			continue
 		}
-		match.CanEdit = true
-		match.CanDelete = actor.canWriteMemories()
+		match.CanEdit = actor.canWriteMemories()
+		match.CanDelete = match.CanEdit
 		match.SegmentRef = &editorCatTmSegmentRef{Kind: "native", MemoryID: memoryID, EntryID: match.ID}
 		matches = append(matches, match)
 	}

@@ -16,6 +16,7 @@ import {
 } from "@/lib/providers/contracts/glossary-term-status";
 import type { NormalizedGlossaryConceptTerm } from "@/lib/providers/contracts/glossary-match";
 
+import { filterByGlossaryLocale } from "./glossary-term-match";
 import { pickPreferredTermForLocale } from "./native-glossary";
 
 export type GlossaryTermQueryRow = {
@@ -34,6 +35,11 @@ export type GlossaryTermQueryRow = {
   provenance: string;
   externalKey: string | null;
   reviewStatus: string;
+  /**
+   * On a preferred pair: the concept's other usable target terms in the locale, such as admitted
+   * terms. A translation that uses one of them satisfies the preferred term.
+   */
+  acceptedTargetTerms?: string[];
 };
 
 export type NativeConceptTermRow = {
@@ -86,6 +92,7 @@ function buildPairRow(input: {
   targetLocale: string;
   status: string;
   forbidden: boolean;
+  acceptedTargetTerms?: string[];
 }): GlossaryTermQueryRow {
   return {
     id: input.id,
@@ -103,6 +110,9 @@ function buildPairRow(input: {
     provenance: input.sourceTerm.provenance,
     externalKey: null,
     reviewStatus: input.sourceTerm.reviewStatus,
+    ...(input.acceptedTargetTerms && input.acceptedTargetTerms.length > 0
+      ? { acceptedTargetTerms: input.acceptedTargetTerms }
+      : {}),
   };
 }
 
@@ -115,7 +125,11 @@ export function flattenNativeConceptTermsToPairs(input: {
   const pairs: GlossaryTermQueryRow[] = [];
 
   for (const concept of input.concepts) {
-    const sourceTerms = concept.terms.filter((term) => term.locale === input.sourceLocale);
+    const sourceTerms = filterByGlossaryLocale(
+      concept.terms,
+      input.sourceLocale,
+      (term) => term.locale,
+    );
     if (sourceTerms.length === 0) {
       continue;
     }
@@ -143,13 +157,27 @@ export function flattenNativeConceptTermsToPairs(input: {
           continue;
         }
 
-        const localeTargetTerms = concept.terms.filter((term) => term.locale === targetLocale);
+        const localeTargetTerms = filterByGlossaryLocale(
+          concept.terms,
+          targetLocale,
+          (term) => term.locale,
+        );
         const preferred = pickPreferredTermForLocale(normalizedTerms, targetLocale);
 
         if (preferred) {
           const targetStatus = normalizedGlossaryTermStatusFromStatus(preferred.status);
           const preferredRow = localeTargetTerms.find((term) => term.id === preferred.id);
           if (preferredRow) {
+            // Admitted (and other usable) terms satisfy the preferred term; only
+            // not-recommended terms are violations.
+            const acceptedTargetTerms = localeTargetTerms
+              .filter(
+                (term) =>
+                  term.id !== preferredRow.id &&
+                  !glossaryTermFlagsFromStatus(term.status).notRecommended &&
+                  term.forbidden !== true,
+              )
+              .map((term) => term.term);
             pairs.push(
               buildPairRow({
                 id: preferredRow.id,
@@ -165,6 +193,7 @@ export function flattenNativeConceptTermsToPairs(input: {
                   sourceTerm.forbidden,
                   preferredRow.forbidden,
                 ),
+                acceptedTargetTerms,
               }),
             );
           }

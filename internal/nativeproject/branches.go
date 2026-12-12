@@ -728,6 +728,8 @@ type keySnapshot struct {
 	context        *string
 	keyType        *string
 	maxLength      *int
+	pluralCategory *string
+	pluralTarget   bool
 	tags           []string
 	isHidden       bool
 	createdAt      time.Time
@@ -744,6 +746,7 @@ type translationSnapshot struct {
 	origin           string
 	reviewedByUserID *string
 	reviewedAt       *time.Time
+	sourceOutdated   bool
 	updatedAt        time.Time
 	baseText         *string
 	baseStatus       *string
@@ -765,7 +768,7 @@ func (k keySnapshot) translation(locale string) *translationSnapshot {
 func loadKeySnapshots(ctx context.Context, db DB, projectID, branchName string) ([]keySnapshot, error) {
 	rows, err := db.Query(ctx, `
 		select k.id, k.key, k.source_text, k.context, k.type, k.max_length, k.tags, k.is_hidden, f.source_path,
-			k.created_at, k.updated_at, k.branch_base_source_text
+			k.created_at, k.updated_at, k.branch_base_source_text, k.plural_category, k.plural_target_only
 		from project_translation_keys k
 		left join repository_source_files f on f.id = k.repository_source_file_id
 		where k.project_id = $1 and k.branch_name = $2`, projectID, branchName)
@@ -780,6 +783,7 @@ func loadKeySnapshots(ctx context.Context, db DB, projectID, branchName string) 
 		if err := rows.Scan(
 			&snap.id, &snap.key, &snap.sourceText, &snap.context, &snap.keyType, &snap.maxLength,
 			&snap.tags, &snap.isHidden, &snap.sourcePath, &snap.createdAt, &snap.updatedAt, &snap.baseSourceText,
+			&snap.pluralCategory, &snap.pluralTarget,
 		); err != nil {
 			return nil, err
 		}
@@ -797,7 +801,8 @@ func loadKeySnapshots(ctx context.Context, db DB, projectID, branchName string) 
 	}
 	translations, err := db.Query(ctx, `
 		select translation_key_id::text, target_locale, text, status::text, provenance::text, origin::text,
-			reviewed_by_user_id::text, reviewed_at, updated_at, branch_base_text, branch_base_status::text
+			reviewed_by_user_id::text, reviewed_at, updated_at, branch_base_text, branch_base_status::text,
+			source_outdated
 		from project_translations
 		where translation_key_id = any($1::uuid[])`, ids)
 	if err != nil {
@@ -809,7 +814,8 @@ func loadKeySnapshots(ctx context.Context, db DB, projectID, branchName string) 
 		var keyID string
 		var item translationSnapshot
 		if err := translations.Scan(&keyID, &item.locale, &item.text, &item.status, &item.provenance, &item.origin,
-			&item.reviewedByUserID, &item.reviewedAt, &item.updatedAt, &item.baseText, &item.baseStatus); err != nil {
+			&item.reviewedByUserID, &item.reviewedAt, &item.updatedAt, &item.baseText, &item.baseStatus,
+			&item.sourceOutdated); err != nil {
 			return nil, err
 		}
 		byKey[keyID] = append(byKey[keyID], item)
@@ -1093,10 +1099,12 @@ func copyBranchContent(ctx context.Context, db DB, projectID, fromName, toName s
 		insert into project_translation_keys (
 			organization_id, project_id, repository_source_file_id, key, branch_name,
 			source_text, normalized_source_text, imported_source_text, context, type,
+			plural_category, plural_target_only,
 			max_length, tags, design_url, is_hidden, metadata, branch_base_source_text
 		)
 		select k.organization_id, k.project_id, nf.id, k.key, $3,
 			k.source_text, k.normalized_source_text, k.imported_source_text, k.context, k.type,
+			k.plural_category, k.plural_target_only,
 			k.max_length, k.tags, k.design_url, k.is_hidden, k.metadata, k.source_text
 		from project_translation_keys k
 		left join repository_source_files ofile on ofile.id = k.repository_source_file_id
@@ -1108,10 +1116,10 @@ func copyBranchContent(ctx context.Context, db DB, projectID, fromName, toName s
 	_, err := db.Exec(ctx, `
 		insert into project_translations (
 			organization_id, project_id, translation_key_id, target_locale, text, status, provenance, origin, metadata,
-			branch_base_text, branch_base_status
+			source_outdated, branch_base_text, branch_base_status
 		)
 		select t.organization_id, t.project_id, nk.id, t.target_locale, t.text, t.status, t.provenance, t.origin, t.metadata,
-			t.text, t.status
+			t.source_outdated, t.text, t.status
 		from project_translations t
 		join project_translation_keys ok on ok.id = t.translation_key_id
 		left join repository_source_files ofile on ofile.id = ok.repository_source_file_id
@@ -1230,29 +1238,40 @@ func applyBranchChanges(
 		}
 		normalized := memoryinterchange.FoldSourceText(snapshot.sourceText)
 		writesSource := change.SourceChanged || (change.SourceConflicted && useBranch)
-		var keyID string
+		var keyID, targetSource string
 		err := db.QueryRow(ctx, `
-			select id::text from project_translation_keys
+			select id::text, source_text from project_translation_keys
 			where project_id = $1 and branch_name = $2 and key = $3
 				and repository_source_file_id is not distinct from $4::uuid
-			limit 1`, projectID, targetBranch, snapshot.key, fileID).Scan(&keyID)
+			limit 1`, projectID, targetBranch, snapshot.key, fileID).Scan(&keyID, &targetSource)
 		if errors.Is(err, pgx.ErrNoRows) {
 			err = db.QueryRow(ctx, `
 				insert into project_translation_keys (
 					organization_id, project_id, repository_source_file_id, key, branch_name,
-					source_text, normalized_source_text, context, type, max_length, tags, is_hidden
-				) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+					source_text, normalized_source_text, context, type, max_length, tags, is_hidden,
+					plural_category, plural_target_only
+				) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
 				returning id::text`,
 				organizationID, projectID, fileID, snapshot.key, targetBranch, snapshot.sourceText, normalized,
 				snapshot.context, snapshot.keyType, snapshot.maxLength, snapshot.tags, snapshot.isHidden,
+				snapshot.pluralCategory, snapshot.pluralTarget,
 			).Scan(&keyID)
 		} else if err == nil && writesSource {
 			_, err = db.Exec(ctx, `
 				update project_translation_keys
 				set source_text = $2, normalized_source_text = $3, context = $4, type = $5,
-					max_length = $6, tags = $7, is_hidden = $8, updated_at = now()
+					max_length = $6, tags = $7, is_hidden = $8, plural_category = $9, plural_target_only = $10,
+					updated_at = now()
 				where id = $1`,
-				keyID, snapshot.sourceText, normalized, snapshot.context, snapshot.keyType, snapshot.maxLength, snapshot.tags, snapshot.isHidden)
+				keyID, snapshot.sourceText, normalized, snapshot.context, snapshot.keyType, snapshot.maxLength, snapshot.tags, snapshot.isHidden,
+				snapshot.pluralCategory, snapshot.pluralTarget)
+			// The target's translations were written for its old source, as when any source writer
+			// changes it; the ones this merge carries over take the branch's flag below.
+			if err == nil && targetSource != snapshot.sourceText {
+				_, err = db.Exec(ctx, `
+					update project_translations set source_outdated = true
+					where translation_key_id = $1 and not source_outdated and text <> ''`, keyID)
+			}
 		}
 		if err != nil {
 			return err
@@ -1305,13 +1324,14 @@ func writeBranchTranslation(ctx context.Context, db DB, organizationID, projectI
 		with saved as (
 			insert into project_translations (
 				organization_id, project_id, translation_key_id, target_locale, text, status,
-				provenance, origin, reviewed_by_user_id, reviewed_at
+				provenance, origin, reviewed_by_user_id, reviewed_at, source_outdated
 			) values ($1, $2, $3, $4, $5, $6::text::project_translation_status,
-				$7::text::project_translation_provenance, $8::text::project_translation_origin, $9::uuid, $10)
+				$7::text::project_translation_provenance, $8::text::project_translation_origin, $9::uuid, $10, $13)
 			on conflict (translation_key_id, target_locale) do update set
 				text = excluded.text, status = excluded.status, provenance = excluded.provenance,
 				origin = excluded.origin, reviewed_by_user_id = excluded.reviewed_by_user_id,
-				reviewed_at = excluded.reviewed_at, updated_at = now()
+				reviewed_at = excluded.reviewed_at, source_outdated = excluded.source_outdated,
+				updated_at = now()
 			returning *
 		)
 		insert into project_translation_revisions (
@@ -1322,7 +1342,16 @@ func writeBranchTranslation(ctx context.Context, db DB, organizationID, projectI
 			provenance, origin, source_job_id, $11, $12::uuid, clock_timestamp()
 		from saved`,
 		organizationID, projectID, keyID, t.locale, t.text, t.status, t.provenance, t.origin,
-		t.reviewedByUserID, t.reviewedAt, actorKind, nullableUser(actorUserID))
+		t.reviewedByUserID, t.reviewedAt, actorKind, nullableUser(actorUserID), t.sourceOutdated)
+	if err != nil || !t.sourceOutdated {
+		return err
+	}
+	// The upsert's new text lets the clear_project_translation_source_outdated trigger drop the
+	// flag; an outdated translation on the branch stays outdated here. Text is unchanged in this
+	// write, so the trigger keeps it.
+	_, err = db.Exec(ctx, `
+		update project_translations set source_outdated = true
+		where translation_key_id = $1 and target_locale = $2 and not source_outdated`, keyID, t.locale)
 	return err
 }
 

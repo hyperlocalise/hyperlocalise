@@ -14,6 +14,8 @@ import type { Glossary as NativeGlossaryRecord } from "@/lib/database/types";
 import type { NormalizedGlossaryMatch } from "@/lib/providers/contracts/glossary-match";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 
+import { isValidatedTrailingSVariant } from "./glossary-term-match";
+
 export type GlossaryConcordanceQuery = {
   sourceLocale: string;
   targetLocales: string[];
@@ -29,15 +31,7 @@ export type GlossaryConcordanceContext = {
 
 const maxConcordanceSearchTerms = 50;
 
-export function isValidatedTrailingSVariant(singular: string, plural: string) {
-  const normalizedSingular = singular.toLocaleLowerCase();
-  const normalizedPlural = plural.toLocaleLowerCase();
-  return (
-    normalizedSingular.length >= 4 &&
-    /^[\p{L}]+$/u.test(normalizedSingular) &&
-    normalizedPlural === `${normalizedSingular}s`
-  );
-}
+export { isValidatedTrailingSVariant };
 
 export function buildGlossaryTsQuery(input: string): string | null {
   const words = input

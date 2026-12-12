@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
@@ -79,6 +80,7 @@ func TestJobLifecycleRoutes(t *testing.T) {
 		{errJobNotFound, http.StatusNotFound, "job_not_found"},
 		{errJobActionUnavailable, http.StatusConflict, "job_action_unavailable"},
 		{errNotTaskAssignee, http.StatusForbidden, "not_task_assignee"},
+		{errJobManagementForbidden, http.StatusForbidden, "job_management_forbidden"},
 		{errTaskAlreadyClaimed, http.StatusConflict, "task_already_claimed"},
 		{errNotInTaskAudience, http.StatusForbidden, "not_in_task_audience"},
 	} {
@@ -288,6 +290,43 @@ func TestJobLifecycleDatabase(t *testing.T) {
 		for _, status := range []string{"succeeded", "cancelled", "waiting_for_review"} {
 			require.NoError(t, captureJobStatus(ctx, f.pool, f.actor.OrganizationID, jobID, status), status)
 		}
+	})
+
+	t.Run("only managers and the creator reassign, re-date or cancel a job", func(t *testing.T) {
+		// Non-operators reach the job through the default team, joined in an earlier subtest.
+		dueAt := time.Date(2027, 1, 15, 0, 0, 0, 0, time.UTC)
+		redate := jobPatch{DueAt: optionalTime{Set: true, Value: &dueAt}}
+		for _, role := range []string{"translator", "reviewer", "developer"} {
+			actor := f.actor
+			actor.Role = role
+			jobID := insertJob(t, "translation", "queued", `{}`, nil)
+			_, err := f.store.updateJob(ctx, actor, jobID, redate)
+			require.ErrorIs(t, err, errJobManagementForbidden, role)
+			_, err = f.store.bulkUpdateJobs(ctx, actor, []string{jobID}, redate)
+			require.ErrorIs(t, err, errJobManagementForbidden, role)
+			_, err = f.store.cancelJob(ctx, actor, jobID)
+			require.ErrorIs(t, err, errJobManagementForbidden, role)
+			_, err = f.store.cancelJobWithLater(ctx, actor, jobID)
+			require.ErrorIs(t, err, errJobManagementForbidden, role)
+			var status string
+			require.NoError(t, f.pool.QueryRow(ctx, `SELECT status::text FROM jobs WHERE id = $1`, jobID).Scan(&status))
+			require.Equal(t, "queued", status, role)
+
+			// The job's creator manages it whatever their role.
+			f.exec(t, `UPDATE jobs SET created_by_user_id = $2 WHERE id = $1`, jobID, actor.UserID)
+			_, err = f.store.updateJob(ctx, actor, jobID, redate)
+			require.NoError(t, err, role)
+			_, err = f.store.cancelJob(ctx, actor, jobID)
+			require.NoError(t, err, role)
+		}
+
+		manager := f.actor
+		manager.Role = "localization_manager"
+		jobID := insertJob(t, "translation", "queued", `{}`, nil)
+		_, err := f.store.updateJob(ctx, manager, jobID, redate)
+		require.NoError(t, err)
+		_, err = f.store.cancelJob(ctx, manager, jobID)
+		require.NoError(t, err)
 	})
 
 	t.Run("members without project access see no job", func(t *testing.T) {

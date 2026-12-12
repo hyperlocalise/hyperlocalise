@@ -88,6 +88,49 @@ describe("flattenNativeConceptTermsToPairs", () => {
     ]);
   });
 
+  it("accepts admitted terms on the preferred pair and falls back to the language's terms", () => {
+    const concepts: NativeConceptGroup[] = [
+      {
+        conceptId: "concept-1",
+        glossaryId: "glossary-1",
+        glossaryName: "Commerce",
+        translatable: true,
+        terms: [
+          baseTerm({ id: "source-1", locale: "en", term: "account", status: "preferred" }),
+          baseTerm({ id: "de-preferred", locale: "de", term: "Konto", status: "preferred" }),
+          baseTerm({ id: "de-admitted", locale: "de", term: "Account", status: "admitted" }),
+          baseTerm({
+            id: "de-deprecated",
+            locale: "de",
+            term: "Zugang",
+            status: "not_recommended",
+          }),
+        ],
+      },
+    ];
+
+    const pairs = flattenNativeConceptTermsToPairs({
+      concepts,
+      sourceLocale: "en-US",
+      targetLocales: ["de-DE"],
+    });
+
+    expect(pairs).toEqual([
+      expect.objectContaining({
+        sourceTerm: "account",
+        targetTerm: "Konto",
+        targetLocale: "de-DE",
+        forbidden: false,
+        acceptedTargetTerms: ["Account"],
+      }),
+      expect.objectContaining({
+        targetTerm: "Zugang",
+        targetLocale: "de-DE",
+        forbidden: true,
+      }),
+    ]);
+  });
+
   it("synthesizes source-to-source pairs for non-translatable concepts", () => {
     const concepts: NativeConceptGroup[] = [
       {

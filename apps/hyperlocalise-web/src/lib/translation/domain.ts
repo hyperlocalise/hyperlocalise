@@ -83,6 +83,8 @@ export type SandboxTranslationContext = {
     forbidden?: boolean | null;
     caseSensitive?: boolean | null;
     description?: string | null;
+    /** Admitted terms that also satisfy a preferred term; checked, not prompted. */
+    acceptedTargetTerms?: string[];
   }>;
 };
 
