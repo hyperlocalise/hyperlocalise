@@ -254,7 +254,7 @@
 }
 
 /*
- * Inter is the only UI face. `font-heading` aliases --font-sans so marketing
+ * Manrope is the only UI face. `font-heading` aliases --font-sans so marketing
  * and product stay on one family. Marketing headings (h1, h2) are Semibold.
  * Product headings keep the Title defaults (Semibold).
  */

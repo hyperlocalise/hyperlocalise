@@ -39,21 +39,21 @@ function readFont(fileName: string) {
  * embed every glyph we need for that face. These TTFs are Google Fonts downloads
  * with Latin, Latin-ext, and Vietnamese coverage baked in.
  *
- * Inter has no CJK glyphs. Simplified Chinese OG images keep Noto Serif SC as a
+ * Manrope has no CJK glyphs. Simplified Chinese OG images keep Noto Serif SC as a
  * coverage face so Satori does not tofu.
  */
-const interRegularFontPromise = readFont("inter-400-vietnamese-complete.ttf").then(
+const manropeRegularFontPromise = readFont("manrope-400-vietnamese-complete.ttf").then(
   (data): MarketingOgFont => ({
-    name: "Inter",
+    name: "Manrope",
     data,
     weight: 400,
     style: "normal",
   }),
 );
 
-const interBoldFontPromise = readFont("inter-700-vietnamese-complete.ttf").then(
+const manropeBoldFontPromise = readFont("manrope-700-vietnamese-complete.ttf").then(
   (data): MarketingOgFont => ({
-    name: "Inter",
+    name: "Manrope",
     data,
     weight: 700,
     style: "normal",
@@ -71,27 +71,27 @@ const notoSerifScFontPromise = readFont("noto-serif-sc-chinese-simplified-700-no
 
 /**
  * Load OG fonts for a marketing locale.
- * Inter Bold for headings and Inter Regular for body. zh-CN still loads
+ * Manrope Bold for headings and Manrope Regular for body. zh-CN still loads
  * Noto Serif SC so CJK glyphs render in Satori.
  */
 export async function loadMarketingOgFonts(locale: AppLocale): Promise<MarketingOgFonts> {
   const [headingFont, bodyFont] = await Promise.all([
-    interBoldFontPromise,
-    interRegularFontPromise,
+    manropeBoldFontPromise,
+    manropeRegularFontPromise,
   ]);
 
   if (locale === "zh-CN") {
     const cjkFont = await notoSerifScFontPromise;
     return {
       headingFontFamily: "Noto Serif SC",
-      bodyFontFamily: "Noto Serif SC, Inter",
+      bodyFontFamily: "Noto Serif SC, Manrope",
       fonts: [cjkFont, headingFont, bodyFont],
     };
   }
 
   return {
-    headingFontFamily: "Inter",
-    bodyFontFamily: "Inter",
+    headingFontFamily: "Manrope",
+    bodyFontFamily: "Manrope",
     fonts: [headingFont, bodyFont],
   };
 }
