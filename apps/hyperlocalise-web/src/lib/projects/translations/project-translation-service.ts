@@ -26,6 +26,7 @@ import {
   resolvedProjectBranchName,
 } from "@/lib/projects/branches/project-branch-name";
 import { incrementMemoryEntryVersionSql } from "@/lib/memory/memory-entry-lifecycle";
+import { SYNC_CHANGES_RESET_THRESHOLD, tagSyncChanges } from "@/lib/sync/sync-changes";
 import type { SourceFileSyncClash } from "@/lib/projects/files/source-file-sync-report";
 import type { TranslationImportStatus } from "@/lib/projects/files/translation-file-import-state-schema";
 import { ProjectServiceBase } from "@/lib/projects/project-service-base";
@@ -1913,6 +1914,8 @@ export class ProjectTranslationService extends ProjectServiceBase {
     }
 
     const operationId = `import:${randomUUID()}`;
+    // An import split over several transactions is one bulk write for the sync change log.
+    const bulk = translationValues.length > SYNC_CHANGES_RESET_THRESHOLD;
     const actor: TranslationRevisionActor = {
       actorKind: actorUserId ? "user" : "system",
       actorUserId,
@@ -1929,6 +1932,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
           targetLocales: [input.targetLocale],
         },
         async (tx, before) => {
+          await tagSyncChanges(tx, { operationId, bulk });
           const unchangedInReview = new Set(
             [...before.values()]
               .filter((row) => keepUnchangedInReview && row.status === "needs_review")
