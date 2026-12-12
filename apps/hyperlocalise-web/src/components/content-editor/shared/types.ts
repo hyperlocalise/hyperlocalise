@@ -277,6 +277,8 @@ export interface ContentEditorTranslationMemoryMatch {
   matchPercent: number;
   matchKind?: ContentEditorTmMatchKind;
   contextLabel?: string;
+  /** From a memory entry pending review: shown, but marked, and never used to pre-translate. */
+  needsReview?: boolean;
   canEdit?: boolean;
   canDelete?: boolean;
   segmentRef?: ContentEditorTmSegmentRef;

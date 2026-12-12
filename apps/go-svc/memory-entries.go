@@ -165,7 +165,8 @@ func (api *memoryAPI) createMemoryEntry(r *http.Request, actor memoryActor, m me
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	var existing string
-	err = tx.QueryRow(ctx, `select id from memory_entries where memory_id=$1 and source_locale=$2 and target_locale=$3 and normalized_source_text=$4`, m.ID, sourceLocale, targetLocale, normalized).Scan(&existing)
+	// A manual entry has no key or context, so only the context-free unit is a duplicate.
+	err = tx.QueryRow(ctx, `select id from memory_entries where memory_id=$1 and source_locale=$2 and target_locale=$3 and normalized_source_text=$4 and context_key=''`, m.ID, sourceLocale, targetLocale, normalized).Scan(&existing)
 	if err == nil {
 		return nil, 0, duplicateMemoryEntry()
 	}
@@ -277,9 +278,11 @@ func (api *memoryAPI) patchMemoryEntry(r *http.Request, actor memoryActor, m mem
 		return api.commitMemoryEntryDetail(ctx, tx, m, current.ID)
 	}
 	normalized := normalizeMemorySourceText(next.SourceText)
-	if normalized != currentNormalized || next.SourceLocale != current.SourceLocale || next.TargetLocale != current.TargetLocale {
+	nextContextKey := memoryEntryMetadataContextKey(next.Metadata)
+	if normalized != currentNormalized || next.SourceLocale != current.SourceLocale || next.TargetLocale != current.TargetLocale ||
+		nextContextKey != memoryEntryMetadataContextKey(current.Metadata) {
 		var duplicate string
-		err := tx.QueryRow(ctx, `select id from memory_entries where memory_id=$1 and source_locale=$2 and target_locale=$3 and normalized_source_text=$4 and id<>$5 limit 1`, m.ID, next.SourceLocale, next.TargetLocale, normalized, current.ID).Scan(&duplicate)
+		err := tx.QueryRow(ctx, `select id from memory_entries where memory_id=$1 and source_locale=$2 and target_locale=$3 and normalized_source_text=$4 and context_key=$6 and id<>$5 limit 1`, m.ID, next.SourceLocale, next.TargetLocale, normalized, current.ID, nextContextKey).Scan(&duplicate)
 		if err == nil {
 			return nil, 0, duplicateMemoryEntry()
 		}

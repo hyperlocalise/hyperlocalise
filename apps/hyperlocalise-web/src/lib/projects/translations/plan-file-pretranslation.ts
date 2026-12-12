@@ -15,7 +15,7 @@ import {
   memoryPrefilledKeys,
   mergeTranslationPrefills,
 } from "@/lib/projects/translations/should-retry-same-as-source-prefill";
-import { EXACT_MEMORY_MATCH_SCORE } from "@/lib/translation/memory-match-score";
+import { isConfirmableMemoryMatchScore } from "@/lib/translation/memory-match-score";
 
 export type FilePretranslationPlan = {
   /** What `hl run` gets for the locale; the model translates the rest. */
@@ -27,7 +27,7 @@ export type FilePretranslationPlan = {
    * saved, so the job does not record it again.
    */
   projectKeys: string[];
-  /** Exact memory matches saved as approved. */
+  /** Exact and in-context memory matches saved as approved. */
   approvedKeys: string[];
   /** Approved keys also locked. */
   lockKeys: string[];
@@ -69,7 +69,7 @@ export function planFilePretranslation(input: {
     (key) => !retryKeys.has(key) && prefilled[key] === input.projectPrefilled[key],
   );
   const approvedKeys = input.policy.confirmExactMatches
-    ? memoryKeys.filter((key) => input.tmScores[key] === EXACT_MEMORY_MATCH_SCORE)
+    ? memoryKeys.filter((key) => isConfirmableMemoryMatchScore(input.tmScores[key] ?? 0))
     : [];
   const lockKeys =
     input.policy.confirmExactMatches && input.policy.lockExactMatches ? approvedKeys : [];

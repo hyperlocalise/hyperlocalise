@@ -188,6 +188,11 @@ func SerializeTBX(sourceLocale, name string, concepts []Concept) ([]byte, error)
 			b.WriteString(XMLEscape(concept.Definition))
 			b.WriteString(`</descrip>` + "\n")
 		}
+		if note := strings.TrimSpace(concept.Note); note != "" {
+			b.WriteString(`      <note>`)
+			b.WriteString(XMLEscape(note))
+			b.WriteString(`</note>` + "\n")
+		}
 		byLocale := make(map[string][]Term, len(concept.Terms))
 		order := make([]string, 0, len(concept.Terms))
 		for _, term := range concept.Terms {
@@ -207,7 +212,7 @@ func SerializeTBX(sourceLocale, name string, concepts []Concept) ([]byte, error)
 				b.WriteString(`"><term>`)
 				b.WriteString(XMLEscape(term.Term))
 				b.WriteString(`</term>`)
-				writeTBXTermStatus(&b, term)
+				writeTBXTermFields(&b, term)
 				b.WriteString(`</termSec>` + "\n")
 			}
 			b.WriteString(`      </langSec>` + "\n")
@@ -243,24 +248,88 @@ func tbxAdministrativeStatus(status string) string {
 	}
 }
 
-// writeTBXTermStatus writes a term's status, forbidden flag and review (approval) status.
+// TBX-Basic picklist values for partOfSpeech, grammaticalGender and termType.
+var (
+	tbxPartsOfSpeech = map[string]string{
+		"adjective": "adjective", "adverb": "adverb", "noun": "noun", "verb": "verb",
+		"proper noun": "properNoun", "propernoun": "properNoun",
+	}
+	tbxGenders   = map[string]string{"masculine": "masculine", "feminine": "feminine", "neuter": "neuter", "other": "other"}
+	tbxTermTypes = map[string]string{
+		"full form": "fullForm", "fullform": "fullForm", "acronym": "acronym", "abbreviation": "abbreviation",
+		"short form": "shortForm", "shortform": "shortForm", "variant": "variant", "phrase": "phrase",
+	}
+)
+
+// TBX_PICKLIST_OTHER is the TBX-Basic value for a part of speech or gender outside its picklist.
+const TBX_PICKLIST_OTHER = "other"
+
+// tbxPicklistValue maps an app value to a TBX-Basic picklist value. exact is false when the
+// TBX value loses information, so the caller also keeps the app value in a label.
+func tbxPicklistValue(picklist map[string]string, value, fallback string) (tbxValue string, exact bool) {
+	trimmed := strings.TrimSpace(value)
+	if trimmed == "" {
+		return "", true
+	}
+	if mapped, ok := picklist[strings.ToLower(trimmed)]; ok {
+		return mapped, mapped == trimmed
+	}
+	return fallback, false
+}
+
+// writeTBXTermFields writes a term's TBX-Basic fields: part of speech, grammatical gender, term
+// type and administrative status as termNotes, the description as a context descrip, and the
+// note.
 //
 // A forbidden term is written as administrativeStatus deprecatedTerm-admn-sts, the TBX-Basic way
 // to say "do not use", so other tools see it. TBX-Basic has no forbidden, draft or approval
-// category, so the exact values also go in a labelled note ("[Hyperlocalise::key]::<json>"), the
-// same convention the web app's TBX exporter uses. Our TBX importers read those labels back, so
-// export then import keeps every flag.
-func writeTBXTermStatus(b *strings.Builder, term Term) {
+// category and only short picklists for part of speech and term type, so exact values it cannot
+// carry also go in the note as labels ("[Hyperlocalise::key]::<json>"), the same convention the
+// web app's TBX exporter uses. Our TBX importers read those labels back, so export then import
+// keeps every value.
+func writeTBXTermFields(b *strings.Builder, term Term) {
+	labels := make([]string, 0, 6)
+	writeTermNote := func(noteType, value string) {
+		b.WriteString(`<termNote type="` + noteType + `">`)
+		b.WriteString(XMLEscape(value))
+		b.WriteString(`</termNote>`)
+	}
+	if value, exact := tbxPicklistValue(tbxPartsOfSpeech, term.PartOfSpeech, TBX_PICKLIST_OTHER); value != "" {
+		writeTermNote("partOfSpeech", value)
+		if !exact {
+			labels = append(labels, tbxLabel("partOfSpeech", strings.TrimSpace(term.PartOfSpeech)))
+		}
+	}
+	if term.Gender != nil {
+		if value, exact := tbxPicklistValue(tbxGenders, *term.Gender, TBX_PICKLIST_OTHER); value != "" {
+			writeTermNote("grammaticalGender", value)
+			if !exact {
+				labels = append(labels, tbxLabel("gender", strings.TrimSpace(*term.Gender)))
+			}
+		}
+	}
+	if term.TermType != nil {
+		if value, exact := tbxPicklistValue(tbxTermTypes, *term.TermType, ""); value != "" {
+			writeTermNote("termType", value)
+			if !exact {
+				labels = append(labels, tbxLabel("termType", strings.TrimSpace(*term.TermType)))
+			}
+		} else if strings.TrimSpace(*term.TermType) != "" {
+			labels = append(labels, tbxLabel("termType", strings.TrimSpace(*term.TermType)))
+		}
+	}
 	adminStatus := tbxAdministrativeStatus(term.Status)
 	if term.Forbidden {
 		adminStatus = tbxDeprecatedTerm
 	}
 	if adminStatus != "" {
-		b.WriteString(`<termNote type="administrativeStatus">`)
-		b.WriteString(adminStatus)
-		b.WriteString(`</termNote>`)
+		writeTermNote("administrativeStatus", adminStatus)
 	}
-	labels := make([]string, 0, 3)
+	if description := strings.TrimSpace(term.Description); description != "" {
+		b.WriteString(`<descrip type="context">`)
+		b.WriteString(XMLEscape(description))
+		b.WriteString(`</descrip>`)
+	}
 	if term.Status != "" && (adminStatus == "" || tbxAdministrativeStatus(term.Status) != adminStatus) {
 		labels = append(labels, tbxLabel("status", term.Status))
 	}
@@ -270,17 +339,35 @@ func writeTBXTermStatus(b *strings.Builder, term Term) {
 	if term.ReviewStatus != "" {
 		labels = append(labels, tbxLabel("reviewStatus", term.ReviewStatus))
 	}
-	if len(labels) == 0 {
+	if term.URL != nil && strings.TrimSpace(*term.URL) != "" {
+		labels = append(labels, tbxLabel("url", strings.TrimSpace(*term.URL)))
+	}
+	if term.Lemma != nil && strings.TrimSpace(*term.Lemma) != "" {
+		labels = append(labels, tbxLabel("lemma", strings.TrimSpace(*term.Lemma)))
+	}
+	lines := make([]string, 0, len(labels)+1)
+	if note := strings.TrimSpace(term.Note); note != "" {
+		lines = append(lines, escapeTBXNoteLabels(note))
+	}
+	lines = append(lines, labels...)
+	if len(lines) == 0 {
 		return
 	}
 	b.WriteString(`<note>`)
-	for i, label := range labels {
-		if i > 0 {
-			b.WriteByte('\n')
-		}
-		b.WriteString(XMLEscape(label))
-	}
+	b.WriteString(XMLEscape(strings.Join(lines, "\n")))
 	b.WriteString(`</note>`)
+}
+
+// escapeTBXNoteLabels prefixes user note lines that look like labels with a backslash, so
+// ParseTBXTermNote reads them back as note text.
+func escapeTBXNoteLabels(note string) string {
+	lines := strings.Split(note, "\n")
+	for i, line := range lines {
+		if strings.HasPrefix(strings.TrimSpace(line), tbxLabelPrefix) {
+			lines[i] = `\` + strings.TrimSpace(line)
+		}
+	}
+	return strings.Join(lines, "\n")
 }
 
 func tbxLabel(key, value string) string {
@@ -300,6 +387,13 @@ type TBXTermLabels struct {
 	ReviewStatus  *string
 	Forbidden     *bool
 	CaseSensitive *bool
+	// PartOfSpeech, Gender and TermType are the exact values when the TBX-Basic termNote
+	// could only approximate them; URL and Lemma have no TBX-Basic field.
+	PartOfSpeech *string
+	Gender       *string
+	TermType     *string
+	URL          *string
+	Lemma        *string
 }
 
 // ParseTBXTermNote splits a TBX term note into its Hyperlocalise labels and the remaining note
@@ -335,6 +429,16 @@ func ParseTBXTermNote(note string) (TBXTermLabels, string) {
 			labels.Forbidden = tbxLabelBool(raw)
 		case "caseSensitive":
 			labels.CaseSensitive = tbxLabelBool(raw)
+		case "partOfSpeech":
+			labels.PartOfSpeech = tbxLabelString(raw)
+		case "gender":
+			labels.Gender = tbxLabelString(raw)
+		case "termType":
+			labels.TermType = tbxLabelString(raw)
+		case "url":
+			labels.URL = tbxLabelString(raw)
+		case "lemma":
+			labels.Lemma = tbxLabelString(raw)
 		}
 	}
 	return labels, strings.Join(plain, "\n")

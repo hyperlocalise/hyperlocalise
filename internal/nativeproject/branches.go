@@ -1228,7 +1228,7 @@ func applyBranchChanges(
 				}
 			}
 		}
-		normalized := memoryinterchange.NormalizeSourceText(snapshot.sourceText)
+		normalized := memoryinterchange.FoldSourceText(snapshot.sourceText)
 		writesSource := change.SourceChanged || (change.SourceConflicted && useBranch)
 		var keyID string
 		err := db.QueryRow(ctx, `

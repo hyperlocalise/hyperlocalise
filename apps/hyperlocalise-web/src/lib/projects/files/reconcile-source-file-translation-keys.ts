@@ -17,6 +17,10 @@ import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import { ProjectTranslationService } from "@/lib/projects/translations/project-translation-service";
 import { sandboxCliFoldsHtmlSentences } from "@/lib/translation/sandbox-cli-version";
 
+import {
+  documentKeyLayoutForSourcePath,
+  renameDocumentKeysToFollowText,
+} from "./document-key-follow";
 import { hideKeysMissingFromSync, unhideKeysSyncHid } from "./hide-keys-missing-from-sync";
 import { pluralCategoriesUsedByLocales, withTargetPluralForms } from "./target-plural-form-entries";
 import { htmlInlineTagsForTexts } from "./html-inline-tags";
@@ -51,6 +55,11 @@ export async function reconcileSourceFileTranslationKeys(input: {
   entries: ProjectSourceStringEntry[];
   /** Native HTML source text; set only for `.html` / `.htm` files. */
   sourceHtml?: string;
+  /**
+   * Repository path of the source file. Markdown, MDX, AsciiDoc, plain text and PDF keys are
+   * positional, so for those the stored keys follow their text before the upsert.
+   */
+  sourcePath?: string;
 }) {
   // Validate the whole snapshot before batching; normalized duplicates are ambiguous.
   const keys = new Set<string>();
@@ -165,6 +174,20 @@ export async function reconcileSourceFileTranslationKeys(input: {
         repositorySourceFileId: file.id,
         entries: input.entries,
         sourceHtml: input.sourceHtml,
+      });
+    }
+    const documentKeyLayout =
+      !input.sourceHtml && input.sourcePath
+        ? documentKeyLayoutForSourcePath(input.sourcePath)
+        : undefined;
+    if (documentKeyLayout) {
+      // Same as HTML: before the upsert gives each row whatever text now sits at its key.
+      await renameDocumentKeysToFollowText(tx, {
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        repositorySourceFileId: file.id,
+        entries: input.entries,
+        layout: documentKeyLayout,
       });
     }
     const { clashes } = await new ProjectTranslationService().upsertKeysFromEntries(

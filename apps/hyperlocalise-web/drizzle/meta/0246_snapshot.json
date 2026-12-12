@@ -1,5 +1,5 @@
 {
-  "id": "6323dce9-b73e-4f7c-9565-790a40e28471",
+  "id": "71b9c02c-1130-4b28-96b7-e340aa1e285c",
   "prevId": "814c1334-fc89-4b94-a4a3-db4e5ce642b6",
   "version": "7",
   "dialect": "postgresql",
@@ -4178,7 +4178,7 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "default": "'needs_review'"
+          "default": "'stay_approved'"
         },
         "qa_scan_cadence": {
           "name": "qa_scan_cadence",
@@ -6541,6 +6541,16 @@
           "notNull": true,
           "default": "'{}'::jsonb"
         },
+        "context_key": {
+          "name": "context_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "generated": {
+            "as": "case\n      when coalesce(metadata->>'segmentKey', '') = '' and coalesce(metadata->>'context', '') = '' then ''\n      else md5(coalesce(metadata->>'segmentKey', '') || chr(31) || coalesce(metadata->>'context', ''))\n    end",
+            "type": "stored"
+          }
+        },
         "search_vector": {
           "name": "search_vector",
           "type": "tsvector",
@@ -6577,8 +6587,8 @@
         }
       },
       "indexes": {
-        "memory_entries_memory_locale_source_key": {
-          "name": "memory_entries_memory_locale_source_key",
+        "memory_entries_memory_locale_source_context_key": {
+          "name": "memory_entries_memory_locale_source_context_key",
           "columns": [
             {
               "expression": "memory_id",
@@ -6600,6 +6610,12 @@
             },
             {
               "expression": "normalized_source_text",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "context_key",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -28897,13 +28913,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "source_outdated": {
-          "name": "source_outdated",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
         "metadata": {
           "name": "metadata",
           "type": "jsonb",
@@ -44570,7 +44579,8 @@
         "machine",
         "machine_post_edited",
         "human",
-        "unknown"
+        "unknown",
+        "memory"
       ]
     },
     "public.project_translation_provenance": {

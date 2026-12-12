@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { ExternalTmsProviderKind } from "@/lib/providers/contracts/external-tms-provider-kind";
+import { IN_CONTEXT_MEMORY_MATCH_SCORE } from "@/lib/translation/memory-match-score";
 
 export type TranslationMemoryMatchSource = "synced_database" | "live_provider";
 
@@ -30,6 +31,8 @@ export type NormalizedTranslationMemoryMatch = {
   resourceId: string;
   externalResourceId: string | null;
   externalSegmentId: string | null;
+  /** The entry is pending review (not yet approved). Only the content editor asks for these. */
+  needsReview?: boolean;
 };
 
 export type ContextTranslationMemoryMatch = {
@@ -80,7 +83,8 @@ function clampMatchScore(score: number | null | undefined): number | null {
     return null;
   }
 
-  return Math.max(0, Math.min(100, Math.round(score)));
+  // 101 is an in-context match: exact, and translated under the same key and context.
+  return Math.max(0, Math.min(IN_CONTEXT_MEMORY_MATCH_SCORE, Math.round(score)));
 }
 
 export function normalizeProviderTranslationMemoryMatch(
@@ -123,6 +127,7 @@ export function normalizeSyncedDatabaseTranslationMemoryMatch(input: {
   providerKind: ExternalTmsProviderKind | null;
   externalResourceId: string | null;
   externalSegmentId: string | null;
+  needsReview?: boolean;
 }): NormalizedTranslationMemoryMatch {
   return {
     id: input.id,
@@ -140,6 +145,7 @@ export function normalizeSyncedDatabaseTranslationMemoryMatch(input: {
     resourceId: input.memoryId,
     externalResourceId: input.externalResourceId,
     externalSegmentId: input.externalSegmentId,
+    ...(input.needsReview ? { needsReview: true } : {}),
   };
 }
 

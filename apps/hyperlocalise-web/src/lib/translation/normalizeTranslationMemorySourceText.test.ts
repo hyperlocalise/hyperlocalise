@@ -12,22 +12,45 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { normalizeTranslationMemorySourceText } from "./normalizeTranslationMemorySourceText";
+import {
+  foldTranslationSourceText,
+  normalizeTranslationMemorySourceText,
+} from "./normalizeTranslationMemorySourceText";
 
 describe("normalizeTranslationMemorySourceText", () => {
-  it("trims, case-folds, and collapses repeated whitespace", () => {
+  it("trims and collapses repeated whitespace, keeping case", () => {
     expect(normalizeTranslationMemorySourceText("  Hello   WORLD \n\t again  ")).toBe(
-      "hello world again",
+      "Hello WORLD again",
+    );
+  });
+
+  it("keeps differently cased sources as separate memory units", () => {
+    expect(normalizeTranslationMemorySourceText("US")).toBe("US");
+    expect(normalizeTranslationMemorySourceText("us")).toBe("us");
+    expect(normalizeTranslationMemorySourceText("US")).not.toBe(
+      normalizeTranslationMemorySourceText("us"),
     );
   });
 
   it("normalizes Unicode compatibility forms before deduping", () => {
-    expect(normalizeTranslationMemorySourceText("Ｆｕｌｌｗｉｄｔｈ Café")).toBe("fullwidth café");
+    expect(normalizeTranslationMemorySourceText("Ｆｕｌｌｗｉｄｔｈ Café")).toBe("Fullwidth Café");
+  });
+
+  it("collapses the same whitespace as the Go normalizer", () => {
+    expect(normalizeTranslationMemorySourceText("\u00a0Hello\u2003World ")).toBe("Hello World");
+    expect(normalizeTranslationMemorySourceText("\ufeffHi\u0085there")).toBe("Hi there");
   });
 
   it("is idempotent", () => {
     const normalized = normalizeTranslationMemorySourceText("  Hello   WORLD  ");
 
     expect(normalizeTranslationMemorySourceText(normalized)).toBe(normalized);
+  });
+});
+
+describe("foldTranslationSourceText", () => {
+  it("trims, case-folds, and collapses repeated whitespace", () => {
+    expect(foldTranslationSourceText("  Hello   WORLD \n\t again  ")).toBe("hello world again");
+    expect(foldTranslationSourceText("US")).toBe(foldTranslationSourceText("us"));
   });
 });

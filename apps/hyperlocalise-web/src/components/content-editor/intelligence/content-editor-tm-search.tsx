@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ContentEditorTmNeedsReviewBadge } from "@/components/content-editor/intelligence/content-editor-tm-needs-review-badge";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { CheckIcon, CopyIcon, MagnifyingGlassIcon, PlusIcon } from "@phosphor-icons/react";
@@ -248,6 +249,7 @@ function SearchResults({
             onInsert={onInsert}
             meta={
               <>
+                {entry.needsReview ? <ContentEditorTmNeedsReviewBadge className="mb-1" /> : null}
                 <p className="truncate">
                   {entry.memoryName ? `${entry.memoryName} · ` : null}
                   <span className="font-mono">

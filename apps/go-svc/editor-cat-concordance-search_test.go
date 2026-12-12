@@ -75,18 +75,33 @@ func TestEditorCatTmSearchFindsPhrasesInSourceOrTarget(t *testing.T) {
 	require.Equal(t, []string{"Enregistrer et continuer"}, editorCatTmSearchTargets(entries))
 }
 
-func TestEditorCatTmSearchSkipsUnattachedAndUnapprovedEntries(t *testing.T) {
+func TestEditorCatTmSearchSkipsUnattachedAndRejectedEntries(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "translator")
 	attached := scope.MustMemory(t, "", "Product TM")
 	mustAttachMemory(t, scope, scope.ProjectID, attached)
-	pendingID := mustMemoryEntry(t, scope, attached, "en", "fr", "Hello there", "Salut")
-	_, err := scope.Pool.Exec(t.Context(), `update memory_entries set review_status='pending' where id=$1`, pendingID)
+	rejectedID := mustMemoryEntry(t, scope, attached, "en", "fr", "Hello there", "Salut")
+	_, err := scope.Pool.Exec(t.Context(), `update memory_entries set review_status='rejected' where id=$1`, rejectedID)
 	require.NoError(t, err)
 	mustMemoryEntry(t, scope, scope.MustMemory(t, "", "Other TM"), "en", "fr", "Hello there", "Bonjour")
 
 	code, entries := searchEditorCatTm(t, api, scope, `{"sourceLocale":"en","targetLocale":"fr","query":"Hello"}`)
 	require.Equal(t, http.StatusOK, code)
 	require.Empty(t, entries)
+}
+
+// Pending entries, such as an imported TMX not yet approved, are found but flagged.
+func TestEditorCatTmSearchFlagsPendingEntries(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	attached := scope.MustMemory(t, "", "Product TM")
+	mustAttachMemory(t, scope, scope.ProjectID, attached)
+	pendingID := mustMemoryEntry(t, scope, attached, "en", "fr", "Hello there", "Salut")
+	_, err := scope.Pool.Exec(t.Context(), `update memory_entries set review_status='pending' where id=$1`, pendingID)
+	require.NoError(t, err)
+
+	code, entries := searchEditorCatTm(t, api, scope, `{"sourceLocale":"en","targetLocale":"fr","query":"Hello"}`)
+	require.Equal(t, http.StatusOK, code)
+	require.Len(t, entries, 1)
+	require.True(t, entries[0].NeedsReview)
 }
 
 func TestEditorCatTmSearchRejectsInvalidPayloads(t *testing.T) {

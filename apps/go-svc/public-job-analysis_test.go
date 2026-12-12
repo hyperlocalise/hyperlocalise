@@ -29,10 +29,10 @@ func TestPublicJobAnalysis(t *testing.T) {
 		rec := f.get(t, "/v1/jobs/"+id+"/analysis")
 		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 		require.Equal(t, "no-store", rec.Header().Get("Cache-Control"))
-		zero := `"repetition":0,"100":0,"95-99":0,"85-94":0,"75-84":0,"50-74":0,"new":0,"unavailable":0`
+		zero := `"repetition":0,"101":0,"100":0,"95-99":0,"85-94":0,"75-84":0,"50-74":0,"new":0,"unavailable":0`
 		require.JSONEq(t, `{"analysis":{
             "jobId":"`+id+`","unit":"words",
-            "bands":["repetition","100","95-99","85-94","75-84","50-74","new","unavailable"],
+            "bands":["repetition","101","100","95-99","85-94","75-84","50-74","new","unavailable"],
             "steps":[{"step":"translation","status":"done","incomplete":true,"updatedAt":"`+formatPublicJobTime(updatedAt)+`"}],
             "locales":[
                 {"targetLocale":"de-DE","step":"translation","total":5,"bands":{`+zero+`,"repetition":5}},

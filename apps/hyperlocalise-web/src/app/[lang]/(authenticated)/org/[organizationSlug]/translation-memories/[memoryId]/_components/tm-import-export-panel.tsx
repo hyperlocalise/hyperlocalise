@@ -29,6 +29,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import type {
+  MemoryExportReviewStatus,
+  MemoryImportConflictMode,
+  MemoryImportReviewStatus,
+} from "@/lib/go-svc/go-svc-client.types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
@@ -44,6 +49,47 @@ import { tmImportExportPanelMessages as messages } from "./tm-import-export-pane
 // Matches MEMORY_INTERCHANGE_MAX_BYTES in go-svc. Larger files are rejected
 // before the upload so the user gets a fast, localizable error.
 const MEMORY_IMPORT_UPLOAD_LIMIT_BYTES = 100 * 1024 * 1024;
+
+// Safe defaults: a file of unknown origin is reviewed before it is used, and it never
+// replaces existing entries unless the user asks. Exports hold approved entries only.
+const DEFAULT_IMPORT_REVIEW_STATUS: MemoryImportReviewStatus = "pending";
+const DEFAULT_IMPORT_CONFLICT_MODE: MemoryImportConflictMode = "add";
+const DEFAULT_EXPORT_REVIEW_STATUS: MemoryExportReviewStatus = "approved";
+
+function OptionToggle<Value extends string>({
+  label,
+  value,
+  options,
+  disabled,
+  onValueChange,
+}: {
+  label: string;
+  value: Value;
+  options: { value: Value; label: string }[];
+  disabled?: boolean;
+  onValueChange: (value: Value) => void;
+}) {
+  return (
+    <div className="grid gap-2" role="group" aria-label={label}>
+      <span className="text-sm font-medium text-foreground">{label}</span>
+      <div className="flex flex-wrap gap-2">
+        {options.map((option) => (
+          <Button
+            key={option.value}
+            type="button"
+            size="sm"
+            variant={value === option.value ? "default" : "outline"}
+            aria-pressed={value === option.value}
+            disabled={disabled}
+            onClick={() => onValueChange(option.value)}
+          >
+            {option.label}
+          </Button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export function TmImportExportPanel({
   organizationSlug,
@@ -70,6 +116,15 @@ export function TmImportExportPanel({
   const [exportFormat, setExportFormat] = useState<"csv" | "tmx">("tmx");
   const [exportSourceLocale, setExportSourceLocale] = useState(localeCoverage[0] ?? "en-US");
   const [exportTargetLocale, setExportTargetLocale] = useState(localeCoverage[1] ?? "fr-FR");
+  const [exportReviewStatus, setExportReviewStatus] = useState<MemoryExportReviewStatus>(
+    DEFAULT_EXPORT_REVIEW_STATUS,
+  );
+  const [importReviewStatus, setImportReviewStatus] = useState<MemoryImportReviewStatus>(
+    DEFAULT_IMPORT_REVIEW_STATUS,
+  );
+  const [importConflictMode, setImportConflictMode] = useState<MemoryImportConflictMode>(
+    DEFAULT_IMPORT_CONFLICT_MODE,
+  );
 
   // Lambda-backed import: upload the file to object storage, queue preview, then
   // navigate to the report page. The report polls until preview completes.
@@ -131,9 +186,12 @@ export function TmImportExportPanel({
         throw new Error(intl.formatMessage(messages.uploadFailed));
       }
       try {
+        // The preview counts what these options would do; applying it keeps them.
         return await goSvcClient.memory.entries.queueImport(organizationSlug, memoryId, {
           attemptId: upload.attemptId,
           mode: "preview",
+          reviewStatus: importReviewStatus,
+          conflictMode: importConflictMode,
         });
       } catch (error) {
         cancelUploadSession();
@@ -166,6 +224,7 @@ export function TmImportExportPanel({
       try {
         return await goSvcClient.memory.entries.createExport(organizationSlug, memoryId, {
           format,
+          reviewStatus: exportReviewStatus,
           ...(input?.sourceLocale ? { sourceLocale: input.sourceLocale } : {}),
           ...(input?.targetLocale ? { targetLocale: input.targetLocale } : {}),
         });
@@ -222,6 +281,35 @@ export function TmImportExportPanel({
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-3">
+            <OptionToggle
+              label={intl.formatMessage(messages.importReviewStatusLabel)}
+              value={importReviewStatus}
+              disabled={startImport.isPending}
+              onValueChange={setImportReviewStatus}
+              options={[
+                {
+                  value: "pending",
+                  label: intl.formatMessage(messages.importReviewStatusPending),
+                },
+                {
+                  value: "approved",
+                  label: intl.formatMessage(messages.importReviewStatusApproved),
+                },
+              ]}
+            />
+            <OptionToggle
+              label={intl.formatMessage(messages.importConflictModeLabel)}
+              value={importConflictMode}
+              disabled={startImport.isPending}
+              onValueChange={setImportConflictMode}
+              options={[
+                { value: "add", label: intl.formatMessage(messages.importConflictModeAdd) },
+                {
+                  value: "overwrite",
+                  label: intl.formatMessage(messages.importConflictModeOverwrite),
+                },
+              ]}
+            />
             <input
               ref={fileInputRef}
               id="translation-memory-file-import"
@@ -300,6 +388,19 @@ export function TmImportExportPanel({
               </Button>
             </div>
           </div>
+          <OptionToggle
+            label={intl.formatMessage(messages.exportReviewStatusLabel)}
+            value={exportReviewStatus}
+            disabled={exportMemory.isPending}
+            onValueChange={setExportReviewStatus}
+            options={[
+              {
+                value: "approved",
+                label: intl.formatMessage(messages.exportReviewStatusApproved),
+              },
+              { value: "all", label: intl.formatMessage(messages.exportReviewStatusAll) },
+            ]}
+          />
           <div className="grid gap-3 md:grid-cols-2">
             <TmEntryLocaleField
               label={intl.formatMessage(messages.sourceLocaleLabel)}

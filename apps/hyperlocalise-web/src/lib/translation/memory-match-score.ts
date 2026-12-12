@@ -16,3 +16,18 @@
  * score at most 99 (`memoryMatchScore` in `lib/reporting/memory-match-index.ts`).
  */
 export const EXACT_MEMORY_MATCH_SCORE = 100;
+
+/**
+ * The score of an in-context memory match: an exact match whose unit was translated under the same
+ * string key and context note (`memory_entries.context_key`), so a homograph's other sense cannot
+ * reach it.
+ */
+export const IN_CONTEXT_MEMORY_MATCH_SCORE = 101;
+
+/**
+ * Whether a memory match is one pre-translation may confirm without a person: an exact or
+ * in-context match, never a fuzzy one.
+ */
+export function isConfirmableMemoryMatchScore(score: number): boolean {
+  return score === EXACT_MEMORY_MATCH_SCORE || score === IN_CONTEXT_MEMORY_MATCH_SCORE;
+}

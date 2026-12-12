@@ -6,6 +6,7 @@ import (
 	"io"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 )
@@ -81,4 +82,50 @@ func requireValidXML(t *testing.T, data []byte) {
 		}
 		require.NoError(t, err)
 	}
+}
+
+func TestSerializeTMXHeaderSourceLocale(t *testing.T) {
+	same := string(SerializeTMX([]Row{
+		{Key: "a", SourceLocale: "fr", TargetLocale: "en", SourceText: "Oui", TargetText: "Yes"},
+		{Key: "b", SourceLocale: "fr", TargetLocale: "de", SourceText: "Non", TargetText: "Nein"},
+	}))
+	require.Contains(t, same, `srclang="fr"`)
+	require.Contains(t, same, `<tu tuid="a">`)
+
+	mixed := string(SerializeTMX([]Row{
+		{Key: "a", SourceLocale: "fr", TargetLocale: "en", SourceText: "Oui", TargetText: "Yes"},
+		{Key: "b", SourceLocale: "de", TargetLocale: "en", SourceText: "Nein", TargetText: "No"},
+	}))
+	require.Contains(t, mixed, `srclang="*all*"`)
+	require.Contains(t, mixed, `<tu tuid="a" srclang="fr">`)
+	require.Contains(t, mixed, `<tu tuid="b" srclang="de">`)
+	requireValidXML(t, []byte(mixed))
+
+	rows, err := ParseTMX([]byte(mixed))
+	require.NoError(t, err)
+	require.Len(t, rows, 2)
+	require.Equal(t, "de", rows[1].SourceLocale)
+	require.Equal(t, "Nein", rows[1].SourceText)
+	require.Equal(t, "No", rows[1].TargetText)
+}
+
+func TestSerializeTMXWritesUnitMetadata(t *testing.T) {
+	row := Row{
+		Key: "k", SourceLocale: "en", TargetLocale: "fr", SourceText: "Pay", TargetText: "Payer",
+		TMX: &TMXUnitMetadata{
+			CreatedAt: time.Date(2024, 1, 2, 3, 4, 5, 0, time.FixedZone("UTC+2", 2*60*60)),
+			ChangedAt: time.Date(2024, 2, 3, 4, 5, 6, 0, time.UTC),
+			CreatedBy: `Ann "A" Lee`, ChangedBy: "bob", Context: "checkout & pay", ReviewStatus: "pending",
+		},
+	}
+	tmx := string(SerializeTMX([]Row{row}))
+	requireValidXML(t, []byte(tmx))
+	require.Contains(t, tmx, `<tu tuid="k" creationdate="20240102T010405Z" creationid="Ann &quot;A&quot; Lee" changedate="20240203T040506Z" changeid="bob">`)
+	require.Contains(t, tmx, `<prop type="x-context">checkout &amp; pay</prop>`)
+	require.Contains(t, tmx, `<prop type="x-review-status">pending</prop>`)
+	require.Less(t, strings.Index(tmx, "<prop"), strings.Index(tmx, "<tuv"))
+
+	bare := string(SerializeTMX([]Row{{Key: "k", SourceLocale: "en", TargetLocale: "fr", SourceText: "a", TargetText: "b", TMX: &TMXUnitMetadata{}}}))
+	require.Contains(t, bare, `<tu tuid="k">`)
+	require.NotContains(t, bare, "<prop")
 }

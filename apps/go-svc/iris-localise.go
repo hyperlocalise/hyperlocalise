@@ -290,7 +290,7 @@ func (api *irisGenerationAPI) localiseRemember(w http.ResponseWriter, r *http.Re
 		}
 		tag, err := tx.Exec(r.Context(), `insert into memory_entries (memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text, match_score, provenance, created_by_user_id)
 select $1,$2,$3,$4,$5,$6,100,'manual',$7
-where not exists (select 1 from memory_entries where memory_id=$1 and source_locale=$2 and target_locale=$3 and normalized_source_text=$5)`,
+where not exists (select 1 from memory_entries where memory_id=$1 and source_locale=$2 and target_locale=$3 and normalized_source_text=$5 and context_key='')`,
 			memoryID, source, target, sourceText, normalizeMemorySourceText(sourceText), targetText, actor.userID)
 		if err != nil {
 			logRequestFailure(r, "iris_localise_memory_insert_failed", "remember", err)

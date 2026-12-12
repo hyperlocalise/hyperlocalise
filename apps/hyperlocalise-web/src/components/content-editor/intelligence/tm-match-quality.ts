@@ -11,23 +11,27 @@
  * Version 2.0 or later.
  */
 import type { ContentEditorTmMatchKind } from "@/components/content-editor/shared/types";
+import { IN_CONTEXT_MEMORY_MATCH_SCORE } from "@/lib/translation/memory-match-score";
 
 export const TM_LOW_MATCH_CONFIRM_THRESHOLD = 70;
 
+/**
+ * What kind of match a memory match is from its score: 101 is in context (exact, and translated
+ * under the same string key and context), 100 is exact when the sources are the same text, and
+ * anything else is fuzzy.
+ */
 export function inferTmMatchKind(
   matchPercent: number,
   querySourceText: string,
   tmSourceText: string,
 ): ContentEditorTmMatchKind {
-  if (matchPercent < 100) {
-    return "fuzzy";
+  if (matchPercent >= IN_CONTEXT_MEMORY_MATCH_SCORE) {
+    return "context";
   }
-
-  if (querySourceText.trim() === tmSourceText.trim()) {
+  if (matchPercent >= 100 && querySourceText.trim() === tmSourceText.trim()) {
     return "exact";
   }
-
-  return "context";
+  return "fuzzy";
 }
 
 export function requiresLowMatchConfirmation(matchPercent: number): boolean {

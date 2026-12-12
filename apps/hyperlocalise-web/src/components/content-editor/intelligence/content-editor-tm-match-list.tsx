@@ -16,6 +16,7 @@ import { CaretDownIcon } from "@phosphor-icons/react";
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { ContentEditorTmNeedsReviewBadge } from "@/components/content-editor/intelligence/content-editor-tm-needs-review-badge";
 import { diffRevisionText } from "@/components/content-editor/activity-log/content-editor-revision-diff";
 import type { ContentEditorShortcutId } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
 import { ContentEditorShortcutHint } from "@/components/content-editor/editor/content-editor-shortcut-hints";
@@ -183,6 +184,7 @@ function TranslationMemoryRow({
           <Column width="fluid">
             <Box display="flex" flexWrap="wrap" alignItems="center" gap="1u">
               <ContentEditorTmMatchPercent matchPercent={match.matchPercent} />
+              {match.needsReview ? <ContentEditorTmNeedsReviewBadge /> : null}
               {kindLabel ? (
                 <span className="text-xs text-muted-foreground">
                   {intl.formatMessage(kindLabel)}

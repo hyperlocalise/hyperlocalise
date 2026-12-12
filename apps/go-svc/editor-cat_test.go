@@ -997,7 +997,8 @@ func TestEditorCatConcordance(t *testing.T) {
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
 	require.Equal(t, "Enregistrer", body.Concordance.GlossaryTerms[0].Target)
 	require.True(t, body.Concordance.GlossaryTerms[0].Approved)
-	require.Equal(t, 90, body.Concordance.TranslationMemoryMatches[0].MatchPercent)
+	// The score is computed from the sources, not the stored quality hint.
+	require.Equal(t, 100, body.Concordance.TranslationMemoryMatches[0].MatchPercent)
 	require.True(t, body.Concordance.TranslationMemoryMatches[0].CanEdit)
 	require.False(t, body.Concordance.TranslationMemoryMatches[0].CanDelete, "deleting from a shared memory is for managers")
 	require.Equal(t, &editorCatTmSegmentRef{
@@ -1005,6 +1006,92 @@ func TestEditorCatConcordance(t *testing.T) {
 		MemoryID: memoryID,
 		EntryID:  entryID,
 	}, body.Concordance.TranslationMemoryMatches[0].SegmentRef)
+}
+
+func TestEditorCatConcordanceCaseAndContext(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	memoryID := scope.MustMemory(t, "", "Product TM")
+	mustAttachMemory(t, scope, scope.ProjectID, memoryID)
+	mustMemoryEntry(t, scope, memoryID, "en", "fr", "US", "États-Unis")
+	mustMemoryEntry(t, scope, memoryID, "en", "fr", "us", "nous")
+	for _, unit := range []struct{ segmentKey, context, target string }{
+		{"dialog.close", "Button that closes the dialog", "Fermer"},
+		{"distance.close", "Adjective: near", "Proche"},
+	} {
+		_, err := scope.Pool.Exec(t.Context(), `
+            insert into memory_entries (
+                memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text,
+                match_score, provenance, created_by_user_id, metadata
+            ) values ($1, 'en', 'fr', 'Close', 'Close', $2, 100, 'manual', $3,
+                jsonb_build_object('segmentKey', $4::text, 'context', $5::text))`,
+			memoryID, unit.target, scope.UserID, unit.segmentKey, unit.context)
+		require.NoError(t, err)
+	}
+	concordance := func(payload string) []editorCatMemoryMatch {
+		t.Helper()
+		rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/concordance"), payload)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body struct {
+			Concordance struct {
+				TranslationMemoryMatches []editorCatMemoryMatch `json:"translationMemoryMatches"`
+			} `json:"concordance"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		return body.Concordance.TranslationMemoryMatches
+	}
+	scores := func(matches []editorCatMemoryMatch) map[string]int {
+		out := make(map[string]int, len(matches))
+		for _, match := range matches {
+			out[match.TargetText] = match.MatchPercent
+		}
+		return out
+	}
+
+	// "US" and "us" are separate units; the other case is no near-exact match.
+	require.Equal(t, map[string]int{"États-Unis": 100},
+		scores(concordance(`{"sourceLocale":"en","targetLocale":"fr","sourceText":"US"}`)))
+	// The homograph's own context is 101, its other sense an exact 100.
+	matches := concordance(`{"sourceLocale":"en","targetLocale":"fr","sourceText":"Close",
+		"key":"dialog.close","context":"Button that closes the dialog"}`)
+	require.Equal(t, map[string]int{"Fermer": 101, "Proche": 100}, scores(matches))
+	require.Equal(t, "Fermer", matches[0].TargetText)
+}
+
+// The editor offers pending entries as matches, flagged and after an approved one of the same
+// score, and never rejected ones.
+func TestEditorCatConcordanceFlagsPendingMatches(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	memoryID := scope.MustMemory(t, "", "Imported TM")
+	mustAttachMemory(t, scope, scope.ProjectID, memoryID)
+	for _, unit := range []struct{ target, status, context string }{
+		{"Payer", "pending", ""},
+		{"Régler", "approved", "checkout"},
+		{"Salaire", "rejected", "hr"},
+	} {
+		_, err := scope.Pool.Exec(t.Context(), `
+            insert into memory_entries (
+                memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text,
+                match_score, provenance, created_by_user_id, review_status, metadata
+            ) values ($1, 'en', 'fr', 'Pay', 'Pay', $2, 100, 'import', $3, $4,
+                case when $5::text = '' then '{}'::jsonb else jsonb_build_object('context', $5::text) end)`,
+			memoryID, unit.target, scope.UserID, unit.status, unit.context)
+		require.NoError(t, err)
+	}
+	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/concordance"),
+		`{"sourceLocale":"en","targetLocale":"fr","sourceText":"Pay"}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var body struct {
+		Concordance struct {
+			TranslationMemoryMatches []editorCatMemoryMatch `json:"translationMemoryMatches"`
+		} `json:"concordance"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	matches := body.Concordance.TranslationMemoryMatches
+	require.Len(t, matches, 2)
+	require.Equal(t, "Régler", matches[0].TargetText)
+	require.False(t, matches[0].NeedsReview)
+	require.Equal(t, "Payer", matches[1].TargetText)
+	require.True(t, matches[1].NeedsReview)
 }
 
 func TestEditorCatSetHidden(t *testing.T) {

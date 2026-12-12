@@ -115,7 +115,7 @@ func (api *editorCatAPI) setSourceText(r *http.Request, actor editorCatActor, pr
         set source_text=$2, normalized_source_text=$3, updated_at=now(),
             imported_source_text=case when repository_source_file_id is null then imported_source_text
                 else coalesce(imported_source_text, source_text) end
-        where id=$1`, keyID, body.SourceText, normalizeMemorySourceText(body.SourceText)); err != nil {
+        where id=$1`, keyID, body.SourceText, foldProjectKeySourceText(body.SourceText)); err != nil {
 		return nil, 0, err
 	}
 	// Surrounding whitespace alone is not a source change, as on import and the public API.

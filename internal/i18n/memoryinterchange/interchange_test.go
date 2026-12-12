@@ -47,8 +47,34 @@ func TestParseInvalidTMXReportsIssue(t *testing.T) {
 }
 
 func TestNormalizeSourceText(t *testing.T) {
-	if got := NormalizeSourceText("  Ａ  B\tC  "); got != "a b c" {
-		t.Fatalf("NormalizeSourceText() = %q, want %q", got, "a b c")
+	cases := map[string]string{
+		"  Ａ  B\tC  ":             "A B C",
+		"Save  your\nchanges":     "Save your changes",
+		"US":                      "US",
+		"us":                      "us",
+		"\u00a0Hello\u2003World ": "Hello World",
+		"\ufeffHi\u0085there":     "Hi there",
+		"already normalized":      "already normalized",
+	}
+	for input, want := range cases {
+		if got := NormalizeSourceText(input); got != want {
+			t.Errorf("NormalizeSourceText(%q) = %q, want %q", input, got, want)
+		}
+	}
+}
+
+func TestNormalizeSourceTextKeepsCaseDistinct(t *testing.T) {
+	if NormalizeSourceText("US") == NormalizeSourceText("us") {
+		t.Fatal("NormalizeSourceText folded case: \"US\" and \"us\" must be separate memory units")
+	}
+}
+
+func TestFoldSourceText(t *testing.T) {
+	if got := FoldSourceText("  Ａ  B\tC  "); got != "a b c" {
+		t.Fatalf("FoldSourceText() = %q, want %q", got, "a b c")
+	}
+	if FoldSourceText("US") != FoldSourceText("us") {
+		t.Fatal("FoldSourceText must fold case")
 	}
 }
 

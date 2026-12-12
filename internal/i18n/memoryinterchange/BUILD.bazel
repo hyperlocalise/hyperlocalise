@@ -5,6 +5,8 @@ go_library(
     srcs = [
         "import_plan.go",
         "interchange.go",
+        "match_score.go",
+        "options.go",
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange",
     visibility = ["//visibility:public"],
@@ -24,6 +26,8 @@ go_test(
         "interchange_benchmark_test.go",
         "interchange_fuzz_test.go",
         "interchange_test.go",
+        "match_score_test.go",
+        "options_test.go",
     ],
     embed = [":memoryinterchange"],
     deps = ["//internal/i18n/memoryinterchange/fixtures:fixtures"],

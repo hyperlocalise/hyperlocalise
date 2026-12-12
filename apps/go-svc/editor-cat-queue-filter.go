@@ -327,7 +327,7 @@ func editorCatMachineTranslatedSQL(orgN, projectN, localeN, provenanceN int) str
 }
 
 // editorCatOriginSQL matches strings with a translation in the locale, narrowed to one origin
-// (machine, machine_post_edited, human or unknown) when originN names its argument.
+// (machine, machine_post_edited, memory, human or unknown) when originN names its argument.
 func editorCatOriginSQL(orgN, projectN, localeN, originN int) string {
 	originSQL := ""
 	if originN > 0 {

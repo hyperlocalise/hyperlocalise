@@ -1,2 +1,0 @@
-ALTER TABLE "projects" ALTER COLUMN "approved_translations_on_source_change" SET DEFAULT 'needs_review';--> statement-breakpoint
-ALTER TABLE "project_translations" ADD COLUMN "source_outdated" boolean DEFAULT false NOT NULL;

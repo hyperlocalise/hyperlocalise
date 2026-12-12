@@ -33,8 +33,12 @@ export type BandTableColumn<Row> = {
   muted?: boolean;
 };
 
+/** Bands shown only when some work has them: "not matched", and in context for memories with keys. */
+const OCCASIONAL_BANDS: ReadonlySet<MatchBucket> = new Set(["unavailable", "101"]);
+
 /**
- * The bands shown as columns: all but "not matched", which appears only when some work has it.
+ * The bands shown as columns: all but the occasional ones, which appear only when some work has
+ * them.
  */
 export function visibleBands(
   totals: BandCounts,
@@ -42,7 +46,7 @@ export function visibleBands(
 ): MatchBucket[] {
   return MATCH_BUCKETS.filter(
     (bucket) =>
-      bucket !== "unavailable" ||
+      !OCCASIONAL_BANDS.has(bucket) ||
       (totals[bucket] ?? 0) > 0 ||
       rows.some((row) => (row.bands[bucket] ?? 0) > 0),
   );

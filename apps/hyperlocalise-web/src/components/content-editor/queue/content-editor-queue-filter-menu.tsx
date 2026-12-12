@@ -98,6 +98,8 @@ function qualifierLabel(intl: IntlShape, qualifier: string) {
       return intl.formatMessage(translationOriginMessages.machine);
     case "machine_post_edited":
       return intl.formatMessage(translationOriginMessages.machine_post_edited);
+    case "memory":
+      return intl.formatMessage(translationOriginMessages.memory);
     case "human":
       return intl.formatMessage(translationOriginMessages.human);
     case "unknown":
