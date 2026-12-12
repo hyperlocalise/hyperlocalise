@@ -90,8 +90,8 @@ export async function reconcileSourceFileTranslationKeys(input: {
    */
   sourcePath?: string;
 }) {
-  const { entries, duplicateKeys } = uniqueSourceEntries(input.entries);
-  const keys = new Set(entries.map((entry) => entry.key));
+  const { entries: fileEntries, duplicateKeys } = uniqueSourceEntries(input.entries);
+  const keys = new Set(fileEntries.map((entry) => entry.key));
   if (duplicateKeys.length > 0) {
     logger.warn(
       {
@@ -189,8 +189,8 @@ export async function reconcileSourceFileTranslationKeys(input: {
     // Plural forms the target locales use and the file lacks become keys of their own, kept
     // like the file's keys by the missing-key steps below.
     const entries = withTargetPluralForms(
-      input.entries,
-      input.entries.some((entry) => entry.plural)
+      fileEntries,
+      fileEntries.some((entry) => entry.plural)
         ? await pluralCategoriesUsedByLocales(tx, project?.targetLocales ?? [])
         : new Set(),
     );
@@ -218,7 +218,7 @@ export async function reconcileSourceFileTranslationKeys(input: {
         organizationId: input.organizationId,
         projectId: input.projectId,
         repositorySourceFileId: file.id,
-        entries: input.entries,
+        entries: fileEntries,
         layout: documentKeyLayout,
       });
     }
