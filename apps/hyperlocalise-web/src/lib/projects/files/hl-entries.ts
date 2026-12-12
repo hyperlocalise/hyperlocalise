@@ -21,11 +21,15 @@ export type HlEntryRecord = {
   format?: "html" | "icu";
   /** Office files: what each placeholder in text stands for, by placeholder name. */
   inlineTags?: Record<string, string>;
+  /** The entry's place in the file, from 1, read from `__hl_order`. */
+  position?: number;
 };
 
 export type HlEntriesPayload = Record<string, string | HlEntryRecord>;
 
 export const HL_DOCUMENT_ENTRIES_META_KEY = "__hl_document";
+/** The keys in the order the file has them, for formats whose reader reports it. */
+export const HL_ORDER_ENTRIES_META_KEY = "__hl_order";
 
 function isReservedHlEntriesKey(key: string) {
   return key === HL_DOCUMENT_ENTRIES_META_KEY || key.startsWith("__hl_");
@@ -79,6 +83,13 @@ export function entriesFromHlOutput(
             : undefined;
 
       const inlineTags = typeof value === "string" ? undefined : inlineTagsRecord(value.inlineTags);
+      const position =
+        typeof value !== "string" &&
+        typeof value.position === "number" &&
+        Number.isInteger(value.position) &&
+        value.position > 0
+          ? value.position
+          : undefined;
 
       return {
         key: key.trim(),
@@ -87,6 +98,7 @@ export function entriesFromHlOutput(
         type: "string" as const,
         ...(maxLength !== undefined ? { maxLength } : {}),
         ...(inlineTags ? { inlineTags } : {}),
+        ...(position !== undefined ? { position } : {}),
       };
     })
     .filter(
@@ -117,5 +129,25 @@ export function parseHlEntriesJson(raw: unknown): HlEntriesPayload {
     }
     throw new Error(`hl entries output for key ${JSON.stringify(key)} must be a string or object`);
   }
+  applyHlEntriesOrder(payload, (raw as Record<string, unknown>)[HL_ORDER_ENTRIES_META_KEY]);
   return payload;
+}
+
+/** Numbers the entries `__hl_order` lists, from 1, in its order. Anything else is ignored. */
+function applyHlEntriesOrder(payload: HlEntriesPayload, order: unknown) {
+  if (!Array.isArray(order)) {
+    return;
+  }
+  let position = 0;
+  for (const key of order) {
+    if (typeof key !== "string" || isReservedHlEntriesKey(key)) {
+      continue;
+    }
+    const value = payload[key];
+    if (value === undefined) {
+      continue;
+    }
+    position += 1;
+    payload[key] = typeof value === "string" ? { text: value, position } : { ...value, position };
+  }
 }

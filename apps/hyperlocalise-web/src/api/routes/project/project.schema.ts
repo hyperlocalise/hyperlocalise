@@ -592,6 +592,8 @@ export const projectSourceStringEntrySchema = z.object({
   id: z.number().optional(),
   /** Office files: what each placeholder in text stands for, such as `<b>`, by placeholder name. */
   inlineTags: z.record(z.string(), z.string()).optional(),
+  /** The entry's place in its file, from 1, when the file's format reports it. */
+  position: z.number().int().positive().optional(),
 });
 
 export const projectSourceStringsPreviewSchema = z.object({

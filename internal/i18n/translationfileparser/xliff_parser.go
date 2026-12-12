@@ -31,6 +31,8 @@ type xliffEntry struct {
 	source, target                   *xliffElement
 	segmentedSource, targetContainer *xliffElement
 	positional                       bool
+	// maxLength is the unit's maxwidth when it counts characters; 0 when it has none.
+	maxLength int
 }
 
 type xliffEdit struct {
@@ -99,9 +101,12 @@ func xliffEntries(elements []*xliffElement) ([]xliffEntry, error) {
 			continue
 		}
 		key := resolveXLIFFUnitKey(unit.token.Attr)
-		if key == "" {
+		if key == "" || !xliffTranslatable(unit) {
+			// A unit marked translate="no" (or inside such a group) keeps its source, as Android
+			// resources marked translatable="false" do: it is neither ingested nor written.
 			continue
 		}
+		maxLength := xliffMaxLength(unit)
 		containers := []*xliffElement{unit}
 		if unit.token.Name.Local == "unit" {
 			containers = nil
@@ -133,7 +138,7 @@ func xliffEntries(elements []*xliffElement) ([]xliffEntry, error) {
 				return nil, fmt.Errorf("ambiguous XLIFF key %q: duplicate unit or segment identity", entryKey)
 			}
 			seen[entryKey] = true
-			entry := xliffEntry{key: entryKey, unit: unit, source: xliffChild(container, "source"), target: xliffChild(container, "target"), positional: len(containers) > 1 && segmentID == ""}
+			entry := xliffEntry{key: entryKey, unit: unit, source: xliffChild(container, "source"), target: xliffChild(container, "target"), positional: len(containers) > 1 && segmentID == "", maxLength: maxLength}
 			if segmentedSource != nil {
 				if segmentID == "" {
 					return nil, fmt.Errorf("XLIFF segmented unit %q has a marker without mid", key)
@@ -155,6 +160,44 @@ func xliffEntries(elements []*xliffElement) ([]xliffEntry, error) {
 		}
 	}
 	return entries, nil
+}
+
+// xliffTranslatable reads the translate attribute of the unit or, when it has none, of its
+// nearest ancestor that has one. XLIFF 1.2 and 2.x both default to yes.
+func xliffTranslatable(unit *xliffElement) bool {
+	for node := unit; node != nil; node = node.parent {
+		if !isXLIFFElement(node) {
+			continue
+		}
+		switch strings.ToLower(attrValue(node.token.Attr, "translate")) {
+		case "no":
+			return false
+		case "yes":
+			return true
+		}
+	}
+	return true
+}
+
+// xliffMaxLength reads an XLIFF 1.2 trans-unit maxwidth. Only a width in characters is a
+// character limit: size-unit "char", or no size-unit, which tools that write maxwidth for
+// strings mean as characters. Pixel and other widths are ignored.
+func xliffMaxLength(unit *xliffElement) int {
+	if unit.token.Name.Local != "trans-unit" {
+		return 0
+	}
+	raw := attrValue(unit.token.Attr, "maxwidth")
+	if raw == "" {
+		return 0
+	}
+	if sizeUnit := strings.ToLower(attrValue(unit.token.Attr, "size-unit")); sizeUnit != "" && sizeUnit != "char" {
+		return 0
+	}
+	value, err := strconv.Atoi(raw)
+	if err != nil || value <= 0 || value > maxIngestEntryLength {
+		return 0
+	}
+	return value
 }
 
 func xliffMarkers(node *xliffElement) []*xliffElement {
@@ -181,6 +224,36 @@ func (p XLIFFParser) Parse(content []byte) (map[string]string, error) {
 	return values, err
 }
 
+// ParseIngestEntries is ParseWithContext plus each unit's character limit and its place in
+// the file.
+func (p XLIFFParser) ParseIngestEntries(content []byte) (map[string]IngestEntry, error) {
+	elements, err := readXLIFF(content)
+	if err != nil {
+		return nil, err
+	}
+	entries, err := xliffEntries(elements)
+	if err != nil {
+		return nil, err
+	}
+	values, contextByKey := xliffValues(content, entries)
+	out := applyContextByKey(IngestEntriesFromStringMap(values), contextByKey)
+	if out == nil {
+		out = map[string]IngestEntry{}
+	}
+	position := 0
+	for _, entry := range entries {
+		item, ok := out[entry.key]
+		if !ok {
+			continue
+		}
+		position++
+		item.Position = position
+		item.MaxLength = entry.maxLength
+		out[entry.key] = item
+	}
+	return out, nil
+}
+
 func (p XLIFFParser) ParseWithContext(content []byte) (map[string]string, map[string]string, error) {
 	elements, err := readXLIFF(content)
 	if err != nil {
@@ -190,6 +263,11 @@ func (p XLIFFParser) ParseWithContext(content []byte) (map[string]string, map[st
 	if err != nil {
 		return nil, nil, err
 	}
+	out, contextByKey := xliffValues(content, entries)
+	return out, contextByKey, nil
+}
+
+func xliffValues(content []byte, entries []xliffEntry) (map[string]string, map[string]string) {
 	out := make(map[string]string, len(entries))
 	var contextByKey map[string]string
 	for _, entry := range entries {
@@ -207,7 +285,7 @@ func (p XLIFFParser) ParseWithContext(content []byte) (map[string]string, map[st
 			contextByKey[entry.key] = context
 		}
 	}
-	return out, contextByKey, nil
+	return out, contextByKey
 }
 
 func xliffEntryContext(content []byte, entry xliffEntry) string {

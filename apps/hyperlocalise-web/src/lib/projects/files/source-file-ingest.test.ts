@@ -40,7 +40,10 @@ import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
 import { insertStoredSourceFile } from "@/api/routes/public-jobs/public-jobs.fixture";
 import { db, schema } from "@/lib/database/client";
 import { createRepositorySourceFileVersion } from "@/lib/file-storage/records";
-import { importApprovedProjectTranslationsFromEntries } from "@/lib/projects/translations/project-translation-service";
+import {
+  importApprovedProjectTranslationsFromEntries,
+  ProjectTranslationService,
+} from "@/lib/projects/translations/project-translation-service";
 import type { SourceFileIngestQueue } from "@/lib/workflow/types";
 
 import { GITLAB_CONTENT_SYNC_UPLOAD_SURFACE } from "@/lib/agents/content-sync/content-sync-types";
@@ -48,6 +51,10 @@ import { hideKeysMissingFromSync } from "./hide-keys-missing-from-sync";
 import { applyHtmlIngestTranslations, extractHtmlIngestEntries } from "./html-ingest-entries";
 import { reconcileSourceFileTranslationKeys } from "./reconcile-source-file-translation-keys";
 import { settleUnchangedSourceFile } from "./settle-unchanged-source-file";
+import {
+  requeueStrandedSourceFileIngests,
+  STRANDED_SOURCE_INGEST_AFTER_MS,
+} from "./source-file-ingest-sweep";
 import { SYNC_REPORT_KEY_LIMIT } from "./source-file-sync-report";
 import { applyProjectSourceText } from "./source-text-editing";
 import { TRANSLATION_AS_SOURCE_UPLOAD_SURFACE } from "./translation-as-source-support";
@@ -416,7 +423,7 @@ describe("reconcileSourceFileTranslationKeys", () => {
   async function snapshot(
     organizationId: string,
     projectId: string,
-    entries: { key: string; text: string }[],
+    entries: { key: string; text: string; position?: number }[],
     sourcePath = SOURCE_PATH,
     options: { keepApprovedTranslations?: boolean; deleteMissingKeys?: boolean } = {},
   ) {
@@ -441,47 +448,87 @@ describe("reconcileSourceFileTranslationKeys", () => {
     return input;
   }
 
-  it("rejects blank or duplicate keys before mutating the database", async () => {
+  it("imports the rest of a file that has duplicate or blank keys and reports the duplicates", async () => {
     const { organization, project } = await createStoredProjectFixture();
     const version = await createSourceVersion({
       organizationId: organization.id,
       projectId: project.id,
       ingestState: "ingesting",
-      ingestWorkflowRunId: "run_invalid",
+      ingestWorkflowRunId: "run_duplicates",
     });
-    const base = {
-      organizationId: organization.id,
-      projectId: project.id,
-      repositorySourceFileId: version.repositorySourceFileId,
-      sourceFileVersionId: version.id,
-      workflowRunId: "run_invalid",
-    };
 
     await expect(
       reconcileSourceFileTranslationKeys({
-        ...base,
+        organizationId: organization.id,
+        projectId: project.id,
+        repositorySourceFileId: version.repositorySourceFileId,
+        sourceFileVersionId: version.id,
+        workflowRunId: "run_duplicates",
         entries: [
           { key: "ok", text: "Ok", context: null },
           { key: "  ", text: "Blank", context: null },
-        ],
-      }),
-    ).rejects.toThrow(/blank or duplicate keys/);
-    await expect(
-      reconcileSourceFileTranslationKeys({
-        ...base,
-        entries: [
-          { key: "dup", text: "One", context: null },
+          { key: "dup ", text: "One", context: null },
           { key: "dup", text: "Two", context: null },
         ],
       }),
-    ).rejects.toThrow(/blank or duplicate keys/);
+    ).resolves.toMatchObject({
+      status: "ingested",
+      syncReport: { duplicateKeys: ["dup"] },
+    });
 
-    expect(
-      await db
-        .select()
+    const keys = await db
+      .select({
+        key: schema.projectTranslationKeys.key,
+        sourceText: schema.projectTranslationKeys.sourceText,
+      })
+      .from(schema.projectTranslationKeys)
+      .where(eq(schema.projectTranslationKeys.projectId, project.id))
+      .orderBy(schema.projectTranslationKeys.key);
+    expect(keys).toEqual([
+      { key: "dup", sourceText: "Two" },
+      { key: "ok", sourceText: "Ok" },
+    ]);
+    const [stored] = await db
+      .select({
+        ingestState: schema.repositorySourceFileVersions.ingestState,
+        syncReport: schema.repositorySourceFileVersions.syncReport,
+      })
+      .from(schema.repositorySourceFileVersions)
+      .where(eq(schema.repositorySourceFileVersions.id, version.id));
+    expect(stored?.ingestState).toBe("ingested");
+    expect(stored?.syncReport?.duplicateKeys).toEqual(["dup"]);
+  });
+
+  it("stores each key's place in the file, and keeps it when an import reports none", async () => {
+    const { organization, project } = await createStoredProjectFixture();
+    const input = await snapshot(organization.id, project.id, [
+      { key: "md.p.10", text: "Tenth", position: 2 },
+      { key: "md.p.2", text: "Second", position: 1 },
+    ]);
+    const readPositions = () =>
+      db
+        .select({
+          key: schema.projectTranslationKeys.key,
+          position: schema.projectTranslationKeys.position,
+        })
         .from(schema.projectTranslationKeys)
-        .where(eq(schema.projectTranslationKeys.projectId, project.id)),
-    ).toHaveLength(0);
+        .where(eq(schema.projectTranslationKeys.projectId, project.id))
+        .orderBy(schema.projectTranslationKeys.position);
+    expect(await readPositions()).toEqual([
+      { key: "md.p.2", position: 1 },
+      { key: "md.p.10", position: 2 },
+    ]);
+
+    await new ProjectTranslationService().upsertKeysFromEntries({
+      organizationId: organization.id,
+      projectId: project.id,
+      repositorySourceFileId: input.repositorySourceFileId,
+      entries: [{ key: "md.p.2", text: "Second", context: null }],
+    });
+    expect(await readPositions()).toEqual([
+      { key: "md.p.2", position: 1 },
+      { key: "md.p.10", position: 2 },
+    ]);
   });
 
   it("rejects reconciles owned by a different workflow run", async () => {
@@ -1997,5 +2044,90 @@ describe("applyProjectSourceText", () => {
     expect(unshifted.content.toString("utf8")).toBe(
       '{"items": ["A edited", "B edited"], "Price [USD]": "Cost"}',
     );
+  });
+});
+
+describe("requeueStrandedSourceFileIngests", () => {
+  async function age(versionId: string, ms: number) {
+    await db
+      .update(schema.repositorySourceFileVersions)
+      .set({ createdAt: new Date(Date.now() - ms) })
+      .where(eq(schema.repositorySourceFileVersions.id, versionId));
+  }
+
+  it("enqueues the latest pending version of each file once its enqueue looks lost", async () => {
+    const { organization, project } = await createStoredProjectFixture();
+    const stale = STRANDED_SOURCE_INGEST_AFTER_MS + 60_000;
+    const stranded = await createSourceVersion({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourcePath: "locales/stranded.json",
+    });
+    await age(stranded.id, stale);
+    const fresh = await createSourceVersion({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourcePath: "locales/fresh.json",
+    });
+    const ingested = await createSourceVersion({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourcePath: "locales/done.json",
+      ingestState: "ingested",
+    });
+    await age(ingested.id, stale);
+    const superseded = await createSourceVersion({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourcePath: "locales/replaced.json",
+    });
+    await age(superseded.id, stale * 2);
+    const replacement = await createSourceVersion({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourcePath: "locales/replaced.json",
+    });
+    await age(replacement.id, stale);
+
+    const enqueue = vi.fn(async (_event: { sourceFileVersionId: string }) => ({
+      ids: ["run_sweep"],
+    }));
+    await requeueStrandedSourceFileIngests({ limit: 1000, queue: { enqueue } });
+
+    const enqueued = enqueue.mock.calls.map(([event]) => event.sourceFileVersionId);
+    expect(enqueued).toContain(stranded.id);
+    expect(enqueued).toContain(replacement.id);
+    expect(enqueued).not.toContain(fresh.id);
+    expect(enqueued).not.toContain(ingested.id);
+    expect(enqueued).not.toContain(superseded.id);
+    expect(enqueue).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sourceFileVersionId: stranded.id,
+        organizationId: organization.id,
+        projectId: project.id,
+        sourcePath: "locales/stranded.json",
+      }),
+    );
+  });
+
+  it("counts versions whose enqueue fails again", async () => {
+    const { organization, project } = await createStoredProjectFixture();
+    const version = await createSourceVersion({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourcePath: "locales/failing.json",
+    });
+    await age(version.id, STRANDED_SOURCE_INGEST_AFTER_MS + 60_000);
+
+    const enqueue = vi.fn(async (event: { sourceFileVersionId: string }) => {
+      if (event.sourceFileVersionId === version.id) {
+        throw new Error("queue down");
+      }
+      return { ids: ["run_ok"] };
+    });
+    const result = await requeueStrandedSourceFileIngests({ limit: 1000, queue: { enqueue } });
+
+    expect(result.failed).toBeGreaterThanOrEqual(1);
+    expect(result.requeued + result.failed).toBe(result.stranded);
   });
 });

@@ -22,6 +22,9 @@ type IngestEntry struct {
 	// InlineTags names what each Office placeholder in Text stands for, such as <b> or
 	// <drawing/>, by placeholder name.
 	InlineTags map[string]string
+	// Position is the entry's place in the file, counted from 1, so the editor can show
+	// strings in reading order. 0 when the format does not report one.
+	Position int
 }
 
 var maxLengthCommentPattern = regexp.MustCompile(`(?i)(?:max[\s._-]?length|character[\s._-]?limit|hl:max-length)\s*[:=]\s*(\d+)`)
@@ -113,6 +116,22 @@ func applyMaxLengthByKey(entries map[string]IngestEntry, maxLengthByKey map[stri
 		out[key] = entry
 	}
 	return out
+}
+
+// applyPositionsByKeyOrder numbers the entries in the order of keys, from 1. Keys that are
+// not entries are passed over; entries missing from keys keep no position.
+func applyPositionsByKeyOrder(entries map[string]IngestEntry, keys []string) map[string]IngestEntry {
+	position := 0
+	for _, key := range keys {
+		entry, ok := entries[key]
+		if !ok || entry.Position > 0 {
+			continue
+		}
+		position++
+		entry.Position = position
+		entries[key] = entry
+	}
+	return entries
 }
 
 func joinParserContext(parts ...string) string {

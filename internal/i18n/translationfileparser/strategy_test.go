@@ -589,10 +589,10 @@ func TestStrategyParseIngestEntriesIncludesFormatJSDescriptions(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse ingest entries: %v", err)
 	}
-	if !reflect.DeepEqual(entries["checkout.submit"], IngestEntry{Text: "Submit", Context: "Checkout CTA"}) {
+	if !reflect.DeepEqual(entries["checkout.submit"], IngestEntry{Text: "Submit", Context: "Checkout CTA", Position: 1}) {
 		t.Fatalf("unexpected checkout.submit ingest entry: %#v", entries["checkout.submit"])
 	}
-	if !reflect.DeepEqual(entries["home.title"], IngestEntry{Text: "Home"}) {
+	if !reflect.DeepEqual(entries["home.title"], IngestEntry{Text: "Home", Position: 2}) {
 		t.Fatalf("unexpected home.title ingest entry: %#v", entries["home.title"])
 	}
 
@@ -613,7 +613,7 @@ func TestStrategyParseIngestEntriesIncludesJSONCKeyComments(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse ingest entries: %v", err)
 	}
-	if !reflect.DeepEqual(entries["hello"], IngestEntry{Text: "Bonjour", Context: "Greeting used on landing page."}) {
+	if !reflect.DeepEqual(entries["hello"], IngestEntry{Text: "Bonjour", Context: "Greeting used on landing page.", Position: 1}) {
 		t.Fatalf("unexpected hello ingest entry: %#v", entries["hello"])
 	}
 }
@@ -838,7 +838,7 @@ func TestStrategyParseIngestEntriesKeepsDeveloperContext(t *testing.T) {
 		if err != nil {
 			t.Fatalf("parse ingest entries: %v", err)
 		}
-		if !reflect.DeepEqual(entries["hello"], IngestEntry{Text: "Hello", Context: "Login greeting"}) {
+		if !reflect.DeepEqual(entries["hello"], IngestEntry{Text: "Hello", Context: "Login greeting", Position: 1}) {
 			t.Fatalf("unexpected hello ingest entry: %#v", entries["hello"])
 		}
 	})
@@ -873,7 +873,7 @@ func TestStrategyParseIngestEntriesKeepsDeveloperContext(t *testing.T) {
 		if err != nil {
 			t.Fatalf("parse ingest entries: %v", err)
 		}
-		if !reflect.DeepEqual(entries["hello"], IngestEntry{Text: "Hello", Context: "Login greeting"}) {
+		if !reflect.DeepEqual(entries["hello"], IngestEntry{Text: "Hello", Context: "Login greeting", Position: 1}) {
 			t.Fatalf("unexpected hello ingest entry: %#v", entries["hello"])
 		}
 	})

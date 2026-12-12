@@ -683,9 +683,10 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 	if err != nil {
 		return nil, 0, err
 	}
-	order := `k.key, k.id`
+	// Keys read in the file's order; keys whose format reports none (null sorts last) by key.
+	order := `k.position, k.key, k.id`
 	if includeSourcePath {
-		order = `f.source_path, k.key, k.id`
+		order = `f.source_path, k.position, k.key, k.id`
 	}
 	listArgs := append([]any(nil), countArgs...)
 	if query.queueSort == "untranslated_first" {
@@ -724,7 +725,7 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
         limit $` + limitN + ` offset $` + offsetN
 	if includeSourcePath && query.queueSort != "untranslated_first" {
 		// The files come first in path order (the offset 0 keeps that subquery apart), and each
-		// file's keys are read in key order through its index, so a page stops once it has its
+		// file's keys are read in file order through its index, so a page stops once it has its
 		// rows instead of sorting every key on the branch.
 		listSQL = `
         select ` + selectCols + `
@@ -739,7 +740,7 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
             select k.*
             from project_translation_keys k
             where k.repository_source_file_id = f.id and ` + where + `
-            order by k.key, k.id
+            order by k.position, k.key, k.id
         ) k
         order by ` + order + `
         limit $` + limitN + ` offset $` + offsetN

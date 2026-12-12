@@ -99,10 +99,12 @@ func ParseXLSXIngestEntriesWithOptions(
 		return nil, err
 	}
 	out := make(map[string]IngestEntry, len(entries))
+	keys := make([]string, 0, len(entries))
 	for _, entry := range entries {
 		out[entry.Key] = IngestEntry{Text: entry.Text, MaxLength: entry.MaxLength, Context: entry.Comment}
+		keys = append(keys, entry.Key)
 	}
-	return out, nil
+	return applyPositionsByKeyOrder(out, keys), nil
 }
 
 // ReadXLSXEntries lists locale entries in sheet, row, and column order. See

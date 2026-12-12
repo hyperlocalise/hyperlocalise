@@ -22,13 +22,15 @@ export function translationKeysQueueOrderBy(input: {
   queueSort?: ProjectFileContentEditorQueueSort;
   includeSourcePath?: boolean;
 }) {
+  // Keys in their file's order; keys whose format reports none (null sorts last) by key.
+  const keyOrder = [
+    asc(schema.projectTranslationKeys.position),
+    asc(schema.projectTranslationKeys.key),
+    asc(schema.projectTranslationKeys.id),
+  ];
   const fileOrder = input.includeSourcePath
-    ? [
-        asc(schema.repositorySourceFiles.sourcePath),
-        asc(schema.projectTranslationKeys.key),
-        asc(schema.projectTranslationKeys.id),
-      ]
-    : [asc(schema.projectTranslationKeys.key), asc(schema.projectTranslationKeys.id)];
+    ? [asc(schema.repositorySourceFiles.sourcePath), ...keyOrder]
+    : keyOrder;
 
   if (input.queueSort !== "untranslated_first" || !input.targetLocale) {
     return fileOrder;

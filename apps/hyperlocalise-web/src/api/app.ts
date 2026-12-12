@@ -53,6 +53,7 @@ import { createIssueNotificationDigestRoutes } from "./routes/cron/issue-notific
 import { createReportingCaptureRoutes } from "./routes/cron/reporting-capture.route";
 import { createTranslationQaScanRoutes } from "./routes/cron/translation-qa-scan.route";
 import { createGuidelineIngestSweepRoutes } from "./routes/cron/guideline-ingest-sweep.route";
+import { createSourceIngestSweepRoutes } from "./routes/cron/source-ingest-sweep.route";
 import { createProjectContentSyncCronRoutes } from "./routes/cron/project-content-sync.route";
 import { createJobChangeEventsCronRoutes } from "./routes/cron/job-change-events.route";
 import { createLocalisationAuditRoutes } from "./routes/localisation-audit/localisation-audit.route";
@@ -194,6 +195,7 @@ function createInternalRoutes(options: CreateAppOptions = {}) {
     .route("/cron/issue-notification-digest", createIssueNotificationDigestRoutes())
     .route("/cron/reporting-capture", createReportingCaptureRoutes())
     .route("/cron/guideline-ingest-sweep", createGuidelineIngestSweepRoutes())
+    .route("/cron/source-ingest-sweep", createSourceIngestSweepRoutes())
     .route("/cron/job-change-events", createJobChangeEventsCronRoutes())
     .route(
       "/cron/translation-qa-scan",

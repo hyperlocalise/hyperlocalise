@@ -78,6 +78,10 @@ func parseXCStringsCatalog(content []byte, locale string) (map[string]string, ma
 		if err != nil {
 			return nil, nil, nil, err
 		}
+		if !xcstringsEntryShouldTranslate(entry) {
+			// Xcode marks strings such as brand names "Don't Translate"; they keep the source.
+			continue
+		}
 
 		entryMaxLength := xcstringsEntryMaxLength(entry)
 		baseContext := xcstringsEntryContext(entry, sourceLanguage)
@@ -589,6 +593,13 @@ func escapeXCStringsBaseKey(key string) string {
 		return key
 	}
 	return xcstringsEscapedBaseKeyPrefix + base64.RawURLEncoding.EncodeToString([]byte(key))
+}
+
+// xcstringsEntryShouldTranslate is false for an entry Xcode marks "Don't Translate"
+// (`"shouldTranslate": false`).
+func xcstringsEntryShouldTranslate(entry map[string]any) bool {
+	shouldTranslate, ok := entry["shouldTranslate"].(bool)
+	return !ok || shouldTranslate
 }
 
 func xcstringsEntryMaxLength(entry map[string]any) int {

@@ -68,6 +68,12 @@ export const projectTranslationKeys = pgTable(
     type: text("type"),
     maxLength: integer("max_length"),
     /**
+     * The key's place in its file, from 1, as ingest last read it, so the editor shows strings in
+     * reading order. Null for keys added outside a file and for formats that report no order;
+     * those sort by key after the others.
+     */
+    position: integer("position"),
+    /**
      * Words in the source text, as go-svc counts them for progress. Null until counted; a trigger
      * clears it when the source text changes, and progress reads fill it again.
      */
@@ -128,7 +134,12 @@ export const projectTranslationKeys = pgTable(
     ),
     index("idx_project_translation_keys_org_project").on(table.organizationId, table.projectId),
     index("idx_project_translation_keys_project_branch").on(table.projectId, table.branchName),
-    index("idx_project_translation_keys_file").on(table.repositorySourceFileId),
+    // A file's keys, and the editor queue's file order (go-svc editor-cat-queue,
+    // translationKeysQueueOrderBy).
+    index("idx_project_translation_keys_file_position").on(
+      table.repositorySourceFileId,
+      table.position,
+    ),
     index("idx_project_translation_keys_tags").using("gin", table.tags),
     // Editor search: key, source text and context joined by a unit separator. Queries must use the
     // same expression (project-translation-service, go-svc editor-cat-queue).

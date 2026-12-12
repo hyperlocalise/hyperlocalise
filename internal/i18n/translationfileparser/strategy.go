@@ -355,6 +355,12 @@ func (s *Strategy) ParseIngestEntriesWithOptions(
 			return nil, fmt.Errorf("translation file parser: parse %q: %w", path, err)
 		}
 		return pdfIngestEntries(entries), nil
+	case ".xlf", ".xlif", ".xliff":
+		entries, err := (XLIFFParser{}).ParseIngestEntries(content)
+		if err != nil {
+			return nil, fmt.Errorf("translation file parser: parse %q: %w", path, err)
+		}
+		return entries, nil
 	case ".xcstrings":
 		parser, ok := s.parsersByExt[ext].(XCStringsParser)
 		if !ok {
@@ -380,21 +386,21 @@ func (s *Strategy) ParseIngestEntriesWithOptions(
 		if err != nil {
 			return nil, fmt.Errorf("translation file parser: parse %q: %w", path, err)
 		}
-		return entries, nil
+		return applySourcePositions(ext, content, entries), nil
 	}
 	if ext == ".jsonc" && opts.JSON.active() {
 		entries, err := (JSONCParser{}).ParseIngestEntries(content, opts.JSON)
 		if err != nil {
 			return nil, fmt.Errorf("translation file parser: parse %q: %w", path, err)
 		}
-		return entries, nil
+		return applySourcePositions(ext, content, entries), nil
 	}
 
 	values, contextByKey, err := s.parseWithContext(path, content)
 	if err != nil {
 		return nil, err
 	}
-	return applyContextByKey(IngestEntriesFromStringMap(values), contextByKey), nil
+	return applySourcePositions(ext, content, applyContextByKey(IngestEntriesFromStringMap(values), contextByKey)), nil
 }
 
 func (s *Strategy) parseWithContext(path string, content []byte) (map[string]string, map[string]string, error) {

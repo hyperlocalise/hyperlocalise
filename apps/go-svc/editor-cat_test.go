@@ -595,6 +595,31 @@ func TestEditorCatQueueAllFiles(t *testing.T) {
 	require.Equal(t, "locales/en.json", *body.ContentEditorQueue.Segments[0].SourcePath)
 }
 
+// Keys read in the file's order where ingest stored one, and by key after the rest.
+func TestEditorCatQueueReadsKeysInFileOrder(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	fileID := mustEditorCatSourceFile(t, scope, "docs/guide.md")
+	for key, position := range map[string]any{"md.p.10": 2, "md.p.2": 1, "md.a": nil, "md.p.1": 3} {
+		keyID := mustEditorCatKey(t, scope, fileID, key, key)
+		_, err := scope.Pool.Exec(t.Context(), `update project_translation_keys set position=$2 where id=$1`, keyID, position)
+		require.NoError(t, err)
+	}
+
+	for _, sourcePath := range []string{"docs/guide.md", "*"} {
+		rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/queue?sourcePath="+sourcePath+"&targetLocale=fr"), "")
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body struct {
+			ContentEditorQueue editorCatQueueFile `json:"contentEditorQueue"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		keys := make([]string, 0, len(body.ContentEditorQueue.Segments))
+		for _, segment := range body.ContentEditorQueue.Segments {
+			keys = append(keys, segment.Key)
+		}
+		require.Equal(t, []string{"md.p.2", "md.p.10", "md.p.1", "md.a"}, keys, sourcePath)
+	}
+}
+
 func TestEditorCatQueueWholeFile(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "translator")
 	fileID := mustEditorCatSourceFile(t, scope, "hero.png")
