@@ -1,0 +1,26 @@
+syntax = "proto3";
+
+package harmonia.v1;
+
+option go_package = "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1;harmoniav1";
+
+enum ResetReason {
+  RESET_REASON_UNSPECIFIED = 0;
+  // The cursor is older than the change log keeps.
+  RESET_REASON_CURSOR_EXPIRED = 1;
+  // The cursor comes from another database epoch, after a restore or a
+  // replication cutover.
+  RESET_REASON_EPOCH_CHANGED = 2;
+  // A bulk write changed too many rows to send one by one.
+  RESET_REASON_BULK_CHANGE = 3;
+  // The cursor is malformed.
+  RESET_REASON_INVALID_CURSOR = 4;
+}
+
+// Reset tells the client its copy of a scope is out of date. The client
+// discards it and subscribes again without a cursor. Unsent mutations are
+// kept and replayed on the new snapshot.
+message Reset {
+  string subscription_id = 1;
+  ResetReason reason = 2;
+}

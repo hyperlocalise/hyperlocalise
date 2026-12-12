@@ -1,0 +1,68 @@
+name: Protobuf
+
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - proto/**
+      - buf.yaml
+      - buf.gen.yaml
+      - apps/hyperlocalise-web/src/lib/harmonia/gen/**
+      - apps/hyperlocalise-web/package.json
+      - apps/hyperlocalise-web/pnpm-lock.yaml
+      - go.mod
+      - Makefile
+      - .github/workflows/proto.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: proto-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  proto:
+    name: Protobuf Lint/Breaking/Generate
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The breaking-change check reads the base commit's schema from git.
+          fetch-depth: 0
+
+      - name: Bootstrap Go toolchain
+        uses: ./.github/actions/go-bootstrap
+        with:
+          go-version-file: go.mod
+
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1
+        with:
+          node-version: "24.23.0"
+          working-directory: apps/hyperlocalise-web
+          cache: true
+          run-install: false
+
+      # Provides protoc-gen-es for the TypeScript output.
+      - name: Install hyperlocalise-web dependencies
+        working-directory: apps/hyperlocalise-web
+        run: vp install --frozen-lockfile
+
+      # Format, lint, and fail on wire or JSON breaking changes against the base branch.
+      - name: Check schema
+        run: make proto-check proto_base="${BASE_SHA}"
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || 'origin/main' }}
+
+      - name: Verify generated code is up to date
+        run: |
+          make proto
+          if ! git diff --exit-code -- proto apps/hyperlocalise-web/src/lib/harmonia/gen \
+            || [ -n "$(git status --porcelain -- proto apps/hyperlocalise-web/src/lib/harmonia/gen)" ]; then
+            echo "::error::Generated protocol code is stale. Run 'make proto' and commit the result."
+            exit 1
+          fi

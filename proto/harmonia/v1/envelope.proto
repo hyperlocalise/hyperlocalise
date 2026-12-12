@@ -1,0 +1,64 @@
+syntax = "proto3";
+
+package harmonia.v1;
+
+import "harmonia/v1/auth.proto";
+import "harmonia/v1/connect.proto";
+import "harmonia/v1/delta.proto";
+import "harmonia/v1/error.proto";
+import "harmonia/v1/mutation.proto";
+import "harmonia/v1/presence.proto";
+import "harmonia/v1/reset.proto";
+import "harmonia/v1/snapshot.proto";
+import "harmonia/v1/subscribe.proto";
+
+option go_package = "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1;harmoniav1";
+
+// ClientMessage is every frame a client sends. A WebSocket carries one per
+// binary frame, or one per text frame in JSON debug mode.
+message ClientMessage {
+  // Client-chosen id, unique per connection. The server echoes it in
+  // ServerMessage.request_id on every frame that answers this one.
+  uint64 request_id = 1;
+
+  oneof body {
+    // Must be the first frame on a connection.
+    Hello hello = 10;
+    // Re-sends the session token before it expires.
+    Authenticate authenticate = 11;
+    Subscribe subscribe = 12;
+    Unsubscribe unsubscribe = 13;
+    Push push = 14;
+    PresenceUpdate presence_update = 15;
+    Ping ping = 16;
+  }
+}
+
+// ServerMessage is every frame the server sends.
+message ServerMessage {
+  // The ClientMessage.request_id this frame answers, or 0 when the server
+  // sends it on its own (deltas, presence, resets).
+  uint64 request_id = 1;
+
+  oneof body {
+    Welcome welcome = 10;
+    Authenticated authenticated = 11;
+    Snapshot snapshot = 12;
+    Delta delta = 13;
+    PushResult push_result = 14;
+    Presence presence = 15;
+    Reset reset = 16;
+    Error error = 17;
+    Pong pong = 18;
+  }
+}
+
+// Ping keeps the connection open through proxies and measures latency.
+message Ping {
+  // Echoed in Pong.
+  uint64 nonce = 1;
+}
+
+message Pong {
+  uint64 nonce = 1;
+}

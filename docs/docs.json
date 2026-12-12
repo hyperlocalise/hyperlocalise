@@ -738,6 +738,7 @@
                       "contributing/google-drive-oauth",
                       "contributing/sanity-studio-plugin",
                       "contributing/lambda-deploy",
+                      "contributing/protobuf",
                       "contributing/release-maintenance"
                     ],
                     "expanded": false

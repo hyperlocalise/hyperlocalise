@@ -1,0 +1,42 @@
+syntax = "proto3";
+
+package harmonia.v1;
+
+option go_package = "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1;harmoniav1";
+
+enum ErrorCode {
+  ERROR_CODE_UNSPECIFIED = 0;
+  // The token is missing, invalid or expired.
+  ERROR_CODE_UNAUTHENTICATED = 1;
+  ERROR_CODE_PERMISSION_DENIED = 2;
+  ERROR_CODE_INVALID_ARGUMENT = 3;
+  ERROR_CODE_NOT_FOUND = 4;
+  // The client is older than the server accepts. See UpdateRequired.
+  ERROR_CODE_UPDATE_REQUIRED = 5;
+  ERROR_CODE_RATE_LIMITED = 6;
+  ERROR_CODE_UNAVAILABLE = 7;
+  ERROR_CODE_INTERNAL = 8;
+}
+
+// Error reports a failed request, or a problem with the connection when
+// request_id is 0. Errors on Hello and Authenticate close the connection.
+message Error {
+  ErrorCode code = 1;
+  // English detail for logs. Not shown to users.
+  string message = 2;
+  // True when the same request may succeed later.
+  bool retryable = 3;
+  // Set with ERROR_CODE_UPDATE_REQUIRED.
+  UpdateRequired update_required = 4;
+  // The subscription the error is about, if any.
+  string subscription_id = 5;
+}
+
+// UpdateRequired tells an old client what it must update to. The client keeps
+// its unsent mutations and replays them after the update.
+message UpdateRequired {
+  // Lowest client version the server accepts for this client kind.
+  string minimum_client_version = 1;
+  // Lowest protocol version the server accepts.
+  uint32 minimum_protocol_version = 2;
+}
