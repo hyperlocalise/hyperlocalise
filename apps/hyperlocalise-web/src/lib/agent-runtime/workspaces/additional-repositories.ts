@@ -41,8 +41,10 @@ const ALREADY_CLONED_EXIT_CODE = 10;
  * Run before a clone into `$1`. A folder holding a clone with a commit checked out is kept (exit
  * 10): a retried turn, or one after a crash, reuses the sandbox without knowing it cloned there.
  * Anything else in the folder, such as a clone cut off halfway, is removed so the clone can run.
+ * `--git-dir` stops git from walking up to the main checkout's repository when `$1/.git` is
+ * incomplete, which would make a cut-off clone look finished.
  */
-const PREPARE_CLONE_SCRIPT = `if [ -d "$1/.git" ] && git -C "$1" rev-parse --verify --quiet HEAD >/dev/null 2>&1; then exit ${ALREADY_CLONED_EXIT_CODE}; fi; rm -rf -- "$1"`;
+const PREPARE_CLONE_SCRIPT = `if [ -f "$1/.git/HEAD" ] && git --git-dir="$1/.git" rev-parse --verify --quiet "HEAD^{commit}" >/dev/null 2>&1; then exit ${ALREADY_CLONED_EXIT_CODE}; fi; rm -rf -- "$1"`;
 
 /**
  * How a repository reaches the sandbox. GitLab never uses `git`: its checkout comes through
