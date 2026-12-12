@@ -1,9 +1,11 @@
 package synclog
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/stretchr/testify/require"
 )
 
@@ -159,12 +161,29 @@ func TestOrganizationDeleteWritesOneResetMarker(t *testing.T) {
 func TestTruncateIsRefused(t *testing.T) {
 	f := newFixture(t, 0)
 	for _, table := range []string{"project_translations", "project_translation_keys", "project_translation_comments", "project_cat_segment_locks"} {
-		tx, err := f.Pool.Begin(t.Context())
-		require.NoError(t, err)
-		_, err = tx.Exec(t.Context(), `TRUNCATE `+table+` CASCADE`)
-		require.ErrorContains(t, err, "bypasses sync_changes", table)
-		require.NoError(t, tx.Rollback(t.Context()))
+		require.ErrorContains(t, truncateError(t, f, table), "bypasses sync_changes", table)
 	}
+}
+
+// truncateError runs TRUNCATE ... CASCADE in a transaction it rolls back and returns the error.
+// TRUNCATE takes ACCESS EXCLUSIVE locks on the table and every table that references it before
+// its triggers run, so writes from other test packages sharing the database can make Postgres
+// abort it as a deadlock first. Those attempts never reached the trigger, so they are retried.
+func truncateError(t *testing.T, f fixture, table string) error {
+	t.Helper()
+	const attempts = 5
+	var err error
+	for range attempts {
+		tx, beginErr := f.Pool.Begin(t.Context())
+		require.NoError(t, beginErr)
+		_, err = tx.Exec(t.Context(), `TRUNCATE `+table+` CASCADE`)
+		require.NoError(t, tx.Rollback(t.Context()))
+		var pgErr *pgconn.PgError
+		if !errors.As(err, &pgErr) || pgErr.Code != "40P01" {
+			return err
+		}
+	}
+	return err
 }
 
 // Sessions with session_replication_role = replica skip ordinary triggers. The sync triggers
