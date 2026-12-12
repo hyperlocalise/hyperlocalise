@@ -4,7 +4,7 @@
 # Layers are ordered so a source-only change reuses the apt, module download,
 # Orchestrion and dictionary layers, and only the `go build` steps run again.
 
-ARG GO_IMAGE=golang:1.27.4-bookworm
+ARG GO_IMAGE=golang:1.27.5-bookworm
 
 # Hunspell dictionaries, in their own stage: they depend only on the manifest
 # and the fetch script, so a source change does not download them again, and
