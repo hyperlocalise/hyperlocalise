@@ -51,6 +51,9 @@ export type ProjectFileActionCapabilities = {
   /** Whether Delete file can run; repository-synced files would come back on the next sync. */
   canDeleteFile: boolean;
   deleteDisabledTitle: string | undefined;
+  /** Whether Rename or move can run; like Delete file, not for repository-synced files. */
+  canMoveFile: boolean;
+  moveDisabledTitle: string | undefined;
 };
 
 /** Upload surfaces of repository content sync; deleting those files here would not stick. */
@@ -139,6 +142,11 @@ export function buildProjectFileActionCapabilities({
     deleteDisabledTitle:
       showDeleteFile && isRepositorySynced
         ? intl.formatMessage(useProjectFileActionsMessages.deleteSyncedFileTitle)
+        : undefined,
+    canMoveFile: showDeleteFile && !isRepositorySynced,
+    moveDisabledTitle:
+      showDeleteFile && isRepositorySynced
+        ? intl.formatMessage(useProjectFileActionsMessages.moveSyncedFileTitle)
         : undefined,
   };
 }

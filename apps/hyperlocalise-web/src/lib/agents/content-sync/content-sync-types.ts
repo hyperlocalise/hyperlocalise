@@ -26,19 +26,9 @@ export const contentSyncProviderSchema = z.enum([
 ]);
 export type ContentSyncProvider = z.infer<typeof contentSyncProviderSchema>;
 
-/**
- * The upload surfaces of source file versions a GitLab or Bitbucket sync stores. Ingest keeps the
- * keys such a version no longer has (hidden, not deleted), unlike other uploads.
- */
+/** The upload surfaces of source file versions a GitLab or Bitbucket sync stores. */
 export const GITLAB_CONTENT_SYNC_UPLOAD_SURFACE = "gitlab_content_sync";
 export const BITBUCKET_CONTENT_SYNC_UPLOAD_SURFACE = "bitbucket_content_sync";
-
-export function uploadSurfaceKeepsMissingKeys(uploadSurface: string | null): boolean {
-  return (
-    uploadSurface === GITLAB_CONTENT_SYNC_UPLOAD_SURFACE ||
-    uploadSurface === BITBUCKET_CONTENT_SYNC_UPLOAD_SURFACE
-  );
-}
 
 /** `{{locale}}` marks where a file's language code sits in its path. */
 export const CONTENT_SYNC_LOCALE_PLACEHOLDER = "{{locale}}";

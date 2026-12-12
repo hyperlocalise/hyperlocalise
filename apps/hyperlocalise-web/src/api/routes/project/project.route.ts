@@ -139,6 +139,7 @@ import {
 } from "@/lib/projects/files/project-file-service";
 import { enqueueSourceFileIngestAfterUpload } from "@/lib/projects/files/source-file-ingest";
 import { deleteRepositorySourceFile } from "@/lib/projects/files/source-file-delete";
+import { moveRepositorySourceFile } from "@/lib/projects/files/source-file-move";
 import {
   getRepositorySourceFileSegmentation,
   updateRepositorySourceFileSegmentation,
@@ -256,6 +257,7 @@ import {
   projectFileDetailQuerySchema,
   projectFileSegmentationQuerySchema,
   projectFileDeleteQuerySchema,
+  moveProjectFileBodySchema,
   updateProjectFileSegmentationBodySchema,
   projectFileMessageFormatQuerySchema,
   updateProjectFileMessageFormatBodySchema,
@@ -652,6 +654,16 @@ const validateProjectFileSegmentationQuery = validator("query", (value, c) => {
 
 const validateProjectFileDeleteQuery = validator("query", (value, c) => {
   const parsed = projectFileDeleteQuerySchema.safeParse(value);
+
+  if (!parsed.success) {
+    return invalidProjectPayloadResponse(c);
+  }
+
+  return parsed.data;
+});
+
+const validateMoveProjectFileBody = validator("json", (value, c) => {
+  const parsed = moveProjectFileBodySchema.safeParse(value);
 
   if (!parsed.success) {
     return invalidProjectPayloadResponse(c);
@@ -4747,6 +4759,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           commitSha: asString(body.commitSha),
           workflowRunId: asString(body.workflowRunId),
           keepApproved: asString(body.keepApproved),
+          deleteMissingKeys: asString(body.deleteMissingKeys),
           branch: asString(body.branch),
         });
 
@@ -4820,6 +4833,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
               uploadedByUserId: c.var.auth.user.localUserId,
               uploadSurface: "files_page",
               keepApprovedTranslations: parsed.data.keepApproved === "true",
+              deleteMissingKeys: parsed.data.deleteMissingKeys === "true",
               db: tx,
             });
 
@@ -4926,6 +4940,80 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         );
 
         return c.body(null, 204);
+      },
+    )
+    .post(
+      "/:projectId/files/move",
+      validateProjectParams,
+      validateMoveProjectFileBody,
+      async (c) => {
+        if (!isProjectMutationAllowed(c.var.auth.membership.role)) {
+          return projectForbiddenResponse(c);
+        }
+
+        const params = c.req.valid("param");
+        const body = c.req.valid("json");
+        const target = await resolveProjectResourceTarget(c.var.auth, params.projectId);
+        if (target.kind === "provider_unavailable") {
+          return providerProjectUnavailableResponse(c, target);
+        }
+        if (target.kind !== "native") {
+          return badRequestResponse(
+            c,
+            "file_move_not_supported",
+            "Only files stored in this workspace can be renamed or moved.",
+          );
+        }
+
+        const project = await getOwnedProject(c.var.auth, params.projectId);
+        if (!project) {
+          return projectNotFoundResponse(c);
+        }
+
+        const writableBranch = await writableProjectFileBranch(c, params.projectId, body.branch);
+        if (!writableBranch.ok) {
+          return writableBranch.response;
+        }
+
+        const result = await moveRepositorySourceFile({
+          organizationId: c.var.auth.organization.localOrganizationId,
+          projectId: params.projectId,
+          sourcePath: body.sourcePath,
+          newSourcePath: body.newSourcePath,
+          branchName: writableBranch.branchName,
+        });
+        if (isErr(result)) {
+          switch (result.error.code) {
+            case "source_file_not_found":
+              return notFoundResponse(c, result.error.code, "Source file not found");
+            case "source_path_taken":
+              return conflictResponse(
+                c,
+                result.error.code,
+                "Another file is already at that path.",
+              );
+            case "unsupported_file":
+              return badRequestResponse(c, result.error.code, "Unsupported source file format.");
+            case "source_path_format_mismatch":
+              return badRequestResponse(
+                c,
+                result.error.code,
+                "The new path must keep the file's format.",
+              );
+            default:
+              return assertNever(result.error);
+          }
+        }
+
+        projectFileRouteLogger.info(
+          {
+            projectId: params.projectId,
+            repositorySourceFileId: result.value.repositorySourceFileId,
+          },
+          "project file moved",
+        );
+
+        return c.json({ file: { sourcePath: result.value.sourcePath } }, 200);
       },
     )
     .post(

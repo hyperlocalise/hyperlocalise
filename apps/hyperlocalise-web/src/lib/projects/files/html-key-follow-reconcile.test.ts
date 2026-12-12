@@ -79,6 +79,7 @@ async function readTranslations(projectId: string) {
       key: schema.projectTranslationKeys.key,
       sourceText: schema.projectTranslationKeys.sourceText,
       sourceChangedVersionId: schema.projectTranslationKeys.sourceChangedVersionId,
+      isHidden: schema.projectTranslationKeys.isHidden,
       text: schema.projectTranslations.text,
       status: schema.projectTranslations.status,
     })
@@ -145,8 +146,14 @@ describe("re-importing a native HTML file", () => {
     await ingest(scope, "<p>Thanks</p>", [{ key: "html.p", text: "Thanks" }]);
 
     const rows = await readTranslations(project.id);
-    expect(Object.keys(rows)).toEqual(["html.p"]);
+    const visible = Object.values(rows).filter((row) => !row.isHidden);
+    expect(visible.map((row) => row.key)).toEqual(["html.p"]);
     expect(rows["html.p"]).toMatchObject({ text: "Merci", status: "approved" });
+    // The removed sentence is hidden with its translation, not deleted.
+    const removed = Object.values(rows).filter((row) => row.isHidden);
+    expect(removed).toEqual([
+      expect.objectContaining({ sourceText: "Gone", text: "Parti", status: "approved" }),
+    ]);
   });
 
   it("does not count a change to whitespace inside a sentence as a source change", async () => {

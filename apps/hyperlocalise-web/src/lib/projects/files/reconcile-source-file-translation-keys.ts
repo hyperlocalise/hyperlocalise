@@ -13,7 +13,6 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 
 import type { ProjectSourceStringEntry } from "@/api/routes/project/project.schema";
-import { uploadSurfaceKeepsMissingKeys } from "@/lib/agents/content-sync/content-sync-types";
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import { ProjectTranslationService } from "@/lib/projects/translations/project-translation-service";
 import { sandboxCliFoldsHtmlSentences } from "@/lib/translation/sandbox-cli-version";
@@ -21,7 +20,6 @@ import { sandboxCliFoldsHtmlSentences } from "@/lib/translation/sandbox-cli-vers
 import { hideKeysMissingFromSync, unhideKeysSyncHid } from "./hide-keys-missing-from-sync";
 import { htmlInlineTagsForTexts } from "./html-inline-tags";
 import { SYNC_REPORT_KEY_LIMIT, type SourceFileSyncReport } from "./source-file-sync-report";
-import { TRANSLATION_AS_SOURCE_UPLOAD_SURFACE } from "./translation-as-source-support";
 
 /**
  * Office readers name what each placeholder stands for. Repeated paragraphs group by text and
@@ -204,29 +202,23 @@ export async function reconcileSourceFileTranslationKeys(input: {
       });
     }
     let missingKeys: string[] = [];
-    const keepsMissingKeys =
-      uploadSurfaceKeepsMissingKeys(version.uploadSurface) ||
-      version.uploadSurface === TRANSLATION_AS_SOURCE_UPLOAD_SURFACE;
+    // Keys an upload no longer has are hidden, whatever brought the file in, so a partial file
+    // or a branch that briefly drops keys loses no translations, and translation jobs skip
+    // hidden keys. They come back with their translations when a later version has them again.
+    // Only an uploader who asks for it deletes them. Only keys hidden this way are unhidden.
+    const keepsMissingKeys = !version.deleteMissingKeys;
+    await unhideKeysSyncHid(tx, {
+      repositorySourceFileId: file.id,
+      sourceFileVersionId: version.id,
+    });
     if (keepsMissingKeys) {
-      // A repository sync hides what the repository dropped, and so does a file built from
-      // another project's translations, so nothing is lost if it comes back, and translation
-      // jobs skip hidden keys. Only keys hidden this way are unhidden.
       missingKeys = await hideKeysMissingFromSync(tx, {
         organizationId: input.organizationId,
         projectId: input.projectId,
         repositorySourceFileId: file.id,
         keepVersionId: version.id,
       });
-      await unhideKeysSyncHid(tx, {
-        repositorySourceFileId: file.id,
-        sourceFileVersionId: version.id,
-      });
     } else {
-      // A hand upload that brings a key back shows it again too; only a sync hides.
-      await unhideKeysSyncHid(tx, {
-        repositorySourceFileId: file.id,
-        sourceFileVersionId: version.id,
-      });
       await tx
         .delete(schema.projectTranslationKeys)
         .where(

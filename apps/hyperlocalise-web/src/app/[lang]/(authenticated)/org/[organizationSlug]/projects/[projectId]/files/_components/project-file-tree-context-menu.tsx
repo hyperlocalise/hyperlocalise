@@ -30,6 +30,7 @@ import {
   GearSixIcon,
   ListBulletsIcon,
   PaperPlaneRightIcon,
+  PencilSimpleIcon,
   ScissorsIcon,
   SparkleIcon,
   TranslateIcon,
@@ -62,6 +63,7 @@ export type ProjectFileTreeActionsConfig = {
   onMessageFormatSettings?: (file: ProjectFileRecord) => void;
   onImportSettings?: (file: ProjectFileRecord) => void;
   onUseTranslationAsSource?: (file: ProjectFileRecord) => void;
+  onMoveFile?: (file: ProjectFileRecord) => void;
   onDeleteFile?: (file: ProjectFileRecord) => void;
 };
 
@@ -275,6 +277,7 @@ export function ProjectFileTreeContextMenu({
       fileActions.onImportSettings,
     );
   const showDelete = capabilities.showDeleteFile && Boolean(fileActions.onDeleteFile);
+  const showMove = capabilities.showDeleteFile && Boolean(fileActions.onMoveFile);
 
   const menu = (
     <div
@@ -400,9 +403,19 @@ export function ProjectFileTreeContextMenu({
           ) : null}
         </>
       ) : null}
+      {showMove || showDelete ? <MenuSeparator /> : null}
+      {showMove ? (
+        <MenuItem
+          icon={<PencilSimpleIcon />}
+          disabled={!capabilities.canMoveFile}
+          title={capabilities.moveDisabledTitle}
+          onSelect={closeThen(() => fileActions.onMoveFile?.(file))}
+        >
+          <FormattedMessage {...messages.moveFile} />
+        </MenuItem>
+      ) : null}
       {showDelete ? (
         <>
-          <MenuSeparator />
           <MenuItem
             icon={<TrashIcon />}
             destructive

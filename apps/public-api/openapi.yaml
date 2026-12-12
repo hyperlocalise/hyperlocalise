@@ -1666,6 +1666,47 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "503": { $ref: "#/components/responses/Unavailable" }
+    patch:
+      operationId: moveProjectSourceFile
+      tags: [Projects]
+      summary: Rename or move a source file
+      description: >-
+        Requires `files:write`. Native projects only. Gives the file a new `sourcePath` on its
+        branch. The file keeps its id, versions, strings, translations, history and comments, so
+        later uploads go to the new path. Uploading the file at a new path instead starts it over
+        with no translations. The new path must keep the file's format (`400
+        source_path_format_mismatch`) and be free on the branch (`409 source_path_taken`). A
+        protected branch returns `409 protected_branch`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [sourcePath]
+              properties:
+                sourcePath:
+                  type: string
+                  minLength: 1
+                  maxLength: 2048
+                  description: The file's new path in the project, such as `i18n/en.json`.
+      responses:
+        "200":
+          description: The moved source file.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sourceFile]
+                properties:
+                  sourceFile: { $ref: "#/components/schemas/SourceFile" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/Unavailable" }
   /v1/projects/{projectId}/translations/download:
     parameters:
       - $ref: "#/components/parameters/ProjectId"
@@ -1751,6 +1792,13 @@ paths:
                   type: string
                   enum: ["true", "false"]
                   description: Keep approved translations of strings whose source text changed.
+                deleteMissingKeys:
+                  type: string
+                  enum: ["true", "false"]
+                  description: >-
+                    Delete the file's strings this upload no longer has, with their translations,
+                    history and comments. By default they are hidden instead, and shown again with
+                    their translations when a later upload has them.
                 sourceHash: { type: string, minLength: 1, maxLength: 256 }
                 commitSha: { type: string, minLength: 1, maxLength: 256 }
                 workflowRunId: { type: string, minLength: 1, maxLength: 256 }

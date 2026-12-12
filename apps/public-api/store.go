@@ -150,6 +150,7 @@ type resourceStore interface {
 	releaseJob(context.Context, principal, string) (job, error)
 	listSourceFiles(context.Context, principal, string, sourceFileFilters) ([]projectSourceFile, int, error)
 	getSourceFile(context.Context, principal, string, string) (projectSourceFile, error)
+	moveSourceFile(context.Context, principal, string, string, string) (projectSourceFile, error)
 	getProjectContentSync(context.Context, principal, string) (projectContentSync, error)
 	deleteProject(context.Context, principal, string) error
 	listScreenshotMarkers(context.Context, principal, string, string) ([]screenshotMarker, error)

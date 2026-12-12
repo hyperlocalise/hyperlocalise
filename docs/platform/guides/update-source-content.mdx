@@ -19,7 +19,23 @@ Download the target files you need to retain, record the release or source revis
 5. Start the required translation work, or follow the upload-triggered automation.
 6. Review and download the result for each target locale.
 
-The current source snapshot determines the active keys. Removing a key from the file removes it from the reconciled source key set; uploading only a partial file is not a safe way to request a partial update.
+The current source snapshot determines the active keys. Strings an upload no longer has are hidden, not deleted: translation jobs skip them, downloads follow the new file, and the strings keep their translations, history and comments. When a later upload or sync has a string again, it comes back with its translations. Uploading only a partial file is still not a way to request a partial update, but it no longer loses work.
+
+## Delete strings a file dropped
+
+To delete the strings an upload no longer has, with their translations, history and comments, ask for it on that upload. This can't be undone.
+
+- On the **Files** page, tick **Delete strings missing from this upload** before you select **Upload**.
+- Through the [API](/platform/api#upload-a-source-file) (`POST /v1/files`), send the form field `deleteMissingKeys=true`.
+
+## Rename or move a file
+
+Renaming or moving a file keeps its strings, translations, history and comments; later uploads go to the new path. Uploading the file at a new path instead starts a new file with no translations, and deleting the old one deletes its translations.
+
+- On the **Files** page, open the file's menu and select **Rename or move**.
+- Through the API, send `PATCH /v1/projects/{projectId}/source-files/{fileId}` with `{"sourcePath": "i18n/en.json"}`. It needs `files:write`.
+
+The new path must keep the file's format and can't be taken by another file on the same branch. A repository sync that still has the file at its old path brings it back there as a new file, so move it in the repository too.
 
 ## Edit source text in Hyperlocalise
 

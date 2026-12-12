@@ -205,6 +205,11 @@ export const repositorySourceFileVersions = pgTable(
     uploadSurface: text("upload_surface"),
     // The uploader asked to keep approved translations approved for this version's source changes.
     keepApprovedTranslations: boolean("keep_approved_translations").notNull().default(false),
+    /**
+     * The uploader asked to delete the file's keys this version no longer has, with their
+     * translations. Otherwise ingest hides them and shows them again when they come back.
+     */
+    deleteMissingKeys: boolean("delete_missing_keys").notNull().default(false),
     ingestState: repositorySourceFileIngestStateEnum("ingest_state").notNull().default("pending"),
     ingestError: text("ingest_error"),
     ingestedAt: timestamp("ingested_at", { withTimezone: true }),

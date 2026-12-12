@@ -41,7 +41,7 @@ const (
 // this route refuses; they are accepted so a request that worked there works here.
 var uploadFieldLimits = map[string]int{
 	"projectId": 512, "sourcePath": 2048, "branch": 256, "sourceHash": 256, "commitSha": 256,
-	"workflowRunId": 256, "keepApproved": 5, "sourceLocale": 32, "format": 64,
+	"workflowRunId": 256, "keepApproved": 5, "deleteMissingKeys": 5, "sourceLocale": 32, "format": 64,
 }
 
 var (
@@ -169,6 +169,13 @@ func readSourceUpload(r *http.Request) (sourceUpload, error) {
 	case "", "false":
 	case "true":
 		upload.KeepApproved = true
+	default:
+		return sourceUpload{}, errUploadInvalid
+	}
+	switch fields["deleteMissingKeys"] {
+	case "", "false":
+	case "true":
+		upload.DeleteMissingKeys = true
 	default:
 		return sourceUpload{}, errUploadInvalid
 	}
