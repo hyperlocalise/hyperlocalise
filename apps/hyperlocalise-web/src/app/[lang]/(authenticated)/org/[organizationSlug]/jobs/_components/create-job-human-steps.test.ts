@@ -21,6 +21,7 @@ import {
   humanStepsAvailable,
   humanStepsMode,
   initialAtApplyDrafts,
+  startsWithTranslateStep,
   stepOverrides,
   templateJobCount,
   totalPlannedJobCount,
@@ -50,6 +51,16 @@ describe("create job human steps", () => {
     expect(humanStepsMode(null)).toBe("none");
     expect(humanStepsMode(mtpe)).toBe("apply_only");
     expect(humanStepsMode(tep)).toBe("create_then_apply");
+  });
+
+  it("applies only a template that starts with a person translating", () => {
+    const tp: CreateJobHumanStepsTemplate = {
+      ...tep,
+      steps: [{ id: "tr", step: "translate", assignment: { mode: "unassigned" } }, ...tep.steps],
+    };
+    expect(startsWithTranslateStep(tp)).toBe(true);
+    expect(startsWithTranslateStep(tep)).toBe(false);
+    expect(humanStepsMode(tp)).toBe("apply_only");
   });
 
   it("is offered for whole files of native projects only", () => {

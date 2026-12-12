@@ -747,7 +747,7 @@ func (api *linkedDomainAPI) createLinkedDomainProject(ctx context.Context, tx di
 		if err := tx.QueryRow(ctx, `insert into memories(organization_id,created_by_user_id,name,description,source) values($1,$2,$3,'','native') returning id`, a.organizationID, a.userID, memoryName).Scan(&memoryID); err != nil {
 			return nil, err
 		}
-		if _, err := tx.Exec(ctx, `insert into project_memories(organization_id,project_id,memory_id,priority) values($1,$2,$3,0)`, a.organizationID, createdID, memoryID); err != nil {
+		if _, err := tx.Exec(ctx, `insert into project_memories(organization_id,project_id,memory_id,priority,writable) values($1,$2,$3,0,true)`, a.organizationID, createdID, memoryID); err != nil {
 			return nil, err
 		}
 	}

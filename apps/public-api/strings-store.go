@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
 	"github.com/hyperlocalise/hyperlocalise/internal/sourcetext"
 	"github.com/hyperlocalise/hyperlocalise/internal/translationorigin"
 	"github.com/jackc/pgx/v5"
@@ -776,6 +777,11 @@ func (s *postgresStore) putTranslation(ctx context.Context, actor principal, pro
 		}
 		if err := recordTranslationRevision(ctx, tx, actor, translationID, before, input); err != nil {
 			return err
+		}
+		if input.Status == "approved" {
+			// An approval writes the text into the project's writable memories; a memory failure
+			// never fails the write.
+			projectmemory.WriteApprovedTranslationsBestEffort(ctx, tx, actor.OrganizationID, scope.ID, []string{translationID})
 		}
 		saved, err = scanTranslation(tx.QueryRow(ctx, `SELECT `+translationColumns+translationFrom+` WHERE t.id = $1`, translationID))
 		return err

@@ -60,6 +60,12 @@ type Settings struct {
 	ApprovedTranslationsOnSourceChange string
 	// Pretranslation nil is DefaultPretranslation.
 	Pretranslation *Pretranslation
+	// QACheckPolicy and QAScoringPolicy are validated JSON policies (see internal/qapolicy).
+	// Nil keeps the column defaults.
+	QACheckPolicy   json.RawMessage
+	QAScoringPolicy json.RawMessage
+	// PlaceholderPatterns are validated custom placeholder regular expressions.
+	PlaceholderPatterns []string
 }
 
 // Input is a validated native project. Locales must already be canonical, and the source locale
@@ -74,8 +80,9 @@ type Input struct {
 	// workspace has none.
 	TeamID   *string
 	Settings Settings
-	// MemoryIDs and GlossaryIDs attach in order: the first has the highest priority. With no
-	// memories, the project gets its own new translation memory.
+	// MemoryIDs and GlossaryIDs attach in order: the first has the highest priority, and the
+	// first memory is the one the project writes to (the others are read-only). With no
+	// memories, the project gets its own new, writable translation memory.
 	MemoryIDs   []string
 	GlossaryIDs []string
 	// DefaultJobTemplateID is the job template the create-job dialog preselects. An ID that is
@@ -140,6 +147,10 @@ func Create(ctx context.Context, tx DB, actor Actor, in Input) (string, error) {
 		return "", err
 	}
 
+	if err := applyQASettings(ctx, tx, createdID, in.Settings); err != nil {
+		return "", err
+	}
+
 	if err := attachMemories(ctx, tx, actor.OrganizationID, createdID, in.MemoryIDs); err != nil {
 		return "", err
 	}
@@ -162,6 +173,36 @@ func Create(ctx context.Context, tx DB, actor Actor, in Input) (string, error) {
 		return "", err
 	}
 	return createdID, nil
+}
+
+// applyQASettings stores the QA check policy, QA scoring policy and placeholder patterns a
+// project starts with, for example from a project template. Unset values keep the defaults.
+func applyQASettings(ctx context.Context, tx DB, projectID string, settings Settings) error {
+	if len(settings.QACheckPolicy) == 0 && len(settings.QAScoringPolicy) == 0 && len(settings.PlaceholderPatterns) == 0 {
+		return nil
+	}
+	var checkPolicy, scoringPolicy, placeholderPatterns any
+	if len(settings.QACheckPolicy) > 0 {
+		checkPolicy = string(settings.QACheckPolicy)
+	}
+	if len(settings.QAScoringPolicy) > 0 {
+		scoringPolicy = string(settings.QAScoringPolicy)
+	}
+	if len(settings.PlaceholderPatterns) > 0 {
+		encoded, err := json.Marshal(settings.PlaceholderPatterns)
+		if err != nil {
+			return err
+		}
+		placeholderPatterns = string(encoded)
+	}
+	_, err := tx.Exec(ctx, `
+		update projects set
+			qa_check_policy = coalesce($2::jsonb, qa_check_policy),
+			qa_scoring_policy = coalesce($3::jsonb, qa_scoring_policy),
+			placeholder_patterns = coalesce($4::jsonb, placeholder_patterns)
+		where id = $1`,
+		projectID, checkPolicy, scoringPolicy, placeholderPatterns)
+	return err
 }
 
 // EnsureDefaultBranch creates the `main` version branch when the native project has none.
@@ -259,6 +300,8 @@ func CheckJobTemplate(ctx context.Context, db DB, organizationID, jobTemplateID 
 	return nil
 }
 
+// attachMemories attaches memoryIDs in priority order. The first is writable: approved
+// translations and job drafts go into it. The others are read-only, searched only.
 func attachMemories(ctx context.Context, tx DB, organizationID, projectID string, memoryIDs []string) error {
 	for priority, memoryID := range memoryIDs {
 		var found string
@@ -271,10 +314,11 @@ func attachMemories(ctx context.Context, tx DB, organizationID, projectID string
 			return err
 		}
 		if _, err := tx.Exec(ctx, `
-			insert into project_memories (organization_id, project_id, memory_id, priority)
-			values ($1,$2,$3,$4)
-			on conflict (project_id, memory_id) do update set priority=excluded.priority, updated_at=now()`,
-			organizationID, projectID, found, priority); err != nil {
+			insert into project_memories (organization_id, project_id, memory_id, priority, writable)
+			values ($1,$2,$3,$4,$5)
+			on conflict (project_id, memory_id) do update set
+				priority=excluded.priority, writable=project_memories.writable or excluded.writable, updated_at=now()`,
+			organizationID, projectID, found, priority, priority == 0); err != nil {
 			return err
 		}
 	}
@@ -330,7 +374,8 @@ func DefaultMemoryName(projectName string) string {
 	return name
 }
 
-// EnsureDefaultMemory gives a project with no translation memory a new one of its own.
+// EnsureDefaultMemory gives a project with no translation memory a new one of its own, writable
+// so the project's approved translations and job drafts go into it.
 func EnsureDefaultMemory(ctx context.Context, tx DB, organizationID, projectID, projectName, createdByUserID string) error {
 	var hasMemory bool
 	if err := tx.QueryRow(ctx, `select exists(select 1 from project_memories where project_id=$1)`, projectID).Scan(&hasMemory); err != nil {
@@ -347,7 +392,7 @@ func EnsureDefaultMemory(ctx context.Context, tx DB, organizationID, projectID, 
 		return err
 	}
 	_, err := tx.Exec(ctx, `
-		insert into project_memories(organization_id,project_id,memory_id,priority) values($1,$2,$3,0)`,
+		insert into project_memories(organization_id,project_id,memory_id,priority,writable) values($1,$2,$3,0,true)`,
 		organizationID, projectID, memoryID)
 	return err
 }

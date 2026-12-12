@@ -263,7 +263,7 @@ func TestJobLifecycleDatabase(t *testing.T) {
 		require.Equal(t, "succeeded", status)
 	})
 
-	t.Run("plain cancel leaves the jobs after it waiting, to open", func(t *testing.T) {
+	t.Run("plain cancel leaves the jobs after it waiting, and a new task after it waits too", func(t *testing.T) {
 		machine := insertJob(t, "translation", "running", `{}`, nil)
 		edit := insertJob(t, "proofread", "queued", `{"workflowTaskStep":"edit"}`, nil)
 		f.exec(t, `UPDATE jobs SET after_job_id = $2 WHERE id = $1`, edit, machine)

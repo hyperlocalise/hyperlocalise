@@ -211,6 +211,10 @@ function inboxTypeFilterLabel(type: InboxTypeFilter, intl: IntlShape): string {
       return intl.formatMessage(inboxNotificationsMessages.jobAvailableType);
     case "job_unclaimed":
       return intl.formatMessage(inboxNotificationsMessages.jobUnclaimedType);
+    case "job_completed":
+      return intl.formatMessage(inboxNotificationsMessages.jobCompletedType);
+    case "job_cancelled":
+      return intl.formatMessage(inboxNotificationsMessages.jobCancelledType);
     case "job_due_soon":
       return intl.formatMessage(inboxNotificationsMessages.jobDueSoonType);
     case "job_overdue":
@@ -394,6 +398,10 @@ export function notificationPreviewText(
       return intl.formatMessage(inboxNotificationsMessages.jobAvailable);
     case "job_unclaimed":
       return intl.formatMessage(inboxNotificationsMessages.jobUnclaimed);
+    case "job_completed":
+      return intl.formatMessage(inboxNotificationsMessages.jobCompleted);
+    case "job_cancelled":
+      return intl.formatMessage(inboxNotificationsMessages.jobCancelled);
     case "job_due_soon":
     case "job_overdue":
       return intl.formatMessage(

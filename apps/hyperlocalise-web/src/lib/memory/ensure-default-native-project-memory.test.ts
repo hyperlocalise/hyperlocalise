@@ -27,6 +27,7 @@ import {
   ensureDefaultNativeProjectMemory,
   ensureDefaultNativeProjectMemoryForProject,
   listAttachedProjectMemoryIds,
+  listWritableProjectMemoryIds,
 } from "./ensure-default-native-project-memory";
 
 const fixture = createProjectTestFixture();
@@ -60,6 +61,8 @@ describe("ensureDefaultNativeProjectMemory", () => {
 
     expect(memoryIds).toHaveLength(1);
     expect(await listAttachedProjectMemoryIds(project.id)).toEqual(memoryIds);
+    // The project's own memory takes its approved translations and job drafts.
+    expect(await listWritableProjectMemoryIds(project.id)).toEqual(memoryIds);
 
     const [memory] = await db
       .select({ name: schema.memories.name, source: schema.memories.source })

@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 
 import { PRODUCT_USAGE_ANALYTICS_EVENTS } from "@/lib/analytics/events";
 import { serverAnalytics } from "@/lib/analytics/server";
@@ -38,6 +38,29 @@ export async function listAttachedProjectMemoryIds(
     .innerJoin(schema.memories, eq(schema.memories.id, schema.projectMemories.memoryId))
     .where(eq(schema.projectMemories.projectId, projectId))
     // Lower priority is searched first, so reuse picks the same memory every run.
+    .orderBy(asc(schema.projectMemories.priority), asc(schema.projectMemories.createdAt));
+
+  return attached.map((row) => row.memoryId);
+}
+
+/**
+ * The project's writable attachments, in search order: the memories its approved translations
+ * and job drafts go into. Read-only attachments are only searched.
+ */
+export async function listWritableProjectMemoryIds(
+  projectId: string,
+  database: DatabaseClient = db,
+): Promise<string[]> {
+  const attached = await database
+    .select({ memoryId: schema.projectMemories.memoryId })
+    .from(schema.projectMemories)
+    .innerJoin(schema.memories, eq(schema.memories.id, schema.projectMemories.memoryId))
+    .where(
+      and(
+        eq(schema.projectMemories.projectId, projectId),
+        eq(schema.projectMemories.writable, true),
+      ),
+    )
     .orderBy(asc(schema.projectMemories.priority), asc(schema.projectMemories.createdAt));
 
   return attached.map((row) => row.memoryId);
@@ -96,6 +119,8 @@ export async function ensureDefaultNativeProjectMemory(input: {
       projectId: input.projectId,
       memoryId: memory.id,
       priority: 0,
+      // The project's own memory takes its approved translations and job drafts.
+      writable: true,
     });
 
     serverAnalytics.track(PRODUCT_USAGE_ANALYTICS_EVENTS.memoryCreated, {

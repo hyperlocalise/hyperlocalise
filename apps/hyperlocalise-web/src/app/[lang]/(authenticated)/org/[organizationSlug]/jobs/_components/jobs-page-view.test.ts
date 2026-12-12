@@ -13,6 +13,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { getJobName, taskDetailSummary, type ApiJob } from "./jobs-page-view";
+import { getJobDisplayStatusMessage } from "./jobs-page-view.messages";
 
 function createJob(overrides: Partial<ApiJob> = {}): ApiJob {
   return {
@@ -142,5 +143,40 @@ describe("taskDetailSummary", () => {
     );
 
     expect(summary).not.toContain("Marked failed by user");
+  });
+});
+
+describe("getJobDisplayStatusMessage", () => {
+  const label = (job: Partial<ApiJob>) => getJobDisplayStatusMessage(createJob(job)).defaultMessage;
+  const translateTask = {
+    kind: "translation" as const,
+    assigneeType: "user" as const,
+    inputPayload: { sourceFileId: "file_1", metadata: { workflowTaskStep: "translate" } },
+  };
+  const proofreadTask = { kind: "proofread" as const, assigneeType: null };
+
+  it("names a person's task by where it is in their work", () => {
+    expect(
+      label({ ...proofreadTask, status: "queued", afterJobId: "job_1" } as Partial<ApiJob>),
+    ).toBe("Waiting");
+    expect(label({ ...proofreadTask, status: "waiting_for_review", ownerUserId: null })).toBe(
+      "Open",
+    );
+    expect(label({ ...translateTask, status: "waiting_for_review", ownerUserId: "user_1" })).toBe(
+      "To do",
+    );
+    expect(label({ ...translateTask, status: "succeeded" })).toBe("Done");
+    expect(label({ ...proofreadTask, status: "cancelled" })).toBe("Cancelled");
+  });
+
+  it("keeps the job statuses for AI jobs and jobs mirrored from a provider", () => {
+    expect(label({ kind: "translation", status: "queued" })).toBe("Queued");
+    expect(label({ kind: "translation", status: "succeeded" })).toBe("Succeeded");
+    expect(label({ ...translateTask, assigneeType: "agent", status: "succeeded" })).toBe(
+      "Succeeded",
+    );
+    expect(
+      label({ ...proofreadTask, status: "waiting_for_review", externalProviderKind: "crowdin" }),
+    ).toBe("Waiting for review");
   });
 });

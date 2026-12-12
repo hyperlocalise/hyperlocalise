@@ -28,8 +28,8 @@ export const jobComesAfterFieldMessages = defineMessages({
       "Link text on a task's page for the task it comes after, shown when that task's title cannot be read",
   },
   waiting: {
-    defaultMessage: "This task opens when that one is marked done or cancelled.",
-    id: "caOnhTFV4k",
+    defaultMessage: "This task opens when that one is marked done.",
+    id: "ENcX8x40/s",
     description: "Note on a waiting task's page, under the link to the earlier task it comes after",
   },
 });

@@ -777,6 +777,10 @@ export const projectMemories = pgTable(
     memoryId: uuid("memory_id").notNull(),
     // Lower values can be searched earlier at runtime.
     priority: integer("priority").notNull().default(0),
+    // Whether approved translations and job drafts are written to this memory (HL-1158). A
+    // read-only attachment is only searched, so one project's work does not land in a shared
+    // memory unless the project chose it.
+    writable: boolean("writable").notNull().default(false),
     // When the attachment was first created.
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     // When the attachment last changed.

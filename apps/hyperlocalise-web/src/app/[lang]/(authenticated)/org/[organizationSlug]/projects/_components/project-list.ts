@@ -53,6 +53,7 @@ export type ApiProject = {
   openJobCount?: number;
   defaultJobTemplateId?: string | null;
   icon?: unknown;
+  sourceLocaleLocked?: boolean;
 };
 
 export type ProjectListRow = {
@@ -83,6 +84,8 @@ export type ProjectListRow = {
   defaultJobTemplateId?: string | null;
   /** The icon people picked; null shows one picked from the project ID. */
   icon?: ProjectIcon | null;
+  /** True once the project has strings, translations or source files; the source locale is fixed. */
+  sourceLocaleLocked?: boolean;
 };
 
 /**
@@ -212,5 +215,6 @@ export function mapProjectToListRow(project: ApiProject, intl?: ProjectListIntl)
     openJobCount: project.openJobCount ?? 0,
     defaultJobTemplateId: project.defaultJobTemplateId ?? null,
     icon: parseProjectIcon(project.icon),
+    sourceLocaleLocked: project.sourceLocaleLocked === true,
   };
 }

@@ -14,7 +14,10 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { isErr, isOk } from "@/lib/primitives/result/results";
 
-import { resolveProjectTargetLocale, validateJobLocalesAgainstProject } from "./project-job-locales";
+import {
+  resolveProjectTargetLocale,
+  validateJobLocalesAgainstProject,
+} from "./project-job-locales";
 
 describe("validateJobLocalesAgainstProject", () => {
   it("accepts canonical native job locales within project scope", () => {
@@ -96,7 +99,11 @@ describe("resolveProjectTargetLocale", () => {
   });
 
   it("matches external TMS provider locales without inventing new ones", () => {
-    const external = { source: "external_tms" as const, sourceLocale: "en", targetLocales: ["es-ES"] };
+    const external = {
+      source: "external_tms" as const,
+      sourceLocale: "en",
+      targetLocales: ["es-ES"],
+    };
     expect(resolveProjectTargetLocale(external, "es-es")).toBe("es-ES");
     expect(resolveProjectTargetLocale({ ...external, targetLocales: [] }, "es-ES")).toBeNull();
   });

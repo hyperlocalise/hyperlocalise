@@ -116,3 +116,77 @@ func TestProjectInput(t *testing.T) {
 	require.ErrorAs(t, err, &validation)
 	require.Equal(t, "targetLocales", validation.Field)
 }
+
+func validCheckPolicyJSON() json.RawMessage {
+	return json.RawMessage(`{"not_localized":{"enabled":true,"severity":"error"},"whitespace_only":{"enabled":true,"severity":"warning"},"same_as_source":{"enabled":false,"severity":"warning"},"escaped_char_mismatch":{"enabled":true,"severity":"warning"},"length":{"enabled":true,"severity":"error"},"placeholder_mismatch":{"enabled":true,"severity":"error"},"glossary_violation":{"enabled":true,"severity":"warning"},"format":{"enabled":true,"severity":"error"},"spelling":{"enabled":true,"severity":"warning"},"numbers_mismatch":{"enabled":false,"severity":"warning"},"punctuation_mismatch":{"enabled":false,"severity":"warning"},"character_case_mismatch":{"enabled":false,"severity":"warning"}}`)
+}
+
+func TestNormalizeQASettings(t *testing.T) {
+	base := Fields{Name: "QA", SourceLocale: "en", TargetLocales: []string{"fr"}}
+
+	defaults, err := Normalize(base)
+	require.NoError(t, err)
+	require.Nil(t, defaults.QACheckPolicy, "no policy keeps the project default")
+	require.Nil(t, defaults.QAScoringPolicy)
+	require.Empty(t, defaults.PlaceholderPatterns)
+
+	withQA := base
+	withQA.QACheckPolicy = validCheckPolicyJSON()
+	withQA.QAScoringPolicy = json.RawMessage(`{"enabled":true,"passThreshold":90}`)
+	withQA.PlaceholderPatterns = []string{`%\w+%`, `%\w+%`, " "}
+	got, err := Normalize(withQA)
+	require.NoError(t, err)
+	var checks map[string]map[string]any
+	require.NoError(t, json.Unmarshal(got.QACheckPolicy, &checks))
+	require.Contains(t, checks, "guideline", "checks added later are filled in")
+	var scoring map[string]any
+	require.NoError(t, json.Unmarshal(got.QAScoringPolicy, &scoring))
+	require.Equal(t, 90.0, scoring["passThreshold"])
+	require.Equal(t, "general", scoring["domain"])
+	require.Equal(t, []string{`%\w+%`}, got.PlaceholderPatterns)
+
+	for name, fields := range map[string]Fields{
+		"partial check policy": {QACheckPolicy: json.RawMessage(`{"length":{"enabled":true,"severity":"error"}}`)},
+		"bad scoring":          {QAScoringPolicy: json.RawMessage(`{"passThreshold":150}`)},
+		"bad placeholder":      {PlaceholderPatterns: []string{`(`}},
+	} {
+		fields.Name, fields.SourceLocale, fields.TargetLocales = base.Name, base.SourceLocale, base.TargetLocales
+		_, err := Normalize(fields)
+		var validation ValidationError
+		require.ErrorAs(t, err, &validation, name)
+	}
+}
+
+func TestBodyApplyToQASettings(t *testing.T) {
+	base := Fields{QACheckPolicy: validCheckPolicyJSON(), PlaceholderPatterns: []string{`%\w+%`}}
+
+	var clear Body
+	require.NoError(t, json.Unmarshal([]byte(`{"qaCheckPolicy":null,"placeholderPatterns":[]}`), &clear))
+	require.False(t, clear.Empty())
+	got := clear.ApplyTo(base)
+	require.Nil(t, got.QACheckPolicy)
+	require.Empty(t, got.PlaceholderPatterns)
+
+	var keep Body
+	require.NoError(t, json.Unmarshal([]byte(`{"name":"x"}`), &keep))
+	require.JSONEq(t, string(validCheckPolicyJSON()), string(keep.ApplyTo(base).QACheckPolicy))
+
+	var scoring Body
+	require.NoError(t, json.Unmarshal([]byte(`{"qaScoringPolicy":{"enabled":true}}`), &scoring))
+	require.JSONEq(t, `{"enabled":true}`, string(scoring.ApplyTo(base).QAScoringPolicy))
+}
+
+func TestProjectInputCopiesQASettings(t *testing.T) {
+	template := &Template{
+		SourceLocale:        "en",
+		TargetLocales:       []string{"fr"},
+		QACheckPolicy:       validCheckPolicyJSON(),
+		QAScoringPolicy:     json.RawMessage(`{"enabled":true}`),
+		PlaceholderPatterns: []string{`%\w+%`},
+	}
+	in, err := ProjectInput(template, ProjectRequest{Name: "From template"})
+	require.NoError(t, err)
+	require.JSONEq(t, string(validCheckPolicyJSON()), string(in.Settings.QACheckPolicy))
+	require.JSONEq(t, `{"enabled":true}`, string(in.Settings.QAScoringPolicy))
+	require.Equal(t, []string{`%\w+%`}, in.Settings.PlaceholderPatterns)
+}

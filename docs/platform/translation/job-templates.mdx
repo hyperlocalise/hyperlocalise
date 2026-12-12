@@ -1,7 +1,7 @@
 ---
 title: "Job templates"
 sidebarTitle: "Job templates"
-description: "Save a chain of post-edit and proofread steps once, then apply it to files and languages in one go."
+description: "Save a chain of translate, post-edit and proofread steps once, then apply it to files and languages in one go."
 ---
 
 A job template is a saved chain of human steps, such as post-edit and then proofread. Each step says who does it, when it is due, and who may not do it. Applying a template makes ordinary jobs, one per step for each file and language. Each job comes after the one before it in its chain.
@@ -20,11 +20,11 @@ For each template, set:
 
 - **Name** and **Description**.
 - **Start with AI translation**: applying the template also makes one AI translation job per file, and the first step comes after it.
-- **Steps**: 1 to 10, in order. Each step is **Post-edit** or **Proofread**.
+- **Steps**: 1 to 10, in order. Each step is **Translate**, **Post-edit** or **Proofread**. **Translate** is a person translating from scratch. It can only be the first step, and not in a template that starts with AI translation. A template that starts with a translate step can't come after another job, so the create-job dialog applies it without making a job of its own.
 
 For each step, set:
 
-- **Title**: what goes before the file name in the task's title. Leave it empty to use "Post-edit" or "Proofread".
+- **Title**: what goes before the file name in the task's title. Leave it empty to use "Translate", "Post-edit" or "Proofread".
 - **Who does it**:
   - **One person**: one workspace member.
   - **First to claim it**: people and teams, including vendor teams. The first of them to claim the task owns it.
@@ -57,7 +57,7 @@ An apply makes one chain per file and language. Each chain is:
 
 An apply makes all of its jobs or none of them. If a check fails, nothing is made. For example, a language isn't in the project, someone is no longer a member, or the workspace has made too many jobs this hour. One apply makes at most 120 jobs, the most a workspace can make in an hour. A preview (dry run) checks this too.
 
-A later task waits until the task before it is marked done or cancelled. Cancelling a task in a chain asks whether to **Skip this step**, which opens the next task, or to **Cancel this and later steps**.
+A later task waits until the task before it is marked done. Cancelling a task in a chain asks whether to **Cancel only this step**, which leaves the later tasks waiting, or to **Cancel this and later steps**.
 
 Each job records its template, the template's revision, its step and its chain (`jobTemplateId`, `jobTemplateRevision`, `jobTemplateStepId`, `jobChainId` in its metadata). Use these to find a chain's jobs, or to start a workflow from **Job changed** for one step.
 

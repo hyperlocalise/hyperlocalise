@@ -182,7 +182,7 @@ func (api *projectAPI) projectInput(r *http.Request, actor projectActor, req cre
 	return input, template.ID, nil
 }
 
-const projectResponseColumns = `
+var projectResponseColumns = `
 	jsonb_build_object(
 		'id', p.id,
 		'organizationId', p.organization_id,
@@ -206,7 +206,8 @@ const projectResponseColumns = `
 		'lastSyncErrorMessage', p.last_sync_error_message,
 		'createdAt', p.created_at,
 		'updatedAt', p.updated_at,
-		'openJobCount', coalesce(open_jobs.count, 0)
+		'openJobCount', coalesce(open_jobs.count, 0),
+		'sourceLocaleLocked', ` + projectHasContentSQL("p.id") + `
 	)`
 
 func (api *projectAPI) fetchProjectResponse(ctx context.Context, organizationID, projectID string) (json.RawMessage, error) {
@@ -690,6 +691,15 @@ func (api *projectAPI) updateHandler(r *http.Request, actor projectActor) (any, 
 		if err != nil {
 			return nil, 0, err
 		}
+		if patch.sourceLocale != nil && !sameCanonicalLocale(*patch.sourceLocale, lockedSourceLocale) {
+			hasContent, err := projectHasContent(ctx, tx, projectID)
+			if err != nil {
+				return nil, 0, err
+			}
+			if hasContent {
+				return nil, 0, projectSourceLocaleLocked()
+			}
+		}
 		if patch.sourceLocale != nil {
 			sets = append(sets, "source_locale="+arg(*patch.sourceLocale))
 			conflict, err := hasAttachedGlossarySourceLocaleConflict(ctx, tx, projectID, *patch.sourceLocale)
@@ -777,11 +787,47 @@ func glossaryTeamProjectRequired() error {
 	return projectFailure(403, "glossary_team_project_required", "Team glossaries must attach at least one accessible project")
 }
 
+// projectDeleteRequest carries the typed project name that confirms a hard delete.
+type projectDeleteRequest struct {
+	ConfirmName *string `json:"confirmName"`
+}
+
+func projectNameConfirmationMismatch() error {
+	return projectFailure(http.StatusBadRequest, "project_name_confirmation_mismatch",
+		"Type the project name exactly to confirm deleting the project")
+}
+
+// readProjectDeleteConfirmName reads confirmName from the JSON body, or from the
+// query string when the request has no body.
+func readProjectDeleteConfirmName(r *http.Request) (string, error) {
+	if r.Body != nil && r.Body != http.NoBody && r.ContentLength != 0 {
+		var req projectDeleteRequest
+		if err := decodeProjectBody(r, &req); err != nil {
+			return "", err
+		}
+		if req.ConfirmName != nil {
+			return *req.ConfirmName, nil
+		}
+	}
+	return r.URL.Query().Get("confirmName"), nil
+}
+
+// projectDeleteConfirmationMatches compares the typed name with the project name,
+// ignoring surrounding whitespace only.
+func projectDeleteConfirmationMatches(confirmName, projectName string) bool {
+	typed := strings.TrimSpace(confirmName)
+	return typed != "" && typed == strings.TrimSpace(projectName)
+}
+
 func (api *projectAPI) deleteHandler(r *http.Request, actor projectActor) (any, int, error) {
 	if !actor.canMutateProjects() {
 		return nil, 0, projectForbidden()
 	}
 	projectID, err := normalizedNativeProjectID(r.PathValue("projectId"))
+	if err != nil {
+		return nil, 0, err
+	}
+	confirmName, err := readProjectDeleteConfirmName(r)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -795,6 +841,17 @@ func (api *projectAPI) deleteHandler(r *http.Request, actor projectActor) (any, 
 
 	if err := api.lockOwnedNativeProject(ctx, tx, actor, projectID); err != nil {
 		return nil, 0, err
+	}
+
+	var projectName string
+	if err := tx.QueryRow(ctx, `select name from projects where id=$1`, projectID).Scan(&projectName); err != nil {
+		if isNoRows(err) {
+			return nil, 0, projectNotFound()
+		}
+		return nil, 0, err
+	}
+	if !projectDeleteConfirmationMatches(confirmName, projectName) {
+		return nil, 0, projectNameConfirmationMismatch()
 	}
 
 	glossaryIDs, err := teamGlossariesAttachedToProject(ctx, tx, actor.organizationID, projectID)

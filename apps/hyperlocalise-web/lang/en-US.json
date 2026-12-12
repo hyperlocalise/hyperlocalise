@@ -839,6 +839,10 @@
     "defaultMessage": "The ending punctuation differs from the source.",
     "description": "One-line help for the ending punctuation QA check"
   },
+  "+lhAds3SeO": {
+    "defaultMessage": "Project access updated",
+    "description": "Toast after switching whether a project writes to a translation memory"
+  },
   "+lpW+08+KS": {
     "defaultMessage": "Language and terminology",
     "description": "Group of QA checks about spelling, glossary, punctuation and case"
@@ -17615,9 +17619,25 @@
     "defaultMessage": "Release Readiness",
     "description": "Template category filter tab for release readiness templates"
   },
-  "EvICI4/D6x": {
-    "defaultMessage": "Skip this step",
-    "description": "Button in the cancel dialog that cancels only this job, so the task after it opens"
+  "GDTi0Zg8OS": {
+    "defaultMessage": "Open",
+    "description": "Status of a translate, post-edit or proofread task for a person that is ready and that nobody holds yet"
+  },
+  "J3oEORjYal": {
+    "defaultMessage": "Writes approved translations",
+    "description": "Switch label: the project writes its approved translations and job drafts into this translation memory"
+  },
+  "JcRQeiE7XA": {
+    "defaultMessage": "Translate",
+    "description": "Name of a translate step of a job template in the create-job dialog"
+  },
+  "L4rp8G7dxc": {
+    "defaultMessage": "Waiting",
+    "description": "Status of a translate, post-edit or proofread task for a person that waits for the step before it"
+  },
+  "UIZFBNIdt6": {
+    "defaultMessage": "Cancel only this step",
+    "description": "Button in the cancel dialog that cancels only this job; the tasks after it keep waiting"
   },
   "EvWiYXo1fn": {
     "defaultMessage": "Agents check drafts against your market notes and legal documents before they're approved, and Iris handles the images, video and voice.",
@@ -34247,8 +34267,8 @@
     "defaultMessage": "Cancel",
     "description": "Button that closes the save as template dialog"
   },
-  "V2Ckg/TKQI": {
-    "defaultMessage": "{count, plural, one {# task comes} other {# tasks come}} after this one. Skip this step to open the next task now, or cancel the later steps too.",
+  "BcElB2WG1X": {
+    "defaultMessage": "{count, plural, one {# task comes} other {# tasks come}} after this one. If you cancel only this step, they keep waiting and do not open. Cancel the later steps too if the work is no longer needed.",
     "description": "Description in the cancel dialog of a job that other tasks wait for, explaining the two choices"
   },
   "V2KbNrUrJg": {
@@ -36767,9 +36787,9 @@
     "defaultMessage": "Localize Storyblok stories with field-level translations.",
     "description": "Storyblok integration description on the integrations page"
   },
-  "XZxeIIyr6v": {
+  "WgSiP2Wz8n": {
     "defaultMessage": "Also cancel the tasks that come after them",
-    "description": "Checkbox in the bulk cancel dialog: cancel every unfinished task that waits for a ticked job, instead of opening it"
+    "description": "Checkbox in the bulk cancel dialog: cancel every unfinished task that waits for a ticked job, instead of leaving it waiting"
   },
   "XaU9VG5iR6": {
     "defaultMessage": "Unable to add member to team.",
@@ -37250,6 +37270,10 @@
   "Y/+xOQi7sH": {
     "defaultMessage": "Keywords sent to rank tracking.",
     "description": "Toast after sending keywords to ranks"
+  },
+  "Y/AZWpRWfT": {
+    "defaultMessage": "This template starts with a person translating, so it makes no AI job. The title, task type and assignees above aren't used.",
+    "description": "Hint in the create-job dialog when the chosen job template starts with a translate step for a person"
   },
   "Y/N3J2JfQ8": {
     "defaultMessage": "We could not load this page. Try again.",
@@ -41983,8 +42007,8 @@
     "defaultMessage": "Remove file",
     "description": "Button to clear the selected translation memory import file"
   },
-  "caOnhTFV4k": {
-    "defaultMessage": "This task opens when that one is marked done or cancelled.",
+  "ENcX8x40/s": {
+    "defaultMessage": "This task opens when that one is marked done.",
     "description": "Note on a waiting task's page, under the link to the earlier task it comes after"
   },
   "caRzkfsNIb": {
@@ -43519,6 +43543,10 @@
     "defaultMessage": "Day 1",
     "description": "Phrase alternative page: migration step 1 duration"
   },
+  "dxVk8kpdTj": {
+    "defaultMessage": "To do",
+    "description": "Status of a translate, post-edit or proofread task for a person that is ready and given to someone"
+  },
   "dy2mVzOtSq": {
     "defaultMessage": "Target is missing {tokens} from the source string.",
     "description": "CAT format check message listing placeholders missing from the target"
@@ -44475,6 +44503,10 @@
     "defaultMessage": "Medical, legal and financial presets raise score thresholds and require a human reviewer before anything ships.",
     "description": "Smartling alternative page: gain card body"
   },
+  "er43oNbgka": {
+    "defaultMessage": "Translate",
+    "description": "Name of a translate step in a job template's step summary"
+  },
   "erBXPIZo2r": {
     "defaultMessage": "No matching locales",
     "description": "Empty state when the CAT header target locale search matches nothing"
@@ -44566,6 +44598,10 @@
   "evosYJYI3D": {
     "defaultMessage": "One i18n.yml in the repo defines locales, files, and mappings.",
     "description": "localisation-cli-and-api use case page: shift › after › #1"
+  },
+  "ewQP1YjNW1": {
+    "defaultMessage": "A translate step can only be the first step, and not after AI translation.",
+    "description": "Error shown when a job template has a translate step that is not first, or starts with AI translation"
   },
   "ewhECg3d7Q": {
     "defaultMessage": "Translation memory match threshold",
@@ -50246,6 +50282,10 @@
   "kQCAngZDoM": {
     "defaultMessage": "Create projects",
     "description": "Permission row for creating projects"
+  },
+  "kQGuFEwRRr": {
+    "defaultMessage": "Translate",
+    "description": "Job template step type: a person translates from scratch"
   },
   "kQdK+U9dBZ": {
     "defaultMessage": "To {value}",
@@ -56063,6 +56103,10 @@
     "defaultMessage": "Search files…",
     "description": "Placeholder for source path file picker search"
   },
+  "poV20LgDTX": {
+    "defaultMessage": "Done",
+    "description": "Status of a translate, post-edit or proofread task for a person that was marked done"
+  },
   "pp9GGJhzXL": {
     "defaultMessage": "Slack images",
     "description": "AI feature: images sent in Slack"
@@ -56418,6 +56462,10 @@
   "q82hDvskBV": {
     "defaultMessage": "Domains",
     "description": "Hero eyebrow for the Domains product page"
+  },
+  "q841cWMfjE": {
+    "defaultMessage": "Unable to update project access",
+    "description": "Fallback error when switching whether a project writes to a translation memory fails"
   },
   "q8XoGsQB0C": {
     "defaultMessage": "Delete",
@@ -57251,6 +57299,10 @@
     "defaultMessage": "Workspace",
     "description": "Breadcrumb-style label above the role permissions page title"
   },
+  "qxVyNPyGr2": {
+    "defaultMessage": "Read and write",
+    "description": "Badge for a project that writes its approved translations into this translation memory"
+  },
   "qxdCTJo5wL": {
     "defaultMessage": "Pull request",
     "description": "GitHub pull request event checkbox label"
@@ -57778,6 +57830,10 @@
   "rPfBFhjUXr": {
     "defaultMessage": "Install once and every pull request gets localisation status.",
     "description": "github-release-localisation use case page: capabilities › items › #1 › body"
+  },
+  "rPtTPQzPYi": {
+    "defaultMessage": "Read only",
+    "description": "Badge for a project that only searches this translation memory"
   },
   "rQ4NeDF7KU": {
     "defaultMessage": "Continue",
@@ -66694,5 +66750,81 @@
   "YaLYVZm1d5": {
     "defaultMessage": "The source text changed after this translation was written. Check it, then save or approve it again.",
     "description": "Tooltip on the CAT segment badge for a translation whose source text changed"
+  },
+  "FMT5frsgEC": {
+    "defaultMessage": "This task is marked done",
+    "description": "Inbox notification preview for the task's creator when a task for people is marked done"
+  },
+  "mCznrfvpog": {
+    "defaultMessage": "This task was cancelled. Tasks that come after it keep waiting",
+    "description": "Inbox notification preview for the task's creator and assignee when a task for people is cancelled"
+  },
+  "vnXGM+lDAJ": {
+    "defaultMessage": "Task done",
+    "description": "Inbox filter and badge label for notifications that a task was marked done"
+  },
+  "eL5mApk/Qv": {
+    "defaultMessage": "Task cancelled",
+    "description": "Inbox filter and badge label for notifications that a task was cancelled"
+  },
+  "0tqFdax3jK": {
+    "defaultMessage": "Cancelled: you no longer need to work on it",
+    "description": "Vendor task update: the task given to them was cancelled"
+  },
+  "IrciGln9HN": {
+    "defaultMessage": "Type {projectName} to confirm. This cannot be undone.",
+    "description": "Label asking the user to type the project name to confirm deleting it"
+  },
+  "6x7lLpOVIn": {
+    "defaultMessage": "Project name",
+    "description": "Accessible name of the input where the user types the project name to confirm deletion"
+  },
+  "H0OVGZEpxf": {
+    "defaultMessage": "The source locale can't change once the project has strings, translations or source files. Create a new project to use a different source locale.",
+    "description": "Help text under the disabled source locale picker explaining why it cannot be changed"
+  },
+  "QVLGZL6g3n": {
+    "defaultMessage": "Quality checks",
+    "description": "Heading of the QA settings section in the project template editor"
+  },
+  "S3UxzAPmEY": {
+    "defaultMessage": "QA checks and scoring",
+    "description": "Label of the QA checks and scoring status in the project template editor"
+  },
+  "7lKTgGyeLa": {
+    "defaultMessage": "New projects start with the default QA checks. To copy a project's QA checks, save that project as a template.",
+    "description": "Status when a project template keeps the default QA checks, with how to capture custom ones"
+  },
+  "06hdcoZmk/": {
+    "defaultMessage": "{checks, plural, one {New projects copy this template's QA checks, with # check turned on.} other {New projects copy this template's QA checks, with # checks turned on.}}",
+    "description": "Status when a project template carries custom QA checks, with the number of checks turned on"
+  },
+  "CgyYO9uQF7": {
+    "defaultMessage": "New projects copy this template's quality scoring settings.",
+    "description": "Status when a project template carries a custom QA scoring policy"
+  },
+  "WTN841AE3/": {
+    "defaultMessage": "Use default QA checks",
+    "description": "Button that clears a project template's custom QA checks and scoring"
+  },
+  "lB4/7i/iJN": {
+    "defaultMessage": "Custom placeholder patterns",
+    "description": "Label of the placeholder patterns field in the project template editor"
+  },
+  "c69o8B0ksw": {
+    "defaultMessage": "One regular expression per line. New projects treat matching text as placeholders that translations must keep.",
+    "description": "Help text under the placeholder patterns field in the project template editor"
+  },
+  "LflFRA0mxV": {
+    "defaultMessage": "Add at most {max, number} placeholder patterns.",
+    "description": "Validation error when a project template has too many placeholder patterns"
+  },
+  "l992OZiZ2U": {
+    "defaultMessage": "{pattern} is not a usable placeholder pattern. Use a regular expression without lookaround or backreferences that never matches empty text.",
+    "description": "Validation error when a project template placeholder pattern is not a valid regular expression"
+  },
+  "RIMprn63+W": {
+    "defaultMessage": "Some of these strings are already in an unfinished task for the same step and language. Finish or cancel that task first.",
+    "description": "Error when a task for people would hold strings that another unfinished task of the same step and language already holds"
   }
 }

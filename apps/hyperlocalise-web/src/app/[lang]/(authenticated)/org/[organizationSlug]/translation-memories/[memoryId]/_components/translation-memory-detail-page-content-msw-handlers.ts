@@ -112,15 +112,22 @@ export function createTranslationMemoryDetailMswHandlers({
     http.post(
       "*/v1/orgs/:organizationSlug/translation-memories/:memoryId/projects",
       async ({ request }) => {
-        const body = (await request.json()) as { projectId: string };
+        const body = (await request.json()) as { projectId: string; writable?: boolean };
         const project = projects.find((item) => item.id === body.projectId);
-        if (project && !currentAttachedProjects.some((item) => item.projectId === project.id)) {
+        if (currentAttachedProjects.some((item) => item.projectId === body.projectId)) {
+          currentAttachedProjects = currentAttachedProjects.map((item) =>
+            item.projectId === body.projectId
+              ? { ...item, writable: body.writable ?? item.writable }
+              : item,
+          );
+        } else if (project) {
           currentAttachedProjects = [
             ...currentAttachedProjects,
             {
               projectId: project.id,
               projectName: project.name,
               priority: 0,
+              writable: body.writable ?? false,
               sourceLocale: "en-US",
               targetLocales: ["fr-FR"],
             },

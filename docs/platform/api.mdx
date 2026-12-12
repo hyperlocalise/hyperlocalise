@@ -400,6 +400,7 @@ curl --fail-with-body "https://hyperlocalise.com/api/v1/jobs" \
 | 400 | `no_strings_matched` | A key job's selection matches no visible string |
 | 400 | `too_many_strings` | A key job's selection matches more than 5,000 strings |
 | 409 | `project_not_native` | A key job names an external TMS project |
+| 409 | `strings_in_active_task` | A task for people would hold strings that another unfinished task of the same step and target language in the project holds. `details.jobIds` names those tasks. Finish or cancel them first |
 | 400 | `after_job_not_found` | `after` names no job in the same project |
 | 400 | `assignee_same_as_previous_review` | `ownerEmail` owns an earlier job that `differentReviewer` rules out |
 | 503 | `job_queue_unavailable` | The job was created but not enqueued. Retry with the same key |
@@ -588,7 +589,7 @@ curl --fail-with-body "https://public-api.hyperlocalise.com/v1/jobs/$JOB_ID/anal
 
 ## Job templates
 
-A [job template](/platform/translation/job-templates) is a saved chain of post-edit and proofread steps. Applying one makes a chain of tasks for each file and language, all in one call.
+A [job template](/platform/translation/job-templates) is a saved chain of translate, post-edit and proofread steps. Applying one makes a chain of tasks for each file and language, all in one call.
 
 ### List and read templates
 

@@ -664,6 +664,44 @@ describe("native project default translation memory", () => {
 });
 
 describe("project source locale updates", () => {
+  it("locks the source locale once the project has content", async () => {
+    const { identity, organization, project } = await projectFixture.createStoredProjectFixture();
+    const headers = await projectFixture.authHeadersFor(identity);
+    const organizationSlug = identity.organization.slug ?? "missing-slug";
+    const projectApi = client.api.orgs[":organizationSlug"].projects[":projectId"];
+
+    const beforeContent = await projectApi.$patch(
+      { param: { organizationSlug, projectId: project.id }, json: { sourceLocale: "en-GB" } },
+      { headers },
+    );
+    expect(beforeContent.status).toBe(200);
+
+    await ensureRepositorySourceFile({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourcePath: "locales/en.json",
+    });
+
+    const locked = await projectApi.$patch(
+      { param: { organizationSlug, projectId: project.id }, json: { sourceLocale: "en-US" } },
+      { headers },
+    );
+    expect(locked.status).toBe(409);
+    await expect(locked.json()).resolves.toMatchObject({ error: "source_locale_locked" });
+
+    const unchanged = await projectApi.$patch(
+      { param: { organizationSlug, projectId: project.id }, json: { sourceLocale: "en-GB" } },
+      { headers },
+    );
+    expect(unchanged.status).toBe(200);
+
+    const [stored] = await db
+      .select({ sourceLocale: schema.projects.sourceLocale })
+      .from(schema.projects)
+      .where(eq(schema.projects.id, project.id));
+    expect(stored?.sourceLocale).toBe("en-GB");
+  });
+
   it("rejects changing source locale when attached glossaries use a different locale", async () => {
     const admin = projectFixture.createWorkosIdentityWithRole("admin");
     const headers = await projectFixture.authHeadersFor(admin);

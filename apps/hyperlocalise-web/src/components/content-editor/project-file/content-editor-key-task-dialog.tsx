@@ -37,10 +37,12 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { readApiError } from "@/lib/api-error";
+import { readApiError, readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { taskCreateErrorMessage } from "@/lib/projects/jobs/task-overlap-error";
 
 import { contentEditorKeyTaskDialogMessages as messages } from "./content-editor-key-task-dialog.messages";
 import { invalidateProjectContentEditorData } from "./use-key-translation-job-refresh";
@@ -222,7 +224,8 @@ export function ContentEditorKeyTaskDialog({
       },
     });
     if (response.status !== 201) {
-      throw new Error(await readApiError(response, intl.formatMessage(messages.failed)));
+      const failure = await readApiResponseError(response, intl.formatMessage(messages.failed));
+      throw new Error(taskCreateErrorMessage(intl, failure.code, failure.message));
     }
     const body = (await response.json()) as { job: { id: string; keyCount?: number | null } };
     // Hidden strings are left out, so the server's count can be lower than the ticked rows.
@@ -260,9 +263,15 @@ export function ContentEditorKeyTaskDialog({
       });
       return { id: jobId, count: body.added };
     } catch (error) {
-      throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.failed)), {
-        cause: error,
-      });
+      const message = goSvcErrorMessage(error, intl.formatMessage(messages.failed));
+      throw new Error(
+        taskCreateErrorMessage(
+          intl,
+          error instanceof GoSvcClientError ? error.code : null,
+          message,
+        ),
+        { cause: error },
+      );
     }
   }
 

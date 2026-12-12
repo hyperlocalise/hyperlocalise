@@ -230,6 +230,28 @@ export const inboxNotificationsMessages = defineMessages({
     id: "wAmoxaoba8",
     description: "Inbox filter and badge label for overdue task reminders",
   },
+  jobCompleted: {
+    defaultMessage: "This task is marked done",
+    id: "FMT5frsgEC",
+    description:
+      "Inbox notification preview for the task's creator when a task for people is marked done",
+  },
+  jobCancelled: {
+    defaultMessage: "This task was cancelled. Tasks that come after it keep waiting",
+    id: "mCznrfvpog",
+    description:
+      "Inbox notification preview for the task's creator and assignee when a task for people is cancelled",
+  },
+  jobCompletedType: {
+    defaultMessage: "Task done",
+    id: "vnXGM+lDAJ",
+    description: "Inbox filter and badge label for notifications that a task was marked done",
+  },
+  jobCancelledType: {
+    defaultMessage: "Task cancelled",
+    id: "eL5mApk/Qv",
+    description: "Inbox filter and badge label for notifications that a task was cancelled",
+  },
   stringMentioned: {
     defaultMessage: "{actor} mentioned you on string {key}",
     id: "PUHTrDQeH/",

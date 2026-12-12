@@ -15,7 +15,9 @@ import (
 	"unicode/utf16"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
+	"github.com/hyperlocalise/hyperlocalise/internal/qapolicy"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"golang.org/x/text/language"
@@ -67,8 +69,14 @@ type Template struct {
 	MemoryIDs                          []string                     `json:"memoryIds"`
 	GlossaryIDs                        []string                     `json:"glossaryIds"`
 	DefaultJobTemplateID               *string                      `json:"defaultJobTemplateId"`
-	CreatedAt                          time.Time                    `json:"createdAt"`
-	UpdatedAt                          time.Time                    `json:"updatedAt"`
+	// QACheckPolicy and QAScoringPolicy are copied to new projects; null keeps the project
+	// default. See internal/qapolicy.
+	QACheckPolicy   json.RawMessage `json:"qaCheckPolicy"`
+	QAScoringPolicy json.RawMessage `json:"qaScoringPolicy"`
+	// PlaceholderPatterns are custom placeholder regular expressions copied to new projects.
+	PlaceholderPatterns []string  `json:"placeholderPatterns"`
+	CreatedAt           time.Time `json:"createdAt"`
+	UpdatedAt           time.Time `json:"updatedAt"`
 }
 
 // Fields are a template's editable values.
@@ -88,6 +96,10 @@ type Fields struct {
 	MemoryIDs            []string
 	GlossaryIDs          []string
 	DefaultJobTemplateID *string
+	// QACheckPolicy and QAScoringPolicy nil keep the project default.
+	QACheckPolicy       json.RawMessage
+	QAScoringPolicy     json.RawMessage
+	PlaceholderPatterns []string
 }
 
 // Fields returns the template's editable values.
@@ -107,7 +119,17 @@ func (t Template) Fields() Fields {
 		MemoryIDs:                          append([]string(nil), t.MemoryIDs...),
 		GlossaryIDs:                        append([]string(nil), t.GlossaryIDs...),
 		DefaultJobTemplateID:               t.DefaultJobTemplateID,
+		QACheckPolicy:                      cloneRaw(t.QACheckPolicy),
+		QAScoringPolicy:                    cloneRaw(t.QAScoringPolicy),
+		PlaceholderPatterns:                append([]string(nil), t.PlaceholderPatterns...),
 	}
+}
+
+func cloneRaw(raw json.RawMessage) json.RawMessage {
+	if raw == nil {
+		return nil
+	}
+	return append(json.RawMessage(nil), raw...)
 }
 
 // Nullable is a JSON field that distinguishes absent, null, and a value.
@@ -146,6 +168,9 @@ type Body struct {
 	MemoryIDs                          *[]string                          `json:"memoryIds"`
 	GlossaryIDs                        *[]string                          `json:"glossaryIds"`
 	DefaultJobTemplateID               Nullable[string]                   `json:"defaultJobTemplateId"`
+	QACheckPolicy                      Nullable[json.RawMessage]          `json:"qaCheckPolicy"`
+	QAScoringPolicy                    Nullable[json.RawMessage]          `json:"qaScoringPolicy"`
+	PlaceholderPatterns                *[]string                          `json:"placeholderPatterns"`
 }
 
 // Empty reports whether the body sets no field.
@@ -154,7 +179,7 @@ func (b Body) Empty() bool {
 		b.ProjectDescription == nil && b.TranslationContext == nil && !b.TeamID.Set &&
 		b.AutomaticallyGroupIdenticalStrings == nil && b.SourceTextEditable == nil &&
 		b.ApprovedTranslationsOnSourceChange == nil && b.Pretranslation == nil && b.MemoryIDs == nil && b.GlossaryIDs == nil &&
-		!b.DefaultJobTemplateID.Set
+		!b.DefaultJobTemplateID.Set && !b.QACheckPolicy.Set && !b.QAScoringPolicy.Set && b.PlaceholderPatterns == nil
 }
 
 // ApplyTo returns base with the body's fields set. Create applies a body to Fields{}.
@@ -201,6 +226,21 @@ func (b Body) ApplyTo(base Fields) Fields {
 	}
 	if b.DefaultJobTemplateID.Set {
 		out.DefaultJobTemplateID = b.DefaultJobTemplateID.Value
+	}
+	if b.QACheckPolicy.Set {
+		out.QACheckPolicy = nil
+		if b.QACheckPolicy.Value != nil {
+			out.QACheckPolicy = *b.QACheckPolicy.Value
+		}
+	}
+	if b.QAScoringPolicy.Set {
+		out.QAScoringPolicy = nil
+		if b.QAScoringPolicy.Value != nil {
+			out.QAScoringPolicy = *b.QAScoringPolicy.Value
+		}
+	}
+	if b.PlaceholderPatterns != nil {
+		out.PlaceholderPatterns = *b.PlaceholderPatterns
 	}
 	return out
 }
@@ -311,6 +351,15 @@ func Normalize(f Fields) (Fields, error) {
 	if out.GlossaryIDs, err = uniqueIDs(f.GlossaryIDs, "glossaryIds"); err != nil {
 		return Fields{}, err
 	}
+	if out.QACheckPolicy, err = qapolicy.NormalizeCheckPolicyJSON(f.QACheckPolicy); err != nil {
+		return Fields{}, invalid("qaCheckPolicy", "qaCheckPolicy must configure every QA check with an error or warning severity, or be null")
+	}
+	if out.QAScoringPolicy, err = qapolicy.NormalizeScoringPolicyJSON(f.QAScoringPolicy); err != nil {
+		return Fields{}, invalid("qaScoringPolicy", "qaScoringPolicy must be a valid QA scoring policy, or null")
+	}
+	if out.PlaceholderPatterns, err = segmentvalidate.NormalizePlaceholderPatterns(f.PlaceholderPatterns); err != nil {
+		return Fields{}, invalid("placeholderPatterns", strings.TrimPrefix(err.Error(), segmentvalidate.ErrInvalidPlaceholderPatterns.Error()+": "))
+	}
 	return out, nil
 }
 
@@ -365,6 +414,9 @@ func ProjectInput(t *Template, req ProjectRequest) (nativeproject.Input, error) 
 		in.MemoryIDs = t.MemoryIDs
 		in.GlossaryIDs = t.GlossaryIDs
 		in.DefaultJobTemplateID = t.DefaultJobTemplateID
+		in.Settings.QACheckPolicy = t.QACheckPolicy
+		in.Settings.QAScoringPolicy = t.QAScoringPolicy
+		in.Settings.PlaceholderPatterns = t.PlaceholderPatterns
 	}
 	if in.Name == "" || utf16Length(in.Name) > MaxProjectNameLength {
 		return nativeproject.Input{}, invalid("name", "name must be 1 to 200 characters")
@@ -422,11 +474,12 @@ const templateColumns = `
 		from project_template_memories m where m.template_id = t.id), '[]'::jsonb),
 	coalesce((select jsonb_agg(g.glossary_id::text order by g.priority, g.glossary_id)
 		from project_template_glossaries g where g.template_id = t.id), '[]'::jsonb),
-	t.default_job_template_id::text, t.created_at, t.updated_at`
+	t.default_job_template_id::text, t.qa_check_policy, t.qa_scoring_policy, t.placeholder_patterns,
+	t.created_at, t.updated_at`
 
 func scan(row pgx.Row) (Template, error) {
 	var t Template
-	var targets, memories, glossaries []byte
+	var targets, memories, glossaries, checkPolicy, scoringPolicy, placeholderPatterns []byte
 	if err := row.Scan(&t.ID, &t.Name, &t.Description, &t.SourceLocale, &targets,
 		&t.ProjectDescription, &t.TranslationContext, &t.TeamID,
 		&t.AutomaticallyGroupIdenticalStrings, &t.SourceTextEditable,
@@ -434,13 +487,16 @@ func scan(row pgx.Row) (Template, error) {
 		&t.Pretranslation.MemoryThreshold, &t.Pretranslation.ConfirmExactMatches,
 		&t.Pretranslation.LockExactMatches, &t.Pretranslation.AIFill, &t.Pretranslation.StrictTerminology,
 		&memories, &glossaries,
-		&t.DefaultJobTemplateID, &t.CreatedAt, &t.UpdatedAt); err != nil {
+		&t.DefaultJobTemplateID, &checkPolicy, &scoringPolicy, &placeholderPatterns,
+		&t.CreatedAt, &t.UpdatedAt); err != nil {
 		return Template{}, err
 	}
+	t.QACheckPolicy = nullableRaw(checkPolicy)
+	t.QAScoringPolicy = nullableRaw(scoringPolicy)
 	for _, field := range []struct {
 		raw  []byte
 		into *[]string
-	}{{targets, &t.TargetLocales}, {memories, &t.MemoryIDs}, {glossaries, &t.GlossaryIDs}} {
+	}{{targets, &t.TargetLocales}, {memories, &t.MemoryIDs}, {glossaries, &t.GlossaryIDs}, {placeholderPatterns, &t.PlaceholderPatterns}} {
 		if err := json.Unmarshal(field.raw, field.into); err != nil {
 			return Template{}, fmt.Errorf("decode project template: %w", err)
 		}
@@ -449,6 +505,22 @@ func scan(row pgx.Row) (Template, error) {
 		}
 	}
 	return t, nil
+}
+
+// nullableRaw keeps a stored jsonb value, treating SQL null as no value.
+func nullableRaw(raw []byte) json.RawMessage {
+	if len(raw) == 0 {
+		return nil
+	}
+	return json.RawMessage(raw)
+}
+
+// jsonbArg passes a validated JSON value to a ::jsonb parameter, or SQL null.
+func jsonbArg(raw json.RawMessage) any {
+	if len(raw) == 0 {
+		return nil
+	}
+	return string(raw)
 }
 
 // List returns the workspace's templates by name.
@@ -497,6 +569,10 @@ func Create(ctx context.Context, tx DB, organizationID, userID string, f Fields)
 	if err != nil {
 		return Template{}, err
 	}
+	placeholders, err := json.Marshal(f.PlaceholderPatterns)
+	if err != nil {
+		return Template{}, err
+	}
 	var id string
 	err = tx.QueryRow(ctx, `
 		insert into project_templates (
@@ -505,8 +581,10 @@ func Create(ctx context.Context, tx DB, organizationID, userID string, f Fields)
 			automatically_group_identical_strings, source_text_editable,
 			approved_translations_on_source_change, default_job_template_id,
 			pretranslation_memory_threshold, pretranslation_confirm_exact_matches,
-			pretranslation_lock_exact_matches, pretranslation_ai_fill, pretranslation_strict_terminology
-		) values ($1,$2,$2,$3,$4,$5,$6::jsonb,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
+			pretranslation_lock_exact_matches, pretranslation_ai_fill, pretranslation_strict_terminology,
+			qa_check_policy, qa_scoring_policy, placeholder_patterns
+		) values ($1,$2,$2,$3,$4,$5,$6::jsonb,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,
+			$19::jsonb,$20::jsonb,$21::jsonb)
 		returning id::text`,
 		organizationID, userID, f.Name, f.Description, f.SourceLocale, targets,
 		f.ProjectDescription, f.TranslationContext, f.TeamID,
@@ -514,6 +592,7 @@ func Create(ctx context.Context, tx DB, organizationID, userID string, f Fields)
 		f.DefaultJobTemplateID,
 		f.Pretranslation.MemoryThreshold, f.Pretranslation.ConfirmExactMatches,
 		f.Pretranslation.LockExactMatches, f.Pretranslation.AIFill, f.Pretranslation.StrictTerminology,
+		jsonbArg(f.QACheckPolicy), jsonbArg(f.QAScoringPolicy), placeholders,
 	).Scan(&id)
 	if isUniqueViolation(err) {
 		return Template{}, ErrNameTaken
@@ -552,6 +631,10 @@ func Update(ctx context.Context, tx DB, organizationID, userID, templateID strin
 	if err != nil {
 		return Template{}, err
 	}
+	placeholders, err := json.Marshal(f.PlaceholderPatterns)
+	if err != nil {
+		return Template{}, err
+	}
 	tag, err := tx.Exec(ctx, `
 		update project_templates set
 			name=$3, description=$4, source_locale=$5, target_locales=$6::jsonb,
@@ -561,14 +644,17 @@ func Update(ctx context.Context, tx DB, organizationID, userID, templateID strin
 			default_job_template_id=$14,
 			pretranslation_memory_threshold=$15, pretranslation_confirm_exact_matches=$16,
 			pretranslation_lock_exact_matches=$17, pretranslation_ai_fill=$18,
-			pretranslation_strict_terminology=$19, updated_at=now()
+			pretranslation_strict_terminology=$19,
+			qa_check_policy=$20::jsonb, qa_scoring_policy=$21::jsonb, placeholder_patterns=$22::jsonb,
+			updated_at=now()
 		where organization_id=$1 and id=$2`,
 		organizationID, templateID, f.Name, f.Description, f.SourceLocale, targets,
 		f.ProjectDescription, f.TranslationContext, f.TeamID,
 		f.AutomaticallyGroupIdenticalStrings, f.SourceTextEditable, f.ApprovedTranslationsOnSourceChange, userID,
 		f.DefaultJobTemplateID,
 		f.Pretranslation.MemoryThreshold, f.Pretranslation.ConfirmExactMatches,
-		f.Pretranslation.LockExactMatches, f.Pretranslation.AIFill, f.Pretranslation.StrictTerminology)
+		f.Pretranslation.LockExactMatches, f.Pretranslation.AIFill, f.Pretranslation.StrictTerminology,
+		jsonbArg(f.QACheckPolicy), jsonbArg(f.QAScoringPolicy), placeholders)
 	if isUniqueViolation(err) {
 		return Template{}, ErrNameTaken
 	}
@@ -608,6 +694,9 @@ func FromProject(ctx context.Context, db DB, organizationID, projectID, name str
 		targets      []byte
 		memories     []byte
 		glossaries   []byte
+		checkPolicy  []byte
+		scoring      []byte
+		placeholders []byte
 	)
 	err := db.QueryRow(ctx, `
 		select p.source_locale, p.target_locales, p.description, p.translation_context, p.team_id::text,
@@ -622,7 +711,8 @@ func FromProject(ctx context.Context, db DB, organizationID, projectID, name str
 				from project_glossaries g where g.project_id = p.id), '[]'::jsonb),
 			(select jt.id::text from job_templates jt
 				where jt.id = p.default_job_template_id and jt.organization_id = p.organization_id
-					and jt.archived_at is null)
+					and jt.archived_at is null),
+			p.qa_check_policy, p.qa_scoring_policy, p.placeholder_patterns
 		from projects p
 		where p.organization_id = $1 and p.id = $2 and p.source = 'native'`,
 		organizationID, projectID,
@@ -630,7 +720,7 @@ func FromProject(ctx context.Context, db DB, organizationID, projectID, name str
 		&f.AutomaticallyGroupIdenticalStrings, &f.SourceTextEditable, &f.ApprovedTranslationsOnSourceChange,
 		&f.Pretranslation.MemoryThreshold, &f.Pretranslation.ConfirmExactMatches,
 		&f.Pretranslation.LockExactMatches, &f.Pretranslation.AIFill, &f.Pretranslation.StrictTerminology,
-		&memories, &glossaries, &f.DefaultJobTemplateID)
+		&memories, &glossaries, &f.DefaultJobTemplateID, &checkPolicy, &scoring, &placeholders)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Fields{}, ErrNotFound
 	}
@@ -643,10 +733,26 @@ func FromProject(ctx context.Context, db DB, organizationID, projectID, name str
 	for _, field := range []struct {
 		raw  []byte
 		into *[]string
-	}{{targets, &f.TargetLocales}, {memories, &f.MemoryIDs}, {glossaries, &f.GlossaryIDs}} {
+	}{{targets, &f.TargetLocales}, {memories, &f.MemoryIDs}, {glossaries, &f.GlossaryIDs}, {placeholders, &f.PlaceholderPatterns}} {
+		if len(field.raw) == 0 {
+			continue
+		}
 		if err := json.Unmarshal(field.raw, field.into); err != nil {
 			return Fields{}, fmt.Errorf("decode project for template: %w", err)
 		}
+	}
+	// A project's stored QA policy is kept only when it still validates; otherwise the
+	// template falls back to the project default rather than failing to save.
+	if normalized, err := qapolicy.NormalizeCheckPolicyJSON(checkPolicy); err == nil {
+		f.QACheckPolicy = normalized
+	}
+	if normalized, err := qapolicy.NormalizeScoringPolicyJSON(scoring); err == nil {
+		f.QAScoringPolicy = normalized
+	}
+	if normalized, err := segmentvalidate.NormalizePlaceholderPatterns(f.PlaceholderPatterns); err == nil {
+		f.PlaceholderPatterns = normalized
+	} else {
+		f.PlaceholderPatterns = nil
 	}
 	f.Name = name
 	return f, nil

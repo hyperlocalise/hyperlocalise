@@ -181,6 +181,37 @@ func TestSettingsJobTemplateValidation(t *testing.T) {
 	}
 }
 
+// A translate step goes first, in a template that does not start with AI translation. An edit
+// that changes only the head or only the steps is checked against what is saved.
+func TestSettingsJobTemplateTranslateStep(t *testing.T) {
+	testenv.Require(t)
+	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
+	api, _ := newSettingsTestAPI(scope, "admin")
+	path := scope.OrgPath("/job-templates")
+	translate := map[string]any{"id": "tr", "step": "translate", "assignment": map[string]any{"mode": "unassigned"}}
+	proofread := map[string]any{"id": "pr", "step": "proofread", "assignment": map[string]any{"mode": "unassigned"}}
+
+	rec := settingsRequest(api, scope, http.MethodPost, path, map[string]any{"name": "TP", "steps": []any{translate, proofread}})
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	id := settingsBody(t, rec)["jobTemplate"].(map[string]any)["id"].(string)
+
+	for name, body := range map[string]map[string]any{
+		"translate not first":        {"name": "PT", "steps": []any{proofread, translate}},
+		"translate after AI on save": {"name": "AT", "head": "ai_translate", "steps": []any{translate}},
+	} {
+		rec = settingsRequest(api, scope, http.MethodPost, path, body)
+		require.Equal(t, http.StatusBadRequest, rec.Code, name+": "+rec.Body.String())
+		require.Equal(t, jobTemplateStepOrderCode, settingsBody(t, rec)["error"], name)
+	}
+
+	// Only the head changes, but the saved steps start with a translate step.
+	rec = settingsRequest(api, scope, http.MethodPatch, path+"/"+id, map[string]any{"expectedRevision": 1, "head": "ai_translate"})
+	require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
+	require.Equal(t, jobTemplateStepOrderCode, settingsBody(t, rec)["error"])
+	rec = settingsRequest(api, scope, http.MethodPatch, path+"/"+id, map[string]any{"expectedRevision": 1, "head": "ai_translate", "steps": []any{proofread}})
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+}
+
 func TestSettingsJobTemplatesNeedWorkspaceUpdate(t *testing.T) {
 	testenv.Require(t)
 	scope := testenv.Seed(t, testenv.Options{Role: "translator"})

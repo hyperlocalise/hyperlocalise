@@ -16,11 +16,14 @@ import { db, schema } from "@/lib/database/client";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { resolveWorkflowTaskAudience } from "@/lib/projects/jobs/create-workflow-task-job";
 
-import type {
-  JobTemplateAssignment,
-  JobTemplateBody,
-  JobTemplateRecord,
-  JobTemplateStep,
+import {
+  JOB_TEMPLATE_STEP_ORDER_ERROR_CODE,
+  jobTemplateStepOrderError,
+  type JobTemplateAssignment,
+  type JobTemplateBody,
+  type JobTemplateHead,
+  type JobTemplateRecord,
+  type JobTemplateStep,
 } from "./job-template-types";
 
 export type JobTemplateError = {
@@ -114,6 +117,15 @@ export async function checkJobTemplateAssignment(input: {
   return ok(undefined);
 }
 
+/** Refuses steps that cannot go in this order after this head (`jobTemplateStepOrderError`). */
+function checkStepOrder(
+  head: JobTemplateHead,
+  steps: JobTemplateStep[],
+): Result<void, JobTemplateError> {
+  const message = jobTemplateStepOrderError(head, steps);
+  return message ? err({ code: JOB_TEMPLATE_STEP_ORDER_ERROR_CODE, message }) : ok(undefined);
+}
+
 async function checkSteps(
   organizationId: string,
   steps: JobTemplateStep[],
@@ -169,6 +181,8 @@ export async function createJobTemplate(input: {
   userId: string | null;
   body: JobTemplateBody;
 }): Promise<Result<JobTemplateRecord, JobTemplateError>> {
+  const ordered = checkStepOrder(input.body.head, input.body.steps);
+  if (isErr(ordered)) return ordered;
   const checked = await checkSteps(input.organizationId, input.body.steps);
   if (isErr(checked)) return checked;
   try {
@@ -210,6 +224,12 @@ export async function updateJobTemplate(input: {
   if (current.value.revision !== input.expectedRevision) {
     return err(revisionConflict(current.value.revision));
   }
+  // The head and steps that will be saved, from the changes or as saved now.
+  const ordered = checkStepOrder(
+    input.changes.head ?? current.value.head,
+    input.changes.steps ?? current.value.steps,
+  );
+  if (isErr(ordered)) return ordered;
   if (input.changes.steps) {
     const checked = await checkSteps(input.organizationId, input.changes.steps);
     if (isErr(checked)) return checked;

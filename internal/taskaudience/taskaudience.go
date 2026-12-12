@@ -3,8 +3,9 @@
 //
 // A task for people can be given to an audience (job_audience_entries) instead of one person,
 // with jobs.assignment_mode 'claim' or 'auto'. While nobody owns it, anyone eligible may see it,
-// open its page and claim it. For a post-edit or proofread task the audience is the grant, as
-// being named owner is; a translate task's claimer must be able to open its project.
+// open its page and claim it. For a translate, post-edit or proofread task on a file the
+// audience is the grant, as being named owner is; the claimer of a task on chosen strings must
+// be able to open its project.
 //
 // The web app keeps the same rule in src/lib/projects/jobs/task-audience.ts. Keep them in step.
 package taskaudience
@@ -14,18 +15,31 @@ import "fmt"
 // JobWorkerRolesSQL lists the workspace roles that work on jobs (jobs:write).
 const JobWorkerRolesSQL = `('admin', 'localization_manager', 'developer', 'reviewer', 'translator')`
 
-// FileTaskSQL matches a post-edit or proofread task on a file (aliased j) that is open, or,
-// with includeWaiting, waiting for the task before it. Neither belongs to an agent or a provider.
-func FileTaskSQL(includeWaiting bool) string {
+// FileTaskStepSQL matches the kind and status of a task for people (aliased j): a post-edit or
+// proofread task, both stored as proofread jobs, that is open or, with includeWaiting, waiting
+// for the task before it; or an open translate task. A translate task is a translation job whose
+// stored step is translate, which any caller can set, so it only counts while it waits for
+// review: no AI translation job is ever in that status. It never waits for an earlier task.
+// It says nothing of the job's file, owner or provider. The same rule as openFileTaskWhere in
+// the web app's open-file-task.ts and isFileTaskForPeople in job-owner.ts.
+func FileTaskStepSQL(includeWaiting bool) string {
 	status := "j.status = 'waiting_for_review'"
 	if includeWaiting {
 		status = "(j.status = 'waiting_for_review' or (j.status = 'queued' and j.after_job_id is not null))"
 	}
-	return `j.kind = 'proofread'
+	return `((j.kind = 'proofread' and ` + status + `)
+                or (j.kind = 'translation' and j.status = 'waiting_for_review'
+                    and coalesce(j.input_payload->'metadata'->>'workflowTaskStep', '') = 'translate'))`
+}
+
+// FileTaskSQL matches a translate, post-edit or proofread task on a file (aliased j) that is
+// open, or, with includeWaiting, a post-edit or proofread task waiting for the task before it
+// (FileTaskStepSQL). Neither belongs to an agent or a provider.
+func FileTaskSQL(includeWaiting bool) string {
+	return FileTaskStepSQL(includeWaiting) + `
             and (j.assignee_type is null or j.assignee_type <> 'agent')
             and coalesce(j.input_payload->>'sourceFileId', '') <> ''
-            and not exists (select 1 from external_job_details vx where vx.job_id = j.id)
-            and ` + status
+            and not exists (select 1 from external_job_details vx where vx.job_id = j.id)`
 }
 
 // StringsTaskSQL matches a task on chosen strings (aliased j), of several files perhaps. It names
@@ -38,6 +52,40 @@ const StringsTaskSQL = `(coalesce(j.input_payload->>'sourceFileId', '') = '' and
 const TranslateTaskSQL = `(j.kind = 'translation'
                       and coalesce(j.input_payload->'metadata'->>'workflowTaskStep', '') = 'translate')`
 
+// translateTaskWithoutFileSQL matches a translate task that names no file (aliased j): its owner
+// cannot reach it through the task and works through project access. A translate task on a file
+// is reached through the task, as a post-edit or proofread task is.
+const translateTaskWithoutFileSQL = `(` + TranslateTaskSQL + `
+                      and coalesce(j.input_payload->>'sourceFileId', '') = '')`
+
+// CoversTaskLocalesSQLFor matches when the user expression may work in every target language of
+// a task (aliased j, input_payload.targetLocales): they see the whole project (a role that sees
+// every project, or the project's team), they reach it through no project access grant, or one of
+// their grants covers every language, by an empty list or by naming each (compared
+// case-insensitively, with _ as -). Someone shared a project only for French is not given its
+// German task. The same rule as coversTaskLocalesSql in task-audience.ts.
+func CoversTaskLocalesSQLFor(userExpr, roleExpr string) string {
+	grantOf := `tlg.project_id = j.project_id and (tlg.user_id = %[1]s or exists (
+                          select 1 from team_memberships tlgm
+                          where tlgm.team_id = tlg.team_id and tlgm.user_id = %[1]s))`
+	return fmt.Sprintf(`(%[2]s in ('admin', 'localization_manager')
+                  or exists (
+                      select 1 from projects tlp join team_memberships tlpm on tlpm.team_id = tlp.team_id
+                      where tlp.id = j.project_id and tlpm.user_id = %[1]s)
+                  or not exists (select 1 from project_access_grants tlg where `+grantOf+`)
+                  or exists (
+                      select 1 from project_access_grants tlg
+                      where `+grantOf+`
+                        and (cardinality(tlg.locales) = 0 or not exists (
+                            select 1 from jsonb_array_elements_text(case
+                                when jsonb_typeof(j.input_payload->'targetLocales') = 'array'
+                                then j.input_payload->'targetLocales' else '[]'::jsonb end) tlt(locale)
+                            where not exists (
+                                select 1 from unnest(tlg.locales) tll(locale)
+                                where lower(replace(tll.locale, '_', '-')) = lower(replace(tlt.locale, '_', '-')))))))`,
+		userExpr, roleExpr)
+}
+
 // EligibleOwnerSQL matches a task (aliased j) the person in argument userArg may own.
 func EligibleOwnerSQL(userArg int) string {
 	return EligibleOwnerSQLFor(fmt.Sprintf("$%d::uuid", userArg))
@@ -46,8 +94,10 @@ func EligibleOwnerSQL(userArg int) string {
 // EligibleOwnerSQLFor matches a task (aliased j) the user expression may own: in its audience,
 // directly or through a team they are in now, with a role the entry allows; an active member
 // whose role works on jobs; not left out of the task, nor the owner of an earlier task when
-// the task asks for a different reviewer (excludedAsEarlierOwnerSQL); and, for a translate task, someone who can open its
-// project and is not a vendor. The same rule as eligibilitySql in task-audience.ts.
+// the task asks for a different reviewer (excludedAsEarlierOwnerSQL); whose project access
+// grants cover the task's languages (CoversTaskLocalesSQLFor); and, for a task on chosen
+// strings or a translate task with no file, someone who can open its project and is not a
+// vendor. The same rule as eligibilitySql in task-audience.ts.
 func EligibleOwnerSQLFor(userExpr string) string {
 	return fmt.Sprintf(`exists (
                 select 1 from job_audience_entries tae
@@ -64,6 +114,7 @@ func EligibleOwnerSQLFor(userExpr string) string {
                   and tam.workos_membership_id not like 'replacing:%%'
                   and not (%[1]s = any(j.excluded_user_ids))
                   and not `+excludedAsEarlierOwnerSQL("%[1]s")+`
+                  and `+CoversTaskLocalesSQLFor("%[1]s", "tam.role::text")+`
                   and (not (%[3]s or %[4]s) or (
                       not exists (
                           select 1 from team_memberships tvm join teams tvt on tvt.id = tvm.team_id
@@ -77,7 +128,7 @@ func EligibleOwnerSQLFor(userExpr string) string {
                             and (tag.user_id = %[1]s or exists (
                               select 1 from team_memberships tagm
                               where tagm.team_id = tag.team_id and tagm.user_id = %[1]s))))))
-            )`, userExpr, JobWorkerRolesSQL, TranslateTaskSQL, StringsTaskSQL)
+            )`, userExpr, JobWorkerRolesSQL, translateTaskWithoutFileSQL, StringsTaskSQL)
 }
 
 // TaskSQL matches a task that can have an audience (aliased j): a post-edit or proofread task on

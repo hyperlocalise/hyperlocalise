@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useId, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useId, useMemo, useState } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
@@ -25,7 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import {
   formatLocaleDisplayName,
   formatLocaleOptionLabel,
@@ -52,11 +52,14 @@ export function ProjectSourceLocalePicker({
   onChange,
   disabled,
   error,
+  description,
 }: {
   value: string;
   onChange: (locale: string) => void;
   disabled?: boolean;
   error?: string;
+  /** Help text under the picker, for example why it is disabled. */
+  description?: ReactNode;
 }) {
   const fieldId = useId();
   const intl = useIntl();
@@ -102,6 +105,7 @@ export function ProjectSourceLocalePicker({
           ))}
         </SelectContent>
       </Select>
+      {description ? <FieldDescription>{description}</FieldDescription> : null}
       <FieldError errors={error ? [{ message: error }] : undefined} />
     </Field>
   );

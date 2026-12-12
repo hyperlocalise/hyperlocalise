@@ -50,6 +50,7 @@ const {
   eqMock,
   ensureDefaultMemoryIdsMock,
   listAttachedMemoryIdsMock,
+  listWritableMemoryIdsMock,
   inArrayMock,
   insertMock,
   listHiddenKeysMock,
@@ -112,12 +113,14 @@ const {
   const listHiddenKeysMock = vi.fn(async () => [] as string[]);
   const ensureDefaultMemoryIdsMock = vi.fn(async () => [] as string[]);
   const listAttachedMemoryIdsMock = vi.fn(async () => ["memory_1", "memory_2"]);
+  const listWritableMemoryIdsMock = vi.fn(async () => ["memory_1", "memory_2"]);
 
   return {
     andMock: vi.fn((...conditions: unknown[]) => ["and", conditions]),
     eqMock: vi.fn((field: string, value: unknown) => ["eq", field, value]),
     ensureDefaultMemoryIdsMock,
     listAttachedMemoryIdsMock,
+    listWritableMemoryIdsMock,
     memoryWhereMock,
     inArrayMock: vi.fn((field: string, values: unknown[]) => ["inArray", field, values]),
     insertMock,
@@ -150,6 +153,7 @@ vi.mock("@/lib/projects/translations/project-translation-service", () => ({
 vi.mock("@/lib/memory/ensure-default-native-project-memory", () => ({
   ensureDefaultNativeProjectMemoryForProject: ensureDefaultMemoryIdsMock,
   listAttachedProjectMemoryIds: listAttachedMemoryIdsMock,
+  listWritableProjectMemoryIds: listWritableMemoryIdsMock,
 }));
 
 vi.mock("@/lib/database/client", () => ({
@@ -202,6 +206,7 @@ describe("persistFileTranslationMemoryEntries", () => {
     vi.clearAllMocks();
     listHiddenKeysMock.mockResolvedValue([]);
     listAttachedMemoryIdsMock.mockResolvedValue(["memory_1", "memory_2"]);
+    listWritableMemoryIdsMock.mockResolvedValue(["memory_1", "memory_2"]);
   });
 
   it("keeps a memory unit per string key and case instead of folding sources together", async () => {
@@ -252,7 +257,7 @@ describe("persistFileTranslationMemoryEntries", () => {
   });
 
   it("writes 'US' and 'us' as separate units, each keeping its own source", async () => {
-    listAttachedMemoryIdsMock.mockResolvedValueOnce(["memory_1"]);
+    listWritableMemoryIdsMock.mockResolvedValueOnce(["memory_1"]);
 
     await persistFileTranslationMemoryEntries({
       jobId: "job_1",
@@ -352,7 +357,45 @@ describe("persistFileTranslationMemoryEntries", () => {
     expect(values.every((value) => value.targetText === "Bonjour")).toBe(true);
   });
 
+  it("writes drafts only to writable attachments, never to read-only shared memories", async () => {
+    listWritableMemoryIdsMock.mockResolvedValueOnce(["memory_own"]);
+
+    await persistFileTranslationMemoryEntries({
+      jobId: "job_1",
+      projectId: "project_1",
+      sourceEntries: { greeting: "Hello" },
+      sourceFileHash: "hash_1",
+      sourceLocale: "en",
+      sourcePath: "locales/en.json",
+      targetEntries: { greeting: "Bonjour" },
+      targetLocale: "fr",
+    });
+
+    const [values] = valuesMock.mock.calls[0];
+    expect(values.map((value) => value.memoryId)).toEqual(["memory_own"]);
+  });
+
+  it("writes nothing when every attachment is read-only", async () => {
+    listWritableMemoryIdsMock.mockResolvedValueOnce([]);
+    listAttachedMemoryIdsMock.mockResolvedValueOnce(["memory_shared"]);
+
+    await persistFileTranslationMemoryEntries({
+      jobId: "job_1",
+      projectId: "project_1",
+      sourceEntries: { greeting: "Hello" },
+      sourceFileHash: "hash_1",
+      sourceLocale: "en",
+      sourcePath: "locales/en.json",
+      targetEntries: { greeting: "Bonjour" },
+      targetLocale: "fr",
+    });
+
+    expect(ensureDefaultMemoryIdsMock).not.toHaveBeenCalled();
+    expect(insertMock).not.toHaveBeenCalled();
+  });
+
   it("creates a default native memory when the project has none attached", async () => {
+    listWritableMemoryIdsMock.mockResolvedValueOnce([]);
     listAttachedMemoryIdsMock.mockResolvedValueOnce([]);
     ensureDefaultMemoryIdsMock.mockResolvedValueOnce(["memory_created"]);
 
@@ -390,7 +433,7 @@ describe("persistFileTranslationMemoryEntries", () => {
   });
 
   it("skips oversized segments that would exceed the Postgres index row limit", async () => {
-    listAttachedMemoryIdsMock.mockResolvedValueOnce(["memory_1"]);
+    listWritableMemoryIdsMock.mockResolvedValueOnce(["memory_1"]);
     const oversized = `<p>${"lorem ipsum ".repeat(500)}</p>`;
 
     await persistFileTranslationMemoryEntries({
@@ -416,7 +459,7 @@ describe("persistFileTranslationMemoryEntries", () => {
   });
 
   it("splits large upserts so each insert stays under the Postgres bind limit", async () => {
-    listAttachedMemoryIdsMock.mockResolvedValueOnce(["memory_1"]);
+    listWritableMemoryIdsMock.mockResolvedValueOnce(["memory_1"]);
     const overflowCount = FILE_TRANSLATION_MEMORY_WRITE_BATCH_SIZE + 1;
     const sourceEntries = Object.fromEntries(
       Array.from({ length: overflowCount }, (_, index) => [`key_${index}`, `Source ${index}`]),

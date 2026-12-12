@@ -18,6 +18,7 @@ import {
   BriefcaseIcon,
   CalendarIcon,
   ChatCircleIcon,
+  CheckCircleIcon,
   EyeIcon,
   ChatTextIcon,
   FlagIcon,
@@ -28,6 +29,7 @@ import {
   UserIcon,
   UserCheckIcon,
   UsersIcon,
+  XCircleIcon,
   type Icon,
 } from "@phosphor-icons/react";
 import type { IntlShape } from "react-intl";
@@ -229,6 +231,20 @@ export function getNotificationListItemVisual(
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobUnclaimedType),
         badgeClassName: inboxBadgeIconAmber,
         tone: "amber",
+      };
+    case "job_completed":
+      return {
+        typeIcon: CheckCircleIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobCompletedType),
+        badgeClassName: inboxBadgeIconGreen,
+        tone: "green",
+      };
+    case "job_cancelled":
+      return {
+        typeIcon: XCircleIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobCancelledType),
+        badgeClassName: inboxBadgeIconRed,
+        tone: "red",
       };
     case "job_due_soon":
       return {

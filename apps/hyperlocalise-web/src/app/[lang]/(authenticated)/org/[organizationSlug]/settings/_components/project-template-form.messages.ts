@@ -46,4 +46,16 @@ export const projectTemplateFormMessages = defineMessages({
     description:
       "Validation error when a project template attaches too many memories or glossaries",
   },
+  tooManyPlaceholderPatterns: {
+    defaultMessage: "Add at most {max, number} placeholder patterns.",
+    id: "LflFRA0mxV",
+    description: "Validation error when a project template has too many placeholder patterns",
+  },
+  invalidPlaceholderPattern: {
+    defaultMessage:
+      "{pattern} is not a usable placeholder pattern. Use a regular expression without lookaround or backreferences that never matches empty text.",
+    id: "l992OZiZ2U",
+    description:
+      "Validation error when a project template placeholder pattern is not a valid regular expression",
+  },
 });
