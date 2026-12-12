@@ -17,10 +17,12 @@ import { beforeEach, describe, expect, it } from "vite-plus/test";
 import {
   CONTENT_EDITOR_DENSITY_PROMPT_SEEN_STORAGE_KEY,
   CONTENT_EDITOR_DENSITY_STORAGE_KEY,
+  CONTENT_EDITOR_SEGMENT_NUMBERS_STORAGE_KEY,
   QUEUE_ROW_HEIGHT,
   SIDE_BY_SIDE_ROW_HEIGHT,
   readContentEditorDensity,
   readContentEditorOneLine,
+  readContentEditorSegmentNumbers,
   sideBySideRowEstimate,
   writeContentEditorDensity,
 } from "./content-editor-density";
@@ -33,6 +35,34 @@ import { ContentEditorWorkspaceUiStore } from "./store/content-editor-workspace-
 describe("content editor density", () => {
   beforeEach(() => {
     window.localStorage.clear();
+  });
+
+  it("shows the # column in Compact and hides it in Comfortable until the user picks", () => {
+    const ui = new ContentEditorWorkspaceUiStore();
+    expect(ui.showSegmentNumbers).toBe(false);
+
+    ui.setDensity("compact");
+    expect(ui.showSegmentNumbers).toBe(true);
+    expect(readContentEditorSegmentNumbers()).toBeNull();
+  });
+
+  it("keeps the # column choice across densities and visits", () => {
+    const ui = new ContentEditorWorkspaceUiStore();
+    ui.setShowSegmentNumbers(true);
+
+    expect(ui.showSegmentNumbers).toBe(true);
+    expect(window.localStorage.getItem(CONTENT_EDITOR_SEGMENT_NUMBERS_STORAGE_KEY)).toBe("true");
+
+    ui.setDensity("compact");
+    ui.setShowSegmentNumbers(false);
+    expect(ui.showSegmentNumbers).toBe(false);
+    expect(new ContentEditorWorkspaceUiStore().showSegmentNumbers).toBe(false);
+  });
+
+  it("ignores a stored # column value it does not know", () => {
+    window.localStorage.setItem(CONTENT_EDITOR_SEGMENT_NUMBERS_STORAGE_KEY, "yes");
+
+    expect(readContentEditorSegmentNumbers()).toBeNull();
   });
 
   it("defaults to Comfortable", () => {

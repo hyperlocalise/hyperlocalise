@@ -26,8 +26,11 @@ import {
 import {
   readContentEditorDensity,
   readContentEditorOneLine,
+  readContentEditorSegmentNumbers,
+  showsContentEditorSegmentNumbers,
   writeContentEditorDensity,
   writeContentEditorOneLine,
+  writeContentEditorSegmentNumbers,
   type ContentEditorDensity,
 } from "@/components/content-editor/workspace/content-editor-density";
 import {
@@ -94,6 +97,11 @@ export class ContentEditorWorkspaceUiStore {
   density: ContentEditorDensity = readContentEditorDensity();
   /** Clip every row but the open one to one line. Follows the account preference. */
   oneLine = readContentEditorOneLine();
+  /**
+   * This browser's choice for the grid's # column, or `null` to follow the density.
+   * Local only until the Layout menu (HL-1048) gives it a home.
+   */
+  segmentNumbersChoice: boolean | null = readContentEditorSegmentNumbers();
   /** Keyboard shortcut strip under the editor is turned off. */
   shortcutHintsHidden = readCatShortcutHintsHidden();
   /** Files whose strings are all hidden are left out of the file tree and picker. */
@@ -181,6 +189,20 @@ export class ContentEditorWorkspaceUiStore {
 
     this.oneLine = oneLine;
     writeContentEditorOneLine(oneLine);
+  }
+
+  /** The grid shows the # (segment number) column. */
+  get showSegmentNumbers(): boolean {
+    return showsContentEditorSegmentNumbers(this.density, this.segmentNumbersChoice);
+  }
+
+  setShowSegmentNumbers(show: boolean) {
+    if (this.segmentNumbersChoice === show) {
+      return;
+    }
+
+    this.segmentNumbersChoice = show;
+    writeContentEditorSegmentNumbers(show);
   }
 
   setShortcutHintsHidden(hidden: boolean) {
