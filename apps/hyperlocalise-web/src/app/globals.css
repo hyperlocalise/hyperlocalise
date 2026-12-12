@@ -1725,6 +1725,7 @@ html,
   --editor-header-py: 0.5rem;
   --editor-header-h: 2.375rem;
   --editor-status-w: 6.5rem;
+  --editor-index-w: 2.75rem;
   --editor-panel-px: 1rem;
   --editor-panel-py: 0.75rem;
   --editor-item-py: 0.625rem;
@@ -1741,6 +1742,7 @@ html,
   --editor-header-py: 0.25rem;
   --editor-header-h: 2rem;
   --editor-status-w: 1.125rem;
+  --editor-index-w: 2.25rem;
   --editor-panel-px: 0.5rem;
   --editor-panel-py: 0.375rem;
   --editor-item-py: 0.25rem;

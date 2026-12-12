@@ -46,6 +46,7 @@ import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
 
 import {
   SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME,
+  SIDE_BY_SIDE_INDEX_AREA_CLASS_NAME,
   SIDE_BY_SIDE_SOURCE_AREA_CLASS_NAME,
   SIDE_BY_SIDE_STATUS_AREA_CLASS_NAME,
   SIDE_BY_SIDE_TARGET_AREA_CLASS_NAME,
@@ -71,20 +72,30 @@ function SideBySideColumnHeader({
   targetLocale,
   showSelection = false,
   compact = false,
+  showSegmentNumbers = false,
 }: {
   sourceLocale?: string;
   targetLocale?: string;
   showSelection?: boolean;
   compact?: boolean;
+  showSegmentNumbers?: boolean;
 }) {
   return (
     <div
       className={cn(
-        sideBySideGridClassName({ compact, selection: showSelection }),
+        sideBySideGridClassName({ compact, selection: showSelection, index: showSegmentNumbers }),
         "shrink-0 border-b border-border bg-muted/30 px-(--editor-cell-px) py-(--editor-header-py) text-xs font-medium tracking-wide text-muted-foreground uppercase",
       )}
     >
       {showSelection ? <span className={SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME} /> : null}
+      {showSegmentNumbers ? (
+        <p className={cn(SIDE_BY_SIDE_INDEX_AREA_CLASS_NAME, "text-end")}>
+          <span aria-hidden="true">#</span>
+          <span className="sr-only">
+            <FormattedMessage {...contentEditorSideBySidePanelMessages.segmentNumberColumn} />
+          </span>
+        </p>
+      ) : null}
       {/* Compact's status column is a dot wide: its name stays for screen readers. */}
       <p
         className={cn(
@@ -351,6 +362,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
         targetLocale={fileContext.targetLocale}
         showSelection={showSelection && Boolean(onToggleSegmentChecked)}
         compact={store.ui.density === "compact"}
+        showSegmentNumbers={store.ui.showSegmentNumbers}
       />
 
       <div className="flex min-h-0 flex-1 flex-col">
@@ -414,6 +426,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
               onNearEnd={onLoadMoreQueue}
               density={store.ui.density}
               oneLine={store.ui.oneLine}
+              showSegmentNumbers={store.ui.showSegmentNumbers}
             />
           </ContentEditorPanelErrorBoundary>
         )}

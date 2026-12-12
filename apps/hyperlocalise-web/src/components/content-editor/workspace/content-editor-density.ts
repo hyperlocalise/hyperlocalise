@@ -31,6 +31,12 @@ export const CONTENT_EDITOR_DENSITY_STORAGE_KEY = "content-editor-density:v1";
 export const CONTENT_EDITOR_ONE_LINE_STORAGE_KEY = "content-editor-one-line:v1";
 
 /**
+ * This browser's choice to show or hide the grid's # (segment number) column. Unset
+ * follows the density: on in Compact, off in Comfortable.
+ */
+export const CONTENT_EDITOR_SEGMENT_NUMBERS_STORAGE_KEY = "content-editor-segment-numbers:v1";
+
+/**
  * Where the "try Compact rows" card was remembered before the guidance store
  * (`density_prompt`), which still counts it as seen.
  */
@@ -88,4 +94,22 @@ export function readContentEditorOneLine(): boolean {
 
 export function writeContentEditorOneLine(oneLine: boolean) {
   writeBrowserLocalStorageItem(CONTENT_EDITOR_ONE_LINE_STORAGE_KEY, String(oneLine));
+}
+
+/** The stored # column choice, or `null` to follow the density. */
+export function readContentEditorSegmentNumbers(): boolean | null {
+  const stored = readBrowserLocalStorageItem(CONTENT_EDITOR_SEGMENT_NUMBERS_STORAGE_KEY);
+  return stored === "true" ? true : stored === "false" ? false : null;
+}
+
+export function writeContentEditorSegmentNumbers(show: boolean) {
+  writeBrowserLocalStorageItem(CONTENT_EDITOR_SEGMENT_NUMBERS_STORAGE_KEY, String(show));
+}
+
+/** Whether the grid shows the # column: the stored choice, else on in Compact only. */
+export function showsContentEditorSegmentNumbers(
+  density: ContentEditorDensity,
+  stored: boolean | null,
+): boolean {
+  return stored ?? density === "compact";
 }

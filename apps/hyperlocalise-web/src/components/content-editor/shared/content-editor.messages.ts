@@ -1740,6 +1740,12 @@ export const contentEditorSideBySidePanelMessages = defineMessages({
     id: "2JTdlEzKQS",
     description: "Placeholder shown in a locked side-by-side row that has no translation",
   },
+  segmentNumberColumn: {
+    defaultMessage: "Segment number",
+    id: "LuhXF4FQ5O",
+    description:
+      "Screen reader name of the # column heading, which shows each segment's number in side-by-side CAT view",
+  },
   statusColumn: {
     defaultMessage: "Status",
     id: "02MXJJxV6e",
