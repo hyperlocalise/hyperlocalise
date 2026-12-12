@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -36,7 +37,9 @@ type sourceFileFilters struct {
 	Offset int
 }
 
-const sourceFileColumns = `f.id, f.source_path, f.branch_name, f.message_format, f.placeholder_patterns,
+// sourceFileColumns reads the file's effective placeholder patterns: its own, or the project's.
+var sourceFileColumns = `f.id, f.source_path, f.branch_name, f.message_format, ` +
+	segmentvalidate.EffectivePlaceholderPatternsSQL("f.placeholder_patterns", "f.project_id") + `,
 	f.segmentation_settings, f.import_settings, f.created_at, f.updated_at`
 
 func scanSourceFile(row rowScanner) (projectSourceFile, error) {

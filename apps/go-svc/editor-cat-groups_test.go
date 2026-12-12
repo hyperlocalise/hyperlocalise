@@ -405,6 +405,30 @@ func TestEditorCatGroupedSaveHonorsFilePlaceholderPatterns(t *testing.T) {
 	require.Equal(t, 1, saved)
 }
 
+func TestEditorCatUsesProjectPlaceholderPatternsUntilFileSetsItsOwn(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	file := mustEditorCatSourceFile(t, scope, "a.json")
+	keyID := mustEditorCatKey(t, scope, file, "token.arg", "Hello [[name]]")
+	_, err := scope.Pool.Exec(t.Context(), `update projects set placeholder_patterns=$2::jsonb where id=$1`, scope.ProjectID, `["\\[\\[\\w+\\]\\]"]`)
+	require.NoError(t, err)
+
+	queue := readGroupedCatQueue(t, api, scope, "sourcePath=a.json")
+	require.Equal(t, []string{`\[\[\w+\]\]`}, queue.PlaceholderPatterns)
+
+	dropped := `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"` + keyID + `","text":"Bonjour","group":{"sourcePath":"a.json","occurrenceIds":["` + keyID + `"]}}`
+	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"), dropped)
+	require.Equal(t, http.StatusUnprocessableEntity, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), "[[name]]")
+
+	// An empty list of the file's own turns the project's patterns off for that file.
+	_, err = scope.Pool.Exec(t.Context(), `update repository_source_files set placeholder_patterns='[]'::jsonb where id=$1`, file)
+	require.NoError(t, err)
+	queue = readGroupedCatQueue(t, api, scope, "sourcePath=a.json")
+	require.Empty(t, queue.PlaceholderPatterns)
+	rec = editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"), dropped)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+}
+
 func TestEditorCatGroupedSaveValidatesEachOccurrenceMaxLength(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "translator")
 	file := mustEditorCatSourceFile(t, scope, "a.json")

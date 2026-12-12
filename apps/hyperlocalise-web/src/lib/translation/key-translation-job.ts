@@ -21,6 +21,7 @@ import {
 } from "@/lib/billing/usage-control";
 import { enqueueAgentTranslationActivities } from "@/lib/activity-log/file-segment-events";
 import { db, schema } from "@/lib/database/client";
+import { effectivePlaceholderPatternsSql } from "@/lib/projects/files/effective-placeholder-patterns";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { isErr } from "@/lib/primitives/result/results";
@@ -745,7 +746,10 @@ export async function translateKeyBatch(input: {
       isHidden: keys.isHidden,
       sourcePath: files.sourcePath,
       messageFormat: files.messageFormat,
-      placeholderPatterns: files.placeholderPatterns,
+      placeholderPatterns: effectivePlaceholderPatternsSql(
+        files.placeholderPatterns,
+        keys.projectId,
+      ),
     })
     .from(keys)
     .leftJoin(files, eq(files.id, keys.repositorySourceFileId))

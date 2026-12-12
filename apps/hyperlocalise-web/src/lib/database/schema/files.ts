@@ -142,11 +142,11 @@ export const repositorySourceFiles = pgTable(
       .default(sql`'{"enabled":false,"template":"default"}'::jsonb`),
     /** Placeholder syntax used by validation: auto, icu, or i18next. */
     messageFormat: text("message_format").$type<MessageFormat>().notNull().default("auto"),
-    /** Custom placeholder regular expressions used by validation and the editor. */
-    placeholderPatterns: jsonb("placeholder_patterns")
-      .$type<string[]>()
-      .notNull()
-      .default(sql`'[]'::jsonb`),
+    /**
+     * The file's own custom placeholder regular expressions, used by validation and the editor.
+     * Null uses the project's `placeholder_patterns`; an empty list turns them off for this file.
+     */
+    placeholderPatterns: jsonb("placeholder_patterns").$type<string[]>(),
     /** Format-specific import filters applied on ingest. */
     importSettings: jsonb("import_settings")
       .$type<RepositorySourceFileImportSettings>()

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/translationorigin"
 	"github.com/jackc/pgx/v5"
@@ -436,7 +437,7 @@ func (api *editorCatAPI) saveTranslation(r *http.Request, actor editorCatActor, 
 		var occurrenceMaxLength *int
 		var occurrencePlaceholderPatterns []string
 		err = tx.QueryRow(r.Context(), `
-            select k.source_text, coalesce(f.source_path, $4), k.max_length, coalesce(f.message_format, 'auto'), f.placeholder_patterns
+            select k.source_text, coalesce(f.source_path, $4), k.max_length, coalesce(f.message_format, 'auto'), `+segmentvalidate.EffectivePlaceholderPatternsSQL("f.placeholder_patterns", "k.project_id")+`
             from project_translation_keys k
             left join repository_source_files f on f.id=k.repository_source_file_id
                 and f.organization_id=k.organization_id and f.project_id=k.project_id

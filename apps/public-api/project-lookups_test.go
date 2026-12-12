@@ -145,6 +145,21 @@ func TestProjectLookupsDatabase(t *testing.T) {
 		require.ErrorIs(t, err, errProjectNotFound)
 	})
 
+	t.Run("source files without their own patterns use the project's", func(t *testing.T) {
+		fileID := f.sourceFile(t, "locales/project-patterns.json")
+		f.exec(t, `UPDATE projects SET placeholder_patterns = '["⟦[A-Z]+\\d+⟧"]'::jsonb WHERE id = $1`, f.project)
+
+		item, err := f.store.getSourceFile(ctx, f.actor, f.project, fileID)
+		require.NoError(t, err)
+		require.Equal(t, []string{`⟦[A-Z]+\d+⟧`}, item.PlaceholderPatterns)
+
+		f.exec(t, `UPDATE repository_source_files SET placeholder_patterns = '[]'::jsonb WHERE id = $1`, fileID)
+		item, err = f.store.getSourceFile(ctx, f.actor, f.project, fileID)
+		require.NoError(t, err)
+		require.Equal(t, []string{}, item.PlaceholderPatterns)
+		f.exec(t, `UPDATE projects SET placeholder_patterns = '[]'::jsonb WHERE id = $1`, f.project)
+	})
+
 	t.Run("content sync and its latest runs", func(t *testing.T) {
 		sync, err := f.store.getProjectContentSync(ctx, f.actor, f.project)
 		require.NoError(t, err)

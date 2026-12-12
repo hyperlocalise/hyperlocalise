@@ -185,6 +185,14 @@ export const projects = pgTable(
       .default(false),
     qaScanLastRunAt: timestamp("qa_scan_last_run_at", { withTimezone: true }),
     /**
+     * Custom placeholder regular expressions every file uses unless it sets its own
+     * (`repository_source_files.placeholder_patterns` is null). See `lib/i18n/placeholder-patterns.ts`.
+     */
+    placeholderPatterns: jsonb("placeholder_patterns")
+      .$type<string[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    /**
      * The icon people picked for the project: an icon or an emoji on a pastel color. Null shows
      * one picked from the project ID. See `lib/projects/project-icon.ts`.
      */
