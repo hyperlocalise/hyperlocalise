@@ -69,6 +69,20 @@ describe("findLocaleProgressRecord", () => {
     });
     expect(findLocaleProgressRecord(records, "fr-FR")).toBeUndefined();
   });
+
+  it("never uses a sibling region's record", () => {
+    const records = { "pt-PT": { translationProgress: 90 }, "es-ES": { translationProgress: 10 } };
+    expect(findLocaleProgressRecord(records, "pt-BR")).toBeUndefined();
+    expect(findLocaleProgressRecord(records, "pt")).toBeUndefined();
+    expect(findLocaleProgressRecord(records, "pt-PT")).toEqual({
+      key: "pt-PT",
+      value: { translationProgress: 90 },
+    });
+    expect(findLocaleProgressRecord({ es: { translationProgress: 5 } }, "es-MX")).toEqual({
+      key: "es",
+      value: { translationProgress: 5 },
+    });
+  });
 });
 
 describe("buildLocaleProgressRow", () => {

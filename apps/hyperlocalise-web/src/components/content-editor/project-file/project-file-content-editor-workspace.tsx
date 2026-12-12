@@ -1667,6 +1667,7 @@ export function ProjectFileContentEditorWorkspace({
 
   const localeProgressQuery = useProjectLocaleProgressQuery(organizationSlug, projectId, {
     enabled: (targetLocales?.length ?? 0) > 1,
+    branch,
   });
   const localeProgress = useMemo(
     () =>

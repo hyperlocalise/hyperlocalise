@@ -113,13 +113,13 @@ func TestLiveLocaleProgressRowsSumsPhraseCounts(t *testing.T) {
 	})
 	require.Len(t, rows, 2)
 	require.Equal(t, "fr", rows[0].Locale)
-	require.Equal(t, 50, rows[0].TranslationProgress)
-	require.Equal(t, 25, rows[0].ApprovalProgress)
+	require.InDelta(t, 50, rows[0].TranslationProgress, 0)
+	require.InDelta(t, 25, rows[0].ApprovalProgress, 0)
 	require.Equal(t, localeProgressCounts{Total: 20, Translated: 10, Approved: 5}, rows[0].Phrases)
 	require.Equal(t, localeProgressCounts{}, rows[0].Words)
 	require.Equal(t, &last, rows[0].LastActivityAt)
 	require.Equal(t, "de", rows[1].Locale)
-	require.Equal(t, 0, rows[1].TranslationProgress)
+	require.Zero(t, rows[1].TranslationProgress)
 	require.Equal(t, localeProgressCounts{}, rows[1].Phrases)
 }
 

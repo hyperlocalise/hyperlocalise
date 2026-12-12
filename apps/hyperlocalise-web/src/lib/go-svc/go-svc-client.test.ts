@@ -144,6 +144,8 @@ describe("GoSvcClient", () => {
         }),
       )
       .mockResolvedValueOnce(Response.json({ files: [] }))
+      .mockResolvedValueOnce(Response.json({ files: [] }))
+      .mockResolvedValueOnce(Response.json({ locales: [] }))
       .mockResolvedValueOnce(Response.json({ files: [] }));
     const client = clientWith(fetchMock);
 
@@ -165,6 +167,8 @@ describe("GoSvcClient", () => {
     });
     await client.project.files("acme", "project/1", { limit: 500, search: "home" });
     await client.project.workspaceFiles("acme", { limit: 100 });
+    await client.project.localeProgress("acme", "project/1", { branch: "feature/a" });
+    await client.project.fileProgress("acme", "project/1", "fr-FR", { branch: " " });
 
     expect(fetchMock.mock.calls[0][0]).toBe(`${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/projects`);
     expect((fetchMock.mock.calls[1][1] as RequestInit).method).toBe("POST");
@@ -191,6 +195,12 @@ describe("GoSvcClient", () => {
     );
     expect(fetchMock.mock.calls[11][0]).toBe(
       `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/workspace-files?limit=100`,
+    );
+    expect(fetchMock.mock.calls[12][0]).toBe(
+      `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/projects/project%2F1/locale-progress?branch=feature%2Fa`,
+    );
+    expect(fetchMock.mock.calls[13][0]).toBe(
+      `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/projects/project%2F1/file-progress?locale=fr-FR`,
     );
   });
 

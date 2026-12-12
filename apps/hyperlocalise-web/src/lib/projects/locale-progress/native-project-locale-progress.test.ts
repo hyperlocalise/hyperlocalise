@@ -52,7 +52,7 @@ describe("listNativeProjectLocaleProgress", () => {
     ).resolves.toEqual([]);
   });
 
-  it("counts approved empty text toward approval but not translation, and appends orphan locales", async () => {
+  it("counts approved empty text toward approval but not translation, and leaves out removed locales", async () => {
     const { organization, project } = await fixture.createStoredProjectFixture();
 
     const [hello, save] = await db
@@ -132,14 +132,88 @@ describe("listNativeProjectLocaleProgress", () => {
         phrases: { total: 2, translated: 0, approved: 0 },
         lastActivityAt: null,
       },
+    ]);
+  });
+
+  it("counts one branch and leaves rejected translations untranslated", async () => {
+    const { organization, project } = await fixture.createStoredProjectFixture();
+
+    const keys = await db
+      .insert(schema.projectTranslationKeys)
+      .values(
+        ["main", "feature"].flatMap((branchName) => [
+          {
+            organizationId: organization.id,
+            projectId: project.id,
+            branchName,
+            key: "buy",
+            sourceText: "Buy",
+            normalizedSourceText: "buy",
+          },
+          {
+            organizationId: organization.id,
+            projectId: project.id,
+            branchName,
+            key: "cancel",
+            sourceText: "Cancel",
+            normalizedSourceText: "cancel",
+          },
+        ]),
+      )
+      .returning();
+    const keyId = (branchName: string, key: string) =>
+      keys.find((row) => row.branchName === branchName && row.key === key)!.id;
+
+    await db.insert(schema.projectTranslations).values([
       {
-        locale: "es-ES",
-        translationProgress: 66.67,
-        approvalProgress: 66.67,
-        words: { total: 3, translated: 2, approved: 2 },
-        phrases: { total: 2, translated: 1, approved: 1 },
-        lastActivityAt: later.toISOString(),
+        organizationId: organization.id,
+        projectId: project.id,
+        translationKeyId: keyId("main", "buy"),
+        targetLocale: "fr-FR",
+        text: "Acheter",
+        status: "approved",
+      },
+      {
+        organizationId: organization.id,
+        projectId: project.id,
+        translationKeyId: keyId("main", "cancel"),
+        targetLocale: "fr-FR",
+        text: "Annuler",
+        status: "rejected",
+      },
+      {
+        organizationId: organization.id,
+        projectId: project.id,
+        translationKeyId: keyId("feature", "buy"),
+        targetLocale: "fr-FR",
+        text: "Acheter",
+        status: "approved",
+      },
+      {
+        organizationId: organization.id,
+        projectId: project.id,
+        translationKeyId: keyId("feature", "cancel"),
+        targetLocale: "fr-FR",
+        text: "Annuler",
+        status: "approved",
       },
     ]);
+
+    const [mainRow] = await listNativeProjectLocaleProgress({
+      organizationId: organization.id,
+      projectId: project.id,
+      targetLocales: ["fr-FR"],
+    });
+    expect(mainRow?.phrases).toEqual({ total: 2, translated: 1, approved: 1 });
+    expect(mainRow?.translationProgress).toBe(50);
+
+    const [featureRow] = await listNativeProjectLocaleProgress({
+      organizationId: organization.id,
+      projectId: project.id,
+      targetLocales: ["fr-FR"],
+      branchName: "feature",
+    });
+    expect(featureRow?.phrases).toEqual({ total: 2, translated: 2, approved: 2 });
+    expect(featureRow?.translationProgress).toBe(100);
   });
 });

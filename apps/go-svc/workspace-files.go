@@ -107,7 +107,7 @@ func (api *projectAPI) workspaceFiles(ctx context.Context, actor projectActor, q
 				and ($4 = '' or p.id = $4)
 		),
 		ranked as (
-			select v.id as version_id, v.project_id, v.source_path, v.source_hash, v.commit_sha,
+			select v.id as version_id, v.project_id, v.repository_source_file_id, v.source_path, v.source_hash, v.commit_sha,
 				v.workflow_run_id, v.created_at as uploaded_at, v.stored_file_id,
 				v.ingest_state, v.ingest_error,
 				f.metadata, f.filename, f.byte_size,
@@ -139,22 +139,6 @@ func (api *projectAPI) workspaceFiles(ctx context.Context, actor projectActor, q
 			join selected s on s.version_id = d.source_file_version_id
 			where j.organization_id = $1 and j.project_id = s.project_id
 			order by d.source_file_version_id, j.created_at desc, j.id desc
-		),
-		latest_locale_jobs as (
-			select distinct on (d.source_file_version_id, locale.value)
-				d.source_file_version_id, locale.value as locale, j.status
-			from translation_job_details d
-			join jobs j on j.id = d.job_id
-			join selected s on s.version_id = d.source_file_version_id
-			cross join lateral jsonb_array_elements_text(
-				case
-					when jsonb_typeof(j.input_payload->'targetLocales') = 'array'
-					then j.input_payload->'targetLocales'
-					else '[]'::jsonb
-				end
-			) locale(value)
-			where j.organization_id = $1 and j.project_id = s.project_id
-			order by d.source_file_version_id, locale.value, j.created_at desc, j.id desc
 		)
 		select coalesce(jsonb_agg(
 			jsonb_build_object(
@@ -182,24 +166,7 @@ func (api *projectAPI) workspaceFiles(ctx context.Context, actor projectActor, q
 			) || case
 				when jsonb_array_length(p.target_locales) = 0 then '{}'::jsonb
 				else jsonb_build_object(
-					'localeReadiness', (
-						select jsonb_object_agg(locale.value, coalesce(
-							case lj.status
-								when 'succeeded' then 'ready'
-								when 'waiting_for_review' then 'needs_review'
-								when 'failed' then 'stale'
-								when 'cancelled' then 'stale'
-								when 'queued' then 'in_progress'
-								when 'running' then 'in_progress'
-								else 'missing'
-							end,
-							'missing'
-						))
-						from jsonb_array_elements_text(p.target_locales) locale(value)
-						left join latest_locale_jobs lj
-							on lj.source_file_version_id = s.version_id
-							and lj.locale = locale.value
-					)
+					'localeReadiness', ` + nativeFileLocaleReadinessSQL("s.repository_source_file_id", "p.target_locales", "$1", "p.id") + `
 				)
 			end
 			order by p.name, s.source_path

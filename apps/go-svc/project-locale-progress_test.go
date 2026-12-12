@@ -45,7 +45,7 @@ func TestLocaleProgressHandler(t *testing.T) {
 				{
 					"locale": "fr-FR",
 					"translationProgress": 100,
-					"approvalProgress": 67,
+					"approvalProgress": 66.67,
 					"words": {"total": 3, "translated": 3, "approved": 2},
 					"phrases": {"total": 2, "translated": 2, "approved": 1},
 					"lastActivityAt": "`+now.Format("2006-01-02T15:04:05.000Z")+`"
@@ -147,27 +147,93 @@ func TestLocaleProgressHandler(t *testing.T) {
 		require.Equal(t, 1, body.Locales[2].Phrases.Translated)
 	})
 
-	t.Run("appends locales seen only in translations, sorted, after target locales", func(t *testing.T) {
+	t.Run("lists only configured target locales, leaving removed ones out", func(t *testing.T) {
 		api, scope := projectTestAPI(t)
-		_, err := scope.Pool.Exec(t.Context(), `update projects set target_locales='["fr-FR"]'::jsonb where id=$1`, scope.ProjectID)
+		_, err := scope.Pool.Exec(t.Context(), `update projects set target_locales='["fr-FR","pt-BR"]'::jsonb where id=$1`, scope.ProjectID)
 		require.NoError(t, err)
 		key := mustProjectTranslationKey(t, api, scope.OrganizationID, scope.ProjectID, "cta.buy", "Buy now")
 		mustProjectTranslation(t, api, scope.OrganizationID, scope.ProjectID, key, "it-IT", "Compra ora", "approved", time.Now())
-		mustProjectTranslation(t, api, scope.OrganizationID, scope.ProjectID, key, "de-DE", "Jetzt kaufen", "approved", time.Now())
+		mustProjectTranslation(t, api, scope.OrganizationID, scope.ProjectID, key, "pt-PT", "Comprar agora", "approved", time.Now())
 
 		rec := projectRequest(api, scope, scope.OrgPath("/projects/"+scope.ProjectID+"/locale-progress"))
 		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 
 		var body struct {
 			Locales []struct {
-				Locale string `json:"locale"`
+				Locale              string  `json:"locale"`
+				TranslationProgress float64 `json:"translationProgress"`
 			} `json:"locales"`
 		}
 		require.NoError(t, unmarshalBody(rec.Body.Bytes(), &body))
-		require.Len(t, body.Locales, 3)
+		require.Len(t, body.Locales, 2)
 		require.Equal(t, "fr-FR", body.Locales[0].Locale)
-		require.Equal(t, "de-DE", body.Locales[1].Locale)
-		require.Equal(t, "it-IT", body.Locales[2].Locale)
+		require.Equal(t, "pt-BR", body.Locales[1].Locale)
+		// pt-PT's translations never stand in for pt-BR.
+		require.Zero(t, body.Locales[1].TranslationProgress)
+	})
+
+	t.Run("counts only the default branch unless a branch is requested", func(t *testing.T) {
+		api, scope := projectTestAPI(t)
+		_, err := scope.Pool.Exec(t.Context(), `update projects set target_locales='["fr-FR"]'::jsonb where id=$1`, scope.ProjectID)
+		require.NoError(t, err)
+
+		mainFile := mustEditorCatSourceFile(t, scope, "home.json")
+		mainBuy := mustEditorCatKey(t, scope, mainFile, "cta.buy", "Buy now")
+		mustEditorCatKey(t, scope, mainFile, "cta.cancel", "Cancel")
+		mustEditorCatTranslation(t, scope, mainBuy, "fr-FR", "Acheter maintenant", "approved")
+
+		// A branch clones the keys and translations; it then translates the rest.
+		branchFile := mustEditorCatSourceFileOnBranch(t, scope, "home.json", "feature")
+		branchBuy := mustEditorCatBranchKey(t, scope, branchFile, "feature", "cta.buy", "Buy now")
+		branchCancel := mustEditorCatBranchKey(t, scope, branchFile, "feature", "cta.cancel", "Cancel")
+		mustEditorCatTranslation(t, scope, branchBuy, "fr-FR", "Acheter maintenant", "approved")
+		mustEditorCatTranslation(t, scope, branchCancel, "fr-FR", "Annuler", "approved")
+
+		type progressBody struct {
+			Locales []struct {
+				Phrases localeProgressCounts `json:"phrases"`
+			} `json:"locales"`
+		}
+		read := func(path string) progressBody {
+			rec := projectRequest(api, scope, scope.OrgPath(path))
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+			var body progressBody
+			require.NoError(t, unmarshalBody(rec.Body.Bytes(), &body))
+			require.Len(t, body.Locales, 1)
+			return body
+		}
+
+		mainProgress := read("/projects/" + scope.ProjectID + "/locale-progress")
+		require.Equal(t, localeProgressCounts{Total: 2, Translated: 1, Approved: 1}, mainProgress.Locales[0].Phrases)
+
+		branchProgress := read("/projects/" + scope.ProjectID + "/locale-progress?branch=feature")
+		require.Equal(t, localeProgressCounts{Total: 2, Translated: 2, Approved: 2}, branchProgress.Locales[0].Phrases)
+
+		rec := projectRequest(api, scope, scope.OrgPath("/projects/"+scope.ProjectID+"/locale-progress?branch="))
+		require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
+	})
+
+	t.Run("does not count rejected translations as translated", func(t *testing.T) {
+		api, scope := projectTestAPI(t)
+		_, err := scope.Pool.Exec(t.Context(), `update projects set target_locales='["fr-FR"]'::jsonb where id=$1`, scope.ProjectID)
+		require.NoError(t, err)
+		buy := mustProjectTranslationKey(t, api, scope.OrganizationID, scope.ProjectID, "cta.buy", "Buy")
+		cancel := mustProjectTranslationKey(t, api, scope.OrganizationID, scope.ProjectID, "cta.cancel", "Cancel")
+		mustProjectTranslation(t, api, scope.OrganizationID, scope.ProjectID, buy, "fr-FR", "Acheter", "approved", time.Now())
+		mustProjectTranslation(t, api, scope.OrganizationID, scope.ProjectID, cancel, "fr-FR", "Annuler", "rejected", time.Now())
+
+		rec := projectRequest(api, scope, scope.OrgPath("/projects/"+scope.ProjectID+"/locale-progress"))
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body struct {
+			Locales []struct {
+				TranslationProgress float64              `json:"translationProgress"`
+				Phrases             localeProgressCounts `json:"phrases"`
+			} `json:"locales"`
+		}
+		require.NoError(t, unmarshalBody(rec.Body.Bytes(), &body))
+		require.Len(t, body.Locales, 1)
+		require.Equal(t, localeProgressCounts{Total: 2, Translated: 1, Approved: 1}, body.Locales[0].Phrases)
+		require.InDelta(t, 50, body.Locales[0].TranslationProgress, 0)
 	})
 
 	t.Run("returns an empty list for a project with no target locales or translations", func(t *testing.T) {
@@ -220,20 +286,23 @@ func TestProgressPercent(t *testing.T) {
 	for _, tc := range []struct {
 		name             string
 		completed, total int
-		want             int
+		want             float64
 	}{
 		{name: "zero total", completed: 5, total: 0, want: 0},
 		{name: "negative total", completed: 5, total: -1, want: 0},
 		{name: "empty progress", completed: 0, total: 10, want: 0},
-		{name: "half rounds nearest", completed: 1, total: 2, want: 50},
-		{name: "one third rounds nearest", completed: 1, total: 3, want: 33},
-		{name: "two thirds rounds nearest", completed: 2, total: 3, want: 67},
+		{name: "half", completed: 1, total: 2, want: 50},
+		{name: "one third keeps two decimals", completed: 1, total: 3, want: 33.33},
+		{name: "two thirds keeps two decimals", completed: 2, total: 3, want: 66.67},
+		{name: "99.5 percent is not 100", completed: 199, total: 200, want: 99.5},
+		{name: "almost complete stays below 100", completed: 99999, total: 100000, want: 99.99},
+		{name: "barely started stays above 0", completed: 1, total: 100000, want: 0.01},
 		{name: "complete", completed: 10, total: 10, want: 100},
 		{name: "over complete clamps", completed: 15, total: 10, want: 100},
 		{name: "negative completed clamps", completed: -3, total: 10, want: 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			require.Equal(t, tc.want, progressPercent(tc.completed, tc.total))
+			require.InDelta(t, tc.want, progressPercent(tc.completed, tc.total), 1e-9)
 		})
 	}
 }
@@ -251,14 +320,14 @@ func TestBuildLocaleProgressRowUsesWordTotals(t *testing.T) {
 	require.Equal(t, "fr-FR", row.Locale)
 	require.Equal(t, localeProgressCounts{Total: 3, Translated: 1, Approved: 2}, row.Words)
 	require.Equal(t, localeProgressCounts{Total: 10, Translated: 3, Approved: 4}, row.Phrases)
-	require.Equal(t, 33, row.TranslationProgress)
-	require.Equal(t, 67, row.ApprovalProgress)
+	require.InDelta(t, 33.33, row.TranslationProgress, 1e-9)
+	require.InDelta(t, 66.67, row.ApprovalProgress, 1e-9)
 	require.NotNil(t, row.LastActivityAt)
 	require.Equal(t, "2026-09-28T12:00:00.000Z", *row.LastActivityAt)
 
 	empty := buildLocaleProgressRow("de-DE", nil, 0, 0)
-	require.Equal(t, 0, empty.TranslationProgress)
-	require.Equal(t, 0, empty.ApprovalProgress)
+	require.Zero(t, empty.TranslationProgress)
+	require.Zero(t, empty.ApprovalProgress)
 	require.Nil(t, empty.LastActivityAt)
 }
 

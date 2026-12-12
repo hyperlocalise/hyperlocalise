@@ -570,22 +570,6 @@ func (api *projectAPI) files(ctx context.Context, actor projectActor, projectID 
 			where j.organization_id = $2 and j.project_id = $1
 			order by d.source_file_version_id, j.created_at desc, j.id desc
 		),
-		latest_locale_jobs as (
-			select distinct on (d.source_file_version_id, locale.value)
-				d.source_file_version_id, locale.value as locale, j.status
-			from translation_job_details d
-			join jobs j on j.id = d.job_id
-			join selected s on s.version_id = d.source_file_version_id
-			cross join lateral jsonb_array_elements_text(
-				case
-					when jsonb_typeof(j.input_payload->'targetLocales') = 'array'
-					then j.input_payload->'targetLocales'
-					else '[]'::jsonb
-				end
-			) locale(value)
-			where j.organization_id = $2 and j.project_id = $1
-			order by d.source_file_version_id, locale.value, j.created_at desc, j.id desc
-		),
 		hidden_files as (
 			select k.repository_source_file_id
 			from project_translation_keys k
@@ -625,24 +609,7 @@ func (api *projectAPI) files(ctx context.Context, actor projectActor, projectID 
 					) || case
 						when jsonb_array_length(p.target_locales) = 0 then '{}'::jsonb
 						else jsonb_build_object(
-							'localeReadiness', (
-								select jsonb_object_agg(locale.value, coalesce(
-									case lj.status
-										when 'succeeded' then 'ready'
-										when 'waiting_for_review' then 'needs_review'
-										when 'failed' then 'stale'
-										when 'cancelled' then 'stale'
-										when 'queued' then 'in_progress'
-										when 'running' then 'in_progress'
-										else 'missing'
-									end,
-									'missing'
-								))
-								from jsonb_array_elements_text(p.target_locales) locale(value)
-								left join latest_locale_jobs lj
-									on lj.source_file_version_id = s.version_id
-									and lj.locale = locale.value
-							)
+							'localeReadiness', ` + nativeFileLocaleReadinessSQL("s.repository_source_file_id", "p.target_locales", "$2", "$1") + `
 						)
 					end
 					order by s.source_path

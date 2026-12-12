@@ -23,11 +23,12 @@ import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resour
 export function useProjectLocaleProgressQuery(
   organizationSlug: string,
   projectId: string,
-  options?: { enabled?: boolean },
+  options?: { enabled?: boolean; branch?: string | null },
 ) {
   const { client: goSvcClient } = useGoSvcClient();
+  const branch = options?.branch?.trim() || null;
   return useQuery({
-    queryKey: ["project-locale-progress", organizationSlug, projectId],
+    queryKey: ["project-locale-progress", organizationSlug, projectId, branch],
     enabled: options?.enabled ?? true,
     queryFn: async () => {
       if (parseProviderProjectId(projectId)) {
@@ -44,7 +45,9 @@ export function useProjectLocaleProgressQuery(
       }
 
       try {
-        const body = await goSvcClient.project.localeProgress(organizationSlug, projectId);
+        const body = await goSvcClient.project.localeProgress(organizationSlug, projectId, {
+          branch,
+        });
         return body.locales;
       } catch (error) {
         throw new Error(goSvcErrorMessage(error, "Failed to load locale progress"), {
