@@ -694,7 +694,7 @@ Send the same `x-api-key`. These routes wrap the native workspace memory the own
 
 Permission: `memories:read`
 
-Returns TMX 1.4 bytes (`application/x-tmx+xml`). Pass `format=csv` for the Hyperlocalise row layout. Optional `sourceLocale` and `targetLocale` filter to one language pair.
+Returns TMX 1.4 bytes (`application/x-tmx+xml`). Pass `format=csv` for the Hyperlocalise row layout. Optional `sourceLocale` and `targetLocale` filter to one language pair. Only approved entries are exported unless `reviewStatus` is `pending`, `rejected`, or `all`; TMX marks entries that are not approved with an `x-review-status` prop.
 
 ```bash
 curl --fail-with-body "https://public-api.hyperlocalise.com/v1/translation-memories/$MEMORY_ID/entries/export?format=tmx" \
@@ -717,7 +717,7 @@ JSON body. Inline TMX (or CSV) is applied immediately.
 }
 ```
 
-`201` includes `imported`, `skipped`, and the import report. Units with a stable `tuid` upsert.
+`201` includes `imported`, `skipped`, and the import report. Units with a stable `tuid` upsert. Optional `reviewStatus` (`pending`, the default, or `approved`) sets the status of imported entries. Optional `conflictMode` (`add`, the default, or `overwrite`) decides whether a unit whose source the memory already has is skipped or replaces that entry.
 
 Large files can use `POST .../entries/import/uploads` to receive a signed upload URL, then `POST .../entries/import` with `attemptId` to apply. `GET .../import-attempts/{attemptId}` and `GET .../import-attempts/{attemptId}/download` read the attempt and its source file (`memories:read`).
 

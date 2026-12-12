@@ -12,14 +12,16 @@ Native workspace **translation memories** support interchange through Platform. 
 | **TMX** | Yes | Yes |
 | **CSV** | Yes | Yes |
 
-**TMX** is TMX 1.4 with inline codes, `tuid` upsert, and locale-pair variants. **CSV** uses a Hyperlocalise row layout (header row with `source_locale`, `target_locale`, `source_text`, `target_text`, `match_score`). The importer also accepts locale-matrix CSV (locale codes as column headers).
+**TMX** is TMX 1.4 with inline codes, `tuid` upsert, and locale-pair variants. TMX files keep each unit's creation and change dates (`creationdate`, `changedate`), authors (`creationid`, `changeid`), and context (`x-context` prop). A unit's own `srclang` overrides the header, so files that mix source languages (header `srclang="*all*"`) import correctly. **CSV** uses a Hyperlocalise row layout (header row with `source_locale`, `target_locale`, `source_text`, `target_text`, `match_score`). The importer also accepts locale-matrix CSV (locale codes as column headers).
 
 ## Import in Platform
 
 You can upload a **TMX** or **CSV** file when you create a workspace memory, or import into an existing memory you can edit.
 
 1. Open **Translation Memories**.
-2. Choose **Import TMX or CSV** (or **Create memory** and attach a file), or open a memory and choose **Import**.
+2. Choose **Import TMX or CSV** (or **Create memory** and attach a file), or open a memory and choose **Import**. When you import into an existing memory, choose:
+   - **Imported entries**: **Need review** (default) or **Approved**. A unit whose file marks it pending or rejected (`x-review-status` prop) keeps that stricter status.
+   - **When an entry already exists**: **Keep existing** (default) skips units whose source the memory already has, unless the unit's `tuid` identifies that entry. **Overwrite** replaces the existing translation. Overwritten entries get the import's review status again. With **Keep existing**, each unit skipped because the memory has a different translation of its source is listed as a `source_exists_with_different_translation` warning in the import report, so you can re-import with **Overwrite**.
 3. The import runs a background **preview** and opens a report with counts, sample entries, and diagnostics.
 4. Review the report, then choose **Import entries** to write the segments into the memory. Until you confirm, nothing is applied.
 5. If the report shows a size or entry limit, split the file into smaller batches and import each batch separately.
@@ -39,7 +41,8 @@ The workspace uses the most recently updated TMS credential; the request must na
 
 1. Open the memory and choose **Export**.
 2. Select **TMX** or **CSV**.
-3. Either download **all locales** or pick a **source** and **target** locale pair to filter the file.
+3. Choose **Approved only** (default) or **All, with status**. With all statuses, TMX files mark entries that are not approved with an `x-review-status` prop, so a re-import keeps them out of approved memory.
+4. Either download **all locales** or pick a **source** and **target** locale pair to filter the file.
 
 ## Public API
 
@@ -50,7 +53,7 @@ TMX (and CSV) import and export are available with a personal access token on `h
 | GET | `/v1/translation-memories/{memoryId}/entries/export?format=tmx` | `memories:read` |
 | POST | `/v1/translation-memories/{memoryId}/entries/import` | `memories:write` |
 
-The import body is JSON with `format` (`tmx` or `csv`) and `content`. See [Files and translation jobs API](/platform/api#translation-memories).
+The import body is JSON with `format` (`tmx` or `csv`) and `content`, plus optional `reviewStatus` (`pending`, the default, or `approved`) and `conflictMode` (`add`, the default, or `overwrite`). Exports include approved entries only; pass `reviewStatus=pending`, `rejected`, or `all` for others. See [Files and translation jobs API](/platform/api#translation-memories).
 
 ### List TMS memories and import from TMS
 

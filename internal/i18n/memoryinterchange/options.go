@@ -1,0 +1,238 @@
+package memoryinterchange
+
+import (
+	"encoding/json"
+	"fmt"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Memory entry review statuses (memory_entries.review_status).
+const (
+	REVIEW_STATUS_APPROVED = "approved"
+	REVIEW_STATUS_PENDING  = "pending"
+	REVIEW_STATUS_REJECTED = "rejected"
+)
+
+// Import conflict modes: what an import does with a unit whose source an existing entry
+// already holds.
+const (
+	// IMPORT_CONFLICT_MODE_ADD keeps the existing entry and skips the unit. Units that match an
+	// entry by external key (TMX tuid) still update it.
+	IMPORT_CONFLICT_MODE_ADD = "add"
+	// IMPORT_CONFLICT_MODE_OVERWRITE replaces the existing entry's translation with the unit's.
+	IMPORT_CONFLICT_MODE_OVERWRITE = "overwrite"
+)
+
+// EXPORT_REVIEW_STATUS_ALL exports entries of every review status.
+const EXPORT_REVIEW_STATUS_ALL = "all"
+
+// Metadata keys an import writes on memory_entries.metadata. context matches the key the entry
+// detail view reads; the external* keys keep the source tool's dates and authors.
+const (
+	METADATA_CONTEXT_KEY             = "context"
+	METADATA_EXTERNAL_CREATED_AT_KEY = "externalCreatedAt"
+	METADATA_EXTERNAL_UPDATED_AT_KEY = "externalUpdatedAt"
+	METADATA_EXTERNAL_CREATED_BY_KEY = "externalCreatedBy"
+	METADATA_EXTERNAL_UPDATED_BY_KEY = "externalUpdatedBy"
+)
+
+// ImportOptions are the per-import choices a caller makes.
+type ImportOptions struct {
+	// ReviewStatus is the status imported entries get. A unit's own x-review-status prop can
+	// only make it stricter (see StatusFor).
+	ReviewStatus string
+	// ConflictMode is IMPORT_CONFLICT_MODE_ADD or IMPORT_CONFLICT_MODE_OVERWRITE.
+	ConflictMode string
+}
+
+// DefaultImportOptions marks imported entries for review and never replaces existing ones:
+// a file from an unknown origin should not become approved memory or clobber reviewed text.
+func DefaultImportOptions() ImportOptions {
+	return ImportOptions{ReviewStatus: REVIEW_STATUS_PENDING, ConflictMode: IMPORT_CONFLICT_MODE_ADD}
+}
+
+// ParseImportOptions validates the raw option values. Empty values take the defaults.
+func ParseImportOptions(reviewStatus, conflictMode string) (ImportOptions, error) {
+	options := DefaultImportOptions()
+	switch status := strings.ToLower(strings.TrimSpace(reviewStatus)); status {
+	case "":
+	case REVIEW_STATUS_APPROVED, REVIEW_STATUS_PENDING:
+		options.ReviewStatus = status
+	case "needs_review":
+		options.ReviewStatus = REVIEW_STATUS_PENDING
+	default:
+		return ImportOptions{}, fmt.Errorf("import review status %q is not supported", reviewStatus)
+	}
+	switch mode := strings.ToLower(strings.TrimSpace(conflictMode)); mode {
+	case "":
+	case IMPORT_CONFLICT_MODE_ADD, IMPORT_CONFLICT_MODE_OVERWRITE:
+		options.ConflictMode = mode
+	default:
+		return ImportOptions{}, fmt.Errorf("import conflict mode %q is not supported", conflictMode)
+	}
+	return options, nil
+}
+
+// Overwrite reports whether existing entries with the same source are replaced.
+func (o ImportOptions) Overwrite() bool {
+	return o.ConflictMode == IMPORT_CONFLICT_MODE_OVERWRITE
+}
+
+func reviewStatusRank(status string) int {
+	switch status {
+	case REVIEW_STATUS_REJECTED:
+		return 2
+	case REVIEW_STATUS_PENDING:
+		return 1
+	default:
+		return 0
+	}
+}
+
+// StatusFor returns the review status to store for a candidate: the import's status, or the
+// unit's own status when that is stricter. A file can mark a unit rejected or pending, but it
+// cannot approve a unit the importer chose to review.
+func (o ImportOptions) StatusFor(candidate Candidate) string {
+	status := o.ReviewStatus
+	if status == "" {
+		status = REVIEW_STATUS_PENDING
+	}
+	if reviewStatusRank(candidate.ReviewStatus) > reviewStatusRank(status) {
+		return candidate.ReviewStatus
+	}
+	return status
+}
+
+// ImportMetadataJSON returns the metadata a candidate adds to its entry: its context and the
+// source tool's dates and authors. It is "{}" when the candidate has none.
+func ImportMetadataJSON(candidate Candidate) []byte {
+	metadata := map[string]string{}
+	if value := strings.TrimSpace(candidate.Context); value != "" {
+		metadata[METADATA_CONTEXT_KEY] = value
+	}
+	if candidate.CreatedAt != nil {
+		metadata[METADATA_EXTERNAL_CREATED_AT_KEY] = candidate.CreatedAt.UTC().Format(time.RFC3339)
+	}
+	if candidate.ChangedAt != nil {
+		metadata[METADATA_EXTERNAL_UPDATED_AT_KEY] = candidate.ChangedAt.UTC().Format(time.RFC3339)
+	}
+	if value := strings.TrimSpace(candidate.CreatedBy); value != "" {
+		metadata[METADATA_EXTERNAL_CREATED_BY_KEY] = value
+	}
+	if value := strings.TrimSpace(candidate.ChangedBy); value != "" {
+		metadata[METADATA_EXTERNAL_UPDATED_BY_KEY] = value
+	}
+	encoded, err := json.Marshal(metadata)
+	if err != nil {
+		return []byte("{}")
+	}
+	return encoded
+}
+
+// ExportFilter selects the entries an export writes.
+type ExportFilter struct {
+	SourceLocale string
+	TargetLocale string
+	// ReviewStatus is approved, pending, rejected, or "" for every status.
+	ReviewStatus string
+}
+
+// ParseExportReviewStatus validates an export's reviewStatus option. Empty means approved only,
+// so drafts and rejected entries never leave in an export by default; "all" returns "".
+func ParseExportReviewStatus(raw string) (string, error) {
+	switch status := strings.ToLower(strings.TrimSpace(raw)); status {
+	case "":
+		return REVIEW_STATUS_APPROVED, nil
+	case EXPORT_REVIEW_STATUS_ALL:
+		return "", nil
+	case REVIEW_STATUS_APPROVED, REVIEW_STATUS_PENDING, REVIEW_STATUS_REJECTED:
+		return status, nil
+	default:
+		return "", fmt.Errorf("export review status %q is not supported", raw)
+	}
+}
+
+// ExportQuery returns the SQL and arguments that list a memory's entries for export, oldest
+// first. Scan each row with ScanExportRow.
+func ExportQuery(memoryID string, filter ExportFilter) (string, []any) {
+	where := `e.memory_id=$1`
+	args := []any{memoryID}
+	if filter.SourceLocale != "" {
+		args = append(args, filter.SourceLocale)
+		where += ` and e.source_locale=$` + strconv.Itoa(len(args))
+	}
+	if filter.TargetLocale != "" {
+		args = append(args, filter.TargetLocale)
+		where += ` and e.target_locale=$` + strconv.Itoa(len(args))
+	}
+	if filter.ReviewStatus != "" {
+		args = append(args, filter.ReviewStatus)
+		where += ` and e.review_status=$` + strconv.Itoa(len(args))
+	}
+	return `select e.source_locale, e.target_locale, e.source_text, e.target_text, e.match_score, e.external_key,
+		e.review_status, e.metadata, e.created_at, e.updated_at,
+		coalesce(nullif(trim(concat(coalesce(cu.first_name,''),' ',coalesce(cu.last_name,''))),''), cu.email, ''),
+		coalesce(nullif(trim(concat(coalesce(mu.first_name,''),' ',coalesce(mu.last_name,''))),''), mu.email, '')
+		from memory_entries e
+		left join users cu on cu.id=e.created_by_user_id
+		left join users mu on mu.id=e.modified_by_user_id
+		where ` + where + ` order by e.created_at asc, e.id asc`, args
+}
+
+// RowScanner is the Scan method of a database row.
+type RowScanner interface {
+	Scan(dest ...any) error
+}
+
+// ScanExportRow reads one ExportQuery row. Dates and authors recorded from an imported file
+// win over the database's, so a round trip keeps the original tool's metadata.
+func ScanExportRow(row RowScanner) (Candidate, error) {
+	var candidate Candidate
+	var metadata []byte
+	var createdAt, updatedAt time.Time
+	var createdBy, changedBy string
+	if err := row.Scan(
+		&candidate.SourceLocale, &candidate.TargetLocale, &candidate.SourceText, &candidate.TargetText,
+		&candidate.MatchScore, &candidate.ExternalKey, &candidate.ReviewStatus, &metadata,
+		&createdAt, &updatedAt, &createdBy, &changedBy,
+	); err != nil {
+		return Candidate{}, err
+	}
+	applyExportMetadata(&candidate, metadata, createdAt, updatedAt, createdBy, changedBy)
+	return candidate, nil
+}
+
+func applyExportMetadata(candidate *Candidate, raw []byte, createdAt, updatedAt time.Time, createdBy, changedBy string) {
+	var metadata map[string]any
+	_ = json.Unmarshal(raw, &metadata)
+	text := func(key string) string {
+		value, _ := metadata[key].(string)
+		return strings.TrimSpace(value)
+	}
+	date := func(key string, fallback time.Time) *time.Time {
+		if parsed, err := time.Parse(time.RFC3339, text(key)); err == nil {
+			utc := parsed.UTC()
+			return &utc
+		}
+		if fallback.IsZero() {
+			return nil
+		}
+		utc := fallback.UTC()
+		return &utc
+	}
+	firstNonEmpty := func(values ...string) string {
+		for _, value := range values {
+			if value != "" {
+				return value
+			}
+		}
+		return ""
+	}
+	candidate.Context = text(METADATA_CONTEXT_KEY)
+	candidate.CreatedAt = date(METADATA_EXTERNAL_CREATED_AT_KEY, createdAt)
+	candidate.ChangedAt = date(METADATA_EXTERNAL_UPDATED_AT_KEY, updatedAt)
+	candidate.CreatedBy = firstNonEmpty(text(METADATA_EXTERNAL_CREATED_BY_KEY), strings.TrimSpace(createdBy))
+	candidate.ChangedBy = firstNonEmpty(text(METADATA_EXTERNAL_UPDATED_BY_KEY), strings.TrimSpace(changedBy))
+}

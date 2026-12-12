@@ -1,5 +1,7 @@
 package editor_export
 
+import "time"
+
 // Row is one CAT filtered-export segment.
 type Row struct {
 	Key          string `json:"key"`
@@ -15,4 +17,20 @@ type Row struct {
 	// delimiters) to the tag it stands for, such as <a href="/terms">. Exports show these tags;
 	// a placeholder missing here is shown by its name.
 	InlineTags map[string]string `json:"inlineTags,omitempty"`
+	// TMX carries translation-memory metadata written as TMX attributes and props. Only the TMX
+	// writer reads it; CAT exports leave it nil.
+	TMX *TMXUnitMetadata `json:"-"`
+}
+
+// TMXUnitMetadata is the per-unit metadata a TMX 1.4 <tu> can carry.
+type TMXUnitMetadata struct {
+	CreatedAt time.Time
+	ChangedAt time.Time
+	// CreatedBy and ChangedBy are written as creationid and changeid.
+	CreatedBy string
+	ChangedBy string
+	// Context is written as an x-context prop.
+	Context string
+	// ReviewStatus is written as an x-review-status prop when set.
+	ReviewStatus string
 }

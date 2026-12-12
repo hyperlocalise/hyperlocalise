@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmsauth"
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmscatalog"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/jackc/pgx/v5"
 )
@@ -429,7 +430,12 @@ func (api *memoryAPI) runMemoryTMSImport(ctx context.Context, conn tmsConnection
 		fail("tms_export_store_failed", "Could not store the exported translation memory")
 		return
 	}
-	options, _ := json.Marshal(map[string]any{"maxUnits": nil, "mode": "apply"})
+	// A TMS memory is a known origin: its entries are the provider's stored translations, so
+	// the copy keeps them approved. Existing entries are kept (add mode).
+	options, _ := json.Marshal(map[string]any{
+		"maxUnits": nil, "mode": "apply",
+		"reviewStatus": memoryinterchange.REVIEW_STATUS_APPROVED, "conflictMode": memoryinterchange.IMPORT_CONFLICT_MODE_ADD,
+	})
 	updated, err := api.pool.Exec(ctx, `update memory_import_attempts set options=$2::jsonb, status='queued', source_byte_size=$3 where id=$1 and status='upload_pending'`, attemptID, options, int32(len(export.Content)))
 	if err != nil || updated.RowsAffected() == 0 {
 		slog.Error("tms_memory_import_queue_failed", "attempt_id", attemptID, "error", err)

@@ -128,4 +128,53 @@ export const tmImportExportPanelMessages = defineMessages({
     id: "wqZ58St0W3",
     description: "Fallback error when translation memory export fails",
   },
+  importReviewStatusLabel: {
+    defaultMessage: "Imported entries",
+    id: "g30eXQrWJQ",
+    description: "Label for choosing the review status translation memory import gives new entries",
+  },
+  importReviewStatusPending: {
+    defaultMessage: "Need review",
+    id: "22y8hufwew",
+    description: "Import option: imported translation memory entries wait for review",
+  },
+  importReviewStatusApproved: {
+    defaultMessage: "Approved",
+    id: "NdqFRvhEpU",
+    description: "Import option: imported translation memory entries are approved",
+  },
+  importConflictModeLabel: {
+    defaultMessage: "When an entry already exists",
+    id: "kKwbvRCuTC",
+    description:
+      "Label for choosing what a translation memory import does with entries whose source already exists",
+  },
+  importConflictModeAdd: {
+    defaultMessage: "Keep existing",
+    id: "gmtfWMalbi",
+    description:
+      "Import option: skip file units whose source already has a translation memory entry",
+  },
+  importConflictModeOverwrite: {
+    defaultMessage: "Overwrite",
+    id: "JcKI+VZHx5",
+    description:
+      "Import option: replace existing translation memory entries with the file's translations",
+  },
+  exportReviewStatusLabel: {
+    defaultMessage: "Entries",
+    id: "eDsiCWv81q",
+    description: "Label for choosing which review statuses a translation memory export includes",
+  },
+  exportReviewStatusApproved: {
+    defaultMessage: "Approved only",
+    id: "FhXtHoxazd",
+    description: "Export option: include only approved translation memory entries",
+  },
+  exportReviewStatusAll: {
+    defaultMessage: "All, with status",
+    id: "qOJ6NsW/tv",
+    description:
+      "Export option: include entries of every review status and record each status in the file",
+  },
 });
