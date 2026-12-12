@@ -264,8 +264,9 @@ export async function reconcileSourceFileTranslationKeysStep(input: {
   sourceFileVersionId: string;
   workflowRunId: string;
   entries: ProjectSourceStringEntry[];
-  /** Native HTML source, so split-key translations can move onto sentence keys. */
+  /** Lets positional document keys (HTML, Markdown, AsciiDoc, text, PDF) follow their text. */
   sourcePath?: string;
+  /** Native HTML source, so split-key translations can move onto sentence keys. */
   sourceContent?: unknown;
 }) {
   "use step";
@@ -280,7 +281,11 @@ export async function reconcileSourceFileTranslationKeysStep(input: {
       ? utf8FromStoredFileContent(sourceContent)
       : undefined;
   }
-  return reconcileSourceFileTranslationKeys({ ...rest, ...(sourceHtml ? { sourceHtml } : {}) });
+  return reconcileSourceFileTranslationKeys({
+    ...rest,
+    ...(sourcePath ? { sourcePath } : {}),
+    ...(sourceHtml ? { sourceHtml } : {}),
+  });
 }
 
 export async function markSourceFileIngestStateStep(input: {
