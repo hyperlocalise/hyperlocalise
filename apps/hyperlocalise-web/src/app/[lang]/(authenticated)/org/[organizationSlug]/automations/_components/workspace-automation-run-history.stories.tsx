@@ -40,6 +40,35 @@ const markdownReportRun: WorkspaceAutomationRunRecord = {
   },
 };
 
+const stepDigestRun: WorkspaceAutomationRunRecord = {
+  ...automationRunsFixture[0]!,
+  id: "run_step_digest",
+  triggerSource: "manual",
+  outputSummary: {
+    orchestratorEnqueuedAt: "2026-06-07T12:03:00.000Z",
+    orchestratorStepResults: {
+      use_gitlab_repository: {
+        branch: "master",
+        digest: [
+          "# Repository Digest: `acme/website`",
+          "",
+          "## What this repository does",
+          "Interface translations as JSON catalogs, at the root and under `v2/`.",
+          "",
+          "## Translation Review Results",
+          "",
+          "### P0 — Critical",
+          "- No findings.",
+          "",
+          "### P2 — Low",
+          '- **`dialog.result.test`** — Added as `"Dialog Result Test"` in `v2/lang-en.json:371`.',
+        ].join("\n"),
+        repositoryFullName: "acme/website",
+      },
+    },
+  },
+};
+
 const meta = {
   title: "App/Automations/Run history",
   component: RunHistoryTable,
@@ -74,5 +103,19 @@ export const MarkdownReportExpanded: Story = {
     // The report is not listed again among the run's fields.
     await expect(canvas.queryByText("Summary", { selector: "dt" })).not.toBeInTheDocument();
     await expect(canvas.getByText("Orchestrator enqueued at")).toBeInTheDocument();
+  },
+};
+
+export const StepDigestExpanded: Story = {
+  args: { runs: [stepDigestRun] },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { expanded: false }));
+
+    await expect(
+      await canvas.findByRole("heading", { name: "Repository Digest: acme/website" }),
+    ).toBeInTheDocument();
+    await expect(canvas.getByRole("heading", { name: "P2 — Low" })).toBeInTheDocument();
+    await expect(canvas.queryByText(/### P2/)).not.toBeInTheDocument();
+    await expect(canvas.getByText("master")).toBeInTheDocument();
   },
 };
