@@ -92,7 +92,7 @@ func TestFileUploadRoute(t *testing.T) {
 		store, queue := &fakeResourceStore{}, &fakeIngestQueue{}
 		body, contentType := uploadForm(t, map[string]string{
 			"projectId": "proj_1", "sourcePath": "locales/en.json", "branch": "release", "sourceHash": "sha256:1",
-			"commitSha": "abc", "workflowRunId": "run-1", "keepApproved": "true", "sourceLocale": "en", "format": "json",
+			"commitSha": "abc", "workflowRunId": "run-1", "keepApproved": "true", "deleteMissingKeys": "true", "sourceLocale": "en", "format": "json",
 		}, "en.json", `{"hi":"Hi"}`)
 		w := post(handler(resourcePrincipal(writeScopes...), store, queue), body, contentType)
 		require.Equal(t, http.StatusCreated, w.Code, w.Body.String())
@@ -106,6 +106,7 @@ func TestFileUploadRoute(t *testing.T) {
 		require.Equal(t, "abc", in.CommitSHA)
 		require.Equal(t, "run-1", in.WorkflowRunID)
 		require.True(t, in.KeepApproved)
+		require.True(t, in.DeleteMissingKeys)
 		require.Equal(t, `{"hi":"Hi"}`, string(in.Content))
 		require.Equal(t, 1, queue.calls)
 		require.Equal(t, "proj_1", queue.project)
@@ -135,17 +136,18 @@ func TestFileUploadRoute(t *testing.T) {
 			filename string
 			content  string
 		}{
-			"no file":            {valid, "", ""},
-			"empty file":         {valid, "en.json", ""},
-			"no project":         {map[string]string{"sourcePath": "en.json"}, "en.json", "{}"},
-			"no path":            {map[string]string{"projectId": "p"}, "en.json", "{}"},
-			"unknown field":      {map[string]string{"projectId": "p", "sourcePath": "en.json", "uploadPathname": "x"}, "en.json", "{}"},
-			"bad keepApproved":   {map[string]string{"projectId": "p", "sourcePath": "en.json", "keepApproved": "yes"}, "en.json", "{}"},
-			"long branch":        {map[string]string{"projectId": "p", "sourcePath": "en.json", "branch": strings.Repeat("b", 257)}, "en.json", "{}"},
-			"unsupported format": {map[string]string{"projectId": "p", "sourcePath": "notes.exe"}, "notes.exe", "x"},
-			"long filename":      {valid, strings.Repeat("a", maxUploadFilenameRunes) + ".json", "{}"},
-			"non-UTF-8 filename": {valid, "en\xff.json", "{}"},
-			"long path basename": {map[string]string{"projectId": "p", "sourcePath": strings.Repeat("a", maxUploadFilenameRunes) + ".json"}, " ", "{}"},
+			"no file":               {valid, "", ""},
+			"empty file":            {valid, "en.json", ""},
+			"no project":            {map[string]string{"sourcePath": "en.json"}, "en.json", "{}"},
+			"no path":               {map[string]string{"projectId": "p"}, "en.json", "{}"},
+			"unknown field":         {map[string]string{"projectId": "p", "sourcePath": "en.json", "uploadPathname": "x"}, "en.json", "{}"},
+			"bad keepApproved":      {map[string]string{"projectId": "p", "sourcePath": "en.json", "keepApproved": "yes"}, "en.json", "{}"},
+			"bad deleteMissingKeys": {map[string]string{"projectId": "p", "sourcePath": "en.json", "deleteMissingKeys": "yes"}, "en.json", "{}"},
+			"long branch":           {map[string]string{"projectId": "p", "sourcePath": "en.json", "branch": strings.Repeat("b", 257)}, "en.json", "{}"},
+			"unsupported format":    {map[string]string{"projectId": "p", "sourcePath": "notes.exe"}, "notes.exe", "x"},
+			"long filename":         {valid, strings.Repeat("a", maxUploadFilenameRunes) + ".json", "{}"},
+			"non-UTF-8 filename":    {valid, "en\xff.json", "{}"},
+			"long path basename":    {map[string]string{"projectId": "p", "sourcePath": strings.Repeat("a", maxUploadFilenameRunes) + ".json"}, " ", "{}"},
 		} {
 			store := &fakeResourceStore{}
 			body, contentType := uploadForm(t, form.fields, form.filename, form.content)
@@ -319,17 +321,18 @@ func TestSourceFileUploadDatabase(t *testing.T) {
 		require.Equal(t, `{"hi":"Hi"}`, string(content))
 
 		var path, branch, hash, versionSurface string
-		var keepApproved bool
+		var keepApproved, deleteMissingKeys bool
 		require.NoError(t, f.pool.QueryRow(ctx, `SELECT v.source_path, sf.branch_name, v.source_hash, v.upload_surface,
-				v.keep_approved_translations
+				v.keep_approved_translations, v.delete_missing_keys
 			FROM repository_source_file_versions v JOIN repository_source_files sf ON sf.id = v.repository_source_file_id
 			WHERE v.id = $1 AND v.stored_file_id = $2`, uploaded.SourceFileVersionID, uploaded.ID).
-			Scan(&path, &branch, &hash, &versionSurface, &keepApproved))
+			Scan(&path, &branch, &hash, &versionSurface, &keepApproved, &deleteMissingKeys))
 		require.Equal(t, "locales/en.json", path)
 		require.Equal(t, "main", branch)
 		require.Equal(t, uploaded.SHA256, hash)
 		require.Equal(t, "public_api", versionSurface)
 		require.True(t, keepApproved)
+		require.False(t, deleteMissingKeys)
 
 		events := f.activities(t, "file_uploaded")
 		require.Len(t, events, 1)

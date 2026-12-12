@@ -18,6 +18,12 @@ type fakeProjectLookupStore struct {
 	sourceFileFilters sourceFileFilters
 	sourceFiles       []projectSourceFile
 	contentSync       projectContentSync
+	movedSourcePath   string
+}
+
+func (s *fakeProjectLookupStore) moveSourceFile(_ context.Context, _ principal, projectID, fileID, sourcePath string) (projectSourceFile, error) {
+	s.lookupProjectID, s.lookupFileID, s.movedSourcePath = projectID, fileID, sourcePath
+	return projectSourceFile{ID: fileID, Path: sourcePath, PlaceholderPatterns: []string{}}, s.lookupErr
 }
 
 func (s *fakeProjectLookupStore) listSourceFiles(_ context.Context, _ principal, projectID string, filters sourceFileFilters) ([]projectSourceFile, int, error) {
@@ -95,6 +101,48 @@ func TestProjectLookupRoutes(t *testing.T) {
 		}
 	})
 
+	writeScopes := authz.EffectivePermissions([]string{"files:read", "files:write"}, "developer")
+
+	t.Run("moves a source file", func(t *testing.T) {
+		store := &fakeResourceStore{}
+		w := sendResource(t, resourcePrincipal(writeScopes...), store, http.MethodPatch,
+			"/v1/projects/project-1/source-files/file-1", `{"sourcePath":" i18n/en.json "}`)
+		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+		require.Equal(t, "file-1", store.lookupFileID)
+		require.Equal(t, "i18n/en.json", store.movedSourcePath)
+		require.Contains(t, w.Body.String(), `"sourceFile":{"id":"file-1","path":"i18n/en.json"`)
+	})
+
+	t.Run("refuses a bad move", func(t *testing.T) {
+		for body, code := range map[string]string{
+			`{"sourcePath":""}`:             "invalid_source_path",
+			`{"sourcePath":"notes.xyz"}`:    "unsupported_file",
+			`{"sourcePath":"a.json","x":1}`: "invalid_body",
+		} {
+			w := sendResource(t, resourcePrincipal(writeScopes...), &fakeResourceStore{}, http.MethodPatch,
+				"/v1/projects/p/source-files/f", body)
+			require.Equal(t, http.StatusBadRequest, w.Code, body)
+			require.Contains(t, w.Body.String(), code, body)
+		}
+		for err, status := range map[error]int{
+			errSourcePathTaken:           http.StatusConflict,
+			errSourcePathFormatMismatch:  http.StatusBadRequest,
+			errProjectSourceFileNotFound: http.StatusNotFound,
+		} {
+			store := &fakeResourceStore{}
+			store.lookupErr = err
+			w := sendResource(t, resourcePrincipal(writeScopes...), store, http.MethodPatch,
+				"/v1/projects/p/source-files/f", `{"sourcePath":"a.json"}`)
+			require.Equal(t, status, w.Code, err.Error())
+		}
+	})
+
+	t.Run("moving needs files:write", func(t *testing.T) {
+		w := sendResource(t, resourcePrincipal(readScopes...), &fakeResourceStore{}, http.MethodPatch,
+			"/v1/projects/p/source-files/f", `{"sourcePath":"a.json"}`)
+		require.Equal(t, http.StatusForbidden, w.Code)
+	})
+
 	t.Run("rejects invalid filters", func(t *testing.T) {
 		long := make([]byte, 1025)
 		for i := range long {
@@ -143,6 +191,32 @@ func TestProjectLookupsDatabase(t *testing.T) {
 		outsider := principal{UserID: uuid.NewString(), OrganizationID: f.actor.OrganizationID}
 		_, _, err = f.store.listSourceFiles(ctx, outsider, f.project, sourceFileFilters{Limit: 10})
 		require.ErrorIs(t, err, errProjectNotFound)
+	})
+
+	t.Run("moving a source file keeps its strings and translations", func(t *testing.T) {
+		fileID := f.sourceFile(t, "locales/move-me.json")
+		item := f.createString(t, "locales/move-me.json", "greeting", "Hello", nil)
+		f.insertTranslation(t, item.ID, "fr", "Bonjour", "approved")
+		f.sourceFile(t, "locales/taken.json")
+
+		moved, err := f.store.moveSourceFile(ctx, f.actor, f.project, fileID, "./i18n//move-me.json")
+		require.NoError(t, err)
+		require.Equal(t, fileID, moved.ID)
+		require.Equal(t, "i18n/move-me.json", moved.Path)
+
+		var keyFileID, text string
+		require.NoError(t, f.pool.QueryRow(ctx, `SELECT k.repository_source_file_id::text, t.text
+			FROM project_translation_keys k JOIN project_translations t ON t.translation_key_id = k.id
+			WHERE k.id = $1 AND t.target_locale = 'fr'`, item.ID).Scan(&keyFileID, &text))
+		require.Equal(t, fileID, keyFileID)
+		require.Equal(t, "Bonjour", text)
+
+		_, err = f.store.moveSourceFile(ctx, f.actor, f.project, fileID, "locales/taken.json")
+		require.ErrorIs(t, err, errSourcePathTaken)
+		_, err = f.store.moveSourceFile(ctx, f.actor, f.project, fileID, "i18n/move-me.yaml")
+		require.ErrorIs(t, err, errSourcePathFormatMismatch)
+		_, err = f.store.moveSourceFile(ctx, f.actor, f.project, uuid.NewString(), "a.json")
+		require.ErrorIs(t, err, errProjectSourceFileNotFound)
 	})
 
 	t.Run("source files without their own patterns use the project's", func(t *testing.T) {

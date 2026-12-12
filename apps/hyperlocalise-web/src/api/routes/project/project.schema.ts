@@ -558,6 +558,7 @@ export const projectFileUploadBodySchema = z.object({
   commitSha: z.string().trim().min(1).max(256).optional(),
   workflowRunId: z.string().trim().min(1).max(256).optional(),
   keepApproved: z.enum(["true", "false"]).optional(),
+  deleteMissingKeys: z.enum(["true", "false"]).optional(),
   branch: z.string().trim().min(1).max(128).optional(),
 });
 
@@ -706,6 +707,12 @@ export const projectFileSegmentationQuerySchema = z.object({
 });
 
 export const projectFileDeleteQuerySchema = projectFileSegmentationQuerySchema;
+
+export const moveProjectFileBodySchema = z.object({
+  sourcePath: z.string().trim().min(1).max(2048),
+  newSourcePath: z.string().trim().min(1).max(2048),
+  branch: z.string().trim().min(1).max(128).optional(),
+});
 
 export const updateProjectFileSegmentationBodySchema = z.object({
   sourcePath: z.string().trim().min(1).max(2048),

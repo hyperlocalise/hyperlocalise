@@ -69,6 +69,7 @@ type RepositorySourceFileVersionInput = {
   uploadedByApiKeyId?: string | null;
   uploadSurface?: string | null;
   keepApprovedTranslations?: boolean;
+  deleteMissingKeys?: boolean;
   db?: DbInsertClient;
 };
 
@@ -358,6 +359,7 @@ async function createRepositorySourceFileVersionWithDb(
       uploadedByApiKeyId: input.uploadedByApiKeyId ?? null,
       uploadSurface: input.uploadSurface ?? null,
       keepApprovedTranslations: input.keepApprovedTranslations ?? false,
+      deleteMissingKeys: input.deleteMissingKeys ?? false,
     })
     .returning();
 

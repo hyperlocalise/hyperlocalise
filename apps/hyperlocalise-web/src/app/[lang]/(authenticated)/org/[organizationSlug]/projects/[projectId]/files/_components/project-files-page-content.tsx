@@ -65,6 +65,7 @@ import {
 } from "../../_components/project-page-shell";
 import { ProjectFileActionDialogs } from "./project-file-action-dialogs";
 import { ProjectFileDeleteDialog } from "./project-file-delete-dialog";
+import { ProjectFileMoveDialog } from "./project-file-move-dialog";
 import { ImportTranslationsDialog } from "./import-translations-dialog";
 import { importTranslationsDialogMessages } from "./import-translations-dialog.messages";
 import type { StartedTranslationImport } from "./translation-import-results";
@@ -362,6 +363,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
 
   const { client: goSvcClient } = useGoSvcClient();
   const [keepApprovedTranslations, setKeepApprovedTranslations] = useState(false);
+  const [deleteMissingKeys, setDeleteMissingKeys] = useState(false);
   // Shares its cache with the project settings page, which owns this setting.
   const contentEditorBehaviorQuery = useQuery({
     queryKey: ["project-content-editor-behavior", organizationSlug, projectId],
@@ -374,6 +376,9 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
   });
   if (selectedFiles.length === 0 && keepApprovedTranslations) {
     setKeepApprovedTranslations(false);
+  }
+  if (selectedFiles.length === 0 && deleteMissingKeys) {
+    setDeleteMissingKeys(false);
   }
   const offerKeepApprovedTranslations =
     contentEditorBehaviorQuery.data?.approvedTranslationsOnSourceChange === "needs_review";
@@ -417,10 +422,13 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
     mutationFn: async ({
       files,
       keepApproved,
+      deleteMissingKeys,
       translationImports,
     }: {
       files: File[];
       keepApproved: boolean;
+      /** Delete the keys each file no longer has, instead of hiding them. */
+      deleteMissingKeys: boolean;
       /** Bilingual files whose translations import once their source is read. */
       translationImports: Array<{ file: File; locale: string; status: TranslationImportStatus }>;
     }) => {
@@ -440,6 +448,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
         });
         formData.set("sourcePath", sourcePathForFile(file));
         if (keepApproved) formData.set("keepApproved", "true");
+        if (deleteMissingKeys) formData.set("deleteMissingKeys", "true");
         if (!isProviderProject && selectedBranch) {
           formData.set("branch", selectedBranch);
         }
@@ -493,6 +502,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
     },
     onSuccess: async ({ started }, { files }) => {
       setKeepApprovedTranslations(false);
+      setDeleteMissingKeys(false);
       setBilingualExcluded(new Set());
       setBilingualImportStatus(defaultTranslationImportStatus);
       if (started.length > 0) {
@@ -660,6 +670,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
     null,
   );
   const [fileToDelete, setFileToDelete] = useState<ProjectFileRecord | null>(null);
+  const [fileToMove, setFileToMove] = useState<ProjectFileRecord | null>(null);
 
   const closeFileDialog = useCallback(() => {
     pageStore.closeAll();
@@ -689,6 +700,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
       onMessageFormatSettings: (file) => openFileDialog(file, "messageFormat"),
       onImportSettings: (file) => openFileDialog(file, "importSettings"),
       onUseTranslationAsSource: setTranslationAsSourceFile,
+      onMoveFile: setFileToMove,
       onDeleteFile: setFileToDelete,
     }),
     [
@@ -732,6 +744,25 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
           organizationSlug={organizationSlug}
           projectId={projectId}
           sourcePath={translationAsSourceFile.sourcePath}
+        />
+      ) : null}
+      {fileToMove ? (
+        <ProjectFileMoveDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) {
+              setFileToMove(null);
+            }
+          }}
+          organizationSlug={organizationSlug}
+          projectId={projectId}
+          file={fileToMove}
+          branch={selectedBranch}
+          onMoved={(file, sourcePath) => {
+            if (file.sourcePath === selectedSourcePath) {
+              setSelectedSourcePath(sourcePath);
+            }
+          }}
         />
       ) : null}
       {fileToDelete ? (
@@ -788,6 +819,9 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
         offerKeepApprovedTranslations={offerKeepApprovedTranslations}
         keepApprovedTranslations={keepApprovedTranslations}
         onKeepApprovedTranslationsChange={setKeepApprovedTranslations}
+        offerDeleteMissingKeys={!isProviderProject}
+        deleteMissingKeys={deleteMissingKeys}
+        onDeleteMissingKeysChange={setDeleteMissingKeys}
         bilingualUploads={bilingualUploads}
         bilingualImportStatus={bilingualImportStatus}
         onBilingualImportStatusChange={setBilingualImportStatus}
@@ -804,6 +838,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
           uploadFiles.mutate({
             files: selectedFiles,
             keepApproved: offerKeepApprovedTranslations && keepApprovedTranslations,
+            deleteMissingKeys: !isProviderProject && deleteMissingKeys,
             translationImports: selectedFiles.flatMap((file) => {
               const upload = bilingualUploads.get(fileKey(file));
               if (!upload?.include) return [];
@@ -866,6 +901,9 @@ export function ProjectFilesPageContentView({
   offerKeepApprovedTranslations = false,
   keepApprovedTranslations = false,
   onKeepApprovedTranslationsChange,
+  offerDeleteMissingKeys = false,
+  deleteMissingKeys = false,
+  onDeleteMissingKeysChange,
   bilingualUploads,
   bilingualImportStatus = defaultTranslationImportStatus,
   onBilingualImportStatusChange,
@@ -899,6 +937,10 @@ export function ProjectFilesPageContentView({
   offerKeepApprovedTranslations?: boolean;
   keepApprovedTranslations?: boolean;
   onKeepApprovedTranslationsChange?: (keep: boolean) => void;
+  /** Native projects: offer deleting the keys an upload no longer has. */
+  offerDeleteMissingKeys?: boolean;
+  deleteMissingKeys?: boolean;
+  onDeleteMissingKeysChange?: (remove: boolean) => void;
   /** Bilingual XLIFF files among the selection, keyed by `fileKey`. */
   bilingualUploads?: ReadonlyMap<string, BilingualUploadOption>;
   bilingualImportStatus?: TranslationImportStatus;
@@ -1015,6 +1057,26 @@ export function ProjectFilesPageContentView({
                 </label>
                 <TypographyP id="keep-approved-translations-help" size="xsmall" tone="subtle">
                   <FormattedMessage {...messages.keepApprovedTranslationsHelp} />
+                </TypographyP>
+              </div>
+            </div>
+          ) : null}
+          {offerDeleteMissingKeys ? (
+            <div className="mt-3 flex items-start gap-2">
+              <Checkbox
+                id="delete-missing-keys"
+                aria-describedby="delete-missing-keys-help"
+                className="mt-0.5"
+                checked={deleteMissingKeys}
+                disabled={isUploading}
+                onCheckedChange={(checked) => onDeleteMissingKeysChange?.(checked === true)}
+              />
+              <div className="min-w-0">
+                <label htmlFor="delete-missing-keys" className="text-sm font-medium">
+                  <FormattedMessage {...messages.deleteMissingKeys} />
+                </label>
+                <TypographyP id="delete-missing-keys-help" size="xsmall" tone="subtle">
+                  <FormattedMessage {...messages.deleteMissingKeysHelp} />
                 </TypographyP>
               </div>
             </div>

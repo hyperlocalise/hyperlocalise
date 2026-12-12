@@ -53,6 +53,8 @@ function capabilitiesWith(
     showDeleteFile: true,
     canDeleteFile: true,
     deleteDisabledTitle: undefined,
+    canMoveFile: true,
+    moveDisabledTitle: undefined,
     ...overrides,
   };
 }
@@ -201,6 +203,38 @@ describe("ProjectFileTreeContextMenu", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("offers rename or move before delete and opens it after the menu closes", () => {
+    vi.useFakeTimers();
+    try {
+      const onMoveFile = vi.fn();
+      renderMenu({ fileActions: { onMoveFile, onDeleteFile: vi.fn() } });
+
+      expect(
+        screen
+          .getAllByRole("menuitem")
+          .slice(-2)
+          .map((item) => item.textContent),
+      ).toEqual(["Rename or move", "Delete file"]);
+      screen.getByRole("menuitem", { name: "Rename or move" }).click();
+      vi.runAllTimers();
+      expect(onMoveFile).toHaveBeenCalledWith(pricingFile);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("disables rename or move for a repository-synced file", () => {
+    const onMoveFile = vi.fn();
+    renderMenu({
+      fileActions: { onMoveFile },
+      capabilities: { canMoveFile: false, moveDisabledTitle: "Move it in the repository" },
+    });
+
+    const moveItem = screen.getByRole("menuitem", { name: "Rename or move" });
+    expect(moveItem).toHaveAttribute("aria-disabled", "true");
+    expect(moveItem).toHaveAttribute("title", "Move it in the repository");
   });
 
   it("explains why a repository-synced file cannot be deleted here", () => {

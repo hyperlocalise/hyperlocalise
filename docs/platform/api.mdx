@@ -101,6 +101,7 @@ Permission: `files:write`
 | `format` | no | |
 | `branch` | no | Native version branch name. Defaults to `main` when omitted. |
 | `keepApproved` | no | `true` keeps approved translations approved for this upload's source text changes, in a project whose **When source text changes** setting is **Needs review**. Native projects only. See [Update source content safely](/platform/guides/update-source-content#skip-the-review-for-a-small-fix). |
+| `deleteMissingKeys` | no | `true` deletes the file's strings this upload no longer has, with their translations, history and comments. By default they are hidden and come back with their translations when a later upload has them. See [Update source content safely](/platform/guides/update-source-content#delete-strings-a-file-dropped). |
 
 `201` response for a native project (resource-keyed):
 

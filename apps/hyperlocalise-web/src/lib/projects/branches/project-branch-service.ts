@@ -841,6 +841,7 @@ async function copyBranchContent(
           ingestError: latest.ingestError,
           ingestedAt: latest.ingestedAt,
           keepApprovedTranslations: latest.keepApprovedTranslations,
+          deleteMissingKeys: latest.deleteMissingKeys,
           uploadSurface: latest.uploadSurface,
         },
       ];

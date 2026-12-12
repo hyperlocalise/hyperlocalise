@@ -412,6 +412,7 @@ async function upload(
     branch: typeof payload.branch === "string" ? payload.branch : null,
     uploadSurface: "iris",
     keepApprovedTranslations: payload.keepApproved === true,
+    deleteMissingKeys: payload.deleteMissingKeys === true,
     uploadedByUserId: userId,
   });
   if (isErr(uploaded)) return fail(400, uploaded.error.code, "Upload failed");

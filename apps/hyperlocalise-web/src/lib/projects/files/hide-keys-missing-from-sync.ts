@@ -15,8 +15,9 @@ import { and, eq, sql } from "drizzle-orm";
 import { schema, type DatabaseClient } from "@/lib/database/client";
 
 /**
- * Hides the keys of a source file that a repository sync no longer finds, and marks them as
- * hidden by a sync so only a sync unhides them. Keys someone hid by hand are left alone.
+ * Hides the keys of a source file that a new version or a repository sync no longer has, and
+ * marks them (`hidden_by_sync_at`) so a later version that has them again shows them again.
+ * Keys someone hid by hand are left alone.
  * With `keepVersionId`, keys written by that version are the ones still present.
  * Returns the keys hidden by this call, sorted.
  */
@@ -47,7 +48,7 @@ export async function hideKeysMissingFromSync(
   return hidden.map((row) => row.key).sort();
 }
 
-/** Shows the keys a sync hid again, for a version the repository has back. */
+/** Shows the keys a missing-key hide hid again, for a version that has them back. */
 export async function unhideKeysSyncHid(
   database: DatabaseClient,
   input: { repositorySourceFileId: string; sourceFileVersionId: string },

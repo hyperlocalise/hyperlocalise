@@ -26,6 +26,7 @@ export const uploadBodySchema = z.object({
   format: z.string().trim().min(1).max(64).optional(),
   branch: z.string().trim().min(1).max(256).optional(),
   keepApproved: z.enum(["true", "false"]).optional(),
+  deleteMissingKeys: z.enum(["true", "false"]).optional(),
 });
 
 export const fileParamsSchema = z.object({
