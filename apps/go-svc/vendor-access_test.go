@@ -579,6 +579,7 @@ func TestVendorEditorIsHeldToTheTask(t *testing.T) {
 			{"resolve comment", http.MethodPatch, "/comments/" + uuid.NewString() + "/resolve", `{}`},
 			{"lookup in the service", http.MethodPost, "/concordance", `{"sourceLocale":"en","targetLocale":"fr","sourceText":"Hello"}`},
 			{"free-text concordance search", http.MethodPost, "/concordance-search", `{"sourceLocale":"en","targetLocale":"fr","query":"Hello"}`},
+			{"best memory matches", http.MethodPost, "/tm-best-matches", `{"sourceLocale":"en","targetLocale":"fr","segments":[{"externalStringId":"` + f.keyID + `","sourceText":"Hello"}]}`},
 			{"memory entry", http.MethodGet, "/tm-segments/" + uuid.NewString(), ""},
 			{"edit memory entry", http.MethodPatch, "/tm-segments/" + uuid.NewString(), `{}`},
 			{"delete memory record", http.MethodDelete, "/tm-segments/" + uuid.NewString() + "/records/" + uuid.NewString(), ""},
