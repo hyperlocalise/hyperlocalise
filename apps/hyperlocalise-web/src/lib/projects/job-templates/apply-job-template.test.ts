@@ -446,6 +446,37 @@ describe("applyJobTemplate", () => {
     expect(await templateJobs(template.id)).toHaveLength(4);
   });
 
+  it("chains the same step twice without the second clashing with the first", async () => {
+    const { organization, project, user, file } = await setup();
+    const created = await createJobTemplate({
+      organizationId: organization.id,
+      userId: user.id,
+      body: {
+        name: "Two reads",
+        description: "",
+        head: "none",
+        steps: [
+          { id: "pr", step: "proofread", assignment: { mode: "unassigned" } },
+          {
+            id: "pr_2",
+            step: "proofread",
+            title: "Final read",
+            assignment: { mode: "unassigned" },
+          },
+        ],
+      },
+    });
+    if (!isOk(created)) throw new Error("template not created");
+    const result = await applyJobTemplate({
+      organizationId: organization.id,
+      templateId: created.value.id,
+      userId: user.id,
+      jobQueue,
+      body: { projectId: project.id, sourceFileIds: [file.id] },
+    });
+    expect(isOk(result) ? result.value.jobCount : result.error).toBe(4);
+  });
+
   it("checks without making anything on a dry run, and refuses a stale revision", async () => {
     const { organization, project, user, file, template } = await setup();
     const body = {

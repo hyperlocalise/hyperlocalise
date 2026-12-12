@@ -727,6 +727,20 @@ func TestHyperlocalisePullSkipsNativeExportWithoutLocalSource(t *testing.T) {
 }
 
 func TestHyperlocalisePullSkipsMissingTranslationExport(t *testing.T) {
+	t.Run("no file", func(t *testing.T) {
+		testHyperlocalisePullMissingTranslationExport(t, http.NotFound)
+	})
+	t.Run("locale not in project", func(t *testing.T) {
+		testHyperlocalisePullMissingTranslationExport(t, func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = w.Write([]byte(`{"error":"locale_not_in_project"}`))
+		})
+	})
+}
+
+func testHyperlocalisePullMissingTranslationExport(t *testing.T, respond http.HandlerFunc) {
+	t.Helper()
 	dir := t.TempDir()
 	targetPattern := filepath.Join(dir, "locales", "{{target}}.json")
 	targetPath := filepath.Join(dir, "locales", "fr.json")
@@ -740,7 +754,7 @@ func TestHyperlocalisePullSkipsMissingTranslationExport(t *testing.T) {
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.URL.Path, "/v1/projects/project-1/translations/download") {
-			http.NotFound(w, r)
+			respond(w, r)
 			return
 		}
 		t.Fatalf("unexpected path: %s", r.URL.Path)

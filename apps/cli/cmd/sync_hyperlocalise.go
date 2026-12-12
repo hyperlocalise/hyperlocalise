@@ -100,6 +100,19 @@ func isHyperlocaliseNotFound(err error) bool {
 	return errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound
 }
 
+// isHyperlocaliseLocaleNotInProject reports the download's refusal of a locale that is not one of
+// the project's target locales (HL-1150). A pull counts it as missing, like a 404.
+func isHyperlocaliseLocaleNotInProject(err error) bool {
+	var apiErr *hyperlocaliseAPIError
+	if !errors.As(err, &apiErr) || apiErr.StatusCode != http.StatusBadRequest {
+		return false
+	}
+	var body struct {
+		Error string `json:"error"`
+	}
+	return json.Unmarshal([]byte(apiErr.Body), &body) == nil && body.Error == "locale_not_in_project"
+}
+
 // isHyperlocaliseProjectNotNative reports the public API's refusal of an upload to a project
 // linked to another TMS.
 func isHyperlocaliseProjectNotNative(err error) bool {
@@ -273,6 +286,11 @@ func runHyperlocalisePull(ctx context.Context, rt *hyperlocaliseSyncRuntime, o s
 					missing = append(missing, plan.SourcePath+" ("+locale+")")
 					continue
 				}
+				if isHyperlocaliseLocaleNotInProject(err) {
+					report.Skipped++
+					missing = append(missing, plan.SourcePath+" ("+locale+": not a project language)")
+					continue
+				}
 				report.Complete = false
 				return report, fmt.Errorf("download translation for source %q locale %q: %w", plan.SourcePath, locale, err)
 			}
@@ -298,8 +316,9 @@ func runHyperlocalisePull(ctx context.Context, rt *hyperlocaliseSyncRuntime, o s
 
 	report.Missing = len(missing)
 	if len(missing) > 0 && !o.allowMissing {
-		// A 404 means the platform has no file for this source and locale (not uploaded, or the
-		// locale is not in the project). Passing would leave stale or no targets in CI.
+		// The platform has no file for this source and locale: not uploaded (404), or the locale
+		// is not one of the project's (400 locale_not_in_project). Passing would leave stale or no
+		// targets in CI.
 		return report, fmt.Errorf("hyperlocalise pull found no translation for %d file(s): %s (pass --allow-missing to skip them)",
 			len(missing), strings.Join(missing, "; "))
 	}

@@ -70,7 +70,18 @@ func keysInFilesSQL(holder, file, alias string) string {
 }
 
 // taskClashSQL is the clash rule between the new task n and another job o, both rows of jobs.
+// Jobs earlier in n's own chain (after_job_id) never clash: a second proofread after the first
+// works the same strings on purpose, and only opens once the first is done.
 var taskClashSQL = `o.status in ('queued', 'running', 'waiting_for_review')
+      and o.id not in (
+        with recursive earlier(id, depth) as (
+          select n.after_job_id, 1 where n.after_job_id is not null
+          union all
+          select j.after_job_id, e.depth + 1 from jobs j join earlier e on j.id = e.id
+          where j.after_job_id is not null and e.depth < 50
+        )
+        select id from earlier
+      )
       and (o.assignee_type is null or o.assignee_type <> 'agent')
       and not exists (select 1 from external_job_details ox where ox.job_id = o.id)
       and ` + taskStepSQL("o") + ` = ` + taskStepSQL("n") + `

@@ -333,3 +333,44 @@ func TestProjectDefaultJobTemplateUpdate(t *testing.T) {
 	require.NoError(t, json.Unmarshal(clearRec.Body.Bytes(), &cleared))
 	require.Nil(t, cleared.Project.DefaultJobTemplateID)
 }
+
+// A template whose first memory cannot take writes (archived here) makes the first native,
+// active memory the project's writable one, so approvals and drafts still land somewhere.
+func TestProjectTemplateWritableMemorySkipsArchived(t *testing.T) {
+	testenv.Require(t)
+	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
+	api := &projectAPI{pool: scope.Pool, membership: scope.Membership("admin")}
+	ctx := t.Context()
+	activeID, _ := seedTemplateResources(t, scope, "en")
+	var archivedID string
+	require.NoError(t, scope.Pool.QueryRow(ctx, `
+		insert into memories (organization_id, created_by_user_id, name, description, source, status)
+		values ($1, $2, 'Old TM', '', 'native', 'archived') returning id::text`,
+		scope.OrganizationID, scope.UserID).Scan(&archivedID))
+
+	tmpl := createTemplate(t, api, scope, map[string]any{
+		"name":          "Archived first",
+		"sourceLocale":  "en",
+		"targetLocales": []string{"fr"},
+		"memoryIds":     []string{archivedID, activeID},
+	})
+	rec := projectMutationRequest(api, scope, http.MethodPost, scope.OrgPath("/projects"), map[string]any{
+		"name":       "Writable pick",
+		"templateId": tmpl.ProjectTemplate.ID,
+	})
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	var project projectResponseBody
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &project))
+
+	writable := map[string]bool{}
+	rows, err := scope.Pool.Query(ctx, `select memory_id::text, writable from project_memories where project_id=$1`, project.Project.ID)
+	require.NoError(t, err)
+	for rows.Next() {
+		var id string
+		var w bool
+		require.NoError(t, rows.Scan(&id, &w))
+		writable[id] = w
+	}
+	require.NoError(t, rows.Err())
+	require.Equal(t, map[string]bool{archivedID: false, activeID: true}, writable)
+}

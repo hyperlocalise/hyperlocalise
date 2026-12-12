@@ -3395,10 +3395,6 @@
     "defaultMessage": "Task details",
     "description": "Jobs list column header for locales and assignees"
   },
-  "1FtlDpxkyT": {
-    "defaultMessage": "The job ID from an earlier Assign task or AI translate step. This task waits and opens when that job is marked done, finishes, or is cancelled. Leave empty to open the task straight away.",
-    "description": "Help text for the Comes after setting of the Assign task workflow step"
-  },
   "1GLSyoUT4Z": {
     "defaultMessage": "Continue workflow",
     "description": "Continue workflow on node error"
@@ -16451,6 +16447,10 @@
     "defaultMessage": "Download JSON report",
     "description": "Download a machine-readable import report"
   },
+  "Dq8M5J+gji": {
+    "defaultMessage": "The job ID from an earlier Assign task or AI translate step. This task waits and opens when that job is marked done or finishes. If that job is cancelled, this task keeps waiting. Leave empty to open the task straight away.",
+    "description": "Help text for the Comes after setting of the Assign task workflow step"
+  },
   "Dr6q7soTm3": {
     "defaultMessage": "Review this German launch line",
     "description": "Suggestion button in the guidelines board chat"
@@ -17622,6 +17622,10 @@
   "GDTi0Zg8OS": {
     "defaultMessage": "Open",
     "description": "Status of a translate, post-edit or proofread task for a person that is ready and that nobody holds yet"
+  },
+  "HXC9pTMZL6": {
+    "defaultMessage": "Translate",
+    "description": "A job template step that is a translate task for a person"
   },
   "J3oEORjYal": {
     "defaultMessage": "Writes approved translations",

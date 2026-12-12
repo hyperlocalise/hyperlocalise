@@ -9,6 +9,7 @@ go_library(
         "invariant.go",
         "kinds.go",
         "message_format.go",
+        "placeholder_patterns_validate.go",
         "plural.go",
         "profile.go",
         "qa.go",

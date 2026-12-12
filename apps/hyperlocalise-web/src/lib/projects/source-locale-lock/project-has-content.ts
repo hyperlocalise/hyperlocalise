@@ -13,6 +13,7 @@
 import { sql } from "drizzle-orm";
 
 import { db, type DatabaseClient } from "@/lib/database/client";
+import { canonicalizeLocale } from "@/lib/i18n/locales";
 
 /**
  * True once a project holds strings, translations or source files. The source
@@ -35,4 +36,16 @@ export async function projectHasContent(
     ) as has_content
   `);
   return result.rows[0]?.has_content === true;
+}
+
+/**
+ * Whether two source locales name the same language, as go-svc's `sameCanonicalLocale` decides:
+ * a legacy `en_US` and a resent `en-US` are the same, so saving the unchanged locale is not refused.
+ */
+export function sameLocale(a: string | null | undefined, b: string | null | undefined): boolean {
+  const key = (value: string | null | undefined) => {
+    const trimmed = (value ?? "").trim().replaceAll("_", "-");
+    return (canonicalizeLocale(trimmed) ?? trimmed).toLowerCase();
+  };
+  return key(a) === key(b);
 }

@@ -517,7 +517,11 @@ func TestJobCreateDatabase(t *testing.T) {
 		german.File.TargetLocales = []string{"de"}
 		_, _, err = f.store.createJob(ctx, f.actor, german, nil)
 		require.NoError(t, err)
-		f.exec(t, `UPDATE jobs SET status = 'cancelled' WHERE id = $1`, proofread.ID)
+		// A task that comes after the unfinished one works the same strings on purpose.
+		finalRead, _, err := f.store.createJob(ctx, f.actor, task("proofread", &proofread.ID, "Final read"), nil)
+		require.NoError(t, err)
+		require.Equal(t, "queued", finalRead.Status)
+		f.exec(t, `UPDATE jobs SET status = 'cancelled' WHERE id = ANY($1)`, []string{proofread.ID, finalRead.ID})
 
 		// After the earlier task is done, a new task that comes after it opens at once.
 		_, err = f.store.completeJob(ctx, f.actor, postEdit.ID)

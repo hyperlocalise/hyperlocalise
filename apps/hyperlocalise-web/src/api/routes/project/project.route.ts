@@ -60,7 +60,10 @@ import { isReleaseContentEditorAllFilesEnabled } from "@/lib/flags/release-flags
 import { createLogger } from "@/lib/log";
 import { isProjectIdentifierTaken } from "@/lib/projects/issue-identifier/allocate-issue-identifier";
 import { projectIssueIdentifierSchema } from "@/lib/projects/issue-identifier/project-issue-identifier";
-import { projectHasContent } from "@/lib/projects/source-locale-lock/project-has-content";
+import {
+  projectHasContent,
+  sameLocale,
+} from "@/lib/projects/source-locale-lock/project-has-content";
 import {
   createRepositorySourceFileVersion,
   createStoredFile,
@@ -569,7 +572,7 @@ const projectStore: ProjectStore = {
         }
 
         if (
-          updateValues.sourceLocale !== existing.sourceLocale &&
+          !sameLocale(updateValues.sourceLocale, existing.sourceLocale) &&
           (await projectHasContent(projectId, tx))
         ) {
           return err({

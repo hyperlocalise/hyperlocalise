@@ -300,13 +300,16 @@ func CheckJobTemplate(ctx context.Context, db DB, organizationID, jobTemplateID 
 	return nil
 }
 
-// attachMemories attaches memoryIDs in priority order. The first is writable: approved
-// translations and job drafts go into it. The others are read-only, searched only.
+// attachMemories attaches memoryIDs in priority order. The first native, active memory is
+// writable: approved translations and job drafts go into it. The others are read-only, searched
+// only. An external, draft or archived memory is never written to, so it is not the one picked.
 func attachMemories(ctx context.Context, tx DB, organizationID, projectID string, memoryIDs []string) error {
+	writablePicked := false
 	for priority, memoryID := range memoryIDs {
 		var found string
-		err := tx.QueryRow(ctx, `select id from memories where id::text=$1 and organization_id=$2`,
-			memoryID, organizationID).Scan(&found)
+		var canWrite bool
+		err := tx.QueryRow(ctx, `select id, source='native' and status='active' from memories where id::text=$1 and organization_id=$2`,
+			memoryID, organizationID).Scan(&found, &canWrite)
 		if isNoRows(err) {
 			return fmt.Errorf("%w: %s", ErrMemoryNotFound, memoryID)
 		}
@@ -318,9 +321,10 @@ func attachMemories(ctx context.Context, tx DB, organizationID, projectID string
 			values ($1,$2,$3,$4,$5)
 			on conflict (project_id, memory_id) do update set
 				priority=excluded.priority, writable=project_memories.writable or excluded.writable, updated_at=now()`,
-			organizationID, projectID, found, priority, priority == 0); err != nil {
+			organizationID, projectID, found, priority, canWrite && !writablePicked); err != nil {
 			return err
 		}
+		writablePicked = writablePicked || canWrite
 	}
 	return nil
 }

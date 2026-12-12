@@ -18,6 +18,10 @@ import { eq, sql } from "drizzle-orm";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { db, schema } from "@/lib/database/client";
+import {
+  saveNativeProjectContentEditorTranslation,
+  updateNativeProjectTranslationStatus,
+} from "@/lib/projects/content-editor/native-content-editor-service";
 import { ProjectTranslationService } from "@/lib/projects/translations/project-translation-service";
 import { memoryEntryContextKey } from "@/lib/translation/memory-entry-context";
 
@@ -130,6 +134,29 @@ describe("approved translations in project memories", () => {
     ]);
     expect(await memoryUnits(shared!)).toEqual([]);
     expect(await memoryUnits(archived!)).toEqual([]);
+  });
+
+  it("writes a content editor approval, but not a draft save", async () => {
+    const { organizationId, projectId, memoryIds } = await seedProject([{ writable: true }]);
+    const [key] = await db
+      .select({ id: schema.projectTranslationKeys.id })
+      .from(schema.projectTranslationKeys)
+      .where(eq(schema.projectTranslationKeys.projectId, projectId))
+      .orderBy(schema.projectTranslationKeys.key);
+    const target = { organizationId, projectId, translationKeyId: key!.id, targetLocale: "fr" };
+
+    await saveNativeProjectContentEditorTranslation({
+      ...target,
+      sourcePath: "en.json",
+      text: "Ouvrir",
+      provenance: "agent",
+    });
+    expect(await memoryUnits(memoryIds[0]!)).toEqual([]);
+
+    await updateNativeProjectTranslationStatus({ ...target, status: "approved" });
+    expect(await memoryUnits(memoryIds[0]!)).toMatchObject([
+      { sourceText: "Open", targetText: "Ouvrir", reviewStatus: "approved" },
+    ]);
   });
 
   it("does not write an import sent for review", async () => {
