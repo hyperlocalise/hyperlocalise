@@ -53,6 +53,7 @@ import {
   type ProjectSettingsSection,
 } from "../../../_components/project-form";
 import { useUnsavedChangesLeaveGuard } from "../../../../_components/unsaved-changes-leave-guard";
+import { ProjectAvatar } from "../../../_components/project-avatar";
 import type { ProjectListRow } from "../../../_components/project-list";
 import {
   ProjectSourceLocalePicker,
@@ -64,6 +65,7 @@ import {
   translationProjectQueryKey,
   useProjectPageQuery,
 } from "../../_components/project-page-shell";
+import { ProjectIconSetting } from "./project-icon-setting";
 import { ProjectIssueTemplatesPanel } from "./project-issue-templates-panel";
 import { ProjectCdnDistributionsPanel } from "./project-cdn-distributions-panel";
 import { ProjectNativeConnectCliPanel } from "./project-native-connect-cli-panel";
@@ -573,13 +575,20 @@ export function ProjectSettingsPageContent({
                     <FieldLabel htmlFor="project-name">
                       <FormattedMessage {...projectSettingsPageContentMessages.nameLabel} />
                     </FieldLabel>
-                    <Input
-                      id="project-name"
-                      value={values.name}
-                      disabled={isSavingSection("general") || !metadataEditable}
-                      onChange={(event) => updateField("name", event.target.value)}
-                      aria-invalid={Boolean(errors.name)}
-                    />
+                    <div className="flex items-center gap-2">
+                      {metadataEditable ? (
+                        <ProjectIconSetting organizationSlug={organizationSlug} project={project} />
+                      ) : (
+                        <ProjectAvatar project={project} />
+                      )}
+                      <Input
+                        id="project-name"
+                        value={values.name}
+                        disabled={isSavingSection("general") || !metadataEditable}
+                        onChange={(event) => updateField("name", event.target.value)}
+                        aria-invalid={Boolean(errors.name)}
+                      />
+                    </div>
                     <FieldError errors={errors.name ? [{ message: errors.name }] : undefined} />
                   </Field>
                   <Field className="gap-1.5">
