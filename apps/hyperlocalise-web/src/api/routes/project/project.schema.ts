@@ -1086,6 +1086,15 @@ export const projectFileCatContentKindSchema = z.enum([
 ]);
 
 export const projectFileCatTranslationSchema = z.object({
+  /**
+   * Native string targets: the row's sync version, bumped by the database on every write. Use it
+   * as the base version for the next write.
+   */
+  version: z.number().int().positive().optional(),
+  /**
+   * TMS targets: the provider's revision token. Native targets: `version` as a string, kept until
+   * clients read `version`.
+   */
   revision: z.string().optional(),
   text: z.string(),
   externalTranslationId: z.string().nullable(),

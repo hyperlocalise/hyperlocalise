@@ -19,7 +19,8 @@ type editorCatTranslationSnapshot struct {
 	id, text, status, provenance, origin string
 	sourceJobID                          *string
 	updatedAt                            time.Time
-	revision                             string
+	// version is the row's sync version (bumped by the database on every update).
+	version int64
 }
 
 // lockEditorCatTranslation locks and reads the translation a write is about to change. It
@@ -39,12 +40,12 @@ func lockEditorCatTranslation(ctx context.Context, db dictionaryDB, organization
 	}
 	var snapshot editorCatTranslationSnapshot
 	err := db.QueryRow(ctx, `
-        select id, text, status::text, provenance::text, origin::text, source_job_id, updated_at, xmin::text
+        select id, text, status::text, provenance::text, origin::text, source_job_id, updated_at, version
         from project_translations
         where organization_id=$1 and translation_key_id=$2 and target_locale=$3
         for update`,
 		organizationID, keyID, targetLocale,
-	).Scan(&snapshot.id, &snapshot.text, &snapshot.status, &snapshot.provenance, &snapshot.origin, &snapshot.sourceJobID, &snapshot.updatedAt, &snapshot.revision)
+	).Scan(&snapshot.id, &snapshot.text, &snapshot.status, &snapshot.provenance, &snapshot.origin, &snapshot.sourceJobID, &snapshot.updatedAt, &snapshot.version)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -221,21 +222,22 @@ func applyEditorCatRestore(ctx context.Context, tx pgx.Tx, actor editorCatActor,
 		reviewedAt = &now
 		reviewedBy = &actor.userID
 	}
-	var id, text, status, afterRevision, occurrencePath string
+	var id, text, status, occurrencePath string
+	var afterVersion int64
 	err := tx.QueryRow(ctx, `
         with saved as (
             update project_translations
             set text=$3, status=$4::text::project_translation_status, provenance=$5::text::project_translation_provenance,
                 source_job_id=$6, reviewed_at=$7, reviewed_by_user_id=$8, origin=$9::text::project_translation_origin, updated_at=now()
             where id=$1 and organization_id=$2
-            returning id, translation_key_id, text, status::text as status, xmin::text as revision
+            returning id, translation_key_id, text, status::text as status, version
         )
-        select saved.id, saved.text, saved.status, saved.revision, coalesce(f.source_path, '')
+        select saved.id, saved.text, saved.status, saved.version, coalesce(f.source_path, '')
         from saved
         join project_translation_keys k on k.id = saved.translation_key_id
         left join repository_source_files f on f.id = k.repository_source_file_id`,
 		before.id, actor.organizationID, target.text, target.status, target.provenance, target.sourceJobID, reviewedAt, reviewedBy, restoreOrigin(target),
-	).Scan(&id, &text, &status, &afterRevision, &occurrencePath)
+	).Scan(&id, &text, &status, &afterVersion, &occurrencePath)
 	if err != nil {
 		return editorCatTranslation{}, "", err
 	}
@@ -244,8 +246,8 @@ func applyEditorCatRestore(ctx context.Context, tx pgx.Tx, actor editorCatActor,
 		ExternalTranslationID: &id,
 		IsApproved:            status == "approved",
 		Status:                status,
-		Revision:              &afterRevision,
 	}
+	saved.setVersion(afterVersion)
 	revisionID, err := recordEditorCatRevision(ctx, tx, actor.organizationID, editorCatRevisionWrite{
 		translationID:          before.id,
 		before:                 &before,
@@ -264,9 +266,9 @@ func applyEditorCatRestore(ctx context.Context, tx pgx.Tx, actor editorCatActor,
 	}
 	payload := map[string]any{
 		"projectId": project.ID, "segmentId": keyID, "sourcePath": occurrencePath, "targetLocale": targetLocale,
-		"groupId": groupID, "beforeRevision": before.revision, "afterRevision": afterRevision, "nextStatus": status,
-		"revisionId": revisionID,
+		"groupId": groupID, "nextStatus": status, "revisionId": revisionID,
 	}
+	addEditorCatVersionFields(payload, &before, afterVersion)
 	if target.restoredFromRevisionID != "" {
 		payload["restoredFromRevisionId"] = target.restoredFromRevisionID
 	}

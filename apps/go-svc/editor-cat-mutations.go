@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -16,6 +17,9 @@ import (
 )
 
 type editorCatTranslation struct {
+	// Version is the translation row's sync version, the base version for the next write.
+	Version *int64 `json:"version,omitempty"`
+	// Revision is Version as a string, kept until clients read Version.
 	Revision              *string `json:"revision,omitempty"`
 	Text                  string  `json:"text"`
 	ExternalTranslationID *string `json:"externalTranslationId"`
@@ -26,6 +30,27 @@ type editorCatTranslation struct {
 	Status                string  `json:"status,omitempty"`
 	// Origin says whether a machine or a person wrote Text (translationorigin values).
 	Origin string `json:"origin,omitempty"`
+}
+
+// setVersion sets the translation's sync version and the legacy revision string that mirrors it.
+func (t *editorCatTranslation) setVersion(version int64) {
+	revision := strconv.FormatInt(version, 10)
+	t.Version = &version
+	t.Revision = &revision
+}
+
+// addEditorCatVersionFields records the translation's version before and after a write on an
+// activity payload. before is nil when the write created the translation. beforeRevision and
+// afterRevision repeat the versions as strings until readers move to the version fields.
+func addEditorCatVersionFields(payload map[string]any, before *editorCatTranslationSnapshot, afterVersion int64) {
+	payload["afterVersion"] = afterVersion
+	payload["afterRevision"] = strconv.FormatInt(afterVersion, 10)
+	if before == nil {
+		payload["beforeRevision"] = "missing"
+		return
+	}
+	payload["beforeVersion"] = before.version
+	payload["beforeRevision"] = strconv.FormatInt(before.version, 10)
 }
 
 type editorCatComment struct {
@@ -130,25 +155,27 @@ func (api *editorCatAPI) loadTextTarget(r *http.Request, actor editorCatActor, p
 	if err != nil {
 		return nil, err
 	}
-	var id, text, status, revision, origin string
+	var id, text, status, origin string
+	var version int64
 	err = api.pool.QueryRow(r.Context(), `
-        select id, text, status, xmin::text, origin::text from project_translations
+        select id, text, status, version, origin::text from project_translations
         where organization_id=$1 and project_id=$2 and translation_key_id=$3 and target_locale=$4
-        limit 1`, actor.organizationID, project.ID, keyID, targetLocale).Scan(&id, &text, &status, &revision, &origin)
+        limit 1`, actor.organizationID, project.ID, keyID, targetLocale).Scan(&id, &text, &status, &version, &origin)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	return &editorCatTranslation{
+	translation := &editorCatTranslation{
 		Text:                  text,
 		ExternalTranslationID: &id,
 		IsApproved:            status == "approved",
 		Status:                status,
-		Revision:              &revision,
 		Origin:                origin,
-	}, nil
+	}
+	translation.setVersion(version)
+	return translation, nil
 }
 
 func (api *editorCatAPI) requireTranslationKey(r *http.Request, actor editorCatActor, project editorCatProject, sourcePath, externalStringID string) (string, error) {
@@ -445,11 +472,8 @@ func (api *editorCatAPI) saveTranslation(r *http.Request, actor editorCatActor, 
 		if err != nil {
 			return nil, 0, err
 		}
-		beforeRevision := "missing"
-		if before != nil {
-			beforeRevision = before.revision
-		}
-		var id, text, savedStatus, afterRevision string
+		var id, text, savedStatus string
+		var afterVersion int64
 		err = tx.QueryRow(r.Context(), `
             with saved as (
                 insert into project_translations (
@@ -465,15 +489,15 @@ func (api *editorCatAPI) saveTranslation(r *http.Request, actor editorCatActor, 
                     reviewed_by_user_id=excluded.reviewed_by_user_id,
                     reviewed_at=excluded.reviewed_at,
                     updated_at=now()
-                returning id, text, status, xmin::text as revision
+                returning id, text, status, version
             )
-            select saved.id, saved.text, saved.status, saved.revision, coalesce(f.source_path, $9)
+            select saved.id, saved.text, saved.status, saved.version, coalesce(f.source_path, $9)
             from saved
             join project_translation_keys k on k.id=$3
             left join repository_source_files f on f.id=k.repository_source_file_id`,
 			actor.organizationID, project.ID, occurrenceID, targetLocale, body.Text, status, reviewedBy, reviewedAt, sourcePath,
 			translationorigin.Next(before.originPrevious(), translationorigin.WriterPerson, body.Text),
-		).Scan(&id, &text, &savedStatus, &afterRevision, &occurrencePath)
+		).Scan(&id, &text, &savedStatus, &afterVersion, &occurrencePath)
 		if err != nil {
 			return nil, 0, err
 		}
@@ -492,8 +516,9 @@ func (api *editorCatAPI) saveTranslation(r *http.Request, actor editorCatActor, 
 		}
 		payload := map[string]any{
 			"projectId": project.ID, "segmentId": occurrenceID, "sourcePath": occurrencePath, "targetLocale": targetLocale,
-			"groupId": groupID, "beforeRevision": beforeRevision, "afterRevision": afterRevision, "nextStatus": savedStatus,
+			"groupId": groupID, "nextStatus": savedStatus,
 		}
+		addEditorCatVersionFields(payload, before, afterVersion)
 		if revisionID != "" {
 			payload["revisionId"] = revisionID
 			qaCheck.qaActivityFields(payload)
@@ -511,8 +536,8 @@ func (api *editorCatAPI) saveTranslation(r *http.Request, actor editorCatActor, 
 				ExternalTranslationID: &id,
 				IsApproved:            savedStatus == "approved",
 				Status:                savedStatus,
-				Revision:              &afterRevision,
 			}
+			saved.setVersion(afterVersion)
 		}
 	}
 	if len(savedIDs) == 0 {
