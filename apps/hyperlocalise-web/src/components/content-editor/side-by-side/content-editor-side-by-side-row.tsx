@@ -767,7 +767,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     >
       {onCheckedChange ? (
         <ContentEditorSegmentCheckbox
-          className={SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME}
+          className={cn(SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME, "h-(--editor-line-height)")}
           segmentId={segment.id}
           segmentKey={segment.key}
           checkedSegmentIds={checkedSegmentIds}
@@ -939,7 +939,9 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                         }
                       : undefined
                   }
-                  actions={secondaryActions}
+                  // Compact rows already end in the string menu; a second ⋯ would repeat it.
+                  actions={isCompact ? undefined : secondaryActions}
+                  compact={isCompact}
                 >
                   {isCompact ? (
                     // Edits in the cell. QA opens from the row's status mark and the AI
@@ -1110,7 +1112,13 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             )}
           </div>
           {showCollapsedQaStatus ? (
-            <div className={cn("shrink-0", !isCompact && "pt-2")}>
+            // Compact centres the 24px mark on the first text line, like the row's other marks.
+            <div
+              className={cn(
+                "shrink-0",
+                isCompact ? "flex h-(--editor-line-height) items-center" : "pt-2",
+              )}
+            >
               <ContentEditorSideBySideQaStatus
                 formatChecks={formatChecks}
                 isLoading={isFormatChecksLoading}

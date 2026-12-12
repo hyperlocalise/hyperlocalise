@@ -96,6 +96,7 @@ export function ContentEditorGroupVariantsGate({
   locale,
   ai,
   actions,
+  compact = false,
   children,
   className,
 }: {
@@ -104,6 +105,8 @@ export function ContentEditorGroupVariantsGate({
   ai?: ContentEditorGroupVariantsAi;
   /** Row-level controls (e.g. the string menu) shown at the end of the variants header. */
   actions?: ReactNode;
+  /** Dense layout for Compact rows: the header sits on the row's first line. */
+  compact?: boolean;
   children: ReactNode;
   className?: string;
 }) {
@@ -115,6 +118,7 @@ export function ContentEditorGroupVariantsGate({
       locale={locale}
       ai={ai}
       actions={actions}
+      compact={compact}
       className={className}
     >
       {children}
@@ -181,6 +185,7 @@ function GroupVariantsContent({
   locale,
   ai,
   actions,
+  compact = false,
   className,
   children,
 }: {
@@ -188,6 +193,7 @@ function GroupVariantsContent({
   locale: string;
   ai?: ContentEditorGroupVariantsAi;
   actions?: ReactNode;
+  compact?: boolean;
   className?: string;
   children: ReactNode;
 }) {
@@ -213,7 +219,7 @@ function GroupVariantsContent({
   }, [workspace, hideSingleTarget, segment.id, locale]);
 
   if (variants.isPending) {
-    return <GroupVariantsSkeleton className={className} />;
+    return <GroupVariantsSkeleton compact={compact} className={className} />;
   }
   if (variants.isError) {
     return (
@@ -238,24 +244,31 @@ function GroupVariantsContent({
       variants={variants.data}
       ai={ai}
       actions={actions}
+      compact={compact}
     />
   );
 }
 
 /** Mirrors the loaded list's structure so the row does not jump when variants arrive. */
-function GroupVariantsSkeleton({ className }: { className?: string }) {
+function GroupVariantsSkeleton({
+  compact = false,
+  className,
+}: {
+  compact?: boolean;
+  className?: string;
+}) {
   return (
-    <div className={cn("flex flex-col gap-2", className)} aria-busy>
-      <div className="flex min-h-8 items-center">
-        <Skeleton className="h-4 w-40" />
+    <div className={cn("flex flex-col", compact ? "gap-1.5" : "gap-2", className)} aria-busy>
+      <div className={cn("flex items-center", compact ? "h-(--editor-line-height)" : "min-h-8")}>
+        <Skeleton className={cn("w-40", compact ? "h-3" : "h-4")} />
       </div>
       <div className="divide-y divide-border rounded-lg border border-border">
         {Array.from({ length: SKELETON_VARIANT_COUNT }, (_, index) => (
-          <div key={index} className="space-y-2 p-2.5">
+          <div key={index} className={compact ? "space-y-1.5 px-2 py-1.5" : "space-y-2 p-2.5"}>
             <Skeleton className="h-4 w-28" />
-            <Skeleton className="h-3 w-44" />
-            <Skeleton className="h-10 w-full rounded-md" />
-            <Skeleton className="h-8 w-40" />
+            {compact ? null : <Skeleton className="h-3 w-44" />}
+            <Skeleton className={cn("w-full rounded-md", compact ? "h-8" : "h-10")} />
+            <Skeleton className={cn("w-40", compact ? "h-6" : "h-8")} />
           </div>
         ))}
       </div>
@@ -270,6 +283,7 @@ export const ContentEditorGroupVariantList = observer(function ContentEditorGrou
   variants,
   ai,
   actions,
+  compact = false,
   className,
 }: {
   segment: ContentEditorSegment;
@@ -277,6 +291,7 @@ export const ContentEditorGroupVariantList = observer(function ContentEditorGrou
   variants: CatGroupVariant[];
   ai?: ContentEditorGroupVariantsAi;
   actions?: ReactNode;
+  compact?: boolean;
   className?: string;
 }) {
   const intl = useIntl();
@@ -314,9 +329,15 @@ export const ContentEditorGroupVariantList = observer(function ContentEditorGrou
 
   return (
     <TooltipProvider>
-      <div className={cn("flex flex-col gap-2", className)}>
-        <div className="flex min-h-8 items-center gap-1">
-          <p className="font-medium text-sm">
+      <div className={cn("flex flex-col", compact ? "gap-1.5" : "gap-2", className)}>
+        {/* Compact keeps the header one line tall so it lines up with the source and row marks. */}
+        <div
+          className={cn(
+            "flex items-center gap-1",
+            compact ? "h-(--editor-line-height)" : "min-h-8",
+          )}
+        >
+          <p className={cn("font-medium", compact ? "text-xs" : "text-sm")}>
             <FormattedMessage {...m.variantsHeading} values={{ count: group.variants.length }} />
           </p>
           <Tooltip>
@@ -326,7 +347,7 @@ export const ContentEditorGroupVariantList = observer(function ContentEditorGrou
                   type="button"
                   variant="ghost"
                   size="icon-xs"
-                  className="text-muted-foreground"
+                  className={cn("text-muted-foreground", compact && "size-5")}
                   aria-label={hint}
                 />
               }
@@ -335,7 +356,7 @@ export const ContentEditorGroupVariantList = observer(function ContentEditorGrou
             </TooltipTrigger>
             <TooltipContent className="max-w-64">{hint}</TooltipContent>
           </Tooltip>
-          <div className="ms-auto flex items-center gap-0.5">
+          <div className={cn("ms-auto flex items-center gap-0.5", compact && "-my-1")}>
             {ai ? <GroupVariantsAiTrigger group={group} ai={ai} /> : null}
             {actions}
           </div>
@@ -344,7 +365,7 @@ export const ContentEditorGroupVariantList = observer(function ContentEditorGrou
         {group.applyError ? <p className="text-destructive text-xs">{group.applyError}</p> : null}
         <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-background">
           {group.variants.map((variant) => (
-            <VariantEditor key={variant.id} group={group} variant={variant} />
+            <VariantEditor key={variant.id} group={group} variant={variant} compact={compact} />
           ))}
         </div>
       </div>
@@ -500,9 +521,11 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
 const VariantEditor = observer(function VariantEditor({
   group,
   variant,
+  compact,
 }: {
   group: ContentEditorGroupVariants;
   variant: ContentEditorGroupVariant;
+  compact: boolean;
 }) {
   const intl = useIntl();
   const isMac = useIsMac();
@@ -523,7 +546,8 @@ const VariantEditor = observer(function VariantEditor({
       role="group"
       aria-label={occurrencesLabel}
       className={cn(
-        "space-y-2 p-2.5 transition-colors",
+        "transition-colors",
+        compact ? "space-y-1.5 px-2 py-1.5" : "space-y-2 p-2.5",
         group.focusedVariantId === variant.id && "bg-muted/40",
       )}
       onFocus={() => group.focus(variant.id)}
@@ -568,22 +592,34 @@ const VariantEditor = observer(function VariantEditor({
           </div>
         ) : null}
       </div>
-      <ul className="space-y-0.5 text-muted-foreground text-xs">
-        {occurrences.slice(0, VISIBLE_OCCURRENCE_KEYS).map((occurrence) => (
-          <li key={occurrence.id} className="flex min-w-0 items-center gap-1.5">
-            <span className="truncate font-mono text-foreground/80">{occurrence.key}</span>
-            <span className="truncate">{occurrence.sourcePath}</span>
-            {occurrence.isLocked && unlockedCount > 0 ? (
-              <LockSimpleIcon className="size-3 shrink-0" aria-label={lockedLabel} />
-            ) : null}
-          </li>
-        ))}
-        {hidden > 0 ? (
-          <li>
-            <FormattedMessage {...m.moreOccurrences} values={{ count: hidden }} />
-          </li>
-        ) : null}
-      </ul>
+      {compact ? (
+        // One line of keys; hover lists every occurrence.
+        <p
+          className="truncate font-mono text-[0.6875rem] text-muted-foreground"
+          title={occurrences
+            .map((occurrence) => `${occurrence.key} ${occurrence.sourcePath}`)
+            .join("\n")}
+        >
+          {occurrences.map((occurrence) => occurrence.key).join(", ")}
+        </p>
+      ) : (
+        <ul className="space-y-0.5 text-muted-foreground text-xs">
+          {occurrences.slice(0, VISIBLE_OCCURRENCE_KEYS).map((occurrence) => (
+            <li key={occurrence.id} className="flex min-w-0 items-center gap-1.5">
+              <span className="truncate font-mono text-foreground/80">{occurrence.key}</span>
+              <span className="truncate">{occurrence.sourcePath}</span>
+              {occurrence.isLocked && unlockedCount > 0 ? (
+                <LockSimpleIcon className="size-3 shrink-0" aria-label={lockedLabel} />
+              ) : null}
+            </li>
+          ))}
+          {hidden > 0 ? (
+            <li>
+              <FormattedMessage {...m.moreOccurrences} values={{ count: hidden }} />
+            </li>
+          ) : null}
+        </ul>
+      )}
       <ContentEditorTargetEditor
         sourceText={segment.sourceText}
         value={text}
@@ -616,10 +652,10 @@ const VariantEditor = observer(function VariantEditor({
         <p className="text-destructive text-xs">{variant.displayError}</p>
       ) : null}
       {variant.canEdit ? (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className={cn("flex flex-wrap items-center", compact ? "gap-1" : "gap-1.5")}>
           <Button
             type="button"
-            size="sm"
+            size={compact ? "xs" : "sm"}
             disabled={!variant.canApprove}
             onClick={() => void variant.approve()}
           >
@@ -627,16 +663,18 @@ const VariantEditor = observer(function VariantEditor({
               <Spinner className="size-3.5 text-primary-foreground" />
             ) : null}
             <FormattedMessage {...m.approve} />
-            <ContentEditorEditorShortcutKbd
-              shortcut="approve"
-              isMac={isMac}
-              className="bg-primary-foreground/15 text-primary-foreground"
-            />
+            {compact ? null : (
+              <ContentEditorEditorShortcutKbd
+                shortcut="approve"
+                isMac={isMac}
+                className="bg-primary-foreground/15 text-primary-foreground"
+              />
+            )}
           </Button>
           <Button
             type="button"
             variant="outline"
-            size="sm"
+            size={compact ? "xs" : "sm"}
             disabled={!variant.canSave}
             onClick={() => void variant.saveDraft()}
           >
@@ -646,7 +684,7 @@ const VariantEditor = observer(function VariantEditor({
           <Button
             type="button"
             variant="ghost"
-            size="sm"
+            size={compact ? "xs" : "sm"}
             className="ms-auto"
             disabled={!variant.canApplyToAll}
             onClick={() => void variant.applyToAll()}
