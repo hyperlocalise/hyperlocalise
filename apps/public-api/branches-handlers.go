@@ -155,6 +155,8 @@ func (s apiServer) projectBranchMerge(w http.ResponseWriter, r *http.Request) {
 		TargetName  *string `json:"targetName"`
 		Strategy    string  `json:"strategy"`
 		DeleteAfter *bool   `json:"deleteAfter"`
+		// PropagateRemovals hides on the target the keys the branch removed.
+		PropagateRemovals bool `json:"propagateRemovals"`
 	}
 	if !decodeJSONBody(w, r, &body) {
 		return
@@ -172,6 +174,8 @@ func (s apiServer) projectBranchMerge(w http.ResponseWriter, r *http.Request) {
 		TargetName:  target,
 		Strategy:    body.Strategy,
 		DeleteAfter: body.DeleteAfter,
+
+		PropagateRemovals: body.PropagateRemovals,
 	})
 	if err != nil {
 		writeBranchStoreError(w, err, "merge branch")

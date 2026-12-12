@@ -18,6 +18,13 @@ import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { foldTranslationSourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
 
 import {
+  projectTranslationRevisionColumns,
+  recordProjectTranslationRevisions,
+  writeProjectTranslations,
+} from "@/lib/projects/translations/project-translation-revisions";
+
+import { decideBranchValue, type BranchBase, type BranchValue } from "./branch-three-way";
+import {
   DEFAULT_PROJECT_BRANCH_NAME,
   isValidProjectBranchName,
   normalizeProjectBranchName,
@@ -46,7 +53,13 @@ export type ProjectBranchRecord = {
 
 export type ProjectBranchConflictStrategy = "use_branch" | "use_base";
 
-export type ProjectBranchMergeChangeKind = "added" | "changed" | "conflicted";
+/**
+ * `added`: the target lacks the key. `changed`: only the source side changed what it writes.
+ * `conflicted`: both sides changed a value differently, or the target removed a key the source
+ * changed. `removed`: the source removed a key the target still has (hidden on the target only
+ * when asked).
+ */
+export type ProjectBranchMergeChangeKind = "added" | "changed" | "conflicted" | "removed";
 
 export type ProjectBranchMergeTranslation = {
   locale: string;
@@ -60,7 +73,14 @@ export type ProjectBranchMergeChange = {
   key: string;
   sourceText: string;
   targetSourceText: string | null;
+  /** The source text changed on the source side alone and is written. */
+  sourceChanged: boolean;
+  /** Both sides changed the source text; written only with `use_branch`. */
+  sourceConflicted: boolean;
+  /** Written: changed on the source side alone. */
   translations: ProjectBranchMergeTranslation[];
+  /** Changed on both sides; written only with `use_branch`. */
+  conflictedTranslations: ProjectBranchMergeTranslation[];
 };
 
 export type ProjectBranchErrorCode =
@@ -346,8 +366,11 @@ export class ProjectBranchService extends ProjectServiceBase {
 
     const changes = await diffBranchKeys(this.database, {
       projectId: input.projectId,
-      sourceBranchName: source.name,
-      targetBranchName: target.name,
+      fromBranchName: source.name,
+      toBranchName: target.name,
+      // A branch's recorded base is what it shares with its parent, so it holds only there.
+      baseSide: source.baseBranchId === target.id ? "from" : "none",
+      branch: source,
     });
     return ok({ changes });
   }
@@ -358,6 +381,10 @@ export class ProjectBranchService extends ProjectServiceBase {
     targetName?: string | null;
     strategy: ProjectBranchConflictStrategy;
     deleteAfter?: boolean;
+    /** Hide on the target the keys the branch removed. */
+    propagateRemovals?: boolean;
+    /** Recorded on the revisions the merge writes. */
+    actorUserId?: string | null;
   }): Promise<Result<ProjectBranchRecord, ProjectBranchErrorCode>> {
     const preview = await this.previewMerge(input);
     if (isErr(preview)) {
@@ -403,6 +430,8 @@ export class ProjectBranchService extends ProjectServiceBase {
         targetBranchName: target.name,
         changes: preview.value.changes,
         strategy: input.strategy,
+        propagateRemovals: input.propagateRemovals,
+        actorUserId: input.actorUserId,
       });
       await moveBranchJobs(tx, {
         projectId: input.projectId,
@@ -420,6 +449,12 @@ export class ProjectBranchService extends ProjectServiceBase {
         })
         .where(eq(schema.projectBranches.id, source.id));
       if (input.deleteAfter !== false) {
+        // Keeps the branch's string history: revisions and comments move to the target first.
+        await moveBranchHistory(tx, {
+          projectId: input.projectId,
+          branchName: source.name,
+          targetName: target.name,
+        });
         await tx
           .delete(schema.projectTranslationKeys)
           .where(
@@ -468,10 +503,14 @@ export class ProjectBranchService extends ProjectServiceBase {
       return err("branch_not_found");
     }
 
+    // Brings the parent's changes since the last sync (or the branch point); a value the branch
+    // changed too is kept as the branch has it unless the strategy is `use_branch`.
     const changes = await diffBranchKeys(this.database, {
       projectId: input.projectId,
-      sourceBranchName: base.name,
-      targetBranchName: branch.name,
+      fromBranchName: base.name,
+      toBranchName: branch.name,
+      baseSide: "to",
+      branch,
     });
 
     await this.database.transaction(async (tx) => {
@@ -482,6 +521,11 @@ export class ProjectBranchService extends ProjectServiceBase {
         targetBranchName: branch.name,
         changes,
         strategy: input.strategy,
+      });
+      await rebaseBranch(tx, {
+        projectId: input.projectId,
+        branchName: branch.name,
+        parentName: base.name,
       });
       await tx
         .update(schema.projectBranches)
@@ -611,6 +655,19 @@ export class ProjectBranchService extends ProjectServiceBase {
 
 export const projectBranchService = new ProjectBranchService();
 
+type TranslationSnapshot = {
+  locale: string;
+  text: string;
+  status: (typeof schema.projectTranslationStatusEnum.enumValues)[number];
+  provenance: (typeof schema.projectTranslationProvenanceEnum.enumValues)[number];
+  origin: (typeof schema.projectTranslationOriginEnum.enumValues)[number];
+  reviewedByUserId: string | null;
+  reviewedAt: Date | null;
+  updatedAt: Date;
+  baseText: string | null;
+  baseStatus: string | null;
+};
+
 type KeySnapshot = {
   id: string;
   key: string;
@@ -621,7 +678,10 @@ type KeySnapshot = {
   maxLength: number | null;
   tags: string[];
   isHidden: boolean;
-  translations: ProjectBranchMergeTranslation[];
+  createdAt: Date;
+  updatedAt: Date;
+  baseSourceText: string | null;
+  translations: TranslationSnapshot[];
 };
 
 async function loadKeySnapshots(
@@ -639,6 +699,9 @@ async function loadKeySnapshots(
       maxLength: schema.projectTranslationKeys.maxLength,
       tags: schema.projectTranslationKeys.tags,
       isHidden: schema.projectTranslationKeys.isHidden,
+      createdAt: schema.projectTranslationKeys.createdAt,
+      updatedAt: schema.projectTranslationKeys.updatedAt,
+      baseSourceText: schema.projectTranslationKeys.branchBaseSourceText,
       sourcePath: schema.repositorySourceFiles.sourcePath,
     })
     .from(schema.projectTranslationKeys)
@@ -665,6 +728,13 @@ async function loadKeySnapshots(
       locale: schema.projectTranslations.targetLocale,
       text: schema.projectTranslations.text,
       status: schema.projectTranslations.status,
+      provenance: schema.projectTranslations.provenance,
+      origin: schema.projectTranslations.origin,
+      reviewedByUserId: schema.projectTranslations.reviewedByUserId,
+      reviewedAt: schema.projectTranslations.reviewedAt,
+      updatedAt: schema.projectTranslations.updatedAt,
+      baseText: schema.projectTranslations.branchBaseText,
+      baseStatus: schema.projectTranslations.branchBaseStatus,
     })
     .from(schema.projectTranslations)
     .innerJoin(
@@ -678,89 +748,239 @@ async function loadKeySnapshots(
       ),
     );
 
-  const translationsByKey = new Map<string, ProjectBranchMergeTranslation[]>();
-  for (const translation of translations) {
-    const list = translationsByKey.get(translation.translationKeyId) ?? [];
-    list.push({
-      locale: translation.locale,
-      text: translation.text,
-      status: translation.status,
-    });
-    translationsByKey.set(translation.translationKeyId, list);
+  const translationsByKey = new Map<string, TranslationSnapshot[]>();
+  for (const { translationKeyId, ...translation } of translations) {
+    const list = translationsByKey.get(translationKeyId) ?? [];
+    list.push(translation);
+    translationsByKey.set(translationKeyId, list);
   }
 
-  return keys.map((key) => ({
-    id: key.id,
-    key: key.key,
-    sourcePath: key.sourcePath,
-    sourceText: key.sourceText,
-    context: key.context,
-    type: key.type,
-    maxLength: key.maxLength,
-    tags: key.tags,
-    isHidden: key.isHidden,
-    translations: translationsByKey.get(key.id) ?? [],
-  }));
+  return keys.map((key) => ({ ...key, translations: translationsByKey.get(key.id) ?? [] }));
 }
 
 function keyIdentity(snapshot: { sourcePath: string | null; key: string }) {
   return `${snapshot.sourcePath ?? ""}::${snapshot.key}`;
 }
 
-function translationsEqual(
-  left: readonly ProjectBranchMergeTranslation[],
-  right: readonly ProjectBranchMergeTranslation[],
-) {
-  if (left.length !== right.length) {
-    return false;
-  }
-  const rightByLocale = new Map(right.map((item) => [item.locale, item]));
-  return left.every((item) => {
-    const match = rightByLocale.get(item.locale);
-    return match != null && match.text === item.text && match.status === item.status;
-  });
+function mergeTranslation(translation: TranslationSnapshot): ProjectBranchMergeTranslation {
+  return { locale: translation.locale, text: translation.text, status: translation.status };
 }
 
+/**
+ * Which side of a comparison holds the recorded base: the branch's rows do, so a merge into the
+ * parent reads it from the source (`from`) and a sync from the parent from the branch (`to`).
+ */
+type BranchBaseSide = "none" | "from" | "to";
+
+/** When the branch last agreed with its parent: its last sync, or its creation. */
+function branchCut(branch: BranchRow) {
+  return branch.lastSyncedAt ?? branch.createdAt;
+}
+
+function translationValue(translation: TranslationSnapshot | undefined): BranchValue | null {
+  return translation ? { text: translation.text, status: translation.status } : null;
+}
+
+function translationBase(baseKey: KeySnapshot | undefined, locale: string): BranchBase {
+  if (!baseKey || baseKey.baseSourceText === null) {
+    return { known: false, value: null };
+  }
+  const translation = baseKey.translations.find((item) => item.locale === locale);
+  if (!translation || translation.baseText === null) {
+    return { known: true, value: null };
+  }
+  return {
+    known: true,
+    value: { text: translation.baseText, status: translation.baseStatus ?? "" },
+  };
+}
+
+/** Whether a key's source text or any translation differs from its recorded base. */
+function keyChangedSinceBase(key: KeySnapshot) {
+  return (
+    key.baseSourceText !== key.sourceText ||
+    key.translations.some(
+      (translation) =>
+        translation.baseText !== translation.text || translation.baseStatus !== translation.status,
+    )
+  );
+}
+
+/**
+ * Lists what copying the from branch onto the to branch would write, comparing each value with
+ * its base (see `decideBranchValue`). `branch` is the version branch of the pair; its cut stands
+ * in for the base where none was recorded. Keep in step with `diffBranchKeys` in
+ * internal/nativeproject/branches.go.
+ */
 async function diffBranchKeys(
   database: DatabaseClient,
-  input: { projectId: string; sourceBranchName: string; targetBranchName: string },
+  input: {
+    projectId: string;
+    fromBranchName: string;
+    toBranchName: string;
+    baseSide: BranchBaseSide;
+    branch: BranchRow;
+  },
 ): Promise<ProjectBranchMergeChange[]> {
-  const [sourceKeys, targetKeys] = await Promise.all([
-    loadKeySnapshots(database, input.projectId, input.sourceBranchName),
-    loadKeySnapshots(database, input.projectId, input.targetBranchName),
+  const [fromKeys, toKeys] = await Promise.all([
+    loadKeySnapshots(database, input.projectId, input.fromBranchName),
+    loadKeySnapshots(database, input.projectId, input.toBranchName),
   ]);
-  const targetById = new Map(targetKeys.map((key) => [keyIdentity(key), key]));
+  const cut = branchCut(input.branch).getTime();
+  const toByIdentity = new Map(toKeys.map((key) => [keyIdentity(key), key]));
+  // A sync reads the base from the branch; one made without cloning, or before bases were
+  // recorded, has none, and every parent key it lacks is new to it.
+  const toRecordedBase = toKeys.some((key) => key.baseSourceText !== null);
+  const fromIdentities = new Set<string>();
+  let branchRecordedBase = false;
   const changes: ProjectBranchMergeChange[] = [];
 
-  for (const source of sourceKeys) {
-    const target = targetById.get(keyIdentity(source));
-    if (!target) {
+  for (const from of fromKeys) {
+    const identity = keyIdentity(from);
+    fromIdentities.add(identity);
+    if (input.baseSide === "from" && from.baseSourceText !== null) {
+      branchRecordedBase = true;
+    }
+    const to = toByIdentity.get(identity);
+    if (!to) {
+      const change = missingTargetChange(from, input.baseSide, input.branch, toRecordedBase);
+      if (change) {
+        changes.push(change);
+      }
+      continue;
+    }
+    const baseKey = input.baseSide === "from" ? from : input.baseSide === "to" ? to : undefined;
+    const sourceBase: BranchBase =
+      baseKey && baseKey.baseSourceText !== null
+        ? { known: true, value: { text: baseKey.baseSourceText, status: "" } }
+        : { known: false, value: null };
+    const change: ProjectBranchMergeChange = {
+      kind: "changed",
+      sourcePath: from.sourcePath,
+      key: from.key,
+      sourceText: from.sourceText,
+      targetSourceText: to.sourceText,
+      sourceChanged: false,
+      sourceConflicted: false,
+      translations: [],
+      conflictedTranslations: [],
+    };
+    const sourceDecision = decideBranchValue(
+      sourceBase,
+      {
+        value: { text: from.sourceText, status: "" },
+        updatedAfterCut: from.updatedAt.getTime() > cut,
+      },
+      { value: { text: to.sourceText, status: "" }, updatedAfterCut: to.updatedAt.getTime() > cut },
+    );
+    change.sourceChanged = sourceDecision === "apply";
+    change.sourceConflicted = sourceDecision === "conflict";
+    for (const translation of from.translations) {
+      const target = to.translations.find((item) => item.locale === translation.locale);
+      const decision = decideBranchValue(
+        translationBase(baseKey, translation.locale),
+        {
+          value: translationValue(translation),
+          updatedAfterCut: translation.updatedAt.getTime() > cut,
+        },
+        {
+          value: translationValue(target),
+          updatedAfterCut: target ? target.updatedAt.getTime() > cut : false,
+        },
+      );
+      if (decision === "apply") {
+        change.translations.push(mergeTranslation(translation));
+      } else if (decision === "conflict") {
+        change.conflictedTranslations.push(mergeTranslation(translation));
+      }
+    }
+    if (
+      !change.sourceChanged &&
+      !change.sourceConflicted &&
+      change.translations.length === 0 &&
+      change.conflictedTranslations.length === 0
+    ) {
+      continue;
+    }
+    if (change.sourceConflicted || change.conflictedTranslations.length > 0) {
+      change.kind = "conflicted";
+    }
+    changes.push(change);
+  }
+
+  // Keys the branch removed: only a branch that recorded its base can tell a removal from a key
+  // it never had.
+  if (input.baseSide === "from" && branchRecordedBase) {
+    for (const to of toKeys) {
+      if (
+        fromIdentities.has(keyIdentity(to)) ||
+        to.isHidden ||
+        to.createdAt.getTime() > input.branch.createdAt.getTime()
+      ) {
+        continue;
+      }
       changes.push({
-        kind: "added",
-        sourcePath: source.sourcePath,
-        key: source.key,
-        sourceText: source.sourceText,
-        targetSourceText: null,
-        translations: source.translations,
+        kind: "removed",
+        sourcePath: to.sourcePath,
+        key: to.key,
+        sourceText: to.sourceText,
+        targetSourceText: to.sourceText,
+        sourceChanged: false,
+        sourceConflicted: false,
+        translations: [],
+        conflictedTranslations: [],
       });
-      continue;
     }
-    const sourceChanged = source.sourceText !== target.sourceText;
-    const translationChanged = !translationsEqual(source.translations, target.translations);
-    if (!sourceChanged && !translationChanged) {
-      continue;
-    }
-    changes.push({
-      kind: sourceChanged ? "conflicted" : "changed",
-      sourcePath: source.sourcePath,
-      key: source.key,
-      sourceText: source.sourceText,
-      targetSourceText: target.sourceText,
-      translations: source.translations,
-    });
   }
 
   return changes;
+}
+
+/** The change for a key the receiving side lacks, or null when there is nothing to bring. */
+function missingTargetChange(
+  from: KeySnapshot,
+  baseSide: BranchBaseSide,
+  branch: BranchRow,
+  toRecordedBase: boolean,
+): ProjectBranchMergeChange | null {
+  const translations = from.translations.map(mergeTranslation);
+  const added: ProjectBranchMergeChange = {
+    kind: "added",
+    sourcePath: from.sourcePath,
+    key: from.key,
+    sourceText: from.sourceText,
+    targetSourceText: null,
+    sourceChanged: true,
+    sourceConflicted: false,
+    translations,
+    conflictedTranslations: [],
+  };
+  if (baseSide === "from") {
+    if (from.baseSourceText === null) {
+      // Added on the branch (or a branch without a recorded base).
+      return added;
+    }
+    // The key was there at the branch point and the target removed it since: bringing it back
+    // is a conflict, and only worth raising if the branch changed it.
+    if (!keyChangedSinceBase(from)) {
+      return null;
+    }
+    return {
+      ...added,
+      kind: "conflicted",
+      sourceChanged: false,
+      sourceConflicted: true,
+      translations: [],
+      conflictedTranslations: translations,
+    };
+  }
+  if (baseSide === "to") {
+    // Syncing from the parent: a key older than the branch's cut is one the branch removed.
+    if (toRecordedBase && from.createdAt.getTime() <= branchCut(branch).getTime()) {
+      return null;
+    }
+  }
+  return added;
 }
 
 async function copyBranchContent(
@@ -912,6 +1132,7 @@ async function copyBranchContent(
         designUrl: key.designUrl,
         isHidden: key.isHidden,
         metadata: key.metadata,
+        branchBaseSourceText: key.sourceText,
       })),
     )
     .returning({
@@ -958,6 +1179,8 @@ async function copyBranchContent(
         provenance: translation.provenance,
         origin: translation.origin,
         metadata: translation.metadata,
+        branchBaseText: translation.text,
+        branchBaseStatus: translation.status,
       },
     ];
   });
@@ -1031,14 +1254,33 @@ async function applyBranchChanges(
     targetBranchName: string;
     changes: readonly ProjectBranchMergeChange[];
     strategy: ProjectBranchConflictStrategy;
+    /** Hide on the target the keys a merge's source removed. */
+    propagateRemovals?: boolean;
+    /** Recorded on the revisions; omitted records the system. */
+    actorUserId?: string | null;
   },
 ) {
-  const accepted = input.changes.filter((change) => {
-    if (change.kind === "conflicted") {
-      return input.strategy === "use_branch";
+  const useBranch = input.strategy === "use_branch";
+  const writesSource = (change: ProjectBranchMergeChange) =>
+    change.sourceChanged || (change.sourceConflicted && useBranch);
+  const writtenTranslations = (change: ProjectBranchMergeChange) =>
+    useBranch ? [...change.translations, ...change.conflictedTranslations] : change.translations;
+
+  if (input.propagateRemovals) {
+    for (const change of input.changes) {
+      if (change.kind === "removed") {
+        await hideRemovedKey(tx, {
+          projectId: input.projectId,
+          branchName: input.targetBranchName,
+          change,
+        });
+      }
     }
-    return true;
-  });
+  }
+  const accepted = input.changes.filter(
+    (change) =>
+      change.kind !== "removed" && (writesSource(change) || writtenTranslations(change).length > 0),
+  );
   if (accepted.length === 0) {
     return;
   }
@@ -1059,7 +1301,10 @@ async function applyBranchChanges(
 
   // Files are created first (few per merge); the keys and translations are then written in batches,
   // not one statement per key and locale, so a large merge does not hold its locks for long.
-  const pending = new Map<string, { snapshot: KeySnapshot; fileId: string | null }>();
+  const pending = new Map<
+    string,
+    { snapshot: KeySnapshot; fileId: string | null; change: ProjectBranchMergeChange }
+  >();
   for (const change of accepted) {
     const snapshot = sourceByIdentity.get(keyIdentity(change));
     if (!snapshot) {
@@ -1069,78 +1314,20 @@ async function applyBranchChanges(
     if (change.sourcePath) {
       fileId = fileIdByPath.get(change.sourcePath) ?? null;
       if (!fileId) {
-        const [sourceFile] = await tx
-          .select({
-            id: schema.repositorySourceFiles.id,
-            segmentationSettings: schema.repositorySourceFiles.segmentationSettings,
-            messageFormat: schema.repositorySourceFiles.messageFormat,
-            placeholderPatterns: schema.repositorySourceFiles.placeholderPatterns,
-            importSettings: schema.repositorySourceFiles.importSettings,
-            reconciledSourceFileVersionId:
-              schema.repositorySourceFiles.reconciledSourceFileVersionId,
-          })
-          .from(schema.repositorySourceFiles)
-          .where(
-            and(
-              eq(schema.repositorySourceFiles.projectId, input.projectId),
-              eq(schema.repositorySourceFiles.branchName, input.sourceBranchName),
-              eq(schema.repositorySourceFiles.sourcePath, change.sourcePath),
-            ),
-          )
-          .limit(1);
-        const [createdFile] = await tx
-          .insert(schema.repositorySourceFiles)
-          .values({
-            organizationId: input.organizationId,
-            projectId: input.projectId,
-            sourcePath: change.sourcePath,
-            branchName: input.targetBranchName,
-            ...(sourceFile
-              ? {
-                  segmentationSettings: sourceFile.segmentationSettings,
-                  messageFormat: sourceFile.messageFormat,
-                  placeholderPatterns: sourceFile.placeholderPatterns,
-                  importSettings: sourceFile.importSettings,
-                }
-              : {}),
-          })
-          .returning({ id: schema.repositorySourceFiles.id });
-        if (createdFile) {
-          fileId = createdFile.id;
+        fileId = await copySourceFileToBranch(tx, {
+          organizationId: input.organizationId,
+          projectId: input.projectId,
+          sourcePath: change.sourcePath,
+          sourceBranchName: input.sourceBranchName,
+          targetBranchName: input.targetBranchName,
+        });
+        if (fileId) {
           fileIdByPath.set(change.sourcePath, fileId);
-          if (sourceFile) {
-            const [latest] = await tx
-              .select()
-              .from(schema.repositorySourceFileVersions)
-              .where(eq(schema.repositorySourceFileVersions.repositorySourceFileId, sourceFile.id))
-              .orderBy(desc(schema.repositorySourceFileVersions.createdAt))
-              .limit(1);
-            if (latest) {
-              const [copied] = await tx
-                .insert(schema.repositorySourceFileVersions)
-                .values({
-                  repositorySourceFileId: fileId,
-                  organizationId: latest.organizationId,
-                  projectId: latest.projectId,
-                  sourcePath: latest.sourcePath,
-                  storedFileId: latest.storedFileId,
-                  sourceHash: latest.sourceHash,
-                  ingestState: latest.ingestState,
-                })
-                .returning({ id: schema.repositorySourceFileVersions.id });
-              if (copied && sourceFile.reconciledSourceFileVersionId === latest.id) {
-                await tx
-                  .update(schema.repositorySourceFiles)
-                  .set({ reconciledSourceFileVersionId: copied.id })
-                  .where(eq(schema.repositorySourceFiles.id, fileId));
-              }
-            }
-          }
         }
       }
     }
 
-    pending.set(targetKeyIdentity(fileId, snapshot.key), { snapshot, fileId });
+    pending.set(targetKeyIdentity(fileId, snapshot.key), { snapshot, fileId, change });
   }
   if (pending.size === 0) {
     return;
@@ -1176,10 +1363,10 @@ async function applyBranchChanges(
   const toUpdate: Array<{ id: string; snapshot: KeySnapshot }> = [];
   for (const [identity, entry] of pending) {
     const id = keyIdByIdentity.get(identity);
-    if (id) {
+    if (!id) {
+      toInsert.push({ identity, snapshot: entry.snapshot, fileId: entry.fileId });
+    } else if (writesSource(entry.change)) {
       toUpdate.push({ id, snapshot: entry.snapshot });
-    } else {
-      toInsert.push({ identity, ...entry });
     }
   }
 
@@ -1243,39 +1430,246 @@ async function applyBranchChanges(
 
   // One row per key and locale: a statement cannot upsert the same row twice.
   const translationRows = new Map<string, typeof schema.projectTranslations.$inferInsert>();
-  for (const [identity, { snapshot }] of pending) {
+  for (const [identity, { snapshot, change }] of pending) {
     const keyId = keyIdByIdentity.get(identity);
     if (!keyId) {
       continue;
     }
-    for (const translation of snapshot.translations) {
+    for (const written of writtenTranslations(change)) {
+      const translation = snapshot.translations.find((item) => item.locale === written.locale);
+      if (!translation) {
+        continue;
+      }
       translationRows.set(`${keyId}:${translation.locale}`, {
         organizationId: input.organizationId,
         projectId: input.projectId,
         translationKeyId: keyId,
         targetLocale: translation.locale,
         text: translation.text,
-        status:
-          translation.status as (typeof schema.projectTranslationStatusEnum.enumValues)[number],
+        status: translation.status,
+        provenance: translation.provenance,
+        origin: translation.origin,
+        reviewedByUserId: translation.reviewedByUserId,
+        reviewedAt: translation.reviewedAt,
       });
     }
   }
+  const actor = input.actorUserId
+    ? { actorKind: "user" as const, actorUserId: input.actorUserId }
+    : { actorKind: "system" as const, actorUserId: null };
   for (const batch of chunkItems([...translationRows.values()], BRANCH_MERGE_WRITE_BATCH_SIZE)) {
-    await tx
-      .insert(schema.projectTranslations)
-      .values(batch)
-      .onConflictDoUpdate({
-        target: [
-          schema.projectTranslations.translationKeyId,
-          schema.projectTranslations.targetLocale,
-        ],
-        set: {
-          text: sql`excluded.text`,
-          status: sql`excluded.status`,
-          updatedAt: new Date(),
-        },
-      });
+    // Through the shared writer, so every merge or sync write appears in string history.
+    await writeProjectTranslations(
+      tx,
+      {
+        organizationId: input.organizationId,
+        translationKeyIds: batch.map((row) => row.translationKeyId),
+        targetLocales: batch.map((row) => row.targetLocale),
+      },
+      async (inner, before) => {
+        const saved = await inner
+          .insert(schema.projectTranslations)
+          .values(batch)
+          .onConflictDoUpdate({
+            target: [
+              schema.projectTranslations.translationKeyId,
+              schema.projectTranslations.targetLocale,
+            ],
+            set: {
+              text: sql`excluded.text`,
+              status: sql`excluded.status`,
+              provenance: sql`excluded.provenance`,
+              origin: sql`excluded.origin`,
+              reviewedByUserId: sql`excluded.reviewed_by_user_id`,
+              reviewedAt: sql`excluded.reviewed_at`,
+              updatedAt: new Date(),
+            },
+          })
+          .returning(projectTranslationRevisionColumns);
+        await recordProjectTranslationRevisions(inner, { before, saved, actor });
+      },
+    );
   }
+}
+
+/** Creates the target branch's copy of a source file, with its latest upload. */
+async function copySourceFileToBranch(
+  tx: DatabaseClient,
+  input: {
+    organizationId: string;
+    projectId: string;
+    sourcePath: string;
+    sourceBranchName: string;
+    targetBranchName: string;
+  },
+): Promise<string | null> {
+  const [sourceFile] = await tx
+    .select({
+      id: schema.repositorySourceFiles.id,
+      segmentationSettings: schema.repositorySourceFiles.segmentationSettings,
+      messageFormat: schema.repositorySourceFiles.messageFormat,
+      placeholderPatterns: schema.repositorySourceFiles.placeholderPatterns,
+      importSettings: schema.repositorySourceFiles.importSettings,
+      reconciledSourceFileVersionId: schema.repositorySourceFiles.reconciledSourceFileVersionId,
+    })
+    .from(schema.repositorySourceFiles)
+    .where(
+      and(
+        eq(schema.repositorySourceFiles.projectId, input.projectId),
+        eq(schema.repositorySourceFiles.branchName, input.sourceBranchName),
+        eq(schema.repositorySourceFiles.sourcePath, input.sourcePath),
+      ),
+    )
+    .limit(1);
+  const [createdFile] = await tx
+    .insert(schema.repositorySourceFiles)
+    .values({
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      sourcePath: input.sourcePath,
+      branchName: input.targetBranchName,
+      ...(sourceFile
+        ? {
+            segmentationSettings: sourceFile.segmentationSettings,
+            messageFormat: sourceFile.messageFormat,
+            placeholderPatterns: sourceFile.placeholderPatterns,
+            importSettings: sourceFile.importSettings,
+          }
+        : {}),
+    })
+    .returning({ id: schema.repositorySourceFiles.id });
+  if (!createdFile) {
+    return null;
+  }
+  if (sourceFile) {
+    const [latest] = await tx
+      .select()
+      .from(schema.repositorySourceFileVersions)
+      .where(eq(schema.repositorySourceFileVersions.repositorySourceFileId, sourceFile.id))
+      .orderBy(desc(schema.repositorySourceFileVersions.createdAt))
+      .limit(1);
+    if (latest) {
+      const [copied] = await tx
+        .insert(schema.repositorySourceFileVersions)
+        .values({
+          repositorySourceFileId: createdFile.id,
+          organizationId: latest.organizationId,
+          projectId: latest.projectId,
+          sourcePath: latest.sourcePath,
+          storedFileId: latest.storedFileId,
+          sourceHash: latest.sourceHash,
+          ingestState: latest.ingestState,
+        })
+        .returning({ id: schema.repositorySourceFileVersions.id });
+      if (copied && sourceFile.reconciledSourceFileVersionId === latest.id) {
+        await tx
+          .update(schema.repositorySourceFiles)
+          .set({ reconciledSourceFileVersionId: copied.id })
+          .where(eq(schema.repositorySourceFiles.id, createdFile.id));
+      }
+    }
+  }
+  return createdFile.id;
+}
+
+/** Hides on the target a key the merged branch removed. */
+async function hideRemovedKey(
+  tx: DatabaseClient,
+  input: { projectId: string; branchName: string; change: ProjectBranchMergeChange },
+) {
+  await tx.execute(sql`
+    update ${schema.projectTranslationKeys} k
+    set is_hidden = true, updated_at = now()
+    where k.project_id = ${input.projectId}
+      and k.branch_name = ${input.branchName}
+      and k.key = ${input.change.key}
+      and (select f.source_path from ${schema.repositorySourceFiles} f
+        where f.id = k.repository_source_file_id) is not distinct from ${input.change.sourcePath}::text
+  `);
+}
+
+/** Pairs each key on one branch with the key of the same file path and key on another. */
+function branchKeyPairs(input: {
+  projectId: string;
+  fromBranchName: string;
+  toBranchName: string;
+}) {
+  return sql`
+    select fk.id as from_key_id, tk.id as to_key_id
+    from ${schema.projectTranslationKeys} fk
+    left join ${schema.repositorySourceFiles} ff on ff.id = fk.repository_source_file_id
+    join ${schema.projectTranslationKeys} tk on tk.project_id = fk.project_id
+      and tk.branch_name = ${input.toBranchName} and tk.key = fk.key
+    left join ${schema.repositorySourceFiles} tf on tf.id = tk.repository_source_file_id
+    where fk.project_id = ${input.projectId} and fk.branch_name = ${input.fromBranchName}
+      and ff.source_path is not distinct from tf.source_path`;
+}
+
+/**
+ * Records the parent's current values as the branch's base after a sync, so the next merge or
+ * sync compares against what both sides now share. Keep in step with `rebaseBranch` in
+ * internal/nativeproject/branches.go.
+ */
+async function rebaseBranch(
+  tx: DatabaseClient,
+  input: { projectId: string; branchName: string; parentName: string },
+) {
+  const pairs = branchKeyPairs({
+    projectId: input.projectId,
+    fromBranchName: input.branchName,
+    toBranchName: input.parentName,
+  });
+  await tx.execute(sql`
+    with pairs as (${pairs})
+    update ${schema.projectTranslationKeys} bk
+    set branch_base_source_text = pk.source_text
+    from pairs p
+    join ${schema.projectTranslationKeys} pk on pk.id = p.to_key_id
+    where bk.id = p.from_key_id
+  `);
+  await tx.execute(sql`
+    with pairs as (${pairs})
+    update ${schema.projectTranslations} bt
+    set (branch_base_text, branch_base_status) = (
+      select pt.text, pt.status from ${schema.projectTranslations} pt
+      where pt.translation_key_id = p.to_key_id and pt.target_locale = bt.target_locale
+    )
+    from pairs p
+    where bt.translation_key_id = p.from_key_id
+  `);
+}
+
+/**
+ * Moves a merged branch's revisions and comments onto the matching strings of the target before
+ * the branch's content is deleted, so its history stays readable there. Keep in step with
+ * `moveBranchHistory` in internal/nativeproject/branches.go.
+ */
+async function moveBranchHistory(
+  tx: DatabaseClient,
+  input: { projectId: string; branchName: string; targetName: string },
+) {
+  const pairs = branchKeyPairs({
+    projectId: input.projectId,
+    fromBranchName: input.branchName,
+    toBranchName: input.targetName,
+  });
+  await tx.execute(sql`
+    with pairs as (${pairs})
+    update ${schema.projectTranslationRevisions} r
+    set translation_id = tt.id, translation_key_id = tt.translation_key_id
+    from pairs p
+    join ${schema.projectTranslations} bt on bt.translation_key_id = p.from_key_id
+    join ${schema.projectTranslations} tt on tt.translation_key_id = p.to_key_id
+      and tt.target_locale = bt.target_locale
+    where r.translation_id = bt.id
+  `);
+  await tx.execute(sql`
+    with pairs as (${pairs})
+    update ${schema.projectTranslationComments} c
+    set translation_key_id = p.to_key_id
+    from pairs p
+    where c.translation_key_id = p.from_key_id
+  `);
 }
 
 const BRANCH_MERGE_WRITE_BATCH_SIZE = 500;

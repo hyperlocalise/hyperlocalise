@@ -34,6 +34,7 @@ func nativeFileLocaleReadinessSQL(fileIDExpr, targetLocalesExpr, organizationIDE
 				and k.project_id = ` + projectIDExpr + `
 				and k.repository_source_file_id = ` + fileIDExpr + `
 				and k.is_hidden = false
+				and ` + pluralFormAppliesSQL("k", "locale.value") + `
 				and ` + editorCatExcludeCalloutFenceSQL("k") + `
 		) st
 	)`

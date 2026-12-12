@@ -343,6 +343,8 @@ export function createProjectBranchRoutes() {
         targetName: body.targetName,
         strategy: body.strategy,
         deleteAfter: body.deleteAfter,
+        propagateRemovals: body.propagateRemovals,
+        actorUserId: c.var.auth.user.localUserId,
       });
       if (!merged.ok) {
         return branchErrorResponse(c, merged.error);

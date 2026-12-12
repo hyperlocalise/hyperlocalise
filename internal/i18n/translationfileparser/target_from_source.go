@@ -25,7 +25,7 @@ func MarshalTargetFromSource(sourcePath string, source []byte, values map[string
 // caller whose keys should all match (they were read from this file) can treat any as
 // a sign the keys were read differently.
 func MarshalTargetFromSourceCountingUnmatched(sourcePath string, source []byte, values map[string]string, sourceLocale, targetLocale string) ([]byte, int, error) {
-	values, unmatched := valuesForSourceKeys(sourcePath, source, values)
+	values, unmatched := valuesForSourceKeys(sourcePath, source, values, targetLocale)
 	content, err := marshalTargetFromSource(sourcePath, source, values, sourceLocale, targetLocale)
 	return content, unmatched, err
 }
@@ -99,8 +99,9 @@ func marshalTargetFromSource(sourcePath string, source []byte, values map[string
 // valuesForSourceKeys keeps only values for keys the source file has. Writers that
 // append unknown keys would otherwise add stale entries. Ingest stores keys trimmed (a
 // gettext msgid often ends in "\n"), so a value is also matched by its trimmed key, but
-// only to the one file key that trims to it and is not itself spelled that way.
-func valuesForSourceKeys(sourcePath string, source []byte, values map[string]string) (map[string]string, int) {
+// only to the one file key that trims to it and is not itself spelled that way. A plural
+// form the target locale uses and the source lacks is kept too, so the writer can add it.
+func valuesForSourceKeys(sourcePath string, source []byte, values map[string]string, targetLocale string) (map[string]string, int) {
 	if len(values) == 0 {
 		return values, 0
 	}
@@ -133,6 +134,10 @@ func valuesForSourceKeys(sourcePath string, source []byte, values map[string]str
 			kept[key] = values[valueKey]
 			used[valueKey] = struct{}{}
 		}
+	}
+	for key, value := range targetPluralFormKeys(entries, values, targetLocale) {
+		kept[key] = value
+		used[key] = struct{}{}
 	}
 	return kept, len(values) - len(used)
 }

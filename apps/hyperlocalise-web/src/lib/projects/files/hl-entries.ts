@@ -21,6 +21,8 @@ export type HlEntryRecord = {
   format?: "html" | "icu";
   /** Office files: what each placeholder in text stands for, by placeholder name. */
   inlineTags?: Record<string, string>;
+  /** One form of a plural message, such as an Android `<plurals>` item. */
+  plural?: { base: string; category: string };
 };
 
 export type HlEntriesPayload = Record<string, string | HlEntryRecord>;
@@ -63,6 +65,19 @@ function inlineTagsRecord(value: unknown): Record<string, string> | undefined {
   return Object.keys(tags).length > 0 ? tags : undefined;
 }
 
+/** Keeps a plural form whose base and category are strings; anything else is dropped. */
+function pluralForm(value: unknown): { base: string; category: string } | undefined {
+  if (!value || typeof value !== "object") {
+    return undefined;
+  }
+  const { base, category } = value as { base?: unknown; category?: unknown };
+  if (typeof base !== "string" || typeof category !== "string" || category === "") {
+    return undefined;
+  }
+  // Ingest trims keys, and the base is the start of the key.
+  return { base: base.trimStart(), category };
+}
+
 export function entriesFromHlOutput(
   payload: HlEntriesPayload,
   preserveEmptySourceText = false,
@@ -79,12 +94,14 @@ export function entriesFromHlOutput(
             : undefined;
 
       const inlineTags = typeof value === "string" ? undefined : inlineTagsRecord(value.inlineTags);
+      const plural = typeof value === "string" ? undefined : pluralForm(value.plural);
 
       return {
         key: key.trim(),
         text,
         context: typeof value === "string" ? null : (value.context ?? null),
-        type: "string" as const,
+        type: plural ? "plural" : "string",
+        ...(plural ? { plural } : {}),
         ...(maxLength !== undefined ? { maxLength } : {}),
         ...(inlineTags ? { inlineTags } : {}),
       };

@@ -152,16 +152,21 @@ export class ContentEditorSegmentTargetSync {
       target?.targetAssetUrl !== undefined ? target.targetAssetUrl : existingMeta.targetAssetUrl;
     const nextImageVariantId =
       target?.imageVariantId !== undefined ? target.imageVariantId : existingMeta.imageVariantId;
+    const nextSourceOutdated = target?.sourceOutdated === true;
     if (
       existingMeta.contentKind !== nextContentKind ||
       existingMeta.targetAssetUrl !== nextTargetAssetUrl ||
-      existingMeta.imageVariantId !== nextImageVariantId
+      existingMeta.imageVariantId !== nextImageVariantId ||
+      Boolean(existingMeta.sourceOutdated) !== nextSourceOutdated
     ) {
+      const { sourceOutdated: _previousSourceOutdated, ...metaWithoutSourceOutdated } =
+        existingMeta;
       queue.upsert({
-        ...existingMeta,
+        ...metaWithoutSourceOutdated,
         ...(nextContentKind ? { contentKind: nextContentKind } : {}),
         ...(nextTargetAssetUrl !== undefined ? { targetAssetUrl: nextTargetAssetUrl } : {}),
         ...(nextImageVariantId !== undefined ? { imageVariantId: nextImageVariantId } : {}),
+        ...(nextSourceOutdated ? { sourceOutdated: true } : {}),
       });
     }
 

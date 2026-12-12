@@ -348,6 +348,11 @@ func upsertString(ctx context.Context, tx pgx.Tx, actor principal, scope project
 			return translationString{}, false, err
 		}
 	}
+	if textChanged && !item.KeepApproved {
+		if err := markTranslationsSourceOutdated(ctx, tx, actor.OrganizationID, scope.ID, existingID); err != nil {
+			return translationString{}, false, err
+		}
+	}
 	saved, err := loadString(ctx, tx, actor, scope, existingID)
 	return saved, false, err
 }

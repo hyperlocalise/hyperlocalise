@@ -286,6 +286,33 @@ func (s *Strategy) ParseIngestEntriesWithOptions(
 	sourceLocale, locale string,
 	opts ImportOptions,
 ) (map[string]IngestEntry, error) {
+	entries, err := s.parseIngestEntriesWithOptions(path, content, sourceLocale, locale, opts)
+	if err != nil || len(entries) == 0 {
+		return entries, err
+	}
+	plurals, err := PluralFormsForSource(path, content)
+	if err != nil {
+		// The entries parsed; plural forms are an annotation and the parser already
+		// read this file, so a failure here leaves them plain strings.
+		return entries, nil
+	}
+	for key, form := range plurals {
+		entry, ok := entries[key]
+		if !ok {
+			continue
+		}
+		entry.Plural = &form
+		entries[key] = entry
+	}
+	return entries, nil
+}
+
+func (s *Strategy) parseIngestEntriesWithOptions(
+	path string,
+	content []byte,
+	sourceLocale, locale string,
+	opts ImportOptions,
+) (map[string]IngestEntry, error) {
 	ext := strings.ToLower(filepath.Ext(strings.TrimSpace(path)))
 	if ext == "" {
 		return nil, fmt.Errorf("translation file parser: file %q has no extension", path)

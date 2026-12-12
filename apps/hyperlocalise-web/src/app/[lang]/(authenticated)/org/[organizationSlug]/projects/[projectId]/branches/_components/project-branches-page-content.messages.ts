@@ -116,6 +116,39 @@ export const projectBranchesPageContentMessages = defineMessages({
     id: "4axUCv8KyM",
     description: "Count of keys changed when merging a version branch",
   },
+  mergeRemoved: {
+    defaultMessage: "{removed, plural, one {# removed} other {# removed}}",
+    id: "5FxNJckzXJ",
+    description: "Count of keys removed on a version branch that its parent still has",
+  },
+  mergeKeepsNewerWork: {
+    defaultMessage:
+      "Only what changed on this branch is merged. Translations and approvals changed on the parent since are kept; a string changed on both is a conflict.",
+    id: "Y+GGq4mrCj",
+    description: "Explains what merging a version branch writes onto its parent",
+  },
+  mergePropagateRemovals: {
+    defaultMessage: "Hide strings removed on this branch",
+    id: "5LV4Vke4zV",
+    description:
+      "Switch in the merge dialog that hides, on the parent, strings removed on the branch",
+  },
+  syncTitle: {
+    defaultMessage: "Sync {name} from its parent?",
+    id: "ybn9tmWoQP",
+    description: "Title of the dialog confirming a version branch sync from its parent",
+  },
+  syncDescription: {
+    defaultMessage:
+      "New strings and the parent's changes come into this branch. Translations and approvals changed on this branch are kept.",
+    id: "TWUssKY/wc",
+    description: "Explains what syncing a version branch from its parent does",
+  },
+  confirmSync: {
+    defaultMessage: "Sync",
+    id: "gOP3zODMVy",
+    description: "Button that confirms syncing a version branch from its parent",
+  },
   mergeConflicted: {
     defaultMessage: "{conflicted, plural, one {# conflicted} other {# conflicted}}",
     id: "25lMTlAxGm",

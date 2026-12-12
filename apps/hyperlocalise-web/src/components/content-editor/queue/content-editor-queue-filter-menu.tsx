@@ -59,6 +59,7 @@ const statusFilters: ContentEditorQueueFilter[] = [
   "untranslated",
   "needs_review",
   "reviewed",
+  "source_changed",
   "unsaved",
 ];
 const trailingFilters: ContentEditorQueueFilter[] = ["with_comments"];

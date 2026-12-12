@@ -132,12 +132,13 @@ export const projects = pgTable(
     /**
      * What a source text change does to a key's approved translations: `stay_approved` leaves
      * them alone; `needs_review` moves them to `needs_review`. Every source writer follows it.
+     * New projects default to `needs_review`; projects created before keep their setting.
      */
     approvedTranslationsOnSourceChange: text("approved_translations_on_source_change", {
       enum: ["stay_approved", "needs_review"],
     })
       .notNull()
-      .default("stay_approved"),
+      .default("needs_review"),
     /**
      * Native QA scan cadence. `off` is manual only. `daily` lets the QA cron
      * start a scan when the last run is older than a day.

@@ -145,16 +145,20 @@ func TestEditorCatUndoRefusesSomeoneElsesOperation(t *testing.T) {
 	fileB := mustEditorCatSourceFile(t, scope, "b.json")
 	first := mustEditorCatKey(t, scope, fileA, "member.a", "Member")
 	mustEditorCatKey(t, scope, fileB, "member.b", "Member")
-	mustEditorCatTranslation(t, scope, first, "fr", "Adhérent", "approved")
+	mustEditorCatTranslation(t, scope, first, "fr", "Adhérent", "draft")
 
 	body := `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"` + first + `","text":"Membre","group":{"sourcePath":"*","sourcePaths":["a.json","b.json"]}}`
 	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"), body)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	var operationID string
 	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select distinct operation_id from project_translation_revisions where project_id=$1 and operation_id is not null`, scope.ProjectID).Scan(&operationID))
+	// A translator can't save over an approved translation, so stand in for one a reviewer
+	// replaced earlier: the text the operation replaced was approved.
+	_, err := scope.Pool.Exec(t.Context(), `update project_translation_revisions set status='approved' where translation_key_id=$1 and operation_id is null and text='Adhérent'`, first)
+	require.NoError(t, err)
 
 	// The same operation written by a job (no person) is not the translator's to undo.
-	_, err := scope.Pool.Exec(t.Context(), `update project_translation_revisions set actor_user_id=null where operation_id=$1`, operationID)
+	_, err = scope.Pool.Exec(t.Context(), `update project_translation_revisions set actor_user_id=null where operation_id=$1`, operationID)
 	require.NoError(t, err)
 	undoPath := editorCatPathFor(scope, "/files/detail/cat/operations/"+url.PathEscape(operationID)+"/undo")
 	rec = editorCatRequestScope(api, scope, http.MethodPost, undoPath, "")
@@ -200,4 +204,51 @@ func TestEditorCatRefusesMustFixFailures(t *testing.T) {
 
 	rec = save("Bonjour {name}", true)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+}
+
+func TestEditorCatTranslatorCannotReplaceApprovedTranslation(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	fileID := mustEditorCatSourceFile(t, scope, "a.json")
+	keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
+	mustEditorCatTranslation(t, scope, keyID, "fr", "Bonjour", "approved")
+
+	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"),
+		`{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"`+keyID+`","text":"Salut"}`)
+	require.Equal(t, http.StatusConflict, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), "cat_translation_approved")
+
+	var text, status string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select text, status::text from project_translations where translation_key_id=$1 and target_locale='fr'`, keyID).Scan(&text, &status))
+	require.Equal(t, "Bonjour", text)
+	require.Equal(t, "approved", status)
+}
+
+func TestEditorCatSavingIdenticalTextKeepsStatus(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	fileID := mustEditorCatSourceFile(t, scope, "a.json")
+	keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
+	mustEditorCatTranslation(t, scope, keyID, "fr", "Bonjour", "approved")
+
+	editorCatSave(t, api, scope, keyID, "Bonjour")
+
+	var status string
+	var revisions int
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select status::text from project_translations where translation_key_id=$1 and target_locale='fr'`, keyID).Scan(&status))
+	require.Equal(t, "approved", status)
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from project_translation_revisions r join project_translations t on t.id=r.translation_id where t.translation_key_id=$1`, keyID).Scan(&revisions))
+	require.Zero(t, revisions)
+}
+
+func TestEditorCatReviewerCanReplaceApprovedTranslation(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "admin")
+	fileID := mustEditorCatSourceFile(t, scope, "a.json")
+	keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
+	mustEditorCatTranslation(t, scope, keyID, "fr", "Bonjour", "approved")
+
+	editorCatSave(t, api, scope, keyID, "Salut")
+
+	var text, status string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select text, status::text from project_translations where translation_key_id=$1 and target_locale='fr'`, keyID).Scan(&text, &status))
+	require.Equal(t, "Salut", text)
+	require.Equal(t, "draft", status)
 }

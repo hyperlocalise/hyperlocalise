@@ -14,6 +14,7 @@ go_library(
         "fonts/wqy-microhei.ttf",
     ],
     deps = [
+        "//internal/i18n/pluralrules",
         "//internal/wasmcache",
         "@com_github_klippa_app_go_pdfium//:go-pdfium",
         "@com_github_klippa_app_go_pdfium//enums",
@@ -142,6 +143,7 @@ go_test(
         "subtitle_parser_test.go",
         "svg_parser_test.go",
         "target_from_source_test.go",
+        "target_plural_forms_test.go",
         "toml_benchmark_test.go",
         "toml_parser_test.go",
         "xcstrings_benchmark_test.go",
