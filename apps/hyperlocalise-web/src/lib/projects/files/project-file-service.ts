@@ -26,10 +26,8 @@ import type { FileStorageAdapter } from "@/lib/file-storage/types";
 import { normalizeSourcePath } from "@/lib/file-storage/records";
 import { normalizeProjectFileContent } from "@/lib/projects/files/project-file-content";
 import { canInlineProjectFileText } from "@/lib/projects/files/project-file-inline-text";
-import {
-  buildJobsByLocaleFromRecords,
-  buildNativeFileLocaleReadiness,
-} from "@/lib/projects/files/native-locale-readiness";
+import { buildNativeFileLocaleReadiness } from "@/lib/projects/files/native-locale-readiness";
+import { excludeMarkdownCalloutFenceKeys } from "@/lib/projects/translations/project-translation-service";
 import { ProjectServiceBase } from "@/lib/projects/project-service-base";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { bufferFromStream } from "@/lib/primitives/streams";
@@ -37,6 +35,18 @@ import { listTmsProviderLiveFilesForProject } from "@/lib/providers/jobs/tms-pro
 import type { ExternalTmsFileKeyMetadata } from "@/lib/providers/jobs/tms-provider-types";
 import { sourcePathSupportsSrxSegmentation } from "@/lib/i18n/srx/format-supports";
 import { normalizeSegmentationSettings } from "@/lib/projects/files/source-file-segmentation-schema";
+
+/**
+ * Matches a character that is not whitespace, so text of only spaces is not translated. Same
+ * pattern as go-svc's `nonSpaceCharPattern`.
+ */
+const NON_SPACE_CHAR_PATTERN =
+  "[^\\s\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]";
+
+type FileStringCounts = {
+  total: number;
+  byLocale: Map<string, { translated: number; approved: number }>;
+};
 
 export type ProjectFileListContext = {
   projectId: string;
@@ -252,6 +262,75 @@ export class ProjectFileService extends ProjectServiceBase {
     return paged;
   }
 
+  /**
+   * Counts each file's countable strings, and per target locale its translated (visible text, not
+   * rejected) and approved strings. File status derives from these, not from jobs.
+   */
+  private async loadFileLocaleStringCounts(input: {
+    organizationId: string;
+    projectId: string;
+    repositorySourceFileIds: string[];
+    targetLocales: string[];
+  }): Promise<Map<string, FileStringCounts>> {
+    const result = new Map<string, FileStringCounts>();
+    if (input.repositorySourceFileIds.length === 0 || input.targetLocales.length === 0) {
+      return result;
+    }
+
+    const keys = schema.projectTranslationKeys;
+    const translations = schema.projectTranslations;
+    const countedKeys = and(
+      eq(keys.organizationId, input.organizationId),
+      eq(keys.projectId, input.projectId),
+      inArray(keys.repositorySourceFileId, input.repositorySourceFileIds),
+      eq(keys.isHidden, false),
+      excludeMarkdownCalloutFenceKeys(),
+    );
+
+    const [totals, localeCounts] = await Promise.all([
+      this.database
+        .select({
+          repositorySourceFileId: keys.repositorySourceFileId,
+          total: sql<number>`count(*)::int`,
+        })
+        .from(keys)
+        .where(countedKeys)
+        .groupBy(keys.repositorySourceFileId),
+      this.database
+        .select({
+          repositorySourceFileId: keys.repositorySourceFileId,
+          targetLocale: translations.targetLocale,
+          translated: sql<number>`(count(*) filter (where ${translations.status} <> 'rejected' and ${translations.text} ~ ${NON_SPACE_CHAR_PATTERN}))::int`,
+          approved: sql<number>`(count(*) filter (where ${translations.status} = 'approved'))::int`,
+        })
+        .from(translations)
+        .innerJoin(keys, eq(translations.translationKeyId, keys.id))
+        .where(
+          and(
+            countedKeys,
+            eq(translations.organizationId, input.organizationId),
+            eq(translations.projectId, input.projectId),
+            inArray(translations.targetLocale, input.targetLocales),
+          ),
+        )
+        .groupBy(keys.repositorySourceFileId, translations.targetLocale),
+    ]);
+
+    for (const row of totals) {
+      if (row.repositorySourceFileId) {
+        result.set(row.repositorySourceFileId, { total: Number(row.total), byLocale: new Map() });
+      }
+    }
+    for (const row of localeCounts) {
+      const file = row.repositorySourceFileId ? result.get(row.repositorySourceFileId) : undefined;
+      file?.byLocale.set(row.targetLocale, {
+        translated: Number(row.translated),
+        approved: Number(row.approved),
+      });
+    }
+    return result;
+  }
+
   async listForProject(input: {
     organizationId: string;
     projectId: string;
@@ -277,6 +356,7 @@ export class ProjectFileService extends ProjectServiceBase {
     const versionsSubquery = this.database
       .select({
         versionId: schema.repositorySourceFileVersions.id,
+        repositorySourceFileId: schema.repositorySourceFileVersions.repositorySourceFileId,
         sourcePath: schema.repositorySourceFileVersions.sourcePath,
         sourceHash: schema.repositorySourceFileVersions.sourceHash,
         commitSha: schema.repositorySourceFileVersions.commitSha,
@@ -314,6 +394,7 @@ export class ProjectFileService extends ProjectServiceBase {
     const versionsBaseQuery = this.database
       .select({
         versionId: versionsSubquery.versionId,
+        repositorySourceFileId: versionsSubquery.repositorySourceFileId,
         sourcePath: versionsSubquery.sourcePath,
         sourceHash: versionsSubquery.sourceHash,
         commitSha: versionsSubquery.commitSha,
@@ -447,46 +528,21 @@ export class ProjectFileService extends ProjectServiceBase {
       }
     }
 
-    const jobsByVersionId = new Map<
-      string,
-      Array<{ status: string; createdAt: Date; inputPayload: unknown }>
-    >();
-
-    if (versionIds.length > 0) {
-      const versionJobs = await this.database
-        .select({
-          versionId: schema.translationJobDetails.sourceFileVersionId,
-          status: schema.jobs.status,
-          createdAt: schema.jobs.createdAt,
-          inputPayload: schema.jobs.inputPayload,
-        })
-        .from(schema.jobs)
-        .innerJoin(
-          schema.translationJobDetails,
-          eq(schema.translationJobDetails.jobId, schema.jobs.id),
-        )
-        .where(
-          and(
-            eq(schema.jobs.projectId, input.projectId),
-            inArray(schema.translationJobDetails.sourceFileVersionId, versionIds),
-          ),
-        )
-        .orderBy(desc(schema.jobs.createdAt));
-
-      for (const job of versionJobs) {
-        if (!job.versionId) {
-          continue;
-        }
-
-        const existing = jobsByVersionId.get(job.versionId) ?? [];
-        existing.push({
-          status: job.status,
-          createdAt: job.createdAt,
-          inputPayload: job.inputPayload,
-        });
-        jobsByVersionId.set(job.versionId, existing);
-      }
-    }
+    const stringCountsByFileId =
+      projectTargetLocales.length > 0
+        ? await this.loadFileLocaleStringCounts({
+            organizationId: input.organizationId,
+            projectId: input.projectId,
+            repositorySourceFileIds: [
+              ...new Set(
+                versions
+                  .map((v) => v.repositorySourceFileId)
+                  .filter((id): id is string => Boolean(id)),
+              ),
+            ],
+            targetLocales: projectTargetLocales,
+          })
+        : new Map<string, FileStringCounts>();
 
     const nativeFiles: ProjectFileRecord[] = versions.map((v) => {
       const job = latestJobs.get(v.versionId);
@@ -494,7 +550,9 @@ export class ProjectFileService extends ProjectServiceBase {
         projectTargetLocales.length > 0
           ? buildNativeFileLocaleReadiness({
               targetLocales: projectTargetLocales,
-              jobsByLocale: buildJobsByLocaleFromRecords(jobsByVersionId.get(v.versionId) ?? []),
+              total: stringCountsByFileId.get(v.repositorySourceFileId ?? "")?.total ?? 0,
+              countsByLocale:
+                stringCountsByFileId.get(v.repositorySourceFileId ?? "")?.byLocale ?? new Map(),
             })
           : undefined;
 

@@ -80,6 +80,8 @@ import { ProjectSettingsNav, type ProjectSettingsNavItemId } from "./project-set
 import { projectSettingsPageContentMessages } from "./project-settings-page-content.messages";
 import { ProjectPeoplePanel } from "./project-people-panel";
 import { ProjectSettingsSectionHeading } from "./project-settings-section-heading";
+import { removedTargetLocales } from "./project-target-locale-removal";
+import { ProjectTargetLocaleRemovalDialog } from "./project-target-locale-removal-dialog";
 
 const SECTION_SEARCH_PARAM = "section";
 
@@ -285,6 +287,8 @@ export function ProjectSettingsPageContent({
   const [issueTemplatesDirty, setIssueTemplatesDirty] = useState(false);
   const [syncDirty, setSyncDirty] = useState(false);
   const [repositoriesDirty, setRepositoriesDirty] = useState(false);
+  // Target locales a pending locales save would remove, awaiting confirmation.
+  const [pendingLocaleRemoval, setPendingLocaleRemoval] = useState<string[]>([]);
   const valuesRef = useRef(values);
   const baselineRef = useRef(baseline);
   const pendingSectionsRef = useRef(pendingSections);
@@ -451,8 +455,23 @@ export function ProjectSettingsPageContent({
         return;
       }
 
+      if (section === "locales") {
+        const removed = removedTargetLocales(baseline.targetLocales, values.targetLocales);
+        if (removed.length > 0) {
+          setPendingLocaleRemoval(removed);
+          return;
+        }
+      }
+
       void saveSection(section, values);
     };
+  }
+
+  function confirmLocaleRemoval() {
+    setPendingLocaleRemoval([]);
+    if (values && !pendingSectionsRef.current.has("locales")) {
+      void saveSection("locales", values);
+    }
   }
 
   const identifierOnly = !metadataEditable;
@@ -742,6 +761,11 @@ export function ProjectSettingsPageContent({
                       onChange={(targetLocales) => updateField("targetLocales", targetLocales)}
                       disabled={isSavingSection("locales")}
                       error={errors.targetLocales}
+                    />
+                    <ProjectTargetLocaleRemovalDialog
+                      removedLocales={pendingLocaleRemoval}
+                      onCancel={() => setPendingLocaleRemoval([])}
+                      onConfirm={confirmLocaleRemoval}
                     />
                     <ProjectSettingsSectionSave
                       isSaving={isSavingSection("locales")}

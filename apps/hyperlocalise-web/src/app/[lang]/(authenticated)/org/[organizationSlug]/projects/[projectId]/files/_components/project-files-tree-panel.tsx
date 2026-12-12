@@ -149,16 +149,21 @@ export function projectFileProgressQueryKey(
   organizationSlug: string,
   projectId: string,
   locale: string,
+  branch: string | null = null,
 ) {
-  return ["project-file-progress", organizationSlug, projectId, locale] as const;
+  return ["project-file-progress", organizationSlug, projectId, locale, branch] as const;
 }
 
-/** Per-file progress for one locale. Native projects read go-svc; TMS projects read Hono. */
+/**
+ * Per-file progress for one locale. Native projects read go-svc for one branch (the default branch
+ * when `branch` is null); TMS projects read Hono.
+ */
 export async function fetchProjectFileProgress(
   goSvcClient: GoSvcClient,
   organizationSlug: string,
   projectId: string,
   locale: string,
+  branch: string | null = null,
 ): Promise<ProjectFileProgressRecord[]> {
   if (parseProviderProjectId(projectId)) {
     const response = await apiClient.api.orgs[":organizationSlug"].projects[":projectId"][
@@ -174,7 +179,9 @@ export async function fetchProjectFileProgress(
     return "files" in body ? body.files : [];
   }
 
-  const body = await goSvcClient.project.fileProgress(organizationSlug, projectId, locale);
+  const body = await goSvcClient.project.fileProgress(organizationSlug, projectId, locale, {
+    branch,
+  });
   return body.files;
 }
 
