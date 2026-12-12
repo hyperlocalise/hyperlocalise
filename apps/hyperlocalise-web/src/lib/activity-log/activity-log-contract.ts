@@ -89,6 +89,7 @@ export const V1_ACTIVITY_EVENT_TYPES = [
   "translation_memory_deleted",
   "translation_memory_imported",
   "translation_memory_exported",
+  "translation_memory_entries_deleted",
   "translation_memory_project_attached",
   "translation_memory_project_detached",
   "translation_memory_action_rejected",
@@ -462,6 +463,11 @@ export type ActivityPayloadByEventType = {
   translation_memory_deleted: SafeResourcePayload;
   translation_memory_imported: ImportExportPayload;
   translation_memory_exported: ImportExportPayload;
+  translation_memory_entries_deleted: {
+    resourceId: string;
+    itemCount: number;
+    projectId?: string;
+  };
   translation_memory_project_attached: AttachmentPayload;
   translation_memory_project_detached: AttachmentPayload;
   translation_memory_action_rejected: {
@@ -783,6 +789,7 @@ export type ActivityTargetKindByEventType = {
   translation_memory_deleted: "translation_memory";
   translation_memory_imported: "translation_memory";
   translation_memory_exported: "translation_memory";
+  translation_memory_entries_deleted: "translation_memory";
   translation_memory_project_attached: "project";
   translation_memory_project_detached: "project";
   translation_memory_action_rejected: "translation_memory";

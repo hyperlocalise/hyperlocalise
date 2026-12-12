@@ -1,0 +1,203 @@
+package main
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+)
+
+func TestEditorCatActorApproveAndManageRoles(t *testing.T) {
+	for _, tc := range []struct {
+		role              string
+		approve, manage   bool
+		reviewApproveFull bool
+	}{
+		{"admin", true, true, true},
+		{"localization_manager", true, true, true},
+		{"reviewer", true, false, true},
+		{"developer", false, false, false},
+		{"translator", false, false, false},
+		{"member", false, false, false},
+	} {
+		actor := editorCatActor{role: tc.role}
+		require.Equal(t, tc.approve, actor.canApproveLocale("fr"), tc.role)
+		require.Equal(t, tc.manage, actor.canManageSegments(), tc.role)
+		require.Equal(t, tc.reviewApproveFull, actor.canReviewApprove(), tc.role)
+	}
+	require.False(t, editorCatActor{role: "admin", vendor: true}.canManageSegments(), "a vendor never manages strings")
+	require.False(t, editorCatActor{role: "reviewer", vendor: true}.canApproveLocale("fr"), "a vendor outside a task never approves")
+}
+
+func TestEditorCatTranslatorCannotApproveOrManageStrings(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	fileID := mustEditorCatSourceFile(t, scope, "a.json")
+	keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
+	mustEditorCatTranslation(t, scope, keyID, "fr", "Bonjour", "draft")
+	imageFileID := mustEditorCatSourceFile(t, scope, "hero.png")
+	_, err := scope.Pool.Exec(t.Context(), `
+        insert into project_image_variants (
+            organization_id, project_id, repository_source_file_id, source_path, target_locale, status
+        ) values ($1, $2, $3, 'hero.png', 'fr', 'draft')`,
+		scope.OrganizationID, scope.ProjectID, imageFileID)
+	require.NoError(t, err)
+
+	for _, tc := range []struct {
+		name, method, path, body string
+	}{
+		{
+			"save and approve", http.MethodPost, "/files/detail/cat/translations",
+			`{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"` + keyID + `","text":"Salut","approve":true}`,
+		},
+		{
+			"approve status", http.MethodPatch, "/files/detail/cat/translations/status",
+			`{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"` + keyID + `","status":"approved"}`,
+		},
+		{
+			"hide", http.MethodPost, "/files/detail/cat/strings/hidden",
+			`{"sourcePath":"a.json","externalStringIds":["` + keyID + `"],"isHidden":true}`,
+		},
+		{
+			"lock", http.MethodPost, "/files/detail/cat/strings/locked",
+			`{"sourcePath":"a.json","targetLocale":"fr","externalStringIds":["` + keyID + `"],"isLocked":true}`,
+		},
+		{
+			"unlock", http.MethodPost, "/files/detail/cat/strings/locked",
+			`{"sourcePath":"a.json","targetLocale":"fr","externalStringIds":["` + keyID + `"],"isLocked":false}`,
+		},
+		{
+			"max length", http.MethodPost, "/files/detail/cat/segments/" + keyID + "/max-length",
+			`{"sourcePath":"a.json","externalStringId":"` + keyID + `","maxLength":80}`,
+		},
+		{
+			"approve image", http.MethodPatch, "/files/detail/cat/images/status",
+			`{"sourcePath":"hero.png","targetLocale":"fr","status":"approved"}`,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			rec := editorCatRequestScope(api, scope, tc.method, editorCatPathFor(scope, tc.path), tc.body)
+			require.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
+		})
+	}
+
+	var status string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select status::text from project_translations where translation_key_id=$1 and target_locale='fr'`, keyID).Scan(&status))
+	require.Equal(t, "draft", status)
+
+	t.Run("plain save still works", func(t *testing.T) {
+		editorCatSave(t, api, scope, keyID, "Salut")
+	})
+}
+
+func TestEditorCatQueueReportsApproveRight(t *testing.T) {
+	for _, tc := range []struct {
+		role    string
+		approve bool
+	}{{"translator", false}, {"developer", false}, {"reviewer", true}} {
+		t.Run(tc.role, func(t *testing.T) {
+			api, scope := editorCatTestAPI(t, tc.role)
+			fileID := mustEditorCatSourceFile(t, scope, "a.json")
+			mustEditorCatKey(t, scope, fileID, "hello", "Hello")
+			rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/queue?sourcePath=a.json&targetLocale=fr"), "")
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+			var body struct {
+				ContentEditorQueue editorCatQueueFile `json:"contentEditorQueue"`
+			}
+			require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+			require.True(t, body.ContentEditorQueue.CanEditTranslations)
+			require.Equal(t, tc.approve, body.ContentEditorQueue.CanApproveTranslations)
+		})
+	}
+}
+
+func TestEditorCatRestoreNeverRevivesApproval(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "reviewer")
+	fileID := mustEditorCatSourceFile(t, scope, "a.json")
+	keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
+	mustEditorCatTranslation(t, scope, keyID, "fr", "Bonjour", "approved")
+	editorCatSave(t, api, scope, keyID, "Salut")
+	revisions := editorCatRevisions(t, api, scope, keyID)
+	require.Len(t, revisions, 2)
+	require.Equal(t, "approved", revisions[1].Status)
+
+	rec := editorCatRequestScope(api, scope, http.MethodPost,
+		editorCatPathFor(scope, "/files/detail/cat/segments/"+keyID+"/revisions/"+revisions[1].ID+"/restore"),
+		`{"sourcePath":"a.json","targetLocale":"fr"}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var body struct {
+		Translation editorCatTranslation `json:"translation"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	require.Equal(t, "Bonjour", body.Translation.Text)
+	require.Equal(t, "needs_review", body.Translation.Status)
+
+	var reviewedBy *string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select reviewed_by_user_id from project_translations where translation_key_id=$1 and target_locale='fr'`, keyID).Scan(&reviewedBy))
+	require.Nil(t, reviewedBy, "the restorer is not stamped as the reviewer")
+}
+
+func TestEditorCatUndoRefusesSomeoneElsesOperation(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	fileA := mustEditorCatSourceFile(t, scope, "a.json")
+	fileB := mustEditorCatSourceFile(t, scope, "b.json")
+	first := mustEditorCatKey(t, scope, fileA, "member.a", "Member")
+	mustEditorCatKey(t, scope, fileB, "member.b", "Member")
+	mustEditorCatTranslation(t, scope, first, "fr", "Adhérent", "approved")
+
+	body := `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"` + first + `","text":"Membre","group":{"sourcePath":"*","sourcePaths":["a.json","b.json"]}}`
+	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"), body)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var operationID string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select distinct operation_id from project_translation_revisions where project_id=$1 and operation_id is not null`, scope.ProjectID).Scan(&operationID))
+
+	// The same operation written by a job (no person) is not the translator's to undo.
+	_, err := scope.Pool.Exec(t.Context(), `update project_translation_revisions set actor_user_id=null where operation_id=$1`, operationID)
+	require.NoError(t, err)
+	undoPath := editorCatPathFor(scope, "/files/detail/cat/operations/"+url.PathEscape(operationID)+"/undo")
+	rec = editorCatRequestScope(api, scope, http.MethodPost, undoPath, "")
+	require.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
+
+	// Their own operation is undone, but the approval it replaced comes back for review only.
+	_, err = scope.Pool.Exec(t.Context(), `update project_translation_revisions set actor_user_id=$2 where operation_id=$1`, operationID, scope.UserID)
+	require.NoError(t, err)
+	rec = editorCatRequestScope(api, scope, http.MethodPost, undoPath, "")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var text, status string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select text, status::text from project_translations where translation_key_id=$1 and target_locale='fr'`, first).Scan(&text, &status))
+	require.Equal(t, "Adhérent", text)
+	require.Equal(t, "needs_review", status)
+}
+
+func TestEditorCatRefusesMustFixFailures(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "reviewer")
+	_, err := scope.Pool.Exec(t.Context(), `update projects set qa_check_policy=$2::jsonb where id=$1`,
+		scope.ProjectID, `{"placeholder_mismatch":{"enabled":true,"severity":"error","dismissible":false}}`)
+	require.NoError(t, err)
+	fileID := mustEditorCatSourceFile(t, scope, "a.json")
+	keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello {name}")
+	save := func(text string, approve bool) *httptest.ResponseRecorder {
+		body := `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"` + keyID + `","text":"` + text + `"`
+		if approve {
+			body += `,"approve":true`
+		}
+		return editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"), body+`}`)
+	}
+
+	rec := save("Bonjour", true)
+	require.Equal(t, http.StatusUnprocessableEntity, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), "qa_must_fix_failed")
+	rec = save("Bonjour", false)
+	require.Equal(t, http.StatusUnprocessableEntity, rec.Code, "a draft save is held to the same rule")
+
+	// A broken translation written before the policy cannot be approved either.
+	mustEditorCatTranslation(t, scope, keyID, "fr", "Bonjour", "needs_review")
+	rec = editorCatRequestScope(api, scope, http.MethodPatch, editorCatPathFor(scope, "/files/detail/cat/translations/status"),
+		`{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"`+keyID+`","status":"approved"}`)
+	require.Equal(t, http.StatusUnprocessableEntity, rec.Code, rec.Body.String())
+
+	rec = save("Bonjour {name}", true)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+}

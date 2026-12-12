@@ -611,7 +611,7 @@ func TestVendorRoleDecidesApproving(t *testing.T) {
 		f.mustTask(t, taskSeed{step: "edit"})
 		rec := f.save(f.path, "fr", f.keyID, true)
 		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
-		require.NotContains(t, f.queue(f.path, "fr", "").Body.String(), "canApproveTranslations")
+		require.Contains(t, f.queue(f.path, "fr", "").Body.String(), `"canApproveTranslations":true`)
 	})
 
 	t.Run("a reviewer restores an approved version on a post-edit task", func(t *testing.T) {
@@ -689,8 +689,9 @@ func TestTaskOwnerOutsideTheProjectTeam(t *testing.T) {
 		require.Equal(t, http.StatusOK, f.queue(f.path, "fr", "").Code)
 		require.Equal(t, http.StatusForbidden, f.queue(f.otherPath, "fr", "").Code)
 		require.Equal(t, http.StatusForbidden, f.queue(f.path, "de", "").Code)
-		// Their role decides approving, as it did before: the step rule is for vendors.
-		require.Equal(t, http.StatusOK, f.save(f.path, "fr", f.keyID, true).Code)
+		// Their role decides approving: a translator saves but never approves.
+		require.Equal(t, http.StatusForbidden, f.save(f.path, "fr", f.keyID, true).Code)
+		require.Equal(t, http.StatusOK, f.save(f.path, "fr", f.keyID, false).Code)
 		// A route that is not opened to task owners answers as it always did off the team.
 		rec := f.cat(http.MethodPost, "/strings/hidden", `{"sourcePath":"`+f.path+`","externalStringIds":["`+f.keyID+`"],"isHidden":true}`)
 		require.Equal(t, http.StatusNotFound, rec.Code, rec.Body.String())

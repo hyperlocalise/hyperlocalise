@@ -15,9 +15,11 @@ import { apiClient } from "@/lib/api-client-instance";
 
 import { setProjectUploadFile } from "./staged-upload-client";
 
-import type {
-  TranslationFileImportRecord,
-  TranslationImportStatus,
+import {
+  setTranslationImportProtectionFields,
+  type TranslationFileImportRecord,
+  type TranslationImportProtections,
+  type TranslationImportStatus,
 } from "./translation-file-import-state-schema";
 
 function importApiPath(organizationSlug: string, projectId: string) {
@@ -32,6 +34,7 @@ export async function startTranslationImport(input: {
   sourcePath: string;
   locale: string;
   status: TranslationImportStatus;
+  protections?: TranslationImportProtections;
   branch?: string | null;
   fallbackMessage: string;
 }): Promise<{ id: string }> {
@@ -45,6 +48,7 @@ export async function startTranslationImport(input: {
   formData.set("sourcePath", input.sourcePath);
   formData.set("locale", input.locale);
   formData.set("status", input.status);
+  setTranslationImportProtectionFields(formData, input.protections);
   const branch = input.branch?.trim();
   if (branch) {
     formData.set("branch", branch);

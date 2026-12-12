@@ -209,6 +209,13 @@ export const contentEditorImportDialogMessages = defineMessages({
     description:
       "Follow-on toast text after bilingual import. {unchanged} is rows whose text matched the current translation, so their status was kept",
   },
+  importProtected: {
+    defaultMessage:
+      "{count, plural, one {Left # row alone: locked, hidden, already approved or the same as the source.} other {Left # rows alone: locked, hidden, already approved or the same as the source.}}",
+    id: "geme+SkIah",
+    description:
+      "Follow-on toast text after bilingual import. {count} is rows the import protections skipped",
+  },
   importSkipped: {
     defaultMessage:
       "{skipped, plural, one {Skipped # unmatched or empty row.} other {Skipped # unmatched or empty rows.}}",

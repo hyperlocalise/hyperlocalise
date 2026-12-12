@@ -155,11 +155,14 @@ func (api *memoryAPI) bulkDeleteMemoryEntriesHandler(r *http.Request, actor memo
 	if err != nil {
 		return nil, 0, err
 	}
-	tag, err := api.pool.Exec(ctx, `delete from memory_entries where memory_id=$1 and id = any($2::uuid[])`, m.ID, ids)
+	deleted, err := deleteMemoryEntriesAudited(ctx, api.pool, m.ID, ids, actor.userID)
 	if err != nil {
 		return nil, 0, err
 	}
-	return map[string]any{"bulkDelete": map[string]int64{"deleted": tag.RowsAffected()}}, 200, nil
+	if deleted > 0 {
+		api.publishActivity(ctx, memoryEntriesDeletedActivity(actor.organizationID, actor.userID, m.ID, "", deleted))
+	}
+	return map[string]any{"bulkDelete": map[string]int64{"deleted": int64(deleted)}}, 200, nil
 }
 
 // uniqueMemoryEntryBulkSelection validates a bulk review selection and drops repeated ids,

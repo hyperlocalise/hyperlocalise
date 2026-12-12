@@ -567,10 +567,15 @@ export const projectFileTranslationImportBodySchema = z.object({
   locale: z.string().trim().min(1).max(32),
   branch: z.string().trim().min(1).max(128).optional(),
   /**
-   * What the import does: `approve_changed` (the default) approves only rows whose text changed,
-   * `approved` approves every row, and `needs_review` puts changed rows in review.
+   * What the import does: `needs_review` (the default) puts changed rows in review,
+   * `approve_changed` approves only rows whose text changed, and `approved` approves every row.
+   * The two approving choices need `reviews:approve`; anyone else's import goes to review.
    */
   status: translationImportStatusSchema.optional(),
+  /** Import entries whose text equals the source text. Off by default. */
+  allowEqualToSource: z.boolean().optional(),
+  /** Replace translations that are already approved. Off by default. */
+  overwriteApproved: z.boolean().optional(),
 });
 
 export const projectFileTranslationImportParamsSchema = projectIdParamsSchema.extend({
@@ -1220,6 +1225,8 @@ export const projectFileCatResponseSchema = z.object({
     provider: projectFileRecordSchema.shape.provider,
     targetLocale: z.string(),
     canEditTranslations: z.boolean(),
+    // False when the person may edit but not approve (translators and developers).
+    canApproveTranslations: z.boolean().optional(),
     // The project's QA check policy, sent only to a person who is here through a task.
     qaChecks: z
       .record(z.string(), z.object({ enabled: z.boolean(), severity: z.string() }))

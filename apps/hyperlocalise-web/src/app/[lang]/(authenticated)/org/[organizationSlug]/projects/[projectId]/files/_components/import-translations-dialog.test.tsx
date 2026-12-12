@@ -128,7 +128,7 @@ describe("ImportTranslationsDialog", () => {
     expect(form?.get("sourcePath")).toBe("locales/en.json");
     expect(form?.get("locale")).toBe("fr");
     expect(form?.get("branch")).toBe("feature-checkout");
-    expect(form?.get("status")).toBe("approve_changed");
+    expect(form?.get("status")).toBe("needs_review");
   });
 
   it("omits branch when the files page is on the default line", async () => {

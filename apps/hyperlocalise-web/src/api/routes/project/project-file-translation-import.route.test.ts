@@ -98,6 +98,7 @@ async function postImport(input: {
   headers: Record<string, string>;
   branch?: string;
   status?: string;
+  overwriteApproved?: boolean;
 }) {
   const form = new FormData();
   form.set("sourcePath", input.sourcePath);
@@ -108,6 +109,9 @@ async function postImport(input: {
   }
   if (input.status) {
     form.set("status", input.status);
+  }
+  if (input.overwriteApproved) {
+    form.set("overwriteApproved", "true");
   }
 
   return app.request(
@@ -152,7 +156,7 @@ describe("project file translation import route", () => {
         status: "queued",
         sourcePath: "locales/en.json",
         locale: "fr",
-        importStatus: "approve_changed",
+        importStatus: "needs_review",
       },
     });
 
@@ -164,7 +168,8 @@ describe("project file translation import route", () => {
       sourcePath: "locales/en.json",
       targetLocale: "fr",
       branchName: "main",
-      importStatus: "approve_changed",
+      importStatus: "needs_review",
+      protections: { allowEqualToSource: false, overwriteApproved: false },
     });
     expect(enqueueFileTranslationsImportedActivityMock).not.toHaveBeenCalled();
 
@@ -236,6 +241,69 @@ describe("project file translation import route", () => {
     expect(response.status).toBe(400);
     expect(enqueuedImports).toHaveLength(0);
     expect(await fileStorageAdapter.get({ keyOrUrl: stagedPathname })).not.toBeNull();
+  });
+
+  it("lets only approvers import as approved, and passes the overwrite choice", async () => {
+    const { admin, headers, organizationId, projectId } = await createNativeProject(["fr"]);
+    await db.insert(schema.repositorySourceFiles).values({
+      organizationId,
+      projectId,
+      sourcePath: "locales/en.json",
+    });
+    const slug = admin.organization.slug ?? "missing-slug";
+    const file = () =>
+      new File(['{"greeting":"Bonjour"}'], "fr.json", { type: "application/json" });
+
+    const asAdmin = await postImport({
+      slug,
+      projectId,
+      sourcePath: "locales/en.json",
+      locale: "fr",
+      file: file(),
+      headers,
+      status: "approved",
+      overwriteApproved: true,
+    });
+    expect(asAdmin.status).toBe(200);
+    expect(enqueuedImports[0]).toMatchObject({
+      importStatus: "approved",
+      protections: { allowEqualToSource: false, overwriteApproved: true },
+    });
+
+    const translator = projectFixture.createWorkosIdentityForOrganization(
+      admin.organization,
+      "translator",
+    );
+    const translatorHeaders = await projectFixture.authHeadersFor(translator);
+    const translatorUserId = globalThis.__testApiAuthContext!.user.localUserId;
+    const [team] = await db
+      .insert(schema.teams)
+      .values({ organizationId, name: "Translators", slug: `translators-${randomUUID()}` })
+      .returning();
+    await db.insert(schema.teamMemberships).values({
+      teamId: team.id,
+      userId: translatorUserId,
+      role: "member",
+    });
+    await db
+      .update(schema.projects)
+      .set({ teamId: team.id })
+      .where(eq(schema.projects.id, projectId));
+
+    const asTranslator = await postImport({
+      slug,
+      projectId,
+      sourcePath: "locales/en.json",
+      locale: "fr",
+      file: file(),
+      headers: translatorHeaders,
+      status: "approved",
+    });
+    expect(asTranslator.status).toBe(200);
+    await expect(asTranslator.json()).resolves.toMatchObject({
+      import: { importStatus: "needs_review" },
+    });
+    expect(enqueuedImports[1]?.importStatus).toBe("needs_review");
   });
 
   it("queues an import as translated and reads its state back", async () => {

@@ -25,9 +25,9 @@ External TMS projects return `409` with `project_not_native` for string and tran
 | Task | Effective permission |
 | --- | --- |
 | List or read strings, translations, and screenshots | `strings:read` (included with `files:read`) |
-| Create or edit strings, upload screenshots, mark keys, send translations to review | `strings:write` (included with `files:write` for roles other than member) |
+| Create or edit strings, upload screenshots, mark keys | `strings:write` (included with `files:write` for roles other than member) |
 | Add or remove tags and design links | `strings:write`, and the token owner must be an admin, localization manager, or developer |
-| Approve translations in bulk | `translations:approve` (included with `files:write` for admins, localization managers, and reviewers) |
+| Approve translations in bulk, send approved translations back to review, or change an approved translation | `translations:approve` (included with `files:write` for admins, localization managers, and reviewers) |
 | Manage key job strings and locales, read job lists, update jobs one at a time or in bulk, complete or cancel jobs | `jobs:read` / `jobs:write` |
 
 A token never grants more than its owner's role allows. See [Roles and permissions](/platform/workspace/roles).

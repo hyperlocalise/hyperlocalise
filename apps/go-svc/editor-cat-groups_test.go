@@ -283,7 +283,7 @@ func TestEditorCatGroupedSaveUpdatesEveryOccurrenceInScope(t *testing.T) {
 }
 
 func TestEditorCatGroupVariantsListDivergentTranslationsAndSaveOneVariant(t *testing.T) {
-	api, scope := editorCatTestAPI(t, "translator")
+	api, scope := editorCatTestAPI(t, "reviewer")
 	file := mustEditorCatSourceFile(t, scope, "a.json")
 	first := mustEditorCatKey(t, scope, file, "member.a", "Member")
 	second := mustEditorCatKey(t, scope, file, "member.b", "Member")
@@ -682,7 +682,7 @@ func TestEditorCatSaveFindsVersionBranchKeysWithoutBranchQuery(t *testing.T) {
 }
 
 func TestEditorCatHideUpdatesVersionBranchKeysWithoutBranchQuery(t *testing.T) {
-	api, scope := editorCatTestAPI(t, "translator")
+	api, scope := editorCatTestAPI(t, "localization_manager")
 	mustEditorCatSourceFile(t, scope, "a.json")
 	featureFile := mustEditorCatSourceFileOnBranch(t, scope, "a.json", "feature-checkout")
 	featureKey := mustEditorCatBranchKey(t, scope, featureFile, "feature-checkout", "hello", "Hello")

@@ -45,7 +45,7 @@ const ContentEditorSegmentView = observer(function ContentEditorSegmentView() {
   const { shell, dependencies, canLookupContext = false } = inputs;
   const { navigation, editing, review } = dependencies;
   const canUseAiRecommendation = inputs.canUseAiRecommendation ?? false;
-  const { canApprove, canAddComment } = selectWorkspacePermissions(store);
+  const { canEdit, canApprove, canAddComment } = selectWorkspacePermissions(store);
   const { segmentPosition, totalSegments, hasPreviousSegment, hasNextSegment } =
     selectEditorNavigation(store);
   const formatChecks = selectSegmentFormatChecks(store, segment.id);
@@ -93,7 +93,7 @@ const ContentEditorSegmentView = observer(function ContentEditorSegmentView() {
         providerKind={shell.fileContext.providerKind ?? null}
         canApprove={canApprove}
         canAddComment={canAddComment}
-        canEditTranslations={canApprove}
+        canEditTranslations={canEdit}
         isTargetDirty={store.dirtySegmentIds?.has(segment.id) ?? false}
         canLookupContext={canLookupContext}
         canUseAiRecommendation={canUseAiRecommendation}

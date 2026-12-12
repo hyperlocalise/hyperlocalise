@@ -88,6 +88,7 @@ const eventActions = {
   translation_memory_deleted: messages.translationMemoryDeletedAction,
   translation_memory_imported: messages.translationMemoryImportedAction,
   translation_memory_exported: messages.translationMemoryExportedAction,
+  translation_memory_entries_deleted: messages.translationMemoryEntriesDeletedAction,
   translation_memory_project_attached: messages.translationMemoryProjectAttachedAction,
   translation_memory_project_detached: messages.translationMemoryProjectDetachedAction,
   translation_memory_action_rejected: messages.translationMemoryActionRejectedAction,

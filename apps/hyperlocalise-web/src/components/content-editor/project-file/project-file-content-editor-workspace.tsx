@@ -50,7 +50,10 @@ import {
 } from "@/components/content-editor/intelligence/content-editor-tm-search-context";
 import { contentEditorImportDialogMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import { postCatBilingualImport } from "@/lib/projects/content-editor/content-editor-bilingual-import";
-import type { TranslationImportStatus } from "@/lib/projects/files/translation-file-import-state-schema";
+import type {
+  TranslationImportProtections,
+  TranslationImportStatus,
+} from "@/lib/projects/files/translation-file-import-state-schema";
 import { apiClient } from "@/lib/api-client-instance";
 import {
   formatLocaleDisplayName,
@@ -492,7 +495,11 @@ export function ProjectFileContentEditorWorkspace({
   );
 
   const handleImportBilingualFile = useCallback(
-    async (file: File, status: TranslationImportStatus) => {
+    async (
+      file: File,
+      status: TranslationImportStatus,
+      protections?: TranslationImportProtections,
+    ) => {
       if (!targetLocale) {
         throw new Error(intl.formatMessage(contentEditorImportDialogMessages.importFailed));
       }
@@ -507,6 +514,7 @@ export function ProjectFileContentEditorWorkspace({
           fallbackMessage: intl.formatMessage(contentEditorImportDialogMessages.importFailed),
           branch,
           status,
+          protections,
         });
         await Promise.all([
           invalidateQueue(),

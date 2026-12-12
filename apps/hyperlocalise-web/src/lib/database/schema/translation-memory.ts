@@ -652,7 +652,13 @@ export const memoryEntries = pgTable(
   ],
 );
 
-export type MemoryEntryEventType = "created" | "updated" | "reviewed" | "imported" | "synced";
+export type MemoryEntryEventType =
+  | "created"
+  | "updated"
+  | "reviewed"
+  | "imported"
+  | "synced"
+  | "deleted";
 export type MemoryEntryEventActorKind = "user" | "import" | "provider" | "system";
 
 /**
@@ -664,10 +670,9 @@ export const memoryEntryEvents = pgTable(
   {
     // Stable audit event identifier.
     id: uuid("id").defaultRandom().primaryKey(),
-    // Entry this event belongs to.
-    memoryEntryId: uuid("memory_entry_id")
-      .notNull()
-      .references(() => memoryEntries.id, { onDelete: "cascade" }),
+    // Entry this event belongs to. Not a foreign key: the timeline outlives a deleted entry,
+    // so a delete stays audited.
+    memoryEntryId: uuid("memory_entry_id").notNull(),
     // Parent TM container, denormalized for scoped queries.
     memoryId: uuid("memory_id")
       .notNull()

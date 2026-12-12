@@ -41,7 +41,7 @@ func TestEditorCatTmSegmentGetAndPatch(t *testing.T) {
 }
 
 func TestEditorCatTmSegmentDeleteLocale(t *testing.T) {
-	api, scope := editorCatTestAPI(t, "translator")
+	api, scope := editorCatTestAPI(t, "localization_manager")
 	memoryID := scope.MustMemory(t, "", "Product TM")
 	mustAttachMemory(t, scope, scope.ProjectID, memoryID)
 	frenchID := mustMemoryEntry(t, scope, memoryID, "en", "fr", "Hello", "Bonjour")
@@ -53,6 +53,32 @@ func TestEditorCatTmSegmentDeleteLocale(t *testing.T) {
 	var remaining int
 	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from memory_entries where memory_id=$1`, memoryID).Scan(&remaining))
 	require.Equal(t, 1, remaining)
+
+	var deletedEvents int
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from memory_entry_events where memory_entry_id=$1 and event_type='deleted' and actor_user_id=$2`, germanID, scope.UserID).Scan(&deletedEvents))
+	require.Equal(t, 1, deletedEvents, "the entry's timeline keeps its delete")
+
+	var activity int
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from organization_activity_events where event_type='translation_memory_entries_deleted' and target_id=$1 and payload->>'projectId'=$2`, memoryID, scope.ProjectID).Scan(&activity))
+	require.Equal(t, 1, activity)
+}
+
+func TestEditorCatTmSegmentDeleteNeedsMemoryWrite(t *testing.T) {
+	for _, role := range []string{"translator", "reviewer", "developer"} {
+		t.Run(role, func(t *testing.T) {
+			api, scope := editorCatTestAPI(t, role)
+			memoryID := scope.MustMemory(t, "", "Product TM")
+			mustAttachMemory(t, scope, scope.ProjectID, memoryID)
+			frenchID := mustMemoryEntry(t, scope, memoryID, "en", "fr", "Hello", "Bonjour")
+			germanID := mustMemoryEntry(t, scope, memoryID, "en", "de", "Hello", "Hallo")
+
+			rec := editorCatRequestScope(api, scope, http.MethodDelete, editorCatPathFor(scope, "/files/detail/cat/tm-segments/"+frenchID+"/records/"+germanID), "")
+			require.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
+			var remaining int
+			require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from memory_entries where memory_id=$1`, memoryID).Scan(&remaining))
+			require.Equal(t, 2, remaining)
+		})
+	}
 }
 
 func TestEditorCatTmSegmentRejectsMemberAndUnattached(t *testing.T) {

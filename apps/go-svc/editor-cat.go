@@ -112,18 +112,46 @@ func (a editorCatActor) canEditLocale(locale string) bool {
 	return a.canEditAnyLocale() && (a.grantScope == nil || a.grantScope.allowsLocale(projectGrantEdit, locale))
 }
 
-// canApproveLocale holds grant-only people to their grants. Others keep today's editor rule.
-func (a editorCatActor) canApproveLocale(locale string) bool {
-	return a.grantScope == nil || a.grantScope.allowsLocale(projectGrantApprove, locale)
-}
-
-func (a editorCatActor) canReviewApprove() bool {
+// roleCanApprove is the reviews:approve roles. Translators and developers never approve.
+func (a editorCatActor) roleCanApprove() bool {
 	switch a.role {
 	case "admin", "localization_manager", "reviewer":
-		return a.grantScope == nil || a.grantScope.allowsAllLocales(projectGrantApprove)
+		return true
 	default:
 		return false
 	}
+}
+
+// canApproveLocale needs an approving role, and holds grant-only people to their grants.
+func (a editorCatActor) canApproveLocale(locale string) bool {
+	if a.isVendor() && a.taskScope == nil {
+		return false
+	}
+	if !a.roleCanApprove() {
+		return false
+	}
+	return a.grantScope == nil || a.grantScope.allowsLocale(projectGrantApprove, locale)
+}
+
+// canManageSegments is the manager roles: hiding, locking, unlocking and limiting the length of
+// strings shape what translators may change, so translators, reviewers and developers do not.
+func (a editorCatActor) canManageSegments() bool {
+	if a.isVendor() {
+		return false
+	}
+	switch a.role {
+	case "admin", "localization_manager":
+		return a.grantAllowsManage()
+	default:
+		return false
+	}
+}
+
+func (a editorCatActor) canReviewApprove() bool {
+	if !a.roleCanApprove() {
+		return false
+	}
+	return a.grantScope == nil || a.grantScope.allowsAllLocales(projectGrantApprove)
 }
 
 // grantAllowsManage is false for a grant-only person without a manager grant on every language.
@@ -138,6 +166,15 @@ func (a editorCatActor) hasOrgWideProjectAccess() bool {
 		return false
 	}
 	return a.role == "admin" || a.role == "localization_manager"
+}
+
+// canWriteMemories is memories:write: translation memories are shared across projects, so
+// deleting an entry from one project's editor is for managers only.
+func (a editorCatActor) canWriteMemories() bool {
+	if a.isVendor() {
+		return false
+	}
+	return (a.role == "admin" || a.role == "localization_manager") && a.grantAllowsManage()
 }
 
 func (a editorCatActor) canManageGlossaries() bool {

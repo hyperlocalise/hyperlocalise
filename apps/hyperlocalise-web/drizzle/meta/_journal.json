@@ -1716,6 +1716,13 @@
       "when": 1797071224100,
       "tag": "0244_great_namorita",
       "breakpoints": true
+    },
+    {
+      "idx": 245,
+      "version": "7",
+      "when": 1797072730649,
+      "tag": "0245_fluffy_mongu",
+      "breakpoints": true
     }
   ]
 }

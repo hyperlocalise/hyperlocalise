@@ -1240,10 +1240,12 @@ paths:
       tags: [Translations]
       summary: Save a string's translation in one locale
       description: >-
-        Requires `strings:write`; saving as `approved` or `rejected` also requires
-        `translations:approve` (admins, localization managers and reviewers). Native projects only.
+        Requires `strings:write`; saving as `approved` or `rejected`, or changing the text or
+        status of an approved translation, also requires `translations:approve` (admins,
+        localization managers and reviewers). Native projects only.
         Creates or replaces the translation and records a revision attributed to the token owner.
-        Locked segments return `409`, text longer than the string's `maxLength` returns `422`.
+        Locked segments return `409`, text longer than the string's `maxLength` returns `422`, and
+        so does text that fails a QA check the project requires fixing (`qa_must_fix_failed`).
         Without `origin`, the saved text is labelled as a person's: `human`, or
         `machine_post_edited` when it changes machine text, and unchanged text keeps its origin.
         Send `origin: machine` when the text comes from your own machine translation.
@@ -1347,8 +1349,8 @@ paths:
         Requires `translations:approve` (admins, localization managers and reviewers). Native
         projects only. Approves the picked strings' translations that wait for review or are
         drafts, when they have text, recording the token owner as reviewer. Blank translations,
-        rejected translations, texts over the string's `maxLength` and segments locked in the
-        content editor are left alone. A selection includes hidden strings.
+        rejected translations, texts over the string's `maxLength`, texts that fail a QA check
+        the project requires fixing and segments locked in the content editor are left alone. A selection includes hidden strings.
       parameters:
         - $ref: "#/components/parameters/ProjectId"
       requestBody:
@@ -1389,7 +1391,8 @@ paths:
       tags: [Translations]
       summary: Send approved translations back to review
       description: >-
-        Requires `strings:write`. Native projects only. Moves the picked strings' approved
+        Requires `translations:approve` (admins, localization managers and reviewers). Native
+        projects only. Moves the picked strings' approved
         translations to `needs_review`, keeping their text, as a source text change does.
         Segments locked in the content editor are left alone.
       parameters:
@@ -4888,7 +4891,7 @@ components:
               tuid: { type: string }
     BilingualImportCounts:
       type: object
-      required: [matched, imported, unchanged, skipped, files, tagMismatch]
+      required: [matched, imported, unchanged, skipped, files, tagMismatch, qaMustFix]
       properties:
         matched: { type: integer, minimum: 0, description: Strings found for the file's rows. }
         imported: { type: integer, minimum: 0, description: Rows whose changed text was saved and approved. }
@@ -4900,6 +4903,7 @@ components:
           type: array
           description: The first 20 keys counted in `tagMismatch`. Omitted when there are none.
           items: { type: string }
+        qaMustFix: { type: integer, minimum: 0, description: Rows skipped because they fail a QA check the project requires fixing. Also counted in `skipped`. }
     WebhookEventType:
       type: string
       enum: [job.created, job.status_changed, job.assignee_changed, job.due_date_changed, job.details_changed]

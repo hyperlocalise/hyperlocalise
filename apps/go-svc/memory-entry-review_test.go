@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/stretchr/testify/require"
 )
 
@@ -163,7 +162,7 @@ func TestBulkDeleteMemoryEntriesHandler(t *testing.T) {
 		})
 	}
 
-	pool := &scriptPool{steps: []dbStep{{op: opExec, tag: pgconn.NewCommandTag("DELETE 2")}}}
+	pool := &scriptPool{steps: []dbStep{{op: opQueryRow, scan: []any{2}}}}
 	value, status, err := remove(pool, "admin", memoryUnitNative(), validBody)
 	require.NoError(t, err)
 	require.Equal(t, http.StatusOK, status)
@@ -171,7 +170,7 @@ func TestBulkDeleteMemoryEntriesHandler(t *testing.T) {
 	requireScriptDone(t, pool)
 
 	boom := errors.New("boom")
-	pool = &scriptPool{steps: []dbStep{{op: opExec, err: boom}}}
+	pool = &scriptPool{steps: []dbStep{{op: opQueryRow, err: boom}}}
 	_, _, err = remove(pool, "admin", memoryUnitNative(), validBody)
 	require.ErrorIs(t, err, boom)
 }

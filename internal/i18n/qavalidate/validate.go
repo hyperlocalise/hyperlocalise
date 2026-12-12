@@ -233,6 +233,11 @@ func ValidateBatch(ctx context.Context, segments []Segment, policy Policy) (Repo
 	return report, nil
 }
 
+// CheckType is the QA policy check type a segment check belongs to.
+func CheckType(check segmentvalidate.Check) string {
+	return typeForCheck(check)
+}
+
 func typeForCheck(check segmentvalidate.Check) string {
 	switch check.ID {
 	case "qa-not-localized":
