@@ -44,7 +44,11 @@ import { enqueueFileJobAgentTranslationActivities } from "@/lib/activity-log/fil
 import { shouldRetrySameAsSourcePrefill } from "@/lib/projects/translations/should-retry-same-as-source-prefill";
 import { shouldPrefillTranslation } from "@/lib/projects/translations/translation-prefill";
 import { inlineTagsMatch } from "@/lib/projects/translations/inline-tag-match";
-import { normalizeTranslationMemorySourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
+import {
+  foldTranslationSourceText,
+  normalizeTranslationMemorySourceText,
+} from "@/lib/translation/normalizeTranslationMemorySourceText";
+import { memoryEntryContextKey } from "@/lib/translation/memory-entry-context";
 import { isMemoryWritableForExecution } from "@/lib/memory/memory-capabilities";
 
 type ProjectKeysScopeInput = {
@@ -244,6 +248,32 @@ function translationKeysQueueFilterCondition(input: {
 }
 
 /**
+ * Flags the translations of keys whose source text changed as outdated, so reviewers can find
+ * them and approved-only exports leave them out. A database trigger clears the flag when a
+ * translation's text changes or it is approved again. Pass the transaction that changed the
+ * source.
+ */
+async function markTranslationsSourceOutdated(
+  database: DatabaseClient,
+  input: { organizationId: string; projectId: string; translationKeyIds: string[] },
+) {
+  for (const keyIds of chunkItems(input.translationKeyIds, PROJECT_TRANSLATION_WRITE_BATCH_SIZE)) {
+    await database
+      .update(schema.projectTranslations)
+      .set({ sourceOutdated: true })
+      .where(
+        and(
+          eq(schema.projectTranslations.organizationId, input.organizationId),
+          eq(schema.projectTranslations.projectId, input.projectId),
+          inArray(schema.projectTranslations.translationKeyId, keyIds),
+          eq(schema.projectTranslations.sourceOutdated, false),
+          sql`${schema.projectTranslations.text} <> ''`,
+        ),
+      );
+  }
+}
+
+/**
  * Moves the approved translations of keys whose source text changed back to `needs_review`,
  * keeping their text, so out-of-date text is not delivered as reviewed. Records a revision for
  * each. A locked translation stays approved: a lock refuses status changes, so it could not be
@@ -294,7 +324,13 @@ async function sendApprovedTranslationsToReview(
       async (tx, before) => {
         const saved = await tx
           .update(schema.projectTranslations)
-          .set({ status: "needs_review", reviewedByUserId: null, reviewedAt: null })
+          // Flagged outdated in the same write, so each translation changes once.
+          .set({
+            status: "needs_review",
+            reviewedByUserId: null,
+            reviewedAt: null,
+            sourceOutdated: true,
+          })
           .where(
             and(
               inArray(
@@ -392,6 +428,11 @@ export class ProjectTranslationService extends ProjectServiceBase {
       preserveEmptySourceText?: boolean;
       /** Move approved translations of keys whose source text changed back to `needs_review`. */
       sendApprovedToReviewOnSourceChange?: boolean;
+      /**
+       * The uploader said this source change keeps translations valid (a small fix), so they
+       * are not flagged outdated.
+       */
+      keepTranslationsCurrentOnSourceChange?: boolean;
       /** Keep source text edited in the platform, by the three-way rule. */
       sourceTextEditable?: boolean;
       /**
@@ -399,6 +440,11 @@ export class ProjectTranslationService extends ProjectServiceBase {
        * source change: approved translations stay approved and the key keeps its changed version.
        */
       sourceWhitespaceInsignificant?: boolean;
+      /**
+       * Leading and trailing whitespace is part of the string (.strings, PO, .properties), so a
+       * change to it alone is a source change.
+       */
+      sourceEdgeWhitespaceSignificant?: boolean;
       /**
        * The markup behind each key's inline-tag placeholders. When given, it replaces every
        * written key's tags (a key missing from it has none); when omitted, keys keep theirs.
@@ -431,10 +477,12 @@ export class ProjectTranslationService extends ProjectServiceBase {
         sourceText: entry.text,
         context: entry.context?.trim() || null,
         type: entry.type?.trim() || null,
+        pluralCategory: entry.plural?.category ?? null,
+        pluralTargetOnly: entry.plural?.targetOnly === true,
         maxLength:
           entry.maxLength != null && entry.maxLength > 0 ? Math.trunc(entry.maxLength) : null,
         position: entry.position != null && entry.position > 0 ? Math.trunc(entry.position) : null,
-        normalizedSourceText: normalizeTranslationMemorySourceText(entry.text),
+        normalizedSourceText: foldTranslationSourceText(entry.text),
       }))
       .filter(
         (entry) =>
@@ -482,7 +530,9 @@ export class ProjectTranslationService extends ProjectServiceBase {
     const sameSource = (before: string, after: string) =>
       input.sourceWhitespaceInsignificant
         ? before.replace(/\s+/g, " ").trim() === after.replace(/\s+/g, " ").trim()
-        : before.trim() === after.trim();
+        : input.sourceEdgeWhitespaceSignificant
+          ? before === after
+          : before.trim() === after.trim();
     let updated = 0;
     const sourceChangedKeyIds: string[] = [];
     const clashes: SourceFileSyncClash[] = [];
@@ -503,7 +553,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       }
       // Only text this import writes counts as a source change; a kept edit leaves translations.
       const sourceUnchanged = sameSource(row.sourceText, decision.text);
-      if (input.sendApprovedToReviewOnSourceChange && !sourceUnchanged) {
+      if (!sourceUnchanged) {
         sourceChangedKeyIds.push(row.id);
       }
       return {
@@ -515,7 +565,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
         normalizedSourceText:
           decision.text === entry.sourceText
             ? entry.normalizedSourceText
-            : normalizeTranslationMemorySourceText(decision.text),
+            : foldTranslationSourceText(decision.text),
       };
     });
     const imported = entries.length - updated;
@@ -537,6 +587,8 @@ export class ProjectTranslationService extends ProjectServiceBase {
           importedSourceText: entry.importedSourceText,
           context: entry.context,
           type: entry.type,
+          pluralCategory: entry.pluralCategory,
+          pluralTargetOnly: entry.pluralTargetOnly,
           maxLength: entry.maxLength,
           position: entry.position,
           sourceFileVersionId: input.sourceFileVersionId ?? null,
@@ -560,6 +612,8 @@ export class ProjectTranslationService extends ProjectServiceBase {
           importedSourceText: sql`excluded.imported_source_text`,
           context: sql`excluded.context`,
           type: sql`excluded.type`,
+          pluralCategory: sql`excluded.plural_category`,
+          pluralTargetOnly: sql`excluded.plural_target_only`,
           maxLength: sql`coalesce(excluded.max_length, ${schema.projectTranslationKeys.maxLength})`,
           ...(input.inlineTagsByKey ? { inlineTags: sql`excluded.inline_tags` } : {}),
           ...(writesPositions ? { position: sql`excluded.position` } : {}),
@@ -571,11 +625,20 @@ export class ProjectTranslationService extends ProjectServiceBase {
           updatedAt: sql`case when ${schema.projectTranslationKeys.sourceText} is distinct from excluded.source_text or ${schema.projectTranslationKeys.importedSourceText} is distinct from excluded.imported_source_text or ${schema.projectTranslationKeys.context} is distinct from excluded.context or ${schema.projectTranslationKeys.type} is distinct from excluded.type or ${schema.projectTranslationKeys.maxLength} is distinct from coalesce(excluded.max_length, ${schema.projectTranslationKeys.maxLength}) or ${schema.projectTranslationKeys.sourceFileVersionId} is distinct from excluded.source_file_version_id then now() else ${schema.projectTranslationKeys.updatedAt} end`,
         },
       });
-    await sendApprovedTranslationsToReview(database, {
-      organizationId: input.organizationId,
-      projectId: input.projectId,
-      translationKeyIds: sourceChangedKeyIds,
-    });
+    if (input.sendApprovedToReviewOnSourceChange) {
+      await sendApprovedTranslationsToReview(database, {
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        translationKeyIds: sourceChangedKeyIds,
+      });
+    }
+    if (!input.keepTranslationsCurrentOnSourceChange) {
+      await markTranslationsSourceOutdated(database, {
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        translationKeyIds: sourceChangedKeyIds,
+      });
+    }
 
     this.log.info(
       {
@@ -1306,6 +1369,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
     const rows = await this.database
       .select({
         key: schema.projectTranslationKeys.key,
+        context: schema.projectTranslationKeys.context,
         sourceText: schema.projectTranslationKeys.sourceText,
         targetLocale: schema.projectTranslations.targetLocale,
         targetText: schema.projectTranslations.text,
@@ -1333,9 +1397,12 @@ export class ProjectTranslationService extends ProjectServiceBase {
       return { promoted: 0, skipped: 0, reason: "no_approved_translations" as const };
     }
 
-    const values = eligible.map((row) => {
+    // One unit per source and context (`context_key`); a statement may write each unit once.
+    const valuesByUnit = new Map<string, typeof schema.memoryEntries.$inferInsert>();
+    for (const row of eligible) {
       const normalized = normalizeTranslationMemorySourceText(row.sourceText);
-      return {
+      const contextKey = memoryEntryContextKey({ segmentKey: row.key, context: row.context });
+      valuesByUnit.set([row.targetLocale, normalized, contextKey].join("\0"), {
         memoryId: input.memoryId,
         sourceLocale: input.sourceLocale,
         targetLocale: row.targetLocale,
@@ -1349,11 +1416,13 @@ export class ProjectTranslationService extends ProjectServiceBase {
           projectId: input.projectId,
           sourcePath: row.sourcePath,
           segmentKey: row.key,
+          ...(row.context ? { context: row.context } : {}),
           sourceTextHash: sourceTextHash(row.sourceText),
           translationId: row.translationId,
         },
-      };
-    });
+      });
+    }
+    const values = [...valuesByUnit.values()];
 
     await this.database
       .insert(schema.memoryEntries)
@@ -1364,8 +1433,10 @@ export class ProjectTranslationService extends ProjectServiceBase {
           schema.memoryEntries.sourceLocale,
           schema.memoryEntries.targetLocale,
           schema.memoryEntries.normalizedSourceText,
+          schema.memoryEntries.contextKey,
         ],
         set: {
+          sourceText: sql`excluded.source_text`,
           targetText: sql`excluded.target_text`,
           provenance: sql`excluded.provenance`,
           reviewStatus: sql`excluded.review_status`,
@@ -1530,10 +1601,12 @@ export class ProjectTranslationService extends ProjectServiceBase {
     targetLocale: string;
     sourceEntries: Record<string, string>;
     targetEntries: Record<string, string>;
-    /** Keys saved as approved: exact memory matches the project confirms. */
+    /** Keys saved as approved: exact or in-context memory matches the project confirms. */
     approvedKeys?: readonly string[];
     /** Approved keys also locked, so they skip post-editing. */
     lockKeys?: readonly string[];
+    /** Keys holding the translation memory's text, saved with the `memory` origin. */
+    memoryKeys?: readonly string[];
   }): Promise<{ matchedKeyCount: number } | null> {
     const sourceFileId = await this.resolveFileJobSourceFileId(input);
     if (!sourceFileId) {
@@ -1576,6 +1649,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       translationKeyIds: keys.map((key) => key.id),
     });
     const approvedKeys = new Set(input.approvedKeys ?? []);
+    const memoryKeys = new Set(input.memoryKeys ?? []);
     const reviewedAt = new Date();
     const translationValues = keys.flatMap((key) => {
       if (key.isHidden || lockedKeyIds.has(key.id)) {
@@ -1597,7 +1671,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
           text: targetText,
           status: approved ? ("approved" as const) : ("needs_review" as const),
           provenance: "translation_job" as const,
-          origin: "machine" as const,
+          origin: memoryKeys.has(key.key) ? ("memory" as const) : ("machine" as const),
           sourceJobId: input.jobId,
           reviewedAt: approved ? reviewedAt : null,
         },

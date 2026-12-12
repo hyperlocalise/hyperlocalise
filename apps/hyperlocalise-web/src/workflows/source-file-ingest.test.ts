@@ -95,6 +95,7 @@ describe("sourceFileIngestWorkflow reconciliation", () => {
       sourceFileVersionId: "version",
       workflowRunId: "run",
       entries: [],
+      sourcePath: "en.json",
     });
     expect(mocks.dispatchSourceUploadAutomationsStep).toHaveBeenCalledOnce();
     expect(mocks.markSourceFileIngestStateStep).not.toHaveBeenCalled();

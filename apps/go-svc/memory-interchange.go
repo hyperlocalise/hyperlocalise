@@ -186,7 +186,9 @@ func (api *memoryAPI) importMemoryEntries(r *http.Request, actor memoryActor, m 
 		reviewStatus := importOptions.StatusFor(candidate.Parsed)
 		metadata := memoryinterchange.ImportMetadataJSON(candidate.Parsed)
 		var existingID, existingTargetText string
-		err := db.QueryRow(ctx, `select id, target_text from memory_entries where memory_id=$1 and source_locale=$2 and target_locale=$3 and normalized_source_text=$4`, m.ID, candidate.SourceLocale, candidate.TargetLocale, normalized).Scan(&existingID, &existingTargetText)
+		// An imported unit matches the entry with the same context: its x-context prop, stored in
+		// metadata.context, is part of the entry's context_key.
+		err := db.QueryRow(ctx, `select id, target_text from memory_entries where memory_id=$1 and source_locale=$2 and target_locale=$3 and normalized_source_text=$4 and context_key=$5`, m.ID, candidate.SourceLocale, candidate.TargetLocale, normalized, memoryinterchange.CandidateContextKey(candidate.Parsed)).Scan(&existingID, &existingTargetText)
 		action := "create"
 		if err == nil {
 			action = "update"
@@ -352,19 +354,19 @@ func (api *memoryAPI) promoteMemoryFromProject(r *http.Request, actor memoryActo
 		args = append(args, sourceFileID)
 		where += ` and k.repository_source_file_id=$` + strconv.Itoa(len(args))
 	}
-	rows, err := api.pool.Query(r.Context(), `select k.key, k.source_text, t.target_locale, t.text, k.id, t.id, f.source_path from project_translations t join project_translation_keys k on t.translation_key_id=k.id left join repository_source_files f on k.repository_source_file_id=f.id where `+where, args...)
+	rows, err := api.pool.Query(r.Context(), `select k.key, coalesce(k.context, ''), k.source_text, t.target_locale, t.text, k.id, t.id, f.source_path from project_translations t join project_translation_keys k on t.translation_key_id=k.id left join repository_source_files f on k.repository_source_file_id=f.id where `+where, args...)
 	if err != nil {
 		return nil, 0, err
 	}
 	defer rows.Close()
 	type promoteRow struct {
-		key, sourceText, targetLocale, targetText, keyID, translationID string
-		sourcePath                                                      *string
+		key, context, sourceText, targetLocale, targetText, keyID, translationID string
+		sourcePath                                                               *string
 	}
 	eligible := []promoteRow{}
 	for rows.Next() {
 		var row promoteRow
-		if err := rows.Scan(&row.key, &row.sourceText, &row.targetLocale, &row.targetText, &row.keyID, &row.translationID, &row.sourcePath); err != nil {
+		if err := rows.Scan(&row.key, &row.context, &row.sourceText, &row.targetLocale, &row.targetText, &row.keyID, &row.translationID, &row.sourcePath); err != nil {
 			return nil, 0, err
 		}
 		if strings.TrimSpace(row.targetText) == "" {
@@ -381,10 +383,15 @@ func (api *memoryAPI) promoteMemoryFromProject(r *http.Request, actor memoryActo
 	promoted := 0
 	for _, row := range eligible {
 		externalKey := row.keyID + ":" + row.targetLocale
-		meta, _ := json.Marshal(map[string]any{
+		metadata := map[string]any{
 			"projectId": ownedProject, "sourcePath": row.sourcePath, "segmentKey": row.key,
 			"translationId": row.translationID,
-		})
+		}
+		// The key and context note make the unit's context, for in-context (101%) matches.
+		if row.context != "" {
+			metadata["context"] = row.context
+		}
+		meta, _ := json.Marshal(metadata)
 		written, execErr := upsertApprovedMemoryEntry(r.Context(), api.pool, approvedMemoryEntry{
 			memoryID: m.ID, sourceLocale: sourceLocale, targetLocale: row.targetLocale,
 			sourceText: row.sourceText, targetText: row.targetText, externalKey: externalKey, metadata: meta,
@@ -575,14 +582,16 @@ type approvedMemoryEntry struct {
 	metadata                             []byte
 }
 
-// upsertApprovedMemoryEntry writes an approved pair into a memory, replacing the
-// target for the same normalized source. Project promotion and image approval share it.
+// upsertApprovedMemoryEntry writes an approved pair into a memory, replacing the unit with the
+// same normalized source and context (context_key, from the metadata's segmentKey and context);
+// the unit takes the new source text too, so its source and target agree. Project promotion and
+// image approval share it.
 func upsertApprovedMemoryEntry(ctx context.Context, db memoryEntryExecer, entry approvedMemoryEntry) (bool, error) {
 	metadata := entry.metadata
 	if len(metadata) == 0 {
 		metadata = []byte("{}")
 	}
-	tag, err := db.Exec(ctx, `insert into memory_entries (memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text, provenance, review_status, external_key, metadata) values ($1,$2,$3,$4,$5,$6,'approved_job','approved',$7,$8::jsonb) on conflict (memory_id, source_locale, target_locale, normalized_source_text) do update set target_text=excluded.target_text, provenance=excluded.provenance, review_status=excluded.review_status, external_key=excluded.external_key, metadata=excluded.metadata, version=memory_entries.version+1, updated_at=now()`,
+	tag, err := db.Exec(ctx, `insert into memory_entries (memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text, provenance, review_status, external_key, metadata) values ($1,$2,$3,$4,$5,$6,'approved_job','approved',$7,$8::jsonb) on conflict (memory_id, source_locale, target_locale, normalized_source_text, context_key) do update set source_text=excluded.source_text, target_text=excluded.target_text, provenance=excluded.provenance, review_status=excluded.review_status, external_key=excluded.external_key, metadata=excluded.metadata, version=memory_entries.version+1, updated_at=now()`,
 		entry.memoryID, entry.sourceLocale, entry.targetLocale, entry.sourceText, normalizeMemorySourceText(entry.sourceText), entry.targetText, entry.externalKey, metadata)
 	if err != nil {
 		return false, err

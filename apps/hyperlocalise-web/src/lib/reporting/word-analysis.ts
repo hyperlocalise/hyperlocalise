@@ -12,9 +12,12 @@
  */
 import { parse, TYPE, type MessageFormatElement } from "@formatjs/icu-messageformat-parser";
 
+import { IN_CONTEXT_MEMORY_MATCH_SCORE } from "@/lib/translation/memory-match-score";
+
 export const WORD_COUNT_VERSION = 1;
 export const MATCH_BUCKETS = [
   "repetition",
+  "101",
   "100",
   "95-99",
   "85-94",
@@ -93,6 +96,7 @@ export function countSourceCharacters(
 
 export function matchBucket(score: number | null, repetition = false): MatchBucket {
   if (repetition) return "repetition";
+  if (score === IN_CONTEXT_MEMORY_MATCH_SCORE) return "101";
   if (score === null || !Number.isFinite(score) || score < 0 || score > 100) return "unavailable";
   if (score === 100) return "100";
   if (score >= 95) return "95-99";

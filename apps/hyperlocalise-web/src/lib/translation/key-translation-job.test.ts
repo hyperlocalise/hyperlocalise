@@ -649,6 +649,52 @@ describe("key jobs and the project's pre-translation settings", () => {
     );
   });
 
+  it("confirms in-context matches, keeps fuzzy ones for review, and labels memory fills as memory", async () => {
+    const job = await createJob(
+      [{ key: "close.button" }, { key: "fuzzy" }, { key: "none" }],
+      false,
+      [],
+      {
+        memoryThreshold: 80,
+        confirmExactMatches: true,
+      },
+    );
+    const { ids } = job;
+    memoryFor({
+      "fr-FR": {
+        [ids["close.button"]!]: { text: "Fermer", score: 101 },
+        [ids.fuzzy!]: { text: "Fuzzy FR", score: 99 },
+      },
+    });
+    echoModel();
+
+    await runBatch(job, [ids["close.button"]!, ids.fuzzy!, ids.none!]);
+
+    // Each string is looked up with its key and context note, for in-context matches.
+    const call = mocks.reuseFileTranslationMemoryEntries.mock.calls.find(
+      ([input]) => input.targetLocale === "fr-FR",
+    )![0];
+    expect(call.sourceContexts?.[ids["close.button"]!]).toEqual({
+      segmentKey: "close.button",
+      context: null,
+    });
+    await expect(readTranslation(ids["close.button"]!, "fr-FR")).resolves.toMatchObject({
+      text: "Fermer",
+      status: "approved",
+      origin: "memory",
+    });
+    // A 99% match is fuzzy: filled for review, never confirmed.
+    await expect(readTranslation(ids.fuzzy!, "fr-FR")).resolves.toMatchObject({
+      text: "Fuzzy FR",
+      status: "needs_review",
+      origin: "memory",
+    });
+    await expect(readTranslation(ids.none!, "fr-FR")).resolves.toMatchObject({
+      status: "needs_review",
+      origin: "machine",
+    });
+  });
+
   it("leaves what the memory did not fill for people when AI fill is off", async () => {
     const job = await createJob([{ key: "hit" }, { key: "miss" }], false, [], { aiFill: false });
     const { ids } = job;

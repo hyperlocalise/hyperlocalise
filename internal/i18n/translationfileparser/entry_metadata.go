@@ -25,6 +25,9 @@ type IngestEntry struct {
 	// Position is the entry's place in the file, counted from 1, so the editor can show
 	// strings in reading order. 0 when the format does not report one.
 	Position int
+	// Plural is set when the entry is one form of a plural message, such as an Android
+	// <plurals> item.
+	Plural *PluralForm
 }
 
 var maxLengthCommentPattern = regexp.MustCompile(`(?i)(?:max[\s._-]?length|character[\s._-]?limit|hl:max-length)\s*[:=]\s*(\d+)`)

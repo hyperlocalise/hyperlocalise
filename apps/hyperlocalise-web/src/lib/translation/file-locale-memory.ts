@@ -44,6 +44,10 @@ export async function prepareFileLocaleMemory(input: {
   memoryThreshold?: number;
 }): Promise<{ prefilled: Record<string, string>; scoresByKey: Record<string, number> }> {
   const scope = { sourceLocale: input.sourceLocale, targetLocale: input.targetLocale };
+  // A file job's memory units are keyed by the string key they were translated under.
+  const segmentContexts = Object.fromEntries(
+    Object.keys(input.sourceEntries).map((key) => [key, { segmentKey: key }]),
+  );
   const sourceTexts = [...new Set(Object.values(input.sourceEntries))];
   let attachedIds: string[] = [];
   let matches: Map<string, MemoryMatch> | null = null;
@@ -76,6 +80,7 @@ export async function prepareFileLocaleMemory(input: {
       sourceLocale: input.sourceLocale,
       targetLocale: input.targetLocale,
       sourceEntries: input.sourceEntries,
+      segmentContexts,
     },
     { memoryCache },
   );
@@ -98,6 +103,7 @@ export async function prepareFileLocaleMemory(input: {
     sourceLocale: input.sourceLocale,
     targetLocale: input.targetLocale,
     sourceEntries: input.sourceEntries,
+    sourceContexts: segmentContexts,
     memoryThreshold: input.memoryThreshold,
     fuzzyMatches,
   });

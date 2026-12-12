@@ -169,6 +169,7 @@ export type BandTier = (typeof BAND_TIER_ORDER)[number];
 /** Each match band's tier; "unavailable" goes with new, since it is paid as new. */
 export const BAND_TIER_OF: Record<MatchBucket, BandTier> = {
   repetition: "exact",
+  "101": "exact",
   "100": "exact",
   "95-99": "high",
   "85-94": "fuzzy",

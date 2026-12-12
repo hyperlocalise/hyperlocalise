@@ -277,6 +277,7 @@ func (api *editorCatAPI) loadEditorCatReadyTranslationValues(ctx context.Context
         left join project_translations t
           on t.translation_key_id=k.id and t.organization_id=$1 and t.project_id=$2 and t.target_locale=$4
         where k.organization_id=$1 and k.project_id=$2 and k.repository_source_file_id=$3
+          and `+pluralFormAppliesSQL("k", "$4")+`
         order by k.key asc, k.id asc`, organizationID, projectID, sourceFileID, targetLocale)
 	if err != nil {
 		return nil, 0, err

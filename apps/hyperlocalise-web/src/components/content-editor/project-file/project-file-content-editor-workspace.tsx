@@ -1522,6 +1522,9 @@ export function ProjectFileContentEditorWorkspace({
           sourceLocale: segment.sourceLocale,
           targetLocale: segment.targetLocale,
           sourceText: segment.sourceText,
+          // A memory unit from this same string and context is an in-context (101%) match.
+          key: segment.key || undefined,
+          context: segment.contextLabel || undefined,
         },
       });
 

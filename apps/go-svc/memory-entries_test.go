@@ -55,7 +55,7 @@ func memoryUnitEntryValues(sourceText string, version int, extra ...any) []any {
 
 func memoryUnitDetailSteps() []dbStep {
 	return []dbStep{
-		{op: opQueryRow, scan: memoryUnitEntryValues("Hello", 2, "hello")},
+		{op: opQueryRow, scan: memoryUnitEntryValues("Hello", 2, "Hello")},
 		{op: opQuery, table: [][]any{{memoryUnitUserID, "Ada Lovelace"}}},
 		{op: opQuery},
 		{op: opQuery},
@@ -316,7 +316,7 @@ func TestPatchMemoryEntryValidation(t *testing.T) {
 }
 
 func TestPatchMemoryEntryScripted(t *testing.T) {
-	current := dbStep{op: opQueryRow, scan: memoryUnitEntryValues("Hello", 2, "hello")}
+	current := dbStep{op: opQueryRow, scan: memoryUnitEntryValues("Hello", 2, "Hello")}
 	patch := func(t *testing.T, pool *scriptPool, role, body string) (any, int, error) {
 		t.Helper()
 		return (&memoryAPI{pool: pool}).patchMemoryEntry(memoryUnitRequest(http.MethodPatch, body), memoryUnitActor(role), memoryUnitNative(), memoryUnitEntryID)

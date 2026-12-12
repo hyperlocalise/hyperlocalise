@@ -2049,6 +2049,10 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             sourceLocale: body.sourceLocale,
             targetLocale: body.targetLocale,
             sourceText: body.sourceText,
+            sourceContext:
+              body.key || body.context
+                ? { segmentKey: body.key ?? null, context: body.context ?? null }
+                : undefined,
           });
           const concordance = lookupOnly ? toLookupOnlyConcordance(found) : found;
 

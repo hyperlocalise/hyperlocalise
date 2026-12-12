@@ -14,6 +14,10 @@ import { and, eq, inArray } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
 import { resolvedProjectBranchName } from "@/lib/projects/branches/project-branch-name";
+import {
+  pluralCategoriesByLocale,
+  pluralFormApplies,
+} from "@/lib/projects/files/target-plural-form-entries";
 import { excludeMarkdownCalloutFenceKeys } from "@/lib/projects/translations/project-translation-service";
 import { countSourceWords } from "@/lib/reporting/word-analysis";
 
@@ -90,6 +94,8 @@ export async function listNativeProjectLocaleProgress(input: {
       .select({
         id: schema.projectTranslationKeys.id,
         sourceText: schema.projectTranslationKeys.sourceText,
+        pluralTargetOnly: schema.projectTranslationKeys.pluralTargetOnly,
+        pluralCategory: schema.projectTranslationKeys.pluralCategory,
       })
       .from(schema.projectTranslationKeys)
       .where(
@@ -129,11 +135,29 @@ export async function listNativeProjectLocaleProgress(input: {
   const wordCountByKeyId = new Map(
     keys.map((key) => [key.id, countNativeSourceWords(key.sourceText, sourceLocale)] as const),
   );
-  const phraseTotal = keys.length;
-  const wordTotal = [...wordCountByKeyId.values()].reduce((sum, count) => sum + count, 0);
+  // A plural form ingest added for target locales counts only for locales that use it.
+  const categoriesByLocale = keys.some((key) => key.pluralTargetOnly)
+    ? await pluralCategoriesByLocale(db, targetLocales)
+    : new Map<string, Set<string>>();
+  const keyById = new Map(keys.map((key) => [key.id, key] as const));
+  const totalsFor = (locale: string) => {
+    let phrases = 0;
+    let words = 0;
+    for (const key of keys) {
+      if (pluralFormApplies(key, categoriesByLocale.get(locale))) {
+        phrases += 1;
+        words += wordCountByKeyId.get(key.id) ?? 0;
+      }
+    }
+    return { phrases, words };
+  };
 
   const statsByLocale = new Map<string, NativeLocaleStats>();
   for (const translation of translations) {
+    const key = keyById.get(translation.translationKeyId);
+    if (key && !pluralFormApplies(key, categoriesByLocale.get(translation.targetLocale))) {
+      continue;
+    }
     const wordCount = wordCountByKeyId.get(translation.translationKeyId) ?? 0;
     const current = statsByLocale.get(translation.targetLocale) ?? {
       translatedPhrases: 0,
@@ -161,15 +185,16 @@ export async function listNativeProjectLocaleProgress(input: {
 
   return targetLocales.map((locale) => {
     const stats = statsByLocale.get(locale);
+    const totals = totalsFor(locale);
     return buildLocaleProgressRow({
       locale,
       words: {
-        total: wordTotal,
+        total: totals.words,
         translated: stats?.translatedWords ?? 0,
         approved: stats?.approvedWords ?? 0,
       },
       phrases: {
-        total: phraseTotal,
+        total: totals.phrases,
         translated: stats?.translatedPhrases ?? 0,
         approved: stats?.approvedPhrases ?? 0,
       },

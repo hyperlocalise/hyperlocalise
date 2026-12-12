@@ -6558,15 +6558,17 @@ describe("mcpRoutes", () => {
       createdByUserId: auth.user.localUserId,
     });
 
-    const result = await readMcpToolResult(
-      await callMcpTool(headers, "query_translation_memory", {
-        sourceText: "  SAVE   changes ",
+    const query = (sourceText: string) =>
+      callMcpTool(headers, "query_translation_memory", {
+        sourceText,
         sourceLocale: "en-US",
         targetLocale: "vi-VN",
         projectId: stored.project.id,
         limit: 10,
-      }),
-    );
+      }).then(readMcpToolResult);
+
+    // Spacing is normalized, so this is the same unit.
+    const result = await query("  Save   changes ");
 
     expect(result.isError).toBe(false);
     expect(result.output).toEqual({
@@ -6580,6 +6582,14 @@ describe("mcpRoutes", () => {
         },
       ],
     });
+
+    // Case is kept (HL-1157): a different case is a fuzzy match, not an exact one.
+    const otherCase = await query("SAVE changes");
+
+    expect(otherCase.isError).toBe(false);
+    const otherCaseMatches = (otherCase.output as { matches: Array<{ similarity: number }> })
+      .matches;
+    expect(otherCaseMatches.every((match) => match.similarity < 1)).toBe(true);
   });
 
   it("does not return translation memories that are not linked to the project", async () => {

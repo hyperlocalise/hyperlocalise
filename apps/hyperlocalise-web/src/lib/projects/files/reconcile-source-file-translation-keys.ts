@@ -18,8 +18,14 @@ import { createLogger } from "@/lib/log";
 import { ProjectTranslationService } from "@/lib/projects/translations/project-translation-service";
 import { sandboxCliFoldsHtmlSentences } from "@/lib/translation/sandbox-cli-version";
 
+import {
+  documentKeyLayoutForSourcePath,
+  renameDocumentKeysToFollowText,
+} from "./document-key-follow";
 import { hideKeysMissingFromSync, unhideKeysSyncHid } from "./hide-keys-missing-from-sync";
+import { pluralCategoriesUsedByLocales, withTargetPluralForms } from "./target-plural-form-entries";
 import { htmlInlineTagsForTexts } from "./html-inline-tags";
+import { sourceEdgeWhitespaceSignificant } from "./source-edge-whitespace";
 import { SYNC_REPORT_KEY_LIMIT, type SourceFileSyncReport } from "./source-file-sync-report";
 
 const logger = createLogger("reconcile-source-file-translation-keys");
@@ -78,6 +84,11 @@ export async function reconcileSourceFileTranslationKeys(input: {
   entries: ProjectSourceStringEntry[];
   /** Native HTML source text; set only for `.html` / `.htm` files. */
   sourceHtml?: string;
+  /**
+   * Repository path of the source file. Markdown, MDX, AsciiDoc, plain text and PDF keys are
+   * positional, so for those the stored keys follow their text before the upsert.
+   */
+  sourcePath?: string;
 }) {
   const { entries, duplicateKeys } = uniqueSourceEntries(input.entries);
   const keys = new Set(entries.map((entry) => entry.key));
@@ -166,6 +177,7 @@ export async function reconcileSourceFileTranslationKeys(input: {
       .select({
         approvedTranslationsOnSourceChange: schema.projects.approvedTranslationsOnSourceChange,
         sourceTextEditable: schema.projects.sourceTextEditable,
+        targetLocales: schema.projects.targetLocales,
       })
       .from(schema.projects)
       .where(
@@ -174,6 +186,17 @@ export async function reconcileSourceFileTranslationKeys(input: {
           eq(schema.projects.organizationId, input.organizationId),
         ),
       );
+    // Plural forms the target locales use and the file lacks become keys of their own, kept
+    // like the file's keys by the missing-key steps below.
+    const entries = withTargetPluralForms(
+      input.entries,
+      input.entries.some((entry) => entry.plural)
+        ? await pluralCategoriesUsedByLocales(tx, project?.targetLocales ?? [])
+        : new Set(),
+    );
+    for (const entry of entries) {
+      keys.add(entry.key.trim());
+    }
     if (input.sourceHtml) {
       // Before the upsert overwrites each row's source text with whatever now sits at its key.
       const { renameHtmlKeysToFollowSentences } = await import("./html-key-follow");
@@ -183,6 +206,20 @@ export async function reconcileSourceFileTranslationKeys(input: {
         repositorySourceFileId: file.id,
         entries,
         sourceHtml: input.sourceHtml,
+      });
+    }
+    const documentKeyLayout =
+      !input.sourceHtml && input.sourcePath
+        ? documentKeyLayoutForSourcePath(input.sourcePath)
+        : undefined;
+    if (documentKeyLayout) {
+      // Same as HTML: before the upsert gives each row whatever text now sits at its key.
+      await renameDocumentKeysToFollowText(tx, {
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        repositorySourceFileId: file.id,
+        entries: input.entries,
+        layout: documentKeyLayout,
       });
     }
     const { clashes } = await new ProjectTranslationService().upsertKeysFromEntries(
@@ -201,8 +238,10 @@ export async function reconcileSourceFileTranslationKeys(input: {
         sendApprovedToReviewOnSourceChange:
           project?.approvedTranslationsOnSourceChange === "needs_review" &&
           !version.keepApprovedTranslations,
+        keepTranslationsCurrentOnSourceChange: version.keepApprovedTranslations === true,
         sourceTextEditable: project?.sourceTextEditable ?? false,
         sourceWhitespaceInsignificant: input.sourceHtml !== undefined,
+        sourceEdgeWhitespaceSignificant: sourceEdgeWhitespaceSignificant(file.sourcePath),
       },
       tx,
     );

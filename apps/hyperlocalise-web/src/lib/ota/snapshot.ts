@@ -167,6 +167,7 @@ export async function buildOtaReleaseSnapshot(input: {
             sourceText: schema.projectTranslationKeys.sourceText,
             repositorySourceFileId: schema.projectTranslationKeys.repositorySourceFileId,
             isHidden: schema.projectTranslationKeys.isHidden,
+            pluralTargetOnly: schema.projectTranslationKeys.pluralTargetOnly,
           })
           .from(schema.projectTranslationKeys)
           .where(
@@ -188,6 +189,7 @@ export async function buildOtaReleaseSnapshot(input: {
             targetLocale: schema.projectTranslations.targetLocale,
             text: schema.projectTranslations.text,
             status: schema.projectTranslations.status,
+            sourceOutdated: schema.projectTranslations.sourceOutdated,
           })
           .from(schema.projectTranslations)
           .where(
@@ -198,12 +200,16 @@ export async function buildOtaReleaseSnapshot(input: {
             ),
           );
 
-  const translationByKeyLocale = new Map<string, { text: string; status: string }>();
+  const translationByKeyLocale = new Map<
+    string,
+    { text: string; status: string; sourceOutdated: boolean }
+  >();
   for (const translation of translations) {
     const locale = canonicalizeLocale(translation.targetLocale) ?? translation.targetLocale;
     translationByKeyLocale.set(`${translation.translationKeyId}\0${locale}`, {
       text: translation.text,
       status: translation.status,
+      sourceOutdated: translation.sourceOutdated,
     });
   }
 
@@ -230,6 +236,11 @@ export async function buildOtaReleaseSnapshot(input: {
         }
 
         if (canonicalSource && canonicalLocale === canonicalSource) {
+          // A plural form the source file lacks holds the other form's text; the source
+          // language does not use it.
+          if (key.pluralTargetOnly) {
+            continue;
+          }
           const sourceText = key.sourceText.trim();
           if (sourceText.length > 0) {
             entries.push({ key: key.key, text: sourceText });
@@ -239,7 +250,8 @@ export async function buildOtaReleaseSnapshot(input: {
 
         const translation = translationByKeyLocale.get(`${key.id}\0${canonicalLocale}`);
         const text = translation?.text.trim() ?? "";
-        if (translation?.status === "approved" && text.length > 0) {
+        // An approved translation whose source changed since is not shipped until re-confirmed.
+        if (translation?.status === "approved" && !translation.sourceOutdated && text.length > 0) {
           entries.push({ key: key.key, text });
         }
       }

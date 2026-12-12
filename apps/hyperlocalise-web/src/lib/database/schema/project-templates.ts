@@ -80,7 +80,7 @@ export const projectTemplates = pgTable(
       enum: ["stay_approved", "needs_review"],
     })
       .notNull()
-      .default("stay_approved"),
+      .default("needs_review"),
     /**
      * Pre-translation (HL-1011): how a translation job fills strings before the model runs.
      * The lowest memory match score reused, 50 to 100; 100 reuses exact matches only.

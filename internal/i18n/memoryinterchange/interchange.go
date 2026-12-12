@@ -19,7 +19,11 @@ import (
 
 const FormulaEscapePrefix = "__HYPERLOCALISE_CSV_FORMULA__"
 
-// NormalizeSourceText is the canonical memory-entry source key normalization.
+// NormalizeSourceText is the canonical memory-entry source key normalization: NFKC, every
+// whitespace run collapsed to one space, and the ends trimmed. Case is kept, so "US" and "us"
+// are separate memory units. Keep it in step with normalizeTranslationMemorySourceText in
+// apps/hyperlocalise-web/src/lib/translation/normalizeTranslationMemorySourceText.ts and the
+// SQL backfill in the web app's memory-entry key migration.
 func NormalizeSourceText(sourceText string) string {
 	if sourceText == "" {
 		return ""
@@ -44,9 +48,6 @@ func NormalizeSourceText(sourceText string) string {
 				builder.WriteByte(' ')
 				pendingSpace = false
 			}
-			if character >= 'A' && character <= 'Z' {
-				character += 'a' - 'A'
-			}
 			builder.WriteByte(character)
 			hasWritten = true
 		}
@@ -58,7 +59,7 @@ func NormalizeSourceText(sourceText string) string {
 	pendingSpace := false
 	hasWritten := false
 	for _, r := range normalized {
-		if unicode.IsSpace(r) {
+		if isSourceWhitespace(r) {
 			if hasWritten {
 				pendingSpace = true
 			}
@@ -68,10 +69,23 @@ func NormalizeSourceText(sourceText string) string {
 			builder.WriteByte(' ')
 			pendingSpace = false
 		}
-		builder.WriteRune(unicode.ToLower(r))
+		builder.WriteRune(r)
 		hasWritten = true
 	}
 	return builder.String()
+}
+
+// FoldSourceText is NormalizeSourceText with letters lowercased. Project string keys use it for
+// their case-insensitive normalized_source_text; memory entries do not. Keep it in step with
+// foldTranslationSourceText in the web app.
+func FoldSourceText(sourceText string) string {
+	return strings.Map(unicode.ToLower, NormalizeSourceText(sourceText))
+}
+
+// isSourceWhitespace reports the characters normalization collapses: Unicode white space and
+// the byte-order mark, the same set as JavaScript's \s plus U+0085.
+func isSourceWhitespace(r rune) bool {
+	return unicode.IsSpace(r) || r == '\uFEFF'
 }
 
 func isASCII(value string) bool {
@@ -100,9 +114,6 @@ func isNormalizedASCII(value string) bool {
 			}
 			inSpace = true
 		} else {
-			if character >= 'A' && character <= 'Z' {
-				return false
-			}
 			inSpace = false
 		}
 	}

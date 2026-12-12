@@ -44,6 +44,7 @@ export type ProjectBranchMergePreviewCounts = {
   added: number;
   changed: number;
   conflicted: number;
+  removed: number;
 };
 
 export function ProjectBranchesPageContentView({
@@ -63,6 +64,9 @@ export function ProjectBranchesPageContentView({
   isCreating,
   onProtectChange,
   onSync,
+  syncBranch,
+  onCloseSync,
+  onConfirmSync,
   isSyncing,
   onDelete,
   isDeleting,
@@ -75,6 +79,8 @@ export function ProjectBranchesPageContentView({
   isMerging,
   isMergePreviewLoading,
   previewCounts,
+  propagateRemovals,
+  onPropagateRemovalsChange,
 }: {
   canManage: boolean;
   isProviderProject: boolean;
@@ -91,7 +97,12 @@ export function ProjectBranchesPageContentView({
   onCreate: () => void;
   isCreating: boolean;
   onProtectChange: (input: { name: string; isProtected: boolean }) => void;
+  /** Opens the sync confirmation for a branch. */
   onSync: (branchName: string) => void;
+  /** The branch whose sync is being confirmed. */
+  syncBranch: string | null;
+  onCloseSync: () => void;
+  onConfirmSync: () => void;
   isSyncing: boolean;
   onDelete: (branchName: string) => void;
   isDeleting: boolean;
@@ -104,6 +115,9 @@ export function ProjectBranchesPageContentView({
   isMerging: boolean;
   isMergePreviewLoading: boolean;
   previewCounts: ProjectBranchMergePreviewCounts;
+  /** Hide on the parent the strings this branch removed. */
+  propagateRemovals: boolean;
+  onPropagateRemovalsChange: (value: boolean) => void;
 }) {
   const intl = useIntl();
   const activeBranches = branches.filter((branch) => branch.status === "active");
@@ -299,8 +313,23 @@ export function ProjectBranchesPageContentView({
               <FormattedMessage {...messages.mergeChanged} values={previewCounts} />
               {" · "}
               <FormattedMessage {...messages.mergeConflicted} values={previewCounts} />
+              {previewCounts.removed > 0 ? (
+                <>
+                  {" · "}
+                  <FormattedMessage {...messages.mergeRemoved} values={previewCounts} />
+                </>
+              ) : null}
             </TypographyP>
           )}
+          <TypographyP size="small" tone="subtle">
+            <FormattedMessage {...messages.mergeKeepsNewerWork} />
+          </TypographyP>
+          {previewCounts.removed > 0 ? (
+            <label className="flex items-center gap-2 text-sm">
+              <Switch checked={propagateRemovals} onCheckedChange={onPropagateRemovalsChange} />
+              <FormattedMessage {...messages.mergePropagateRemovals} />
+            </label>
+          ) : null}
           <Select
             value={mergeStrategy}
             onValueChange={(value) => {
@@ -332,6 +361,27 @@ export function ProjectBranchesPageContentView({
             >
               <GitMergeIcon data-icon="inline-start" />
               <FormattedMessage {...messages.confirmMerge} />
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(syncBranch)} onOpenChange={(open) => !open && onCloseSync()}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              <FormattedMessage {...messages.syncTitle} values={{ name: syncBranch ?? "" }} />
+            </DialogTitle>
+          </DialogHeader>
+          <TypographyP size="small">
+            <FormattedMessage {...messages.syncDescription} />
+          </TypographyP>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onCloseSync}>
+              <FormattedMessage {...messages.cancel} />
+            </Button>
+            <Button type="button" onClick={onConfirmSync} disabled={isSyncing}>
+              <FormattedMessage {...messages.confirmSync} />
             </Button>
           </DialogFooter>
         </DialogContent>

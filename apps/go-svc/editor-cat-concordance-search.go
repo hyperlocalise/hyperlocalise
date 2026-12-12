@@ -29,6 +29,8 @@ type editorCatTmSearchEntry struct {
 	Provenance     string  `json:"provenance"`
 	UpdatedAt      string  `json:"updatedAt"`
 	ModifiedByName *string `json:"modifiedByName"`
+	// NeedsReview marks an entry that is pending review, not yet approved.
+	NeedsReview bool `json:"needsReview,omitempty"`
 }
 
 type editorCatGlossarySearchTerm struct {
@@ -174,14 +176,15 @@ func (api *editorCatAPI) searchConcordanceMemoryText(ctx context.Context, actor 
 	rows, err := api.pool.Query(ctx, `
         select e.id::text, e.memory_id::text, m.name, e.source_text, e.target_text,
                e.source_locale, e.target_locale, e.provenance, e.updated_at,
-               nullif(trim(concat_ws(' ', u.first_name, u.last_name)), '')
+               nullif(trim(concat_ws(' ', u.first_name, u.last_name)), ''),
+               e.review_status <> 'approved'
         from project_memories pm
         join memories m on m.id = pm.memory_id
         join memory_entries e on e.memory_id = m.id
         left join users u on u.id = e.modified_by_user_id
         where pm.project_id=$2 and m.organization_id=$1 and m.source='native'
           and e.source_locale=$3 and e.target_locale=$4
-          and e.review_status='approved'
+          and `+editorCatMatchableReviewStatusSQL+`
           and `+editorCatTmSearchScopeSQL[input.scope]+`
           `+fullText+`
         order by e.updated_at desc, e.id desc
@@ -195,7 +198,7 @@ func (api *editorCatAPI) searchConcordanceMemoryText(ctx context.Context, actor 
 		var entry editorCatTmSearchEntry
 		var updatedAt time.Time
 		if err := rows.Scan(&entry.ID, &entry.MemoryID, &entry.MemoryName, &entry.SourceText, &entry.TargetText,
-			&entry.SourceLocale, &entry.TargetLocale, &entry.Provenance, &updatedAt, &entry.ModifiedByName); err != nil {
+			&entry.SourceLocale, &entry.TargetLocale, &entry.Provenance, &updatedAt, &entry.ModifiedByName, &entry.NeedsReview); err != nil {
 			return nil, err
 		}
 		entry.UpdatedAt = formatEditorCatSearchTime(updatedAt)

@@ -335,6 +335,16 @@ describe("ProjectBranchService", () => {
       )[0]!.id,
       entries: [{ key: "farewell", text: "Goodbye", context: null }],
     });
+    const featureGreeting = and(
+      eq(schema.projectTranslationKeys.projectId, project.id),
+      eq(schema.projectTranslationKeys.branchName, "feature/checkout"),
+      eq(schema.projectTranslationKeys.key, "greeting"),
+    );
+    // The branch changed it too, so the sync has a conflict to keep.
+    await db
+      .update(schema.projectTranslationKeys)
+      .set({ sourceText: "Hi", normalizedSourceText: "hi" })
+      .where(featureGreeting);
 
     const kept = await projectBranchService.sync({
       projectId: project.id,
@@ -360,8 +370,20 @@ describe("ProjectBranchService", () => {
         ),
       );
     const byKey = new Map(featureKeys.map((row) => [row.key, row.sourceText]));
-    expect(byKey.get("greeting")).toBe("Hello");
+    expect(byKey.get("greeting")).toBe("Hi");
     expect(byKey.get("farewell")).toBe("Goodbye");
+
+    // The sync made the parent's text the base, so the branch's edit now reads as its own change.
+    const [rebased] = await db
+      .select({ base: schema.projectTranslationKeys.branchBaseSourceText })
+      .from(schema.projectTranslationKeys)
+      .where(featureGreeting);
+    expect(rebased?.base).toBe("Hello there");
+    // Put the base back to the branch point to raise the conflict again for use_branch.
+    await db
+      .update(schema.projectTranslationKeys)
+      .set({ branchBaseSourceText: "Hello" })
+      .where(featureGreeting);
 
     const resolved = await projectBranchService.sync({
       projectId: project.id,
@@ -381,5 +403,81 @@ describe("ProjectBranchService", () => {
         ),
       );
     expect(greeting?.sourceText).toBe("Hello there");
+  });
+
+  it("merges only the branch's changes, keeping newer translations and approvals on main", async () => {
+    const { organization, user, project } = await seedProject();
+    const created = await projectBranchService.create({
+      organizationId: organization.id,
+      projectId: project.id,
+      name: "feature/copy",
+      createdByUserId: user.id,
+    });
+    expect(created.ok).toBe(true);
+
+    const keys = await db
+      .select({
+        id: schema.projectTranslationKeys.id,
+        key: schema.projectTranslationKeys.key,
+        branchName: schema.projectTranslationKeys.branchName,
+      })
+      .from(schema.projectTranslationKeys)
+      .where(eq(schema.projectTranslationKeys.projectId, project.id));
+    const keyOn = (branchName: string) =>
+      keys.find((row) => row.key === "greeting" && row.branchName === branchName)!.id;
+    const write = (keyId: string, text: string, status: "draft" | "approved") =>
+      db
+        .insert(schema.projectTranslations)
+        .values({
+          organizationId: organization.id,
+          projectId: project.id,
+          translationKeyId: keyId,
+          targetLocale: "fr",
+          text,
+          status,
+        })
+        .onConflictDoUpdate({
+          target: [
+            schema.projectTranslations.translationKeyId,
+            schema.projectTranslations.targetLocale,
+          ],
+          set: { text, status },
+        });
+    // Main approves its French after the branch point; the branch adds German.
+    await write(keyOn("main"), "Bonjour", "approved");
+    await db.insert(schema.projectTranslations).values({
+      organizationId: organization.id,
+      projectId: project.id,
+      translationKeyId: keyOn("feature/copy"),
+      targetLocale: "de",
+      text: "Hallo",
+      status: "draft",
+    });
+
+    const merged = await projectBranchService.merge({
+      projectId: project.id,
+      sourceName: "feature/copy",
+      strategy: "use_base",
+      actorUserId: user.id,
+    });
+    expect(merged.ok).toBe(true);
+
+    const mainTranslations = await db
+      .select()
+      .from(schema.projectTranslations)
+      .where(eq(schema.projectTranslations.translationKeyId, keyOn("main")));
+    expect(mainTranslations.find((row) => row.targetLocale === "fr")).toMatchObject({
+      text: "Bonjour",
+      status: "approved",
+    });
+    const german = mainTranslations.find((row) => row.targetLocale === "de");
+    expect(german).toMatchObject({ text: "Hallo", status: "draft" });
+    const revisions = await db
+      .select()
+      .from(schema.projectTranslationRevisions)
+      .where(eq(schema.projectTranslationRevisions.translationId, german!.id));
+    expect(revisions).toEqual([
+      expect.objectContaining({ text: "Hallo", actorKind: "user", actorUserId: user.id }),
+    ]);
   });
 });
