@@ -13,7 +13,7 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
-import { getFileStorageAdapter } from "@/lib/file-storage/get-file-storage-adapter";
+import { getStoredFileStore } from "@/lib/file-storage/stored-file-store";
 import { resolveSourcePath, resolveTargetPath } from "@/lib/i18n/i18n-pathresolver";
 import { isSafeRepositoryRelativePath } from "@/lib/i18n/safe-repository-path";
 import { bufferFromStream } from "@/lib/primitives/streams";
@@ -315,6 +315,7 @@ export async function listPullTranslationExportCandidates(input: {
   const storedFiles = await db
     .select({
       id: schema.storedFiles.id,
+      organizationId: schema.storedFiles.organizationId,
       storageKey: schema.storedFiles.storageKey,
     })
     .from(schema.storedFiles)
@@ -327,16 +328,16 @@ export async function listPullTranslationExportCandidates(input: {
       ),
     );
 
-  const storageKeyById = new Map(storedFiles.map((file) => [file.id, file.storageKey]));
-  const adapter = getFileStorageAdapter();
+  const storedFileById = new Map(storedFiles.map((file) => [file.id, file]));
+  const files = getStoredFileStore();
 
   const candidates = await mapWithConcurrency(planned, 5, async (item) => {
-    const storageKey = storageKeyById.get(item.outputFileId);
-    if (!storageKey) {
+    const storedFile = storedFileById.get(item.outputFileId);
+    if (!storedFile) {
       return null;
     }
 
-    const object = await adapter.get({ keyOrUrl: storageKey });
+    const object = await files.read(storedFile);
     if (!object) {
       return null;
     }

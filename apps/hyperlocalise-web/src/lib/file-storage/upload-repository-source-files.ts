@@ -12,13 +12,13 @@
  */
 import { enqueueFileUploadedActivity } from "@/lib/activity-log/file-segment-events";
 import { db } from "@/lib/database/client";
-import { getFileStorageAdapter } from "./get-file-storage-adapter";
 import type { FileStorageAdapter } from "./types";
 import { createLogger } from "@/lib/log";
 import { enqueueSourceFileIngestAfterUpload } from "@/lib/projects/files/source-file-ingest";
 import {
   createRepositorySourceFileVersion,
   createStoredFile,
+  discardStoredFile,
   getLatestRepositorySourceFileVersion,
   normalizeSourcePath,
   sha256Hex,
@@ -61,7 +61,6 @@ export async function uploadRepositorySourceFilesFromSandbox(input: {
   skipUnchanged?: "commit" | "content";
   rewriteSourcePath?: (sandboxPath: string) => string | null;
 }): Promise<UploadRepositorySourceFileResult[]> {
-  const adapter = getFileStorageAdapter();
   const results: UploadRepositorySourceFileResult[] = [];
 
   for (const path of input.paths) {
@@ -110,7 +109,6 @@ export async function uploadRepositorySourceFilesFromSandbox(input: {
         workflowRunId: input.workflowRunId ?? null,
         uploadSurface: input.uploadSurface ?? "github_automation",
         skipUnchanged: input.skipUnchanged,
-        adapter,
       }),
     );
   }
@@ -144,7 +142,7 @@ export async function storeRepositorySourceFile(input: {
   skipUnchanged?: "commit" | "content";
   adapter?: FileStorageAdapter;
 }): Promise<UploadRepositorySourceFileResult> {
-  const adapter = input.adapter ?? getFileStorageAdapter();
+  const adapter = input.adapter;
   const normalizedPath = input.sourcePath;
   const content = input.content;
   const sourceHash = await sha256Hex(content);
@@ -175,7 +173,7 @@ export async function storeRepositorySourceFile(input: {
     }
   }
 
-  let uploadedStorageKey: string | null = null;
+  let uploadedFile: Awaited<ReturnType<typeof createStoredFile>> | null = null;
 
   try {
     const { storedFile, version } = await db.transaction(async (tx) => {
@@ -197,7 +195,7 @@ export async function storeRepositorySourceFile(input: {
         adapter,
         db: tx,
       });
-      uploadedStorageKey = storedFile.storageKey;
+      uploadedFile = storedFile;
 
       const version = await createRepositorySourceFileVersion({
         storedFile,
@@ -249,8 +247,8 @@ export async function storeRepositorySourceFile(input: {
       sourceFileVersionId: version.id,
     };
   } catch (error) {
-    if (uploadedStorageKey) {
-      await adapter.delete({ keyOrUrl: uploadedStorageKey }).catch(() => undefined);
+    if (uploadedFile) {
+      await discardStoredFile(uploadedFile, { adapter });
     }
 
     logger.error(

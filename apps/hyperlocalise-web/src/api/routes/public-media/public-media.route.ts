@@ -16,7 +16,7 @@ import { validator } from "hono/validator";
 import { z } from "zod";
 
 import { db, schema } from "@/lib/database/client";
-import { getFileStorageAdapter } from "@/lib/file-storage/get-file-storage-adapter";
+import { getStoredFileStore } from "@/lib/file-storage/stored-file-store";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
 import { isPublicMediaStoredFile } from "@/lib/projects/files/public-media";
 
@@ -48,6 +48,7 @@ export function createPublicMediaRoutes(options: CreatePublicMediaRoutesOptions 
     const [file] = await db
       .select({
         id: schema.storedFiles.id,
+        organizationId: schema.storedFiles.organizationId,
         storageKey: schema.storedFiles.storageKey,
         filename: schema.storedFiles.filename,
         contentType: schema.storedFiles.contentType,
@@ -71,8 +72,7 @@ export function createPublicMediaRoutes(options: CreatePublicMediaRoutesOptions 
       return c.body(null, 304);
     }
 
-    const adapter = options.fileStorageAdapter ?? getFileStorageAdapter();
-    const storedObject = await adapter.get({ keyOrUrl: file.storageKey });
+    const storedObject = await getStoredFileStore(options.fileStorageAdapter).read(file);
 
     if (!storedObject) {
       return fileNotFoundResponse(c);

@@ -44,6 +44,7 @@ import { GoSvcProjectTemplateApi } from "./go-svc-project-template-api";
 import { GoSvcProjectGrantApi } from "./go-svc-project-grant-api";
 import { GoSvcTeamApi } from "./go-svc-team-api";
 import { GoSvcTmsApi } from "./go-svc-tms-api";
+import { GoSvcStoredFileApi } from "./go-svc-stored-file-api";
 import { GoSvcTranslationFileApi } from "./go-svc-translation-file-api";
 import { GoSvcAccountApi } from "./go-svc-account-api";
 import { GoSvcWorkspaceApi } from "./go-svc-workspace-api";
@@ -82,6 +83,7 @@ export class GoSvcClient {
   readonly projectGrant: GoSvcProjectGrantApi;
   readonly team: GoSvcTeamApi;
   readonly tms: GoSvcTmsApi;
+  readonly storedFile: GoSvcStoredFileApi;
   readonly translationFile: GoSvcTranslationFileApi;
   readonly workspace: GoSvcWorkspaceApi;
 
@@ -117,6 +119,7 @@ export class GoSvcClient {
     this.projectGrant = new GoSvcProjectGrantApi(request);
     this.team = new GoSvcTeamApi(request);
     this.tms = new GoSvcTmsApi(request);
+    this.storedFile = new GoSvcStoredFileApi(request);
     this.translationFile = new GoSvcTranslationFileApi(request);
     this.workspace = new GoSvcWorkspaceApi(request);
   }

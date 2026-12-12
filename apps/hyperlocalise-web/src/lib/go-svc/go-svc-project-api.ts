@@ -26,6 +26,10 @@ import type {
   WorkspaceFilesQuery,
 } from "./go-svc-client.types";
 import type { ProjectFileProgressRecord } from "@/api/routes/project/project.schema";
+import type {
+  TranslationFileImportRecord,
+  TranslationImportStatus,
+} from "@/lib/projects/files/translation-file-import-state-schema";
 import { orgPath, type GoSvcRequest } from "./go-svc-request";
 
 export class GoSvcProjectApi {
@@ -123,6 +127,83 @@ export class GoSvcProjectApi {
     return this.request.json<{ contentEditorBehavior: ProjectContentEditorBehavior }>(
       orgPath(organizationSlug, "projects", projectId, "content-editor-behavior"),
       { method: "PATCH", body, ...options },
+    );
+  }
+
+  /** Records a source file uploaded with `storedFile.startUpload`, as a new version. */
+  uploadFile(
+    organizationSlug: string,
+    projectId: string,
+    body: {
+      uploadId: string;
+      sourcePath: string;
+      branch?: string | null;
+      keepApproved?: boolean;
+      workflowRunId?: string | null;
+      uploadSurface?: "files_page";
+    },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{
+      sourcePath: string;
+      fileId: string;
+      file: { id: string; sourceFileVersionId: string; filename: string };
+    }>(orgPath(organizationSlug, "projects", projectId, "files"), {
+      method: "POST",
+      body,
+      ...options,
+    });
+  }
+
+  /** Queues the import of a translated file uploaded with `storedFile.startUpload`. */
+  importTranslations(
+    organizationSlug: string,
+    projectId: string,
+    body: {
+      uploadId: string;
+      sourcePath: string;
+      locale: string;
+      status: TranslationImportStatus;
+      branch?: string | null;
+      uploadSurface?: "files_page_translation_import";
+    },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ import: { id: string } }>(
+      orgPath(organizationSlug, "projects", projectId, "files", "translations", "import"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** Where one translation import stands. */
+  translationImport(
+    organizationSlug: string,
+    projectId: string,
+    importId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ import: TranslationFileImportRecord }>(
+      orgPath(organizationSlug, "projects", projectId, "files", "translations", "import", importId),
+      options,
+    );
+  }
+
+  /** Imports a Content Editor bilingual export uploaded with `storedFile.startUpload`. */
+  importBilingual<TResult>(
+    organizationSlug: string,
+    projectId: string,
+    body: {
+      uploadId: string;
+      sourcePath: string;
+      locale: string;
+      status?: TranslationImportStatus;
+      branch?: string | null;
+    },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ import: TResult }>(
+      orgPath(organizationSlug, "projects", projectId, "files", "bilingual", "import"),
+      { method: "POST", body, ...options },
     );
   }
 

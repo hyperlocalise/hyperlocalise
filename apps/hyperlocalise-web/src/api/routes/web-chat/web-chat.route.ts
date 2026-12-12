@@ -40,7 +40,7 @@ import {
 import { addInteractionMessage, createInteraction } from "@/lib/conversations/interactions";
 import { db, schema } from "@/lib/database/client";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
-import { getFileStorageAdapter } from "@/lib/file-storage/get-file-storage-adapter";
+import { getStoredFileStore } from "@/lib/file-storage/stored-file-store";
 import { createStoredFile } from "@/lib/file-storage/records";
 
 import {
@@ -204,7 +204,7 @@ export function createWebChatRoutes(options: CreateWebChatRoutesOptions = {}) {
         }
       }
 
-      const adapter = options.fileStorageAdapter ?? getFileStorageAdapter();
+      const adapter = options.fileStorageAdapter;
       let interaction = await findWebChatInteraction({
         organizationId: agent.organization.id,
         automationId: agent.automation.id,
@@ -416,8 +416,7 @@ export function createWebChatRoutes(options: CreateWebChatRoutesOptions = {}) {
         return notFoundResponse(c, "file_not_found");
       }
 
-      const adapter = options.fileStorageAdapter ?? getFileStorageAdapter();
-      const stored = await adapter.get({ keyOrUrl: file.storageKey });
+      const stored = await getStoredFileStore(options.fileStorageAdapter).read(file);
       if (!stored) {
         return notFoundResponse(c, "file_not_found");
       }

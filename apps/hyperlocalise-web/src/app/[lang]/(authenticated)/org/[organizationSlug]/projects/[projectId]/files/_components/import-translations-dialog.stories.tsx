@@ -19,7 +19,9 @@ import type { TranslationFileImportState } from "@/lib/projects/files/translatio
 import { ImportTranslationsDialog } from "./import-translations-dialog";
 import type { StartedTranslationImport } from "./translation-import-results";
 
-const IMPORT_PATH = "*/api/orgs/:organizationSlug/projects/:projectId/files/translations/import";
+const IMPORT_PATH = "*/v1/orgs/:organizationSlug/projects/:projectId/files/translations/import";
+const UPLOADS_PATH = "*/v1/orgs/:organizationSlug/uploads";
+const SIGNED_PUT_URL = "https://storage.example/staged-upload";
 
 const BILINGUAL_XLIFF = `<?xml version="1.0" encoding="UTF-8"?>
 <xliff version="1.2">
@@ -53,6 +55,16 @@ const startedImports: StartedTranslationImport[] = [
 
 function importHandlers(states: Record<string, TranslationFileImportState>) {
   return [
+    http.post(UPLOADS_PATH, () =>
+      HttpResponse.json(
+        {
+          uploadId: "upload_fr",
+          upload: { method: "PUT", url: SIGNED_PUT_URL, headers: {}, expiresAt: "" },
+        },
+        { status: 201 },
+      ),
+    ),
+    http.put(SIGNED_PUT_URL, () => new HttpResponse(null, { status: 200 })),
     http.post(IMPORT_PATH, () =>
       HttpResponse.json({ import: { id: "file_fr", status: "queued" } }),
     ),

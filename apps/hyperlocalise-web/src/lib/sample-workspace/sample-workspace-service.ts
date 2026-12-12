@@ -14,8 +14,12 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 
 import type { DatabaseTransaction } from "@/lib/database/client";
 import { db, schema } from "@/lib/database/client";
-import { getFileStorageAdapter } from "@/lib/file-storage/get-file-storage-adapter";
-import { createRepositorySourceFileVersion, createStoredFile } from "@/lib/file-storage/records";
+import { getStoredFileStore } from "@/lib/file-storage/stored-file-store";
+import {
+  createRepositorySourceFileVersion,
+  createStoredFile,
+  discardStoredFile,
+} from "@/lib/file-storage/records";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
 import { createLogger } from "@/lib/log";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
@@ -357,9 +361,9 @@ function sampleFileContent(file: SampleFile): Uint8Array {
 async function seedSampleFile(
   input: SeedInput & { project: SampleProject; projectId: string; file: SampleFile },
 ) {
-  const adapter = input.fileStorageAdapter ?? getFileStorageAdapter();
+  const adapter = input.fileStorageAdapter;
   const filename = input.file.sourcePath.split("/").pop() ?? input.file.sourcePath;
-  let uploadedKey: string | null = null;
+  let uploadedFile: Awaited<ReturnType<typeof createStoredFile>> | null = null;
 
   const version = await db
     .transaction(async (tx) => {
@@ -376,7 +380,7 @@ async function seedSampleFile(
         adapter,
         db: tx,
       });
-      uploadedKey = storedFile.storageKey;
+      uploadedFile = storedFile;
 
       return createRepositorySourceFileVersion({
         storedFile,
@@ -388,8 +392,8 @@ async function seedSampleFile(
       });
     })
     .catch(async (error) => {
-      if (uploadedKey) {
-        await adapter.delete({ keyOrUrl: uploadedKey }).catch(() => {});
+      if (uploadedFile) {
+        await discardStoredFile(uploadedFile, { adapter });
       }
       throw error;
     });
@@ -543,7 +547,12 @@ export async function removeSampleWorkspace(input: {
   const dictionaryIds = [...new Set(markers.flatMap((marker) => marker.dictionaryIds))];
 
   const storedFiles = await db
-    .select({ id: schema.storedFiles.id, storageKey: schema.storedFiles.storageKey })
+    .select({
+      id: schema.storedFiles.id,
+      organizationId: schema.storedFiles.organizationId,
+      storageProvider: schema.storedFiles.storageProvider,
+      storageKey: schema.storedFiles.storageKey,
+    })
     .from(schema.storedFiles)
     .where(
       and(
@@ -594,7 +603,7 @@ export async function removeSampleWorkspace(input: {
   });
 
   // Best effort: a file another record still points at (for example a job output) stays.
-  const adapter = input.fileStorageAdapter ?? getFileStorageAdapter();
+  const files = getStoredFileStore(input.fileStorageAdapter);
   for (const file of storedFiles) {
     const deleted = await db
       .delete(schema.storedFiles)
@@ -602,7 +611,7 @@ export async function removeSampleWorkspace(input: {
       .then(() => true)
       .catch(() => false);
     if (deleted) {
-      await adapter.delete({ keyOrUrl: file.storageKey }).catch(() => {});
+      await files.delete(file).catch(() => {});
     }
   }
 

@@ -176,6 +176,12 @@ vi.mock("@/lib/agent-runtime/workspaces/repository-sandbox", () => ({
   stopRepositorySandbox: vi.fn(async () => undefined),
 }));
 
+vi.mock("@/lib/file-storage/stored-file-app-url", () => ({
+  storedFileAppUrlFor: vi.fn(
+    async (file: { id: string }) => `/api/orgs/acme/files/${encodeURIComponent(file.id)}`,
+  ),
+}));
+
 vi.mock("@/lib/file-storage/records", () => ({
   createStoredFile: vi.fn(
     async (input: { filename: string; contentType: string; role?: string }) => ({
@@ -1835,7 +1841,7 @@ describe("handleSubscribedMessage", () => {
           id: "file_123",
           filename: "en-US.json",
           contentType: "application/json",
-          url: "https://files.example/file_123",
+          url: "/api/orgs/acme/files/file_123",
         },
       ],
     });

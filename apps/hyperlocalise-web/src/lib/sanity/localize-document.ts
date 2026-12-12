@@ -18,7 +18,6 @@ import type { ApiAuthContext } from "@/api/auth/workos";
 import { buildAccessibleJobsWhere, buildAccessibleProjectsWhere } from "@/api/auth/team-access";
 import { db, schema } from "@/lib/database/client";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
-import { getFileStorageAdapter } from "@/lib/file-storage/get-file-storage-adapter";
 import {
   createRepositorySourceFileVersion,
   createStoredFile,
@@ -733,7 +732,7 @@ export async function collectSanityDocument(input: {
 
   const fileBody = JSON.stringify(translationFile, null, 2);
   const sourceHash = createHash("sha256").update(fileBody).digest("hex");
-  const adapter = input.fileStorageAdapter ?? getFileStorageAdapter();
+  const adapter = input.fileStorageAdapter;
   const filename = buildSanityDocumentFileName({
     documentTitle: input.documentTitle,
     documentId: input.documentId,

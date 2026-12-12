@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -1188,55 +1189,40 @@ func (api *editorCatAPI) loadLatestHTMLSourceBytes(
 	project editorCatProject,
 	sourcePath string,
 ) []byte {
-	var downloadURL, storageURL *string
 	sourceFileID, sourceErr := api.sourceFileID(r, actor, project, sourcePath)
 	if sourceErr != nil {
 		return nil
 	}
+	record := storedFileRecord{OrganizationID: actor.organizationID}
 	err := api.pool.QueryRow(r.Context(), `
-        select f.download_url, f.storage_url
+        select f.id, f.storage_provider, f.storage_key
         from repository_source_file_versions v
         join stored_files f on f.id = v.stored_file_id
         where v.organization_id=$1 and v.project_id=$2 and v.repository_source_file_id=$3
         order by v.created_at desc, v.id desc
-        limit 1`, actor.organizationID, project.ID, sourceFileID).Scan(&downloadURL, &storageURL)
+        limit 1`, actor.organizationID, project.ID, sourceFileID).Scan(&record.ID, &record.StorageProvider, &record.StorageKey)
 	if err != nil {
 		return nil
 	}
-	candidates := make([]string, 0, 2)
-	if downloadURL != nil {
-		candidates = append(candidates, *downloadURL)
-	}
-	if storageURL != nil {
-		candidates = append(candidates, *storageURL)
-	}
-	client := &http.Client{Timeout: 5 * time.Second}
-	for _, raw := range candidates {
-		if !isTrustedStoredFileURL(raw) {
-			continue
-		}
-		req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, raw, nil)
-		if err != nil {
-			continue
-		}
-		resp, err := client.Do(req)
-		if err != nil {
-			continue
-		}
-		body, readErr := io.ReadAll(io.LimitReader(resp.Body, editorCatBodyLimit))
-		_ = resp.Body.Close()
-		if readErr != nil || resp.StatusCode >= 400 || len(body) == 0 {
-			continue
-		}
-		return body
-	}
-	return nil
+	return api.readStoredFileForQueue(r.Context(), record)
 }
 
-func isTrustedStoredFileURL(raw string) bool {
-	parsed, err := url.Parse(raw)
-	if err != nil || parsed.Scheme != "https" || parsed.Host == "" {
-		return false
+// editorCatStoredFileReadTimeout bounds the optional source read a queue request makes.
+const editorCatStoredFileReadTimeout = 5 * time.Second
+
+// readStoredFileForQueue reads a source file from the store its row names. The queue still
+// answers without the file's bytes, so a missing or slow file gives nil, not an error.
+func (api *editorCatAPI) readStoredFileForQueue(ctx context.Context, record storedFileRecord) []byte {
+	ctx, cancel := context.WithTimeout(ctx, editorCatStoredFileReadTimeout)
+	defer cancel()
+	body, _, err := api.storedFiles().Open(ctx, record)
+	if err != nil {
+		return nil
 	}
-	return storageKeyPrefixPattern.MatchString(parsed.Path) || storageKeyPrefixPattern.MatchString(raw)
+	defer func() { _ = body.Close() }()
+	content, err := io.ReadAll(io.LimitReader(body, editorCatBodyLimit))
+	if err != nil || len(content) == 0 {
+		return nil
+	}
+	return content
 }

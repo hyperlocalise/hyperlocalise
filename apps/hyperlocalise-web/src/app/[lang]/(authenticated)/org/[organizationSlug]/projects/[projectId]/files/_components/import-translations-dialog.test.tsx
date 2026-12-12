@@ -21,7 +21,25 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { ImportTranslationsDialog } from "./import-translations-dialog";
 
 const IMPORT_ID = "00000000-0000-4000-8000-000000000001";
-const fetchMock = vi.fn();
+const mocks = vi.hoisted(() => ({
+  startUpload: vi.fn(),
+  importTranslations: vi.fn(),
+  translationImport: vi.fn(),
+  putFile: vi.fn(),
+}));
+
+vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
+  useGoSvcClient: () => ({
+    client: {
+      storedFile: { startUpload: mocks.startUpload },
+      project: {
+        importTranslations: mocks.importTranslations,
+        translationImport: mocks.translationImport,
+      },
+    },
+    loading: false,
+  }),
+}));
 
 const BILINGUAL_XLIFF = `<?xml version="1.0" encoding="UTF-8"?>
 <xliff version="1.2">
@@ -81,40 +99,38 @@ function jsonFile() {
   return new File(['{"greeting":"Salut"}'], "fr.json", { type: "application/json" });
 }
 
+/** The import bodies sent to go-svc, read like the form fields they replaced. */
 function postedForms() {
-  return fetchMock.mock.calls
-    .filter(([, init]) => (init as RequestInit | undefined)?.method === "POST")
-    .map(([, init]) => (init as RequestInit).body as FormData);
+  return mocks.importTranslations.mock.calls.map(([, , body]) => ({
+    get: (key: string) => (body as Record<string, unknown>)[key] ?? null,
+  }));
 }
 
 beforeEach(() => {
-  fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
-    if (init?.method === "POST") {
-      return new Response(JSON.stringify({ import: { id: IMPORT_ID, status: "queued" } }), {
-        status: 200,
-      });
-    }
-    const url = input instanceof Request ? input.url : String(input);
-    expect(url).toContain(`/files/translations/import/${IMPORT_ID}`);
-    return new Response(
-      JSON.stringify({
-        import: {
-          id: IMPORT_ID,
-          filename: "fr.json",
-          sourcePath: "locales/en.json",
-          locale: "fr",
-          importStatus: "approved",
-          state: { status: "imported", imported: 12, empty: 3, unmatched: 1 },
-        },
-      }),
-      { status: 200, headers: { "content-type": "application/json" } },
-    );
+  mocks.startUpload.mockResolvedValue({
+    uploadId: "upload-1",
+    upload: { url: "https://s3.example/put", method: "PUT", headers: null, expiresAt: "" },
   });
-  vi.stubGlobal("fetch", fetchMock);
+  mocks.putFile.mockResolvedValue(new Response(null, { status: 200 }));
+  mocks.importTranslations.mockResolvedValue({ import: { id: IMPORT_ID } });
+  mocks.translationImport.mockImplementation(async (_slug, _projectId, importId) => {
+    expect(importId).toBe(IMPORT_ID);
+    return {
+      import: {
+        id: IMPORT_ID,
+        filename: "fr.json",
+        sourcePath: "locales/en.json",
+        locale: "fr",
+        importStatus: "approved",
+        state: { status: "imported", imported: 12, empty: 3, unmatched: 1 },
+      },
+    };
+  });
+  vi.stubGlobal("fetch", mocks.putFile);
 });
 
 afterEach(() => {
-  fetchMock.mockReset();
+  vi.clearAllMocks();
   vi.unstubAllGlobals();
 });
 

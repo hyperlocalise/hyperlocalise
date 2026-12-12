@@ -34,7 +34,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
-import { readApiResponseError } from "@/lib/api-error";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { getProjectWorkspaceCapabilities } from "@/lib/projects/workspace-resource-capabilities";
 import {
@@ -54,7 +54,7 @@ import {
   type TranslationImportStatus,
 } from "@/lib/projects/files/translation-file-import-state-schema";
 import { startTranslationImport } from "@/lib/projects/files/translation-import-client";
-import { setProjectUploadFile } from "@/lib/projects/files/staged-upload-client";
+import { uploadProjectFile } from "@/lib/projects/files/project-upload-client";
 import { getSupportedSourceUploadAccept } from "@/lib/translation/file-formats";
 
 import {
@@ -233,10 +233,6 @@ function ProjectFileDialogHost({
   ]);
 
   return <ProjectFileActionDialogs file={file} actions={actions} />;
-}
-
-function apiPath(organizationSlug: string, projectId: string) {
-  return `/api/orgs/${encodeURIComponent(organizationSlug)}/projects/${encodeURIComponent(projectId)}/files`;
 }
 
 export type ProjectFilesTreeRenderer = (props: {
@@ -428,34 +424,27 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
       // run for the drop. A file on its own is its own batch and needs none.
       const uploadBatchId = files.length > 1 ? `files-page-${crypto.randomUUID()}` : null;
       for (const file of files) {
-        const formData = new FormData();
-        if (uploadBatchId) formData.set("workflowRunId", uploadBatchId);
-        await setProjectUploadFile(formData, {
+        const fallbackMessage = intl.formatMessage(messages.uploadFileFailed, {
+          sourcePath: sourcePathForFile(file),
+        });
+        const uploadId = await uploadProjectFile(goSvcClient, {
           organizationSlug,
           projectId,
+          purpose: "project_source",
           file,
-          fallbackMessage: intl.formatMessage(messages.uploadFileFailed, {
+          fallbackMessage,
+        });
+        try {
+          await goSvcClient.project.uploadFile(organizationSlug, projectId, {
+            uploadId,
             sourcePath: sourcePathForFile(file),
-          }),
-        });
-        formData.set("sourcePath", sourcePathForFile(file));
-        if (keepApproved) formData.set("keepApproved", "true");
-        if (!isProviderProject && selectedBranch) {
-          formData.set("branch", selectedBranch);
-        }
-
-        const response = await fetch(apiPath(organizationSlug, projectId), {
-          method: "POST",
-          body: formData,
-        });
-
-        if (!response.ok) {
-          throw await readApiResponseError(
-            response,
-            intl.formatMessage(messages.uploadFileFailed, {
-              sourcePath: sourcePathForFile(file),
-            }),
-          );
+            branch: !isProviderProject && selectedBranch ? selectedBranch : null,
+            keepApproved,
+            workflowRunId: uploadBatchId,
+            uploadSurface: "files_page",
+          });
+        } catch (error) {
+          throw new Error(goSvcErrorMessage(error, fallbackMessage), { cause: error });
         }
       }
 
@@ -465,7 +454,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
         const sourcePath = sourcePathForFile(file);
         const key = `${fileKey(file)}:${locale}`;
         try {
-          const { id } = await startTranslationImport({
+          const { id } = await startTranslationImport(goSvcClient, {
             organizationSlug,
             projectId,
             file,

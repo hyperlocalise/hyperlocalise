@@ -14,8 +14,12 @@ import { and, eq } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
-import { getFileStorageAdapter } from "@/lib/file-storage/get-file-storage-adapter";
-import { createRepositorySourceFileVersion, createStoredFile } from "@/lib/file-storage/records";
+import {
+  createRepositorySourceFileVersion,
+  createStoredFile,
+  discardStoredFile,
+  getStoredFileContent,
+} from "@/lib/file-storage/records";
 import { createLogger } from "@/lib/log";
 import { getTmsProvider } from "@/lib/providers/adapters/tms-provider-registry";
 import type { ExternalTmsProviderKind } from "@/lib/providers/contracts/external-tms-provider-kind";
@@ -32,6 +36,15 @@ import type { RepositorySourceFileImportSettings } from "./source-file-import-se
 import { enqueueSourceFileIngestAfterUpload } from "./source-file-ingest";
 
 type ProjectRecord = typeof schema.projects.$inferSelect;
+type StoredFileRecord = typeof schema.storedFiles.$inferSelect;
+
+/**
+ * The uploaded file: its bytes, or a file go-svc already stored. A stored file stays with
+ * the caller if the upload fails.
+ */
+export type SourceFileUploadFile =
+  | { filename: string; contentType: string; content: Uint8Array }
+  | { storedFile: StoredFileRecord };
 
 const logger = createLogger("source-file-upload-service");
 const sourceFileIngestEnqueueTimeoutMs = 10_000;
@@ -58,11 +71,7 @@ function withTimeout<T>(task: Promise<T>, timeoutMs: number): Promise<T> {
 export type SourceFileUploadInput = {
   organizationId: string;
   project: ProjectRecord;
-  file: {
-    filename: string;
-    contentType: string;
-    content: Uint8Array;
-  };
+  file: SourceFileUploadFile;
   sourcePath: string;
   sourceHash?: string | null;
   commitSha?: string | null;
@@ -162,31 +171,36 @@ async function uploadNativeSourceFile(
     });
   }
 
-  const adapter = input.fileStorageAdapter ?? getFileStorageAdapter();
+  const adapter = input.fileStorageAdapter;
+  const file = input.file;
+  const existingStoredFile = "storedFile" in file ? file.storedFile : null;
   let uploadedFile: typeof schema.storedFiles.$inferSelect | null = null;
 
   const { storedFile, version } = await db
     .transaction(async (tx) => {
-      uploadedFile = await createStoredFile({
-        organizationId: input.organizationId,
-        projectId: input.project.id,
-        createdByUserId: input.uploadedByUserId ?? undefined,
-        role: "source",
-        sourceKind: "repository_file",
-        filename: input.file.filename,
-        contentType: input.file.contentType,
-        content: input.file.content,
-        metadata: {
-          sourcePath: input.sourcePath,
-          sourceHash: input.sourceHash ?? null,
-          commitSha: input.commitSha ?? null,
-          workflowRunId: input.workflowRunId ?? null,
-          uploadSurface: input.uploadSurface,
-          ...(input.translationSource ? { translationSource: input.translationSource } : {}),
-        },
-        adapter,
-        db: tx,
-      });
+      uploadedFile =
+        "storedFile" in file
+          ? file.storedFile
+          : await createStoredFile({
+              organizationId: input.organizationId,
+              projectId: input.project.id,
+              createdByUserId: input.uploadedByUserId ?? undefined,
+              role: "source",
+              sourceKind: "repository_file",
+              filename: file.filename,
+              contentType: file.contentType,
+              content: file.content,
+              metadata: {
+                sourcePath: input.sourcePath,
+                sourceHash: input.sourceHash ?? null,
+                commitSha: input.commitSha ?? null,
+                workflowRunId: input.workflowRunId ?? null,
+                uploadSurface: input.uploadSurface,
+                ...(input.translationSource ? { translationSource: input.translationSource } : {}),
+              },
+              adapter,
+              db: tx,
+            });
 
       const version = await createRepositorySourceFileVersion({
         storedFile: uploadedFile,
@@ -212,8 +226,8 @@ async function uploadNativeSourceFile(
       return { storedFile: uploadedFile, version };
     })
     .catch(async (error) => {
-      if (uploadedFile) {
-        await adapter.delete({ keyOrUrl: uploadedFile.storageKey }).catch(() => {});
+      if (uploadedFile && !existingStoredFile) {
+        await discardStoredFile(uploadedFile, { adapter });
       }
       throw error;
     });
@@ -299,6 +313,20 @@ async function uploadExternalTmsSourceFile(
     return err({ code: "provider_credential_not_found" });
   }
 
+  const file =
+    "storedFile" in input.file
+      ? {
+          filename: input.file.storedFile.filename,
+          contentType: input.file.storedFile.contentType,
+          content: (
+            await getStoredFileContent({
+              organizationId: input.organizationId,
+              fileId: input.file.storedFile.id,
+            })
+          ).content,
+        }
+      : input.file;
+
   let providerResult;
   try {
     const secretMaterial = await resolveExternalTmsSecretMaterialForActor({
@@ -315,9 +343,9 @@ async function uploadExternalTmsSourceFile(
       secretMaterial,
       file: {
         sourcePath: input.sourcePath,
-        filename: input.file.filename,
-        contentType: input.file.contentType,
-        content: input.file.content,
+        filename: file.filename,
+        contentType: file.contentType,
+        content: file.content,
         sourceHash: input.sourceHash ?? null,
         sourceLocale: input.sourceLocale ?? input.project.sourceLocale ?? null,
         format: input.format ?? null,

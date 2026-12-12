@@ -10,10 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
-  catBilingualImportApiPath,
   groupCatBilingualImportEntries,
   postCatBilingualImport,
 } from "./content-editor-bilingual-import";
@@ -65,29 +64,44 @@ describe("groupCatBilingualImportEntries", () => {
   });
 });
 
-describe("postCatBilingualImport", () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
+function bilingualClient(result: unknown) {
+  const startUpload = vi.fn().mockResolvedValue({
+    uploadId: "upload-1",
+    upload: { url: "https://s3.example/put", method: "PUT", headers: null, expiresAt: "" },
   });
+  const importBilingual = vi.fn(async () => {
+    if (result instanceof Error) throw result;
+    return result;
+  });
+  return {
+    client: { storedFile: { startUpload }, project: { importBilingual } } as never,
+    startUpload,
+    importBilingual,
+  };
+}
 
-  it("posts the bilingual file and reads a missing unchanged count as zero", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValue(
-        Response.json({ import: { matched: 2, imported: 1, skipped: 1, files: 1 } }),
-      );
-    vi.stubGlobal("fetch", fetchMock);
+const putOk = vi.fn(async () => new Response(null, { status: 200 })) as unknown as typeof fetch;
+
+describe("postCatBilingualImport", () => {
+  it("uploads the file, imports it by uploadId and reads a missing unchanged count as zero", async () => {
+    const { client, startUpload, importBilingual } = bilingualClient({
+      import: { matched: 2, imported: 1, skipped: 1, files: 1 },
+    });
     const file = new File(["<xliff/>"], "queue-fr.xliff", { type: "application/xliff+xml" });
 
     await expect(
-      postCatBilingualImport({
-        organizationSlug: "acme",
-        projectId: "project_1",
-        sourcePath: "locales/en.json",
-        locale: "fr",
-        file,
-        fallbackMessage: "import failed",
-      }),
+      postCatBilingualImport(
+        client,
+        {
+          organizationSlug: "acme",
+          projectId: "project_1",
+          sourcePath: "locales/en.json",
+          locale: "fr",
+          file,
+          fallbackMessage: "import failed",
+        },
+        putOk,
+      ),
     ).resolves.toEqual({
       matched: 2,
       imported: 1,
@@ -98,123 +112,116 @@ describe("postCatBilingualImport", () => {
       tagMismatchKeys: [],
     });
 
-    expect(fetchMock).toHaveBeenCalledOnce();
-    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe(catBilingualImportApiPath("acme", "project_1"));
-    expect(init.method).toBe("POST");
-    expect(init.body).toBeInstanceOf(FormData);
-    const form = init.body as FormData;
-    expect(form.get("sourcePath")).toBe("locales/en.json");
-    expect(form.get("locale")).toBe("fr");
-    expect(form.get("file")).toBe(file);
-    expect(form.get("branch")).toBeNull();
-    expect(form.get("status")).toBeNull();
+    expect(startUpload).toHaveBeenCalledWith("acme", {
+      purpose: "bilingual_import",
+      filename: "queue-fr.xliff",
+      contentType: "application/xliff+xml",
+      byteSize: file.size,
+      projectId: "project_1",
+    });
+    expect(importBilingual).toHaveBeenCalledWith("acme", "project_1", {
+      uploadId: "upload-1",
+      sourcePath: "locales/en.json",
+      locale: "fr",
+      branch: null,
+    });
   });
 
-  it("sends the chosen approval and returns the unchanged count", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      Response.json({
-        import: { matched: 9, imported: 1, unchanged: 8, skipped: 0, files: 1 },
-      }),
-    );
-    vi.stubGlobal("fetch", fetchMock);
-
-    await expect(
-      postCatBilingualImport({
-        organizationSlug: "acme",
-        projectId: "project_1",
-        sourcePath: "locales/en.json",
-        locale: "fr",
-        file: new File(["<xliff/>"], "queue-fr.xliff", { type: "application/xliff+xml" }),
-        fallbackMessage: "import failed",
-        status: "needs_review",
-      }),
-    ).resolves.toEqual({
-      matched: 9,
-      imported: 1,
-      unchanged: 8,
-      skipped: 0,
-      files: 1,
-      tagMismatch: 0,
-      tagMismatchKeys: [],
+  it("sends the chosen approval and the open branch", async () => {
+    const { client, importBilingual } = bilingualClient({
+      import: { matched: 9, imported: 1, unchanged: 8, skipped: 0, files: 1 },
     });
 
-    const form = (fetchMock.mock.calls[0] as [string, RequestInit])[1].body as FormData;
-    expect(form.get("status")).toBe("needs_review");
+    await expect(
+      postCatBilingualImport(
+        client,
+        {
+          organizationSlug: "acme",
+          projectId: "project_1",
+          sourcePath: "locales/en.json",
+          locale: "fr",
+          file: new File(["<xliff/>"], "queue-fr.xliff", { type: "application/xliff+xml" }),
+          fallbackMessage: "import failed",
+          status: "needs_review",
+          branch: "feature-checkout",
+        },
+        putOk,
+      ),
+    ).resolves.toMatchObject({ unchanged: 8 });
+    expect(importBilingual).toHaveBeenCalledWith(
+      "acme",
+      "project_1",
+      expect.objectContaining({ status: "needs_review", branch: "feature-checkout" }),
+    );
   });
 
   it("returns the rows skipped for mismatched inline tags", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue(
-        Response.json({
-          import: {
-            matched: 2,
-            imported: 1,
-            unchanged: 0,
-            skipped: 1,
-            files: 1,
-            tagMismatch: 1,
-            tagMismatchKeys: ["html.p.2"],
-          },
-        }),
-      ),
-    );
+    const { client } = bilingualClient({
+      import: {
+        matched: 2,
+        imported: 1,
+        unchanged: 0,
+        skipped: 1,
+        files: 1,
+        tagMismatch: 1,
+        tagMismatchKeys: ["html.p.2"],
+      },
+    });
 
     await expect(
-      postCatBilingualImport({
-        organizationSlug: "acme",
-        projectId: "project_1",
-        sourcePath: "terms.html",
-        locale: "fr",
-        file: new File(["<xliff/>"], "terms-fr.xliff", { type: "application/xliff+xml" }),
-        fallbackMessage: "import failed",
-      }),
+      postCatBilingualImport(
+        client,
+        {
+          organizationSlug: "acme",
+          projectId: "project_1",
+          sourcePath: "terms.html",
+          locale: "fr",
+          file: new File(["<xliff/>"], "terms-fr.xliff", { type: "application/xliff+xml" }),
+          fallbackMessage: "import failed",
+        },
+        putOk,
+      ),
     ).resolves.toMatchObject({ tagMismatch: 1, tagMismatchKeys: ["html.p.2"] });
   });
 
-  it("sends the open version branch when one is selected", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValue(
-        Response.json({ import: { matched: 1, imported: 1, skipped: 0, files: 1 } }),
-      );
-    vi.stubGlobal("fetch", fetchMock);
-    const file = new File(["<xliff/>"], "queue-fr.xliff", { type: "application/xliff+xml" });
-
-    await postCatBilingualImport({
-      organizationSlug: "acme",
-      projectId: "project_1",
-      sourcePath: "locales/en.json",
-      locale: "fr",
-      file,
-      fallbackMessage: "import failed",
-      branch: "feature-checkout",
-    });
-
-    const form = (fetchMock.mock.calls[0] as [string, RequestInit])[1].body as FormData;
-    expect(form.get("branch")).toBe("feature-checkout");
-  });
-
-  it("throws the API error message when import fails", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi
-        .fn()
-        .mockResolvedValue(
-          Response.json({ error: "invalid_bilingual_file", message: "bad tags" }, { status: 400 }),
-        ),
-    );
+  it("throws the go-svc error when the import fails", async () => {
+    const { client } = bilingualClient(new Error("bad tags"));
 
     await expect(
-      postCatBilingualImport({
-        organizationSlug: "acme",
-        projectId: "project_1",
-        sourcePath: "*",
-        locale: "fr",
-        file: new File(["nope"], "queue-fr.csv", { type: "text/csv" }),
-        fallbackMessage: "import failed",
-      }),
+      postCatBilingualImport(
+        client,
+        {
+          organizationSlug: "acme",
+          projectId: "project_1",
+          sourcePath: "*",
+          locale: "fr",
+          file: new File(["nope"], "queue-fr.csv", { type: "text/csv" }),
+          fallbackMessage: "import failed",
+        },
+        putOk,
+      ),
     ).rejects.toMatchObject({ message: "bad tags" });
+  });
+
+  it("reads a storage failure as the fallback message", async () => {
+    const { client } = bilingualClient({ import: {} });
+    const putFails = vi.fn(
+      async () => new Response(null, { status: 403 }),
+    ) as unknown as typeof fetch;
+
+    await expect(
+      postCatBilingualImport(
+        client,
+        {
+          organizationSlug: "acme",
+          projectId: "project_1",
+          sourcePath: "*",
+          locale: "fr",
+          file: new File(["nope"], "queue-fr.csv", { type: "text/csv" }),
+          fallbackMessage: "import failed",
+        },
+        putFails,
+      ),
+    ).rejects.toMatchObject({ message: "import failed" });
   });
 });

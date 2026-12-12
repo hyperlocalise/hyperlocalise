@@ -10,60 +10,45 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { readApiResponseError } from "@/lib/api-error";
-import { apiClient } from "@/lib/api-client-instance";
+import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 
-import { setProjectUploadFile } from "./staged-upload-client";
+import { uploadProjectFile } from "./project-upload-client";
 
 import type {
   TranslationFileImportRecord,
   TranslationImportStatus,
 } from "./translation-file-import-state-schema";
 
-function importApiPath(organizationSlug: string, projectId: string) {
-  return `/api/orgs/${encodeURIComponent(organizationSlug)}/projects/${encodeURIComponent(projectId)}/files/translations/import`;
-}
-
 /** Uploads one translated file and queues its import. Returns the import's id. */
-export async function startTranslationImport(input: {
-  organizationSlug: string;
-  projectId: string;
-  file: File;
-  sourcePath: string;
-  locale: string;
-  status: TranslationImportStatus;
-  branch?: string | null;
-  fallbackMessage: string;
-}): Promise<{ id: string }> {
-  const formData = new FormData();
-  await setProjectUploadFile(formData, {
+export async function startTranslationImport(
+  client: Pick<GoSvcClient, "project" | "storedFile">,
+  input: {
+    organizationSlug: string;
+    projectId: string;
+    file: File;
+    sourcePath: string;
+    locale: string;
+    status: TranslationImportStatus;
+    branch?: string | null;
+    fallbackMessage: string;
+  },
+): Promise<{ id: string }> {
+  const uploadId = await uploadProjectFile(client, {
     organizationSlug: input.organizationSlug,
     projectId: input.projectId,
+    purpose: "translation_import",
     file: input.file,
     fallbackMessage: input.fallbackMessage,
   });
-  formData.set("sourcePath", input.sourcePath);
-  formData.set("locale", input.locale);
-  formData.set("status", input.status);
-  const branch = input.branch?.trim();
-  if (branch) {
-    formData.set("branch", branch);
-  }
-
-  // A file upload, so it goes through fetch rather than the typed client.
-  const response = await fetch(importApiPath(input.organizationSlug, input.projectId), {
-    method: "POST",
-    body: formData,
+  const body = await client.project.importTranslations(input.organizationSlug, input.projectId, {
+    uploadId,
+    sourcePath: input.sourcePath,
+    locale: input.locale,
+    status: input.status,
+    branch: input.branch?.trim() || null,
+    uploadSurface: "files_page_translation_import",
   });
-  if (!response.ok) {
-    throw await readApiResponseError(response, input.fallbackMessage);
-  }
-
-  const body: unknown = await response.json().catch(() => null);
-  const id =
-    body && typeof body === "object" && "import" in body
-      ? (body as { import?: { id?: unknown } }).import?.id
-      : undefined;
+  const id = body.import?.id;
   if (typeof id !== "string") {
     throw new Error(input.fallbackMessage);
   }
@@ -79,24 +64,18 @@ export function translationImportQueryKey(
 }
 
 /** Reads where one import stands. */
-export async function fetchTranslationImport(input: {
-  organizationSlug: string;
-  projectId: string;
-  importId: string;
-  fallbackMessage: string;
-}): Promise<TranslationFileImportRecord> {
-  const response = await apiClient.api.orgs[":organizationSlug"].projects[
-    ":projectId"
-  ].files.translations.import[":importId"].$get({
-    param: {
-      organizationSlug: input.organizationSlug,
-      projectId: input.projectId,
-      importId: input.importId,
-    },
-  });
-  if (response.status !== 200) {
-    throw await readApiResponseError(response, input.fallbackMessage);
-  }
-  const body = await response.json();
+export async function fetchTranslationImport(
+  client: Pick<GoSvcClient, "project">,
+  input: {
+    organizationSlug: string;
+    projectId: string;
+    importId: string;
+  },
+): Promise<TranslationFileImportRecord> {
+  const body = await client.project.translationImport(
+    input.organizationSlug,
+    input.projectId,
+    input.importId,
+  );
   return body.import;
 }

@@ -365,13 +365,16 @@ export async function convertXlsSourceForSandboxStep(
 
 export async function getStoredFileContentStep(fileId: string, organizationId: string) {
   "use step";
-  const { get } = await import("@vercel/blob");
   const { and, eq } = await import("drizzle-orm");
   const { db, schema } = await import("@/lib/database/client");
-  const { env } = await import("@/lib/env");
+  const { readStoredFileBytes } = await import("@/lib/file-storage/stored-file-store");
 
   const [file] = await db
-    .select({ storageKey: schema.storedFiles.storageKey })
+    .select({
+      id: schema.storedFiles.id,
+      organizationId: schema.storedFiles.organizationId,
+      storageKey: schema.storedFiles.storageKey,
+    })
     .from(schema.storedFiles)
     .where(
       and(eq(schema.storedFiles.id, fileId), eq(schema.storedFiles.organizationId, organizationId)),
@@ -382,17 +385,11 @@ export async function getStoredFileContentStep(fileId: string, organizationId: s
     throw new Error(`stored file ${fileId} not found`);
   }
 
-  const storedObject = await get(file.storageKey, {
-    access: env.FILE_STORAGE_ACCESS,
-    token: env.BLOB_READ_WRITE_TOKEN,
-  });
-
-  if (!storedObject?.stream) {
+  const content = await readStoredFileBytes(file);
+  if (!content) {
     throw new Error(`stored file ${fileId} content not found`);
   }
-
-  const arrayBuffer = await new Response(storedObject.stream).arrayBuffer();
-  return Buffer.from(arrayBuffer);
+  return content;
 }
 
 /** The source file with source text edited in the project written in, so a job translates it. */
@@ -445,63 +442,19 @@ export async function storeOutputFileStep(input: {
   content: Buffer;
 }) {
   "use step";
-  const { del, put } = await import("@vercel/blob");
-  const { db, schema } = await import("@/lib/database/client");
-  const { env } = await import("@/lib/env");
-  const { createStoredFileId, sha256Hex, storageKey } = await import("@/lib/file-storage/records");
-  const { FileTranslationWorkflowError } = await import("@/workflows/file-translation-partial");
-
-  const id = createStoredFileId();
-  const key = storageKey({
+  const { createStoredFile } = await import("@/lib/file-storage/records");
+  return createStoredFile({
     organizationId: input.organizationId,
     projectId: input.projectId,
-    id,
+    createdByUserId: null,
+    role: "output",
+    sourceKind: "job_output",
+    sourceJobId: input.jobId,
     filename: input.filename,
-  });
-  const uploaded = await put(key, input.content, {
-    access: env.FILE_STORAGE_ACCESS,
-    addRandomSuffix: false,
     contentType: input.contentType,
-    token: env.BLOB_READ_WRITE_TOKEN,
+    content: input.content,
+    metadata: {},
   });
-
-  try {
-    const [file] = await db
-      .insert(schema.storedFiles)
-      .values({
-        id,
-        organizationId: input.organizationId,
-        projectId: input.projectId,
-        createdByUserId: null,
-        role: "output",
-        sourceKind: "job_output",
-        sourceInteractionId: null,
-        sourceJobId: input.jobId,
-        storageProvider: "vercel_blob",
-        storageKey: uploaded.pathname,
-        storageUrl: uploaded.url,
-        downloadUrl: uploaded.downloadUrl ?? null,
-        filename: input.filename,
-        contentType: uploaded.contentType,
-        byteSize: input.content.byteLength,
-        sha256: await sha256Hex(input.content),
-        etag: uploaded.etag ?? null,
-        metadata: {},
-      })
-      .returning();
-
-    if (!file) {
-      throw new FileTranslationWorkflowError(
-        "output_store_failed",
-        "failed to create stored file record",
-      );
-    }
-
-    return file;
-  } catch (error) {
-    await del(uploaded.pathname, { token: env.BLOB_READ_WRITE_TOKEN });
-    throw error;
-  }
 }
 
 /**

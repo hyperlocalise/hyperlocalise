@@ -174,15 +174,6 @@ export const env = createEnv({
      */
     GA_MEASUREMENT_PROTOCOL_API_SECRET: z.string().min(1).optional(),
 
-    /** Object storage adapter for durable uploaded and generated files. */
-    FILE_STORAGE_PROVIDER: z.enum(["vercel_blob"]).default("vercel_blob"),
-
-    /** Default access level used for new stored files. */
-    FILE_STORAGE_ACCESS: z.enum(["private", "public"]).default("private"),
-
-    /** Vercel Blob read/write token used by the Vercel Blob storage adapter. */
-    BLOB_READ_WRITE_TOKEN: z.string().min(1).optional(),
-
     /** Enables MCP OAuth and transport endpoints. */
     MCP_AUTH_ENABLED: z
       .enum(["true", "false"])
@@ -426,10 +417,6 @@ export const env = createEnv({
       process.env.AI_CREDIT_VIDEO_MODEL_ID ?? "custom/hyperlocalise-seedance-2-5",
     AI_CREDIT_PRICING_VERSION: process.env.AI_CREDIT_PRICING_VERSION ?? "2026-09-01",
     GA_MEASUREMENT_PROTOCOL_API_SECRET: process.env.GA_MEASUREMENT_PROTOCOL_API_SECRET,
-    FILE_STORAGE_PROVIDER: process.env.FILE_STORAGE_PROVIDER,
-    FILE_STORAGE_ACCESS: process.env.FILE_STORAGE_ACCESS,
-    BLOB_READ_WRITE_TOKEN:
-      process.env.BLOB_READ_WRITE_TOKEN ?? (isTestEnv ? "test-blob-read-write-token" : undefined),
     MCP_AUTH_ENABLED: process.env.MCP_AUTH_ENABLED ?? "true",
     MCP_ALLOW_DYNAMIC_REGISTRATION:
       process.env.MCP_ALLOW_DYNAMIC_REGISTRATION ?? (isTestEnv ? "true" : "false"),

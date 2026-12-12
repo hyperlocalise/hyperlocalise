@@ -18,6 +18,7 @@ import {
   type StoredTranslationFileRef,
 } from "@/lib/conversations/stored-file-context";
 import { createStoredFile } from "@/lib/file-storage/records";
+import { storedFileAppUrlFor } from "@/lib/file-storage/stored-file-app-url";
 import {
   inferSupportedFileTranslationFileFormat,
   availableFileTranslationFileFormats,
@@ -114,7 +115,7 @@ export async function storeSlackFileAttachments(input: StoreSlackFileAttachments
         slackAttachmentUrl: attachment.url,
       },
     });
-    const url = file.downloadUrl ?? file.storageUrl;
+    const url = await storedFileAppUrlFor(file);
     if (!url) {
       throw new Error(`Stored Slack file ${file.id} has no retrievable URL`);
     }

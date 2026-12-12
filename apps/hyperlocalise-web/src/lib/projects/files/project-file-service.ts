@@ -22,6 +22,7 @@ import type {
   WorkspaceFileRecord,
 } from "@/api/routes/project/project.schema";
 import { db, schema } from "@/lib/database/client";
+import { getStoredFileStore, type StoredFileLocator } from "@/lib/file-storage/stored-file-store";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
 import { normalizeSourcePath } from "@/lib/file-storage/records";
 import { normalizeProjectFileContent } from "@/lib/projects/files/project-file-content";
@@ -636,14 +637,14 @@ export class ProjectFileService extends ProjectServiceBase {
   }
 
   async inlineTextContent(input: {
-    adapter: FileStorageAdapter;
-    file: { storageKey: string; filename: string; byteSize: number };
+    adapter?: FileStorageAdapter;
+    file: StoredFileLocator & { filename: string; byteSize: number };
   }): Promise<ProjectFileContent | null> {
     if (!canInlineProjectFileText(input.file.filename, input.file.byteSize)) {
       return null;
     }
 
-    const object = await input.adapter.get({ keyOrUrl: input.file.storageKey });
+    const object = await getStoredFileStore(input.adapter).read(input.file);
     if (!object) {
       return null;
     }
@@ -658,7 +659,7 @@ export class ProjectFileService extends ProjectServiceBase {
     projectId: string;
     sourcePath: string;
     organizationSlug: string;
-    adapter: FileStorageAdapter;
+    adapter?: FileStorageAdapter;
   }): Promise<ProjectFileDetailResponse["file"] | null> {
     const sourcePath = normalizeSourcePath(input.sourcePath);
 
@@ -744,7 +745,10 @@ export class ProjectFileService extends ProjectServiceBase {
         byteSize: version.byteSize,
         sha256: version.sha256,
         metadata: version.metadata as Record<string, unknown>,
-        content: await this.inlineTextContent({ adapter: input.adapter, file: version }),
+        content: await this.inlineTextContent({
+          adapter: input.adapter,
+          file: { ...version, id: version.storedFileId, organizationId: input.organizationId },
+        }),
         ingestState: version.ingestState,
         ingestError: version.ingestError,
       }),
@@ -829,7 +833,12 @@ export class ProjectFileService extends ProjectServiceBase {
               sha256: file?.sha256 ?? null,
               contentType: file?.contentType ?? null,
               downloadPath: `/api/orgs/${input.organizationSlug}/files/${output.fileId}`,
-              content: file ? await this.inlineTextContent({ adapter: input.adapter, file }) : null,
+              content: file
+                ? await this.inlineTextContent({
+                    adapter: input.adapter,
+                    file: { ...file, organizationId: input.organizationId },
+                  })
+                : null,
             };
           },
         );

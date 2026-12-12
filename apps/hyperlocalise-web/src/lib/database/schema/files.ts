@@ -75,13 +75,21 @@ export const storedFiles = pgTable(
     }),
     // Job that produced the file, if any.
     sourceJobId: text("source_job_id").references(() => jobs.id, { onDelete: "set null" }),
-    // Object storage implementation that owns the bytes.
+    // Where the bytes live: "vercel_blob" for older files, otherwise a go-svc object storage
+    // location id. go-svc reads, deletes and links files by this column.
     storageProvider: text("storage_provider").notNull(),
     // Provider-specific object key or pathname.
     storageKey: text("storage_key").notNull(),
-    // Provider URL retained for server-side retrieval and diagnostics.
+    /**
+     * @deprecated Do not read. Older Vercel Blob files keep their blob URL here; object storage
+     * files hold `object://{location}/{key}`. Ask go-svc for a link instead
+     * (`getStoredFileStore().downloadUrl`). The column stays so older rows keep working.
+     */
     storageUrl: text("storage_url").notNull(),
-    // Download URL when the provider returns one.
+    /**
+     * @deprecated Do not read. Set only on older Vercel Blob files; null for object storage.
+     * Ask go-svc for a short-lived link instead (`getStoredFileStore().downloadUrl`).
+     */
     downloadUrl: text("download_url"),
     // Original or generated filename shown to users.
     filename: text("filename").notNull(),

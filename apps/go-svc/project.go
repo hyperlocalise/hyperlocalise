@@ -31,6 +31,8 @@ type projectAPI struct {
 	activityLog activityLogPublisher
 	// tms reads live TMS projects; nil when the web app can't mint tokens.
 	tms *tmsImports
+	// storedFiles serves links to stored files. Nil until object storage is configured.
+	storedFiles *storedFileService
 
 	testBeforeUpdateWrite func()
 	testBeforeLocaleLock  func()
@@ -81,6 +83,10 @@ type projectError struct {
 	status        int
 	code, message string
 	details       map[string]any
+	// workflowRejected marks a web app workflow call that definitely did not run: it was
+	// never sent, or the web app answered with a 4xx. Any other failure leaves the outcome
+	// unknown.
+	workflowRejected bool
 }
 
 func (e *projectError) Error() string { return e.code }
@@ -152,12 +158,16 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("GET "+orgRoutePrefix+"/tms/projects", bindActor(api, (*projectAPI).liveProjectsHandler))
 	route("GET "+orgRoutePrefix+"/tms/jobs", bindActor(api, (*projectAPI).liveWorkspaceJobsHandler))
 	route("GET "+project+"/files", bindActor(api, (*projectAPI).filesHandler))
+	route("GET "+orgRoutePrefix+"/files/{fileId}/download-url", bindActor(api, (*projectAPI).storedFileDownloadURLHandler))
+	route("POST "+orgRoutePrefix+"/uploads", bindActor(api, (*projectAPI).startUploadHandler))
 	routeFileUpload("POST "+project+"/files", bindActor(api, (*projectAPI).uploadFileHandler))
 	route("GET "+project+"/files/download", bindActor(api, (*projectAPI).downloadFileHandler))
 	routeFileUpload(
 		"POST "+project+"/files/translations/import",
 		bindActor(api, (*projectAPI).importTranslationsHandler),
 	)
+	route("GET "+project+"/files/translations/import/{importId}", bindActor(api, (*projectAPI).translationImportHandler))
+	routeFileUpload("POST "+project+"/files/bilingual/import", bindActor(api, (*projectAPI).bilingualImportHandler))
 	route("POST "+project+"/files/translate", bindActor(api, (*projectAPI).translateFileHandler))
 	route("GET "+project+"/files/settings", bindActor(api, (*projectAPI).fileSettingsGetHandler))
 	route("POST "+project+"/files/settings", bindActor(api, (*projectAPI).fileSettingsPatchHandler))
