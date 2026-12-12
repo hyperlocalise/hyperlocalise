@@ -36,6 +36,10 @@ The guideline-ingest worker extracts uploaded guideline documents and indexes gu
   - Optional OCR for scanned PDFs and images: `GUIDELINE_OCR_MODEL` with `AI_GATEWAY_ARN` and `AI_GATEWAY_KEY`. Set `GUIDELINE_IMAGE_UPLOADS_ENABLED=true` on go-svc only when OCR is configured.
 - Read access to the object storage bucket.
 
+### visual-context-match
+
+Besides the variables in the repository README, the visual-context-match worker takes optional `AI_GATEWAY_ARN` and `AI_GATEWAY_KEY`. With them it asks `google/gemini-decision-1` which string an ambiguous OCR region shows; set `VISUAL_CONTEXT_MATCH_DECISION_MODEL` to use another decision model. The role then needs `secretsmanager:GetSecretValue` on that secret. Without them, matching uses the edit-distance thresholds alone. Keep the function timeout at 3 minutes or more: decision calls add up to 75 seconds per screenshot.
+
 ## No path filters
 
 Every push to `prod` deploys every Lambda. Do not add `on.push.paths` or per-job path filters.

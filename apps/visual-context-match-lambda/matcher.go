@@ -21,6 +21,13 @@ const (
 	lineGapFactor          = 1.2
 	markerPaddingPercent   = 0.5
 	minMarkerPercent       = 0.1
+	// uncertainMatchScore is the lowest fuzzy score worth asking the decider
+	// about. Below it a string is never bound.
+	uncertainMatchScore = 0.75
+	// confidentMatchScore binds without asking, when no rival on the same
+	// region is within ambiguityMargin.
+	confidentMatchScore = 0.92
+	ambiguityMargin     = 0.05
 )
 
 var (
@@ -57,7 +64,9 @@ type stringMatch struct {
 }
 
 type candidateGroup struct {
-	keyIDs         []string
+	keyIDs []string
+	// source is the first key's source text, shown to the decider.
+	source         string
 	compact        []rune
 	parts          []string
 	literalRunes   int
@@ -78,13 +87,21 @@ type scoredMatch struct {
 	score   float64
 }
 
-// matchStrings binds candidate source strings to OCR text regions. Each key is
-// bound at most once and each OCR line is claimed by at most one string.
+// matchStrings binds candidate source strings to OCR text regions with the
+// edit-distance rules alone. Each key is bound at most once and each OCR line
+// is claimed by at most one string.
 func matchStrings(lines []ocrLine, candidates []matchCandidate) []stringMatch {
+	return planMatches(lines, candidates).assignConfident().finish(nil)
+}
+
+// planMatches scores every candidate against every OCR region and splits the
+// scores into matches to bind directly and regions the scores cannot settle.
+func planMatches(lines []ocrLine, candidates []matchCandidate) *matchPlan {
 	groups := groupCandidates(candidates)
 	segments := buildSegments(lines)
+	plan := &matchPlan{groups: groups, segments: segments}
 	if len(groups) == 0 || len(segments) == 0 {
-		return nil
+		return plan
 	}
 	exact := make(map[string][]int, len(segments))
 	index := make(map[uint64][]bigramPosting)
@@ -119,7 +136,7 @@ func matchStrings(lines []ocrLine, candidates []matchCandidate) []stringMatch {
 				shared[posting.segment] += min(count, posting.count)
 			}
 		}
-		threshold := fuzzyThreshold(len(group.compact))
+		threshold := uncertainMatchScore
 		for s, common := range shared {
 			segment := segments[s]
 			longest := max(len(group.compact), len(segment.compact))
@@ -142,7 +159,8 @@ func matchStrings(lines []ocrLine, candidates []matchCandidate) []stringMatch {
 			}
 		}
 	}
-	return assignMatches(scored, groups, segments)
+	plan.classify(scored)
+	return plan
 }
 
 type bigramPosting struct {
@@ -168,46 +186,181 @@ func matchPlaceholderGroup(g int, group *candidateGroup, segments []ocrSegment) 
 	return matches
 }
 
-func assignMatches(scored []scoredMatch, groups []candidateGroup, segments []ocrSegment) []stringMatch {
-	sort.SliceStable(scored, func(i, j int) bool {
-		if scored[i].score != scored[j].score {
-			return scored[i].score > scored[j].score
+// matchPlan holds one screenshot's scored matches. confident matches bind
+// without a decision; each region lists the keys that may be shown in one OCR
+// region whose scores are too low or too close to call; fallback matches are
+// the other keys that clear the edit-distance threshold on a confident region.
+type matchPlan struct {
+	groups    []candidateGroup
+	segments  []ocrSegment
+	confident []scoredMatch
+	fallback  []scoredMatch
+	regions   []ambiguousRegion
+}
+
+// ambiguousRegion is one OCR region with its candidate keys, best first, one
+// match per key.
+type ambiguousRegion struct {
+	segment    int
+	candidates []scoredMatch
+}
+
+// regionDecision settles one ambiguous region. group is an index into
+// matchPlan.groups, or -1 when the region shows none of the candidates.
+type regionDecision struct {
+	group       int
+	probability float64
+}
+
+func (p *matchPlan) classify(scored []scoredMatch) {
+	bySegment := make(map[int][]scoredMatch)
+	for _, match := range scored {
+		bySegment[match.segment] = append(bySegment[match.segment], match)
+	}
+	for segment := range p.segments {
+		matches := bySegment[segment]
+		if len(matches) == 0 {
+			continue
 		}
-		li, lj := groups[scored[i].group].literalRunes, groups[scored[j].group].literalRunes
+		p.sortMatches(matches)
+		top := matches[0]
+		if top.score >= confidentMatchScore && (len(matches) == 1 || top.score-matches[1].score >= ambiguityMargin) {
+			p.confident = append(p.confident, top)
+			for _, match := range matches[1:] {
+				if p.clearsThreshold(match) {
+					p.fallback = append(p.fallback, match)
+				}
+			}
+			continue
+		}
+		if len(matches) > maxDecisionCandidates {
+			matches = matches[:maxDecisionCandidates]
+		}
+		p.regions = append(p.regions, ambiguousRegion{segment: segment, candidates: matches})
+	}
+}
+
+// clearsThreshold reports whether a match binds under the edit-distance rules
+// alone: exact and placeholder matches always do, fuzzy ones by length.
+func (p *matchPlan) clearsThreshold(match scoredMatch) bool {
+	group := p.groups[match.group]
+	return group.hasPlaceholder || match.score >= fuzzyThreshold(len(group.compact))
+}
+
+// sortMatches orders by score, then longer literal text, then fewer lines.
+func (p *matchPlan) sortMatches(matches []scoredMatch) {
+	sort.SliceStable(matches, func(i, j int) bool {
+		if matches[i].score != matches[j].score {
+			return matches[i].score > matches[j].score
+		}
+		li, lj := p.groups[matches[i].group].literalRunes, p.groups[matches[j].group].literalRunes
 		if li != lj {
 			return li > lj
 		}
-		return len(segments[scored[i].segment].lines) < len(segments[scored[j].segment].lines)
+		return len(p.segments[matches[i].segment].lines) < len(p.segments[matches[j].segment].lines)
 	})
-	usedGroups := make(map[int]bool)
-	usedLines := make(map[int]bool)
-	out := make([]stringMatch, 0)
-	for _, match := range scored {
-		if usedGroups[match.group] {
+}
+
+// matchAssigner binds greedily: each key once, each OCR line once.
+type matchAssigner struct {
+	plan       *matchPlan
+	usedGroups map[int]bool
+	usedLines  map[int]bool
+	out        []stringMatch
+}
+
+// assignConfident binds the confident matches and returns the assigner for
+// the remaining regions.
+func (p *matchPlan) assignConfident() *matchAssigner {
+	a := &matchAssigner{plan: p, usedGroups: make(map[int]bool), usedLines: make(map[int]bool)}
+	a.assign(append([]scoredMatch(nil), p.confident...))
+	return a
+}
+
+// openRegion is an ambiguous region still free after the confident pass.
+// index points into matchPlan.regions.
+type openRegion struct {
+	index      int
+	segment    int
+	candidates []scoredMatch
+}
+
+// openRegions lists the ambiguous regions whose lines are unclaimed, with
+// candidates whose keys are still unbound, best first.
+func (a *matchAssigner) openRegions() []openRegion {
+	out := make([]openRegion, 0, len(a.plan.regions))
+	for i, region := range a.plan.regions {
+		if a.linesClaimed(region.segment) {
 			continue
 		}
-		segment := segments[match.segment]
-		claimed := false
-		for _, line := range segment.lines {
-			if usedLines[line] {
-				claimed = true
-				break
+		candidates := make([]scoredMatch, 0, len(region.candidates))
+		for _, candidate := range region.candidates {
+			if !a.usedGroups[candidate.group] {
+				candidates = append(candidates, candidate)
 			}
 		}
-		if claimed {
+		if len(candidates) == 0 {
 			continue
 		}
-		usedGroups[match.group] = true
-		for _, line := range segment.lines {
-			usedLines[line] = true
+		out = append(out, openRegion{index: i, segment: region.segment, candidates: candidates})
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		return out[i].candidates[0].score > out[j].candidates[0].score
+	})
+	return out
+}
+
+// finish binds decided regions by probability, then falls back to the
+// edit-distance rules for regions without a decision.
+func (a *matchAssigner) finish(decisions map[int]regionDecision) []stringMatch {
+	decided := make([]scoredMatch, 0, len(decisions))
+	fallback := append([]scoredMatch(nil), a.plan.fallback...)
+	for i, region := range a.plan.regions {
+		decision, ok := decisions[i]
+		if !ok {
+			for _, candidate := range region.candidates {
+				if a.plan.clearsThreshold(candidate) {
+					fallback = append(fallback, candidate)
+				}
+			}
+			continue
 		}
-		out = append(out, stringMatch{
-			KeyIDs: groups[match.group].keyIDs,
+		if decision.group < 0 || decision.probability < decisionMinProbability {
+			continue
+		}
+		decided = append(decided, scoredMatch{group: decision.group, segment: region.segment, score: decision.probability})
+	}
+	a.assign(decided)
+	a.assign(fallback)
+	return a.out
+}
+
+func (a *matchAssigner) linesClaimed(segment int) bool {
+	for _, line := range a.plan.segments[segment].lines {
+		if a.usedLines[line] {
+			return true
+		}
+	}
+	return false
+}
+
+func (a *matchAssigner) assign(matches []scoredMatch) {
+	a.plan.sortMatches(matches)
+	for _, match := range matches {
+		if a.usedGroups[match.group] || a.linesClaimed(match.segment) {
+			continue
+		}
+		a.usedGroups[match.group] = true
+		segment := a.plan.segments[match.segment]
+		for _, line := range segment.lines {
+			a.usedLines[line] = true
+		}
+		a.out = append(a.out, stringMatch{
+			KeyIDs: a.plan.groups[match.group].keyIDs,
 			Marker: markerFromBox(segment.box),
 			Score:  match.score,
 		})
 	}
-	return out
 }
 
 func groupCandidates(candidates []matchCandidate) []candidateGroup {
@@ -232,6 +385,7 @@ func groupCandidates(candidates []matchCandidate) []candidateGroup {
 		byKey[groupKey] = len(groups)
 		groups = append(groups, candidateGroup{
 			keyIDs:         []string{candidate.KeyID},
+			source:         candidate.SourceText,
 			compact:        runes,
 			parts:          parts,
 			literalRunes:   literalRunes,
