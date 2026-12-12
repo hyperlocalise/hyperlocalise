@@ -1,0 +1,6 @@
+# Harmonia sync protocol schema. `make proto` regenerates the committed Go and TypeScript code;
+# Bazel builds its own Go from the same files. Run `bazel run //:gazelle -- proto` after adding a
+# .proto file. See docs/contributing/protobuf.mdx.
+#
+# Imports are relative to this directory ("harmonia/v1/auth.proto"), as in buf.yaml.
+# gazelle:proto_strip_import_prefix /proto

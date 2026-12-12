@@ -1,0 +1,114 @@
+syntax = "proto3";
+
+package harmonia.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1;harmoniav1";
+
+enum EntityKind {
+  ENTITY_KIND_UNSPECIFIED = 0;
+  ENTITY_KIND_TRANSLATION = 1;
+  ENTITY_KIND_KEY = 2;
+  ENTITY_KIND_COMMENT = 3;
+  ENTITY_KIND_SEGMENT_LOCK = 4;
+}
+
+// Record is one synced row.
+message Record {
+  oneof entity {
+    Translation translation = 1;
+    Key key = 2;
+    Comment comment = 3;
+    SegmentLock segment_lock = 4;
+  }
+}
+
+enum TranslationStatus {
+  TRANSLATION_STATUS_UNSPECIFIED = 0;
+  TRANSLATION_STATUS_DRAFT = 1;
+  TRANSLATION_STATUS_NEEDS_REVIEW = 2;
+  TRANSLATION_STATUS_APPROVED = 3;
+  TRANSLATION_STATUS_REJECTED = 4;
+}
+
+// TranslationOrigin says whether a machine or a person wrote the text.
+enum TranslationOrigin {
+  TRANSLATION_ORIGIN_UNSPECIFIED = 0;
+  TRANSLATION_ORIGIN_MACHINE = 1;
+  TRANSLATION_ORIGIN_MACHINE_POST_EDITED = 2;
+  TRANSLATION_ORIGIN_HUMAN = 3;
+  // Imported; the author was not recorded.
+  TRANSLATION_ORIGIN_UNKNOWN = 4;
+}
+
+// Translation is a key's text in one target locale.
+message Translation {
+  string id = 1;
+  string key_id = 2;
+  string locale = 3;
+  string text = 4;
+  TranslationStatus status = 5;
+  TranslationOrigin origin = 6;
+  // Row version. Mutations send it back as their base version.
+  int64 version = 7;
+  string reviewed_by_user_id = 8;
+  google.protobuf.Timestamp reviewed_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+}
+
+// Key is a source string.
+message Key {
+  string id = 1;
+  string project_id = 2;
+  string branch = 3;
+  string file_id = 4;
+  // The key's name in its source file.
+  string name = 5;
+  string source_text = 6;
+  string context = 7;
+  // Zero means no limit.
+  int32 max_length = 8;
+  repeated string tags = 9;
+  bool hidden = 10;
+  int64 version = 11;
+  google.protobuf.Timestamp updated_at = 12;
+}
+
+enum CommentType {
+  COMMENT_TYPE_UNSPECIFIED = 0;
+  COMMENT_TYPE_COMMENT = 1;
+  // A review issue.
+  COMMENT_TYPE_ISSUE = 2;
+}
+
+// Comment is a comment or review issue on a key in one locale. Threads are
+// one level deep: a reply's parent_id is its thread's root.
+message Comment {
+  string id = 1;
+  string key_id = 2;
+  string locale = 3;
+  CommentType type = 4;
+  string text = 5;
+  string author_user_id = 6;
+  string parent_id = 7;
+  repeated string mentioned_user_ids = 8;
+  // Issue type, for review issues.
+  string issue_type = 9;
+  // Set on a thread's root when the thread is resolved.
+  google.protobuf.Timestamp resolved_at = 10;
+  string resolved_by_user_id = 11;
+  int64 version = 12;
+  google.protobuf.Timestamp created_at = 13;
+  google.protobuf.Timestamp updated_at = 14;
+}
+
+// SegmentLock blocks edits to a key in one locale.
+message SegmentLock {
+  string id = 1;
+  string key_id = 2;
+  string locale = 3;
+  string locked_by_user_id = 4;
+  int64 version = 5;
+  google.protobuf.Timestamp created_at = 6;
+}

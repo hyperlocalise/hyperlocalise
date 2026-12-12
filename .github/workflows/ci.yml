@@ -145,6 +145,10 @@ jobs:
       - name: Bazel build test target
         run: bazel build --config=ci //apps/cli/cmd:cmd_test
 
+      # Generates Go from proto/ with Bazel's own protoc, independent of the committed .pb.go files.
+      - name: Bazel Harmonia protocol
+        run: bazel test --config=ci //proto/... //internal/harmonia/...
+
   go-test:
     name: Go Test/Build
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false

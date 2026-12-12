@@ -1,0 +1,91 @@
+---
+title: "Sync protocol schema"
+description: "Add or change a message in the Harmonia sync protocol without breaking old clients."
+---
+
+The Harmonia sync protocol is defined once, in protobuf, and generated for Go and TypeScript. Never copy a sync type by hand.
+
+## Layout
+
+| Path | What it holds |
+| --- | --- |
+| `proto/harmonia/v1/*.proto` | The schema. Package `harmonia.v1`. |
+| `proto/harmonia/v1/*.pb.go` | Generated Go, committed. Import as `harmoniav1`. |
+| `apps/hyperlocalise-web/src/lib/harmonia/gen/` | Generated TypeScript (`protobuf-es`), committed. |
+| `internal/harmonia` | Go rules around the messages: frame encoding, cursors, client version checks. |
+| `apps/hyperlocalise-web/src/lib/harmonia/codec.ts` | The TypeScript frame encoding. |
+| `buf.yaml`, `buf.gen.yaml` | Lint, breaking-change and generation settings. |
+
+`envelope.proto` holds `ClientMessage` and `ServerMessage`, the only messages sent as frames. Everything else is a field inside them.
+
+## Add or change a message
+
+1. Edit the `.proto` files under `proto/harmonia/v1`.
+2. Regenerate and check:
+
+   ```bash
+   make proto
+   make proto-check
+   ```
+
+   `make proto` formats, lints and regenerates both languages. `make proto-check` also compares the schema with `main` and fails on a breaking change. It runs `buf` with `go run`, so there is nothing to install. TypeScript generation needs `vp install` in `apps/hyperlocalise-web` first.
+3. If you added a `.proto` file, update the Bazel rules:
+
+   ```bash
+   bazel run //:gazelle -- proto
+   ```
+
+4. Commit the `.proto` changes and the generated files together.
+
+The **Protobuf** workflow runs the same checks on every pull request that touches the schema, and fails if the generated files are stale.
+
+### A new synced entity
+
+Add its message to `entities.proto`, a value to `EntityKind`, and a field to the `Record` oneof. Give a mutation its own intent message and a field in the `Mutation.intent` oneof. Each entity also needs a trigger, a scope rule and mutators on the server.
+
+## What counts as a breaking change
+
+Old Iris builds stay in use until the user restarts, and can replay a queue of offline edits that is weeks old. Every change must keep them working in both directions: an old client talking to a new server, and a new client talking to an old one.
+
+The check uses buf's `WIRE_JSON` rules, because the JSON debug mode depends on field names as well as numbers.
+
+**Safe:**
+
+- Adding a message, a field, an enum value or a oneof member, with a new number.
+- Adding a comment.
+
+**Breaking, and fails CI:**
+
+- Deleting or renaming a field, enum value or message, unless you reserve its number and name.
+- Changing a field's number, type, or `repeated`/singular label.
+- Moving a field into or out of a oneof.
+
+To retire a field, delete it and reserve both its number and its name:
+
+```protobuf
+message Translation {
+  reserved 11;
+  reserved "legacy_note";
+}
+```
+
+**Not caught by CI**, so review for them:
+
+- Changing what a field means. Add a new field instead.
+- Making the server require a field that old clients do not send.
+
+When a change cannot be made with new fields, bump `ProtocolVersion` in `connect.proto` and keep the server serving the old version until the minimum is raised.
+
+## Versions and old clients
+
+The client sends its `ProtocolVersion` and app version in `Hello`. The server checks them against a `VersionPolicy` (`internal/harmonia/version.go`). Below the minimum, it answers `ERROR_CODE_UPDATE_REQUIRED` with the versions it needs. The client keeps its queued edits and replays them after it updates.
+
+Raise a minimum only when old builds would corrupt data. Users of Iris must restart to update, so a raised minimum takes them offline until they do.
+
+## Cursors
+
+A cursor is an opaque string to clients. The server encodes the Postgres snapshot and the database epoch in it (`internal/harmonia/cursor.go`). A cursor from another epoch, after a restore or a replication cutover, is answered with a `Reset`, and the client takes a new snapshot.
+
+## JSON debug mode
+
+Frames are binary protobuf on WebSocket binary frames. For development, a connection can use the protobuf JSON mapping on text frames instead, so frames are readable in browser dev tools. Both codecs decode either kind of frame and ignore unknown fields, the same as binary decoding. Do not use JSON in production: frames are larger and slower to parse.

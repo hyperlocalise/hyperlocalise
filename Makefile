@@ -1,6 +1,11 @@
 projectname?=hyperlocalise
 version?=$(shell git describe --abbrev=0 --tags 2>/dev/null || echo dev)
 golangci_lint_version?=v2.15.0
+# buf runs with `go run` so its dependencies stay out of go.mod. Keep in sync with .github/workflows/proto.yml.
+buf_version?=v1.76.0
+buf?=go run github.com/bufbuild/buf/cmd/buf@$(buf_version)
+# Git ref the breaking-change check compares against. CI passes the pull request's base commit.
+proto_base?=main
 gobin?=$(shell go env GOPATH)/bin
 golangci_lint_bin?=$(gobin)/golangci-lint
 default: help
@@ -68,6 +73,23 @@ install: ## install golang binary
 .PHONY: run
 run: ## run the app
 	@go run -ldflags "-X main.version=$(version)" ./apps/cli
+
+.PHONY: proto
+proto: ## format, lint and regenerate the Harmonia protocol code (Go and TypeScript) from proto/
+	$(buf) format -w
+	$(buf) lint
+	$(buf) generate
+
+.PHONY: proto-check
+proto-check: ## check the Harmonia schema: format, lint and breaking changes against proto_base (main)
+	$(buf) format -d --exit-code
+	$(buf) lint
+	@if git cat-file -e '$(proto_base):buf.yaml' 2>/dev/null; then \
+		echo "$(buf) breaking --against '.git#ref=$(proto_base)'"; \
+		$(buf) breaking --against '.git#ref=$(proto_base)'; \
+	else \
+		echo "Skipping the breaking-change check: $(proto_base) has no buf.yaml yet."; \
+	fi
 
 .PHONY: bootstrap
 bootstrap: ## download tool and module dependencies
@@ -152,7 +174,7 @@ cover: ## display root-module test coverage
 .PHONY: fmt
 fmt: ## format go files
 	go tool gofumpt -w .
-	go tool gci write --skip-vendor .
+	go tool gci write --skip-vendor --skip-generated .
 
 
 .PHONY: lint
