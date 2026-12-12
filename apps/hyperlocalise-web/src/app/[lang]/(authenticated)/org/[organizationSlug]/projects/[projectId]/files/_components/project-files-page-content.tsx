@@ -48,9 +48,12 @@ import {
   matchProjectLocale,
   type BilingualFileSummary,
 } from "@/lib/projects/files/bilingual-file-inspection";
+import { TranslationImportProtectionOptions } from "@/components/translation-import/translation-import-protection-options";
 import { TranslationImportStatusToggle } from "@/components/translation-import/translation-import-status-toggle";
 import {
+  defaultTranslationImportProtections,
   defaultTranslationImportStatus,
+  type TranslationImportProtections,
   type TranslationImportStatus,
 } from "@/lib/projects/files/translation-file-import-state-schema";
 import { startTranslationImport } from "@/lib/projects/files/translation-import-client";
@@ -398,6 +401,8 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
   const [bilingualImportStatus, setBilingualImportStatus] = useState<TranslationImportStatus>(
     defaultTranslationImportStatus,
   );
+  const [bilingualImportProtections, setBilingualImportProtections] =
+    useState<TranslationImportProtections>(defaultTranslationImportProtections);
   const [importDialog, setImportDialog] = useState<{
     initialImports?: readonly StartedTranslationImport[];
   } | null>(null);
@@ -437,7 +442,12 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
       /** Delete the keys each file no longer has, instead of hiding them. */
       deleteMissingKeys: boolean;
       /** Bilingual files whose translations import once their source is read. */
-      translationImports: Array<{ file: File; locale: string; status: TranslationImportStatus }>;
+      translationImports: Array<{
+        file: File;
+        locale: string;
+        status: TranslationImportStatus;
+        protections: TranslationImportProtections;
+      }>;
     }) => {
       // Files dropped together share one id, so a workflow set to run once per upload starts one
       // run for the drop. A file on its own is its own batch and needs none.
@@ -477,7 +487,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
 
       // The import waits for the source to be read, so it can start right away.
       const started: StartedTranslationImport[] = [];
-      for (const { file, locale, status } of translationImports) {
+      for (const { file, locale, status, protections } of translationImports) {
         const sourcePath = sourcePathForFile(file);
         const key = `${fileKey(file)}:${locale}`;
         try {
@@ -488,6 +498,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
             sourcePath,
             locale,
             status,
+            protections,
             branch: isProviderProject ? null : selectedBranch,
             fallbackMessage: intl.formatMessage(importTranslationsDialogMessages.importFailed),
           });
@@ -512,6 +523,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
       setDeleteMissingKeys(false);
       setBilingualExcluded(new Set());
       setBilingualImportStatus(defaultTranslationImportStatus);
+      setBilingualImportProtections(defaultTranslationImportProtections);
       if (started.length > 0) {
         setImportDialog({ initialImports: started });
       }
@@ -833,6 +845,8 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
         bilingualUploads={bilingualUploads}
         bilingualImportStatus={bilingualImportStatus}
         onBilingualImportStatusChange={setBilingualImportStatus}
+        bilingualImportProtections={bilingualImportProtections}
+        onBilingualImportProtectionsChange={setBilingualImportProtections}
         canApproveBilingualImports={canApproveImports}
         onBilingualIncludeChange={(file, include) =>
           setBilingualExcluded((current) => {
@@ -856,6 +870,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
                 file,
                 locale,
                 status: canApproveImports ? bilingualImportStatus : defaultTranslationImportStatus,
+                protections: bilingualImportProtections,
               }));
             }),
           })
@@ -916,6 +931,8 @@ export function ProjectFilesPageContentView({
   bilingualUploads,
   bilingualImportStatus = defaultTranslationImportStatus,
   onBilingualImportStatusChange,
+  bilingualImportProtections = defaultTranslationImportProtections,
+  onBilingualImportProtectionsChange,
   canApproveBilingualImports = true,
   onBilingualIncludeChange,
   onImportTranslations,
@@ -955,6 +972,8 @@ export function ProjectFilesPageContentView({
   bilingualUploads?: ReadonlyMap<string, BilingualUploadOption>;
   bilingualImportStatus?: TranslationImportStatus;
   onBilingualImportStatusChange?: (status: TranslationImportStatus) => void;
+  bilingualImportProtections?: TranslationImportProtections;
+  onBilingualImportProtectionsChange?: (protections: TranslationImportProtections) => void;
   canApproveBilingualImports?: boolean;
   onBilingualIncludeChange?: (file: File, include: boolean) => void;
   /** Opens the import translations dialog; the toolbar button hides without it. */
@@ -1160,13 +1179,21 @@ export function ProjectFilesPageContentView({
             })}
           </ul>
           {bilingualUploads && [...bilingualUploads.values()].some((option) => option.include) ? (
-            <TranslationImportStatusToggle
-              className="mt-3"
-              value={bilingualImportStatus}
-              onChange={(status) => onBilingualImportStatusChange?.(status)}
-              disabled={isUploading}
-              canApprove={canApproveBilingualImports}
-            />
+            <>
+              <TranslationImportStatusToggle
+                className="mt-3"
+                value={bilingualImportStatus}
+                onChange={(status) => onBilingualImportStatusChange?.(status)}
+                disabled={isUploading}
+                canApprove={canApproveBilingualImports}
+              />
+              <TranslationImportProtectionOptions
+                className="mt-3"
+                value={bilingualImportProtections}
+                onChange={(protections) => onBilingualImportProtectionsChange?.(protections)}
+                disabled={isUploading}
+              />
+            </>
           ) : null}
         </section>
       ) : null}
