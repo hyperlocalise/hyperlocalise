@@ -390,15 +390,16 @@ func TestNormalizeMemorySourceText(t *testing.T) {
 		{name: "empty", in: "", want: ""},
 		{name: "whitespace only ascii", in: " \t\n\r\f\v ", want: ""},
 		{name: "already normalized ascii", in: "hello world", want: "hello world"},
-		{name: "trim and collapse ascii", in: "  Hello   WORLD  ", want: "hello world"},
-		{name: "ascii control whitespace", in: "A\t\nB\r\fC\vD", want: "a b c d"},
+		{name: "trim and collapse ascii", in: "  Hello   WORLD  ", want: "Hello WORLD"},
+		{name: "ascii control whitespace", in: "A\t\nB\r\fC\vD", want: "A B C D"},
 		{name: "ascii double space mid", in: "foo  bar", want: "foo bar"},
-		{name: "nbsp and unicode space", in: "\u00a0A\t  B\n", want: "a b"},
-		{name: "precomposed accent", in: "CAFÉ", want: "café"},
-		{name: "combining accent", in: "CAFE\u0301", want: "café"},
-		{name: "fullwidth latin nfkc", in: "Ｈｅｌｌｏ", want: "hello"},
+		{name: "nbsp and unicode space", in: "\u00a0A\t  B\n", want: "A B"},
+		{name: "precomposed accent", in: "CAFÉ", want: "CAFÉ"},
+		{name: "combining accent", in: "CAFE\u0301", want: "CAFÉ"},
+		{name: "fullwidth latin nfkc", in: "Ｈｅｌｌｏ", want: "Hello"},
 		{name: "fi ligature nfkc", in: "ﬁle", want: "file"},
-		{name: "mixed ascii and accent trim", in: "  Brand\u00a0Name  ", want: "brand name"},
+		{name: "mixed ascii and accent trim", in: "  Brand\u00a0Name  ", want: "Brand Name"},
+		{name: "keeps case apart", in: "US", want: "US"},
 	}
 
 	for _, tc := range cases {

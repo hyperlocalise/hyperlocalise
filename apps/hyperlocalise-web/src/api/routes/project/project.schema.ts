@@ -825,6 +825,10 @@ export const projectFileCatConcordanceBodySchema = z.object({
   sourceLocale: z.string().trim().min(1).max(32),
   targetLocale: z.string().trim().min(1).max(32),
   sourceText: z.string().min(1).max(100_000),
+  /** The string's key; with `context`, a memory unit from the same string scores 101%. */
+  key: z.string().max(2_048).optional(),
+  /** The string's context note. */
+  context: z.string().max(10_000).optional(),
 });
 
 export const projectFileCatConcordanceGlossaryTermSchema = z.object({

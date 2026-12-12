@@ -28,6 +28,11 @@ export const translationOriginMessages = defineMessages({
     id: "pH1V0RSYlu",
     description: "Translation origin: machine translation that a person then changed",
   },
+  memory: {
+    defaultMessage: "Translation memory",
+    id: "SB37k1KSR1",
+    description: "Translation origin: filled from the translation memory by a translation job",
+  },
   human: {
     defaultMessage: "Human",
     id: "3YVMnxAdxJ",

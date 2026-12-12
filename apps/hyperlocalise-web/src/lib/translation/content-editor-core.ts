@@ -17,6 +17,7 @@ import type {
   ContentEditorTranslationMemoryMatch,
 } from "@/components/content-editor/shared/types";
 import { inferTmMatchKind } from "@/components/content-editor/intelligence/tm-match-quality";
+import type { MemoryUnitContext } from "@/lib/translation/memory-entry-context";
 import { crowdinTmsProvider } from "@/lib/providers/adapters/crowdin/crowdin-provider";
 import { CrowdinApiClient } from "@/lib/providers/adapters/crowdin/crowdin-api";
 import {
@@ -450,6 +451,11 @@ export class ContentEditorConcordanceService {
     sourceLocale: string;
     targetLocale: string;
     sourceText: string;
+    /**
+     * The string's key and context note. A memory unit translated in the same context is an
+     * in-context (101%) match.
+     */
+    sourceContext?: MemoryUnitContext;
   }): Promise<ContentEditorSegmentConcordance> {
     if (input.providerKind) {
       const strategy = this.liveStrategies.get(input.providerKind);
@@ -496,6 +502,7 @@ export class ContentEditorConcordanceService {
         sourceLocale: input.sourceLocale,
         targetLocales: [input.targetLocale],
         sourceText: input.sourceText,
+        sourceContext: input.sourceContext,
         translationMemoryMatchResolution: defaultTranslationMemoryMatchResolution,
       }),
     ]);

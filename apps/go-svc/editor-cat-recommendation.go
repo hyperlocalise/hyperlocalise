@@ -8,6 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 )
 
 // Native AI translation recommendation for one CAT string, the go-svc twin of
@@ -256,7 +257,12 @@ func (api *editorCatAPI) recommendTranslation(r *http.Request, actor editorCatAc
 		if err != nil {
 			return nil, 0, err
 		}
-		matches, err := api.searchConcordanceMemory(r, actor, project, sourceLocale, targetLocale, "%"+escapeEditorCatIlike(body.SourceText)+"%")
+		context := ""
+		if body.Context != nil {
+			context = strings.TrimSpace(*body.Context)
+		}
+		matches, err := api.searchConcordanceMemory(r, actor, project, sourceLocale, targetLocale, body.SourceText,
+			memoryinterchange.ContextKey(key, context))
 		if err != nil {
 			return nil, 0, err
 		}

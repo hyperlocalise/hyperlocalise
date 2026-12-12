@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { ExternalTmsProviderKind } from "@/lib/providers/contracts/external-tms-provider-kind";
+import { IN_CONTEXT_MEMORY_MATCH_SCORE } from "@/lib/translation/memory-match-score";
 
 export type TranslationMemoryMatchSource = "synced_database" | "live_provider";
 
@@ -80,7 +81,8 @@ function clampMatchScore(score: number | null | undefined): number | null {
     return null;
   }
 
-  return Math.max(0, Math.min(100, Math.round(score)));
+  // 101 is an in-context match: exact, and translated under the same key and context.
+  return Math.max(0, Math.min(IN_CONTEXT_MEMORY_MATCH_SCORE, Math.round(score)));
 }
 
 export function normalizeProviderTranslationMemoryMatch(

@@ -17,12 +17,21 @@
  * backfill in `backfill-translation-origins.ts`. Safe to import from client code; the SQL forms
  * live in `translation-origin.ts`.
  */
-export const translationOrigins = ["machine", "machine_post_edited", "human", "unknown"] as const;
+export const translationOrigins = [
+  "machine",
+  "machine_post_edited",
+  "human",
+  "unknown",
+  "memory",
+] as const;
 
 export type TranslationOrigin = (typeof translationOrigins)[number];
 
-/** Who is writing the text: a job or agent, a person, or an import that doesn't say. */
-export type TranslationOriginWriter = "machine" | "person" | "import";
+/**
+ * Who is writing the text: a job or agent writing machine translation, a job filling text from the
+ * translation memory, a person, or an import that doesn't say.
+ */
+export type TranslationOriginWriter = "machine" | "memory" | "person" | "import";
 
 export function isTranslationOrigin(value: unknown): value is TranslationOrigin {
   return typeof value === "string" && (translationOrigins as readonly string[]).includes(value);
@@ -31,7 +40,8 @@ export function isTranslationOrigin(value: unknown): value is TranslationOrigin 
 /**
  * The origin after `writer` writes `text` over `previous` (null when there was no translation).
  * Unchanged text keeps its origin, so approving changes nothing. A machine always writes machine
- * text. A person who changes machine text post-edits it; anything else a person writes is theirs.
+ * text, and a memory fill memory text. A person who changes machine text post-edits it; anything
+ * else a person writes (memory text they change included) is theirs.
  * An import that changes the text records it as unknown.
  */
 export function nextTranslationOrigin(
@@ -40,6 +50,7 @@ export function nextTranslationOrigin(
   text: string,
 ): TranslationOrigin {
   if (writer === "machine") return "machine";
+  if (writer === "memory") return "memory";
   if (previous && previous.text === text) return previous.origin;
   if (writer === "import") return "unknown";
   if (previous && (previous.origin === "machine" || previous.origin === "machine_post_edited")) {

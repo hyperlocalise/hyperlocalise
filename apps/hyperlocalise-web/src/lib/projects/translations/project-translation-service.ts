@@ -44,7 +44,11 @@ import { enqueueFileJobAgentTranslationActivities } from "@/lib/activity-log/fil
 import { shouldRetrySameAsSourcePrefill } from "@/lib/projects/translations/should-retry-same-as-source-prefill";
 import { shouldPrefillTranslation } from "@/lib/projects/translations/translation-prefill";
 import { inlineTagsMatch } from "@/lib/projects/translations/inline-tag-match";
-import { normalizeTranslationMemorySourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
+import {
+  foldTranslationSourceText,
+  normalizeTranslationMemorySourceText,
+} from "@/lib/translation/normalizeTranslationMemorySourceText";
+import { memoryEntryContextKey } from "@/lib/translation/memory-entry-context";
 import { isMemoryWritableForExecution } from "@/lib/memory/memory-capabilities";
 
 type ProjectKeysScopeInput = {
@@ -433,7 +437,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
         type: entry.type?.trim() || null,
         maxLength:
           entry.maxLength != null && entry.maxLength > 0 ? Math.trunc(entry.maxLength) : null,
-        normalizedSourceText: normalizeTranslationMemorySourceText(entry.text),
+        normalizedSourceText: foldTranslationSourceText(entry.text),
       }))
       .filter(
         (entry) =>
@@ -514,7 +518,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
         normalizedSourceText:
           decision.text === entry.sourceText
             ? entry.normalizedSourceText
-            : normalizeTranslationMemorySourceText(decision.text),
+            : foldTranslationSourceText(decision.text),
       };
     });
     const imported = entries.length - updated;
@@ -1300,6 +1304,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
     const rows = await this.database
       .select({
         key: schema.projectTranslationKeys.key,
+        context: schema.projectTranslationKeys.context,
         sourceText: schema.projectTranslationKeys.sourceText,
         targetLocale: schema.projectTranslations.targetLocale,
         targetText: schema.projectTranslations.text,
@@ -1327,9 +1332,12 @@ export class ProjectTranslationService extends ProjectServiceBase {
       return { promoted: 0, skipped: 0, reason: "no_approved_translations" as const };
     }
 
-    const values = eligible.map((row) => {
+    // One unit per source and context (`context_key`); a statement may write each unit once.
+    const valuesByUnit = new Map<string, typeof schema.memoryEntries.$inferInsert>();
+    for (const row of eligible) {
       const normalized = normalizeTranslationMemorySourceText(row.sourceText);
-      return {
+      const contextKey = memoryEntryContextKey({ segmentKey: row.key, context: row.context });
+      valuesByUnit.set([row.targetLocale, normalized, contextKey].join("\0"), {
         memoryId: input.memoryId,
         sourceLocale: input.sourceLocale,
         targetLocale: row.targetLocale,
@@ -1343,11 +1351,13 @@ export class ProjectTranslationService extends ProjectServiceBase {
           projectId: input.projectId,
           sourcePath: row.sourcePath,
           segmentKey: row.key,
+          ...(row.context ? { context: row.context } : {}),
           sourceTextHash: sourceTextHash(row.sourceText),
           translationId: row.translationId,
         },
-      };
-    });
+      });
+    }
+    const values = [...valuesByUnit.values()];
 
     await this.database
       .insert(schema.memoryEntries)
@@ -1358,8 +1368,10 @@ export class ProjectTranslationService extends ProjectServiceBase {
           schema.memoryEntries.sourceLocale,
           schema.memoryEntries.targetLocale,
           schema.memoryEntries.normalizedSourceText,
+          schema.memoryEntries.contextKey,
         ],
         set: {
+          sourceText: sql`excluded.source_text`,
           targetText: sql`excluded.target_text`,
           provenance: sql`excluded.provenance`,
           reviewStatus: sql`excluded.review_status`,
@@ -1524,10 +1536,12 @@ export class ProjectTranslationService extends ProjectServiceBase {
     targetLocale: string;
     sourceEntries: Record<string, string>;
     targetEntries: Record<string, string>;
-    /** Keys saved as approved: exact memory matches the project confirms. */
+    /** Keys saved as approved: exact or in-context memory matches the project confirms. */
     approvedKeys?: readonly string[];
     /** Approved keys also locked, so they skip post-editing. */
     lockKeys?: readonly string[];
+    /** Keys holding the translation memory's text, saved with the `memory` origin. */
+    memoryKeys?: readonly string[];
   }): Promise<{ matchedKeyCount: number } | null> {
     const sourceFileId = await this.resolveFileJobSourceFileId(input);
     if (!sourceFileId) {
@@ -1570,6 +1584,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       translationKeyIds: keys.map((key) => key.id),
     });
     const approvedKeys = new Set(input.approvedKeys ?? []);
+    const memoryKeys = new Set(input.memoryKeys ?? []);
     const reviewedAt = new Date();
     const translationValues = keys.flatMap((key) => {
       if (key.isHidden || lockedKeyIds.has(key.id)) {
@@ -1591,7 +1606,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
           text: targetText,
           status: approved ? ("approved" as const) : ("needs_review" as const),
           provenance: "translation_job" as const,
-          origin: "machine" as const,
+          origin: memoryKeys.has(key.key) ? ("memory" as const) : ("machine" as const),
           sourceJobId: input.jobId,
           reviewedAt: approved ? reviewedAt : null,
         },

@@ -37,6 +37,15 @@ import {
   type NormalizedTranslationMemoryMatch,
 } from "@/lib/providers/contracts/translation-memory-match";
 import { normalizeTranslationMemorySourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
+import { memoryMatchScore } from "@/lib/reporting/memory-match-index";
+import {
+  memoryEntryContextKey,
+  type MemoryUnitContext,
+} from "@/lib/translation/memory-entry-context";
+import {
+  EXACT_MEMORY_MATCH_SCORE,
+  IN_CONTEXT_MEMORY_MATCH_SCORE,
+} from "@/lib/translation/memory-match-score";
 import { buildTranslationMemoryTsQuery } from "@/lib/translation/translation-memory-ts-query";
 
 const memoryLogger = createLogger("translation-memory-matches");
@@ -52,6 +61,11 @@ type ConcordanceQuery = {
   sourceLocale: string;
   targetLocales: string[];
   sourceText: string;
+  /**
+   * The string's key and context note. An exact match whose memory unit was translated in the
+   * same context scores 101 (in context).
+   */
+  sourceContext?: MemoryUnitContext;
   limit?: number;
 };
 
@@ -295,7 +309,7 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
         sourceLocale: schema.memoryEntries.sourceLocale,
         targetLocale: schema.memoryEntries.targetLocale,
         provenance: schema.memoryEntries.provenance,
-        matchScore: schema.memoryEntries.matchScore,
+        contextKey: schema.memoryEntries.contextKey,
         externalKey: schema.memoryEntries.externalKey,
         rank: sql<number>`1`.as("rank"),
       })
@@ -329,7 +343,7 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
                 sourceLocale: schema.memoryEntries.sourceLocale,
                 targetLocale: schema.memoryEntries.targetLocale,
                 provenance: schema.memoryEntries.provenance,
-                matchScore: schema.memoryEntries.matchScore,
+                contextKey: schema.memoryEntries.contextKey,
                 externalKey: schema.memoryEntries.externalKey,
                 rank: sql<number>`ts_rank(${schema.memoryEntries.searchVector}, to_tsquery('simple', ${tsQuery}))`.as(
                   "rank",
@@ -349,7 +363,20 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
               .limit(limit);
           })();
 
-    return dbMatches.map((entry) => {
+    // The score is how close the entry's source is to this string's (`memoryMatchScore`), the
+    // same scale pre-translation and Reports use, not the entry's stored quality hint.
+    const contextKey = memoryEntryContextKey(query.sourceContext);
+    const scoreOf = (entry: { sourceText: string; contextKey: string }) => {
+      const score = memoryMatchScore(query.sourceText, entry.sourceText);
+      return score === EXACT_MEMORY_MATCH_SCORE && contextKey && entry.contextKey === contextKey
+        ? IN_CONTEXT_MEMORY_MATCH_SCORE
+        : score;
+    };
+    const scored = dbMatches
+      .map((entry) => ({ ...entry, matchScore: scoreOf(entry) }))
+      .toSorted((left, right) => right.matchScore - left.matchScore);
+
+    return scored.map((entry) => {
       const memory = memoryById.get(entry.memoryId);
       return normalizeSyncedDatabaseTranslationMemoryMatch({
         id: entry.id,

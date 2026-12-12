@@ -38,7 +38,8 @@ describe("prospective translation accounting", () => {
     [49, "new"],
     [0, "new"],
     [null, "unavailable"],
-    [101, "unavailable"],
+    [101, "101"],
+    [102, "unavailable"],
   ] as const)("classifies %s", (score, expected) => expect(matchBucket(score)).toBe(expected));
   it("counts characters as a reader sees them, with and without spaces", () => {
     expect(countSourceCharacters("Hello world", "en")).toEqual({
@@ -78,6 +79,10 @@ describe("prospective translation accounting", () => {
     expect(paidPercent({ new: 50 }, "new")).toBe(50);
     expect(paidPercent({ "100": 0 }, "unavailable")).toBe(100);
     expect(paidPercent(null, "new")).toBe(100);
+    // An in-context match is paid as a 100% match unless the line prices it.
+    expect(paidPercent({ "100": 10 }, "101")).toBe(10);
+    expect(paidPercent({ "100": 10, "101": 0 }, "101")).toBe(0);
+    expect(paidPercent(null, "101")).toBe(100);
   });
   it("rejects invalid date ranges", () => {
     expect(

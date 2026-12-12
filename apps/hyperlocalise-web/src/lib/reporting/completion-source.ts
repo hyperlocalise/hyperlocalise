@@ -161,6 +161,8 @@ export function sourceOfOrigin(origin: TranslationOrigin | null): TextOrigin {
   switch (origin) {
     case "machine":
       return { source: "ai", unchanged: true };
+    case "memory":
+      return { source: "memory", unchanged: true };
     case "unknown":
       return { source: "import", unchanged: true };
     case "machine_post_edited":

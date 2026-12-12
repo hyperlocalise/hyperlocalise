@@ -30,7 +30,7 @@ var (
 	reportingUSDPattern     = regexp.MustCompile(`^\d{1,12}(\.\d{1,8})?$`)
 	reportingStepOptions    = []string{"translation", "review"}
 	reportingUnitOptions    = []string{"words", "strings", "characters", "characters_with_spaces"}
-	reportingMatchBucket    = []string{"repetition", "100", "95-99", "85-94", "75-84", "50-74", "new", "unavailable"}
+	reportingMatchBucket    = []string{"repetition", "101", "100", "95-99", "85-94", "75-84", "50-74", "new", "unavailable"}
 	reportingSummarySources = []string{"memory", "ai", "person", "import", "unknown"}
 )
 
