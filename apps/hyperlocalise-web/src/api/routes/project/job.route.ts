@@ -25,7 +25,10 @@ import {
   isJobMutationAllowed,
   isPretranslationApprovalOverrideAllowed,
 } from "@/api/auth/capability-guards";
-import { canManageAnyJob, jobManagementWhere } from "@/lib/projects/jobs/job-management-access";
+import {
+  isJobManagementRefused,
+  jobManagementWhere,
+} from "@/lib/projects/jobs/job-management-access";
 import { buildAccessibleJobsWhere, canAccessStoredFile } from "@/api/auth/team-access";
 import { isInVendorTeam } from "@/api/auth/vendor-access";
 import { rejectIfAiFeaturesUnavailable } from "@/api/billing/ai-features-response";
@@ -1052,12 +1055,13 @@ export function createWorkspaceJobRoutes(options: CreateWorkspaceJobRoutesOption
 
       const params = c.req.valid("param");
       const body = c.req.valid("json");
+      const accessWhere = await buildAccessibleJobsWhere(c.var.auth);
       const result = await updateNativeJob({
         organizationId: c.var.auth.organization.localOrganizationId,
         jobId: params.jobId,
         body,
         accessWhere: and(
-          await buildAccessibleJobsWhere(c.var.auth),
+          accessWhere,
           jobManagementWhere({
             role: c.var.auth.membership.role,
             userId: c.var.auth.user.localUserId,
@@ -1069,9 +1073,13 @@ export function createWorkspaceJobRoutes(options: CreateWorkspaceJobRoutesOption
       if (isErr(result)) {
         switch (result.error.code) {
           case "job_not_found":
-            return canManageAnyJob(c.var.auth.membership.role)
-              ? notFoundResponse(c, "job_not_found", "Job not found")
-              : projectForbiddenResponse(c);
+            return (await isJobManagementRefused({
+              role: c.var.auth.membership.role,
+              jobId: params.jobId,
+              accessWhere,
+            }))
+              ? projectForbiddenResponse(c)
+              : notFoundResponse(c, "job_not_found", "Job not found");
           case "provider_job_not_updatable":
             return conflictResponse(c, result.error.code, result.error.message);
           case "owner_not_found":
@@ -1141,12 +1149,13 @@ export function createWorkspaceJobRoutes(options: CreateWorkspaceJobRoutesOption
         }
 
         const params = c.req.valid("param");
+        const accessWhere = await buildAccessibleJobsWhere(c.var.auth);
         const cancelled = await cancelNativeJob({
           organizationId: c.var.auth.organization.localOrganizationId,
           jobId: params.jobId,
           actorUserId: c.var.auth.user.localUserId,
           accessWhere: and(
-            await buildAccessibleJobsWhere(c.var.auth),
+            accessWhere,
             jobManagementWhere({
               role: c.var.auth.membership.role,
               userId: c.var.auth.user.localUserId,
@@ -1159,9 +1168,13 @@ export function createWorkspaceJobRoutes(options: CreateWorkspaceJobRoutesOption
           if (cancelled.error.code === "job_action_unavailable") {
             return conflictResponse(c, "job_action_unavailable", "Job action is not available");
           }
-          return canManageAnyJob(c.var.auth.membership.role)
-            ? notFoundResponse(c, "job_not_found", "Job not found")
-            : projectForbiddenResponse(c);
+          return (await isJobManagementRefused({
+            role: c.var.auth.membership.role,
+            jobId: params.jobId,
+            accessWhere,
+          }))
+            ? projectForbiddenResponse(c)
+            : notFoundResponse(c, "job_not_found", "Job not found");
         }
 
         const [job] = await db

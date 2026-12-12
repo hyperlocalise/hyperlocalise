@@ -76,7 +76,10 @@ import { taskStepOfJob } from "@/lib/projects/jobs/person-task";
 import { enqueueFileTranslationJob } from "@/lib/projects/jobs/enqueue-file-translation-job";
 import { markTaskDone } from "@/lib/projects/jobs/mark-task-done";
 import { updateNativeJob } from "@/lib/projects/jobs/update-native-job";
-import { canManageAnyJob, jobManagementWhere } from "@/lib/projects/jobs/job-management-access";
+import {
+  isJobManagementRefused,
+  jobManagementWhere,
+} from "@/lib/projects/jobs/job-management-access";
 import {
   canApproveImportedTranslations,
   effectiveTranslationImportStatus,
@@ -1046,7 +1049,10 @@ async function jobAction(
       cascade: payload.cascade === true,
     });
     if (isErr(cancelled)) {
-      if (cancelled.error.code === "job_not_found" && !canManageAnyJob(role)) {
+      if (
+        cancelled.error.code === "job_not_found" &&
+        (await isJobManagementRefused({ role, jobId, accessWhere }))
+      ) {
         return fail(403, "forbidden", "Only managers or the job's creator can cancel it");
       }
       return fail(409, cancelled.error.code, "Job action is not available");
@@ -1078,7 +1084,10 @@ async function jobAction(
       actorUserId: userId,
     });
     if (isErr(updated)) {
-      if (updated.error.code === "job_not_found" && !canManageAnyJob(role)) {
+      if (
+        updated.error.code === "job_not_found" &&
+        (await isJobManagementRefused({ role, jobId, accessWhere }))
+      ) {
         return fail(403, "forbidden", "Only managers or the job's creator can change it");
       }
       return fail(400, updated.error.code, "Could not update the job");
