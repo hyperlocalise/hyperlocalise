@@ -154,7 +154,7 @@ export function ogHeadingFontSize(heading: string, base: number) {
 /**
  * How many lines the heading takes, and the box width that balances them (Satori has no
  * text-wrap: balance), so a long heading doesn't leave one word alone on its last line.
- * Widths are estimated from Inter Bold at -0.035em.
+ * Widths are estimated from Manrope Bold at -0.035em (about 0.53em a letter).
  */
 export function ogHeadingLayout(heading: string, size: number, width: number) {
   const words = heading.split(" ").filter(Boolean);
