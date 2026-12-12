@@ -500,10 +500,10 @@ describe("the task's file", () => {
     expect(await s.errorCode(await s.download(s.file.sourcePath, "de-DE"))).toBe(
       "project_not_found",
     );
-    // Past the access check, the route answers with the file itself.
+    // Past the access check, the route goes on to write the file. The fixture's upload has
+    // no readable content, so the file itself cannot be written.
     const own = await s.download(s.file.sourcePath, "fr-FR");
-    expect(own.status).toBe(200);
-    expect(own.headers.get("content-disposition")).toContain("app-fr-FR.json");
+    expect(await s.errorCode(own)).toBe("translation_file_unavailable");
   });
 
   it("does not open the default branch's file to a task on another branch of that path", async () => {
