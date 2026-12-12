@@ -65,6 +65,7 @@ export async function importTranslationsFromEntriesStep(input: {
   branchName?: string | null;
   status?: "approve_changed" | "approved" | "needs_review";
   keyAliases?: Record<string, string>;
+  protections?: { allowEqualToSource?: boolean; overwriteApproved?: boolean };
 }) {
   "use step";
   const { importApprovedProjectTranslationsFromEntries } =
@@ -79,6 +80,7 @@ export async function importTranslationsFromEntriesStep(input: {
     branchName: input.branchName,
     status: input.status,
     keyAliases: input.keyAliases,
+    ...(input.protections ? { protections: input.protections } : {}),
   });
 }
 

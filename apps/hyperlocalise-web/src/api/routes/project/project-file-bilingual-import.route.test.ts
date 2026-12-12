@@ -166,7 +166,8 @@ describe("project file bilingual import route", () => {
         sourcePath: "locales/en.json",
         targetLocale: "fr",
         branchName: undefined,
-        status: "approve_changed",
+        status: "needs_review",
+        protections: { allowEqualToSource: false, overwriteApproved: false },
       }),
     );
   });

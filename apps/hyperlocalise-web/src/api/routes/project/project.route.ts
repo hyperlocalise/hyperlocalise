@@ -73,7 +73,6 @@ import {
 import { importCatBilingualRows } from "@/lib/projects/content-editor/content-editor-bilingual-import-apply";
 import { isTranslationFileCompatible } from "@/lib/projects/files/bilingual-file-inspection";
 import { getTranslationFileImport } from "@/lib/projects/files/translation-file-import-state";
-import { defaultTranslationImportStatus } from "@/lib/projects/files/translation-file-import-state-schema";
 import {
   inferCatBilingualFormat,
   maxCatFilteredExportSegments,
@@ -278,7 +277,15 @@ import {
   type ProjectFileContentEditorQueueFile,
   type UpdateProjectBody,
 } from "./project.schema";
-import { getVisibleTeamIds, hasOrganizationWideProjectAccess } from "@/api/auth/team-access";
+import {
+  getVisibleTeamIds,
+  hasOrganizationWideProjectAccess,
+  resolveCallerProjectAccessLevel,
+} from "@/api/auth/team-access";
+import {
+  canApproveImportedTranslations,
+  effectiveTranslationImportStatus,
+} from "@/lib/projects/files/translation-import-policy";
 import { normalizeProjectLocalePatch, type ProjectLocalePatchError } from "@/lib/i18n/locales";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
@@ -306,6 +313,7 @@ import {
 } from "@/api/routes/glossary/glossary.shared";
 import {
   isAiActionAllowed,
+  isMemoryWriteAllowed,
   isReviewApproveAllowed,
   isWriteBackTranslationAllowed,
   isProjectContentEditorBehaviorMutationAllowed,
@@ -2147,7 +2155,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
       validateProjectFileCatTmSegmentRecordParams,
       validateProjectFileCatTmSegmentDeleteQuery,
       async (c) => {
-        if (!isWriteBackTranslationAllowed(c.var.auth.membership.role)) {
+        if (!isMemoryWriteAllowed(c.var.auth.membership.role)) {
           return projectForbiddenResponse(c);
         }
 
@@ -5053,6 +5061,8 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           locale: asString(body.locale),
           branch: asString(body.branch),
           status: asString(body.status),
+          allowEqualToSource: asString(body.allowEqualToSource) === "true" ? true : undefined,
+          overwriteApproved: asString(body.overwriteApproved) === "true" ? true : undefined,
         });
 
         if (!parsed.success) {
@@ -5069,7 +5079,18 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           return uploadedProjectFileErrorResponse(c, resolvedFile.error);
         }
         const file = resolvedFile.value;
-        const importStatus = parsed.data.status ?? defaultTranslationImportStatus;
+        const importStatus = effectiveTranslationImportStatus(
+          parsed.data.status,
+          canApproveImportedTranslations({
+            role: c.var.auth.membership.role,
+            access: await resolveCallerProjectAccessLevel(c.var.auth, params.projectId),
+            locale: parsed.data.locale,
+          }),
+        );
+        const protections = {
+          allowEqualToSource: parsed.data.allowEqualToSource === true,
+          overwriteApproved: parsed.data.overwriteApproved === true,
+        };
         if (!isTranslationFileCompatible(file.name, parsed.data.sourcePath)) {
           return badRequestResponse(
             c,
@@ -5150,6 +5171,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             branchName: importBranchName,
             importStatus,
             translationFilename: file.name,
+            protections,
           });
         } catch (error) {
           await db
@@ -5232,6 +5254,8 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           locale: asString(body.locale),
           branch: asString(body.branch),
           status: asString(body.status),
+          allowEqualToSource: asString(body.allowEqualToSource) === "true" ? true : undefined,
+          overwriteApproved: asString(body.overwriteApproved) === "true" ? true : undefined,
         });
         if (!parsed.success) {
           return invalidProjectPayloadResponse(c);
@@ -5341,7 +5365,18 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             rows,
             actorUserId: c.var.auth.user.localUserId,
             branchName: parsed.data.branch,
-            status: parsed.data.status ?? defaultTranslationImportStatus,
+            status: effectiveTranslationImportStatus(
+              parsed.data.status,
+              canApproveImportedTranslations({
+                role: c.var.auth.membership.role,
+                access: await resolveCallerProjectAccessLevel(c.var.auth, params.projectId),
+                locale: parsed.data.locale,
+              }),
+            ),
+            protections: {
+              allowEqualToSource: parsed.data.allowEqualToSource === true,
+              overwriteApproved: parsed.data.overwriteApproved === true,
+            },
           });
           return c.json({ import: result }, 200);
         } catch (error) {

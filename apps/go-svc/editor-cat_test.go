@@ -999,7 +999,7 @@ func TestEditorCatConcordance(t *testing.T) {
 	require.True(t, body.Concordance.GlossaryTerms[0].Approved)
 	require.Equal(t, 90, body.Concordance.TranslationMemoryMatches[0].MatchPercent)
 	require.True(t, body.Concordance.TranslationMemoryMatches[0].CanEdit)
-	require.True(t, body.Concordance.TranslationMemoryMatches[0].CanDelete)
+	require.False(t, body.Concordance.TranslationMemoryMatches[0].CanDelete, "deleting from a shared memory is for managers")
 	require.Equal(t, &editorCatTmSegmentRef{
 		Kind:     "native",
 		MemoryID: memoryID,
@@ -1008,7 +1008,7 @@ func TestEditorCatConcordance(t *testing.T) {
 }
 
 func TestEditorCatSetHidden(t *testing.T) {
-	api, scope := editorCatTestAPI(t, "translator")
+	api, scope := editorCatTestAPI(t, "localization_manager")
 	fileID := mustEditorCatSourceFile(t, scope, "a.json")
 	hiddenID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
 	visibleID := mustEditorCatKey(t, scope, fileID, "world", "World")
@@ -1037,7 +1037,7 @@ func TestEditorCatSetHidden(t *testing.T) {
 }
 
 func TestEditorCatSetLocked(t *testing.T) {
-	api, scope := editorCatTestAPI(t, "translator")
+	api, scope := editorCatTestAPI(t, "localization_manager")
 	fileID := mustEditorCatSourceFile(t, scope, "a.json")
 	keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
 	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/strings/locked"), `{"sourcePath":"a.json","targetLocale":"fr","externalStringIds":["`+keyID+`"],"isLocked":true}`)
@@ -1046,7 +1046,7 @@ func TestEditorCatSetLocked(t *testing.T) {
 }
 
 func TestEditorCatBulkLockActivityIncludesEverySegment(t *testing.T) {
-	api, scope := editorCatTestAPI(t, "translator")
+	api, scope := editorCatTestAPI(t, "localization_manager")
 	fileID := mustEditorCatSourceFile(t, scope, "a.json")
 	first := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
 	second := mustEditorCatKey(t, scope, fileID, "bye", "Bye")
@@ -1066,7 +1066,7 @@ func TestEditorCatBulkLockActivityIncludesEverySegment(t *testing.T) {
 }
 
 func TestEditorCatBulkUnlockRecordsOnlyDeletedLocks(t *testing.T) {
-	api, scope := editorCatTestAPI(t, "translator")
+	api, scope := editorCatTestAPI(t, "localization_manager")
 	fileID := mustEditorCatSourceFile(t, scope, "a.json")
 	openID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
 	firstLockedID := mustEditorCatKey(t, scope, fileID, "bye", "Bye")
@@ -1103,7 +1103,7 @@ func TestEditorCatBulkUnlockRecordsOnlyDeletedLocks(t *testing.T) {
 }
 
 func TestEditorCatUnlock(t *testing.T) {
-	api, scope := editorCatTestAPI(t, "translator")
+	api, scope := editorCatTestAPI(t, "localization_manager")
 	fileID := mustEditorCatSourceFile(t, scope, "a.json")
 	keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
 	_, err := scope.Pool.Exec(t.Context(), `
@@ -1117,7 +1117,7 @@ func TestEditorCatUnlock(t *testing.T) {
 }
 
 func TestEditorCatSetMaxLength(t *testing.T) {
-	api, scope := editorCatTestAPI(t, "translator")
+	api, scope := editorCatTestAPI(t, "localization_manager")
 	fileID := mustEditorCatSourceFile(t, scope, "a.json")
 	keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
 	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/segments/"+keyID+"/max-length"), `{"sourcePath":"a.json","externalStringId":"`+keyID+`","maxLength":80}`)
@@ -1135,7 +1135,7 @@ func TestEditorCatTreatAsImage(t *testing.T) {
 }
 
 func TestEditorCatUpdateImageStatus(t *testing.T) {
-	api, scope := editorCatTestAPI(t, "translator")
+	api, scope := editorCatTestAPI(t, "reviewer")
 	fileID := mustEditorCatSourceFile(t, scope, "hero.png")
 	_, err := scope.Pool.Exec(t.Context(), `
         insert into project_image_variants (

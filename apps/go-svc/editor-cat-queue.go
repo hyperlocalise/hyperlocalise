@@ -93,6 +93,8 @@ type editorCatQueueFile struct {
 	PlaceholderPatterns []string `json:"placeholderPatterns,omitempty"`
 	TargetLocale        string   `json:"targetLocale"`
 	CanEditTranslations bool     `json:"canEditTranslations"`
+	// CanApproveTranslations is false for someone who may edit but not approve.
+	CanApproveTranslations bool `json:"canApproveTranslations"`
 	// The project's QA check policy, sent only to a person here through a task, who cannot read
 	// the project's QA settings: their saves are checked against the same rules as everyone's.
 	QaChecks                  map[string]qaCheckSetting  `json:"qaChecks,omitempty"`
@@ -336,16 +338,17 @@ func (api *editorCatAPI) loadTextFileQueue(r *http.Request, actor editorCatActor
 		HasMore:       query.offset+len(keys) < total,
 	}
 	return editorCatQueueFile{
-		SourcePath:          query.sourcePath,
-		Filename:            filenameFromSourcePath(query.sourcePath),
-		Provider:            nil,
-		MessageFormat:       messageFormat,
-		PlaceholderPatterns: placeholderPatterns,
-		TargetLocale:        query.targetLocale,
-		CanEditTranslations: actor.canEditLocale(query.targetLocale),
-		Truncated:           pagination.HasMore,
-		Segments:            keys,
-		Pagination:          &pagination,
+		SourcePath:             query.sourcePath,
+		Filename:               filenameFromSourcePath(query.sourcePath),
+		Provider:               nil,
+		MessageFormat:          messageFormat,
+		PlaceholderPatterns:    placeholderPatterns,
+		TargetLocale:           query.targetLocale,
+		CanEditTranslations:    actor.canEditLocale(query.targetLocale),
+		CanApproveTranslations: actor.canEditLocale(query.targetLocale) && actor.canApproveLocale(query.targetLocale),
+		Truncated:              pagination.HasMore,
+		Segments:               keys,
+		Pagination:             &pagination,
 	}, nil
 }
 
@@ -362,14 +365,15 @@ func (api *editorCatAPI) loadAllFilesQueue(r *http.Request, actor editorCatActor
 		HasMore:       query.offset+len(keys) < total,
 	}
 	return editorCatQueueFile{
-		SourcePath:          "*",
-		Filename:            "All Files",
-		Provider:            nil,
-		TargetLocale:        query.targetLocale,
-		CanEditTranslations: actor.canEditLocale(query.targetLocale),
-		Truncated:           pagination.HasMore,
-		Segments:            keys,
-		Pagination:          &pagination,
+		SourcePath:             "*",
+		Filename:               "All Files",
+		Provider:               nil,
+		TargetLocale:           query.targetLocale,
+		CanEditTranslations:    actor.canEditLocale(query.targetLocale),
+		CanApproveTranslations: actor.canEditLocale(query.targetLocale) && actor.canApproveLocale(query.targetLocale),
+		Truncated:              pagination.HasMore,
+		Segments:               keys,
+		Pagination:             &pagination,
 	}, nil
 }
 
@@ -437,13 +441,14 @@ func (api *editorCatAPI) loadWholeFileQueue(r *http.Request, actor editorCatActo
 		segments = append(segments, segment)
 	}
 	return editorCatQueueFile{
-		SourcePath:          query.sourcePath,
-		Filename:            filenameFromSourcePath(query.sourcePath),
-		Provider:            nil,
-		TargetLocale:        query.targetLocale,
-		CanEditTranslations: actor.canEditLocale(query.targetLocale),
-		Truncated:           false,
-		Segments:            segments,
+		SourcePath:             query.sourcePath,
+		Filename:               filenameFromSourcePath(query.sourcePath),
+		Provider:               nil,
+		TargetLocale:           query.targetLocale,
+		CanEditTranslations:    actor.canEditLocale(query.targetLocale),
+		CanApproveTranslations: actor.canEditLocale(query.targetLocale) && actor.canApproveLocale(query.targetLocale),
+		Truncated:              false,
+		Segments:               segments,
 	}, nil
 }
 

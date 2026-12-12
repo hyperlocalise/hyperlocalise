@@ -450,18 +450,18 @@ func TestDeleteMemoryEntryScripted(t *testing.T) {
 	_, _, err := (&memoryAPI{}).deleteMemoryEntryHandler(req, memoryUnitActor("reviewer"), memoryUnitNative())
 	requireMemoryFailure(t, err, http.StatusForbidden, "forbidden")
 
-	pool := &scriptPool{steps: []dbStep{{op: opExec, tag: pgconn.NewCommandTag("DELETE 0")}}}
+	pool := &scriptPool{steps: []dbStep{{op: opQueryRow, scan: []any{0}}}}
 	_, _, err = (&memoryAPI{pool: pool}).deleteMemoryEntryHandler(req, memoryUnitActor("admin"), memoryUnitNative())
 	requireMemoryFailure(t, err, http.StatusNotFound, "memory_not_found")
 
-	pool = &scriptPool{steps: []dbStep{{op: opExec, tag: pgconn.NewCommandTag("DELETE 1")}}}
+	pool = &scriptPool{steps: []dbStep{{op: opQueryRow, scan: []any{1}}}}
 	value, status, err := (&memoryAPI{pool: pool}).deleteMemoryEntryHandler(req, memoryUnitActor("admin"), memoryUnitNative())
 	require.NoError(t, err)
 	require.Nil(t, value)
 	require.Equal(t, http.StatusNoContent, status)
 
 	boom := errors.New("boom")
-	pool = &scriptPool{steps: []dbStep{{op: opExec, err: boom}}}
+	pool = &scriptPool{steps: []dbStep{{op: opQueryRow, err: boom}}}
 	_, _, err = (&memoryAPI{pool: pool}).deleteMemoryEntryHandler(req, memoryUnitActor("admin"), memoryUnitNative())
 	require.ErrorIs(t, err, boom)
 }

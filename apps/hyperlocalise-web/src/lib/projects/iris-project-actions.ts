@@ -76,6 +76,11 @@ import { taskStepOfJob } from "@/lib/projects/jobs/person-task";
 import { enqueueFileTranslationJob } from "@/lib/projects/jobs/enqueue-file-translation-job";
 import { markTaskDone } from "@/lib/projects/jobs/mark-task-done";
 import { updateNativeJob } from "@/lib/projects/jobs/update-native-job";
+import { canManageAnyJob, jobManagementWhere } from "@/lib/projects/jobs/job-management-access";
+import {
+  canApproveImportedTranslations,
+  effectiveTranslationImportStatus,
+} from "@/lib/projects/files/translation-import-policy";
 import {
   overrideApprovesExactMatches,
   pretranslationOverrideSchema,
@@ -316,7 +321,10 @@ export async function runIrisProjectAction(
     case "download_file":
       return download(organizationId, projectId, payload);
     case "import_translations":
-      return importTranslations(organizationId, userId, projectId, payload, deps);
+      return importTranslations(organizationId, userId, projectId, payload, deps, {
+        role,
+        access: accessible.access,
+      });
     case "translate_file":
       return translateFile(organizationId, userId, project, payload, deps);
     case "file_settings_get":
@@ -509,6 +517,7 @@ async function importTranslations(
   projectId: string,
   payload: Record<string, unknown>,
   deps: IrisProjectActionDeps,
+  caller: Pick<Parameters<typeof canApproveImportedTranslations>[0], "role" | "access">,
 ): Promise<ActionResult> {
   const sourcePath = asString(payload.sourcePath);
   const locale = asString(payload.locale);
@@ -517,16 +526,26 @@ async function importTranslations(
   if (!sourcePath || !locale || !bytes) {
     return fail(400, "invalid_request_body", "File, source path, and locale are required");
   }
-  const importStatus = translationImportStatusSchema.safeParse(
+  const requestedStatus = translationImportStatusSchema.safeParse(
     payload.status ?? defaultTranslationImportStatus,
   );
-  if (!importStatus.success) {
+  if (!requestedStatus.success) {
     return fail(
       400,
       "invalid_request_body",
       "status must be approve_changed, approved or needs_review",
     );
   }
+  const importStatus = {
+    data: effectiveTranslationImportStatus(
+      requestedStatus.data,
+      canApproveImportedTranslations({ ...caller, locale }),
+    ),
+  };
+  const protections = {
+    allowEqualToSource: payload.allowEqualToSource === true,
+    overwriteApproved: payload.overwriteApproved === true,
+  };
   if (bytes.byteLength > maxProjectFileUploadBytes) {
     return fail(400, "file_upload_too_large", "File upload is too large");
   }
@@ -558,6 +577,7 @@ async function importTranslations(
     actorUserId: userId,
     branchName,
     importStatus: importStatus.data,
+    protections,
   });
   return ok({ imported: true, sourcePath, locale, importStatus: importStatus.data }, 201);
 }
@@ -1009,6 +1029,8 @@ async function jobAction(
   const jobId = asString(payload.jobId);
   const action = asString(payload.action);
   const accessWhere = jobAccessWhere(organizationId, projectId);
+  // Reassigning, re-dating and cancelling are for managers or the job's creator.
+  const manageWhere = and(accessWhere, jobManagementWhere({ role, userId }))!;
   // go-svc forwards these for the signed-in member, as cancelNativeJob logs them.
   const activityActor = {
     actorCredentialId: null,
@@ -1020,10 +1042,15 @@ async function jobAction(
       organizationId,
       jobId,
       actorUserId: userId,
-      accessWhere,
+      accessWhere: manageWhere,
       cascade: payload.cascade === true,
     });
-    if (isErr(cancelled)) return fail(409, cancelled.error.code, "Job action is not available");
+    if (isErr(cancelled)) {
+      if (cancelled.error.code === "job_not_found" && !canManageAnyJob(role)) {
+        return fail(403, "forbidden", "Only managers or the job's creator can cancel it");
+      }
+      return fail(409, cancelled.error.code, "Job action is not available");
+    }
     return ok({ id: jobId, action, cancelledLaterJobIds: cancelled.value.laterJobIds });
   }
   if (action === "assign" || action === "due") {
@@ -1046,11 +1073,16 @@ async function jobAction(
     const updated = await updateNativeJob({
       organizationId,
       jobId,
-      accessWhere,
+      accessWhere: manageWhere,
       body,
       actorUserId: userId,
     });
-    if (isErr(updated)) return fail(400, updated.error.code, "Could not update the job");
+    if (isErr(updated)) {
+      if (updated.error.code === "job_not_found" && !canManageAnyJob(role)) {
+        return fail(403, "forbidden", "Only managers or the job's creator can change it");
+      }
+      return fail(400, updated.error.code, "Could not update the job");
+    }
     const changedFields = jobUpdatedFields(body);
     if (changedFields.length > 0) {
       await enqueueJobUpdatedActivity({

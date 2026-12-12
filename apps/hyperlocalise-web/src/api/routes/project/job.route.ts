@@ -25,6 +25,7 @@ import {
   isJobMutationAllowed,
   isPretranslationApprovalOverrideAllowed,
 } from "@/api/auth/capability-guards";
+import { canManageAnyJob, jobManagementWhere } from "@/lib/projects/jobs/job-management-access";
 import { buildAccessibleJobsWhere, canAccessStoredFile } from "@/api/auth/team-access";
 import { isInVendorTeam } from "@/api/auth/vendor-access";
 import { rejectIfAiFeaturesUnavailable } from "@/api/billing/ai-features-response";
@@ -1055,14 +1056,22 @@ export function createWorkspaceJobRoutes(options: CreateWorkspaceJobRoutesOption
         organizationId: c.var.auth.organization.localOrganizationId,
         jobId: params.jobId,
         body,
-        accessWhere: await buildAccessibleJobsWhere(c.var.auth),
+        accessWhere: and(
+          await buildAccessibleJobsWhere(c.var.auth),
+          jobManagementWhere({
+            role: c.var.auth.membership.role,
+            userId: c.var.auth.user.localUserId,
+          }),
+        )!,
         actorUserId: c.var.auth.user.localUserId,
       });
 
       if (isErr(result)) {
         switch (result.error.code) {
           case "job_not_found":
-            return notFoundResponse(c, "job_not_found", "Job not found");
+            return canManageAnyJob(c.var.auth.membership.role)
+              ? notFoundResponse(c, "job_not_found", "Job not found")
+              : projectForbiddenResponse(c);
           case "provider_job_not_updatable":
             return conflictResponse(c, result.error.code, result.error.message);
           case "owner_not_found":
@@ -1136,14 +1145,23 @@ export function createWorkspaceJobRoutes(options: CreateWorkspaceJobRoutesOption
           organizationId: c.var.auth.organization.localOrganizationId,
           jobId: params.jobId,
           actorUserId: c.var.auth.user.localUserId,
-          accessWhere: await buildAccessibleJobsWhere(c.var.auth),
+          accessWhere: and(
+            await buildAccessibleJobsWhere(c.var.auth),
+            jobManagementWhere({
+              role: c.var.auth.membership.role,
+              userId: c.var.auth.user.localUserId,
+            }),
+          ),
           cascade: c.req.valid("query").cascade === "true",
         });
 
         if (isErr(cancelled)) {
-          return cancelled.error.code === "job_action_unavailable"
-            ? conflictResponse(c, "job_action_unavailable", "Job action is not available")
-            : notFoundResponse(c, "job_not_found", "Job not found");
+          if (cancelled.error.code === "job_action_unavailable") {
+            return conflictResponse(c, "job_action_unavailable", "Job action is not available");
+          }
+          return canManageAnyJob(c.var.auth.membership.role)
+            ? notFoundResponse(c, "job_not_found", "Job not found")
+            : projectForbiddenResponse(c);
         }
 
         const [job] = await db

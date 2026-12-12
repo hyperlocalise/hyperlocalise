@@ -400,12 +400,47 @@ func (api *memoryAPI) deleteMemoryEntry(ctx context.Context, actor memoryActor, 
 	if denied, err := api.denyMemoryAction(ctx, actor, m, "edit", true, true); denied {
 		return nil, 0, err
 	}
-	tag, err := api.pool.Exec(ctx, `delete from memory_entries where id=$1 and memory_id=$2`, entryID, m.ID)
+	deleted, err := deleteMemoryEntriesAudited(ctx, api.pool, m.ID, []string{entryID}, actor.userID)
 	if err != nil {
 		return nil, 0, err
 	}
-	if tag.RowsAffected() == 0 {
+	if deleted == 0 {
 		return nil, 0, missingMemory()
 	}
+	api.publishActivity(ctx, memoryEntriesDeletedActivity(actor.organizationID, actor.userID, m.ID, "", deleted))
 	return nil, 204, nil
+}
+
+// deleteMemoryEntriesAudited deletes entries of one memory and records a "deleted" event for
+// each on its timeline, which outlives the entry. It returns how many were deleted.
+func deleteMemoryEntriesAudited(ctx context.Context, db dictionaryDB, memoryID string, entryIDs []string, actorUserID string) (int, error) {
+	var deleted int
+	err := db.QueryRow(ctx, `
+        with deleted as (
+            delete from memory_entries where memory_id=$1 and id = any($2::uuid[])
+            returning id, memory_id, version
+        ), events as (
+            insert into memory_entry_events (memory_entry_id, memory_id, event_type, actor_kind, actor_user_id, version, changed_fields, attributes, occurred_at)
+            select id, memory_id, 'deleted', 'user', nullif($3, '')::uuid, version, '[]'::jsonb, '{}'::jsonb, now()
+            from deleted
+        )
+        select count(*) from deleted`, memoryID, entryIDs, actorUserID).Scan(&deleted)
+	return deleted, err
+}
+
+// memoryEntriesDeletedActivity is the workspace activity event for deleting memory entries.
+// projectID is set when the delete came from a project's editor.
+func memoryEntriesDeletedActivity(organizationID, actorUserID, memoryID, projectID string, count int) activityLogEventInput {
+	payload := map[string]any{"resourceId": memoryID, "itemCount": count}
+	if projectID != "" {
+		payload["projectId"] = projectID
+	}
+	return activityLogEventInput{
+		ActorUserID:    actorUserID,
+		EventType:      "translation_memory_entries_deleted",
+		OrganizationID: organizationID,
+		Payload:        payload,
+		TargetID:       memoryID,
+		TargetKind:     "translation_memory",
+	}
 }

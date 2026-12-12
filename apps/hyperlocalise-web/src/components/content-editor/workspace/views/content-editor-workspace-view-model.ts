@@ -123,16 +123,18 @@ export function selectAiRecommendationFailure(
 /** What the open file lets the person do. */
 export function selectWorkspacePermissions(store: Workspace) {
   const { shell, dependencies } = readViewInputs(store);
-  const canApprove = shell.fileContext.canEditTranslations !== false;
+  const canEdit = shell.fileContext.canEditTranslations !== false;
+  const canApprove = canEdit && shell.fileContext.canApproveTranslations !== false;
   const canAddComment = shell.fileContext.canAddComments === true;
   const isNativeProject = isNativeContentEditorProviderKind(shell.fileContext.providerKind);
   return {
+    canEdit,
     canApprove,
     canAddComment,
     isNativeProject,
     supportsIssueComments: shell.fileContext.providerKind === "crowdin" && canAddComment,
     canUploadVisualContext:
-      isNativeProject && Boolean(dependencies.editing.onUploadVisualContext) && canApprove,
+      isNativeProject && Boolean(dependencies.editing.onUploadVisualContext) && canEdit,
   };
 }
 
@@ -361,7 +363,7 @@ export function selectDetailsPanelProps(
       : undefined,
     showMaxLengthEditor: permissions.isNativeProject,
     isMaxLengthSaving: inputs.isMaxLengthSaving ?? false,
-    canEditTranslations: permissions.canApprove,
+    canEditTranslations: permissions.canEdit,
     isTranslationLocked: Boolean(segment.isLocked),
     canLookupFreshContext: canLookupContext,
     canTriggerFindContext:

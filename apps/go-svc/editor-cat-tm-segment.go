@@ -2,7 +2,9 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 	"strings"
 	"time"
@@ -143,7 +145,7 @@ func (api *editorCatAPI) patchTmSegment(r *http.Request, actor editorCatActor, p
 }
 
 func (api *editorCatAPI) deleteTmSegmentRecord(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
-	if !actor.canEdit() {
+	if !actor.canWriteMemories() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := requireNativeEditorCat(project); err != nil {
@@ -176,18 +178,38 @@ func (api *editorCatAPI) deleteTmSegmentRecord(r *http.Request, actor editorCatA
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "The source locale cannot be deleted")
 	}
 
-	tag, err := api.pool.Exec(r.Context(), `
-        delete from memory_entries e
-        using memories m, project_memories pm
-        where e.id=$1 and e.memory_id=m.id and m.id=pm.memory_id
-          and m.organization_id=$2 and m.source='native' and m.status<>'archived'
-          and pm.project_id=$3`,
-		recordID, actor.organizationID, project.ID)
+	var memoryID string
+	err = api.pool.QueryRow(r.Context(), `
+        select e.memory_id
+        from memory_entries e
+        join memories m on m.id = e.memory_id
+        join project_memories pm on pm.memory_id = m.id
+        where e.id=$1 and m.organization_id=$2 and m.source='native' and m.status<>'archived'
+          and pm.project_id=$3
+        limit 1`,
+		recordID, actor.organizationID, project.ID).Scan(&memoryID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, 0, editorCatFailure(404, "tm_segment_not_found", "Translation memory segment not found")
+	}
 	if err != nil {
 		return nil, 0, err
 	}
-	if tag.RowsAffected() == 0 {
+	deleted, err := deleteMemoryEntriesAudited(r.Context(), api.pool, memoryID, []string{recordID}, actor.userID)
+	if err != nil {
+		return nil, 0, err
+	}
+	if deleted == 0 {
 		return nil, 0, editorCatFailure(404, "tm_segment_not_found", "Translation memory segment not found")
+	}
+	activity := memoryEntriesDeletedActivity(actor.organizationID, actor.userID, memoryID, project.ID, deleted)
+	encoded, err := json.Marshal(activity.Payload)
+	if err == nil {
+		if _, err = api.pool.Exec(r.Context(), `
+            insert into organization_activity_events(organization_id,actor_kind,actor_user_id,event_type,target_kind,target_id,payload)
+            values($1,'user',$2,$3,$4,$5,$6::jsonb)`,
+			actor.organizationID, actor.userID, activity.EventType, activity.TargetKind, activity.TargetID, encoded); err != nil {
+			slog.ErrorContext(r.Context(), "editor_cat_activity_insert_failed", "event_type", activity.EventType)
+		}
 	}
 	return nil, http.StatusNoContent, nil
 }

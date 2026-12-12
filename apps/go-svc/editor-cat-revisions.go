@@ -350,6 +350,8 @@ func (api *editorCatAPI) restoreSegmentRevision(r *http.Request, actor editorCat
 	if err != nil {
 		return nil, 0, err
 	}
+	// A restore makes the old text the current translation; it never revives a review decision.
+	target.status = unreviewedEditorCatRestoreStatus(target.status)
 	if body.ExpectedCurrentRevisionID != nil {
 		latest, err := latestEditorCatRevision(r.Context(), tx, before.id)
 		if err != nil {
@@ -446,6 +448,21 @@ func (api *editorCatAPI) undoOperation(r *http.Request, actor editorCatActor, pr
 	if len(members) > editorCatMaxGroupSaveOccurrences {
 		return nil, 0, editorCatFailure(400, "cat_operation_too_large", "This operation changed too many strings to undo at once")
 	}
+	if !actor.canManageSegments() {
+		var othersCount int
+		if err := tx.QueryRow(r.Context(), `
+            select count(*) from project_translation_revisions
+            where organization_id=$1 and project_id=$2 and operation_id=$3
+              and actor_user_id is distinct from $4`,
+			actor.organizationID, project.ID, operationID, actor.userID,
+		).Scan(&othersCount); err != nil {
+			return nil, 0, err
+		}
+		// Only managers undo someone else's operation (a job, an import, another person's save).
+		if othersCount > 0 {
+			return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
+		}
+	}
 
 	keyIDs := make([]string, 0, len(members))
 	keysByLocale := map[string][]string{}
@@ -504,6 +521,10 @@ func (api *editorCatAPI) undoOperation(r *http.Request, actor editorCatActor, pr
 			return nil, 0, err
 		}
 		target.restoredFromRevisionID = previousID
+		// Undo puts back an approval only for someone who could approve it now.
+		if !actor.canApproveLocale(member.targetLocale) {
+			target.status = unreviewedEditorCatRestoreStatus(target.status)
+		}
 		_, revisionID, err := applyEditorCatRestore(r.Context(), tx, actor, project, member.keyID, member.targetLocale, *before, target, undoID)
 		if err != nil {
 			return nil, 0, err
@@ -522,6 +543,15 @@ func (api *editorCatAPI) undoOperation(r *http.Request, actor editorCatActor, pr
 		"skippedChangedCount": skippedChanged,
 		"skippedLockedCount":  skippedLocked,
 	}, 200, nil
+}
+
+// unreviewedEditorCatRestoreStatus turns a restored review decision back into a translation
+// waiting for review.
+func unreviewedEditorCatRestoreStatus(status string) string {
+	if status == "approved" || status == "rejected" {
+		return "needs_review"
+	}
+	return status
 }
 
 // restoreOrigin is the origin a restore writes: the restored version's own. An undo back to no

@@ -121,7 +121,7 @@ func (api *editorCatAPI) searchConcordanceMemory(r *http.Request, actor editorCa
 			return nil, err
 		}
 		match.CanEdit = true
-		match.CanDelete = true
+		match.CanDelete = actor.canWriteMemories()
 		match.SegmentRef = &editorCatTmSegmentRef{Kind: "native", MemoryID: memoryID, EntryID: match.ID}
 		matches = append(matches, match)
 	}

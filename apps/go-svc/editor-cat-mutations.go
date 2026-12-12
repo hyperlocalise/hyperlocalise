@@ -462,6 +462,9 @@ func (api *editorCatAPI) saveTranslation(r *http.Request, actor editorCatActor, 
 				return nil, 0, err
 			}
 		}
+		if err = editorCatRejectMustFix(qaPolicy, validation); err != nil {
+			return nil, 0, err
+		}
 		qaCheck := runEditorCatQaCheck(editorCatQaCheckInput{
 			validation: validation,
 			policy:     qaPolicy,
@@ -633,6 +636,12 @@ func (api *editorCatAPI) updateTranslationStatus(r *http.Request, actor editorCa
 	validation, err := loadEditorCatValidationInput(r.Context(), tx, actor.organizationID, project.ID, keyID, trimEditorCat(body.SourcePath), text, trimEditorCat(body.TargetLocale))
 	if err != nil {
 		return nil, 0, err
+	}
+	// Approving needs the text to pass the must-fix checks, whoever saved it.
+	if status == "approved" {
+		if err = editorCatRejectMustFix(qaPolicy, validation); err != nil {
+			return nil, 0, err
+		}
 	}
 	if _, err = recordEditorCatRevision(r.Context(), tx, actor.organizationID, editorCatRevisionWrite{
 		translationID: id,
@@ -829,7 +838,7 @@ func (api *editorCatAPI) resolveComment(r *http.Request, actor editorCatActor, p
 }
 
 func (api *editorCatAPI) setHidden(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
-	if !actor.canEdit() {
+	if !actor.canManageSegments() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := requireNativeEditorCat(project); err != nil {
@@ -908,7 +917,7 @@ func deleteEditorCatSegmentLocks(ctx context.Context, tx pgx.Tx, organizationID,
 }
 
 func (api *editorCatAPI) setLocked(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
-	if !actor.canEdit() {
+	if !actor.canManageSegments() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	var body struct {
@@ -982,7 +991,7 @@ func (api *editorCatAPI) setLocked(r *http.Request, actor editorCatActor, projec
 }
 
 func (api *editorCatAPI) setMaxLength(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
-	if !actor.canEdit() {
+	if !actor.canManageSegments() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := requireNativeEditorCat(project); err != nil {
@@ -1133,6 +1142,9 @@ func (api *editorCatAPI) updateImageStatus(r *http.Request, actor editorCatActor
 	}
 	sourcePath := trimEditorCat(body.SourcePath)
 	targetLocale := trimEditorCat(body.TargetLocale)
+	if (body.Status == "approved" || body.Status == "rejected") && !actor.canApproveLocale(targetLocale) {
+		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
+	}
 	if err := api.rejectProtectedBranchQuery(r, project.ID); err != nil {
 		return nil, 0, err
 	}

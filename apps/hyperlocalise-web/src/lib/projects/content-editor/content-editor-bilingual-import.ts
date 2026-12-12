@@ -32,6 +32,14 @@ export type CatBilingualImportCounts = {
   tagMismatch: number;
   /** The first of those rows' keys, at most `maxReportedTagMismatchKeys`. */
   tagMismatchKeys: string[];
+  /** Rows skipped because their string is hidden, counted in `skipped`. */
+  hidden?: number;
+  /** Rows skipped because their string is locked in this language, counted in `skipped`. */
+  locked?: number;
+  /** Rows skipped because their text equals the source text, counted in `skipped`. */
+  equalToSource?: number;
+  /** Rows that would have replaced an approved translation, counted in `skipped`. */
+  keptApproved?: number;
 };
 
 /** How many tag-mismatched keys an import result lists. */

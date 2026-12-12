@@ -14,7 +14,10 @@ import "server-only";
 
 import { enqueueFileTranslationsImportedActivity } from "@/lib/activity-log/file-segment-events";
 import type { TranslationImportStatus } from "@/lib/projects/files/translation-file-import-state-schema";
-import { importApprovedProjectTranslationsFromEntries } from "@/lib/projects/translations/project-translation-service";
+import {
+  importApprovedProjectTranslationsFromEntries,
+  type ImportProtections,
+} from "@/lib/projects/translations/project-translation-service";
 
 import {
   groupCatBilingualImportEntries,
@@ -35,8 +38,10 @@ export async function importCatBilingualRows(input: {
   actorUserId?: string | null;
   /** Native version branch; the default branch when omitted. */
   branchName?: string | null;
-  /** What the import does with each row; only changed rows are approved when omitted. */
+  /** What the import does with each row; changed rows go to review when omitted. */
   status?: TranslationImportStatus;
+  /** What the import may change; a person's upload always sets this. */
+  protections?: ImportProtections;
 }): Promise<CatBilingualImportCounts> {
   if (input.rows.length > maxCatFilteredExportSegments) {
     throw new Error("too many rows");
@@ -54,6 +59,7 @@ export async function importCatBilingualRows(input: {
   let skipped = grouped.skipped;
   let tagMismatch = 0;
   const tagMismatchKeys: string[] = [];
+  const protectedCounts = { hidden: 0, locked: 0, equalToSource: 0, keptApproved: 0 };
 
   for (const [sourcePath, entries] of grouped.entriesByPath) {
     const result = await importApprovedProjectTranslationsFromEntries({
@@ -64,10 +70,15 @@ export async function importCatBilingualRows(input: {
       entries,
       actorUserId: input.actorUserId ?? null,
       branchName: input.branchName,
-      status: input.status ?? "approve_changed",
+      status: input.status ?? "needs_review",
       // A translation whose inline tags differ from the source would never reach the file.
       requireMatchingInlineTags: true,
+      ...(input.protections ? { protections: input.protections } : {}),
     });
+    protectedCounts.hidden += result.hidden ?? 0;
+    protectedCounts.locked += result.locked ?? 0;
+    protectedCounts.equalToSource += result.equalToSource ?? 0;
+    protectedCounts.keptApproved += result.keptApproved ?? 0;
     matched += result.matched;
     imported += result.imported;
     unchanged += result.unchanged;
@@ -99,5 +110,6 @@ export async function importCatBilingualRows(input: {
     files: grouped.entriesByPath.size,
     tagMismatch,
     tagMismatchKeys,
+    ...(input.protections ? protectedCounts : {}),
   };
 }

@@ -129,6 +129,8 @@ export interface ContentEditorFileContext {
   targetLocale: string;
   providerKind: string | null;
   canEditTranslations: boolean;
+  /** False when the person may edit but not approve. Missing means approving follows editing. */
+  canApproveTranslations?: boolean;
   canAddComments: boolean;
   truncated?: boolean;
   teamGlossaries?: { id: string; name: string; teamId: string }[];

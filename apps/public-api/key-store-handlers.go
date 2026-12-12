@@ -140,13 +140,8 @@ func (s apiServer) reviewTranslations(w http.ResponseWriter, r *http.Request, ch
 	if !ok {
 		return
 	}
-	// As in the app, approving is a review decision; sending back to review is an edit anyone
-	// who edits translations may make.
-	permission := "strings:write"
-	if change == reviewApprove {
-		permission = "translations:approve"
-	}
-	p, ok := s.authenticateWithStore(w, r, permission)
+	// Approving and taking an approval back are both review decisions.
+	p, ok := s.authenticateWithStore(w, r, "translations:approve")
 	if !ok {
 		return
 	}

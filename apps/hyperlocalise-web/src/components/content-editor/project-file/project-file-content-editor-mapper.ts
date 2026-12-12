@@ -274,6 +274,9 @@ function fileContextFor(
     targetLocale: contentEditorFile.targetLocale,
     providerKind,
     canEditTranslations: contentEditorFile.canEditTranslations,
+    ...(contentEditorFile.canApproveTranslations === false
+      ? { canApproveTranslations: false }
+      : {}),
     canAddComments: Boolean(contentEditorFile.canEditTranslations),
     truncated: contentEditorFile.truncated,
     teamGlossaries: contentEditorFile.teamGlossaries ?? [],

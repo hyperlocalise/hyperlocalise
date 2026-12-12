@@ -66622,5 +66622,13 @@
   "zztNzAuBoJ": {
     "defaultMessage": "Enabled",
     "description": "Screen reader label for the repository enabled checkbox column"
+  },
+  "iFy5aFSPQZ": {
+    "defaultMessage": "Translation Memory Entries Deleted",
+    "description": "Activity log event type label for deleting translation memory entries"
+  },
+  "qjmszbKIig": {
+    "defaultMessage": "deleted translation memory entries",
+    "description": "Action for deleting entries from a translation memory"
   }
 }

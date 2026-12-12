@@ -6,6 +6,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/qaenforce"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 )
 
@@ -170,6 +171,28 @@ func (record revisionQaCheck) qaActivityFields(payload map[string]any) {
 	if record.Overridden {
 		payload["qaOverridden"] = true
 	}
+}
+
+// editorCatRejectMustFix refuses a translation that fails a check the project's QA policy makes
+// must fix. The editor stops these before saving; this holds every other client to the same rule.
+func editorCatRejectMustFix(policy []byte, input editorCatValidationInput) error {
+	limit := 0
+	if input.maxLength != nil && *input.maxLength > 0 {
+		limit = *input.maxLength
+	}
+	violations := qaenforce.Check(policy, segmentvalidate.Request{
+		SourceText:          input.sourceText,
+		TargetText:          input.targetText,
+		SourcePath:          input.sourcePath,
+		MaxLength:           limit,
+		TargetLocale:        input.targetLocale,
+		MessageFormat:       segmentvalidate.ParseMessageFormat(input.messageFormat),
+		PlaceholderPatterns: input.placeholderPatterns,
+	})
+	if len(violations) == 0 {
+		return nil
+	}
+	return editorCatFailure(422, "qa_must_fix_failed", input.sourcePath+": "+violations[0].Message)
 }
 
 // loadEditorCatValidationInput reads the key's source text and its file's validation settings.
