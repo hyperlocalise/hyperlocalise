@@ -67,6 +67,12 @@ type ConcordanceQuery = {
    */
   sourceContext?: MemoryUnitContext;
   limit?: number;
+  /**
+   * Also return memory entries pending review, flagged `needsReview`. Only the content editor
+   * sets this: a translator may reuse imported memory there, while AI translation, QA and
+   * pre-translation keep to approved entries.
+   */
+  includePendingReview?: boolean;
 };
 
 abstract class ConcordancePipeline<TAttached, TMatch> {
@@ -298,6 +304,9 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
 
     const memoryById = new Map(attached.map((memory) => [memory.id, memory]));
     const normalized = normalizeTranslationMemorySourceText(query.sourceText);
+    const matchableReviewStatuses: Array<"approved" | "pending"> = query.includePendingReview
+      ? ["approved", "pending"]
+      : ["approved"];
     const limit = query.limit ?? 10;
 
     const exactMatches = await db
@@ -311,6 +320,7 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
         provenance: schema.memoryEntries.provenance,
         contextKey: schema.memoryEntries.contextKey,
         externalKey: schema.memoryEntries.externalKey,
+        reviewStatus: schema.memoryEntries.reviewStatus,
         rank: sql<number>`1`.as("rank"),
       })
       .from(schema.memoryEntries)
@@ -320,7 +330,7 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
           eq(schema.memoryEntries.normalizedSourceText, normalized),
           eq(schema.memoryEntries.sourceLocale, query.sourceLocale),
           inArray(schema.memoryEntries.targetLocale, query.targetLocales),
-          eq(schema.memoryEntries.reviewStatus, "approved"),
+          inArray(schema.memoryEntries.reviewStatus, matchableReviewStatuses),
         ),
       )
       .limit(limit);
@@ -345,6 +355,7 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
                 provenance: schema.memoryEntries.provenance,
                 contextKey: schema.memoryEntries.contextKey,
                 externalKey: schema.memoryEntries.externalKey,
+                reviewStatus: schema.memoryEntries.reviewStatus,
                 rank: sql<number>`ts_rank(${schema.memoryEntries.searchVector}, to_tsquery('simple', ${tsQuery}))`.as(
                   "rank",
                 ),
@@ -355,7 +366,7 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
                   inArray(schema.memoryEntries.memoryId, searchableMemoryIds),
                   eq(schema.memoryEntries.sourceLocale, query.sourceLocale),
                   inArray(schema.memoryEntries.targetLocale, query.targetLocales),
-                  eq(schema.memoryEntries.reviewStatus, "approved"),
+                  inArray(schema.memoryEntries.reviewStatus, matchableReviewStatuses),
                   sql`${schema.memoryEntries.searchVector} @@ to_tsquery('simple', ${tsQuery})`,
                 ),
               )
@@ -372,9 +383,14 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
         ? IN_CONTEXT_MEMORY_MATCH_SCORE
         : score;
     };
+    // Equal scores rank an approved entry above one pending review.
     const scored = dbMatches
       .map((entry) => ({ ...entry, matchScore: scoreOf(entry) }))
-      .toSorted((left, right) => right.matchScore - left.matchScore);
+      .toSorted(
+        (left, right) =>
+          right.matchScore - left.matchScore ||
+          Number(left.reviewStatus !== "approved") - Number(right.reviewStatus !== "approved"),
+      );
 
     return scored.map((entry) => {
       const memory = memoryById.get(entry.memoryId);
@@ -392,6 +408,7 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
         providerKind: memory?.externalProviderKind ?? null,
         externalResourceId: memory?.externalMemoryId ?? null,
         externalSegmentId: entry.externalKey,
+        needsReview: entry.reviewStatus !== "approved",
       });
     });
   }

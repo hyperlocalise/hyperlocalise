@@ -261,8 +261,9 @@ func (api *editorCatAPI) recommendTranslation(r *http.Request, actor editorCatAc
 		if body.Context != nil {
 			context = strings.TrimSpace(*body.Context)
 		}
+		// The AI is grounded in approved memory only.
 		matches, err := api.searchConcordanceMemory(r, actor, project, sourceLocale, targetLocale, body.SourceText,
-			memoryinterchange.ContextKey(key, context))
+			memoryinterchange.ContextKey(key, context), false)
 		if err != nil {
 			return nil, 0, err
 		}

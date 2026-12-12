@@ -1057,6 +1057,43 @@ func TestEditorCatConcordanceCaseAndContext(t *testing.T) {
 	require.Equal(t, "Fermer", matches[0].TargetText)
 }
 
+// The editor offers pending entries as matches, flagged and after an approved one of the same
+// score, and never rejected ones.
+func TestEditorCatConcordanceFlagsPendingMatches(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	memoryID := scope.MustMemory(t, "", "Imported TM")
+	mustAttachMemory(t, scope, scope.ProjectID, memoryID)
+	for _, unit := range []struct{ target, status, context string }{
+		{"Payer", "pending", ""},
+		{"Régler", "approved", "checkout"},
+		{"Salaire", "rejected", "hr"},
+	} {
+		_, err := scope.Pool.Exec(t.Context(), `
+            insert into memory_entries (
+                memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text,
+                match_score, provenance, created_by_user_id, review_status, metadata
+            ) values ($1, 'en', 'fr', 'Pay', 'Pay', $2, 100, 'import', $3, $4,
+                case when $5::text = '' then '{}'::jsonb else jsonb_build_object('context', $5::text) end)`,
+			memoryID, unit.target, scope.UserID, unit.status, unit.context)
+		require.NoError(t, err)
+	}
+	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/concordance"),
+		`{"sourceLocale":"en","targetLocale":"fr","sourceText":"Pay"}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var body struct {
+		Concordance struct {
+			TranslationMemoryMatches []editorCatMemoryMatch `json:"translationMemoryMatches"`
+		} `json:"concordance"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	matches := body.Concordance.TranslationMemoryMatches
+	require.Len(t, matches, 2)
+	require.Equal(t, "Régler", matches[0].TargetText)
+	require.False(t, matches[0].NeedsReview)
+	require.Equal(t, "Payer", matches[1].TargetText)
+	require.True(t, matches[1].NeedsReview)
+}
+
 func TestEditorCatSetHidden(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "localization_manager")
 	fileID := mustEditorCatSourceFile(t, scope, "a.json")

@@ -196,8 +196,9 @@ func TestRecommendTranslationZero(t *testing.T) {
 		api := &editorCatAPI{pool: &scriptPool{steps: []dbStep{
 			{op: opQueryRow, scan: []any{"Checkout", "Selling shoes"}},
 			{op: opQuery, table: [][]any{{"g1", "Checkout", "Commander", false}}},
-			// id, memory, source, target, context key, memory name: the score is computed from the sources.
-			{op: opQuery, table: [][]any{{"e1", "m1", "Hello", "Bonjour", "", "Product"}}},
+			// id, memory, source, target, context key, memory name, needs review: the score is computed
+			// from the sources.
+			{op: opQuery, table: [][]any{{"e1", "m1", "Hello", "Bonjour", "", "Product", false}}},
 		}}}
 		text := &stubIrisText{reply: `{"suggestion":"Commander","reasoning":"Terme du glossaire."}`}
 		meter := &stubIrisMeter{features: true, tokens: true}

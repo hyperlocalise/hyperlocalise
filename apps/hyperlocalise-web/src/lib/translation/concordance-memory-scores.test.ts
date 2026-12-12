@@ -15,6 +15,7 @@ import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
 import { db, schema } from "@/lib/database/client";
+import { loadTranslationMemoryMatchesForContext } from "@/lib/translation/concordance";
 import { loadContentEditorSegmentConcordance } from "@/lib/translation/content-editor-core";
 import { normalizeTranslationMemorySourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
 
@@ -129,5 +130,85 @@ describe("content editor memory match scores", () => {
     );
     expect(match?.matchPercent).toBe(70);
     expect(match?.matchKind).toBe("fuzzy");
+  });
+});
+
+describe("content editor memory matches pending review", () => {
+  /** A memory with an approved and a pending translation of "Pay", and a rejected one. */
+  async function createProjectWithReviewStatuses() {
+    const { organization, project, user } = await projectFixture.createStoredProjectFixture();
+    const [memory] = await db
+      .insert(schema.memories)
+      .values({ organizationId: organization.id, createdByUserId: user.id, name: "Imported TM" })
+      .returning();
+    await db.insert(schema.projectMemories).values({
+      organizationId: organization.id,
+      projectId: project.id,
+      memoryId: memory!.id,
+    });
+    const units = [
+      { sourceText: "Pay", targetText: "Payer", reviewStatus: "pending" as const, context: "" },
+      {
+        sourceText: "Pay",
+        targetText: "Régler",
+        reviewStatus: "approved" as const,
+        context: "checkout",
+      },
+      {
+        sourceText: "Pay",
+        targetText: "Salaire",
+        reviewStatus: "rejected" as const,
+        context: "hr",
+      },
+    ];
+    await db.insert(schema.memoryEntries).values(
+      units.map((unit) => ({
+        memoryId: memory!.id,
+        sourceLocale: "en-US",
+        targetLocale: "fr-FR",
+        sourceText: unit.sourceText,
+        normalizedSourceText: normalizeTranslationMemorySourceText(unit.sourceText),
+        targetText: unit.targetText,
+        reviewStatus: unit.reviewStatus,
+        metadata: unit.context ? { context: unit.context } : {},
+      })),
+    );
+    return { organization, project };
+  }
+
+  it("shows pending entries flagged needsReview after approved ones, and never rejected ones", async () => {
+    const { organization, project } = await createProjectWithReviewStatuses();
+
+    const concordance = await loadContentEditorSegmentConcordance({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourceLocale: "en-US",
+      targetLocale: "fr-FR",
+      sourceText: "Pay",
+    });
+
+    expect(
+      concordance.translationMemoryMatches.map((match) => [
+        match.targetText,
+        match.needsReview ?? false,
+      ]),
+    ).toEqual([
+      ["Régler", false],
+      ["Payer", true],
+    ]);
+  });
+
+  it("keeps pending entries out of matches for AI translation context", async () => {
+    const { organization, project } = await createProjectWithReviewStatuses();
+
+    const matches = await loadTranslationMemoryMatchesForContext({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourceLocale: "en-US",
+      targetLocales: ["fr-FR"],
+      sourceText: "Pay",
+    });
+
+    expect(matches.map((match) => match.targetText)).toEqual(["Régler"]);
   });
 });

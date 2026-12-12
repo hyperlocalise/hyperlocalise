@@ -31,6 +31,8 @@ export type NormalizedTranslationMemoryMatch = {
   resourceId: string;
   externalResourceId: string | null;
   externalSegmentId: string | null;
+  /** The entry is pending review (not yet approved). Only the content editor asks for these. */
+  needsReview?: boolean;
 };
 
 export type ContextTranslationMemoryMatch = {
@@ -125,6 +127,7 @@ export function normalizeSyncedDatabaseTranslationMemoryMatch(input: {
   providerKind: ExternalTmsProviderKind | null;
   externalResourceId: string | null;
   externalSegmentId: string | null;
+  needsReview?: boolean;
 }): NormalizedTranslationMemoryMatch {
   return {
     id: input.id,
@@ -142,6 +145,7 @@ export function normalizeSyncedDatabaseTranslationMemoryMatch(input: {
     resourceId: input.memoryId,
     externalResourceId: input.externalResourceId,
     externalSegmentId: input.externalSegmentId,
+    ...(input.needsReview ? { needsReview: true } : {}),
   };
 }
 

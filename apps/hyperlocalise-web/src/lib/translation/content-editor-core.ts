@@ -263,6 +263,7 @@ function toCatTranslationMemoryMatch(
     matchPercent,
     matchKind: inferTmMatchKind(matchPercent, querySourceText, match.sourceText),
     contextLabel: match.memoryName,
+    ...(match.needsReview ? { needsReview: true } : {}),
     ...catTranslationMemorySegmentAccess(match),
   };
 }
@@ -504,6 +505,7 @@ export class ContentEditorConcordanceService {
         sourceText: input.sourceText,
         sourceContext: input.sourceContext,
         translationMemoryMatchResolution: defaultTranslationMemoryMatchResolution,
+        includePendingReview: true,
       }),
     ]);
 
