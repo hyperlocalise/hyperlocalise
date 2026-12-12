@@ -12,6 +12,7 @@
  */
 import type { IntlShape } from "@formatjs/intl";
 
+import { parseProjectIcon, type ProjectIcon } from "@/lib/projects/project-icon";
 import { sanitizeExternalUrl } from "@/lib/security/safe-external-url";
 
 import { projectListMessages } from "./project-list.messages";
@@ -51,6 +52,7 @@ export type ApiProject = {
   lastSyncErrorMessage?: string | null;
   openJobCount?: number;
   defaultJobTemplateId?: string | null;
+  icon?: unknown;
 };
 
 export type ProjectListRow = {
@@ -79,6 +81,8 @@ export type ProjectListRow = {
   openJobCount: number;
   /** The job template the create-job dialog preselects. Native projects only. */
   defaultJobTemplateId?: string | null;
+  /** The icon people picked; null shows one picked from the project ID. */
+  icon?: ProjectIcon | null;
 };
 
 /**
@@ -207,5 +211,6 @@ export function mapProjectToListRow(project: ApiProject, intl?: ProjectListIntl)
     lastSyncErrorMessage: project.lastSyncErrorMessage ?? null,
     openJobCount: project.openJobCount ?? 0,
     defaultJobTemplateId: project.defaultJobTemplateId ?? null,
+    icon: parseProjectIcon(project.icon),
   };
 }

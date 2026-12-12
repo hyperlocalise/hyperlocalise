@@ -66406,5 +66406,109 @@
   "8dG5A7zUii": {
     "defaultMessage": "{panel} hidden. Show it again from View.",
     "description": "Toast after a content editor panel was hidden"
+  },
+  "21x+AbdGxM": {
+    "defaultMessage": "Change project icon",
+    "description": "Accessible label for the button that opens the project icon picker"
+  },
+  "4Vx4gmiAzD": {
+    "defaultMessage": "Icons",
+    "description": "Project icon picker tab that lists icons"
+  },
+  "qEXg2zxnSt": {
+    "defaultMessage": "Emojis",
+    "description": "Project icon picker tab that lists emojis"
+  },
+  "CR73aFky7A": {
+    "defaultMessage": "Icon color",
+    "description": "Accessible label for the row of color swatches in the project icon picker"
+  },
+  "tSE0YNWyyq": {
+    "defaultMessage": "Search icons…",
+    "description": "Placeholder for the search field on the icons tab of the project icon picker"
+  },
+  "TEQiTvdaMq": {
+    "defaultMessage": "Search emojis…",
+    "description": "Placeholder for the search field on the emojis tab of the project icon picker"
+  },
+  "yYZqWCJgZt": {
+    "defaultMessage": "Nothing matches “{query}”",
+    "description": "Shown in the project icon picker when the search finds nothing"
+  },
+  "FVqOJDmnEa": {
+    "defaultMessage": "Reset to default",
+    "description": "Button in the project icon picker that removes the chosen icon so the project shows its automatic one again"
+  },
+  "5+FRGWB2Im": {
+    "defaultMessage": "Smileys & People",
+    "description": "Project icon picker category heading"
+  },
+  "BZ/ksJO6pq": {
+    "defaultMessage": "Animals & Nature",
+    "description": "Project icon picker category heading"
+  },
+  "lr18cFKv/o": {
+    "defaultMessage": "Food & Drink",
+    "description": "Project icon picker category heading"
+  },
+  "Ae23Wkj0sn": {
+    "defaultMessage": "Activity",
+    "description": "Project icon picker category heading"
+  },
+  "QgmPTjFvfK": {
+    "defaultMessage": "Travel & Places",
+    "description": "Project icon picker category heading"
+  },
+  "MFGOpEQQzt": {
+    "defaultMessage": "Objects",
+    "description": "Project icon picker category heading"
+  },
+  "Hpg6pInJpR": {
+    "defaultMessage": "Symbols",
+    "description": "Project icon picker category heading"
+  },
+  "nQBffM9w0S": {
+    "defaultMessage": "Rose",
+    "description": "Name of a pastel pink-red color for project icons"
+  },
+  "Qc/9BVCKjZ": {
+    "defaultMessage": "Peach",
+    "description": "Name of a pastel orange color for project icons"
+  },
+  "v3XiHz+qld": {
+    "defaultMessage": "Butter",
+    "description": "Name of a pastel yellow color for project icons"
+  },
+  "cuQXt1v+SI": {
+    "defaultMessage": "Mint",
+    "description": "Name of a pastel green color for project icons"
+  },
+  "7xsaihN6pq": {
+    "defaultMessage": "Sage",
+    "description": "Name of a pastel olive green color for project icons"
+  },
+  "72MWl4mnCZ": {
+    "defaultMessage": "Sky",
+    "description": "Name of a pastel light blue color for project icons"
+  },
+  "UCtvfhcVsh": {
+    "defaultMessage": "Periwinkle",
+    "description": "Name of a pastel blue-violet color for project icons"
+  },
+  "ZB29dkPd3K": {
+    "defaultMessage": "Lavender",
+    "description": "Name of a pastel purple color for project icons"
+  },
+  "BLCRCaKX+g": {
+    "defaultMessage": "Blush",
+    "description": "Name of a pastel pink color for project icons"
+  },
+  "S3K61/UB4B": {
+    "defaultMessage": "Stone",
+    "description": "Name of a pastel warm gray color for project icons"
+  },
+  "GM/oN4NtYy": {
+    "defaultMessage": "Couldn't save the project icon",
+    "description": "Toast when saving the project icon picked in project settings fails"
   }
 }

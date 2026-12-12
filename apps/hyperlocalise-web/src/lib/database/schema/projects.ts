@@ -184,6 +184,11 @@ export const projects = pgTable(
       .notNull()
       .default(false),
     qaScanLastRunAt: timestamp("qa_scan_last_run_at", { withTimezone: true }),
+    /**
+     * The icon people picked for the project: an icon or an emoji on a pastel color. Null shows
+     * one picked from the project ID. See `lib/projects/project-icon.ts`.
+     */
+    icon: jsonb("icon").$type<import("@/lib/projects/project-icon").ProjectIcon>(),
     // When the project record was first created.
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     // When project metadata was last changed.

@@ -12,6 +12,7 @@
  */
 import type { RepositorySourceFileImportSettings } from "@/lib/projects/files/source-file-import-settings-schema";
 import type { PretranslationPolicy } from "@/lib/projects/pretranslation-policy";
+import type { ProjectIcon } from "@/lib/projects/project-icon";
 
 export type GoSvcQueryValue = string | number | boolean | null | undefined;
 export type GoSvcQuery = Record<string, GoSvcQueryValue | readonly GoSvcQueryValue[]>;
@@ -803,6 +804,8 @@ export type ProjectRecord = {
   openJobCount: number;
   /** The job template the create-job dialog preselects. Null for none. */
   defaultJobTemplateId?: string | null;
+  /** The icon people picked. Null shows one picked from the project ID. */
+  icon?: ProjectIcon | null;
 } & GoSvcRecord;
 
 export type CreateProjectBody = {
@@ -859,6 +862,8 @@ export type UpdateProjectBody = {
   identifier?: string;
   /** An active job template of the workspace, or null to clear it. */
   defaultJobTemplateId?: string | null;
+  /** The project icon, or null to go back to the one picked from the project ID. */
+  icon?: ProjectIcon | null;
 };
 
 export type ProjectLocaleProgressCounts = {
