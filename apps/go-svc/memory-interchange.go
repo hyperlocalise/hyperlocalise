@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	editor_export "github.com/hyperlocalise/hyperlocalise/internal/i18n/editor-export"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -28,6 +27,19 @@ type memoryImportPayload struct {
 	MaxUnits       *int    `json:"maxUnits"`
 	SourceFilename *string `json:"sourceFilename"`
 	SourceByteSize *int    `json:"sourceByteSize"`
+	// ReviewStatus is the status imported entries get: pending (default) or approved.
+	ReviewStatus *string `json:"reviewStatus"`
+	// ConflictMode is add (default: keep existing entries) or overwrite.
+	ConflictMode *string `json:"conflictMode"`
+}
+
+// importOptions validates the payload's review status and conflict mode.
+func (payload memoryImportPayload) importOptions() (memoryinterchange.ImportOptions, error) {
+	options, err := memoryinterchange.ParseImportOptions(stringOrEmpty(payload.ReviewStatus), stringOrEmpty(payload.ConflictMode))
+	if err != nil {
+		return memoryinterchange.ImportOptions{}, memoryFailure(400, "invalid_memory_import_options", err.Error())
+	}
+	return options, nil
 }
 
 type memoryPromotePayload struct {
@@ -46,6 +58,7 @@ type memoryImportCandidate struct {
 	ExternalKey  *string
 	UnitIndex    int
 	Tuid         *string
+	Parsed       memoryinterchange.Candidate
 }
 
 type memoryImportIssue struct {
@@ -66,31 +79,23 @@ func (api *memoryAPI) exportMemoryEntries(r *http.Request, m memoryRecord) (any,
 	}
 	sourceLocale := strings.ReplaceAll(trimMemoryInput(r.URL.Query().Get("sourceLocale")), "_", "-")
 	targetLocale := strings.ReplaceAll(trimMemoryInput(r.URL.Query().Get("targetLocale")), "_", "-")
-	where := `memory_id=$1`
-	args := []any{m.ID}
-	if sourceLocale != "" {
-		args = append(args, sourceLocale)
-		where += ` and source_locale=$` + strconv.Itoa(len(args))
+	reviewStatus, err := memoryinterchange.ParseExportReviewStatus(r.URL.Query().Get("reviewStatus"))
+	if err != nil {
+		return nil, 0, invalidMemory()
 	}
-	if targetLocale != "" {
-		args = append(args, targetLocale)
-		where += ` and target_locale=$` + strconv.Itoa(len(args))
-	}
-	rows, err := api.pool.Query(r.Context(), `select source_locale, target_locale, source_text, target_text, match_score, external_key from memory_entries where `+where+` order by created_at asc, id asc`, args...)
+	query, args := memoryinterchange.ExportQuery(m.ID, memoryinterchange.ExportFilter{
+		SourceLocale: sourceLocale, TargetLocale: targetLocale, ReviewStatus: reviewStatus,
+	})
+	rows, err := api.pool.Query(r.Context(), query, args...)
 	if err != nil {
 		return nil, 0, err
 	}
 	defer rows.Close()
-	type exportRow struct {
-		sourceLocale, targetLocale, sourceText, targetText string
-		matchScore                                         int
-		externalKey                                        *string
-	}
-	entries := []exportRow{}
+	entries := []memoryinterchange.Candidate{}
 	for rows.Next() {
-		var row exportRow
-		if err := rows.Scan(&row.sourceLocale, &row.targetLocale, &row.sourceText, &row.targetText, &row.matchScore, &row.externalKey); err != nil {
-			return nil, 0, err
+		row, scanErr := memoryinterchange.ScanExportRow(rows)
+		if scanErr != nil {
+			return nil, 0, scanErr
 		}
 		entries = append(entries, row)
 	}
@@ -108,28 +113,17 @@ func (api *memoryAPI) exportMemoryEntries(r *http.Request, m memoryRecord) (any,
 		w.UseCRLF = true
 		for _, row := range entries {
 			_ = w.Write([]string{
-				escapeGlossaryCSVFormula(row.sourceLocale),
-				escapeGlossaryCSVFormula(row.targetLocale),
-				escapeGlossaryCSVFormula(row.sourceText),
-				escapeGlossaryCSVFormula(row.targetText),
-				strconv.Itoa(row.matchScore),
+				escapeGlossaryCSVFormula(row.SourceLocale),
+				escapeGlossaryCSVFormula(row.TargetLocale),
+				escapeGlossaryCSVFormula(row.SourceText),
+				escapeGlossaryCSVFormula(row.TargetText),
+				strconv.Itoa(row.MatchScore),
 			})
 		}
 		w.Flush()
 		return interchangeDownload{contentType: "text/csv; charset=utf-8", filename: slug + ".csv", body: buf.Bytes()}, 200, w.Error()
 	}
-	editorRows := make([]editor_export.Row, 0, len(entries))
-	for i, row := range entries {
-		key := strconv.Itoa(i + 1)
-		if row.externalKey != nil && *row.externalKey != "" {
-			key = *row.externalKey
-		}
-		editorRows = append(editorRows, editor_export.Row{
-			Key: key, SourceLocale: row.sourceLocale, TargetLocale: row.targetLocale,
-			SourceText: row.sourceText, TargetText: row.targetText,
-		})
-	}
-	body := editor_export.SerializeTMX(editorRows)
+	body := memoryinterchange.SerializeTMX(entries)
 	return interchangeDownload{contentType: "application/x-tmx+xml; charset=utf-8", filename: slug + ".tmx", body: body}, 200, nil
 }
 
@@ -138,7 +132,11 @@ func (api *memoryAPI) importMemoryEntries(r *http.Request, actor memoryActor, m 
 		return nil, 0, err
 	}
 	var payload memoryImportPayload
-	if err := readMemoryBody(r, []string{"format", "content", "attemptId", "dryRun", "mode", "maxUnits", "sourceFilename", "sourceByteSize"}, &payload); err != nil {
+	if err := readMemoryBody(r, []string{"format", "content", "attemptId", "dryRun", "mode", "maxUnits", "sourceFilename", "sourceByteSize", "reviewStatus", "conflictMode"}, &payload); err != nil {
+		return nil, 0, err
+	}
+	importOptions, err := payload.importOptions()
+	if err != nil {
 		return nil, 0, err
 	}
 	if strings.TrimSpace(payload.AttemptID) != "" {
@@ -184,6 +182,8 @@ func (api *memoryAPI) importMemoryEntries(r *http.Request, actor memoryActor, m 
 	var createdEntries []memoryEntryRecord
 	for _, candidate := range candidates {
 		normalized := normalizeMemorySourceText(candidate.SourceText)
+		reviewStatus := importOptions.StatusFor(candidate.Parsed)
+		metadata := memoryinterchange.ImportMetadataJSON(candidate.Parsed)
 		var existingID string
 		err := db.QueryRow(ctx, `select id from memory_entries where memory_id=$1 and source_locale=$2 and target_locale=$3 and normalized_source_text=$4`, m.ID, candidate.SourceLocale, candidate.TargetLocale, normalized).Scan(&existingID)
 		action := "create"
@@ -192,17 +192,23 @@ func (api *memoryAPI) importMemoryEntries(r *http.Request, actor memoryActor, m 
 		} else if !errorsIsNoRows(err) {
 			return nil, 0, err
 		}
+		if action == "update" && !importOptions.Overwrite() {
+			// Add mode keeps the existing entry.
+			skipped++
+			continue
+		}
 		if action == "create" {
-			entry, insertErr := scanMemoryEntry(db.QueryRow(ctx, `insert into memory_entries as e (memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text, match_score, provenance, created_by_user_id, import_batch_id, external_key) values ($1,$2,$3,$4,$5,$6,$7,'import',$8,$9,$10) returning `+memoryEntryColumns,
-				m.ID, candidate.SourceLocale, candidate.TargetLocale, candidate.SourceText, normalized, candidate.TargetText, candidate.MatchScore, actor.userID, batchID, candidate.ExternalKey))
+			entry, insertErr := scanMemoryEntry(db.QueryRow(ctx, `insert into memory_entries as e (memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text, match_score, provenance, created_by_user_id, import_batch_id, external_key, review_status, reviewed_by_user_id, reviewed_at, metadata) values ($1,$2,$3,$4,$5,$6,$7,'import',$8,$9,$10,$11,case when $11='approved' then $8::uuid end,case when $11='approved' then now() end,$12::jsonb) returning `+memoryEntryColumns,
+				m.ID, candidate.SourceLocale, candidate.TargetLocale, candidate.SourceText, normalized, candidate.TargetText, candidate.MatchScore, actor.userID, batchID, candidate.ExternalKey, reviewStatus, metadata))
 			if insertErr != nil {
 				return nil, 0, insertErr
 			}
 			createdEntries = append(createdEntries, entry)
 			created++
 		} else {
-			_, updateErr := db.Exec(ctx, `update memory_entries set target_text=$5, match_score=$6, provenance='import', modified_by_user_id=$7, import_batch_id=$8, external_key=coalesce($9,external_key), version=version+1, updated_at=now() where id=$1 and memory_id=$2`,
-				existingID, m.ID, candidate.SourceLocale, candidate.TargetLocale, candidate.TargetText, candidate.MatchScore, actor.userID, batchID, candidate.ExternalKey)
+			// New text has not been reviewed: reset the status instead of keeping it.
+			_, updateErr := db.Exec(ctx, `update memory_entries set target_text=$5, match_score=$6, provenance='import', modified_by_user_id=$7, import_batch_id=$8, external_key=coalesce($9,external_key), review_status=$10, reviewed_by_user_id=case when $10='approved' then $7::uuid end, reviewed_at=case when $10='approved' then now() end, metadata=coalesce(metadata,'{}'::jsonb) || $11::jsonb, version=version+1, updated_at=now() where id=$1 and memory_id=$2 and source_locale=$3 and target_locale=$4`,
+				existingID, m.ID, candidate.SourceLocale, candidate.TargetLocale, candidate.TargetText, candidate.MatchScore, actor.userID, batchID, candidate.ExternalKey, reviewStatus, metadata)
 			if updateErr != nil {
 				return nil, 0, updateErr
 			}
@@ -214,7 +220,7 @@ func (api *memoryAPI) importMemoryEntries(r *http.Request, actor memoryActor, m 
 		"skipped": skipped, "warned": warned, "failed": failed, "issues": issues,
 		"headerSrclang": headerSrclang, "truncatedIssues": false,
 	}
-	attemptID, persistErr := api.persistMemoryImportAttempt(ctx, db, actor, m, payload, format, report, issues, headerSrclang)
+	attemptID, persistErr := api.persistMemoryImportAttempt(ctx, db, actor, m, payload, format, report, issues, headerSrclang, importOptions)
 	if persistErr != nil {
 		return nil, 0, persistErr
 	}
@@ -245,7 +251,7 @@ func parseMemoryImport(format, content string) ([]memoryImportCandidate, []memor
 		candidates = append(candidates, memoryImportCandidate{
 			SourceLocale: row.SourceLocale, TargetLocale: row.TargetLocale,
 			SourceText: row.SourceText, TargetText: row.TargetText, MatchScore: row.MatchScore,
-			ExternalKey: row.ExternalKey, UnitIndex: row.UnitIndex, Tuid: row.Tuid,
+			ExternalKey: row.ExternalKey, UnitIndex: row.UnitIndex, Tuid: row.Tuid, Parsed: row,
 		})
 	}
 	return candidates, outIssues, header
@@ -258,8 +264,8 @@ func memoryImportAttemptStatus(report map[string]any) string {
 	return "completed"
 }
 
-func (api *memoryAPI) persistMemoryImportAttempt(ctx context.Context, db dictionaryDB, actor memoryActor, m memoryRecord, payload memoryImportPayload, format string, report map[string]any, issues []memoryImportIssue, headerSrclang *string) (string, error) {
-	options, _ := json.Marshal(map[string]any{})
+func (api *memoryAPI) persistMemoryImportAttempt(ctx context.Context, db dictionaryDB, actor memoryActor, m memoryRecord, payload memoryImportPayload, format string, report map[string]any, issues []memoryImportIssue, headerSrclang *string, importOptions memoryinterchange.ImportOptions) (string, error) {
+	options, _ := json.Marshal(map[string]any{"reviewStatus": importOptions.ReviewStatus, "conflictMode": importOptions.ConflictMode})
 	counts, _ := json.Marshal(report)
 	sum := sha256.Sum256([]byte(payload.Content))
 	sha := hex.EncodeToString(sum[:])

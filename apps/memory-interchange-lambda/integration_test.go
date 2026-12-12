@@ -442,3 +442,159 @@ func TestHandleProcessesMessagesEndToEnd(t *testing.T) {
 	require.Equal(t, "failed", f.state(t, failingID).Status)
 	require.Equal(t, 2, f.entryCount(t))
 }
+
+type entryReview struct {
+	Status     string
+	Target     string
+	ReviewedBy *string
+	Metadata   map[string]any
+}
+
+func (f memoryFixture) entryReview(t *testing.T, source string) entryReview {
+	t.Helper()
+	var entry entryReview
+	var metadata []byte
+	require.NoError(t, f.pool.QueryRow(t.Context(), `select review_status, target_text, reviewed_by_user_id::text, metadata from memory_entries where memory_id=$1 and source_text=$2`, f.memoryID, source).
+		Scan(&entry.Status, &entry.Target, &entry.ReviewedBy, &metadata))
+	require.NoError(t, json.Unmarshal(metadata, &entry.Metadata))
+	return entry
+}
+
+func TestMemoryImportDefaultsToPendingReview(t *testing.T) {
+	f := newMemoryFixture(t)
+	attemptID := f.importFile(t, "apply", "tmx", tmxDocument(tmxUnit("u1", "Discount", "Giảm giá")), `{}`)
+	require.NoError(t, f.run(t, attemptID, "import"))
+	entry := f.entryReview(t, "Discount")
+	require.Equal(t, "pending", entry.Status)
+	require.Nil(t, entry.ReviewedBy)
+
+	approvedID := f.importFile(t, "apply", "tmx", tmxDocument(tmxUnit("u2", "Cart", "Giỏ hàng")), `{"reviewStatus":"approved"}`)
+	require.NoError(t, f.run(t, approvedID, "import"))
+	entry = f.entryReview(t, "Cart")
+	require.Equal(t, "approved", entry.Status)
+	require.NotNil(t, entry.ReviewedBy)
+	require.Equal(t, f.userID, *entry.ReviewedBy)
+}
+
+func TestMemoryImportUnitStatusCanOnlyBeStricter(t *testing.T) {
+	f := newMemoryFixture(t)
+	unit := `<tu tuid="u1"><prop type="x-review-status">rejected</prop><tuv xml:lang="en"><seg>Discount</seg></tuv><tuv xml:lang="vi"><seg>Giảm giá</seg></tuv></tu>`
+	attemptID := f.importFile(t, "apply", "tmx", tmxDocument(unit), `{"reviewStatus":"approved"}`)
+	require.NoError(t, f.run(t, attemptID, "import"))
+	require.Equal(t, "rejected", f.entryReview(t, "Discount").Status)
+}
+
+func TestMemoryImportUpdateResetsReviewStatus(t *testing.T) {
+	f := newMemoryFixture(t)
+	firstID := f.importFile(t, "apply", "tmx", tmxDocument(tmxUnit("u1", "Discount", "Giảm giá")), `{"reviewStatus":"approved"}`)
+	require.NoError(t, f.run(t, firstID, "import"))
+	f.exec(t, `update memory_entries set review_status='rejected' where memory_id=$1`, f.memoryID)
+
+	secondID := f.importFile(t, "apply", "tmx", tmxDocument(tmxUnit("u1", "Discount", "Khuyến mãi")), `{}`)
+	require.NoError(t, f.run(t, secondID, "import"))
+	require.EqualValues(t, 1, f.state(t, secondID).Counts["updated"])
+	entry := f.entryReview(t, "Discount")
+	require.Equal(t, "Khuyến mãi", entry.Target)
+	require.Equal(t, "pending", entry.Status)
+	require.Nil(t, entry.ReviewedBy)
+}
+
+func TestMemoryImportConflictModes(t *testing.T) {
+	f := newMemoryFixture(t)
+	f.seedEntry(t, "en", "vi", "Discount", "Giảm giá")
+	other := []byte("source_locale,target_locale,source_text,target_text\nen,vi,Discount,Khuyến mãi\n")
+
+	// add (default) keeps the existing entry, even from another tool's newer file.
+	addID := f.importFile(t, "apply", "csv", other, `{}`)
+	require.NoError(t, f.run(t, addID, "import"))
+	require.EqualValues(t, 1, f.state(t, addID).Counts["skipped"])
+	require.Equal(t, "Giảm giá", f.entryReview(t, "Discount").Target)
+
+	// The preview counts what overwrite would do without writing.
+	previewID := f.importFile(t, "preview", "csv", other, `{"conflictMode":"overwrite"}`)
+	require.NoError(t, f.run(t, previewID, "import"))
+	require.EqualValues(t, 1, f.state(t, previewID).Counts["updated"])
+	require.Equal(t, "Giảm giá", f.entryReview(t, "Discount").Target)
+
+	overwriteID := f.importFile(t, "apply", "csv", other, `{"conflictMode":"overwrite"}`)
+	require.NoError(t, f.run(t, overwriteID, "import"))
+	require.EqualValues(t, 1, f.state(t, overwriteID).Counts["updated"])
+	entry := f.entryReview(t, "Discount")
+	require.Equal(t, "Khuyến mãi", entry.Target)
+	require.Equal(t, "pending", entry.Status)
+	require.Equal(t, 1, f.entryCount(t))
+}
+
+func TestMemoryImportRejectsInvalidOptions(t *testing.T) {
+	for _, options := range []string{`{"reviewStatus":"rejected"}`, `{"conflictMode":"merge"}`} {
+		f := newMemoryFixture(t)
+		attemptID := f.importFile(t, "apply", "csv", readFixture(t, "crowdin-two-column.csv"), options)
+		err := f.run(t, attemptID, "import")
+		require.True(t, isPermanentMemoryInterchangeFailure(err), options)
+		require.Zero(t, f.entryCount(t))
+	}
+}
+
+func TestMemoryImportKeepsTMXMetadata(t *testing.T) {
+	f := newMemoryFixture(t)
+	unit := `<tu tuid="u1" creationdate="20240102T030405Z" creationid="alice" changedate="20240203T040506Z" changeid="bob">` +
+		`<prop type="x-context">checkout.button</prop>` +
+		`<tuv xml:lang="en"><seg>Pay</seg></tuv><tuv xml:lang="vi"><seg>Thanh toán</seg></tuv></tu>`
+	attemptID := f.importFile(t, "apply", "tmx", tmxDocument(unit), `{"reviewStatus":"approved"}`)
+	require.NoError(t, f.run(t, attemptID, "import"))
+	require.Equal(t, map[string]any{
+		"context":           "checkout.button",
+		"externalCreatedAt": "2024-01-02T03:04:05Z",
+		"externalUpdatedAt": "2024-02-03T04:05:06Z",
+		"externalCreatedBy": "alice",
+		"externalUpdatedBy": "bob",
+	}, f.entryReview(t, "Pay").Metadata)
+
+	exportID := f.attempt(t, "export", "apply", "tmx", "", `{}`)
+	require.NoError(t, f.run(t, exportID, "export"))
+	body := f.readResult(t, *f.state(t, exportID).ResultKey)
+	require.Contains(t, body, `creationdate="20240102T030405Z" creationid="alice" changedate="20240203T040506Z" changeid="bob"`)
+	require.Contains(t, body, `<prop type="x-context">checkout.button</prop>`)
+}
+
+func TestMemoryExportDefaultsToApprovedEntries(t *testing.T) {
+	f := newMemoryFixture(t)
+	f.seedEntry(t, "en", "vi", "Discount", "Khuyến mãi")
+	f.seedEntry(t, "en", "vi", "Cart", "Giỏ hàng")
+	f.seedEntry(t, "en-US", "fr-FR", "Pay", "Payer")
+	f.exec(t, `update memory_entries set review_status='pending' where memory_id=$1 and source_text='Cart'`, f.memoryID)
+	f.exec(t, `update memory_entries set review_status='rejected' where memory_id=$1 and source_text='Pay'`, f.memoryID)
+
+	defaultID := f.attempt(t, "export", "apply", "tmx", "", `{}`)
+	require.NoError(t, f.run(t, defaultID, "export"))
+	state := f.state(t, defaultID)
+	require.EqualValues(t, 1, state.Counts["entries"])
+	body := f.readResult(t, *state.ResultKey)
+	require.Contains(t, body, "Khuyến mãi")
+	require.NotContains(t, body, "Giỏ hàng")
+	require.NotContains(t, body, "Payer")
+
+	allID := f.attempt(t, "export", "apply", "tmx", "", `{"reviewStatus":"all"}`)
+	require.NoError(t, f.run(t, allID, "export"))
+	body = f.readResult(t, *f.state(t, allID).ResultKey)
+	require.Contains(t, body, `<prop type="x-review-status">pending</prop>`)
+	require.Contains(t, body, `<prop type="x-review-status">rejected</prop>`)
+	// Units have different source locales, so the header says *all* and each unit names its own.
+	require.Contains(t, body, `srclang="*all*"`)
+	require.Contains(t, body, `srclang="en-US"`)
+
+	// Re-importing that export keeps drafts and rejected entries out of approved memory.
+	g := newMemoryFixture(t)
+	importID := g.importFile(t, "apply", "tmx", []byte(body), `{"reviewStatus":"approved"}`)
+	require.NoError(t, g.run(t, importID, "import"))
+	require.Equal(t, "approved", g.entryReview(t, "Discount").Status)
+	require.Equal(t, "pending", g.entryReview(t, "Cart").Status)
+	pay := g.entryReview(t, "Pay")
+	require.Equal(t, "rejected", pay.Status)
+	var sourceLocale string
+	require.NoError(t, g.pool.QueryRow(t.Context(), `select source_locale from memory_entries where memory_id=$1 and source_text='Pay'`, g.memoryID).Scan(&sourceLocale))
+	require.Equal(t, "en-US", sourceLocale)
+
+	invalidID := f.attempt(t, "export", "apply", "tmx", "", `{"reviewStatus":"draft"}`)
+	require.True(t, isPermanentMemoryInterchangeFailure(f.run(t, invalidID, "export")))
+}

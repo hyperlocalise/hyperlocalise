@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/authz"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 	"github.com/stretchr/testify/require"
 )
 
@@ -71,9 +72,16 @@ func TestMemoryExportRoute(t *testing.T) {
 	store := &fakeResourceStore{}
 	w := sendResource(t, resourcePrincipal(memoryReadScopes...), store, http.MethodGet, "/v1/translation-memories/mem-1/export?sourceLocale=en_US&targetLocale=fr", "")
 	require.Equal(t, http.StatusOK, w.Code)
-	require.Equal(t, memoryExportQuery{Format: "tmx", SourceLocale: "en-US", TargetLocale: "fr"}, store.memoryQuery)
+	require.Equal(t, memoryExportQuery{Format: "tmx", SourceLocale: "en-US", TargetLocale: "fr", ReviewStatus: "approved"}, store.memoryQuery)
 	require.Equal(t, "attachment; filename*=UTF-8''product.tmx", w.Header().Get("Content-Disposition"))
 	require.Equal(t, "<tmx/>", w.Body.String())
+
+	w = sendResource(t, resourcePrincipal(memoryReadScopes...), store, http.MethodGet, "/v1/translation-memories/mem-1/export?reviewStatus=all", "")
+	require.Equal(t, http.StatusOK, w.Code)
+	require.Empty(t, store.memoryQuery.ReviewStatus)
+
+	w = sendResource(t, resourcePrincipal(memoryReadScopes...), store, http.MethodGet, "/v1/translation-memories/mem-1/export?reviewStatus=draft", "")
+	require.Equal(t, http.StatusBadRequest, w.Code)
 
 	w = sendResource(t, resourcePrincipal(memoryReadScopes...), store, http.MethodGet, "/v1/translation-memories/mem-1/export?format=xlsx", "")
 	require.Equal(t, http.StatusBadRequest, w.Code)
@@ -88,7 +96,17 @@ func TestMemoryImportRoute(t *testing.T) {
 		store := &fakeResourceStore{}
 		w := sendResource(t, resourcePrincipal(memoryWriteScopes...), store, http.MethodPost, "/v1/translation-memories/mem-1/import", `{"format":"TMX","content":"<tmx/>","sourceFilename":"a.tmx"}`)
 		require.Equal(t, http.StatusCreated, w.Code, w.Body.String())
-		require.Equal(t, memoryImportInput{Format: "tmx", Content: "<tmx/>", SourceFilename: ptr("a.tmx")}, store.memoryImport)
+		require.Equal(t, memoryImportInput{
+			Format: "tmx", Content: "<tmx/>", SourceFilename: ptr("a.tmx"),
+			Options: memoryinterchange.ImportOptions{ReviewStatus: "pending", ConflictMode: "add"},
+		}, store.memoryImport)
+	})
+
+	t.Run("json body sets review status and conflict mode", func(t *testing.T) {
+		store := &fakeResourceStore{}
+		w := sendResource(t, resourcePrincipal(memoryWriteScopes...), store, http.MethodPost, "/v1/translation-memories/mem-1/import", `{"format":"tmx","content":"<tmx/>","reviewStatus":"approved","conflictMode":"overwrite"}`)
+		require.Equal(t, http.StatusCreated, w.Code, w.Body.String())
+		require.Equal(t, memoryinterchange.ImportOptions{ReviewStatus: "approved", ConflictMode: "overwrite"}, store.memoryImport.Options)
 	})
 
 	t.Run("multipart file takes format from its name", func(t *testing.T) {
@@ -108,10 +126,34 @@ func TestMemoryImportRoute(t *testing.T) {
 		require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
 		require.Equal(t, "csv", store.memoryImport.Format)
 		require.Equal(t, "product.csv", *store.memoryImport.SourceFilename)
+		require.Equal(t, memoryinterchange.DefaultImportOptions(), store.memoryImport.Options)
+	})
+
+	t.Run("multipart fields set review status and conflict mode", func(t *testing.T) {
+		store := &fakeResourceStore{}
+		var buf bytes.Buffer
+		form := multipart.NewWriter(&buf)
+		require.NoError(t, form.WriteField("reviewStatus", "approved"))
+		require.NoError(t, form.WriteField("conflictMode", "overwrite"))
+		part, err := form.CreateFormFile("file", "product.tmx")
+		require.NoError(t, err)
+		_, _ = part.Write([]byte("<tmx/>"))
+		require.NoError(t, form.Close())
+		h := newHandler(authFunc(func(context.Context, string) (principal, error) { return resourcePrincipal(memoryWriteScopes...), nil }), store)
+		r := httptest.NewRequest(http.MethodPost, "/v1/translation-memories/mem-1/import", &buf)
+		r.Header.Set("X-Api-Key", "hl_test")
+		r.Header.Set("Content-Type", form.FormDataContentType())
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, r)
+		require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+		require.Equal(t, memoryinterchange.ImportOptions{ReviewStatus: "approved", ConflictMode: "overwrite"}, store.memoryImport.Options)
 	})
 
 	t.Run("rejects invalid requests", func(t *testing.T) {
-		for _, body := range []string{`{"format":"xliff","content":"x"}`, `{"format":"tmx","content":"  "}`} {
+		for _, body := range []string{
+			`{"format":"xliff","content":"x"}`, `{"format":"tmx","content":"  "}`,
+			`{"format":"tmx","content":"x","reviewStatus":"rejected"}`, `{"format":"tmx","content":"x","conflictMode":"replace"}`,
+		} {
 			w := sendResource(t, resourcePrincipal(memoryWriteScopes...), &fakeResourceStore{}, http.MethodPost, "/v1/translation-memories/mem-1/import", body)
 			require.Equal(t, http.StatusBadRequest, w.Code, body)
 		}

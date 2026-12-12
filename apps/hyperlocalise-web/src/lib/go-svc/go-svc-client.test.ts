@@ -747,6 +747,36 @@ describe("GoSvcClient", () => {
     expect((fetchMock.mock.calls[1][1] as RequestInit).method).toBe("POST");
   });
 
+  it("sends memory import options and the export review status", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ attemptId: "attempt-1", status: "queued" }))
+      .mockResolvedValueOnce(Response.json({ attemptId: "export-1", status: "queued" }));
+    const client = clientWith(fetchMock);
+
+    await client.memory.entries.queueImport("acme", "memory-1", {
+      attemptId: "attempt-1",
+      mode: "preview",
+      reviewStatus: "approved",
+      conflictMode: "overwrite",
+    });
+    expect(JSON.parse((fetchMock.mock.calls[0][1] as RequestInit).body as string)).toEqual({
+      attemptId: "attempt-1",
+      mode: "preview",
+      reviewStatus: "approved",
+      conflictMode: "overwrite",
+    });
+
+    await client.memory.entries.createExport("acme", "memory-1", {
+      format: "tmx",
+      reviewStatus: "all",
+    });
+    const exportUrl = new URL(fetchMock.mock.calls[1][0] as string);
+    expect(exportUrl.pathname).toBe("/v1/orgs/acme/translation-memories/memory-1/entries/export");
+    expect(exportUrl.searchParams.get("reviewStatus")).toBe("all");
+    expect((fetchMock.mock.calls[1][1] as RequestInit).method).toBe("POST");
+  });
+
   it("cancels a stale memory import upload session", async () => {
     const fetchMock = vi
       .fn()

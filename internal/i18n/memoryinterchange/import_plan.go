@@ -28,12 +28,28 @@ func SourceLookupKey(sourceLocale, targetLocale, sourceText string) string {
 	return sourceLocale + "\x00" + targetLocale + "\x00" + NormalizeSourceText(sourceText)
 }
 
-// PlanImportActions mirrors planImportActions from the removed inline importer.
+// PlanImportActions plans an add-mode import. It mirrors planImportActions from the removed
+// inline importer.
 func PlanImportActions(
 	candidates []Candidate,
 	existingByExternalKey map[string]ExistingEntry,
 	existingBySourceKey map[string]ExistingEntry,
 ) []PlannedImport {
+	return PlanImportActionsWithMode(candidates, existingByExternalKey, existingBySourceKey, IMPORT_CONFLICT_MODE_ADD)
+}
+
+// PlanImportActionsWithMode plans an import. In add mode a unit whose source an existing entry
+// already holds is skipped, unless the unit's external key (TMX tuid) identifies that entry. In
+// overwrite mode the unit updates that entry instead. Either way, a source repeated within the
+// same file is imported once.
+func PlanImportActionsWithMode(
+	candidates []Candidate,
+	existingByExternalKey map[string]ExistingEntry,
+	existingBySourceKey map[string]ExistingEntry,
+	conflictMode string,
+) []PlannedImport {
+	overwrite := conflictMode == IMPORT_CONFLICT_MODE_OVERWRITE
+	overwritten := map[string]struct{}{}
 	planned := make([]PlannedImport, 0, len(candidates))
 	reservedExternal := make(map[string]struct{}, len(existingByExternalKey))
 	for key := range existingByExternalKey {
@@ -69,6 +85,19 @@ func PlanImportActions(
 			if candidate.ExternalKey != nil && *candidate.ExternalKey != "" && ownerID != "" && existing.ID != "" && existing.ID == ownerID && (existing.ExternalKey == nil || strings.TrimSpace(*existing.ExternalKey) == "") {
 				planned = append(planned, PlannedImport{Candidate: candidate, Action: ImportActionUpdate, ExistingID: existing.ID})
 				reservedExternal[*candidate.ExternalKey] = struct{}{}
+				continue
+			}
+			if overwrite && ownerID != "" && existing.ID == ownerID && !hasKey(overwritten, ownerID) {
+				overwritten[ownerID] = struct{}{}
+				if candidate.ExternalKey != nil && *candidate.ExternalKey != "" {
+					if existing.ExternalKey != nil && strings.TrimSpace(*existing.ExternalKey) != "" && *existing.ExternalKey != *candidate.ExternalKey {
+						// The entry already has another tool's key: keep it rather than re-keying.
+						candidate.ExternalKey = nil
+					} else {
+						reservedExternal[*candidate.ExternalKey] = struct{}{}
+					}
+				}
+				planned = append(planned, PlannedImport{Candidate: candidate, Action: ImportActionUpdate, ExistingID: existing.ID})
 				continue
 			}
 			planned = append(planned, PlannedImport{Candidate: candidate, Action: ImportActionSkip})
