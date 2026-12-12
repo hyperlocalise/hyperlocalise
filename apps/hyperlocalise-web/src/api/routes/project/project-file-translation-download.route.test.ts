@@ -620,18 +620,19 @@ describe("project file translation download route", () => {
     await expectFileUnavailable(response);
   });
 
-  it("refuses the download when the file writer finds translations whose key the file does not have", async () => {
+  it("downloads the file without translations whose key the file does not have", async () => {
     const fixture = await sourceFileFixture("locales/messages.csv");
     await storeSourceVersion(fixture, "locales/messages.csv", {
       contentType: "text/csv",
       content: "key,value\ngreeting,Hello\n",
     });
     await saveStringKeys(fixture, [{ key: "greeting", text: "Hello", translation: "Bonjour" }]);
-    renderTranslationFileMock.mockResolvedValue(renderedFile("key,value\ngreeting,Hello\n", 1));
+    renderTranslationFileMock.mockResolvedValue(renderedFile("key,value\ngreeting,Bonjour\n", 1));
 
     const response = await fixture.download();
 
-    await expectFileUnavailable(response);
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe("key,value\ngreeting,Bonjour\n");
   });
 
   it("refuses the download without calling the file writer for a source over its limit", async () => {

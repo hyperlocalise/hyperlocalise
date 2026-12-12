@@ -301,6 +301,38 @@ describe("publicTranslationRoutes", () => {
     );
   });
 
+  it("downloads the file when a string was added that the file does not have", async () => {
+    const { apiKey, project } = await createPublicApiFixture();
+    await allowAllPermissions(apiKey);
+    const sourcePath = "lang/nested.json";
+    await seedNestedJsonSource(project, sourcePath, NESTED_SOURCE);
+    // A string added through the API, after the upload, has no key in the stored file.
+    const [sourceFile] = await db
+      .select({ id: schema.repositorySourceFiles.id })
+      .from(schema.repositorySourceFiles)
+      .where(eq(schema.repositorySourceFiles.projectId, project.id));
+    await upsertProjectTranslationKeysFromEntries({
+      organizationId: project.organizationId,
+      projectId: project.id,
+      repositorySourceFileId: sourceFile!.id,
+      entries: [{ key: "added.later", text: "Added", context: null }],
+    });
+    await approveTranslation(project, "added.later", "Ajouté");
+    // The writer leaves the extra translation out and reports it.
+    renderTranslationFileMock.mockResolvedValue({
+      ...renderedFile(NESTED_RENDERED),
+      warningCount: 1,
+    });
+
+    const response = await client.api.v1.projects[":projectId"].translations.download.$get(
+      { param: { projectId: project.id }, query: { sourcePath, locale: "fr" } },
+      { headers: { "x-api-key": apiKey } },
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe(NESTED_RENDERED);
+  });
+
   it("returns 422 when the source file was not stored", async () => {
     const { apiKey, project } = await createPublicApiFixture();
     await allowAllPermissions(apiKey);

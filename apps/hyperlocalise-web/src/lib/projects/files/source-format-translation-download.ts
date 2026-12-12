@@ -305,12 +305,20 @@ export async function loadProjectSourceFormatTranslationDownload(input: {
     });
   }
 
-  // A translation that matches no key of the file means the file was read differently (an
-  // older CLI's key shapes), the template is not the version the keys were read from, or
-  // the string was added outside an upload (the public API); its translation would be
-  // missing from the file, so JSON is the safer download.
+  // A translation whose key the file does not have (a string added outside an upload, such
+  // as through the public API, or keys read from another version) is left out: the file
+  // holds only its own keys. The count is logged so a mismatch can be traced.
   if (rendered.value.unmatchedCount > 0) {
-    return fallBack("keys_not_matched", { unmatchedCount: rendered.value.unmatchedCount });
+    logger.info(
+      {
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        targetLocale: input.targetLocale,
+        format,
+        unmatchedCount: rendered.value.unmatchedCount,
+      },
+      "translations without a key in the source file were left out of the download",
+    );
   }
 
   return {

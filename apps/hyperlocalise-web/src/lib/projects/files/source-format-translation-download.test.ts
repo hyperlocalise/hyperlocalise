@@ -134,12 +134,15 @@ describe("loadProjectSourceFormatTranslationDownload", () => {
     },
   );
 
-  it("reports JSON unavailable when go-svc reports keys the file does not have", async () => {
+  it("writes the file, leaving out translations whose key the file does not have", async () => {
     mocks.selectResults = [[{ storedFileId: "stored_1" }], [{ sourceLocale: "en" }], []];
     mocks.render.mockResolvedValue({ blob: new Blob([NESTED_TARGET]), warningCount: 1 });
 
     const download = await loadProjectSourceFormatTranslationDownload(input("locales/en.json"));
 
-    expect(download).toEqual({ kind: "unavailable" });
+    expect(download).toMatchObject({ kind: "file" });
+    expect(new TextDecoder().decode((download as { content: Uint8Array }).content)).toBe(
+      NESTED_TARGET,
+    );
   });
 });
