@@ -72,6 +72,7 @@ import { ProjectNativeConnectCliPanel } from "./project-native-connect-cli-panel
 import { ProjectIssueColumnsSettings } from "./project-issue-columns-settings";
 import { ProjectContentEditorBehaviorSettings } from "./project-content-editor-behavior-settings";
 import { ProjectPretranslationSettings } from "./project-pretranslation-settings";
+import { ProjectPlaceholderPatternsSettings } from "./project-placeholder-patterns-settings";
 import { ProjectContentSyncPanel } from "./project-content-sync-panel";
 import { ProjectDefaultJobTemplateSettings } from "./project-default-job-template-settings";
 import { ProjectRepositoriesPanel } from "./project-repositories-panel";
@@ -794,6 +795,13 @@ export function ProjectSettingsPageContent({
                 projectId={projectId}
                 canManage={canManageCatBehavior}
               />
+              {metadataEditable ? (
+                <ProjectPlaceholderPatternsSettings
+                  organizationSlug={organizationSlug}
+                  projectId={projectId}
+                  canManage={canManageCatBehavior}
+                />
+              ) : null}
             </div>
           ) : null}
 

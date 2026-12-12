@@ -155,7 +155,8 @@ type KeySpec = {
 async function createJob(
   specs: KeySpec[],
   overwriteUnapproved = false,
-  placeholderPatterns: string[] = [],
+  /** The file's own patterns; null uses the project's. */
+  placeholderPatterns: string[] | null = null,
   pretranslation?: PretranslationOverride,
 ) {
   const { organization, project } = await projectFixture.createStoredProjectFixture();
@@ -1105,6 +1106,47 @@ describe("translateKeyBatch when things change mid-run", () => {
     await expect(readTranslation(job.ids.a!, "fr-FR")).resolves.toMatchObject({
       text: "Payez ⟦AMOUNT1⟧ maintenant",
     });
+  });
+
+  it("uses the project's custom placeholders for a file without its own", async () => {
+    const job = await createJob([{ key: "a", sourceText: "Pay ⟦AMOUNT1⟧ now" }]);
+    await db
+      .update(schema.projects)
+      .set({ placeholderPatterns: ["⟦[A-Z]+\\d+⟧"] })
+      .where(eq(schema.projects.id, job.projectId));
+    const plan = await planKeyTranslationJob({ jobId: job.jobId, projectId: job.projectId });
+    mocks.translateStringJob.mockResolvedValueOnce({
+      translations: [{ locale: "fr-FR", text: "Payez ⟦AMOUNT1⟧ maintenant" }],
+    });
+
+    const result = await translateKeyBatch(batchInput(job, plan!.plannedAt, [job.ids.a!]));
+
+    expect(result.translated).toEqual({ "fr-FR": 1 });
+    const [first] = mocks.translateStringJob.mock.calls.map(
+      ([call]) => call as { jobInput: { context?: string } },
+    );
+    expect(first!.jobInput.context).toContain("such as ⟦AMOUNT1⟧.");
+  });
+
+  it("ignores the project's custom placeholders for a file that turned them off", async () => {
+    const job = await createJob([{ key: "a", sourceText: "Pay ⟦AMOUNT1⟧ now" }], false, []);
+    await db
+      .update(schema.projects)
+      .set({ placeholderPatterns: ["⟦[A-Z]+\\d+⟧"] })
+      .where(eq(schema.projects.id, job.projectId));
+    const plan = await planKeyTranslationJob({ jobId: job.jobId, projectId: job.projectId });
+    mocks.translateStringJob.mockResolvedValueOnce({
+      translations: [{ locale: "fr-FR", text: "Payez maintenant" }],
+    });
+
+    const result = await translateKeyBatch(batchInput(job, plan!.plannedAt, [job.ids.a!]));
+
+    expect(result.translated).toEqual({ "fr-FR": 1 });
+    expect(mocks.translateStringJob).toHaveBeenCalledTimes(1);
+    const [first] = mocks.translateStringJob.mock.calls.map(
+      ([call]) => call as { jobInput: { context?: string } },
+    );
+    expect(first!.jobInput.context ?? "").not.toContain("⟦AMOUNT1⟧.");
   });
 
   it("makes no retry call once the job is cancelled", async () => {

@@ -176,7 +176,7 @@ func (record revisionQaCheck) qaActivityFields(payload map[string]any) {
 func loadEditorCatValidationInput(ctx context.Context, db dictionaryDB, organizationID, projectID, keyID, fallbackSourcePath, targetText, targetLocale string) (editorCatValidationInput, error) {
 	input := editorCatValidationInput{targetText: targetText, targetLocale: targetLocale}
 	err := db.QueryRow(ctx, `
-        select k.source_text, coalesce(f.source_path, $4), k.max_length, coalesce(f.message_format, 'auto'), f.placeholder_patterns
+        select k.source_text, coalesce(f.source_path, $4), k.max_length, coalesce(f.message_format, 'auto'), `+segmentvalidate.EffectivePlaceholderPatternsSQL("f.placeholder_patterns", "k.project_id")+`
         from project_translation_keys k
         left join repository_source_files f on f.id=k.repository_source_file_id
             and f.organization_id=k.organization_id and f.project_id=k.project_id

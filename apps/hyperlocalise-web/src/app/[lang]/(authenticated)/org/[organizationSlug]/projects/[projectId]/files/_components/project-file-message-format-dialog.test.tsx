@@ -88,7 +88,14 @@ describe("ProjectFileMessageFormatDialog", () => {
   });
 
   it("loads and saves placeholder format through the typed client", async () => {
-    apiMocks.get.mockResolvedValue(jsonResponse({ messageFormat: "icu" }));
+    apiMocks.get.mockResolvedValue(
+      jsonResponse({
+        messageFormat: "icu",
+        placeholderPatterns: [],
+        usesProjectPlaceholderPatterns: true,
+        projectPlaceholderPatterns: [],
+      }),
+    );
     apiMocks.patch.mockResolvedValue(jsonResponse({ messageFormat: "icu" }));
 
     renderDialog();
@@ -107,14 +114,19 @@ describe("ProjectFileMessageFormatDialog", () => {
     await waitFor(() => {
       expect(apiMocks.patch).toHaveBeenCalledWith({
         param: { organizationSlug: "acme", projectId: "project_1" },
-        json: { sourcePath: "locales/en.json", messageFormat: "icu", placeholderPatterns: [] },
+        json: { sourcePath: "locales/en.json", messageFormat: "icu", placeholderPatterns: null },
       });
     });
   });
 
   it("loads, previews, and saves custom placeholder patterns", async () => {
     apiMocks.get.mockResolvedValue(
-      jsonResponse({ messageFormat: "auto", placeholderPatterns: ["\\[\\[\\w+\\]\\]"] }),
+      jsonResponse({
+        messageFormat: "auto",
+        placeholderPatterns: ["\\[\\[\\w+\\]\\]"],
+        usesProjectPlaceholderPatterns: false,
+        projectPlaceholderPatterns: [],
+      }),
     );
     apiMocks.patch.mockResolvedValue(jsonResponse({ messageFormat: "auto" }));
 
@@ -142,9 +154,80 @@ describe("ProjectFileMessageFormatDialog", () => {
     });
   });
 
+  it("shows the project's patterns read only and starts the file's own list from them", async () => {
+    apiMocks.get.mockResolvedValue(
+      jsonResponse({
+        messageFormat: "auto",
+        placeholderPatterns: ["⟦[A-Z]+\\d+⟧"],
+        usesProjectPlaceholderPatterns: true,
+        projectPlaceholderPatterns: ["⟦[A-Z]+\\d+⟧"],
+      }),
+    );
+    apiMocks.patch.mockResolvedValue(jsonResponse({ messageFormat: "auto" }));
+
+    renderDialog();
+
+    const useProject = await screen.findByRole("checkbox", { name: "Use the project's patterns" });
+    expect(useProject).toBeChecked();
+    const field = screen.getByLabelText("Custom placeholder patterns");
+    expect(field).toHaveValue("⟦[A-Z]+\\d+⟧");
+    expect(field).toHaveAttribute("readonly");
+
+    await userEvent.click(useProject);
+    expect(useProject).not.toBeChecked();
+    expect(field).not.toHaveAttribute("readonly");
+    await userEvent.type(field, "\n:\\w+");
+
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(apiMocks.patch).toHaveBeenCalledWith({
+        param: { organizationSlug: "acme", projectId: "project_1" },
+        json: {
+          sourcePath: "locales/en.json",
+          messageFormat: "auto",
+          placeholderPatterns: ["⟦[A-Z]+\\d+⟧", ":\\w+"],
+        },
+      });
+    });
+  });
+
+  it("goes back to the project's patterns when the box is checked again", async () => {
+    apiMocks.get.mockResolvedValue(
+      jsonResponse({
+        messageFormat: "auto",
+        placeholderPatterns: [":\\w+"],
+        usesProjectPlaceholderPatterns: false,
+        projectPlaceholderPatterns: [],
+      }),
+    );
+    apiMocks.patch.mockResolvedValue(jsonResponse({ messageFormat: "auto" }));
+
+    renderDialog();
+
+    const useProject = await screen.findByRole("checkbox", { name: "Use the project's patterns" });
+    expect(useProject).not.toBeChecked();
+    await userEvent.click(useProject);
+    expect(screen.getByText(/The project has no custom placeholder patterns/)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(apiMocks.patch).toHaveBeenCalledWith({
+        param: { organizationSlug: "acme", projectId: "project_1" },
+        json: { sourcePath: "locales/en.json", messageFormat: "auto", placeholderPatterns: null },
+      });
+    });
+  });
+
   it("blocks saving invalid placeholder patterns", async () => {
     apiMocks.get.mockResolvedValue(
-      jsonResponse({ messageFormat: "auto", placeholderPatterns: [] }),
+      jsonResponse({
+        messageFormat: "auto",
+        placeholderPatterns: [],
+        usesProjectPlaceholderPatterns: false,
+        projectPlaceholderPatterns: [],
+      }),
     );
 
     renderDialog();

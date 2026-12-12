@@ -1,0 +1,167 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+"use client";
+
+import { type ReactNode, useId, useMemo, useState } from "react";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  extractCustomPlaceholderSpans,
+  MAX_PLACEHOLDER_PATTERN_LENGTH,
+  MAX_PLACEHOLDER_PATTERNS,
+  type PlaceholderPatternError,
+  validatePlaceholderPattern,
+} from "@/lib/i18n/placeholder-patterns";
+
+import { placeholderPatternsFieldMessages as messages } from "./placeholder-patterns-field.messages";
+
+const PATTERN_ERROR_MESSAGES: Record<PlaceholderPatternError, MessageDescriptor> = {
+  empty: messages.patternErrorInvalid,
+  too_long: messages.patternErrorTooLong,
+  invalid: messages.patternErrorInvalid,
+  unsupported_syntax: messages.patternErrorUnsupported,
+  matches_empty: messages.patternErrorMatchesEmpty,
+};
+
+export interface PlaceholderPatternsDraft {
+  /** One pattern per non-blank line, trimmed. */
+  patterns: string[];
+  errors: { line: number; error: PlaceholderPatternError }[];
+  tooMany: boolean;
+  invalid: boolean;
+}
+
+/** Reads the one-pattern-per-line text of a patterns field and checks each pattern. */
+export function readPlaceholderPatternsText(text: string): PlaceholderPatternsDraft {
+  const patterns = text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line !== "");
+  const errors = patterns.flatMap((pattern, index) => {
+    const error = validatePlaceholderPattern(pattern);
+    return error ? [{ line: index + 1, error }] : [];
+  });
+  const tooMany = patterns.length > MAX_PLACEHOLDER_PATTERNS;
+  return { patterns, errors, tooMany, invalid: errors.length > 0 || tooMany };
+}
+
+/**
+ * A textarea of custom placeholder patterns, one per line, with the errors of each line and a
+ * sample field that previews what the patterns match. Read only, it still previews matches.
+ */
+export function PlaceholderPatternsField({
+  label,
+  hint,
+  text,
+  onTextChange,
+  readOnly = false,
+  disabled = false,
+  className,
+}: {
+  label: ReactNode;
+  hint: ReactNode;
+  text: string;
+  onTextChange?: (text: string) => void;
+  readOnly?: boolean;
+  disabled?: boolean;
+  className?: string;
+}) {
+  const intl = useIntl();
+  const fieldId = useId();
+  const sampleFieldId = useId();
+  const [sampleText, setSampleText] = useState("");
+  const draft = useMemo(() => readPlaceholderPatternsText(text), [text]);
+  const sampleMatches = useMemo(
+    () =>
+      draft.invalid || !sampleText ? [] : extractCustomPlaceholderSpans(sampleText, draft.patterns),
+    [draft, sampleText],
+  );
+
+  return (
+    <div className={className ?? "flex flex-col gap-2"}>
+      <Label htmlFor={fieldId}>{label}</Label>
+      <Textarea
+        id={fieldId}
+        value={text}
+        onChange={(event) => onTextChange?.(event.target.value)}
+        readOnly={readOnly}
+        disabled={disabled}
+        placeholder={readOnly ? undefined : intl.formatMessage(messages.patternsPlaceholder)}
+        aria-invalid={draft.invalid || undefined}
+        aria-describedby={`${fieldId}-hint`}
+        className="max-h-48 font-mono text-sm"
+        spellCheck={false}
+        autoCapitalize="off"
+        autoCorrect="off"
+        rows={3}
+      />
+      <p id={`${fieldId}-hint`} className="text-sm text-muted-foreground">
+        {hint}
+      </p>
+      {draft.invalid && !readOnly ? (
+        <ul className="flex flex-col gap-1 text-sm text-destructive" role="alert">
+          {draft.tooMany ? (
+            <li>
+              <FormattedMessage
+                {...messages.patternErrorTooMany}
+                values={{ max: MAX_PLACEHOLDER_PATTERNS }}
+              />
+            </li>
+          ) : null}
+          {draft.errors.map(({ line, error }) => (
+            <li key={line}>
+              <FormattedMessage
+                {...PATTERN_ERROR_MESSAGES[error]}
+                values={{ line, max: MAX_PLACEHOLDER_PATTERN_LENGTH }}
+              />
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {draft.patterns.length > 0 && !draft.invalid ? (
+        <>
+          <Label htmlFor={sampleFieldId} className="mt-2">
+            <FormattedMessage {...messages.sampleLabel} />
+          </Label>
+          <Input
+            id={sampleFieldId}
+            value={sampleText}
+            onChange={(event) => setSampleText(event.target.value)}
+            placeholder={intl.formatMessage(messages.samplePlaceholder)}
+            disabled={disabled}
+            spellCheck={false}
+          />
+          {sampleText ? (
+            <p className="text-sm text-muted-foreground" aria-live="polite">
+              {sampleMatches.length > 0 ? (
+                <FormattedMessage
+                  {...messages.sampleMatches}
+                  values={{
+                    count: sampleMatches.length,
+                    matches: sampleMatches.map((match) => match.literal).join(", "),
+                  }}
+                />
+              ) : (
+                <FormattedMessage {...messages.sampleNoMatches} />
+              )}
+            </p>
+          ) : null}
+        </>
+      ) : null}
+    </div>
+  );
+}

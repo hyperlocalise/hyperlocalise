@@ -42,7 +42,7 @@ Only accessible projects are returned. Use the returned identifiers when request
 curl --fail-with-body "https://public-api.hyperlocalise.com/v1/projects/$PROJECT_ID/source-files?path=locales/en.json"     -H "x-api-key: $HYPERLOCALISE_API_KEY"
 ```
 
-Each file tracked in the project comes back with the settings its uploads are parsed with: `messageFormat` (`auto`, `icu`, or `i18next`), custom `placeholderPatterns`, `segmentation`, and format-specific `importSettings` for HTML, JSON, and Excel. `path` and `branch` filter by exact match. Read one file with `GET /v1/projects/{projectId}/source-files/{fileId}`. Both need `strings:read`, which comes with `files:read`.
+Each file tracked in the project comes back with the settings its uploads are parsed with: `messageFormat` (`auto`, `icu`, or `i18next`), custom `placeholderPatterns` (the file's own, or the project's when the file has none), `segmentation`, and format-specific `importSettings` for HTML, JSON, and Excel. `path` and `branch` filter by exact match. Read one file with `GET /v1/projects/{projectId}/source-files/{fileId}`. Both need `strings:read`, which comes with `files:read`.
 
 ## Read a project's content sync
 

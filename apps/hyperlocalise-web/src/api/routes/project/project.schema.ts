@@ -719,7 +719,12 @@ export const updateProjectFileMessageFormatBodySchema = z.object({
   sourcePath: z.string().trim().min(1).max(2048),
   branch: z.string().trim().min(1).max(128).optional(),
   messageFormat: messageFormatSchema,
-  placeholderPatterns: placeholderPatternsSchema.optional(),
+  /** The file's own patterns. Null makes the file use the project's; omitted keeps them. */
+  placeholderPatterns: placeholderPatternsSchema.nullable().optional(),
+});
+
+export const updateProjectPlaceholderPatternsBodySchema = z.object({
+  placeholderPatterns: placeholderPatternsSchema,
 });
 
 export const projectFileImportSettingsQuerySchema = projectFileSegmentationQuerySchema;

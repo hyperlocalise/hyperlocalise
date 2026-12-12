@@ -144,7 +144,10 @@ import {
   updateRepositorySourceFileSegmentation,
 } from "@/lib/projects/files/source-file-segmentation";
 import {
+  getProjectPlaceholderPatterns,
   getRepositorySourceFilePlaceholderSettings,
+  type RepositorySourceFilePlaceholderSettings,
+  updateProjectPlaceholderPatterns,
   updateRepositorySourceFilePlaceholderSettings,
 } from "@/lib/projects/files/source-file-message-format";
 import {
@@ -255,6 +258,7 @@ import {
   updateProjectFileSegmentationBodySchema,
   projectFileMessageFormatQuerySchema,
   updateProjectFileMessageFormatBodySchema,
+  updateProjectPlaceholderPatternsBodySchema,
   projectFileImportSettingsQuerySchema,
   updateProjectFileImportSettingsBodySchema,
   projectFileStringContextBodySchema,
@@ -301,6 +305,7 @@ import {
   isAiActionAllowed,
   isReviewApproveAllowed,
   isWriteBackTranslationAllowed,
+  isProjectContentEditorBehaviorMutationAllowed,
 } from "@/api/auth/capability-guards";
 import {
   projectForbiddenResponse,
@@ -682,6 +687,25 @@ const validateUpdateProjectFileMessageFormatBody = validator("json", (value, c) 
 
   return parsed.data;
 });
+
+const validateUpdateProjectPlaceholderPatternsBody = validator("json", (value, c) => {
+  const parsed = updateProjectPlaceholderPatternsBodySchema.safeParse(value);
+
+  if (!parsed.success) {
+    return invalidProjectPayloadResponse(c);
+  }
+
+  return parsed.data;
+});
+
+function placeholderSettingsResponse(settings: RepositorySourceFilePlaceholderSettings) {
+  return {
+    messageFormat: settings.messageFormat,
+    placeholderPatterns: settings.placeholderPatterns,
+    usesProjectPlaceholderPatterns: settings.filePlaceholderPatterns === null,
+    projectPlaceholderPatterns: settings.projectPlaceholderPatterns,
+  };
+}
 
 const validateProjectFileImportSettingsQuery = validator("query", (value, c) => {
   const parsed = projectFileImportSettingsQuerySchema.safeParse(value);
@@ -3931,13 +3955,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           return notFoundResponse(c, "source_file_not_found");
         }
 
-        return c.json(
-          {
-            messageFormat: settings.messageFormat,
-            placeholderPatterns: settings.placeholderPatterns,
-          },
-          200,
-        );
+        return c.json(placeholderSettingsResponse(settings), 200);
       },
     )
     .patch(
@@ -3982,13 +4000,71 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           return notFoundResponse(c, "source_file_not_found");
         }
 
-        return c.json(
-          {
-            messageFormat: settings.messageFormat,
-            placeholderPatterns: settings.placeholderPatterns,
-          },
-          200,
+        return c.json(placeholderSettingsResponse(settings), 200);
+      },
+    )
+    .get("/:projectId/placeholder-patterns", validateProjectParams, async (c) => {
+      const params = c.req.valid("param");
+      const target = await resolveProjectResourceTarget(c.var.auth, params.projectId);
+      if (target.kind !== "native") {
+        return badRequestResponse(
+          c,
+          "message_format_not_supported",
+          "Placeholder patterns apply to native workspace projects only.",
         );
+      }
+
+      const project = await getOwnedProject(c.var.auth, params.projectId);
+      if (!project) {
+        return projectNotFoundResponse(c);
+      }
+
+      const placeholderPatterns = await getProjectPlaceholderPatterns({
+        organizationId: c.var.auth.organization.localOrganizationId,
+        projectId: params.projectId,
+      });
+      if (!placeholderPatterns) {
+        return projectNotFoundResponse(c);
+      }
+
+      return c.json({ placeholderPatterns }, 200);
+    })
+    .put(
+      "/:projectId/placeholder-patterns",
+      validateProjectParams,
+      validateUpdateProjectPlaceholderPatternsBody,
+      async (c) => {
+        // A project-wide setting, like the Content Editor behavior: admins and managers only.
+        if (!isProjectContentEditorBehaviorMutationAllowed(c.var.auth.membership.role)) {
+          return projectForbiddenResponse(c);
+        }
+
+        const params = c.req.valid("param");
+        const body = c.req.valid("json");
+        const target = await resolveProjectResourceTarget(c.var.auth, params.projectId);
+        if (target.kind !== "native") {
+          return badRequestResponse(
+            c,
+            "message_format_not_supported",
+            "Placeholder patterns apply to native workspace projects only.",
+          );
+        }
+
+        const project = await getOwnedProject(c.var.auth, params.projectId);
+        if (!project) {
+          return projectNotFoundResponse(c);
+        }
+
+        const placeholderPatterns = await updateProjectPlaceholderPatterns({
+          organizationId: c.var.auth.organization.localOrganizationId,
+          projectId: params.projectId,
+          placeholderPatterns: body.placeholderPatterns,
+        });
+        if (!placeholderPatterns) {
+          return projectNotFoundResponse(c);
+        }
+
+        return c.json({ placeholderPatterns }, 200);
       },
     )
     .get(

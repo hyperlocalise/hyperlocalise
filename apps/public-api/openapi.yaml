@@ -4695,7 +4695,7 @@ components:
           description: The placeholder syntax validation uses.
         placeholderPatterns:
           type: array
-          description: Custom placeholder regular expressions.
+          description: The custom placeholder regular expressions the file uses, its own or, when it has none, the project's.
           items: { type: string }
         segmentation:
           type: object

@@ -14,6 +14,7 @@ import { and, desc, eq, isNull, or, sql, type SQL } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
 import { normalizePlaceholderPatterns } from "@/lib/i18n/placeholder-patterns";
+import { effectivePlaceholderPatternsSql } from "@/lib/projects/files/effective-placeholder-patterns";
 import {
   DEFAULT_PROJECT_BRANCH_NAME,
   resolvedProjectBranchName,
@@ -446,15 +447,20 @@ export async function getRepositorySourceFileVersionForStoredFile(input: StoredF
 
 /**
  * Custom placeholder patterns of the project file a stored file is a version of, picked the way
- * {@link getRepositorySourceFileVersionForStoredFile} picks the version. Empty when the stored file
- * is not a project file or the file has none.
+ * {@link getRepositorySourceFileVersionForStoredFile} picks the version: the file's own, or the
+ * project's when it has none. Empty when the stored file is not a project file or neither has any.
  */
 export async function getRepositorySourceFilePlaceholderPatternsForStoredFile(
   input: StoredFileScopeInput,
 ): Promise<string[]> {
   const dbClient = input.db ?? db;
   const [row] = await dbClient
-    .select({ placeholderPatterns: schema.repositorySourceFiles.placeholderPatterns })
+    .select({
+      placeholderPatterns: effectivePlaceholderPatternsSql(
+        schema.repositorySourceFiles.placeholderPatterns,
+        schema.repositorySourceFiles.projectId,
+      ),
+    })
     .from(schema.repositorySourceFileVersions)
     .innerJoin(
       schema.repositorySourceFiles,

@@ -12,6 +12,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/sourcetext"
@@ -324,7 +325,7 @@ func (api *editorCatAPI) loadTextFileQueue(r *http.Request, actor editorCatActor
 	keys = api.rewriteHashedHTMLQueueKeys(r, actor, project, query.sourcePath, keys)
 	var messageFormat string
 	var placeholderPatterns []string
-	if err := api.pool.QueryRow(r.Context(), `select message_format, placeholder_patterns from repository_source_files where id=$1`, sourceFileID).Scan(&messageFormat, &placeholderPatterns); err != nil {
+	if err := api.pool.QueryRow(r.Context(), `select message_format, `+segmentvalidate.EffectivePlaceholderPatternsSQL("placeholder_patterns", "project_id")+` from repository_source_files where id=$1`, sourceFileID).Scan(&messageFormat, &placeholderPatterns); err != nil {
 		return editorCatQueueFile{}, err
 	}
 	pagination := editorCatPagination{
@@ -706,7 +707,7 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
             where sl.organization_id = k.organization_id and sl.project_id = k.project_id
                 and sl.external_string_id = k.id::text)), k.tags, k.design_url, k.inline_tags`
 	if includeSourcePath {
-		selectCols += `, f.source_path, f.message_format, f.placeholder_patterns`
+		selectCols += `, f.source_path, f.message_format, ` + segmentvalidate.EffectivePlaceholderPatternsSQL("f.placeholder_patterns", "k.project_id")
 	}
 	limitN := strconv.Itoa(len(listArgs) - 1)
 	offsetN := strconv.Itoa(len(listArgs))
