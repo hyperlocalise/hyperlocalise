@@ -94,7 +94,7 @@ func loadExistingEntriesForImport(
 			continue
 		}
 		rows, err := tx.Query(ctx, `
-			select id::text, source_locale, target_locale, normalized_source_text, external_key
+			select id::text, source_locale, target_locale, normalized_source_text, external_key, target_text
 			from memory_entries
 			where memory_id=$1
 			  and source_locale = any($2::text[])
@@ -106,15 +106,15 @@ func loadExistingEntriesForImport(
 			return nil, nil, err
 		}
 		for rows.Next() {
-			var id, sourceLocale, targetLocale, normalizedSourceText string
+			var id, sourceLocale, targetLocale, normalizedSourceText, targetText string
 			var externalKey *string
-			if err := rows.Scan(&id, &sourceLocale, &targetLocale, &normalizedSourceText, &externalKey); err != nil {
+			if err := rows.Scan(&id, &sourceLocale, &targetLocale, &normalizedSourceText, &externalKey, &targetText); err != nil {
 				rows.Close()
 				return nil, nil, err
 			}
 			key := sourceLocale + "\x00" + targetLocale + "\x00" + normalizedSourceText
 			if _, ok := wanted[key]; ok {
-				existingBySourceKey[key] = memoryinterchange.ExistingEntry{ID: id, ExternalKey: externalKey}
+				existingBySourceKey[key] = memoryinterchange.ExistingEntry{ID: id, ExternalKey: externalKey, TargetText: targetText}
 			}
 		}
 		rows.Close()

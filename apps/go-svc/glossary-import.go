@@ -852,6 +852,7 @@ func firstNonEmpty(values ...string) string {
 type tbxEntry struct {
 	ID       string       `xml:"id,attr"`
 	Descrips []tbxDescrip `xml:"descrip"`
+	Notes    []string     `xml:"note"`
 	LangSecs []tbxLangSec `xml:"langSec"`
 	LangSets []tbxLangSec `xml:"langSet"`
 }
@@ -923,6 +924,13 @@ func parseGlossaryTBX(content string) ([]glossaryImportConcept, []glossaryImport
 				concept.Definition = strings.TrimSpace(d.Value)
 			}
 		}
+		conceptNotes := make([]string, 0, len(entry.Notes))
+		for _, note := range entry.Notes {
+			if trimmed := strings.TrimSpace(note); trimmed != "" {
+				conceptNotes = append(conceptNotes, trimmed)
+			}
+		}
+		concept.Note = strings.Join(conceptNotes, "\n")
 		for _, lang := range append(append([]tbxLangSec{}, entry.LangSecs...), entry.LangSets...) {
 			locale := strings.ReplaceAll(attrOr(lang.Lang, seLang(lang)), "_", "-")
 			bags := append(append([]tbxTermSec{}, lang.TermSecs...), lang.Tigs...)
@@ -971,8 +979,13 @@ func parseGlossaryTBX(content string) ([]glossaryImportConcept, []glossaryImport
 
 func applyGlossaryTBXTermNotes(term *glossaryImportTerm, notes []tbxTermNote, descrips []tbxDescrip) {
 	for _, d := range descrips {
-		if strings.EqualFold(strings.TrimSpace(d.Type), "forbidden") && isGlossaryTBXTrue(d.Value) {
-			term.Forbidden = true
+		switch strings.ToLower(strings.TrimSpace(d.Type)) {
+		case "forbidden":
+			if isGlossaryTBXTrue(d.Value) {
+				term.Forbidden = true
+			}
+		case "context", "description":
+			term.Description = strings.TrimSpace(d.Value)
 		}
 	}
 	for _, note := range notes {
@@ -1034,6 +1047,9 @@ func applyGlossaryTBXTermLabels(term *glossaryImportTerm, notes []string) {
 		}
 		if labels.ReviewStatus != nil && slices.Contains(glossaryConceptReviewStatuses, *labels.ReviewStatus) {
 			term.ReviewStatus = *labels.ReviewStatus
+		}
+		if labels.PartOfSpeech != nil {
+			term.PartOfSpeech = *labels.PartOfSpeech
 		}
 		if note != "" {
 			plain = append(plain, note)

@@ -156,19 +156,16 @@ func runMemoryImport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 		candidates = candidates[:maxUnits]
 		issues = append(issues, memoryinterchange.Issue{Severity: "warning", Code: "truncated_units", Message: "Import truncated to maxUnits"})
 	}
-	warned := 0
 	failed := 0
 	for _, issue := range issues {
-		if issue.Severity == "warning" {
-			warned++
-		} else {
+		if issue.Severity != "warning" {
 			failed++
 		}
 	}
-	if err := persistMemoryDiagnostics(ctx, pool, attemptID, issues); err != nil {
-		return err
-	}
 	if len(candidates) == 0 && failed > 0 {
+		if err := persistMemoryDiagnostics(ctx, pool, attemptID, issues); err != nil {
+			return err
+		}
 		return permanentMemoryInterchangeFailure(errors.New("memory import contains no importable translation units"))
 	}
 	hash := sha256.Sum256(data)
@@ -190,6 +187,17 @@ func runMemoryImport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 	}
 	planned := memoryinterchange.PlanImportActionsWithMode(candidates, existingByExternalKey, existingBySourceKey, importOptions.ConflictMode)
 	created, updated, variantCreated, skipped := memoryinterchange.CountPlannedImportActions(planned)
+	// Report translations add mode left out, so a re-import does not drop them silently.
+	issues = append(issues, memoryinterchange.SourceExistsIssues(planned)...)
+	warned := 0
+	for _, issue := range issues {
+		if issue.Severity == "warning" {
+			warned++
+		}
+	}
+	if err := persistMemoryDiagnostics(ctx, pool, attemptID, issues); err != nil {
+		return err
+	}
 
 	counts := map[string]any{
 		"totalRead": len(candidates), "created": created, "updated": updated,

@@ -1,11 +1,17 @@
 package memoryinterchange
 
-import "strings"
+import (
+	"fmt"
+	"strings"
+)
 
 // ExistingEntry is a minimal row snapshot used when planning import actions.
 type ExistingEntry struct {
 	ID          string
 	ExternalKey *string
+	// TargetText is the entry's current translation. It tells a skip that keeps a different
+	// translation apart from one that would change nothing.
+	TargetText string
 }
 
 type ImportAction string
@@ -17,10 +23,28 @@ const (
 	ImportActionSkip    ImportAction = "skip"
 )
 
+// ImportSkipReason says why a unit was skipped. Only IMPORT_SKIP_REASON_SOURCE_EXISTS is
+// reported to the user: the others drop nothing the memory does not already hold.
+type ImportSkipReason string
+
+const (
+	// IMPORT_SKIP_REASON_SOURCE_EXISTS: in add mode, an existing entry holds the unit's source with
+	// a different translation, so the unit's translation is not imported.
+	IMPORT_SKIP_REASON_SOURCE_EXISTS ImportSkipReason = "source_exists"
+)
+
+// IMPORT_ISSUE_CODE_SOURCE_EXISTS is the diagnostic code for IMPORT_SKIP_REASON_SOURCE_EXISTS.
+const IMPORT_ISSUE_CODE_SOURCE_EXISTS = "source_exists_with_different_translation"
+
+// MAX_SOURCE_EXISTS_ISSUES caps the per-unit diagnostics one import writes for skipped
+// translations; one summary diagnostic covers the rest.
+const MAX_SOURCE_EXISTS_ISSUES = 1000
+
 type PlannedImport struct {
 	Candidate  Candidate
 	Action     ImportAction
 	ExistingID string
+	SkipReason ImportSkipReason
 }
 
 // SourceLookupKey matches the web importer's sourceKey() tuple.
@@ -100,7 +124,11 @@ func PlanImportActionsWithMode(
 				planned = append(planned, PlannedImport{Candidate: candidate, Action: ImportActionUpdate, ExistingID: existing.ID})
 				continue
 			}
-			planned = append(planned, PlannedImport{Candidate: candidate, Action: ImportActionSkip})
+			skip := PlannedImport{Candidate: candidate, Action: ImportActionSkip}
+			if ownerID != "" && existing.ID == ownerID && existing.TargetText != candidate.TargetText {
+				skip.SkipReason = IMPORT_SKIP_REASON_SOURCE_EXISTS
+			}
+			planned = append(planned, skip)
 			continue
 		}
 		owners.assign(nextSourceKey, "")
@@ -185,4 +213,47 @@ func CountPlannedImportActions(planned []PlannedImport) (created, updated, varia
 		}
 	}
 	return created, updated, variantCreated, skipped
+}
+
+// SourceExistsIssue is the warning for a unit whose translation an add-mode import did not
+// import because the memory already holds a different translation of its source.
+func SourceExistsIssue(candidate Candidate) Issue {
+	unitIndex := candidate.UnitIndex
+	return Issue{
+		Severity:  "warning",
+		Code:      IMPORT_ISSUE_CODE_SOURCE_EXISTS,
+		Message:   "The memory already has a different translation of this source, so this one was not imported. Import with overwrite to replace it.",
+		UnitIndex: &unitIndex,
+		Tuid:      candidate.Tuid,
+	}
+}
+
+// SourceExistsSummaryIssue covers the skipped translations past MAX_SOURCE_EXISTS_ISSUES.
+func SourceExistsSummaryIssue(omitted int) Issue {
+	return Issue{
+		Severity: "warning",
+		Code:     IMPORT_ISSUE_CODE_SOURCE_EXISTS,
+		Message:  fmt.Sprintf("%d more units were not imported because the memory already has a different translation of their source. Import with overwrite to replace them.", omitted),
+	}
+}
+
+// SourceExistsIssues returns a warning for each planned unit skipped with
+// IMPORT_SKIP_REASON_SOURCE_EXISTS, at most MAX_SOURCE_EXISTS_ISSUES of them plus a summary.
+func SourceExistsIssues(planned []PlannedImport) []Issue {
+	issues := []Issue{}
+	omitted := 0
+	for _, item := range planned {
+		if item.SkipReason != IMPORT_SKIP_REASON_SOURCE_EXISTS {
+			continue
+		}
+		if len(issues) < MAX_SOURCE_EXISTS_ISSUES {
+			issues = append(issues, SourceExistsIssue(item.Candidate))
+		} else {
+			omitted++
+		}
+	}
+	if omitted > 0 {
+		issues = append(issues, SourceExistsSummaryIssue(omitted))
+	}
+	return issues
 }

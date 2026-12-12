@@ -11,6 +11,7 @@ import (
 
 	"github.com/aws/aws-lambda-go/events"
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange/fixtures"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/memory"
@@ -508,7 +509,15 @@ func TestMemoryImportConflictModes(t *testing.T) {
 	addID := f.importFile(t, "apply", "csv", other, `{}`)
 	require.NoError(t, f.run(t, addID, "import"))
 	require.EqualValues(t, 1, f.state(t, addID).Counts["skipped"])
+	require.EqualValues(t, 1, f.state(t, addID).Counts["warned"])
+	require.Equal(t, []string{memoryinterchange.IMPORT_ISSUE_CODE_SOURCE_EXISTS}, f.diagnosticCodes(t, addID))
 	require.Equal(t, "Giảm giá", f.entryReview(t, "Discount").Target)
+
+	// Re-importing the translation the memory already holds skips it without a warning.
+	sameID := f.importFile(t, "apply", "csv", []byte("source_locale,target_locale,source_text,target_text\nen,vi,Discount,Giảm giá\n"), `{}`)
+	require.NoError(t, f.run(t, sameID, "import"))
+	require.EqualValues(t, 1, f.state(t, sameID).Counts["skipped"])
+	require.Empty(t, f.diagnosticCodes(t, sameID))
 
 	// The preview counts what overwrite would do without writing.
 	previewID := f.importFile(t, "preview", "csv", other, `{"conflictMode":"overwrite"}`)

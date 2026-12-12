@@ -161,6 +161,7 @@ func (api *memoryAPI) importMemoryEntries(r *http.Request, actor memoryActor, m 
 	created := 0
 	updated := 0
 	skipped := 0
+	sourceExistsSkipped := 0
 	failed := 0
 	warned := 0
 	for _, issue := range issues {
@@ -184,8 +185,8 @@ func (api *memoryAPI) importMemoryEntries(r *http.Request, actor memoryActor, m 
 		normalized := normalizeMemorySourceText(candidate.SourceText)
 		reviewStatus := importOptions.StatusFor(candidate.Parsed)
 		metadata := memoryinterchange.ImportMetadataJSON(candidate.Parsed)
-		var existingID string
-		err := db.QueryRow(ctx, `select id from memory_entries where memory_id=$1 and source_locale=$2 and target_locale=$3 and normalized_source_text=$4`, m.ID, candidate.SourceLocale, candidate.TargetLocale, normalized).Scan(&existingID)
+		var existingID, existingTargetText string
+		err := db.QueryRow(ctx, `select id, target_text from memory_entries where memory_id=$1 and source_locale=$2 and target_locale=$3 and normalized_source_text=$4`, m.ID, candidate.SourceLocale, candidate.TargetLocale, normalized).Scan(&existingID, &existingTargetText)
 		action := "create"
 		if err == nil {
 			action = "update"
@@ -193,8 +194,16 @@ func (api *memoryAPI) importMemoryEntries(r *http.Request, actor memoryActor, m 
 			return nil, 0, err
 		}
 		if action == "update" && !importOptions.Overwrite() {
-			// Add mode keeps the existing entry.
+			// Add mode keeps the existing entry. A different translation it leaves out is
+			// reported, so a re-import does not drop it silently.
 			skipped++
+			if existingTargetText != candidate.TargetText {
+				sourceExistsSkipped++
+				if sourceExistsSkipped <= memoryinterchange.MAX_SOURCE_EXISTS_ISSUES {
+					issues = append(issues, memoryImportIssueFrom(memoryinterchange.SourceExistsIssue(candidate.Parsed)))
+					warned++
+				}
+			}
 			continue
 		}
 		if action == "create" {
@@ -215,6 +224,10 @@ func (api *memoryAPI) importMemoryEntries(r *http.Request, actor memoryActor, m 
 			updated++
 		}
 	}
+	if omitted := sourceExistsSkipped - memoryinterchange.MAX_SOURCE_EXISTS_ISSUES; omitted > 0 {
+		issues = append(issues, memoryImportIssueFrom(memoryinterchange.SourceExistsSummaryIssue(omitted)))
+		warned++
+	}
 	report := map[string]any{
 		"totalRead": len(candidates), "created": created, "updated": updated, "variantCreated": 0,
 		"skipped": skipped, "warned": warned, "failed": failed, "issues": issues,
@@ -234,6 +247,13 @@ func (api *memoryAPI) importMemoryEntries(r *http.Request, actor memoryActor, m 
 	}, 201, nil
 }
 
+func memoryImportIssueFrom(issue memoryinterchange.Issue) memoryImportIssue {
+	return memoryImportIssue{
+		Severity: issue.Severity, Code: issue.Code, Message: issue.Message,
+		UnitIndex: issue.UnitIndex, Tuid: issue.Tuid,
+	}
+}
+
 func parseMemoryImport(format, content string) ([]memoryImportCandidate, []memoryImportIssue, *string) {
 	parsed, issues, header, err := memoryinterchange.Parse(format, content)
 	if err != nil {
@@ -241,10 +261,7 @@ func parseMemoryImport(format, content string) ([]memoryImportCandidate, []memor
 	}
 	outIssues := make([]memoryImportIssue, 0, len(issues))
 	for _, issue := range issues {
-		outIssues = append(outIssues, memoryImportIssue{
-			Severity: issue.Severity, Code: issue.Code, Message: issue.Message,
-			UnitIndex: issue.UnitIndex, Tuid: issue.Tuid,
-		})
+		outIssues = append(outIssues, memoryImportIssueFrom(issue))
 	}
 	candidates := make([]memoryImportCandidate, 0, len(parsed))
 	for _, row := range parsed {

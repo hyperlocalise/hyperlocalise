@@ -93,6 +93,10 @@ func TestPlanImportActionsMatchesReference(t *testing.T) {
 		candidates, byExternal, bySource := randomImportScenario(rng)
 		want := referencePlanImportActions(candidates, byExternal, bySource)
 		got := PlanImportActions(candidates, byExternal, bySource)
+		// The reference predates skip reasons; only the actions are compared.
+		for i := range got {
+			got[i].SkipReason = ""
+		}
 		if !reflect.DeepEqual(got, want) {
 			for i := range want {
 				if i >= len(got) || !reflect.DeepEqual(got[i], want[i]) {
