@@ -15,6 +15,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   humanizeRunSummaryKey,
   isIsoDateTime,
+  isMarkdownField,
   resolveRunHeadline,
   resolveRunReport,
   runHasDetails,
@@ -87,6 +88,21 @@ describe("resolveRunReport", () => {
     expect(resolveRunReport({ title: "README added" })).toBeNull();
     expect(resolveRunReport({ summary: "   " })).toBeNull();
     expect(resolveRunReport({ summary: { open: 0 } })).toBeNull();
+  });
+});
+
+describe("isMarkdownField", () => {
+  it("accepts prose fields that use markdown syntax", () => {
+    expect(isMarkdownField("digest", "# Digest\n\n- No findings.")).toBe(true);
+    expect(isMarkdownField("summary", "Added `dialog.result.test`.")).toBe(true);
+  });
+
+  it("rejects plain prose, other keys and non-strings", () => {
+    expect(isMarkdownField("digest", "  No changes.\nAll good.  ")).toBe(false);
+    expect(isMarkdownField("digest", "")).toBe(false);
+    expect(isMarkdownField("branch", "# master")).toBe(false);
+    expect(isMarkdownField("jobId", "job_2026_01")).toBe(false);
+    expect(isMarkdownField("summary", { open: 0 })).toBe(false);
   });
 });
 

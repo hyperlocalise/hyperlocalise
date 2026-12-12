@@ -31,6 +31,7 @@ import { workspaceAutomationFormMessages } from "./workspace-automation-form.mes
 import {
   humanizeRunSummaryKey,
   isIsoDateTime,
+  isMarkdownField,
   isRunSummaryRecord,
   resolveRunHeadline,
   resolveRunReport,
@@ -113,8 +114,17 @@ function RunSummaryScalar({ value }: { value: unknown }) {
   return <>{typeof value === "string" ? value : JSON.stringify(value)}</>;
 }
 
-/** Renders any JSON value as labelled rows, nesting for objects and lists of objects. */
-function RunSummaryValue({ value }: { value: unknown }): ReactNode {
+/**
+ * Renders any JSON value as labelled rows, nesting for objects and lists of objects. Prose fields
+ * render as markdown unless `plainText` is set.
+ */
+function RunSummaryValue({
+  value,
+  plainText = false,
+}: {
+  value: unknown;
+  plainText?: boolean;
+}): ReactNode {
   if (Array.isArray(value)) {
     if (value.length === 0) {
       return <span className="text-muted-foreground">{EMPTY_CELL}</span>;
@@ -134,7 +144,7 @@ function RunSummaryValue({ value }: { value: unknown }): ReactNode {
       <ol className="flex flex-col gap-2">
         {value.map((entry, index) => (
           <li key={index} className="rounded-lg border border-border px-3 py-2">
-            <RunSummaryValue value={entry} />
+            <RunSummaryValue value={entry} plainText={plainText} />
           </li>
         ))}
       </ol>
@@ -151,6 +161,23 @@ function RunSummaryValue({ value }: { value: unknown }): ReactNode {
         {entries.map(([key, entry]) => {
           const nested =
             isRunSummaryRecord(entry) || (Array.isArray(entry) && entry.some(isRunSummaryRecord));
+          const label = humanizeRunSummaryKey(key);
+
+          if (!plainText && isMarkdownField(key, entry)) {
+            return (
+              <div key={key} className="flex min-w-0 flex-col gap-1.5">
+                <dt className="text-xs leading-5 text-muted-foreground">{label}</dt>
+                <dd className="min-w-0 text-sm break-words whitespace-normal text-foreground">
+                  <MarkdownContent
+                    value={entry.trim()}
+                    contentClassName={RUN_REPORT_CONTENT_CLASS}
+                    ariaLabel={label}
+                  />
+                </dd>
+              </div>
+            );
+          }
+
           return (
             <div
               key={key}
@@ -159,16 +186,14 @@ function RunSummaryValue({ value }: { value: unknown }): ReactNode {
                 nested ? "flex flex-col gap-1.5" : "grid grid-cols-[10rem_minmax(0,1fr)] gap-3",
               )}
             >
-              <dt className="text-xs leading-5 text-muted-foreground">
-                {humanizeRunSummaryKey(key)}
-              </dt>
+              <dt className="text-xs leading-5 text-muted-foreground">{label}</dt>
               <dd
                 className={cn(
                   "min-w-0 text-sm leading-5 break-words whitespace-pre-wrap text-foreground",
                   nested && "border-l border-border ps-3",
                 )}
               >
-                <RunSummaryValue value={entry} />
+                <RunSummaryValue value={entry} plainText={plainText} />
               </dd>
             </div>
           );
@@ -232,7 +257,8 @@ export function RunDetails({ run }: { run: WorkspaceAutomationRunRecord }) {
         <>
           {hasError ? (
             <div className="rounded-lg border border-destructive/25 bg-destructive/5 px-3 py-2">
-              <RunSummaryValue value={run.error} />
+              {/* Error text can hold literal * and _, so it is never read as markdown. */}
+              <RunSummaryValue value={run.error} plainText />
             </div>
           ) : null}
           {report ? (

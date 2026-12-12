@@ -19,7 +19,7 @@ import { stripMarkdown } from "@/lib/markdown/strip-markdown";
 /** Keys whose string value is written for a person to read. */
 const PROSE_KEYS = ["summary", "digest", "message", "description", "title"] as const;
 
-/** Top-level keys whose string value may be a markdown report, such as an agent's final answer. */
+/** Keys whose string value may be a markdown report, such as an agent's final answer. */
 const REPORT_KEYS = ["summary", "digest", "message", "description"] as const;
 
 const ISO_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
@@ -103,6 +103,18 @@ export function resolveRunReport(
     }
   }
   return null;
+}
+
+/**
+ * Whether a field holds prose that uses markdown syntax. Plain sentences are left out: each rendered
+ * field mounts its own editor, and a run can list many records with a description.
+ */
+export function isMarkdownField(key: string, value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    REPORT_KEYS.some((reportKey) => reportKey === key) &&
+    stripMarkdown(value) !== value.replace(/\s+/g, " ").trim()
+  );
 }
 
 export function runHasDetails(run: {
