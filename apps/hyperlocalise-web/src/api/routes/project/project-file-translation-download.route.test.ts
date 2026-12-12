@@ -222,13 +222,12 @@ function renderedFile(content: string, warningCount = 0) {
   };
 }
 
-function expectJsonDownload(response: Response) {
-  expect(response.status).toBe(200);
-  expect(response.headers.get("content-type")).toContain("application/json");
-  expect(response.headers.get("x-hyperlocalise-download-fallback")).toBe("json");
-  expect(response.headers.get("content-disposition")).toBe(
-    "attachment; filename*=UTF-8''messages-fr-FR.json",
-  );
+/** A string file is only downloaded in its own format; when it cannot be written, 422. */
+async function expectFileUnavailable(response: Response) {
+  expect(response.status).toBe(422);
+  await expect(response.json()).resolves.toMatchObject({
+    error: "translation_file_unavailable",
+  });
 }
 
 beforeAll(async () => {
@@ -390,19 +389,13 @@ describe("project file translation download route", () => {
     );
   });
 
-  it("downloads JSON strings as flat JSON when the source file was not stored", async () => {
+  it("refuses JSON strings when the source file was not stored", async () => {
     const fixture = await sourceFileFixture("lang/en.json");
     await saveStringKeys(fixture, [{ key: "greeting", text: "Hello", translation: "Bonjour" }]);
 
     const response = await fixture.download();
 
-    expect(response.status).toBe(200);
-    expect(response.headers.get("content-type")).toContain("application/json");
-    expect(response.headers.get("content-disposition")).toBe(
-      "attachment; filename*=UTF-8''en-fr-FR.json",
-    );
-    expect(response.headers.get("x-hyperlocalise-download-fallback")).toBeNull();
-    expect(JSON.parse(await response.text())).toEqual({ greeting: "Bonjour" });
+    await expectFileUnavailable(response);
     expect(renderTranslationFileMock).not.toHaveBeenCalled();
   });
 
@@ -613,7 +606,7 @@ describe("project file translation download route", () => {
       failure: "the file writer refuses the source file's size",
       error: new GoSvcClientError({ code: "payload_too_large", message: "too large", status: 413 }),
     },
-  ])("downloads JSON, named as JSON, when $failure", async ({ error }) => {
+  ])("refuses the download when $failure", async ({ error }) => {
     const fixture = await sourceFileFixture("locales/messages.csv");
     await storeSourceVersion(fixture, "locales/messages.csv", {
       contentType: "text/csv",
@@ -624,11 +617,10 @@ describe("project file translation download route", () => {
 
     const response = await fixture.download();
 
-    expectJsonDownload(response);
-    expect(JSON.parse(await response.text())).toEqual({ greeting: "Bonjour" });
+    await expectFileUnavailable(response);
   });
 
-  it("downloads JSON when the file writer finds translations whose key the file does not have", async () => {
+  it("refuses the download when the file writer finds translations whose key the file does not have", async () => {
     const fixture = await sourceFileFixture("locales/messages.csv");
     await storeSourceVersion(fixture, "locales/messages.csv", {
       contentType: "text/csv",
@@ -639,11 +631,10 @@ describe("project file translation download route", () => {
 
     const response = await fixture.download();
 
-    expectJsonDownload(response);
-    expect(JSON.parse(await response.text())).toEqual({ greeting: "Bonjour" });
+    await expectFileUnavailable(response);
   });
 
-  it("downloads JSON without calling the file writer for a source over its limit", async () => {
+  it("refuses the download without calling the file writer for a source over its limit", async () => {
     const fixture = await sourceFileFixture("locales/messages.csv");
     await storeSourceVersion(fixture, "locales/messages.csv", {
       contentType: "text/csv",
@@ -653,12 +644,11 @@ describe("project file translation download route", () => {
 
     const response = await fixture.download();
 
-    expectJsonDownload(response);
-    expect(JSON.parse(await response.text())).toEqual({ greeting: "Bonjour" });
+    await expectFileUnavailable(response);
     expect(renderTranslationFileMock).not.toHaveBeenCalled();
   });
 
-  it("downloads JSON when the source file's stored content cannot be read", async () => {
+  it("refuses the download when the source file's stored content cannot be read", async () => {
     const fixture = await sourceFileFixture("locales/messages.csv");
     await storeSourceVersion(fixture, "locales/messages.csv", {
       contentType: "text/csv",
@@ -673,19 +663,17 @@ describe("project file translation download route", () => {
 
     const response = await fixture.download();
 
-    expectJsonDownload(response);
-    expect(JSON.parse(await response.text())).toEqual({ greeting: "Bonjour" });
+    await expectFileUnavailable(response);
     expect(renderTranslationFileMock).not.toHaveBeenCalled();
   });
 
-  it("downloads JSON when the source file has no stored version", async () => {
+  it("refuses the download when the source file has no stored version", async () => {
     const fixture = await sourceFileFixture("locales/messages.csv");
     await saveStringKeys(fixture, [{ key: "greeting", text: "Hello", translation: "Bonjour" }]);
 
     const response = await fixture.download();
 
-    expectJsonDownload(response);
-    expect(JSON.parse(await response.text())).toEqual({ greeting: "Bonjour" });
+    await expectFileUnavailable(response);
     expect(renderTranslationFileMock).not.toHaveBeenCalled();
   });
 

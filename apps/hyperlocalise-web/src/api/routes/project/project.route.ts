@@ -187,12 +187,13 @@ import {
 } from "@/lib/projects/files/video-url-translation-service";
 import { loadProjectLottieTranslationDownload } from "@/lib/projects/files/lottie-translation-download";
 import { loadProjectSubtitleTranslationDownload } from "@/lib/projects/files/subtitle-translation-download";
+import {
+  loadProjectTxtTranslationDownload,
+  txtTranslationDownloadFailure,
+} from "@/lib/projects/files/txt-translation-download";
 import { loadProjectHtmlTranslationDownload } from "@/lib/projects/files/html-translation-download";
 import { loadProjectSourceFormatTranslationDownload } from "@/lib/projects/files/source-format-translation-download";
-import {
-  TRANSLATION_DOWNLOAD_FALLBACK_HEADER,
-  TRANSLATION_DOWNLOAD_JSON_FALLBACK,
-} from "@/lib/projects/files/translation-download-fallback";
+import { translationFileUnavailableResponse } from "@/api/routes/public-translations/public-translations.shared";
 import {
   loadProjectOfficeTranslationDownload,
   officeTranslationDownloadFailure,
@@ -345,6 +346,7 @@ import {
   inferSupportedImageTranslationFileFormat,
   inferSupportedOfficeTranslationFileFormat,
   inferSupportedSourceUploadFormat,
+  inferSupportedTranslationFileFormat,
   inferSupportedVideoTranslationFileFormat,
   inferSupportedWholeFileTranslationFileFormat,
   looksLikeImageUrl,
@@ -4400,6 +4402,30 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
                 "Cache-Control": "no-store",
               });
             }
+            // A text file without a saved translation is written from its strings.
+            if (inferSupportedTranslationFileFormat(query.sourcePath) === "txt") {
+              const txtDownload = await loadProjectTxtTranslationDownload({
+                organizationId,
+                projectId: params.projectId,
+                sourcePath: query.sourcePath,
+                targetLocale: query.locale,
+              });
+              if (isErr(txtDownload)) {
+                if (txtDownload.error.code === "source_content_not_found") {
+                  return notFoundResponse(c, "source_file_not_found", "Source file not found");
+                }
+                const failure = txtTranslationDownloadFailure();
+                return internalErrorResponse(c, failure.code, failure.message);
+              }
+              if (txtDownload.value) {
+                return c.body(new Uint8Array(txtDownload.value.content), 200, {
+                  "Content-Type": txtDownload.value.contentType,
+                  "Content-Disposition": contentDisposition,
+                  "X-Content-Type-Options": "nosniff",
+                  "Cache-Control": "no-store",
+                });
+              }
+            }
             return notFoundResponse(
               c,
               "file_variant_not_found",
@@ -4439,13 +4465,6 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             "Cache-Control": "no-store",
           });
         }
-        // A file that could not be written in its own format downloads as JSON, named and
-        // marked so.
-        const jsonFallback = sourceFormatDownload?.kind === "json";
-        const jsonContentDisposition = jsonFallback
-          ? `attachment; filename*=UTF-8''${encodeURIComponent(`${suffix}.json`)}`
-          : contentDisposition;
-
         const result = await loadProjectTranslationsAsPrefilledEntries({
           organizationId,
           projectId: params.projectId,
@@ -4464,6 +4483,10 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
 
         if (result.loadedKeyCount === 0) {
           return translationsNotFoundResponse(c);
+        }
+        // A string file is only ever downloaded in its own format.
+        if (sourceFormatDownload?.kind === "unavailable") {
+          return translationFileUnavailableResponse(c);
         }
 
         const lottieDownload = await loadProjectLottieTranslationDownload({
@@ -4507,15 +4530,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           });
         }
 
-        const content = JSON.stringify(result.prefilled, null, 2) + "\n";
-
-        return c.body(content, 200, {
-          "Content-Type": "application/json; charset=utf-8",
-          "Content-Disposition": jsonContentDisposition,
-          ...(jsonFallback
-            ? { [TRANSLATION_DOWNLOAD_FALLBACK_HEADER]: TRANSLATION_DOWNLOAD_JSON_FALLBACK }
-            : {}),
-        });
+        return translationFileUnavailableResponse(c);
       },
     )
     .get("/:projectId/files/branches", validateProjectParams, async (c) => {

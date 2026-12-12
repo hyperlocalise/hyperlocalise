@@ -139,9 +139,9 @@ func main() {
 	h.conversations = &conversationAPI{}
 	h.automations = &automationAPI{activityLog: activityLogPublisher}
 	h.overview = &overviewAPI{}
-	h.publicTranslations = &publicTranslationsAPI{auth: newPublicAPIAuthFromEnv(nil, nil)}
-	h.publicJobs = &publicJobsAPI{auth: h.publicTranslations.auth}
-	h.publicMemory = &publicMemoryAPI{auth: h.publicTranslations.auth, memories: h.memories}
+	publicAuth := newPublicAPIAuthFromEnv(nil, nil)
+	h.publicJobs = &publicJobsAPI{auth: publicAuth}
+	h.publicMemory = &publicMemoryAPI{auth: publicAuth, memories: h.memories}
 	if autumnKey := strings.TrimSpace(os.Getenv("AUTUMN_API_KEY")); autumnKey != "" {
 		if client, err := autumn.NewClient(autumn.Config{SecretKey: autumnKey}); err != nil {
 			log.Printf("configure autumn: %v", err)
@@ -232,7 +232,7 @@ func main() {
 		h.automations.pool = traced
 		h.overview.pool = traced
 		h.reports.Pool = traced
-		h.publicTranslations.auth.pool = traced
+		publicAuth.pool = traced
 		h.workspace.pool = traced
 		h.pipes.pool = traced
 		h.gitlabEgress.pool = traced
@@ -350,7 +350,7 @@ func main() {
 	h.automations.membership = membershipLookup
 	h.overview.membership = membershipLookup
 	h.reports.membership = membershipLookup
-	h.publicTranslations.auth.membership = membershipLookup
+	publicAuth.membership = membershipLookup
 	h.workspace.membership = membershipLookup
 	h.pipes.membership = membershipLookup
 	h.gitlabEgress.membership = membershipLookup

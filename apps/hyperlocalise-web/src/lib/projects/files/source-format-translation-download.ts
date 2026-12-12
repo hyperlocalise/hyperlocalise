@@ -43,11 +43,10 @@ const SPAN_SOURCE_PAGE_SIZE = 2_000;
 const SRX_SPAN_KEY_PATTERN = /#srx\.\d+$/;
 
 /**
- * ARB downloads as key/value JSON; Lottie, subtitles and PDF have their own writers. JSON
- * and JSONC are written into the source file like the other catalogs, keeping its nesting.
+ * Lottie, subtitles and PDF have their own writers. JSON, JSONC and ARB are written into
+ * the source file like the other catalogs, keeping its nesting and metadata.
  */
 const OWN_DOWNLOAD_FORMATS: ReadonlySet<SupportedTranslationFileFormat> = new Set([
-  "arb",
   "lottie",
   "srt",
   "vtt",
@@ -59,14 +58,14 @@ const OWN_DOWNLOAD_FORMATS: ReadonlySet<SupportedTranslationFileFormat> = new Se
 const RENDER_SOURCE_MAX_BYTES = 25 * 1024 * 1024;
 
 /**
- * A file written in its own format, or `json` when it should have been but could not be:
- * the caller then downloads the translations as JSON, named as JSON. The reason is logged.
+ * A file written in its own format, or `unavailable` when it could not be written (no
+ * stored source, no keys, or a render that failed). The reason is logged.
  */
 export type ProjectSourceFormatTranslationDownload =
   | { kind: "file"; content: Uint8Array; contentType: string }
-  | { kind: "json" };
+  | { kind: "unavailable" };
 
-const JSON_FALLBACK: ProjectSourceFormatTranslationDownload = { kind: "json" };
+const UNAVAILABLE: ProjectSourceFormatTranslationDownload = { kind: "unavailable" };
 
 /**
  * JSON and JSONC that cannot be written into their source file still download as JSON,
@@ -74,7 +73,8 @@ const JSON_FALLBACK: ProjectSourceFormatTranslationDownload = { kind: "json" };
  */
 const JSON_SYNTAX_FORMATS: ReadonlySet<SupportedTranslationFileFormat> = new Set(["json", "jsonc"]);
 
-function isWrittenInSourceFormat(sourcePath: string): boolean {
+/** Whether a file's translations download written into its stored source file. */
+export function isWrittenInSourceFormat(sourcePath: string): boolean {
   const format = inferSupportedTranslationFileFormat(sourcePath);
   return (
     format !== null &&
@@ -178,8 +178,7 @@ export async function loadProjectSourceFormatTranslationDownload(input: {
     return null;
   }
   const format = inferSupportedTranslationFileFormat(input.sourcePath);
-  const fallbackDownload =
-    format !== null && JSON_SYNTAX_FORMATS.has(format) ? null : JSON_FALLBACK;
+  const fallbackDownload = UNAVAILABLE;
   const fallBack = (reason: string, details: Record<string, unknown> = {}) => {
     logger.warn(
       {
@@ -190,7 +189,7 @@ export async function loadProjectSourceFormatTranslationDownload(input: {
         reason,
         ...details,
       },
-      "translation file not written in its own format; downloading JSON",
+      "translation file could not be written in its own format",
     );
     return fallbackDownload;
   };

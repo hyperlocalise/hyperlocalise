@@ -34,6 +34,26 @@ export function sourceFileNotFoundResponse(c: JsonContext) {
   return notFoundResponse(c, "source_file_not_found", "Source file not found");
 }
 
+export function fileVariantNotFoundResponse(c: JsonContext) {
+  return notFoundResponse(
+    c,
+    "file_variant_not_found",
+    "No translated file has been saved for this source file and locale.",
+  );
+}
+
+/** The translations could not be written into the source file, in its own format. */
+export function translationFileUnavailableResponse(c: JsonContext) {
+  return c.json(
+    {
+      error: "translation_file_unavailable",
+      message:
+        "The translations could not be written into this source file. Upload the source file again, then retry.",
+    },
+    422,
+  );
+}
+
 export function translationsNotFoundResponse(c: JsonContext) {
   return notFoundResponse(
     c,

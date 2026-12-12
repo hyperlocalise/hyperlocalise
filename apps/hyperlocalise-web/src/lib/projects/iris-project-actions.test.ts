@@ -149,7 +149,8 @@ describe("runIrisProjectAction download_file", () => {
     await fixture.cleanup();
   });
 
-  it("returns only prefilled entries as JSON, not the loader wrapper", async () => {
+  it("refuses a string file it cannot write in its own format", async () => {
+    mocks.loadProjectSourceFormatTranslationDownload.mockResolvedValue({ kind: "unavailable" });
     const seeded = await seedNativeProject();
 
     const result = await runIrisProjectAction(
@@ -158,23 +159,11 @@ describe("runIrisProjectAction download_file", () => {
       unusedDeps,
     );
 
-    expect(result).toEqual({
-      status: 200,
-      body: {
-        result: {
-          filename: "app.json.json",
-          contentBase64: Buffer.from(JSON.stringify({ hello: "bonjour" })).toString("base64"),
-        },
-      },
-    });
-    expect(mocks.loadProjectLottieTranslationDownload).toHaveBeenCalledWith({
-      organizationId: seeded.organization.id,
-      projectId: seeded.project.id,
-      sourcePath: "locales/app.json",
-      prefilled: { hello: "bonjour" },
+    expect(result).toMatchObject({
+      status: 422,
+      body: { error: "translation_file_unavailable" },
     });
   });
-
   it("returns translation_not_found when the locale has no keys", async () => {
     mocks.loadProjectTranslationsAsPrefilledEntries.mockResolvedValue({
       truncated: false,

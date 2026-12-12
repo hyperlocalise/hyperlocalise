@@ -259,6 +259,8 @@ func runHyperlocalisePull(ctx context.Context, rt *hyperlocaliseSyncRuntime, o s
 				}
 			}
 
+			// The server writes the translations into the source file, keeping its format,
+			// nesting and key order, so the file is written as it comes.
 			content, err = rt.client.downloadTranslationExport(ctx, rt.projectID, plan.CloudPath, locale)
 			if err != nil {
 				if isHyperlocaliseNotFound(err) {
@@ -268,7 +270,10 @@ func runHyperlocalisePull(ctx context.Context, rt *hyperlocaliseSyncRuntime, o s
 				report.Complete = false
 				return report, fmt.Errorf("download translation for source %q locale %q: %w", plan.SourcePath, locale, err)
 			}
-			exported, err := rt.reconstructPullFile(plan, locale, targetPath, content)
+			exported := content
+			if pullNeedsReconstruction(targetPath, content) {
+				exported, err = rt.reconstructPullFile(plan, locale, targetPath, content)
+			}
 			if errors.Is(err, errPullReconstructionSkipped) {
 				report.Skipped++
 				continue
@@ -306,6 +311,17 @@ func (rt *hyperlocaliseSyncRuntime) resolveTargetPath(targetPath string) (string
 		return "", err
 	}
 	return candidate, nil
+}
+
+// pullNeedsReconstruction reports whether a download is flat key/value JSON for a file that
+// is not JSON, as servers older than the source-format download send: the file is then
+// rebuilt from the local source. A JSON target is always the server's file.
+func pullNeedsReconstruction(targetPath string, content []byte) bool {
+	if pullAcceptsRawPrefilledExport(targetPath) {
+		return false
+	}
+	var entries map[string]string
+	return json.Unmarshal(content, &entries) == nil
 }
 
 func pullAcceptsRawPrefilledExport(targetPath string) bool {
@@ -672,6 +688,8 @@ func (c *hyperlocaliseAPIClient) uploadFile(ctx context.Context, projectID, conf
 	return response.File.ID, nil
 }
 
+// downloadTranslationExport downloads a file's translations for a locale, written into the
+// stored source file in its own format.
 func (c *hyperlocaliseAPIClient) downloadTranslationExport(ctx context.Context, projectID, sourcePath, locale string) ([]byte, error) {
 	query := url.Values{}
 	query.Set("sourcePath", sourcePath)

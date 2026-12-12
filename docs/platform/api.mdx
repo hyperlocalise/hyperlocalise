@@ -865,6 +865,8 @@ Permission: `files:read`
 
 Returns the translated file bytes for that source path and target locale.
 
+Every file comes back in its own format. JSON, ARB, YAML, PO, XLIFF and other string files are written into the source file, keeping its nesting and key order; strings without a translation keep their source text. A file that cannot be written that way (for example, its source file was never uploaded) returns `422 translation_file_unavailable`. Documents, images and videos return their saved translation, or `404 file_variant_not_found` when none is saved. `hl sync pull` writes the file as it comes; update the CLI, since older versions expect flat JSON for string files.
+
 To export only the segments that match Content Editor filters (CSV, TMX, XLIFF, XLSX), use **Download** in the [Content Editor](/platform/cat) queue—not this endpoint.
 
 ### Download an image variant

@@ -473,6 +473,9 @@ async function download(
   if (result.loadedKeyCount === 0) {
     return fail(404, "translation_not_found", "No translations found for this locale");
   }
+  if (source?.kind === "unavailable") {
+    return fail(422, "translation_file_unavailable", TRANSLATION_FILE_UNAVAILABLE_MESSAGE);
+  }
   const lottieDownload = await loadProjectLottieTranslationDownload({
     organizationId,
     projectId,
@@ -493,11 +496,11 @@ async function download(
       contentBase64: Buffer.from(lottieDownload.value.content).toString("base64"),
     });
   }
-  return ok({
-    filename: `${sourcePath.split("/").pop() ?? "download"}.json`,
-    contentBase64: Buffer.from(JSON.stringify(result.prefilled)).toString("base64"),
-  });
+  return fail(422, "translation_file_unavailable", TRANSLATION_FILE_UNAVAILABLE_MESSAGE);
 }
+
+const TRANSLATION_FILE_UNAVAILABLE_MESSAGE =
+  "The translations could not be written into this source file. Upload the source file again, then retry.";
 
 async function importTranslations(
   organizationId: string,
