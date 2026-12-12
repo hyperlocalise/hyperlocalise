@@ -200,7 +200,7 @@ func TestPlanImportActionsWithModeOverwrite(t *testing.T) {
 	}
 	candidates := []Candidate{
 		{SourceLocale: "en-US", TargetLocale: "fr-FR", SourceText: "Hello", TargetText: "Salut"},
-		{SourceLocale: "en-US", TargetLocale: "fr-FR", SourceText: "hello", TargetText: "Coucou"},
+		{SourceLocale: "en-US", TargetLocale: "fr-FR", SourceText: "Hello", TargetText: "Coucou"},
 		{SourceLocale: "en-US", TargetLocale: "fr-FR", SourceText: "Cart", TargetText: "Panier", ExternalKey: strPtr("tmx:mine:fr-FR")},
 		{SourceLocale: "en-US", TargetLocale: "fr-FR", SourceText: "New", TargetText: "Nouveau"},
 	}
@@ -214,7 +214,7 @@ func TestPlanImportActionsWithModeOverwrite(t *testing.T) {
 	}
 
 	overwrite := PlanImportActionsWithMode(candidates, map[string]ExistingEntry{}, existingBySource, IMPORT_CONFLICT_MODE_OVERWRITE)
-	// The repeated "hello" is imported once; the first unit wins.
+	// The repeated "Hello" is imported once; the first unit wins.
 	if got := planActions(overwrite); !reflect.DeepEqual(got, []ImportAction{ImportActionUpdate, ImportActionSkip, ImportActionUpdate, ImportActionCreate}) {
 		t.Fatalf("overwrite plan = %v", got)
 	}

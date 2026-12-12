@@ -377,7 +377,7 @@ func TestMemoryInterchangeIgnoresUnknownOrMismatchedAttempts(t *testing.T) {
 func (f memoryFixture) seedEntry(t *testing.T, sourceLocale, targetLocale, source, target string) {
 	t.Helper()
 	f.exec(t, `insert into memory_entries (memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text, match_score, provenance)
-		values ($1, $2, $3, $4, lower($4), $5, 90, 'manual')`, f.memoryID, sourceLocale, targetLocale, source, target)
+		values ($1, $2, $3, $4, $4, $5, 90, 'manual')`, f.memoryID, sourceLocale, targetLocale, source, target)
 }
 
 func (f memoryFixture) readResult(t *testing.T, key string) string {
@@ -606,4 +606,34 @@ func TestMemoryExportDefaultsToApprovedEntries(t *testing.T) {
 
 	invalidID := f.attempt(t, "export", "apply", "tmx", "", `{"reviewStatus":"draft"}`)
 	require.True(t, isPermanentMemoryInterchangeFailure(f.run(t, invalidID, "export")))
+}
+
+// A TMX unit's x-context is part of the entry's context_key, so the same source in two contexts
+// imports as two entries, and re-importing either one finds it instead of hitting the unique index.
+func TestMemoryImportKeysUnitsByContext(t *testing.T) {
+	f := newMemoryFixture(t)
+	tmx := func(bankTarget string) []byte {
+		return []byte(`<?xml version="1.0"?><tmx version="1.4"><header srclang="en"/><body>` +
+			`<tu><prop type="x-context">finance</prop><tuv xml:lang="en"><seg>bank</seg></tuv><tuv xml:lang="fr"><seg>` + bankTarget + `</seg></tuv></tu>` +
+			`<tu><prop type="x-context">river</prop><tuv xml:lang="en"><seg>bank</seg></tuv><tuv xml:lang="fr"><seg>rive</seg></tuv></tu>` +
+			`</body></tmx>`)
+	}
+
+	firstID := f.importFile(t, "apply", "tmx", tmx("banque"), `{}`)
+	require.NoError(t, f.run(t, firstID, "import"))
+	require.EqualValues(t, 2, f.state(t, firstID).Counts["created"])
+	require.Equal(t, 2, f.entryCount(t))
+
+	againID := f.importFile(t, "apply", "tmx", tmx("établissement bancaire"), `{}`)
+	require.NoError(t, f.run(t, againID, "import"))
+	state := f.state(t, againID)
+	require.Equal(t, "completed", state.Status)
+	require.EqualValues(t, 0, state.Counts["created"])
+	require.EqualValues(t, 2, state.Counts["skipped"])
+	require.Equal(t, []string{memoryinterchange.IMPORT_ISSUE_CODE_SOURCE_EXISTS}, f.diagnosticCodes(t, againID))
+
+	overwriteID := f.importFile(t, "apply", "tmx", tmx("établissement bancaire"), `{"conflictMode":"overwrite"}`)
+	require.NoError(t, f.run(t, overwriteID, "import"))
+	require.EqualValues(t, 2, f.state(t, overwriteID).Counts["updated"])
+	require.Equal(t, 2, f.entryCount(t))
 }
