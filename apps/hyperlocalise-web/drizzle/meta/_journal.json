@@ -1681,6 +1681,20 @@
       "when": 1797033054968,
       "tag": "0239_sync_row_version_bump",
       "breakpoints": true
+    },
+    {
+      "idx": 240,
+      "version": "7",
+      "when": 1797035259044,
+      "tag": "0240_sync_changes",
+      "breakpoints": true
+    },
+    {
+      "idx": 241,
+      "version": "7",
+      "when": 1797035261374,
+      "tag": "0241_sync_changes_triggers",
+      "breakpoints": true
     }
   ]
 }

@@ -360,7 +360,7 @@ For GitHub Actions, consider using [`voidzero-dev/setup-vp`](https://github.com/
 ## Review Checklist for Agents
 
 - [ ] Run `vp install` after pulling remote changes and before getting started.
-- [ ] Run `vp check --fix` and `vp test` to validate changes.
+- [ ] Run `vp check --fix` and `vp test <paths>` on the tests your change touches. Do not run the whole suite or a build unless asked.
 
 <!--VITE PLUS END-->
 

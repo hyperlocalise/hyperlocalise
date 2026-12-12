@@ -22,12 +22,14 @@ If we change Go code:
 
 - Run `make fmt`.
 - Run `make lint`.
-- Run `make test`.
+- Run `go test` for the packages you changed, for example `go test ./apps/go-svc/internal/synclog/ ./apps/public-api/`.
 
 In apps/hyperlocalise-web, if we change these folders:
 
-- Run `vp test`
+- Run `vp test <paths>` for the test files and folders you changed or that cover your change.
 - Run `vp check --fix`
+
+Do not run the full test suites (`make test`, `go test ./...`, a bare `vp test`) or a build (`vp run build`, `next build`) locally. They are slow, and CI runs them. Run them only when the user asks.
 
 Do not finalize work until all commands complete successfully.
 
@@ -113,7 +115,7 @@ Install `vp` via `curl -fsSL https://vite.plus | bash`, then run `vp env setup` 
 
 ### CLI (Go)
 
-- Standard commands per `AGENTS.md`: `make bootstrap`, `make fmt`, `make lint`, `make test`.
+- Standard commands per `AGENTS.md`: `make bootstrap`, `make fmt`, `make lint`, and `go test` on the packages you changed (`make test` only when asked).
 - Run the CLI with `go run ./apps/cli <command>`.
 
 ## Code Style & Conventions
