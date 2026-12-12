@@ -1667,6 +1667,20 @@
       "when": 1796939829571,
       "tag": "0237_screenshot_edit_mode",
       "breakpoints": true
+    },
+    {
+      "idx": 238,
+      "version": "7",
+      "when": 1797033052226,
+      "tag": "0238_sync_row_version",
+      "breakpoints": true
+    },
+    {
+      "idx": 239,
+      "version": "7",
+      "when": 1797033054968,
+      "tag": "0239_sync_row_version_bump",
+      "breakpoints": true
     }
   ]
 }

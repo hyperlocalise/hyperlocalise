@@ -639,6 +639,14 @@ export type ActivityPayloadByEventType = {
     targetLocale: string;
   };
   string_segment_translation_updated: StringSegmentActivityPayload & {
+    /** The translation's sync version after the write (native strings). */
+    afterVersion?: number;
+    /** The translation's sync version before the write; absent when the write created it. */
+    beforeVersion?: number;
+    /**
+     * `afterVersion` / `beforeVersion` as strings (`"missing"` when the write created it). Events
+     * written before HL-1097 hold the row's xmin here, which no longer compares to anything.
+     */
     afterRevision?: string;
     beforeRevision?: string;
     beforeStatus?: string;

@@ -13,6 +13,7 @@
 import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
+  bigint,
   boolean,
   foreignKey,
   index,
@@ -116,6 +117,8 @@ export const projectTranslationKeys = pgTable(
       .notNull()
       .defaultNow()
       .$onUpdateFn(() => new Date()),
+    /** Bumped by a database trigger on every update; clients use it as a base version. */
+    version: bigint("version", { mode: "number" }).notNull().default(1),
   },
   (table) => [
     uniqueIndex("project_translation_keys_project_file_key").on(
@@ -176,6 +179,8 @@ export const projectTranslations = pgTable(
       .notNull()
       .defaultNow()
       .$onUpdateFn(() => new Date()),
+    /** Bumped by a database trigger on every update; clients use it as a base version. */
+    version: bigint("version", { mode: "number" }).notNull().default(1),
   },
   (table) => [
     uniqueIndex("project_translations_key_locale").on(table.translationKeyId, table.targetLocale),
@@ -297,6 +302,8 @@ export const projectTranslationComments = pgTable(
       .notNull()
       .defaultNow()
       .$onUpdateFn(() => new Date()),
+    /** Bumped by a database trigger on every update; clients use it as a base version. */
+    version: bigint("version", { mode: "number" }).notNull().default(1),
   },
   (table) => [
     index("idx_project_translation_comments_org_project").on(table.organizationId, table.projectId),

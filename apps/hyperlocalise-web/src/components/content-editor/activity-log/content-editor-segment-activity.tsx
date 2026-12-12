@@ -401,8 +401,9 @@ function ActivityTranslationPreview({ scope, entry }: { scope: Scope; entry: Act
     typeof entry.payload.targetLocale === "string"
       ? entry.payload.targetLocale
       : scope.targetLocale;
-  const savedRevision =
-    typeof entry.payload.afterRevision === "string" ? entry.payload.afterRevision : undefined;
+  // Events before HL-1097 carry only afterRevision, an xmin token that no current version matches.
+  const savedVersion =
+    typeof entry.payload.afterVersion === "number" ? entry.payload.afterVersion : undefined;
   if (!segmentId || !sourcePath || !targetLocale) {
     return null;
   }
@@ -424,7 +425,7 @@ function ActivityTranslationPreview({ scope, entry }: { scope: Scope; entry: Act
           segmentId={segmentId}
           sourcePath={sourcePath}
           targetLocale={targetLocale}
-          savedRevision={savedRevision}
+          savedVersion={savedVersion}
         />
       ) : null}
     </details>
@@ -436,13 +437,13 @@ function ActivityTranslationText({
   segmentId,
   sourcePath,
   targetLocale,
-  savedRevision,
+  savedVersion,
 }: {
   scope: Scope;
   segmentId: string;
   sourcePath: string;
   targetLocale: string;
-  savedRevision?: string;
+  savedVersion?: number;
 }) {
   const intl = useIntl();
   const target = useQuery({
@@ -489,11 +490,9 @@ function ActivityTranslationText({
     );
   }
   const text = target.data?.text ?? "";
-  const currentRevision = target.data?.revision;
+  const currentVersion = target.data?.version;
   const unchangedSinceEvent =
-    savedRevision != null &&
-    currentRevision != null &&
-    String(savedRevision) === String(currentRevision);
+    savedVersion != null && currentVersion != null && savedVersion === currentVersion;
   return (
     <div className="mt-2 rounded-md bg-muted p-3">
       <p className="text-xs text-muted-foreground">

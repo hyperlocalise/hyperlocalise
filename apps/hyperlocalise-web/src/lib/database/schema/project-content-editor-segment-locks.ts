@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { index, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { bigint, index, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 import { organizations, users } from "./organizations";
 
@@ -37,6 +37,8 @@ export const projectContentEditorSegmentLocks = pgTable(
       .notNull()
       .defaultNow()
       .$onUpdateFn(() => new Date()),
+    /** Bumped by a database trigger on every update; clients use it as a base version. */
+    version: bigint("version", { mode: "number" }).notNull().default(1),
   },
   (table) => [
     uniqueIndex("project_cat_segment_locks_lookup").on(

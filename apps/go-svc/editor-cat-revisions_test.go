@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"strconv"
 	"testing"
 
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
@@ -193,4 +194,102 @@ func TestEditorCatUndoGroupedSave(t *testing.T) {
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &undo))
 	require.Zero(t, undo.RestoredCount)
 	require.Equal(t, 2, undo.SkippedChangedCount, "a second undo leaves strings changed since the operation")
+}
+
+func TestEditorCatSaveReturnsDatabaseVersion(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	fileID := mustEditorCatSourceFile(t, scope, "a.json")
+	keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
+
+	save := func(text string) editorCatTranslation {
+		t.Helper()
+		rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"),
+			`{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"`+keyID+`","text":"`+text+`"}`)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body struct {
+			Translation editorCatTranslation `json:"translation"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		require.NotNil(t, body.Translation.Version)
+		require.NotNil(t, body.Translation.Revision)
+		require.Equal(t, strconv.FormatInt(*body.Translation.Version, 10), *body.Translation.Revision,
+			"revision mirrors version until clients move")
+		return body.Translation
+	}
+
+	created := save("Bonjour")
+	require.EqualValues(t, 1, *created.Version, "an insert starts at version 1")
+	updated := save("Salut")
+	require.EqualValues(t, 2, *updated.Version, "every update bumps the version")
+
+	var before, after int64
+	var beforeRevision string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+        select (payload->>'beforeVersion')::bigint, (payload->>'afterVersion')::bigint, payload->>'beforeRevision'
+        from organization_activity_events
+        where target_id=$1 and event_type='string_segment_translation_updated' and payload ? 'beforeVersion'`, keyID,
+	).Scan(&before, &after, &beforeRevision))
+	require.EqualValues(t, 1, before)
+	require.EqualValues(t, 2, after)
+	require.Equal(t, "1", beforeRevision)
+}
+
+// Writers outside go-svc (the web app, the public API) get the version bump from the database.
+func TestSyncedTablesBumpVersionOnEveryChange(t *testing.T) {
+	_, scope := editorCatTestAPI(t, "translator")
+	fileID := mustEditorCatSourceFile(t, scope, "a.json")
+	keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
+	translationID := mustEditorCatTranslation(t, scope, keyID, "fr", "Salut", "draft")
+	var commentID, lockID string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+        insert into project_translation_comments(organization_id, project_id, translation_key_id, target_locale, text)
+        values ($1, $2, $3, 'fr', 'hi') returning id`, scope.OrganizationID, scope.ProjectID, keyID,
+	).Scan(&commentID))
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+        insert into project_cat_segment_locks(organization_id, project_id, target_locale, external_string_id)
+        values ($1, $2, 'fr', $3) returning id`, scope.OrganizationID, scope.ProjectID, keyID,
+	).Scan(&lockID))
+
+	for _, row := range []struct{ table, id, set string }{
+		{"project_translations", translationID, "text='Bonjour'"},
+		{"project_translation_keys", keyID, "source_text='Hi'"},
+		{"project_translation_comments", commentID, "text='hello'"},
+		{"project_cat_segment_locks", lockID, "locked_by_user_id='" + scope.UserID + "'"},
+	} {
+		version := func(set string) int64 {
+			t.Helper()
+			var v int64
+			require.NoError(t, scope.Pool.QueryRow(t.Context(),
+				`update `+row.table+` set `+set+` where id=$1 returning version`, row.id).Scan(&v))
+			return v
+		}
+		require.EqualValues(t, 1, version("updated_at=updated_at"), row.table)
+		// A writer cannot set the version itself: the database always takes the stored value + 1.
+		require.EqualValues(t, 2, version(row.set+", version=100"), row.table)
+		require.EqualValues(t, 2, version(row.set), row.table+": writing the same values is not a change")
+		require.EqualValues(t, 2, version("updated_at=now()"), row.table+": updated_at alone is not a change")
+		require.EqualValues(t, 2, version("version=7"), row.table+": a writer cannot move the version on its own")
+	}
+}
+
+// go-svc fills source_word_count on progress reads; that cache write must not look like an edit.
+func TestKeyVersionIgnoresSourceWordCount(t *testing.T) {
+	_, scope := editorCatTestAPI(t, "translator")
+	fileID := mustEditorCatSourceFile(t, scope, "a.json")
+	keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello world")
+
+	var version int64
+	var words *int
+	require.NoError(t, scope.Pool.QueryRow(t.Context(),
+		`update project_translation_keys set source_word_count=2 where id=$1 returning version, source_word_count`, keyID,
+	).Scan(&version, &words))
+	require.EqualValues(t, 1, version)
+	require.NotNil(t, words)
+
+	// A source edit still bumps the version, and the other trigger still clears the cached count.
+	require.NoError(t, scope.Pool.QueryRow(t.Context(),
+		`update project_translation_keys set source_text='Hi' where id=$1 returning version, source_word_count`, keyID,
+	).Scan(&version, &words))
+	require.EqualValues(t, 2, version)
+	require.Nil(t, words)
 }
