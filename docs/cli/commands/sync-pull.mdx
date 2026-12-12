@@ -26,6 +26,7 @@ Use `--dry-run` to preview the report without writing files.
 - `--dry-run`: preview only
 - `--output`: `text`, `json`, or `markdown`
 - `--fail-on-conflict`: TMS adapters only. Exit non-zero when the report contains conflicts. Default: `false` (conflicts stay in the report; non-conflicting creates and updates still apply). Ignored on the Hyperlocalise API path.
+- `--allow-missing`: Hyperlocalise API path only. Succeed when the platform has no translated file for a source and locale (HTTP 404). Default: `false`, so a missing file fails the pull with a non-zero exit and the report counts it under `missing`. A locale that is not one of the project's target locales is refused (`locale_not_in_project`) and always fails the pull.
 - `--apply-curated-over-draft`: TMS adapters only. Allow remote curated values to replace local LLM drafts. Default: `false` (that case is reported as a conflict). Ignored on the Hyperlocalise API path.
 
 ## TMS entry sync

@@ -55,6 +55,7 @@ import {
   loadProjectTranslationsAsPrefilledEntries,
 } from "@/lib/projects/translations/project-translation-service";
 import { isErr } from "@/lib/primitives/result/results";
+import { resolveProjectTargetLocale } from "@/lib/i18n/project-job-locales";
 
 import {
   downloadPublicTranslationsQuerySchema,
@@ -62,6 +63,7 @@ import {
 } from "./public-translations.schema";
 import {
   invalidTranslationPayloadResponse,
+  localeNotInProjectResponse,
   projectNotFoundResponse,
   sourceFileNotFoundResponse,
   fileVariantNotFoundResponse,
@@ -105,7 +107,7 @@ export function createPublicTranslationRoutes(
       validateDownloadQuery,
       async (c) => {
         const params = c.req.valid("param");
-        const query = c.req.valid("query");
+        const requested = c.req.valid("query");
         const organizationId = c.var.auth.organization.localOrganizationId;
 
         const project = await getAccessibleProjectForApiKey(
@@ -115,6 +117,14 @@ export function createPublicTranslationRoutes(
         if (!project) {
           return projectNotFoundResponse(c);
         }
+
+        // HL-1150: an unknown or differently spelled locale must not fall through to a 200 with
+        // the source text, which a CLI pull would write to disk as a "translation".
+        const targetLocale = resolveProjectTargetLocale(project, requested.locale);
+        if (!targetLocale) {
+          return localeNotInProjectResponse(c);
+        }
+        const query = { ...requested, locale: targetLocale };
 
         const sourceFile = await getRepositorySourceFileByPath({
           organizationId,

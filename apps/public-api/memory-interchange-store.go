@@ -241,18 +241,20 @@ func upsertMemoryCandidate(ctx context.Context, tx pgx.Tx, actor principal, memo
 	reviewStatus := options.StatusFor(candidate)
 	metadata := memoryinterchange.ImportMetadataJSON(candidate)
 	// A stable external key wins over source-text matching, so a corrected source updates the
-	// same unit instead of colliding on the unique (memory_id, external_key) index. Imported units
-	// carry no key or context, so source-text matching finds the context-free unit only.
+	// same unit instead of colliding on the unique (memory_id, external_key) index. Source-text
+	// matching uses the unit's context key (TMX x-context), matching the unique
+	// (memory, locales, normalized source, context_key) index, as go-svc and the lambda do.
+	contextKey := memoryinterchange.CandidateContextKey(candidate)
 	var existingID string
 	var matchedByExternalKey bool
 	err := tx.QueryRow(ctx, `SELECT id, coalesce($5::text IS NOT NULL AND external_key = $5, false) FROM memory_entries
 		WHERE memory_id = $1 AND (
 			($5::text IS NOT NULL AND external_key = $5)
-			OR (source_locale = $2 AND target_locale = $3 AND normalized_source_text = $4 AND context_key = '')
+			OR (source_locale = $2 AND target_locale = $3 AND normalized_source_text = $4 AND context_key = $6)
 		)
 		ORDER BY (external_key IS NOT DISTINCT FROM $5) DESC
 		LIMIT 1
-		FOR UPDATE`, memoryID, candidate.SourceLocale, candidate.TargetLocale, normalized, candidate.ExternalKey).Scan(&existingID, &matchedByExternalKey)
+		FOR UPDATE`, memoryID, candidate.SourceLocale, candidate.TargetLocale, normalized, candidate.ExternalKey, contextKey).Scan(&existingID, &matchedByExternalKey)
 	if errors.Is(err, pgx.ErrNoRows) {
 		// review_status is always explicit: the column default (approved) must not apply to
 		// imported text.

@@ -1722,6 +1722,9 @@ paths:
         in: query
         required: true
         schema: { type: string, minLength: 1, maxLength: 32 }
+        description: >-
+          One of the project's target locales. Matched case-insensitively (`pt-br` and `pt_BR` find
+          `pt-BR`); any other locale returns `400 locale_not_in_project`.
     get:
       operationId: downloadTranslations
       tags: [Translations]

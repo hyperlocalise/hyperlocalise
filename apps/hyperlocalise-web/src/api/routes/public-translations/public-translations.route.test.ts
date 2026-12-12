@@ -602,6 +602,63 @@ describe("publicTranslationRoutes", () => {
       expect.anything(),
     );
   });
+  it("refuses a locale that is not one of the project's targets", async () => {
+    const { apiKey, project } = await createPublicApiFixture();
+    await allowAllPermissions(apiKey);
+    await db
+      .update(schema.projects)
+      .set({ targetLocales: ["fr", "pt-BR"] })
+      .where(eq(schema.projects.id, project.id));
+    const sourcePath = "lang/en-locale.json";
+    await seedStoredSource(project, sourcePath, NESTED_SOURCE, [
+      { key: "order.title", text: "Orders", context: null },
+    ]);
+
+    const response = await client.api.v1.projects[":projectId"].translations.download.$get(
+      { param: { projectId: project.id }, query: { sourcePath, locale: "de" } },
+      { headers: { "x-api-key": apiKey } },
+    );
+
+    expect(response.status).toBe(400);
+    const body = (await response.json()) as { error: string };
+    expect(body.error).toBe("locale_not_in_project");
+    expect(renderTranslationFileMock).not.toHaveBeenCalled();
+  });
+
+  it("matches the project's target locale case-insensitively", async () => {
+    const { apiKey, project } = await createPublicApiFixture();
+    await allowAllPermissions(apiKey);
+    await db
+      .update(schema.projects)
+      .set({ targetLocales: ["fr"] })
+      .where(eq(schema.projects.id, project.id));
+    const sourcePath = "lang/en-case.json";
+    await seedStoredSource(project, sourcePath, NESTED_SOURCE, [
+      { key: "order.title", text: "Orders", context: null },
+    ]);
+    await approveTranslation(project, "order.title", "Commandes");
+    renderTranslationFileMock.mockResolvedValue(renderedFile(NESTED_SOURCE));
+
+    const response = await client.api.v1.projects[":projectId"].translations.download.$get(
+      { param: { projectId: project.id }, query: { sourcePath, locale: "FR" } },
+      { headers: { "x-api-key": apiKey } },
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-disposition")).toBe(
+      "attachment; filename*=UTF-8''en-case-fr.json",
+    );
+    expect(renderTranslationFileMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        request: expect.objectContaining({
+          targetLocale: "fr",
+          values: { "order.title": "Commandes" },
+        }),
+      }),
+      expect.anything(),
+    );
+  });
+
   it("rejects translation downloads without files:read", async () => {
     const { apiKey, project } = await createPublicApiFixture();
     await db

@@ -628,7 +628,7 @@ func TestHyperlocalisePullSkipsMarkdownWithoutStoredVariant(t *testing.T) {
 		},
 	}
 
-	report, err := runHyperlocalisePull(context.Background(), rt, syncCommonOptions{})
+	report, err := runHyperlocalisePull(context.Background(), rt, syncCommonOptions{allowMissing: true})
 	if err != nil {
 		t.Fatalf("pull empty native export: %v", err)
 	}
@@ -709,7 +709,7 @@ func TestHyperlocalisePullSkipsNativeExportWithoutLocalSource(t *testing.T) {
 		},
 	}
 
-	report, err := runHyperlocalisePull(context.Background(), rt, syncCommonOptions{})
+	report, err := runHyperlocalisePull(context.Background(), rt, syncCommonOptions{allowMissing: true})
 	if err != nil {
 		t.Fatalf("pull without local source: %v", err)
 	}
@@ -771,9 +771,21 @@ func TestHyperlocalisePullSkipsMissingTranslationExport(t *testing.T) {
 		},
 	}
 
+	// A missing file fails the pull by default, so CI does not pass with stale targets (HL-1150).
 	report, err := runHyperlocalisePull(context.Background(), rt, syncCommonOptions{})
+	if err == nil || !strings.Contains(err.Error(), "--allow-missing") {
+		t.Fatalf("pull with missing export source err = %v, want missing-file failure", err)
+	}
+	if report.Complete || report.Missing != 1 {
+		t.Fatalf("report = %#v, want incomplete with one missing file", report)
+	}
+
+	report, err = runHyperlocalisePull(context.Background(), rt, syncCommonOptions{allowMissing: true})
 	if err != nil {
 		t.Fatalf("pull with missing export source: %v", err)
+	}
+	if !report.Complete || report.Missing != 1 {
+		t.Fatalf("report = %#v, want complete with one allowed missing file", report)
 	}
 	if report.Downloaded != 0 || report.Skipped != 1 {
 		t.Fatalf("report = %#v, want skipped export without download", report)

@@ -72,7 +72,10 @@ type hyperlocalisePullReport struct {
 	PlannedFiles int    `json:"plannedFiles"`
 	Downloaded   int    `json:"downloaded"`
 	Skipped      int    `json:"skipped"`
-	DryRun       bool   `json:"dryRun"`
+	// Missing counts the skipped files the platform has nothing for (404). They fail the run
+	// unless --allow-missing is set.
+	Missing int  `json:"missing"`
+	DryRun  bool `json:"dryRun"`
 }
 
 type hyperlocaliseAPIClient struct {
@@ -222,6 +225,7 @@ func runHyperlocalisePull(ctx context.Context, rt *hyperlocaliseSyncRuntime, o s
 		DryRun:       o.dryRun,
 	}
 
+	var missing []string
 	for _, plan := range plans {
 		for _, locale := range plan.TargetLocales {
 			targetPath := strings.TrimSpace(plan.TargetPaths[locale])
@@ -252,6 +256,7 @@ func runHyperlocalisePull(ctx context.Context, rt *hyperlocaliseSyncRuntime, o s
 					continue
 				case isHyperlocaliseNotFound(err):
 					report.Skipped++
+					missing = append(missing, plan.SourcePath+" ("+locale+")")
 					continue
 				default:
 					report.Complete = false
@@ -265,6 +270,7 @@ func runHyperlocalisePull(ctx context.Context, rt *hyperlocaliseSyncRuntime, o s
 			if err != nil {
 				if isHyperlocaliseNotFound(err) {
 					report.Skipped++
+					missing = append(missing, plan.SourcePath+" ("+locale+")")
 					continue
 				}
 				report.Complete = false
@@ -290,6 +296,13 @@ func runHyperlocalisePull(ctx context.Context, rt *hyperlocaliseSyncRuntime, o s
 		}
 	}
 
+	report.Missing = len(missing)
+	if len(missing) > 0 && !o.allowMissing {
+		// A 404 means the platform has no file for this source and locale (not uploaded, or the
+		// locale is not in the project). Passing would leave stale or no targets in CI.
+		return report, fmt.Errorf("hyperlocalise pull found no translation for %d file(s): %s (pass --allow-missing to skip them)",
+			len(missing), strings.Join(missing, "; "))
+	}
 	report.Complete = true
 	return report, nil
 }
@@ -840,12 +853,13 @@ func writeHyperlocalisePullReport(w io.Writer, report hyperlocalisePullReport, o
 	case "", "text":
 		_, err := fmt.Fprintf(
 			w,
-			"action=%s complete=%t planned_files=%d downloaded=%d skipped=%d dry_run=%t\n",
+			"action=%s complete=%t planned_files=%d downloaded=%d skipped=%d missing=%d dry_run=%t\n",
 			report.Action,
 			report.Complete,
 			report.PlannedFiles,
 			report.Downloaded,
 			report.Skipped,
+			report.Missing,
 			report.DryRun,
 		)
 		return err
@@ -856,11 +870,12 @@ func writeHyperlocalisePullReport(w io.Writer, report hyperlocalisePullReport, o
 	case "md", "markdown":
 		_, err := fmt.Fprintf(
 			w,
-			"## Hyperlocalise Pull\n\n- Complete: `%t`\n- Planned files: `%d`\n- Downloaded: `%d`\n- Skipped: `%d`\n",
+			"## Hyperlocalise Pull\n\n- Complete: `%t`\n- Planned files: `%d`\n- Downloaded: `%d`\n- Skipped: `%d`\n- Missing: `%d`\n",
 			report.Complete,
 			report.PlannedFiles,
 			report.Downloaded,
 			report.Skipped,
+			report.Missing,
 		)
 		return err
 	default:

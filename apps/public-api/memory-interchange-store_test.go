@@ -110,3 +110,41 @@ func TestMemoryInterchangeReviewStatusAndConflictMode(t *testing.T) {
 	require.NoError(t, f.pool.QueryRow(ctx, `SELECT target_text FROM memory_entries WHERE memory_id = $1`, memoryID).Scan(&target))
 	require.Equal(t, "Page d'accueil", target)
 }
+
+func TestMemoryInterchangeReimportWithContext(t *testing.T) {
+	f := newDBFixture(t)
+	ctx := t.Context()
+	memoryID := uuid.NewString()
+	f.exec(t, `INSERT INTO memories (id, organization_id, name, source, status) VALUES ($1, $2, 'Product UI', 'native', 'active')`,
+		memoryID, f.actor.OrganizationID)
+	// No tuid, so only the source and its x-context identify the unit.
+	tmx := `<?xml version="1.0" encoding="UTF-8"?>
+<tmx version="1.4"><header srclang="en" datatype="plaintext" segtype="sentence" adminlang="en" creationtool="test" creationtoolversion="1" o-tmf="test"/>
+<body>
+<tu><prop type="x-context">button</prop><tuv xml:lang="en"><seg>Open</seg></tuv><tuv xml:lang="fr"><seg>Ouvrir</seg></tuv></tu>
+<tu><tuv xml:lang="en"><seg>Open</seg></tuv><tuv xml:lang="fr"><seg>Ouvert</seg></tuv></tu>
+</body></tmx>`
+	options := memoryinterchange.DefaultImportOptions()
+	result, err := f.store.importMemoryEntries(ctx, f.actor, memoryID, memoryImportInput{Format: "tmx", Content: tmx, Options: options})
+	require.NoError(t, err)
+	require.Equal(t, 2, result.Created, "%+v", result)
+
+	// Re-importing the same file in add mode skips both units instead of failing on the
+	// unique (memory, locales, source, context_key) index.
+	result, err = f.store.importMemoryEntries(ctx, f.actor, memoryID, memoryImportInput{Format: "tmx", Content: tmx, Options: options})
+	require.NoError(t, err)
+	require.Equal(t, 0, result.Created, "%+v", result)
+	require.Equal(t, 2, result.Skipped, "%+v", result)
+
+	// Overwrite mode updates the unit with the same context only.
+	changed := strings.Replace(tmx, "Ouvrir", "Ouvrir le fichier", 1)
+	result, err = f.store.importMemoryEntries(ctx, f.actor, memoryID, memoryImportInput{Format: "tmx", Content: changed, Options: memoryinterchange.ImportOptions{ReviewStatus: "approved", ConflictMode: "overwrite"}})
+	require.NoError(t, err)
+	require.Equal(t, 2, result.Updated, "%+v", result)
+	var count int
+	require.NoError(t, f.pool.QueryRow(ctx, `SELECT count(*) FROM memory_entries WHERE memory_id = $1`, memoryID).Scan(&count))
+	require.Equal(t, 2, count)
+	var target string
+	require.NoError(t, f.pool.QueryRow(ctx, `SELECT target_text FROM memory_entries WHERE memory_id = $1 AND context_key <> ''`, memoryID).Scan(&target))
+	require.Equal(t, "Ouvrir le fichier", target)
+}
