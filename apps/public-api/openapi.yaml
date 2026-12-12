@@ -1684,8 +1684,12 @@ paths:
       summary: Download a source file in one language
       description: >-
         Requires `files:read`. Renders the source file with the language's current translations, in
-        the file's own format (structured files, Word, Excel, PowerPoint, PDF, HTML, Lottie). In structured
-        files, strings without a translation keep their source text. Served by `GET /api/v1/projects/{projectId}/translations/download`
+        the file's own format (JSON, ARB, YAML, PO, XLIFF and other string files, Word, Excel,
+        PowerPoint, PDF, HTML, text, Lottie, subtitles), keeping its nesting and key order. Strings
+        without a translation keep their source text. A file that cannot be written in its own
+        format, for example because its source file was never uploaded, returns
+        `422 translation_file_unavailable`; a document, image or video with no saved translation
+        returns `404 file_variant_not_found`. Served by `GET /api/v1/projects/{projectId}/translations/download`
         on the files and jobs host, so the file, its name, its headers and its errors are the same,
         for example `404 source_file_not_found`, `404 translations_not_found`,
         `422 source_file_too_large` and `422 pdf_script_unsupported`. A PDF lists keys whose

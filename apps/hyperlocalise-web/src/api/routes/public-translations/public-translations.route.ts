@@ -22,6 +22,7 @@ import {
   htmlTranslationDownloadFailure,
   loadProjectHtmlTranslationDownload,
 } from "@/lib/projects/files/html-translation-download";
+import type { FileStorageAdapter } from "@/lib/file-storage/types";
 import { loadProjectLottieTranslationDownload } from "@/lib/projects/files/lottie-translation-download";
 import {
   loadProjectOfficeTranslationDownload,
@@ -32,6 +33,23 @@ import {
   loadProjectPdfTranslationDownload,
   pdfTranslationDownloadFailure,
 } from "@/lib/projects/files/pdf-translation-download";
+import {
+  fileVariantDownloadName,
+  loadProjectFileVariant,
+} from "@/lib/projects/files/file-variant-download";
+import {
+  isWrittenInSourceFormat,
+  loadProjectSourceFormatTranslationDownload,
+} from "@/lib/projects/files/source-format-translation-download";
+import { loadProjectSubtitleTranslationDownload } from "@/lib/projects/files/subtitle-translation-download";
+import {
+  loadProjectTxtTranslationDownload,
+  txtTranslationDownloadFailure,
+} from "@/lib/projects/files/txt-translation-download";
+import {
+  inferSupportedTranslationFileFormat,
+  inferSupportedWholeFileTranslationFileFormat,
+} from "@/lib/translation/file-formats";
 import {
   getRepositorySourceFileByPath,
   loadProjectTranslationsAsPrefilledEntries,
@@ -46,7 +64,9 @@ import {
   invalidTranslationPayloadResponse,
   projectNotFoundResponse,
   sourceFileNotFoundResponse,
+  fileVariantNotFoundResponse,
   sourceFileTooLargeResponse,
+  translationFileUnavailableResponse,
   translationsNotFoundResponse,
 } from "./public-translations.shared";
 
@@ -73,7 +93,9 @@ function downloadFilename(sourcePath: string, locale: string) {
   return extension ? `${suffix}${extension}` : `${suffix}.json`;
 }
 
-export function createPublicTranslationRoutes() {
+export function createPublicTranslationRoutes(
+  options: { fileStorageAdapter?: FileStorageAdapter } = {},
+) {
   return new Hono<{ Variables: ApiKeyAuthVariables }>()
     .use("*", publicApiAuthMiddleware)
     .get(
@@ -163,26 +185,105 @@ export function createPublicTranslationRoutes() {
           return c.body(new Uint8Array(pdfDownload.value.content), 200, headers);
         }
 
-        const htmlDownload = await loadProjectHtmlTranslationDownload({
-          organizationId,
-          projectId: project.id,
-          sourcePath: query.sourcePath,
-          targetLocale: query.locale,
-        });
-        if (isErr(htmlDownload)) {
-          if (htmlDownload.error.code === "source_content_not_found") {
-            return sourceFileNotFoundResponse(c);
-          }
-          const failure = htmlTranslationDownloadFailure();
-          return internalErrorResponse(c, failure.code, failure.message);
-        }
-        if (htmlDownload.value) {
-          return c.body(new Uint8Array(htmlDownload.value.content), 200, {
-            "Content-Type": htmlDownload.value.contentType,
-            "Content-Disposition": contentDisposition,
+        if (inferSupportedWholeFileTranslationFileFormat(query.sourcePath)) {
+          // Images, video, documents and text files are translated as whole files: the
+          // download is the file saved for the locale, or an HTML page written from its
+          // strings.
+          const fileVariant = await loadProjectFileVariant({
+            organizationId,
+            projectId: project.id,
+            sourcePath: query.sourcePath,
+            locale: query.locale,
+            fileStorageAdapter: options.fileStorageAdapter,
           });
+          if (fileVariant) {
+            const variantFilename = fileVariantDownloadName({
+              sourcePath: query.sourcePath,
+              locale: query.locale,
+              storedFilename: fileVariant.storedFilename,
+            });
+            return c.body(fileVariant.body, 200, {
+              "Content-Type": fileVariant.contentType,
+              "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(variantFilename)}`,
+            });
+          }
+
+          const htmlDownload = await loadProjectHtmlTranslationDownload({
+            organizationId,
+            projectId: project.id,
+            sourcePath: query.sourcePath,
+            targetLocale: query.locale,
+          });
+          if (isErr(htmlDownload)) {
+            if (htmlDownload.error.code === "source_content_not_found") {
+              return sourceFileNotFoundResponse(c);
+            }
+            const failure = htmlTranslationDownloadFailure();
+            return internalErrorResponse(c, failure.code, failure.message);
+          }
+          if (htmlDownload.value) {
+            return c.body(new Uint8Array(htmlDownload.value.content), 200, {
+              "Content-Type": htmlDownload.value.contentType,
+              "Content-Disposition": contentDisposition,
+            });
+          }
+          if (inferSupportedTranslationFileFormat(query.sourcePath) === "txt") {
+            const txtDownload = await loadProjectTxtTranslationDownload({
+              organizationId,
+              projectId: project.id,
+              sourcePath: query.sourcePath,
+              targetLocale: query.locale,
+            });
+            if (isErr(txtDownload)) {
+              if (txtDownload.error.code === "source_content_not_found") {
+                return sourceFileNotFoundResponse(c);
+              }
+              const failure = txtTranslationDownloadFailure();
+              return internalErrorResponse(c, failure.code, failure.message);
+            }
+            if (txtDownload.value) {
+              return c.body(new Uint8Array(txtDownload.value.content), 200, {
+                "Content-Type": txtDownload.value.contentType,
+                "Content-Disposition": contentDisposition,
+              });
+            }
+          }
+          return fileVariantNotFoundResponse(c);
         }
 
+        if (isWrittenInSourceFormat(query.sourcePath)) {
+          // String files are written into their source file, keeping its format, nesting and
+          // key order, as the app's Download translations does. There is no flat JSON
+          // fallback: a file that cannot be written that way is an error.
+          const sourceFormatDownload = await loadProjectSourceFormatTranslationDownload({
+            organizationId,
+            projectId: project.id,
+            sourcePath: query.sourcePath,
+            targetLocale: query.locale,
+            fileStorageAdapter: options.fileStorageAdapter,
+          });
+          if (sourceFormatDownload?.kind === "file") {
+            // A filled-in gettext template is a catalog, so it downloads as .po.
+            const sourceFormatFilename = filename.replace(/\.pot$/i, ".po");
+            return c.body(new Uint8Array(sourceFormatDownload.content), 200, {
+              "Content-Type": sourceFormatDownload.contentType,
+              "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(sourceFormatFilename)}`,
+            });
+          }
+          const keys = await loadProjectTranslationsAsPrefilledEntries({
+            organizationId,
+            projectId: project.id,
+            sourcePath: query.sourcePath,
+            targetLocale: query.locale,
+            includeAllSourceKeys: true,
+          });
+          if (keys.loadedKeyCount === 0) {
+            return translationsNotFoundResponse(c);
+          }
+          return translationFileUnavailableResponse(c);
+        }
+
+        // Lottie animations and subtitles have writers of their own.
         const result = await loadProjectTranslationsAsPrefilledEntries({
           organizationId,
           projectId: project.id,
@@ -219,12 +320,28 @@ export function createPublicTranslationRoutes() {
           });
         }
 
-        const content = JSON.stringify(result.prefilled, null, 2) + "\n";
-
-        return c.body(content, 200, {
-          "Content-Type": "application/json; charset=utf-8",
-          "Content-Disposition": contentDisposition,
+        const subtitleDownload = await loadProjectSubtitleTranslationDownload({
+          organizationId,
+          projectId: project.id,
+          sourcePath: query.sourcePath,
+          prefilled: result.prefilled,
+          fileStorageAdapter: options.fileStorageAdapter,
         });
+        if (isErr(subtitleDownload)) {
+          return internalErrorResponse(
+            c,
+            "subtitle_export_failed",
+            "Could not write translations into the subtitle file.",
+          );
+        }
+        if (subtitleDownload.value) {
+          return c.body(new Uint8Array(subtitleDownload.value.content), 200, {
+            "Content-Type": subtitleDownload.value.contentType,
+            "Content-Disposition": contentDisposition,
+          });
+        }
+
+        return translationFileUnavailableResponse(c);
       },
     );
 }

@@ -336,7 +336,7 @@ curl --fail-with-body -OJ "https://public-api.hyperlocalise.com/v1/files/$FILE_I
 
 The file comes back as an attachment with its stored name. To wait for a file job, poll `GET /v1/jobs/{jobId}` until `status` is `succeeded`, then download its `outputFiles`.
 
-To get a source file in one language with its current translations, whether or not a job ran, use `GET /v1/projects/{projectId}/translations/download?sourcePath=...&locale=...` (needs `files:read`). The file keeps its own format. In structured files, strings without a translation keep their source text:
+To get a source file in one language with its current translations, whether or not a job ran, use `GET /v1/projects/{projectId}/translations/download?sourcePath=...&locale=...` (needs `files:read`). The file keeps its own format, nesting and key order. Strings without a translation keep their source text. A file that cannot be written in its own format, for example because its source file was never uploaded, returns `422 translation_file_unavailable`:
 
 ```bash
 curl --fail-with-body -OJ -G "https://public-api.hyperlocalise.com/v1/projects/$PROJECT_ID/translations/download" \

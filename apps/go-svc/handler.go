@@ -90,7 +90,6 @@ type handler struct {
 	conversations         *conversationAPI
 	automations           *automationAPI
 	overview              *overviewAPI
-	publicTranslations    *publicTranslationsAPI
 	publicJobs            *publicJobsAPI
 	publicMemory          *publicMemoryAPI
 	workspace             *workspaceAPI
@@ -189,9 +188,6 @@ func registerRoutes(mux *http.ServeMux, h *handler, verifier SessionVerifier) {
 	}
 	if h.overview != nil {
 		h.overview.register(mux, verifier)
-	}
-	if h.publicTranslations != nil {
-		h.publicTranslations.register(mux)
 	}
 	if h.publicJobs != nil {
 		h.publicJobs.register(mux)

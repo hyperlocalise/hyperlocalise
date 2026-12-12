@@ -813,7 +813,7 @@ func TestHyperlocalisePullResolvesRelativeTargetAgainstConfigRoot(t *testing.T) 
 	writtenPath := filepath.Join(projectDir, relativeTarget)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.URL.Path, "/v1/projects/project-1/translations/download") {
-			_, _ = w.Write([]byte(`{"hello":"Bonjour"}`))
+			_, _ = w.Write([]byte("{\n  \"hello\": \"Bonjour\"\n}\n"))
 			return
 		}
 		t.Fatalf("unexpected path: %s", r.URL.Path)

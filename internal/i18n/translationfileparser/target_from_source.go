@@ -39,6 +39,8 @@ func marshalTargetFromSource(sourcePath string, source []byte, values map[string
 		return MarshalJSONTarget(sourcePath, source, values, nil)
 	case ".yaml", ".yml":
 		return MarshalYAML(source, values)
+	case ".arb":
+		return marshalARBTargetFromSource(sourcePath, source, values, targetLocale)
 	case ".xlf", ".xlif", ".xliff":
 		// Here and for xcstrings and Qt, the file's own source language stays: the project
 		// may spell it differently.
@@ -133,4 +135,22 @@ func valuesForSourceKeys(sourcePath string, source []byte, values map[string]str
 		}
 	}
 	return kept, len(values) - len(used)
+}
+
+// marshalARBTargetFromSource writes an ARB file from its source: message metadata stays as
+// the source has it, @@locale becomes the target, and a message without a translation keeps
+// its source text (MarshalARB writes only the messages it is given).
+func marshalARBTargetFromSource(sourcePath string, source []byte, values map[string]string, targetLocale string) ([]byte, error) {
+	entries, err := NewDefaultStrategy().Parse(sourcePath, source)
+	if err != nil {
+		return nil, err
+	}
+	all := make(map[string]string, len(entries))
+	for key, text := range entries {
+		all[key] = text
+	}
+	for key, text := range values {
+		all[key] = text
+	}
+	return MarshalARB(source, source, all, targetLocale)
 }
