@@ -29,6 +29,28 @@ export const translationImportStatusSchema = z.enum([
  */
 export const defaultTranslationImportStatus: TranslationImportStatus = "needs_review";
 
+/** What an import may replace. Both are off unless the person turns them on. */
+export type TranslationImportProtections = {
+  /** Import rows whose text equals the source text. */
+  allowEqualToSource: boolean;
+  /** Replace translations that are already approved. */
+  overwriteApproved: boolean;
+};
+
+export const defaultTranslationImportProtections: TranslationImportProtections = {
+  allowEqualToSource: false,
+  overwriteApproved: false,
+};
+
+/** Sets the protections a person turned off as form fields of an import request. */
+export function setTranslationImportProtectionFields(
+  form: FormData,
+  protections: TranslationImportProtections | undefined,
+) {
+  if (protections?.allowEqualToSource) form.set("allowEqualToSource", "true");
+  if (protections?.overwriteApproved) form.set("overwriteApproved", "true");
+}
+
 /** Whether an import status approves rows. */
 export function isApprovingTranslationImportStatus(status: TranslationImportStatus): boolean {
   return status !== "needs_review";

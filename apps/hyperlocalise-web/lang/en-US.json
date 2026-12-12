@@ -66630,5 +66630,33 @@
   "qjmszbKIig": {
     "defaultMessage": "deleted translation memory entries",
     "description": "Action for deleting entries from a translation memory"
+  },
+  "7jInUqJxnj": {
+    "defaultMessage": "Replace approved translations",
+    "description": "Import option that lets the file overwrite translations that are already approved"
+  },
+  "qB6SgWbboP": {
+    "defaultMessage": "When off, approved translations keep their text.",
+    "description": "Help text under the import option that overwrites approved translations"
+  },
+  "HwGSGrMFeM": {
+    "defaultMessage": "Import rows that match the source text",
+    "description": "Import option that keeps rows whose translation is the same as the source text instead of skipping them"
+  },
+  "IBJt/jj/2z": {
+    "defaultMessage": "When off, rows left untranslated in the file are skipped.",
+    "description": "Help text under the import option that keeps rows equal to the source text"
+  },
+  "+5l2wlKeBI": {
+    "defaultMessage": "Imported translations wait for review. Only reviewers and managers can approve on import.",
+    "description": "Note shown instead of the import approval control to people whose role cannot approve translations"
+  },
+  "geme+SkIah": {
+    "defaultMessage": "{count, plural, one {Left # row alone: locked, hidden, already approved or the same as the source.} other {Left # rows alone: locked, hidden, already approved or the same as the source.}}",
+    "description": "Follow-on toast text after bilingual import. {count} is rows the import protections skipped"
+  },
+  "wtPnTJl4LS": {
+    "defaultMessage": "{count, number} left alone (locked, hidden, approved or same as source)",
+    "description": "Number of units an import skipped to protect them: locked, hidden, already approved, or equal to the source text"
   }
 }

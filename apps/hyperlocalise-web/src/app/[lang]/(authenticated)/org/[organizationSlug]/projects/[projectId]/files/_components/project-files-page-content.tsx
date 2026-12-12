@@ -300,18 +300,25 @@ function defaultRenderFilesError(props: Parameters<ProjectFilesErrorRenderer>[0]
 export function ProjectFilesPageContent({
   organizationSlug,
   projectId,
+  canApproveImports = true,
 }: {
   organizationSlug: string;
   projectId: string;
+  /** Whether the person's role may approve translations on import. */
+  canApproveImports?: boolean;
 }) {
   return (
     <ProjectFilesPageStoreProvider organizationSlug={organizationSlug} projectId={projectId}>
-      <ProjectFilesPageContentInner />
+      <ProjectFilesPageContentInner canApproveImports={canApproveImports} />
     </ProjectFilesPageStoreProvider>
   );
 }
 
-const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentInner() {
+const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentInner({
+  canApproveImports,
+}: {
+  canApproveImports: boolean;
+}) {
   const intl = useIntl();
   const router = useRouter();
   const pathname = usePathname();
@@ -796,6 +803,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
         sourceLocale={projectSourceLocale}
         branch={selectedBranch}
         initialImports={importDialog?.initialImports}
+        canApprove={canApproveImports}
       />
       <ProjectFilesPageContentView
         organizationSlug={organizationSlug}
@@ -825,6 +833,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
         bilingualUploads={bilingualUploads}
         bilingualImportStatus={bilingualImportStatus}
         onBilingualImportStatusChange={setBilingualImportStatus}
+        canApproveBilingualImports={canApproveImports}
         onBilingualIncludeChange={(file, include) =>
           setBilingualExcluded((current) => {
             const next = new Set(current);
@@ -846,7 +855,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
               return upload.locales.map(({ locale }) => ({
                 file,
                 locale,
-                status: bilingualImportStatus,
+                status: canApproveImports ? bilingualImportStatus : defaultTranslationImportStatus,
               }));
             }),
           })
@@ -907,6 +916,7 @@ export function ProjectFilesPageContentView({
   bilingualUploads,
   bilingualImportStatus = defaultTranslationImportStatus,
   onBilingualImportStatusChange,
+  canApproveBilingualImports = true,
   onBilingualIncludeChange,
   onImportTranslations,
   onUploadSelectedFiles,
@@ -945,6 +955,7 @@ export function ProjectFilesPageContentView({
   bilingualUploads?: ReadonlyMap<string, BilingualUploadOption>;
   bilingualImportStatus?: TranslationImportStatus;
   onBilingualImportStatusChange?: (status: TranslationImportStatus) => void;
+  canApproveBilingualImports?: boolean;
   onBilingualIncludeChange?: (file: File, include: boolean) => void;
   /** Opens the import translations dialog; the toolbar button hides without it. */
   onImportTranslations?: () => void;
@@ -1154,6 +1165,7 @@ export function ProjectFilesPageContentView({
               value={bilingualImportStatus}
               onChange={(status) => onBilingualImportStatusChange?.(status)}
               disabled={isUploading}
+              canApprove={canApproveBilingualImports}
             />
           ) : null}
         </section>

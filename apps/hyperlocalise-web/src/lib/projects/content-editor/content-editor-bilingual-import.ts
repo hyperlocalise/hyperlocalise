@@ -14,7 +14,11 @@ import { isContentEditorAllFilesSourcePath } from "@/lib/projects/content-editor
 import { readApiResponseError } from "@/lib/api-error";
 import { setProjectUploadFile } from "@/lib/projects/files/staged-upload-client";
 
-import type { TranslationImportStatus } from "@/lib/projects/files/translation-file-import-state-schema";
+import {
+  setTranslationImportProtectionFields,
+  type TranslationImportProtections,
+  type TranslationImportStatus,
+} from "@/lib/projects/files/translation-file-import-state-schema";
 
 import type { ContentEditorFilteredExportRow } from "./content-editor-filtered-export";
 
@@ -45,10 +49,11 @@ export type CatBilingualImportCounts = {
 /** How many tag-mismatched keys an import result lists. */
 export const maxReportedTagMismatchKeys = 20;
 
-/** Imports a bilingual file with the approval choice the person picked. */
+/** Imports a bilingual file with the approval choice and protections the person picked. */
 export type CatBilingualImportHandler = (
   file: File,
   status: TranslationImportStatus,
+  protections?: TranslationImportProtections,
 ) => Promise<CatBilingualImportCounts>;
 
 export function localesMatch(left: string, right: string) {
@@ -106,8 +111,9 @@ export async function postCatBilingualImport(input: {
   fallbackMessage: string;
   /** Native version branch; omit for the default branch. */
   branch?: string | null;
-  /** What the import does with each row; the server approves changed rows when omitted. */
+  /** What the import does with each row; rows wait for review when omitted. */
   status?: TranslationImportStatus;
+  protections?: TranslationImportProtections;
 }): Promise<CatBilingualImportCounts> {
   const form = new FormData();
   form.set("sourcePath", input.sourcePath);
@@ -115,6 +121,7 @@ export async function postCatBilingualImport(input: {
   if (input.status) {
     form.set("status", input.status);
   }
+  setTranslationImportProtectionFields(form, input.protections);
   await setProjectUploadFile(form, {
     organizationSlug: input.organizationSlug,
     projectId: input.projectId,
