@@ -1,0 +1,1 @@
+ALTER TABLE "project_templates" ALTER COLUMN "approved_translations_on_source_change" SET DEFAULT 'needs_review';

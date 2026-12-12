@@ -118,6 +118,8 @@ export async function settleUnchangedSourceFile(input: {
         key: schema.projectTranslationKeys.key,
         context: schema.projectTranslationKeys.context,
         type: schema.projectTranslationKeys.type,
+        pluralCategory: schema.projectTranslationKeys.pluralCategory,
+        pluralTargetOnly: schema.projectTranslationKeys.pluralTargetOnly,
         maxLength: schema.projectTranslationKeys.maxLength,
       })
       .from(schema.projectTranslationKeys)
@@ -150,6 +152,15 @@ export async function settleUnchangedSourceFile(input: {
           context: row.context,
           type: row.type ?? undefined,
           ...(row.maxLength === null ? {} : { maxLength: row.maxLength }),
+          ...(row.pluralCategory
+            ? {
+                plural: {
+                  base: row.key.slice(0, row.key.length - row.pluralCategory.length),
+                  category: row.pluralCategory,
+                  targetOnly: row.pluralTargetOnly,
+                },
+              }
+            : {}),
         })),
       },
       tx,

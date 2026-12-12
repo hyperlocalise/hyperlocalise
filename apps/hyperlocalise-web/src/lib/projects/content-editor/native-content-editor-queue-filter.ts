@@ -355,6 +355,14 @@ export function nativeQueueFilterCondition(input: {
       case "with_comments":
         fragments.push(nativeCommentsSql(input, "with"));
         break;
+      case "source_changed":
+        fragments.push(sql`exists (
+          select 1
+          from ${schema.projectTranslations}
+          where ${translationMatch}
+            and ${schema.projectTranslations.sourceOutdated} = true
+        )`);
+        break;
       default:
         break;
     }

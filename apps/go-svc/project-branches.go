@@ -155,6 +155,8 @@ func (api *projectAPI) mergeBranchHandler(r *http.Request, actor projectActor) (
 		TargetName  *string `json:"targetName"`
 		Strategy    string  `json:"strategy"`
 		DeleteAfter *bool   `json:"deleteAfter"`
+		// PropagateRemovals hides on the target the keys the branch removed.
+		PropagateRemovals bool `json:"propagateRemovals"`
 	}
 	if err := decodeProjectBody(r, &body); err != nil {
 		return nil, 0, err
@@ -168,6 +170,9 @@ func (api *projectAPI) mergeBranchHandler(r *http.Request, actor projectActor) (
 		TargetName:  body.TargetName,
 		Strategy:    body.Strategy,
 		DeleteAfter: body.DeleteAfter,
+
+		PropagateRemovals: body.PropagateRemovals,
+		ActorUserID:       actor.userID,
 	})
 	if err != nil {
 		return nil, 0, branchFailure(err)

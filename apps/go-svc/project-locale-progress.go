@@ -104,6 +104,10 @@ func (api *projectAPI) localeProgress(ctx context.Context, actor projectActor, p
 	if err != nil {
 		return nil, err
 	}
+	pluralTotals, err := api.nativeProjectTargetPluralTotals(ctx, actor.organizationID, projectID, branch, targetLocales)
+	if err != nil {
+		return nil, err
+	}
 	statsByLocale, err := api.nativeProjectLocaleStats(ctx, actor.organizationID, projectID, branch, targetLocales)
 	if err != nil {
 		return nil, err
@@ -116,7 +120,8 @@ func (api *projectAPI) localeProgress(ctx context.Context, actor projectActor, p
 			continue
 		}
 		seen[locale] = true
-		rows = append(rows, buildLocaleProgressRow(locale, statsByLocale[locale], wordTotal, phraseTotal))
+		extra := pluralTotals[locale]
+		rows = append(rows, buildLocaleProgressRow(locale, statsByLocale[locale], wordTotal+extra.words, phraseTotal+extra.phrases))
 	}
 	return rows, nil
 }
@@ -184,15 +189,61 @@ func (api *projectAPI) fillNativeSourceWordCounts(ctx context.Context, organizat
 	return nil
 }
 
+// nativeProjectSourceTotals counts the keys every target locale has. Plural forms only some
+// locales use are counted per locale by nativeProjectTargetPluralTotals.
 func (api *projectAPI) nativeProjectSourceTotals(ctx context.Context, organizationID, projectID, branch string) (int, int, error) {
 	var phraseTotal, wordTotal int
 	if err := api.pool.QueryRow(ctx, `
 		select count(*)::int, coalesce(sum(k.source_word_count), 0)::int
 		from project_translation_keys k
-		where `+nativeBranchProgressKeysSQL, organizationID, projectID, branch).Scan(&phraseTotal, &wordTotal); err != nil {
+		where `+nativeBranchProgressKeysSQL+` and not k.plural_target_only`, organizationID, projectID, branch).Scan(&phraseTotal, &wordTotal); err != nil {
 		return 0, 0, fmt.Errorf("total native project source words: %w", err)
 	}
 	return phraseTotal, wordTotal, nil
+}
+
+type progressTotals struct {
+	phrases int
+	words   int
+}
+
+// nativeProjectTargetPluralTotals counts, per target locale, the plural forms ingest added for
+// the locales that use them, such as few and many for Polish.
+func (api *projectAPI) nativeProjectTargetPluralTotals(ctx context.Context, organizationID, projectID, branch string, targetLocales []string) (map[string]progressTotals, error) {
+	if len(targetLocales) == 0 {
+		return nil, nil
+	}
+	rows, err := api.pool.Query(ctx, `
+		select locale, count(*)::int, coalesce(sum(k.source_word_count), 0)::int
+		from unnest($4::text[]) as locale
+		join project_translation_keys k on k.plural_target_only
+			and plural_category_used(k.plural_category, locale)
+		where `+nativeBranchProgressKeysSQL+`
+		group by locale`, organizationID, projectID, branch, targetLocales)
+	if err != nil {
+		return nil, fmt.Errorf("total native project plural forms: %w", err)
+	}
+	defer rows.Close()
+	out := map[string]progressTotals{}
+	for rows.Next() {
+		var locale string
+		var totals progressTotals
+		if err := rows.Scan(&locale, &totals.phrases, &totals.words); err != nil {
+			return nil, fmt.Errorf("scan native project plural forms: %w", err)
+		}
+		out[locale] = totals
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("total native project plural forms: %w", err)
+	}
+	return out, nil
+}
+
+// pluralFormAppliesSQL is true when key alias applies to the locale localeExpr: every key
+// does, except a plural form ingest added for target locales, which applies only where the
+// locale uses its category.
+func pluralFormAppliesSQL(alias, localeExpr string) string {
+	return `(not ` + alias + `.plural_target_only or plural_category_used(` + alias + `.plural_category, ` + localeExpr + `))`
 }
 
 // nonSpaceCharPattern matches a character that Go's strings.TrimSpace would keep: anything but
@@ -219,6 +270,7 @@ func (api *projectAPI) nativeProjectLocaleStats(
 			where `+nativeBranchProgressKeysSQL+`
 			  and t.organization_id = $1 and t.project_id = $2
 			  and t.target_locale = any($4::text[])
+			  and `+pluralFormAppliesSQL("k", "t.target_locale")+`
 		)
 		select target_locale,
 			count(*) filter (where translated)::int,

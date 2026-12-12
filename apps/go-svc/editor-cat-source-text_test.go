@@ -206,3 +206,45 @@ func TestEditorCatSetSourceTextLeavesIntegrationAndUnknownFilesAlone(t *testing.
 	require.Equal(t, http.StatusConflict, rec.Code, rec.Body.String())
 	require.Contains(t, rec.Body.String(), `"source_text_not_editable"`)
 }
+
+func TestEditorCatSetSourceTextFlagsTranslationsOutdatedUntilReconfirmed(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "admin")
+	_, err := scope.Pool.Exec(t.Context(), `
+        update projects set source_text_editable=true, approved_translations_on_source_change='stay_approved'
+        where id=$1`, scope.ProjectID)
+	require.NoError(t, err)
+	fileID := mustEditorCatImportedFile(t, scope, "a.json", "files_page")
+	keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
+	approved := mustEditorCatTranslation(t, scope, keyID, "fr", "Bonjour", "approved")
+	draft := mustEditorCatTranslation(t, scope, keyID, "de", "Hallo", "draft")
+	path := editorCatPathFor(scope, "/files/detail/cat/segments/"+keyID+"/source-text")
+	outdated := func(id string) bool {
+		var value bool
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select source_outdated from project_translations where id=$1`, id).Scan(&value))
+		return value
+	}
+
+	// A small fix the editor keeps approvals for is not a meaning change.
+	rec := editorCatRequestScope(api, scope, http.MethodPost, path, editorCatSourceTextBody(keyID, "Hello!", true))
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.False(t, outdated(approved))
+
+	rec = editorCatRequestScope(api, scope, http.MethodPost, path, editorCatSourceTextBody(keyID, "Hi there", false))
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.True(t, outdated(approved), "stay_approved keeps the status but still flags the text")
+	require.True(t, outdated(draft))
+
+	queue := editorCatRequestScope(api, scope, http.MethodGet,
+		editorCatPathFor(scope, "/files/detail/cat/queue?sourcePath=a.json&targetLocale=fr&queueFilter=source_changed"), "")
+	require.Equal(t, http.StatusOK, queue.Code, queue.Body.String())
+	require.Contains(t, queue.Body.String(), keyID)
+
+	// Approving again, or new text, re-confirms the translation.
+	rec = editorCatRequestScope(api, scope, http.MethodPatch, editorCatPathFor(scope, "/files/detail/cat/translations/status"),
+		`{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"`+keyID+`","status":"approved"}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.False(t, outdated(approved))
+	_, err = scope.Pool.Exec(t.Context(), `update project_translations set text='Hallo du' where id=$1`, draft)
+	require.NoError(t, err)
+	require.False(t, outdated(draft))
+}

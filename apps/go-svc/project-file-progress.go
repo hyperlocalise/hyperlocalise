@@ -84,6 +84,7 @@ func (api *projectAPI) fileProgress(ctx context.Context, actor projectActor, pro
 				and t.target_locale = $3
 			where k.organization_id = $1 and k.project_id = $2 and k.is_hidden = false
 				and k.branch_name = $4
+				and `+pluralFormAppliesSQL("k", "$3")+`
 				and `+editorCatExcludeCalloutFenceSQL("k")+`
 		)
 		select source_path,

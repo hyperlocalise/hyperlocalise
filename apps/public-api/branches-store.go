@@ -12,9 +12,10 @@ import (
 // use_base keeps the target's. DeleteAfter (default true) removes the merged branch's files and
 // strings once merged.
 type branchMerge struct {
-	TargetName  *string
-	Strategy    string
-	DeleteAfter *bool
+	TargetName        *string
+	Strategy          string
+	DeleteAfter       *bool
+	PropagateRemovals bool
 }
 
 // nativeBranchProject checks the token reaches the native project, then makes sure it has its
@@ -90,5 +91,8 @@ func (s *postgresStore) mergeProjectBranch(ctx context.Context, actor principal,
 		TargetName:  merge.TargetName,
 		Strategy:    merge.Strategy,
 		DeleteAfter: merge.DeleteAfter,
+
+		PropagateRemovals: merge.PropagateRemovals,
+		ActorUserID:       actor.UserID,
 	})
 }

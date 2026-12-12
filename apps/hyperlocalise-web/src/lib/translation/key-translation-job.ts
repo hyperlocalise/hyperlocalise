@@ -22,6 +22,10 @@ import {
 import { enqueueAgentTranslationActivities } from "@/lib/activity-log/file-segment-events";
 import { db, schema } from "@/lib/database/client";
 import { effectivePlaceholderPatternsSql } from "@/lib/projects/files/effective-placeholder-patterns";
+import {
+  pluralCategoriesByLocale,
+  pluralFormApplies,
+} from "@/lib/projects/files/target-plural-form-entries";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { isErr } from "@/lib/primitives/result/results";
@@ -224,7 +228,12 @@ export async function planKeyTranslationJob(input: {
 
   const keys = schema.projectTranslationKeys;
   const rows = await db
-    .select({ id: keys.id, sourceText: keys.sourceText })
+    .select({
+      id: keys.id,
+      sourceText: keys.sourceText,
+      pluralTargetOnly: keys.pluralTargetOnly,
+      pluralCategory: keys.pluralCategory,
+    })
     .from(schema.translationJobKeys)
     .innerJoin(keys, eq(keys.id, schema.translationJobKeys.translationKeyId))
     .where(
@@ -279,11 +288,17 @@ export async function planKeyTranslationJob(input: {
     targetLocales,
   });
 
+  // A plural form ingest added for target locales is translated only for locales that use it.
+  const categoriesByLocale = rows.some((row) => row.pluralTargetOnly)
+    ? await pluralCategoriesByLocale(db, targetLocales)
+    : new Map<string, Set<string>>();
   const items: KeyTranslationJobPlan["items"] = [];
-  for (const { id: translationKeyId, sourceText } of rows) {
+  for (const row of rows) {
+    const { id: translationKeyId, sourceText } = row;
     const needed = targetLocales.filter((locale) => {
       const id = lockKey(translationKeyId, locale);
       return (
+        pluralFormApplies(row, categoriesByLocale.get(locale)) &&
         !locked.has(id) &&
         isWritable(existing.get(id), overwriteUnapproved, {
           sourceText,

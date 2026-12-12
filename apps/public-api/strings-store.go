@@ -559,6 +559,11 @@ func (s *postgresStore) updateString(ctx context.Context, actor principal, proje
 				return err
 			}
 		}
+		if sourceChanged && !patch.KeepApproved {
+			if err := markTranslationsSourceOutdated(ctx, tx, actor.OrganizationID, scope.ID, stringID); err != nil {
+				return err
+			}
+		}
 		var err error
 		updated, err = loadString(ctx, tx, actor, scope, stringID)
 		return err
@@ -897,13 +902,27 @@ func rejectIfStringLocked(ctx context.Context, tx pgx.Tx, actor principal, scope
 	return nil
 }
 
+// markTranslationsSourceOutdated flags a string's translations after its source text changed, so
+// reviewers can find them and approved-only exports leave them out until they are re-confirmed.
+// A database trigger clears the flag when a translation's text changes or it is approved again.
+func markTranslationsSourceOutdated(ctx context.Context, tx pgx.Tx, organizationID, projectID, stringID string) error {
+	if _, err := tx.Exec(ctx, `UPDATE project_translations SET source_outdated = true
+		WHERE organization_id = $1 AND project_id = $2 AND translation_key_id = $3
+			AND NOT source_outdated AND text <> ''`,
+		organizationID, projectID, stringID); err != nil {
+		return fmt.Errorf("mark translations outdated: %w", err)
+	}
+	return nil
+}
+
 // sendApprovedTranslationsToReview moves a string's approved translations to needs_review after
 // its source text changed, keeping their text, and records a revision for each. The caller
 // holds the key's row lock, as every translation writer does.
 func sendApprovedTranslationsToReview(ctx context.Context, tx pgx.Tx, actor principal, scope projectScope, stringID string) error {
 	_, err := moveTranslations(ctx, tx,
 		`t.organization_id = $1 AND t.project_id = $2 AND t.translation_key_id = $3 AND t.status = 'approved'`,
-		`status = 'needs_review', reviewed_by_user_id = NULL, reviewed_at = NULL`,
+		// Flagged outdated in the same write, so each translation changes once.
+		`status = 'needs_review', reviewed_by_user_id = NULL, reviewed_at = NULL, source_outdated = true`,
 		actor.OrganizationID, scope.ID, stringID, actor.UserID)
 	if err != nil {
 		return fmt.Errorf("send translations to review: %w", err)

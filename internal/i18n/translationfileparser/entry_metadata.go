@@ -22,6 +22,9 @@ type IngestEntry struct {
 	// InlineTags names what each Office placeholder in Text stands for, such as <b> or
 	// <drawing/>, by placeholder name.
 	InlineTags map[string]string
+	// Plural is set when the entry is one form of a plural message, such as an Android
+	// <plurals> item.
+	Plural *PluralForm
 }
 
 var maxLengthCommentPattern = regexp.MustCompile(`(?i)(?:max[\s._-]?length|character[\s._-]?limit|hl:max-length)\s*[:=]\s*(\d+)`)

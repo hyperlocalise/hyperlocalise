@@ -1723,6 +1723,48 @@
       "when": 1797072730649,
       "tag": "0245_fluffy_mongu",
       "breakpoints": true
+    },
+    {
+      "idx": 246,
+      "version": "7",
+      "when": 1797073889302,
+      "tag": "0246_volatile_chat",
+      "breakpoints": true
+    },
+    {
+      "idx": 247,
+      "version": "7",
+      "when": 1797073893961,
+      "tag": "0247_clear_translation_source_outdated",
+      "breakpoints": true
+    },
+    {
+      "idx": 248,
+      "version": "7",
+      "when": 1797073924100,
+      "tag": "0248_mighty_zemo",
+      "breakpoints": true
+    },
+    {
+      "idx": 249,
+      "version": "7",
+      "when": 1797074322277,
+      "tag": "0249_lazy_sentinels",
+      "breakpoints": true
+    },
+    {
+      "idx": 250,
+      "version": "7",
+      "when": 1797075748495,
+      "tag": "0250_greedy_archangel",
+      "breakpoints": true
+    },
+    {
+      "idx": 251,
+      "version": "7",
+      "when": 1797075752911,
+      "tag": "0251_plural_category_used",
+      "breakpoints": true
     }
   ]
 }

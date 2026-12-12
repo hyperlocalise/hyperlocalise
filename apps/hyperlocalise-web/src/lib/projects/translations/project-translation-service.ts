@@ -244,6 +244,32 @@ function translationKeysQueueFilterCondition(input: {
 }
 
 /**
+ * Flags the translations of keys whose source text changed as outdated, so reviewers can find
+ * them and approved-only exports leave them out. A database trigger clears the flag when a
+ * translation's text changes or it is approved again. Pass the transaction that changed the
+ * source.
+ */
+async function markTranslationsSourceOutdated(
+  database: DatabaseClient,
+  input: { organizationId: string; projectId: string; translationKeyIds: string[] },
+) {
+  for (const keyIds of chunkItems(input.translationKeyIds, PROJECT_TRANSLATION_WRITE_BATCH_SIZE)) {
+    await database
+      .update(schema.projectTranslations)
+      .set({ sourceOutdated: true })
+      .where(
+        and(
+          eq(schema.projectTranslations.organizationId, input.organizationId),
+          eq(schema.projectTranslations.projectId, input.projectId),
+          inArray(schema.projectTranslations.translationKeyId, keyIds),
+          eq(schema.projectTranslations.sourceOutdated, false),
+          sql`${schema.projectTranslations.text} <> ''`,
+        ),
+      );
+  }
+}
+
+/**
  * Moves the approved translations of keys whose source text changed back to `needs_review`,
  * keeping their text, so out-of-date text is not delivered as reviewed. Records a revision for
  * each. A locked translation stays approved: a lock refuses status changes, so it could not be
@@ -294,7 +320,13 @@ async function sendApprovedTranslationsToReview(
       async (tx, before) => {
         const saved = await tx
           .update(schema.projectTranslations)
-          .set({ status: "needs_review", reviewedByUserId: null, reviewedAt: null })
+          // Flagged outdated in the same write, so each translation changes once.
+          .set({
+            status: "needs_review",
+            reviewedByUserId: null,
+            reviewedAt: null,
+            sourceOutdated: true,
+          })
           .where(
             and(
               inArray(
@@ -392,6 +424,11 @@ export class ProjectTranslationService extends ProjectServiceBase {
       preserveEmptySourceText?: boolean;
       /** Move approved translations of keys whose source text changed back to `needs_review`. */
       sendApprovedToReviewOnSourceChange?: boolean;
+      /**
+       * The uploader said this source change keeps translations valid (a small fix), so they
+       * are not flagged outdated.
+       */
+      keepTranslationsCurrentOnSourceChange?: boolean;
       /** Keep source text edited in the platform, by the three-way rule. */
       sourceTextEditable?: boolean;
       /**
@@ -399,6 +436,11 @@ export class ProjectTranslationService extends ProjectServiceBase {
        * source change: approved translations stay approved and the key keeps its changed version.
        */
       sourceWhitespaceInsignificant?: boolean;
+      /**
+       * Leading and trailing whitespace is part of the string (.strings, PO, .properties), so a
+       * change to it alone is a source change.
+       */
+      sourceEdgeWhitespaceSignificant?: boolean;
       /**
        * The markup behind each key's inline-tag placeholders. When given, it replaces every
        * written key's tags (a key missing from it has none); when omitted, keys keep theirs.
@@ -431,6 +473,8 @@ export class ProjectTranslationService extends ProjectServiceBase {
         sourceText: entry.text,
         context: entry.context?.trim() || null,
         type: entry.type?.trim() || null,
+        pluralCategory: entry.plural?.category ?? null,
+        pluralTargetOnly: entry.plural?.targetOnly === true,
         maxLength:
           entry.maxLength != null && entry.maxLength > 0 ? Math.trunc(entry.maxLength) : null,
         normalizedSourceText: normalizeTranslationMemorySourceText(entry.text),
@@ -481,7 +525,9 @@ export class ProjectTranslationService extends ProjectServiceBase {
     const sameSource = (before: string, after: string) =>
       input.sourceWhitespaceInsignificant
         ? before.replace(/\s+/g, " ").trim() === after.replace(/\s+/g, " ").trim()
-        : before.trim() === after.trim();
+        : input.sourceEdgeWhitespaceSignificant
+          ? before === after
+          : before.trim() === after.trim();
     let updated = 0;
     const sourceChangedKeyIds: string[] = [];
     const clashes: SourceFileSyncClash[] = [];
@@ -502,7 +548,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       }
       // Only text this import writes counts as a source change; a kept edit leaves translations.
       const sourceUnchanged = sameSource(row.sourceText, decision.text);
-      if (input.sendApprovedToReviewOnSourceChange && !sourceUnchanged) {
+      if (!sourceUnchanged) {
         sourceChangedKeyIds.push(row.id);
       }
       return {
@@ -533,6 +579,8 @@ export class ProjectTranslationService extends ProjectServiceBase {
           importedSourceText: entry.importedSourceText,
           context: entry.context,
           type: entry.type,
+          pluralCategory: entry.pluralCategory,
+          pluralTargetOnly: entry.pluralTargetOnly,
           maxLength: entry.maxLength,
           sourceFileVersionId: input.sourceFileVersionId ?? null,
           // A new string is changed by the version that adds it. Null keeps the key's version
@@ -555,6 +603,8 @@ export class ProjectTranslationService extends ProjectServiceBase {
           importedSourceText: sql`excluded.imported_source_text`,
           context: sql`excluded.context`,
           type: sql`excluded.type`,
+          pluralCategory: sql`excluded.plural_category`,
+          pluralTargetOnly: sql`excluded.plural_target_only`,
           maxLength: sql`coalesce(excluded.max_length, ${schema.projectTranslationKeys.maxLength})`,
           ...(input.inlineTagsByKey ? { inlineTags: sql`excluded.inline_tags` } : {}),
           sourceFileVersionId: sql`excluded.source_file_version_id`,
@@ -565,11 +615,20 @@ export class ProjectTranslationService extends ProjectServiceBase {
           updatedAt: sql`case when ${schema.projectTranslationKeys.sourceText} is distinct from excluded.source_text or ${schema.projectTranslationKeys.importedSourceText} is distinct from excluded.imported_source_text or ${schema.projectTranslationKeys.context} is distinct from excluded.context or ${schema.projectTranslationKeys.type} is distinct from excluded.type or ${schema.projectTranslationKeys.maxLength} is distinct from coalesce(excluded.max_length, ${schema.projectTranslationKeys.maxLength}) or ${schema.projectTranslationKeys.sourceFileVersionId} is distinct from excluded.source_file_version_id then now() else ${schema.projectTranslationKeys.updatedAt} end`,
         },
       });
-    await sendApprovedTranslationsToReview(database, {
-      organizationId: input.organizationId,
-      projectId: input.projectId,
-      translationKeyIds: sourceChangedKeyIds,
-    });
+    if (input.sendApprovedToReviewOnSourceChange) {
+      await sendApprovedTranslationsToReview(database, {
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        translationKeyIds: sourceChangedKeyIds,
+      });
+    }
+    if (!input.keepTranslationsCurrentOnSourceChange) {
+      await markTranslationsSourceOutdated(database, {
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        translationKeyIds: sourceChangedKeyIds,
+      });
+    }
 
     this.log.info(
       {

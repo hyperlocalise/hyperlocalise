@@ -18,7 +18,9 @@ import { ProjectTranslationService } from "@/lib/projects/translations/project-t
 import { sandboxCliFoldsHtmlSentences } from "@/lib/translation/sandbox-cli-version";
 
 import { hideKeysMissingFromSync, unhideKeysSyncHid } from "./hide-keys-missing-from-sync";
+import { pluralCategoriesUsedByLocales, withTargetPluralForms } from "./target-plural-form-entries";
 import { htmlInlineTagsForTexts } from "./html-inline-tags";
+import { sourceEdgeWhitespaceSignificant } from "./source-edge-whitespace";
 import { SYNC_REPORT_KEY_LIMIT, type SourceFileSyncReport } from "./source-file-sync-report";
 
 /**
@@ -134,6 +136,7 @@ export async function reconcileSourceFileTranslationKeys(input: {
       .select({
         approvedTranslationsOnSourceChange: schema.projects.approvedTranslationsOnSourceChange,
         sourceTextEditable: schema.projects.sourceTextEditable,
+        targetLocales: schema.projects.targetLocales,
       })
       .from(schema.projects)
       .where(
@@ -142,6 +145,17 @@ export async function reconcileSourceFileTranslationKeys(input: {
           eq(schema.projects.organizationId, input.organizationId),
         ),
       );
+    // Plural forms the target locales use and the file lacks become keys of their own, kept
+    // like the file's keys by the missing-key steps below.
+    const entries = withTargetPluralForms(
+      input.entries,
+      input.entries.some((entry) => entry.plural)
+        ? await pluralCategoriesUsedByLocales(tx, project?.targetLocales ?? [])
+        : new Set(),
+    );
+    for (const entry of entries) {
+      keys.add(entry.key.trim());
+    }
     if (input.sourceHtml) {
       // Before the upsert overwrites each row's source text with whatever now sits at its key.
       const { renameHtmlKeysToFollowSentences } = await import("./html-key-follow");
@@ -156,6 +170,7 @@ export async function reconcileSourceFileTranslationKeys(input: {
     const { clashes } = await new ProjectTranslationService().upsertKeysFromEntries(
       {
         ...input,
+        entries,
         ...(input.sourceHtml
           ? {
               inlineTagsByKey: htmlInlineTagsForTexts(
@@ -168,8 +183,10 @@ export async function reconcileSourceFileTranslationKeys(input: {
         sendApprovedToReviewOnSourceChange:
           project?.approvedTranslationsOnSourceChange === "needs_review" &&
           !version.keepApprovedTranslations,
+        keepTranslationsCurrentOnSourceChange: version.keepApprovedTranslations === true,
         sourceTextEditable: project?.sourceTextEditable ?? false,
         sourceWhitespaceInsignificant: input.sourceHtml !== undefined,
+        sourceEdgeWhitespaceSignificant: sourceEdgeWhitespaceSignificant(file.sourcePath),
       },
       tx,
     );

@@ -73,6 +73,7 @@ import {
 import { analyzeCatMessageFormat } from "@/components/content-editor/message-format/content-editor-message-format";
 import { ContentEditorHiddenStringBadge } from "@/components/content-editor/segment/content-editor-hidden-string-badge";
 import { ContentEditorLockedStringBadge } from "@/components/content-editor/segment/content-editor-locked-string-badge";
+import { ContentEditorSourceChangedBadge } from "@/components/content-editor/segment/content-editor-source-changed-badge";
 import {
   getSegmentStatusMessage,
   QueueStatusDot,
@@ -342,6 +343,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       {hasTranslationVariants ? <ContentEditorDifferentTranslationsBadge /> : null}
       {segment.isHidden ? <ContentEditorHiddenStringBadge /> : null}
       {segment.isLocked ? <ContentEditorLockedStringBadge /> : null}
+      {segment.sourceOutdated ? <ContentEditorSourceChangedBadge /> : null}
     </Box>
   );
   const statusCell = isCompact ? (

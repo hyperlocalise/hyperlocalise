@@ -72,6 +72,8 @@ export const mergeProjectBranchBodySchema = z.object({
   targetName: projectBranchNameSchema.optional(),
   strategy: projectBranchConflictStrategySchema,
   deleteAfter: z.boolean().optional(),
+  /** Hide on the target the keys the branch removed. */
+  propagateRemovals: z.boolean().optional(),
 });
 
 export const syncProjectBranchBodySchema = z.object({

@@ -221,7 +221,7 @@ func validEditorCatISODate(value string) bool {
 
 func editorCatQueueNeedsLocale(query editorCatQueueQuery) bool {
 	switch query.queueFilter {
-	case "untranslated", "reviewed", "needs_review", "has_issues", "qa_issues", "machine_translated", "origin", "translated_by", "with_comments":
+	case "untranslated", "reviewed", "needs_review", "has_issues", "qa_issues", "machine_translated", "origin", "translated_by", "with_comments", "source_changed":
 		return true
 	}
 	if query.advancedFilter == nil {
@@ -346,6 +346,8 @@ func editorCatPresetFilterSQL(query editorCatQueueQuery, orgN, projectN, localeN
 		return ` and exists (select 1 from project_translations t where ` + translationMatch + ` and t.status='approved')`
 	case "needs_review":
 		return ` and exists (select 1 from project_translations t where ` + translationMatch + ` and trim(t.text) != '' and t.status != 'approved')`
+	case "source_changed":
+		return ` and exists (select 1 from project_translations t where ` + translationMatch + ` and t.source_outdated)`
 	case "has_issues":
 		issueTypeN := 0
 		if query.queueFilterQualifier != "" {
