@@ -66658,5 +66658,41 @@
   "wtPnTJl4LS": {
     "defaultMessage": "{count, number} left alone (locked, hidden, approved or same as source)",
     "description": "Number of units an import skipped to protect them: locked, hidden, already approved, or equal to the source text"
+  },
+  "5FxNJckzXJ": {
+    "defaultMessage": "{removed, plural, one {# removed} other {# removed}}",
+    "description": "Count of keys removed on a version branch that its parent still has"
+  },
+  "Y+GGq4mrCj": {
+    "defaultMessage": "Only what changed on this branch is merged. Translations and approvals changed on the parent since are kept; a string changed on both is a conflict.",
+    "description": "Explains what merging a version branch writes onto its parent"
+  },
+  "5LV4Vke4zV": {
+    "defaultMessage": "Hide strings removed on this branch",
+    "description": "Switch in the merge dialog that hides, on the parent, strings removed on the branch"
+  },
+  "ybn9tmWoQP": {
+    "defaultMessage": "Sync {name} from its parent?",
+    "description": "Title of the dialog confirming a version branch sync from its parent"
+  },
+  "TWUssKY/wc": {
+    "defaultMessage": "New strings and the parent's changes come into this branch. Translations and approvals changed on this branch are kept.",
+    "description": "Explains what syncing a version branch from its parent does"
+  },
+  "gOP3zODMVy": {
+    "defaultMessage": "Sync",
+    "description": "Button that confirms syncing a version branch from its parent"
+  },
+  "KMpfocoJBP": {
+    "defaultMessage": "Source changed",
+    "description": "CAT queue filter option for translations whose source text changed after they were written or approved"
+  },
+  "L7+Dj9jnqz": {
+    "defaultMessage": "Source changed",
+    "description": "Badge on a CAT segment whose source text changed after its translation was written or approved"
+  },
+  "YaLYVZm1d5": {
+    "defaultMessage": "The source text changed after this translation was written. Check it, then save or approve it again.",
+    "description": "Tooltip on the CAT segment badge for a translation whose source text changed"
   }
 }

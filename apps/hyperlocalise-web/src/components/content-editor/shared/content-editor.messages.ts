@@ -191,6 +191,12 @@ export const contentEditorQueuePanelMessages = defineMessages({
     description:
       "CAT queue filter: narrows strings to those whose current translation a chosen workspace member, the AI agent, or a job wrote",
   },
+  filterSourceChanged: {
+    defaultMessage: "Source changed",
+    id: "KMpfocoJBP",
+    description:
+      "CAT queue filter option for translations whose source text changed after they were written or approved",
+  },
   filterWithComments: {
     defaultMessage: "With comments",
     id: "DU3T9+E0+x",
@@ -371,6 +377,21 @@ export const contentEditorHiddenStringMessages = defineMessages({
     defaultMessage: "Hidden",
     id: "/d/gbp0E4g",
     description: "Badge shown when a TMS source string is hidden from translators",
+  },
+});
+
+export const contentEditorSourceChangedMessages = defineMessages({
+  badge: {
+    defaultMessage: "Source changed",
+    id: "L7+Dj9jnqz",
+    description:
+      "Badge on a CAT segment whose source text changed after its translation was written or approved",
+  },
+  tooltip: {
+    defaultMessage:
+      "The source text changed after this translation was written. Check it, then save or approve it again.",
+    id: "YaLYVZm1d5",
+    description: "Tooltip on the CAT segment badge for a translation whose source text changed",
   },
 });
 

@@ -68,7 +68,7 @@ export function createEmptyProjectTemplateForm(): ProjectTemplateFormValues {
     teamId: null,
     automaticallyGroupIdenticalStrings: false,
     sourceTextEditable: false,
-    approvedTranslationsOnSourceChange: "stay_approved",
+    approvedTranslationsOnSourceChange: "needs_review",
     pretranslation: { ...DEFAULT_PRETRANSLATION_POLICY },
     memoryIds: [],
     glossaryIds: [],

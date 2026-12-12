@@ -88,6 +88,15 @@ func TestProjectBranchesCreateSyncMergeAndDelete(t *testing.T) {
 		update project_translation_keys set source_text = 'Hi'
 		where project_id = $1 and branch_name = 'feature-checkout'`, scope.ProjectID)
 	require.NoError(t, err)
+	// Main changed the same text since the branch point: both sides changed it.
+	_, err = scope.Pool.Exec(ctx, `
+		update project_translation_keys set source_text = 'Hello'
+		where project_id = $1 and branch_name = 'main'`, scope.ProjectID)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(ctx, `
+		update project_translation_keys set branch_base_source_text = 'Hey'
+		where project_id = $1 and branch_name = 'feature-checkout'`, scope.ProjectID)
+	require.NoError(t, err)
 
 	preview := projectMutationRequest(api, scope, http.MethodGet, scope.OrgPath("/projects/"+scope.ProjectID+"/branches/feature-checkout/merge"), nil)
 	require.Equal(t, http.StatusOK, preview.Code, preview.Body.String())
@@ -242,6 +251,11 @@ func TestProjectBranchSyncCopiesParentAndKeepsUseBaseConflicts(t *testing.T) {
 		update project_translation_keys set source_text = 'Hello there', normalized_source_text = 'hello there'
 		where project_id = $1 and branch_name = 'main' and key = 'greeting'`, scope.ProjectID)
 	require.NoError(t, err)
+	// The branch changed it too, so the sync has a conflict to keep.
+	_, err = scope.Pool.Exec(ctx, `
+		update project_translation_keys set source_text = 'Hi', normalized_source_text = 'hi'
+		where project_id = $1 and branch_name = 'feature-checkout' and key = 'greeting'`, scope.ProjectID)
+	require.NoError(t, err)
 	_, err = scope.Pool.Exec(ctx, `
 		insert into project_translation_keys (
 			organization_id, project_id, repository_source_file_id, key, branch_name, source_text, normalized_source_text
@@ -262,8 +276,21 @@ func TestProjectBranchSyncCopiesParentAndKeepsUseBaseConflicts(t *testing.T) {
 			coalesce(max(source_text) filter (where key = 'farewell'), '')
 		from project_translation_keys
 		where project_id = $1 and branch_name = 'feature-checkout'`, scope.ProjectID).Scan(&greeting, &farewell))
-	require.Equal(t, "Hello", greeting)
+	require.Equal(t, "Hi", greeting, "use_base keeps the branch's side of a conflict")
 	require.Equal(t, "Goodbye", farewell)
+
+	// The sync made the parent's text the base, so the branch's edit now reads as its own change.
+	var base string
+	require.NoError(t, scope.Pool.QueryRow(ctx, `
+		select branch_base_source_text from project_translation_keys
+		where project_id = $1 and branch_name = 'feature-checkout' and key = 'greeting'`,
+		scope.ProjectID).Scan(&base))
+	require.Equal(t, "Hello there", base)
+	// Put the base back to the branch point to raise the conflict again for use_branch.
+	_, err = scope.Pool.Exec(ctx, `
+		update project_translation_keys set branch_base_source_text = 'Hello'
+		where project_id = $1 and branch_name = 'feature-checkout' and key = 'greeting'`, scope.ProjectID)
+	require.NoError(t, err)
 
 	resolved := projectMutationRequest(api, scope, http.MethodPost, scope.OrgPath("/projects/"+scope.ProjectID+"/branches/feature-checkout/sync"), map[string]any{
 		"strategy": "use_branch",
@@ -408,4 +435,93 @@ func TestProjectBranchMergeMovesItsJobs(t *testing.T) {
 	}
 	require.NoError(t, rows.Err())
 	require.Equal(t, []string{"main", "main"}, branches)
+}
+
+// A merge carries over only what changed on the branch: main's newer translation and approval
+// stay, the branch's own change lands with a revision, and the branch's history moves to main.
+func TestProjectBranchMergeKeepsNewerMainTranslations(t *testing.T) {
+	testenv.Require(t)
+	scope := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
+	api := &projectAPI{pool: scope.Pool, membership: scope.Membership("admin")}
+	ctx := t.Context()
+
+	_, err := scope.Pool.Exec(ctx, `
+		insert into repository_source_files (organization_id, project_id, source_path, branch_name)
+		values ($1, $2, 'lang/en.json', 'main')`, scope.OrganizationID, scope.ProjectID)
+	require.NoError(t, err)
+	var fileID string
+	require.NoError(t, scope.Pool.QueryRow(ctx, `
+		select id::text from repository_source_files where project_id = $1 and branch_name = 'main'`,
+		scope.ProjectID).Scan(&fileID))
+	for _, key := range []string{"greeting", "farewell", "removed"} {
+		var keyID string
+		require.NoError(t, scope.Pool.QueryRow(ctx, `
+			insert into project_translation_keys (
+				organization_id, project_id, repository_source_file_id, key, branch_name, source_text, normalized_source_text
+			) values ($1, $2, $3, $4, 'main', $4, $4) returning id::text`,
+			scope.OrganizationID, scope.ProjectID, fileID, key).Scan(&keyID))
+		_, err = scope.Pool.Exec(ctx, `
+			insert into project_translations (organization_id, project_id, translation_key_id, target_locale, text, status)
+			values ($1, $2, $3, 'fr', $4, 'needs_review')`,
+			scope.OrganizationID, scope.ProjectID, keyID, key+" fr")
+		require.NoError(t, err)
+	}
+	created := projectMutationRequest(api, scope, http.MethodPost, scope.OrgPath("/projects/"+scope.ProjectID+"/branches"), map[string]any{
+		"name": "feature", "baseBranchName": "main",
+	})
+	require.Equal(t, http.StatusCreated, created.Code, created.Body.String())
+
+	translationOn := func(branch, key string) (string, string, string) {
+		var id, text, status string
+		require.NoError(t, scope.Pool.QueryRow(ctx, `
+			select t.id::text, t.text, t.status::text from project_translations t
+			join project_translation_keys k on k.id = t.translation_key_id
+			where k.project_id = $1 and k.branch_name = $2 and k.key = $3 and t.target_locale = 'fr'`,
+			scope.ProjectID, branch, key).Scan(&id, &text, &status))
+		return id, text, status
+	}
+	// Main approves greeting after the branch point; the branch edits farewell and drops removed.
+	mainGreeting, _, _ := translationOn("main", "greeting")
+	_, err = scope.Pool.Exec(ctx, `update project_translations set status = 'approved', reviewed_at = now() where id = $1`, mainGreeting)
+	require.NoError(t, err)
+	branchFarewell, _, _ := translationOn("feature", "farewell")
+	_, err = scope.Pool.Exec(ctx, `update project_translations set text = 'Au revoir', status = 'draft' where id = $1`, branchFarewell)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(ctx, `
+		insert into project_translation_revisions (
+			organization_id, project_id, translation_id, translation_key_id, target_locale, text, status, provenance, actor_kind
+		) select organization_id, project_id, id, translation_key_id, target_locale, text, status, provenance, 'user'
+		from project_translations where id = $1`, branchFarewell)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(ctx, `
+		delete from project_translation_keys where project_id = $1 and branch_name = 'feature' and key = 'removed'`, scope.ProjectID)
+	require.NoError(t, err)
+
+	preview := projectMutationRequest(api, scope, http.MethodGet, scope.OrgPath("/projects/"+scope.ProjectID+"/branches/feature/merge"), nil)
+	require.Equal(t, http.StatusOK, preview.Code, preview.Body.String())
+	require.Contains(t, preview.Body.String(), `"kind":"removed"`)
+	require.NotContains(t, preview.Body.String(), `"key":"greeting"`, "main's approval is main's change, not the branch's")
+
+	merged := projectMutationRequest(api, scope, http.MethodPost, scope.OrgPath("/projects/"+scope.ProjectID+"/branches/feature/merge"), map[string]any{
+		"strategy": "use_base", "propagateRemovals": true,
+	})
+	require.Equal(t, http.StatusOK, merged.Code, merged.Body.String())
+
+	_, greetingText, greetingStatus := translationOn("main", "greeting")
+	require.Equal(t, "greeting fr", greetingText)
+	require.Equal(t, "approved", greetingStatus)
+	mainFarewell, farewellText, _ := translationOn("main", "farewell")
+	require.Equal(t, "Au revoir", farewellText)
+
+	var revisions int
+	require.NoError(t, scope.Pool.QueryRow(ctx, `
+		select count(*) from project_translation_revisions where translation_id = $1`, mainFarewell).Scan(&revisions))
+	// The baseline, the merge's write, and the branch's own revision moved over.
+	require.Equal(t, 3, revisions)
+
+	var hidden bool
+	require.NoError(t, scope.Pool.QueryRow(ctx, `
+		select is_hidden from project_translation_keys where project_id = $1 and branch_name = 'main' and key = 'removed'`,
+		scope.ProjectID).Scan(&hidden))
+	require.True(t, hidden)
 }

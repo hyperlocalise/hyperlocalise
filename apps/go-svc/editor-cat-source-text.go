@@ -119,8 +119,20 @@ func (api *editorCatAPI) setSourceText(r *http.Request, actor editorCatActor, pr
 		return nil, 0, err
 	}
 	// Surrounding whitespace alone is not a source change, as on import and the public API.
-	if needsReview && !body.KeepApproved && strings.TrimSpace(current) != strings.TrimSpace(body.SourceText) {
+	sourceChanged := strings.TrimSpace(current) != strings.TrimSpace(body.SourceText)
+	if needsReview && !body.KeepApproved && sourceChanged {
 		if err := sendEditorCatApprovedTranslationsToReview(r, tx, actor, project, keyID); err != nil {
+			return nil, 0, err
+		}
+	}
+	if sourceChanged && !body.KeepApproved {
+		// Flags the key's other translations outdated, unless the editor said the change keeps
+		// them valid; a trigger clears each one when its text changes or it is approved again.
+		if _, err := tx.Exec(ctx, `
+            update project_translations set source_outdated=true
+            where organization_id=$1 and project_id=$2 and translation_key_id=$3
+                and not source_outdated and text <> ''`,
+			actor.organizationID, project.ID, keyID); err != nil {
 			return nil, 0, err
 		}
 	}
@@ -157,7 +169,8 @@ func sendEditorCatApprovedTranslationsToReview(r *http.Request, tx pgx.Tx, actor
 	_, err := tx.Exec(ctx, `
         with moved as (
             update project_translations
-            set status='needs_review', reviewed_by_user_id=null, reviewed_at=null, updated_at=now()
+            set status='needs_review', reviewed_by_user_id=null, reviewed_at=null, updated_at=now(),
+                source_outdated=true
             where organization_id=$1 and project_id=$2 and translation_key_id=$3 and status='approved'
             returning organization_id, project_id, id, translation_key_id, target_locale, text, status,
                 provenance, origin, source_job_id

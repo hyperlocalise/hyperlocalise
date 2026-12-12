@@ -2,7 +2,10 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "pluralrules",
-    srcs = ["categories.go"],
+    srcs = [
+        "categories.go",
+        "missing.go",
+    ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/pluralrules",
     visibility = ["//visibility:public"],
     deps = [
@@ -16,7 +19,10 @@ go_test(
     srcs = [
         "categories_more_test.go",
         "categories_test.go",
+        "languages_test.go",
+        "missing_test.go",
     ],
+    data = glob(["testdata/**"]),
     embed = [":pluralrules"],
     deps = [
         "@org_golang_x_text//feature/plural",

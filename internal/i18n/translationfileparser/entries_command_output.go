@@ -11,7 +11,8 @@ func ingestEntryNeedsObject(entry IngestEntry) bool {
 		entry.Kind != "" ||
 		entry.Format != "" ||
 		entry.Context != "" ||
-		len(entry.InlineTags) > 0
+		len(entry.InlineTags) > 0 ||
+		entry.Plural != nil
 }
 
 func ingestEntryObject(entry IngestEntry) map[string]any {
@@ -38,6 +39,12 @@ func ingestEntryObject(entry IngestEntry) map[string]any {
 	}
 	if len(entry.InlineTags) > 0 {
 		payload["inlineTags"] = entry.InlineTags
+	}
+	if entry.Plural != nil {
+		payload["plural"] = map[string]string{
+			"base":     entry.Plural.Base,
+			"category": entry.Plural.Category,
+		}
 	}
 	return payload
 }

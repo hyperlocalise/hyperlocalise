@@ -66,3 +66,51 @@ func TestICUParityAllowsLocaleSpecificPluralCategories(t *testing.T) {
 		t.Fatalf("expected format pass for ja other-only, got %+v", checks)
 	}
 }
+
+func TestMissingPluralCheckFailsWhenTheTargetKeepsTheSourceForms(t *testing.T) {
+	checks := ValidateSegment(Request{
+		SourceText:   "{count, plural, one {# file} other {# files}}",
+		TargetText:   "{count, plural, one {# plik} other {# pliku}}",
+		SourcePath:   "messages/en.json",
+		TargetLocale: "pl",
+	})
+	var found Check
+	for _, check := range checks {
+		if check.ID == "format-icu-missing-plural-case" {
+			found = check
+		}
+	}
+	if found.Status != StatusFail {
+		t.Fatalf("expected missing plural failure, got %+v", checks)
+	}
+	if !slices.Equal(found.RelatedTokens, []string{"few", "many"}) {
+		t.Fatalf("tokens = %v", found.RelatedTokens)
+	}
+}
+
+func TestMissingPluralCheckPassesTargetOnlyForms(t *testing.T) {
+	checks := ValidateSegment(Request{
+		SourceText:   "{count, plural, one {# file} other {# files}}",
+		TargetText:   "{count, plural, one {# plik} few {# pliki} many {# plików} other {# pliku}}",
+		SourcePath:   "messages/en.json",
+		TargetLocale: "pl",
+	})
+	for _, check := range checks {
+		if check.Status == StatusFail {
+			t.Fatalf("unexpected failure %+v", check)
+		}
+	}
+}
+
+func TestMissingPluralCheckNeedsATargetLocale(t *testing.T) {
+	checks := ValidateSegment(Request{
+		SourceText: "{count, plural, one {# file} other {# files}}",
+		TargetText: "{count, plural, one {# plik} other {# pliku}}",
+		SourcePath: "messages/en.json",
+	})
+	for _, check := range checks {
+		if check.ID == "format-icu-missing-plural-case" {
+			t.Fatalf("unexpected check without a locale: %+v", check)
+		}
+	}
+}

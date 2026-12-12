@@ -296,7 +296,7 @@ func Normalize(f Fields) (Fields, error) {
 	}
 	switch f.ApprovedTranslationsOnSourceChange {
 	case "":
-		out.ApprovedTranslationsOnSourceChange = nativeproject.SourceChangeStayApproved
+		out.ApprovedTranslationsOnSourceChange = nativeproject.SourceChangeNeedsReview
 	case nativeproject.SourceChangeStayApproved, nativeproject.SourceChangeNeedsReview:
 	default:
 		return Fields{}, invalid("approvedTranslationsOnSourceChange", "approvedTranslationsOnSourceChange must be stay_approved or needs_review")

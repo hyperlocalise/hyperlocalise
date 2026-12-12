@@ -55,8 +55,8 @@ type Actor struct {
 type Settings struct {
 	AutomaticallyGroupIdenticalStrings bool
 	SourceTextEditable                 bool
-	// ApprovedTranslationsOnSourceChange is SourceChangeStayApproved (or "") or
-	// SourceChangeNeedsReview.
+	// ApprovedTranslationsOnSourceChange is SourceChangeStayApproved or SourceChangeNeedsReview
+	// (or "", which means SourceChangeNeedsReview).
 	ApprovedTranslationsOnSourceChange string
 	// Pretranslation nil is DefaultPretranslation.
 	Pretranslation *Pretranslation
@@ -96,7 +96,8 @@ func Create(ctx context.Context, tx DB, actor Actor, in Input) (string, error) {
 	}
 	sourceChange := in.Settings.ApprovedTranslationsOnSourceChange
 	if sourceChange == "" {
-		sourceChange = SourceChangeStayApproved
+		// A source change takes approval away unless the project chooses to keep it.
+		sourceChange = SourceChangeNeedsReview
 	}
 	pretranslation := DefaultPretranslation()
 	if in.Settings.Pretranslation != nil {

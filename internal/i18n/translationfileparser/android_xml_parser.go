@@ -26,6 +26,8 @@ type androidResourceEntry struct {
 	valueRaw    string
 	valueStart  int
 	valueEnd    int
+	// pluralName names the <plurals> resource this item belongs to.
+	pluralName string
 }
 
 type androidResourceDocument struct {
@@ -51,6 +53,7 @@ type androidValueCapture struct {
 	innerStart int
 	depth      int
 	context    string
+	pluralName string
 }
 
 func (p AndroidXMLResourcesParser) Parse(content []byte) (map[string]string, error) {
@@ -104,6 +107,7 @@ func (d androidResourceDocument) render(values map[string]string) ([]byte, error
 	// BOLT OPTIMIZATION: Removed redundant slices.Clone and slices.SortFunc.
 	// Entries are naturally collected in document order during parsing.
 	entries := d.entries
+	extraForms := d.androidExtraPluralForms(values)
 
 	var b strings.Builder
 	b.Grow(len(d.template))
@@ -126,9 +130,62 @@ func (d androidResourceDocument) render(values map[string]string) ([]byte, error
 			b.WriteString(entry.valueRaw)
 		}
 		cursor = entry.valueEnd
+		if extra := extraForms[entry.key]; len(extra) > 0 {
+			cursor = d.writeAndroidPluralForms(&b, entry, cursor, extra, values)
+		}
 	}
 	b.WriteString(d.template[cursor:])
 	return []byte(b.String()), nil
+}
+
+// androidExtraPluralForms finds plural forms that values translates but the template
+// lacks, such as "few" for a Polish file written from an English one. They are keyed by
+// the last item of their <plurals>, which they follow.
+func (d androidResourceDocument) androidExtraPluralForms(values map[string]string) map[string][]string {
+	present := map[string]map[string]struct{}{}
+	last := map[string]string{}
+	for _, entry := range d.entries {
+		if entry.pluralName == "" {
+			continue
+		}
+		if present[entry.pluralName] == nil {
+			present[entry.pluralName] = map[string]struct{}{}
+		}
+		present[entry.pluralName][strings.TrimPrefix(entry.key, entry.pluralName+".")] = struct{}{}
+		last[entry.pluralName] = entry.key
+	}
+	extra := map[string][]string{}
+	for name, quantities := range present {
+		if missing := targetOnlyPluralCategories(quantities, func(category string) bool {
+			_, ok := values[name+"."+category]
+			return ok
+		}); len(missing) > 0 {
+			extra[last[name]] = missing
+		}
+	}
+	return extra
+}
+
+// writeAndroidPluralForms writes items for categories after the item entry closes, with
+// that item's indentation, and returns the template offset it wrote up to.
+func (d androidResourceDocument) writeAndroidPluralForms(b *strings.Builder, entry androidResourceEntry, cursor int, categories []string, values map[string]string) int {
+	closeEnd := strings.IndexByte(d.template[entry.valueEnd:], '>')
+	if closeEnd < 0 {
+		return cursor
+	}
+	end := entry.valueEnd + closeEnd + 1
+	b.WriteString(d.template[cursor:end])
+	indent := lineIndentBefore(d.template, strings.LastIndex(d.template[:entry.valueStart], "<item"))
+	for _, category := range categories {
+		b.WriteString("\n")
+		b.WriteString(indent)
+		b.WriteString(`<item quantity="`)
+		b.WriteString(category)
+		b.WriteString(`">`)
+		b.WriteString(encodeAndroidResourceValue(values[entry.pluralName+"."+category], d.namespaceAttrs))
+		b.WriteString("</item>")
+	}
+	return end
 }
 
 func parseAndroidResourceDocument(content []byte) (androidResourceDocument, error) {
@@ -344,7 +401,11 @@ func handleAndroidPluralChildStart(text string, decoder *xml.Decoder, token xml.
 		plural.hasOther = true
 	}
 	key := plural.name + "." + quantity
-	return startAndroidValueCapture(text, decoder, token, key, seenKeys)
+	capture, err := startAndroidValueCapture(text, decoder, token, key, seenKeys)
+	if capture != nil {
+		capture.pluralName = plural.name
+	}
+	return capture, err
 }
 
 func startAndroidValueCapture(text string, decoder *xml.Decoder, token xml.StartElement, key string, seenKeys map[string]struct{}) (*androidValueCapture, error) {
@@ -373,6 +434,7 @@ func finishAndroidValueCapture(text string, decoder *xml.Decoder, capture *andro
 		valueRaw:    raw,
 		valueStart:  capture.innerStart,
 		valueEnd:    closeStart,
+		pluralName:  capture.pluralName,
 	}, nil
 }
 

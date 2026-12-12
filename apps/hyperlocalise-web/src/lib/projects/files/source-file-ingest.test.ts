@@ -40,6 +40,7 @@ import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
 import { insertStoredSourceFile } from "@/api/routes/public-jobs/public-jobs.fixture";
 import { db, schema } from "@/lib/database/client";
 import { createRepositorySourceFileVersion } from "@/lib/file-storage/records";
+import { listNativeProjectLocaleProgress } from "@/lib/projects/locale-progress/native-project-locale-progress";
 import { importApprovedProjectTranslationsFromEntries } from "@/lib/projects/translations/project-translation-service";
 import type { SourceFileIngestQueue } from "@/lib/workflow/types";
 
@@ -154,6 +155,32 @@ describe("entriesFromHlOutput", () => {
         context: null,
         type: "string",
       },
+    ]);
+  });
+
+  it("tags plural forms as plurals", () => {
+    expect(
+      entriesFromHlOutput({
+        "files.one": { text: "%d file", plural: { base: "files.", category: "one" } },
+        "files.other": { text: "%d files", plural: { base: "files.", category: "other" } },
+        title: "Files",
+      }),
+    ).toEqual([
+      {
+        key: "files.one",
+        text: "%d file",
+        context: null,
+        type: "plural",
+        plural: { base: "files.", category: "one" },
+      },
+      {
+        key: "files.other",
+        text: "%d files",
+        context: null,
+        type: "plural",
+        plural: { base: "files.", category: "other" },
+      },
+      { key: "title", text: "Files", context: null, type: "string" },
     ]);
   });
 
@@ -582,6 +609,125 @@ describe("reconcileSourceFileTranslationKeys", () => {
     });
   });
 
+  it("adds the plural forms target locales use, counted only for those locales", async () => {
+    const { organization, project } = await createStoredProjectFixture();
+    await db
+      .update(schema.projects)
+      .set({ targetLocales: ["pl-PL", "de-DE"] })
+      .where(eq(schema.projects.id, project.id));
+    const plural = (category: string) => ({ base: "files.", category });
+    const version = await createSourceVersion({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourcePath: "res/values/strings.xml",
+      ingestState: "ingesting",
+      ingestWorkflowRunId: "run_plural",
+    });
+    const input = {
+      organizationId: organization.id,
+      projectId: project.id,
+      repositorySourceFileId: version.repositorySourceFileId,
+      sourceFileVersionId: version.id,
+      workflowRunId: "run_plural",
+      entries: [
+        { key: "title", text: "Files", context: null, type: "string" },
+        { key: "files.one", text: "%d file", context: null, type: "plural", plural: plural("one") },
+        {
+          key: "files.other",
+          text: "%d files",
+          context: null,
+          type: "plural",
+          plural: plural("other"),
+        },
+      ],
+    };
+    await reconcileSourceFileTranslationKeys(input);
+
+    const keys = async () =>
+      Object.fromEntries(
+        (
+          await db
+            .select({
+              key: schema.projectTranslationKeys.key,
+              sourceText: schema.projectTranslationKeys.sourceText,
+              type: schema.projectTranslationKeys.type,
+              pluralCategory: schema.projectTranslationKeys.pluralCategory,
+              pluralTargetOnly: schema.projectTranslationKeys.pluralTargetOnly,
+              isHidden: schema.projectTranslationKeys.isHidden,
+            })
+            .from(schema.projectTranslationKeys)
+            .where(eq(schema.projectTranslationKeys.projectId, project.id))
+        ).map(({ key, ...rest }) => [key, rest]),
+      );
+    // Polish uses few and many; German uses nothing English lacks.
+    expect(await keys()).toEqual({
+      title: {
+        sourceText: "Files",
+        type: "string",
+        pluralCategory: null,
+        pluralTargetOnly: false,
+        isHidden: false,
+      },
+      "files.one": {
+        sourceText: "%d file",
+        type: "plural",
+        pluralCategory: "one",
+        pluralTargetOnly: false,
+        isHidden: false,
+      },
+      "files.other": {
+        sourceText: "%d files",
+        type: "plural",
+        pluralCategory: "other",
+        pluralTargetOnly: false,
+        isHidden: false,
+      },
+      "files.few": {
+        sourceText: "%d files",
+        type: "plural",
+        pluralCategory: "few",
+        pluralTargetOnly: true,
+        isHidden: false,
+      },
+      "files.many": {
+        sourceText: "%d files",
+        type: "plural",
+        pluralCategory: "many",
+        pluralTargetOnly: true,
+        isHidden: false,
+      },
+    });
+
+    const progress = await listNativeProjectLocaleProgress({
+      organizationId: organization.id,
+      projectId: project.id,
+      targetLocales: ["pl-PL", "de-DE"],
+    });
+    expect(progress.map((row) => [row.locale, row.phrases.total])).toEqual([
+      ["pl-PL", 5],
+      ["de-DE", 3],
+    ]);
+
+    // The next upload keeps the added forms rather than hiding them as missing from the file.
+    const next = await createSourceVersion({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourcePath: "res/values/strings.xml",
+      ingestState: "ingesting",
+      ingestWorkflowRunId: "run_plural_2",
+    });
+    await reconcileSourceFileTranslationKeys({
+      ...input,
+      repositorySourceFileId: next.repositorySourceFileId,
+      sourceFileVersionId: next.id,
+      workflowRunId: "run_plural_2",
+    });
+    expect(await keys()).toMatchObject({
+      "files.few": { pluralTargetOnly: true, isHidden: false },
+      "files.many": { pluralTargetOnly: true, isHidden: false },
+    });
+  });
+
   it("hides missing keys with their translations, and shows them again when they come back", async () => {
     const { organization, project } = await createStoredProjectFixture();
     const first = await snapshot(organization.id, project.id, [
@@ -856,9 +1002,22 @@ describe("reconcileSourceFileTranslationKeys", () => {
     return { state, revisions, reviewedAt };
   }
 
-  it("keeps approved translations approved by default when source text changes", async () => {
-    const { state, revisions, reviewedAt } = await reimportWithApprovedTranslations({});
-    expect(state("changed", "fr")).toMatchObject({ status: "approved", reviewedAt });
+  it("sends approved translations to review by default when source text changes", async () => {
+    const { state } = await reimportWithApprovedTranslations({});
+    expect(state("changed", "fr")).toMatchObject({ status: "needs_review" });
+  });
+
+  it("keeps approved translations approved but flags them outdated when the project says so", async () => {
+    const { state, revisions, reviewedAt } = await reimportWithApprovedTranslations({
+      setting: "stay_approved",
+    });
+    expect(state("changed", "fr")).toMatchObject({
+      status: "approved",
+      reviewedAt,
+      sourceOutdated: true,
+    });
+    expect(state("changed", "de")).toMatchObject({ status: "draft", sourceOutdated: true });
+    expect(state("same", "fr")).toMatchObject({ sourceOutdated: false });
     expect(revisions).toEqual([]);
   });
 
@@ -870,8 +1029,9 @@ describe("reconcileSourceFileTranslationKeys", () => {
       status: "needs_review",
       text: "changed fr",
       reviewedAt: null,
+      sourceOutdated: true,
     });
-    expect(state("changed", "de")).toMatchObject({ status: "draft" });
+    expect(state("changed", "de")).toMatchObject({ status: "draft", sourceOutdated: true });
     expect(state("same", "fr")).toMatchObject({ status: "approved", reviewedAt });
     expect(
       revisions
@@ -929,12 +1089,43 @@ describe("reconcileSourceFileTranslationKeys", () => {
     expect(translation).toMatchObject({ status: "approved" });
   });
 
+  it("counts surrounding whitespace as a source change in .strings files", async () => {
+    const { organization, project } = await createStoredProjectFixture();
+    const stringsPath = "ios/en.lproj/Localizable.strings";
+    await snapshot(organization.id, project.id, [{ key: "total", text: "Total:" }], stringsPath);
+    const [key] = await db
+      .select()
+      .from(schema.projectTranslationKeys)
+      .where(eq(schema.projectTranslationKeys.projectId, project.id));
+    await db.insert(schema.projectTranslations).values({
+      organizationId: organization.id,
+      projectId: project.id,
+      translationKeyId: key!.id,
+      targetLocale: "fr",
+      text: "Total :",
+      status: "approved",
+      provenance: "import",
+    });
+
+    await snapshot(organization.id, project.id, [{ key: "total", text: "Total: " }], stringsPath);
+
+    const [translation] = await db
+      .select()
+      .from(schema.projectTranslations)
+      .where(eq(schema.projectTranslations.translationKeyId, key!.id));
+    expect(translation).toMatchObject({ status: "needs_review", sourceOutdated: true });
+  });
+
   it("keeps approved translations approved when the upload is marked as a small fix", async () => {
     const { state, revisions, reviewedAt } = await reimportWithApprovedTranslations({
       setting: "needs_review",
       keepApprovedTranslations: true,
     });
-    expect(state("changed", "fr")).toMatchObject({ status: "approved", reviewedAt });
+    expect(state("changed", "fr")).toMatchObject({
+      status: "approved",
+      reviewedAt,
+      sourceOutdated: false,
+    });
     expect(revisions).toEqual([]);
   });
 

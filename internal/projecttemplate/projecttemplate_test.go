@@ -20,7 +20,7 @@ func TestNormalize(t *testing.T) {
 	require.Equal(t, "zh-CN", f.SourceLocale)
 	require.Equal(t, []string{"en-US", "es-419", "az"}, f.TargetLocales)
 	require.Equal(t, []string{memory}, f.MemoryIDs)
-	require.Equal(t, "stay_approved", f.ApprovedTranslationsOnSourceChange)
+	require.Equal(t, "needs_review", f.ApprovedTranslationsOnSourceChange)
 
 	for name, fields := range map[string]Fields{
 		"empty name":        {SourceLocale: "en", TargetLocales: []string{"fr"}},

@@ -64,8 +64,26 @@ export const projectTranslationKeys = pgTable(
      * three-way rule in `upsertKeysFromEntries` can tell a platform edit from a repository edit.
      */
     importedSourceText: text("imported_source_text"),
+    /**
+     * On a version branch: the source text the branch and its parent last agreed on (at the
+     * branch point, or the last sync from the parent). Null when no base was recorded: the key
+     * was added on the branch, or the branch predates recording it.
+     */
+    branchBaseSourceText: text("branch_base_source_text"),
     context: text("context"),
     type: text("type"),
+    /**
+     * The CLDR category (`zero`, `one`, `two`, `few`, `many`, `other`) when the key is one form
+     * of a plural message, such as an Android `<plurals>` item. Null for other keys.
+     */
+    pluralCategory: text("plural_category"),
+    /**
+     * The source file lacks this plural form; ingest added it for target locales that use it,
+     * such as `few` for Polish from an English file. It applies only to locales where
+     * `plural_category_used(plural_category, locale)` holds, so progress, the editor and
+     * exports leave it out for the rest.
+     */
+    pluralTargetOnly: boolean("plural_target_only").notNull().default(false),
     maxLength: integer("max_length"),
     /**
      * Words in the source text, as go-svc counts them for progress. Null until counted; a trigger
@@ -170,6 +188,20 @@ export const projectTranslations = pgTable(
       onDelete: "set null",
     }),
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    /**
+     * The key's source text changed after this translation was written or approved. Source
+     * writers set it; a database trigger clears it when the text changes or the translation is
+     * approved again. Approved-only exports leave an outdated translation out.
+     */
+    sourceOutdated: boolean("source_outdated").notNull().default(false),
+    /**
+     * On a version branch: this translation as the branch and its parent last agreed on it (at
+     * the branch point, or the last sync from the parent). Merge and sync compare both sides
+     * with it, so only a side that changed is carried over. Null text: the translation did not
+     * exist then. Null on keys whose `branchBaseSourceText` is null (no recorded base).
+     */
+    branchBaseText: text("branch_base_text"),
+    branchBaseStatus: projectTranslationStatusEnum("branch_base_status"),
     metadata: jsonb("metadata")
       .$type<Record<string, unknown>>()
       .notNull()

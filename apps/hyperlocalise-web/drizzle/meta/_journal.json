@@ -1730,6 +1730,27 @@
       "when": 1797074192149,
       "tag": "0246_memory_entry_case_context_key",
       "breakpoints": true
+    },
+    {
+      "idx": 247,
+      "version": "7",
+      "when": 1797076191198,
+      "tag": "0247_rainy_mastermind",
+      "breakpoints": true
+    },
+    {
+      "idx": 248,
+      "version": "7",
+      "when": 1797076195757,
+      "tag": "0248_clear_translation_source_outdated",
+      "breakpoints": true
+    },
+    {
+      "idx": 249,
+      "version": "7",
+      "when": 1797076197906,
+      "tag": "0249_plural_category_used",
+      "breakpoints": true
     }
   ]
 }
