@@ -22,6 +22,7 @@ export type GitHubPushWebhookPayload = {
   after?: string;
   created?: boolean;
   deleted?: boolean;
+  repository?: { default_branch?: string };
 };
 
 export function parsePushBranchFromRef(ref: string | undefined): string | null {
@@ -100,6 +101,7 @@ export async function handleGithubPushWebhook(
       organizationId: input.organizationId,
       githubInstallationRepositoryId: input.githubInstallationRepositoryId,
       branch,
+      defaultBranch: input.payload.repository?.default_branch?.trim() || undefined,
       commitBefore,
       commitAfter,
     });

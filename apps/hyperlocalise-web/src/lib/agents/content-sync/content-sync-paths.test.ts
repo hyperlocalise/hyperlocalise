@@ -20,7 +20,7 @@ import {
   rewriteContentSyncSourcePath,
 } from "./content-sync-paths";
 import { validateContentSyncConfig } from "./content-sync-config";
-import { isErr, isOk } from "@/lib/primitives/result/results";
+import { isErr } from "@/lib/primitives/result/results";
 
 describe("content sync paths", () => {
   it("normalizes folders and rewrites project paths", () => {
@@ -73,7 +73,7 @@ describe("content sync paths", () => {
     }
   });
 
-  it("accepts a CMS sync without a provider folder", () => {
+  it("refuses a CMS provider, which content sync can't run", () => {
     const result = validateContentSyncConfig({
       provider: "contentful",
       connectionId: "11111111-1111-4111-8111-111111111111",
@@ -81,6 +81,6 @@ describe("content sync paths", () => {
       providerFolder: "",
       projectFolder: "contentful/help",
     });
-    expect(isOk(result)).toBe(true);
+    expect(isErr(result) && result.error.code).toBe("content_sync_provider_not_ready");
   });
 });

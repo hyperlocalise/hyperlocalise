@@ -1056,6 +1056,7 @@ describe("workspace automation dispatcher", () => {
           resourceKey: "hyperlocalise/web",
           providerFolder: "locales",
           projectFolder: "github/hyperlocalise/web",
+          pathTemplate: "{{locale}}.json",
         },
       }),
     );
@@ -1089,6 +1090,25 @@ describe("workspace automation dispatcher", () => {
       triggerSource: "github",
       status: "queued",
     });
+
+    // A push to another branch has nothing for a sync that reads the default branch.
+    const elsewhere = await dispatchWorkspaceAutomationsForGithubPush({
+      deliveryId: "delivery-content-sync-2",
+      organizationId: scope.organizationId,
+      githubInstallationRepositoryId: scope.repository.id,
+      branch: "feature/copy",
+      defaultBranch: "main",
+      commitBefore: "bbb222",
+      commitAfter: "ccc333",
+      queue: {
+        async enqueue(event: { workspaceAutomationRunId: string; organizationId: string }) {
+          enqueued.push(event);
+          return { ids: ["workflow-2"] };
+        },
+      },
+    });
+    expect(elsewhere).toEqual([]);
+    expect(enqueued).toHaveLength(1);
   });
 
   it("queues Sync now for content sync even when the trigger is provider-specific", async () => {
@@ -1107,6 +1127,7 @@ describe("workspace automation dispatcher", () => {
           resourceKey: "hyperlocalise/web",
           providerFolder: "locales",
           projectFolder: "github/hyperlocalise/web",
+          pathTemplate: "{{locale}}.json",
         },
       }),
     );
