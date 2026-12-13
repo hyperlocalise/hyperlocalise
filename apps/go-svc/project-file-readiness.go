@@ -1,9 +1,10 @@
 package main
 
-// nativeFileLocaleReadinessSQL returns a scalar subquery that builds a file's localeReadiness
-// object: one entry per target locale, derived from the file's strings rather than its jobs, so
-// hand-translated strings count, a new upload keeps its translations, and a failed later job does
-// not hide finished work. Hidden strings and callout fences are left out, as in locale progress.
+// nativeFileLocaleReadinessCTEs returns common table expressions that build each listed file's
+// localeReadiness object: one entry per target locale, derived from the file's strings rather
+// than its jobs, so hand-translated strings count, a new upload keeps its translations, and a
+// failed later job does not hide finished work. Hidden strings and callout fences are left out,
+// as in locale progress.
 //
 //   - missing: the file has no countable strings, or none is translated in the locale
 //   - in_progress: some but not all strings are translated
@@ -12,30 +13,66 @@ package main
 //
 // Rejected translations do not count as translated. The web app's
 // buildNativeFileLocaleReadinessFromCounts applies the same rules.
-func nativeFileLocaleReadinessSQL(fileIDExpr, targetLocalesExpr, organizationIDExpr, projectIDExpr string) string {
-	return `(
-		select jsonb_object_agg(locale.value, case
-			when st.total = 0 or st.translated = 0 then 'missing'
-			when st.translated < st.total then 'in_progress'
-			when st.approved < st.total then 'needs_review'
-			else 'ready'
-		end)
-		from jsonb_array_elements_text(` + targetLocalesExpr + `) locale(value)
-		cross join lateral (
-			select count(*)::int as total,
+//
+// filesSQL selects the listed files as (file_id, project_id, target_locales). The counts are
+// grouped once for all of them, so a page costs one pass over its files' keys and translations
+// rather than one per file and locale. The last expression, file_locale_readiness, has one row
+// per file with target locales: (file_id, locale_readiness). Join it on file_id.
+func nativeFileLocaleReadinessCTEs(filesSQL, organizationIDExpr string) string {
+	return `readiness_files as (
+			select distinct f.file_id, f.project_id, f.target_locales
+			from (` + filesSQL + `) f
+			where jsonb_array_length(f.target_locales) > 0
+		),
+		readiness_locales as (
+			select distinct f.file_id, f.project_id, locale.value as target_locale
+			from readiness_files f
+			cross join lateral jsonb_array_elements_text(f.target_locales) locale(value)
+		),
+		readiness_keys as (
+			select k.id, k.repository_source_file_id as file_id, k.plural_target_only, k.plural_category
+			from readiness_files f
+			join project_translation_keys k on k.organization_id = ` + organizationIDExpr + `
+				and k.project_id = f.project_id
+				and k.repository_source_file_id = f.file_id
+			where k.is_hidden = false
+				and ` + editorCatExcludeCalloutFenceSQL("k") + `
+		),
+		readiness_key_groups as (
+			select k.file_id, k.plural_target_only, k.plural_category, count(*)::int as keys
+			from readiness_keys k
+			group by k.file_id, k.plural_target_only, k.plural_category
+		),
+		readiness_totals as (
+			select l.file_id, l.target_locale, sum(g.keys)::int as total
+			from readiness_locales l
+			join readiness_key_groups g on g.file_id = l.file_id
+			where ` + pluralFormAppliesSQL("g", "l.target_locale") + `
+			group by l.file_id, l.target_locale
+		),
+		readiness_counts as (
+			select l.file_id, l.target_locale,
 				count(*) filter (where ` + nativeTranslatedSQL + `)::int as translated,
 				count(*) filter (where ` + nativeApprovedSQL + `)::int as approved
-			from project_translation_keys k
-			left join project_translations t on t.translation_key_id = k.id
-				and t.organization_id = k.organization_id
-				and t.project_id = k.project_id
-				and t.target_locale = locale.value
-			where k.organization_id = ` + organizationIDExpr + `
-				and k.project_id = ` + projectIDExpr + `
-				and k.repository_source_file_id = ` + fileIDExpr + `
-				and k.is_hidden = false
-				and ` + pluralFormAppliesSQL("k", "locale.value") + `
-				and ` + editorCatExcludeCalloutFenceSQL("k") + `
-		) st
-	)`
+			from readiness_keys k
+			join readiness_locales l on l.file_id = k.file_id
+			join project_translations t on t.translation_key_id = k.id
+				and t.organization_id = ` + organizationIDExpr + `
+				and t.project_id = l.project_id
+				and t.target_locale = l.target_locale
+			where ` + pluralFormAppliesSQL("k", "l.target_locale") + `
+			group by l.file_id, l.target_locale
+		),
+		file_locale_readiness as (
+			select l.file_id, jsonb_object_agg(l.target_locale, case
+				when coalesce(st.total, 0) = 0 or coalesce(c.translated, 0) = 0 then 'missing'
+				when c.translated < st.total then 'in_progress'
+				when c.approved < st.total then 'needs_review'
+				else 'ready'
+			end) as locale_readiness
+			from readiness_locales l
+			left join readiness_totals st on st.file_id = l.file_id and st.target_locale = l.target_locale
+			left join readiness_counts c on c.file_id = l.file_id and c.target_locale = l.target_locale
+			group by l.file_id
+		)`
 }
