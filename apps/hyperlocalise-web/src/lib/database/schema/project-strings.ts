@@ -153,10 +153,14 @@ export const projectTranslationKeys = pgTable(
     index("idx_project_translation_keys_org_project").on(table.organizationId, table.projectId),
     index("idx_project_translation_keys_project_branch").on(table.projectId, table.branchName),
     // A file's keys, and the editor queue's file order (go-svc editor-cat-queue,
-    // translationKeysQueueOrderBy).
+    // translationKeysQueueOrderBy, OTA snapshots). It holds the whole `position, key, id` order so
+    // a page reads its rows off the index: files whose format has no order keep `position` null,
+    // and without `key, id` here every such key in the file would be sorted for each page.
     index("idx_project_translation_keys_file_position").on(
       table.repositorySourceFileId,
       table.position,
+      table.key,
+      table.id,
     ),
     index("idx_project_translation_keys_tags").using("gin", table.tags),
     // Editor search: key, source text and context joined by a unit separator. Queries must use the
@@ -202,7 +206,8 @@ export const projectTranslations = pgTable(
     /**
      * The key's source text changed after this translation was written or approved. Source
      * writers set it; a database trigger clears it when the text changes or the translation is
-     * approved again. Approved-only exports leave an outdated translation out.
+     * approved again. OTA releases leave an outdated approved translation out only when the project
+     * is `needs_review`; under `stay_approved` it keeps shipping, flagged in the editor.
      */
     sourceOutdated: boolean("source_outdated").notNull().default(false),
     /**

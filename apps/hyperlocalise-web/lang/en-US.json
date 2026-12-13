@@ -6387,6 +6387,10 @@
     "defaultMessage": "Target locales",
     "description": "Label for the target locales picker"
   },
+  "46+jLsBIdc": {
+    "defaultMessage": "Your CDN may serve the previous files for up to an hour. Purge its cache to update apps sooner.",
+    "description": "Toast detail after a CDN distribution release, rotate or revoke on a workspace's own CDN, which Hyperlocalise cannot purge"
+  },
   "46WEusZVEg": {
     "defaultMessage": "Contextual Audit",
     "description": "Label for the contextual dimension on a localisation audit result"
@@ -18947,6 +18951,10 @@
     "defaultMessage": "Followed by every agent",
     "description": "Title of the second point in the empty glossaries explainer"
   },
+  "G2H9nqj8o0": {
+    "defaultMessage": "{count, number} not saved: they fail a QA check the project requires fixing",
+    "description": "Number of units an import did not save because their translation fails a QA check the project marks must fix"
+  },
   "G2TVjdH5Cf": {
     "defaultMessage": "Import",
     "description": "Label on the integration page hero animation for content moving from the connected tool into Hyperlocalise"
@@ -27418,6 +27426,10 @@
   "OKShz/MD4b": {
     "defaultMessage": "A freshness view shows every locale that is behind, and why.",
     "description": "help-center-localisation use case page: shift › after › #3"
+  },
+  "OKT7s2VFP7": {
+    "defaultMessage": "The CDN cache could not be cleared, so apps may get the previous files for up to an hour.",
+    "description": "Toast detail after a CDN distribution release, rotate or revoke when the hosted CDN cache was not purged"
   },
   "OKuhgUJXOJ": {
     "defaultMessage": "Move output {index} up",
@@ -42174,6 +42186,10 @@
   "cYAVUJiv07": {
     "defaultMessage": "Loading members...",
     "description": "Loading state while fetching workspace members"
+  },
+  "cZ6x7HHOI3": {
+    "defaultMessage": "{count, plural, one {Did not save # row: it fails a QA check the project requires fixing.} other {Did not save # rows: they fail a QA check the project requires fixing.}}",
+    "description": "Follow-on toast text after bilingual import. {count} is rows not saved because they fail a must-fix QA check"
   },
   "cZBJLZRh+f": {
     "defaultMessage": "The job will move to cancelled and stop running. You can create a new job if you need the work again.",

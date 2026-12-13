@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { serializeOtaFile, toOtaPublicFormat } from "./formats";
+import { findAndroidResourceNameCollisions, serializeOtaFile, toOtaPublicFormat } from "./formats";
 import { exportPathFromSourcePath, findExportPathCollisions } from "./export-path";
 
 describe("ota formats", () => {
@@ -35,6 +35,15 @@ describe("ota formats", () => {
     expect(
       serializeOtaFile("ios_strings", [{ key: "hi", text: 'say "hi"' }]).toString("utf8"),
     ).toContain('"hi" = "say \\"hi\\"";');
+  });
+});
+
+describe("findAndroidResourceNameCollisions", () => {
+  it("groups keys that map to one Android resource name", () => {
+    expect(findAndroidResourceNameCollisions(["b.c", "a/b", "a.b", "a_b", "b_d", "a.b"])).toEqual([
+      { name: "a_b", keys: ["a.b", "a/b", "a_b"] },
+    ]);
+    expect(findAndroidResourceNameCollisions(["a.b", "a.c"])).toEqual([]);
   });
 });
 
