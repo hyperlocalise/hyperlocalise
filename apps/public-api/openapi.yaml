@@ -354,7 +354,9 @@ paths:
         the source locale is rejected. `active: false` archives the project. Archived projects
         don't count toward the workspace's project limit and are hidden from the app's project
         list. Only the API can restore them, with `active: true`, which needs a free project slot
-        (`403 workspace_resource_limit_reached` otherwise).
+        (`403 workspace_resource_limit_reached` otherwise). `localeCodeMapping` replaces the export
+        code mapping: at most 200 entries, each from a project locale to a code of 1 to 64 letters,
+        digits, `_`, `+`, `.` or `-` (`400 invalid_locale_code_mapping` otherwise).
       parameters:
         - $ref: "#/components/parameters/ProjectId"
       requestBody:
@@ -377,6 +379,9 @@ paths:
                   type: boolean
                   description: "`false` archives the project; `true` restores it."
                 pretranslation: { $ref: "#/components/schemas/PretranslationInput" }
+                localeCodeMapping:
+                  $ref: "#/components/schemas/LocaleCodeMapping"
+                  description: Replaces the whole mapping; `{}` clears it. An invalid mapping returns `400 invalid_locale_code_mapping`.
       responses:
         "200":
           description: Updated project.
@@ -1783,6 +1788,27 @@ paths:
         description: >-
           One of the project's target locales. Matched case-insensitively (`pt-br` and `pt_BR` find
           `pt-BR`); any other locale returns `400 locale_not_in_project`.
+      - name: branch
+        in: query
+        schema: { type: string, maxLength: 128 }
+        description: Native version branch. Omitted or empty uses `main`; an unknown branch returns `404 branch_not_found`.
+      - name: approvedOnly
+        in: query
+        schema: { type: string, enum: ["true", "false"], default: "false" }
+        description: Count only approved translations as translated; the others are treated as untranslated.
+      - name: skipUntranslatedStrings
+        in: query
+        schema: { type: string, enum: ["true", "false"], default: "false" }
+        description: >-
+          Leave untranslated strings out of the file instead of writing their source text. JSON,
+          JSONC and YAML string files only; any other format returns
+          `422 skip_untranslated_strings_unsupported`.
+      - name: skipUntranslatedFiles
+        in: query
+        schema: { type: string, enum: ["true", "false"], default: "false" }
+        description: >-
+          Return `404 file_untranslated` instead of a file when none of its strings has a
+          translation (after `approvedOnly`).
     get:
       operationId: downloadTranslations
       tags: [Translations]
@@ -1791,13 +1817,16 @@ paths:
         Requires `files:read`. Renders the source file with the language's current translations, in
         the file's own format (JSON, ARB, YAML, PO, XLIFF and other string files, Word, Excel,
         PowerPoint, PDF, HTML, text, Lottie, subtitles), keeping its nesting and key order. Strings
-        without a translation keep their source text. A file that cannot be written in its own
+        without a translation keep their source text unless `skipUntranslatedStrings` is `true`.
+        Boolean options must be `true` or `false` (`400 invalid_translation_payload` otherwise). The
+        attachment's file name uses the project's `localeCodeMapping` code for the locale. A file that cannot be written in its own
         format, for example because its source file was never uploaded, returns
         `422 translation_file_unavailable`; a document, image or video with no saved translation
         returns `404 file_variant_not_found`. Served by `GET /api/v1/projects/{projectId}/translations/download`
         on the files and jobs host, so the file, its name, its headers and its errors are the same,
         for example `404 source_file_not_found`, `404 translations_not_found`,
-        `422 source_file_too_large` and `422 pdf_script_unsupported`. A PDF lists keys whose
+        `422 source_file_too_large`, `422 pdf_script_unsupported`, `404 branch_not_found`,
+        `404 file_untranslated` and `422 skip_untranslated_strings_unsupported`. A PDF lists keys whose
         translation did not fit in `X-Hyperlocalise-Overflow-Keys`. Returns
         `503 translations_download_unavailable` when the files and jobs host can't be reached.
       responses:
@@ -1818,6 +1847,189 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/BadRequest" }
         "500": { $ref: "#/components/responses/Unavailable" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/projects/{projectId}/translations/builds:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+    post:
+      operationId: createTranslationBuild
+      tags: [Translations]
+      summary: Start a translation build
+      description: >-
+        Requires `files:read`. Exports many source files in many languages into one zip in the
+        background. Poll `GET /v1/projects/{projectId}/translations/builds/{buildId}` until its
+        `status` is `finished` or `failed`, then download the zip. Every field is optional:
+        `locales` defaults to all target locales and `sourcePaths` to every source file on the
+        branch. `approvedOnly`, `skipUntranslatedStrings` and `skipUntranslatedFiles` work as on the
+        single file download; a file skipped by `skipUntranslatedFiles`, or whose format can't skip
+        strings, is listed in `skipped`. Each file's path in the zip comes from `pathTemplate`. The
+        body must be 64 KiB or smaller. Served by the files and jobs host; returns
+        `503 translations_build_unavailable` when it can't be reached.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TranslationBuildInput" }
+      responses:
+        "202":
+          description: The queued build.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [build]
+                properties:
+                  build: { $ref: "#/components/schemas/TranslationBuild" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/projects/{projectId}/translations/builds/{buildId}:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - $ref: "#/components/parameters/TranslationBuildId"
+    get:
+      operationId: getTranslationBuild
+      tags: [Translations]
+      summary: Get a translation build
+      description: >-
+        Requires `files:read`. Reports the build's status and progress. An unknown build returns
+        `404 build_not_found`. Returns `503 translations_build_unavailable` when the files and jobs
+        host can't be reached.
+      responses:
+        "200":
+          description: The build.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [build]
+                properties:
+                  build: { $ref: "#/components/schemas/TranslationBuild" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/projects/{projectId}/translations/builds/{buildId}/download:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - $ref: "#/components/parameters/TranslationBuildId"
+    get:
+      operationId: downloadTranslationBuild
+      tags: [Translations]
+      summary: Download a finished translation build
+      description: >-
+        Requires `files:read`. Streams the build's zip. A build still queued or running returns
+        `409 build_not_finished`, a failed build `409 build_failed`, and an unknown build
+        `404 build_not_found`. Returns `503 translations_build_unavailable` when the files and jobs
+        host can't be reached.
+      responses:
+        "200":
+          description: The zip, as an attachment.
+          headers:
+            Content-Disposition:
+              schema: { type: string }
+          content:
+            application/zip:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/projects/{projectId}/translations/imports:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+    post:
+      operationId: createTranslationImport
+      tags: [Translations]
+      summary: Upload translations of a source file
+      description: >-
+        Requires `files:write`. Imports an existing translated file for one source file and one
+        language in the background; poll `GET /v1/projects/{projectId}/translations/imports/{importId}`.
+        The file must be in the source file's format (`400 translation_file_format_mismatch`) and
+        25 MiB or smaller (`413 file_upload_too_large`). Other errors: `400 invalid_translation_payload`,
+        `400 locale_not_in_project`, `404 source_file_not_found`, `404 branch_not_found`,
+        `409 protected_branch` and `409 project_not_native`. Served by the files and jobs host;
+        returns `503 translations_import_unavailable` when it can't be reached.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [sourcePath, locale, file]
+              properties:
+                sourcePath: { type: string, minLength: 1, maxLength: 2048, description: The project source file the translations belong to. }
+                locale: { type: string, minLength: 1, maxLength: 32, description: One of the project's target locales. }
+                file: { type: string, format: binary }
+                branch: { type: string, maxLength: 128, description: Native version branch. Omitted uses `main`. }
+                status:
+                  type: string
+                  enum: [needs_review, approve_changed, approved]
+                  default: needs_review
+                  description: >-
+                    How imported translations are saved: `needs_review` for review,
+                    `approve_changed` approves only translations that differ from the current ones,
+                    and `approved` approves them all.
+                allowEqualToSource:
+                  type: string
+                  enum: ["true", "false"]
+                  description: Import translations identical to their source text. By default they are skipped.
+                overwriteApproved:
+                  type: string
+                  enum: ["true", "false"]
+                  description: Replace translations that are already approved. By default they are kept.
+      responses:
+        "202":
+          description: The queued import.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [import]
+                properties:
+                  import: { $ref: "#/components/schemas/TranslationImport" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "429": { $ref: "#/components/responses/TooManyUploads" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/projects/{projectId}/translations/imports/{importId}:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - name: importId
+        in: path
+        required: true
+        schema: { type: string, minLength: 1, maxLength: 128 }
+    get:
+      operationId: getTranslationImport
+      tags: [Translations]
+      summary: Get a translation import
+      description: >-
+        Requires `files:write`. Reports the import's status. An unknown import returns
+        `404 translation_import_not_found`. Returns `503 translations_import_unavailable` when the
+        files and jobs host can't be reached.
+      responses:
+        "200":
+          description: The import.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [import]
+                properties:
+                  import: { $ref: "#/components/schemas/TranslationImport" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
         "503": { $ref: "#/components/responses/Unavailable" }
   /v1/files:
     post:
@@ -4262,6 +4474,11 @@ components:
       in: path
       required: true
       schema: { type: string, maxLength: 128 }
+    TranslationBuildId:
+      name: buildId
+      in: path
+      required: true
+      schema: { type: string, minLength: 1, maxLength: 128 }
     BranchName:
       name: branchName
       in: path
@@ -4452,7 +4669,7 @@ components:
         total: { type: integer, minimum: 0 }
     Project:
       type: object
-      required: [id, name, identifier, description, source, targetLocales, active, createdAt, updatedAt]
+      required: [id, name, identifier, description, source, targetLocales, active, localeCodeMapping, createdAt, updatedAt]
       properties:
         id: { type: string }
         name: { type: string }
@@ -4472,8 +4689,103 @@ components:
           oneOf:
             - $ref: "#/components/schemas/Pretranslation"
             - type: "null"
+        localeCodeMapping: { $ref: "#/components/schemas/LocaleCodeMapping" }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
+    LocaleCodeMapping:
+      type: object
+      maxProperties: 200
+      propertyNames: { type: string, minLength: 1, maxLength: 64 }
+      additionalProperties: { type: string, pattern: "^[A-Za-z0-9_+.-]{1,64}$" }
+      description: >-
+        The code exports use for a project locale, such as `{"pt-BR": "pt_BR", "zh-Hans": "zh-CN"}`.
+        Download file names, the `{{target}}` and `[locale]` path tokens of builds and of the CLI,
+        and OTA language mapping use it; a locale without an entry uses its own code. Other path
+        tokens are computed from the project locale: `{{androidCode}}` (`pt-BR` → `pt-rBR`,
+        `zh-Hans` → `b+zh+Hans`), `{{iosCode}}` (`zh-CN` → `zh-Hans`, `zh-TW` → `zh-Hant`),
+        `{{twoLetterCode}}` (`pt-BR` → `pt`) and `{{underscoreLocale}}` (`pt-BR` → `pt_BR`).
+    TranslationBuildInput:
+      type: object
+      properties:
+        locales:
+          type: array
+          items: { type: string, maxLength: 32 }
+          description: Target locales to export. Omitted exports every target locale.
+        sourcePaths:
+          type: array
+          items: { type: string, maxLength: 2048 }
+          description: Source files to export. Omitted exports every source file on the branch.
+        branch: { type: string, maxLength: 128, description: Native version branch. Omitted uses `main`. }
+        approvedOnly: { type: boolean, default: false }
+        skipUntranslatedStrings: { type: boolean, default: false }
+        skipUntranslatedFiles: { type: boolean, default: false }
+        pathTemplate:
+          type: string
+          default: "{{target}}/{{sourcePath}}"
+          description: >-
+            Each file's path in the zip. Tokens: `{{sourcePath}}`, `{{sourceDir}}`,
+            `{{sourceName}}` (base name without extension), `{{sourceExt}}` (extension with its
+            dot), and the locale tokens of `LocaleCodeMapping` (`{{target}}`, `[locale]`,
+            `{{androidCode}}`, `{{iosCode}}`, `{{twoLetterCode}}`, `{{underscoreLocale}}`).
+    TranslationBuild:
+      type: object
+      required: [id, projectId, status, branch, locales, sourcePaths, approvedOnly, skipUntranslatedStrings, skipUntranslatedFiles, pathTemplate, progress, fileCount, skipped, failures, error, createdAt, finishedAt]
+      properties:
+        id: { type: string }
+        projectId: { type: string }
+        status: { type: string, enum: [queued, running, finished, failed] }
+        branch: { type: string }
+        locales:
+          type: array
+          items: { type: string }
+        sourcePaths:
+          type: [array, "null"]
+          items: { type: string }
+          description: The requested source files; `null` for every file on the branch.
+        approvedOnly: { type: boolean }
+        skipUntranslatedStrings: { type: boolean }
+        skipUntranslatedFiles: { type: boolean }
+        pathTemplate: { type: string }
+        progress:
+          type: object
+          required: [total, done]
+          properties:
+            total: { type: integer }
+            done: { type: integer }
+        fileCount: { type: integer, description: Files in the zip. }
+        skipped:
+          type: array
+          items:
+            type: object
+            required: [sourcePath, locale, reason]
+            properties:
+              sourcePath: { type: string }
+              locale: { type: string }
+              reason: { type: string }
+        failures:
+          type: array
+          items:
+            type: object
+            required: [sourcePath, locale, code, message]
+            properties:
+              sourcePath: { type: string }
+              locale: { type: string }
+              code: { type: string }
+              message: { type: string }
+        error: { type: [string, "null"] }
+        createdAt: { type: string, format: date-time }
+        finishedAt: { type: [string, "null"], format: date-time }
+    TranslationImport:
+      type: object
+      required: [id, status, sourcePath, locale, importStatus]
+      additionalProperties: true
+      description: An import of translated strings. Its state, such as counts and errors, is added once it runs.
+      properties:
+        id: { type: string }
+        status: { type: string, description: "`queued` when created, then the import's progress." }
+        sourcePath: { type: string }
+        locale: { type: string }
+        importStatus: { type: string, enum: [needs_review, approve_changed, approved], description: How imported translations are saved. }
     Pretranslation:
       type: object
       required: [memoryThreshold, confirmExactMatches, lockExactMatches, aiFill, strictTerminology]

@@ -100,4 +100,45 @@ describe("DownloadTranslationsDialog", () => {
 
     expect(revokeObjectUrlMock).toHaveBeenCalledWith("blob:translation");
   });
+
+  it("sends the branch and the chosen export options", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response("{}", {
+        status: 200,
+        headers: { "Content-Disposition": "attachment; filename*=UTF-8''home-fr-FR.json" },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("URL", {
+      ...URL,
+      createObjectURL: vi.fn(() => "blob:x"),
+      revokeObjectURL: vi.fn(),
+    });
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+
+    renderDialog(
+      <DownloadTranslationsDialog
+        open
+        onOpenChange={() => undefined}
+        organizationSlug="acme"
+        projectId="proj_1"
+        sourcePaths={["marketing/home.json"]}
+        initialSourcePath="marketing/home.json"
+        targetLocales={["fr-FR", "de-DE"]}
+        branch="release-2"
+      />,
+    );
+
+    fireEvent.click(screen.getByLabelText("Approved translations only"));
+    fireEvent.click(screen.getByLabelText("Skip files with no translations"));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Download" }));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/orgs/acme/projects/proj_1/files/translations/download?sourcePath=marketing%2Fhome.json&locale=fr-FR&branch=release-2&approvedOnly=true&skipUntranslatedFiles=true",
+    );
+  });
 });

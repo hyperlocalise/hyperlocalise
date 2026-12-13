@@ -789,6 +789,11 @@ export type RenderTranslationFileRequest = {
   values: Record<string, string>;
   /** Source text of every SRX span key the file has. */
   sourceSpans: Record<string, string>;
+  /**
+   * Leave keys without a value out of the file instead of keeping their source text. go-svc
+   * answers `422 skip_untranslated_unsupported` for formats it cannot do this for.
+   */
+  skipUntranslated?: boolean;
 };
 
 /** The "request" part of an extract; the file's bytes go in their own part. */

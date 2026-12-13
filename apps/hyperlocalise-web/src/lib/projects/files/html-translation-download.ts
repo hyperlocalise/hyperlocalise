@@ -66,6 +66,8 @@ export async function loadProjectHtmlTranslationDownload(input: {
   sourcePath: string;
   targetLocale: string;
   approvedTranslationsOnly?: boolean;
+  /** The file's branch; the default branch when left out. */
+  branchName?: string | null;
   /** Keys left as the source has them, whatever their translation. */
   omitKeys?: ReadonlySet<string>;
 }): Promise<Result<ProjectHtmlTranslationDownload | null, ProjectHtmlTranslationDownloadError>> {
@@ -80,12 +82,14 @@ export async function loadProjectHtmlTranslationDownload(input: {
     targetLocale: input.targetLocale,
     readyTranslationsOnly: true,
     approvedTranslationsOnly: input.approvedTranslationsOnly,
+    branchName: input.branchName,
   });
 
   const version = await getLatestRepositorySourceFileVersion({
     organizationId: input.organizationId,
     projectId: input.projectId,
     sourcePath: input.sourcePath,
+    branchName: input.branchName,
   });
   if (!version) {
     return err({ code: "source_content_not_found" });

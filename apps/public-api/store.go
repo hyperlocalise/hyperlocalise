@@ -51,8 +51,10 @@ type project struct {
 	// Pretranslation is how translation jobs fill strings before the model runs; null for
 	// projects synced from an external TMS.
 	Pretranslation *nativeproject.Pretranslation `json:"pretranslation"`
-	CreatedAt      time.Time                     `json:"createdAt"`
-	UpdatedAt      time.Time                     `json:"updatedAt"`
+	// LocaleCodeMapping maps a project locale to the code exports use for it, e.g. pt-BR to pt_BR.
+	LocaleCodeMapping map[string]string `json:"localeCodeMapping"`
+	CreatedAt         time.Time         `json:"createdAt"`
+	UpdatedAt         time.Time         `json:"updatedAt"`
 }
 
 type queryRecord struct {
@@ -272,7 +274,7 @@ const projectColumns = `
 	p.target_locales, p.external_project_url, p.is_active,
 	p.pretranslation_memory_threshold, p.pretranslation_confirm_exact_matches,
 	p.pretranslation_lock_exact_matches, p.pretranslation_ai_fill,
-	p.pretranslation_strict_terminology,
+	p.pretranslation_strict_terminology, p.locale_code_mapping,
 	p.created_at, p.updated_at`
 
 func (s *postgresStore) listProjects(ctx context.Context, actor principal, limit, offset int) ([]project, int, error) {
@@ -324,13 +326,14 @@ func scanProject(row rowScanner) (project, error) {
 	var item project
 	var targetLocales []byte
 	var pretranslation nativeproject.Pretranslation
+	var localeCodeMapping []byte
 	if err := row.Scan(
 		&item.ID, &item.Name, &item.Identifier, &item.Description, &item.Source,
 		&item.ExternalProviderKind, &item.ExternalProjectID, &item.SourceLocale,
 		&targetLocales, &item.ExternalProjectURL, &item.Active,
 		&pretranslation.MemoryThreshold, &pretranslation.ConfirmExactMatches,
 		&pretranslation.LockExactMatches, &pretranslation.AIFill, &pretranslation.StrictTerminology,
-		&item.CreatedAt, &item.UpdatedAt,
+		&localeCodeMapping, &item.CreatedAt, &item.UpdatedAt,
 	); err != nil {
 		return project{}, err
 	}
@@ -342,6 +345,14 @@ func scanProject(row rowScanner) (project, error) {
 	}
 	if item.TargetLocales == nil {
 		item.TargetLocales = []string{}
+	}
+	if len(localeCodeMapping) > 0 {
+		if err := json.Unmarshal(localeCodeMapping, &item.LocaleCodeMapping); err != nil {
+			return project{}, fmt.Errorf("decode project locale code mapping: %w", err)
+		}
+	}
+	if item.LocaleCodeMapping == nil {
+		item.LocaleCodeMapping = map[string]string{}
 	}
 	return item, nil
 }

@@ -67,6 +67,7 @@ export function ProjectFileActionDialogs({
         sourcePaths={actions.nativeSourcePaths}
         initialSourcePath={file.sourcePath}
         targetLocales={actions.targetLocales}
+        branch={actions.branch}
       />
       {actions.segmentationDialogOpen ? (
         <ProjectFileSegmentationDialog

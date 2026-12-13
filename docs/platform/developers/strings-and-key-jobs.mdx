@@ -344,6 +344,8 @@ curl --fail-with-body -OJ -G "https://public-api.hyperlocalise.com/v1/projects/$
   -H "x-api-key: $HYPERLOCALISE_API_KEY"
 ```
 
+Add `branch`, `approvedOnly=true`, `skipUntranslatedStrings=true` (JSON, JSONC and YAML) or `skipUntranslatedFiles=true` to change what is exported. To export many files and languages as one zip, start a build with `POST /v1/projects/{projectId}/translations/builds`. To load translations you already have, upload them with `POST /v1/projects/{projectId}/translations/imports`. See [Files and jobs](/platform/api#build-a-zip-of-many-files-and-languages).
+
 ## Related editor behavior
 
 Tags, design links, screenshots, and key jobs mirror the [Content Editor](/platform/cat) and [Jobs](/platform/translation/jobs) UI. For source-text edits through the API, see [Update source content safely](/platform/guides/update-source-content).

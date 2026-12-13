@@ -186,6 +186,15 @@ export type TranslationFileImportEventData = {
 
 export type TranslationFileImportQueue = JobQueue<TranslationFileImportEventData>;
 
+/** A project translation build to render and zip in the background. */
+export type TranslationBuildEventData = {
+  organizationId: string;
+  projectId: string;
+  buildId: string;
+};
+
+export type TranslationBuildQueue = JobQueue<TranslationBuildEventData>;
+
 /** Pre-rendered Issue Sheet Inbox email for the Resend delivery workflow. */
 export type IssueNotificationEmailEventData = {
   kind: "issue_notification_email";

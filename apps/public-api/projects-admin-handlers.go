@@ -67,6 +67,8 @@ func (s apiServer) projectDetail(w http.ResponseWriter, r *http.Request) {
 		Active             *bool    `json:"active"`
 		// Pretranslation sets the fields given and keeps the rest.
 		Pretranslation *nativeproject.PretranslationPatch `json:"pretranslation"`
+		// LocaleCodeMapping replaces the whole mapping; {} clears it.
+		LocaleCodeMapping map[string]string `json:"localeCodeMapping"`
 	}
 	if !decodeJSONBody(w, r, &body) {
 		return
@@ -79,11 +81,16 @@ func (s apiServer) projectDetail(w http.ResponseWriter, r *http.Request) {
 		body.Pretranslation = nil
 	}
 	empty := body.Name == nil && body.Description == nil && body.TranslationContext == nil && body.TargetLocales == nil &&
-		body.Active == nil && body.Pretranslation == nil
+		body.Active == nil && body.Pretranslation == nil && body.LocaleCodeMapping == nil
 	if empty || (body.Name != nil && (*body.Name == "" || len(*body.Name) > 200)) ||
 		!validOptionalText(body.Description, 10_000) || !validOptionalText(body.TranslationContext, 20_000) ||
 		len(body.TargetLocales) > 200 {
-		writeError(w, http.StatusBadRequest, "invalid_body", "Provide name, description, translationContext, targetLocales, active, or pretranslation with valid values")
+		writeError(w, http.StatusBadRequest, "invalid_body", "Provide name, description, translationContext, targetLocales, active, pretranslation, or localeCodeMapping with valid values")
+		return
+	}
+	if body.LocaleCodeMapping != nil && !validLocaleCodeMapping(body.LocaleCodeMapping) {
+		writeError(w, http.StatusBadRequest, "invalid_locale_code_mapping",
+			"localeCodeMapping holds at most 200 entries; each maps a locale to a code of 1 to 64 letters, digits, or _ + . -")
 		return
 	}
 	item, err := s.store.updateProject(r.Context(), p, projectID, projectPatch(body))

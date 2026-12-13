@@ -210,6 +210,8 @@ type statusSourceJob struct {
 	file          config.BucketFileMapping
 	sourcePattern string
 	sourcePath    string
+	// localeMapping is locales.mapping, applied to target paths.
+	localeMapping map[string]string
 }
 
 func collectStatusEntries(ctx context.Context, cfg *config.I18NConfig, req syncsvc.LocalReadRequest, buckets []string, configRoot string) ([]storage.Entry, error) {
@@ -228,10 +230,10 @@ func collectStatusEntries(ctx context.Context, cfg *config.I18NConfig, req syncs
 				return nil, fmt.Errorf("resolve source paths for %q: %w", sourcePattern, err)
 			}
 			for _, sourcePath := range sourcePaths {
-				if shouldIgnoreSourcePathForStatus(sourcePath, configRoot, cfg.Locales.Targets) {
+				if shouldIgnoreSourcePathForStatus(sourcePath, configRoot, targetLocaleDirNames(cfg.Locales.Targets, cfg.Locales.Mapping)) {
 					continue
 				}
-				jobs = append(jobs, statusSourceJob{file: file, sourcePattern: sourcePattern, sourcePath: sourcePath})
+				jobs = append(jobs, statusSourceJob{file: file, sourcePattern: sourcePattern, sourcePath: sourcePath, localeMapping: cfg.Locales.Mapping})
 			}
 		}
 	}
@@ -300,7 +302,7 @@ func collectStatusSourceEntries(parser *translationfileparser.Strategy, files *c
 	}
 
 	for _, locale := range locales {
-		targetPattern := pathresolver.ResolveTargetPath(job.file.To, sourceLocale, locale)
+		targetPattern := pathresolver.ResolveTargetPathMapped(job.file.To, sourceLocale, locale, job.localeMapping)
 		targetPath, err := resolveTargetPathForStatus(configRoot, job.sourcePattern, targetPattern, sourcePath)
 		if err != nil {
 			return nil, fmt.Errorf("resolve target path for source %q: %w", sourcePath, err)

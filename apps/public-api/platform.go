@@ -73,3 +73,76 @@ func relayPlatformResponse(w http.ResponseWriter, resp *http.Response, headers [
 		slog.Warn("relay platform response failed", "error", err)
 	}
 }
+
+// platformForward describes how one proxied route reaches the platform and answers the caller.
+type platformForward struct {
+	method string
+	// target is the platform path and query, escaped.
+	target string
+	body   io.Reader
+	// contentLength is the body's length when known; -1 or 0 lets the client decide.
+	contentLength int64
+	contentType   string
+	// unavailableCode and unavailableMessage answer 503 when the platform is unset or does not answer.
+	unavailableCode    string
+	unavailableMessage string
+	// headers are the platform response headers passed back to the caller.
+	headers []string
+	// writeTimeout replaces the server's write timeout for this response.
+	writeTimeout time.Duration
+	// attachment marks a successful answer as a file download, so browsers never render it.
+	attachment bool
+	// bodyErr reports an error reading the caller's body; a non-nil answer is written instead of 503.
+	bodyErr func() bool
+}
+
+// forwardToPlatform sends the request to the platform with the caller's token and relays its
+// answer.
+func (s apiServer) forwardToPlatform(w http.ResponseWriter, r *http.Request, f platformForward) {
+	unavailable := func() {
+		writeError(w, http.StatusServiceUnavailable, f.unavailableCode, f.unavailableMessage)
+	}
+	if s.platform == nil {
+		unavailable()
+		return
+	}
+	req, err := s.platform.newRequest(r, f.method, f.target, f.body)
+	if err != nil {
+		unavailable()
+		return
+	}
+	if f.contentLength > 0 {
+		req.ContentLength = f.contentLength
+	}
+	if f.contentType != "" {
+		req.Header.Set("Content-Type", f.contentType)
+	}
+	req.Header.Set("Accept", "*/*")
+	if f.writeTimeout > 0 {
+		extendWriteDeadline(w, f.writeTimeout)
+	}
+	resp, err := s.platform.http.Do(req)
+	if err != nil {
+		if f.bodyErr != nil && f.bodyErr() {
+			return
+		}
+		slog.Warn("platform request failed", "error", err, "code", f.unavailableCode)
+		unavailable()
+		return
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if !platformAnswered(resp) {
+		unavailable()
+		return
+	}
+	if f.attachment && resp.StatusCode == http.StatusOK {
+		header := w.Header()
+		header.Set("Content-Security-Policy", "default-src 'none'; sandbox;")
+		header.Set("X-Content-Type-Options", "nosniff")
+		header.Set("X-Download-Options", "noopen")
+	}
+	relayPlatformResponse(w, resp, f.headers)
+}
+
+// platformJSONHeaders are the response headers of a proxied JSON route.
+var platformJSONHeaders = []string{"Content-Type", "Retry-After"}
