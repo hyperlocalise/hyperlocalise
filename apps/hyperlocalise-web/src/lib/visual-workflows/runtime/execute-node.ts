@@ -583,7 +583,8 @@ export async function executeVisualWorkflowNode(input: {
         providerFolder: text(node.config.providerFolder).trim(),
         projectFolder,
         branch: text(node.config.branch ?? "").trim(),
-        pathTemplate: text(node.config.pathTemplate ?? "").trim(),
+        // `{{locale}}` is the sync's own placeholder, not a workflow expression: taken as written.
+        pathTemplate: (node.config.pathTemplate ?? "").trim(),
       });
       if (isErr(syncValidation)) {
         return {
