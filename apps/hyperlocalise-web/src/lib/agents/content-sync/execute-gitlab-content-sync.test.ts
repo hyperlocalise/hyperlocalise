@@ -42,6 +42,7 @@ vi.mock("@/lib/database/client", () => {
       organizationId: "organizationId",
       projectId: "projectId",
       sourcePath: "sourcePath",
+      branchName: "branchName",
       reconciledSourceFileVersionId: "reconciledSourceFileVersionId",
     },
   };

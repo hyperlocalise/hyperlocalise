@@ -18,6 +18,7 @@ import { db, schema } from "@/lib/database/client";
 import { createLogger } from "@/lib/log";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
+import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 import { loadProjectHtmlTranslationDownload } from "@/lib/projects/files/html-translation-download";
 import { readIngestSourceTexts } from "@/lib/projects/files/ingest-source-texts";
 import { loadProjectLottieTranslationDownload } from "@/lib/projects/files/lottie-translation-download";
@@ -568,6 +569,9 @@ async function loadFileKeys(
         eq(schema.projectTranslationKeys.organizationId, input.organizationId),
         eq(schema.projectTranslationKeys.projectId, input.projectId),
         eq(schema.repositorySourceFiles.sourcePath, projectPath),
+        // Sync ingest writes `main`. A version clone copies the same sourcePath; mixing
+        // those keys would drop or hide main strings, or ship a page too early.
+        eq(schema.repositorySourceFiles.branchName, DEFAULT_PROJECT_BRANCH_NAME),
       ),
     );
   const dropped = rows.filter((row) => row.hiddenBySyncAt !== null);
