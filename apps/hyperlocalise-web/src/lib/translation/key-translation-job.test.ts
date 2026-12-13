@@ -36,6 +36,7 @@ const mocks = vi.hoisted(() => ({
   enqueueAgentTranslationActivities: vi.fn(async (_input: unknown) => []),
   validateSegment: vi.fn(),
   reuseFileTranslationMemoryEntries: vi.fn(),
+  acceptsImages: true,
   glossaryTerms: [] as Array<{
     sourceTerm: string;
     targetTerm: string;
@@ -55,6 +56,7 @@ vi.mock("@/lib/translation/generation", async (importOriginal) => ({
         project: { name: "Shop", translationContext: "" },
         modelId: "openai/gpt-5",
         credentialSource: "gateway",
+        acceptsImages: mocks.acceptsImages,
         translateStringJob: mocks.translateStringJob,
       };
     }
@@ -130,6 +132,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  mocks.acceptsImages = true;
   mocks.translateStringJob.mockReset();
   mocks.completeAndTrackBillableUsage.mockReset();
   mocks.trackAiCreditUsageInAutumn.mockReset();
@@ -895,6 +898,57 @@ describe("translateKeyBatch when things change mid-run", () => {
 
     expect(loadVisualContext).not.toHaveBeenCalled();
     expect(mocks.translateStringJob.mock.calls[0]![0]).toMatchObject({ visualContext: null });
+  });
+
+  it("sends no screenshot to a workspace model that takes no images", async () => {
+    mocks.acceptsImages = false;
+    const job = await createJob([{ key: "save", sourceText: "Save" }]);
+    const plan = await planKeyTranslationJob({ jobId: job.jobId, projectId: job.projectId });
+    const loadVisualContext = vi.fn(async () => new Map());
+    mocks.translateStringJob.mockResolvedValue({
+      translations: [{ locale: "fr-FR", text: "Enregistrer" }],
+      tokenUsage: null,
+    });
+
+    await translateKeyBatch({
+      ...batchInput(job, plan!.plannedAt, [job.ids.save!]),
+      visualContextEnabled: async () => true,
+      loadVisualContext,
+    });
+
+    expect(loadVisualContext).not.toHaveBeenCalled();
+    expect(mocks.translateStringJob.mock.calls[0]![0]).toMatchObject({ visualContext: null });
+  });
+
+  it("retries on text alone when the call with a screenshot fails", async () => {
+    const job = await createJob([{ key: "save", sourceText: "Save" }]);
+    const plan = await planKeyTranslationJob({ jobId: job.jobId, projectId: job.projectId });
+    const visual = {
+      data: new Uint8Array([1, 2, 3]),
+      mediaType: "image/png" as const,
+      screenshotId: "shot_1",
+      marker: { left: 10, top: 80, width: 20, height: 5 },
+      figmaFrame: null,
+    };
+    mocks.translateStringJob
+      .mockRejectedValueOnce(new Error("model does not support image input"))
+      .mockResolvedValueOnce({
+        translations: [{ locale: "fr-FR", text: "Enregistrer" }],
+        tokenUsage: null,
+      });
+
+    const result = await translateKeyBatch({
+      ...batchInput(job, plan!.plannedAt, [job.ids.save!]),
+      visualContextEnabled: async () => true,
+      loadVisualContext: async () => new Map([[job.ids.save!, visual]]),
+    });
+
+    const sent = mocks.translateStringJob.mock.calls.map(
+      ([call]) => (call as { visualContext: unknown }).visualContext,
+    );
+    expect(sent).toEqual([visual, null]);
+    expect(result.translated["fr-FR"]).toBe(1);
+    expect(result.failed["fr-FR"]).toBeUndefined();
   });
 
   it("keeps the usable languages of a partly unusable answer and retries the rest once", async () => {

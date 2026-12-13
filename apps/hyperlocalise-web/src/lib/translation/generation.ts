@@ -23,6 +23,7 @@ import {
   resolveProviderLanguageModel,
 } from "@/lib/providers/language-model";
 import { loadLatestOrganizationProviderCredential } from "@/lib/providers/organization-language-model";
+import { providerModelAcceptsImages } from "@/lib/providers/shared/catalog";
 import { toVercelAiGatewayModelId } from "@/lib/providers/shared/vercel-ai-gateway-model-id";
 import type {
   ContentEditorAiRecommendationInput,
@@ -460,6 +461,10 @@ export class OrganizationModelResolver {
         model,
         modelId: gatewayModelId,
         credentialSource: "byok" as const,
+        acceptsImages: providerModelAcceptsImages(
+          loadedCredential.credential.provider,
+          loadedCredential.credential.model,
+        ),
         translateStringJob: createStringTranslationGenerator({
           model,
           modelId: gatewayModelId,
@@ -476,6 +481,7 @@ export class OrganizationModelResolver {
       model,
       modelId: hyperlocaliseManagedGatewayModelId,
       credentialSource: "gateway" as const,
+      acceptsImages: true,
       translateStringJob: createManagedStringTranslationGenerator(),
     };
   }
