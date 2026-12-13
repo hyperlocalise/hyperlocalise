@@ -1,0 +1,1 @@
+ALTER TABLE "project_translation_revisions" ADD COLUMN "txid" "xid8" DEFAULT pg_current_xact_id();

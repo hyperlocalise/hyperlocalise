@@ -2,8 +2,8 @@
 // @generated from file harmonia/v1/delta.proto (package harmonia.v1, syntax proto3)
 /* eslint-disable */
 
-import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
-import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
+import type { GenEnum, GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
+import { enumDesc, fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
 import type { EntityKind, Record } from "./entities_pb";
 import { file_harmonia_v1_entities } from "./entities_pb";
 import type { Message } from "@bufbuild/protobuf";
@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file harmonia/v1/delta.proto.
  */
 export const file_harmonia_v1_delta: GenFile = /*@__PURE__*/
-  fileDesc("ChdoYXJtb25pYS92MS9kZWx0YS5wcm90bxILaGFybW9uaWEudjEiVgoFRGVsdGESFwoPc3Vic2NyaXB0aW9uX2lkGAEgASgJEiQKB2NoYW5nZXMYAiADKAsyEy5oYXJtb25pYS52MS5DaGFuZ2USDgoGY3Vyc29yGAMgASgJInsKBkNoYW5nZRIlCgZ1cHNlcnQYASABKAsyEy5oYXJtb25pYS52MS5SZWNvcmRIABIrCgl0b21ic3RvbmUYAiABKAsyFi5oYXJtb25pYS52MS5Ub21ic3RvbmVIABITCgttdXRhdGlvbl9pZBgDIAEoCUIICgZjaGFuZ2UiXgoJVG9tYnN0b25lEiUKBGtpbmQYASABKA4yFy5oYXJtb25pYS52MS5FbnRpdHlLaW5kEgoKAmlkGAIgASgJEg4KBmJyYW5jaBgDIAEoCRIOCgZrZXlfaWQYBCABKAlCRVpDZ2l0aHViLmNvbS9oeXBlcmxvY2FsaXNlL2h5cGVybG9jYWxpc2UvcHJvdG8vaGFybW9uaWEvdjE7aGFybW9uaWF2MWIGcHJvdG8z", [file_harmonia_v1_entities]);
+  fileDesc("ChdoYXJtb25pYS92MS9kZWx0YS5wcm90bxILaGFybW9uaWEudjEiVgoFRGVsdGESFwoPc3Vic2NyaXB0aW9uX2lkGAEgASgJEiQKB2NoYW5nZXMYAiADKAsyEy5oYXJtb25pYS52MS5DaGFuZ2USDgoGY3Vyc29yGAMgASgJIqoBCgZDaGFuZ2USJQoGdXBzZXJ0GAEgASgLMhMuaGFybW9uaWEudjEuUmVjb3JkSAASKwoJdG9tYnN0b25lGAIgASgLMhYuaGFybW9uaWEudjEuVG9tYnN0b25lSAASEwoLbXV0YXRpb25faWQYAyABKAkSLQoLYXR0cmlidXRpb24YBCABKAsyGC5oYXJtb25pYS52MS5BdHRyaWJ1dGlvbkIICgZjaGFuZ2UiRAoLQXR0cmlidXRpb24SJAoEa2luZBgBIAEoDjIWLmhhcm1vbmlhLnYxLkFjdG9yS2luZBIPCgd1c2VyX2lkGAIgASgJIl4KCVRvbWJzdG9uZRIlCgRraW5kGAEgASgOMhcuaGFybW9uaWEudjEuRW50aXR5S2luZBIKCgJpZBgCIAEoCRIOCgZicmFuY2gYAyABKAkSDgoGa2V5X2lkGAQgASgJKmkKCUFjdG9yS2luZBIaChZBQ1RPUl9LSU5EX1VOU1BFQ0lGSUVEEAASEwoPQUNUT1JfS0lORF9VU0VSEAESFAoQQUNUT1JfS0lORF9BR0VOVBACEhUKEUFDVE9SX0tJTkRfU1lTVEVNEANCRVpDZ2l0aHViLmNvbS9oeXBlcmxvY2FsaXNlL2h5cGVybG9jYWxpc2UvcHJvdG8vaGFybW9uaWEvdjE7aGFybW9uaWF2MWIGcHJvdG8z", [file_harmonia_v1_entities]);
 
 /**
  * Delta is a batch of committed changes in commit order. Each write
@@ -76,6 +76,14 @@ export type Change = Message<"harmonia.v1.Change"> & {
    * @generated from field: string mutation_id = 3;
    */
   mutationId: string;
+
+  /**
+   * Who made the change, when the server knows. Unset for keys, segment
+   * locks, tombstones and writes that recorded no translation history.
+   *
+   * @generated from field: harmonia.v1.Attribution attribution = 4;
+   */
+  attribution?: Attribution | undefined;
 };
 
 /**
@@ -84,6 +92,32 @@ export type Change = Message<"harmonia.v1.Change"> & {
  */
 export const ChangeSchema: GenMessage<Change> = /*@__PURE__*/
   messageDesc(file_harmonia_v1_delta, 1);
+
+/**
+ * Attribution says who changed a row.
+ *
+ * @generated from message harmonia.v1.Attribution
+ */
+export type Attribution = Message<"harmonia.v1.Attribution"> & {
+  /**
+   * @generated from field: harmonia.v1.ActorKind kind = 1;
+   */
+  kind: ActorKind;
+
+  /**
+   * Set for ACTOR_KIND_USER, and for agent runs started by a person.
+   *
+   * @generated from field: string user_id = 2;
+   */
+  userId: string;
+};
+
+/**
+ * Describes the message harmonia.v1.Attribution.
+ * Use `create(AttributionSchema)` to create a new message.
+ */
+export const AttributionSchema: GenMessage<Attribution> = /*@__PURE__*/
+  messageDesc(file_harmonia_v1_delta, 2);
 
 /**
  * Tombstone says a row was deleted.
@@ -123,5 +157,42 @@ export type Tombstone = Message<"harmonia.v1.Tombstone"> & {
  * Use `create(TombstoneSchema)` to create a new message.
  */
 export const TombstoneSchema: GenMessage<Tombstone> = /*@__PURE__*/
-  messageDesc(file_harmonia_v1_delta, 2);
+  messageDesc(file_harmonia_v1_delta, 3);
+
+/**
+ * @generated from enum harmonia.v1.ActorKind
+ */
+export enum ActorKind {
+  /**
+   * @generated from enum value: ACTOR_KIND_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * A person, named by user_id.
+   *
+   * @generated from enum value: ACTOR_KIND_USER = 1;
+   */
+  USER = 1,
+
+  /**
+   * An AI agent or translation job.
+   *
+   * @generated from enum value: ACTOR_KIND_AGENT = 2;
+   */
+  AGENT = 2,
+
+  /**
+   * An import, sync or other system write.
+   *
+   * @generated from enum value: ACTOR_KIND_SYSTEM = 3;
+   */
+  SYSTEM = 3,
+}
+
+/**
+ * Describes the enum harmonia.v1.ActorKind.
+ */
+export const ActorKindSchema: GenEnum<ActorKind> = /*@__PURE__*/
+  enumDesc(file_harmonia_v1_delta, 0);
 

@@ -21,6 +21,61 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type ActorKind int32
+
+const (
+	ActorKind_ACTOR_KIND_UNSPECIFIED ActorKind = 0
+	// A person, named by user_id.
+	ActorKind_ACTOR_KIND_USER ActorKind = 1
+	// An AI agent or translation job.
+	ActorKind_ACTOR_KIND_AGENT ActorKind = 2
+	// An import, sync or other system write.
+	ActorKind_ACTOR_KIND_SYSTEM ActorKind = 3
+)
+
+// Enum value maps for ActorKind.
+var (
+	ActorKind_name = map[int32]string{
+		0: "ACTOR_KIND_UNSPECIFIED",
+		1: "ACTOR_KIND_USER",
+		2: "ACTOR_KIND_AGENT",
+		3: "ACTOR_KIND_SYSTEM",
+	}
+	ActorKind_value = map[string]int32{
+		"ACTOR_KIND_UNSPECIFIED": 0,
+		"ACTOR_KIND_USER":        1,
+		"ACTOR_KIND_AGENT":       2,
+		"ACTOR_KIND_SYSTEM":      3,
+	}
+)
+
+func (x ActorKind) Enum() *ActorKind {
+	p := new(ActorKind)
+	*p = x
+	return p
+}
+
+func (x ActorKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ActorKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_harmonia_v1_delta_proto_enumTypes[0].Descriptor()
+}
+
+func (ActorKind) Type() protoreflect.EnumType {
+	return &file_harmonia_v1_delta_proto_enumTypes[0]
+}
+
+func (x ActorKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ActorKind.Descriptor instead.
+func (ActorKind) EnumDescriptor() ([]byte, []int) {
+	return file_harmonia_v1_delta_proto_rawDescGZIP(), []int{0}
+}
+
 // Delta is a batch of committed changes in commit order. Each write
 // transaction arrives whole, in exactly one Delta.
 type Delta struct {
@@ -93,7 +148,10 @@ type Change struct {
 	Change isChange_Change `protobuf_oneof:"change"`
 	// Set when the change came from a Harmonia mutation, so its sender can
 	// drop the mutation from its queue.
-	MutationId    string `protobuf:"bytes,3,opt,name=mutation_id,json=mutationId,proto3" json:"mutation_id,omitempty"`
+	MutationId string `protobuf:"bytes,3,opt,name=mutation_id,json=mutationId,proto3" json:"mutation_id,omitempty"`
+	// Who made the change, when the server knows. Unset for keys, segment
+	// locks, tombstones and writes that recorded no translation history.
+	Attribution   *Attribution `protobuf:"bytes,4,opt,name=attribution,proto3" json:"attribution,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -160,6 +218,13 @@ func (x *Change) GetMutationId() string {
 	return ""
 }
 
+func (x *Change) GetAttribution() *Attribution {
+	if x != nil {
+		return x.Attribution
+	}
+	return nil
+}
+
 type isChange_Change interface {
 	isChange_Change()
 }
@@ -176,6 +241,60 @@ type Change_Tombstone struct {
 func (*Change_Upsert) isChange_Change() {}
 
 func (*Change_Tombstone) isChange_Change() {}
+
+// Attribution says who changed a row.
+type Attribution struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Kind  ActorKind              `protobuf:"varint,1,opt,name=kind,proto3,enum=harmonia.v1.ActorKind" json:"kind,omitempty"`
+	// Set for ACTOR_KIND_USER, and for agent runs started by a person.
+	UserId        string `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Attribution) Reset() {
+	*x = Attribution{}
+	mi := &file_harmonia_v1_delta_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Attribution) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Attribution) ProtoMessage() {}
+
+func (x *Attribution) ProtoReflect() protoreflect.Message {
+	mi := &file_harmonia_v1_delta_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Attribution.ProtoReflect.Descriptor instead.
+func (*Attribution) Descriptor() ([]byte, []int) {
+	return file_harmonia_v1_delta_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *Attribution) GetKind() ActorKind {
+	if x != nil {
+		return x.Kind
+	}
+	return ActorKind_ACTOR_KIND_UNSPECIFIED
+}
+
+func (x *Attribution) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
 
 // Tombstone says a row was deleted.
 type Tombstone struct {
@@ -194,7 +313,7 @@ type Tombstone struct {
 
 func (x *Tombstone) Reset() {
 	*x = Tombstone{}
-	mi := &file_harmonia_v1_delta_proto_msgTypes[2]
+	mi := &file_harmonia_v1_delta_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -206,7 +325,7 @@ func (x *Tombstone) String() string {
 func (*Tombstone) ProtoMessage() {}
 
 func (x *Tombstone) ProtoReflect() protoreflect.Message {
-	mi := &file_harmonia_v1_delta_proto_msgTypes[2]
+	mi := &file_harmonia_v1_delta_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -219,7 +338,7 @@ func (x *Tombstone) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Tombstone.ProtoReflect.Descriptor instead.
 func (*Tombstone) Descriptor() ([]byte, []int) {
-	return file_harmonia_v1_delta_proto_rawDescGZIP(), []int{2}
+	return file_harmonia_v1_delta_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *Tombstone) GetKind() EntityKind {
@@ -258,18 +377,27 @@ const file_harmonia_v1_delta_proto_rawDesc = "" +
 	"\x05Delta\x12'\n" +
 	"\x0fsubscription_id\x18\x01 \x01(\tR\x0esubscriptionId\x12-\n" +
 	"\achanges\x18\x02 \x03(\v2\x13.harmonia.v1.ChangeR\achanges\x12\x16\n" +
-	"\x06cursor\x18\x03 \x01(\tR\x06cursor\"\x9a\x01\n" +
+	"\x06cursor\x18\x03 \x01(\tR\x06cursor\"\xd6\x01\n" +
 	"\x06Change\x12-\n" +
 	"\x06upsert\x18\x01 \x01(\v2\x13.harmonia.v1.RecordH\x00R\x06upsert\x126\n" +
 	"\ttombstone\x18\x02 \x01(\v2\x16.harmonia.v1.TombstoneH\x00R\ttombstone\x12\x1f\n" +
 	"\vmutation_id\x18\x03 \x01(\tR\n" +
-	"mutationIdB\b\n" +
-	"\x06change\"w\n" +
+	"mutationId\x12:\n" +
+	"\vattribution\x18\x04 \x01(\v2\x18.harmonia.v1.AttributionR\vattributionB\b\n" +
+	"\x06change\"R\n" +
+	"\vAttribution\x12*\n" +
+	"\x04kind\x18\x01 \x01(\x0e2\x16.harmonia.v1.ActorKindR\x04kind\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\tR\x06userId\"w\n" +
 	"\tTombstone\x12+\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x17.harmonia.v1.EntityKindR\x04kind\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\tR\x02id\x12\x16\n" +
 	"\x06branch\x18\x03 \x01(\tR\x06branch\x12\x15\n" +
-	"\x06key_id\x18\x04 \x01(\tR\x05keyIdBEZCgithub.com/hyperlocalise/hyperlocalise/proto/harmonia/v1;harmoniav1b\x06proto3"
+	"\x06key_id\x18\x04 \x01(\tR\x05keyId*i\n" +
+	"\tActorKind\x12\x1a\n" +
+	"\x16ACTOR_KIND_UNSPECIFIED\x10\x00\x12\x13\n" +
+	"\x0fACTOR_KIND_USER\x10\x01\x12\x14\n" +
+	"\x10ACTOR_KIND_AGENT\x10\x02\x12\x15\n" +
+	"\x11ACTOR_KIND_SYSTEM\x10\x03BEZCgithub.com/hyperlocalise/hyperlocalise/proto/harmonia/v1;harmoniav1b\x06proto3"
 
 var (
 	file_harmonia_v1_delta_proto_rawDescOnce sync.Once
@@ -283,24 +411,29 @@ func file_harmonia_v1_delta_proto_rawDescGZIP() []byte {
 	return file_harmonia_v1_delta_proto_rawDescData
 }
 
-var file_harmonia_v1_delta_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_harmonia_v1_delta_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_harmonia_v1_delta_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_harmonia_v1_delta_proto_goTypes = []any{
-	(*Delta)(nil),     // 0: harmonia.v1.Delta
-	(*Change)(nil),    // 1: harmonia.v1.Change
-	(*Tombstone)(nil), // 2: harmonia.v1.Tombstone
-	(*Record)(nil),    // 3: harmonia.v1.Record
-	(EntityKind)(0),   // 4: harmonia.v1.EntityKind
+	(ActorKind)(0),      // 0: harmonia.v1.ActorKind
+	(*Delta)(nil),       // 1: harmonia.v1.Delta
+	(*Change)(nil),      // 2: harmonia.v1.Change
+	(*Attribution)(nil), // 3: harmonia.v1.Attribution
+	(*Tombstone)(nil),   // 4: harmonia.v1.Tombstone
+	(*Record)(nil),      // 5: harmonia.v1.Record
+	(EntityKind)(0),     // 6: harmonia.v1.EntityKind
 }
 var file_harmonia_v1_delta_proto_depIdxs = []int32{
-	1, // 0: harmonia.v1.Delta.changes:type_name -> harmonia.v1.Change
-	3, // 1: harmonia.v1.Change.upsert:type_name -> harmonia.v1.Record
-	2, // 2: harmonia.v1.Change.tombstone:type_name -> harmonia.v1.Tombstone
-	4, // 3: harmonia.v1.Tombstone.kind:type_name -> harmonia.v1.EntityKind
-	4, // [4:4] is the sub-list for method output_type
-	4, // [4:4] is the sub-list for method input_type
-	4, // [4:4] is the sub-list for extension type_name
-	4, // [4:4] is the sub-list for extension extendee
-	0, // [0:4] is the sub-list for field type_name
+	2, // 0: harmonia.v1.Delta.changes:type_name -> harmonia.v1.Change
+	5, // 1: harmonia.v1.Change.upsert:type_name -> harmonia.v1.Record
+	4, // 2: harmonia.v1.Change.tombstone:type_name -> harmonia.v1.Tombstone
+	3, // 3: harmonia.v1.Change.attribution:type_name -> harmonia.v1.Attribution
+	0, // 4: harmonia.v1.Attribution.kind:type_name -> harmonia.v1.ActorKind
+	6, // 5: harmonia.v1.Tombstone.kind:type_name -> harmonia.v1.EntityKind
+	6, // [6:6] is the sub-list for method output_type
+	6, // [6:6] is the sub-list for method input_type
+	6, // [6:6] is the sub-list for extension type_name
+	6, // [6:6] is the sub-list for extension extendee
+	0, // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_harmonia_v1_delta_proto_init() }
@@ -318,13 +451,14 @@ func file_harmonia_v1_delta_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_harmonia_v1_delta_proto_rawDesc), len(file_harmonia_v1_delta_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   3,
+			NumEnums:      1,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
 		GoTypes:           file_harmonia_v1_delta_proto_goTypes,
 		DependencyIndexes: file_harmonia_v1_delta_proto_depIdxs,
+		EnumInfos:         file_harmonia_v1_delta_proto_enumTypes,
 		MessageInfos:      file_harmonia_v1_delta_proto_msgTypes,
 	}.Build()
 	File_harmonia_v1_delta_proto = out.File
