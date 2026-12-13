@@ -27,23 +27,55 @@ const (
 var (
 	errInvalidTargetLocales = errors.New("invalid target locales")
 	errSourceInTargets      = errors.New("source locale is a target locale")
+	// errLocaleCodeClash is a mapping that would write two locales to one export folder.
+	errLocaleCodeClash = errors.New("locale code mapping clash")
 	// localeExportCodePattern is the characters an export locale code may use: safe in paths.
 	localeExportCodePattern = regexp.MustCompile(`^[A-Za-z0-9_+.-]{1,64}$`)
 )
 
 // validLocaleCodeMapping reports whether mapping has at most 200 entries, each from a non-empty
-// project locale of at most 64 characters to an export code of 1 to 64 path-safe characters.
+// project locale of at most 64 characters to an export code of 1 to 64 path-safe characters, and
+// no two locales share an export code (compared ignoring case and "_" vs "-").
 func validLocaleCodeMapping(mapping map[string]string) bool {
 	if len(mapping) > maxLocaleCodeMappingEntries {
 		return false
 	}
+	codes := make(map[string]bool, len(mapping))
 	for locale, code := range mapping {
 		if strings.TrimSpace(locale) != locale || locale == "" || len(locale) > maxLocaleCodeLength ||
 			!localeExportCodePattern.MatchString(code) {
 			return false
 		}
+		key := canonicalLocaleCode(code)
+		if codes[key] {
+			return false
+		}
+		codes[key] = true
 	}
 	return true
+}
+
+// localeCodesClash reports whether a mapped export code names another of the project's locales,
+// which would write both into one folder: mapping fr-CA to "fr-FR" in a project with fr-FR.
+func localeCodesClash(mapping map[string]string, targetLocales []string) bool {
+	for locale, code := range mapping {
+		for _, target := range targetLocales {
+			if canonicalLocaleCode(target) == canonicalLocaleCode(locale) {
+				continue
+			}
+			if _, mapped := mapping[target]; mapped {
+				continue // that locale is written under its own export code
+			}
+			if canonicalLocaleCode(target) == canonicalLocaleCode(code) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func canonicalLocaleCode(code string) string {
+	return strings.ToLower(strings.ReplaceAll(strings.TrimSpace(code), "_", "-"))
 }
 
 type projectPatch struct {
@@ -156,6 +188,12 @@ func (s *postgresStore) updateProject(ctx context.Context, actor principal, proj
 			}
 			set.add("locale_code_mapping = ?::jsonb", string(encoded))
 		}
+		// Checked when the mapping changes, so a stored mapping never blocks other edits.
+		if patch.LocaleCodeMapping != nil {
+			if err := s.checkLocaleCodeMapping(ctx, tx, scope.ID, patch); err != nil {
+				return err
+			}
+		}
 		if patch.TargetLocales != nil {
 			locales, err := normalizeTargetLocales(patch.TargetLocales, scope.SourceLocale)
 			if err != nil {
@@ -187,6 +225,28 @@ func (s *postgresStore) updateProject(ctx context.Context, actor principal, proj
 		})
 	})
 	return updated, err
+}
+
+// checkLocaleCodeMapping refuses a project update whose mapping, after the update, would write
+// one locale into another's export folder.
+func (s *postgresStore) checkLocaleCodeMapping(ctx context.Context, tx pgx.Tx, projectID string, patch projectPatch) error {
+	var currentTargets []string
+	var currentMapping map[string]string
+	if err := tx.QueryRow(ctx, `SELECT target_locales, coalesce(locale_code_mapping, '{}'::jsonb) FROM projects WHERE id = $1`,
+		projectID).Scan(&currentTargets, &currentMapping); err != nil {
+		return fmt.Errorf("load locale code mapping: %w", err)
+	}
+	targets, mapping := currentTargets, currentMapping
+	if patch.TargetLocales != nil {
+		targets = patch.TargetLocales
+	}
+	if patch.LocaleCodeMapping != nil {
+		mapping = patch.LocaleCodeMapping
+	}
+	if localeCodesClash(mapping, targets) {
+		return errLocaleCodeClash
+	}
+	return nil
 }
 
 // changedFields names the fields a project update set, as the web app's Object.keys(payload).

@@ -37,6 +37,24 @@ func TestContainsTerm(t *testing.T) {
 	}
 }
 
+func TestContainsTermExact(t *testing.T) {
+	for _, tc := range []struct {
+		text, term string
+		want       bool
+	}{
+		{"Besuchen Sie unseren Shop", "shopping", false},
+		{"Die Marke", "marketing", false},
+		{"Request refunds today", "refund", false},
+		{"Request a refund today", "refunds", false},
+		{"Jetzt Shopping erleben", "shopping", true},
+		{"Start the import.", "art", false},
+		{"予約する", "予約", true},
+		{"", "art", false},
+	} {
+		require.Equal(t, tc.want, ContainsTermExact(tc.text, tc.term, false), "%q in %q", tc.term, tc.text)
+	}
+}
+
 func TestForLocale(t *testing.T) {
 	locales := []string{"fr", "de-DE", "fr-CA"}
 	id := func(s string) string { return s }

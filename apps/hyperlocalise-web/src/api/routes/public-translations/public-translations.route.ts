@@ -282,6 +282,7 @@ export function createPublicTranslationRoutes(
         }
         return c.body(archive.value.content, 200, {
           "Content-Type": "application/zip",
+          "Content-Length": String(archive.value.byteSize),
           "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(archive.value.filename)}`,
           "Cache-Control": "no-store",
         });

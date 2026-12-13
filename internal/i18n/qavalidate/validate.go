@@ -327,7 +327,7 @@ func (m glossaryMatcher) findings(segment Segment) []Finding {
 		if !glossarymatch.ContainsTerm(segment.SourceText, term.SourceTerm, term.CaseSensitive) {
 			continue
 		}
-		contains := glossarymatch.ContainsTerm(segment.TargetText, term.TargetTerm, term.CaseSensitive)
+		contains := glossarymatch.ContainsTermExact(segment.TargetText, term.TargetTerm, term.CaseSensitive)
 		if term.Forbidden {
 			if !contains {
 				continue
@@ -350,7 +350,7 @@ func (m glossaryMatcher) findings(segment Segment) []Finding {
 
 func containsAny(text string, terms []string, caseSensitive bool) bool {
 	for _, term := range terms {
-		if term != "" && glossarymatch.ContainsTerm(text, term, caseSensitive) {
+		if term != "" && glossarymatch.ContainsTermExact(text, term, caseSensitive) {
 			return true
 		}
 	}

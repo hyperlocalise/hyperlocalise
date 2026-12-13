@@ -39,6 +39,31 @@ describe("glossaryTermsForTargetLocale", () => {
 });
 
 describe("validateGlossaryTermsInTranslation", () => {
+  it("matches target terms exactly, without the source-side English variants", () => {
+    const failures = validateGlossaryTermsInTranslation({
+      sourceText: "Go shopping for marketing tools.",
+      translatedText: "Besuchen Sie unseren Shop für Mark-Werkzeuge.",
+      terms: [
+        { sourceTerm: "shopping", targetTerm: "Shopping", targetLocale: "de-DE", forbidden: true },
+        {
+          sourceTerm: "marketing",
+          targetTerm: "Marketing",
+          targetLocale: "de-DE",
+          forbidden: false,
+        },
+      ],
+    });
+
+    expect(failures).toEqual([
+      {
+        sourceTerm: "marketing",
+        targetTerm: "Marketing",
+        forbidden: false,
+        reason: "missing_preferred_term",
+      },
+    ]);
+  });
+
   it("matches terms on word boundaries, not inside other words", () => {
     const failures = validateGlossaryTermsInTranslation({
       sourceText: "Start the import.",

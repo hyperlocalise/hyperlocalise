@@ -29,7 +29,29 @@ function httpError(status: number) {
   return Object.assign(new Error(`status ${status}`), { status });
 }
 
-function fakeOctokit() {
+type FakeTreeEntry = { type: "blob" | "tree"; path: string; sha: string };
+
+/** A small repository: trees by id, one level each. */
+const FAKE_TREES: Record<string, FakeTreeEntry[]> = {
+  "head-sha": [
+    { type: "tree", path: "locales", sha: "tree-locales" },
+    { type: "blob", path: "README.md", sha: "blob-readme" },
+  ],
+  "tree-locales": [
+    { type: "blob", path: "en.json", sha: "blob-en" },
+    { type: "tree", path: "nested", sha: "tree-nested" },
+  ],
+  "tree-nested": [{ type: "blob", path: "fr.json", sha: "blob-fr" }],
+};
+
+function flattenTree(sha: string, prefix = ""): FakeTreeEntry[] {
+  return (FAKE_TREES[sha] ?? []).flatMap((entry) => {
+    const path = prefix ? `${prefix}/${entry.path}` : entry.path;
+    return [{ ...entry, path }, ...(entry.type === "tree" ? flattenTree(entry.sha, path) : [])];
+  });
+}
+
+function fakeOctokit(options: { truncatedTrees?: ReadonlySet<string> } = {}) {
   return {
     rest: {
       repos: {
@@ -48,16 +70,17 @@ function fakeOctokit() {
         })),
       },
       git: {
-        getTree: vi.fn(async () => ({
-          data: {
-            truncated: false,
-            tree: [
-              { type: "blob", path: "locales/en.json", sha: "blob-en" },
-              { type: "tree", path: "locales/nested", sha: "tree-1" },
-              { type: "blob", path: "README.md", sha: "blob-readme" },
-            ],
+        getTree: vi.fn(
+          async ({ tree_sha, recursive }: { tree_sha: string; recursive?: string }) => {
+            if (!recursive) {
+              return { data: { truncated: false, tree: FAKE_TREES[tree_sha] ?? [] } };
+            }
+            if (options.truncatedTrees?.has(tree_sha)) {
+              return { data: { truncated: true, tree: flattenTree(tree_sha).slice(0, 1) } };
+            }
+            return { data: { truncated: false, tree: flattenTree(tree_sha) } };
           },
-        })),
+        ),
         getBlob: vi.fn(async ({ file_sha }: { file_sha: string }) => ({
           data: {
             content: Buffer.from(`content of ${file_sha}`).toString("base64"),
@@ -113,26 +136,43 @@ describe("GitHub content sync repository", () => {
       expect(isErr(missing) && missing.error.code).toBe("content_sync_branch_not_found");
     });
 
-    it("lists the folder's files from one tree and reads them by blob id", async () => {
+    it("lists the folder's own tree and reads its files by blob id", async () => {
       const reader = createGitHubContentSyncReader(target());
 
       const files = await reader.listFiles({ commitSha: "head-sha", folder: "locales/" });
       expect(isOk(files) && files.value).toEqual([
         { path: "locales/en.json", contentId: "blob-en" },
+        { path: "locales/nested/fr.json", contentId: "blob-fr" },
       ]);
+      // The repository root is never listed recursively, only the folder.
+      expect(octokit.rest.git.getTree).not.toHaveBeenCalledWith(
+        expect.objectContaining({ tree_sha: "head-sha", recursive: "true" }),
+      );
 
       const content = await reader.readFile({ commitSha: "head-sha", path: "locales/en.json" });
       expect(isOk(content) && content.value.toString("utf8")).toBe("content of blob-en");
       expect(octokit.rest.repos.getContent).not.toHaveBeenCalled();
     });
 
-    it("refuses a listing GitHub cut short rather than syncing part of the folder", async () => {
-      octokit.rest.git.getTree.mockResolvedValueOnce({ data: { truncated: true, tree: [] } });
+    it("lists a tree GitHub cuts short a level at a time, so no file is missed", async () => {
+      octokit = fakeOctokit({ truncatedTrees: new Set(["head-sha", "tree-locales"]) });
       const reader = createGitHubContentSyncReader(target());
 
       const files = await reader.listFiles({ commitSha: "head-sha", folder: "" });
 
-      expect(isErr(files) && files.error.code).toBe("content_sync_provider_failed");
+      expect(isOk(files) && files.value).toEqual([
+        { path: "locales/en.json", contentId: "blob-en" },
+        { path: "locales/nested/fr.json", contentId: "blob-fr" },
+        { path: "README.md", contentId: "blob-readme" },
+      ]);
+    });
+
+    it("lists nothing for a folder the commit does not have", async () => {
+      const reader = createGitHubContentSyncReader(target());
+
+      const files = await reader.listFiles({ commitSha: "head-sha", folder: "missing/dir" });
+
+      expect(isOk(files) && files.value).toEqual([]);
     });
 
     it("lists a commit's paths, renames' old names included", async () => {

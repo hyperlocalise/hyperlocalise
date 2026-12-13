@@ -102,9 +102,10 @@ function keysInFilesSql(holder: string, file: string, alias: string): string {
 }
 
 /**
- * The clash rule between the new task `n` and another job `o`, both rows of `jobs`. Jobs earlier in
- * the new task's own chain (`after_job_id`) never clash: a second proofread after the first one
- * works the same strings on purpose, and only opens once the first is done.
+ * The clash rule between the task `n` and another job `o`, both rows of `jobs`. Jobs in the task's
+ * own chain (`after_job_id`), earlier or later, never clash: a second proofread after the first one
+ * works the same strings on purpose, and only opens once the first is done. Later jobs matter when
+ * strings are added to a task that already has one chained after it.
  */
 const CLASH_SQL = `o.status in ('queued', 'running', 'waiting_for_review')
       and o.id not in (
@@ -115,6 +116,15 @@ const CLASH_SQL = `o.status in ('queued', 'running', 'waiting_for_review')
           where j.after_job_id is not null and e.depth < 50
         )
         select id from earlier
+      )
+      and o.id not in (
+        with recursive later(id, depth) as (
+          select j.id, 1 from jobs j where j.after_job_id = n.id
+          union all
+          select j.id, l.depth + 1 from jobs j join later l on j.after_job_id = l.id
+          where l.depth < 50
+        )
+        select id from later
       )
       and (o.assignee_type is null or o.assignee_type <> 'agent')
       and not exists (select 1 from external_job_details ox where ox.job_id = o.id)
