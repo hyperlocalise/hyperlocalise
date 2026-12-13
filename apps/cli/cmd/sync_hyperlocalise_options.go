@@ -94,6 +94,37 @@ func (rt *hyperlocaliseSyncRuntime) localeMapping(ctx context.Context) (map[stri
 	return merged, nil
 }
 
+// planningLocaleMapping returns the locale mapping for planning target paths. A dry run makes
+// no changes, so it must not need working credentials: when the project mapping cannot be
+// loaded it falls back to locales.mapping and returns a warning instead of failing.
+func (rt *hyperlocaliseSyncRuntime) planningLocaleMapping(ctx context.Context, dryRun bool) (map[string]string, []string, error) {
+	mapping, err := rt.localeMapping(ctx)
+	if err == nil || !dryRun {
+		return mapping, nil, err
+	}
+	var apiErr *hyperlocaliseAPIError
+	if !errors.As(err, &apiErr) && !isNetworkError(err) {
+		// Invalid server mapping codes and other local errors still fail a dry run.
+		return nil, nil, err
+	}
+	fallback := map[string]string{}
+	if rt.cfg != nil {
+		for locale, code := range rt.cfg.Locales.Mapping {
+			if code = strings.TrimSpace(code); code != "" {
+				fallback[locale] = code
+			}
+		}
+	}
+	warning := fmt.Sprintf("dry run: %v; planned with locales.mapping only", err)
+	return fallback, []string{warning}, nil
+}
+
+// isNetworkError reports whether err is a transport failure rather than an API response.
+func isNetworkError(err error) bool {
+	var urlErr *url.Error
+	return errors.As(err, &urlErr)
+}
+
 // getProjectLocaleMapping reads localeCodeMapping from GET /v1/projects/{projectId} on the
 // public API. An API without the route, or a project without the field, has no mapping.
 func (c *hyperlocaliseAPIClient) getProjectLocaleMapping(ctx context.Context, projectID string) (map[string]string, error) {

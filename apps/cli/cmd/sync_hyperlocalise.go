@@ -72,6 +72,8 @@ type hyperlocalisePushReport struct {
 	DryRun        bool   `json:"dryRun"`
 	// Translations lists the local translation files uploaded with --translations.
 	Translations []hyperlocaliseTranslationImportItem `json:"translations,omitempty"`
+	// Warnings lists problems a dry run worked around, such as an unreachable project mapping.
+	Warnings []string `json:"warnings,omitempty"`
 }
 
 type hyperlocalisePullReport struct {
@@ -90,6 +92,8 @@ type hyperlocalisePullReport struct {
 	Failed   int      `json:"failed"`
 	Failures []string `json:"failures,omitempty"`
 	DryRun   bool     `json:"dryRun"`
+	// Warnings lists problems a dry run worked around, such as an unreachable project mapping.
+	Warnings []string `json:"warnings,omitempty"`
 }
 
 type hyperlocaliseAPIClient struct {
@@ -222,11 +226,14 @@ func newHyperlocaliseSyncRuntime(configPath string) (*hyperlocaliseSyncRuntime, 
 }
 
 func runHyperlocalisePush(ctx context.Context, rt *hyperlocaliseSyncRuntime, o syncCommonOptions) (hyperlocalisePushReport, error) {
-	var mapping map[string]string
+	var (
+		mapping  map[string]string
+		warnings []string
+	)
 	if o.translations.enabled {
 		// Target paths are only needed to find local translations to upload.
 		var err error
-		if mapping, err = rt.localeMapping(ctx); err != nil {
+		if mapping, warnings, err = rt.planningLocaleMapping(ctx, o.dryRun); err != nil {
 			return hyperlocalisePushReport{}, err
 		}
 	} else {
@@ -241,6 +248,7 @@ func runHyperlocalisePush(ctx context.Context, rt *hyperlocaliseSyncRuntime, o s
 		Action:       "push",
 		PlannedFiles: len(plans),
 		DryRun:       o.dryRun,
+		Warnings:     warnings,
 	}
 	if o.dryRun {
 		report.Complete = true
@@ -292,7 +300,7 @@ func runHyperlocalisePush(ctx context.Context, rt *hyperlocaliseSyncRuntime, o s
 }
 
 func runHyperlocalisePull(ctx context.Context, rt *hyperlocaliseSyncRuntime, o syncCommonOptions) (hyperlocalisePullReport, error) {
-	mapping, err := rt.localeMapping(ctx)
+	mapping, warnings, err := rt.planningLocaleMapping(ctx, o.dryRun)
 	if err != nil {
 		return hyperlocalisePullReport{}, err
 	}
@@ -305,6 +313,7 @@ func runHyperlocalisePull(ctx context.Context, rt *hyperlocaliseSyncRuntime, o s
 		Action:       "pull",
 		PlannedFiles: len(plans),
 		DryRun:       o.dryRun,
+		Warnings:     warnings,
 	}
 
 	var jobs []hyperlocalisePullJob
@@ -1025,7 +1034,10 @@ func writeHyperlocalisePushReport(w io.Writer, report hyperlocalisePushReport, o
 		if err != nil {
 			return err
 		}
-		return writeHyperlocaliseTranslationImportLines(w, report.Translations)
+		if err := writeHyperlocaliseTranslationImportLines(w, report.Translations); err != nil {
+			return err
+		}
+		return writeHyperlocaliseWarningLines(w, report.Warnings)
 	case "json":
 		enc := json.NewEncoder(w)
 		enc.SetIndent("", "  ")
@@ -1072,7 +1084,7 @@ func writeHyperlocalisePullReport(w io.Writer, report hyperlocalisePullReport, o
 				return err
 			}
 		}
-		return nil
+		return writeHyperlocaliseWarningLines(w, report.Warnings)
 	case "json":
 		enc := json.NewEncoder(w)
 		enc.SetIndent("", "  ")
@@ -1136,4 +1148,13 @@ func contentTypeForPath(path string) string {
 
 func escapeQuotes(value string) string {
 	return strings.ReplaceAll(value, `"`, `\"`)
+}
+
+func writeHyperlocaliseWarningLines(w io.Writer, warnings []string) error {
+	for _, warning := range warnings {
+		if _, err := fmt.Fprintf(w, "warning: %s\n", warning); err != nil {
+			return err
+		}
+	}
+	return nil
 }

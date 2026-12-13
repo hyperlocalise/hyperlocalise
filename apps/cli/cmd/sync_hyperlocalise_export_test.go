@@ -493,3 +493,40 @@ func TestHyperlocalisePushReportsFailedTranslationImport(t *testing.T) {
 		t.Fatalf("report = %#v", report)
 	}
 }
+
+func TestHyperlocaliseDryRunPullToleratesUnauthorizedLocaleMapping(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusUnauthorized)
+		_, _ = w.Write([]byte(`{"error":"unauthorized","message":"Invalid or revoked API key"}`))
+	}))
+	t.Cleanup(server.Close)
+	newRuntime := func() *hyperlocaliseSyncRuntime {
+		return &hyperlocaliseSyncRuntime{
+			cfg: &config.I18NConfig{
+				Locales: config.LocaleConfig{
+					Source:  "en-US",
+					Targets: []string{"pt-BR"},
+					Mapping: map[string]string{"pt-BR": "pt"},
+				},
+			},
+			client:                    &hyperlocaliseAPIClient{baseURL: server.URL, apiKey: "k", httpClient: server.Client()},
+			projectID:                 "project-1",
+			fetchProjectLocaleMapping: true,
+		}
+	}
+
+	mapping, warnings, err := newRuntime().planningLocaleMapping(context.Background(), true)
+	if err != nil {
+		t.Fatalf("dry run: %v", err)
+	}
+	if mapping["pt-BR"] != "pt" || len(mapping) != 1 {
+		t.Fatalf("mapping = %#v, want locales.mapping fallback", mapping)
+	}
+	if len(warnings) != 1 || !strings.Contains(warnings[0], "401") {
+		t.Fatalf("warnings = %#v, want one 401 warning", warnings)
+	}
+
+	if _, _, err := newRuntime().planningLocaleMapping(context.Background(), false); err == nil {
+		t.Fatal("expected a real run to fail on 401")
+	}
+}
