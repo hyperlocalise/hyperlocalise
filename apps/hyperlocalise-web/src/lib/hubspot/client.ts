@@ -162,7 +162,12 @@ export type HubspotApiRequestBody =
 export type HubspotContentClient = {
   listEmails(): Promise<HubspotEmailSummary[]>;
   getEmail(id: string): Promise<HubspotEmailRecord>;
-  cloneEmail(input: { id: string; cloneName: string }): Promise<{ id: string }>;
+  /**
+   * Clones a marketing email. HubSpot's marketing email API has no language-variant
+   * (multi-language group) endpoint like CMS pages do, so a locale copy is a clone
+   * created directly in the target language; HubSpot records `clonedFrom` on it.
+   */
+  cloneEmail(input: { id: string; cloneName: string; language?: string }): Promise<{ id: string }>;
   updateEmailDraft(input: {
     id: string;
     name: string;
@@ -994,6 +999,8 @@ function bindCmsPages(
   };
 }
 
+const MARKETING_EMAIL_CLONE_PATH = "/marketing/v3/emails/clone";
+
 const MESSAGE_TEMPLATE_COLLECTION = "/automation/email-templates/2026-09";
 
 type MessageTemplateLike = {
@@ -1152,6 +1159,25 @@ export function createHubspotContentClientFromSdk(sdk: HubspotSdk): HubspotConte
       };
     },
     async cloneEmail(input) {
+      if (input.language && sdk.apiRequest) {
+        // The SDK clone model drops `language`, so send the documented body directly.
+        const response = await sdk.apiRequest({
+          method: "POST",
+          path: MARKETING_EMAIL_CLONE_PATH,
+          body: { id: input.id, cloneName: input.cloneName, language: input.language },
+        });
+        const text = await response.text();
+        if (!response.ok) {
+          throw new Error(`hubspot_email_clone_failed:${response.status}`);
+        }
+        const cloned = text ? (JSON.parse(text) as { id?: unknown }) : {};
+        const clonedId =
+          typeof cloned.id === "string" || typeof cloned.id === "number" ? String(cloned.id) : "";
+        if (!clonedId) {
+          throw new Error("hubspot_email_clone_failed");
+        }
+        return { id: clonedId };
+      }
       const request = new ContentCloneRequestVNext();
       request.id = input.id;
       request.cloneName = input.cloneName;

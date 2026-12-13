@@ -34,6 +34,8 @@ import { enqueueSourceFileIngestAfterUpload } from "@/lib/projects/files/source-
 import { settleUnchangedSourceFile } from "@/lib/projects/files/settle-unchanged-source-file";
 import { SYNC_REPORT_KEY_LIMIT } from "@/lib/projects/files/source-file-sync-report";
 import { inferSupportedSourceUploadFormat } from "@/lib/translation/file-formats";
+import type { TranslationFileImportQueue } from "@/lib/workflow/types";
+import { createTranslationFileImportQueue } from "@/workflows/adapters";
 
 import {
   classifyContentSyncPath,
@@ -52,6 +54,11 @@ import {
 } from "./deliver-gitlab-translations";
 import { GITLAB_CONTENT_SYNC_UPLOAD_SURFACE, type ContentSyncConfig } from "./content-sync-types";
 import type { ContentSyncError, ContentSyncSummary } from "./execute-github-content-sync";
+import {
+  importExistingRepositoryTranslations,
+  type ExistingTranslationFile,
+  type ExistingTranslationsSummary,
+} from "./import-existing-repository-translations";
 
 const logger = createLogger("content-sync-gitlab");
 
@@ -80,8 +87,10 @@ export type GitLabContentSyncSummary = ContentSyncSummary & {
   pulled: ContentSyncSummary["pulled"] & {
     /** Files under the provider folder that the path template or the locales didn't match. */
     unmatched: number;
-    /** Translation files seen in the repository; not imported, delivery owns them. */
+    /** Translation files seen in the repository; delivery owns them. */
     translationFiles: number;
+    /** With the sync's "import existing translations" on: what became of those files. */
+    existingTranslations?: ExistingTranslationsSummary;
     commitSha: string;
     /** Per file, the keys that clashed and the keys the repository no longer has. */
     files: ContentSyncFileReport[];
@@ -102,12 +111,15 @@ export type RepositoryContentSyncInput = {
   /** Tests inject a reader (and a writer, or no delivery); the app uses the workspace's connection. */
   reader?: ContentSyncRepositoryReader;
   writer?: ContentSyncRepositoryWriter;
+  /** Tests inject the queue existing translation files are imported through. */
+  importQueue?: TranslationFileImportQueue;
 };
 
 /** The repository's reader and writer, through the connection the sync names. */
 export type ResolvedContentSyncRepository = {
   reader: ContentSyncRepositoryReader;
-  writer: ContentSyncRepositoryWriter;
+  /** Left out when the connection may read but not write: the sync then pulls only. */
+  writer?: ContentSyncRepositoryWriter;
 };
 
 export async function executeGitLabContentSync(
@@ -177,7 +189,7 @@ async function resolveGitLabRepository(
 
 /**
  * Pulls a git repository's language files into the project over the provider's REST API, then
- * delivers approved translations as one review. Provider-neutral: GitLab and Bitbucket differ
+ * delivers approved translations as one review. Provider-neutral: GitHub, GitLab and Bitbucket differ
  * only in how the repository is reached (`resolveRepository`) and the upload surface they store.
  */
 export async function executeRepositoryContentSync(
@@ -256,6 +268,7 @@ export async function executeRepositoryContentSync(
   // The code each target locale's existing file uses, so delivery writes to the same name.
   const localeCodes = new Map<string, string>();
   let translationFiles = 0;
+  const translationPaths: { repositoryPath: string; relativePath: string; locale: string }[] = [];
   let unmatched = 0;
   for (const file of listing.value) {
     const relativePath = relativizeContentSyncPath(input.syncConfig.providerFolder, file.path);
@@ -272,6 +285,7 @@ export async function executeRepositoryContentSync(
     if (classified.kind === "translation") {
       translationFiles += 1;
       rememberLocaleCode(localeCodes, classified.locale, template.match(relativePath));
+      translationPaths.push({ repositoryPath: file.path, relativePath, locale: classified.locale });
       continue;
     }
     if (classified.kind === "unmatched" || !inferSupportedSourceUploadFormat(file.path)) {
@@ -439,6 +453,27 @@ export async function executeRepositoryContentSync(
     );
   }
 
+  // Language files the repository already has come in once, before anything is translated
+  // here, so onboarding doesn't translate again what the repository has.
+  let existingTranslations: ExistingTranslationsSummary | undefined;
+  if (input.syncConfig.importExistingTranslations) {
+    existingTranslations = await importExistingRepositoryTranslations({
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      reader,
+      commitSha: head.value.commitSha,
+      files: matchTranslationsToSources({
+        translations: translationPaths,
+        sourceFiles,
+        template,
+        sourceCode: localeCodes.get(sourceLocale) ?? sourceLocale,
+      }),
+      status: input.syncConfig.existingTranslationStatus ?? "needs_review",
+      uploadSurface: input.uploadSurface,
+      importQueue: input.importQueue ?? createTranslationFileImportQueue(),
+    });
+  }
+
   // A file imported by this run has a fresh report; an unchanged file's hidden keys count only if
   // no run has shown them yet (its run may have failed on another file after this one was
   // ingested), while its clashes stand on every run until settled.
@@ -522,11 +557,35 @@ export async function executeRepositoryContentSync(
       ...pulled,
       unmatched,
       translationFiles,
+      ...(existingTranslations ? { existingTranslations } : {}),
       commitSha: head.value.commitSha,
       files,
     },
     pushed,
   });
+}
+
+/** Each language file whose source file this run imported, by the source's project path. */
+function matchTranslationsToSources(input: {
+  translations: { repositoryPath: string; relativePath: string; locale: string }[];
+  sourceFiles: { relativePath: string; projectPath: string }[];
+  template: ReturnType<typeof compileContentSyncPathTemplate>;
+  sourceCode: string;
+}): ExistingTranslationFile[] {
+  const sources = new Map(input.sourceFiles.map((file) => [file.relativePath, file.projectPath]));
+  const files: ExistingTranslationFile[] = [];
+  for (const translation of input.translations) {
+    const sourceRelative = input.template.rewriteLocale(translation.relativePath, input.sourceCode);
+    const sourcePath = sourceRelative === null ? undefined : sources.get(sourceRelative);
+    if (sourcePath) {
+      files.push({
+        repositoryPath: translation.repositoryPath,
+        sourcePath,
+        locale: translation.locale,
+      });
+    }
+  }
+  return files;
 }
 
 /** Remembers which run showed a report, so an unchanged file's report isn't repeated. */

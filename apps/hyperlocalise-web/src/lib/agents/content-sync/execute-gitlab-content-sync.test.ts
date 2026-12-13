@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   resolveGitLabAccess: vi.fn(),
   getGitLabProject: vi.fn(),
   createGitLabContentSyncReader: vi.fn(),
+  importExistingRepositoryTranslations: vi.fn(),
 }));
 
 vi.mock("@/lib/database/client", () => {
@@ -99,6 +100,13 @@ vi.mock("@/lib/gitlab/content-sync-reader", () => ({
 vi.mock("@/lib/gitlab/content-sync-writer", () => ({
   createGitLabContentSyncWriter: (...args: unknown[]) =>
     mocks.createGitLabContentSyncWriter(...args),
+}));
+vi.mock("./import-existing-repository-translations", () => ({
+  importExistingRepositoryTranslations: (...args: unknown[]) =>
+    mocks.importExistingRepositoryTranslations(...args),
+}));
+vi.mock("@/workflows/adapters", () => ({
+  createTranslationFileImportQueue: () => ({ enqueue: vi.fn() }),
 }));
 vi.mock("./deliver-gitlab-translations", () => ({
   deliverGitLabTranslations: (...args: unknown[]) => mocks.deliverGitLabTranslations(...args),
@@ -233,6 +241,44 @@ describe("executeGitLabContentSync", () => {
       runId: "run-1",
       waitTimeoutMs: 0,
     });
+  });
+
+  it("imports the repository's existing language files when the sync asks, matched to their source", async () => {
+    mocks.importExistingRepositoryTranslations.mockResolvedValue({
+      queued: 1,
+      skipped: 0,
+      failed: 0,
+    });
+
+    const result = await run(fakeReader(), {
+      ...syncConfig,
+      importExistingTranslations: true,
+    });
+
+    expect(mocks.importExistingRepositoryTranslations).toHaveBeenCalledWith(
+      expect.objectContaining({
+        commitSha: "abc",
+        status: "needs_review",
+        uploadSurface: "gitlab_content_sync",
+        files: [
+          {
+            repositoryPath: "locales/fr.json",
+            sourcePath: "gitlab/acme/web/en.json",
+            locale: "fr-FR",
+          },
+        ],
+      }),
+    );
+    expect(isOk(result) && result.value.pulled.existingTranslations).toEqual({
+      queued: 1,
+      skipped: 0,
+      failed: 0,
+    });
+  });
+
+  it("leaves the repository's language files alone unless the sync asks", async () => {
+    await run(fakeReader());
+    expect(mocks.importExistingRepositoryTranslations).not.toHaveBeenCalled();
   });
 
   it("waits for an unchanged file's earlier ingest too, queueing it again when it stalled", async () => {

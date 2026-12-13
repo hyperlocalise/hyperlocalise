@@ -21,9 +21,10 @@ import {
 } from "./content-sync-types";
 
 describe("content sync defaults", () => {
-  it("asks GitLab for a language path template and git providers for a folder", () => {
+  it("asks git providers for a language path template and a folder", () => {
     expect(contentSyncNeedsPathTemplate("gitlab")).toBe(true);
-    expect(contentSyncNeedsPathTemplate("github")).toBe(false);
+    expect(contentSyncNeedsPathTemplate("github")).toBe(true);
+    expect(contentSyncNeedsPathTemplate("contentful")).toBe(false);
     expect(contentSyncNeedsProviderFolder("gitlab")).toBe(true);
     expect(contentSyncNeedsProviderFolder("github")).toBe(true);
     expect(contentSyncNeedsProviderFolder("contentful")).toBe(false);

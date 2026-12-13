@@ -142,8 +142,6 @@ function run(baseSha: string, files: Record<string, string>) {
       sourcePath: path,
       targetPath: path,
       locale: "",
-      translationJobId: "run-1",
-      outputFileId: "run-1",
       content: Buffer.from(content),
     })),
     linkedTranslationJobIds: [],

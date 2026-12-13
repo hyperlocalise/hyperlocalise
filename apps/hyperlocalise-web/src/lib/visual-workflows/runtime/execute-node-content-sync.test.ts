@@ -68,6 +68,7 @@ function contentSyncNode(
       resourceKey: overrides.resourceKey ?? "acme/web",
       providerFolder: overrides.providerFolder ?? "locales",
       projectFolder: overrides.projectFolder ?? "github/acme/web",
+      pathTemplate: "{{locale}}.json",
       onError: "stop" as const,
     },
   };
