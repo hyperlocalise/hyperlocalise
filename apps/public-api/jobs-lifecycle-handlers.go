@@ -8,6 +8,7 @@ import (
 
 var jobLifecycleErrorResponses = []storeErrorResponse{
 	{errJobActionUnavailable, http.StatusConflict, "job_action_unavailable", "Job action is not available"},
+	{errJobManagementForbidden, http.StatusForbidden, "job_management_forbidden", jobManagementForbiddenMessage},
 	{errNotTaskAssignee, http.StatusForbidden, "not_task_assignee", "Only the task's owner, a reviewer, or a manager can complete this task"},
 	{errTaskAlreadyClaimed, http.StatusConflict, "task_already_claimed", "Someone else claimed this task"},
 	{errNotInTaskAudience, http.StatusForbidden, "not_in_task_audience", "You are not one of the people this task was given to"},

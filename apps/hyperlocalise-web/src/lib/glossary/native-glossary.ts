@@ -28,7 +28,10 @@ import {
   type NormalizedGlossaryConceptTerm,
   type NormalizedGlossaryMatch,
 } from "@/lib/providers/contracts/glossary-match";
-import { buildGlossaryTsQuery, isValidatedTrailingSVariant } from "./glossary";
+import { buildGlossaryTsQuery } from "./glossary";
+import { concordanceSourceContainsTerm, filterByGlossaryLocale } from "./glossary-term-match";
+
+export { concordanceSourceContainsTerm };
 import {
   appendGlossaryHistoryEvent,
   diffGlossaryFields,
@@ -116,7 +119,7 @@ export function pickPreferredTermForLocale(
   terms: NormalizedGlossaryConceptTerm[],
   locale: string,
 ): NormalizedGlossaryConceptTerm | undefined {
-  const localeTerms = terms.filter((term) => term.locale === locale);
+  const localeTerms = filterByGlossaryLocale(terms, locale, (term) => term.locale);
   if (localeTerms.length === 0) {
     return undefined;
   }
@@ -147,101 +150,8 @@ function toNativeConcordanceConceptTerm(row: GlossaryTermRow): NormalizedGlossar
   };
 }
 
-function isConcordanceTermCharacter(character: string | undefined) {
-  return character !== undefined && /[\p{L}\p{N}_-]/u.test(character);
-}
-
-function concordanceTokens(value: string) {
-  return value.match(/[\p{L}\p{N}_-]+/gu) ?? [];
-}
-
-function concordanceTokensMatch(sourceTextToken: string, sourceTermToken: string) {
-  if (sourceTextToken === sourceTermToken) {
-    return true;
-  }
-
-  // Crowdin's concordance search accepts a source-text prefix for longer terms,
-  // such as "book" for the glossary term "booking".
-  if (
-    sourceTextToken.length >= 3 &&
-    sourceTermToken.endsWith("ing") &&
-    sourceTermToken.startsWith(sourceTextToken)
-  ) {
-    return true;
-  }
-
-  // It also accepts validated singular/plural variations. Crowdin accepts
-  // regular alphabetic terms such as "refunds"/"refund" and
-  // "nearby airport"/"nearby airports", but not short words such as
-  // "new"/"news" or hyphenated terms such as "e-ticket"/"e-tickets".
-  if (isValidatedTrailingSVariant(sourceTextToken, sourceTermToken)) {
-    return true;
-  }
-  if (
-    !sourceTermToken.endsWith("ing") &&
-    isValidatedTrailingSVariant(sourceTermToken, sourceTextToken)
-  ) {
-    return true;
-  }
-
-  return false;
-}
-
 function isPreferredConcordanceSourceStatus(status: string | null) {
   return status?.trim().toLowerCase().replaceAll("_", " ") === "preferred";
-}
-
-export function concordanceSourceContainsTerm(
-  sourceText: string,
-  input: { sourceTerm: string; caseSensitive: boolean },
-) {
-  const normalizedSourceText = input.caseSensitive ? sourceText : sourceText.toLocaleLowerCase();
-  const normalizedSourceTerm = input.caseSensitive
-    ? input.sourceTerm
-    : input.sourceTerm.toLocaleLowerCase();
-
-  if (!normalizedSourceTerm) {
-    return false;
-  }
-
-  let searchStart = 0;
-  while (searchStart < normalizedSourceText.length) {
-    const matchStart = normalizedSourceText.indexOf(normalizedSourceTerm, searchStart);
-    if (matchStart < 0) {
-      break;
-    }
-
-    const matchEnd = matchStart + normalizedSourceTerm.length;
-    const characterBefore = normalizedSourceText[matchStart - 1];
-    const characterAfter = normalizedSourceText[matchEnd];
-    if (
-      !isConcordanceTermCharacter(characterBefore) &&
-      !isConcordanceTermCharacter(characterAfter)
-    ) {
-      return true;
-    }
-
-    searchStart = matchEnd;
-  }
-
-  const sourceTextTokens = concordanceTokens(normalizedSourceText);
-  const sourceTermTokens = concordanceTokens(normalizedSourceTerm);
-  if (sourceTermTokens.length === 0 || sourceTextTokens.length < sourceTermTokens.length) {
-    return false;
-  }
-
-  for (let index = 0; index <= sourceTextTokens.length - sourceTermTokens.length; index++) {
-    const candidate = sourceTextTokens.slice(index, index + sourceTermTokens.length);
-    if (
-      candidate.every((sourceTextToken, tokenIndex) =>
-        concordanceTokensMatch(sourceTextToken, sourceTermTokens[tokenIndex] ?? ""),
-      )
-    ) {
-      return true;
-    }
-  }
-
-  return false;
 }
 
 export function filterConcordanceTargetTerms<T extends { locale: string }>(

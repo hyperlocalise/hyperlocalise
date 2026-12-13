@@ -2128,7 +2128,9 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
       validateProjectParams,
       validateProjectFileCatTmSegmentPatchBody,
       async (c) => {
-        if (!isWriteBackTranslationAllowed(c.var.auth.membership.role)) {
+        // The provider's memory is shared across projects: editing an entry needs memory-write
+        // rights, as deleting one does.
+        if (!isMemoryWriteAllowed(c.var.auth.membership.role)) {
           return projectForbiddenResponse(c);
         }
 
