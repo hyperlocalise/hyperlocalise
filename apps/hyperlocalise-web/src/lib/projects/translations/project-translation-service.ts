@@ -43,6 +43,8 @@ import { enqueueFileJobAgentTranslationActivities } from "@/lib/activity-log/fil
 import { shouldRetrySameAsSourcePrefill } from "@/lib/projects/translations/should-retry-same-as-source-prefill";
 import { shouldPrefillTranslation } from "@/lib/projects/translations/translation-prefill";
 import { inlineTagsMatch } from "@/lib/projects/translations/inline-tag-match";
+import { effectivePlaceholderPatternsSql } from "@/lib/projects/files/effective-placeholder-patterns";
+import { findMustFixViolations, serverMustFixCheckTypes } from "@/lib/qa/qa-must-fix-check";
 import { foldTranslationSourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
 import { writeApprovedTranslationsToProjectMemoriesSafely } from "@/lib/memory/write-approved-project-translations";
 
@@ -1651,6 +1653,88 @@ export class ProjectTranslationService extends ProjectServiceBase {
   }
 
   /**
+   * Indexes of the import rows that fail a QA check the project makes must fix. A row whose
+   * text equals the current translation changes nothing, so it is not checked, as in the
+   * public API's bilingual import. Nothing is checked when the policy has no must-fix check.
+   */
+  private async mustFixImportFailures(input: {
+    organizationId: string;
+    projectId: string;
+    sourcePath: string;
+    targetLocale: string;
+    sourceFileId: string;
+    keys: ReadonlyArray<{ id: string; sourceText: string; maxLength: number | null }>;
+    values: ReadonlyArray<{ translationKeyId: string; text: string }>;
+  }): Promise<Set<number>> {
+    if (input.values.length === 0) return new Set();
+    const [project] = await this.database
+      .select({ qaCheckPolicy: schema.projects.qaCheckPolicy })
+      .from(schema.projects)
+      .where(
+        and(
+          eq(schema.projects.id, input.projectId),
+          eq(schema.projects.organizationId, input.organizationId),
+        ),
+      )
+      .limit(1);
+    const mustFixTypes = serverMustFixCheckTypes(project?.qaCheckPolicy, input.targetLocale);
+    if (mustFixTypes.size === 0) return new Set();
+
+    const [fileSettings] = await this.database
+      .select({
+        messageFormat: schema.repositorySourceFiles.messageFormat,
+        placeholderPatterns: effectivePlaceholderPatternsSql(
+          schema.repositorySourceFiles.placeholderPatterns,
+          schema.repositorySourceFiles.projectId,
+        ),
+      })
+      .from(schema.repositorySourceFiles)
+      .where(eq(schema.repositorySourceFiles.id, input.sourceFileId))
+      .limit(1);
+
+    const currentText = new Map<string, string>();
+    for (const keyBatch of chunkItems(
+      input.values.map((value) => value.translationKeyId),
+      PROJECT_TRANSLATION_WRITE_BATCH_SIZE,
+    )) {
+      const rows = await this.database
+        .select({
+          translationKeyId: schema.projectTranslations.translationKeyId,
+          text: schema.projectTranslations.text,
+        })
+        .from(schema.projectTranslations)
+        .where(
+          and(
+            eq(schema.projectTranslations.organizationId, input.organizationId),
+            eq(schema.projectTranslations.targetLocale, input.targetLocale),
+            inArray(schema.projectTranslations.translationKeyId, keyBatch),
+          ),
+        );
+      for (const row of rows) currentText.set(row.translationKeyId, row.text);
+    }
+
+    const keyById = new Map(input.keys.map((key) => [key.id, key]));
+    const checked = input.values.flatMap((value, index) => {
+      const key = keyById.get(value.translationKeyId);
+      if (!key || currentText.get(value.translationKeyId) === value.text) return [];
+      return [{ index, key, text: value.text }];
+    });
+    const violations = await findMustFixViolations({
+      mustFixTypes,
+      targetLocale: input.targetLocale,
+      rows: checked.map(({ key, text }) => ({
+        sourceText: key.sourceText,
+        targetText: text,
+        sourcePath: input.sourcePath,
+        maxLength: key.maxLength,
+        messageFormat: fileSettings?.messageFormat ?? null,
+        placeholderPatterns: fileSettings?.placeholderPatterns ?? null,
+      })),
+    });
+    return new Set([...violations.keys()].map((position) => checked[position]!.index));
+  }
+
+  /**
    * Migrates already-translated entries into a target locale, matching them to
    * existing source keys for the given file. Imported translations are stored with
    * provenance `import` and overwrite the existing translation for the key/locale pair.
@@ -1752,8 +1836,13 @@ export class ProjectTranslationService extends ProjectServiceBase {
         ...entryKeys.flatMap((key) => (Object.hasOwn(keyAliases, key) ? [keyAliases[key]!] : [])),
       ]),
     ];
-    const sourceKeys: Array<{ id: string; key: string; sourceText: string; isHidden: boolean }> =
-      [];
+    const sourceKeys: Array<{
+      id: string;
+      key: string;
+      sourceText: string;
+      isHidden: boolean;
+      maxLength: number | null;
+    }> = [];
     for (const keyBatch of chunkItems(lookupKeys, PROJECT_TRANSLATION_WRITE_BATCH_SIZE)) {
       const rows = await this.database
         .select({
@@ -1761,6 +1850,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
           key: schema.projectTranslationKeys.key,
           sourceText: schema.projectTranslationKeys.sourceText,
           isHidden: schema.projectTranslationKeys.isHidden,
+          maxLength: schema.projectTranslationKeys.maxLength,
         })
         .from(schema.projectTranslationKeys)
         .where(
@@ -1794,7 +1884,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
     let locked = 0;
     let equalToSource = 0;
     let keptApproved = 0;
-    const translationValues = keys.flatMap((key) => {
+    const candidateValues = keys.flatMap((key) => {
       const text = entries[key.key];
       if (!text?.trim()) {
         return [];
@@ -1835,10 +1925,29 @@ export class ProjectTranslationService extends ProjectServiceBase {
       ];
     });
 
+    // A file a person uploads is held to the project's must-fix QA checks, as editor saves and
+    // the public API's bilingual import are (`internal/i18n/qaenforce`).
+    const mustFixIndexes = protections
+      ? await this.mustFixImportFailures({
+          organizationId: input.organizationId,
+          projectId: input.projectId,
+          sourcePath: input.sourcePath,
+          targetLocale: input.targetLocale,
+          sourceFileId: sourceFile.id,
+          keys,
+          values: candidateValues,
+        })
+      : new Set<number>();
+    const qaMustFix = mustFixIndexes.size;
+    const translationValues =
+      qaMustFix > 0
+        ? candidateValues.filter((_, index) => !mustFixIndexes.has(index))
+        : candidateValues;
+
     const matched = keys.length;
     const written = translationValues.length;
     const tagMismatch = tagMismatchKeys.length;
-    const protectedSkips = hidden + locked + equalToSource;
+    const protectedSkips = hidden + locked + equalToSource + qaMustFix;
     const empty = matched - written - tagMismatch - protectedSkips;
     const unmatched = entryKeys.length - matched;
     let unchanged = 0;
@@ -1850,7 +1959,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       unmatched,
       unchanged: unchangedCount,
       ...(input.requireMatchingInlineTags ? { tagMismatchKeys } : {}),
-      ...(protections ? { hidden, locked, equalToSource, keptApproved } : {}),
+      ...(protections ? { hidden, locked, equalToSource, keptApproved, qaMustFix } : {}),
     });
 
     if (translationValues.length === 0) {
@@ -1997,6 +2106,11 @@ export type ImportedTranslationCounts = {
   equalToSource?: number;
   /** With `protections`: entries that would have replaced an approved translation. */
   keptApproved?: number;
+  /**
+   * With `protections`: entries that would change a translation to text failing a QA check
+   * the project makes must fix. Counted in `skipped`.
+   */
+  qaMustFix?: number;
 };
 
 export const getRepositorySourceFileByPath = (

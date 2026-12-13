@@ -59,7 +59,13 @@ export async function importCatBilingualRows(input: {
   let skipped = grouped.skipped;
   let tagMismatch = 0;
   const tagMismatchKeys: string[] = [];
-  const protectedCounts = { hidden: 0, locked: 0, equalToSource: 0, keptApproved: 0 };
+  const protectedCounts = {
+    hidden: 0,
+    locked: 0,
+    equalToSource: 0,
+    keptApproved: 0,
+    qaMustFix: 0,
+  };
 
   for (const [sourcePath, entries] of grouped.entriesByPath) {
     const result = await importApprovedProjectTranslationsFromEntries({
@@ -79,6 +85,7 @@ export async function importCatBilingualRows(input: {
     protectedCounts.locked += result.locked ?? 0;
     protectedCounts.equalToSource += result.equalToSource ?? 0;
     protectedCounts.keptApproved += result.keptApproved ?? 0;
+    protectedCounts.qaMustFix += result.qaMustFix ?? 0;
     matched += result.matched;
     imported += result.imported;
     unchanged += result.unchanged;

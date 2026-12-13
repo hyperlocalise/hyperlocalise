@@ -81,6 +81,8 @@ export const translationFileImportStateSchema = z.discriminatedUnion("status", [
     equalToSource: z.number().int().nonnegative().optional(),
     /** Rows that would have replaced an approved translation, kept as it was. */
     keptApproved: z.number().int().nonnegative().optional(),
+    /** Rows skipped because their text fails a QA check the project makes must fix. */
+    qaMustFix: z.number().int().nonnegative().optional(),
   }),
   z.object({
     status: z.literal("failed"),

@@ -164,6 +164,11 @@ function RowStatus({ row }: { row: TranslationImportRow }) {
           <FormattedMessage {...messages.protectedCount} values={{ count: protectedCount }} />
         </span>
       ) : null}
+      {state.qaMustFix ? (
+        <span className="text-warning-foreground">
+          <FormattedMessage {...messages.qaMustFixCount} values={{ count: state.qaMustFix }} />
+        </span>
+      ) : null}
       {state.unmatched > 0 ? (
         <span className="text-warning-foreground">
           <FormattedMessage {...messages.unmatchedCount} values={{ count: state.unmatched }} />

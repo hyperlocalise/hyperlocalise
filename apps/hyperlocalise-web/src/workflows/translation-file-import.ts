@@ -212,6 +212,7 @@ async function importAndRecord(
     ...(result.locked ? { locked: result.locked } : {}),
     ...(result.equalToSource ? { equalToSource: result.equalToSource } : {}),
     ...(result.keptApproved ? { keptApproved: result.keptApproved } : {}),
+    ...(result.qaMustFix ? { qaMustFix: result.qaMustFix } : {}),
   });
 
   await enqueueFileTranslationsImportedActivityStep({
