@@ -63,12 +63,13 @@ func TestWebhookStoreDatabase(t *testing.T) {
 	require.NotEqual(t, created.Secret, rotated)
 
 	outsider := principal{UserID: uuid.NewString(), OrganizationID: uuid.NewString()}
-	_, err = f.store.listWebhookDeliveries(ctx, outsider, created.Endpoint.ID, 10)
+	_, _, err = f.store.listWebhookDeliveries(ctx, outsider, created.Endpoint.ID, 10, 0)
 	require.ErrorIs(t, err, errWebhookEndpointNotFound)
 
-	deliveries, err := f.store.listWebhookDeliveries(ctx, f.actor, created.Endpoint.ID, 10)
+	deliveries, total, err := f.store.listWebhookDeliveries(ctx, f.actor, created.Endpoint.ID, 10, 0)
 	require.NoError(t, err)
 	require.Empty(t, deliveries)
+	require.Zero(t, total)
 
 	require.NoError(t, f.store.deleteWebhookEndpoint(ctx, f.actor, created.Endpoint.ID))
 	require.ErrorIs(t, f.store.deleteWebhookEndpoint(ctx, f.actor, created.Endpoint.ID), errWebhookEndpointNotFound)

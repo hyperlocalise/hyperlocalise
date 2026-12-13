@@ -60,6 +60,7 @@ Split a large TMX into several files to import it.
 
 | What | Limit |
 | --- | --- |
+| Requests to `public-api.hyperlocalise.com` | 1,200 a minute for each token. Responses show the budget in `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`. Over it, requests return `429 rate_limited`. |
 | Reports | 30 requests a minute, in bursts of 10 |
 | Jobs per hour | A workspace can start a limited number of jobs each hour. A request that needs more returns `429 organization_job_budget_exceeded`. |
 | CDN content | Cached for one hour. Poll no more often than every 15 minutes. |

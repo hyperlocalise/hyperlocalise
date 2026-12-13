@@ -61,14 +61,18 @@ func (s apiServer) projectSourceFiles(w http.ResponseWriter, r *http.Request) {
 	}{items, page})
 }
 
-// projectSourceFile reads one tracked source file and its import settings, or moves it to a new
-// path with its strings and translations.
+// projectSourceFile reads one tracked source file and its import settings, moves it to a new path
+// with its strings and translations, or deletes it with them.
 func (s apiServer) projectSourceFile(w http.ResponseWriter, r *http.Request) {
-	if !allowMethods(w, r, http.MethodGet, http.MethodPatch) {
+	if !allowMethods(w, r, http.MethodGet, http.MethodPatch, http.MethodDelete) {
 		return
 	}
-	if r.Method == http.MethodPatch {
+	switch r.Method {
+	case http.MethodPatch:
 		s.moveProjectSourceFile(w, r)
+		return
+	case http.MethodDelete:
+		s.deleteProjectSourceFile(w, r)
 		return
 	}
 	projectID, ok := pathID(w, r, "projectId")
