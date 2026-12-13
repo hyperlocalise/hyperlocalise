@@ -2301,6 +2301,49 @@ describe("requeueStrandedSourceFileIngests", () => {
     );
   });
 
+  it("waits out the grace from a re-ingest request and enqueues it as a re-ingest", async () => {
+    const { organization, project } = await createStoredProjectFixture();
+    const days = 2 * 24 * 60 * 60 * 1000;
+    const justRequested = await createSourceVersion({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourcePath: "locales/resegmented.json",
+    });
+    await age(justRequested.id, days);
+    await db
+      .update(schema.repositorySourceFileVersions)
+      .set({ reingestRequestedAt: new Date() })
+      .where(eq(schema.repositorySourceFileVersions.id, justRequested.id));
+    const lostRequest = await createSourceVersion({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourcePath: "locales/lost-reingest.json",
+    });
+    await age(lostRequest.id, days);
+    await db
+      .update(schema.repositorySourceFileVersions)
+      .set({ reingestRequestedAt: new Date(Date.now() - STRANDED_SOURCE_INGEST_AFTER_MS - 60_000) })
+      .where(eq(schema.repositorySourceFileVersions.id, lostRequest.id));
+    const lostUpload = await createSourceVersion({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourcePath: "locales/lost-upload.json",
+    });
+    await age(lostUpload.id, STRANDED_SOURCE_INGEST_AFTER_MS + 60_000);
+
+    const enqueue = vi.fn(async (_event: { sourceFileVersionId: string; reingest?: boolean }) => ({
+      ids: ["run_sweep"],
+    }));
+    await requeueStrandedSourceFileIngests({ limit: 1000, queue: { enqueue } });
+
+    const events = new Map(
+      enqueue.mock.calls.map(([event]) => [event.sourceFileVersionId, event] as const),
+    );
+    expect(events.has(justRequested.id)).toBe(false);
+    expect(events.get(lostRequest.id)?.reingest).toBe(true);
+    expect(events.get(lostUpload.id)?.reingest).toBeUndefined();
+  });
+
   it("counts versions whose enqueue fails again", async () => {
     const { organization, project } = await createStoredProjectFixture();
     const version = await createSourceVersion({

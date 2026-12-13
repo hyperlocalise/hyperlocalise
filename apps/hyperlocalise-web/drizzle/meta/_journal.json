@@ -1821,6 +1821,20 @@
       "when": 1797196306221,
       "tag": "0259_dapper_lord_tyger",
       "breakpoints": true
+    },
+    {
+      "idx": 260,
+      "version": "7",
+      "when": 1797199450355,
+      "tag": "0260_steep_lady_mastermind",
+      "breakpoints": true
+    },
+    {
+      "idx": 261,
+      "version": "7",
+      "when": 1797199497191,
+      "tag": "0261_sync_changes_triggers_without_arrays",
+      "breakpoints": true
     }
   ]
 }
