@@ -217,6 +217,10 @@ func TestProjectLookupsDatabase(t *testing.T) {
 		require.ErrorIs(t, err, errSourcePathFormatMismatch)
 		_, err = f.store.moveSourceFile(ctx, f.actor, f.project, uuid.NewString(), "a.json")
 		require.ErrorIs(t, err, errProjectSourceFileNotFound)
+		_, err = f.store.moveSourceFile(ctx, f.actor, f.project, "not-a-uuid", "a.json")
+		require.ErrorIs(t, err, errProjectSourceFileNotFound)
+		_, err = f.store.getSourceFile(ctx, f.actor, f.project, "not-a-uuid")
+		require.ErrorIs(t, err, errProjectSourceFileNotFound)
 	})
 
 	t.Run("source files without their own patterns use the project's", func(t *testing.T) {

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/jackc/pgx/v5"
 )
@@ -18,12 +19,16 @@ var (
 // versions, strings, translations, comments and variants; only the path they are found at
 // changes. The web app's moveRepositorySourceFile does the same.
 func (s *postgresStore) moveSourceFile(ctx context.Context, actor principal, projectID, fileID, sourcePath string) (projectSourceFile, error) {
+	// Compare the uuid column directly so Postgres uses the primary key index.
+	if _, err := uuid.Parse(fileID); err != nil {
+		return projectSourceFile{}, errProjectSourceFileNotFound
+	}
 	sourcePath = normalizeJobSourcePath(sourcePath)
 	var result projectSourceFile
 	err := s.withNativeProject(ctx, actor, projectID, func(tx pgx.Tx, scope projectScope) error {
 		var currentPath, branch string
 		err := tx.QueryRow(ctx, `SELECT source_path, branch_name FROM repository_source_files
-			WHERE organization_id = $1 AND project_id = $2 AND id::text = $3 FOR UPDATE`,
+			WHERE organization_id = $1 AND project_id = $2 AND id = $3 FOR UPDATE`,
 			actor.OrganizationID, scope.ID, fileID).Scan(&currentPath, &branch)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return errProjectSourceFileNotFound
@@ -43,7 +48,7 @@ func (s *postgresStore) moveSourceFile(ctx context.Context, actor principal, pro
 			}
 		}
 		result, err = scanSourceFile(tx.QueryRow(ctx, `SELECT `+sourceFileColumns+` FROM repository_source_files f
-			WHERE f.id::text = $1`, fileID))
+			WHERE f.id = $1`, fileID))
 		if err != nil {
 			return fmt.Errorf("read moved source file: %w", err)
 		}
@@ -58,10 +63,10 @@ func moveSourceFileRows(ctx context.Context, tx pgx.Tx, organizationID, projectI
 		sql  string
 		args []any
 	}{
-		{"source file", `UPDATE repository_source_files SET source_path = $2, updated_at = now() WHERE id::text = $1`, []any{fileID, to}},
-		{"source file versions", `UPDATE repository_source_file_versions SET source_path = $2 WHERE repository_source_file_id::text = $1`, []any{fileID, to}},
-		{"image variants", `UPDATE project_image_variants SET source_path = $2, updated_at = now() WHERE repository_source_file_id::text = $1`, []any{fileID, to}},
-		{"video variants", `UPDATE project_video_variants SET source_path = $2, updated_at = now() WHERE repository_source_file_id::text = $1`, []any{fileID, to}},
+		{"source file", `UPDATE repository_source_files SET source_path = $2, updated_at = now() WHERE id = $1`, []any{fileID, to}},
+		{"source file versions", `UPDATE repository_source_file_versions SET source_path = $2 WHERE repository_source_file_id = $1`, []any{fileID, to}},
+		{"image variants", `UPDATE project_image_variants SET source_path = $2, updated_at = now() WHERE repository_source_file_id = $1`, []any{fileID, to}},
+		{"video variants", `UPDATE project_video_variants SET source_path = $2, updated_at = now() WHERE repository_source_file_id = $1`, []any{fileID, to}},
 		// Context looked up for a file that was at the new path before belongs to no file now.
 		{
 			"stale string contexts", `DELETE FROM project_file_string_repository_contexts
