@@ -18947,10 +18947,6 @@
     "defaultMessage": "Followed by every agent",
     "description": "Title of the second point in the empty glossaries explainer"
   },
-  "G2H9nqj8o0": {
-    "defaultMessage": "{count, number} not saved: they fail a QA check the project requires fixing",
-    "description": "Number of units an import did not save because their translation fails a QA check the project marks must fix"
-  },
   "G2TVjdH5Cf": {
     "defaultMessage": "Import",
     "description": "Label on the integration page hero animation for content moving from the connected tool into Hyperlocalise"
@@ -42178,10 +42174,6 @@
   "cYAVUJiv07": {
     "defaultMessage": "Loading members...",
     "description": "Loading state while fetching workspace members"
-  },
-  "cZ6x7HHOI3": {
-    "defaultMessage": "{count, plural, one {Did not save # row: it fails a QA check the project requires fixing.} other {Did not save # rows: they fail a QA check the project requires fixing.}}",
-    "description": "Follow-on toast text after bilingual import. {count} is rows not saved because they fail a must-fix QA check"
   },
   "cZBJLZRh+f": {
     "defaultMessage": "The job will move to cancelled and stop running. You can create a new job if you need the work again.",
