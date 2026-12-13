@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package harmonia.v1;
+
+import "harmonia/v1/connect.proto";
+import "harmonia/v1/envelope.proto";
+import "harmonia/v1/mutation.proto";
+import "harmonia/v1/subscribe.proto";
+
+option go_package = "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1;harmoniav1";
+
+// The HTTP fallback, for networks that block WebSocket. Each request is a
+// POST whose body is one message, protobuf (application/x-protobuf) or, in
+// development, its JSON mapping (application/json). The response uses the
+// same encoding. Every request carries its own Hello, with the session token
+// in the body, never in the URL.
+
+// PullRequest asks for one subscription's state. Without a cursor the server
+// answers with the whole Snapshot. With a cursor it answers with the Deltas
+// after it, waiting up to wait_seconds for one when there are none, or with a
+// Reset.
+message PullRequest {
+  Hello hello = 1;
+  Subscribe subscribe = 2;
+  // How long to hold the request open for a change. The server caps it.
+  uint32 wait_seconds = 3;
+}
+
+message PullResponse {
+  // Snapshot, Delta, Reset or Error frames, in order, as a WebSocket would
+  // carry them.
+  repeated ServerMessage messages = 1;
+}
+
+// PushRequest sends queued mutations.
+message PushRequest {
+  Hello hello = 1;
+  Push push = 2;
+}
+
+message PushResponse {
+  // A PushResult, or an Error when the push was not accepted.
+  ServerMessage message = 1;
+}

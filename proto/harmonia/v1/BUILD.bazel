@@ -11,6 +11,7 @@ proto_library(
         "entities.proto",
         "envelope.proto",
         "error.proto",
+        "http.proto",
         "mutation.proto",
         "presence.proto",
         "reset.proto",

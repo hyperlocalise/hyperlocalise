@@ -31,6 +31,8 @@ type AuthClaims struct {
 	UserID    string
 	OrgID     string
 	SessionID string
+	// ExpiresAt is when a bearer access token stops being accepted. Zero for a session cookie.
+	ExpiresAt time.Time
 }
 
 type SessionResult struct {

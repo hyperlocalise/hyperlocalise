@@ -78,6 +78,21 @@ return redis.call('HVALS', KEYS[1])`)
 
 // Put lists or refreshes a peer for one TTL and tells every node the scope changed.
 func (p *Presence) Put(ctx context.Context, scope string, peer Peer) (Peer, error) {
+	peer, err := p.put(ctx, scope, peer)
+	if err != nil {
+		return Peer{}, err
+	}
+	p.publish(ctx, scope)
+	return peer, nil
+}
+
+// Touch refreshes a peer for one TTL without telling other nodes. Gateways call it on their
+// refresh tick for a peer whose focus did not change, so a quiet scope sends no wake-ups.
+func (p *Presence) Touch(ctx context.Context, scope string, peer Peer) (Peer, error) {
+	return p.put(ctx, scope, peer)
+}
+
+func (p *Presence) put(ctx context.Context, scope string, peer Peer) (Peer, error) {
 	if peer.ConnectionID == "" || peer.UserID == "" {
 		return Peer{}, fmt.Errorf("harmoniafeed: presence needs a connection and a user")
 	}
@@ -95,7 +110,6 @@ func (p *Presence) Put(ctx context.Context, scope string, peer Peer) (Peer, erro
 	if err != nil {
 		return Peer{}, fmt.Errorf("harmoniafeed: put presence: %w", err)
 	}
-	p.publish(ctx, scope)
 	return peer, nil
 }
 
