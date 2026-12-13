@@ -36,6 +36,7 @@ import { repositorySourceFileVersions, repositorySourceFiles } from "./files";
 import { jobs } from "./jobs";
 import { organizations, users } from "./organizations";
 import { projects } from "./projects";
+import { xid8 } from "./sync-changes";
 
 /**
  * Stores source translation keys for native projects, optionally scoped to a repository file.
@@ -286,6 +287,11 @@ export const projectTranslationRevisions = pgTable(
     /** QA checks run on this revision's text when it was written; null when none ran. */
     qaCheck:
       jsonb("qa_check").$type<import("@/lib/qa/revision-qa-check").TranslationRevisionQaCheck>(),
+    /**
+     * The writing transaction. The Harmonia feed matches it to the transaction's `sync_changes`
+     * rows to say who made a change. Rows written before this column hold the migration's id.
+     */
+    txid: xid8("txid").default(sql`pg_current_xact_id()`),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

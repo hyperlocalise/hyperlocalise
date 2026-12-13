@@ -24,6 +24,26 @@ message Change {
   // Set when the change came from a Harmonia mutation, so its sender can
   // drop the mutation from its queue.
   string mutation_id = 3;
+  // Who made the change, when the server knows. Unset for keys, segment
+  // locks, tombstones and writes that recorded no translation history.
+  Attribution attribution = 4;
+}
+
+enum ActorKind {
+  ACTOR_KIND_UNSPECIFIED = 0;
+  // A person, named by user_id.
+  ACTOR_KIND_USER = 1;
+  // An AI agent or translation job.
+  ACTOR_KIND_AGENT = 2;
+  // An import, sync or other system write.
+  ACTOR_KIND_SYSTEM = 3;
+}
+
+// Attribution says who changed a row.
+message Attribution {
+  ActorKind kind = 1;
+  // Set for ACTOR_KIND_USER, and for agent runs started by a person.
+  string user_id = 2;
 }
 
 // Tombstone says a row was deleted.
