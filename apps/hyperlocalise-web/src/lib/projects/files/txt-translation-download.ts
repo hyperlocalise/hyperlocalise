@@ -54,6 +54,8 @@ export async function loadProjectTxtTranslationDownload(input: {
   sourcePath: string;
   targetLocale: string;
   approvedTranslationsOnly?: boolean;
+  /** The file's branch; the default branch when left out. */
+  branchName?: string | null;
 }): Promise<Result<ProjectTxtTranslationDownload | null, ProjectTxtTranslationDownloadError>> {
   const translations = await loadProjectTranslationsAsPrefilledEntries({
     organizationId: input.organizationId,
@@ -62,6 +64,7 @@ export async function loadProjectTxtTranslationDownload(input: {
     targetLocale: input.targetLocale,
     readyTranslationsOnly: true,
     approvedTranslationsOnly: input.approvedTranslationsOnly,
+    branchName: input.branchName,
   });
   if (translations.loadedKeyCount === 0) {
     return ok(null);
@@ -71,6 +74,7 @@ export async function loadProjectTxtTranslationDownload(input: {
     organizationId: input.organizationId,
     projectId: input.projectId,
     sourcePath: input.sourcePath,
+    branchName: input.branchName,
   });
   if (!version) {
     return err({ code: "source_content_not_found" });

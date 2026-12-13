@@ -257,6 +257,8 @@ export async function findLatestReconciledVersionForFile(input: {
   organizationId: string;
   projectId: string;
   sourcePath: string;
+  /** Only the file on this branch. Left out, the file on any branch. */
+  branchName?: string | null;
 }) {
   const sourcePath = normalizeSourcePath(input.sourcePath);
   const [file] = await db
@@ -271,6 +273,9 @@ export async function findLatestReconciledVersionForFile(input: {
         eq(schema.repositorySourceFiles.organizationId, input.organizationId),
         eq(schema.repositorySourceFiles.projectId, input.projectId),
         eq(schema.repositorySourceFiles.sourcePath, sourcePath),
+        input.branchName?.trim()
+          ? eq(schema.repositorySourceFiles.branchName, input.branchName.trim())
+          : undefined,
       ),
     )
     .limit(1);

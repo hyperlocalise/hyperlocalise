@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -52,6 +53,16 @@ func (api *editorCatAPI) serveProjectTranslationDownload(w http.ResponseWriter, 
 		writeEditorCatError(w, r, "query", editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload"))
 		return
 	}
+	// The version branch to read the file from; empty means the default branch.
+	branch := nativeproject.ResolveBranchName(r.URL.Query().Get("branch"))
+	if !nativeproject.ValidBranchName(branch) {
+		writeEditorCatError(w, r, "query", editorCatFailure(400, "invalid_branch_name", "Enter a valid branch name."))
+		return
+	}
+	if err := api.requireEditorCatDownloadBranch(ctx, actor, project, branch); err != nil {
+		writeEditorCatError(w, r, "resolve_branch", err)
+		return
+	}
 	if !project.viaTeam && !actor.hasOrgWideProjectAccess() {
 		// Through grants only: the language must be one the grants share with them.
 		scope, err := loadProjectGrantScope(ctx, api.pool, actor.organizationID, actor.userID, project.ID, actor.role)
@@ -64,7 +75,7 @@ func (api *editorCatAPI) serveProjectTranslationDownload(w http.ResponseWriter, 
 			return
 		}
 	}
-	content, contentType, filename, overflow, err := api.buildEditorCatTranslationDownload(ctx, actor, project, sourcePath, targetLocale)
+	content, contentType, filename, overflow, err := api.buildEditorCatTranslationDownload(ctx, actor, project, sourcePath, branch, targetLocale)
 	if err != nil {
 		writeEditorCatError(w, r, "download", err)
 		return
@@ -87,17 +98,17 @@ func (api *editorCatAPI) buildEditorCatTranslationDownload(
 	ctx context.Context,
 	actor editorCatActor,
 	project editorCatProject,
-	sourcePath, targetLocale string,
+	sourcePath, branch, targetLocale string,
 ) (content []byte, contentType, filename string, overflow []string, err error) {
 	ext := strings.ToLower(path.Ext(sourcePath))
 	if ext == ".pdf" {
-		return api.buildEditorCatPdfTranslationDownload(ctx, actor, project, sourcePath, targetLocale)
+		return api.buildEditorCatPdfTranslationDownload(ctx, actor, project, sourcePath, branch, targetLocale)
 	}
 	if isOfficeTranslationSource(sourcePath) {
-		return api.buildEditorCatOfficeTranslationDownload(ctx, actor, project, sourcePath, targetLocale)
+		return api.buildEditorCatOfficeTranslationDownload(ctx, actor, project, sourcePath, branch, targetLocale)
 	}
 	if ext == ".html" || ext == ".htm" {
-		return api.buildEditorCatHtmlTranslationDownload(ctx, actor, project, sourcePath, targetLocale)
+		return api.buildEditorCatHtmlTranslationDownload(ctx, actor, project, sourcePath, branch, targetLocale)
 	}
 	return nil, "", "", nil, editorCatFailure(404, "source_file_not_found", "Source file not found")
 }
@@ -106,9 +117,9 @@ func (api *editorCatAPI) buildEditorCatHtmlTranslationDownload(
 	ctx context.Context,
 	actor editorCatActor,
 	project editorCatProject,
-	sourcePath, targetLocale string,
+	sourcePath, branch, targetLocale string,
 ) ([]byte, string, string, []string, error) {
-	sourceFileID, err := api.sourceFileIDFromQuery(ctx, actor, project, sourcePath, "")
+	sourceFileID, err := api.sourceFileIDFromQuery(ctx, actor, project, sourcePath, branch)
 	if err != nil {
 		return nil, "", "", nil, err
 	}
@@ -152,9 +163,9 @@ func (api *editorCatAPI) buildEditorCatOfficeTranslationDownload(
 	ctx context.Context,
 	actor editorCatActor,
 	project editorCatProject,
-	sourcePath, targetLocale string,
+	sourcePath, branch, targetLocale string,
 ) ([]byte, string, string, []string, error) {
-	sourceFileID, err := api.sourceFileIDFromQuery(ctx, actor, project, sourcePath, "")
+	sourceFileID, err := api.sourceFileIDFromQuery(ctx, actor, project, sourcePath, branch)
 	if err != nil {
 		return nil, "", "", nil, err
 	}
@@ -219,9 +230,9 @@ func (api *editorCatAPI) buildEditorCatPdfTranslationDownload(
 	ctx context.Context,
 	actor editorCatActor,
 	project editorCatProject,
-	sourcePath, targetLocale string,
+	sourcePath, branch, targetLocale string,
 ) ([]byte, string, string, []string, error) {
-	sourceFileID, err := api.sourceFileIDFromQuery(ctx, actor, project, sourcePath, "")
+	sourceFileID, err := api.sourceFileIDFromQuery(ctx, actor, project, sourcePath, branch)
 	if err != nil {
 		return nil, "", "", nil, err
 	}
@@ -306,10 +317,7 @@ func (api *editorCatAPI) loadEditorCatReadyTranslationValues(ctx context.Context
 }
 
 func (api *editorCatAPI) sourceFileIDFromQuery(ctx context.Context, actor editorCatActor, project editorCatProject, sourcePath, branch string) (string, error) {
-	branch = strings.TrimSpace(branch)
-	if branch == "" {
-		branch = "main"
-	}
+	branch = nativeproject.ResolveBranchName(branch)
 	var id string
 	err := api.pool.QueryRow(ctx, `
         select id from repository_source_files
@@ -319,6 +327,28 @@ func (api *editorCatAPI) sourceFileIDFromQuery(ctx context.Context, actor editor
 		return "", nil
 	}
 	return id, err
+}
+
+// requireEditorCatDownloadBranch reports branch_not_found for a branch other than the
+// default one that the project has no active version branch for. The default branch is
+// always readable, as projects from before version branches have no row for it.
+func (api *editorCatAPI) requireEditorCatDownloadBranch(ctx context.Context, actor editorCatActor, project editorCatProject, branch string) error {
+	if branch == nativeproject.DefaultBranchName {
+		return nil
+	}
+	var exists bool
+	err := api.pool.QueryRow(ctx, `
+        select exists (
+            select 1 from project_branches
+            where organization_id=$1 and project_id=$2 and name=$3 and status='active'
+        )`, actor.organizationID, project.ID, branch).Scan(&exists)
+	if err != nil {
+		return err
+	}
+	if !exists {
+		return editorCatFailure(404, "branch_not_found", "Branch not found.")
+	}
+	return nil
 }
 
 // loadEditorCatExcelImportOptions reads a source file's Excel import settings, which key its

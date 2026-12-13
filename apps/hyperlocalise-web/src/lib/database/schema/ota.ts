@@ -45,7 +45,8 @@ export type OtaManifestSnapshot = {
   format: OtaPublicFormat;
   files: string[];
   languages: string[];
-  language_mapping: Record<string, { locale: string }>;
+  /** App locale → distribution locale, as the SDKs read it (`pt_BR` → `pt-BR`). */
+  language_mapping: Record<string, string>;
   timestamp: number;
   content: Record<string, string[]>;
 };

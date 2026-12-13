@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { normalizeLocaleCodeMapping } from "@/lib/i18n/locale-code-mapping";
 import { and, asc, eq, inArray } from "drizzle-orm";
 
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
@@ -103,11 +104,29 @@ async function loadSnapshotFiles(
   });
 }
 
+/** The project's export codes by locale. */
+export async function loadOtaLanguageMapping(
+  projectId: string,
+  client: DatabaseClient,
+): Promise<Record<string, string>> {
+  const [project] = await client
+    .select({ localeCodeMapping: schema.projects.localeCodeMapping })
+    .from(schema.projects)
+    .where(eq(schema.projects.id, projectId))
+    .limit(1);
+  return normalizeLocaleCodeMapping(project?.localeCodeMapping);
+}
+
 export function buildOtaManifestSnapshot(input: {
   files: readonly SnapshotFile[];
   locales: readonly string[];
   format: OtaDistributionFormat;
   timestamp?: number;
+  /**
+   * The project's export codes by locale. The manifest maps them the other way, export code to
+   * locale, so an app that names its locale by the export code finds the right content.
+   */
+  languageMapping?: Readonly<Record<string, string>>;
 }): OtaManifestSnapshot {
   const files = input.files.map((file) => file.exportPath);
   const languages = [...input.locales];
@@ -120,7 +139,11 @@ export function buildOtaManifestSnapshot(input: {
     format: toOtaPublicFormat(input.format),
     files,
     languages,
-    language_mapping: {},
+    language_mapping: Object.fromEntries(
+      Object.entries(input.languageMapping ?? {})
+        .filter(([locale, code]) => languages.includes(locale) && code !== locale)
+        .map(([locale, code]) => [code, locale]),
+    ),
     timestamp: input.timestamp ?? unixTimestampSeconds(),
     content,
   };
@@ -170,6 +193,7 @@ export async function buildOtaReleaseSnapshot(input: {
     files,
     locales: input.locales,
     format: input.format,
+    languageMapping: await loadOtaLanguageMapping(input.projectId, client),
   });
 
   const fileIds = files.map((file) => file.id);

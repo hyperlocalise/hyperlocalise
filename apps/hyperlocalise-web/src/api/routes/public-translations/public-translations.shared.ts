@@ -10,7 +10,24 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { badRequestResponse, JsonContext, notFoundResponse } from "@/api/response.schema";
+import {
+  badRequestResponse,
+  internalErrorResponse,
+  JsonContext,
+  notFoundResponse,
+} from "@/api/response.schema";
+import { assertNever } from "@/lib/primitives/assert-never/assert-never";
+import { isErr } from "@/lib/primitives/result/results";
+import {
+  DEFAULT_PROJECT_BRANCH_NAME,
+  resolvedProjectBranchName,
+} from "@/lib/projects/branches/project-branch-name";
+import { projectBranchService } from "@/lib/projects/branches/project-branch-service";
+import type { ProjectTranslationFileDownloadError } from "@/lib/projects/files/project-translation-file-download";
+import type {
+  CreateProjectTranslationBuildError,
+  ProjectTranslationBuildArchiveError,
+} from "@/lib/projects/translation-builds/project-translation-build-service";
 
 export function invalidTranslationPayloadResponse(c: JsonContext) {
   return badRequestResponse(c, "invalid_translation_payload");
@@ -68,4 +85,102 @@ export function translationsNotFoundResponse(c: JsonContext) {
     "translations_not_found",
     "No translations are available for this source file and locale.",
   );
+}
+
+export function branchNotFoundResponse(c: JsonContext) {
+  return notFoundResponse(c, "branch_not_found", "Branch not found.");
+}
+
+/**
+ * The branch an export reads, or `null` when the project has no active branch of that name.
+ * The default branch always exists, even before its row is created.
+ */
+export async function resolveExportBranch(
+  projectId: string,
+  branch: string | null | undefined,
+): Promise<string | null> {
+  const name = resolvedProjectBranchName(branch);
+  if (name === DEFAULT_PROJECT_BRANCH_NAME) {
+    return name;
+  }
+  const found = await projectBranchService.getByName(projectId, name);
+  return isErr(found) ? null : found.value.name;
+}
+
+/** The response for a file download that could not be written. */
+export function translationFileDownloadErrorResponse(
+  c: JsonContext,
+  error: ProjectTranslationFileDownloadError,
+) {
+  switch (error.code) {
+    case "source_file_not_found":
+      return sourceFileNotFoundResponse(c);
+    case "translations_not_found":
+      return translationsNotFoundResponse(c);
+    case "file_variant_not_found":
+      return fileVariantNotFoundResponse(c);
+    case "translation_file_unavailable":
+      return translationFileUnavailableResponse(c);
+    case "file_untranslated":
+      return notFoundResponse(
+        c,
+        "file_untranslated",
+        "No string of this file has a translation in this locale.",
+      );
+    case "skip_untranslated_strings_unsupported":
+      return c.json(
+        {
+          error: "skip_untranslated_strings_unsupported",
+          message:
+            "Untranslated strings can only be left out of JSON and YAML files. Download without skipUntranslatedStrings.",
+        },
+        422,
+      );
+    case "pdf_script_unsupported":
+      return c.json({ error: "pdf_script_unsupported", message: error.message }, 422);
+    case "export_failed":
+      return internalErrorResponse(c, error.errorCode, error.message);
+    default:
+      return assertNever(error);
+  }
+}
+
+/** The response for a build that could not be created. */
+export function createTranslationBuildErrorResponse(
+  c: JsonContext,
+  error: CreateProjectTranslationBuildError,
+) {
+  switch (error.code) {
+    case "locale_not_in_project":
+      return localeNotInProjectResponse(c);
+    case "source_file_not_found":
+      return sourceFileNotFoundResponse(c);
+    case "no_files_to_build":
+      return badRequestResponse(c, "no_files_to_build", "The build has no files to write.");
+    case "build_too_large":
+      return badRequestResponse(
+        c,
+        "build_too_large",
+        `A build can write at most ${error.maxFiles} files. Choose fewer files or locales.`,
+      );
+    default:
+      return assertNever(error);
+  }
+}
+
+/** The response for a build archive that cannot be downloaded. */
+export function translationBuildArchiveErrorResponse(
+  c: JsonContext,
+  error: ProjectTranslationBuildArchiveError,
+) {
+  switch (error.code) {
+    case "build_not_found":
+      return notFoundResponse(c, "build_not_found", "Build not found.");
+    case "build_not_finished":
+      return c.json({ error: "build_not_finished", message: "The build is still running." }, 409);
+    case "build_failed":
+      return c.json({ error: "build_failed", message: "The build failed." }, 409);
+    default:
+      return assertNever(error);
+  }
 }

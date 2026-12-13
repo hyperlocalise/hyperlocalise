@@ -35,6 +35,8 @@ export async function loadProjectLottieTranslationDownload(input: {
   projectId: string;
   sourcePath: string;
   prefilled: Readonly<Record<string, string>>;
+  /** The file's branch; the default branch when left out. */
+  branchName?: string | null;
 }): Promise<Result<LottieTranslationExport | null, ProjectLottieTranslationDownloadError>> {
   const kind = resolveLottieSourceKind(input.sourcePath, Object.keys(input.prefilled));
   if (!kind) {
@@ -45,6 +47,7 @@ export async function loadProjectLottieTranslationDownload(input: {
     organizationId: input.organizationId,
     projectId: input.projectId,
     sourcePath: input.sourcePath,
+    branchName: input.branchName,
   });
   if (!version) {
     return err({ code: "source_content_not_found" });

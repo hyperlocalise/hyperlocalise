@@ -29,6 +29,7 @@ import {
 } from "@/lib/i18n/locales";
 import { messageFormatSchema } from "@/lib/i18n/message-format";
 import { translationImportStatusSchema } from "@/lib/projects/files/translation-file-import-state-schema";
+import { translationExportOptionsQuerySchema } from "@/api/routes/public-translations/public-translations.schema";
 import { placeholderPatternsSchema } from "@/lib/i18n/placeholder-patterns";
 import {
   repositorySourceFileImportSettingsSchema,
@@ -249,10 +250,12 @@ export const projectFileRecordSchema = z.object({
   isHidden: z.boolean().optional(),
 });
 
-export const projectFileTranslationDownloadQuerySchema = z.object({
-  sourcePath: z.string().trim().min(1).max(2048),
-  locale: z.string().trim().min(1).max(32),
-});
+export const projectFileTranslationDownloadQuerySchema = z
+  .object({
+    sourcePath: z.string().trim().min(1).max(2048),
+    locale: z.string().trim().min(1).max(32),
+  })
+  .extend(translationExportOptionsQuerySchema.shape);
 
 export const projectFilesResponseSchema = z.object({
   files: z.array(projectFileRecordSchema),

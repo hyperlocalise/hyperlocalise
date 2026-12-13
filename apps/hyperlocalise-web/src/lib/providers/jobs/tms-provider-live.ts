@@ -666,6 +666,7 @@ function buildLiveProviderProject(input: {
     externalProjectId: input.externalProjectId,
     sourceLocale: input.sourceLocale,
     targetLocales: input.targetLocales,
+    localeCodeMapping: {},
     externalProjectUrl: input.externalProjectUrl ?? null,
     isActive: input.isActive ?? true,
     lastSyncedAt: null,
