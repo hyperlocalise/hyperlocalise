@@ -20,7 +20,9 @@ type fakeWebhookStore struct {
 	webhookLimit      int
 	webhookOffset     int
 	rotatedID         string
+	rotatedGrace      time.Duration
 	webhookDeletedID  string
+	redeliveredID     string
 }
 
 func (s *fakeWebhookStore) listWebhookEndpoints(context.Context, principal) ([]webhookEndpoint, error) {
@@ -50,9 +52,14 @@ func (s *fakeWebhookStore) deleteWebhookEndpoint(_ context.Context, _ principal,
 	return s.webhookErr
 }
 
-func (s *fakeWebhookStore) rotateWebhookEndpointSecret(_ context.Context, _ principal, id string) (string, error) {
-	s.rotatedID = id
-	return "whsec_rotated", s.webhookErr
+func (s *fakeWebhookStore) rotateWebhookEndpointSecret(_ context.Context, _ principal, id string, grace time.Duration) (rotatedWebhookSecret, error) {
+	s.rotatedID, s.rotatedGrace = id, grace
+	return rotatedWebhookSecret{Secret: "whsec_rotated"}, s.webhookErr
+}
+
+func (s *fakeWebhookStore) redeliverWebhookDelivery(_ context.Context, _ principal, endpointID, deliveryID string) (webhookDelivery, error) {
+	s.webhookID, s.redeliveredID = endpointID, deliveryID
+	return webhookDelivery{ID: deliveryID, EventType: "file.translated", Status: "pending"}, s.webhookErr
 }
 
 func (s *fakeWebhookStore) listWebhookDeliveries(_ context.Context, _ principal, id string, limit, offset int) ([]webhookDelivery, int, error) {
@@ -166,12 +173,62 @@ func TestWebhookRoutes(t *testing.T) {
 		require.Contains(t, w.Body.String(), "webhook_endpoint_not_found")
 	})
 
-	t.Run("rotates the secret", func(t *testing.T) {
+	t.Run("rotates the secret with the default grace period", func(t *testing.T) {
 		store := &fakeResourceStore{}
 		w := sendResource(t, resourcePrincipal(webhookWriteScopes...), store, http.MethodPost, "/v1/webhook-endpoints/"+webhookEndpointID+"/rotate-secret", "")
 		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
 		require.Equal(t, webhookEndpointID, store.rotatedID)
-		require.JSONEq(t, `{"secret":"whsec_rotated"}`, w.Body.String())
+		require.Equal(t, 24*time.Hour, store.rotatedGrace)
+		require.JSONEq(t, `{"secret":"whsec_rotated","previousSecretExpiresAt":null}`, w.Body.String())
+	})
+
+	t.Run("rotates the secret with a chosen grace period", func(t *testing.T) {
+		store := &fakeResourceStore{}
+		w := sendResource(t, resourcePrincipal(webhookWriteScopes...), store, http.MethodPost, "/v1/webhook-endpoints/"+webhookEndpointID+"/rotate-secret", `{"gracePeriodSeconds":0}`)
+		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+		require.Zero(t, store.rotatedGrace)
+
+		for _, body := range []string{`{"gracePeriodSeconds":-1}`, `{"gracePeriodSeconds":604801}`, `{"grace":1}`} {
+			w = sendResource(t, resourcePrincipal(webhookWriteScopes...), &fakeResourceStore{}, http.MethodPost, "/v1/webhook-endpoints/"+webhookEndpointID+"/rotate-secret", body)
+			require.Equal(t, http.StatusBadRequest, w.Code, body)
+		}
+	})
+
+	t.Run("redelivers a delivery", func(t *testing.T) {
+		store := &fakeResourceStore{}
+		deliveryID := "0b4c8f8e-7a7d-4d55-9a53-3c1f2b0c9e11"
+		path := "/v1/webhook-endpoints/" + webhookEndpointID + "/deliveries/" + deliveryID + "/redeliver"
+		w := sendResource(t, resourcePrincipal(webhookWriteScopes...), store, http.MethodPost, path, "")
+		require.Equal(t, http.StatusAccepted, w.Code, w.Body.String())
+		require.Equal(t, webhookEndpointID, store.webhookID)
+		require.Equal(t, deliveryID, store.redeliveredID)
+		require.Contains(t, w.Body.String(), `"webhookDelivery":{"id":"`+deliveryID+`"`)
+
+		w = sendResource(t, resourcePrincipal(webhookReadScopes...), store, http.MethodPost, path, "")
+		require.Equal(t, http.StatusForbidden, w.Code)
+
+		w = sendResource(t, resourcePrincipal(webhookWriteScopes...), store, http.MethodPost, "/v1/webhook-endpoints/"+webhookEndpointID+"/deliveries/nope/redeliver", "")
+		require.Equal(t, http.StatusNotFound, w.Code)
+		require.Contains(t, w.Body.String(), "webhook_delivery_not_found")
+
+		for err, code := range map[error]string{
+			errWebhookDeliveryPending:        "webhook_delivery_pending",
+			errWebhookDeliveryNotRedelivered: "webhook_delivery_not_redeliverable",
+			errWebhookEndpointDisabled:       "webhook_endpoint_disabled",
+		} {
+			store.webhookErr = err
+			w = sendResource(t, resourcePrincipal(webhookWriteScopes...), store, http.MethodPost, path, "")
+			require.Equal(t, http.StatusConflict, w.Code, code)
+			require.Contains(t, w.Body.String(), code)
+		}
+	})
+
+	t.Run("accepts content event types", func(t *testing.T) {
+		store := &fakeResourceStore{}
+		w := sendResource(t, resourcePrincipal(webhookWriteScopes...), store, http.MethodPost, "/v1/webhook-endpoints",
+			`{"url":"https://hooks.example.com/in","eventTypes":["file.translated","string.added"]}`)
+		require.Equal(t, http.StatusCreated, w.Code, w.Body.String())
+		require.Equal(t, []string{"file.translated", "string.added"}, store.webhookCreate.EventTypes)
 	})
 
 	t.Run("lists deliveries", func(t *testing.T) {

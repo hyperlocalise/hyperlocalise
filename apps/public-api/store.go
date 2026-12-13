@@ -182,8 +182,9 @@ type resourceStore interface {
 	createWebhookEndpoint(context.Context, principal, webhookCreate) (createdWebhookEndpoint, error)
 	updateWebhookEndpoint(context.Context, principal, string, webhookPatch) (webhookEndpoint, error)
 	deleteWebhookEndpoint(context.Context, principal, string) error
-	rotateWebhookEndpointSecret(context.Context, principal, string) (string, error)
+	rotateWebhookEndpointSecret(context.Context, principal, string, time.Duration) (rotatedWebhookSecret, error)
 	listWebhookDeliveries(context.Context, principal, string, int, int) ([]webhookDelivery, int, error)
+	redeliverWebhookDelivery(context.Context, principal, string, string) (webhookDelivery, error)
 	listScreenshots(context.Context, principal, string, screenshotFilters) ([]screenshot, int, error)
 	getScreenshot(context.Context, principal, string, string) (screenshot, error)
 	createScreenshot(context.Context, principal, string, screenshotCreate) (screenshotCreateResult, error)

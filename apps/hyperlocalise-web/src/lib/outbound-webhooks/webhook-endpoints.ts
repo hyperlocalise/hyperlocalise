@@ -12,10 +12,9 @@
  */
 import { randomUUID } from "node:crypto";
 
-import { and, count, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, ne } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
-import type { JobChangeEventType } from "@/lib/job-change-events/job-change-events-contract";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { validatePublicHttpUrl } from "@/lib/security/ssrf-guard";
 
@@ -25,18 +24,25 @@ import {
   type WebhookEndpointRow,
   type WebhookSender,
 } from "./webhook-deliveries";
+import type { WebhookEventType } from "./webhook-event-types";
 import { mintWebhookSigningSecret } from "./webhook-signing";
 
 export const MAX_WEBHOOK_ENDPOINTS_PER_ORGANIZATION = 20;
 export const WEBHOOK_TEST_EVENT_TYPE = "webhook.test";
+/** How long a rotated-out secret keeps signing deliveries when the caller does not say. */
+export const DEFAULT_WEBHOOK_SECRET_GRACE_PERIOD_SECONDS = 24 * 60 * 60;
+/** The longest grace period a rotation may ask for: seven days. */
+export const MAX_WEBHOOK_SECRET_GRACE_PERIOD_SECONDS = 7 * 24 * 60 * 60;
 
 export type WebhookEndpointSummary = {
   id: string;
   url: string;
   description: string | null;
-  eventTypes: JobChangeEventType[];
+  eventTypes: WebhookEventType[];
   projectId: string | null;
   enabled: boolean;
+  /** Until when deliveries are also signed with the secret the last rotation replaced. */
+  previousSecretExpiresAt: string | null;
   disabledReason: string | null;
   consecutiveFailures: number;
   createdAt: string;
@@ -61,9 +67,17 @@ export type WebhookEndpointError =
   | { code: "webhook_endpoint_limit_reached" }
   | { code: "webhook_url_invalid" }
   | { code: "webhook_project_not_found" }
-  | { code: "webhook_secret_encryption_failed" };
+  | { code: "webhook_secret_encryption_failed" }
+  | { code: "webhook_delivery_not_found" }
+  | { code: "webhook_delivery_pending" }
+  | { code: "webhook_delivery_not_redeliverable" }
+  | { code: "webhook_endpoint_disabled" };
 
-function toSummary(row: WebhookEndpointRow): WebhookEndpointSummary {
+function toSummary(row: WebhookEndpointRow, now: Date = new Date()): WebhookEndpointSummary {
+  const previousSecretExpiresAt =
+    row.previousSecret && row.previousSecretExpiresAt && row.previousSecretExpiresAt > now
+      ? row.previousSecretExpiresAt.toISOString()
+      : null;
   return {
     id: row.id,
     url: row.url,
@@ -71,6 +85,7 @@ function toSummary(row: WebhookEndpointRow): WebhookEndpointSummary {
     eventTypes: row.eventTypes,
     projectId: row.projectId,
     enabled: row.disabledAt === null,
+    previousSecretExpiresAt,
     disabledReason: row.disabledReason,
     consecutiveFailures: row.consecutiveFailures,
     createdAt: row.createdAt.toISOString(),
@@ -141,7 +156,7 @@ export async function listWebhookEndpoints(
     .from(schema.webhookEndpoints)
     .where(eq(schema.webhookEndpoints.organizationId, organizationId))
     .orderBy(desc(schema.webhookEndpoints.createdAt));
-  return rows.map(toSummary);
+  return rows.map((row) => toSummary(row));
 }
 
 /** Creates an endpoint. The plaintext secret is returned this once and never again. */
@@ -150,7 +165,7 @@ export async function createWebhookEndpoint(input: {
   userId: string | null;
   url: string;
   description?: string | null;
-  eventTypes: JobChangeEventType[];
+  eventTypes: WebhookEventType[];
   projectId?: string | null;
 }): Promise<Result<{ endpoint: WebhookEndpointSummary; secret: string }, WebhookEndpointError>> {
   const url = validateWebhookEndpointUrl(input.url);
@@ -195,7 +210,7 @@ export async function updateWebhookEndpoint(input: {
   endpointId: string;
   url?: string;
   description?: string | null;
-  eventTypes?: JobChangeEventType[];
+  eventTypes?: WebhookEventType[];
   projectId?: string | null;
   enabled?: boolean;
 }): Promise<Result<WebhookEndpointSummary, WebhookEndpointError>> {
@@ -262,11 +277,20 @@ export async function deleteWebhookEndpoint(input: {
   return deleted.length === 0 ? err({ code: "webhook_endpoint_not_found" }) : ok(undefined);
 }
 
-/** Replaces the signing secret at once; the old one stops working with the next delivery. */
+/**
+ * Replaces the signing secret. The old one keeps signing deliveries alongside the new one for
+ * `gracePeriodSeconds` (a day by default; 0 drops it at once), so a receiver can switch without
+ * failing deliveries. A rotation during a grace period ends that one: only the secret it replaces
+ * is kept.
+ */
 export async function rotateWebhookEndpointSecret(input: {
   organizationId: string;
   endpointId: string;
-}): Promise<Result<{ secret: string }, WebhookEndpointError>> {
+  gracePeriodSeconds?: number;
+  now?: Date;
+}): Promise<
+  Result<{ secret: string; previousSecretExpiresAt: string | null }, WebhookEndpointError>
+> {
   const existing = await findEndpoint(input.organizationId, input.endpointId);
   if (!existing) {
     return err({ code: "webhook_endpoint_not_found" });
@@ -275,11 +299,84 @@ export async function rotateWebhookEndpointSecret(input: {
   if (isErr(minted)) {
     return minted;
   }
+  const now = input.now ?? new Date();
+  const grace = Math.min(
+    Math.max(
+      0,
+      Math.floor(input.gracePeriodSeconds ?? DEFAULT_WEBHOOK_SECRET_GRACE_PERIOD_SECONDS),
+    ),
+    MAX_WEBHOOK_SECRET_GRACE_PERIOD_SECONDS,
+  );
+  const previousSecretExpiresAt = grace > 0 ? new Date(now.getTime() + grace * 1000) : null;
   await db
     .update(schema.webhookEndpoints)
-    .set({ secret: minted.value.encrypted })
+    .set({
+      secret: minted.value.encrypted,
+      previousSecret: previousSecretExpiresAt ? existing.secret : null,
+      previousSecretExpiresAt,
+    })
     .where(eq(schema.webhookEndpoints.id, existing.id));
-  return ok({ secret: minted.value.secret });
+  return ok({
+    secret: minted.value.secret,
+    previousSecretExpiresAt: previousSecretExpiresAt?.toISOString() ?? null,
+  });
+}
+
+/**
+ * Queues a finished delivery to be sent again on the next tick, with the same `webhook-id` and
+ * body and a fresh retry schedule. A delivery still pending, and a test event, cannot be.
+ */
+export async function redeliverWebhookDelivery(input: {
+  organizationId: string;
+  endpointId: string;
+  deliveryId: string;
+  now?: Date;
+}): Promise<Result<WebhookDeliverySummary, WebhookEndpointError>> {
+  const endpoint = await findEndpoint(input.organizationId, input.endpointId);
+  if (!endpoint) {
+    return err({ code: "webhook_endpoint_not_found" });
+  }
+  const [delivery] = await db
+    .select()
+    .from(schema.webhookDeliveries)
+    .where(
+      and(
+        eq(schema.webhookDeliveries.endpointId, endpoint.id),
+        eq(schema.webhookDeliveries.id, input.deliveryId),
+      ),
+    )
+    .limit(1);
+  if (!delivery) {
+    return err({ code: "webhook_delivery_not_found" });
+  }
+  if (delivery.eventId === null || delivery.eventType === WEBHOOK_TEST_EVENT_TYPE) {
+    return err({ code: "webhook_delivery_not_redeliverable" });
+  }
+  if (endpoint.disabledAt) {
+    return err({ code: "webhook_endpoint_disabled" });
+  }
+
+  const now = input.now ?? new Date();
+  const [row] = await db
+    .update(schema.webhookDeliveries)
+    .set({
+      status: "pending",
+      attemptCount: 0,
+      nextAttemptAt: now,
+      claimedUntil: null,
+      completedAt: null,
+    })
+    .where(
+      and(
+        eq(schema.webhookDeliveries.id, delivery.id),
+        ne(schema.webhookDeliveries.status, "pending"),
+      ),
+    )
+    .returning();
+  if (!row) {
+    return err({ code: "webhook_delivery_pending" });
+  }
+  return ok(toDeliverySummary(row));
 }
 
 export async function listWebhookDeliveries(input: {

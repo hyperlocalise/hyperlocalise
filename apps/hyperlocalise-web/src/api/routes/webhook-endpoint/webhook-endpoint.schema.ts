@@ -12,11 +12,12 @@
  */
 import { z } from "zod";
 
-import { JOB_CHANGE_EVENT_TYPES } from "@/lib/job-change-events/job-change-events-contract";
+import { MAX_WEBHOOK_SECRET_GRACE_PERIOD_SECONDS } from "@/lib/outbound-webhooks/webhook-endpoints";
+import { WEBHOOK_EVENT_TYPES } from "@/lib/outbound-webhooks/webhook-event-types";
 
 const urlSchema = z.string().trim().min(1).max(2048);
 const descriptionSchema = z.string().trim().max(500).nullable();
-const eventTypesSchema = z.array(z.enum(JOB_CHANGE_EVENT_TYPES)).max(JOB_CHANGE_EVENT_TYPES.length);
+const eventTypesSchema = z.array(z.enum(WEBHOOK_EVENT_TYPES)).max(WEBHOOK_EVENT_TYPES.length);
 const projectIdSchema = z.string().trim().min(1).max(128).nullable();
 
 export const createWebhookEndpointBodySchema = z.object({
@@ -41,6 +42,23 @@ export const updateWebhookEndpointBodySchema = z
 export const webhookEndpointParamsSchema = z.object({
   endpointId: z.string().uuid(),
 });
+
+export const webhookDeliveryParamsSchema = z.object({
+  endpointId: z.string().uuid(),
+  deliveryId: z.string().uuid(),
+});
+
+/** An empty body keeps the old secret signing for the default grace period (a day). */
+export const rotateWebhookSecretBodySchema = z
+  .object({
+    gracePeriodSeconds: z
+      .number()
+      .int()
+      .min(0)
+      .max(MAX_WEBHOOK_SECRET_GRACE_PERIOD_SECONDS)
+      .optional(),
+  })
+  .default({});
 
 export type CreateWebhookEndpointBody = z.infer<typeof createWebhookEndpointBodySchema>;
 export type UpdateWebhookEndpointBody = z.infer<typeof updateWebhookEndpointBodySchema>;

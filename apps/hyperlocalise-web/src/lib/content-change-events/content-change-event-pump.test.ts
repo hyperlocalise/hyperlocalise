@@ -1,0 +1,299 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import "dotenv/config";
+
+import { randomUUID } from "node:crypto";
+
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { afterEach, describe, expect, it } from "vite-plus/test";
+
+import { db, schema } from "@/lib/database/client";
+import type { WebhookEventType } from "@/lib/outbound-webhooks/webhook-event-types";
+
+import { dispatchContentChangeEvents } from "./content-change-event-pump";
+
+const organizationIds: string[] = [];
+const userIds: string[] = [];
+
+afterEach(async () => {
+  for (const id of organizationIds.splice(0)) {
+    await db
+      .delete(schema.contentChangeEvents)
+      .where(eq(schema.contentChangeEvents.organizationId, id));
+    await db
+      .delete(schema.contentProgressStates)
+      .where(eq(schema.contentProgressStates.organizationId, id));
+    await db.delete(schema.organizations).where(eq(schema.organizations.id, id));
+  }
+  for (const id of userIds.splice(0)) {
+    await db.delete(schema.users).where(eq(schema.users.id, id));
+  }
+});
+
+/** A native project translated into French, with one source file holding `keys` strings. */
+async function seedProject(keys: number) {
+  const suffix = randomUUID();
+  const organizationId = randomUUID();
+  const userId = randomUUID();
+  const projectId = `project_${suffix.slice(0, 8)}`;
+  organizationIds.push(organizationId);
+  userIds.push(userId);
+  await db.execute(sql`INSERT INTO users (id, workos_user_id, email)
+    VALUES (${userId}, ${`user_${suffix}`}, ${`${suffix}@example.com`})`);
+  await db.execute(sql`INSERT INTO organizations (id, workos_organization_id, name, slug, lifecycle_status)
+    VALUES (${organizationId}, ${`org_${suffix}`}, ${`Hooks ${suffix}`}, ${`hooks-${suffix.slice(0, 12)}`}, 'active')`);
+  await db.execute(sql`INSERT INTO projects (id, organization_id, created_by_user_id, name, identifier, source, source_locale, target_locales)
+    VALUES (${projectId}, ${organizationId}, ${userId}, 'Project', ${`W${suffix.replaceAll("-", "").slice(0, 8).toUpperCase()}`},
+      'native', 'en', '["fr"]'::jsonb)`);
+  const file = await db.execute<{ id: string }>(sql`INSERT INTO repository_source_files
+      (organization_id, project_id, source_path)
+    VALUES (${organizationId}, ${projectId}, 'en.json') RETURNING id`);
+  const fileId = file.rows[0]!.id;
+
+  async function addKeys(count: number, offset = 0) {
+    const rows = await db.execute<{ id: string }>(sql`INSERT INTO project_translation_keys
+        (organization_id, project_id, repository_source_file_id, key, source_text, normalized_source_text)
+      SELECT ${organizationId}, ${projectId}, ${fileId}, 'key_' || n, 'Source ' || n, 'source ' || n
+      FROM generate_series(${offset + 1}::int, ${offset + count}::int) n ORDER BY n RETURNING id`);
+    return rows.rows.map((row) => row.id);
+  }
+
+  return { organizationId, projectId, fileId, addKeys, keyIds: await addKeys(keys) };
+}
+
+async function addEndpoint(organizationId: string, eventTypes: WebhookEventType[]) {
+  const [endpoint] = await db
+    .insert(schema.webhookEndpoints)
+    .values({
+      organizationId,
+      url: "https://hooks.example.com/in",
+      eventTypes,
+      secret: { algorithm: "aes-256-gcm", keyVersion: 1, ciphertext: "x", iv: "x", authTag: "x" },
+    })
+    .returning();
+  return endpoint!;
+}
+
+function eventsOf(organizationId: string) {
+  return db
+    .select()
+    .from(schema.contentChangeEvents)
+    .where(eq(schema.contentChangeEvents.organizationId, organizationId))
+    .orderBy(asc(schema.contentChangeEvents.occurredAt));
+}
+
+async function translate(
+  seed: { organizationId: string; projectId: string },
+  keyIds: string[],
+  status: "draft" | "approved",
+) {
+  await db
+    .insert(schema.projectTranslations)
+    .values(
+      keyIds.map((translationKeyId) => ({
+        organizationId: seed.organizationId,
+        projectId: seed.projectId,
+        translationKeyId,
+        targetLocale: "fr",
+        text: "Bonjour",
+        status,
+      })),
+    )
+    .onConflictDoUpdate({
+      target: [
+        schema.projectTranslations.translationKeyId,
+        schema.projectTranslations.targetLocale,
+      ],
+      set: { status: sql`excluded.status`, text: sql`excluded.text` },
+    });
+}
+
+describe("content_change_events triggers", () => {
+  it("logs nothing while no endpoint wants content events", async () => {
+    const seed = await seedProject(2);
+    await addEndpoint(seed.organizationId, ["job.created"]);
+    await translate(seed, seed.keyIds, "draft");
+    expect(await eventsOf(seed.organizationId)).toEqual([]);
+  });
+
+  it("logs strings and translations in chunks with their ids", async () => {
+    const seed = await seedProject(0);
+    await addEndpoint(seed.organizationId, [
+      "string.added",
+      "translation.updated",
+      "translation.approved",
+    ]);
+    const keyIds = await seed.addKeys(150);
+
+    const added = (await eventsOf(seed.organizationId)).filter((e) => e.type === "string.added");
+    expect(added.map((event) => event.entityIds.length).sort((a, b) => b - a)).toEqual([100, 50]);
+    expect(new Set(added.flatMap((event) => event.entityIds))).toEqual(new Set(keyIds));
+    expect(added[0]).toMatchObject({
+      projectId: seed.projectId,
+      branchName: "main",
+      repositorySourceFileId: seed.fileId,
+    });
+
+    await translate(seed, keyIds.slice(0, 2), "draft");
+    const updated = (await eventsOf(seed.organizationId)).filter(
+      (event) => event.type === "translation.updated",
+    );
+    expect(updated).toHaveLength(1);
+    expect(updated[0]).toMatchObject({ targetLocale: "fr", repositorySourceFileId: seed.fileId });
+    expect([...updated[0]!.translationKeyIds].sort()).toEqual(keyIds.slice(0, 2).sort());
+
+    await translate(seed, keyIds.slice(0, 1), "approved");
+    const types = (await eventsOf(seed.organizationId)).map((event) => event.type);
+    expect(types.filter((type) => type === "translation.approved")).toHaveLength(1);
+    expect(types.filter((type) => type === "translation.updated")).toHaveLength(1);
+  });
+
+  it("logs deleted strings and source text changes", async () => {
+    const seed = await seedProject(2);
+    await addEndpoint(seed.organizationId, ["string.updated", "string.deleted"]);
+    await db
+      .update(schema.projectTranslationKeys)
+      .set({ sourceText: "Changed" })
+      .where(eq(schema.projectTranslationKeys.id, seed.keyIds[0]!));
+    await db
+      .update(schema.projectTranslationKeys)
+      .set({ context: "only context" })
+      .where(eq(schema.projectTranslationKeys.id, seed.keyIds[1]!));
+    await db
+      .delete(schema.projectTranslationKeys)
+      .where(eq(schema.projectTranslationKeys.id, seed.keyIds[1]!));
+
+    const events = await eventsOf(seed.organizationId);
+    expect(events.map((event) => [event.type, event.entityIds])).toEqual([
+      ["string.updated", [seed.keyIds[0]]],
+      ["string.deleted", [seed.keyIds[1]]],
+    ]);
+  });
+
+  it("logs an ingested source file version", async () => {
+    const seed = await seedProject(0);
+    await addEndpoint(seed.organizationId, ["source_file.uploaded"]);
+    const stored = await db.execute<{ id: string }>(sql`INSERT INTO stored_files
+        (id, organization_id, role, source_kind, storage_provider, storage_key, storage_url,
+          filename, content_type, byte_size, sha256)
+      VALUES (${randomUUID()}, ${seed.organizationId}, 'source', 'repository_file', 'test', 'k',
+        'https://files.example.com/k', 'en.json', 'application/json', 2, 'sha')
+      RETURNING id`);
+    const version = await db.execute<{ id: string }>(sql`INSERT INTO repository_source_file_versions
+        (repository_source_file_id, organization_id, project_id, source_path, stored_file_id)
+      VALUES (${seed.fileId}, ${seed.organizationId}, ${seed.projectId}, 'en.json', ${stored.rows[0]!.id})
+      RETURNING id`);
+    expect(await eventsOf(seed.organizationId)).toEqual([]);
+
+    await db.execute(sql`UPDATE repository_source_file_versions SET ingest_state = 'ingested'
+      WHERE id = ${version.rows[0]!.id}`);
+    const events = await eventsOf(seed.organizationId);
+    expect(events.map((event) => [event.type, event.sourceFileVersionId])).toEqual([
+      ["source_file.uploaded", version.rows[0]!.id],
+    ]);
+  });
+});
+
+describe("dispatchContentChangeEvents", () => {
+  it("delivers content events only to endpoints that list them", async () => {
+    const seed = await seedProject(0);
+    const listed = await addEndpoint(seed.organizationId, ["string.added"]);
+    const everyJob = await addEndpoint(seed.organizationId, []);
+    const keyIds = await seed.addKeys(1);
+
+    const result = await dispatchContentChangeEvents({ organizationId: seed.organizationId });
+    expect(result).toMatchObject({ dispatched: 1, webhookDeliveries: 1 });
+
+    const deliveries = await db
+      .select()
+      .from(schema.webhookDeliveries)
+      .where(inArray(schema.webhookDeliveries.endpointId, [listed.id, everyJob.id]));
+    expect(deliveries.map((delivery) => delivery.endpointId)).toEqual([listed.id]);
+    expect(deliveries[0]!.payload).toMatchObject({
+      type: "string.added",
+      data: {
+        project: { id: seed.projectId, branch: "main" },
+        file: { id: seed.fileId },
+        strings: [{ id: keyIds[0] }],
+      },
+    });
+  });
+
+  it("sends file and project progress once each time a locale reaches 100%", async () => {
+    const seed = await seedProject(2);
+    const endpoint = await addEndpoint(seed.organizationId, [
+      "file.translated",
+      "file.approved",
+      "project.translated",
+      "project.approved",
+    ]);
+
+    // Progress events are written during one tick and sent with the next.
+    async function tick() {
+      await dispatchContentChangeEvents({ organizationId: seed.organizationId });
+      await dispatchContentChangeEvents({ organizationId: seed.organizationId });
+    }
+    async function sent() {
+      const rows = await db
+        .select({
+          type: schema.webhookDeliveries.eventType,
+          payload: schema.webhookDeliveries.payload,
+        })
+        .from(schema.webhookDeliveries)
+        .where(eq(schema.webhookDeliveries.endpointId, endpoint.id));
+      return rows.map((row) => row.type).sort();
+    }
+
+    await translate(seed, seed.keyIds.slice(0, 1), "draft");
+    await tick();
+    expect(await sent()).toEqual([]);
+
+    await translate(seed, seed.keyIds.slice(1), "draft");
+    await tick();
+    expect(await sent()).toEqual(["file.translated", "project.translated"]);
+
+    const [fileEvent] = await db
+      .select({ payload: schema.webhookDeliveries.payload })
+      .from(schema.webhookDeliveries)
+      .where(
+        and(
+          eq(schema.webhookDeliveries.endpointId, endpoint.id),
+          eq(schema.webhookDeliveries.eventType, "file.translated"),
+        ),
+      );
+    expect(fileEvent!.payload).toMatchObject({
+      data: { project: { id: seed.projectId }, file: { id: seed.fileId }, locale: "fr" },
+    });
+
+    // Still 100%: nothing new.
+    await translate(seed, seed.keyIds.slice(0, 1), "draft");
+    await tick();
+    expect(await sent()).toEqual(["file.translated", "project.translated"]);
+
+    await translate(seed, seed.keyIds, "approved");
+    await tick();
+    expect(await sent()).toEqual([
+      "file.approved",
+      "file.translated",
+      "project.approved",
+      "project.translated",
+    ]);
+
+    // A new string drops the file below 100%; translating it reaches 100% again.
+    const [added] = await seed.addKeys(1, 10);
+    await tick();
+    await translate(seed, [added!], "draft");
+    await tick();
+    expect((await sent()).filter((type) => type === "file.translated")).toHaveLength(2);
+  });
+});

@@ -7,7 +7,7 @@ info:
     workspace; create native projects from project templates and manage those templates; define
     custom project fields and set their values; manage the strings, translations, screenshots,
     and settings of native projects; search strings; round-trip bilingual files; update jobs one
-    at a time or in bulk; register job-change webhook endpoints; import and export glossaries
+    at a time or in bulk; register job and content change webhook endpoints; import and export glossaries
     and translation memories; and read the Reports page's reports as JSON or CSV.
 
 
@@ -3799,7 +3799,9 @@ paths:
         Requires `webhooks:write`, which `jobs:write` grants to admins and localization managers.
         The signing secret is returned this once. At most 20 endpoints per workspace. HTTPS on a
         public host only. Omit `eventTypes`, or send `[]`, to receive every job change, including
-        types added later. `projectId` limits deliveries to one project in the workspace.
+        job types added later. Content events (source files, strings, translations, and files or
+        projects reaching 100% in a locale) are sent only to endpoints that list them. `projectId`
+        limits deliveries to one project in the workspace.
       requestBody:
         required: true
         content:
@@ -3813,7 +3815,7 @@ paths:
                 description: { type: [string, "null"], maxLength: 500 }
                 eventTypes:
                   type: array
-                  maxItems: 5
+                  maxItems: 15
                   items: { $ref: "#/components/schemas/WebhookEventType" }
                 projectId: { type: [string, "null"], maxLength: 128 }
       responses:
@@ -3857,7 +3859,7 @@ paths:
                 description: { type: [string, "null"], maxLength: 500 }
                 eventTypes:
                   type: array
-                  maxItems: 5
+                  maxItems: 15
                   items: { $ref: "#/components/schemas/WebhookEventType" }
                 projectId: { type: [string, "null"], maxLength: 128 }
                 enabled: { type: boolean }
@@ -3895,10 +3897,23 @@ paths:
       tags: [Webhooks]
       summary: Rotate a webhook signing secret
       description: >-
-        Requires `webhooks:write`. Replaces the secret immediately. The new value is returned this
-        once. The previous secret stops working with the next delivery.
+        Requires `webhooks:write`. Replaces the secret and returns the new value this once. The
+        previous secret keeps signing deliveries alongside the new one for `gracePeriodSeconds`
+        (default 86400, a day; at most 604800, seven days; 0 drops it at once): `webhook-signature`
+        then holds both signatures, space separated, as Standard Webhooks allows, so a receiver
+        verifies with either secret while it switches. A rotation during a grace period ends that
+        one: only the secret it replaces is kept. The body is optional.
       parameters:
         - $ref: "#/components/parameters/WebhookEndpointId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                gracePeriodSeconds: { type: integer, minimum: 0, maximum: 604800, default: 86400 }
       responses:
         "200":
           description: The new signing secret.
@@ -3906,12 +3921,18 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [secret]
+                required: [secret, previousSecretExpiresAt]
                 properties:
                   secret: { type: string }
+                  previousSecretExpiresAt:
+                    type: [string, "null"]
+                    format: date-time
+                    description: Until when the previous secret also signs deliveries; null with no grace period.
+        "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
         "503": { $ref: "#/components/responses/Unavailable" }
   /v1/webhook-endpoints/{endpointId}/deliveries:
     get:
@@ -3940,6 +3961,38 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/webhook-endpoints/{endpointId}/deliveries/{deliveryId}/redeliver:
+    post:
+      operationId: redeliverWebhookDelivery
+      tags: [Webhooks]
+      summary: Send a webhook delivery again
+      description: >-
+        Requires `webhooks:write`. Queues a finished delivery (succeeded or failed) to be sent
+        again within about a minute, with the same `webhook-id` and body and a fresh retry
+        schedule, signed with the endpoint's current secret. A delivery that is still pending
+        (`webhook_delivery_pending`), a test event (`webhook_delivery_not_redeliverable`) and a
+        delivery of a disabled endpoint (`webhook_endpoint_disabled`) cannot be sent again.
+      parameters:
+        - $ref: "#/components/parameters/WebhookEndpointId"
+        - name: deliveryId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "202":
+          description: The delivery, queued.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [webhookDelivery]
+                properties:
+                  webhookDelivery: { $ref: "#/components/schemas/WebhookDelivery" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
         "503": { $ref: "#/components/responses/Unavailable" }
   /v1/glossaries:
     get:
@@ -5687,10 +5740,33 @@ components:
         createdAt: { type: string, format: date-time }
     WebhookEventType:
       type: string
-      enum: [job.created, job.status_changed, job.assignee_changed, job.due_date_changed, job.details_changed]
+      description: >-
+        Job events (`job.*`) carry job, project, kind and status IDs. Content events carry IDs only:
+        `source_file.uploaded` (a source file version, once its strings are read),
+        `string.added`/`string.updated`/`string.deleted` (up to 100 string IDs, one file),
+        `translation.updated`/`translation.approved` (up to 100 translation and string IDs, one
+        file and locale), `file.translated`/`file.approved` (a file reached 100% in a locale) and
+        `project.translated`/`project.approved` (a project branch reached 100% in a locale). A
+        progress event is sent each time its scope reaches 100% again.
+      enum:
+        - job.created
+        - job.status_changed
+        - job.assignee_changed
+        - job.due_date_changed
+        - job.details_changed
+        - source_file.uploaded
+        - string.added
+        - string.updated
+        - string.deleted
+        - translation.updated
+        - translation.approved
+        - file.translated
+        - file.approved
+        - project.translated
+        - project.approved
     WebhookEndpoint:
       type: object
-      required: [id, url, description, eventTypes, projectId, enabled, disabledReason, consecutiveFailures, createdAt, updatedAt]
+      required: [id, url, description, eventTypes, projectId, enabled, disabledReason, consecutiveFailures, previousSecretExpiresAt, createdAt, updatedAt]
       properties:
         id: { type: string, format: uuid }
         url: { type: string, format: uri }
@@ -5702,6 +5778,10 @@ components:
         enabled: { type: boolean }
         disabledReason: { type: [string, "null"] }
         consecutiveFailures: { type: integer, minimum: 0 }
+        previousSecretExpiresAt:
+          type: [string, "null"]
+          format: date-time
+          description: While set, deliveries are also signed with the secret the last rotation replaced.
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
     WebhookDelivery:

@@ -28,6 +28,7 @@ import {
   deleteWebhookEndpoint,
   listWebhookDeliveries,
   listWebhookEndpoints,
+  redeliverWebhookDelivery,
   rotateWebhookEndpointSecret,
   sendWebhookTestEvent,
   updateWebhookEndpoint,
@@ -42,7 +43,9 @@ import { isErr } from "@/lib/primitives/result/results";
 
 import {
   createWebhookEndpointBodySchema,
+  rotateWebhookSecretBodySchema,
   updateWebhookEndpointBodySchema,
+  webhookDeliveryParamsSchema,
   webhookEndpointParamsSchema,
 } from "./webhook-endpoint.schema";
 
@@ -62,6 +65,19 @@ const validateUpdateBody = validator("json", (value, c) => {
   return parsed.success
     ? parsed.data
     : badRequestResponse(c, "invalid_webhook_endpoint_payload", parsed.error.issues[0]?.message);
+});
+
+// A rotation may come with no body at all; that is the default grace period.
+const validateRotateBody = validator("json", (value, c) => {
+  const parsed = rotateWebhookSecretBodySchema.safeParse(value ?? {});
+  return parsed.success
+    ? parsed.data
+    : badRequestResponse(c, "invalid_webhook_rotation_payload", parsed.error.issues[0]?.message);
+});
+
+const validateDeliveryParams = validator("param", (value, c) => {
+  const parsed = webhookDeliveryParamsSchema.safeParse(value);
+  return parsed.success ? parsed.data : notFoundResponse(c, "webhook_delivery_not_found");
 });
 
 const validateParams = validator("param", (value, c) => {
@@ -85,6 +101,14 @@ function webhookEndpointErrorResponse(c: JsonContext, error: WebhookEndpointErro
       return badRequestResponse(c, error.code, "Choose a project in this workspace.");
     case "webhook_secret_encryption_failed":
       return internalErrorResponse(c, error.code);
+    case "webhook_delivery_not_found":
+      return notFoundResponse(c, error.code);
+    case "webhook_delivery_pending":
+      return conflictResponse(c, error.code, "This delivery is still being sent.");
+    case "webhook_delivery_not_redeliverable":
+      return conflictResponse(c, error.code, "Test events cannot be sent again.");
+    case "webhook_endpoint_disabled":
+      return conflictResponse(c, error.code, "Turn the endpoint on before sending again.");
   }
 }
 
@@ -171,13 +195,14 @@ export function createWebhookEndpointRoutes() {
       });
       return c.body(null, 204);
     })
-    .post("/:endpointId/rotate-secret", validateParams, async (c) => {
+    .post("/:endpointId/rotate-secret", validateParams, validateRotateBody, async (c) => {
       if (!hasCapability(c.var.auth.membership.role, WRITE_CAPABILITY)) {
         return forbiddenResponse(c);
       }
       const result = await rotateWebhookEndpointSecret({
         organizationId: c.var.auth.organization.localOrganizationId,
         endpointId: c.req.valid("param").endpointId,
+        gracePeriodSeconds: c.req.valid("json").gracePeriodSeconds,
       });
       if (isErr(result)) {
         return webhookEndpointErrorResponse(c, result.error);
@@ -190,7 +215,13 @@ export function createWebhookEndpointRoutes() {
         targetId: c.req.valid("param").endpointId,
         targetKind: "webhook_endpoint",
       });
-      return c.json({ secret: result.value.secret }, 200);
+      return c.json(
+        {
+          secret: result.value.secret,
+          previousSecretExpiresAt: result.value.previousSecretExpiresAt,
+        },
+        200,
+      );
     })
     .post("/:endpointId/test", validateParams, async (c) => {
       if (!hasCapability(c.var.auth.membership.role, WRITE_CAPABILITY)) {
@@ -217,5 +248,20 @@ export function createWebhookEndpointRoutes() {
         return webhookEndpointErrorResponse(c, result.error);
       }
       return c.json({ webhookDeliveries: result.value }, 200);
+    })
+    .post("/:endpointId/deliveries/:deliveryId/redeliver", validateDeliveryParams, async (c) => {
+      if (!hasCapability(c.var.auth.membership.role, WRITE_CAPABILITY)) {
+        return forbiddenResponse(c);
+      }
+      const { endpointId, deliveryId } = c.req.valid("param");
+      const result = await redeliverWebhookDelivery({
+        organizationId: c.var.auth.organization.localOrganizationId,
+        endpointId,
+        deliveryId,
+      });
+      if (isErr(result)) {
+        return webhookEndpointErrorResponse(c, result.error);
+      }
+      return c.json({ webhookDelivery: result.value }, 202);
     });
 }

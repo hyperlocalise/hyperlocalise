@@ -181,6 +181,7 @@ func newHandlerWithOutbound(auth authenticator, store resourceStore, outbound ou
 	mux.HandleFunc("/v1/webhook-endpoints/{endpointId}", s.webhookEndpoint)
 	mux.HandleFunc("/v1/webhook-endpoints/{endpointId}/rotate-secret", s.rotateWebhookSecret)
 	mux.HandleFunc("/v1/webhook-endpoints/{endpointId}/deliveries", s.webhookDeliveries)
+	mux.HandleFunc("/v1/webhook-endpoints/{endpointId}/deliveries/{deliveryId}/redeliver", s.redeliverWebhookDelivery)
 	mux.HandleFunc("/v1/project-templates", s.projectTemplates)
 	mux.HandleFunc("/v1/project-templates/{templateId}", s.projectTemplate)
 	mux.HandleFunc("/v1/custom-fields", s.customFields)

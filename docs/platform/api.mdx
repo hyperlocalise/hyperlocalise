@@ -209,7 +209,7 @@ Refusals:
 | 500 | `file_build_failed`, `upload_failed` | Try again |
 | 503 | `file_check_unavailable` | The built file could not be read back to check it. Nothing was sent; try again |
 
-To send a file once its translation is finished, listen for the job-change [webhook](/platform/developers/webhooks) on its review job (`job.status_changed` to `succeeded`), then send the file under the path it was uploaded with. A finished review job does not mean every string is approved: if some are not, the send is refused with `translations_not_approved`, and can be sent again once they are.
+To send a file once its translation is finished, listen for the `file.approved` [webhook](/platform/developers/webhooks#content-events), which is sent once every string of the file is approved in a language, then send the file under the path it was uploaded with. Listening for the review job (`job.status_changed` to `succeeded`) also works, but a finished review job does not mean every string is approved: if some are not, the send is refused with `translations_not_approved`, and can be sent again once they are.
 
 ## Jobs
 

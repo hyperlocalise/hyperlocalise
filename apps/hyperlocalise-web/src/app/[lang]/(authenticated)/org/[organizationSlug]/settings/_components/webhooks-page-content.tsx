@@ -43,14 +43,13 @@ import {
 } from "@/components/ui/select";
 import { TypographyP } from "@/components/ui/typography";
 import { apiClient } from "@/lib/api-client-instance";
-import {
-  JOB_CHANGE_EVENT_TYPES,
-  type JobChangeEventType,
-} from "@/lib/job-change-events/job-change-events-contract";
+import { CONTENT_CHANGE_EVENT_TYPES } from "@/lib/content-change-events/content-change-events-contract";
+import { JOB_CHANGE_EVENT_TYPES } from "@/lib/job-change-events/job-change-events-contract";
 import type {
   WebhookDeliverySummary,
   WebhookEndpointSummary,
 } from "@/lib/outbound-webhooks/webhook-endpoints";
+import type { WebhookEventType } from "@/lib/outbound-webhooks/webhook-event-types";
 
 import { SettingsPageBody, SettingsPageHeader } from "./settings-page-chrome";
 import { webhooksPageContentMessages as messages } from "./webhooks-page-content.messages";
@@ -82,13 +81,25 @@ function useWebhookProjects(organizationSlug: string) {
   });
 }
 
-const EVENT_LABELS: Record<JobChangeEventType, MessageDescriptor> = {
+const EVENT_LABELS: Record<WebhookEventType, MessageDescriptor> = {
   "job.created": messages.eventCreated,
   "job.status_changed": messages.eventStatusChanged,
   "job.assignee_changed": messages.eventAssigneeChanged,
   "job.due_date_changed": messages.eventDueDateChanged,
   "job.details_changed": messages.eventDetailsChanged,
+  "source_file.uploaded": messages.eventSourceFileUploaded,
+  "string.added": messages.eventStringAdded,
+  "string.updated": messages.eventStringUpdated,
+  "string.deleted": messages.eventStringDeleted,
+  "translation.updated": messages.eventTranslationUpdated,
+  "translation.approved": messages.eventTranslationApproved,
+  "file.translated": messages.eventFileTranslated,
+  "file.approved": messages.eventFileApproved,
+  "project.translated": messages.eventProjectTranslated,
+  "project.approved": messages.eventProjectApproved,
 };
+
+type RevealedSecret = { secret: string; previousSecretExpiresAt: string | null };
 
 const DELIVERY_STATUS_LABELS: Record<WebhookDeliverySummary["status"], MessageDescriptor> = {
   succeeded: messages.deliverySucceeded,
@@ -104,7 +115,7 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
   const intl = useIntl();
   const queryClient = useQueryClient();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [revealedSecret, setRevealedSecret] = useState<string | null>(null);
+  const [revealedSecret, setRevealedSecret] = useState<RevealedSecret | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const api = endpointsApi();
@@ -172,15 +183,20 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
 
   const rotateSecret = useMutation({
     mutationFn: async (endpointId: string) => {
+      // No grace period given: the old secret keeps signing for the default day.
       const response = await api[":endpointId"]["rotate-secret"].$post({
         param: { ...param, endpointId },
+        json: {},
       });
       if (!response.ok) {
         throw new Error(intl.formatMessage(messages.actionFailed));
       }
-      return (await response.json()).secret;
+      return await response.json();
     },
-    onSuccess: (secret) => setRevealedSecret(secret),
+    onSuccess: async (rotated) => {
+      setRevealedSecret(rotated);
+      await invalidate();
+    },
     onError: (error) => toast.error(error.message),
   });
 
@@ -252,6 +268,19 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
                         {endpoint.projectId ? (
                           <Badge variant="outline">
                             {projectNameById.get(endpoint.projectId) ?? endpoint.projectId}
+                          </Badge>
+                        ) : null}
+                        {endpoint.previousSecretExpiresAt ? (
+                          <Badge variant="outline">
+                            <FormattedMessage
+                              {...messages.previousSecretActive}
+                              values={{
+                                date: intl.formatDate(endpoint.previousSecretExpiresAt, {
+                                  dateStyle: "medium",
+                                  timeStyle: "short",
+                                }),
+                              }}
+                            />
                           </Badge>
                         ) : null}
                         {endpoint.eventTypes.length === 0 ? (
@@ -346,12 +375,12 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
         onOpenChange={setIsCreateOpen}
         onCreated={async (secret) => {
           setIsCreateOpen(false);
-          setRevealedSecret(secret);
+          setRevealedSecret({ secret, previousSecretExpiresAt: null });
           await invalidate();
         }}
       />
 
-      <SecretDialog secret={revealedSecret} onClose={() => setRevealedSecret(null)} />
+      <SecretDialog revealed={revealedSecret} onClose={() => setRevealedSecret(null)} />
 
       <Dialog open={deletingId !== null} onOpenChange={(open) => !open && setDeletingId(null)}>
         <DialogContent className="sm:max-w-md">
@@ -412,6 +441,24 @@ function EndpointDeliveries({
   endpointId: string;
 }) {
   const intl = useIntl();
+  const queryClient = useQueryClient();
+  const redeliver = useMutation({
+    mutationFn: async (deliveryId: string) => {
+      const response = await endpointsApi()[":endpointId"].deliveries[
+        ":deliveryId"
+      ].redeliver.$post({ param: { organizationSlug, endpointId, deliveryId } });
+      if (!response.ok) {
+        throw new Error(intl.formatMessage(messages.actionFailed));
+      }
+    },
+    onSuccess: async () => {
+      toast.success(intl.formatMessage(messages.redeliverQueued));
+      await queryClient.invalidateQueries({
+        queryKey: deliveriesQueryKey(organizationSlug, endpointId),
+      });
+    },
+    onError: (error) => toast.error(error.message),
+  });
   const deliveriesQuery = useQuery({
     queryKey: deliveriesQueryKey(organizationSlug, endpointId),
     queryFn: async () => {
@@ -467,6 +514,17 @@ function EndpointDeliveries({
           <span className="text-muted-foreground">
             {intl.formatDate(delivery.createdAt, { dateStyle: "medium", timeStyle: "short" })}
           </span>
+          {delivery.status !== "pending" && delivery.eventId !== null ? (
+            <Button
+              type="button"
+              size="xs"
+              variant="ghost"
+              disabled={redeliver.isPending}
+              onClick={() => redeliver.mutate(delivery.id)}
+            >
+              <FormattedMessage {...messages.redeliver} />
+            </Button>
+          ) : null}
         </li>
       ))}
     </ul>
@@ -490,7 +548,7 @@ function CreateEndpointDialog({
   const [url, setUrl] = useState("");
   const [description, setDescription] = useState("");
   const [projectId, setProjectId] = useState(ALL_PROJECTS_VALUE);
-  const [eventTypes, setEventTypes] = useState<JobChangeEventType[]>([]);
+  const [eventTypes, setEventTypes] = useState<WebhookEventType[]>([]);
   const projectItems = [
     { value: ALL_PROJECTS_VALUE, label: intl.formatMessage(messages.allProjects) },
     ...projects.map((project) => ({ value: project.id, label: project.name })),
@@ -597,29 +655,19 @@ function CreateEndpointDialog({
               </SelectContent>
             </Select>
           </Field>
-          <div className="grid gap-2">
-            <Label>
-              <FormattedMessage {...messages.eventsLabel} />
-            </Label>
-            {JOB_CHANGE_EVENT_TYPES.map((eventType) => (
-              <div key={eventType} className="flex items-center gap-2">
-                <Checkbox
-                  id={`webhook-event-${eventType}`}
-                  checked={eventTypes.includes(eventType)}
-                  onCheckedChange={(checked) =>
-                    setEventTypes((current) =>
-                      checked === true
-                        ? [...new Set([...current, eventType])]
-                        : current.filter((entry) => entry !== eventType),
-                    )
-                  }
-                />
-                <Label htmlFor={`webhook-event-${eventType}`}>
-                  <FormattedMessage {...EVENT_LABELS[eventType]} />
-                </Label>
-              </div>
-            ))}
-          </div>
+          <EventTypeCheckboxes
+            label={messages.eventsLabel}
+            types={JOB_CHANGE_EVENT_TYPES}
+            selected={eventTypes}
+            onChange={setEventTypes}
+          />
+          <EventTypeCheckboxes
+            label={messages.contentEventsLabel}
+            hint={messages.contentEventsHint}
+            types={CONTENT_CHANGE_EVENT_TYPES}
+            selected={eventTypes}
+            onChange={setEventTypes}
+          />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               <FormattedMessage {...messages.cancel} />
@@ -637,8 +685,60 @@ function CreateEndpointDialog({
   );
 }
 
-function SecretDialog({ secret, onClose }: { secret: string | null; onClose: () => void }) {
+function EventTypeCheckboxes({
+  label,
+  hint,
+  types,
+  selected,
+  onChange,
+}: {
+  label: MessageDescriptor;
+  hint?: MessageDescriptor;
+  types: readonly WebhookEventType[];
+  selected: WebhookEventType[];
+  onChange: (update: (current: WebhookEventType[]) => WebhookEventType[]) => void;
+}) {
+  return (
+    <div className="grid gap-2">
+      <Label>
+        <FormattedMessage {...label} />
+      </Label>
+      {hint ? (
+        <TypographyP size="small" tone="subtle">
+          <FormattedMessage {...hint} />
+        </TypographyP>
+      ) : null}
+      {types.map((eventType) => (
+        <div key={eventType} className="flex items-center gap-2">
+          <Checkbox
+            id={`webhook-event-${eventType}`}
+            checked={selected.includes(eventType)}
+            onCheckedChange={(checked) =>
+              onChange((current) =>
+                checked === true
+                  ? [...new Set([...current, eventType])]
+                  : current.filter((entry) => entry !== eventType),
+              )
+            }
+          />
+          <Label htmlFor={`webhook-event-${eventType}`}>
+            <FormattedMessage {...EVENT_LABELS[eventType]} />
+          </Label>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function SecretDialog({
+  revealed,
+  onClose,
+}: {
+  revealed: RevealedSecret | null;
+  onClose: () => void;
+}) {
   const intl = useIntl();
+  const secret = revealed?.secret ?? null;
   const [copied, setCopied] = useState(false);
 
   function handleCopy(value: string) {
@@ -670,6 +770,19 @@ function SecretDialog({ secret, onClose }: { secret: string | null; onClose: () 
             <FormattedMessage {...messages.secretDialogDescription} />
           </DialogDescription>
         </DialogHeader>
+        {revealed?.previousSecretExpiresAt ? (
+          <TypographyP size="small" tone="subtle">
+            <FormattedMessage
+              {...messages.previousSecretValidUntil}
+              values={{
+                date: intl.formatDate(revealed.previousSecretExpiresAt, {
+                  dateStyle: "medium",
+                  timeStyle: "short",
+                }),
+              }}
+            />
+          </TypographyP>
+        ) : null}
         {secret ? (
           <div className="relative">
             <Input readOnly value={secret} className="pr-24 font-mono text-sm" />
