@@ -1722,6 +1722,9 @@ paths:
         in: query
         required: true
         schema: { type: string, minLength: 1, maxLength: 32 }
+        description: >-
+          One of the project's target locales. Matched case-insensitively (`pt-br` and `pt_BR` find
+          `pt-BR`); any other locale returns `400 locale_not_in_project`.
     get:
       operationId: downloadTranslations
       tags: [Translations]
@@ -4164,9 +4167,25 @@ components:
           type: [string, "null"]
           format: uuid
           description: Job template that new projects preselect when creating jobs. Must be an active job template of the workspace. Copied to each new project.
+        qaCheckPolicy:
+          type: [object, "null"]
+          additionalProperties: true
+          description: >-
+            QA check policy copied to each new project: every QA check type with `enabled` and
+            `severity` (`error` or `warning`), as on the project's QA settings. `null` keeps the
+            project default. An invalid policy returns a `400` field error.
+        qaScoringPolicy:
+          type: [object, "null"]
+          additionalProperties: true
+          description: QA (MQM) scoring policy copied to each new project. `null` keeps the project default.
+        placeholderPatterns:
+          type: array
+          maxItems: 20
+          description: Custom placeholder regular expressions (RE2, at most 200 characters, must not match empty text) copied to each new project.
+          items: { type: string, maxLength: 200 }
     ProjectTemplate:
       type: object
-      required: [id, name, description, sourceLocale, targetLocales, projectDescription, translationContext, teamId, automaticallyGroupIdenticalStrings, sourceTextEditable, approvedTranslationsOnSourceChange, pretranslation, memoryIds, glossaryIds, defaultJobTemplateId, createdAt, updatedAt]
+      required: [id, name, description, sourceLocale, targetLocales, projectDescription, translationContext, teamId, automaticallyGroupIdenticalStrings, sourceTextEditable, approvedTranslationsOnSourceChange, pretranslation, memoryIds, glossaryIds, defaultJobTemplateId, qaCheckPolicy, qaScoringPolicy, placeholderPatterns, createdAt, updatedAt]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
@@ -4183,6 +4202,9 @@ components:
         memoryIds: { type: array, items: { type: string, format: uuid } }
         glossaryIds: { type: array, items: { type: string, format: uuid } }
         defaultJobTemplateId: { type: [string, "null"], format: uuid }
+        qaCheckPolicy: { type: [object, "null"], additionalProperties: true }
+        qaScoringPolicy: { type: [object, "null"], additionalProperties: true }
+        placeholderPatterns: { type: array, items: { type: string } }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
     ProjectTemplateResponse:

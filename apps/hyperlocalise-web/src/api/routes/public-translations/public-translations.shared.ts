@@ -16,6 +16,14 @@ export function invalidTranslationPayloadResponse(c: JsonContext) {
   return badRequestResponse(c, "invalid_translation_payload");
 }
 
+export function localeNotInProjectResponse(c: JsonContext) {
+  return badRequestResponse(
+    c,
+    "locale_not_in_project",
+    "The locale is not one of the project's target locales.",
+  );
+}
+
 export function projectNotFoundResponse(c: JsonContext) {
   return notFoundResponse(c, "project_not_found");
 }

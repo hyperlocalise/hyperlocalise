@@ -269,7 +269,7 @@ export async function pruneJobChangeEvents(now = new Date()): Promise<{
 }
 
 export type JobChangeEventPumpResult = {
-  /** Waiting tasks opened because the job they come after was marked done or cancelled. */
+  /** Waiting tasks opened because the job they come after was marked done. */
   openedTasks: number;
   events: DispatchJobChangeEventsResult;
   webhooks: DeliverDueWebhooksResult;

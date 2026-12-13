@@ -80,6 +80,10 @@ import {
 } from "@/lib/projects/jobs/task-audience";
 import { markTaskDone } from "@/lib/projects/jobs/mark-task-done";
 import { taskStepOfJob } from "@/lib/projects/jobs/person-task";
+import {
+  refuseTaskSharingStrings,
+  StringsInActiveTaskFailure,
+} from "@/lib/projects/jobs/task-overlap";
 import { statusForTaskAfter } from "@/lib/projects/jobs/waiting-task";
 import { restartTaskAnalysis } from "@/lib/reporting/task-analysis-restart";
 import { startTaskAnalysis } from "@/lib/reporting/task-analysis-start";
@@ -731,6 +735,16 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
               if (isErr(linked)) {
                 throw new KeyJobSelectionFailure(linked.error);
               }
+            }
+            // One unfinished task per string, step and language (`task-overlap.ts`).
+            if (isPersonTask) {
+              await refuseTaskSharingStrings(tx, {
+                organizationId,
+                projectId: payload.projectId,
+                jobId,
+              });
+            }
+            if (payload.type === "keys") {
               return [{ ...createdJob, type: details.type, repositorySourceFileId: null }];
             }
             const repositorySourceFileId = sourceFileVersion?.repositorySourceFileId ?? null;
@@ -770,6 +784,10 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
               "after_job_not_found",
               "after must be a job in the same project",
             );
+          }
+          if (error instanceof StringsInActiveTaskFailure) {
+            const failure = error.toError();
+            return conflictResponse(c, failure.code, failure.message, failure.details);
           }
           if (error instanceof PublicJobIdempotencyConflictError && idempotency) {
             const earlier = await findIdempotentPublicJob(organizationId, idempotency);

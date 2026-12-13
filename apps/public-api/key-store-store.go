@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/keymeta"
+	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -177,12 +178,26 @@ func (s *postgresStore) reviewTranslations(ctx context.Context, actor principal,
 				return err
 			}
 		}
+		var approvedIDs []string
+		if change == reviewApprove {
+			rows, err := tx.Query(ctx, `SELECT t.id::text FROM project_translations t WHERE `+match,
+				actor.OrganizationID, scope.ID, keyIDs, resolved, excluded)
+			if err != nil {
+				return fmt.Errorf("list approved translations: %w", err)
+			}
+			if approvedIDs, err = pgx.CollectRows(rows, pgx.RowTo[string]); err != nil {
+				return fmt.Errorf("read approved translations: %w", err)
+			}
+		}
 		count, err := moveTranslations(ctx, tx, match, set,
 			actor.OrganizationID, scope.ID, keyIDs, resolved, excluded, actor.UserID)
 		if err != nil {
 			return fmt.Errorf("review translations: %w", err)
 		}
 		moved = int(count)
+		// Approved text goes into the project's writable memories; a memory failure never fails
+		// the review.
+		projectmemory.WriteApprovedTranslationsBestEffort(ctx, tx, actor.OrganizationID, scope.ID, approvedIDs)
 		return nil
 	})
 	return moved, err

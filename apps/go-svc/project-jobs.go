@@ -752,8 +752,8 @@ func (api *projectAPI) orgJobAssignableOwnersHandler(r *http.Request, actor proj
 	var assignmentMode string
 	err := api.pool.QueryRow(r.Context(), `
         select j.project_id, j.assignment_mode::text,
-            (j.kind = 'proofread' and e.job_id is null and coalesce(j.input_payload->>'sourceFileId', '') <> ''
-                and (j.status = 'waiting_for_review' or (j.status = 'queued' and j.after_job_id is not null)))
+            (`+taskaudience.FileTaskStepSQL(true)+` and e.job_id is null
+                and coalesce(j.input_payload->>'sourceFileId', '') <> '')
         from jobs j
         left join external_job_details e on e.job_id = j.id
         where `+overviewJobsVisibleSQL()+` and j.id = $4

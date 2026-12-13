@@ -137,6 +137,7 @@ const attachedProjectsFixture: MemoryProjectRecord[] = [
     projectId: "project-marketing",
     projectName: "Marketing Site",
     priority: 0,
+    writable: true,
     sourceLocale: "en-US",
     targetLocales: ["fr-FR"],
   },

@@ -291,7 +291,7 @@ A key job's `201` response has `"type": "keys"` and `"status": "waiting_for_revi
 
 Add `step` to a file job's `fileInput` to make a task for a person on that file instead of AI work: `post_edit` or `proofread`. It runs no AI translation and uses no AI credit. Set who does it and by when with `ownerEmail` and `dueAt`. Left without a `title`, the task is named after its step and file, for example "Post-edit: guide.docx".
 
-Add `after` with the ID of an earlier job in the same project to make the task wait for it. A waiting task has status `queued`, can't be completed, and opens (`waiting_for_review`) when the earlier job is marked done or cancelled, usually within a minute. That sends a `job.status_changed` [webhook](/platform/developers/webhooks) for the task. If the earlier job is already done or cancelled, the task starts open. What a task comes after is set when it is created and can't be changed.
+Add `after` with the ID of an earlier job in the same project to make the task wait for it. A waiting task has status `queued`, can't be completed, and opens (`waiting_for_review`) when the earlier job is marked done, usually within a minute. That sends a `job.status_changed` [webhook](/platform/developers/webhooks) for the task. If the earlier job is already done, the task starts open. If the earlier job is cancelled or fails, the task keeps waiting. What a task comes after is set when it is created and can't be changed.
 
 To set up a file's steps in one go, create the post-edit task, then the proofread task with `after` set to the first task's ID:
 
@@ -392,7 +392,7 @@ curl --fail-with-body "https://hyperlocalise.com/api/v1/jobs" \
 |---|---|---|
 | 400 | `invalid_job_payload` | Body does not match the schema, including a `dueAt` without an offset or a field the schema does not define (`details.unknownFields`) |
 | 400 | `owner_not_found` | `ownerEmail` is not a workspace member |
-| 400 | `vendor_owner_not_allowed` | `ownerEmail` is a vendor and the job is not a post-edit or proofread task on a file |
+| 400 | `vendor_owner_not_allowed` | `ownerEmail` is a vendor and the job is not a translate, post-edit or proofread task on a file |
 | 400 | `invalid_job_assignees` | `assignees` with `ownerEmail`, on a job that is not a file task with a step, or `assignment` without `assignees` |
 | 400 | `invalid_task_audience` | A `teamId` is not a team of the workspace |
 | 400 | `invalid_idempotency_key` | Empty, too long, or not printable ASCII |
@@ -400,6 +400,7 @@ curl --fail-with-body "https://hyperlocalise.com/api/v1/jobs" \
 | 400 | `no_strings_matched` | A key job's selection matches no visible string |
 | 400 | `too_many_strings` | A key job's selection matches more than 5,000 strings |
 | 409 | `project_not_native` | A key job names an external TMS project |
+| 409 | `strings_in_active_task` | A task for people would hold strings that another unfinished task of the same step and target language in the project holds. `details.jobIds` names those tasks. Finish or cancel them first |
 | 400 | `after_job_not_found` | `after` names no job in the same project |
 | 400 | `assignee_same_as_previous_review` | `ownerEmail` owns an earlier job that `differentReviewer` rules out |
 | 503 | `job_queue_unavailable` | The job was created but not enqueued. Retry with the same key |
@@ -588,7 +589,7 @@ curl --fail-with-body "https://public-api.hyperlocalise.com/v1/jobs/$JOB_ID/anal
 
 ## Job templates
 
-A [job template](/platform/translation/job-templates) is a saved chain of post-edit and proofread steps. Applying one makes a chain of tasks for each file and language, all in one call.
+A [job template](/platform/translation/job-templates) is a saved chain of translate, post-edit and proofread steps. Applying one makes a chain of tasks for each file and language, all in one call.
 
 ### List and read templates
 
@@ -865,6 +866,8 @@ These reconstruct current project state. They do not require a job id. That is w
 Permission: `files:read`
 
 Returns the translated file bytes for that source path and target locale.
+
+`locale` must be one of the project's target locales. It is matched case-insensitively, so `pt-br` and `pt_BR` find `pt-BR`. Any other locale returns `400 locale_not_in_project` instead of a file with the source text.
 
 Every file comes back in its own format. JSON, ARB, YAML, PO, XLIFF and other string files are written into the source file, keeping its nesting and key order; strings without a translation keep their source text. A file that cannot be written that way (for example, its source file was never uploaded) returns `422 translation_file_unavailable`. Documents, images and videos return their saved translation, or `404 file_variant_not_found` when none is saved. `hl sync pull` writes the file as it comes; update the CLI, since older versions expect flat JSON for string files.
 

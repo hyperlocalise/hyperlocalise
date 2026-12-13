@@ -11,6 +11,9 @@ type syncCommonOptions struct {
 	locales    []string
 	dryRun     bool
 	output     string
+	// allowMissing lets a pull succeed when the platform has no file for a source and locale
+	// (HL-1150). Without it a missing file fails the run, so CI does not ship stale targets.
+	allowMissing bool
 }
 
 func defaultSyncCommonOptions() syncCommonOptions {

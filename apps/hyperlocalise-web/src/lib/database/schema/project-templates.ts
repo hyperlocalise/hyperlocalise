@@ -105,6 +105,19 @@ export const projectTemplates = pgTable(
     pretranslationStrictTerminology: boolean("pretranslation_strict_terminology")
       .notNull()
       .default(false),
+    /**
+     * QA checks copied to each new project (HL-1167). Null keeps the project default policy.
+     * See `lib/qa/qa-policy.ts`.
+     */
+    qaCheckPolicy: jsonb("qa_check_policy").$type<import("@/lib/qa/qa-policy").QaCheckPolicy>(),
+    /** QA scoring copied to each new project. Null keeps the project default. */
+    qaScoringPolicy:
+      jsonb("qa_scoring_policy").$type<import("@/lib/qa/qa-scoring").QaScoringPolicy>(),
+    /** Custom placeholder patterns copied to each new project, as on `projects.placeholder_patterns`. */
+    placeholderPatterns: jsonb("placeholder_patterns")
+      .$type<string[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()

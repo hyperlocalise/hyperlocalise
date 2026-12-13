@@ -17,6 +17,7 @@ import { db, schema } from "@/lib/database/client";
 import {
   ensureDefaultNativeProjectMemoryForProject,
   listAttachedProjectMemoryIds,
+  listWritableProjectMemoryIds,
 } from "@/lib/memory/ensure-default-native-project-memory";
 import { incrementMemoryEntryVersionSql } from "@/lib/memory/memory-entry-lifecycle";
 import {
@@ -445,8 +446,14 @@ export class FileTranslationMemoryStore {
       return;
     }
 
-    let memoryIds = await listAttachedProjectMemoryIds(input.projectId);
+    // Drafts go only into the memories the project writes to, so they do not land in a shared
+    // memory it only reads. A project with no memory at all gets its own writable one.
+    let memoryIds = await listWritableProjectMemoryIds(input.projectId);
     if (memoryIds.length === 0) {
+      const attachedMemoryIds = await listAttachedProjectMemoryIds(input.projectId);
+      if (attachedMemoryIds.length > 0) {
+        return;
+      }
       memoryIds = await ensureDefaultNativeProjectMemoryForProject(input.projectId);
     }
     const memoryQuery = db.select().from(schema.memories);

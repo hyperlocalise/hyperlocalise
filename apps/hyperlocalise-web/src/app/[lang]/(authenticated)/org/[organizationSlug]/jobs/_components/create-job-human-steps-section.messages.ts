@@ -41,6 +41,13 @@ export const createJobHumanStepsSectionMessages = defineMessages({
     id: "WPizZij5sX",
     description: "Hint in the create-job dialog when the chosen job template starts with AI",
   },
+  translateHeadHint: {
+    defaultMessage:
+      "This template starts with a person translating, so it makes no AI job. The title, task type and assignees above aren't used.",
+    id: "Y/AZWpRWfT",
+    description:
+      "Hint in the create-job dialog when the chosen job template starts with a translate step for a person",
+  },
   afterJobHint: {
     defaultMessage: "The steps come after this job, one chain per file and language.",
     id: "dUolGcdypW",
@@ -50,6 +57,11 @@ export const createJobHumanStepsSectionMessages = defineMessages({
     defaultMessage: "Who does {step}",
     id: "IvUXfyij/l",
     description: "Label of the assignment for a job template step chosen when the job is created",
+  },
+  stepTranslate: {
+    defaultMessage: "Translate",
+    id: "JcRQeiE7XA",
+    description: "Name of a translate step of a job template in the create-job dialog",
   },
   stepPostEdit: {
     defaultMessage: "Post-edit",

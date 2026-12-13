@@ -61,14 +61,16 @@ function typeMessage(type: string): MessageDescriptor | null {
       return messages.dueSoon;
     case "job_overdue":
       return messages.overdue;
+    case "job_cancelled":
+      return messages.cancelled;
     default:
       return null;
   }
 }
 
 /**
- * Task updates for a vendor, who has no Inbox: tasks given to them, opened, ready for review, due soon
- * or overdue. Each opens the task's page.
+ * Task updates for a vendor, who has no Inbox: tasks given to them, opened, ready for review, due soon,
+ * overdue or cancelled. Each opens the task's page.
  */
 export function VendorTaskNotificationsMenu({ organizationSlug }: { organizationSlug: string }) {
   const intl = useIntl();

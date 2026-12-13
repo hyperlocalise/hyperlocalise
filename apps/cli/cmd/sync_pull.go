@@ -69,6 +69,7 @@ func newSyncPullCmd() *cobra.Command {
 
 	addSyncCommonFlags(cmd, &o)
 	cmd.Flags().BoolVar(&failOnConflict, "fail-on-conflict", failOnConflict, "exit non-zero when the TMS sync report contains conflicts")
+	cmd.Flags().BoolVar(&o.allowMissing, "allow-missing", o.allowMissing, "succeed when Hyperlocalise has no translated file for a source and locale (native sync only); by default a missing file fails the pull")
 	cmd.Flags().BoolVar(&applyCuratedOverDraft, "apply-curated-over-draft", applyCuratedOverDraft, "allow remote curated values to replace local LLM drafts (TMS adapters only)")
 	return cmd
 }

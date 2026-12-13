@@ -108,6 +108,27 @@ describe("job template form", () => {
     });
   });
 
+  it("takes a translate step only first, in a template that does not start with AI", () => {
+    const values = createJobTemplatePreset("blank", "TP");
+    const translate = newStepDraft("translate", []);
+    expect(translate.id).toBe("tr");
+    values.steps = [translate, newStepDraft("proofread", [translate])];
+    const saved = toJobTemplateBody(values);
+    expect(saved.ok && saved.body.steps.map((step) => step.step)).toEqual([
+      "translate",
+      "proofread",
+    ]);
+
+    expect(toJobTemplateBody({ ...values, startWithAi: true })).toEqual({
+      ok: false,
+      errors: { steps: "translate_order" },
+    });
+    expect(toJobTemplateBody({ ...values, steps: [...values.steps].reverse() })).toEqual({
+      ok: false,
+      errors: { steps: "translate_order" },
+    });
+  });
+
   it("asks for at least one step", () => {
     const values = createJobTemplatePreset("blank", "Empty");
     values.steps = [];

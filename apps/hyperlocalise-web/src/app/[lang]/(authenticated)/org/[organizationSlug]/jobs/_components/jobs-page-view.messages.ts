@@ -15,6 +15,8 @@
 import type { MessageDescriptor } from "react-intl";
 import { defineMessages } from "react-intl";
 
+import { taskStepOfJob } from "@/lib/projects/jobs/person-task";
+
 type JobStatus = "queued" | "running" | "succeeded" | "failed" | "waiting_for_review" | "cancelled";
 
 type JobsStatusFilter = "all" | JobStatus;
@@ -49,6 +51,30 @@ export const jobsPageViewMessages = defineMessages({
     defaultMessage: "Cancelled",
     id: "7AiYKudhqp",
     description: "Job status label for cancelled jobs",
+  },
+  statusTaskWaiting: {
+    defaultMessage: "Waiting",
+    id: "L4rp8G7dxc",
+    description:
+      "Status of a translate, post-edit or proofread task for a person that waits for the step before it",
+  },
+  statusTaskOpen: {
+    defaultMessage: "Open",
+    id: "GDTi0Zg8OS",
+    description:
+      "Status of a translate, post-edit or proofread task for a person that is ready and that nobody holds yet",
+  },
+  statusTaskToDo: {
+    defaultMessage: "To do",
+    id: "dxVk8kpdTj",
+    description:
+      "Status of a translate, post-edit or proofread task for a person that is ready and given to someone",
+  },
+  statusTaskDone: {
+    defaultMessage: "Done",
+    id: "poV20LgDTX",
+    description:
+      "Status of a translate, post-edit or proofread task for a person that was marked done",
   },
   statusFilterAll: {
     defaultMessage: "All status",
@@ -323,6 +349,44 @@ const jobStatusMessages = {
 
 export function getJobStatusMessage(status: JobStatus): MessageDescriptor {
   return jobStatusMessages[status];
+}
+
+/** What a job's status label needs to know to tell a task for people from an AI job. */
+export type JobStatusDisplayInput = {
+  status: JobStatus;
+  kind: string;
+  assigneeType?: string | null;
+  inputPayload?: unknown;
+  ownerUserId?: string | null;
+  /** A job mirrored from a provider keeps the provider's job statuses. */
+  externalProviderKind?: string | null;
+};
+
+const personTaskStatusMessages = {
+  queued: jobsPageViewMessages.statusTaskWaiting,
+  running: jobsPageViewMessages.statusRunning,
+  succeeded: jobsPageViewMessages.statusTaskDone,
+  failed: jobsPageViewMessages.statusFailed,
+  waiting_for_review: jobsPageViewMessages.statusTaskOpen,
+  cancelled: jobsPageViewMessages.statusCancelled,
+} as const satisfies Record<JobStatus, MessageDescriptor>;
+
+/**
+ * The status label for one job. A translate, post-edit or proofread task for a person is stored
+ * with the AI job statuses, which read wrong for people's work, so it gets its own: Waiting (for
+ * the step before it), Open (ready, nobody holds it), To do (ready and given to someone), Done
+ * and Cancelled. Nothing records that a person started work, so there is no "In progress".
+ * Every other job keeps `getJobStatusMessage`. Display only: filters and groups still use the
+ * stored status.
+ */
+export function getJobDisplayStatusMessage(job: JobStatusDisplayInput): MessageDescriptor {
+  if (job.externalProviderKind || taskStepOfJob(job) === null) {
+    return getJobStatusMessage(job.status);
+  }
+  if (job.status === "waiting_for_review" && job.ownerUserId) {
+    return jobsPageViewMessages.statusTaskToDo;
+  }
+  return personTaskStatusMessages[job.status];
 }
 
 export function getJobsStatusFilterMessage(status: JobsStatusFilter): MessageDescriptor {

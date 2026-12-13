@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
+	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
 	"github.com/hyperlocalise/hyperlocalise/internal/translationorigin"
 	"github.com/jackc/pgx/v5"
 )
@@ -434,6 +435,7 @@ func (api *editorCatAPI) saveTranslation(r *http.Request, actor editorCatActor, 
 	skippedApproved := false
 	savedIDs := make([]string, 0, len(keyIDs))
 	savedPaths := make([]string, 0, len(keyIDs))
+	approvedTranslationIDs := []string{}
 	for _, occurrenceID := range keyIDs {
 		if lockedIDs[canonicalEditorCatID(occurrenceID)] {
 			continue
@@ -555,6 +557,9 @@ func (api *editorCatAPI) saveTranslation(r *http.Request, actor editorCatActor, 
 			payload["operationMemberIds"] = keyIDs
 		}
 		insertEditorCatActivity(r.Context(), tx, actor, "string_segment_translation_updated", occurrenceID, payload)
+		if savedStatus == "approved" {
+			approvedTranslationIDs = append(approvedTranslationIDs, id)
+		}
 		savedIDs = append(savedIDs, occurrenceID)
 		savedPaths = append(savedPaths, occurrencePath)
 		if occurrenceID == keyID || saved.ExternalTranslationID == nil {
@@ -573,6 +578,9 @@ func (api *editorCatAPI) saveTranslation(r *http.Request, actor editorCatActor, 
 		}
 		return nil, 0, editorCatFailure(409, "cat_segment_locked", "Segment is locked")
 	}
+	// Approved text goes into the project's writable memories with the approval; a memory
+	// failure is logged and never fails the save.
+	projectmemory.WriteApprovedTranslationsBestEffort(r.Context(), tx, actor.organizationID, project.ID, approvedTranslationIDs)
 	if err = tx.Commit(r.Context()); err != nil {
 		return nil, 0, err
 	}
@@ -682,6 +690,9 @@ func (api *editorCatAPI) updateTranslationStatus(r *http.Request, actor editorCa
 		})),
 	}); err != nil {
 		return nil, 0, err
+	}
+	if status == "approved" {
+		projectmemory.WriteApprovedTranslationsBestEffort(r.Context(), tx, actor.organizationID, project.ID, []string{id})
 	}
 	if err = tx.Commit(r.Context()); err != nil {
 		return nil, 0, err

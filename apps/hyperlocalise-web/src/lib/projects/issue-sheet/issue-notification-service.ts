@@ -537,6 +537,8 @@ export class IssueNotificationService extends ProjectServiceBase {
       | "job_opened"
       | "job_available"
       | "job_unclaimed"
+      | "job_completed"
+      | "job_cancelled"
       | "job_due_soon"
       | "job_overdue"
     >;

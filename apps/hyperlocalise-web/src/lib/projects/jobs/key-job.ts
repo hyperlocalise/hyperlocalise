@@ -36,6 +36,13 @@ import {
 } from "@/lib/projects/branches/project-branch-name";
 import { startTaskAnalysis } from "@/lib/reporting/task-analysis-start";
 
+import { taskStepOfJob } from "./person-task";
+import {
+  refuseTaskSharingStrings,
+  StringsInActiveTaskFailure,
+  type StringsInActiveTaskError,
+} from "./task-overlap";
+
 export type KeyJobSelectionError = {
   code: "no_strings_matched" | "too_many_strings" | "mixed_branches";
 };
@@ -273,7 +280,8 @@ async function keyJobStringsBranch(tx: DatabaseTransaction, jobId: string, input
 
 export type AddKeyJobStringsError =
   | KeyJobSelectionError
-  | { code: "job_not_found" | "not_key_job" | "job_not_open" };
+  | { code: "job_not_found" | "not_key_job" | "job_not_open" }
+  | StringsInActiveTaskError;
 
 /**
  * Adds visible strings in the files of the job's project to an open key job, returning how
@@ -292,6 +300,8 @@ export async function addKeyJobStrings(input: {
       const [job] = await tx
         .select({
           status: schema.jobs.status,
+          kind: schema.jobs.kind,
+          assigneeType: schema.jobs.assigneeType,
           type: schema.translationJobDetails.type,
           inputPayload: schema.jobs.inputPayload,
         })
@@ -352,6 +362,15 @@ export async function addKeyJobStrings(input: {
       if (total > maxKeyJobStrings) {
         tx.rollback();
       }
+      // A task for people may not take strings another unfinished task of its step and language
+      // holds (`task-overlap.ts`).
+      if (taskStepOfJob(job) !== null) {
+        await refuseTaskSharingStrings(tx, {
+          organizationId: input.organizationId,
+          projectId: input.projectId,
+          jobId: input.jobId,
+        });
+      }
       await updateJobs(tx, {
         set: { updatedAt: new Date() },
         where: eq(schema.jobs.id, input.jobId),
@@ -362,6 +381,9 @@ export async function addKeyJobStrings(input: {
       // Rolled back above when the add would pass the string limit.
       if (error instanceof TransactionRollbackError) {
         return err<number, AddKeyJobStringsError>({ code: "too_many_strings" });
+      }
+      if (error instanceof StringsInActiveTaskFailure) {
+        return err<number, AddKeyJobStringsError>(error.toError());
       }
       throw error;
     });

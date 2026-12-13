@@ -21,7 +21,8 @@ import { vendorTeamMemberSql } from "@/lib/workos/vendor-membership";
 /**
  * Who a job can be given to.
  *
- * An open or waiting post-edit or proofread task on a file can be given to any active member
+ * An open translate task, or an open or waiting post-edit or proofread task, on a file can be
+ * given to any active member
  * whose role works on jobs, a vendor included, whatever team the project is in: its owner reaches
  * it through the task itself (`task-access.ts`). Anyone who can open the project can be given any
  * job, as before. No other job is ever given to a vendor, because nothing would let a vendor
@@ -31,7 +32,7 @@ import { vendorTeamMemberSql } from "@/lib/workos/vendor-membership";
  * `orgJobAssignableOwnersHandler` in apps/go-svc/project-jobs.go.
  */
 export const VENDOR_OWNER_NOT_ALLOWED_MESSAGE =
-  "A vendor can only be given a post-edit or proofread task on a file.";
+  "A vendor can only be given a translate, post-edit or proofread task on a file.";
 
 export type VendorOwnerNotAllowedError = {
   code: "vendor_owner_not_allowed";
@@ -48,9 +49,12 @@ export function readJobSourceFileId(inputPayload: unknown): string | null {
 }
 
 /**
- * An open or waiting post-edit or proofread task on one file. Both steps are stored as
- * proofread jobs; a job mirrored from a provider is not one. A finished task is an ordinary job
- * again: its owner could no longer open it through the task.
+ * An open translate task, or an open or waiting post-edit or proofread task, on one file.
+ * Post-edit and proofread tasks are stored as proofread jobs; a translate task is a translation
+ * job whose stored step is `translate`, and only while it waits for review (it never waits for
+ * an earlier job). A job mirrored from a provider is not one. A finished task is an ordinary job
+ * again: its owner could no longer open it through the task. The same rule as
+ * `openFileTaskWhere` (`open-file-task.ts`).
  */
 export function isFileTaskForPeople(job: {
   kind: string;
@@ -58,12 +62,18 @@ export function isFileTaskForPeople(job: {
   status: string;
   afterJobId?: string | null;
   isProviderJob?: boolean;
+  /** The step stored in the job's metadata (`readWorkflowTaskStep`). */
+  workflowTaskStep?: string | null;
 }): boolean {
+  if (!job.sourceFileId || job.isProviderJob) {
+    return false;
+  }
+  if (job.kind === "translation") {
+    return job.workflowTaskStep === "translate" && job.status === "waiting_for_review";
+  }
   const openOrWaiting =
     job.status === "waiting_for_review" || (job.status === "queued" && Boolean(job.afterJobId));
-  return (
-    job.kind === "proofread" && Boolean(job.sourceFileId) && !job.isProviderJob && openOrWaiting
-  );
+  return job.kind === "proofread" && openOrWaiting;
 }
 
 async function findWorkspaceMembership(input: {
@@ -109,7 +119,7 @@ export async function canOwnFileTaskOutsideTeam(input: {
   );
 }
 
-/** Refuses a vendor as the owner of anything but a post-edit or proofread task on a file. */
+/** Refuses a vendor as the owner of anything but a translate, post-edit or proofread task on a file. */
 export async function refuseVendorOwnerUnlessFileTask(input: {
   organizationId: string;
   ownerUserId: string;

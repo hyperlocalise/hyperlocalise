@@ -66,11 +66,31 @@ export type JobTemplateStepErrors = {
 
 export type JobTemplateFormErrors = {
   name?: "required" | "too_long";
-  steps?: "required" | "too_many";
+  /**
+   * `translate_order`: a translate step that is not the first step, or in a template that starts
+   * with AI translation (`jobTemplateStepOrderError` in `job-template-types.ts`).
+   */
+  steps?: "required" | "too_many" | "translate_order";
   stepErrors?: Record<string, JobTemplateStepErrors>;
 };
 
-const ID_PREFIX: Record<JobTemplateStepKind, string> = { post_edit: "pe", proofread: "pr" };
+const ID_PREFIX: Record<JobTemplateStepKind, string> = {
+  translate: "tr",
+  post_edit: "pe",
+  proofread: "pr",
+};
+
+/**
+ * Whether the steps can go in this order: a translate step only as the first step, and only when
+ * the template does not start with AI translation. As `jobTemplateStepOrderError` in
+ * `job-template-types.ts`, which is a server module.
+ */
+export function isJobTemplateStepOrderValid(
+  startWithAi: boolean,
+  steps: readonly { step: JobTemplateStepKind }[],
+): boolean {
+  return steps.every((step, index) => step.step !== "translate" || (index === 0 && !startWithAi));
+}
 
 /** A step id no other step uses: `pe`, `pr`, then `pe_2`, `pe_3` and so on. */
 export function nextStepId(kind: JobTemplateStepKind, steps: readonly { id: string }[]): string {
@@ -173,6 +193,9 @@ export function toJobTemplateBody(values: JobTemplateFormValues): JobTemplateFor
   else if (name.length > MAX_NAME_LENGTH) errors.name = "too_long";
   if (values.steps.length === 0) errors.steps = "required";
   else if (values.steps.length > MAX_JOB_TEMPLATE_FORM_STEPS) errors.steps = "too_many";
+  else if (!isJobTemplateStepOrderValid(values.startWithAi, values.steps)) {
+    errors.steps = "translate_order";
+  }
 
   const stepErrors: Record<string, JobTemplateStepErrors> = {};
   const steps: JobTemplateStep[] = [];

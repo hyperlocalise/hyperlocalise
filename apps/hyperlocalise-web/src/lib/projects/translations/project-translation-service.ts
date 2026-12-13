@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { and, count, eq, inArray, or, sql } from "drizzle-orm";
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 
 import type {
   ProjectFileContentEditorQueueFilter,
@@ -25,7 +25,6 @@ import {
   DEFAULT_PROJECT_BRANCH_NAME,
   resolvedProjectBranchName,
 } from "@/lib/projects/branches/project-branch-name";
-import { incrementMemoryEntryVersionSql } from "@/lib/memory/memory-entry-lifecycle";
 import { SYNC_CHANGES_RESET_THRESHOLD, tagSyncChanges } from "@/lib/sync/sync-changes";
 import type { SourceFileSyncClash } from "@/lib/projects/files/source-file-sync-report";
 import type { TranslationImportStatus } from "@/lib/projects/files/translation-file-import-state-schema";
@@ -44,12 +43,8 @@ import { enqueueFileJobAgentTranslationActivities } from "@/lib/activity-log/fil
 import { shouldRetrySameAsSourcePrefill } from "@/lib/projects/translations/should-retry-same-as-source-prefill";
 import { shouldPrefillTranslation } from "@/lib/projects/translations/translation-prefill";
 import { inlineTagsMatch } from "@/lib/projects/translations/inline-tag-match";
-import {
-  foldTranslationSourceText,
-  normalizeTranslationMemorySourceText,
-} from "@/lib/translation/normalizeTranslationMemorySourceText";
-import { memoryEntryContextKey } from "@/lib/translation/memory-entry-context";
-import { isMemoryWritableForExecution } from "@/lib/memory/memory-capabilities";
+import { foldTranslationSourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
+import { writeApprovedTranslationsToProjectMemoriesSafely } from "@/lib/memory/write-approved-project-translations";
 
 type ProjectKeysScopeInput = {
   organizationId: string;
@@ -90,10 +85,6 @@ function agentTranslationChanges(
     }
     return [{ change: "updated", segmentId: row.translationKeyId }];
   });
-}
-
-function sourceTextHash(sourceText: string) {
-  return createHash("sha256").update(sourceText, "utf8").digest("hex");
 }
 
 export function excludeMarkdownCalloutFenceKeys() {
@@ -1268,198 +1259,6 @@ export class ProjectTranslationService extends ProjectServiceBase {
     };
   }
 
-  async promoteApprovedToMemory(input: {
-    organizationId: string;
-    projectId: string;
-    memoryId: string;
-    sourceLocale: string;
-    targetLocale?: string;
-    sourcePath?: string;
-  }) {
-    const [memory] = await this.database
-      .select()
-      .from(schema.memories)
-      .where(
-        and(
-          eq(schema.memories.id, input.memoryId),
-          eq(schema.memories.organizationId, input.organizationId),
-        ),
-      )
-      .limit(1);
-
-    if (!memory) {
-      this.log.warn(
-        { organizationId: input.organizationId, memoryId: input.memoryId },
-        "translation promotion skipped: memory not found",
-      );
-      return { promoted: 0, skipped: 0, reason: "memory_not_found" as const };
-    }
-
-    if (!isMemoryWritableForExecution(memory)) {
-      this.log.warn(
-        { organizationId: input.organizationId, memoryId: input.memoryId },
-        "translation promotion skipped: memory is not writable",
-      );
-      return { promoted: 0, skipped: 0, reason: "memory_not_writable" as const };
-    }
-
-    const [attachment] = await this.database
-      .select({ memoryId: schema.projectMemories.memoryId })
-      .from(schema.projectMemories)
-      .where(
-        and(
-          eq(schema.projectMemories.projectId, input.projectId),
-          eq(schema.projectMemories.memoryId, input.memoryId),
-        ),
-      )
-      .limit(1);
-
-    if (!attachment) {
-      this.log.warn(
-        {
-          organizationId: input.organizationId,
-          projectId: input.projectId,
-          memoryId: input.memoryId,
-        },
-        "translation promotion skipped: memory not attached",
-      );
-      return { promoted: 0, skipped: 0, reason: "memory_not_attached" as const };
-    }
-
-    const keyConditions = [
-      eq(schema.projectTranslationKeys.organizationId, input.organizationId),
-      eq(schema.projectTranslationKeys.projectId, input.projectId),
-    ];
-
-    if (input.sourcePath) {
-      const [sourceFile] = await this.database
-        .select({ id: schema.repositorySourceFiles.id })
-        .from(schema.repositorySourceFiles)
-        .where(
-          and(
-            eq(schema.repositorySourceFiles.organizationId, input.organizationId),
-            eq(schema.repositorySourceFiles.projectId, input.projectId),
-            eq(schema.repositorySourceFiles.sourcePath, input.sourcePath),
-            eq(schema.repositorySourceFiles.branchName, "main"),
-          ),
-        )
-        .limit(1);
-
-      if (!sourceFile) {
-        this.log.warn(
-          { organizationId: input.organizationId, projectId: input.projectId },
-          "translation promotion skipped: source file not found",
-        );
-        return { promoted: 0, skipped: 0, reason: "source_file_not_found" as const };
-      }
-
-      keyConditions.push(eq(schema.projectTranslationKeys.repositorySourceFileId, sourceFile.id));
-    }
-
-    const translationConditions = [
-      eq(schema.projectTranslations.organizationId, input.organizationId),
-      eq(schema.projectTranslations.projectId, input.projectId),
-      eq(schema.projectTranslations.status, "approved"),
-    ];
-
-    if (input.targetLocale) {
-      translationConditions.push(eq(schema.projectTranslations.targetLocale, input.targetLocale));
-    }
-
-    const rows = await this.database
-      .select({
-        key: schema.projectTranslationKeys.key,
-        context: schema.projectTranslationKeys.context,
-        sourceText: schema.projectTranslationKeys.sourceText,
-        targetLocale: schema.projectTranslations.targetLocale,
-        targetText: schema.projectTranslations.text,
-        translationKeyId: schema.projectTranslationKeys.id,
-        translationId: schema.projectTranslations.id,
-        sourcePath: schema.repositorySourceFiles.sourcePath,
-      })
-      .from(schema.projectTranslations)
-      .innerJoin(
-        schema.projectTranslationKeys,
-        eq(schema.projectTranslations.translationKeyId, schema.projectTranslationKeys.id),
-      )
-      .leftJoin(
-        schema.repositorySourceFiles,
-        eq(schema.projectTranslationKeys.repositorySourceFileId, schema.repositorySourceFiles.id),
-      )
-      .where(and(...translationConditions, ...keyConditions));
-
-    const eligible = rows.filter((row) => row.targetText.trim().length > 0);
-    if (eligible.length === 0) {
-      this.log.debug(
-        { organizationId: input.organizationId, projectId: input.projectId },
-        "translation promotion skipped: no approved translations",
-      );
-      return { promoted: 0, skipped: 0, reason: "no_approved_translations" as const };
-    }
-
-    // One unit per source and context (`context_key`); a statement may write each unit once.
-    const valuesByUnit = new Map<string, typeof schema.memoryEntries.$inferInsert>();
-    for (const row of eligible) {
-      const normalized = normalizeTranslationMemorySourceText(row.sourceText);
-      const contextKey = memoryEntryContextKey({ segmentKey: row.key, context: row.context });
-      valuesByUnit.set([row.targetLocale, normalized, contextKey].join("\0"), {
-        memoryId: input.memoryId,
-        sourceLocale: input.sourceLocale,
-        targetLocale: row.targetLocale,
-        sourceText: row.sourceText,
-        normalizedSourceText: normalized,
-        targetText: row.targetText,
-        provenance: "approved_job" as const,
-        reviewStatus: "approved",
-        externalKey: `${row.translationKeyId}:${row.targetLocale}`,
-        metadata: {
-          projectId: input.projectId,
-          sourcePath: row.sourcePath,
-          segmentKey: row.key,
-          ...(row.context ? { context: row.context } : {}),
-          sourceTextHash: sourceTextHash(row.sourceText),
-          translationId: row.translationId,
-        },
-      });
-    }
-    const values = [...valuesByUnit.values()];
-
-    await this.database
-      .insert(schema.memoryEntries)
-      .values(values)
-      .onConflictDoUpdate({
-        target: [
-          schema.memoryEntries.memoryId,
-          schema.memoryEntries.sourceLocale,
-          schema.memoryEntries.targetLocale,
-          schema.memoryEntries.normalizedSourceText,
-          schema.memoryEntries.contextKey,
-        ],
-        set: {
-          sourceText: sql`excluded.source_text`,
-          targetText: sql`excluded.target_text`,
-          provenance: sql`excluded.provenance`,
-          reviewStatus: sql`excluded.review_status`,
-          externalKey: sql`excluded.external_key`,
-          metadata: sql`excluded.metadata`,
-          version: incrementMemoryEntryVersionSql(),
-          updatedAt: sql`now()`,
-        },
-      });
-
-    this.log.info(
-      {
-        organizationId: input.organizationId,
-        projectId: input.projectId,
-        memoryId: input.memoryId,
-        promoted: values.length,
-      },
-      "promoted approved project translations to memory",
-    );
-
-    return { promoted: values.length, skipped: 0, reason: null };
-  }
-
   async persistStringJobTranslations(input: {
     organizationId: string;
     projectId: string;
@@ -2131,6 +1930,12 @@ export class ProjectTranslationService extends ProjectServiceBase {
             })
             .returning(projectTranslationRevisionColumns);
           await recordProjectTranslationRevisions(tx, { before, saved, actor, operationId });
+          // Approved imports go into the project's writable memories, never failing the import.
+          await writeApprovedTranslationsToProjectMemoriesSafely(tx, {
+            organizationId: input.organizationId,
+            projectId: input.projectId,
+            translationIds: saved.filter((row) => row.status === "approved").map((row) => row.id),
+          });
         },
       );
     }
@@ -2241,10 +2046,6 @@ export const getProjectTranslationsByKeyIds = (
 export const loadProjectTranslationsAsPrefilledEntries = (
   input: Parameters<ProjectTranslationService["loadAsPrefilledEntries"]>[0],
 ) => projectTranslationService.loadAsPrefilledEntries(input);
-
-export const promoteApprovedProjectTranslationsToMemory = (
-  input: Parameters<ProjectTranslationService["promoteApprovedToMemory"]>[0],
-) => projectTranslationService.promoteApprovedToMemory(input);
 
 export const persistStringJobTranslations = (
   input: Parameters<ProjectTranslationService["persistStringJobTranslations"]>[0],

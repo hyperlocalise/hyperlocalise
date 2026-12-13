@@ -367,6 +367,8 @@ async function keyJobAddStrings(
       case "too_many_strings":
       case "mixed_branches":
         return fail(400, added.error.code, keyJobSelectionMessages[added.error.code]);
+      case "strings_in_active_task":
+        return fail(409, added.error.code, added.error.message, added.error.details);
       default:
         return assertNever(added.error);
     }

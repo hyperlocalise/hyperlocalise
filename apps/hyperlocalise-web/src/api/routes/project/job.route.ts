@@ -115,6 +115,10 @@ import {
   type TaskAudienceEntryInput,
 } from "@/lib/projects/jobs/task-audience";
 import { markTaskDone } from "@/lib/projects/jobs/mark-task-done";
+import {
+  refuseTaskSharingStrings,
+  StringsInActiveTaskFailure,
+} from "@/lib/projects/jobs/task-overlap";
 import { statusForTaskAfter } from "@/lib/projects/jobs/waiting-task";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { hasCapability } from "@/api/auth/policy";
@@ -649,6 +653,15 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
             }
           }
 
+          // One unfinished task per string, step and language (`task-overlap.ts`).
+          if (isProofreadJob) {
+            await refuseTaskSharingStrings(tx, {
+              organizationId: c.var.auth.organization.localOrganizationId,
+              projectId: params.projectId,
+              jobId,
+            });
+          }
+
           if (!isProofreadJob) {
             const usageEventResult = await reserveUsageEvent({
               db: tx,
@@ -686,6 +699,10 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
             "after_job_not_found",
             "The earlier job is not in this project",
           );
+        }
+        if (error instanceof StringsInActiveTaskFailure) {
+          const failure = error.toError();
+          return conflictResponse(c, failure.code, failure.message, failure.details);
         }
         throw error;
       }
@@ -1139,7 +1156,7 @@ export function createWorkspaceJobRoutes(options: CreateWorkspaceJobRoutesOption
       "/:jobId/cancel",
       validateWorkspaceJobParams,
       // `cascade=true` also cancels every unfinished job that comes after this one; without it
-      // the next task opens, which skips this step.
+      // the tasks after it keep waiting, as only a job marked done opens the next.
       validator("query", (value): { cascade?: "true" } =>
         value.cascade === "true" ? { cascade: "true" } : {},
       ),

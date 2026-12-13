@@ -85,6 +85,44 @@ func TestJobClaimDatabase(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, "claim", updated.Assignment.Mode)
 	})
+
+	t.Run("a vendor claims a translate task on a file, not one with no file", func(t *testing.T) {
+		// From here on the team is a vendor team, and the other member a vendor.
+		f.exec(t, `UPDATE teams SET is_vendor = true WHERE id = $1`, teamID)
+		insertTranslateTask := func(t *testing.T, payload string) string {
+			id := "job_" + uuid.NewString()
+			f.exec(t, `INSERT INTO jobs (id, organization_id, project_id, kind, status, input_payload, assignment_mode)
+				VALUES ($1, $2, $3, 'translation', 'waiting_for_review', $4::jsonb, 'claim')`,
+				id, f.actor.OrganizationID, f.project, payload)
+			f.exec(t, `INSERT INTO job_audience_entries (organization_id, job_id, position, kind, team_id)
+				VALUES ($1, $2, 0, 'team', $3)`, f.actor.OrganizationID, id, teamID)
+			return id
+		}
+		onFile := insertTranslateTask(t, `{"sourceFileId":"file_1","metadata":{"workflowTaskStep":"translate"}}`)
+		claimed, err := f.store.claimJob(ctx, other, onFile)
+		require.NoError(t, err)
+		require.True(t, claimed.Claimed)
+
+		noFile := insertTranslateTask(t, `{"metadata":{"workflowTaskStep":"translate"}}`)
+		_, err = f.store.claimJob(ctx, other, noFile)
+		require.ErrorIs(t, err, errNotInTaskAudience)
+	})
+
+	t.Run("a vendor can be named owner of a translate task on a file, not of an AI job", func(t *testing.T) {
+		direct := func(t *testing.T, status, payload string) string {
+			id := "job_" + uuid.NewString()
+			f.exec(t, `INSERT INTO jobs (id, organization_id, project_id, kind, status, input_payload, assignment_mode)
+				VALUES ($1, $2, $3, 'translation', $4::job_status, $5::jsonb, 'direct')`,
+				id, f.actor.OrganizationID, f.project, status, payload)
+			return id
+		}
+		task := direct(t, "waiting_for_review", `{"sourceFileId":"file_1","metadata":{"workflowTaskStep":"translate"}}`)
+		_, err := f.store.updateJob(ctx, f.actor, task, jobPatch{OwnerEmail: optionalString{Set: true, Value: &otherEmail}})
+		require.NoError(t, err)
+		aiJob := direct(t, "queued", `{"sourceFileId":"file_1","metadata":{"workflowTaskStep":"translate"}}`)
+		_, err = f.store.updateJob(ctx, f.actor, aiJob, jobPatch{OwnerEmail: optionalString{Set: true, Value: &otherEmail}})
+		require.ErrorIs(t, err, errJobOwnerVendor)
+	})
 }
 
 func (f dbFixture) ownerEmail(t *testing.T) string {

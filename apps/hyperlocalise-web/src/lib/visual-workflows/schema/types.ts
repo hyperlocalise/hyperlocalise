@@ -467,7 +467,7 @@ export type VisualNodeConfig =
       title: string;
       /** ISO date or a template; empty means no due date. */
       dueAt?: string;
-      /** A job id or a template; the task waits until that job is marked done or cancelled. */
+      /** A job id or a template; the task waits until that job is marked done. */
       afterJobId?: string;
       /** Due this many hours after the step runs, when `dueAt` is empty. */
       dueInHours?: number;
@@ -509,7 +509,7 @@ export type VisualNodeConfig =
       targetLocales: string;
       /** What the chains cover; replaces `sourceFileId` and `targetLocales` when set. */
       scope?: VisualWorkScope;
-      /** A job id or a template; every chain waits until that job is done or cancelled. */
+      /** A job id or a template; every chain waits until that job is done. */
       afterJobId?: string;
       /** ISO date, a period such as `+3d`, or a template: the due date of each chain's last step. */
       dueAt?: string;

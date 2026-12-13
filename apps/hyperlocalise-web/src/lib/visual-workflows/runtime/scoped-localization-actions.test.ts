@@ -757,6 +757,11 @@ describe("runScopedCreateTaskAction", () => {
       }),
     );
     expect([...(await jobTypes(translate.jobIds)).values()]).toEqual(["keys"]);
+    // One string, one person per step and language: end the vendor's edit tasks first.
+    await db
+      .update(schema.jobs)
+      .set({ status: "cancelled" })
+      .where(inArray(schema.jobs.id, forVendor.jobIds as string[]));
 
     // People and teams with a vendor among them still get a task for each file.
     const forVendors = outputOf(

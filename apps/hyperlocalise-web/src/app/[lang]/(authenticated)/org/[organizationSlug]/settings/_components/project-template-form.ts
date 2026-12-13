@@ -19,9 +19,15 @@ import type {
 } from "@/lib/go-svc/go-svc-client.types";
 import { normalizeProjectLocales } from "@/lib/i18n/locales";
 import {
+  MAX_PLACEHOLDER_PATTERNS,
+  validatePlaceholderPattern,
+} from "@/lib/i18n/placeholder-patterns";
+import {
   DEFAULT_PRETRANSLATION_POLICY,
   type PretranslationPolicy,
 } from "@/lib/projects/pretranslation-policy";
+import type { QaCheckPolicy } from "@/lib/qa/qa-policy";
+import type { QaScoringPolicy } from "@/lib/qa/qa-scoring";
 
 import { projectTemplateFormMessages as messages } from "./project-template-form.messages";
 
@@ -50,6 +56,12 @@ export type ProjectTemplateFormValues = {
   glossaryIds: string[];
   /** The job template new projects preselect when creating jobs. */
   defaultJobTemplateId: string | null;
+  /** QA checks copied to new projects; null keeps the project default. */
+  qaCheckPolicy: QaCheckPolicy | null;
+  /** QA scoring copied to new projects; null keeps the project default. */
+  qaScoringPolicy: QaScoringPolicy | null;
+  /** Custom placeholder regular expressions, one per line. */
+  placeholderPatterns: string;
 };
 
 export type ProjectTemplateFormErrors = Partial<Record<keyof ProjectTemplateFormValues, string>>;
@@ -73,6 +85,9 @@ export function createEmptyProjectTemplateForm(): ProjectTemplateFormValues {
     memoryIds: [],
     glossaryIds: [],
     defaultJobTemplateId: null,
+    qaCheckPolicy: null,
+    qaScoringPolicy: null,
+    placeholderPatterns: "",
   };
 }
 
@@ -94,7 +109,21 @@ export function projectTemplateFormFromRecord(
     memoryIds: [...template.memoryIds],
     glossaryIds: [...template.glossaryIds],
     defaultJobTemplateId: template.defaultJobTemplateId ?? null,
+    qaCheckPolicy: template.qaCheckPolicy ?? null,
+    qaScoringPolicy: template.qaScoringPolicy ?? null,
+    placeholderPatterns: (template.placeholderPatterns ?? []).join("\n"),
   };
+}
+
+/** The placeholder patterns typed one per line, without blank lines or repeats. */
+export function parsePlaceholderPatternLines(text: string): string[] {
+  const patterns: string[] = [];
+  for (const line of text.split(/\r?\n/u)) {
+    if (line.trim() !== "" && !patterns.includes(line)) {
+      patterns.push(line);
+    }
+  }
+  return patterns;
 }
 
 /** Adds the ID at the end (lowest priority) or removes it, keeping the others in order. */
@@ -164,6 +193,21 @@ export function validateProjectTemplateForm(
       max: PROJECT_TEMPLATE_RESOURCES_MAX,
     });
   }
+  const placeholderPatterns = parsePlaceholderPatternLines(values.placeholderPatterns);
+  if (placeholderPatterns.length > MAX_PLACEHOLDER_PATTERNS) {
+    errors.placeholderPatterns = intl.formatMessage(messages.tooManyPlaceholderPatterns, {
+      max: MAX_PLACEHOLDER_PATTERNS,
+    });
+  } else {
+    const invalidPattern = placeholderPatterns.find(
+      (pattern) => validatePlaceholderPattern(pattern) !== null,
+    );
+    if (invalidPattern !== undefined) {
+      errors.placeholderPatterns = intl.formatMessage(messages.invalidPlaceholderPattern, {
+        pattern: invalidPattern,
+      });
+    }
+  }
   return errors;
 }
 
@@ -191,5 +235,8 @@ export function toProjectTemplateBody(values: ProjectTemplateFormValues): Projec
     memoryIds: values.memoryIds,
     glossaryIds: values.glossaryIds,
     defaultJobTemplateId: values.defaultJobTemplateId,
+    qaCheckPolicy: values.qaCheckPolicy,
+    qaScoringPolicy: values.qaScoringPolicy,
+    placeholderPatterns: parsePlaceholderPatternLines(values.placeholderPatterns),
   };
 }

@@ -72,6 +72,7 @@ import {
 } from "@/lib/projects/jobs/create-workflow-task-job";
 import { releaseTaskAndReassign } from "@/lib/projects/jobs/auto-assign-task";
 import { claimTask } from "@/lib/projects/jobs/task-audience";
+import { STRINGS_IN_ACTIVE_TASK_CODE } from "@/lib/projects/jobs/task-overlap";
 import { taskStepOfJob } from "@/lib/projects/jobs/person-task";
 import { enqueueFileTranslationJob } from "@/lib/projects/jobs/enqueue-file-translation-job";
 import { markTaskDone } from "@/lib/projects/jobs/mark-task-done";
@@ -114,8 +115,27 @@ export type IrisProjectActionDeps = {
 
 type ActionResult = { status: number; body: Record<string, unknown> };
 
-function fail(status: number, code: string, message: string): ActionResult {
-  return { status, body: { error: code, message } };
+function fail(
+  status: number,
+  code: string,
+  message: string,
+  details?: Record<string, unknown>,
+): ActionResult {
+  return { status, body: { error: code, message, ...(details ? { details } : {}) } };
+}
+
+/** A task that could not be made: a clash with another task is a conflict, naming its jobs. */
+function failTaskCreate(error: {
+  code: string;
+  message: string;
+  details?: Record<string, unknown>;
+}): ActionResult {
+  return fail(
+    error.code === STRINGS_IN_ACTIVE_TASK_CODE ? 409 : 400,
+    error.code,
+    error.message,
+    error.details,
+  );
 }
 
 function ok(body: Record<string, unknown>, status = 200): ActionResult {
@@ -855,7 +875,7 @@ async function createJob(
       dueAt,
       jobQueue: deps.jobQueue,
     });
-    if (isErr(created)) return fail(400, created.error.code, created.error.message);
+    if (isErr(created)) return failTaskCreate(created.error);
     jobs.push({ id: created.value.jobId, title });
     if (reviewStep) {
       // Everything the translation job takes is not approved yet, so this picks the same strings.
@@ -870,7 +890,7 @@ async function createJob(
         afterJobId: created.value.jobId,
         jobQueue: deps.jobQueue,
       });
-      if (isErr(review)) return fail(400, review.error.code, review.error.message);
+      if (isErr(review)) return failTaskCreate(review.error);
       jobs.push({ id: review.value.jobId, title });
     }
     return ok({ jobs }, 201);
@@ -893,7 +913,7 @@ async function createJob(
         metadata,
         branchName,
       });
-      if (isErr(created)) return fail(400, created.error.code, created.error.message);
+      if (isErr(created)) return failTaskCreate(created.error);
       jobs.push({ id: created.value.jobId, title });
       continue;
     }
@@ -932,7 +952,7 @@ async function createJob(
         metadata,
         branchName,
       });
-      if (isErr(review)) return fail(400, review.error.code, review.error.message);
+      if (isErr(review)) return failTaskCreate(review.error);
       jobs.push({ id: review.value.jobId, title });
     }
   }

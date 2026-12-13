@@ -24,9 +24,9 @@ import { canOwnFileTaskOutsideTeam } from "./job-owner";
 import { openFileTaskWhere } from "./open-file-task";
 
 /**
- * Tasks given to a vendor team. An open or waiting post-edit or proofread task on a file can be
- * given to a vendor team instead of a person: the team is then the task's audience, first to claim
- * it (`task-audience.ts`), so anyone in the team who works on jobs can claim it. The team's
+ * Tasks given to a vendor team. An open translate task, or an open or waiting post-edit or
+ * proofread task, on a file can be given to a vendor team instead of a person: the team is then
+ * the task's audience, first to claim it (`task-audience.ts`), so anyone in the team who works on jobs can claim it. The team's
  * managers (team role Manager) also see every such task of the team, its page included, and hand
  * each one to a person in the team or back to the team. They work on it only once they own it.
  *

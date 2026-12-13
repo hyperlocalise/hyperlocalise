@@ -224,8 +224,7 @@ func (api *projectAPI) updateNativeJob(ctx context.Context, actor projectActor, 
 	err = tx.QueryRow(ctx, `
         select j.project_id, j.kind::text, j.owner_user_id::text, j.assignment_mode::text,
             e.job_id is not null,
-            (j.kind = 'proofread' and coalesce(j.input_payload->>'sourceFileId', '') <> ''
-                and (j.status = 'waiting_for_review' or (j.status = 'queued' and j.after_job_id is not null)))
+            (`+taskaudience.FileTaskStepSQL(true)+` and coalesce(j.input_payload->>'sourceFileId', '') <> '')
         from jobs j
         left join external_job_details e on e.job_id = j.id
         where j.id = $4 and `+accessibleJobSQL()+`
@@ -423,8 +422,8 @@ func (api *projectAPI) bulkCancelJobs(ctx context.Context, actor projectActor, j
 
 // bulkDeleteJobs deletes the native jobs the member may work on. A running job is left alone,
 // so its workflow never writes to a job that is gone, and so is a provider mirror, which the next
-// sync would bring back. A task waiting for a deleted job opens, as it would if the job were
-// cancelled (deleteNativeJobs in delete-native-jobs.ts).
+// sync would bring back. A task waiting for a deleted job opens: deleting the job is how a manager
+// moves on without it (deleteNativeJobs in delete-native-jobs.ts).
 func (api *projectAPI) bulkDeleteJobs(ctx context.Context, actor projectActor, jobIDs []string) ([]bulkJobResult, error) {
 	tx, err := api.pool.Begin(ctx)
 	if err != nil {

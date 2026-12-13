@@ -258,9 +258,9 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
     },
   });
   const deleteProjectMutation = useMutation({
-    mutationFn: async (projectId: string) => {
+    mutationFn: async ({ projectId, confirmName }: { projectId: string; confirmName: string }) => {
       try {
-        await goSvcClient.project.delete(organizationSlug, projectId);
+        await goSvcClient.project.delete(organizationSlug, projectId, confirmName);
       } catch (error) {
         throw new Error(
           goSvcErrorMessage(

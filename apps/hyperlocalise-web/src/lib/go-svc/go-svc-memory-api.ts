@@ -106,7 +106,8 @@ export class GoSvcMemoryProjectsApi {
   attach(
     organizationSlug: string,
     memoryId: string,
-    body: { projectId: string; priority?: number },
+    /** `writable` omitted keeps an existing attachment's setting; a new one is read-only. */
+    body: { projectId: string; priority?: number; writable?: boolean },
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<{ projects: MemoryProject[] }>(

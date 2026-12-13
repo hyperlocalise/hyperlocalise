@@ -24,6 +24,7 @@ import { issueNotificationService } from "@/lib/projects/issue-sheet/issue-notif
 import { vendorTeamMemberSql } from "@/lib/workos/vendor-membership";
 
 import { readJobTargetLocales } from "./job-target-locales";
+import { taskStepOfJob } from "./person-task";
 import { listEligibleTaskOwnerIds, unclaimedTaskWhere } from "./task-audience";
 
 const logger = createLogger("job-notifications");
@@ -50,14 +51,39 @@ export type JobNotificationSnapshot = {
   afterJobId?: string | null;
   /** `claim` for a task anyone in its audience can take (`task-audience.ts`). */
   assignmentMode?: "direct" | "claim" | "auto";
+  /**
+   * Who made the task: its creator, or the author of the workflow that made it. Falls back to
+   * `createdByUserId` when not read.
+   */
+  makerUserId?: string | null;
 };
 
-export type JobNotificationDecision = {
-  type: "job_assigned" | "job_ready_for_review" | "job_opened";
-  recipientUserId: string;
-  actorUserId: string | null;
-  dedupeKey: string;
-};
+export type JobNotificationDecision =
+  | {
+      type: "job_assigned" | "job_ready_for_review" | "job_opened";
+      recipientUserId: string;
+      actorUserId: string | null;
+      dedupeKey: string;
+    }
+  | {
+      /** A task for people was marked done or cancelled. */
+      type: "job_completed" | "job_cancelled";
+      recipientUserIds: string[];
+      /** The task has no maker to tell, so the workspace's localization managers hear instead. */
+      tellLocalizationManagers: boolean;
+      actorUserId: string | null;
+      dedupeKey: string;
+    };
+
+/** Statuses that end a task for people and tell the people who wait on it. */
+const ENDED_TASK_NOTIFICATIONS = {
+  succeeded: "job_completed",
+  cancelled: "job_cancelled",
+} as const;
+
+function endedTaskNotificationType(status: string | null | undefined) {
+  return status === "succeeded" || status === "cancelled" ? ENDED_TASK_NOTIFICATIONS[status] : null;
+}
 
 function isOpenStatus(status: string): boolean {
   return (OPEN_JOB_STATUSES as readonly string[]).includes(status);
@@ -70,12 +96,22 @@ function isOpenStatus(status: string): boolean {
  * workspace-level jobs tell nobody. The event id is in the dedupe key, so a replayed event is a
  * no-op while assigning someone again later notifies them again. An unassignment (no assignee on
  * the event) tells nobody.
+ *
+ * A task for people that is marked done or cancelled tells its maker, or the localization
+ * managers when it has none; a cancelled one also tells its owner. Whoever did it is not told.
  */
 export function decideJobChangeNotification(
   event: Pick<JobChangeEventRecord, "id" | "type" | "fromStatus" | "toStatus" | "actorUserId"> &
     Partial<Pick<JobChangeEventRecord, "assigneeType">>,
   job: JobNotificationSnapshot,
 ): JobNotificationDecision | null {
+  if (event.type === "job.status_changed") {
+    const ended = decideEndedTaskNotification(event, job);
+    if (ended !== undefined) {
+      return ended;
+    }
+  }
+
   if (!job.projectId || !job.ownerUserId || !isOpenStatus(job.status)) {
     return null;
   }
@@ -122,6 +158,49 @@ export function decideJobChangeNotification(
   }
 
   return null;
+}
+
+/**
+ * The notice for a task for people that was just marked done or cancelled, null when nobody is
+ * to be told, or undefined when the change did not end a task. Reads the job as it is now, so a
+ * change already overtaken tells nobody.
+ */
+function decideEndedTaskNotification(
+  event: Pick<JobChangeEventRecord, "id" | "fromStatus" | "toStatus" | "actorUserId">,
+  job: JobNotificationSnapshot,
+): JobNotificationDecision | null | undefined {
+  const type = endedTaskNotificationType(event.toStatus);
+  if (!type || event.fromStatus === event.toStatus) {
+    return undefined;
+  }
+  if (!job.projectId || job.status !== event.toStatus || taskStepOfJob(job) === null) {
+    return null;
+  }
+  const actorUserId = event.actorUserId ?? null;
+  const makerUserId = job.makerUserId === undefined ? job.createdByUserId : job.makerUserId;
+  const recipients = new Set<string>();
+  if (makerUserId) {
+    recipients.add(makerUserId);
+  }
+  // Someone who was given the task hears that it was taken away; marking it done is their own
+  // work or a reviewer's, which they see on the task.
+  if (type === "job_cancelled" && job.ownerUserId) {
+    recipients.add(job.ownerUserId);
+  }
+  if (actorUserId) {
+    recipients.delete(actorUserId);
+  }
+  const tellLocalizationManagers = !makerUserId;
+  if (recipients.size === 0 && !tellLocalizationManagers) {
+    return null;
+  }
+  return {
+    type,
+    recipientUserIds: [...recipients],
+    tellLocalizationManagers,
+    actorUserId,
+    dedupeKey: `${type}:${job.id}:${event.id}`,
+  };
 }
 
 /**
@@ -198,7 +277,10 @@ export function isJobChangeEventSilent(
     case "job.assignee_changed":
       return event.assigneeType === "agent";
     case "job.status_changed":
-      return event.toStatus !== "waiting_for_review";
+      return (
+        event.toStatus !== "waiting_for_review" &&
+        endedTaskNotificationType(event.toStatus) === null
+      );
     default:
       return true;
   }
@@ -218,7 +300,7 @@ export async function notifyForJobChangeEvent(
   }
 
   const [job] = await database
-    .select(jobSnapshotColumns)
+    .select({ ...jobSnapshotColumns, makerUserId: taskMakerUserIdSql })
     .from(schema.jobs)
     .where(
       and(eq(schema.jobs.id, event.jobId), eq(schema.jobs.organizationId, event.organizationId)),
@@ -259,6 +341,27 @@ export async function notifyForJobChangeEvent(
   const decision = decideJobChangeNotification(event, job);
   if (!decision) {
     return [];
+  }
+
+  if ("recipientUserIds" in decision) {
+    const recipients = new Set(decision.recipientUserIds);
+    if (decision.tellLocalizationManagers) {
+      for (const userId of await listLocalizationManagerIds(job.organizationId, database)) {
+        recipients.add(userId);
+      }
+    }
+    return issueNotificationService.notifyJob({
+      organizationId: job.organizationId,
+      projectId: job.projectId!,
+      jobId: job.id,
+      actorUserId: decision.actorUserId,
+      recipientUserIds: recipients,
+      type: decision.type,
+      dedupeKeyFor: () => decision.dedupeKey,
+      payload: jobPayload(job),
+      deferEmail: true,
+      database,
+    });
   }
 
   return issueNotificationService.notifyJob({

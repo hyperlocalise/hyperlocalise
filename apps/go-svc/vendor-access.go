@@ -18,7 +18,8 @@ import (
 // A vendor is a person in a vendor team (publicauth.VendorTeamMemberSQL). Whatever their role,
 // they reach nothing in the workspace but their own tasks. Every route refuses a vendor unless
 // its handler resolves the actor with resolveOrganizationActorAllowingVendorIf, and each handler
-// that does must limit a vendor to the post-edit and proofread tasks on a file that they own:
+// that does must limit a vendor to the translate, post-edit and proofread tasks on a file that
+// they own:
 // the job list and the task's page for open and waiting tasks, the editor for open tasks only,
 // in the task's file and languages, and Inbox notifications about tasks they own
 // (notificationAccessSQL in notifications.go). Within those, their role decides what they may do.
@@ -33,7 +34,8 @@ import (
 // src/lib/projects/jobs/task-access.ts. Keep them in step.
 
 // ownedFileTaskSQL matches a post-edit or proofread task on one file that the person owns and
-// that is open or, with includeWaiting, still waiting for an earlier job. The jobs row is aliased
+// (or a translate task on one file) that is open or, with includeWaiting, still waiting for an
+// earlier job. The jobs row is aliased
 // j; the arguments are the positions of the organization id and the person's user id.
 func ownedFileTaskSQL(organizationArg, userArg int, includeWaiting bool) string {
 	return fmt.Sprintf(`(j.organization_id = $%d and j.owner_user_id = $%d and %s)`,
@@ -64,18 +66,11 @@ func vendorVisibleJobSQL(organizationArg, userArg int) string {
 	return "(" + vendorJobSQL(organizationArg, userArg) + " or " + availableTaskSQL(organizationArg, userArg) + ")"
 }
 
-// fileTaskSQL matches a post-edit or proofread task on one file (aliased j) that is open or, with
-// includeWaiting, still waiting for an earlier job. Both steps are stored as proofread jobs.
+// fileTaskSQL matches a translate, post-edit or proofread task on one file (aliased j) that is
+// open or, with includeWaiting, a post-edit or proofread task still waiting for an earlier job
+// (taskaudience.FileTaskSQL).
 func fileTaskSQL(includeWaiting bool) string {
-	status := "j.status = 'waiting_for_review'"
-	if includeWaiting {
-		status = "(j.status = 'waiting_for_review' or (j.status = 'queued' and j.after_job_id is not null))"
-	}
-	return `j.kind = 'proofread'
-            and (j.assignee_type is null or j.assignee_type <> 'agent')
-            and coalesce(j.input_payload->>'sourceFileId', '') <> ''
-            and not exists (select 1 from external_job_details vx where vx.job_id = j.id)
-            and ` + status
+	return taskaudience.FileTaskSQL(includeWaiting)
 }
 
 // taskFileJoinSQL joins a job (aliased j) to the one file it is on: the file, on its branch, of
@@ -169,8 +164,9 @@ func loadEditorTaskScope(ctx context.Context, db dictionaryDB, organizationID, u
 			if locale == "" {
 				continue
 			}
-			// "edit" is a post-edit task; anything else on a proofread job is a proofread task.
-			file.proofreadByLocale[locale] = file.proofreadByLocale[locale] || step != "edit"
+			// "edit" is a post-edit task and "translate" a translate task; anything else on a
+			// proofread job is a proofread task.
+			file.proofreadByLocale[locale] = file.proofreadByLocale[locale] || (step != "edit" && step != "translate")
 		}
 	}
 	if err := rows.Err(); err != nil {

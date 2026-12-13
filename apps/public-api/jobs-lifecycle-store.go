@@ -143,7 +143,7 @@ func (s *postgresStore) completeJob(ctx context.Context, actor principal, jobID 
 }
 
 // cancelJob cancels a job that is still open, as Cancel in the app. A task that comes after it
-// then opens, which skips its step.
+// keeps waiting: only a job marked done opens the next.
 func (s *postgresStore) cancelJob(ctx context.Context, actor principal, jobID string) (job, error) {
 	return s.transitionJob(ctx, actor, jobID, cancelJobTransition, true)
 }
@@ -203,7 +203,7 @@ func (s *postgresStore) transitionJob(ctx context.Context, actor principal, jobI
 		// The job change outbox, as the web app's updateJobs records it, so outbound webhooks and
 		// Job changed workflows hear about the new status.
 		if err := insertJobChangeEvent(ctx, tx, "job.status_changed", actor.OrganizationID, jobID, locked.ProjectID,
-			locked.Kind, locked.Status, t.ToStatus, locked.AssigneeType); err != nil {
+			locked.Kind, locked.Status, t.ToStatus, locked.AssigneeType, actor.UserID); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO job_events (job_id, organization_id, actor_user_id, type, payload)
@@ -293,7 +293,7 @@ func cancelLaterJobs(ctx context.Context, tx pgx.Tx, actor principal, jobID stri
 	ids := make([]string, 0, len(jobs))
 	for _, c := range jobs {
 		if err := insertJobChangeEvent(ctx, tx, "job.status_changed", actor.OrganizationID, c.id, c.projectID,
-			c.kind, c.previous, "cancelled", c.assigneeType); err != nil {
+			c.kind, c.previous, "cancelled", c.assigneeType, actor.UserID); err != nil {
 			return nil, err
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO job_events (job_id, organization_id, actor_user_id, type, payload)

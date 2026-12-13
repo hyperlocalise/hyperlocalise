@@ -381,6 +381,28 @@ describe("ProjectSettingsPageContent", () => {
     await waitFor(() => expect(toastSuccessMock).toHaveBeenCalledWith("Locales saved"));
   });
 
+  it("disables the source locale picker once the project has content", async () => {
+    const user = userEvent.setup();
+    renderSettings(createProject({ sourceLocaleLocked: true }));
+
+    await openSection(user, "Locales");
+    expect(await screen.findByLabelText("Source locale")).toBeDisabled();
+    expect(
+      screen.getByText(/The source locale can't change once the project has strings/),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the source locale picker editable for an empty project", async () => {
+    const user = userEvent.setup();
+    renderSettings(createProject({ sourceLocaleLocked: false }));
+
+    await openSection(user, "Locales");
+    expect(await screen.findByLabelText("Source locale")).toBeEnabled();
+    expect(
+      screen.queryByText(/The source locale can't change once the project has strings/),
+    ).not.toBeInTheDocument();
+  });
+
   it("shows a toast and skips PATCH when the identifier is invalid", async () => {
     const user = userEvent.setup();
     renderSettings();
