@@ -699,7 +699,7 @@ export const VISUAL_CONTEXT_MAX_SOURCE_WORDS = 3;
 /** Whether a string is short enough for its screenshot to go with its translation. */
 export function isShortUiString(sourceText: string, sourceLocale: string): boolean {
   const words = countSourceWords(sourceText, sourceLocale);
-  return words !== null && words > 0 && words <= VISUAL_CONTEXT_MAX_SOURCE_WORDS;
+  return words > 0 && words <= VISUAL_CONTEXT_MAX_SOURCE_WORDS;
 }
 
 /** Most characters of saved repository context sent with a string, so prompts stay small. */

@@ -23,7 +23,15 @@ describe("prospective translation accounting", () => {
     expect(countSourceWords("", "en")).toBe(0);
     expect(countSourceWords("!!!", "en")).toBe(0);
     expect(countSourceWords("日本語の翻訳", "ja")).toBeGreaterThan(0);
-    expect(countSourceWords("{unclosed", "en")).toBeNull();
+    // A string that is not an ICU message is counted as plain text, never left without a count.
+    expect(countSourceWords("{unclosed", "en")).toBe(1);
+    expect(countSourceWords("Type { to open a block for {name}", "en")).toBe(6);
+    // Only markup tags are removed: a literal comparison is text.
+    expect(countSourceWords("if a < b > c then", "en")).toBe(5);
+    expect(countSourceWords('<x id="1"/>Open <!-- note --> the <a href="#">link</a>', "en")).toBe(
+      3,
+    );
+    expect(countSourceWords("Hello world", "not a locale")).toBe(2);
   });
   it.each([
     [100, "100"],
@@ -63,7 +71,7 @@ describe("prospective translation accounting", () => {
       countSourceCharacters("{count, plural, one {One file} other {Many files}}", "en"),
     ).toEqual({ withoutSpaces: 16, withSpaces: 19 });
     expect(countSourceCharacters("", "en")).toEqual({ withoutSpaces: 0, withSpaces: 0 });
-    expect(countSourceCharacters("{unclosed", "en")).toBeNull();
+    expect(countSourceCharacters("{unclosed", "en")).toEqual({ withoutSpaces: 9, withSpaces: 9 });
   });
 
   it("gives repetitions precedence and never invents unavailable matches", () => {

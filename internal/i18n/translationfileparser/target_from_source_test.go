@@ -122,8 +122,8 @@ var targetFromSourceCases = []targetFromSourceCase{
 		path:      "catalog.csv",
 		source:    "key,en,de\ngreeting,Hello,\nfarewell,Goodbye,\n",
 		translate: map[string]string{"Hello": "Hallo", "Goodbye": "Auf Wiedersehen"},
-		gone:      []string{"Hello", "Goodbye"},
-		keeps:     []string{"key,en,de", "greeting,Hallo,", "farewell,Auf Wiedersehen,"},
+		// The target locale's own column; the source column is kept.
+		keeps: []string{"key,en,de", "greeting,Hello,Hallo", "farewell,Goodbye,Auf Wiedersehen"},
 	},
 	{
 		name:      "tsv",
@@ -530,9 +530,9 @@ func TestMarshalTargetFromSourceWritesTheColumnIngestRead(t *testing.T) {
 			want:   "key,text,description\ngreeting,Bonjour,Home page\n",
 		},
 		{
-			name:   "columns named by locale",
-			source: "key,en,fr\ngreeting,Hello,Salut\n",
-			want:   "key,en,fr\ngreeting,Bonjour,Salut\n",
+			name:   "columns named by locale with none for the target",
+			source: "key,en,de\ngreeting,Hello,Hallo\n",
+			want:   "key,en,de\ngreeting,Bonjour,Hallo\n",
 		},
 		{
 			name:   "key column named like a locale",
@@ -694,5 +694,102 @@ func TestMarshalTargetFromSourceWritesLottieInJSONAsLottie(t *testing.T) {
 	}
 	if !IsLottieJSON(out) {
 		t.Fatalf("target is no longer a Lottie animation:\n%s", out)
+	}
+}
+
+func TestMarshalTargetFromSourceWritesTheTargetLocaleColumn(t *testing.T) {
+	tests := []struct {
+		name, source, target, want string
+	}{
+		{
+			name:   "language column",
+			source: "key,en,fr,de\ngreeting,Hello,,\n",
+			target: "fr-FR",
+			want:   "key,en,fr,de\ngreeting,Hello,Bonjour,\n",
+		},
+		{
+			name:   "region column over the language one",
+			source: "key,en,fr,fr_CA\ngreeting,Hello,,\n",
+			target: "fr-CA",
+			want:   "key,en,fr,fr_CA\ngreeting,Hello,,Bonjour\n",
+		},
+		{
+			name:   "column spelled in another case",
+			source: "key,EN,FR\ngreeting,Hello,\n",
+			target: "fr",
+			want:   "key,EN,FR\ngreeting,Hello,Bonjour\n",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			out, err := MarshalTargetFromSource("catalog.csv", []byte(tc.source), map[string]string{"greeting": "Bonjour"}, "en", tc.target)
+			if err != nil {
+				t.Fatalf("marshal target: %v", err)
+			}
+			if string(out) != tc.want {
+				t.Fatalf("got:\n%s\nwant:\n%s", out, tc.want)
+			}
+		})
+	}
+	tsv, err := MarshalTargetFromSource("catalog.tsv", []byte("key\ten\tar\ngreeting\tHello\t\n"), map[string]string{"greeting": "مرحبا"}, "en", "ar")
+	if err != nil {
+		t.Fatalf("marshal tsv: %v", err)
+	}
+	if want := "key\ten\tar\ngreeting\tHello\tمرحبا\n"; string(tsv) != want {
+		t.Fatalf("got:\n%s\nwant:\n%s", tsv, want)
+	}
+}
+
+func TestMarshalTargetFromSourceWritesTheRailsRootKeyForTheTargetLocale(t *testing.T) {
+	tests := []struct {
+		name, source, sourceLocale, target, want string
+	}{
+		{
+			name:         "root named for the source locale",
+			source:       "en:\n  home:\n    title: Hello\n",
+			sourceLocale: "en",
+			target:       "fr",
+			want:         "fr:\n  home:\n    title: Bonjour\n",
+		},
+		{
+			name:         "root named for the source language",
+			source:       "en:\n  home:\n    title: Hello\n",
+			sourceLocale: "en-US",
+			target:       "pt-BR",
+			want:         "pt-BR:\n  home:\n    title: Bonjour\n",
+		},
+		{
+			name:         "underscore spelling",
+			source:       "en_US:\n  home:\n    title: Hello\n",
+			sourceLocale: "en-US",
+			target:       "ar-SA",
+			want:         "ar_SA:\n  home:\n    title: Bonjour\n",
+		},
+		{
+			name:         "a root that is not a locale",
+			source:       "home:\n  title: Hello\n",
+			sourceLocale: "en",
+			target:       "fr",
+			want:         "home:\n  title: Bonjour\n",
+		},
+		{
+			name:         "several top-level keys",
+			source:       "en:\n  title: Hello\nmeta:\n  version: v1\n",
+			sourceLocale: "en",
+			target:       "fr",
+			want:         "en:\n  title: Bonjour\nmeta:\n  version: v1\n",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			values := translatedValuesForSource(t, "config/locales/en.yml", tc.source, map[string]string{"Hello": "Bonjour"})
+			out, err := MarshalTargetFromSource("config/locales/en.yml", []byte(tc.source), values, tc.sourceLocale, tc.target)
+			if err != nil {
+				t.Fatalf("marshal target: %v", err)
+			}
+			if string(out) != tc.want {
+				t.Fatalf("got:\n%s\nwant:\n%s", out, tc.want)
+			}
+		})
 	}
 }

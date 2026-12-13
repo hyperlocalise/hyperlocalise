@@ -23,22 +23,13 @@ import { countSourceWords } from "@/lib/reporting/word-analysis";
 
 import { buildLocaleProgressRow, type ProjectLocaleProgressRow } from "./project-locale-progress";
 
-function whitespaceWordCount(sourceText: string) {
-  const trimmed = sourceText.trim();
-  if (!trimmed) {
-    return 0;
-  }
-
-  return trimmed.split(/\s+/).length;
-}
-
 export function countNativeSourceWords(sourceText: string, sourceLocale: string) {
   const trimmed = sourceText.trim();
   if (!trimmed) {
     return 0;
   }
 
-  return countSourceWords(trimmed, sourceLocale) ?? whitespaceWordCount(trimmed);
+  return countSourceWords(trimmed, sourceLocale);
 }
 
 function toIsoTimestamp(value: Date | string | null | undefined) {

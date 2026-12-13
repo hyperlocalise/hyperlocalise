@@ -107,7 +107,7 @@ func (api *editorCatAPI) loadTmBestMatches(r *http.Request, actor editorCatActor
               and e.source_locale=$3 and e.target_locale=$4
               and e.review_status='approved'
               and `+editorCatMemoryCandidateSQL("r.normalized", "r.source", "r.length")+`
-            order by (e.normalized_source_text = r.normalized) desc, e.updated_at desc, e.id
+            order by `+editorCatMemoryCandidateOrderSQL("r.normalized", "r.source")+`, e.updated_at desc, e.id
             limit $9
         ) candidate`, actor.organizationID, project.ID, body.SourceLocale, body.TargetLocale,
 		ids, sources, normalized, lengths, editorCatTmBestMatchCandidateLimit)

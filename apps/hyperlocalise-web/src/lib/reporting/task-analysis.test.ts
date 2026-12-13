@@ -25,7 +25,9 @@ import { upsertProjectTranslationKeysFromEntries } from "@/lib/projects/translat
 
 import { refreshPendingSummary } from "./summary";
 import {
+  keyTaskSpansForStrings,
   personTasksForString,
+  withKeyTasks,
   analyseTaskLanguage,
   analyseTaskStrings,
   openPersonTaskForString,
@@ -270,6 +272,99 @@ describe("personTasksForString with a task made of chosen strings", () => {
       (await personTasksForString({ ...lookup, step: "review" })).map((task) => task.id),
     ).toEqual([proofread.id]);
     expect(await personTasksForString({ ...lookup, step: "translation" })).toEqual([]);
+  });
+
+  it("covers a string's translations by a translate task for people holding it", async () => {
+    const { organization, project, sourceFile, createPersonTask } = await createFileWithStrings();
+    const [key] = await db
+      .select({ id: schema.projectTranslationKeys.id })
+      .from(schema.projectTranslationKeys)
+      .where(
+        and(
+          eq(schema.projectTranslationKeys.repositorySourceFileId, sourceFile.id),
+          eq(schema.projectTranslationKeys.key, "greeting"),
+        ),
+      );
+    const translateTask = await createPersonTask({ kind: "translation" });
+    const aiRun = await createPersonTask({ kind: "translation" });
+    await db
+      .update(schema.jobs)
+      .set({
+        inputPayload: {
+          sourceLocale: "en-US",
+          targetLocales: ["fr-FR"],
+          metadata: { workflowTaskStep: "translate" },
+        },
+      })
+      .where(eq(schema.jobs.id, translateTask.id));
+    for (const job of [translateTask, aiRun]) {
+      await db
+        .update(schema.translationJobDetails)
+        .set({ type: "keys", sourceFileVersionId: null })
+        .where(eq(schema.translationJobDetails.jobId, job.id));
+      await db
+        .insert(schema.translationJobKeys)
+        .values({ jobId: job.id, translationKeyId: key!.id });
+    }
+    const lookup = {
+      organizationId: organization.id,
+      projectId: project.id,
+      repositorySourceFileId: sourceFile.id,
+      translationKeyId: key!.id,
+      targetLocale: "fr-FR",
+    };
+
+    expect(
+      (await personTasksForString({ ...lookup, step: "translation" })).map((task) => task.id),
+    ).toEqual([translateTask.id]);
+    expect(await personTasksForString({ ...lookup, step: "review" })).toEqual([]);
+
+    // The batch read used by editor saves finds the same task, at the translation step only.
+    const spans = await keyTaskSpansForStrings(organization.id, [key!.id]);
+    expect(spans.get(key!.id)?.map((span) => [span.id, span.step])).toEqual([
+      [translateTask.id, "translation"],
+    ]);
+    const base = { projectId: project.id, targetLocale: "fr-FR" };
+    expect(
+      withKeyTasks([], spans.get(key!.id), { ...base, step: "translation" }).map((t) => t.id),
+    ).toEqual([translateTask.id]);
+    expect(withKeyTasks([], spans.get(key!.id), { ...base, step: "review" })).toEqual([]);
+    // A string in no file is still covered by the key task.
+    expect(
+      (
+        await personTasksForString({ ...lookup, repositorySourceFileId: null, step: "translation" })
+      ).map((task) => task.id),
+    ).toEqual([translateTask.id]);
+  });
+});
+
+describe("keyTaskSpansForStrings", () => {
+  it("leaves out a task waiting on an earlier job, as personTasksForString does", async () => {
+    const { organization, sourceFile, createPersonTask } = await createFileWithStrings();
+    const [key] = await db
+      .select({ id: schema.projectTranslationKeys.id })
+      .from(schema.projectTranslationKeys)
+      .where(eq(schema.projectTranslationKeys.repositorySourceFileId, sourceFile.id))
+      .limit(1);
+    const earlier = await createPersonTask({ kind: "translation" });
+    const waiting = await createPersonTask({ kind: "proofread" });
+    const open = await createPersonTask({ kind: "proofread" });
+    await db
+      .update(schema.jobs)
+      .set({ afterJobId: earlier.id, status: "queued" })
+      .where(eq(schema.jobs.id, waiting.id));
+    for (const job of [waiting, open]) {
+      await db
+        .update(schema.translationJobDetails)
+        .set({ type: "keys", sourceFileVersionId: null })
+        .where(eq(schema.translationJobDetails.jobId, job.id));
+      await db
+        .insert(schema.translationJobKeys)
+        .values({ jobId: job.id, translationKeyId: key!.id });
+    }
+
+    const spans = await keyTaskSpansForStrings(organization.id, [key!.id]);
+    expect(spans.get(key!.id)?.map((span) => span.id)).toEqual([open.id]);
   });
 });
 

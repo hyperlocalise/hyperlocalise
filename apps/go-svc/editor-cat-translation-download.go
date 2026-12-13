@@ -140,6 +140,7 @@ func (api *editorCatAPI) buildEditorCatHtmlTranslationDownload(
 		return nil, "", "", nil, err
 	}
 	out, _ := translationfileparser.MarshalHTML(template, values)
+	out = translationfileparser.SetHTMLDocumentLanguage(out, targetLocale)
 	ext := ".html"
 	if strings.HasSuffix(strings.ToLower(sourcePath), ".htm") {
 		ext = ".htm"
@@ -188,13 +189,13 @@ func (api *editorCatAPI) buildEditorCatOfficeTranslationDownload(
 	var out []byte
 	switch ext {
 	case ".docx":
-		out, err = translationfileparser.MarshalDOCX(template, values)
+		out, err = translationfileparser.MarshalDOCXForLocale(template, values, targetLocale)
 		if err != nil {
 			return nil, "", "", nil, editorCatFailure(500, "office_export_failed", "Could not write translations into the Office file.")
 		}
 		return out, "application/vnd.openxmlformats-officedocument.wordprocessingml.document", officeDownloadFilename(sourcePath, ".docx"), nil, nil
 	case ".pptx":
-		out, err = translationfileparser.MarshalPPTX(template, values)
+		out, err = translationfileparser.MarshalPPTXForLocale(template, values, targetLocale)
 		if err != nil {
 			return nil, "", "", nil, editorCatFailure(500, "office_export_failed", "Could not write translations into the Office file.")
 		}
