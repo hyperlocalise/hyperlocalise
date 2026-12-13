@@ -6735,6 +6735,10 @@
     "defaultMessage": "Use this project's repositories ({count})",
     "description": "Menu action that selects every repository linked to the current project"
   },
+  "4S4dnR8scE": {
+    "defaultMessage": "{count, plural, one {Downloaded a zip with # file.} other {Downloaded a zip with # files.}}",
+    "description": "Toast after a zip of translations downloads"
+  },
   "4T/AtweOC2": {
     "defaultMessage": "Filters",
     "description": "Keyword research screen: filters"
@@ -15383,6 +15387,10 @@
     "defaultMessage": "Keyboard shortcut",
     "description": "Accessible name for a hold-to-reveal shortcut hint on an action"
   },
+  "CjNqMhOk1R": {
+    "defaultMessage": "None of the chosen files have translations to download.",
+    "description": "Toast when a zip build has no files because none were translated"
+  },
   "CjUoMPR8JB": {
     "defaultMessage": "The overall score is reduced by {percent}% because we found few locales on the site.",
     "description": "Note under the localisation audit score explaining the locale coverage adjustment"
@@ -17631,6 +17639,10 @@
     "defaultMessage": "Writes approved translations",
     "description": "Switch label: the project writes its approved translations and job drafts into this translation memory"
   },
+  "JPOByUxd9E": {
+    "defaultMessage": "Skip files with no translations",
+    "description": "Download option that leaves out files with no translated strings"
+  },
   "JcRQeiE7XA": {
     "defaultMessage": "Translate",
     "description": "Name of a translate step of a job template in the create-job dialog"
@@ -17638,6 +17650,14 @@
   "L4rp8G7dxc": {
     "defaultMessage": "Waiting",
     "description": "Status of a translate, post-edit or proofread task for a person that waits for the step before it"
+  },
+  "R3LGW0E72R": {
+    "defaultMessage": "Leave out untranslated strings (JSON and YAML)",
+    "description": "Download option that removes untranslated strings instead of keeping source text"
+  },
+  "Rk5NB3qxpI": {
+    "defaultMessage": "Several files or all locales download as one zip.",
+    "description": "Hint in the download dialog that multi-file downloads are zipped"
   },
   "UIZFBNIdt6": {
     "defaultMessage": "Cancel only this step",
@@ -38179,6 +38199,10 @@
     "defaultMessage": "External job ID",
     "description": "Secondary job property row label for external job ID"
   },
+  "Yw1O7f3fsL": {
+    "defaultMessage": "The zip could not be built. Try again.",
+    "description": "Toast when building a zip of translations fails"
+  },
   "YwLXaKADU8": {
     "defaultMessage": "Move faster → without losing control",
     "description": "Capability carousel card 05 kicker"
@@ -49471,6 +49495,10 @@
     "defaultMessage": "{unit} that arrived in these dates, by match band. Each string counts once per language, in its current version.",
     "description": "Note above the word counts table when showing work that arrived"
   },
+  "jdiSGHuVem": {
+    "defaultMessage": "Export options",
+    "description": "Label for the export options in the download translations dialog"
+  },
   "jdmF7x0/Tk": {
     "defaultMessage": "Keyword research per locale",
     "description": "Ahrefs capability title"
@@ -50014,6 +50042,10 @@
   "kAr/xvgRp/": {
     "defaultMessage": "Localised marketing emails, blog posts, and forms.",
     "description": "HubSpot integration product description on marketing detail page"
+  },
+  "kB9RxeOy0c": {
+    "defaultMessage": "All target locales",
+    "description": "Option in the download dialog that downloads every target locale as one zip"
   },
   "kBB5urcgnt": {
     "defaultMessage": "another issue",
@@ -53346,6 +53378,10 @@
   "nGhHgq3gXR": {
     "defaultMessage": "Leave blank to translate automatically.",
     "description": "Video refinement workspace: replacementHint"
+  },
+  "nHBg8n7axN": {
+    "defaultMessage": "Approved translations only",
+    "description": "Download option that exports only approved translations"
   },
   "nHm2321vb2": {
     "defaultMessage": "e.g. Keep the logo visible and match the original pacing and tone.",
@@ -59618,6 +59654,10 @@
   "tCTZcsL4Cc": {
     "defaultMessage": "One campaign → locally relevant everywhere",
     "description": "Capability carousel card 02 kicker"
+  },
+  "tCY+cc89GI": {
+    "defaultMessage": "{count, plural, one {# file was left out of the zip because it has no translations or could not be written.} other {# files were left out of the zip because they have no translations or could not be written.}}",
+    "description": "Warning after a zip downloads when some files were skipped or failed"
   },
   "tCdxVUY0DH": {
     "defaultMessage": "Endnotes",

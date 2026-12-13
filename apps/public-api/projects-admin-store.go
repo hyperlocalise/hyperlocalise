@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
@@ -16,10 +17,34 @@ import (
 // maxProjectTargetLocales matches maxProjectTargetLocales in the web app.
 const maxProjectTargetLocales = 50
 
+const (
+	// maxLocaleCodeMappingEntries bounds a project's locale code mapping.
+	maxLocaleCodeMappingEntries = 200
+	// maxLocaleCodeLength bounds each side of a locale code mapping entry.
+	maxLocaleCodeLength = 64
+)
+
 var (
 	errInvalidTargetLocales = errors.New("invalid target locales")
 	errSourceInTargets      = errors.New("source locale is a target locale")
+	// localeExportCodePattern is the characters an export locale code may use: safe in paths.
+	localeExportCodePattern = regexp.MustCompile(`^[A-Za-z0-9_+.-]{1,64}$`)
 )
+
+// validLocaleCodeMapping reports whether mapping has at most 200 entries, each from a non-empty
+// project locale of at most 64 characters to an export code of 1 to 64 path-safe characters.
+func validLocaleCodeMapping(mapping map[string]string) bool {
+	if len(mapping) > maxLocaleCodeMappingEntries {
+		return false
+	}
+	for locale, code := range mapping {
+		if strings.TrimSpace(locale) != locale || locale == "" || len(locale) > maxLocaleCodeLength ||
+			!localeExportCodePattern.MatchString(code) {
+			return false
+		}
+	}
+	return true
+}
 
 type projectPatch struct {
 	Name               *string
@@ -30,6 +55,8 @@ type projectPatch struct {
 	// the workspace's project limit.
 	Active         *bool // Pretranslation sets the pre-translation fields that are not nil.
 	Pretranslation *nativeproject.PretranslationPatch
+	// LocaleCodeMapping replaces the export code mapping when not nil; an empty map clears it.
+	LocaleCodeMapping map[string]string
 }
 
 // canonicalLocale follows canonicalizeLocale in the web app, which uses
@@ -122,6 +149,13 @@ func (s *postgresStore) updateProject(ctx context.Context, actor principal, proj
 			set.add("pretranslation_ai_fill = ?", next.AIFill)
 			set.add("pretranslation_strict_terminology = ?", next.StrictTerminology)
 		}
+		if patch.LocaleCodeMapping != nil {
+			encoded, err := json.Marshal(patch.LocaleCodeMapping)
+			if err != nil {
+				return fmt.Errorf("encode locale code mapping: %w", err)
+			}
+			set.add("locale_code_mapping = ?::jsonb", string(encoded))
+		}
 		if patch.TargetLocales != nil {
 			locales, err := normalizeTargetLocales(patch.TargetLocales, scope.SourceLocale)
 			if err != nil {
@@ -175,6 +209,9 @@ func (patch projectPatch) changedFields() []string {
 	}
 	if patch.Pretranslation != nil {
 		fields = append(fields, "pretranslation")
+	}
+	if patch.LocaleCodeMapping != nil {
+		fields = append(fields, "localeCodeMapping")
 	}
 	return fields
 }

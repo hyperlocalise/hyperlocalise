@@ -159,7 +159,7 @@ export async function loadProjectOfficeTranslationDownload(input: {
   targetLocale: string;
   approvedTranslationsOnly?: boolean;
   /** The file's branch; the default branch's file when left out, its import settings from any. */
-  branchName?: string;
+  branchName?: string | null;
 }): Promise<
   Result<ProjectOfficeTranslationDownload | null, ProjectOfficeTranslationDownloadError>
 > {

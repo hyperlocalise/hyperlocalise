@@ -95,6 +95,12 @@ export const projects = pgTable(
       .$type<string[]>()
       .notNull()
       .default(sql`'[]'::jsonb`),
+    // Export codes by project locale (`{ "pt-BR": "pt_BR" }`): downloads, builds, the CLI and
+    // OTA name files and folders by the mapped code.
+    localeCodeMapping: jsonb("locale_code_mapping")
+      .$type<Record<string, string>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
     // Optional direct project URL in provider UI.
     externalProjectUrl: text("external_project_url"),
     // Whether provider reports this project as active.

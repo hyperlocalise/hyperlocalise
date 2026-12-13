@@ -38,6 +38,7 @@ import type {
   ProjectContentSyncQueue,
   SourceFileIngestQueue,
   TranslationFileImportQueue,
+  TranslationBuildQueue,
   WorkspaceAutomationExecutionQueue,
   VisualWorkflowExecutionQueue,
   RepositoryAgentTaskQueue,
@@ -205,6 +206,16 @@ export function createTranslationFileImportQueue(): TranslationFileImportQueue {
     async enqueue(event) {
       const { translationFileImportWorkflow } = await import("@/workflows/translation-file-import");
       const run = await start(translationFileImportWorkflow, [event]);
+      return { ids: [run.runId] };
+    },
+  };
+}
+
+export function createTranslationBuildQueue(): TranslationBuildQueue {
+  return {
+    async enqueue(event) {
+      const { translationBuildWorkflow } = await import("@/workflows/translation-build");
+      const run = await start(translationBuildWorkflow, [event]);
       return { ids: [run.runId] };
     },
   };

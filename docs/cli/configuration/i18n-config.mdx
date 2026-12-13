@@ -69,6 +69,7 @@ When `groups` is omitted, Hyperlocalise automatically uses one implicit `default
 - `locales.targets`: list of target locales.
 - optional `locales.fallbacks`: fallback order per locale.
 - optional `locales.copies`: map a target locale to another locale whose catalog should be copied instead of translated. Use this when one locale should ship as a duplicate of another, for example `en-AU` copying `en-GB`.
+- optional `locales.mapping`: map a locale to the code written into `{{target}}` and `[locale]` paths, for example `pt-BR: pt_BR`. It is merged over the Cloud project's locale code mapping. See [Path templates](/cli/configuration/path-templates#locale-codes-in-paths).
 
 ```yaml
 locales:

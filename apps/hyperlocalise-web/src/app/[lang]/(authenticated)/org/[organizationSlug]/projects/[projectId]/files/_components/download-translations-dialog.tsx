@@ -28,6 +28,11 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { readApiResponseError } from "@/lib/api-error";
 import { cn } from "@/lib/primitives/cn";
+import {
+  startTranslationBuild,
+  translationBuildDownloadHref,
+  waitForTranslationBuild,
+} from "@/lib/projects/files/translation-build-client";
 
 import { downloadTranslationsDialogMessages as messages } from "./download-translations-dialog.messages";
 import { DownloadSimpleIcon } from "@phosphor-icons/react";
@@ -40,6 +45,24 @@ type DownloadTranslationsDialogProps = {
   sourcePaths: readonly string[];
   initialSourcePath: string;
   targetLocales: readonly string[];
+  /** The files page's branch; the default branch when left out. */
+  branch?: string | null;
+};
+
+/** The radio value that downloads every target locale. */
+const ALL_LOCALES = "__all__";
+
+export type DownloadTranslationsOptions = {
+  branch?: string | null;
+  approvedOnly: boolean;
+  skipUntranslatedStrings: boolean;
+  skipUntranslatedFiles: boolean;
+};
+
+const DEFAULT_OPTIONS: DownloadTranslationsOptions = {
+  approvedOnly: false,
+  skipUntranslatedStrings: false,
+  skipUntranslatedFiles: false,
 };
 
 function buildDownloadHref(
@@ -47,8 +70,13 @@ function buildDownloadHref(
   projectId: string,
   sourcePath: string,
   locale: string,
+  options: DownloadTranslationsOptions = DEFAULT_OPTIONS,
 ) {
   const params = new URLSearchParams({ sourcePath, locale });
+  if (options.branch) params.set("branch", options.branch);
+  if (options.approvedOnly) params.set("approvedOnly", "true");
+  if (options.skipUntranslatedStrings) params.set("skipUntranslatedStrings", "true");
+  if (options.skipUntranslatedFiles) params.set("skipUntranslatedFiles", "true");
   return `/api/orgs/${encodeURIComponent(organizationSlug)}/projects/${encodeURIComponent(projectId)}/files/translations/download?${params.toString()}`;
 }
 
@@ -74,15 +102,8 @@ function parseDownloadFilename(contentDisposition: string | null, fallback: stri
   return fallback;
 }
 
-/** Downloads one file in its own format. */
-async function downloadTranslationFile(
-  organizationSlug: string,
-  projectId: string,
-  sourcePath: string,
-  locale: string,
-  failedMessage: string,
-): Promise<void> {
-  const href = buildDownloadHref(organizationSlug, projectId, sourcePath, locale);
+/** Saves the file at a same-origin URL under the name its response gives. */
+async function saveDownload(href: string, fallbackName: string, failedMessage: string) {
   const response = await fetch(href);
 
   if (!response.ok) {
@@ -90,10 +111,7 @@ async function downloadTranslationFile(
   }
 
   const blob = await response.blob();
-  const filename = parseDownloadFilename(
-    response.headers.get("Content-Disposition"),
-    `${sourcePath}-${locale}`,
-  );
+  const filename = parseDownloadFilename(response.headers.get("Content-Disposition"), fallbackName);
   const objectUrl = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = objectUrl;
@@ -107,6 +125,22 @@ async function downloadTranslationFile(
   }
 }
 
+/** Downloads one file in its own format. */
+async function downloadTranslationFile(
+  organizationSlug: string,
+  projectId: string,
+  sourcePath: string,
+  locale: string,
+  failedMessage: string,
+  options: DownloadTranslationsOptions,
+): Promise<void> {
+  await saveDownload(
+    buildDownloadHref(organizationSlug, projectId, sourcePath, locale, options),
+    `${sourcePath}-${locale}`,
+    failedMessage,
+  );
+}
+
 export function DownloadTranslationsDialog({
   open,
   onOpenChange,
@@ -115,11 +149,15 @@ export function DownloadTranslationsDialog({
   sourcePaths,
   initialSourcePath,
   targetLocales,
+  branch,
 }: DownloadTranslationsDialogProps) {
   const intl = useIntl();
   const [locale, setLocale] = useState<string>(targetLocales[0] ?? "");
   const [selectedSourcePaths, setSelectedSourcePaths] = useState<string[]>([]);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [approvedOnly, setApprovedOnly] = useState(false);
+  const [skipUntranslatedStrings, setSkipUntranslatedStrings] = useState(false);
+  const [skipUntranslatedFiles, setSkipUntranslatedFiles] = useState(false);
 
   useEffect(() => {
     if (!open) {
@@ -152,21 +190,62 @@ export function DownloadTranslationsDialog({
     }
 
     setIsDownloading(true);
+    const options: DownloadTranslationsOptions = {
+      branch,
+      approvedOnly,
+      skipUntranslatedStrings,
+      skipUntranslatedFiles,
+    };
 
     try {
-      for (const sourcePath of selectedSourcePaths) {
+      if (selectedSourcePaths.length === 1 && locale !== ALL_LOCALES) {
+        const sourcePath = selectedSourcePaths[0]!;
         await downloadTranslationFile(
           organizationSlug,
           projectId,
           sourcePath,
           locale,
           intl.formatMessage(messages.downloadFileFailed, { sourcePath }),
+          options,
         );
+        toast.success(intl.formatMessage(messages.downloadSuccess, { count: 1 }));
+        onOpenChange(false);
+        return;
       }
 
-      toast.success(
-        intl.formatMessage(messages.downloadSuccess, { count: selectedSourcePaths.length }),
+      // Several files, or every locale, are built in the background into one zip.
+      const failedMessage = intl.formatMessage(messages.buildFailed);
+      const started = await startTranslationBuild({
+        organizationSlug,
+        projectId,
+        locales: locale === ALL_LOCALES ? undefined : [locale],
+        sourcePaths: selectedSourcePaths,
+        ...options,
+        fallbackMessage: failedMessage,
+      });
+      const build = await waitForTranslationBuild({
+        organizationSlug,
+        projectId,
+        buildId: started.id,
+        fallbackMessage: failedMessage,
+      });
+      if (build.status === "failed") {
+        throw new Error(failedMessage);
+      }
+      if (build.fileCount === 0) {
+        toast.warning(intl.formatMessage(messages.buildEmpty));
+        return;
+      }
+      await saveDownload(
+        translationBuildDownloadHref({ organizationSlug, projectId, buildId: build.id }),
+        "translations.zip",
+        failedMessage,
       );
+      toast.success(intl.formatMessage(messages.buildSuccess, { count: build.fileCount }));
+      const leftOut = build.skipped.length + build.failures.length;
+      if (leftOut > 0) {
+        toast.warning(intl.formatMessage(messages.buildIncomplete, { count: leftOut }));
+      }
       onOpenChange(false);
     } catch (error) {
       toast.error(
@@ -250,7 +329,53 @@ export function DownloadTranslationsDialog({
                     <span>{targetLocale}</span>
                   </label>
                 ))}
+                {targetLocales.length > 1 ? (
+                  <label className="flex cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-sm">
+                    <input
+                      type="radio"
+                      name="download-target-locale"
+                      className="size-4 border border-input accent-primary"
+                      checked={locale === ALL_LOCALES}
+                      onChange={() => setLocale(ALL_LOCALES)}
+                    />
+                    <span>
+                      <FormattedMessage {...messages.allLocales} />
+                    </span>
+                  </label>
+                ) : null}
               </div>
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-sm font-medium text-foreground">
+                <FormattedMessage {...messages.optionsLabel} />
+              </p>
+              {(
+                [
+                  [approvedOnly, setApprovedOnly, messages.approvedOnly],
+                  [
+                    skipUntranslatedStrings,
+                    setSkipUntranslatedStrings,
+                    messages.skipUntranslatedStrings,
+                  ],
+                  [skipUntranslatedFiles, setSkipUntranslatedFiles, messages.skipUntranslatedFiles],
+                ] as const
+              ).map(([checked, setChecked, message]) => (
+                <label key={message.id} className="flex cursor-pointer items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    className="size-4 shrink-0 border border-input accent-primary"
+                    checked={checked}
+                    onChange={(event) => setChecked(event.target.checked)}
+                  />
+                  <span>
+                    <FormattedMessage {...message} />
+                  </span>
+                </label>
+              ))}
+              <p className="text-xs text-muted-foreground">
+                <FormattedMessage {...messages.zipHint} />
+              </p>
             </div>
           </div>
         )}
