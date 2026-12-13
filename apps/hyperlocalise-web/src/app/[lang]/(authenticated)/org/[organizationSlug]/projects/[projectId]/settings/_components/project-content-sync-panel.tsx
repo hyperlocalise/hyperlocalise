@@ -100,6 +100,8 @@ type SyncDraft = {
   gitlabConnectionId: string;
   /** Bitbucket only: run whenever the branch is pushed to. */
   syncOnPush: boolean;
+  importExistingTranslations: boolean;
+  approveExistingTranslations: boolean;
   schedule: SyncSchedule;
 };
 
@@ -122,6 +124,8 @@ const EMPTY_DRAFT: SyncDraft = {
   pathTemplate: "",
   gitlabConnectionId: "",
   syncOnPush: false,
+  importExistingTranslations: false,
+  approveExistingTranslations: false,
   schedule: "manual",
 };
 
@@ -202,6 +206,8 @@ function draftsEqual(a: SyncDraft, b: SyncDraft) {
     a.connectionId === b.connectionId &&
     a.gitlabConnectionId === b.gitlabConnectionId &&
     a.syncOnPush === b.syncOnPush &&
+    a.importExistingTranslations === b.importExistingTranslations &&
+    a.approveExistingTranslations === b.approveExistingTranslations &&
     a.branch.trim() === b.branch.trim() &&
     a.pathTemplate.trim() === b.pathTemplate.trim() &&
     a.providerFolder.trim() === b.providerFolder.trim() &&
@@ -295,6 +301,8 @@ export function ProjectContentSyncPanel({
         pathTemplate: saved.syncConfig.pathTemplate ?? "",
         gitlabConnectionId: saved.syncConfig.gitlabConnectionId ?? "",
         syncOnPush: saved.syncConfig.syncOnPush === true,
+        importExistingTranslations: saved.syncConfig.importExistingTranslations === true,
+        approveExistingTranslations: saved.syncConfig.existingTranslationStatus === "approved",
         schedule: saved.schedule,
       }
     : null;
@@ -303,8 +311,6 @@ export function ProjectContentSyncPanel({
   const dirty = edits !== null && !draftsEqual(edits, baseDraft);
   const isGitLab = values.provider === "gitlab";
   const isBitbucket = values.provider === "bitbucket";
-  // GitLab and Bitbucket syncs read a branch and name each language's files.
-  const namesLanguageFiles = isGitLab || isBitbucket;
   // The GitLab projects listed are the chosen connection's; empty asks for the saved sync's,
   // else the default's. Bitbucket has one connection for the whole workspace.
   const chosenGitLabConnectionId = values.gitlabConnectionId || null;
@@ -379,7 +385,6 @@ export function ProjectContentSyncPanel({
   // A list can be missing because the service is down, which says nothing about the repository.
   const providerListed = isGitLab ? gitlab.available : isBitbucket ? bitbucket.available : true;
   const pathTemplateInvalid =
-    namesLanguageFiles &&
     values.pathTemplate.trim().length > 0 &&
     !values.pathTemplate.includes(CONTENT_SYNC_LOCALE_PLACEHOLDER);
   const providerFolderUnsafe = folderIsUnsafe(values.providerFolder);
@@ -390,7 +395,8 @@ export function ProjectContentSyncPanel({
     values.projectFolder.trim().length > 0 &&
     !providerFolderUnsafe &&
     !projectFolderUnsafe &&
-    (!namesLanguageFiles || (values.pathTemplate.trim().length > 0 && !pathTemplateInvalid));
+    values.pathTemplate.trim().length > 0 &&
+    !pathTemplateInvalid;
   const runs = syncQuery.data?.runs ?? [];
   const running = runs[0]?.status === "running";
 
@@ -426,10 +432,14 @@ export function ProjectContentSyncPanel({
             resourceKey: draft.resourceKey,
             providerFolder: draft.providerFolder.trim(),
             projectFolder: draft.projectFolder.trim(),
-            ...(draft.provider === "gitlab" || draft.provider === "bitbucket"
+            ...(draft.branch.trim() ? { branch: draft.branch.trim() } : {}),
+            pathTemplate: draft.pathTemplate.trim(),
+            ...(draft.importExistingTranslations
               ? {
-                  ...(draft.branch.trim() ? { branch: draft.branch.trim() } : {}),
-                  pathTemplate: draft.pathTemplate.trim(),
+                  importExistingTranslations: true,
+                  existingTranslationStatus: draft.approveExistingTranslations
+                    ? "approved"
+                    : "needs_review",
                 }
               : {}),
             ...(draft.provider === "bitbucket" && draft.syncOnPush ? { syncOnPush: true } : {}),
@@ -533,6 +543,8 @@ export function ProjectContentSyncPanel({
       resourceKey: "",
       gitlabConnectionId: "",
       syncOnPush: false,
+      importExistingTranslations: false,
+      approveExistingTranslations: false,
       projectFolder: keepsProjectFolder() ? values.projectFolder : "",
     });
   }
@@ -927,82 +939,56 @@ export function ProjectContentSyncPanel({
                   </FieldError>
                 ) : null}
                 <FieldDescription>
-                  <FormattedMessage
-                    {...(namesLanguageFiles
-                      ? messages.providerFolderHelp
-                      : messages.providerFolderHelpGithub)}
-                  />
+                  <FormattedMessage {...messages.providerFolderHelp} />
                 </FieldDescription>
               </Field>
               <Field className="gap-1.5">
                 <FieldLabel htmlFor="project-sync-branch">
                   <FormattedMessage {...messages.branchLabel} />
                 </FieldLabel>
-                {namesLanguageFiles ? (
-                  <Input
-                    id="project-sync-branch"
-                    value={values.branch}
-                    placeholder={
-                      selectedConnection?.branch ?? intl.formatMessage(messages.branchPlaceholder)
-                    }
-                    disabled={fieldsDisabled}
-                    className="font-mono"
-                    aria-describedby="project-sync-branch-help"
-                    onChange={(event) => update({ branch: event.target.value })}
-                  />
-                ) : (
-                  // A GitHub sync reads the branch the repository was enabled with in Integrations.
-                  <Input
-                    id="project-sync-branch"
-                    value={selectedConnection?.branch ?? ""}
-                    placeholder={intl.formatMessage(messages.branchPlaceholder)}
-                    readOnly
-                    disabled={fieldsDisabled}
-                    className="font-mono read-only:bg-muted read-only:text-muted-foreground"
-                    aria-describedby="project-sync-branch-help"
-                  />
-                )}
+                <Input
+                  id="project-sync-branch"
+                  value={values.branch}
+                  placeholder={
+                    selectedConnection?.branch ?? intl.formatMessage(messages.branchPlaceholder)
+                  }
+                  disabled={fieldsDisabled}
+                  className="font-mono"
+                  aria-describedby="project-sync-branch-help"
+                  onChange={(event) => update({ branch: event.target.value })}
+                />
                 <FieldDescription id="project-sync-branch-help">
-                  <FormattedMessage
-                    {...(namesLanguageFiles
-                      ? messages.branchHelp
-                      : messages.branchFromIntegrations)}
-                  />
+                  <FormattedMessage {...messages.branchHelp} />
                 </FieldDescription>
               </Field>
-              {namesLanguageFiles ? (
-                <Field className="gap-1.5">
-                  <FieldLabel htmlFor="project-sync-path-template">
-                    <FormattedMessage {...messages.pathTemplateLabel} />
-                  </FieldLabel>
-                  <Input
-                    id="project-sync-path-template"
-                    value={values.pathTemplate}
-                    placeholder={intl.formatMessage(
-                      messages.pathTemplatePlaceholder,
-                      MESSAGE_VALUES,
-                    )}
-                    disabled={fieldsDisabled}
-                    className="font-mono"
-                    aria-invalid={pathTemplateInvalid || undefined}
-                    aria-describedby={
-                      pathTemplateInvalid ? "project-sync-path-template-error" : undefined
-                    }
-                    onChange={(event) => update({ pathTemplate: event.target.value })}
-                  />
-                  {pathTemplateInvalid ? (
-                    <FieldError id="project-sync-path-template-error">
-                      <FormattedMessage
-                        {...messages.errorPathTemplateInvalid}
-                        values={MESSAGE_VALUES}
-                      />
-                    </FieldError>
-                  ) : null}
-                  <FieldDescription>
-                    <FormattedMessage {...messages.pathTemplateHelp} values={MESSAGE_VALUES} />
-                  </FieldDescription>
-                </Field>
-              ) : null}
+              <Field className="gap-1.5">
+                <FieldLabel htmlFor="project-sync-path-template">
+                  <FormattedMessage {...messages.pathTemplateLabel} />
+                </FieldLabel>
+                <Input
+                  id="project-sync-path-template"
+                  value={values.pathTemplate}
+                  placeholder={intl.formatMessage(messages.pathTemplatePlaceholder, MESSAGE_VALUES)}
+                  disabled={fieldsDisabled}
+                  className="font-mono"
+                  aria-invalid={pathTemplateInvalid || undefined}
+                  aria-describedby={
+                    pathTemplateInvalid ? "project-sync-path-template-error" : undefined
+                  }
+                  onChange={(event) => update({ pathTemplate: event.target.value })}
+                />
+                {pathTemplateInvalid ? (
+                  <FieldError id="project-sync-path-template-error">
+                    <FormattedMessage
+                      {...messages.errorPathTemplateInvalid}
+                      values={MESSAGE_VALUES}
+                    />
+                  </FieldError>
+                ) : null}
+                <FieldDescription>
+                  <FormattedMessage {...messages.pathTemplateHelp} values={MESSAGE_VALUES} />
+                </FieldDescription>
+              </Field>
               <Field className="gap-1.5">
                 <FieldLabel htmlFor="project-sync-project-folder">
                   <FormattedMessage {...messages.projectFolderLabel} />
@@ -1027,6 +1013,40 @@ export function ProjectContentSyncPanel({
                   <FormattedMessage {...messages.projectFolderHelp} />
                 </FieldDescription>
               </Field>
+              <div className="flex items-start justify-between gap-4 rounded-md border border-border bg-background p-3 md:w-[360px]">
+                <div className="min-w-0">
+                  <label htmlFor="project-sync-import-existing" className="text-sm font-medium">
+                    <FormattedMessage {...messages.importExistingLabel} />
+                  </label>
+                  <TypographyP size="small" tone="subtle">
+                    <FormattedMessage {...messages.importExistingHelp} />
+                  </TypographyP>
+                </div>
+                <Switch
+                  id="project-sync-import-existing"
+                  checked={values.importExistingTranslations}
+                  disabled={fieldsDisabled}
+                  onCheckedChange={(checked) => update({ importExistingTranslations: checked })}
+                />
+              </div>
+              {values.importExistingTranslations ? (
+                <div className="flex items-start justify-between gap-4 rounded-md border border-border bg-background p-3 md:w-[360px]">
+                  <div className="min-w-0">
+                    <label htmlFor="project-sync-approve-existing" className="text-sm font-medium">
+                      <FormattedMessage {...messages.approveExistingLabel} />
+                    </label>
+                    <TypographyP size="small" tone="subtle">
+                      <FormattedMessage {...messages.approveExistingHelp} />
+                    </TypographyP>
+                  </div>
+                  <Switch
+                    id="project-sync-approve-existing"
+                    checked={values.approveExistingTranslations}
+                    disabled={fieldsDisabled}
+                    onCheckedChange={(checked) => update({ approveExistingTranslations: checked })}
+                  />
+                </div>
+              ) : null}
               {isBitbucket ? (
                 <div className="flex items-start justify-between gap-4 rounded-md border border-border bg-background p-3 md:w-[360px]">
                   <div className="min-w-0">

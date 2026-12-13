@@ -33,7 +33,10 @@ import {
   persistPullTranslationsFailedJob,
   persistPullTranslationsSkippedJob,
 } from "./github-repository-automation-pull-translations.errors";
-import { buildPullTranslationsBranchName } from "./github-repository-automation-pull-translations-branch";
+import {
+  buildPullTranslationsAutomationBranchKey,
+  buildPullTranslationsBranchName,
+} from "./github-repository-automation-pull-translations-branch";
 import {
   commitPushAndCreatePullTranslationsPullRequest,
   hasDiffAgainstBase,
@@ -57,6 +60,19 @@ function parseInstallationId(installationId: string): number {
   return Number.parseInt(installationId, 10);
 }
 
+/** One branch per repository and base branch, so every run updates the same pull request. */
+function pullTranslationsBranchName(
+  job: GithubRepositoryAutomationJobWithRepository,
+  baseBranch: string,
+) {
+  return buildPullTranslationsBranchName(
+    buildPullTranslationsAutomationBranchKey({
+      githubInstallationRepositoryId: job.githubInstallationRepositoryId,
+      baseBranch,
+    }),
+  );
+}
+
 function buildPullTranslationsSummary(input: {
   baseSha: string;
   baseBranch: string;
@@ -67,10 +83,6 @@ function buildPullTranslationsSummary(input: {
   pullRequestUrl?: string;
   pullRequestNumber?: number;
 }): GithubRepositoryAutomationPullTranslationsSummary {
-  const linkedTranslationJobIds = [
-    ...new Set(input.candidates.map((candidate) => candidate.translationJobId)),
-  ];
-
   return {
     baseSha: input.baseSha,
     baseBranch: input.baseBranch,
@@ -83,7 +95,8 @@ function buildPullTranslationsSummary(input: {
       skipped: input.skipped,
       failed: 0,
     },
-    linkedTranslationJobIds,
+    // The export is the project's approved translations, not one job's output.
+    linkedTranslationJobIds: [],
   };
 }
 
@@ -218,7 +231,7 @@ export async function runGithubRepositoryAutomationPullTranslations(input: {
       configJson,
     });
 
-    const branchNameForSummary = buildPullTranslationsBranchName(job.id);
+    const branchNameForSummary = pullTranslationsBranchName(job, baseBranch);
 
     if (candidates.length === 0) {
       const summary = buildPullTranslationsSummary({
@@ -272,9 +285,8 @@ export async function runGithubRepositoryAutomationPullTranslations(input: {
       branchName: branchNameForSummary,
       paths: targetPaths,
       candidates,
-      linkedTranslationJobIds: [
-        ...new Set(candidates.map((candidate) => candidate.translationJobId)),
-      ],
+      linkedTranslationJobIds: [],
+      reuseBranch: true,
     });
 
     const summary = buildPullTranslationsSummary({
@@ -282,8 +294,9 @@ export async function runGithubRepositoryAutomationPullTranslations(input: {
       baseBranch,
       branchName: branchNameForSummary,
       candidates,
-      written: candidates.length,
-      skipped: 0,
+      // An open pull request that already has these files is left alone.
+      written: pullRequest.pushed ? candidates.length : 0,
+      skipped: pullRequest.pushed ? 0 : candidates.length,
       pullRequestUrl: pullRequest.pullRequestUrl,
       pullRequestNumber: pullRequest.pullRequestNumber,
     });
@@ -319,7 +332,7 @@ export async function runGithubRepositoryAutomationPullTranslations(input: {
     const partialSummary = buildPullTranslationsSummary({
       baseSha: commitAfter,
       baseBranch,
-      branchName: buildPullTranslationsBranchName(job.id),
+      branchName: pullTranslationsBranchName(job, baseBranch),
       candidates: [],
       written: 0,
       skipped: 0,

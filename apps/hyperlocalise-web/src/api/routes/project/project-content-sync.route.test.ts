@@ -203,6 +203,8 @@ function syncBody(connectionId: string) {
       resourceKey: "someone/else",
       providerFolder: "locales/",
       projectFolder: "github/acme/web",
+      branch: "release",
+      pathTemplate: "{{locale}}.json",
     },
   };
 }
@@ -244,9 +246,12 @@ describe("project content sync routes", () => {
     const saved = await routeFor().$put({ param, json: syncBody(repository.id) }, { headers });
     expect(saved.status).toBe(200);
     const savedBody = (await saved.json()) as { sync: { syncConfig: Record<string, unknown> } };
+    // A GitHub sync keeps its branch and language file paths, as GitLab and Bitbucket do.
     expect(savedBody.sync.syncConfig).toMatchObject({
       resourceKey: "acme/web",
       providerFolder: "locales",
+      branch: "release",
+      pathTemplate: "{{locale}}.json",
     });
     expect(enqueueActivityLogEventMock).toHaveBeenCalledWith(
       expect.objectContaining({

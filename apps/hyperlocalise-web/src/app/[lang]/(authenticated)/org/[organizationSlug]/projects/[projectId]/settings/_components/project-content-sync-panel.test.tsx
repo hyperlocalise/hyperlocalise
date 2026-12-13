@@ -71,6 +71,7 @@ const savedSync = {
     resourceKey: "acme/web",
     providerFolder: "locales",
     projectFolder: "github/acme/web",
+    pathTemplate: "{{locale}}.json",
   },
 };
 
@@ -218,11 +219,14 @@ describe("ProjectContentSyncPanel", () => {
       "href",
       "https://github.com/acme/web/pull/7",
     );
-    // The branch comes from Integrations, so it is shown but not edited here.
-    const branch = await screen.findByDisplayValue("main");
-    expect(branch).toHaveAccessibleName("Branch");
-    expect(branch).toHaveAttribute("readonly");
-    expect(screen.getByText(/A GitHub sync clones the repository/)).toBeInTheDocument();
+    // A GitHub sync reads the repository's default branch unless another is named here.
+    const branch = screen.getByRole("textbox", { name: "Branch" });
+    expect(branch).toHaveAttribute("placeholder", "main");
+    expect(branch).not.toHaveAttribute("readonly");
+    expect(screen.getByDisplayValue("{{locale}}.json")).toBeInTheDocument();
+    expect(
+      screen.getByText(/A GitHub sync reads the repository through its API/),
+    ).toBeInTheDocument();
     expect(
       screen.getByText(
         "This repository is not enabled in Integrations. Enable it there or choose another one.",
@@ -251,9 +255,32 @@ describe("ProjectContentSyncPanel", () => {
           connectionId: "repo_1",
           providerFolder: "i18n",
           projectFolder: "github/acme/web",
+          pathTemplate: "{{locale}}.json",
         }),
       },
     });
+  });
+
+  it("saves the repository's existing translations to import, in review unless approved", async () => {
+    const user = userEvent.setup();
+    renderPanel();
+    await screen.findByDisplayValue("locales");
+
+    await user.click(screen.getByRole("switch", { name: "Import existing translations" }));
+    await user.click(screen.getByRole("switch", { name: "Mark imported translations approved" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
+    expect(api.put).toHaveBeenCalledWith(
+      expect.objectContaining({
+        json: expect.objectContaining({
+          syncConfig: expect.objectContaining({
+            importExistingTranslations: true,
+            existingTranslationStatus: "approved",
+          }),
+        }),
+      }),
+    );
   });
 
   it("starts a run with Sync now", async () => {

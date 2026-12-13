@@ -1,0 +1,1 @@
+ALTER TABLE "contentful_translation_run_items" ADD COLUMN "translated_value_hash" text;

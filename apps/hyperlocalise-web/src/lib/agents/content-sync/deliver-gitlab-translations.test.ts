@@ -19,6 +19,10 @@ const mocks = vi.hoisted(() => ({
   loadPrefilled: vi.fn(),
   loadHtml: vi.fn(),
   applySourceText: vi.fn(),
+  render: vi.fn(),
+  readExisting: vi.fn(),
+  loadOffice: vi.fn(),
+  loadLottie: vi.fn(),
 }));
 
 vi.mock("@/lib/database/client", () => ({
@@ -38,7 +42,7 @@ vi.mock("@/lib/database/client", () => ({
       projectId: "projectId",
       repositorySourceFileId: "repositorySourceFileId",
     },
-    repositorySourceFiles: { id: "id", sourcePath: "sourcePath" },
+    repositorySourceFiles: { id: "id", sourcePath: "sourcePath", importSettings: "importSettings" },
   },
 }));
 vi.mock("@/lib/projects/translations/project-translation-service", () => ({
@@ -52,6 +56,21 @@ vi.mock("@/lib/projects/files/source-text-editing", async () => ({
 }));
 vi.mock("@/lib/projects/files/html-translation-download", () => ({
   loadProjectHtmlTranslationDownload: (...args: unknown[]) => mocks.loadHtml(...args),
+}));
+vi.mock("@/lib/projects/files/source-format-translation-download", () => ({
+  isWrittenInSourceFormat: (path: string) => /\.(po|ya?ml|xliff|properties)$/.test(path),
+  renderSourceFormatTranslationFile: (...args: unknown[]) => mocks.render(...args),
+}));
+vi.mock("@/lib/projects/files/ingest-source-texts", () => ({
+  readIngestSourceTexts: (...args: unknown[]) => mocks.readExisting(...args),
+}));
+vi.mock("@/lib/projects/files/office-translation-download", () => ({
+  loadProjectOfficeTranslationDownload: (...args: unknown[]) => mocks.loadOffice(...args),
+  officeTranslationDownloadFilename: (name: string, download: { extension: string }) =>
+    `${name.slice(0, name.lastIndexOf("."))}${download.extension}`,
+}));
+vi.mock("@/lib/projects/files/lottie-translation-download", () => ({
+  loadProjectLottieTranslationDownload: (...args: unknown[]) => mocks.loadLottie(...args),
 }));
 vi.mock("@/lib/log", async () => {
   const { createTestLogger } = await import("@/test/create-test-logger");
@@ -703,7 +722,7 @@ describe("deliverGitLabTranslations", () => {
       reader: fakeReader({ target: { "locales/fr.json": "{not json" } }),
       writer,
       sourceFiles: [
-        { relativePath: "en.po", projectPath: "gitlab/acme/web/en.po", content: Buffer.from("") },
+        { relativePath: "en.srt", projectPath: "gitlab/acme/web/en.srt", content: Buffer.from("") },
         sourceEn,
         { ...sourceEn, relativePath: "en-US.json", projectPath: "gitlab/acme/web/en-US.json" },
       ],
@@ -711,9 +730,93 @@ describe("deliverGitLabTranslations", () => {
       repositoryPaths: ["locales/en.json", "locales/fr.json"],
       template: "{{locale}}.*",
     });
-    // en.po: unsupported; en.json and en-US.json both name fr.json: two conflicts.
+    // en.srt: unsupported; en.json and en-US.json both name fr.json: two conflicts.
     expect(result).toEqual({ ...nothing, unsupported: 1, conflicts: 2 });
     expect(writer.commitFiles).not.toHaveBeenCalled();
+  });
+
+  describe("string formats the JSON merge doesn't cover", () => {
+    const sourcePo = {
+      relativePath: "en.po",
+      projectPath: "gitlab/acme/web/en.po",
+      content: Buffer.from('msgid "Home"\nmsgstr ""\n', "utf8"),
+    };
+
+    it("writes approved text into the source's shape, keeping the language file's own text", async () => {
+      prefilled({ "fr-FR": { Home: "Accueil" } });
+      mocks.readExisting.mockResolvedValue(ok({ Home: "Maison", About: "À propos" }));
+      mocks.render.mockResolvedValue(
+        ok({ content: new TextEncoder().encode("rendered fr"), unmatchedCount: 0 }),
+      );
+      const writer = fakeWriter();
+
+      const result = await deliver({
+        reader: fakeReader({ target: { "locales/fr.po": 'msgid "Home"\nmsgstr "Maison"\n' } }),
+        writer,
+        sourceFiles: [sourcePo],
+        targetLocales: ["fr-FR"],
+        repositoryPaths: ["locales/en.po", "locales/fr.po"],
+        template: "{{locale}}.po",
+      });
+
+      expect(mocks.render).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sourcePath: "gitlab/acme/web/en.po",
+          source: sourcePo.content,
+          sourceLocale: "en-US",
+          targetLocale: "fr-FR",
+          values: { Home: "Accueil", About: "À propos" },
+        }),
+      );
+      expect(result).toMatchObject({ written: 1, unsupported: 0 });
+      expect(committedChanges(writer)).toEqual([
+        { path: "locales/fr.po", content: "rendered fr", exists: true },
+      ]);
+    });
+
+    it("renders only approved text when the repository has no language file yet", async () => {
+      prefilled({ "fr-FR": { Home: "Accueil" } });
+      mocks.render.mockResolvedValue(
+        ok({ content: new TextEncoder().encode("rendered fr"), unmatchedCount: 0 }),
+      );
+      const writer = fakeWriter();
+
+      await deliver({
+        reader: fakeReader({}),
+        writer,
+        sourceFiles: [sourcePo],
+        targetLocales: ["fr-FR"],
+        repositoryPaths: ["locales/en.po"],
+        template: "{{locale}}.po",
+      });
+
+      expect(mocks.readExisting).not.toHaveBeenCalled();
+      expect(mocks.render).toHaveBeenCalledWith(
+        expect.objectContaining({ values: { Home: "Accueil" } }),
+      );
+      expect(committedChanges(writer)).toEqual([
+        { path: "locales/fr.po", content: "rendered fr", exists: false },
+      ]);
+    });
+
+    it("sends nothing over a language file it can't read", async () => {
+      prefilled({ "fr-FR": { Home: "Accueil" } });
+      mocks.readExisting.mockResolvedValue(err({ code: "read_failed" }));
+      const writer = fakeWriter();
+
+      const result = await deliver({
+        reader: fakeReader({ target: { "locales/fr.po": "broken" } }),
+        writer,
+        sourceFiles: [sourcePo],
+        targetLocales: ["fr-FR"],
+        repositoryPaths: ["locales/en.po", "locales/fr.po"],
+        template: "{{locale}}.po",
+      });
+
+      expect(result).toEqual({ ...nothing, unreadable: 1 });
+      expect(mocks.render).not.toHaveBeenCalled();
+      expect(writer.commitFiles).not.toHaveBeenCalled();
+    });
   });
 
   it("reports a refused write on the run instead of failing it", async () => {

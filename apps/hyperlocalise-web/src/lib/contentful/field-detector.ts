@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
+
 import { resolveContentfulLocaleKey } from "./contentful-locale";
 import type {
   ContentfulAssetLink,
@@ -231,6 +233,14 @@ function shouldTranslateTextField(input: {
   );
 }
 
+/**
+ * Plain-text form of a Contentful field value, as sent for translation and as compared
+ * when deciding whether a locale still holds the value we last wrote.
+ */
+export function contentfulValueText(value: unknown): string {
+  return valueToSourceText(value);
+}
+
 function valueToSourceText(value: unknown): string {
   if (typeof value === "string") {
     return value;
@@ -291,10 +301,32 @@ function fallbackTranslatedSegments(value: string): string[] {
   return lineSegments.length > 1 ? lineSegments : [value.trim()].filter(Boolean);
 }
 
-function replaceRichTextTextNodes(value: unknown, translatedText: string): unknown {
-  const translatedSegments =
-    parseTranslatedStringArray(translatedText) ?? fallbackTranslatedSegments(translatedText);
+export type ContentfulTranslationFormatError = {
+  code: "contentful_rich_text_segment_mismatch";
+  expectedSegments: number;
+  receivedSegments: number;
+};
+
+function replaceRichTextTextNodes(
+  value: unknown,
+  translatedText: string,
+): Result<unknown, ContentfulTranslationFormatError> {
+  const parsedSegments = parseTranslatedStringArray(translatedText);
   const textNodeCount = collectRichTextTextValues(value).length;
+  let translatedSegments = parsedSegments ?? fallbackTranslatedSegments(translatedText);
+  // A single text node maps unambiguously to a plain-text translation, even one with paragraphs.
+  if (parsedSegments === null && textNodeCount === 1 && translatedText.trim()) {
+    translatedSegments = [translatedText.trim()];
+  }
+  // Segments map to text nodes by position, so any count mismatch means we cannot tell
+  // which translation belongs to which node. Fail instead of writing a mixed document.
+  if (translatedSegments.length !== textNodeCount) {
+    return err({
+      code: "contentful_rich_text_segment_mismatch",
+      expectedSegments: textNodeCount,
+      receivedSegments: translatedSegments.length,
+    });
+  }
   let textNodeIndex = 0;
 
   function visit(node: unknown): unknown {
@@ -312,14 +344,8 @@ function replaceRichTextTextNodes(value: unknown, translatedText: string): unkno
       }
 
       const translatedSegment = translatedSegments[textNodeIndex];
-      const isLastTextNode = textNodeIndex === textNodeCount - 1;
-      const remainingSegments = translatedSegments.slice(textNodeIndex);
       textNodeIndex += 1;
-
-      if (isLastTextNode && remainingSegments.length > 1) {
-        return { ...node, value: remainingSegments.join("\n\n") };
-      }
-      return { ...node, value: translatedSegment ?? node.value };
+      return { ...node, value: translatedSegment };
     }
 
     if (Array.isArray(node.content)) {
@@ -328,7 +354,7 @@ function replaceRichTextTextNodes(value: unknown, translatedText: string): unkno
     return node;
   }
 
-  return visit(value);
+  return ok(visit(value));
 }
 
 function listFieldLocaleKeys(entry: ContentfulEntry, fieldId: string) {
@@ -413,6 +439,16 @@ export function detectContentfulTranslatableFields(input: {
   fieldConfig: ContentfulConnectionFieldConfig;
   overwriteDraftLocales?: boolean;
   defaultLocale?: string | null;
+  /**
+   * Returns true when an existing target value is outdated and safe to replace: the source
+   * changed since we wrote it and nobody edited it since. Stale locales are re-translated.
+   */
+  isStaleTranslation?: (input: {
+    fieldId: string;
+    locale: string;
+    sourceText: string;
+    existingText: string;
+  }) => boolean;
 }): ContentfulTranslatableFieldUnit[] {
   const contentTypeId = input.contentType.sys.id;
   const units: ContentfulTranslatableFieldUnit[] = [];
@@ -486,6 +522,7 @@ export function detectContentfulTranslatableFields(input: {
       continue;
     }
 
+    const staleLocales: string[] = [];
     const existingTranslations = input.targetLocales.flatMap((locale) => {
       const translation = existingTranslationForLocale({
         entry: input.entry,
@@ -493,7 +530,22 @@ export function detectContentfulTranslatableFields(input: {
         locale,
         defaultLocale: input.defaultLocale,
       });
-      return translation ? [translation] : [];
+      if (!translation) {
+        return [];
+      }
+      if (
+        !input.overwriteDraftLocales &&
+        input.isStaleTranslation?.({
+          fieldId: field.id,
+          locale: translation.locale,
+          sourceText,
+          existingText: translation.text,
+        })
+      ) {
+        staleLocales.push(translation.locale);
+        return [];
+      }
+      return [translation];
     });
 
     if (
@@ -520,6 +572,7 @@ export function detectContentfulTranslatableFields(input: {
       existingTranslations: input.overwriteDraftLocales ? [] : existingTranslations,
       contentfulValueKind: detectValueKind(sourceValue),
       embeddedAssetIds: embeddedAssetIds.length > 0 ? embeddedAssetIds : undefined,
+      staleLocales: staleLocales.length > 0 ? staleLocales : undefined,
     });
   }
 
@@ -531,25 +584,28 @@ export function formatTranslatedValueForContentful(input: {
   translatedText: string;
   valueKind: ContentfulTranslatableUnit["contentfulValueKind"];
   localizedAssetIdsBySourceId?: ReadonlyMap<string, string>;
-}) {
+}): Result<unknown, ContentfulTranslationFormatError> {
   if (input.valueKind === "array") {
-    return (
+    return ok(
       parseTranslatedStringArray(input.translatedText) ??
-      fallbackTranslatedSegments(input.translatedText)
+        fallbackTranslatedSegments(input.translatedText),
     );
   }
 
   if (input.valueKind === "string") {
-    return input.translatedText;
+    return ok(input.translatedText);
   }
 
   if (input.valueKind === "rich_text" && isRecord(input.sourceValue)) {
     const withText = replaceRichTextTextNodes(input.sourceValue, input.translatedText);
+    if (isErr(withText)) {
+      return withText;
+    }
     if (input.localizedAssetIdsBySourceId && input.localizedAssetIdsBySourceId.size > 0) {
-      return replaceRichTextEmbeddedAssetIds(withText, input.localizedAssetIdsBySourceId);
+      return ok(replaceRichTextEmbeddedAssetIds(withText.value, input.localizedAssetIdsBySourceId));
     }
     return withText;
   }
 
-  return input.translatedText;
+  return ok(input.translatedText);
 }

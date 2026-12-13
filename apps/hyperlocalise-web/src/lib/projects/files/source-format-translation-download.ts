@@ -22,7 +22,7 @@ import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import type { RenderTranslationFileRequest } from "@/lib/go-svc/go-svc-client.types";
 import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
 import { createLogger } from "@/lib/log";
-import { fromThrowableAsync, isErr } from "@/lib/primitives/result/results";
+import { err, fromThrowableAsync, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { resolvedProjectBranchName } from "@/lib/projects/branches/project-branch-name";
 import { findLatestReconciledVersionForFile } from "@/lib/projects/files/source-file-segmentation";
 import {
@@ -360,4 +360,70 @@ export async function loadProjectSourceFormatTranslationDownload(input: {
     contentType: source.value.file.contentType || "application/octet-stream",
     translatedKeyCount: translations.translatedKeyCount,
   };
+}
+
+/** Why `renderSourceFormatTranslationFile` wrote nothing; the cause is logged. */
+export type SourceFormatRenderError = { code: "source_too_large" } | { code: "render_failed" };
+
+/**
+ * Writes `values` (translated text by key) into the given source file's bytes, in its own
+ * format, for a repository delivery that builds a language file from the source at the commit
+ * it read. Keys the values lack stay as the source has them, so a caller that wants a
+ * language file's existing text kept passes it in `values`. SRX sentence keys are joined
+ * against the file's stored source spans.
+ */
+export async function renderSourceFormatTranslationFile(input: {
+  organizationId: string;
+  projectId: string;
+  /** The file's path in the project; its base name picks the layout, as at ingest. */
+  sourcePath: string;
+  source: Uint8Array;
+  sourceLocale: string;
+  targetLocale: string;
+  values: Record<string, string>;
+}): Promise<Result<{ content: Uint8Array; unmatchedCount: number }, SourceFormatRenderError>> {
+  if (input.source.byteLength > RENDER_SOURCE_MAX_BYTES) {
+    return err({ code: "source_too_large" });
+  }
+  let sourceSpans: Record<string, string> = {};
+  if (Object.keys(input.values).some((key) => SRX_SPAN_KEY_PATTERN.test(key))) {
+    const sourceFile = await findLatestReconciledVersionForFile({
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      sourcePath: input.sourcePath,
+    });
+    if (sourceFile) {
+      sourceSpans = await loadSpanSourceTexts({
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        repositorySourceFileId: sourceFile.repositorySourceFileId,
+        skipKeys: new Set(),
+      });
+    }
+  }
+  const rendered = await fromThrowableAsync(
+    renderWithGoSvc(input.source, {
+      sourcePath: basename(input.sourcePath),
+      sourceLocale: input.sourceLocale,
+      targetLocale: input.targetLocale,
+      values: input.values,
+      sourceSpans,
+    }),
+  );
+  if (isErr(rendered)) {
+    const error = rendered.error;
+    logger.warn(
+      {
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        targetLocale: input.targetLocale,
+        format: inferSupportedTranslationFileFormat(input.sourcePath),
+        status: error instanceof GoSvcClientError ? error.status : null,
+        code: error instanceof GoSvcClientError ? error.code : null,
+      },
+      "translation file could not be rendered in its own format",
+    );
+    return err({ code: "render_failed" });
+  }
+  return ok(rendered.value);
 }
