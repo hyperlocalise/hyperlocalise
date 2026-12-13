@@ -36,14 +36,22 @@ func (s apiServer) webhookEndpoints(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	page, valid := parsePagination(w, r.URL.Query(), 50)
+	if !valid {
+		return
+	}
 	items, err := s.store.listWebhookEndpoints(r.Context(), p)
 	if err != nil {
 		writeWebhookStoreError(w, err, "list webhook endpoints")
 		return
 	}
+	// A workspace has at most webhookendpoint.MaxPerOrganization endpoints, so the page is cut
+	// from the whole list.
+	items, page = pageOf(items, page)
 	writeJSON(w, http.StatusOK, struct {
 		WebhookEndpoints []webhookEndpoint `json:"webhookEndpoints"`
-	}{items})
+		Pagination       pagination        `json:"pagination"`
+	}{items, page})
 }
 
 func (s apiServer) createWebhookEndpoint(w http.ResponseWriter, r *http.Request) {
@@ -154,19 +162,20 @@ func (s apiServer) webhookDeliveries(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	limit, valid := parseBoundedInt(r.URL.Query().Get("limit"), 50, 1, 100)
+	page, valid := parsePagination(w, r.URL.Query(), 50)
 	if !valid {
-		writeError(w, http.StatusBadRequest, "invalid_query", "limit must be an integer between 1 and 100")
 		return
 	}
-	items, err := s.store.listWebhookDeliveries(r.Context(), p, endpointID, limit)
+	items, total, err := s.store.listWebhookDeliveries(r.Context(), p, endpointID, page.Limit, page.Offset)
 	if err != nil {
 		writeWebhookStoreError(w, err, "list webhook deliveries")
 		return
 	}
+	page.Total = total
 	writeJSON(w, http.StatusOK, struct {
 		WebhookDeliveries []webhookDelivery `json:"webhookDeliveries"`
-	}{items})
+		Pagination        pagination        `json:"pagination"`
+	}{items, page})
 }
 
 func webhookEndpointPathID(w http.ResponseWriter, r *http.Request) (string, bool) {

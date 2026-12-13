@@ -18,6 +18,7 @@ type fakeWebhookStore struct {
 	webhookPatch      webhookPatch
 	webhookID         string
 	webhookLimit      int
+	webhookOffset     int
 	rotatedID         string
 	webhookDeletedID  string
 }
@@ -54,9 +55,9 @@ func (s *fakeWebhookStore) rotateWebhookEndpointSecret(_ context.Context, _ prin
 	return "whsec_rotated", s.webhookErr
 }
 
-func (s *fakeWebhookStore) listWebhookDeliveries(_ context.Context, _ principal, id string, limit int) ([]webhookDelivery, error) {
-	s.webhookID, s.webhookLimit = id, limit
-	return s.webhookDeliveries, s.webhookErr
+func (s *fakeWebhookStore) listWebhookDeliveries(_ context.Context, _ principal, id string, limit, offset int) ([]webhookDelivery, int, error) {
+	s.webhookID, s.webhookLimit, s.webhookOffset = id, limit, offset
+	return s.webhookDeliveries, len(s.webhookDeliveries) + offset, s.webhookErr
 }
 
 var (
@@ -177,11 +178,26 @@ func TestWebhookRoutes(t *testing.T) {
 		store := &fakeResourceStore{}
 		created := time.Date(2026, 11, 9, 8, 15, 30, 0, time.UTC)
 		store.webhookDeliveries = []webhookDelivery{{ID: "del-1", EventType: "job.created", Status: "succeeded", CreatedAt: created}}
-		w := sendResource(t, resourcePrincipal(webhookReadScopes...), store, http.MethodGet, "/v1/webhook-endpoints/"+webhookEndpointID+"/deliveries?limit=10", "")
+		w := sendResource(t, resourcePrincipal(webhookReadScopes...), store, http.MethodGet, "/v1/webhook-endpoints/"+webhookEndpointID+"/deliveries?limit=10&offset=20", "")
 		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
 		require.Equal(t, webhookEndpointID, store.webhookID)
 		require.Equal(t, 10, store.webhookLimit)
+		require.Equal(t, 20, store.webhookOffset)
 		require.Contains(t, w.Body.String(), `"webhookDeliveries":[{"id":"del-1"`)
+		require.Contains(t, w.Body.String(), `"pagination":{"offset":20,"limit":10,"total":21}`)
+	})
+
+	t.Run("pages endpoints", func(t *testing.T) {
+		store := &fakeResourceStore{}
+		store.webhookEndpoints = []webhookEndpoint{{ID: "a"}, {ID: "b"}, {ID: "c"}}
+		w := sendResource(t, resourcePrincipal(webhookReadScopes...), store, http.MethodGet, "/v1/webhook-endpoints?limit=1&offset=1", "")
+		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+		require.Contains(t, w.Body.String(), `"webhookEndpoints":[{"id":"b"`)
+		require.Contains(t, w.Body.String(), `"pagination":{"offset":1,"limit":1,"total":3}`)
+
+		w = sendResource(t, resourcePrincipal(webhookReadScopes...), store, http.MethodGet, "/v1/webhook-endpoints?offset=9", "")
+		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+		require.Contains(t, w.Body.String(), `"webhookEndpoints":[]`)
 	})
 
 	t.Run("maps missing endpoints", func(t *testing.T) {

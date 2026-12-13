@@ -67,8 +67,8 @@ func (s *postgresStore) rotateWebhookEndpointSecret(ctx context.Context, actor p
 	return s.webhookStore().RotateSecret(ctx, actor.OrganizationID, endpointID)
 }
 
-func (s *postgresStore) listWebhookDeliveries(ctx context.Context, actor principal, endpointID string, limit int) ([]webhookDelivery, error) {
-	return s.webhookStore().Deliveries(ctx, actor.OrganizationID, endpointID, limit)
+func (s *postgresStore) listWebhookDeliveries(ctx context.Context, actor principal, endpointID string, limit, offset int) ([]webhookDelivery, int, error) {
+	return s.webhookStore().DeliveryPage(ctx, actor.OrganizationID, endpointID, limit, offset)
 }
 
 func parseWebhookEndpointID(raw string) (string, error) {

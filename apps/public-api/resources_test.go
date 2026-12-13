@@ -140,6 +140,8 @@ func TestOpenAPIDocumentCoversImplementedResources(t *testing.T) {
 		"/v1/projects/{projectId}/ota-distributions",
 		"/v1/projects/{projectId}/branches", "/v1/projects/{projectId}/branches/{branchName}",
 		"/v1/projects/{projectId}/branches/{branchName}/merge-preview",
+		"/v1/projects/{projectId}/qa/settings", "/v1/projects/{projectId}/qa/runs",
+		"/v1/projects/{projectId}/qa/runs/{runId}", "/v1/projects/{projectId}/qa/findings",
 	} {
 		require.Contains(t, document.Paths, path)
 		require.Contains(t, document.Paths[path], "get")
@@ -182,6 +184,12 @@ func TestOpenAPIDocumentCoversImplementedResources(t *testing.T) {
 	require.Contains(t, document.Paths["/v1/projects/{projectId}/screenshots/{screenshotId}"], "delete")
 	require.Contains(t, document.Paths["/v1/projects/{projectId}/screenshots/{screenshotId}/markers/{markerId}"], "delete")
 	require.Contains(t, document.Paths["/v1/webhook-endpoints/{endpointId}"], "delete")
+	require.Contains(t, document.Paths["/v1/projects/{projectId}/strings/{stringId}/translations/{locale}"], "delete")
+	require.Contains(t, document.Paths["/v1/projects/{projectId}/source-files/{fileId}"], "delete")
+	require.Contains(t, document.Paths["/v1/glossaries/{glossaryId}/terms"], "post")
+	require.Contains(t, document.Paths["/v1/glossaries/{glossaryId}/terms/{termId}"], "delete")
+	require.Contains(t, document.Paths["/v1/translation-memories/{memoryId}/entries"], "post")
+	require.Contains(t, document.Paths["/v1/translation-memories/{memoryId}/entries/{entryId}"], "delete")
 
 	w := httptest.NewRecorder()
 	newHandler(authFunc(func(context.Context, string) (principal, error) { return principal{}, nil })).ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/openapi.yaml", nil))
