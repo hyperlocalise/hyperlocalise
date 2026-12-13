@@ -64,9 +64,7 @@ describe("JobComesAfterField", () => {
 
     const link = await screen.findByRole("link", { name: "Post-edit: guide.docx" });
     expect(link.getAttribute("href")).toBe("/org/acme/projects/project_1/jobs/job_post_edit");
-    expect(
-      screen.getByText("This task opens when that one is marked done."),
-    ).toBeTruthy();
+    expect(screen.getByText("This task opens when that one is marked done.")).toBeTruthy();
     expect(mocks.getJob).toHaveBeenCalledWith("acme", "job_post_edit");
   });
 

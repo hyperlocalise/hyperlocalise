@@ -1,5 +1,5 @@
 {
-  "id": "6cc0256f-1755-41dc-850d-528b73505476",
+  "id": "4cd9b54f-6092-43e2-a430-49f0b976df5a",
   "prevId": "82ae5d0e-64c3-4aad-a983-cffadbbcd70b",
   "version": "7",
   "dialect": "postgresql",
@@ -7639,13 +7639,6 @@
           "notNull": true,
           "default": 0
         },
-        "writable": {
-          "name": "writable",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -8082,25 +8075,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "qa_check_policy": {
-          "name": "qa_check_policy",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "qa_scoring_policy": {
-          "name": "qa_scoring_policy",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "placeholder_patterns": {
-          "name": "placeholder_patterns",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
         },
         "created_at": {
           "name": "created_at",
@@ -27025,6 +26999,22 @@
           "method": "btree",
           "with": {}
         },
+        "idx_repository_source_file_versions_pending_created": {
+          "name": "idx_repository_source_file_versions_pending_created",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"repository_source_file_versions\".\"ingest_state\" = 'pending'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "idx_repository_source_file_versions_batch_waiting_created": {
           "name": "idx_repository_source_file_versions_batch_waiting_created",
           "columns": [
@@ -28260,6 +28250,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "source_word_count": {
           "name": "source_word_count",
           "type": "integer",
@@ -28409,11 +28405,17 @@
           "method": "btree",
           "with": {}
         },
-        "idx_project_translation_keys_file": {
-          "name": "idx_project_translation_keys_file",
+        "idx_project_translation_keys_file_position": {
+          "name": "idx_project_translation_keys_file_position",
           "columns": [
             {
               "expression": "repository_source_file_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "position",
               "isExpression": false,
               "asc": true,
               "nulls": "last"

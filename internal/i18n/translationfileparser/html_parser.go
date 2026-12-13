@@ -93,6 +93,28 @@ type htmlDocument struct {
 	templateLen int
 }
 
+// keyOrder lists the document's keys in reading order: a part's attributes outside its text,
+// then its text, then the attributes of tags inside the text.
+func (d htmlDocument) keyOrder() []string {
+	keys := make([]string, 0, len(d.parts))
+	for _, part := range d.parts {
+		for _, slot := range part.attrs {
+			if slot.token == "" {
+				keys = append(keys, slot.key)
+			}
+		}
+		if part.key != "" {
+			keys = append(keys, part.key)
+		}
+		for _, slot := range part.attrs {
+			if slot.token != "" {
+				keys = append(keys, slot.key)
+			}
+		}
+	}
+	return keys
+}
+
 // HTMLRenderDiagnostics records keys that fell back to source text during render.
 type HTMLRenderDiagnostics struct {
 	SourceFallbackKeys []string
@@ -301,7 +323,7 @@ func parseHTMLDocumentSplittingInline(content []byte) (htmlDocument, map[string]
 }
 
 func parseHTMLIngestEntries(content []byte, opts HTMLImportOptions) (map[string]IngestEntry, error) {
-	_, values, err := parseHTMLDocumentWithOptions(content, htmlParseOptions{
+	doc, values, err := parseHTMLDocumentWithOptions(content, htmlParseOptions{
 		foldInline: true,
 		sentences:  true,
 		skip:       htmlSkipElementSet(opts.ExcludedElements),
@@ -310,7 +332,11 @@ func parseHTMLIngestEntries(content []byte, opts HTMLImportOptions) (map[string]
 	if err != nil {
 		return nil, err
 	}
-	return applyContentSubfiltersByKey(IngestEntriesFromStringMap(values), false, opts.ICUSubfilter), nil
+	entries := applyContentSubfiltersByKey(IngestEntriesFromStringMap(values), false, opts.ICUSubfilter)
+	if entries == nil {
+		return entries, nil
+	}
+	return applyPositionsByKeyOrder(entries, doc.keyOrder()), nil
 }
 
 // htmlHeadMetaNames lists the <meta name="..."> (or property="...") values whose

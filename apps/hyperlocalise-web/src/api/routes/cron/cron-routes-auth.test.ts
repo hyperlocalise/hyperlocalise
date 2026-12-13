@@ -39,6 +39,7 @@ const CRON_ROUTES = [
   ["/api/cron/issue-notification-digest", "issue_notification_digest"],
   ["/api/cron/reporting-capture", "reporting_capture"],
   ["/api/cron/guideline-ingest-sweep", "guideline_ingest_sweep"],
+  ["/api/cron/source-ingest-sweep", "source_ingest_sweep"],
   ["/api/cron/job-change-events", "job_change_events"],
   ["/api/cron/translation-qa-scan", "translation_qa_scan"],
   ["/api/cron/project-content-sync", "project_content_sync"],

@@ -240,11 +240,11 @@ func upsertMemoryCandidate(ctx context.Context, tx pgx.Tx, actor principal, memo
 	normalized := memoryinterchange.NormalizeSourceText(candidate.SourceText)
 	reviewStatus := options.StatusFor(candidate)
 	metadata := memoryinterchange.ImportMetadataJSON(candidate)
+	contextKey := memoryinterchange.CandidateContextKey(candidate)
 	// A stable external key wins over source-text matching, so a corrected source updates the
 	// same unit instead of colliding on the unique (memory_id, external_key) index. Source-text
-	// matching uses the unit's context key (TMX x-context), matching the unique
-	// (memory, locales, normalized source, context_key) index, as go-svc and the lambda do.
-	contextKey := memoryinterchange.CandidateContextKey(candidate)
+	// matching uses the unit's x-context (context_key), so a homograph in another context is a
+	// separate row and a re-import finds the same unit instead of hitting the unique index.
 	var existingID string
 	var matchedByExternalKey bool
 	err := tx.QueryRow(ctx, `SELECT id, coalesce($5::text IS NOT NULL AND external_key = $5, false) FROM memory_entries
