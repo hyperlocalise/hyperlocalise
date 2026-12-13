@@ -26,6 +26,7 @@ import { dispatchSourceBatchWhenSyncStored } from "@/lib/visual-workflows/dispat
 import { createLogger } from "@/lib/log";
 import { serializeErrorForLog } from "@/lib/serialize-error-for-log";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
+import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 import {
   hideKeysMissingFromSync,
   unhideKeysSyncHid,
@@ -756,6 +757,7 @@ async function hideFilesMissingFromRepository(input: {
           schema.repositorySourceFiles.sourcePath,
           `${escapeLikePattern(input.syncConfig.projectFolder)}/%`,
         ),
+        eq(schema.repositorySourceFiles.branchName, DEFAULT_PROJECT_BRANCH_NAME),
         eq(schema.repositorySourceFileVersions.uploadSurface, input.uploadSurface),
       ),
     );

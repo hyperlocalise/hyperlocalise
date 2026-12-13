@@ -16,6 +16,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const mocks = vi.hoisted(() => ({
   keyRows: vi.fn<() => { key: string; isHidden: boolean; hiddenBySyncAt: Date | null }[]>(),
+  keyWhere: vi.fn(),
   loadPrefilled: vi.fn(),
   loadHtml: vi.fn(),
   applySourceText: vi.fn(),
@@ -29,7 +30,12 @@ vi.mock("@/lib/database/client", () => ({
   db: {
     select: () => ({
       from: () => ({
-        innerJoin: () => ({ where: () => Promise.resolve(mocks.keyRows()) }),
+        innerJoin: () => ({
+          where: (clause: unknown) => {
+            mocks.keyWhere(clause);
+            return Promise.resolve(mocks.keyRows());
+          },
+        }),
       }),
     }),
   },
@@ -42,7 +48,12 @@ vi.mock("@/lib/database/client", () => ({
       projectId: "projectId",
       repositorySourceFileId: "repositorySourceFileId",
     },
-    repositorySourceFiles: { id: "id", sourcePath: "sourcePath", importSettings: "importSettings" },
+    repositorySourceFiles: {
+      id: "id",
+      sourcePath: "sourcePath",
+      importSettings: "importSettings",
+      branchName: "branchName",
+    },
   },
 }));
 vi.mock("@/lib/projects/translations/project-translation-service", () => ({
@@ -78,6 +89,7 @@ vi.mock("@/lib/log", async () => {
 });
 
 import { err, ok, type Result } from "@/lib/primitives/result/results";
+import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 
 import { compileContentSyncPathTemplate } from "./content-sync-locale-paths";
 import type {
@@ -532,6 +544,15 @@ describe("deliverGitLabTranslations", () => {
     await deliver({ reader: fakeReader({}), writer });
 
     expect(JSON.parse(committedChanges(writer)[0]!.content!)).toEqual({ title: "Accueil" });
+  });
+
+  it("loads keys from the default TMS branch, not a version clone that shares the path", async () => {
+    prefilled({ "fr-FR": { title: "Accueil" } });
+    await deliver({ reader: fakeReader({}), writer: fakeWriter() });
+
+    const clause = JSON.stringify(mocks.keyWhere.mock.calls[0]?.[0]);
+    expect(clause).toContain("branchName");
+    expect(clause).toContain(DEFAULT_PROJECT_BRANCH_NAME);
   });
 
   it("never sends the approved text of a key hidden by hand, and counts a same-language target that would overwrite the source", async () => {
