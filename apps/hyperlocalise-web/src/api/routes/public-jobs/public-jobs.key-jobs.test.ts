@@ -39,6 +39,7 @@ vi.mock("@/lib/activity-log/job-automation-events", () => ({
 import { createApp } from "@/api/app";
 import type { AppType } from "@/api/typed-app";
 import { db, schema } from "@/lib/database/client";
+import { addKeyJobStrings } from "@/lib/projects/jobs/key-job";
 import { err, ok } from "@/lib/primitives/result/results";
 import type { TranslationJobEventData } from "@/lib/workflow/types";
 
@@ -306,6 +307,42 @@ describe("public key jobs", () => {
       { headers },
     );
     expect(again.status).toBe(201);
+  });
+
+  it("adds strings to a task that has a same-step task chained after it", async () => {
+    const { apiKey, project } = await createPublicApiFixture();
+    await insertKey(project, "a");
+    const added = await insertKey(project, "c");
+    const headers = { "x-api-key": apiKey };
+    const first = await client.api.v1.jobs.$post(
+      { json: keyJob(project.id, { keys: ["a"] }) },
+      { headers },
+    );
+    expect(first.status).toBe(201);
+    const firstId = ((await first.json()) as { job: { id: string } }).job.id;
+
+    // A second task on the same strings, chained after the first.
+    await db.update(schema.jobs).set({ status: "succeeded" }).where(eq(schema.jobs.id, firstId));
+    const second = await client.api.v1.jobs.$post(
+      { json: keyJob(project.id, { keys: ["a"] }) },
+      { headers },
+    );
+    expect(second.status).toBe(201);
+    const secondId = ((await second.json()) as { job: { id: string } }).job.id;
+    await db.update(schema.jobs).set({ afterJobId: firstId }).where(eq(schema.jobs.id, secondId));
+    await db
+      .update(schema.jobs)
+      .set({ status: "waiting_for_review" })
+      .where(eq(schema.jobs.id, firstId));
+
+    const result = await addKeyJobStrings({
+      organizationId: project.organizationId,
+      projectId: project.id,
+      jobId: firstId,
+      stringIds: [added],
+      accessWhere: undefined,
+    });
+    expect(result).toEqual(ok(1));
   });
 
   it("replays a key job when the same Idempotency-Key comes with the keys in another order", async () => {

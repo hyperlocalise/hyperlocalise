@@ -18,7 +18,7 @@ import type {
   ProjectTranslationBuildFailedFile,
   ProjectTranslationBuildSkippedFile,
 } from "@/lib/database/schema/project-translation-builds";
-import { createStoredFile, getStoredFileContent } from "@/lib/file-storage/records";
+import { createStoredFile, getStoredFileStream } from "@/lib/file-storage/records";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
 import {
   DEFAULT_BUILD_PATH_TEMPLATE,
@@ -38,6 +38,34 @@ const logger = createLogger("project-translation-builds");
 
 /** Most file and locale pairs one build renders. */
 export const MAX_TRANSLATION_BUILD_FILES = 5_000;
+/**
+ * Most bytes of rendered files one build packs. The zip is built in memory, so files past this
+ * are listed as failures instead of taking the build down.
+ */
+export const MAX_TRANSLATION_BUILD_BYTES = 256 * 1024 * 1024;
+/** Formats that are compressed already; deflating them again costs time and memory for nothing. */
+const PRECOMPRESSED_EXTENSIONS: ReadonlySet<string> = new Set([
+  ".mp4",
+  ".mov",
+  ".m4v",
+  ".webm",
+  ".mp3",
+  ".m4a",
+  ".aac",
+  ".ogg",
+  ".png",
+  ".jpg",
+  ".jpeg",
+  ".gif",
+  ".webp",
+  ".avif",
+  ".docx",
+  ".xlsx",
+  ".pptx",
+  ".idml",
+  ".zip",
+  ".gz",
+]);
 /** How often a running build writes its progress. */
 const PROGRESS_WRITE_EVERY = 25;
 
@@ -189,6 +217,8 @@ async function getBuildRow(input: {
   organizationId: string;
   projectId: string;
   buildId: string;
+  /** When set, only a build this person started. */
+  createdByUserId?: string;
 }): Promise<BuildRow | null> {
   const [row] = await db
     .select()
@@ -198,6 +228,9 @@ async function getBuildRow(input: {
         eq(schema.projectTranslationBuilds.id, input.buildId),
         eq(schema.projectTranslationBuilds.organizationId, input.organizationId),
         eq(schema.projectTranslationBuilds.projectId, input.projectId),
+        input.createdByUserId === undefined
+          ? undefined
+          : eq(schema.projectTranslationBuilds.createdByUserId, input.createdByUserId),
       ),
     )
     .limit(1);
@@ -208,6 +241,7 @@ export async function getProjectTranslationBuild(input: {
   organizationId: string;
   projectId: string;
   buildId: string;
+  createdByUserId?: string;
 }): Promise<ProjectTranslationBuildRecord | null> {
   const row = await getBuildRow(input);
   return row ? toRecord(row) : null;
@@ -256,6 +290,49 @@ function archivePath(
   return resolved;
 }
 
+function isPrecompressed(entryPath: string) {
+  const dot = entryPath.lastIndexOf(".");
+  return dot >= 0 && PRECOMPRESSED_EXTENSIONS.has(entryPath.slice(dot).toLowerCase());
+}
+
+/**
+ * The archive path for a file: the build's template, or, when another file already took that
+ * path (two locales mapped to one export code, say), the locale's export code, then its own
+ * spelling, then a numbered folder. Every candidate goes through the template's path cleaning.
+ */
+function uniqueArchivePath(input: {
+  template: string;
+  sourcePath: string;
+  locale: string;
+  filename: string;
+  mapping: Record<string, string>;
+  usedPaths: ReadonlySet<string>;
+}): string {
+  const { sourcePath, locale, filename, mapping, usedPaths } = input;
+  const candidates = [
+    archivePath(input.template, sourcePath, locale, filename, mapping),
+    archivePath(DEFAULT_BUILD_PATH_TEMPLATE, sourcePath, locale, filename, mapping),
+    archivePath(DEFAULT_BUILD_PATH_TEMPLATE, sourcePath, locale, filename, {}),
+  ];
+  for (const candidate of candidates) {
+    if (candidate && !usedPaths.has(candidate)) {
+      return candidate;
+    }
+  }
+  for (let suffix = 2; ; suffix += 1) {
+    const candidate = archivePath(
+      `{{target}}-${suffix}/{{sourcePath}}`,
+      sourcePath,
+      locale,
+      filename,
+      {},
+    );
+    if (!usedPaths.has(candidate)) {
+      return candidate;
+    }
+  }
+}
+
 /**
  * Renders every file of a build in every locale, packs them into a zip and stores it. Files
  * with nothing to export are listed as skipped; files that fail are listed as failures and the
@@ -295,6 +372,7 @@ export async function runProjectTranslationBuild(input: {
   const failures: ProjectTranslationBuildFailedFile[] = [];
   let done = 0;
   let fileCount = 0;
+  let totalBytes = 0;
   const total = sourcePaths.length * row.locales.length;
 
   for (const sourcePath of sourcePaths) {
@@ -341,20 +419,33 @@ export async function runProjectTranslationBuild(input: {
           });
         }
       } else {
-        let entryPath = archivePath(
-          row.pathTemplate,
-          sourcePath,
-          locale,
-          download.value.filename,
-          mapping,
-        );
-        if (!entryPath || usedPaths.has(entryPath)) {
-          // Two files resolved to the same path; keep both apart rather than overwrite.
-          entryPath = `${exportFallbackDir(locale, mapping)}/${sourcePath}`;
+        const bytes = await contentBytes(download.value.content);
+        if (totalBytes + bytes.byteLength > MAX_TRANSLATION_BUILD_BYTES) {
+          failures.push({
+            sourcePath,
+            locale,
+            code: "build_too_large",
+            message: "The build is too large to pack this file. Build fewer files at once.",
+          });
+        } else {
+          // Two files can resolve to one path; keep both rather than overwrite one.
+          const entryPath = uniqueArchivePath({
+            template: row.pathTemplate,
+            sourcePath,
+            locale,
+            filename: download.value.filename,
+            mapping,
+            usedPaths,
+          });
+          usedPaths.add(entryPath);
+          totalBytes += bytes.byteLength;
+          zip.file(
+            entryPath,
+            bytes,
+            isPrecompressed(entryPath) ? { compression: "STORE" } : undefined,
+          );
+          fileCount += 1;
         }
-        usedPaths.add(entryPath);
-        zip.file(entryPath, await contentBytes(download.value.content));
-        fileCount += 1;
       }
 
       done += 1;
@@ -407,24 +498,21 @@ export async function runProjectTranslationBuild(input: {
   return "finished";
 }
 
-function exportFallbackDir(locale: string, mapping: Record<string, string>) {
-  return resolveExportPathTemplate({ template: "{{target}}", sourcePath: "", locale, mapping });
-}
-
 export type ProjectTranslationBuildArchiveError =
   | { code: "build_not_found" }
   | { code: "build_not_finished" }
   | { code: "build_failed" };
 
-/** A finished build's zip. */
+/** A finished build's zip, streamed from storage. */
 export async function loadProjectTranslationBuildArchive(input: {
   organizationId: string;
   projectId: string;
   buildId: string;
+  createdByUserId?: string;
   fileStorageAdapter?: FileStorageAdapter;
 }): Promise<
   Result<
-    { content: Uint8Array<ArrayBuffer>; filename: string },
+    { content: ReadableStream; byteSize: number; filename: string },
     ProjectTranslationBuildArchiveError
   >
 > {
@@ -438,14 +526,15 @@ export async function loadProjectTranslationBuildArchive(input: {
   if (row.status !== "finished" || !row.storedFileId) {
     return err({ code: "build_not_finished" });
   }
-  const stored = await getStoredFileContent({
+  const stored = await getStoredFileStream({
     organizationId: row.organizationId,
     projectId: row.projectId,
     fileId: row.storedFileId,
     adapter: input.fileStorageAdapter,
   });
   return ok({
-    content: new Uint8Array(stored.content),
+    content: stored.body,
+    byteSize: stored.file.byteSize,
     filename: `translations-${row.branchName.replace(/[^A-Za-z0-9._-]+/g, "-")}-${row.id.slice(0, 8)}.zip`,
   });
 }

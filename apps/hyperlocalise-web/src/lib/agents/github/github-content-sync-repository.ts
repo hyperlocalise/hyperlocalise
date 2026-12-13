@@ -104,11 +104,6 @@ function writeError(error: unknown, what: "commit" | "review"): ContentSyncProvi
   };
 }
 
-/** Under `folder` (no leading or trailing `/`), or anywhere when it's empty. */
-function isUnder(path: string, folder: string): boolean {
-  return folder.length === 0 || path === folder || path.startsWith(`${folder}/`);
-}
-
 /**
  * The read half of the GitHub adapter, over the REST API with the app's installation token, so
  * a sync reads a branch's files without cloning it. Blob ids from the tree listing are kept, so
@@ -147,34 +142,73 @@ export function createGitHubContentSyncReader(
     }
   }
 
+  /** The tree id of `folder` in the commit, walking one level at a time; null when absent. */
+  async function folderTreeSha(commitSha: string, folder: string): Promise<string | null> {
+    let treeSha = commitSha;
+    for (const segment of folder.split("/").filter(Boolean)) {
+      const level = await octokit.rest.git.getTree({ owner, repo, tree_sha: treeSha });
+      const entry = level.data.tree.find((item) => item.path === segment && item.type === "tree");
+      if (!entry?.sha) {
+        return null;
+      }
+      treeSha = entry.sha;
+    }
+    return treeSha;
+  }
+
+  /**
+   * Every file under a tree, with paths under `prefix`. GitHub truncates a recursive listing of a
+   * very large tree, so a truncated one is listed again a level at a time.
+   */
+  async function listTree(
+    treeSha: string,
+    prefix: string,
+    files: ContentSyncRepositoryFile[],
+  ): Promise<void> {
+    const joined = (path: string) => (prefix ? `${prefix}/${path}` : path);
+    const recursive = await octokit.rest.git.getTree({
+      owner,
+      repo,
+      tree_sha: treeSha,
+      recursive: "true",
+    });
+    if (!recursive.data.truncated) {
+      for (const entry of recursive.data.tree) {
+        if (entry.type === "blob" && entry.path) {
+          files.push({ path: joined(entry.path), contentId: entry.sha ?? null });
+        }
+      }
+      return;
+    }
+    const level = await octokit.rest.git.getTree({ owner, repo, tree_sha: treeSha });
+    for (const entry of level.data.tree) {
+      if (!entry.path) {
+        continue;
+      }
+      if (entry.type === "blob") {
+        files.push({ path: joined(entry.path), contentId: entry.sha ?? null });
+      } else if (entry.type === "tree" && entry.sha) {
+        await listTree(entry.sha, joined(entry.path), files);
+      }
+    }
+  }
+
   async function listFiles(options: {
     commitSha: string;
     folder: string;
   }): Promise<Result<ContentSyncRepositoryFile[], ContentSyncProviderError>> {
     const folder = options.folder.replace(/^\/+|\/+$/g, "");
     try {
-      const tree = await octokit.rest.git.getTree({
-        owner,
-        repo,
-        tree_sha: options.commitSha,
-        recursive: "true",
-      });
-      if (tree.data.truncated) {
-        return err({
-          code: "content_sync_provider_failed",
-          message:
-            "This repository has more files than GitHub lists at once. Choose a narrower provider folder.",
-        });
+      // List the provider folder only, so its size, not the repository's, is what counts.
+      const treeSha = await folderTreeSha(options.commitSha, folder);
+      const files: ContentSyncRepositoryFile[] = [];
+      if (treeSha) {
+        await listTree(treeSha, folder, files);
       }
       const known = new Map<string, string>();
-      const files: ContentSyncRepositoryFile[] = [];
-      for (const entry of tree.data.tree) {
-        if (entry.type !== "blob" || !entry.path || !isUnder(entry.path, folder)) {
-          continue;
-        }
-        files.push({ path: entry.path, contentId: entry.sha ?? null });
-        if (entry.sha) {
-          known.set(entry.path, entry.sha);
+      for (const file of files) {
+        if (file.contentId) {
+          known.set(file.path, file.contentId);
         }
       }
       blobs.set(options.commitSha, known);

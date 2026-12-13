@@ -330,6 +330,10 @@ import {
   tmsProviderLiveErrorResponse,
   unsupportedProjectFileResponse,
 } from "./project.shared";
+import {
+  resolveTranslationBuildAccess,
+  scopedTranslationBuildLocales,
+} from "./project-translation-build-access";
 import { createJobRoutes } from "./job.route";
 import { createIssueSheetRoutes } from "./issue-sheet.route";
 import { createProjectAssetRoutes } from "./project-assets.route";
@@ -4375,9 +4379,24 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
       async (c) => {
         const params = c.req.valid("param");
         const body = c.req.valid("json");
-        const project = await getOwnedProjectRecord(c.var.auth, params.projectId);
-        if (!project) {
+        // Open to the same people as the single-file download: project grants and task owners
+        // too, held to the files and languages they may read.
+        const access = await resolveTranslationBuildAccess(c.var.auth, params.projectId);
+        if (!access) {
           return projectNotFoundResponse(c);
+        }
+        const { project } = access;
+        let locales = body.locales;
+        if (access.scoped) {
+          const scopedLocales = scopedTranslationBuildLocales(access.scoped, {
+            projectTargetLocales: project.targetLocales,
+            locales: body.locales,
+            sourcePaths: body.sourcePaths,
+          });
+          if (!scopedLocales) {
+            return projectNotFoundResponse(c);
+          }
+          locales = scopedLocales;
         }
         const branchName = await resolveExportBranch(project.id, body.branch);
         if (!branchName) {
@@ -4388,7 +4407,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           projectId: project.id,
           projectTargetLocales: project.targetLocales,
           createdByUserId: c.var.auth.user.localUserId,
-          locales: body.locales,
+          locales,
           sourcePaths: body.sourcePaths,
           branchName,
           approvedOnly: body.approvedOnly,
@@ -4423,14 +4442,16 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
       }),
       async (c) => {
         const params = c.req.valid("param");
-        const project = await getOwnedProjectRecord(c.var.auth, params.projectId);
-        if (!project) {
+        const access = await resolveTranslationBuildAccess(c.var.auth, params.projectId);
+        if (!access) {
           return projectNotFoundResponse(c);
         }
         const build = await getProjectTranslationBuild({
-          organizationId: project.organizationId,
-          projectId: project.id,
+          organizationId: access.project.organizationId,
+          projectId: access.project.id,
           buildId: params.buildId,
+          // People held to a scope see only their own builds.
+          ...(access.scoped ? { createdByUserId: c.var.auth.user.localUserId } : {}),
         });
         if (!build) {
           return notFoundResponse(c, "build_not_found", "Build not found.");
@@ -4449,14 +4470,15 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
       }),
       async (c) => {
         const params = c.req.valid("param");
-        const project = await getOwnedProjectRecord(c.var.auth, params.projectId);
-        if (!project) {
+        const access = await resolveTranslationBuildAccess(c.var.auth, params.projectId);
+        if (!access) {
           return projectNotFoundResponse(c);
         }
         const archive = await loadProjectTranslationBuildArchive({
-          organizationId: project.organizationId,
-          projectId: project.id,
+          organizationId: access.project.organizationId,
+          projectId: access.project.id,
           buildId: params.buildId,
+          ...(access.scoped ? { createdByUserId: c.var.auth.user.localUserId } : {}),
           fileStorageAdapter: options.fileStorageAdapter,
         });
         if (isErr(archive)) {
@@ -4464,6 +4486,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         }
         return c.body(archive.value.content, 200, {
           "Content-Type": "application/zip",
+          "Content-Length": String(archive.value.byteSize),
           "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(archive.value.filename)}`,
           "X-Content-Type-Options": "nosniff",
           "Cache-Control": "no-store",

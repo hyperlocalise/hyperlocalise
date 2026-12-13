@@ -26,7 +26,14 @@ export const localeCodeMappingSchema = z
   .record(z.string().trim().min(1).max(64), z.string().trim().regex(EXPORT_LOCALE_CODE_PATTERN))
   .refine((value) => Object.keys(value).length <= MAX_LOCALE_CODE_MAPPING_ENTRIES, {
     message: `At most ${MAX_LOCALE_CODE_MAPPING_ENTRIES} locales can be mapped.`,
-  });
+  })
+  .refine(
+    (value) => {
+      const codes = Object.values(value).map(canonicalKey);
+      return new Set(codes).size === codes.length;
+    },
+    { message: "Two locales cannot share an export code." },
+  );
 
 export type LocaleCodeMapping = z.infer<typeof localeCodeMappingSchema>;
 

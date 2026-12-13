@@ -75,10 +75,38 @@ function concordanceTokensMatch(sourceTextToken: string, sourceTermToken: string
   return false;
 }
 
+/** Whether a normalised term occurs in normalised text on token boundaries. */
+function containsOnTokenBoundaries(text: string, term: string) {
+  // Scripts written without spaces between words have no token boundaries to match on.
+  if (UNSPACED_SCRIPT_PATTERN.test(term)) {
+    return text.includes(term);
+  }
+
+  let searchStart = 0;
+  while (searchStart < text.length) {
+    const matchStart = text.indexOf(term, searchStart);
+    if (matchStart < 0) {
+      break;
+    }
+
+    const matchEnd = matchStart + term.length;
+    if (
+      !isConcordanceTermCharacter(text[matchStart - 1]) &&
+      !isConcordanceTermCharacter(text[matchEnd])
+    ) {
+      return true;
+    }
+
+    searchStart = matchEnd;
+  }
+
+  return false;
+}
+
 /**
  * Whether `sourceText` contains the glossary term on token boundaries. Also accepts the
  * validated English variants Crowdin's concordance accepts (a trailing "s", or a prefix of an
- * "-ing" term).
+ * "-ing" term). Use it for source text only; target text uses textContainsGlossaryTerm.
  */
 export function concordanceSourceContainsTerm(
   sourceText: string,
@@ -92,29 +120,11 @@ export function concordanceSourceContainsTerm(
   if (!normalizedSourceTerm) {
     return false;
   }
-  // Scripts written without spaces between words have no token boundaries to match on.
-  if (UNSPACED_SCRIPT_PATTERN.test(normalizedSourceTerm)) {
-    return normalizedSourceText.includes(normalizedSourceTerm);
+  if (containsOnTokenBoundaries(normalizedSourceText, normalizedSourceTerm)) {
+    return true;
   }
-
-  let searchStart = 0;
-  while (searchStart < normalizedSourceText.length) {
-    const matchStart = normalizedSourceText.indexOf(normalizedSourceTerm, searchStart);
-    if (matchStart < 0) {
-      break;
-    }
-
-    const matchEnd = matchStart + normalizedSourceTerm.length;
-    const characterBefore = normalizedSourceText[matchStart - 1];
-    const characterAfter = normalizedSourceText[matchEnd];
-    if (
-      !isConcordanceTermCharacter(characterBefore) &&
-      !isConcordanceTermCharacter(characterAfter)
-    ) {
-      return true;
-    }
-
-    searchStart = matchEnd;
+  if (UNSPACED_SCRIPT_PATTERN.test(normalizedSourceTerm)) {
+    return false;
   }
 
   const sourceTextTokens = concordanceTokens(normalizedSourceText);
@@ -137,15 +147,18 @@ export function concordanceSourceContainsTerm(
   return false;
 }
 
-/** Whether `text` contains the glossary term on token boundaries; see concordanceSourceContainsTerm. */
+/**
+ * Whether target `text` contains the glossary term on token boundaries only. The English
+ * variants concordance accepts on the source side do not apply, so a forbidden "Shopping" is not
+ * found in "Shop" and a preferred "Marketing" is not found in "mark".
+ */
 export function textContainsGlossaryTerm(
   text: string,
   input: { term: string; caseSensitive: boolean },
 ) {
-  return concordanceSourceContainsTerm(text, {
-    sourceTerm: input.term,
-    caseSensitive: input.caseSensitive,
-  });
+  const normalizedText = input.caseSensitive ? text : text.toLocaleLowerCase();
+  const normalizedTerm = input.caseSensitive ? input.term : input.term.toLocaleLowerCase();
+  return normalizedTerm !== "" && containsOnTokenBoundaries(normalizedText, normalizedTerm);
 }
 
 function normalizeGlossaryLocale(locale: string) {

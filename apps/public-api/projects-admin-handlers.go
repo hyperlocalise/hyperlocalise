@@ -12,6 +12,7 @@ import (
 var projectAdminErrorResponses = []storeErrorResponse{
 	{errInvalidTargetLocales, http.StatusBadRequest, "invalid_target_locales", "targetLocales must hold 1 to 50 valid locale tags"},
 	{errSourceInTargets, http.StatusBadRequest, "source_in_targets", "targetLocales cannot include the project source locale"},
+	{errLocaleCodeClash, http.StatusBadRequest, "invalid_locale_code_mapping", "localeCodeMapping cannot map a locale to another target locale of the project"},
 	{nativeproject.ErrInvalidPretranslation, http.StatusBadRequest, "invalid_pretranslation", "pretranslation.memoryThreshold must be 50 to 100, and lockExactMatches needs confirmExactMatches"},
 	{errStringSourceTextRequired, http.StatusBadRequest, "invalid_body", "sourceText is required to create a string"},
 	{errProjectLimitReached, http.StatusForbidden, "workspace_resource_limit_reached", "The workspace has reached its project limit"},
@@ -90,7 +91,7 @@ func (s apiServer) projectDetail(w http.ResponseWriter, r *http.Request) {
 	}
 	if body.LocaleCodeMapping != nil && !validLocaleCodeMapping(body.LocaleCodeMapping) {
 		writeError(w, http.StatusBadRequest, "invalid_locale_code_mapping",
-			"localeCodeMapping holds at most 200 entries; each maps a locale to a code of 1 to 64 letters, digits, or _ + . -")
+			"localeCodeMapping holds at most 200 entries; each maps a locale to its own code of 1 to 64 letters, digits, or _ + . -")
 		return
 	}
 	item, err := s.store.updateProject(r.Context(), p, projectID, projectPatch(body))

@@ -17,7 +17,8 @@ const minTrailingSLetters = 4
 // minIngPrefixLetters is the shortest text token that matches as a prefix of an "-ing" term.
 const minIngPrefixLetters = 3
 
-// ContainsTerm reports whether text holds term on token boundaries.
+// ContainsTerm reports whether source text holds term on token boundaries, or as one of the
+// validated English variants concordance accepts.
 func ContainsTerm(text, term string, caseSensitive bool) bool {
 	if !caseSensitive {
 		text, term = strings.ToLower(text), strings.ToLower(term)
@@ -25,7 +26,31 @@ func ContainsTerm(text, term string, caseSensitive bool) bool {
 	if term == "" {
 		return false
 	}
-	// Scripts written without spaces between words have no token boundaries to match on.
+	if containsOnBoundaries(text, term) {
+		return true
+	}
+	if hasUnspacedScript(term) {
+		return false
+	}
+	return containsVariant(text, term)
+}
+
+// ContainsTermExact reports whether text holds term on token boundaries, without the English
+// variants ContainsTerm accepts. Use it for target text: a forbidden "Shopping" must not match
+// "Shop", and a preferred "Marketing" is not present in "mark".
+func ContainsTermExact(text, term string, caseSensitive bool) bool {
+	if !caseSensitive {
+		text, term = strings.ToLower(text), strings.ToLower(term)
+	}
+	if term == "" {
+		return false
+	}
+	return containsOnBoundaries(text, term)
+}
+
+// containsOnBoundaries matches a normalised term on token boundaries. Scripts written without
+// spaces between words have no token boundaries, so there it is a plain substring match.
+func containsOnBoundaries(text, term string) bool {
 	if hasUnspacedScript(term) {
 		return strings.Contains(text, term)
 	}
@@ -43,7 +68,10 @@ func ContainsTerm(text, term string, caseSensitive bool) bool {
 		}
 		start = matchEnd
 	}
+	return false
+}
 
+func containsVariant(text, term string) bool {
 	textTokens, termTokens := tokens(text), tokens(term)
 	if len(termTokens) == 0 || len(textTokens) < len(termTokens) {
 		return false

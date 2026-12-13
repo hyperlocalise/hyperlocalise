@@ -363,6 +363,39 @@ describe("public translation builds", () => {
     ).toEqual(["fr/en.json", "fr/other.json"]);
   });
 
+  it("keeps both files when two locales resolve to the same zip path", async () => {
+    const { apiKey, project } = await setup(["fr", "pt-BR"]);
+    // Stored before mappings were checked: both locales write to one folder.
+    await db
+      .update(schema.projects)
+      .set({ localeCodeMapping: { fr: "shared", "pt-BR": "shared" } })
+      .where(eq(schema.projects.id, project.id));
+    await seedSource(project, "lang/en.json");
+    renderTranslationFileMock.mockImplementation(async ({ request }) =>
+      rendered(JSON.stringify({ locale: request.targetLocale })),
+    );
+
+    const created = await client.api.v1.projects[":projectId"].translations.builds.$post(
+      { param: { projectId: project.id }, json: {} },
+      { headers: { "x-api-key": apiKey } },
+    );
+    expect(created.status).toBe(202);
+    const { build } = (await created.json()) as { build: { id: string } };
+    await expect(runProjectTranslationBuild(enqueuedBuilds[0]!)).resolves.toBe("finished");
+
+    const archive = await client.api.v1.projects[":projectId"].translations.builds[
+      ":buildId"
+    ].download.$get(
+      { param: { projectId: project.id, buildId: build.id } },
+      { headers: { "x-api-key": apiKey } },
+    );
+    const zip = await JSZip.loadAsync(await archive.arrayBuffer());
+    const names = Object.keys(zip.files)
+      .filter((name) => !zip.files[name]!.dir)
+      .sort();
+    expect(names).toEqual(["pt-BR/lang/en.json", "shared/lang/en.json"]);
+  });
+
   it("refuses a locale the project does not translate into", async () => {
     const { apiKey, project } = await setup();
     await seedSource(project, "lang/en.json");
