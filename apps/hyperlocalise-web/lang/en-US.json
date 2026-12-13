@@ -171,6 +171,10 @@
     "defaultMessage": "Paused",
     "description": "Badge label when an automation is paused"
   },
+  "+5l2wlKeBI": {
+    "defaultMessage": "Imported translations wait for review. Only reviewers and managers can approve on import.",
+    "description": "Note shown instead of the import approval control to people whose role cannot approve translations"
+  },
   "+5szesg1aS": {
     "defaultMessage": "Draft copies",
     "description": "Mailchimp capability title"
@@ -2423,6 +2427,10 @@
     "defaultMessage": "75%",
     "description": "Hyperlab experiment mock rollout control for 75 percent"
   },
+  "0M1x5TDUjm": {
+    "defaultMessage": "Save path",
+    "description": "Button that renames or moves a project file to the new path"
+  },
   "0M4iVzJdHy": {
     "defaultMessage": "Track source content, release ownership, and translation context before work moves into translation jobs.",
     "description": "Description of the empty state when there are no Hyperlocalise projects"
@@ -2890,6 +2898,10 @@
   "0jTM0VKz7f": {
     "defaultMessage": "Workflows, vendors and custom QA wait for an Enterprise upgrade.",
     "description": "Crowdin alternative page: before list item 1"
+  },
+  "0jvIpPGHRS": {
+    "defaultMessage": "Deletes them with their translations, history and comments. You can't undo this. Left off, they're hidden and come back with their translations if a later upload has them.",
+    "description": "Help text under the upload checkbox that deletes strings missing from the upload"
   },
   "0kB0zbrsH/": {
     "defaultMessage": "No layered files needed",
@@ -3394,6 +3406,10 @@
   "1FtlDpxkyT": {
     "defaultMessage": "The job ID from an earlier Assign task or AI translate step. This task waits and opens when that job is marked done, finishes, or is cancelled. Leave empty to open the task straight away.",
     "description": "Help text for the Comes after setting of the Assign task workflow step"
+  },
+  "1GEHkVD2YM": {
+    "defaultMessage": "Cancel",
+    "description": "Button that closes the target locale removal confirmation without saving"
   },
   "1GLSyoUT4Z": {
     "defaultMessage": "Continue workflow",
@@ -4287,6 +4303,10 @@
     "defaultMessage": "This step has a problem",
     "description": "Label of the warning mark on a canvas step that a validation issue is about"
   },
+  "22y8hufwew": {
+    "defaultMessage": "Need review",
+    "description": "Import option: imported translation memory entries wait for review"
+  },
   "23RDpfUwz6": {
     "defaultMessage": "Not mentioned",
     "description": "Brand missing from an AI answer"
@@ -4722,6 +4742,10 @@
   "2VrNu3mZmp": {
     "defaultMessage": "Expressive people and faces",
     "description": "Card summary for the MiniMax H3 Max video model on the pricing page"
+  },
+  "2W/uNF7sbV": {
+    "defaultMessage": "New path",
+    "description": "Label of the new source path field in the rename or move file dialog"
   },
   "2WCxnj9DvK": {
     "defaultMessage": "Could not add a step",
@@ -6523,6 +6547,10 @@
     "defaultMessage": "Localisation audit",
     "description": "Heading of the domain deep localisation audit page"
   },
+  "4HP2H5FgJE": {
+    "defaultMessage": "Rename or move",
+    "description": "Context menu action that renames or moves a project file, keeping its translations"
+  },
   "4HUdoLH/wM": {
     "defaultMessage": "Bitbucket sign-in couldn't be started. Try again.",
     "description": "Toast when the Bitbucket sign-in page couldn't be opened"
@@ -7651,6 +7679,10 @@
     "defaultMessage": "Update role",
     "description": "Confirm button to update a workspace member’s role"
   },
+  "5FxNJckzXJ": {
+    "defaultMessage": "{removed, plural, one {# removed} other {# removed}}",
+    "description": "Count of keys removed on a version branch that its parent still has"
+  },
   "5FzQe9/xce": {
     "defaultMessage": "Connect Bitbucket to choose a repository",
     "description": "Placeholder when Bitbucket is not connected so repositories cannot be chosen"
@@ -7750,6 +7782,10 @@
   "5LQhHEkaW9": {
     "defaultMessage": "Cancel",
     "description": "Cancel button in the delete automation dialog"
+  },
+  "5LV4Vke4zV": {
+    "defaultMessage": "Hide strings removed on this branch",
+    "description": "Switch in the merge dialog that hides, on the parent, strings removed on the branch"
   },
   "5LcEkHs40U": {
     "defaultMessage": "Failed to approve video",
@@ -10083,6 +10119,10 @@
     "defaultMessage": "Cancel",
     "description": "Cancel the Google Drive file picker"
   },
+  "7jInUqJxnj": {
+    "defaultMessage": "Replace approved translations",
+    "description": "Import option that lets the file overwrite translations that are already approved"
+  },
   "7jRs0G5CKj": {
     "defaultMessage": "Reviewer",
     "description": "Organization membership role label for reviewers"
@@ -10839,6 +10879,10 @@
     "defaultMessage": "Bring your market work in-house",
     "description": "Smartling alternative page: closing CTA headline"
   },
+  "8QKMGE3icJ": {
+    "defaultMessage": "Delete strings missing from this upload",
+    "description": "Upload checkbox that deletes the strings an uploaded file no longer has, with their translations"
+  },
   "8QLWjgu8y/": {
     "defaultMessage": "From one market to the whole world",
     "description": "Supporting line for the Hyperlab audiences solution panel"
@@ -10950,6 +10994,10 @@
   "8Wy5rIDIWg": {
     "defaultMessage": "You haven't started any jobs yet.",
     "description": "Empty state on the Created by me tab"
+  },
+  "8XFYu7Lja9": {
+    "defaultMessage": "Couldn't move {filename}. Try again.",
+    "description": "Fallback error shown when renaming or moving a project file fails"
   },
   "8XFw07X6S2": {
     "defaultMessage": "Localised transactional, campaign, and workflow emails.",
@@ -17519,6 +17567,10 @@
     "defaultMessage": "Cancel",
     "description": "Button that closes the project template dialog without saving"
   },
+  "EpAkLFDdte": {
+    "defaultMessage": "This file comes from a connected repository. Move it there, or the next sync adds it back at its old path.",
+    "description": "Tooltip when Rename or move is unavailable because the file is synced from a repository"
+  },
   "EpcpRJ0HL9": {
     "defaultMessage": "+{count}",
     "description": "Avatar showing how many more assignees a kanban job card has"
@@ -18518,6 +18570,10 @@
   "FhEjxRttwc": {
     "defaultMessage": "Keyboard shortcuts",
     "description": "Overflow menu item that opens the keyboard shortcuts dialog"
+  },
+  "FhXtHoxazd": {
+    "defaultMessage": "Approved only",
+    "description": "Export option: include only approved translation memory entries"
   },
   "FhfJcoYtH4": {
     "defaultMessage": "Updated {time}",
@@ -20755,6 +20811,10 @@
     "defaultMessage": "Collapse term details",
     "description": "Accessible label for collapsing a glossary term row"
   },
+  "HwGSGrMFeM": {
+    "defaultMessage": "Import rows that match the source text",
+    "description": "Import option that keeps rows whose translation is the same as the source text instead of skipping them"
+  },
   "HwZJ8SbBa5": {
     "defaultMessage": "Reset layout",
     "description": "Keyboard shortcuts dialog row for putting every content editor panel back where it started"
@@ -20986,6 +21046,10 @@
   "IB4nNOF0H9": {
     "defaultMessage": "Ready for review",
     "description": "Inbox filter and badge label for task ready-for-review notifications"
+  },
+  "IBJt/jj/2z": {
+    "defaultMessage": "When off, rows left untranslated in the file are skipped.",
+    "description": "Help text under the import option that keeps rows equal to the source text"
   },
   "IBYpVWNrJA": {
     "defaultMessage": "Document properties",
@@ -22423,6 +22487,10 @@
     "defaultMessage": "Slack workspace",
     "description": "Fallback workspace name in Slack status when team name is missing"
   },
+  "JcKI+VZHx5": {
+    "defaultMessage": "Overwrite",
+    "description": "Import option: replace existing translation memory entries with the file's translations"
+  },
   "JdbyW4qn3s": {
     "defaultMessage": "Gemini 4 Neon",
     "description": "Label for the Google Gemini 4 Neon automation model"
@@ -23151,6 +23219,10 @@
     "defaultMessage": "Save and move across",
     "description": "Multilingual table shortcut: Tab saves and moves to the next language"
   },
+  "KMpfocoJBP": {
+    "defaultMessage": "Source changed",
+    "description": "CAT queue filter option for translations whose source text changed after they were written or approved"
+  },
   "KMqfuFnJC7": {
     "defaultMessage": "New projects created from this template start with these languages, settings, translation memories and glossaries. Changing the template later doesn't change existing projects.",
     "description": "Description of the project template dialog"
@@ -23834,6 +23906,10 @@
   "L6p+9YrKNU": {
     "defaultMessage": "Human experts check each dub before it's delivered. You review the finished result rather than each step.",
     "description": "Compare page discussion of how Papercup handles regulation"
+  },
+  "L7+Dj9jnqz": {
+    "defaultMessage": "Source changed",
+    "description": "Badge on a CAT segment whose source text changed after its translation was written or approved"
   },
   "L7RK+vOCAe": {
     "defaultMessage": "Resend support will let teams send localized transactional email from the same workspace where copy is reviewed and approved.",
@@ -24718,6 +24794,10 @@
   "LuYfLgBICh": {
     "defaultMessage": "Reviews",
     "description": "QA history filter option that shows ignored issues and saves past warnings"
+  },
+  "LuhXF4FQ5O": {
+    "defaultMessage": "Segment number",
+    "description": "Screen reader name of the # column heading, which shows each segment's number in side-by-side CAT view"
   },
   "LuycP96soI": {
     "defaultMessage": "Could not start domain setup.",
@@ -26582,6 +26662,10 @@
   "NdI6By+WIp": {
     "defaultMessage": "Localise the pages Semrush shows you are worth winning",
     "description": "Semrush integration marketing page headline"
+  },
+  "NdqFRvhEpU": {
+    "defaultMessage": "Approved",
+    "description": "Import option: imported translation memory entries are approved"
   },
   "NdxF6lcNWb": {
     "defaultMessage": "Works with Hyperlocalise",
@@ -29431,6 +29515,10 @@
     "defaultMessage": "Demo request: Reports",
     "description": "Email subject for Reports feature teaser contact link"
   },
+  "QSHn1Glmxj": {
+    "defaultMessage": "101% (in context)",
+    "description": "Match band: exact translation memory matches translated under the same string key and context"
+  },
   "QSL6KCICZi": {
     "defaultMessage": "Update job",
     "description": "Card subtitle of an Update job step"
@@ -31183,6 +31271,10 @@
     "defaultMessage": "An AI that knows your code",
     "description": "Lokalise alternative page: gain card title"
   },
+  "SB37k1KSR1": {
+    "defaultMessage": "Translation memory",
+    "description": "Translation origin: filled from the translation memory by a translation job"
+  },
   "SBN/+r4YAI": {
     "defaultMessage": "Tone",
     "description": "Brand guideline tone section title in content ops mock"
@@ -31466,6 +31558,10 @@
   "SULea/W/vK": {
     "defaultMessage": "Add to dictionary",
     "description": "Button to add a spelling warning token to the project spellcheck dictionary"
+  },
+  "SUVADC2hk/": {
+    "defaultMessage": "Saving…",
+    "description": "Rename or move file button label while the file is being moved"
   },
   "SUXI1fXBfn": {
     "defaultMessage": "All projects",
@@ -32123,6 +32219,10 @@
     "defaultMessage": "—",
     "description": "Placeholder when current provider target text is empty"
   },
+  "T8AqY1H4Bc": {
+    "defaultMessage": "Moved {filename} to {sourcePath}",
+    "description": "Toast shown after a project file is renamed or moved"
+  },
   "T8Ggt03ksb": {
     "defaultMessage": "Couldn't explore {subject}",
     "description": "Completed explore rollup when at least one tool failed and a subject is known"
@@ -32586,6 +32686,10 @@
   "TWTSM0Nfet": {
     "defaultMessage": "API key prefix",
     "description": "Audit detail label for the actor API key prefix"
+  },
+  "TWUssKY/wc": {
+    "defaultMessage": "New strings and the parent's changes come into this branch. Translations and approvals changed on this branch are kept.",
+    "description": "Explains what syncing a version branch from its parent does"
   },
   "TWWOWkYG7q": {
     "defaultMessage": "Step {current} of {total}",
@@ -37235,6 +37339,10 @@
     "defaultMessage": "It will create Jira issues from translation blockers so localisation work sits next to the engineering tickets that block a release.",
     "description": "Jira integration FAQ answer about upcoming behaviour"
   },
+  "Y+GGq4mrCj": {
+    "defaultMessage": "Only what changed on this branch is merged. Translations and approvals changed on the parent since are kept; a string changed on both is a conflict.",
+    "description": "Explains what merging a version branch writes onto its parent"
+  },
   "Y+HVGLFFig": {
     "defaultMessage": "Assignment",
     "description": "Short label for assignment notification type icon in the inbox list"
@@ -37802,6 +37910,10 @@
   "YaKRAqJTYd": {
     "defaultMessage": "Stop reviewing strings in the dark.",
     "description": "Bottom CTA headline for the next-gen CAT tool product page"
+  },
+  "YaLYVZm1d5": {
+    "defaultMessage": "The source text changed after this translation was written. Check it, then save or approve it again.",
+    "description": "Tooltip on the CAT segment badge for a translation whose source text changed"
   },
   "YaVmFv2BWn": {
     "defaultMessage": "Hyperlocalise is a full TMS too, with branches, QA scoring, vendor rate cards and web OTA. Its AI reads your repository to answer translator questions. It also covers what Crowdin leaves to marketplace apps or doesn't list: keyword and AI-visibility research per market, live-site audits, market experiments, checks against your own policy documents, and image, subtitle and dubbing work in Hyperlocalise for Mac. Already on Crowdin? Connect it instead of migrating.",
@@ -38810,6 +38922,10 @@
   "ZYkDjbabYQ": {
     "defaultMessage": "Unknown owner",
     "description": "Shown when the automation has no owner name"
+  },
+  "ZZEvNhbTbk": {
+    "defaultMessage": "Rename or move {filename}",
+    "description": "Title of the dialog that renames or moves a project file"
   },
   "ZZWuVZhAI3": {
     "defaultMessage": "Send to project",
@@ -41631,6 +41747,10 @@
     "defaultMessage": "Create dictionary",
     "description": "Title of the create dictionary dialog"
   },
+  "cADTjcFfhC": {
+    "defaultMessage": "Cancel",
+    "description": "Button that closes the rename or move file dialog without changes"
+  },
   "cAGL69hzyh": {
     "defaultMessage": "Edit team",
     "description": "Button to open the edit team dialog on the detail page"
@@ -43859,6 +43979,10 @@
     "defaultMessage": "From the first draft to the final review.",
     "description": "Caption under the Content Studio preview"
   },
+  "eDsiCWv81q": {
+    "defaultMessage": "Entries",
+    "description": "Label for choosing which review statuses a translation memory export includes"
+  },
   "eDulz6dgTa": {
     "defaultMessage": "No. Translation and review happen in the workspace with the models, vendors, and reviewers you choose. The CLI and API move files in and out.",
     "description": "localisation-cli-and-api use case FAQ answer 6"
@@ -45787,6 +45911,10 @@
     "defaultMessage": "Remove the source locale from target locales.",
     "description": "Validation error when the source locale is also selected as a target"
   },
+  "g30eXQrWJQ": {
+    "defaultMessage": "Imported entries",
+    "description": "Label for choosing the review status translation memory import gives new entries"
+  },
   "g3KcdYvQQN": {
     "defaultMessage": "Applies to every current and future project.",
     "description": "Hint for the All project scope option"
@@ -46163,6 +46291,10 @@
     "defaultMessage": "Resolve",
     "description": "Button to mark a Crowdin issue comment as resolved"
   },
+  "gOP3zODMVy": {
+    "defaultMessage": "Sync",
+    "description": "Button that confirms syncing a version branch from its parent"
+  },
   "gOX6iX+moS": {
     "defaultMessage": "{count, plural, one {# capability} other {# capabilities}} compared",
     "description": "Caption on the coverage scorecard in a compare page hero. {count} is how many capabilities are compared"
@@ -46419,6 +46551,10 @@
     "defaultMessage": "Choose at most {max, number}.",
     "description": "Validation error when a project template attaches too many memories or glossaries"
   },
+  "geme+SkIah": {
+    "defaultMessage": "{count, plural, one {Left # row alone: locked, hidden, already approved or the same as the source.} other {Left # rows alone: locked, hidden, already approved or the same as the source.}}",
+    "description": "Follow-on toast text after bilingual import. {count} is rows the import protections skipped"
+  },
   "geqPhiQmeR": {
     "defaultMessage": "Unable to save entry",
     "description": "Fallback error when saving a translation memory entry from the detail sheet fails"
@@ -46558,6 +46694,10 @@
   "gmpcqBlz7J": {
     "defaultMessage": "Posted sticky review comment",
     "description": "Automations mock UI localisation review step 4"
+  },
+  "gmtfWMalbi": {
+    "defaultMessage": "Keep existing",
+    "description": "Import option: skip file units whose source already has a translation memory entry"
   },
   "go+OT9OhHS": {
     "defaultMessage": "Errors it marks count at their own severity",
@@ -48059,6 +48199,10 @@
     "defaultMessage": "No repos",
     "description": "Repository selector label when the account has no GitHub or GitLab repositories"
   },
+  "iFy5aFSPQZ": {
+    "defaultMessage": "Translation Memory Entries Deleted",
+    "description": "Activity log event type label for deleting translation memory entries"
+  },
   "iG6m4ZRJFP": {
     "defaultMessage": "Guidance",
     "description": "Section heading for the translation guidance preview on project overview"
@@ -48130,6 +48274,10 @@
   "iK15Pu+eHU": {
     "defaultMessage": "Instructions for the model",
     "description": "Label for the optional AI prompt textarea in CAT file view generate dialog"
+  },
+  "iKF3Dz79Mh": {
+    "defaultMessage": "{locales} will no longer be translated, and their progress will stop appearing in this project. Existing translations are kept and come back if you add the locale again.",
+    "description": "Warning in the confirmation shown before saving project locales that remove target locales"
   },
   "iKFifz58Ma": {
     "defaultMessage": "Code repositories for string context",
@@ -49543,6 +49691,10 @@
     "defaultMessage": "12-hour",
     "description": "12-hour clock option"
   },
+  "jlYBhPUrrv": {
+    "defaultMessage": "The file keeps its strings, translations, history and comments. Later uploads go to the new path.",
+    "description": "Body of the dialog that renames or moves a project file"
+  },
   "jlepO5Bf/R": {
     "defaultMessage": "{automationName} will be removed from this workspace and will no longer run.",
     "description": "Delete automation confirmation describing the selected automation"
@@ -49919,6 +50071,10 @@
     "defaultMessage": "Actions",
     "description": "Jobs list column header for row actions"
   },
+  "k8XtrLSntG": {
+    "defaultMessage": "{count, plural, one {Remove # target locale?} other {Remove # target locales?}}",
+    "description": "Title of the confirmation shown before saving project locales that remove targets"
+  },
   "k8bxVI/FQf": {
     "defaultMessage": "Slack connected",
     "description": "Toast after returning from successful Slack OAuth"
@@ -50146,6 +50302,10 @@
   "kKu6SyvS99": {
     "defaultMessage": "Details",
     "description": "Button to open a job's details"
+  },
+  "kKwbvRCuTC": {
+    "defaultMessage": "When an entry already exists",
+    "description": "Label for choosing what a translation memory import does with entries whose source already exists"
   },
   "kKzg8D/hvU": {
     "defaultMessage": "Send",
@@ -51478,6 +51638,10 @@
   "lbkT+Biigf": {
     "defaultMessage": "{fileCount, plural, one {# file} other {# files}}",
     "description": "File count for a version branch"
+  },
+  "lbo0Te/Zks": {
+    "defaultMessage": "This memory entry is pending review. It is not used for pre-translation.",
+    "description": "Tooltip on the Needs review badge of a translation memory match, explaining that unapproved memory is shown to translators but never filled in automatically"
   },
   "lc2CIEBjD2": {
     "defaultMessage": "Enable automation triggers",
@@ -54723,6 +54887,10 @@
     "defaultMessage": "{count, plural, one {# picked file is not in the files listed here. It stays picked.} other {# picked files are not in the files listed here. They stay picked.}}",
     "description": "Note under the file list when picked files are outside the part of a large project the list loaded"
   },
+  "ofDUEsI+bE": {
+    "defaultMessage": "Needs review",
+    "description": "Badge on a translation memory match whose memory entry has not been approved yet, for example one imported from a TMX file"
+  },
   "ofa6/MR7XN": {
     "defaultMessage": "Liquid tags, links, and layout are locked during translation, so reviewers only edit customer-facing text and the message still renders correctly.",
     "description": "Braze integration FAQ answer"
@@ -56475,6 +56643,10 @@
     "defaultMessage": "Interchange report",
     "description": "App shell breadcrumb title for a glossary interchange report"
   },
+  "qB6SgWbboP": {
+    "defaultMessage": "When off, approved translations keep their text.",
+    "description": "Help text under the import option that overwrites approved translations"
+  },
   "qB8GoOAptj": {
     "defaultMessage": "Job template",
     "description": "Heading of the project settings section for the default job template"
@@ -56710,6 +56882,10 @@
   "qNzr5c0Pcb": {
     "defaultMessage": "not an earlier step's owner",
     "description": "Part of a job template step summary: the step may not go to whoever did an earlier step"
+  },
+  "qOJ6NsW/tv": {
+    "defaultMessage": "All, with status",
+    "description": "Export option: include entries of every review status and record each status in the file"
   },
   "qOKUAtOaFb": {
     "defaultMessage": "Object field {index} default",
@@ -57002,6 +57178,10 @@
   "qjQww08Liu": {
     "defaultMessage": "Line {line} matches empty text. Make it match at least one character.",
     "description": "Validation error for a custom placeholder pattern that can match an empty string"
+  },
+  "qjmszbKIig": {
+    "defaultMessage": "deleted translation memory entries",
+    "description": "Action for deleting entries from a translation memory"
   },
   "qjnIHRqIL8": {
     "defaultMessage": "Replay",
@@ -63159,6 +63339,10 @@
     "defaultMessage": "Approval gates",
     "description": "Compare table row label under Regulation"
   },
+  "wedceIXXU+": {
+    "defaultMessage": "Remove and save",
+    "description": "Button that confirms removing target locales and saves the project locales"
+  },
   "wem2T5DJ9n": {
     "defaultMessage": "Only PNG, JPEG, and WebP images are supported.",
     "description": "Toast when an unsupported image type is uploaded"
@@ -63390,6 +63574,10 @@
   "wtH0o/YLh+": {
     "defaultMessage": "Localise your next video this week",
     "description": "video-localisation use case page: cta › headline"
+  },
+  "wtPnTJl4LS": {
+    "defaultMessage": "{count, number} left alone (locked, hidden, approved or same as source)",
+    "description": "Number of units an import skipped to protect them: locked, hidden, already approved, or equal to the source text"
   },
   "wtUAi5KCmb": {
     "defaultMessage": "Back to teams",
@@ -64895,10 +65083,6 @@
     "defaultMessage": "Choose a CSV, XLS, or XLSX file",
     "description": "Primary label on the Queries import upload drop zone"
   },
-  "yC+i4u1RyR": {
-    "defaultMessage": "{count, plural, one {{files} could not be written in its own format, so it was downloaded as JSON.} other {{files} could not be written in their own format, so they were downloaded as JSON.}}",
-    "description": "Toast naming the translation files that downloaded as JSON instead of their own format"
-  },
   "yC1DFxWE4z": {
     "defaultMessage": "Reviewer or team ID",
     "description": "Human Approval reviewer identifier field"
@@ -65270,6 +65454,10 @@
   "ybeD8Dwr0/": {
     "defaultMessage": "You edited the setup · {count, plural, one {# change} other {# changes}}",
     "description": "Line above a message of the person's in the assistant panel, which opens to list what they changed on the page themselves before sending it"
+  },
+  "ybn9tmWoQP": {
+    "defaultMessage": "Sync {name} from its parent?",
+    "description": "Title of the dialog confirming a version branch sync from its parent"
   },
   "ybysXlWsw7": {
     "defaultMessage": "Try loading the report again, or start a new localisation audit.",
@@ -66622,77 +66810,5 @@
   "zztNzAuBoJ": {
     "defaultMessage": "Enabled",
     "description": "Screen reader label for the repository enabled checkbox column"
-  },
-  "iFy5aFSPQZ": {
-    "defaultMessage": "Translation Memory Entries Deleted",
-    "description": "Activity log event type label for deleting translation memory entries"
-  },
-  "qjmszbKIig": {
-    "defaultMessage": "deleted translation memory entries",
-    "description": "Action for deleting entries from a translation memory"
-  },
-  "7jInUqJxnj": {
-    "defaultMessage": "Replace approved translations",
-    "description": "Import option that lets the file overwrite translations that are already approved"
-  },
-  "qB6SgWbboP": {
-    "defaultMessage": "When off, approved translations keep their text.",
-    "description": "Help text under the import option that overwrites approved translations"
-  },
-  "HwGSGrMFeM": {
-    "defaultMessage": "Import rows that match the source text",
-    "description": "Import option that keeps rows whose translation is the same as the source text instead of skipping them"
-  },
-  "IBJt/jj/2z": {
-    "defaultMessage": "When off, rows left untranslated in the file are skipped.",
-    "description": "Help text under the import option that keeps rows equal to the source text"
-  },
-  "+5l2wlKeBI": {
-    "defaultMessage": "Imported translations wait for review. Only reviewers and managers can approve on import.",
-    "description": "Note shown instead of the import approval control to people whose role cannot approve translations"
-  },
-  "geme+SkIah": {
-    "defaultMessage": "{count, plural, one {Left # row alone: locked, hidden, already approved or the same as the source.} other {Left # rows alone: locked, hidden, already approved or the same as the source.}}",
-    "description": "Follow-on toast text after bilingual import. {count} is rows the import protections skipped"
-  },
-  "wtPnTJl4LS": {
-    "defaultMessage": "{count, number} left alone (locked, hidden, approved or same as source)",
-    "description": "Number of units an import skipped to protect them: locked, hidden, already approved, or equal to the source text"
-  },
-  "5FxNJckzXJ": {
-    "defaultMessage": "{removed, plural, one {# removed} other {# removed}}",
-    "description": "Count of keys removed on a version branch that its parent still has"
-  },
-  "Y+GGq4mrCj": {
-    "defaultMessage": "Only what changed on this branch is merged. Translations and approvals changed on the parent since are kept; a string changed on both is a conflict.",
-    "description": "Explains what merging a version branch writes onto its parent"
-  },
-  "5LV4Vke4zV": {
-    "defaultMessage": "Hide strings removed on this branch",
-    "description": "Switch in the merge dialog that hides, on the parent, strings removed on the branch"
-  },
-  "ybn9tmWoQP": {
-    "defaultMessage": "Sync {name} from its parent?",
-    "description": "Title of the dialog confirming a version branch sync from its parent"
-  },
-  "TWUssKY/wc": {
-    "defaultMessage": "New strings and the parent's changes come into this branch. Translations and approvals changed on this branch are kept.",
-    "description": "Explains what syncing a version branch from its parent does"
-  },
-  "gOP3zODMVy": {
-    "defaultMessage": "Sync",
-    "description": "Button that confirms syncing a version branch from its parent"
-  },
-  "KMpfocoJBP": {
-    "defaultMessage": "Source changed",
-    "description": "CAT queue filter option for translations whose source text changed after they were written or approved"
-  },
-  "L7+Dj9jnqz": {
-    "defaultMessage": "Source changed",
-    "description": "Badge on a CAT segment whose source text changed after its translation was written or approved"
-  },
-  "YaLYVZm1d5": {
-    "defaultMessage": "The source text changed after this translation was written. Check it, then save or approve it again.",
-    "description": "Tooltip on the CAT segment badge for a translation whose source text changed"
   }
 }
