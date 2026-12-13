@@ -30,7 +30,7 @@
     "@ngrok/ngrok": "1.8.1",
     "@svgr/webpack": "8.1.0",
     "@testing-library/react": "16.3.3",
-    "@types/node": "24.19.4",
+    "@types/node": "24.19.5",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@types/webpack-env": "1.18.8",

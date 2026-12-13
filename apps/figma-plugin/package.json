@@ -19,7 +19,7 @@
     "@figma/plugin-typings": "^1.142.0",
     "@preact/preset-vite": "^2.10.6",
     "@testing-library/preact": "^3.2.4",
-    "@types/node": "24.19.4",
+    "@types/node": "24.19.5",
     "concurrently": "^10.0.6",
     "jsdom": "^31.0.0",
     "tsx": "4.23.15",
