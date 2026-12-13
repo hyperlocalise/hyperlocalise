@@ -481,6 +481,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
         pluralTargetOnly: entry.plural?.targetOnly === true,
         maxLength:
           entry.maxLength != null && entry.maxLength > 0 ? Math.trunc(entry.maxLength) : null,
+        position: entry.position != null && entry.position > 0 ? Math.trunc(entry.position) : null,
         normalizedSourceText: foldTranslationSourceText(entry.text),
       }))
       .filter(
@@ -568,6 +569,9 @@ export class ProjectTranslationService extends ProjectServiceBase {
       };
     });
     const imported = entries.length - updated;
+    // A file whose format reports an order writes every key's place; one that reports none
+    // leaves the places alone, so writing a subset of keys does not clear them.
+    const writesPositions = input.entries.some((entry) => entry.position != null);
 
     await database
       .insert(schema.projectTranslationKeys)
@@ -586,6 +590,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
           pluralCategory: entry.pluralCategory,
           pluralTargetOnly: entry.pluralTargetOnly,
           maxLength: entry.maxLength,
+          position: entry.position,
           sourceFileVersionId: input.sourceFileVersionId ?? null,
           // A new string is changed by the version that adds it. Null keeps the key's version
           // (the update below coalesces), for a change to layout whitespace alone.
@@ -611,6 +616,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
           pluralTargetOnly: sql`excluded.plural_target_only`,
           maxLength: sql`coalesce(excluded.max_length, ${schema.projectTranslationKeys.maxLength})`,
           ...(input.inlineTagsByKey ? { inlineTags: sql`excluded.inline_tags` } : {}),
+          ...(writesPositions ? { position: sql`excluded.position` } : {}),
           sourceFileVersionId: sql`excluded.source_file_version_id`,
           // Moves only when this import changes the source text; an unchanged string keeps the
           // version that last changed it, and so does an import that names no version.

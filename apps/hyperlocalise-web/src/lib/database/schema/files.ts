@@ -244,6 +244,10 @@ export const repositorySourceFileVersions = pgTable(
       table.createdAt,
     ),
     index("idx_repository_source_file_versions_workflow_run").on(table.workflowRunId),
+    // The sweep that enqueues ingest again for uploads whose enqueue was lost.
+    index("idx_repository_source_file_versions_pending_created")
+      .on(table.createdAt)
+      .where(sql`${table.ingestState} = 'pending'`),
     // The sweep for batches still waiting to start their workflow runs reads recent versions
     // of a batch that no run was started for yet.
     index("idx_repository_source_file_versions_batch_waiting_created")
