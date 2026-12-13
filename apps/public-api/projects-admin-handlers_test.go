@@ -86,6 +86,9 @@ func TestUpdateProjectRoute(t *testing.T) {
 		require.NoError(t, err)
 		for _, body := range []string{
 			`{"localeCodeMapping":{"pt-BR":"pt/BR"}}`,
+			`{"localeCodeMapping":{"pt-BR":"."}}`,
+			`{"localeCodeMapping":{"pt-BR":".."}}`,
+			`{"localeCodeMapping":{"pt-BR":"pt..BR"}}`,
 			`{"localeCodeMapping":{"pt-BR":""}}`,
 			`{"localeCodeMapping":{"":"pt"}}`,
 			`{"localeCodeMapping":{"pt-BR":"` + strings.Repeat("a", 65) + `"}}`,

@@ -17,6 +17,7 @@ import {
   exportLocaleCode,
   iosLocaleCode,
   localeCodeMappingSchema,
+  normalizeLocaleCodeMapping,
   resolveExportPathTemplate,
   twoLetterLocaleCode,
   underscoreLocaleCode,
@@ -54,6 +55,16 @@ describe("localeCodeMappingSchema", () => {
     expect(localeCodeMappingSchema.safeParse({ "pt-BR": "pt_BR" }).success).toBe(true);
     expect(localeCodeMappingSchema.safeParse({ "pt-BR": "../etc" }).success).toBe(false);
     expect(localeCodeMappingSchema.safeParse({ "pt-BR": "a/b" }).success).toBe(false);
+    expect(localeCodeMappingSchema.safeParse({ "pt-BR": "." }).success).toBe(false);
+    expect(localeCodeMappingSchema.safeParse({ "pt-BR": ".." }).success).toBe(false);
+    expect(localeCodeMappingSchema.safeParse({ "pt-BR": "pt..BR" }).success).toBe(false);
+    expect(localeCodeMappingSchema.safeParse({ "pt-BR": "pt.BR" }).success).toBe(true);
+  });
+
+  it("drops stored codes that are dot segments", () => {
+    expect(normalizeLocaleCodeMapping({ "pt-BR": "..", fr: ".", de: "de.DE" })).toEqual({
+      de: "de.DE",
+    });
   });
 });
 
