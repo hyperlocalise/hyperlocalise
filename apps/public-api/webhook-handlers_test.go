@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -180,6 +182,28 @@ func TestWebhookRoutes(t *testing.T) {
 		require.Equal(t, webhookEndpointID, store.rotatedID)
 		require.Equal(t, 24*time.Hour, store.rotatedGrace)
 		require.JSONEq(t, `{"secret":"whsec_rotated","previousSecretExpiresAt":null}`, w.Body.String())
+	})
+
+	t.Run("rotates with the default grace period when the body is empty whatever the headers", func(t *testing.T) {
+		for _, body := range []string{"", " \n\t"} {
+			for _, chunked := range []bool{false, true} {
+				store := &fakeResourceStore{}
+				h := newHandler(authFunc(func(context.Context, string) (principal, error) {
+					return resourcePrincipal(webhookWriteScopes...), nil
+				}), store)
+				r := httptest.NewRequest(http.MethodPost, "/v1/webhook-endpoints/"+webhookEndpointID+"/rotate-secret", strings.NewReader(body))
+				r.Header.Set("X-Api-Key", "hl_test")
+				r.Header.Set("Content-Type", "application/json")
+				if chunked {
+					r.ContentLength = -1
+					r.Header.Del("Content-Type")
+				}
+				w := httptest.NewRecorder()
+				h.ServeHTTP(w, r)
+				require.Equal(t, http.StatusOK, w.Code, "body=%q chunked=%v: %s", body, chunked, w.Body.String())
+				require.Equal(t, 24*time.Hour, store.rotatedGrace)
+			}
+		}
 	})
 
 	t.Run("rotates the secret with a chosen grace period", func(t *testing.T) {
