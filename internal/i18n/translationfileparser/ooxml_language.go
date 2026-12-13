@@ -1,6 +1,7 @@
 package translationfileparser
 
 import (
+	"bytes"
 	"fmt"
 	"regexp"
 	"strings"
@@ -292,8 +293,9 @@ func SetHTMLDocumentLanguage(content []byte, locale string) []byte {
 	} else if regexp.MustCompile(`(?i)\sdir\s*=`).MatchString(start) {
 		start = setXMLTagAttr(start, "dir", "ltr", true)
 	}
-	out := make([]byte, 0, len(content)+len(start))
-	out = append(out, content[:loc[0]]...)
-	out = append(out, start...)
-	return append(out, content[loc[1]:]...)
+	var out bytes.Buffer
+	out.Write(content[:loc[0]])
+	out.WriteString(start)
+	out.Write(content[loc[1]:])
+	return out.Bytes()
 }
