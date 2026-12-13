@@ -14,6 +14,7 @@ import { and, asc, eq, inArray, isNotNull, min, or } from "drizzle-orm";
 
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 
+import { glossaryLocalesWithLanguages } from "./glossary-term-match";
 import {
   compareGlossaryTermQueryRows,
   flattenNativeConceptTermsToPairs,
@@ -306,7 +307,8 @@ async function fetchNativeConceptTermRows(
         eq(schema.glossaryTerms.reviewStatus, "approved"),
         or(
           eq(schema.glossaryTerms.locale, input.sourceLocale),
-          inArray(schema.glossaryTerms.locale, input.targetLocales),
+          // With each locale's language, so `fr` terms serve `fr-FR` when it has none.
+          inArray(schema.glossaryTerms.locale, glossaryLocalesWithLanguages(input.targetLocales)),
         ),
       ),
     );
@@ -435,7 +437,8 @@ export async function listNativeGlossaryTermPairs(
         eq(schema.glossaryTerms.reviewStatus, "approved"),
         or(
           eq(schema.glossaryTerms.locale, input.sourceLocale),
-          inArray(schema.glossaryTerms.locale, input.targetLocales),
+          // With each locale's language, so `fr` terms serve `fr-FR` when it has none.
+          inArray(schema.glossaryTerms.locale, glossaryLocalesWithLanguages(input.targetLocales)),
         ),
       ),
     );

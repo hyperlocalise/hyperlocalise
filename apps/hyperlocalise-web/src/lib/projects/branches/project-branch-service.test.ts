@@ -148,6 +148,182 @@ describe("ProjectBranchService", () => {
     expect(pay?.normalizedSourceText).toBe("pay now");
   });
 
+  it("keeps plural flags and outdated translations through branch create and merge", async () => {
+    const { organization, user, project } = await seedProject();
+    const [greeting] = await db
+      .update(schema.projectTranslationKeys)
+      .set({ pluralCategory: "few", pluralTargetOnly: true })
+      .where(
+        and(
+          eq(schema.projectTranslationKeys.projectId, project.id),
+          eq(schema.projectTranslationKeys.branchName, "main"),
+          eq(schema.projectTranslationKeys.key, "greeting"),
+        ),
+      )
+      .returning();
+    await db.insert(schema.projectTranslations).values({
+      organizationId: organization.id,
+      projectId: project.id,
+      translationKeyId: greeting!.id,
+      targetLocale: "fr-FR",
+      text: "Bonjour",
+      status: "approved",
+      sourceOutdated: true,
+    });
+
+    const created = await projectBranchService.create({
+      organizationId: organization.id,
+      projectId: project.id,
+      name: "feature/plurals",
+      createdByUserId: user.id,
+    });
+    expect(created.ok).toBe(true);
+
+    const [branchKey] = await db
+      .select()
+      .from(schema.projectTranslationKeys)
+      .where(
+        and(
+          eq(schema.projectTranslationKeys.projectId, project.id),
+          eq(schema.projectTranslationKeys.branchName, "feature/plurals"),
+          eq(schema.projectTranslationKeys.key, "greeting"),
+        ),
+      );
+    expect(branchKey?.pluralCategory).toBe("few");
+    expect(branchKey?.pluralTargetOnly).toBe(true);
+    const [branchTranslation] = await db
+      .select({ sourceOutdated: schema.projectTranslations.sourceOutdated })
+      .from(schema.projectTranslations)
+      .where(eq(schema.projectTranslations.translationKeyId, branchKey!.id));
+    expect(branchTranslation?.sourceOutdated).toBe(true);
+
+    await db.insert(schema.projectTranslationKeys).values({
+      organizationId: organization.id,
+      projectId: project.id,
+      repositorySourceFileId: branchKey!.repositorySourceFileId,
+      key: "files.many",
+      branchName: "feature/plurals",
+      sourceText: "{count} files",
+      normalizedSourceText: "{count} files",
+      pluralCategory: "many",
+      pluralTargetOnly: true,
+    });
+    const merged = await projectBranchService.merge({
+      projectId: project.id,
+      sourceName: "feature/plurals",
+      strategy: "use_branch",
+    });
+    expect(merged.ok).toBe(true);
+
+    const [mainKey] = await db
+      .select()
+      .from(schema.projectTranslationKeys)
+      .where(
+        and(
+          eq(schema.projectTranslationKeys.projectId, project.id),
+          eq(schema.projectTranslationKeys.branchName, "main"),
+          eq(schema.projectTranslationKeys.key, "files.many"),
+        ),
+      );
+    expect(mainKey?.pluralCategory).toBe("many");
+    expect(mainKey?.pluralTargetOnly).toBe(true);
+  });
+
+  it("keeps translations outdated when a merge carries a source change or an outdated translation", async () => {
+    const { organization, user, project } = await seedProject();
+    const keyOn = async (branchName: string, key: string) => {
+      const [row] = await db
+        .select()
+        .from(schema.projectTranslationKeys)
+        .where(
+          and(
+            eq(schema.projectTranslationKeys.projectId, project.id),
+            eq(schema.projectTranslationKeys.branchName, branchName),
+            eq(schema.projectTranslationKeys.key, key),
+          ),
+        );
+      return row!;
+    };
+    const outdatedOn = async (keyId: string) => {
+      const [row] = await db
+        .select({ sourceOutdated: schema.projectTranslations.sourceOutdated })
+        .from(schema.projectTranslations)
+        .where(eq(schema.projectTranslations.translationKeyId, keyId));
+      return row?.sourceOutdated;
+    };
+    const mainGreeting = await keyOn("main", "greeting");
+    await upsertProjectTranslationKeysFromEntries({
+      organizationId: organization.id,
+      projectId: project.id,
+      repositorySourceFileId: mainGreeting.repositorySourceFileId!,
+      entries: [
+        { key: "greeting", text: "Hello", context: null },
+        { key: "farewell", text: "Bye", context: null },
+      ],
+    });
+    const mainFarewell = await keyOn("main", "farewell");
+    await db.insert(schema.projectTranslations).values([
+      {
+        organizationId: organization.id,
+        projectId: project.id,
+        translationKeyId: mainGreeting.id,
+        targetLocale: "fr-FR",
+        text: "Bonjour",
+        status: "approved",
+      },
+      {
+        organizationId: organization.id,
+        projectId: project.id,
+        translationKeyId: mainFarewell.id,
+        targetLocale: "fr-FR",
+        text: "Salut",
+        status: "approved",
+      },
+    ]);
+
+    const created = await projectBranchService.create({
+      organizationId: organization.id,
+      projectId: project.id,
+      name: "feature/copy",
+      createdByUserId: user.id,
+    });
+    expect(created.ok).toBe(true);
+
+    // The branch rewrites the greeting's source; its translation is left as it was.
+    const branchGreeting = await keyOn("feature/copy", "greeting");
+    await db
+      .update(schema.projectTranslationKeys)
+      .set({ sourceText: "Hello there", normalizedSourceText: "hello there" })
+      .where(eq(schema.projectTranslationKeys.id, branchGreeting.id));
+    // The farewell's translation changes on the branch and is still outdated there; main's is
+    // outdated too.
+    const branchFarewell = await keyOn("feature/copy", "farewell");
+    await db
+      .update(schema.projectTranslations)
+      .set({ text: "Au revoir", sourceOutdated: true })
+      .where(eq(schema.projectTranslations.translationKeyId, branchFarewell.id));
+    await db
+      .update(schema.projectTranslations)
+      .set({ sourceOutdated: true })
+      .where(eq(schema.projectTranslations.translationKeyId, mainFarewell.id));
+
+    const merged = await projectBranchService.merge({
+      projectId: project.id,
+      sourceName: "feature/copy",
+      strategy: "use_branch",
+    });
+    expect(merged.ok).toBe(true);
+
+    expect((await keyOn("main", "greeting")).sourceText).toBe("Hello there");
+    expect(await outdatedOn(mainGreeting.id)).toBe(true);
+    const [farewell] = await db
+      .select()
+      .from(schema.projectTranslations)
+      .where(eq(schema.projectTranslations.translationKeyId, mainFarewell.id));
+    expect(farewell?.text).toBe("Au revoir");
+    expect(farewell?.sourceOutdated).toBe(true);
+  });
+
   it("moves a merged branch's jobs to the branch it merged into", async () => {
     const { organization, user, project } = await seedProject();
     const created = await projectBranchService.create({

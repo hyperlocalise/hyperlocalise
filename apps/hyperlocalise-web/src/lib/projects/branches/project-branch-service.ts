@@ -663,6 +663,7 @@ type TranslationSnapshot = {
   origin: (typeof schema.projectTranslationOriginEnum.enumValues)[number];
   reviewedByUserId: string | null;
   reviewedAt: Date | null;
+  sourceOutdated: boolean;
   updatedAt: Date;
   baseText: string | null;
   baseStatus: string | null;
@@ -676,6 +677,8 @@ type KeySnapshot = {
   context: string | null;
   type: string | null;
   maxLength: number | null;
+  pluralCategory: string | null;
+  pluralTargetOnly: boolean;
   tags: string[];
   isHidden: boolean;
   createdAt: Date;
@@ -697,6 +700,8 @@ async function loadKeySnapshots(
       context: schema.projectTranslationKeys.context,
       type: schema.projectTranslationKeys.type,
       maxLength: schema.projectTranslationKeys.maxLength,
+      pluralCategory: schema.projectTranslationKeys.pluralCategory,
+      pluralTargetOnly: schema.projectTranslationKeys.pluralTargetOnly,
       tags: schema.projectTranslationKeys.tags,
       isHidden: schema.projectTranslationKeys.isHidden,
       createdAt: schema.projectTranslationKeys.createdAt,
@@ -732,6 +737,7 @@ async function loadKeySnapshots(
       origin: schema.projectTranslations.origin,
       reviewedByUserId: schema.projectTranslations.reviewedByUserId,
       reviewedAt: schema.projectTranslations.reviewedAt,
+      sourceOutdated: schema.projectTranslations.sourceOutdated,
       updatedAt: schema.projectTranslations.updatedAt,
       baseText: schema.projectTranslations.branchBaseText,
       baseStatus: schema.projectTranslations.branchBaseStatus,
@@ -1127,6 +1133,8 @@ async function copyBranchContent(
         importedSourceText: key.importedSourceText,
         context: key.context,
         type: key.type,
+        pluralCategory: key.pluralCategory,
+        pluralTargetOnly: key.pluralTargetOnly,
         maxLength: key.maxLength,
         tags: key.tags,
         designUrl: key.designUrl,
@@ -1179,6 +1187,7 @@ async function copyBranchContent(
         provenance: translation.provenance,
         origin: translation.origin,
         metadata: translation.metadata,
+        sourceOutdated: translation.sourceOutdated,
         branchBaseText: translation.text,
         branchBaseStatus: translation.status,
       },
@@ -1384,6 +1393,8 @@ async function applyBranchChanges(
           normalizedSourceText: foldTranslationSourceText(snapshot.sourceText),
           context: snapshot.context,
           type: snapshot.type,
+          pluralCategory: snapshot.pluralCategory,
+          pluralTargetOnly: snapshot.pluralTargetOnly,
           maxLength: snapshot.maxLength,
           tags: snapshot.tags,
           isHidden: snapshot.isHidden,
@@ -1409,7 +1420,20 @@ async function applyBranchChanges(
       max_length: snapshot.maxLength,
       tags: snapshot.tags,
       is_hidden: snapshot.isHidden,
+      plural_category: snapshot.pluralCategory,
+      plural_target_only: snapshot.pluralTargetOnly,
     }));
+    // The target's translations were written for its old source, as when any source writer
+    // changes it; the ones this merge carries over take the branch's flag below.
+    await tx.execute(sql`
+      update ${schema.projectTranslations} t
+      set source_outdated = true
+      from ${schema.projectTranslationKeys} k,
+        jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) as v(id uuid, source_text text)
+      where k.id = v.id and t.translation_key_id = k.id
+        and k.source_text is distinct from v.source_text
+        and not t.source_outdated and t.text <> ''
+    `);
     await tx.execute(sql`
       update ${schema.projectTranslationKeys} k
       set source_text = v.source_text,
@@ -1419,10 +1443,13 @@ async function applyBranchChanges(
         max_length = v.max_length,
         tags = v.tags,
         is_hidden = v.is_hidden,
+        plural_category = v.plural_category,
+        plural_target_only = v.plural_target_only,
         updated_at = now()
       from jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) as v(
         id uuid, source_text text, normalized_source_text text, context text, type text,
-        max_length integer, tags text[], is_hidden boolean
+        max_length integer, tags text[], is_hidden boolean, plural_category text,
+        plural_target_only boolean
       )
       where k.id = v.id
     `);
@@ -1451,6 +1478,7 @@ async function applyBranchChanges(
         origin: translation.origin,
         reviewedByUserId: translation.reviewedByUserId,
         reviewedAt: translation.reviewedAt,
+        sourceOutdated: translation.sourceOutdated,
       });
     }
   }
@@ -1482,6 +1510,7 @@ async function applyBranchChanges(
               origin: sql`excluded.origin`,
               reviewedByUserId: sql`excluded.reviewed_by_user_id`,
               reviewedAt: sql`excluded.reviewed_at`,
+              sourceOutdated: sql`excluded.source_outdated`,
               updatedAt: new Date(),
             },
           })
@@ -1489,6 +1518,20 @@ async function applyBranchChanges(
         await recordProjectTranslationRevisions(inner, { before, saved, actor });
       },
     );
+    // New text lets the clear_project_translation_source_outdated trigger drop the flag; an
+    // outdated translation on the branch stays outdated here. Text is unchanged in this write.
+    const outdated = batch.filter((row) => row.sourceOutdated);
+    if (outdated.length > 0) {
+      await tx.execute(sql`
+        update ${schema.projectTranslations} t
+        set source_outdated = true
+        from jsonb_to_recordset(${JSON.stringify(
+          outdated.map((row) => ({ key_id: row.translationKeyId, locale: row.targetLocale })),
+        )}::jsonb) as v(key_id uuid, locale text)
+        where t.translation_key_id = v.key_id and t.target_locale = v.locale
+          and not t.source_outdated
+      `);
+    }
   }
 }
 

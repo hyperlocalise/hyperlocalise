@@ -58,7 +58,9 @@ func (api *editorCatAPI) getTmSegment(r *http.Request, actor editorCatActor, pro
 }
 
 func (api *editorCatAPI) patchTmSegment(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
-	if !actor.canEdit() {
+	// A memory is shared across projects, so editing an entry needs memory-write rights, as
+	// deleting one does: edit rights on this project are not enough.
+	if !actor.canWriteMemories() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := requireNativeEditorCat(project); err != nil {

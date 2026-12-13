@@ -335,20 +335,25 @@ func applyJobPatch(ctx context.Context, tx pgx.Tx, actor principal, jobID string
 	var beforeDetails jobDetails
 	var fileTask bool
 	var assignmentMode string
+	var createdBy *string
 	err := tx.QueryRow(ctx, `SELECT j.project_id, j.kind::text, x.job_id IS NOT NULL,
 			`+jobFileTaskSQL+`, j.assignment_mode::text,
 			j.owner_user_id::text, j.assignee_type::text,
-			j.due_at, j.input_payload->'metadata'->>'title', j.input_payload->'metadata'->>'description'
+			j.due_at, j.input_payload->'metadata'->>'title', j.input_payload->'metadata'->>'description',
+			j.created_by_user_id::text
 		FROM jobs j
 		LEFT JOIN external_job_details x ON x.job_id = j.id
 		WHERE `+jobAccessPredicate(actor)+` AND j.id = $3
 		FOR UPDATE OF j`, actor.OrganizationID, actor.UserID, jobID).Scan(&projectID, &kind, &external, &fileTask, &assignmentMode, &before.OwnerUserID, &before.AssigneeType,
-		&beforeDetails.DueAt, &beforeDetails.Title, &beforeDetails.Description)
+		&beforeDetails.DueAt, &beforeDetails.Title, &beforeDetails.Description, &createdBy)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return job{}, errJobNotFound
 	}
 	if err != nil {
 		return job{}, fmt.Errorf("lock job: %w", err)
+	}
+	if !mayManageJob(actor, createdBy) {
+		return job{}, errJobManagementForbidden
 	}
 	if external {
 		return job{}, errJobNotUpdatable

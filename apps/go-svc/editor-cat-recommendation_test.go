@@ -195,7 +195,8 @@ func TestRecommendTranslationZero(t *testing.T) {
 	t.Run("grounds the prompt in project concordance", func(t *testing.T) {
 		api := &editorCatAPI{pool: &scriptPool{steps: []dbStep{
 			{op: opQueryRow, scan: []any{"Checkout", "Selling shoes"}},
-			{op: opQuery, table: [][]any{{"g1", "Checkout", "Commander", false}}},
+			// id, source term, target term, forbidden, case sensitive: the term must be in the source text.
+			{op: opQuery, table: [][]any{{"g1", "Hello", "Commander", false, false}}},
 			// id, memory, source, target, context key, memory name, needs review: the score is computed
 			// from the sources.
 			{op: opQuery, table: [][]any{{"e1", "m1", "Hello", "Bonjour", "", "Product", false}}},
@@ -210,7 +211,7 @@ func TestRecommendTranslationZero(t *testing.T) {
 		require.Equal(t, "Commander", got.AISuggestion)
 		require.Contains(t, text.request.System, "Project name:\nCheckout")
 		require.Contains(t, text.request.System, "Project translation context:\nSelling shoes")
-		require.Contains(t, text.request.System, "Checkout => Commander (fr-FR)")
+		require.Contains(t, text.request.System, "Hello => Commander (fr-FR)")
 		require.Contains(t, text.request.System, "Approved translation: Bonjour")
 		requireCatRecommendationCharged(t, meter, "org", "p", "")
 	})

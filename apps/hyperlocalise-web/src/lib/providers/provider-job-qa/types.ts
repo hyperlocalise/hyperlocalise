@@ -63,6 +63,8 @@ export type ProviderQaGlossaryTerm = {
   targetLocale: string;
   forbidden: boolean;
   caseSensitive: boolean;
+  /** Admitted terms that also satisfy a preferred term. */
+  acceptedTargetTerms?: string[];
 };
 
 export type ProviderQaRunOptions = {

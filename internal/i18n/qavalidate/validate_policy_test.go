@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -49,7 +50,7 @@ func TestLoadPolicyRoundTripsDefaultPolicy(t *testing.T) {
 			t.Fatalf("check %s = %+v, want %+v", name, got.Checks[name], setting)
 		}
 	}
-	if len(got.GlossaryTerms) != 1 || got.GlossaryTerms[0] != want.GlossaryTerms[0] {
+	if len(got.GlossaryTerms) != 1 || !reflect.DeepEqual(got.GlossaryTerms[0], want.GlossaryTerms[0]) {
 		t.Fatalf("glossary terms = %+v", got.GlossaryTerms)
 	}
 	if words := got.AcceptedWordsByLocale["fr-FR"]; len(words) != 1 || words[0] != "Hyperlocalise" {

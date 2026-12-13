@@ -6,6 +6,7 @@ go_library(
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/qavalidate",
     visibility = ["//visibility:public"],
     deps = [
+        "//internal/glossarymatch",
         "//internal/i18n/segmentvalidate",
         "//internal/i18n/spellcheck",
     ],

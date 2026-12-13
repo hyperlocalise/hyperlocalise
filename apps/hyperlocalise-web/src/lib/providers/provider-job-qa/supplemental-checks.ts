@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { glossaryTermsForTargetLocale } from "@/lib/glossary/validate-glossary-terms-in-translation";
 import type { ExternalTmsTranslationUnit } from "@/lib/providers/jobs/tms-provider-types";
 
 import {
@@ -177,10 +178,18 @@ function checkGlossaryViolations(
       continue;
     }
 
-    const patternStr = `(?<![a-zA-Z0-9_])${escapeRegExp(expected)}(?![a-zA-Z0-9_])`;
-    const pattern = term.caseSensitive ? new RegExp(patternStr) : new RegExp(patternStr, "i");
+    const rendered = [expected, ...(term.acceptedTargetTerms ?? [])].some((candidate) => {
+      const trimmed = candidate.trim();
+      if (!trimmed) {
+        return false;
+      }
+      const patternStr = `(?<![a-zA-Z0-9_])${escapeRegExp(trimmed)}(?![a-zA-Z0-9_])`;
+      const pattern = term.caseSensitive ? new RegExp(patternStr) : new RegExp(patternStr, "i");
+      return pattern.test(targetText);
+    });
 
-    if (!pattern.test(targetText)) {
+    // An admitted term of the concept satisfies the preferred term.
+    if (!rendered) {
       findings.push(
         normalizeProviderQaFinding({
           checkType: "glossary_violation",
@@ -224,7 +233,7 @@ export function collectSupplementalQaFindings(
       findings.push(lengthExpansion);
     }
 
-    const localeGlossaryTerms = glossaryTerms.filter((term) => term.targetLocale === locale);
+    const localeGlossaryTerms = glossaryTermsForTargetLocale(glossaryTerms, locale);
     if (localeGlossaryTerms.length > 0) {
       findings.push(
         ...checkGlossaryViolations(unit, locale, sourceText, targetText, localeGlossaryTerms),

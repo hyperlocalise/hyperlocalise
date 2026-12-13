@@ -10,7 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { validateGlossaryTermsInTranslation } from "@/lib/glossary/validate-glossary-terms-in-translation";
+import {
+  glossaryTermsForTargetLocale,
+  validateGlossaryTermsInTranslation,
+} from "@/lib/glossary/validate-glossary-terms-in-translation";
 import {
   extractI18nextNestingPlaceholders,
   extractInterpolationPlaceholders,
@@ -267,7 +270,7 @@ function glossaryTermsForLocale(
   if (!terms || terms.length === 0) {
     return [];
   }
-  return terms.filter((term) => term.targetLocale === targetLocale);
+  return glossaryTermsForTargetLocale(terms, targetLocale);
 }
 
 export function validateTranslationSegment(input: TranslationQaSegmentInput): TranslationQaCheck[] {
@@ -362,6 +365,7 @@ export function validateTranslationSegment(input: TranslationQaSegmentInput): Tr
         targetLocale: term.targetLocale,
         forbidden: term.forbidden,
         caseSensitive: term.caseSensitive,
+        acceptedTargetTerms: term.acceptedTargetTerms,
       })),
     });
     for (const failure of failures) {
