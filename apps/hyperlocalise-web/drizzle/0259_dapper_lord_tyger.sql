@@ -1,0 +1,2 @@
+ALTER TABLE "content_change_events" ADD COLUMN "progress_checked_at" timestamp with time zone;--> statement-breakpoint
+CREATE INDEX "idx_content_change_events_progress_pending" ON "content_change_events" USING btree ("occurred_at") WHERE "content_change_events"."dispatched_at" IS NOT NULL AND "content_change_events"."abandoned_at" IS NULL AND "content_change_events"."progress_checked_at" IS NULL;

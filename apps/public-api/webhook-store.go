@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/webhookendpoint"
 )
@@ -16,6 +17,10 @@ var (
 	errWebhookURLInvalid             = webhookendpoint.ErrURLInvalid
 	errWebhookProjectNotFound        = webhookendpoint.ErrProjectNotFound
 	errWebhookSecretEncryptionFailed = webhookendpoint.ErrSecretEncryptionFailed
+	errWebhookDeliveryNotFound       = webhookendpoint.ErrDeliveryNotFound
+	errWebhookDeliveryPending        = webhookendpoint.ErrDeliveryPending
+	errWebhookDeliveryNotRedelivered = webhookendpoint.ErrDeliveryNotRedelivered
+	errWebhookEndpointDisabled       = webhookendpoint.ErrEndpointDisabled
 )
 
 type (
@@ -23,6 +28,7 @@ type (
 	webhookDelivery        = webhookendpoint.Delivery
 	webhookCreate          = webhookendpoint.Create
 	createdWebhookEndpoint = webhookendpoint.Created
+	rotatedWebhookSecret   = webhookendpoint.Rotated
 )
 
 type webhookPatch struct {
@@ -63,8 +69,12 @@ func (s *postgresStore) deleteWebhookEndpoint(ctx context.Context, actor princip
 	return s.webhookStore().Delete(ctx, actor.OrganizationID, endpointID)
 }
 
-func (s *postgresStore) rotateWebhookEndpointSecret(ctx context.Context, actor principal, endpointID string) (string, error) {
-	return s.webhookStore().RotateSecret(ctx, actor.OrganizationID, endpointID)
+func (s *postgresStore) rotateWebhookEndpointSecret(ctx context.Context, actor principal, endpointID string, grace time.Duration) (rotatedWebhookSecret, error) {
+	return s.webhookStore().RotateSecret(ctx, actor.OrganizationID, endpointID, grace)
+}
+
+func (s *postgresStore) redeliverWebhookDelivery(ctx context.Context, actor principal, endpointID, deliveryID string) (webhookDelivery, error) {
+	return s.webhookStore().Redeliver(ctx, actor.OrganizationID, endpointID, deliveryID)
 }
 
 func (s *postgresStore) listWebhookDeliveries(ctx context.Context, actor principal, endpointID string, limit, offset int) ([]webhookDelivery, int, error) {
@@ -73,6 +83,10 @@ func (s *postgresStore) listWebhookDeliveries(ctx context.Context, actor princip
 
 func parseWebhookEndpointID(raw string) (string, error) {
 	return webhookendpoint.ParseEndpointID(raw)
+}
+
+func parseWebhookDeliveryID(raw string) (string, error) {
+	return webhookendpoint.ParseDeliveryID(raw)
 }
 
 func normalizeWebhookEventTypes(values []string) ([]string, bool) {

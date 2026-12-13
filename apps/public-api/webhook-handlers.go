@@ -4,6 +4,9 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"time"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/webhookendpoint"
 )
 
 var webhookErrorResponses = []storeErrorResponse{
@@ -12,6 +15,10 @@ var webhookErrorResponses = []storeErrorResponse{
 	{errWebhookURLInvalid, http.StatusBadRequest, "webhook_url_invalid", "Use an HTTPS URL on a public host."},
 	{errWebhookProjectNotFound, http.StatusBadRequest, "webhook_project_not_found", "Choose a project in this workspace."},
 	{errWebhookSecretEncryptionFailed, http.StatusServiceUnavailable, "webhook_secret_encryption_failed", "Webhook secrets are temporarily unavailable"},
+	{errWebhookDeliveryNotFound, http.StatusNotFound, "webhook_delivery_not_found", "Webhook delivery not found"},
+	{errWebhookDeliveryPending, http.StatusConflict, "webhook_delivery_pending", "This delivery is still being sent."},
+	{errWebhookDeliveryNotRedelivered, http.StatusConflict, "webhook_delivery_not_redeliverable", "Test events cannot be sent again."},
+	{errWebhookEndpointDisabled, http.StatusConflict, "webhook_endpoint_disabled", "Turn the endpoint on before sending again."},
 }
 
 func writeWebhookStoreError(w http.ResponseWriter, err error, operation string) {
@@ -140,14 +147,70 @@ func (s apiServer) rotateWebhookSecret(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	secret, err := s.store.rotateWebhookEndpointSecret(r.Context(), p, endpointID)
+	grace, ok := parseWebhookRotateBody(w, r)
+	if !ok {
+		return
+	}
+	rotated, err := s.store.rotateWebhookEndpointSecret(r.Context(), p, endpointID, grace)
 	if err != nil {
 		writeWebhookStoreError(w, err, "rotate webhook secret")
 		return
 	}
-	writeJSON(w, http.StatusOK, struct {
-		Secret string `json:"secret"`
-	}{secret})
+	writeJSON(w, http.StatusOK, rotated)
+}
+
+// parseWebhookRotateBody reads the optional grace period. No body keeps the old secret signing
+// for webhookendpoint.DefaultSecretGracePeriod.
+func parseWebhookRotateBody(w http.ResponseWriter, r *http.Request) (time.Duration, bool) {
+	if r.ContentLength == 0 && r.Header.Get("Content-Type") == "" {
+		return webhookendpoint.DefaultSecretGracePeriod, true
+	}
+	var body struct {
+		GracePeriodSeconds *int64 `json:"gracePeriodSeconds"`
+	}
+	if !decodeJSONBody(w, r, &body) {
+		return 0, false
+	}
+	if body.GracePeriodSeconds == nil {
+		return webhookendpoint.DefaultSecretGracePeriod, true
+	}
+	maxSeconds := int64(webhookendpoint.MaxSecretGracePeriod / time.Second)
+	if *body.GracePeriodSeconds < 0 || *body.GracePeriodSeconds > maxSeconds {
+		writeError(w, http.StatusBadRequest, "invalid_body", "gracePeriodSeconds must be between 0 and 604800")
+		return 0, false
+	}
+	return time.Duration(*body.GracePeriodSeconds) * time.Second, true
+}
+
+func (s apiServer) redeliverWebhookDelivery(w http.ResponseWriter, r *http.Request) {
+	if !allowMethods(w, r, http.MethodPost) {
+		return
+	}
+	endpointID, ok := webhookEndpointPathID(w, r)
+	if !ok {
+		return
+	}
+	rawDeliveryID, ok := pathID(w, r, "deliveryId")
+	if !ok {
+		return
+	}
+	deliveryID, err := parseWebhookDeliveryID(rawDeliveryID)
+	if err != nil {
+		writeError(w, http.StatusNotFound, "webhook_delivery_not_found", "Webhook delivery not found")
+		return
+	}
+	p, ok := s.authenticateWithStore(w, r, "webhooks:write")
+	if !ok {
+		return
+	}
+	item, err := s.store.redeliverWebhookDelivery(r.Context(), p, endpointID, deliveryID)
+	if err != nil {
+		writeWebhookStoreError(w, err, "redeliver webhook delivery")
+		return
+	}
+	writeJSON(w, http.StatusAccepted, struct {
+		WebhookDelivery webhookDelivery `json:"webhookDelivery"`
+	}{item})
 }
 
 func (s apiServer) webhookDeliveries(w http.ResponseWriter, r *http.Request) {
@@ -215,7 +278,7 @@ func parseWebhookPatch(w http.ResponseWriter, rawURL *string, description option
 	if eventTypes != nil {
 		normalized, valid := normalizeWebhookEventTypes(*eventTypes)
 		if !valid {
-			writeError(w, http.StatusBadRequest, "invalid_body", "eventTypes must be job change types")
+			writeError(w, http.StatusBadRequest, "invalid_body", "eventTypes must be webhook event types")
 			return webhookPatch{}, false
 		}
 		patch.EventTypes = &normalized
@@ -255,7 +318,7 @@ func normalizeWebhookFields(w http.ResponseWriter, rawURL string, description *s
 	}
 	normalizedTypes, valid := normalizeWebhookEventTypes(eventTypes)
 	if !valid {
-		writeError(w, http.StatusBadRequest, "invalid_body", "eventTypes must be job change types")
+		writeError(w, http.StatusBadRequest, "invalid_body", "eventTypes must be webhook event types")
 		return "", nil, nil, nil, false
 	}
 	desc := trimmedOrNil(description)
