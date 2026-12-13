@@ -34,8 +34,9 @@ var (
 )
 
 // validLocaleCodeMapping reports whether mapping has at most 200 entries, each from a non-empty
-// project locale of at most 64 characters to an export code of 1 to 64 path-safe characters, and
-// no two locales share an export code (compared ignoring case and "_" vs "-").
+// project locale of at most 64 characters to an export code of 1 to 64 path-safe characters
+// that is not "." and does not contain "..", and no two locales share an export code (compared
+// ignoring case and "_" vs "-").
 func validLocaleCodeMapping(mapping map[string]string) bool {
 	if len(mapping) > maxLocaleCodeMappingEntries {
 		return false
@@ -43,7 +44,7 @@ func validLocaleCodeMapping(mapping map[string]string) bool {
 	codes := make(map[string]bool, len(mapping))
 	for locale, code := range mapping {
 		if strings.TrimSpace(locale) != locale || locale == "" || len(locale) > maxLocaleCodeLength ||
-			!localeExportCodePattern.MatchString(code) {
+			!localeExportCodePattern.MatchString(code) || code == "." || strings.Contains(code, "..") {
 			return false
 		}
 		key := canonicalLocaleCode(code)

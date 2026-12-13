@@ -77,6 +77,7 @@ func TestTMSItemsDatabase(t *testing.T) {
 		_, err := f.store.getString(ctx, f.actor, f.project, item.ID)
 		require.ErrorIs(t, err, errStringNotFound)
 		require.ErrorIs(t, f.store.deleteSourceFile(ctx, f.actor, f.project, fileID), errProjectSourceFileNotFound)
+		require.ErrorIs(t, f.store.deleteSourceFile(ctx, f.actor, f.project, "not-a-uuid"), errProjectSourceFileNotFound)
 	})
 
 	t.Run("creates and deletes glossary terms", func(t *testing.T) {

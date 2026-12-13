@@ -264,6 +264,25 @@ func TestHyperlocalisePullAppliesLocaleMappingToTargetPaths(t *testing.T) {
 	}
 }
 
+func TestHyperlocaliseProjectLocaleMappingRejectsDotSegmentCodes(t *testing.T) {
+	for _, code := range []string{".", "..", "a..b", "pt/BR"} {
+		t.Run(code, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				_, _ = w.Write([]byte(`{"project":{"id":"project-1","localeCodeMapping":{"pt-BR":"` + code + `"}}}`))
+			}))
+			t.Cleanup(server.Close)
+			rt := &hyperlocaliseSyncRuntime{
+				client:                    &hyperlocaliseAPIClient{baseURL: server.URL, apiKey: "k", httpClient: server.Client()},
+				projectID:                 "project-1",
+				fetchProjectLocaleMapping: true,
+			}
+			if mapping, err := rt.localeMapping(context.Background()); err == nil {
+				t.Fatalf("expected an error for code %q, got mapping %#v", code, mapping)
+			}
+		})
+	}
+}
+
 func TestHyperlocaliseProjectLocaleMappingToleratesMissingRouteAndField(t *testing.T) {
 	for name, handler := range map[string]http.HandlerFunc{
 		"missing route": func(w http.ResponseWriter, _ *http.Request) { http.NotFound(w, nil) },
