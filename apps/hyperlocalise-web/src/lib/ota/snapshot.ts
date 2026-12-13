@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import type {
@@ -19,10 +19,16 @@ import type {
   OtaReleaseContents,
 } from "@/lib/database/schema/ota";
 import { canonicalizeLocale } from "@/lib/i18n/locales";
+import { err, ok, type Result } from "@/lib/primitives/result/results";
 import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 
 import { exportPathFromSourcePath } from "./export-path";
-import { serializeOtaFile, toOtaPublicFormat } from "./formats";
+import {
+  findAndroidResourceNameCollisions,
+  serializeOtaFile,
+  toOtaPublicFormat,
+  type AndroidResourceNameCollision,
+} from "./formats";
 
 export type OtaSnapshotFile = {
   relativePath: string;
@@ -32,6 +38,11 @@ export type OtaSnapshotFile = {
 export type OtaReleaseSnapshot = {
   manifest: OtaManifestSnapshot;
   files: OtaSnapshotFile[];
+};
+
+export type OtaSnapshotError = {
+  code: "android_resource_name_collision";
+  collisions: Array<AndroidResourceNameCollision & { sourcePath: string }>;
 };
 
 type SnapshotFile = {
@@ -140,9 +151,14 @@ export async function buildOtaReleaseSnapshot(input: {
   locales: readonly string[];
   format: OtaDistributionFormat;
   sourceLocale: string | null;
+  /**
+   * The project's `approvedTranslationsOnSourceChange`. Under `stay_approved` a source change
+   * leaves approved translations approved, so they keep shipping while flagged as outdated.
+   */
+  approvedTranslationsOnSourceChange: "stay_approved" | "needs_review";
   branchName?: string | null;
   db?: DatabaseClient;
-}): Promise<OtaReleaseSnapshot> {
+}): Promise<Result<OtaReleaseSnapshot, OtaSnapshotError>> {
   const client = input.db ?? db;
   const files = await loadSnapshotFiles(
     input.projectId,
@@ -176,9 +192,28 @@ export async function buildOtaReleaseSnapshot(input: {
               eq(schema.projectTranslationKeys.projectId, input.projectId),
               inArray(schema.projectTranslationKeys.repositorySourceFileId, fileIds),
             ),
+          )
+          // File order (keys without one by key), so an unchanged project serializes the same
+          // bytes, and the same release hash, every time.
+          .orderBy(
+            asc(schema.projectTranslationKeys.position),
+            asc(schema.projectTranslationKeys.key),
+            asc(schema.projectTranslationKeys.id),
           );
 
   const visibleKeys = keys.filter((key) => !key.isHidden);
+
+  if (input.format === "android_xml") {
+    const collisions = files.flatMap((file) =>
+      findAndroidResourceNameCollisions(
+        visibleKeys.filter((key) => key.repositorySourceFileId === file.id).map((key) => key.key),
+      ).map((collision) => ({ ...collision, sourcePath: file.sourcePath })),
+    );
+    if (collisions.length > 0) {
+      return err({ code: "android_resource_name_collision", collisions });
+    }
+  }
+
   const keyIds = visibleKeys.map((key) => key.id);
   const translations =
     keyIds.length === 0
@@ -198,7 +233,8 @@ export async function buildOtaReleaseSnapshot(input: {
               eq(schema.projectTranslations.projectId, input.projectId),
               inArray(schema.projectTranslations.translationKeyId, keyIds),
             ),
-          );
+          )
+          .orderBy(asc(schema.projectTranslations.id));
 
   const translationByKeyLocale = new Map<
     string,
@@ -221,6 +257,7 @@ export async function buildOtaReleaseSnapshot(input: {
     targetLocales: [...input.locales],
   });
 
+  const shipOutdatedApproved = input.approvedTranslationsOnSourceChange === "stay_approved";
   const snapshotFiles: OtaSnapshotFile[] = [];
   for (const locale of input.locales) {
     const canonicalLocale = canonicalizeLocale(locale) ?? locale;
@@ -241,19 +278,23 @@ export async function buildOtaReleaseSnapshot(input: {
           if (key.pluralTargetOnly) {
             continue;
           }
-          const sourceText = key.sourceText.trim();
-          if (sourceText.length > 0) {
-            entries.push({ key: key.key, text: sourceText });
+          // Text ships as written: leading and trailing spaces and newlines are part of the copy.
+          if (key.sourceText.length > 0) {
+            entries.push({ key: key.key, text: key.sourceText });
           }
           continue;
         }
 
         const translation = translationByKeyLocale.get(`${key.id}\0${canonicalLocale}`);
-        const text = translation?.text.trim() ?? "";
-        // An approved translation whose source changed since is not shipped until re-confirmed.
-        if (translation?.status === "approved" && !translation.sourceOutdated && text.length > 0) {
-          entries.push({ key: key.key, text });
+        if (!translation || translation.status !== "approved" || translation.text.length === 0) {
+          continue;
         }
+        // Under needs_review an approved translation whose source changed since waits for a
+        // reviewer; under stay_approved the project chose to keep shipping it.
+        if (translation.sourceOutdated && !shipOutdatedApproved) {
+          continue;
+        }
+        entries.push({ key: key.key, text: translation.text });
       }
 
       snapshotFiles.push({
@@ -263,5 +304,5 @@ export async function buildOtaReleaseSnapshot(input: {
     }
   }
 
-  return { manifest, files: snapshotFiles };
+  return ok({ manifest, files: snapshotFiles });
 }

@@ -23,6 +23,9 @@ const getMock = vi.hoisted(() => vi.fn());
 const postMock = vi.hoisted(() => vi.fn());
 const releaseMock = vi.hoisted(() => vi.fn());
 const revokeMock = vi.hoisted(() => vi.fn());
+const toastMock = vi.hoisted(() => ({ success: vi.fn(), warning: vi.fn(), error: vi.fn() }));
+
+vi.mock("sonner", () => ({ toast: toastMock }));
 
 vi.mock("@/lib/api-client-instance", () => ({
   apiClient: {
@@ -103,7 +106,7 @@ describe("ProjectCdnDistributionsPanel", () => {
         destinations: [],
       }),
     });
-    releaseMock.mockResolvedValue({ ok: true, json: async () => ({}) });
+    releaseMock.mockResolvedValue({ ok: true, json: async () => ({ cachePurge: "purged" }) });
 
     const user = userEvent.setup();
     renderPanel();
@@ -111,6 +114,8 @@ describe("ProjectCdnDistributionsPanel", () => {
     expect(await screen.findByText("Mobile JSON")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Release" }));
     expect(releaseMock).toHaveBeenCalled();
+    await vi.waitFor(() => expect(toastMock.success).toHaveBeenCalledWith("Release published."));
+    expect(toastMock.warning).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole("button", { name: "Revoke" }));
     expect(revokeMock).not.toHaveBeenCalled();
@@ -118,5 +123,45 @@ describe("ProjectCdnDistributionsPanel", () => {
     expect(within(dialog).getByText("Revoke this distribution?")).toBeTruthy();
     await user.click(within(dialog).getByRole("button", { name: "Revoke" }));
     expect(revokeMock).toHaveBeenCalled();
+  });
+  it("warns when a release could not purge the CDN cache", async () => {
+    getMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        distributions: [
+          {
+            id: "dist_1",
+            name: "Mobile JSON",
+            publicHash: "a".repeat(32),
+            format: "json",
+            branchName: "main",
+            fileIds: ["file_1"],
+            locales: ["fr-FR"],
+            destinationId: null,
+            destinationName: "Hyperlocalise CDN",
+            manifestUrl: "https://ota.test/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/manifest.json",
+            revokedAt: null,
+            latestRelease: null,
+          },
+        ],
+        files: [{ id: "file_1", sourcePath: "messages.json", branchName: "main" }],
+        branches: [{ name: "main", title: null }],
+        locales: ["en-US", "fr-FR"],
+        destinations: [],
+      }),
+    });
+    releaseMock.mockResolvedValue({ ok: true, json: async () => ({ cachePurge: "failed" }) });
+
+    const user = userEvent.setup();
+    renderPanel();
+
+    await user.click(await screen.findByRole("button", { name: "Release" }));
+    await vi.waitFor(() =>
+      expect(toastMock.warning).toHaveBeenCalledWith("Release published.", {
+        description:
+          "The CDN cache could not be cleared, so apps may get the previous files for up to an hour.",
+      }),
+    );
+    expect(toastMock.success).not.toHaveBeenCalled();
   });
 });
