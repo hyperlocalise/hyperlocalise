@@ -196,7 +196,7 @@ func main() {
 		}
 	}
 
-	var guidelinePool *pgxpool.Pool
+	var guidelinePool, servicePool *pgxpool.Pool
 	if databaseURL := os.Getenv("DATABASE_URL"); databaseURL != "" {
 		pool, err := openServiceDatabase(context.Background(), databaseURL)
 		if err != nil {
@@ -205,6 +205,7 @@ func main() {
 		defer pool.Close()
 		h.postgres = pool
 		guidelinePool = pool
+		servicePool = pool
 		traced := tracedPool{inner: pool}
 		h.dictionaries.pool = traced
 		h.glossaries.pool = traced
@@ -359,6 +360,14 @@ func main() {
 	mux := http.NewServeMux()
 	registerRoutes(mux, h, verifier)
 
+	harmoniaCtx, stopHarmonia := context.WithCancel(context.Background())
+	defer stopHarmonia()
+	harmoniaGateway, err := harmoniaGatewayFromEnv(harmoniaCtx, servicePool, valkeyClient, verifier, membershipLookup)
+	if err != nil {
+		log.Fatalf("configure harmonia gateway: %v", err)
+	}
+	registerHarmoniaRoutes(mux, harmoniaGateway)
+
 	addr := ":" + port
 	// Keep request logging inside tracing. requestLogMiddleware copies the mux
 	// Pattern back onto the outer request so spans keep the matched route.
@@ -394,6 +403,8 @@ func main() {
 		}
 		serverShutdownCtx, serverCancel := context.WithTimeout(shutdownCtx, serverBudget)
 		defer serverCancel()
+		// Sync sockets are hijacked, so server.Shutdown would not close them.
+		harmoniaShutdown(serverShutdownCtx, harmoniaGateway)
 		if err := server.Shutdown(serverShutdownCtx); err != nil {
 			log.Printf("graceful shutdown: %v", err)
 		}

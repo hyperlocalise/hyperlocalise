@@ -142,6 +142,8 @@ const (
 	TranslationOrigin_TRANSLATION_ORIGIN_HUMAN               TranslationOrigin = 3
 	// Imported; the author was not recorded.
 	TranslationOrigin_TRANSLATION_ORIGIN_UNKNOWN TranslationOrigin = 4
+	// Filled from translation memory.
+	TranslationOrigin_TRANSLATION_ORIGIN_MEMORY TranslationOrigin = 5
 )
 
 // Enum value maps for TranslationOrigin.
@@ -152,6 +154,7 @@ var (
 		2: "TRANSLATION_ORIGIN_MACHINE_POST_EDITED",
 		3: "TRANSLATION_ORIGIN_HUMAN",
 		4: "TRANSLATION_ORIGIN_UNKNOWN",
+		5: "TRANSLATION_ORIGIN_MEMORY",
 	}
 	TranslationOrigin_value = map[string]int32{
 		"TRANSLATION_ORIGIN_UNSPECIFIED":         0,
@@ -159,6 +162,7 @@ var (
 		"TRANSLATION_ORIGIN_MACHINE_POST_EDITED": 2,
 		"TRANSLATION_ORIGIN_HUMAN":               3,
 		"TRANSLATION_ORIGIN_UNKNOWN":             4,
+		"TRANSLATION_ORIGIN_MEMORY":              5,
 	}
 )
 
@@ -927,13 +931,14 @@ const file_harmonia_v1_entities_proto_rawDesc = "" +
 	"\x18TRANSLATION_STATUS_DRAFT\x10\x01\x12#\n" +
 	"\x1fTRANSLATION_STATUS_NEEDS_REVIEW\x10\x02\x12\x1f\n" +
 	"\x1bTRANSLATION_STATUS_APPROVED\x10\x03\x12\x1f\n" +
-	"\x1bTRANSLATION_STATUS_REJECTED\x10\x04*\xc1\x01\n" +
+	"\x1bTRANSLATION_STATUS_REJECTED\x10\x04*\xe0\x01\n" +
 	"\x11TranslationOrigin\x12\"\n" +
 	"\x1eTRANSLATION_ORIGIN_UNSPECIFIED\x10\x00\x12\x1e\n" +
 	"\x1aTRANSLATION_ORIGIN_MACHINE\x10\x01\x12*\n" +
 	"&TRANSLATION_ORIGIN_MACHINE_POST_EDITED\x10\x02\x12\x1c\n" +
 	"\x18TRANSLATION_ORIGIN_HUMAN\x10\x03\x12\x1e\n" +
-	"\x1aTRANSLATION_ORIGIN_UNKNOWN\x10\x04*]\n" +
+	"\x1aTRANSLATION_ORIGIN_UNKNOWN\x10\x04\x12\x1d\n" +
+	"\x19TRANSLATION_ORIGIN_MEMORY\x10\x05*]\n" +
 	"\vCommentType\x12\x1c\n" +
 	"\x18COMMENT_TYPE_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14COMMENT_TYPE_COMMENT\x10\x01\x12\x16\n" +

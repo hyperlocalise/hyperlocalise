@@ -40,6 +40,8 @@ enum TranslationOrigin {
   TRANSLATION_ORIGIN_HUMAN = 3;
   // Imported; the author was not recorded.
   TRANSLATION_ORIGIN_UNKNOWN = 4;
+  // Filled from translation memory.
+  TRANSLATION_ORIGIN_MEMORY = 5;
 }
 
 // Translation is a key's text in one target locale.
