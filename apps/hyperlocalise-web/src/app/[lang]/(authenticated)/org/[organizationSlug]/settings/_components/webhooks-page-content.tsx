@@ -93,6 +93,7 @@ const EVENT_LABELS: Record<WebhookEventType, MessageDescriptor> = {
   "string.deleted": messages.eventStringDeleted,
   "translation.updated": messages.eventTranslationUpdated,
   "translation.approved": messages.eventTranslationApproved,
+  "translation.deleted": messages.eventTranslationDeleted,
   "file.translated": messages.eventFileTranslated,
   "file.approved": messages.eventFileApproved,
   "project.translated": messages.eventProjectTranslated,

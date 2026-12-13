@@ -5744,7 +5744,7 @@ components:
         Job events (`job.*`) carry job, project, kind and status IDs. Content events carry IDs only:
         `source_file.uploaded` (a source file version, once its strings are read),
         `string.added`/`string.updated`/`string.deleted` (up to 100 string IDs, one file),
-        `translation.updated`/`translation.approved` (up to 100 translation and string IDs, one
+        `translation.updated`/`translation.approved`/`translation.deleted` (up to 100 translation and string IDs, one
         file and locale), `file.translated`/`file.approved` (a file reached 100% in a locale) and
         `project.translated`/`project.approved` (a project branch reached 100% in a locale). A
         progress event is sent each time its scope reaches 100% again.
@@ -5760,6 +5760,7 @@ components:
         - string.deleted
         - translation.updated
         - translation.approved
+        - translation.deleted
         - file.translated
         - file.approved
         - project.translated

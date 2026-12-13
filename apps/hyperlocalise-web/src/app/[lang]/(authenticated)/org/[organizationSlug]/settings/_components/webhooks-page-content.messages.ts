@@ -316,6 +316,11 @@ export const webhooksPageContentMessages = defineMessages({
     id: "kTYNgt4Lob",
     description: "Event type checkbox for translation.approved webhooks",
   },
+  eventTranslationDeleted: {
+    defaultMessage: "Translation deleted",
+    id: "W/5/4S/FOU",
+    description: "Event type checkbox for translation.deleted webhooks",
+  },
   eventFileTranslated: {
     defaultMessage: "File fully translated in a language",
     id: "qs4vg2pBkD",

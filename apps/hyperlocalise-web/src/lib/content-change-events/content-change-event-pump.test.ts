@@ -296,4 +296,78 @@ describe("dispatchContentChangeEvents", () => {
     await tick();
     expect((await sent()).filter((type) => type === "file.translated")).toHaveLength(2);
   });
+
+  it("sends progress again after a translation is deleted and added back", async () => {
+    const seed = await seedProject(1);
+    const endpoint = await addEndpoint(seed.organizationId, ["file.translated"]);
+    async function tick() {
+      await dispatchContentChangeEvents({ organizationId: seed.organizationId });
+      await dispatchContentChangeEvents({ organizationId: seed.organizationId });
+    }
+    async function sentCount() {
+      const rows = await db
+        .select({ id: schema.webhookDeliveries.id })
+        .from(schema.webhookDeliveries)
+        .where(eq(schema.webhookDeliveries.endpointId, endpoint.id));
+      return rows.length;
+    }
+
+    await translate(seed, seed.keyIds, "draft");
+    await tick();
+    expect(await sentCount()).toBe(1);
+
+    await db
+      .delete(schema.projectTranslations)
+      .where(eq(schema.projectTranslations.translationKeyId, seed.keyIds[0]!));
+    const deleted = (await eventsOf(seed.organizationId)).filter(
+      (event) => event.type === "translation.deleted",
+    );
+    expect(deleted.map((event) => event.translationKeyIds)).toEqual([[seed.keyIds[0]]]);
+    await tick();
+
+    await translate(seed, seed.keyIds, "draft");
+    await tick();
+    expect(await sentCount()).toBe(2);
+  });
+
+  it("checks the progress scopes past a tick's cap on the next tick", async () => {
+    const seed = await seedProject(0);
+    await addEndpoint(seed.organizationId, ["file.translated"]);
+    const keyIds = await seed.addKeys(1);
+    // A second file, so the events name two files: four scopes in all with their project.
+    const other = await db.execute<{ id: string }>(sql`INSERT INTO repository_source_files
+        (organization_id, project_id, source_path)
+      VALUES (${seed.organizationId}, ${seed.projectId}, 'other.json') RETURNING id`);
+    await db.execute(sql`INSERT INTO project_translation_keys
+        (organization_id, project_id, repository_source_file_id, key, source_text, normalized_source_text)
+      VALUES (${seed.organizationId}, ${seed.projectId}, ${other.rows[0]!.id}, 'other', 'Other', 'other')`);
+    expect(keyIds).toHaveLength(1);
+
+    const checked: string[] = [];
+    const checkProgress = async (scope: { fileId: string | null }) => {
+      checked.push(scope.fileId ?? "project");
+      return [];
+    };
+    await dispatchContentChangeEvents({
+      organizationId: seed.organizationId,
+      checkProgress,
+      maxProgressChecks: 2,
+    });
+    expect(checked).toHaveLength(2);
+
+    const pending = (await eventsOf(seed.organizationId)).filter(
+      (event) => event.progressCheckedAt === null,
+    );
+    expect(pending).toHaveLength(1);
+
+    await dispatchContentChangeEvents({
+      organizationId: seed.organizationId,
+      checkProgress,
+      maxProgressChecks: 2,
+    });
+    expect(checked).toEqual([seed.fileId, "project", other.rows[0]!.id, "project"]);
+    expect(
+      (await eventsOf(seed.organizationId)).every((event) => event.progressCheckedAt !== null),
+    ).toBe(true);
+  });
 });

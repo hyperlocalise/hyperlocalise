@@ -55,12 +55,20 @@ export const contentChangeEvents = pgTable(
     dispatchedAt: timestamp("dispatched_at", { withTimezone: true }),
     // Set with dispatchedAt when fan-out is given up, so the row stays queryable until prune.
     abandonedAt: timestamp("abandoned_at", { withTimezone: true }),
+    // Set once the progress checks of a dispatched string or translation event have run. A tick
+    // checks a bounded number of scopes; events past it keep this null and wait for the next tick.
+    progressCheckedAt: timestamp("progress_checked_at", { withTimezone: true }),
   },
   (table) => [
     index("idx_content_change_events_pending")
       .on(table.occurredAt)
       .where(sql`${table.dispatchedAt} IS NULL`),
     index("idx_content_change_events_org_occurred_at").on(table.organizationId, table.occurredAt),
+    index("idx_content_change_events_progress_pending")
+      .on(table.occurredAt)
+      .where(
+        sql`${table.dispatchedAt} IS NOT NULL AND ${table.abandonedAt} IS NULL AND ${table.progressCheckedAt} IS NULL`,
+      ),
   ],
 );
 

@@ -7,8 +7,10 @@
 --
 -- A change is logged only while an enabled endpoint of the workspace, for every project or for
 -- this one, lists an event type the change can produce (its own type, or a progress type, since
--- string and translation changes move progress). Workspaces without webhooks pay one indexed
--- lookup per statement and scope.
+-- string and translation changes move progress). Each trigger first checks that for the distinct
+-- projects the statement touched and returns before joining or aggregating any row, so a
+-- workspace without webhooks pays one scan of the statement's rows and one indexed lookup per
+-- project.
 --
 -- String and translation events carry up to 100 IDs: one statement's changes are grouped per
 -- project, branch, file (and locale) and cut into chunks of 100.
@@ -40,6 +42,16 @@ RETURNS boolean AS $$
             AND (e.project_id IS NULL OR e.project_id = project)
             AND e.event_types ?| types
     ) AND EXISTS (SELECT 1 FROM projects p WHERE p.id = project AND p.organization_id = org);
+$$ LANGUAGE sql STABLE;--> statement-breakpoint
+
+-- Whether an enabled endpoint wants any of `types` for any of the projects, given as parallel
+-- arrays of organization and project IDs (one statement's distinct projects).
+CREATE OR REPLACE FUNCTION content_change_events_wanted_any(orgs uuid[], projects text[], types text[])
+RETURNS boolean AS $$
+    SELECT EXISTS (
+        SELECT 1 FROM unnest(orgs, projects) AS s(organization_id, project_id)
+        WHERE content_change_events_wanted(s.organization_id, s.project_id, types)
+    );
 $$ LANGUAGE sql STABLE;--> statement-breakpoint
 
 -- Appends one statement's changes of one type, grouped by scope and cut into chunks of 100.
@@ -79,7 +91,21 @@ $$ LANGUAGE plpgsql;--> statement-breakpoint
 
 -- Strings: added, changed (source text, or hidden or shown, which moves progress), deleted.
 CREATE OR REPLACE FUNCTION content_change_log_project_translation_keys() RETURNS trigger AS $$
+DECLARE
+    orgs uuid[];
+    projects text[];
 BEGIN
+    IF TG_OP = 'DELETE' THEN
+        SELECT array_agg(d.organization_id), array_agg(d.project_id) INTO orgs, projects
+        FROM (SELECT DISTINCT o.organization_id, o.project_id FROM content_old o) d;
+    ELSE
+        SELECT array_agg(d.organization_id), array_agg(d.project_id) INTO orgs, projects
+        FROM (SELECT DISTINCT n.organization_id, n.project_id FROM content_new n) d;
+    END IF;
+    IF orgs IS NULL OR NOT content_change_events_wanted_any(orgs, projects,
+        ARRAY['string.added', 'string.updated', 'string.deleted'] || content_change_progress_event_types()) THEN
+        RETURN NULL;
+    END IF;
     IF TG_OP = 'INSERT' THEN
         PERFORM content_change_events_append('string.added', coalesce((
             SELECT array_agg(ROW(n.organization_id, n.project_id, n.branch_name,
@@ -104,10 +130,35 @@ END;
 $$ LANGUAGE plpgsql;--> statement-breakpoint
 
 -- Translations: a move to approved is `translation.approved`; any other change of text or status
--- is `translation.updated`. A new row with no text (a placeholder) is neither.
+-- is `translation.updated`. A new row with no text (a placeholder) is neither. A deleted row with
+-- text is `translation.deleted`, so a file or project that drops below 100% is checked again and
+-- sends its progress event when it is complete once more. A translation deleted with its string
+-- is left to `string.deleted`.
 CREATE OR REPLACE FUNCTION content_change_log_project_translations() RETURNS trigger AS $$
+DECLARE
+    orgs uuid[];
+    projects text[];
 BEGIN
-    IF TG_OP = 'INSERT' THEN
+    IF TG_OP = 'DELETE' THEN
+        SELECT array_agg(d.organization_id), array_agg(d.project_id) INTO orgs, projects
+        FROM (SELECT DISTINCT o.organization_id, o.project_id FROM content_old o) d;
+    ELSE
+        SELECT array_agg(d.organization_id), array_agg(d.project_id) INTO orgs, projects
+        FROM (SELECT DISTINCT n.organization_id, n.project_id FROM content_new n) d;
+    END IF;
+    IF orgs IS NULL OR NOT content_change_events_wanted_any(orgs, projects,
+        ARRAY['translation.updated', 'translation.approved', 'translation.deleted']
+            || content_change_progress_event_types()) THEN
+        RETURN NULL;
+    END IF;
+    IF TG_OP = 'DELETE' THEN
+        PERFORM content_change_events_append('translation.deleted', coalesce((
+            SELECT array_agg(ROW(o.organization_id, o.project_id, k.branch_name,
+                k.repository_source_file_id, o.target_locale, o.id, o.translation_key_id)::content_change_input)
+            FROM content_old o
+            JOIN project_translation_keys k ON k.id = o.translation_key_id
+            WHERE btrim(o.text) <> ''), '{}'));
+    ELSIF TG_OP = 'INSERT' THEN
         PERFORM content_change_events_append('translation.approved', coalesce((
             SELECT array_agg(ROW(n.organization_id, n.project_id, k.branch_name,
                 k.repository_source_file_id, n.target_locale, n.id, n.translation_key_id)::content_change_input)
@@ -172,6 +223,9 @@ CREATE TRIGGER project_translations_content_log_insert AFTER INSERT ON project_t
     FOR EACH STATEMENT EXECUTE FUNCTION content_change_log_project_translations();--> statement-breakpoint
 CREATE TRIGGER project_translations_content_log_update AFTER UPDATE ON project_translations
     REFERENCING OLD TABLE AS content_old NEW TABLE AS content_new
+    FOR EACH STATEMENT EXECUTE FUNCTION content_change_log_project_translations();--> statement-breakpoint
+CREATE TRIGGER project_translations_content_log_delete AFTER DELETE ON project_translations
+    REFERENCING OLD TABLE AS content_old
     FOR EACH STATEMENT EXECUTE FUNCTION content_change_log_project_translations();--> statement-breakpoint
 CREATE TRIGGER repository_source_file_versions_content_log_update AFTER UPDATE ON repository_source_file_versions
     REFERENCING OLD TABLE AS content_old NEW TABLE AS content_new

@@ -96,7 +96,7 @@ describe("toContentChangeEventPayload", () => {
     for (const type of WEBHOOK_EVENT_TYPES) {
       expect(go).toContain(`"${type}"`);
     }
-    expect(CONTENT_CHANGE_EVENT_TYPES).toHaveLength(10);
+    expect(CONTENT_CHANGE_EVENT_TYPES).toHaveLength(11);
   });
 });
 

@@ -26,6 +26,7 @@ export const CONTENT_CHANGE_EVENT_TYPES = [
   "string.deleted",
   "translation.updated",
   "translation.approved",
+  "translation.deleted",
   "file.translated",
   "file.approved",
   "project.translated",
@@ -51,6 +52,7 @@ export const CONTENT_PROGRESS_INPUT_EVENT_TYPES = [
   "string.deleted",
   "translation.updated",
   "translation.approved",
+  "translation.deleted",
 ] as const satisfies readonly ContentChangeEventType[];
 
 /** The most IDs one string or translation event carries; a larger write is split into several. */
@@ -127,6 +129,7 @@ export function toContentChangeEventPayload(
       break;
     case "translation.updated":
     case "translation.approved":
+    case "translation.deleted":
       data.translations = event.entityIds.map((id, index) => ({
         id,
         stringId: event.stringIds[index] ?? "",

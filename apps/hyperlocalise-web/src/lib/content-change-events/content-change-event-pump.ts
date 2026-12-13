@@ -38,8 +38,13 @@ const EVENT_CLAIM_LEASE_MS = 6 * 60_000;
 /** Claims after which an event that keeps failing to fan out is given up, so it cannot block. */
 export const CONTENT_CHANGE_EVENT_MAX_CLAIMS = 10;
 export const CONTENT_CHANGE_EVENT_RETENTION_MS = 30 * 24 * 60 * 60_000;
-/** Progress checks a tick runs at most; the rest wait for the scope's next change. */
-const MAX_PROGRESS_CHECKS_PER_TICK = 200;
+/**
+ * Progress checks a tick runs at most. Events whose scopes do not fit keep `progressCheckedAt`
+ * null and are checked first on the next tick, so no scope is skipped.
+ */
+export const MAX_PROGRESS_CHECKS_PER_TICK = 200;
+/** Dispatched events a tick reads for progress checks at most. */
+const MAX_PROGRESS_EVENTS_PER_TICK = 1_000;
 const PRUNE_BATCH_SIZE = 1_000;
 
 type ContentChangeEventRow = typeof schema.contentChangeEvents.$inferSelect;
@@ -101,15 +106,35 @@ async function claimContentChangeEvents(
   return rows.sort((a, b) => a.occurredAt.getTime() - b.occurredAt.getTime());
 }
 
-async function markDispatched(eventId: string, now: Date, abandoned = false) {
+async function markDispatched(event: ContentChangeEventRecord, now: Date, abandoned = false) {
   await db
     .update(schema.contentChangeEvents)
     .set({
       dispatchedAt: now,
       claimedUntil: null,
       ...(abandoned ? { abandonedAt: now } : {}),
+      // Only string and translation events move progress; the rest have nothing to check.
+      ...(isContentProgressInputEventType(event.type) ? {} : { progressCheckedAt: now }),
     })
-    .where(eq(schema.contentChangeEvents.id, eventId));
+    .where(eq(schema.contentChangeEvents.id, event.id));
+}
+
+/** Dispatched string and translation events whose progress checks have not run, oldest first. */
+async function pendingProgressInputs(organizationId?: string): Promise<ContentChangeEventRecord[]> {
+  const rows = await db
+    .select()
+    .from(schema.contentChangeEvents)
+    .where(
+      and(
+        organizationId ? eq(schema.contentChangeEvents.organizationId, organizationId) : undefined,
+        isNotNull(schema.contentChangeEvents.dispatchedAt),
+        isNull(schema.contentChangeEvents.abandonedAt),
+        isNull(schema.contentChangeEvents.progressCheckedAt),
+      ),
+    )
+    .orderBy(schema.contentChangeEvents.occurredAt, schema.contentChangeEvents.id)
+    .limit(MAX_PROGRESS_EVENTS_PER_TICK);
+  return rows.map(toContentChangeEventRecord);
 }
 
 /**
@@ -207,6 +232,8 @@ export async function dispatchContentChangeEvents(input?: {
   organizationId?: string;
   enqueueWebhooks?: typeof enqueueWebhookDeliveries;
   checkProgress?: typeof checkContentProgress;
+  /** Progress checks this tick runs at most; for tests. */
+  maxProgressChecks?: number;
 }): Promise<DispatchContentChangeEventsResult> {
   const now = input?.now ?? new Date();
   const rows = await claimContentChangeEvents(input?.limit ?? 200, now, input?.organizationId);
@@ -218,7 +245,6 @@ export async function dispatchContentChangeEvents(input?: {
     webhookDeliveries: 0,
     progressEvents: 0,
   };
-  const dispatched: ContentChangeEventRecord[] = [];
 
   for (const row of rows) {
     const event = toContentChangeEventRecord(row);
@@ -226,12 +252,11 @@ export async function dispatchContentChangeEvents(input?: {
       result.webhookDeliveries += await (input?.enqueueWebhooks ?? enqueueWebhookDeliveries)(
         toOutboundWebhookEvent(event),
       );
-      await markDispatched(event.id, now);
+      await markDispatched(event, now);
       result.dispatched += 1;
-      dispatched.push(event);
     } catch (error) {
       if (row.claimAttempts >= CONTENT_CHANGE_EVENT_MAX_CLAIMS) {
-        await markDispatched(event.id, now, true);
+        await markDispatched(event, now, true);
         result.abandoned += 1;
         logger.error(
           { contentChangeEventId: event.id, claimAttempts: row.claimAttempts },
@@ -251,17 +276,49 @@ export async function dispatchContentChangeEvents(input?: {
     }
   }
 
-  // Best effort: a failed check is tried again with the scope's next change.
-  const progressInputs = dispatched.filter((event) => isContentProgressInputEventType(event.type));
-  if (progressInputs.length > 0) {
-    const scopes = contentProgressScopesFor(
-      progressInputs,
-      await projectsWatchingProgress(progressInputs),
+  result.progressEvents = await checkPendingContentProgress({
+    now,
+    organizationId: input?.organizationId,
+    checkProgress: input?.checkProgress ?? checkContentProgress,
+    maxChecks: input?.maxProgressChecks ?? MAX_PROGRESS_CHECKS_PER_TICK,
+  });
+
+  return result;
+}
+
+/**
+ * Runs the progress checks of dispatched string and translation events, oldest first, up to
+ * `maxChecks` scopes. An event is marked checked once all of its scopes ran; the events after the
+ * cap stay pending for the next tick. A failed check is best effort and not retried: the scope's
+ * next change checks it again. Returns how many progress events were written.
+ */
+async function checkPendingContentProgress(input: {
+  now: Date;
+  organizationId?: string;
+  checkProgress: typeof checkContentProgress;
+  maxChecks: number;
+}): Promise<number> {
+  const events = await pendingProgressInputs(input.organizationId);
+  if (events.length === 0) {
+    return 0;
+  }
+  const watched = await projectsWatchingProgress(events);
+  const checkedScopes = new Set<string>();
+  const checkedEventIds: string[] = [];
+  let progressEvents = 0;
+  for (const event of events) {
+    const scopes = contentProgressScopesFor([event], watched).filter(
+      (scope) => !checkedScopes.has(contentProgressScopeKey(scope)),
     );
-    for (const scope of scopes.slice(0, MAX_PROGRESS_CHECKS_PER_TICK)) {
+    // One event's scopes run together, so an event is never half checked. The first event of a
+    // tick always runs, even past the cap, so a very wide one cannot stall the queue.
+    if (checkedScopes.size > 0 && checkedScopes.size + scopes.length > input.maxChecks) {
+      break;
+    }
+    for (const scope of scopes) {
+      checkedScopes.add(contentProgressScopeKey(scope));
       try {
-        const events = await (input?.checkProgress ?? checkContentProgress)(scope, now);
-        result.progressEvents += events.length;
+        progressEvents += (await input.checkProgress(scope, input.now)).length;
       } catch (error) {
         logger.warn(
           {
@@ -273,15 +330,21 @@ export async function dispatchContentChangeEvents(input?: {
         );
       }
     }
-    if (scopes.length > MAX_PROGRESS_CHECKS_PER_TICK) {
-      logger.warn(
-        { scopes: scopes.length, checked: MAX_PROGRESS_CHECKS_PER_TICK },
-        "content progress checks capped for this tick",
-      );
-    }
+    checkedEventIds.push(event.id);
   }
-
-  return result;
+  if (checkedEventIds.length > 0) {
+    await db
+      .update(schema.contentChangeEvents)
+      .set({ progressCheckedAt: input.now })
+      .where(inArray(schema.contentChangeEvents.id, checkedEventIds));
+  }
+  if (checkedEventIds.length < events.length) {
+    logger.info(
+      { checked: checkedEventIds.length, pending: events.length - checkedEventIds.length },
+      "content progress checks carried over to the next tick",
+    );
+  }
+  return progressEvents;
 }
 
 /** Deletes dispatched content events past the retention window, a batch a tick. */

@@ -64,6 +64,7 @@ var ContentEventTypes = []string{
 	"string.deleted",
 	"translation.updated",
 	"translation.approved",
+	"translation.deleted",
 	"file.translated",
 	"file.approved",
 	"project.translated",
