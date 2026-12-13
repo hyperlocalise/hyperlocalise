@@ -110,3 +110,54 @@ func TestMemoryInterchangeReviewStatusAndConflictMode(t *testing.T) {
 	require.NoError(t, f.pool.QueryRow(ctx, `SELECT target_text FROM memory_entries WHERE memory_id = $1`, memoryID).Scan(&target))
 	require.Equal(t, "Page d'accueil", target)
 }
+
+// A TMX unit's x-context is part of the entry's context_key, so the same source in two contexts
+// imports as two entries, and re-importing either one finds it instead of hitting the unique index.
+func TestMemoryInterchangeKeysUnitsByContext(t *testing.T) {
+	f := newDBFixture(t)
+	ctx := t.Context()
+	memoryID := uuid.NewString()
+	f.exec(t, `INSERT INTO memories (id, organization_id, name, source, status) VALUES ($1, $2, 'Product UI', 'native', 'active')`,
+		memoryID, f.actor.OrganizationID)
+	tmx := func(bankTarget string) string {
+		return `<?xml version="1.0" encoding="UTF-8"?><tmx version="1.4"><header srclang="en" datatype="plaintext" segtype="sentence" adminlang="en" creationtool="test" creationtoolversion="1" o-tmf="test"/><body>` +
+			`<tu><prop type="x-context">finance</prop><tuv xml:lang="en"><seg>bank</seg></tuv><tuv xml:lang="fr"><seg>` + bankTarget + `</seg></tuv></tu>` +
+			`<tu><prop type="x-context">river</prop><tuv xml:lang="en"><seg>bank</seg></tuv><tuv xml:lang="fr"><seg>rive</seg></tuv></tu>` +
+			`</body></tmx>`
+	}
+	target := func(context string) string {
+		t.Helper()
+		var value string
+		require.NoError(t, f.pool.QueryRow(ctx, `SELECT target_text FROM memory_entries WHERE memory_id = $1 AND metadata->>'context' = $2`, memoryID, context).Scan(&value))
+		return value
+	}
+
+	result, err := f.store.importMemoryEntries(ctx, f.actor, memoryID, memoryImportInput{Format: "tmx", Content: tmx("banque")})
+	require.NoError(t, err)
+	require.Equal(t, 2, result.Created, "%+v", result)
+	require.Equal(t, 0, result.Updated)
+	require.Equal(t, "banque", target("finance"))
+	require.Equal(t, "rive", target("river"))
+	var count int
+	require.NoError(t, f.pool.QueryRow(ctx, `SELECT count(*) FROM memory_entries WHERE memory_id = $1`, memoryID).Scan(&count))
+	require.Equal(t, 2, count)
+
+	result, err = f.store.importMemoryEntries(ctx, f.actor, memoryID, memoryImportInput{Format: "tmx", Content: tmx("établissement bancaire")})
+	require.NoError(t, err)
+	require.Equal(t, 0, result.Created, "%+v", result)
+	require.Equal(t, 0, result.Updated)
+	require.Equal(t, 2, result.Skipped)
+	require.Equal(t, "banque", target("finance"))
+
+	result, err = f.store.importMemoryEntries(ctx, f.actor, memoryID, memoryImportInput{
+		Format: "tmx", Content: tmx("établissement bancaire"),
+		Options: memoryinterchange.ImportOptions{ConflictMode: "overwrite"},
+	})
+	require.NoError(t, err)
+	require.Equal(t, 0, result.Created, "%+v", result)
+	require.Equal(t, 2, result.Updated)
+	require.Equal(t, "établissement bancaire", target("finance"))
+	require.Equal(t, "rive", target("river"))
+	require.NoError(t, f.pool.QueryRow(ctx, `SELECT count(*) FROM memory_entries WHERE memory_id = $1`, memoryID).Scan(&count))
+	require.Equal(t, 2, count)
+}
