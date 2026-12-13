@@ -167,6 +167,11 @@ func TestProjectRoutes(t *testing.T) {
 		hidden := mustEditorCatKey(t, scope, fileID, "cta.hidden", "Hidden")
 		_, err = scope.Pool.Exec(t.Context(), `update project_translation_keys set is_hidden=true where id=$1`, hidden)
 		require.NoError(t, err)
+		// A plural form added for locales that use "few" does not count where the locale lacks it.
+		few := mustEditorCatKey(t, scope, fileID, "cta.items.few", "Items")
+		_, err = scope.Pool.Exec(t.Context(), `
+            update project_translation_keys set plural_target_only=true, plural_category='few' where id=$1`, few)
+		require.NoError(t, err)
 		// Every string approved: ready, even though the latest job for fr-FR failed.
 		mustEditorCatTranslation(t, scope, buy, "fr-FR", "Acheter", "approved")
 		mustEditorCatTranslation(t, scope, cancel, "fr-FR", "Annuler", "approved")
@@ -179,6 +184,39 @@ func TestProjectRoutes(t *testing.T) {
 		mustEditorCatTranslation(t, scope, buy, "it-IT", "Compra", "approved")
 		mustEditorCatTranslation(t, scope, cancel, "it-IT", "Annulla", "rejected")
 		mustEditorCatTranslation(t, scope, buy, "es-ES", "Comprar", "rejected")
+
+		// Other files on the page are counted on their own: one with no strings, and one whose
+		// only string is translated in a locale home.json lacks.
+		emptyStoredFileID := uuid.NewString()
+		_, err = scope.Pool.Exec(t.Context(), `
+            insert into stored_files (
+                id, organization_id, project_id, role, source_kind,
+                storage_provider, storage_key, storage_url, filename, content_type, byte_size, sha256
+            ) values ($1, $2, $3, 'source', 'repository_file', 'test', $1, $1, 'empty.json', 'application/json', 2, 'deadbeef')`,
+			emptyStoredFileID, scope.OrganizationID, scope.ProjectID)
+		require.NoError(t, err)
+		emptyFileID := mustEditorCatSourceFile(t, scope, "empty.json")
+		_, err = scope.Pool.Exec(t.Context(), `
+            insert into repository_source_file_versions (repository_source_file_id, organization_id, project_id, source_path, stored_file_id)
+            values ($1, $2, $3, 'empty.json', $4)`,
+			emptyFileID, scope.OrganizationID, scope.ProjectID, emptyStoredFileID)
+		require.NoError(t, err)
+		otherStoredFileID := uuid.NewString()
+		_, err = scope.Pool.Exec(t.Context(), `
+            insert into stored_files (
+                id, organization_id, project_id, role, source_kind,
+                storage_provider, storage_key, storage_url, filename, content_type, byte_size, sha256
+            ) values ($1, $2, $3, 'source', 'repository_file', 'test', $1, $1, 'other.json', 'application/json', 2, 'deadbeef')`,
+			otherStoredFileID, scope.OrganizationID, scope.ProjectID)
+		require.NoError(t, err)
+		otherFileID := mustEditorCatSourceFile(t, scope, "other.json")
+		_, err = scope.Pool.Exec(t.Context(), `
+            insert into repository_source_file_versions (repository_source_file_id, organization_id, project_id, source_path, stored_file_id)
+            values ($1, $2, $3, 'other.json', $4)`,
+			otherFileID, scope.OrganizationID, scope.ProjectID, otherStoredFileID)
+		require.NoError(t, err)
+		otherKey := mustEditorCatKey(t, scope, otherFileID, "title", "Title")
+		mustEditorCatTranslation(t, scope, otherKey, "pt-BR", "Título", "approved")
 
 		jobID := "job_" + uuid.NewString()
 		_, err = scope.Pool.Exec(t.Context(), `
@@ -200,15 +238,29 @@ func TestProjectRoutes(t *testing.T) {
 			} `json:"files"`
 		}
 		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
-		require.Len(t, body.Files, 1)
-		require.Equal(t, map[string]string{
-			"fr-FR": "ready",
-			"de-DE": "needs_review",
-			"ja-JP": "in_progress",
-			"it-IT": "in_progress",
-			"es-ES": "missing",
-			"pt-BR": "missing",
-		}, body.Files[0].LocaleReadiness)
+		readinessByPath := map[string]map[string]string{}
+		for _, file := range body.Files {
+			readinessByPath[file.SourcePath] = file.LocaleReadiness
+		}
+		allMissing := map[string]string{
+			"fr-FR": "missing", "de-DE": "missing", "ja-JP": "missing",
+			"it-IT": "missing", "es-ES": "missing", "pt-BR": "missing",
+		}
+		require.Equal(t, map[string]map[string]string{
+			"home.json": {
+				"fr-FR": "ready",
+				"de-DE": "needs_review",
+				"ja-JP": "in_progress",
+				"it-IT": "in_progress",
+				"es-ES": "missing",
+				"pt-BR": "missing",
+			},
+			"empty.json": allMissing,
+			"other.json": {
+				"fr-FR": "missing", "de-DE": "missing", "ja-JP": "missing",
+				"it-IT": "missing", "es-ES": "missing", "pt-BR": "ready",
+			},
+		}, readinessByPath)
 
 		// A new upload of the same file keeps its strings, so readiness stays.
 		newStoredFileID := uuid.NewString()
@@ -228,8 +280,12 @@ func TestProjectRoutes(t *testing.T) {
 		rec = projectRequest(api, scope, scope.OrgPath("/projects/"+scope.ProjectID+"/files"))
 		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
-		require.Len(t, body.Files, 1)
-		require.Equal(t, "ready", body.Files[0].LocaleReadiness["fr-FR"])
+		require.Len(t, body.Files, 3)
+		for _, file := range body.Files {
+			if file.SourcePath == "home.json" {
+				require.Equal(t, "ready", file.LocaleReadiness["fr-FR"])
+			}
+		}
 	})
 
 	t.Run("applies native file filters and pagination in SQL", func(t *testing.T) {

@@ -139,7 +139,11 @@ func (api *projectAPI) workspaceFiles(ctx context.Context, actor projectActor, q
 			join selected s on s.version_id = d.source_file_version_id
 			where j.organization_id = $1 and j.project_id = s.project_id
 			order by d.source_file_version_id, j.created_at desc, j.id desc
-		)
+		),
+		` + nativeFileLocaleReadinessCTEs(`
+			select s.repository_source_file_id as file_id, p.id as project_id, p.target_locales
+			from selected s
+			join projects_in_scope p on p.id = s.project_id`, "$1") + `
 		select coalesce(jsonb_agg(
 			jsonb_build_object(
 				'origin', 'repository',
@@ -166,7 +170,7 @@ func (api *projectAPI) workspaceFiles(ctx context.Context, actor projectActor, q
 			) || case
 				when jsonb_array_length(p.target_locales) = 0 then '{}'::jsonb
 				else jsonb_build_object(
-					'localeReadiness', ` + nativeFileLocaleReadinessSQL("s.repository_source_file_id", "p.target_locales", "$1", "p.id") + `
+					'localeReadiness', coalesce(r.locale_readiness, '{}'::jsonb)
 				)
 			end
 			order by p.name, s.source_path
@@ -174,6 +178,7 @@ func (api *projectAPI) workspaceFiles(ctx context.Context, actor projectActor, q
 		from selected s
 		join projects_in_scope p on p.id = s.project_id
 		left join latest_jobs j on j.source_file_version_id = s.version_id
+		left join file_locale_readiness r on r.file_id = s.repository_source_file_id
 		`
 
 	var files json.RawMessage
