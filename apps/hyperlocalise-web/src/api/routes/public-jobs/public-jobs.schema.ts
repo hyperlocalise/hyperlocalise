@@ -123,7 +123,7 @@ export const createPublicJobBodySchema = z.discriminatedUnion("type", [
           pretranslation: pretranslationOverrideSchema.optional(),
           // With a step the job is a task for a person, not AI work.
           step: z.enum(PUBLIC_TASK_STEPS).optional(),
-          // The job a task comes after: it waits until that job is marked done or cancelled.
+          // The job a task comes after: it waits until that job is marked done.
           after: z.string().trim().min(1).max(128).optional(),
           // With after: who may not own the task (`different-reviewer.ts`).
           differentReviewer: z.enum(DIFFERENT_REVIEWER_MODES).optional(),

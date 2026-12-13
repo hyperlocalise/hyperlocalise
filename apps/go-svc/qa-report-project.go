@@ -337,10 +337,6 @@ func (setting qaCheckSetting) mustFix(locale string) bool {
 	return level.Enabled && level.Severity == "error" && setting.Dismissible != nil && !*setting.Dismissible
 }
 
-func validQaSeverity(severity string) bool {
-	return severity == "error" || severity == "warning"
-}
-
 var qaPolicyCheckTypes = qapolicy.CheckTypes
 
 // validQaPolicy validates and normalizes checks in place (see qapolicy.ValidCheckPolicy).

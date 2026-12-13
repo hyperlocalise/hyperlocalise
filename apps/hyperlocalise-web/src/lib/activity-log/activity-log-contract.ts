@@ -525,7 +525,7 @@ export type ActivityPayloadByEventType = {
     status: "succeeded";
     taskStep?: ActivityTaskStep;
   };
-  /** A task that waited for an earlier job opened, because that job was marked done or cancelled. */
+  /** A task that waited for an earlier job opened, because that job was marked done. */
   job_opened: {
     afterJobId: string;
     jobId: string;

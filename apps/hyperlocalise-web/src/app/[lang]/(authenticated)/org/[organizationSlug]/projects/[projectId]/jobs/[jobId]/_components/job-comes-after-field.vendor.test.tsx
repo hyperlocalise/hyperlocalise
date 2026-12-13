@@ -58,7 +58,7 @@ describe("JobComesAfterField for someone here through a task", () => {
     expect(await screen.findByText("Earlier task")).toBeTruthy();
     expect(screen.queryByRole("link")).toBeNull();
     expect(
-      screen.getByText("This task opens when that one is marked done or cancelled."),
+      screen.getByText("This task opens when that one is marked done."),
     ).toBeTruthy();
   });
 

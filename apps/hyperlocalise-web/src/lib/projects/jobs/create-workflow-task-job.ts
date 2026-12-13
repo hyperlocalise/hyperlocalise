@@ -68,7 +68,7 @@ export type CreateWorkflowTaskJobInput = {
   /** With no title: what goes before the file's title, instead of the step's name. */
   titlePrefix?: string;
   dueAt?: Date;
-  /** The job this task comes after: the task waits until that job is marked done or cancelled. */
+  /** The job this task comes after: the task waits until that job is marked done. */
   afterJobId?: string;
   metadata?: Record<string, string>;
   branchName?: string | null;
