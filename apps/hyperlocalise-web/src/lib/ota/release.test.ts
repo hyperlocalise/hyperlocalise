@@ -114,6 +114,9 @@ describe("publishOtaDistributionRelease", () => {
     };
     expect(parsed.files).toEqual(["/messages.json"]);
     expect(published.value.release.manifest.timestamp).toBe(parsed.timestamp);
+    // Tests run without OTA_CLOUDFRONT_DISTRIBUTION_ID, so the hosted cache is not purged and
+    // the caller hears about it.
+    expect(published.value.cachePurge).toBe("not_configured");
 
     const content = await store.get(`${created.value.publicHash}/content/fr-FR/messages.json`);
     expect(JSON.parse(content!.body.toString("utf8"))).toEqual({ greeting: "Bonjour" });
@@ -246,6 +249,7 @@ describe("publishOtaDistributionRelease", () => {
     expect(published.value.manifestUrl).toBe(
       `https://cdn.acme.test/${created.value.publicHash}/manifest.json`,
     );
+    expect(published.value.cachePurge).toBe("customer_cdn");
     expect(await store.get(`${created.value.publicHash}/manifest.json`)).not.toBeNull();
   });
 });

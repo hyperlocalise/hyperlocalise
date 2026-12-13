@@ -1,0 +1,109 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { describe, expect, it, vi } from "vite-plus/test";
+
+import { findMustFixViolations, serverMustFixCheckTypes } from "./qa-must-fix-check";
+import { DEFAULT_QA_POLICY } from "./qa-policy";
+
+const row = {
+  sourceText: "Hello {name}",
+  targetText: "Bonjour",
+  sourcePath: "locales/en.json",
+};
+
+describe("serverMustFixCheckTypes", () => {
+  it("has none for the default policy", () => {
+    expect(serverMustFixCheckTypes(DEFAULT_QA_POLICY, "fr-FR").size).toBe(0);
+    expect(serverMustFixCheckTypes(null, "fr-FR").size).toBe(0);
+  });
+
+  it("keeps blocking, non-dismissible checks the server can run, per locale", () => {
+    const policy = {
+      ...DEFAULT_QA_POLICY,
+      placeholder_mismatch: { enabled: true, severity: "error" as const, dismissible: false },
+      same_as_source: {
+        enabled: true,
+        severity: "warning" as const,
+        dismissible: false,
+        locales: { "de-de": { enabled: true, severity: "error" as const } },
+      },
+      spelling: { enabled: true, severity: "error" as const, dismissible: false },
+    };
+    expect([...serverMustFixCheckTypes(policy, "fr-FR")]).toEqual(["placeholder_mismatch"]);
+    expect([...serverMustFixCheckTypes(policy, "de_DE")].sort()).toEqual([
+      "placeholder_mismatch",
+      "same_as_source",
+    ]);
+  });
+});
+
+describe("findMustFixViolations", () => {
+  it("returns the rows failing a must-fix check and asks for the must-fix QA modes", async () => {
+    const validate = vi.fn(async (body: { targetText: string }) => ({
+      checks:
+        body.targetText === "Bonjour"
+          ? [
+              { id: "icu-syntax", category: "format", status: "fail", message: "bad | detail" },
+              { id: "placeholder-missing", category: "placeholder", status: "fail", message: "x" },
+            ]
+          : [],
+    }));
+    const violations = await findMustFixViolations(
+      {
+        mustFixTypes: new Set(["placeholder_mismatch", "same_as_source"]),
+        targetLocale: "fr-FR",
+        rows: [row, { ...row, targetText: "Bonjour {name}" }, { ...row, targetText: "  " }],
+      },
+      validate,
+    );
+
+    expect([...violations]).toEqual([[0, { checkType: "placeholder_mismatch", message: "x" }]]);
+    // Empty text is not checked.
+    expect(validate).toHaveBeenCalledTimes(2);
+    expect(validate.mock.calls[0]![0]).toMatchObject({
+      modes: ["same_as_source"],
+      targetLocale: "fr-FR",
+    });
+  });
+
+  it("maps go-svc check ids to policy check types", async () => {
+    const validate = vi.fn(async () => ({
+      checks: [{ id: "length", category: "length", status: "fail", message: "too long" }],
+    }));
+    const violations = await findMustFixViolations(
+      { mustFixTypes: new Set(["length"]), targetLocale: "fr-FR", rows: [row] },
+      validate,
+    );
+    expect(violations.get(0)).toEqual({ checkType: "length", message: "too long" });
+  });
+
+  it("throws when go-svc fails rather than passing the row", async () => {
+    await expect(
+      findMustFixViolations(
+        { mustFixTypes: new Set(["format"]), targetLocale: "fr-FR", rows: [row] },
+        async () => {
+          throw new Error("unavailable");
+        },
+      ),
+    ).rejects.toThrow("unavailable");
+  });
+
+  it("calls nothing without must-fix checks", async () => {
+    const validate = vi.fn();
+    await findMustFixViolations(
+      { mustFixTypes: new Set(), targetLocale: "fr-FR", rows: [row] },
+      validate,
+    );
+    expect(validate).not.toHaveBeenCalled();
+  });
+});

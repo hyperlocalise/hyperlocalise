@@ -18,6 +18,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -266,6 +267,35 @@ export const repositorySourceFileVersions = pgTable(
     index("idx_repository_source_file_versions_ingest_state").on(
       table.projectId,
       table.ingestState,
+    ),
+  ],
+);
+
+/**
+ * Remembers the `Idempotency-Key` a public API client sent with a source file upload, so a retried
+ * upload returns the version it already recorded instead of storing the file again.
+ */
+export const publicFileUploadIdempotencyKeys = pgTable(
+  "public_file_upload_idempotency_keys",
+  {
+    // Keys are unique per workspace, whichever API key sent them.
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    // The client's key, as sent.
+    key: text("key").notNull(),
+    // SHA-256 of the upload's fields and file, so a reused key with a different upload is refused.
+    requestHash: text("request_hash").notNull(),
+    // The version the first upload recorded.
+    repositorySourceFileVersionId: uuid("repository_source_file_version_id")
+      .notNull()
+      .references(() => repositorySourceFileVersions.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.organizationId, table.key] }),
+    index("idx_public_file_upload_idempotency_keys_version").on(
+      table.repositorySourceFileVersionId,
     ),
   ],
 );

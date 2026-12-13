@@ -133,6 +133,20 @@ export const projectCdnDistributionsPanelMessages = defineMessages({
     id: "m58wQ0Ircc",
     description: "Success toast after revoking a CDN distribution",
   },
+  cachePurgeFailed: {
+    defaultMessage:
+      "The CDN cache could not be cleared, so apps may get the previous files for up to an hour.",
+    id: "OKT7s2VFP7",
+    description:
+      "Toast detail after a CDN distribution release, rotate or revoke when the hosted CDN cache was not purged",
+  },
+  cachePurgeCustomerCdn: {
+    defaultMessage:
+      "Your CDN may serve the previous files for up to an hour. Purge its cache to update apps sooner.",
+    id: "46+jLsBIdc",
+    description:
+      "Toast detail after a CDN distribution release, rotate or revoke on a workspace's own CDN, which Hyperlocalise cannot purge",
+  },
   createdToast: {
     defaultMessage: "Distribution created. Release it to publish files.",
     id: "SxxDsIOhUO",

@@ -25,6 +25,17 @@ type pagination struct {
 	Total  int `json:"total"`
 }
 
+// pageOf cuts page from a short list read whole, and sets its total.
+func pageOf[T any](items []T, page pagination) ([]T, pagination) {
+	page.Total = len(items)
+	start := min(page.Offset, len(items))
+	end := min(start+page.Limit, len(items))
+	if items == nil {
+		return []T{}, page
+	}
+	return items[start:end], page
+}
+
 type project struct {
 	ID                   string   `json:"id"`
 	Name                 string   `json:"name"`
@@ -101,12 +112,17 @@ type resourceStore interface {
 	listStringTranslations(context.Context, principal, string, string) ([]translationRecord, error)
 	getStringTranslation(context.Context, principal, string, string, string) (translationRecord, error)
 	putTranslation(context.Context, principal, string, string, string, translationWrite) (translationRecord, error)
+	deleteTranslation(context.Context, principal, string, string, string) error
 	listGlossaries(context.Context, principal, int, int) ([]glossary, int, error)
 	getGlossary(context.Context, principal, string) (glossary, error)
 	listGlossaryTerms(context.Context, principal, string, glossaryTermFilters) ([]glossaryTerm, int, error)
+	createGlossaryTerm(context.Context, principal, string, glossaryTermCreate) (glossaryTerm, error)
+	deleteGlossaryTerm(context.Context, principal, string, string) error
 	listMemories(context.Context, principal, int, int) ([]translationMemory, int, error)
 	getMemory(context.Context, principal, string) (translationMemory, error)
 	listMemoryEntries(context.Context, principal, string, memoryEntryFilters) ([]memoryEntry, int, error)
+	createMemoryEntry(context.Context, principal, string, memoryEntryCreate) (memoryEntry, bool, error)
+	deleteMemoryEntry(context.Context, principal, string, string) error
 	exportBilingualRows(context.Context, principal, string, bilingualExportQuery) ([]editor_export.Row, error)
 	importBilingualRows(context.Context, principal, string, bilingualImportInput) (bilingualImportCounts, error)
 	listJobs(context.Context, principal, jobFilters) ([]job, int, error)
@@ -153,7 +169,12 @@ type resourceStore interface {
 	listSourceFiles(context.Context, principal, string, sourceFileFilters) ([]projectSourceFile, int, error)
 	getSourceFile(context.Context, principal, string, string) (projectSourceFile, error)
 	moveSourceFile(context.Context, principal, string, string, string) (projectSourceFile, error)
+	deleteSourceFile(context.Context, principal, string, string) error
 	getProjectContentSync(context.Context, principal, string) (projectContentSync, error)
+	getProjectQASettings(context.Context, principal, string) (projectQASettings, error)
+	listQARuns(context.Context, principal, string, int, int) ([]qaRun, int, error)
+	getQARun(context.Context, principal, string, string) (qaRun, error)
+	listQAFindings(context.Context, principal, string, qaFindingFilters) ([]qaFinding, int, string, error)
 	deleteProject(context.Context, principal, string) error
 	listScreenshotMarkers(context.Context, principal, string, string) ([]screenshotMarker, error)
 	listStringMetadataKeys(context.Context, principal, string) ([]stringMetadataKey, error)
@@ -162,7 +183,7 @@ type resourceStore interface {
 	updateWebhookEndpoint(context.Context, principal, string, webhookPatch) (webhookEndpoint, error)
 	deleteWebhookEndpoint(context.Context, principal, string) error
 	rotateWebhookEndpointSecret(context.Context, principal, string) (string, error)
-	listWebhookDeliveries(context.Context, principal, string, int) ([]webhookDelivery, error)
+	listWebhookDeliveries(context.Context, principal, string, int, int) ([]webhookDelivery, int, error)
 	listScreenshots(context.Context, principal, string, screenshotFilters) ([]screenshot, int, error)
 	getScreenshot(context.Context, principal, string, string) (screenshot, error)
 	createScreenshot(context.Context, principal, string, screenshotCreate) (screenshotCreateResult, error)

@@ -285,12 +285,29 @@ func (s Store) Deliveries(ctx context.Context, organizationID, endpointID string
 	if _, err := s.Get(ctx, organizationID, endpointID); err != nil {
 		return nil, err
 	}
+	return s.deliveries(ctx, endpointID, limit, 0)
+}
+
+// DeliveryPage is Deliveries from offset on, with the endpoint's total number of deliveries.
+func (s Store) DeliveryPage(ctx context.Context, organizationID, endpointID string, limit, offset int) ([]Delivery, int, error) {
+	if _, err := s.Get(ctx, organizationID, endpointID); err != nil {
+		return nil, 0, err
+	}
+	var total int
+	if err := s.DB.QueryRow(ctx, `SELECT count(*) FROM webhook_deliveries WHERE endpoint_id = $1`, endpointID).Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("count webhook deliveries: %w", err)
+	}
+	items, err := s.deliveries(ctx, endpointID, limit, offset)
+	return items, total, err
+}
+
+func (s Store) deliveries(ctx context.Context, endpointID string, limit, offset int) ([]Delivery, error) {
 	rows, err := s.DB.Query(ctx, `SELECT id, event_id, event_type, status::text, attempt_count,
 		last_response_status, last_error, last_attempt_at, next_attempt_at, created_at
 		FROM webhook_deliveries
 		WHERE endpoint_id = $1
-		ORDER BY created_at DESC
-		LIMIT $2`, endpointID, limit)
+		ORDER BY created_at DESC, id DESC
+		LIMIT $2 OFFSET $3`, endpointID, limit, offset)
 	if err != nil {
 		return nil, fmt.Errorf("list webhook deliveries: %w", err)
 	}

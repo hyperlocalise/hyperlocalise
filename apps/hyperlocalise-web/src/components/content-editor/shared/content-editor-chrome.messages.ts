@@ -209,6 +209,13 @@ export const contentEditorImportDialogMessages = defineMessages({
     description:
       "Follow-on toast text after bilingual import. {unchanged} is rows whose text matched the current translation, so their status was kept",
   },
+  importQaMustFix: {
+    defaultMessage:
+      "{count, plural, one {Did not save # row: it fails a QA check the project requires fixing.} other {Did not save # rows: they fail a QA check the project requires fixing.}}",
+    id: "cZ6x7HHOI3",
+    description:
+      "Follow-on toast text after bilingual import. {count} is rows not saved because they fail a must-fix QA check",
+  },
   importProtected: {
     defaultMessage:
       "{count, plural, one {Left # row alone: locked, hidden, already approved or the same as the source.} other {Left # rows alone: locked, hidden, already approved or the same as the source.}}",

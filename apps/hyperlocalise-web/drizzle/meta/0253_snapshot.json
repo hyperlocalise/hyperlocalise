@@ -1,5 +1,5 @@
 {
-  "id": "f5cc2de5-8f63-41d1-adbb-90b9685645ea",
+  "id": "45087d59-8911-470f-89c6-64b14e9b6d95",
   "prevId": "a6cc91a2-a2ac-46b1-a878-c4f1cedce302",
   "version": "7",
   "dialect": "postgresql",
@@ -4106,13 +4106,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'[]'::jsonb"
-        },
-        "locale_code_mapping": {
-          "name": "locale_code_mapping",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::jsonb"
         },
         "external_project_url": {
           "name": "external_project_url",
@@ -26804,6 +26797,101 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.public_file_upload_idempotency_keys": {
+      "name": "public_file_upload_idempotency_keys",
+      "schema": "",
+      "columns": {
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "request_hash": {
+          "name": "request_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "repository_source_file_version_id": {
+          "name": "repository_source_file_version_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "idx_public_file_upload_idempotency_keys_version": {
+          "name": "idx_public_file_upload_idempotency_keys_version",
+          "columns": [
+            {
+              "expression": "repository_source_file_version_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "public_file_upload_idempotency_keys_organization_id_organizations_id_fk": {
+          "name": "public_file_upload_idempotency_keys_organization_id_organizations_id_fk",
+          "tableFrom": "public_file_upload_idempotency_keys",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "public_file_upload_idempotency_keys_repository_source_file_version_id_repository_source_file_versions_id_fk": {
+          "name": "public_file_upload_idempotency_keys_repository_source_file_version_id_repository_source_file_versions_id_fk",
+          "tableFrom": "public_file_upload_idempotency_keys",
+          "tableTo": "repository_source_file_versions",
+          "columnsFrom": [
+            "repository_source_file_version_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "public_file_upload_idempotency_keys_organization_id_key_pk": {
+          "name": "public_file_upload_idempotency_keys_organization_id_key_pk",
+          "columns": [
+            "organization_id",
+            "key"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.repository_source_file_versions": {
       "name": "repository_source_file_versions",
       "schema": "",
@@ -31239,239 +31327,6 @@
           "tableTo": "users",
           "columnsFrom": [
             "reviewed_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.project_translation_builds": {
-      "name": "project_translation_builds",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "project_id": {
-          "name": "project_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'queued'"
-        },
-        "branch_name": {
-          "name": "branch_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'main'"
-        },
-        "locales": {
-          "name": "locales",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "source_paths": {
-          "name": "source_paths",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "approved_only": {
-          "name": "approved_only",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "skip_untranslated_strings": {
-          "name": "skip_untranslated_strings",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "skip_untranslated_files": {
-          "name": "skip_untranslated_files",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "path_template": {
-          "name": "path_template",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "progress_total": {
-          "name": "progress_total",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "progress_done": {
-          "name": "progress_done",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "file_count": {
-          "name": "file_count",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "skipped": {
-          "name": "skipped",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
-        "failures": {
-          "name": "failures",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
-        "error": {
-          "name": "error",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "stored_file_id": {
-          "name": "stored_file_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_by_user_id": {
-          "name": "created_by_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "finished_at": {
-          "name": "finished_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "idx_project_translation_builds_project_created": {
-          "name": "idx_project_translation_builds_project_created",
-          "columns": [
-            {
-              "expression": "project_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "project_translation_builds_organization_id_organizations_id_fk": {
-          "name": "project_translation_builds_organization_id_organizations_id_fk",
-          "tableFrom": "project_translation_builds",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "project_translation_builds_project_id_projects_id_fk": {
-          "name": "project_translation_builds_project_id_projects_id_fk",
-          "tableFrom": "project_translation_builds",
-          "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "cascade"
-        },
-        "project_translation_builds_stored_file_id_stored_files_id_fk": {
-          "name": "project_translation_builds_stored_file_id_stored_files_id_fk",
-          "tableFrom": "project_translation_builds",
-          "tableTo": "stored_files",
-          "columnsFrom": [
-            "stored_file_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "project_translation_builds_created_by_user_id_users_id_fk": {
-          "name": "project_translation_builds_created_by_user_id_users_id_fk",
-          "tableFrom": "project_translation_builds",
-          "tableTo": "users",
-          "columnsFrom": [
-            "created_by_user_id"
           ],
           "columnsTo": [
             "id"

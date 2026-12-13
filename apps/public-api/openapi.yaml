@@ -9,6 +9,26 @@ info:
     and settings of native projects; search strings; round-trip bilingual files; update jobs one
     at a time or in bulk; register job-change webhook endpoints; import and export glossaries
     and translation memories; and read the Reports page's reports as JSON or CSV.
+
+
+    **Rate limits.** Each token may send 1,200 authenticated requests a minute. Every
+    authenticated response carries `X-RateLimit-Limit` (the budget), `X-RateLimit-Remaining`
+    (requests left in the window) and `X-RateLimit-Reset` (seconds until the window resets). Over
+    the budget, requests return `429 rate_limited` with `Retry-After`. The count is approximate,
+    so back off on `429` rather than relying on `X-RateLimit-Remaining` reaching zero. Narrower
+    limits also apply: job creation reserves the workspace's usage, Reports allows 30 reports a
+    minute per workspace, and a workspace may have two uploads in progress at once.
+
+
+    **Idempotent retries.** `POST /v1/jobs` and `POST /v1/files` take an `Idempotency-Key` header.
+    A retry with the same key and the same request returns what the first request created,
+    with `Idempotent-Replayed: true`; the same key with a different request returns
+    `422 idempotency_key_reused`. Keys are unique per workspace.
+
+
+    **Not in this API.** QA scans are started and QA settings changed in the web app; this API
+    reads them. A source file's import settings (segmentation, message format, placeholders)
+    are changed in the web app. Project locales are changed with `PATCH /v1/projects/{projectId}`.
 servers:
   - url: https://public-api.hyperlocalise.com
 security:
@@ -28,6 +48,12 @@ tags:
   - name: Glossaries
   - name: Translation memories
   - name: Webhooks
+  - name: QA
+    description: >-
+      The QA page's checks for a native project: its settings, scans and their findings, read-only.
+      Scans start in the web app, on its schedule or from a workflow. To gate a release, read
+      `GET /v1/projects/{projectId}/qa/findings?severity=error`: the open errors of the latest scan
+      of the whole project that still apply to the current text.
   - name: CDN
   - name: Hyperlab
   - name: Reports
@@ -1291,6 +1317,23 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
         "503": { $ref: "#/components/responses/Unavailable" }
+    delete:
+      operationId: deleteTranslation
+      tags: [Translations]
+      summary: Delete a string's translation in one locale
+      description: >-
+        Requires `strings:write`; deleting an approved translation also requires
+        `translations:approve`. Native projects only. The locale reads as untranslated again, and
+        the translation's revision history is deleted with it. A string with no translation in the
+        locale returns `404 translation_not_found`; a locked segment or a protected branch returns
+        `409`.
+      responses:
+        "204": { description: The translation was deleted. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/Unavailable" }
   /v1/projects/{projectId}/translations:
     get:
       operationId: listTranslations
@@ -1715,6 +1758,21 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
         "503": { $ref: "#/components/responses/Unavailable" }
+    delete:
+      operationId: deleteProjectSourceFile
+      tags: [Projects]
+      summary: Delete a source file
+      description: >-
+        Requires `files:write`. Native projects only. Removes the file from its branch with its
+        versions, strings, translations, visual context and image or video variants, as deleting it
+        in the web app does. A protected branch returns `409 protected_branch`.
+      responses:
+        "204": { description: The source file was deleted. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/Unavailable" }
   /v1/projects/{projectId}/translations/download:
     parameters:
       - $ref: "#/components/parameters/ProjectId"
@@ -1986,8 +2044,22 @@ paths:
         (`413 file_upload_too_large`) and its `sourcePath` must end in a supported extension
         (`400 unsupported_file`). A project linked to another TMS returns `409 project_not_native`;
         a protected branch `409 protected_branch`, and a branch the project does not have
-        `404 branch_not_found`. `sourceLocale` and `format` are accepted and ignored. Returns
-        `503 file_upload_unavailable` when file storage is not configured.
+        `404 branch_not_found`. `sourceLocale` and `format` are accepted and ignored: a native
+        project's source locale is the project's, and the path's extension picks the format.
+        Returns `503 file_upload_unavailable` when file storage is not configured.
+
+
+        Every upload records a new version and imports it again, even with the same content, so
+        the file's strings are reconciled with it. To make a retried upload safe, send an
+        `Idempotency-Key`: a retry with the same key and the same upload returns `200` with the
+        first upload's file and version and `Idempotent-Replayed: true`, and records and imports
+        nothing; the same key with a different upload returns `422 idempotency_key_reused`.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: 1 to 255 printable ASCII characters, unique per workspace.
+          schema: { type: string, minLength: 1, maxLength: 255 }
       requestBody:
         required: true
         content:
@@ -2021,25 +2093,21 @@ paths:
                 commitSha: { type: string, minLength: 1, maxLength: 256 }
                 workflowRunId: { type: string, minLength: 1, maxLength: 256 }
       responses:
+        "200":
+          description: >-
+            A retry with the same `Idempotency-Key`: the file the first upload recorded, with
+            `Idempotent-Replayed: true`.
+          headers:
+            Idempotent-Replayed:
+              schema: { type: string, enum: ["true"] }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UploadedFileResponse" }
         "201":
           description: The uploaded file.
           content:
             application/json:
-              schema:
-                type: object
-                required: [file]
-                properties:
-                  file:
-                    type: object
-                    required: [id, sourceFileVersionId, filename, contentType, byteSize, sha256, destination]
-                    properties:
-                      id: { type: string }
-                      sourceFileVersionId: { type: string }
-                      filename: { type: string }
-                      contentType: { type: string }
-                      byteSize: { type: integer }
-                      sha256: { type: string }
-                      destination: { type: string, enum: [native] }
+              schema: { $ref: "#/components/schemas/UploadedFileResponse" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -2047,6 +2115,11 @@ paths:
         "409": { $ref: "#/components/responses/Conflict" }
         "413": { $ref: "#/components/responses/PayloadTooLarge" }
         "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422":
+          description: The `Idempotency-Key` was already used with a different upload (`idempotency_key_reused`).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
         "429": { $ref: "#/components/responses/TooManyUploads" }
         "503": { $ref: "#/components/responses/Unavailable" }
   /v1/files/{fileId}/download:
@@ -2109,6 +2182,148 @@ paths:
                       properties:
                         key: { type: string }
                         stringCount: { type: integer, minimum: 1 }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/projects/{projectId}/qa/settings:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+    get:
+      operationId: getProjectQASettings
+      tags: [QA]
+      summary: Get a project's QA settings
+      description: >-
+        Requires `projects:read`. `checkPolicy` sets, for each QA check, whether it runs, its
+        severity, whether a finding may be dismissed, and per-locale overrides; a check that is an
+        error and not dismissible blocks saving a translation that fails it.
+      responses:
+        "200":
+          description: The project's QA settings.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [settings]
+                properties:
+                  settings:
+                    type: object
+                    required: [cadence, checkPolicy, lastScanAt]
+                    properties:
+                      cadence: { type: string, enum: ["off", daily], description: How often the project is scanned on its own. }
+                      checkPolicy:
+                        type: [object, "null"]
+                        additionalProperties: true
+                        description: Settings keyed by check type, or null for the defaults.
+                      lastScanAt: { type: [string, "null"], format: date-time }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/projects/{projectId}/qa/runs:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+    get:
+      operationId: listProjectQARuns
+      tags: [QA]
+      summary: List a project's QA scans
+      description: Requires `projects:read`. Newest first.
+      parameters:
+        - $ref: "#/components/parameters/Limit25"
+        - $ref: "#/components/parameters/Offset"
+      responses:
+        "200":
+          description: The project's QA scans.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [runs, pagination]
+                properties:
+                  runs:
+                    type: array
+                    items: { $ref: "#/components/schemas/QARun" }
+                  pagination: { $ref: "#/components/schemas/Pagination" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/projects/{projectId}/qa/runs/{runId}:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - name: runId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      operationId: getProjectQARun
+      tags: [QA]
+      summary: Get a QA scan
+      description: Requires `projects:read`. Returns `404 qa_run_not_found` when the project has no such scan.
+      responses:
+        "200":
+          description: The scan.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [run]
+                properties:
+                  run: { $ref: "#/components/schemas/QARun" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/projects/{projectId}/qa/findings:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+    get:
+      operationId: listProjectQAFindings
+      tags: [QA]
+      summary: List a QA scan's findings
+      description: >-
+        Requires `strings:read`. Reads the findings of `runId`, or by default of the latest
+        successful scan of the whole project, the scan the Content Editor's QA filter reads;
+        `runId` is null when the project has none yet. By default only open findings that still
+        apply are listed: a finding is outdated once its source text or translation changes, and
+        waits for the next scan. Ordered by key, locale and check.
+      parameters:
+        - name: runId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: status
+          in: query
+          schema: { type: string, enum: [open, ignored, resolved, all], default: open }
+        - name: severity
+          in: query
+          schema: { type: string, enum: [error, warning] }
+        - name: locale
+          in: query
+          schema: { type: string, maxLength: 64 }
+        - name: checkType
+          in: query
+          schema: { type: string, maxLength: 64 }
+        - name: includeOutdated
+          in: query
+          schema: { type: boolean, default: false }
+        - $ref: "#/components/parameters/Limit50"
+        - $ref: "#/components/parameters/Offset"
+      responses:
+        "200":
+          description: The scan's findings.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [runId, findings, pagination]
+                properties:
+                  runId: { type: [string, "null"], format: uuid }
+                  findings:
+                    type: array
+                    items: { $ref: "#/components/schemas/QAFinding" }
+                  pagination: { $ref: "#/components/schemas/Pagination" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -2710,8 +2925,14 @@ paths:
       tags: [Projects]
       summary: List a project's version branches
       description: >-
-        Requires `projects:read`. Native projects only. Returns every version branch, default
-        first, including merged ones, with the number of files and strings on each.
+        Requires `projects:read`. Native projects only. Returns the version branches, default
+        first, including merged ones, with the number of files and strings on each. Default
+        `limit` is 100.
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 100 }
+        - $ref: "#/components/parameters/Offset"
       responses:
         "200":
           description: The project's branches.
@@ -2719,11 +2940,12 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [branches]
+                required: [branches, pagination]
                 properties:
                   branches:
                     type: array
                     items: { $ref: "#/components/schemas/ProjectBranch" }
+                  pagination: { $ref: "#/components/schemas/Pagination" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -3548,7 +3770,11 @@ paths:
       summary: List webhook endpoints
       description: >-
         Requires `webhooks:read`, which `jobs:read` grants to admins and localization managers.
-        Secrets are never returned. An empty `eventTypes` list receives every job change.
+        Secrets are never returned. An empty `eventTypes` list receives every job change. A
+        workspace has at most 20 endpoints.
+      parameters:
+        - $ref: "#/components/parameters/Limit50"
+        - $ref: "#/components/parameters/Offset"
       responses:
         "200":
           description: Webhook endpoints in the workspace, newest first.
@@ -3556,11 +3782,12 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [webhookEndpoints]
+                required: [webhookEndpoints, pagination]
                 properties:
                   webhookEndpoints:
                     type: array
                     items: { $ref: "#/components/schemas/WebhookEndpoint" }
+                  pagination: { $ref: "#/components/schemas/Pagination" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "503": { $ref: "#/components/responses/Unavailable" }
@@ -3690,25 +3917,25 @@ paths:
     get:
       operationId: listWebhookDeliveries
       tags: [Webhooks]
-      summary: List recent webhook deliveries
+      summary: List webhook deliveries
       description: Requires `webhooks:read`. Newest first. Default `limit` is 50, maximum 100.
       parameters:
         - $ref: "#/components/parameters/WebhookEndpointId"
-        - name: limit
-          in: query
-          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+        - $ref: "#/components/parameters/Limit50"
+        - $ref: "#/components/parameters/Offset"
       responses:
         "200":
-          description: Recent deliveries for the endpoint.
+          description: Deliveries for the endpoint.
           content:
             application/json:
               schema:
                 type: object
-                required: [webhookDeliveries]
+                required: [webhookDeliveries, pagination]
                 properties:
                   webhookDeliveries:
                     type: array
                     items: { $ref: "#/components/schemas/WebhookDelivery" }
+                  pagination: { $ref: "#/components/schemas/Pagination" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -3796,6 +4023,82 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+    post:
+      operationId: createGlossaryTerm
+      tags: [Glossaries]
+      summary: Add a glossary term
+      description: >-
+        Requires `glossaries:write` (admins and localization managers, and translators on their
+        teams' glossaries). Native glossaries only (`409 glossary_not_native`). With `conceptId`,
+        adds the term to that concept, as a translation or a synonym (`404
+        glossary_concept_not_found` when the glossary has no such concept). Without it, the term
+        starts a new concept and must be in the glossary's source locale (`400 invalid_body`
+        otherwise); `definition` and `subject` describe that concept. A concept that already has
+        the term in the locale returns `409 glossary_term_exists`. To add many terms, import a
+        file instead.
+      parameters:
+        - $ref: "#/components/parameters/GlossaryId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [locale, term]
+              properties:
+                conceptId: { type: string, format: uuid }
+                locale: { type: string, minLength: 1, maxLength: 64 }
+                term: { type: string, minLength: 1, maxLength: 1000 }
+                description: { type: string, maxLength: 10000 }
+                note: { type: string, maxLength: 10000 }
+                partOfSpeech: { type: string, maxLength: 64 }
+                status:
+                  type: string
+                  enum: [preferred, admitted, draft, obsolete]
+                  default: preferred
+                caseSensitive: { type: boolean, default: false }
+                forbidden: { type: boolean, default: false, description: The term must not be used in translations. }
+                definition: { type: string, maxLength: 10000, description: The new concept's definition. Ignored with `conceptId`. }
+                subject: { type: string, maxLength: 256, description: The new concept's subject. Ignored with `conceptId`. }
+      responses:
+        "201":
+          description: The added term.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [term]
+                properties:
+                  term: { $ref: "#/components/schemas/GlossaryTerm" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/glossaries/{glossaryId}/terms/{termId}:
+    parameters:
+      - $ref: "#/components/parameters/GlossaryId"
+      - name: termId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    delete:
+      operationId: deleteGlossaryTerm
+      tags: [Glossaries]
+      summary: Delete a glossary term
+      description: >-
+        Requires `glossaries:write`. Native glossaries only. Deleting a concept's last term deletes
+        the concept too. Returns `404 glossary_term_not_found` when the glossary has no such term.
+      responses:
+        "204": { description: The term was deleted. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
         "503": { $ref: "#/components/responses/Unavailable" }
   /v1/glossaries/{glossaryId}/export:
     parameters:
@@ -3990,6 +4293,79 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+    post:
+      operationId: createTranslationMemoryEntry
+      tags: [Translation memories]
+      summary: Add or replace a translation memory entry
+      description: >-
+        Requires `translation-memories:write`. Native, active memories only (`409
+        external_tms_memory_immutable`, `409 memory_action_archived`). Adds the unit, or replaces
+        the target text and review status of the entry with the same source text (compared with
+        whitespace normalized), locales and `context`: `201` for a new entry, `200` for a
+        replaced one. The entry's provenance is `manual`. To add many entries, import a file
+        instead.
+      parameters:
+        - $ref: "#/components/parameters/MemoryId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [sourceLocale, targetLocale, sourceText, targetText]
+              properties:
+                sourceLocale: { type: string, minLength: 1, maxLength: 64 }
+                targetLocale: { type: string, minLength: 1, maxLength: 64, description: Must differ from `sourceLocale`. }
+                sourceText: { type: string, minLength: 1, maxLength: 100000 }
+                targetText: { type: string, minLength: 1, maxLength: 100000 }
+                context:
+                  type: string
+                  maxLength: 1000
+                  description: Tells apart entries with the same source text, like a TMX `x-context` prop.
+                reviewStatus:
+                  type: string
+                  enum: [approved, pending, rejected]
+                  default: approved
+      responses:
+        "200":
+          description: The replaced entry.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TranslationMemoryEntryResponse" }
+        "201":
+          description: The added entry.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TranslationMemoryEntryResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/translation-memories/{memoryId}/entries/{entryId}:
+    parameters:
+      - $ref: "#/components/parameters/MemoryId"
+      - name: entryId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    delete:
+      operationId: deleteTranslationMemoryEntry
+      tags: [Translation memories]
+      summary: Delete a translation memory entry
+      description: >-
+        Requires `translation-memories:write`. Native, active memories only. Returns `404
+        translation_memory_entry_not_found` when the memory has no such entry.
+      responses:
+        "204": { description: The entry was deleted. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
         "503": { $ref: "#/components/responses/Unavailable" }
   /v1/translation-memories/{memoryId}/export:
     parameters:
@@ -5239,6 +5615,76 @@ components:
           description: The first 20 keys counted in `tagMismatch`. Omitted when there are none.
           items: { type: string }
         qaMustFix: { type: integer, minimum: 0, description: Rows skipped because they fail a QA check the project requires fixing. Also counted in `skipped`. }
+    UploadedFileResponse:
+      type: object
+      required: [file]
+      properties:
+        file:
+          type: object
+          required: [id, sourceFileVersionId, filename, contentType, byteSize, sha256, destination]
+          properties:
+            id: { type: string }
+            sourceFileVersionId: { type: string }
+            filename: { type: string }
+            contentType: { type: string }
+            byteSize: { type: integer }
+            sha256: { type: string }
+            destination: { type: string, enum: [native] }
+    TranslationMemoryEntryResponse:
+      type: object
+      required: [entry]
+      properties:
+        entry: { $ref: "#/components/schemas/TranslationMemoryEntry" }
+    QARun:
+      type: object
+      required: [id, trigger, source, status, scoped, segmentCount, findingCount, errorCount, warningCount, errorCode, errorMessage, startedAt, completedAt, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        trigger: { type: string, enum: [manual, scheduled] }
+        source:
+          type: string
+          enum: [manual, scheduled, workflow, agent]
+          description: What started the scan.
+        status: { type: string, enum: [queued, running, succeeded, failed] }
+        scoped:
+          type: boolean
+          description: The scan covered part of the project, such as one job or file, rather than all of it.
+        segmentCount: { type: integer }
+        findingCount: { type: integer }
+        errorCount: { type: integer }
+        warningCount: { type: integer }
+        errorCode: { type: [string, "null"] }
+        errorMessage: { type: [string, "null"] }
+        startedAt: { type: [string, "null"], format: date-time }
+        completedAt: { type: [string, "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+    QAFinding:
+      type: object
+      required: [id, runId, stringId, key, sourcePath, locale, checkType, severity, category, status, message, relatedTokens, sourceText, targetText, outdated, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        runId: { type: string, format: uuid }
+        stringId: { type: [string, "null"], format: uuid, description: Null once the string is deleted. }
+        key: { type: string }
+        sourcePath: { type: [string, "null"] }
+        locale: { type: string }
+        checkType: { type: string, description: "The QA check, such as `placeholder_mismatch` or `length`." }
+        severity: { type: string, enum: [error, warning] }
+        category: { type: string }
+        status:
+          type: string
+          enum: [open, ignored, resolved]
+          description: Only open findings are live issues.
+        message: { type: string }
+        relatedTokens: { type: array, items: { type: string } }
+        sourceText: { type: string, description: The source text the scan checked. }
+        targetText: { type: string, description: The translation the scan checked. }
+        outdated:
+          type: boolean
+          description: >-
+            The string's source text or its translation has changed since the scan, or is gone, so
+            the finding waits for the next scan.
+        createdAt: { type: string, format: date-time }
     WebhookEventType:
       type: string
       enum: [job.created, job.status_changed, job.assignee_changed, job.due_date_changed, job.details_changed]

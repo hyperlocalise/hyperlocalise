@@ -34,6 +34,8 @@ type apiServer struct {
 	ingest sourceIngestQueue
 	// uploads bounds the upload routes that read whole bodies into memory.
 	uploads *uploadLimiter
+	// rateLimits is each token's request budget; nil turns it off.
+	rateLimits *rateLimiter
 }
 
 // handlerOption sets a dependency only some routes need.
@@ -137,12 +139,14 @@ func newHandlerWithOutbound(auth authenticator, store resourceStore, outbound ou
 	mux.HandleFunc("/v1/glossaries", s.glossaries)
 	mux.HandleFunc("/v1/glossaries/{glossaryId}", s.glossary)
 	mux.HandleFunc("/v1/glossaries/{glossaryId}/terms", s.glossaryTerms)
+	mux.HandleFunc("/v1/glossaries/{glossaryId}/terms/{termId}", s.glossaryTerm)
 	mux.HandleFunc("/v1/glossaries/{glossaryId}/export", s.glossaryExport)
 	mux.HandleFunc("/v1/glossaries/{glossaryId}/import", s.glossaryImport)
 	mux.HandleFunc("/v1/glossaries/{glossaryId}/import-reports/{reportId}", s.glossaryImportReport)
 	mux.HandleFunc("/v1/translation-memories", s.memories)
 	mux.HandleFunc("/v1/translation-memories/{memoryId}", s.memory)
 	mux.HandleFunc("/v1/translation-memories/{memoryId}/entries", s.memoryEntries)
+	mux.HandleFunc("/v1/translation-memories/{memoryId}/entries/{entryId}", s.memoryEntry)
 	mux.HandleFunc("/v1/translation-memories/{memoryId}/export", s.memoryExport)
 	mux.HandleFunc("/v1/translation-memories/{memoryId}/import", s.memoryImport)
 	mux.HandleFunc("/v1/jobs", s.jobs)
@@ -159,6 +163,10 @@ func newHandlerWithOutbound(auth authenticator, store resourceStore, outbound ou
 	mux.HandleFunc("/v1/projects/{projectId}/source-files", s.projectSourceFiles)
 	mux.HandleFunc("/v1/projects/{projectId}/source-files/{fileId}", s.projectSourceFile)
 	mux.HandleFunc("/v1/projects/{projectId}/content-sync", s.projectContentSyncRoute)
+	mux.HandleFunc("/v1/projects/{projectId}/qa/settings", s.projectQASettings)
+	mux.HandleFunc("/v1/projects/{projectId}/qa/runs", s.projectQARuns)
+	mux.HandleFunc("/v1/projects/{projectId}/qa/runs/{runId}", s.projectQARun)
+	mux.HandleFunc("/v1/projects/{projectId}/qa/findings", s.projectQAFindings)
 	mux.HandleFunc("/v1/string-metadata-keys", s.stringMetadataKeys)
 	mux.HandleFunc("/v1/files", s.fileUpload)
 	mux.HandleFunc("/v1/files/{fileId}/download", s.fileDownload)
@@ -361,6 +369,7 @@ func (s apiServer) authenticate(w http.ResponseWriter, r *http.Request, permissi
 		// Database and WorkOS outages keep this API's single retryable answer.
 		slog.Warn("authentication unavailable", "error", err)
 		writeError(w, http.StatusServiceUnavailable, "authentication_unavailable", "Authentication is temporarily unavailable")
+	case !s.rateLimits.admit(w, rateLimitKey(p)):
 	case permission != "" && !contains(p.Permissions, permission):
 		writeError(w, http.StatusForbidden, "forbidden", "Missing required permission: "+permission)
 	default:
