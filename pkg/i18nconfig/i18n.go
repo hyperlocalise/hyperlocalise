@@ -556,6 +556,9 @@ func ValidateLocaleMappingCode(code string) error {
 	if !localeMappingCodePattern.MatchString(code) {
 		return fmt.Errorf("invalid code %q: use letters, digits, '_', '+', '.' or '-'", code)
 	}
+	if code == "." || strings.Contains(code, "..") {
+		return fmt.Errorf("invalid code %q: must not be '.' or contain '..'", code)
+	}
 	return nil
 }
 

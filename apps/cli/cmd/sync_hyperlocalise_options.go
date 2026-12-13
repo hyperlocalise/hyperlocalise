@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/pathresolver"
+	config "github.com/hyperlocalise/hyperlocalise/pkg/i18nconfig"
 	"github.com/spf13/cobra"
 )
 
@@ -70,9 +71,16 @@ func (rt *hyperlocaliseSyncRuntime) localeMapping(ctx context.Context) (map[stri
 			return nil, fmt.Errorf("load project locale mapping: %w", err)
 		}
 		for locale, code := range projectMapping {
-			if strings.TrimSpace(code) != "" {
-				merged[locale] = strings.TrimSpace(code)
+			code = strings.TrimSpace(code)
+			if code == "" {
+				continue
 			}
+			// The server mapping names folders and files: reject codes such as ".." that
+			// would write outside the locale folder.
+			if err := config.ValidateLocaleMappingCode(code); err != nil {
+				return nil, fmt.Errorf("project locale mapping for %q: %w", locale, err)
+			}
+			merged[locale] = code
 		}
 	}
 	if rt.cfg != nil {

@@ -32,14 +32,15 @@ var (
 )
 
 // validLocaleCodeMapping reports whether mapping has at most 200 entries, each from a non-empty
-// project locale of at most 64 characters to an export code of 1 to 64 path-safe characters.
+// project locale of at most 64 characters to an export code of 1 to 64 path-safe characters
+// that is not "." and does not contain "..".
 func validLocaleCodeMapping(mapping map[string]string) bool {
 	if len(mapping) > maxLocaleCodeMappingEntries {
 		return false
 	}
 	for locale, code := range mapping {
 		if strings.TrimSpace(locale) != locale || locale == "" || len(locale) > maxLocaleCodeLength ||
-			!localeExportCodePattern.MatchString(code) {
+			!localeExportCodePattern.MatchString(code) || code == "." || strings.Contains(code, "..") {
 			return false
 		}
 	}

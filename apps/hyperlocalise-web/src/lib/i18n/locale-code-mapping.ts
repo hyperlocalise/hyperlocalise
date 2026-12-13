@@ -15,7 +15,8 @@ import { z } from "zod";
 /** Most locales a project's code mapping can hold. */
 export const MAX_LOCALE_CODE_MAPPING_ENTRIES = 200;
 
-const EXPORT_LOCALE_CODE_PATTERN = /^[A-Za-z0-9_+.-]{1,64}$/;
+/** Path-safe characters, never `.` alone and never `..`, so a code cannot climb out of a folder. */
+const EXPORT_LOCALE_CODE_PATTERN = /^(?!\.$)(?!.*\.\.)[A-Za-z0-9_+.-]{1,64}$/;
 
 /**
  * A project's export codes by project locale, such as `{ "pt-BR": "pt_BR" }`. Downloads,
