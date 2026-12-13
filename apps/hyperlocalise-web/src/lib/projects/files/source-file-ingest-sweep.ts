@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, asc, eq, gt, lt, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
 import { createLogger } from "@/lib/log";
@@ -22,10 +22,10 @@ import { enqueueSourceFileIngestAfterUpload } from "./source-file-ingest";
 const logger = createLogger("source-file-ingest-sweep");
 
 /**
- * An upload whose ingest has not started this long after it was stored lost its enqueue (the
- * upload answers before the enqueue settles, and a failed enqueue is only logged). Long enough
- * that a run still waiting in the queue is rarely enqueued twice; a second run finds the version
- * claimed and does nothing.
+ * An upload whose ingest has not started this long after it was stored (or, for a re-ingest,
+ * after it was put back to `pending`) lost its enqueue (the upload answers before the enqueue
+ * settles, and a failed enqueue is only logged). Long enough that a run still waiting in the
+ * queue is rarely enqueued twice; a second run finds the version claimed and does nothing.
  */
 export const STRANDED_SOURCE_INGEST_AFTER_MS = 10 * 60 * 1000;
 /** Older uploads are left alone: nobody is waiting on them, and a broken one stops retrying. */
@@ -36,7 +36,8 @@ const ENQUEUE_CONCURRENCY = 5;
  * Enqueues ingest again for the latest version of each file that is still `pending` after
  * `STRANDED_SOURCE_INGEST_AFTER_MS`. Repository syncs retry their own versions; this covers
  * uploads by hand and through the API, which nothing else retries. Older versions of a file are
- * skipped: ingest would only mark them superseded.
+ * skipped: ingest would only mark them superseded. A version put back to `pending` to be read
+ * again is enqueued as a re-ingest, so its upload automations do not run a second time.
  */
 export async function requeueStrandedSourceFileIngests(input: {
   limit: number;
@@ -45,6 +46,9 @@ export async function requeueStrandedSourceFileIngests(input: {
 }): Promise<{ stranded: number; requeued: number; failed: number }> {
   const now = input.now ?? new Date();
   const versions = schema.repositorySourceFileVersions;
+  const pendingSince = sql`coalesce(${versions.reingestRequestedAt}, ${versions.createdAt})`;
+  const strandedBefore = new Date(now.getTime() - STRANDED_SOURCE_INGEST_AFTER_MS).toISOString();
+  const windowStart = new Date(now.getTime() - STRANDED_SOURCE_INGEST_WINDOW_MS).toISOString();
   const stranded = await db
     .select({
       id: versions.id,
@@ -53,13 +57,14 @@ export async function requeueStrandedSourceFileIngests(input: {
       storedFileId: versions.storedFileId,
       sourcePath: versions.sourcePath,
       sourceHash: versions.sourceHash,
+      reingestRequestedAt: versions.reingestRequestedAt,
     })
     .from(versions)
     .where(
       and(
         eq(versions.ingestState, "pending"),
-        lt(versions.createdAt, new Date(now.getTime() - STRANDED_SOURCE_INGEST_AFTER_MS)),
-        gt(versions.createdAt, new Date(now.getTime() - STRANDED_SOURCE_INGEST_WINDOW_MS)),
+        sql`${pendingSince} < ${strandedBefore}::timestamptz`,
+        sql`${pendingSince} > ${windowStart}::timestamptz`,
         sql`not exists (
           select 1 from ${versions} newer
           where newer.repository_source_file_id = ${versions.repositorySourceFileId}
@@ -79,6 +84,7 @@ export async function requeueStrandedSourceFileIngests(input: {
         sourceFileVersionId: version.id,
         sourcePath: version.sourcePath,
         sourceHash: version.sourceHash,
+        ...(version.reingestRequestedAt ? { reingest: true } : {}),
         ...(input.queue ? { queue: input.queue } : {}),
       });
       return true;

@@ -216,6 +216,13 @@ export const repositorySourceFileVersions = pgTable(
     ingestedAt: timestamp("ingested_at", { withTimezone: true }),
     ingestWorkflowRunId: text("ingest_workflow_run_id"),
     /**
+     * When an already published version was put back to `pending` to be read again (new
+     * segmentation settings, legacy Office keys). Null for a version that never published. The
+     * stranded-ingest sweep measures its grace from here and enqueues such a version as a
+     * re-ingest, so its upload automations do not run a second time.
+     */
+    reingestRequestedAt: timestamp("reingest_requested_at", { withTimezone: true }),
+    /**
      * When a batch-mode Source upload trigger was told about this version, with the others of its
      * `workflowRunId`. Null until then, so a sweep can find batches still waiting.
      */

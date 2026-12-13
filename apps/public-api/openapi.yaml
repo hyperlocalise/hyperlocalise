@@ -1726,8 +1726,9 @@ paths:
         branch. The file keeps its id, versions, strings, translations, history and comments, so
         later uploads go to the new path. Uploading the file at a new path instead starts it over
         with no translations. The new path must keep the file's format (`400
-        source_path_format_mismatch`) and be free on the branch (`409 source_path_taken`). A
-        protected branch returns `409 protected_branch`.
+        source_path_format_mismatch`) and be free on the branch (`409 source_path_taken`). A file a
+        content sync keeps in step with a connected app returns `409
+        source_file_connector_synced`. A protected branch returns `409 protected_branch`.
       requestBody:
         required: true
         content:

@@ -11,13 +11,34 @@ import (
 )
 
 var (
-	errSourcePathTaken          = errors.New("source path taken")
-	errSourcePathFormatMismatch = errors.New("source path format mismatch")
+	errSourcePathTaken           = errors.New("source path taken")
+	errSourcePathFormatMismatch  = errors.New("source path format mismatch")
+	errSourceFileConnectorSynced = errors.New("source file connector synced")
 )
+
+// sourceFileConnectorSyncedSQL says whether a content sync maps a project path. Content syncs
+// map an item in the connected app to a path, rebuild that path on every import and read
+// translations back from it on every push, so a file they map cannot move: the next import would
+// start an empty file at the old path and pushes would read that one. The web app's
+// moveRepositorySourceFile checks the same tables. $1 organization, $2 project, $3 path.
+const sourceFileConnectorSyncedSQL = `SELECT EXISTS (
+	SELECT 1 FROM google_drive_file_sync_states WHERE organization_id = $1 AND project_id = $2 AND source_path = $3
+	UNION ALL SELECT 1 FROM mailchimp_content_sync_states WHERE organization_id = $1 AND project_id = $2 AND source_path = $3
+	UNION ALL SELECT 1 FROM hubspot_content_sync_states WHERE organization_id = $1 AND project_id = $2 AND source_path = $3
+	UNION ALL SELECT 1 FROM braze_template_sync_states WHERE organization_id = $1 AND project_id = $2 AND source_path = $3
+	UNION ALL SELECT 1 FROM braze_campaign_sync_states WHERE organization_id = $1 AND project_id = $2 AND source_path = $3
+	UNION ALL SELECT 1 FROM intercom_article_sync_states WHERE organization_id = $1 AND project_id = $2 AND source_path = $3
+	UNION ALL SELECT 1 FROM iterable_template_sync_states WHERE organization_id = $1 AND project_id = $2 AND source_path = $3
+	UNION ALL SELECT 1 FROM loops_email_sync_states WHERE organization_id = $1 AND project_id = $2 AND source_path = $3
+	UNION ALL SELECT 1 FROM sanity_document_sync_states WHERE organization_id = $1 AND project_id = $2 AND source_path = $3
+	UNION ALL SELECT 1 FROM storyblok_story_sync_states m JOIN workspace_automations a ON a.id = m.automation_id
+		WHERE m.organization_id = $1 AND a.project_id = $2 AND m.source_path = $3
+)`
 
 // moveSourceFile gives a tracked source file a new path on its branch. The file keeps its id,
 // versions, strings, translations, comments and variants; only the path they are found at
-// changes. The web app's moveRepositorySourceFile does the same.
+// changes. A file a content sync keeps in step with a connected app is refused. The web app's
+// moveRepositorySourceFile does the same.
 func (s *postgresStore) moveSourceFile(ctx context.Context, actor principal, projectID, fileID, sourcePath string) (projectSourceFile, error) {
 	// Compare the uuid column directly so Postgres uses the primary key index.
 	if _, err := uuid.Parse(fileID); err != nil {
@@ -42,6 +63,13 @@ func (s *postgresStore) moveSourceFile(ctx context.Context, actor principal, pro
 		if currentFormat, _ := fileJobFormatOf(currentPath); currentPath != sourcePath {
 			if format, ok := fileJobFormatOf(sourcePath); !ok || format != currentFormat {
 				return errSourcePathFormatMismatch
+			}
+			var synced bool
+			if err := tx.QueryRow(ctx, sourceFileConnectorSyncedSQL, actor.OrganizationID, scope.ID, currentPath).Scan(&synced); err != nil {
+				return fmt.Errorf("check content sync mapping: %w", err)
+			}
+			if synced {
+				return errSourceFileConnectorSynced
 			}
 			if err := moveSourceFileRows(ctx, tx, actor.OrganizationID, scope.ID, fileID, branch, currentPath, sourcePath); err != nil {
 				return err

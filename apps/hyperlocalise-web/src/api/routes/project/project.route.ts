@@ -4948,6 +4948,12 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
                 result.error.code,
                 "The new path must keep the file's format.",
               );
+            case "source_file_connector_synced":
+              return conflictResponse(
+                c,
+                result.error.code,
+                "This file is kept in sync with a connected app, so it can't be renamed or moved here.",
+              );
             default:
               return assertNever(result.error);
           }

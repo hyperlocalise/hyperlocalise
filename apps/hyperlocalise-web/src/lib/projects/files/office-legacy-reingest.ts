@@ -81,12 +81,19 @@ type ReingestCandidate = {
   sourcePath: string;
   sourceHash: string | null;
   ingestedAt: Date | null;
+  reingestRequestedAt: Date | null;
 };
 
 async function requeueCandidate(candidate: ReingestCandidate, queue?: SourceFileIngestQueue) {
   const [claimed] = await db
     .update(versions)
-    .set({ ingestState: "pending", ingestError: null, ingestWorkflowRunId: null, ingestedAt: null })
+    .set({
+      ingestState: "pending",
+      ingestError: null,
+      ingestWorkflowRunId: null,
+      ingestedAt: null,
+      reingestRequestedAt: new Date(),
+    })
     .where(
       and(
         eq(versions.id, candidate.id),
@@ -115,7 +122,11 @@ async function requeueCandidate(candidate: ReingestCandidate, queue?: SourceFile
     // Only `ingested` rows are claimable, so an unowned `pending` row would never be retried.
     await db
       .update(versions)
-      .set({ ingestState: "ingested", ingestedAt: candidate.ingestedAt })
+      .set({
+        ingestState: "ingested",
+        ingestedAt: candidate.ingestedAt,
+        reingestRequestedAt: candidate.reingestRequestedAt,
+      })
       .where(
         and(
           eq(versions.id, candidate.id),
@@ -136,6 +147,7 @@ const candidateColumns = {
   sourcePath: versions.sourcePath,
   sourceHash: versions.sourceHash,
   ingestedAt: versions.ingestedAt,
+  reingestRequestedAt: versions.reingestRequestedAt,
 };
 
 /**
