@@ -105,3 +105,46 @@ func TestEditorCatTmBestMatchesInvalid(t *testing.T) {
 		require.Equal(t, http.StatusBadRequest, rec.Code, name)
 	}
 }
+
+// A close but older match is still found when many newer entries share only a common word: the
+// candidates are ranked by the words they share before they are cut to the limit.
+func TestEditorCatTmMatchesRankCandidatesBeforeLimit(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	memoryID := scope.MustMemory(t, "", "Product TM")
+	mustAttachMemory(t, scope, scope.ProjectID, memoryID)
+	mustMemoryEntry(t, scope, memoryID, "en", "fr", "Save the file to the folder.", "Enregistrez le fichier dans le dossier.")
+	_, err := scope.Pool.Exec(t.Context(), `update memory_entries set updated_at = now() - interval '1 year' where memory_id=$1`, memoryID)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(t.Context(), `
+        insert into memory_entries (
+            memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text,
+            match_score, provenance, created_by_user_id
+        )
+        select $1, 'en', 'fr', 'Open the item ' || n, 'Open the item ' || n, 'Ouvrir ' || n, 100, 'manual', $2
+        from generate_series(1, $3::int) as n`,
+		memoryID, scope.UserID, editorCatMemoryCandidateLimit+50)
+	require.NoError(t, err)
+
+	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/tm-best-matches"), `{
+		"sourceLocale":"en","targetLocale":"fr",
+		"segments":[{"externalStringId":"save","sourceText":"Save the file to the folder"}]}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var best struct {
+		Matches []editorCatTmBestMatch `json:"matches"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &best))
+	require.Len(t, best.Matches, 1)
+	require.GreaterOrEqual(t, best.Matches[0].MatchPercent, 95)
+
+	rec = editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/concordance"),
+		`{"sourceLocale":"en","targetLocale":"fr","sourceText":"Save the file to the folder"}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var concordance struct {
+		Concordance struct {
+			TranslationMemoryMatches []editorCatMemoryMatch `json:"translationMemoryMatches"`
+		} `json:"concordance"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &concordance))
+	require.NotEmpty(t, concordance.Concordance.TranslationMemoryMatches)
+	require.Equal(t, "Save the file to the folder.", concordance.Concordance.TranslationMemoryMatches[0].SourceText)
+}

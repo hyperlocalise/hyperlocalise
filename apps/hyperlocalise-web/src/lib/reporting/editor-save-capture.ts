@@ -436,8 +436,8 @@ async function recordSaves(
   // A save made while a task for people covers the string is that task's work, at the step
   // `personTaskForSave` says; otherwise it belongs to the task that produced the translation.
   // The tasks are read once per file, language and step, and each save is matched by its own time.
-  // Proofread tasks made of chosen strings, read once for the whole batch and merged with the
-  // file's tasks for each save.
+  // Tasks for people made of chosen strings, read once for the whole batch and merged with the
+  // file's tasks for each save. A string in no file is covered by those alone.
   const keyTasks = await keyTaskSpansForStrings(organizationId, keyIds);
   const personTasks = new Map<string, Promise<PersonTaskSpan[]>>();
   const tasksFor = async (lookup: PersonTaskLookup) => {
@@ -445,7 +445,7 @@ async function recordSaves(
     const lookupKey = `${byFile.projectId}:${byFile.repositorySourceFileId}:${byFile.targetLocale}:${byFile.step}`;
     let tasks = personTasks.get(lookupKey);
     if (!tasks) {
-      tasks = personTasksForString(byFile);
+      tasks = byFile.repositorySourceFileId ? personTasksForString(byFile) : Promise.resolve([]);
       personTasks.set(lookupKey, tasks);
     }
     return withKeyTasks(
@@ -458,21 +458,19 @@ async function recordSaves(
     segment: SavedSegment,
     repositorySourceFileId: string | null,
   ): Promise<PersonTaskSave | undefined> =>
-    repositorySourceFileId
-      ? personTaskForSave(
-          {
-            organizationId,
-            projectId: segment.projectId,
-            repositorySourceFileId,
-            translationKeyId: segment.translationKeyId,
-            targetLocale: segment.targetLocale,
-            step: segment.step,
-            savedAt: segment.occurredAt,
-            byPerson: !segment.automated,
-          },
-          tasksFor,
-        )
-      : Promise.resolve(undefined);
+    personTaskForSave(
+      {
+        organizationId,
+        projectId: segment.projectId,
+        repositorySourceFileId,
+        translationKeyId: segment.translationKeyId,
+        targetLocale: segment.targetLocale,
+        step: segment.step,
+        savedAt: segment.occurredAt,
+        byPerson: !segment.automated,
+      },
+      tasksFor,
+    );
   // Group by job, language and step so one analysis call covers every occurrence saved together.
   type Save = { segment: SavedSegment; sourceJobId: string | undefined; step: ReportStep };
   const groups = new Map<string, Save[]>();

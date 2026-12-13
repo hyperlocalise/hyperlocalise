@@ -38,7 +38,8 @@ func marshalTargetFromSource(sourcePath string, source []byte, values map[string
 		// spells with dots stays flat, and a Lottie animation is written as Lottie.
 		return MarshalJSONTarget(sourcePath, source, values, nil)
 	case ".yaml", ".yml":
-		return MarshalYAML(source, values)
+		// A Rails file's top-level locale key becomes the target locale.
+		return MarshalYAMLForLocale(source, values, sourceLocale, targetLocale)
 	case ".arb":
 		return marshalARBTargetFromSource(sourcePath, source, values, targetLocale)
 	case ".xlf", ".xlif", ".xliff":
@@ -63,10 +64,11 @@ func marshalTargetFromSource(sourcePath string, source []byte, values map[string
 		// An empty source locale makes the writer use the file's sourceLanguage.
 		return MarshalXCStrings(source, source, values, "", targetLocale)
 	case ".csv":
-		// The same column ingest read the source text from, whatever the headers name.
-		return MarshalCSV(source, values, CSVParser{})
+		// The target locale's column of a multi-language file; otherwise the same column
+		// ingest read the source text from, whatever the headers name.
+		return MarshalCSVForLocale(source, values, targetLocale, 0)
 	case ".tsv":
-		return MarshalCSV(source, values, CSVParser{Delimiter: '\t'})
+		return MarshalCSVForLocale(source, values, targetLocale, '\t')
 	case ".toml":
 		return MarshalTOML(source, values)
 	case ".ini":

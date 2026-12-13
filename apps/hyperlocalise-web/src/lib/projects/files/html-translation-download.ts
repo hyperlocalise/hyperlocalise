@@ -14,6 +14,7 @@ import {
   getLatestRepositorySourceFileVersion,
   getStoredFileContent,
 } from "@/lib/file-storage/records";
+import { setHtmlDocumentLanguage } from "@/lib/projects/files/html-document-language";
 import { applyHtmlIngestTranslations } from "@/lib/projects/files/html-ingest-entries";
 import { loadProjectTranslationsAsPrefilledEntries } from "@/lib/projects/translations/project-translation-service";
 import { err, fromThrowableAsync, isErr, ok, type Result } from "@/lib/primitives/result/results";
@@ -109,7 +110,11 @@ export async function loadProjectHtmlTranslationDownload(input: {
           Object.entries(translations.prefilled).filter(([key]) => !input.omitKeys!.has(key)),
         )
       : translations.prefilled;
-    const content = applyHtmlIngestTranslations(template, prefilled);
+    // The page says it is in the target language, and reads right to left for one that does.
+    const content = setHtmlDocumentLanguage(
+      applyHtmlIngestTranslations(template, prefilled),
+      input.targetLocale,
+    );
     return ok({
       content: Buffer.from(content, "utf-8"),
       contentType: HTML_CONTENT_TYPE,

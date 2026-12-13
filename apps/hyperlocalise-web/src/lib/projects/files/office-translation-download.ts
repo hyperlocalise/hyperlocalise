@@ -117,7 +117,9 @@ async function applyOfficeTranslations(input: {
         : ok({ content: content.value, contentType: XLSX_CONTENT_TYPE, extension: ".xlsx" });
     }
     case "docx": {
-      const content = await applyDocxTranslations(input.template, input.values);
+      const content = await applyDocxTranslations(input.template, input.values, {
+        targetLocale: input.targetLocale,
+      });
       return isErr(content)
         ? content
         : ok({
@@ -127,7 +129,9 @@ async function applyOfficeTranslations(input: {
           });
     }
     case "pptx": {
-      const content = await applyPptxTranslations(input.template, input.values);
+      const content = await applyPptxTranslations(input.template, input.values, {
+        targetLocale: input.targetLocale,
+      });
       return isErr(content)
         ? content
         : ok({
