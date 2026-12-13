@@ -267,6 +267,18 @@ func TestSettingsWebhookEndpointLifecycle(t *testing.T) {
 	require.Equal(t, "whsec_stub2", rotated["secret"])
 	require.NotNil(t, rotated["previousSecretExpiresAt"], "the old secret keeps signing for the default grace period")
 
+	// An empty body sent with Content-Type: application/json still uses the default grace period.
+	emptyReq := httptest.NewRequest(http.MethodPost, path+"/"+id+"/rotate-secret", strings.NewReader(""))
+	emptyReq.Header.Set("Content-Type", "application/json")
+	emptyReq.ContentLength = -1
+	emptyReq.AddCookie(&http.Cookie{Name: workOSSessionCookieName, Value: "session"})
+	emptyMux := http.NewServeMux()
+	api.register(emptyMux, stubSessionVerifier{claims: AuthClaims{UserID: scope.WorkOSUserID}})
+	rec = httptest.NewRecorder()
+	emptyMux.ServeHTTP(rec, emptyReq)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.NotNil(t, settingsBody(t, rec)["previousSecretExpiresAt"])
+
 	rec = settingsRequest(api, scope, http.MethodPost, path+"/"+id+"/rotate-secret", map[string]any{"gracePeriodSeconds": 0})
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	require.Nil(t, settingsBody(t, rec)["previousSecretExpiresAt"])
@@ -333,7 +345,7 @@ func TestSettingsWebhookEndpointLifecycle(t *testing.T) {
 	}
 	require.Equal(t, []string{
 		"webhook_endpoint_created", "webhook_endpoint_updated", "webhook_endpoint_secret_rotated",
-		"webhook_endpoint_secret_rotated", "webhook_endpoint_updated", "webhook_endpoint_deleted",
+		"webhook_endpoint_secret_rotated", "webhook_endpoint_secret_rotated", "webhook_endpoint_updated", "webhook_endpoint_deleted",
 	}, types)
 	require.Equal(t, []string{"description", "enabled"}, publisher.recorded()[1].Payload["changedFields"])
 }

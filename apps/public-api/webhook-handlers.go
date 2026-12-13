@@ -1,7 +1,9 @@
 package main
 
 import (
+	"bytes"
 	"errors"
+	"io"
 	"net/http"
 	"strings"
 	"time"
@@ -162,9 +164,23 @@ func (s apiServer) rotateWebhookSecret(w http.ResponseWriter, r *http.Request) {
 // parseWebhookRotateBody reads the optional grace period. No body keeps the old secret signing
 // for webhookendpoint.DefaultSecretGracePeriod.
 func parseWebhookRotateBody(w http.ResponseWriter, r *http.Request) (time.Duration, bool) {
-	if r.ContentLength == 0 && r.Header.Get("Content-Type") == "" {
+	// The body is optional. An empty or blank one keeps the default grace period whatever the
+	// headers say, so clients that always send Content-Type: application/json, or that send an
+	// empty chunked body, still rotate.
+	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxRequestBodyBytes))
+	if err != nil {
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			writeError(w, http.StatusRequestEntityTooLarge, "body_too_large", "Request body is too large")
+			return 0, false
+		}
+		writeError(w, http.StatusBadRequest, "invalid_body", "Request body must be a valid JSON object")
+		return 0, false
+	}
+	if len(bytes.TrimSpace(raw)) == 0 {
 		return webhookendpoint.DefaultSecretGracePeriod, true
 	}
+	r.Body = io.NopCloser(bytes.NewReader(raw))
 	var body struct {
 		GracePeriodSeconds *int64 `json:"gracePeriodSeconds"`
 	}
