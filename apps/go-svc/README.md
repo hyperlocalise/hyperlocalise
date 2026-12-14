@@ -807,6 +807,10 @@ after 1 day. An upload can be claimed for 2 hours, so the rule does not remove o
 use. This repository does not create the rule: add it in S3 or R2 before the bucket takes
 uploads.
 
+Public web chat visitors are not signed in, so the web app checks them and starts their uploads
+through `POST /internal/uploads` (service token, `web_chat_image` only). The `uploadId` names the
+visitor, and `POST /internal/uploads/claim` must name the same one.
+
 The default controls new uploads through `PUT /v1/storage/object`. Reads, deletes,
 and signed requests use the recorded `locationId`. Bundle publishers select their
 location explicitly. Do not repoint an existing location ID at another bucket;

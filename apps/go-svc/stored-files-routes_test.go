@@ -46,7 +46,7 @@ func callStoredFileRoute(mux *http.ServeMux, path, body, contentType string, wit
 
 func TestStoredFileRoutesRequireTheServiceToken(t *testing.T) {
 	mux, pool, _ := newStoredFileRouteTest(t)
-	for _, path := range []string{"/internal/stored-files/read", "/internal/stored-files/delete", "/internal/stored-files/download-url", "/internal/stored-files"} {
+	for _, path := range []string{"/internal/stored-files/read", "/internal/stored-files/delete", "/internal/stored-files/download-url", "/internal/stored-files", "/internal/uploads", "/internal/uploads/claim"} {
 		rec := callStoredFileRoute(mux, path, `{}`, "", false)
 		require.Equal(t, http.StatusUnauthorized, rec.Code, path)
 	}

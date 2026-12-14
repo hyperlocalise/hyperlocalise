@@ -108,6 +108,7 @@ func TestStartUploadHandler(t *testing.T) {
 		{"too large", developer, `{"purpose":"project_source","filename":"a","byteSize":26214401,"projectId":"p"}`, 413, "file_upload_too_large"},
 		{"project required", developer, `{"purpose":"translation_import","filename":"a","byteSize":1}`, 400, "invalid_upload_payload"},
 		{"filename required", developer, `{"purpose":"conversation_attachment","filename":" ","byteSize":1}`, 400, "invalid_upload_payload"},
+		{"members cannot start a visitor upload", developer, `{"purpose":"web_chat_image","filename":"a.png","contentType":"image/png","byteSize":1}`, 403, "forbidden"},
 		{"editor images only", developer, `{"purpose":"editor_image","filename":"a.svg","contentType":"image/svg+xml","byteSize":1}`, 400, "unsupported_upload_type"},
 	}
 	for _, tc := range cases {
@@ -230,4 +231,61 @@ func TestClaimUploadForServerRoute(t *testing.T) {
 	rec = callStoredFileRoute(mux, "/internal/uploads/claim", body, "", true)
 	require.Equal(t, http.StatusBadRequest, rec.Code)
 	require.Contains(t, rec.Body.String(), "upload_not_found")
+}
+
+func TestVisitorUploadRoutes(t *testing.T) {
+	start := func(contentType, size string) string {
+		return `{"organizationId":"org_1","visitor":"web-chat:a:v1","purpose":"web_chat_image","filename":"a.png","contentType":"` + contentType + `","byteSize":` + size + `}`
+	}
+	claim := func(uploadID, who string) string {
+		return `{"uploadId":"` + uploadID + `","organizationId":"org_1",` + who + `,"purpose":"web_chat_image","role":"asset","sourceKind":"chat_upload"}`
+	}
+
+	t.Run("only the visitor it was signed for can claim it, and the file has no uploader", func(t *testing.T) {
+		mux, pool, service := newStoredFileRouteTest(t, dbStep{op: opExec, tag: pgconn.NewCommandTag("INSERT 0 1")})
+		rec := callStoredFileRoute(mux, "/internal/uploads", start("image/png", "4"), "", true)
+		require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+		var started uploadStartResponse
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &started))
+		token, err := verifyUploadToken(started.UploadID, time.Now())
+		require.NoError(t, err)
+		require.Empty(t, token.UserID)
+		require.NotContains(t, token.VisitorHash, "v1")
+		s3, err := service.objects.Resolve("primary")
+		require.NoError(t, err)
+		putStoredFileTestObject(t, s3, token.Key, "abcd")
+
+		for _, who := range []string{`"visitor":"web-chat:a:v2"`, `"userId":"user_1"`, `"userId":""`} {
+			rec = callStoredFileRoute(mux, "/internal/uploads/claim", claim(started.UploadID, who), "", true)
+			require.Equal(t, http.StatusBadRequest, rec.Code, who)
+			require.Contains(t, rec.Body.String(), "invalid_upload")
+		}
+
+		claimed, err := service.claimUpload(t.Context(), started.UploadID, uploadExpectation{
+			OrganizationID: "org_1", Visitor: "web-chat:a:v1", Purpose: uploadPurposeWebChatImage,
+		})
+		require.NoError(t, err)
+		record, err := service.storeClaimedUpload(t.Context(), claimed, storedFileCreateInput{Role: "asset", SourceKind: "chat_upload"})
+		require.NoError(t, err)
+		require.Nil(t, record.CreatedByUserID)
+		require.Nil(t, record.ProjectID)
+		require.NoError(t, pool.failed)
+	})
+
+	t.Run("refuses files the chat does not take", func(t *testing.T) {
+		mux, _, _ := newStoredFileRouteTest(t)
+		for _, tc := range []struct {
+			body   string
+			status int
+		}{
+			{start("image/svg+xml", "4"), http.StatusBadRequest},
+			{start("image/png", "0"), http.StatusBadRequest},
+			{start("image/png", "10485761"), http.StatusRequestEntityTooLarge},
+			{strings.Replace(start("image/png", "4"), "web_chat_image", "project_source", 1), http.StatusBadRequest},
+			{strings.Replace(start("image/png", "4"), "web-chat:a:v1", " ", 1), http.StatusBadRequest},
+		} {
+			rec := callStoredFileRoute(mux, "/internal/uploads", tc.body, "", true)
+			require.Equal(t, tc.status, rec.Code, tc.body)
+		}
+	})
 }

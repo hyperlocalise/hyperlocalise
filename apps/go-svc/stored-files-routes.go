@@ -72,15 +72,67 @@ func registerStoredFileRoutes(mux *http.ServeMux, h *handler) {
 	internal("POST /internal/stored-files/delete", h.deleteStoredFile)
 	internal("POST /internal/stored-files/download-url", h.storedFileDownloadURL)
 	internal("POST /internal/stored-files", h.createStoredFile)
+	internal("POST /internal/uploads", h.startVisitorUpload)
 	internal("POST /internal/uploads/claim", h.claimUploadForServer)
 }
 
-// uploadClaimRequest is a web server route claiming an upload a signed-in person made, for a
-// feature that still runs in the web app.
+// visitorUploadStartRequest is the web app starting an upload for a web chat visitor it has
+// checked. Visitor is the web app's own name for them; the claim must repeat it.
+type visitorUploadStartRequest struct {
+	OrganizationID string `json:"organizationId"`
+	Visitor        string `json:"visitor"`
+	Purpose        string `json:"purpose"`
+	Filename       string `json:"filename"`
+	ContentType    string `json:"contentType"`
+	ByteSize       int64  `json:"byteSize"`
+}
+
+func (h *handler) startVisitorUpload(w http.ResponseWriter, r *http.Request) {
+	var req visitorUploadStartRequest
+	if !decodeProviderRequest(w, r, &req) {
+		return
+	}
+	organizationID := strings.TrimSpace(req.OrganizationID)
+	visitorHash := uploadVisitorHash(req.Visitor)
+	if organizationID == "" || visitorHash == "" {
+		writeBadRequest(w, r, "organizationId and visitor are required")
+		return
+	}
+	if req.Purpose != uploadPurposeWebChatImage {
+		writeBadRequest(w, r, "unknown visitor upload purpose")
+		return
+	}
+	if h.storedFiles.objects == nil {
+		writeStoredFileError(w, r, errStoredFileStorageUnavailable)
+		return
+	}
+	filename, contentType, err := checkUploadFile(uploadPurposeRules[req.Purpose], req.Filename, req.ContentType, req.ByteSize)
+	if err != nil {
+		writeUploadClaimError(w, r, err)
+		return
+	}
+	started, err := h.storedFiles.signUpload(r.Context(), uploadToken{
+		OrganizationID: organizationID,
+		VisitorHash:    visitorHash,
+		Purpose:        req.Purpose,
+		Size:           req.ByteSize,
+		ContentType:    contentType,
+		Filename:       filename,
+	})
+	if err != nil {
+		writeUploadClaimError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, started)
+}
+
+// uploadClaimRequest is a web server route claiming an upload, for a feature that still runs in
+// the web app. It names the signed-in person or the visitor who made the upload.
 type uploadClaimRequest struct {
 	UploadID            string         `json:"uploadId"`
 	OrganizationID      string         `json:"organizationId"`
-	UserID              string         `json:"userId"`
+	UserID              string         `json:"userId,omitempty"`
+	Visitor             string         `json:"visitor,omitempty"`
 	Purpose             string         `json:"purpose"`
 	ProjectID           *string        `json:"projectId,omitempty"`
 	Role                string         `json:"role"`
@@ -102,6 +154,7 @@ func (h *handler) claimUploadForServer(w http.ResponseWriter, r *http.Request) {
 	upload, err := h.storedFiles.claimUpload(r.Context(), req.UploadID, uploadExpectation{
 		OrganizationID: strings.TrimSpace(req.OrganizationID),
 		UserID:         strings.TrimSpace(req.UserID),
+		Visitor:        req.Visitor,
 		Purpose:        strings.TrimSpace(req.Purpose),
 		ProjectID:      projectID,
 	})

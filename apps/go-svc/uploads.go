@@ -5,6 +5,7 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -46,6 +47,9 @@ const (
 	uploadPurposeConversation      = "conversation_attachment"
 	uploadPurposeEditorImage       = "editor_image"
 	uploadPurposeAutomationFile    = "automation_file"
+	// uploadPurposeWebChatImage is an image from a public web chat visitor, who is not signed
+	// in. The web app checks the visitor and starts the upload for them.
+	uploadPurposeWebChatImage = "web_chat_image"
 )
 
 var (
@@ -78,6 +82,11 @@ var uploadPurposeRules = map[string]uploadPurposeRule{
 		allow: func(a projectActor) bool { return !a.isVendor() },
 	},
 	uploadPurposeAutomationFile: {maxBytes: 25 << 20, allow: func(a projectActor) bool { return !a.isVendor() }},
+	uploadPurposeWebChatImage: {
+		maxBytes: 10 << 20, contentTypes: []string{"image/png", "image/jpeg", "image/jpg", "image/webp", "image/gif"},
+		// Only POST /internal/uploads starts these.
+		allow: func(projectActor) bool { return false },
+	},
 }
 
 func canWriteBackTranslation(a projectActor) bool {
@@ -90,14 +99,16 @@ type uploadToken struct {
 	Nonce          string `json:"n"`
 	OrganizationID string `json:"o"`
 	UserID         string `json:"u"`
-	Purpose        string `json:"p"`
-	ProjectID      string `json:"pr,omitempty"`
-	LocationID     string `json:"l"`
-	Key            string `json:"k"`
-	Size           int64  `json:"s"`
-	ContentType    string `json:"ct"`
-	Filename       string `json:"f"`
-	ExpiresAt      int64  `json:"e"`
+	// VisitorHash stands in for UserID when the upload is a visitor's.
+	VisitorHash string `json:"vh,omitempty"`
+	Purpose     string `json:"p"`
+	ProjectID   string `json:"pr,omitempty"`
+	LocationID  string `json:"l"`
+	Key         string `json:"k"`
+	Size        int64  `json:"s"`
+	ContentType string `json:"ct"`
+	Filename    string `json:"f"`
+	ExpiresAt   int64  `json:"e"`
 }
 
 type uploadStartRequest struct {
@@ -117,8 +128,10 @@ type uploadStartResponse struct {
 type uploadExpectation struct {
 	OrganizationID string
 	UserID         string
-	Purpose        string
-	ProjectID      string
+	// Visitor is set instead of UserID for a visitor's upload.
+	Visitor   string
+	Purpose   string
+	ProjectID string
 }
 
 // claimedUpload is a staged upload that has been checked and may be stored.
@@ -146,23 +159,9 @@ func (api *projectAPI) startUploadHandler(r *http.Request, actor projectActor) (
 	if !rule.allow(actor) {
 		return nil, 0, projectForbidden()
 	}
-	filename := uploadFilename(req.Filename)
-	if filename == "" {
-		return nil, 0, projectFailure(http.StatusBadRequest, "invalid_upload_payload", "A filename is required")
-	}
-	// A size of 0 cannot be signed, so its URL would accept a file of any size.
-	if req.ByteSize < 1 {
-		return nil, 0, projectFailure(http.StatusBadRequest, "invalid_upload_payload", "The file is empty")
-	}
-	if req.ByteSize > rule.maxBytes {
-		return nil, 0, projectFailure(http.StatusRequestEntityTooLarge, "file_upload_too_large", "File upload is too large")
-	}
-	contentType := strings.TrimSpace(req.ContentType)
-	if contentType == "" {
-		contentType = "application/octet-stream"
-	}
-	if len(rule.contentTypes) > 0 && !containsFold(rule.contentTypes, contentType) {
-		return nil, 0, projectFailure(http.StatusBadRequest, "unsupported_upload_type", "This file type is not supported here")
+	filename, contentType, err := checkUploadFile(rule, req.Filename, req.ContentType, req.ByteSize)
+	if err != nil {
+		return nil, 0, err
 	}
 	projectID := ""
 	if req.ProjectID != nil {
@@ -177,37 +176,80 @@ func (api *projectAPI) startUploadHandler(r *http.Request, actor projectActor) (
 		}
 	}
 
-	location := api.storedFiles.objects.DefaultLocationID()
-	signer, err := api.storedFiles.objects.Presigner(location)
-	if err != nil {
-		return nil, 0, projectFailure(http.StatusServiceUnavailable, "object_storage_signing_unavailable", "Object storage signing is unavailable")
-	}
-	nonce := uuid.NewString()
-	token := uploadToken{
-		Version:        uploadTokenVersion,
-		Nonce:          nonce,
+	started, err := api.storedFiles.signUpload(r.Context(), uploadToken{
 		OrganizationID: actor.organizationID,
 		UserID:         actor.userID,
 		Purpose:        req.Purpose,
 		ProjectID:      projectID,
-		LocationID:     location,
-		Key:            stagedUploadKey(actor.organizationID, nonce, filename),
 		Size:           req.ByteSize,
 		ContentType:    contentType,
 		Filename:       filename,
-		ExpiresAt:      time.Now().Add(uploadClaimTTL).Unix(),
+	})
+	if err != nil {
+		return nil, 0, err
 	}
+	return started, http.StatusCreated, nil
+}
+
+// checkUploadFile checks a file against its purpose's rule and returns the filename and content
+// type to sign.
+func checkUploadFile(rule uploadPurposeRule, rawFilename, rawContentType string, size int64) (string, string, error) {
+	filename := uploadFilename(rawFilename)
+	if filename == "" {
+		return "", "", projectFailure(http.StatusBadRequest, "invalid_upload_payload", "A filename is required")
+	}
+	// A size of 0 cannot be signed, so its URL would accept a file of any size.
+	if size < 1 {
+		return "", "", projectFailure(http.StatusBadRequest, "invalid_upload_payload", "The file is empty")
+	}
+	if size > rule.maxBytes {
+		return "", "", projectFailure(http.StatusRequestEntityTooLarge, "file_upload_too_large", "File upload is too large")
+	}
+	contentType := strings.TrimSpace(rawContentType)
+	if contentType == "" {
+		contentType = "application/octet-stream"
+	}
+	if len(rule.contentTypes) > 0 && !containsFold(rule.contentTypes, contentType) {
+		return "", "", projectFailure(http.StatusBadRequest, "unsupported_upload_type", "This file type is not supported here")
+	}
+	return filename, contentType, nil
+}
+
+// signUpload signs a PUT to the default location and the uploadId that claims it. The caller has
+// checked the upload and sets who it is for and what it is.
+func (s *storedFileService) signUpload(ctx context.Context, token uploadToken) (uploadStartResponse, error) {
+	location := s.objects.DefaultLocationID()
+	signer, err := s.objects.Presigner(location)
+	if err != nil {
+		return uploadStartResponse{}, projectFailure(http.StatusServiceUnavailable, "object_storage_signing_unavailable", "Object storage signing is unavailable")
+	}
+	token.Version = uploadTokenVersion
+	token.Nonce = uuid.NewString()
+	token.LocationID = location
+	token.Key = stagedUploadKey(token.OrganizationID, token.Nonce, token.Filename)
+	token.ExpiresAt = time.Now().Add(uploadClaimTTL).Unix()
 	uploadID, err := signUploadToken(token)
 	if err != nil {
-		return nil, 0, err
+		return uploadStartResponse{}, err
 	}
-	signed, err := signer.PresignUpload(r.Context(), objectstore.Upload{
-		Key: token.Key, ContentType: contentType, ContentLength: req.ByteSize, IfAbsent: true,
+	signed, err := signer.PresignUpload(ctx, objectstore.Upload{
+		Key: token.Key, ContentType: token.ContentType, ContentLength: token.Size, IfAbsent: true,
 	}, uploadSignedPutTTL)
 	if err != nil {
-		return nil, 0, err
+		return uploadStartResponse{}, err
 	}
-	return uploadStartResponse{UploadID: uploadID, Upload: signed}, http.StatusCreated, nil
+	return uploadStartResponse{UploadID: uploadID, Upload: signed}, nil
+}
+
+// uploadVisitorHash names a visitor in an uploadId, whose payload the browser can read, without
+// giving away the identity the web app uses.
+func uploadVisitorHash(visitor string) string {
+	visitor = strings.TrimSpace(visitor)
+	if visitor == "" {
+		return ""
+	}
+	sum := sha256.Sum256([]byte(visitor))
+	return hex.EncodeToString(sum[:])
 }
 
 // claimUpload checks an uploadId against what the claiming feature expects and that its object
@@ -218,6 +260,7 @@ func (s *storedFileService) claimUpload(ctx context.Context, uploadID string, ex
 		return claimedUpload{}, err
 	}
 	if token.OrganizationID != expect.OrganizationID || token.UserID != expect.UserID ||
+		token.VisitorHash != uploadVisitorHash(expect.Visitor) || (token.UserID == "") == (token.VisitorHash == "") ||
 		token.Purpose != expect.Purpose || token.ProjectID != strings.TrimSpace(expect.ProjectID) {
 		return claimedUpload{}, errUploadInvalid
 	}
@@ -264,7 +307,7 @@ func (s *storedFileService) storeClaimedUpload(ctx context.Context, upload claim
 		projectID := upload.token.ProjectID
 		input.ProjectID = &projectID
 	}
-	if input.CreatedByUserID == nil {
+	if input.CreatedByUserID == nil && upload.token.UserID != "" {
 		userID := upload.token.UserID
 		input.CreatedByUserID = &userID
 	}
