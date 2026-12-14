@@ -24,7 +24,8 @@ import (
 // purpose and returns a signed PUT to object storage, plus an uploadId. The feature that uses
 // the file then claims the uploadId: go-svc checks the object, moves it to its stored file
 // key and records it. The uploadId is a signed token, so no row tracks a pending upload.
-// Objects under stagedUploadPrefix that are never claimed expire by a bucket lifecycle rule.
+// Objects under stagedUploadPrefix that are never claimed expire by a bucket lifecycle rule
+// that each bucket must have (README.md, "Staged uploads").
 
 const (
 	stagedUploadPrefix = "staged/"
@@ -149,8 +150,9 @@ func (api *projectAPI) startUploadHandler(r *http.Request, actor projectActor) (
 	if filename == "" {
 		return nil, 0, projectFailure(http.StatusBadRequest, "invalid_upload_payload", "A filename is required")
 	}
-	if req.ByteSize < 0 {
-		return nil, 0, projectFailure(http.StatusBadRequest, "invalid_upload_payload", "byteSize must not be negative")
+	// A size of 0 cannot be signed, so its URL would accept a file of any size.
+	if req.ByteSize < 1 {
+		return nil, 0, projectFailure(http.StatusBadRequest, "invalid_upload_payload", "The file is empty")
 	}
 	if req.ByteSize > rule.maxBytes {
 		return nil, 0, projectFailure(http.StatusRequestEntityTooLarge, "file_upload_too_large", "File upload is too large")

@@ -799,6 +799,14 @@ Add more locations by listing their IDs and adding their corresponding variables
 multiple locations can use the same provider. Leave both `OBJECT_STORAGE_LOCATIONS`
 and `OBJECT_STORAGE_DEFAULT_LOCATION` unset to disable object storage.
 
+**Staged uploads.** `POST /v1/orgs/{organizationSlug}/uploads` signs a PUT of exactly
+`byteSize` bytes to a key under `staged/` in the default location. go-svc moves the file out
+when a feature claims it, and does not delete files that are never claimed. Every bucket used
+as the default location needs a lifecycle rule that expires objects with the prefix `staged/`
+after 1 day. An upload can be claimed for 2 hours, so the rule does not remove one still in
+use. This repository does not create the rule: add it in S3 or R2 before the bucket takes
+uploads.
+
 The default controls new uploads through `PUT /v1/storage/object`. Reads, deletes,
 and signed requests use the recorded `locationId`. Bundle publishers select their
 location explicitly. Do not repoint an existing location ID at another bucket;

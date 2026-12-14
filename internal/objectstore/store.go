@@ -58,7 +58,9 @@ type Store interface {
 }
 
 // Upload describes the headers that must be sent with a signed PUT request.
-// A positive ContentLength is signed, so the upload must be exactly that size.
+// A positive ContentLength is signed, so the upload must be exactly that size. Zero leaves the
+// size unsigned: the URL then accepts a file of any size, so callers taking a size from a
+// client must reject 0.
 type Upload struct {
 	Key           string `json:"key"`
 	ContentType   string `json:"contentType"`
