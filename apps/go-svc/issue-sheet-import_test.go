@@ -163,7 +163,15 @@ func TestPlanIssueImport(t *testing.T) {
 	require.Len(t, result.Warnings, 1, "an import with no external ID says it may create duplicates")
 }
 
-func TestImportQueriesNeedsToManageColumns(t *testing.T) {
+func TestImportQueriesNeedsToAddQueries(t *testing.T) {
+	for _, role := range []string{"admin", "localization_manager", "developer", "translator", "reviewer"} {
+		req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`{}`))
+		_, _, err := (&issueSheetAPI{}).importQueriesHandler(req, issueSheetActor{role: role}, issueSheetProject{})
+		// Past the role check, an empty import is refused for what it lacks.
+		var failure *issueSheetError
+		require.ErrorAs(t, err, &failure, role)
+		require.NotEqual(t, http.StatusForbidden, failure.status, role)
+	}
 	req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`{}`))
 	_, _, err := (&issueSheetAPI{}).importQueriesHandler(req, issueSheetActor{role: "member"}, issueSheetProject{})
 	requireIssueFailure(t, err, http.StatusForbidden, "forbidden")

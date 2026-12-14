@@ -1856,6 +1856,13 @@
       "when": 1797281720092,
       "tag": "0264_source_file_uploaded_skip_reingest",
       "breakpoints": true
+    },
+    {
+      "idx": 265,
+      "version": "7",
+      "when": 1797282470282,
+      "tag": "0265_content_change_triggers_without_arrays",
+      "breakpoints": true
     }
   ]
 }

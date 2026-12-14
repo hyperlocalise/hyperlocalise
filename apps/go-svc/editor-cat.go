@@ -291,7 +291,9 @@ func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) 
 	taskRoute("GET "+cat+"/segments/{externalStringId}/comments", editorScopeQuery, api.getSegmentComments)
 	taskRoute("GET "+cat+"/segments/{externalStringId}/revisions", editorScopeQuery, api.listSegmentRevisions)
 	taskRoute("POST "+cat+"/segments/{externalStringId}/revisions/{revisionId}/restore", editorScopeBody, api.restoreSegmentRevision)
-	route("POST "+cat+"/operations/{operationId}/undo", api.undoOperation)
+	// Undo names the replace's file and language in the query; the handler also holds every
+	// string the operation wrote to the task.
+	taskRoute("POST "+cat+"/operations/{operationId}/undo", editorScopeQuery, api.undoOperation)
 	taskRoute("POST "+cat+"/translations", editorScopeBody, api.saveTranslation)
 	taskRoute("POST "+cat+"/replace/preview", editorScopeBody, api.previewReplace)
 	taskRoute("POST "+cat+"/replace", editorScopeBody, api.applyReplace)

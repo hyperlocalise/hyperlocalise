@@ -102,7 +102,9 @@ type issueImportBoard struct {
 
 // importQueriesHandler creates queries from a CSV file, or with dryRun says what it would create.
 func (api *issueSheetAPI) importQueriesHandler(r *http.Request, actor issueSheetActor, project issueSheetProject) (any, int, error) {
-	if !actor.canManageColumns() {
+	// The write_back:translation roles, as before the import moved here: anyone who may add
+	// queries may import them, with the columns the mapping asks for.
+	if !actor.canMutateIssues() {
 		return nil, 0, issueSheetFailure(http.StatusForbidden, "forbidden", "Forbidden")
 	}
 	var body issueImportBody
