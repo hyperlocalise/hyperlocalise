@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/jackc/pgx/v5"
 )
@@ -44,7 +45,7 @@ func (s *postgresStore) moveSourceFile(ctx context.Context, actor principal, pro
 	if _, err := uuid.Parse(fileID); err != nil {
 		return projectSourceFile{}, errProjectSourceFileNotFound
 	}
-	sourcePath = normalizeJobSourcePath(sourcePath)
+	sourcePath = nativejob.NormalizeSourcePath(sourcePath)
 	var result projectSourceFile
 	err := s.withNativeProject(ctx, actor, projectID, func(tx pgx.Tx, scope projectScope) error {
 		var currentPath, branch string
@@ -60,8 +61,8 @@ func (s *postgresStore) moveSourceFile(ctx context.Context, actor principal, pro
 		if _, err := nativeproject.AssertWritable(ctx, tx, scope.ID, branch); err != nil {
 			return err
 		}
-		if currentFormat, _ := fileJobFormatOf(currentPath); currentPath != sourcePath {
-			if format, ok := fileJobFormatOf(sourcePath); !ok || format != currentFormat {
+		if currentFormat, _ := nativejob.FileFormatOf(currentPath); currentPath != sourcePath {
+			if format, ok := nativejob.FileFormatOf(sourcePath); !ok || format != currentFormat {
 				return errSourcePathFormatMismatch
 			}
 			var synced bool

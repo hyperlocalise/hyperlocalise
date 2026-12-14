@@ -14,6 +14,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 )
 
 // POST /v1/files uploads a source file to a native project. This service stores it and records
@@ -271,7 +273,7 @@ func (s apiServer) fileUpload(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_file_payload", "Send projectId, sourcePath, and one non-empty file")
 		return
 	}
-	if _, supported := fileJobFormatOf(upload.SourcePath); !supported {
+	if _, supported := nativejob.FileFormatOf(upload.SourcePath); !supported {
 		writeError(w, http.StatusBadRequest, "unsupported_file", "Unsupported source file format")
 		return
 	}

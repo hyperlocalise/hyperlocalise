@@ -10,17 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import {
-  and,
-  arrayContains,
-  count,
-  eq,
-  inArray,
-  isNotNull,
-  sql,
-  TransactionRollbackError,
-  type SQL,
-} from "drizzle-orm";
+import { and, arrayContains, eq, inArray, isNotNull, sql } from "drizzle-orm";
 
 import {
   maxKeyJobStrings,
@@ -34,14 +24,6 @@ import {
   DEFAULT_PROJECT_BRANCH_NAME,
   resolvedProjectBranchName,
 } from "@/lib/projects/branches/project-branch-name";
-import { startTaskAnalysis } from "@/lib/reporting/task-analysis-start";
-
-import { taskStepOfJob } from "./person-task";
-import {
-  refuseTaskSharingStrings,
-  StringsInActiveTaskFailure,
-  type StringsInActiveTaskError,
-} from "./task-overlap";
 
 export type KeyJobSelectionError = {
   code: "no_strings_matched" | "too_many_strings" | "mixed_branches";
@@ -95,15 +77,6 @@ export function keyJobInputPayload(
       ? { metadata }
       : {}),
   };
-}
-
-/** The branch a key job's strings are on, from its stored input; the default branch if none. */
-export function keyJobBranch(inputPayload: unknown) {
-  const branch =
-    typeof inputPayload === "object" && inputPayload !== null && "branch" in inputPayload
-      ? (inputPayload as { branch?: unknown }).branch
-      : null;
-  return resolvedProjectBranchName(typeof branch === "string" ? branch : null);
 }
 
 /** The project files (`repository_source_files`) that stored files are versions of on one branch. */
@@ -255,168 +228,6 @@ export async function listProjectKeyTags(organizationId: string, projectId: stri
     .orderBy(sql`1`)
     .limit(maxListedTags);
   return rows.map((row) => row.tag);
-}
-
-/**
- * The branch an open key job's strings are on: the branch it records, or for a job made before
- * key jobs recorded one, the branch of the strings it already holds.
- */
-async function keyJobStringsBranch(tx: DatabaseTransaction, jobId: string, inputPayload: unknown) {
-  const recorded = keyJobBranch(inputPayload);
-  if (recorded !== DEFAULT_PROJECT_BRANCH_NAME) {
-    return recorded;
-  }
-  const [held] = await tx
-    .select({ branchName: schema.projectTranslationKeys.branchName })
-    .from(schema.translationJobKeys)
-    .innerJoin(
-      schema.projectTranslationKeys,
-      eq(schema.projectTranslationKeys.id, schema.translationJobKeys.translationKeyId),
-    )
-    .where(eq(schema.translationJobKeys.jobId, jobId))
-    .limit(1);
-  return held?.branchName ?? DEFAULT_PROJECT_BRANCH_NAME;
-}
-
-export type AddKeyJobStringsError =
-  | KeyJobSelectionError
-  | { code: "job_not_found" | "not_key_job" | "job_not_open" }
-  | StringsInActiveTaskError;
-
-/**
- * Adds visible strings in the files of the job's project to an open key job, returning how
- * many were new.
- * The job row is locked so concurrent adds count the limit correctly.
- */
-export async function addKeyJobStrings(input: {
-  organizationId: string;
-  projectId: string;
-  jobId: string;
-  stringIds: string[];
-  accessWhere: SQL | undefined;
-}): Promise<Result<number, AddKeyJobStringsError>> {
-  return db
-    .transaction(async (tx): Promise<Result<number, AddKeyJobStringsError>> => {
-      const [job] = await tx
-        .select({
-          status: schema.jobs.status,
-          kind: schema.jobs.kind,
-          assigneeType: schema.jobs.assigneeType,
-          type: schema.translationJobDetails.type,
-          inputPayload: schema.jobs.inputPayload,
-        })
-        .from(schema.jobs)
-        .leftJoin(
-          schema.translationJobDetails,
-          eq(schema.translationJobDetails.jobId, schema.jobs.id),
-        )
-        .where(
-          and(
-            eq(schema.jobs.id, input.jobId),
-            eq(schema.jobs.organizationId, input.organizationId),
-            eq(schema.jobs.projectId, input.projectId),
-            input.accessWhere,
-          ),
-        )
-        .for("update", { of: schema.jobs })
-        .limit(1);
-
-      if (!job) {
-        return err({ code: "job_not_found" });
-      }
-      if (job.type !== "keys") {
-        return err({ code: "not_key_job" });
-      }
-      if (job.status !== "waiting_for_review") {
-        return err({ code: "job_not_open" });
-      }
-
-      const keys = schema.projectTranslationKeys;
-      const visible = await tx
-        .select({ id: keys.id })
-        .from(keys)
-        .where(
-          and(
-            eq(keys.organizationId, input.organizationId),
-            eq(keys.projectId, input.projectId),
-            eq(keys.isHidden, false),
-            isNotNull(keys.repositorySourceFileId),
-            // Only strings of the branch the job is on.
-            eq(keys.branchName, await keyJobStringsBranch(tx, input.jobId, job.inputPayload)),
-            inArray(keys.id, input.stringIds),
-          ),
-        );
-      if (visible.length === 0) {
-        return err({ code: "no_strings_matched" });
-      }
-
-      const added = await tx
-        .insert(schema.translationJobKeys)
-        .values(visible.map((row) => ({ jobId: input.jobId, translationKeyId: row.id })))
-        .onConflictDoNothing()
-        .returning({ id: schema.translationJobKeys.translationKeyId });
-      const [{ total } = { total: 0 }] = await tx
-        .select({ total: count() })
-        .from(schema.translationJobKeys)
-        .where(eq(schema.translationJobKeys.jobId, input.jobId));
-      if (total > maxKeyJobStrings) {
-        tx.rollback();
-      }
-      // A task for people may not take strings another unfinished task of its step and language
-      // holds (`task-overlap.ts`).
-      if (taskStepOfJob(job) !== null) {
-        await refuseTaskSharingStrings(tx, {
-          organizationId: input.organizationId,
-          projectId: input.projectId,
-          jobId: input.jobId,
-        });
-      }
-      await updateJobs(tx, {
-        set: { updatedAt: new Date() },
-        where: eq(schema.jobs.id, input.jobId),
-      });
-      return ok(added.length);
-    })
-    .catch((error: unknown) => {
-      // Rolled back above when the add would pass the string limit.
-      if (error instanceof TransactionRollbackError) {
-        return err<number, AddKeyJobStringsError>({ code: "too_many_strings" });
-      }
-      if (error instanceof StringsInActiveTaskFailure) {
-        return err<number, AddKeyJobStringsError>(error.toError());
-      }
-      throw error;
-    });
-}
-
-/**
- * Records the strings of an open task made of chosen strings for Reports again, after strings
- * were added, so its Report tab counts them too. Strings already recorded are not recorded twice.
- * Never throws, like the analysis started when the task was created.
- */
-export async function restartKeyJobTaskAnalysis(input: {
-  organizationId: string;
-  projectId: string;
-  jobId: string;
-}) {
-  const [job] = await db
-    .select({ inputPayload: schema.jobs.inputPayload })
-    .from(schema.jobs)
-    .where(
-      and(eq(schema.jobs.id, input.jobId), eq(schema.jobs.organizationId, input.organizationId)),
-    )
-    .limit(1);
-  const payload = job?.inputPayload as { sourceLocale?: unknown; targetLocales?: unknown } | null;
-  if (typeof payload?.sourceLocale !== "string" || !Array.isArray(payload.targetLocales)) return;
-  await startTaskAnalysis({
-    ...input,
-    step: "review",
-    sourceLocale: payload.sourceLocale,
-    targetLocales: payload.targetLocales.filter(
-      (locale): locale is string => typeof locale === "string",
-    ),
-    repositorySourceFileId: null,
-  });
 }
 
 /**

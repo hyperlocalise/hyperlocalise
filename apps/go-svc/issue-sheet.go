@@ -140,6 +140,7 @@ func (api *issueSheetAPI) register(mux *http.ServeMux, verifier SessionVerifier)
 	}
 	route("GET "+s, api.listIssuesHandler)
 	route("POST "+s, api.createIssueHandler)
+	route("POST "+s+"/import", api.importQueriesHandler)
 	route("GET "+s+"/assignable-members", api.listAssignableMembersHandler)
 	route("GET "+s+"/columns", api.listColumnsHandler)
 	route("POST "+s+"/columns", api.createColumnHandler)

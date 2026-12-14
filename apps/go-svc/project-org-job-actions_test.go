@@ -1,196 +1,365 @@
 package main
 
 import (
-	"context"
-	"encoding/json"
-	"errors"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/stretchr/testify/require"
 )
 
-func TestOrgJobRetryForwardsWorkflow(t *testing.T) {
-	got := captureOrgJobWorkflow(t)
-	req := httptest.NewRequest(http.MethodPost, "/", nil)
-	req.SetPathValue("jobId", "job-1")
-	api := &projectAPI{pool: nativeJobActionPool{projectID: "proj-1"}}
-	_, _, err := api.orgJobRetryHandler(req, projectActor{
-		role:           "admin",
-		userID:         "user-1",
-		organizationID: "org-1",
-	})
-	require.Error(t, err)
-	require.Equal(t, "job_action", got["action"])
-	payload, ok := got["payload"].(map[string]any)
-	require.True(t, ok)
-	require.Equal(t, "retry", payload["action"])
-	require.Equal(t, "job-1", payload["jobId"])
-	require.Equal(t, "proj-1", payload["projectId"])
+func orgJobRequest(jobID, query string) *http.Request {
+	req := httptest.NewRequest(http.MethodPost, "/?"+query, nil)
+	req.SetPathValue("jobId", jobID)
+	return req
 }
 
-func TestOrgJobLifecycleForwardsEachAction(t *testing.T) {
-	api := &projectAPI{pool: nativeJobActionPool{projectID: "proj-1"}}
-	admin := projectActor{role: "admin", userID: "user-1", organizationID: "org-1"}
-	for _, tc := range []struct {
-		action  string
-		handler func(*http.Request, projectActor) (any, int, error)
-	}{
-		{"cancel", api.orgJobCancelHandler},
-		{"mark_failed", api.orgJobMarkFailedHandler},
-		{"mark_done", api.orgJobMarkDoneHandler},
-	} {
-		t.Run(tc.action, func(t *testing.T) {
-			got := captureOrgJobWorkflow(t)
-			req := httptest.NewRequest(http.MethodPost, "/", nil)
-			req.SetPathValue("jobId", "job-1")
-			_, _, err := tc.handler(req, admin)
-			require.Error(t, err)
-			payload, ok := got["payload"].(map[string]any)
-			require.True(t, ok)
-			require.Equal(t, tc.action, payload["action"])
-			require.Equal(t, "job-1", payload["jobId"])
-			require.Equal(t, "proj-1", payload["projectId"])
-		})
-	}
-}
-
-func TestOrgJobLifecycleForbidsMembersAndBlankJobs(t *testing.T) {
-	api := &projectAPI{pool: nativeJobActionPool{projectID: "proj-1"}}
-	req := httptest.NewRequest(http.MethodPost, "/", nil)
-	req.SetPathValue("jobId", "job-1")
-	_, _, err := api.orgJobRetryHandler(req, projectActor{
-		role:           "member",
-		userID:         "user-1",
-		organizationID: "org-1",
-	})
-	requireForbidden(t, err)
-
-	blank := httptest.NewRequest(http.MethodPost, "/", nil)
-	blank.SetPathValue("jobId", "  ")
-	_, _, err = api.orgJobCancelHandler(blank, projectActor{
-		role:           "admin",
-		userID:         "user-1",
-		organizationID: "org-1",
-	})
-	requireWorkflowFailure(t, err, http.StatusNotFound, "job_not_found")
-
-	_, _, err = (&projectAPI{}).orgJobMarkFailedHandler(req, projectActor{
-		role:           "admin",
-		userID:         "user-1",
-		organizationID: "org-1",
-	})
-	requireWorkflowFailure(t, err, http.StatusServiceUnavailable, "projects_unavailable")
-}
-
-func TestOrgNativeJobProjectID(t *testing.T) {
-	t.Run("resolves a native job the workspace can see", func(t *testing.T) {
-		scope := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
-		jobID := mustProjectJob(t, scope, projectJobSeed{})
-		api := &projectAPI{pool: scope.Pool}
-		projectID, err := api.orgNativeJobProjectID(t.Context(), projectActor{
-			role:           "admin",
-			userID:         scope.UserID,
-			organizationID: scope.OrganizationID,
-		}, jobID)
-		require.NoError(t, err)
-		require.Equal(t, scope.ProjectID, projectID)
-	})
-
-	t.Run("hides TMS jobs and jobs from another workspace", func(t *testing.T) {
-		scope := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
-		tmsJob := mustProjectJob(t, scope, projectJobSeed{})
-		mustExternalJobDetails(t, scope, tmsJob, "synced", "[]")
-		api := &projectAPI{pool: scope.Pool}
-		admin := projectActor{role: "admin", userID: scope.UserID, organizationID: scope.OrganizationID}
-		_, err := api.orgNativeJobProjectID(t.Context(), admin, tmsJob)
-		requireWorkflowFailure(t, err, http.StatusNotFound, "job_not_found")
-
-		foreign := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
-		foreignJob := mustProjectJob(t, foreign, projectJobSeed{})
-		_, err = api.orgNativeJobProjectID(t.Context(), admin, foreignJob)
-		requireWorkflowFailure(t, err, http.StatusNotFound, "job_not_found")
-		_, err = api.orgNativeJobProjectID(t.Context(), admin, "job_"+uuid.NewString())
-		requireWorkflowFailure(t, err, http.StatusNotFound, "job_not_found")
-	})
-
-	t.Run("limits a vendor to an open file task they own", func(t *testing.T) {
-		f := newTaskFixture(t, vendorRole)
-		api := &projectAPI{pool: f.scope.Pool}
-		vendor := projectActor{
-			role:           "reviewer",
-			userID:         f.scope.UserID,
-			organizationID: f.scope.OrganizationID,
-			vendor:         true,
-		}
-		owner := f.scope.UserID
-		otherJob := mustProjectJob(t, f.scope, projectJobSeed{kind: "translation", ownerUserID: &owner})
-		_, err := api.orgNativeJobProjectID(t.Context(), vendor, otherJob)
-		requireWorkflowFailure(t, err, http.StatusNotFound, "job_not_found")
-
-		task := f.mustTask(t, taskSeed{})
-		projectID, err := api.orgNativeJobProjectID(t.Context(), vendor, task)
-		require.NoError(t, err)
-		require.Equal(t, f.scope.ProjectID, projectID)
-	})
-}
-
-func captureOrgJobWorkflow(t *testing.T) map[string]any {
+// answerJobActions makes the web app answer every job action with one status and error code.
+func answerJobActions(t *testing.T, status int, code string) {
 	t.Helper()
-	got := map[string]any{}
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		require.Equal(t, http.MethodPost, r.Method)
-		require.Equal(t, "/api/internal/iris/project-action", r.URL.Path)
-		require.NoError(t, json.NewDecoder(r.Body).Decode(&got))
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{"result": map[string]string{"id": "job-1"}})
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte(`{"error":"` + code + `","message":"refused"}`))
 	}))
 	t.Cleanup(server.Close)
 	t.Setenv("HYPERLOCALISE_WEB_INTERNAL_URL", server.URL)
 	t.Setenv("WORKOS_COOKIE_PASSWORD", "test-cookie")
 	t.Setenv("HYPERLOCALISE_PUBLIC_APP_URL", "")
-	return got
 }
 
-type nativeJobActionPool struct {
-	projectID string
+func allowingAutumn(t *testing.T) *autumn.Client {
+	t.Helper()
+	client, err := autumn.NewClient(autumn.Config{SecretKey: "test", HTTPClient: alwaysAllowAutumn{}})
+	require.NoError(t, err)
+	return client
 }
 
-func (p nativeJobActionPool) Query(context.Context, string, ...any) (pgx.Rows, error) {
-	return nil, errors.New("unexpected query")
+func orgActor(scope *testenv.Scope, role string) projectActor {
+	return projectActor{role: role, userID: scope.UserID, organizationID: scope.OrganizationID}
 }
 
-func (p nativeJobActionPool) QueryRow(_ context.Context, query string, _ ...any) pgx.Row {
-	if strings.Contains(query, "select j.project_id") {
-		return scalarStringRow{p.projectID}
+func jobStatusOf(t *testing.T, scope *testenv.Scope, jobID string) string {
+	t.Helper()
+	var status string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select status::text from jobs where id = $1`, jobID).Scan(&status))
+	return status
+}
+
+func jobEventsOf(t *testing.T, scope *testenv.Scope, jobID string) []string {
+	t.Helper()
+	var types []string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(),
+		`select coalesce(array_agg(type::text order by created_at), '{}') from job_events where job_id = $1`, jobID).Scan(&types))
+	return types
+}
+
+func giveJobToAgent(t *testing.T, scope *testenv.Scope, jobID string) {
+	t.Helper()
+	_, err := scope.Pool.Exec(t.Context(), `update jobs set assignee_type = 'agent', owner_user_id = null where id = $1`, jobID)
+	require.NoError(t, err)
+}
+
+func TestOrgJobLifecycleForbidsMembersAndBlankJobs(t *testing.T) {
+	_, _, err := (&projectAPI{}).orgJobRetryHandler(orgJobRequest("job-1", ""), projectActor{role: "member"})
+	requireForbidden(t, err)
+	_, _, err = (&projectAPI{}).orgJobCancelHandler(orgJobRequest("  ", ""), projectActor{role: "admin"})
+	requireWorkflowFailure(t, err, http.StatusNotFound, "job_not_found")
+	_, _, err = (&projectAPI{}).orgJobMarkFailedHandler(orgJobRequest("job-1", ""), projectActor{role: "admin"})
+	requireWorkflowFailure(t, err, http.StatusServiceUnavailable, "projects_unavailable")
+}
+
+func TestActionJobIsMarkable(t *testing.T) {
+	step, agent := "edit", "agent"
+	open := actionJob{Status: "waiting_for_review", TaskStep: &step}
+	require.True(t, open.isMarkable())
+	for name, change := range map[string]func(*actionJob){
+		"waiting for an earlier task": func(j *actionJob) { j.Status = "queued" },
+		"finished":                    func(j *actionJob) { j.Status = "succeeded" },
+		"no task for a person":        func(j *actionJob) { j.TaskStep = nil },
+		"held by an agent":            func(j *actionJob) { j.AssigneeType = &agent },
+		"from a TMS":                  func(j *actionJob) { j.External = true },
+	} {
+		job := open
+		change(&job)
+		require.False(t, job.isMarkable(), name)
 	}
-	return noRowsRow{}
 }
 
-func (p nativeJobActionPool) Exec(context.Context, string, ...any) (pgconn.CommandTag, error) {
-	return pgconn.CommandTag{}, errors.New("unexpected exec")
+func TestMayManageJob(t *testing.T) {
+	me, other := "user-1", "user-2"
+	require.True(t, projectActor{role: "admin", userID: me}.mayManageJob(&other))
+	require.True(t, projectActor{role: "translator", userID: me}.mayManageJob(&me))
+	require.False(t, projectActor{role: "translator", userID: me}.mayManageJob(&other))
+	require.False(t, projectActor{role: "translator", userID: me}.mayManageJob(nil))
+	require.False(t, projectActor{role: "admin", userID: me, vendor: true}.mayManageJob(&me))
 }
 
-func (p nativeJobActionPool) Begin(context.Context) (pgx.Tx, error) {
-	return nil, errors.New("unexpected begin")
-}
-
-type scalarStringRow struct {
-	value string
-}
-
-func (r scalarStringRow) Scan(dest ...any) error {
-	p, ok := dest[0].(**string)
-	if !ok {
-		return errors.New("unexpected scan destination")
+func TestWorkflowNotStarted(t *testing.T) {
+	ctx := t.Context()
+	for _, tc := range []struct {
+		status     int
+		code       string
+		notStarted bool
+	}{
+		{http.StatusBadRequest, "unknown_job_action", true},
+		{http.StatusServiceUnavailable, workflowQueueUnavailable, true},
+		{http.StatusInternalServerError, "internal_error", false},
+	} {
+		answerJobActions(t, tc.status, tc.code)
+		_, _, err := callJobWorkflow(ctx, projectActor{}, "translation_job_start", nil)
+		require.Equal(t, tc.notStarted, workflowNotStarted(err), tc.code)
 	}
-	value := r.value
-	*p = &value
-	return nil
+}
+
+func TestMarkJobDoneOpenQueriesGate(t *testing.T) {
+	f := newTaskFixture(t, "translator")
+	task := f.mustTask(t, taskSeed{})
+	for i, query := range []struct{ locale, status string }{
+		{"fr", "open"}, {"fr", "in_progress"}, {"fr", "resolved"}, {"de", "open"},
+	} {
+		id, _ := mustIssueSheetIssue(t, f.scope, i+1, "Query")
+		_, err := f.scope.Pool.Exec(t.Context(), `update issue_sheet_issues set status = $2, target_locale = $3 where id = $1`,
+			id, query.status, query.locale)
+		require.NoError(t, err)
+	}
+	actor := orgActor(f.scope, "translator")
+
+	_, _, err := f.jobs.orgJobMarkDoneHandler(orgJobRequest(task, ""), actor)
+	requireWorkflowFailure(t, err, http.StatusConflict, "open_queries")
+	requireFailureCount(t, err, 2)
+	require.Equal(t, "waiting_for_review", jobStatusOf(t, f.scope, task))
+
+	_, status, err := f.jobs.orgJobMarkDoneHandler(orgJobRequest(task, "acknowledgeOpenQueries=true"), actor)
+	require.NoError(t, err)
+	require.Equal(t, http.StatusOK, status)
+	require.Equal(t, "succeeded", jobStatusOf(t, f.scope, task))
+	require.Equal(t, []string{"job_marked_done"}, jobEventsOf(t, f.scope, task))
+}
+
+func TestMarkJobDoneMustFixGate(t *testing.T) {
+	f := newTaskFixture(t, "admin")
+	task := f.mustTask(t, taskSeed{})
+	ctx := t.Context()
+	_, err := f.scope.Pool.Exec(ctx, `update projects set qa_check_policy =
+        '{"placeholder_mismatch":{"enabled":true,"severity":"error","dismissible":false}}'::jsonb where id = $1`, f.scope.ProjectID)
+	require.NoError(t, err)
+	mustEditorCatTranslation(t, f.scope, f.keyID, "fr", "Bonjour", "draft")
+	// Two scans left the same finding open: it counts once.
+	for range 2 {
+		runID := uuid.NewString()
+		_, err = f.scope.Pool.Exec(ctx, `
+            insert into translation_qa_runs (id, organization_id, project_id, trigger, status, summary)
+            values ($1, $2, $3, 'manual', 'succeeded', '{}'::jsonb)`, runID, f.scope.OrganizationID, f.scope.ProjectID)
+		require.NoError(t, err)
+		_, err = f.scope.Pool.Exec(ctx, `
+            insert into translation_qa_findings (run_id, organization_id, project_id, translation_key_id, key, target_locale,
+                check_type, severity, category, message, related_tokens, source_text, target_text, status)
+            values ($1, $2, $3, $4, 'greeting', 'fr', 'placeholder_mismatch', 'error', 'accuracy', 'Missing', '[]'::jsonb, 'Hello', 'Bonjour', 'open')`,
+			runID, f.scope.OrganizationID, f.scope.ProjectID, f.keyID)
+		require.NoError(t, err)
+	}
+	actor := orgActor(f.scope, "admin")
+
+	// Nothing acknowledges a must-fix finding away, whatever the role.
+	_, _, err = f.jobs.orgJobMarkDoneHandler(orgJobRequest(task, "acknowledgeOpenQueries=true"), actor)
+	requireWorkflowFailure(t, err, http.StatusConflict, "qa_must_fix_findings")
+	requireFailureCount(t, err, 1)
+
+	// Editing the translation leaves the finding to the next scan.
+	_, err = f.scope.Pool.Exec(ctx, `update project_translations set text = 'Bonjour !' where translation_key_id = $1`, f.keyID)
+	require.NoError(t, err)
+	_, _, err = f.jobs.orgJobMarkDoneHandler(orgJobRequest(task, ""), actor)
+	require.NoError(t, err)
+}
+
+func requireFailureCount(t *testing.T, err error, count int) {
+	t.Helper()
+	var failure *projectError
+	require.ErrorAs(t, err, &failure)
+	require.Equal(t, map[string]any{"count": count}, failure.details)
+}
+
+func TestMarkJobDoneAccess(t *testing.T) {
+	t.Run("a translator finishes only their own task", func(t *testing.T) {
+		f := newTaskFixture(t, "translator")
+		someone := mustJobPerson(t, f.scope)
+		mine, theirs := f.mustTask(t, taskSeed{}), f.mustTask(t, taskSeed{owner: &someone})
+		actor := orgActor(f.scope, "translator")
+		_, _, err := f.jobs.orgJobMarkDoneHandler(orgJobRequest(mine, ""), actor)
+		require.NoError(t, err)
+		_, _, err = f.jobs.orgJobMarkDoneHandler(orgJobRequest(theirs, ""), actor)
+		require.Error(t, err)
+		require.Equal(t, "waiting_for_review", jobStatusOf(t, f.scope, theirs))
+	})
+
+	t.Run("a vendor finishes an open task they own and is told nothing else about it", func(t *testing.T) {
+		f := newTaskFixture(t, vendorRole)
+		vendor := orgActor(f.scope, "reviewer")
+		vendor.vendor = true
+		task := f.mustTask(t, taskSeed{step: "edit"})
+		_, err := f.scope.Pool.Exec(t.Context(), `update jobs set workflow_run_id = 'run_secret' where id = $1`, task)
+		require.NoError(t, err)
+		body, _, err := f.jobs.orgJobMarkDoneHandler(orgJobRequest(task, ""), vendor)
+		require.NoError(t, err)
+		job, ok := body.(map[string]any)["job"].(jobWithProjectRecord)
+		require.True(t, ok)
+		require.Equal(t, "succeeded", job.Status)
+		require.Nil(t, job.WorkflowRunID)
+
+		_, _, err = f.jobs.orgJobMarkDoneHandler(orgJobRequest(task, ""), vendor)
+		requireWorkflowFailure(t, err, http.StatusNotFound, "job_not_found")
+
+		other := f.mustTask(t, taskSeed{storedFileID: f.otherStoredFile})
+		_, _, err = f.jobs.orgJobCancelHandler(orgJobRequest(other, ""), vendor)
+		requireWorkflowFailure(t, err, http.StatusNotFound, "job_not_found")
+	})
+
+	t.Run("a waiting or TMS job cannot be finished", func(t *testing.T) {
+		f := newTaskFixture(t, "admin")
+		earlier := f.mustTask(t, taskSeed{})
+		waiting := f.mustTask(t, taskSeed{status: "queued", after: &earlier})
+		mirrored := f.mustTask(t, taskSeed{storedFileID: f.otherStoredFile})
+		mustExternalJobDetails(t, f.scope, mirrored, "synced", "[]")
+		for _, id := range []string{waiting, mirrored} {
+			_, _, err := f.jobs.orgJobMarkDoneHandler(orgJobRequest(id, ""), orgActor(f.scope, "admin"))
+			requireWorkflowFailure(t, err, http.StatusConflict, "job_action_unavailable")
+		}
+	})
+
+	t.Run("a job of another workspace is hidden", func(t *testing.T) {
+		f, foreign := newTaskFixture(t, "admin"), newTaskFixture(t, "admin")
+		_, _, err := f.jobs.orgJobMarkDoneHandler(orgJobRequest(foreign.mustTask(t, taskSeed{}), ""), orgActor(f.scope, "admin"))
+		requireWorkflowFailure(t, err, http.StatusNotFound, "job_not_found")
+	})
+}
+
+func TestCancelJob(t *testing.T) {
+	f := newTaskFixture(t, "admin")
+	actor := orgActor(f.scope, "admin")
+	chain := func() (first, second, third string) {
+		first = f.mustTask(t, taskSeed{step: "translate", kind: "translation"})
+		second = f.mustTask(t, taskSeed{step: "edit", status: "queued", after: &first})
+		third = f.mustTask(t, taskSeed{status: "queued", after: &second})
+		return first, second, third
+	}
+
+	first, second, third := chain()
+	body, _, err := f.jobs.orgJobCancelHandler(orgJobRequest(first, ""), actor)
+	require.NoError(t, err)
+	require.Empty(t, body.(map[string]any)["cancelledLaterJobIds"])
+	require.Equal(t, "cancelled", jobStatusOf(t, f.scope, first))
+	require.Equal(t, "queued", jobStatusOf(t, f.scope, second))
+	_, _, err = f.jobs.orgJobCancelHandler(orgJobRequest(first, ""), actor)
+	requireWorkflowFailure(t, err, http.StatusConflict, "job_action_unavailable")
+
+	_, _, err = f.jobs.orgJobCancelHandler(orgJobRequest(second, "cascade=true"), actor)
+	require.NoError(t, err)
+	require.Equal(t, "cancelled", jobStatusOf(t, f.scope, third))
+
+	first, second, third = chain()
+	body, _, err = f.jobs.orgJobCancelHandler(orgJobRequest(first, "cascade=true"), actor)
+	require.NoError(t, err)
+	require.ElementsMatch(t, []string{second, third}, body.(map[string]any)["cancelledLaterJobIds"])
+	for _, id := range []string{first, second, third} {
+		require.Equal(t, "cancelled", jobStatusOf(t, f.scope, id))
+		require.Equal(t, []string{"job_cancelled"}, jobEventsOf(t, f.scope, id))
+	}
+}
+
+func TestCancelJobNeedsAManagerOrItsCreator(t *testing.T) {
+	scope := testenv.Seed(t, testenv.Options{Role: "translator", WithProject: true})
+	mustSetProjectTeam(t, scope, scope.ProjectID, scope.MustTeam(t, "default", "Default", "member"))
+	api, actor := &projectAPI{pool: scope.Pool}, orgActor(scope, "translator")
+	someone := mustJobPerson(t, scope)
+	mine := mustProjectJob(t, scope, projectJobSeed{createdByUserID: &scope.UserID})
+	theirs := mustProjectJob(t, scope, projectJobSeed{createdByUserID: &someone})
+	_, _, err := api.orgJobCancelHandler(orgJobRequest(mine, ""), actor)
+	require.NoError(t, err)
+	_, _, err = api.orgJobCancelHandler(orgJobRequest(theirs, ""), actor)
+	requireForbidden(t, err)
+	require.Equal(t, "queued", jobStatusOf(t, scope, theirs))
+}
+
+func TestMarkJobFailedIsForAgentJobs(t *testing.T) {
+	scope := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
+	api, actor := &projectAPI{pool: scope.Pool}, orgActor(scope, "admin")
+	person := mustProjectJob(t, scope, projectJobSeed{ownerUserID: &scope.UserID})
+	_, _, err := api.orgJobMarkFailedHandler(orgJobRequest(person, ""), actor)
+	requireWorkflowFailure(t, err, http.StatusConflict, "job_action_unavailable")
+
+	agent := mustProjectJob(t, scope, projectJobSeed{status: "running", jobType: "file"})
+	giveJobToAgent(t, scope, agent)
+	_, _, err = api.orgJobMarkFailedHandler(orgJobRequest(agent, ""), actor)
+	require.NoError(t, err)
+	require.Equal(t, "failed", jobStatusOf(t, scope, agent))
+	require.Equal(t, []string{"job_marked_failed"}, jobEventsOf(t, scope, agent))
+}
+
+func TestRetryJob(t *testing.T) {
+	scope := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
+	api := &projectAPI{pool: scope.Pool, autumn: allowingAutumn(t)}
+	actor := orgActor(scope, "admin")
+	failedJob := func() string {
+		return mustProjectJob(t, scope, projectJobSeed{status: "failed", jobType: "file"})
+	}
+
+	t.Run("queues the job and asks the web app to start it", func(t *testing.T) {
+		calls, job := captureJobActions(t, nil), failedJob()
+		_, _, err := api.orgJobRetryHandler(orgJobRequest(job, ""), actor)
+		require.NoError(t, err)
+		require.Equal(t, "queued", jobStatusOf(t, scope, job))
+		require.Len(t, calls.all(), 1)
+		require.Equal(t, "translation_job_start", calls.all()[0]["action"])
+		payload := jobActionPayload(t, calls.all()[0])
+		require.Equal(t, job, payload["jobId"])
+		require.Equal(t, scope.ProjectID, payload["projectId"])
+		require.Equal(t, false, payload["created"])
+	})
+
+	t.Run("fails the job again when its workflow did not start", func(t *testing.T) {
+		answerJobActions(t, http.StatusServiceUnavailable, workflowQueueUnavailable)
+		job := failedJob()
+		_, _, err := api.orgJobRetryHandler(orgJobRequest(job, ""), actor)
+		requireWorkflowFailure(t, err, http.StatusServiceUnavailable, "job_queue_unavailable")
+		require.Equal(t, "failed", jobStatusOf(t, scope, job))
+	})
+
+	t.Run("leaves the job queued when the answer was lost", func(t *testing.T) {
+		answerJobActions(t, http.StatusInternalServerError, "internal_error")
+		job := failedJob()
+		_, _, err := api.orgJobRetryHandler(orgJobRequest(job, ""), actor)
+		require.NoError(t, err)
+		require.Equal(t, "queued", jobStatusOf(t, scope, job))
+	})
+
+	t.Run("refuses a running job, a task and a plan without AI", func(t *testing.T) {
+		calls := captureJobActions(t, nil)
+		running := mustProjectJob(t, scope, projectJobSeed{status: "running", jobType: "file"})
+		task := mustProjectJob(t, scope, projectJobSeed{kind: "proofread", status: "failed"})
+		for _, id := range []string{running, task} {
+			_, _, err := api.orgJobRetryHandler(orgJobRequest(id, ""), actor)
+			requireWorkflowFailure(t, err, http.StatusConflict, "job_action_unavailable")
+		}
+		client, err := autumn.NewClient(autumn.Config{SecretKey: "test", HTTPClient: alwaysDenyAutumn{}})
+		require.NoError(t, err)
+		job := failedJob()
+		_, _, err = (&projectAPI{pool: scope.Pool, autumn: client}).orgJobRetryHandler(orgJobRequest(job, ""), actor)
+		requireWorkflowFailure(t, err, http.StatusForbidden, "ai_features_required")
+		require.Equal(t, "failed", jobStatusOf(t, scope, job))
+		require.Empty(t, calls.all())
+	})
+}
+
+func mustJobPerson(t *testing.T, scope *testenv.Scope) string {
+	t.Helper()
+	id := mustSecondUser(t, scope)
+	_, err := scope.Pool.Exec(t.Context(), `
+        insert into organization_memberships (organization_id, user_id, workos_membership_id, role)
+        values ($1, $2, $3, 'translator')`, scope.OrganizationID, id, "om_"+id)
+	require.NoError(t, err)
+	return id
 }

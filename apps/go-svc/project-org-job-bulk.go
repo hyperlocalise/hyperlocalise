@@ -423,7 +423,7 @@ func (api *projectAPI) bulkCancelJobs(ctx context.Context, actor projectActor, j
 // bulkDeleteJobs deletes the native jobs the member may work on. A running job is left alone,
 // so its workflow never writes to a job that is gone, and so is a provider mirror, which the next
 // sync would bring back. A task waiting for a deleted job opens: deleting the job is how a manager
-// moves on without it (deleteNativeJobs in delete-native-jobs.ts).
+// moves on without it.
 func (api *projectAPI) bulkDeleteJobs(ctx context.Context, actor projectActor, jobIDs []string) ([]bulkJobResult, error) {
 	tx, err := api.pool.Begin(ctx)
 	if err != nil {
@@ -503,50 +503,4 @@ func (api *projectAPI) bulkDeleteJobs(ctx context.Context, actor projectActor, j
 		}
 	}
 	return results, nil
-}
-
-// projectJobAddKeysHandler adds chosen strings to an open key job in a project. go-svc checks the
-// member may work on the job; the web app adds the strings and restarts the job's analysis.
-func (api *projectAPI) projectJobAddKeysHandler(r *http.Request, actor projectActor) (any, int, error) {
-	projectID, projectOK := jobProjectIDParam(r.PathValue("projectId"))
-	jobID, jobOK := jobIDParam(r.PathValue("jobId"))
-	if !projectOK || !jobOK {
-		return nil, 0, projectJobNotFound()
-	}
-	var body struct {
-		StringIDs []string `json:"stringIds"`
-	}
-	invalid := projectFailure(http.StatusBadRequest, "invalid_job_payload", "Invalid job payload")
-	if err := decodeProjectBody(r, &body); err != nil {
-		return nil, 0, invalid
-	}
-	if len(body.StringIDs) == 0 || len(body.StringIDs) > maxKeyJobStrings {
-		return nil, 0, invalid
-	}
-	for _, id := range body.StringIDs {
-		if !isUUID36(id) {
-			return nil, 0, invalid
-		}
-	}
-	if !actor.canWriteJobs() {
-		return nil, 0, projectForbidden()
-	}
-	if api.pool == nil {
-		return nil, 0, projectFailure(http.StatusServiceUnavailable, "projects_unavailable", "Projects are unavailable")
-	}
-	ctx := r.Context()
-	var found bool
-	if err := api.pool.QueryRow(ctx, `select exists (select 1 from jobs j
-        where j.id = $4 and j.project_id = $5 and `+accessibleJobSQL()+`)`,
-		actor.organizationID, actor.canReadAllTeams(), actor.userID, jobID, projectID).Scan(&found); err != nil {
-		return nil, 0, fmt.Errorf("resolve key job: %w", err)
-	}
-	if !found {
-		return nil, 0, projectJobNotFound()
-	}
-	return callJobWorkflow(ctx, actor, "key_job_add_strings", map[string]any{
-		"projectId": projectID,
-		"jobId":     jobID,
-		"stringIds": body.StringIDs,
-	})
 }

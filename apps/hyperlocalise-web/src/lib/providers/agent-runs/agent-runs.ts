@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, inArray, type SQL } from "drizzle-orm";
 
 import {
   completeAndTrackBillableUsage,
@@ -77,80 +77,6 @@ export async function createAgentRun(input: {
   });
 
   return run;
-}
-
-export async function createOrReuseActivePushApprovedWriteBackAgentRun(input: {
-  organizationId: string;
-  providerKind: ExternalTmsProviderKind;
-  externalJobId: string;
-  externalTaskId?: string | null;
-  kind: AgentRunKind;
-  actorUserId?: string | null;
-  inputSnapshot?: AgentRunInputSnapshot;
-  hyperlocaliseJobId: string;
-}) {
-  return db.transaction(async (tx) => {
-    await tx.execute(
-      sql`select pg_advisory_xact_lock(hashtextextended(${[
-        "push_approved_changes",
-        input.organizationId,
-        input.hyperlocaliseJobId,
-      ].join(":")}, 0))`,
-    );
-
-    const [existing] = await tx
-      .select()
-      .from(schema.agentRuns)
-      .where(
-        and(
-          eq(schema.agentRuns.organizationId, input.organizationId),
-          eq(schema.agentRuns.hyperlocaliseJobId, input.hyperlocaliseJobId),
-          eq(schema.agentRuns.kind, "translate"),
-          inArray(schema.agentRuns.status, ["queued", "running"]),
-          sql`${schema.agentRuns.inputSnapshot}->>'action' = 'push_approved_changes'`,
-        ),
-      )
-      .orderBy(desc(schema.agentRuns.createdAt))
-      .limit(1);
-
-    if (existing) {
-      return { run: existing, reused: true };
-    }
-
-    const [run] = await tx
-      .insert(schema.agentRuns)
-      .values({
-        organizationId: input.organizationId,
-        providerKind: input.providerKind,
-        externalJobId: input.externalJobId,
-        externalTaskId: input.externalTaskId ?? null,
-        kind: input.kind,
-        status: "queued",
-        actorUserId: input.actorUserId ?? null,
-        inputSnapshot: input.inputSnapshot ?? {},
-        hyperlocaliseJobId: input.hyperlocaliseJobId,
-      })
-      .returning();
-
-    if (!run) {
-      throw new Error("Failed to create agent run");
-    }
-
-    const usageEventResult = await reserveUsageEvent({
-      db: tx,
-      organizationId: input.organizationId,
-      featureId: usageFeatureIds.agentRuns,
-      operationKey: `agent-run:${run.id}:agent_runs`,
-      source: "agent_run_create",
-      quantity: 1,
-    });
-
-    if (isErr(usageEventResult)) {
-      throw new Error(formatUsageControlError(usageEventResult.error));
-    }
-
-    return { run, reused: false };
-  });
 }
 
 export async function startAgentRun(input: { runId: string; organizationId: string }) {
@@ -413,28 +339,6 @@ export async function updateAgentRun(input: {
   }
 
   return run;
-}
-
-export async function findActivePushApprovedWriteBackAgentRun(input: {
-  organizationId: string;
-  hyperlocaliseJobId: string;
-}) {
-  const [run] = await db
-    .select()
-    .from(schema.agentRuns)
-    .where(
-      and(
-        eq(schema.agentRuns.organizationId, input.organizationId),
-        eq(schema.agentRuns.hyperlocaliseJobId, input.hyperlocaliseJobId),
-        eq(schema.agentRuns.kind, "translate"),
-        inArray(schema.agentRuns.status, ["queued", "running"]),
-        sql`${schema.agentRuns.inputSnapshot}->>'action' = 'push_approved_changes'`,
-      ),
-    )
-    .orderBy(desc(schema.agentRuns.createdAt))
-    .limit(1);
-
-  return run ?? null;
 }
 
 export async function getAgentRun(input: { runId: string; organizationId: string }) {

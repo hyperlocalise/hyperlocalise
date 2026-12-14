@@ -99,6 +99,43 @@ func NormalizeLocale(locale string) string {
 	return strings.ToLower(strings.ReplaceAll(strings.TrimSpace(locale), "_", "-"))
 }
 
+// DefaultCheckPolicy is the policy of a project that has none. It matches DEFAULT_QA_POLICY in
+// apps/hyperlocalise-web/src/lib/qa/qa-policy.ts.
+func DefaultCheckPolicy() map[string]CheckSetting {
+	return map[string]CheckSetting{
+		"not_localized":           {Enabled: true, Severity: "error"},
+		"whitespace_only":         {Enabled: true, Severity: "warning"},
+		"same_as_source":          {Enabled: true, Severity: "warning"},
+		"escaped_char_mismatch":   {Enabled: true, Severity: "warning"},
+		"length":                  {Enabled: true, Severity: "error"},
+		"placeholder_mismatch":    {Enabled: true, Severity: "error"},
+		"glossary_violation":      {Enabled: true, Severity: "warning"},
+		"format":                  {Enabled: true, Severity: "error"},
+		"spelling":                {Enabled: true, Severity: "warning"},
+		"numbers_mismatch":        {Enabled: false, Severity: "warning"},
+		"punctuation_mismatch":    {Enabled: false, Severity: "warning"},
+		"character_case_mismatch": {Enabled: false, Severity: "warning"},
+		"unreachable_plural_case": {Enabled: true, Severity: "warning"},
+		"guideline":               {Enabled: false, Severity: "warning"},
+		"quality_estimate":        {Enabled: false, Severity: "warning"},
+	}
+}
+
+// MustFix reports whether an open finding of this check stops a task in locale from being marked
+// done: the check is on, blocking, and not dismissible. It matches isQaCheckMustFix in
+// apps/hyperlocalise-web/src/lib/qa/qa-policy.ts. No default check is must fix, so a check the
+// stored policy leaves out never is.
+func (setting CheckSetting) MustFix(locale string) bool {
+	if setting.Dismissible == nil || *setting.Dismissible {
+		return false
+	}
+	enabled, severity := setting.Enabled, setting.Severity
+	if override, ok := setting.Locales[NormalizeLocale(locale)]; ok {
+		enabled, severity = override.Enabled, override.Severity
+	}
+	return enabled && severity == "error"
+}
+
 func validSeverity(severity string) bool {
 	return severity == "error" || severity == "warning"
 }

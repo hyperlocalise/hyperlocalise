@@ -1,8 +1,10 @@
-package main
+// Package nativejob holds the rules for native jobs that go-svc and the public API share: how many a
+// workspace may make, which strings a task may hold, the source file version a job is tied to, and what
+// Reports records when a job ends. The web app keeps the same rules in src/lib/projects/jobs.
+package nativejob
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
@@ -12,26 +14,22 @@ import (
 // (translate, post-edit or proofread) may not hold strings that another unfinished task of the same
 // step and language in the project already holds. Keep the rule in step with that file.
 
-// stringsInActiveTaskCode is the web app's STRINGS_IN_ACTIVE_TASK_CODE.
-const stringsInActiveTaskCode = "strings_in_active_task"
+// StringsInActiveTaskCode is the web app's STRINGS_IN_ACTIVE_TASK_CODE.
+const StringsInActiveTaskCode = "strings_in_active_task"
 
-// stringsInActiveTaskMessage is the web app's stringsInActiveTaskError message.
-const stringsInActiveTaskMessage = "Some of these strings are already in an unfinished task for the same step and language. Finish or cancel that task first."
+// StringsInActiveTaskMessage is the web app's stringsInActiveTaskError message.
+const StringsInActiveTaskMessage = "Some of these strings are already in an unfinished task for the same step and language. Finish or cancel that task first."
 
 // maxConflictingTasks is the web app's MAX_CONFLICTING_TASKS.
 const maxConflictingTasks = 20
 
-// errStringsInActiveTask is the sentinel stringsInActiveTaskError unwraps to.
-var errStringsInActiveTask = errors.New("strings in active task")
+// StringsInActiveTaskError names the unfinished tasks a new task clashes with.
+type StringsInActiveTaskError struct{ JobIDs []string }
 
-// stringsInActiveTaskError names the unfinished tasks a new task clashes with.
-type stringsInActiveTaskError struct{ JobIDs []string }
+func (e StringsInActiveTaskError) Error() string { return StringsInActiveTaskCode }
 
-func (e stringsInActiveTaskError) Error() string { return stringsInActiveTaskCode }
-func (e stringsInActiveTaskError) Unwrap() error { return errStringsInActiveTask }
-
-// taskStepSQL is the step of a task for people (the row job): translate, edit or proofread, or null.
-func taskStepSQL(job string) string {
+// TaskStepSQL is the step of a task for people (the row job): translate, edit or proofread, or null.
+func TaskStepSQL(job string) string {
 	return fmt.Sprintf(`(case
     when %[1]s.kind = 'proofread' then case
       when coalesce(%[1]s.input_payload -> 'metadata' ->> 'workflowTaskStep', '') = 'edit'
@@ -94,7 +92,7 @@ var taskClashSQL = `o.status in ('queued', 'running', 'waiting_for_review')
       )
       and (o.assignee_type is null or o.assignee_type <> 'agent')
       and not exists (select 1 from external_job_details ox where ox.job_id = o.id)
-      and ` + taskStepSQL("o") + ` = ` + taskStepSQL("n") + `
+      and ` + TaskStepSQL("o") + ` = ` + TaskStepSQL("n") + `
       and exists (
         select 1 from ` + targetLocalesSQL("o", "ol") + ` olc
         join ` + targetLocalesSQL("n", "nl") + ` nlc on nlc.locale = olc.locale
@@ -128,10 +126,10 @@ var tasksSharingStringsSQL = `SELECT o.id
     ORDER BY o.created_at, o.id
     LIMIT ` + fmt.Sprint(maxConflictingTasks)
 
-// refuseTaskSharingStrings returns stringsInActiveTaskError when the task jobID, already written
+// RefuseTaskSharingStrings returns StringsInActiveTaskError when the task jobID, already written
 // in tx, clashes with another unfinished task. It first takes the web app's per-project task lock
 // (lockProjectTasks in task-overlap.ts), so two tasks made at once cannot both pass.
-func refuseTaskSharingStrings(ctx context.Context, tx pgx.Tx, organizationID, projectID, jobID string) error {
+func RefuseTaskSharingStrings(ctx context.Context, tx pgx.Tx, organizationID, projectID, jobID string) error {
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`,
 		"task-strings:"+projectID); err != nil {
 		return fmt.Errorf("lock project tasks: %w", err)
@@ -145,7 +143,7 @@ func refuseTaskSharingStrings(ctx context.Context, tx pgx.Tx, organizationID, pr
 		return fmt.Errorf("read tasks sharing strings: %w", err)
 	}
 	if len(jobIDs) > 0 {
-		return stringsInActiveTaskError{JobIDs: jobIDs}
+		return StringsInActiveTaskError{JobIDs: jobIDs}
 	}
 	return nil
 }

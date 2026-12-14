@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	editor_export "github.com/hyperlocalise/hyperlocalise/internal/i18n/editor-export"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
 	"github.com/hyperlocalise/hyperlocalise/internal/translationorigin"
 	"github.com/jackc/pgx/v5"
@@ -34,7 +35,7 @@ type bilingualImportInput struct {
 }
 
 func bilingualBranchName(value string) string {
-	name := normalizeBranchName(value)
+	name := nativejob.NormalizeBranchName(value)
 	if name == "" {
 		return "main"
 	}

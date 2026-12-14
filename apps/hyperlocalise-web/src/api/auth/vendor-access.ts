@@ -66,8 +66,6 @@ export function workspaceHomePath(organizationSlug: string, inVendorTeam = false
  * thinking about it.
  */
 export const VENDOR_API_ROUTES: ReadonlySet<string> = new Set([
-  // Mark done, on an open task the vendor owns.
-  "POST /api/orgs/:organizationSlug/jobs/:jobId/mark-done",
   // The editor's memory and glossary lookup, for the languages of an open task they own.
   "POST /api/orgs/:organizationSlug/projects/:projectId/files/detail/cat/concordance",
   // The editor's AI suggestion, for a string of an open task they own, if their role runs AI.

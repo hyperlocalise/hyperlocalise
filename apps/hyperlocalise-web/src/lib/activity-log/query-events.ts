@@ -70,23 +70,3 @@ export async function enqueueQueryDeletedActivity(input: QueryActivityInput) {
     targetKind: "query",
   });
 }
-
-export async function enqueueQueryImportedActivity(
-  input: ActivityActor & {
-    itemCount: number;
-    organizationId: string;
-    projectId: string;
-  },
-) {
-  return enqueueActivityLogEvent({
-    ...activityActor(input),
-    eventType: "query_imported",
-    organizationId: input.organizationId,
-    payload: {
-      itemCount: input.itemCount,
-      projectId: input.projectId,
-    },
-    targetId: input.projectId,
-    targetKind: "project",
-  });
-}

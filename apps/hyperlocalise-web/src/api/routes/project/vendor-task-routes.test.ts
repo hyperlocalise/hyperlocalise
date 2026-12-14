@@ -214,7 +214,6 @@ async function setUp(
     otherFile,
     addFile,
     addTask,
-    markDone: (jobId: string) => request("POST", `/jobs/${jobId}/mark-done`),
     suggest: (targetLocale: string, sourceText = "Hello") =>
       request("POST", `/projects/${project.id}/files/detail/cat/recommendation`, {
         sourcePath: "locales/app.json",
@@ -251,69 +250,13 @@ async function jobStatus(jobId: string) {
   return job?.status;
 }
 
-describe("Mark done for a vendor", () => {
-  it("finishes an open task they own, and then the task is no longer theirs to act on", async () => {
-    const s = await setUp("vendor");
-    const task = await s.addTask({ step: "edit" });
-
-    await db
-      .update(schema.jobs)
-      .set({ createdByUserId: s.adminId, workflowRunId: "run_secret", lastError: "secret error" })
-      .where(eq(schema.jobs.id, task));
-
-    const response = await s.markDone(task);
-    expect(response.status).toBe(200);
-    const body = await response.text();
-    expect((JSON.parse(body) as { job: { status: string } }).job.status).toBe("succeeded");
-    // The reply says it is done, and nothing about who made the job or how it ran.
-    for (const hidden of [s.adminId, "run_secret", "secret error", s.file.storedFileId]) {
-      expect(body).not.toContain(hidden);
-    }
-    expect(await jobStatus(task)).toBe("succeeded");
-
-    expect((await s.markDone(task)).status).toBe(404);
-  });
-
-  it("does not finish anything else", async () => {
-    const s = await setUp("vendor");
-    const earlier = await s.addTask({ ownerUserId: s.adminId });
-    const cases: Array<[string, string]> = [
-      ["another person's task", earlier],
-      ["a waiting task", await s.addTask({ status: "queued", afterJobId: earlier })],
-      ["an AI translation job", await s.addTask({ kind: "translation", status: "queued" })],
-      ["a task on chosen strings", await s.addTask({ storedFileId: null })],
-    ];
-    for (const [name, jobId] of cases) {
-      const before = await jobStatus(jobId);
-      expect((await s.markDone(jobId)).status, name).toBe(404);
-      expect(await jobStatus(jobId), name).toBe(before);
-    }
-  });
-
-  it("finishes their own translate task on a file", async () => {
-    const s = await setUp("vendor");
-    const translate = await s.addTask({ kind: "translation", step: "translate" });
-    expect((await s.markDone(translate)).status).toBe(200);
-    expect(await jobStatus(translate)).toBe("succeeded");
-  });
-
-  it("is not helped by a team they were left in", async () => {
-    const s = await setUp("vendor");
-    await s.joinProjectTeam();
-    const adminsTask = await s.addTask({ ownerUserId: s.adminId });
-    expect((await s.markDone(adminsTask)).status).toBe(404);
-    expect(await jobStatus(adminsTask)).toBe("waiting_for_review");
-  });
-
-  it("is refused on every other job action", async () => {
+describe("the job routes for a vendor", () => {
+  it("is refused: their tasks are read and finished through go-svc", async () => {
     const s = await setUp("vendor");
     const task = await s.addTask();
     for (const [method, path] of [
       ["GET", `/jobs/${task}`],
       ["PATCH", `/jobs/${task}`],
-      ["POST", `/jobs/${task}/cancel`],
-      ["POST", `/jobs/${task}/retry`],
-      ["POST", `/jobs/${task}/mark-failed`],
       ["GET", `/projects/${s.project.id}/jobs`],
       ["GET", `/projects/${s.project.id}`],
       ["GET", `/projects`],
@@ -322,37 +265,6 @@ describe("Mark done for a vendor", () => {
       expect(response.status, `${method} ${path}`).toBe(403);
     }
     expect(await jobStatus(task)).toBe("waiting_for_review");
-  });
-});
-
-describe("Mark done for a task owner outside the project's team", () => {
-  it("lets a translator finish a task they own", async () => {
-    const s = await setUp("translator");
-    const task = await s.addTask();
-    expect((await s.markDone(task)).status).toBe(200);
-    expect(await jobStatus(task)).toBe("succeeded");
-  });
-
-  it("still hides a task that is not theirs", async () => {
-    const s = await setUp("translator");
-    const adminsTask = await s.addTask({ ownerUserId: s.adminId });
-    expect((await s.markDone(adminsTask)).status).toBe(404);
-  });
-
-  it("still refuses a member, who cannot work on jobs", async () => {
-    const s = await setUp("member");
-    const task = await s.addTask();
-    expect((await s.markDone(task)).status).toBe(403);
-    expect(await jobStatus(task)).toBe("waiting_for_review");
-  });
-
-  it("changes nothing for a translator on the team", async () => {
-    const s = await setUp("translator");
-    await s.joinProjectTeam();
-    const adminsTask = await s.addTask({ ownerUserId: s.adminId });
-    // On the team they can see it, but only its owner or a reviewer may finish it.
-    expect((await s.markDone(adminsTask)).status).toBe(403);
-    expect((await s.markDone(await s.addTask())).status).toBe(200);
   });
 });
 

@@ -19,7 +19,7 @@ describe("createApiClient", () => {
   const org = client.api.orgs[":organizationSlug"];
 
   it("exposes org, v1, and auth RPC paths as callable methods", () => {
-    expect(typeof org.projects[":projectId"]["issue-sheet"].import.$post).toBe("function");
+    expect("issue-sheet" in org.projects[":projectId"]).toBe(false);
     expect("issues" in org).toBe(false);
     expect("issue-sheet" in org).toBe(false);
     expect("notifications" in org).toBe(false);

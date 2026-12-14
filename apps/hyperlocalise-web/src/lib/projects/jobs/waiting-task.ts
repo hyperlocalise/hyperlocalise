@@ -27,9 +27,9 @@ import { taskStepOfJob } from "./person-task";
  * the next run of `openWaitingTasks`. A failed or cancelled job leaves it waiting, so nobody gets
  * work whose earlier step was never done: cancelling a step tells its maker (`job-notifications.ts`),
  * who cancels the later tasks too or deletes the cancelled job, which opens them
- * (`delete-native-jobs.ts`). A translate task cannot wait, because Retry starts
+ * (`project-org-job-bulk.go`). A translate task cannot wait, because Retry starts
  * the AI on a queued translation job. The Go public API creates such tasks by the same rules in
- * `apps/public-api/jobs-create-store.go`: keep the two in step.
+ * `internal/nativejob/budget.go`: keep the two in step.
  */
 
 /**

@@ -22,7 +22,6 @@ import {
   type IssueSheetTemplateConfigBody,
   type IssueSheetUpdateIssueBody,
 } from "@/api/routes/project/issue-sheet.schema";
-import type { IssueSheetImportBody } from "@/api/routes/project/issue-sheet.schema";
 import { PRODUCT_USAGE_ANALYTICS_EVENTS } from "@/lib/analytics/events";
 import { serverAnalytics } from "@/lib/analytics/server";
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
@@ -51,10 +50,6 @@ import {
   type IssueSheetComment,
 } from "./issue-sheet-comment-service";
 import {
-  runIssueSheetCsvImport,
-  type IssueSheetImportResult,
-} from "./issue-sheet-csv-import-runner";
-import {
   buildIssueListFilterConditions,
   buildIssueListOrderBy,
   issueListNeedsCountPriorityJoin,
@@ -78,8 +73,8 @@ export {
   ISSUE_SHEET_PROTECTED_COLUMN_KEYS,
 };
 
-export const ISSUE_SHEET_ACTIVITY_ASSIGNEE_CHANGED = "assignee_changed" as const;
-export const ISSUE_SHEET_ACTIVITY_ISSUE_CREATED = "issue_created" as const;
+const ISSUE_SHEET_ACTIVITY_ASSIGNEE_CHANGED = "assignee_changed" as const;
+const ISSUE_SHEET_ACTIVITY_ISSUE_CREATED = "issue_created" as const;
 export const ISSUE_SHEET_ACTIVITY_STATUS_CHANGED = "status_changed" as const;
 export const ISSUE_SHEET_ACTIVITY_ISSUE_TYPE_CHANGED = "issue_type_changed" as const;
 export const ISSUE_SHEET_ACTIVITY_PRIORITY_CHANGED = "priority_changed" as const;
@@ -1796,15 +1791,6 @@ export class IssueSheetService {
     }
 
     return issue;
-  }
-
-  async importFromCsv(input: {
-    organizationId: string;
-    projectId: string;
-    actorUserId: string;
-    body: IssueSheetImportBody;
-  }): Promise<IssueSheetImportResult> {
-    return runIssueSheetCsvImport(this, input);
   }
 
   async getIssueForActor(input: {

@@ -118,6 +118,18 @@ async function parseActionError(response: Response, fallback: string) {
   return error ? `${fallback}: ${error}` : `${fallback} (${response.status})`;
 }
 
+/** What to show when go-svc refused a job action or did not answer. */
+function jobActionError(error: unknown, fallback: string) {
+  if (!(error instanceof GoSvcClientError)) return new Error(fallback, { cause: error });
+  const detail = error.status === null ? "" : `: ${error.code}`;
+  return new Error(`${fallback}${detail}`, { cause: error });
+}
+
+function errorCount(error: GoSvcClientError) {
+  const { count } = (error.details ?? {}) as { count?: number };
+  return count ?? 1;
+}
+
 /** The task behind a task owner's page is finished, cancelled or was given to someone else. */
 class TaskNoLongerOpenError extends Error {}
 
@@ -218,18 +230,12 @@ export function NativeJobDetailContent({
 
   const retryJob = useMutation({
     mutationFn: async () => {
-      const response = await apiClient.api.orgs[":organizationSlug"].jobs[":jobId"].retry.$post({
-        param: { organizationSlug, jobId },
-      });
-
-      if (!response.ok) {
-        throw new Error(
-          await parseActionError(response, intl.formatMessage(messages.failedToRetryJob)),
-        );
+      try {
+        const body = await goSvcClient.job.retry<JobDetailRecord>(organizationSlug, jobId);
+        return body.job;
+      } catch (error) {
+        throw jobActionError(error, intl.formatMessage(messages.failedToRetryJob));
       }
-
-      const body = (await response.json()) as { job: JobDetailRecord };
-      return body.job;
     },
     onSuccess: async (updatedJob) => {
       queryClient.setQueryData(jobQueryKey, updatedJob);
@@ -245,20 +251,12 @@ export function NativeJobDetailContent({
 
   const markJobFailed = useMutation({
     mutationFn: async () => {
-      const response = await apiClient.api.orgs[":organizationSlug"].jobs[":jobId"][
-        "mark-failed"
-      ].$post({
-        param: { organizationSlug, jobId },
-      });
-
-      if (!response.ok) {
-        throw new Error(
-          await parseActionError(response, intl.formatMessage(messages.failedToMarkJobFailed)),
-        );
+      try {
+        const body = await goSvcClient.job.markFailed<JobDetailRecord>(organizationSlug, jobId);
+        return body.job;
+      } catch (error) {
+        throw jobActionError(error, intl.formatMessage(messages.failedToMarkJobFailed));
       }
-
-      const body = (await response.json()) as { job: JobDetailRecord };
-      return body.job;
     },
     onSuccess: async (updatedJob) => {
       queryClient.setQueryData(jobQueryKey, updatedJob);
@@ -275,22 +273,11 @@ export function NativeJobDetailContent({
 
   const cancelJob = useMutation({
     mutationFn: async ({ cascade }: { cascade: boolean }) => {
-      const response = await apiClient.api.orgs[":organizationSlug"].jobs[":jobId"].cancel.$post({
-        param: { organizationSlug, jobId },
-        query: cascade ? { cascade: "true" } : {},
-      });
-
-      if (!response.ok) {
-        throw new Error(
-          await parseActionError(response, intl.formatMessage(messages.failedToCancelJob)),
-        );
+      try {
+        return await goSvcClient.job.cancel<JobDetailRecord>(organizationSlug, jobId, { cascade });
+      } catch (error) {
+        throw jobActionError(error, intl.formatMessage(messages.failedToCancelJob));
       }
-
-      const body = (await response.json()) as {
-        job: JobDetailRecord;
-        cancelledLaterJobIds?: string[];
-      };
-      return body;
     },
     onSuccess: async ({ job: updatedJob, cancelledLaterJobIds = [] }) => {
       queryClient.setQueryData(jobQueryKey, { ...updatedJob, laterOpenJobCount: 0 });
@@ -313,39 +300,33 @@ export function NativeJobDetailContent({
 
   const markTaskDone = useMutation({
     mutationFn: async (input?: { acknowledgeOpenQueries?: boolean }) => {
-      const response = await apiClient.api.orgs[":organizationSlug"].jobs[":jobId"][
-        "mark-done"
-      ].$post({
-        param: { organizationSlug, jobId },
-        query: input?.acknowledgeOpenQueries ? { acknowledgeOpenQueries: "true" } : {},
-      });
-
-      if (response.status === 409) {
-        const body = (await response.json().catch(() => null)) as {
-          error?: string;
-          details?: { count?: number };
-        } | null;
-        if (body?.error === "open_queries") {
-          throw new OpenQueriesBlockMarkDoneError(body.details?.count ?? 1);
-        }
-        if (body?.error === "qa_must_fix_findings") {
-          throw new Error(
-            intl.formatMessage(messages.taskQaMustFix, { count: body.details?.count ?? 1 }),
-          );
-        }
-        throw new Error(intl.formatMessage(messages.taskAlreadyClosed));
-      }
-      if (response.status === 403) {
-        throw new Error(intl.formatMessage(messages.taskNotAssignedToYou));
-      }
-      if (!response.ok) {
-        throw new Error(
-          await parseActionError(response, intl.formatMessage(messages.failedToMarkTaskDone)),
+      try {
+        const body = await goSvcClient.job.markDone<JobDetailRecord>(
+          organizationSlug,
+          jobId,
+          input,
         );
+        return body.job;
+      } catch (error) {
+        if (error instanceof GoSvcClientError) {
+          if (error.code === "open_queries") {
+            throw new OpenQueriesBlockMarkDoneError(errorCount(error));
+          }
+          if (error.code === "qa_must_fix_findings") {
+            throw new Error(
+              intl.formatMessage(messages.taskQaMustFix, { count: errorCount(error) }),
+              { cause: error },
+            );
+          }
+          if (error.status === 409) {
+            throw new Error(intl.formatMessage(messages.taskAlreadyClosed), { cause: error });
+          }
+          if (error.status === 403) {
+            throw new Error(intl.formatMessage(messages.taskNotAssignedToYou), { cause: error });
+          }
+        }
+        throw jobActionError(error, intl.formatMessage(messages.failedToMarkTaskDone));
       }
-
-      const body = (await response.json()) as { job: JobDetailRecord };
-      return body.job;
     },
     onSuccess: async (updatedJob) => {
       if (taskOwnerOnly) {

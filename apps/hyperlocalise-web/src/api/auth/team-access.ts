@@ -16,7 +16,6 @@ import { hasCapability } from "@/api/auth/policy";
 import { isInVendorTeam } from "@/api/auth/vendor-access";
 import type { ApiAuthContext } from "@/api/auth/workos";
 import { db, schema } from "@/lib/database/client";
-import { providerAssignedUsersMatch } from "@/lib/providers/jobs/tms-provider-assignee-match";
 import { getTmsProviderLiveProject } from "@/lib/providers/jobs/tms-provider-live";
 import {
   isLiveProviderGlossaryId,
@@ -215,56 +214,6 @@ export async function buildAccessibleJobsWhere(auth: ApiAuthContext): Promise<SQ
   }
 
   return and(organizationScope, inArray(schema.jobs.projectId, accessibleProjectIds))!;
-}
-
-function buildPersonalJobRelationshipWhere(input: {
-  userId: string;
-  relationship: "assigned" | "created";
-  providerAssigneeCandidates?: string[];
-}) {
-  if (input.relationship === "assigned") {
-    return or(
-      eq(schema.jobs.ownerUserId, input.userId),
-      providerAssignedUsersMatch(input.providerAssigneeCandidates ?? []),
-    )!;
-  }
-
-  return eq(schema.jobs.createdByUserId, input.userId);
-}
-
-export async function buildOrganizationJobsListWhere(
-  auth: ApiAuthContext,
-  options?: {
-    relationship?: "assigned" | "created";
-    providerAssigneeCandidates?: string[];
-  },
-): Promise<SQL> {
-  const organizationScope = eq(schema.jobs.organizationId, auth.organization.localOrganizationId);
-
-  // Assigned jobs stay org-wide so assignees can find work they are responsible for
-  // even without team project access (for example external translators).
-  if (options?.relationship === "assigned") {
-    return and(
-      organizationScope,
-      buildPersonalJobRelationshipWhere({
-        userId: auth.user.localUserId,
-        relationship: "assigned",
-        providerAssigneeCandidates: options.providerAssigneeCandidates,
-      }),
-    )!;
-  }
-
-  if (options?.relationship === "created") {
-    return and(
-      await buildAccessibleJobsWhere(auth),
-      buildPersonalJobRelationshipWhere({
-        userId: auth.user.localUserId,
-        relationship: "created",
-      }),
-    )!;
-  }
-
-  return buildAccessibleJobsWhere(auth);
 }
 
 export async function buildProjectLinkedGlossaryWhere(auth: ApiAuthContext): Promise<SQL> {

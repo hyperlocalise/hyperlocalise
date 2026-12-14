@@ -287,27 +287,6 @@ func branchFailure(err error) error {
 	}
 }
 
-func (api *projectAPI) rejectProtectedBranchWrite(r *http.Request, actor projectActor, projectID, action string, body map[string]any) error {
-	switch action {
-	case "use_translation_as_source":
-		// A send reads this project and writes the destination's default branch.
-		destinationID, _ := body["destinationProjectId"].(string)
-		destinationID = strings.TrimSpace(destinationID)
-		if destinationID == "" || destinationID == projectID {
-			return nil
-		}
-		if err := api.requireAccessibleNativeProject(r.Context(), actor, destinationID); err != nil {
-			return err
-		}
-		return api.assertProjectBranchWritable(r, actor, destinationID, "")
-	case "file_settings_patch":
-		return api.rejectProtectedFileSettings(r, actor, projectID, body)
-	default:
-		branch, _ := body["branch"].(string)
-		return api.assertProjectBranchWritable(r, actor, projectID, branch)
-	}
-}
-
 func (api *projectAPI) assertProjectBranchWritable(r *http.Request, actor projectActor, projectID, branch string) error {
 	if err := nativeproject.EnsureDefaultBranch(r.Context(), api.pool, actor.organizationID, projectID, actor.userID); err != nil {
 		return err
@@ -318,18 +297,15 @@ func (api *projectAPI) assertProjectBranchWritable(r *http.Request, actor projec
 	return nil
 }
 
-func (api *projectAPI) rejectProtectedFileSettings(r *http.Request, actor projectActor, projectID string, body map[string]any) error {
-	sourcePath, _ := body["sourcePath"].(string)
-	sourcePath = normalizeWorkflowSourcePath(sourcePath)
+func (api *projectAPI) rejectProtectedFileSettings(r *http.Request, actor projectActor, projectID, sourcePath string) error {
 	if sourcePath == "" {
 		return nil
 	}
 	if err := nativeproject.EnsureDefaultBranch(r.Context(), api.pool, actor.organizationID, projectID, actor.userID); err != nil {
 		return err
 	}
-	// File settings are stored on the file row. The same path can exist on more
-	// than one branch, and the writer does not name which row it updates, so a
-	// protected branch at that path blocks the write.
+	// The same path can exist on more than one branch. Callers such as Iris often name no
+	// branch, so a protected branch at that path blocks the write.
 	var protected bool
 	err := api.pool.QueryRow(r.Context(), `
 		select exists (

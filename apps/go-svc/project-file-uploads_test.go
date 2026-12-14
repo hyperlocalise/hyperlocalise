@@ -101,7 +101,7 @@ func TestStoreProjectFileFromBodyRejectsOversizedBase64Content(t *testing.T) {
 }
 
 func TestProjectFileImportsAllowTranslatorsButNotMembers(t *testing.T) {
-	req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`{"sourcePath":"app.json"}`))
+	req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`{"sourcePath":"app.json","locale":"fr"}`))
 	req.SetPathValue("projectId", "proj-1")
 	api := &projectAPI{pool: existsBoolPool{exists: false}}
 	member := projectActor{role: "member", userID: "user-1", organizationID: "org-1"}
@@ -191,51 +191,4 @@ func TestProjectFileContentType(t *testing.T) {
 	require.Equal(t, "application/json", projectFileContentType("application/octet-stream", "a.json", ""))
 	require.Equal(t, "application/json", projectFileContentType("", "upload", "locales/en.json"))
 	require.Equal(t, "application/octet-stream", projectFileContentType("", "upload", "locales/en"))
-}
-
-func TestRemoveStoredFileAfterWorkflow(t *testing.T) {
-	t.Setenv("WORKOS_COOKIE_PASSWORD", "test-cookie")
-	answer := func(status int, body string) error {
-		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-			w.WriteHeader(status)
-			_, _ = w.Write([]byte(body))
-		}))
-		t.Cleanup(server.Close)
-		t.Setenv("HYPERLOCALISE_WEB_INTERNAL_URL", server.URL)
-		_, _, err := callProjectWorkflow(t.Context(), "upload_file", map[string]any{})
-		return err
-	}
-
-	// A definite refusal, with or without a JSON body, frees the file.
-	err := answer(http.StatusBadRequest, `{"error":"invalid_source_path"}`)
-	requireProjectFailure(t, err, http.StatusBadRequest, "invalid_source_path")
-	require.True(t, removeStoredFileAfterWorkflow(err, false))
-	err = answer(http.StatusConflict, `<html>conflict</html>`)
-	requireProjectFailure(t, err, http.StatusConflict, "project_workflow_failed")
-	require.True(t, removeStoredFileAfterWorkflow(err, false))
-
-	// The web app may have committed the version before it failed or its answer was lost.
-	err = answer(http.StatusInternalServerError, `{"error":"internal_error"}`)
-	require.False(t, removeStoredFileAfterWorkflow(err, false))
-	require.False(t, removeStoredFileAfterWorkflow(err, true), "a transient file is kept while the import may still read it")
-	err = answer(http.StatusOK, `not json`)
-	require.Error(t, err)
-	require.False(t, removeStoredFileAfterWorkflow(err, false))
-
-	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
-	server.Close()
-	t.Setenv("HYPERLOCALISE_WEB_INTERNAL_URL", server.URL)
-	_, _, err = callProjectWorkflow(t.Context(), "upload_file", map[string]any{})
-	requireProjectFailure(t, err, http.StatusBadGateway, "project_workflow_unavailable")
-	require.False(t, removeStoredFileAfterWorkflow(err, false))
-
-	// A request that never reached the web app did nothing.
-	t.Setenv("HYPERLOCALISE_WEB_INTERNAL_URL", "")
-	t.Setenv("HYPERLOCALISE_PUBLIC_APP_URL", "")
-	_, _, err = callProjectWorkflow(t.Context(), "upload_file", map[string]any{})
-	require.True(t, removeStoredFileAfterWorkflow(err, false))
-
-	// Success keeps the file unless the action only reads it once.
-	require.False(t, removeStoredFileAfterWorkflow(nil, false))
-	require.True(t, removeStoredFileAfterWorkflow(nil, true))
 }

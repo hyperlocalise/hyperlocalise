@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 	"github.com/stretchr/testify/require"
 )
 
@@ -245,16 +246,16 @@ func TestJobCreateRoutes(t *testing.T) {
 	}{
 		{errProjectNotFound, http.StatusNotFound, "project_not_found"},
 		{errProjectNotNative, http.StatusConflict, "project_not_native"},
-		{jobLocaleError{"job_target_locale_not_in_project", "nope"}, http.StatusBadRequest, "job_target_locale_not_in_project"},
+		{nativejob.LocaleError{Code: "job_target_locale_not_in_project", Message: "nope"}, http.StatusBadRequest, "job_target_locale_not_in_project"},
 		{jobFormatMismatchError{Expected: "yaml"}, http.StatusBadRequest, "source_file_format_mismatch"},
-		{jobBudgetError{"slow down"}, http.StatusTooManyRequests, "organization_job_budget_exceeded"},
+		{nativejob.BudgetError{Message: "slow down"}, http.StatusTooManyRequests, "organization_job_budget_exceeded"},
 		{errJobSourceFileNotFound, http.StatusNotFound, "source_file_not_found"},
 		{errJobSourceFileUnsupported, http.StatusBadRequest, "unsupported_source_file_format"},
 		{errJobOwnerNotFound, http.StatusBadRequest, "owner_not_found"},
 		{errIdempotencyKeyReused, http.StatusUnprocessableEntity, "idempotency_key_reused"},
 		{errKeyJobNoStrings, http.StatusBadRequest, "no_strings_matched"},
 		{errKeyJobTooManyStrings, http.StatusBadRequest, "too_many_strings"},
-		{stringsInActiveTaskError{JobIDs: []string{"job_a"}}, http.StatusConflict, "strings_in_active_task"},
+		{nativejob.StringsInActiveTaskError{JobIDs: []string{"job_a"}}, http.StatusConflict, "strings_in_active_task"},
 	} {
 		t.Run("maps "+tc.code, func(t *testing.T) {
 			store := &fakeResourceStore{}
@@ -510,7 +511,7 @@ func TestJobCreateDatabase(t *testing.T) {
 		// One string, one person, per step and language: a second proofread of the file in French
 		// is refused while the first is unfinished, naming it. Another language is not.
 		_, _, err = f.store.createJob(ctx, f.actor, task("proofread", nil, ""), nil)
-		var clash stringsInActiveTaskError
+		var clash nativejob.StringsInActiveTaskError
 		require.ErrorAs(t, err, &clash)
 		require.Equal(t, []string{proofread.ID}, clash.JobIDs)
 		german := task("proofread", nil, "")
@@ -559,7 +560,7 @@ func TestJobCreateDatabase(t *testing.T) {
 				Type: "string", ProjectID: f.project,
 				String: &stringJobInput{SourceText: "Hi", SourceLocale: tc.source, TargetLocales: []string{tc.target}},
 			}, nil)
-			var localeErr jobLocaleError
+			var localeErr nativejob.LocaleError
 			require.ErrorAs(t, err, &localeErr, tc.code)
 			require.Equal(t, tc.code, localeErr.Code)
 		}
@@ -651,7 +652,7 @@ func TestJobCreateDatabase(t *testing.T) {
 			Type: "string", ProjectID: f.project,
 			String: &stringJobInput{SourceText: "Hi", SourceLocale: "en", TargetLocales: []string{"fr"}},
 		}, nil)
-		var budget jobBudgetError
+		var budget nativejob.BudgetError
 		require.ErrorAs(t, err, &budget)
 		_, _, err = f.store.createJob(ctx, f.actor, jobCreate{
 			Type: "keys", ProjectID: f.project,
@@ -705,7 +706,7 @@ func TestJobBudgetLeavesOutTasksForPeople(t *testing.T) {
 			fill(t, tc.kind, tc.status, tc.assignee, tc.metadata, tc.mirrored)
 			err := aiJob()
 			if tc.counts {
-				var budget jobBudgetError
+				var budget nativejob.BudgetError
 				require.ErrorAs(t, err, &budget)
 				return
 			}
@@ -734,7 +735,7 @@ func TestJobBudgetLeavesOutTasksForPeople(t *testing.T) {
 			SELECT 'job_rate_' || g, $1, $2, 'proofread', 'cancelled', '{}'::jsonb FROM generate_series(1, 69) g`,
 			f.actor.OrganizationID, f.project)
 		_, _, err = f.store.createJob(ctx, f.actor, task, nil)
-		var budget jobBudgetError
+		var budget nativejob.BudgetError
 		require.ErrorAs(t, err, &budget)
 		require.Contains(t, budget.Error(), "rate limit")
 	})

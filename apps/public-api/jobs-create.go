@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 )
 
 // Job creation follows the platform's POST /api/v1/jobs: the same body, checks, and stored rows.
@@ -31,7 +32,6 @@ const (
 var (
 	errJobSourceFileNotFound    = errors.New("job source file not found")
 	errJobSourceFileUnsupported = errors.New("job source file format is not supported")
-	errJobBudgetExceeded        = errors.New("organization job budget exceeded")
 	errIdempotencyKeyReused     = errors.New("idempotency key reused with a different request")
 	errKeyJobNoStrings          = errors.New("no strings match the key job selection")
 	errAfterJobNotFound         = errors.New("the job to come after is not in the project")
@@ -45,71 +45,18 @@ var taskStepStored = map[string]struct{ Step, TitlePrefix string }{
 	"proofread": {"proofread", "Proofread"},
 }
 
-// jobLocaleError is a locale the project does not accept, with the platform's code and message.
-type jobLocaleError struct {
-	Code    string
-	Message string
-}
-
-func (e jobLocaleError) Error() string { return e.Message }
-
 // jobFormatMismatchError names the format the source file's name implies.
 type jobFormatMismatchError struct{ Expected string }
 
 func (e jobFormatMismatchError) Error() string { return "source file format mismatch" }
-
-// jobBudgetError carries the budget message the platform returns.
-type jobBudgetError struct{ Message string }
-
-func (e jobBudgetError) Error() string { return e.Message }
-func (e jobBudgetError) Unwrap() error { return errJobBudgetExceeded }
-
-// fileJobFormatsByExtension is the web app's formatsByExtension. Every format it names is a file
-// job format; Office formats are included because the pinned sandbox CLI parses them.
-var fileJobFormatsByExtension = map[string]string{
-	".json": "json", ".jsonc": "jsonc", ".yaml": "yaml", ".yml": "yaml", ".arb": "arb",
-	".xlf": "xliff", ".xlif": "xliff", ".xliff": "xliff", ".po": "po", ".pot": "po", ".ts": "qt-ts",
-	".html": "html", ".htm": "html", ".md": "markdown", ".markdown": "markdown", ".mdown": "markdown",
-	".mkdn": "markdown", ".mdwn": "markdown", ".mkd": "markdown", ".mdx": "mdx", ".adoc": "asciidoc",
-	".asciidoc": "asciidoc", ".asc": "asciidoc", ".txt": "txt", ".strings": "strings",
-	".stringsdict": "stringsdict", ".xcstrings": "xcstrings", ".csv": "csv", ".tsv": "tsv",
-	".toml": "toml", ".ini": "ini", ".xml": "xml", ".resx": "resx", ".resw": "resw",
-	".properties": "properties", ".php": "php", ".ftl": "ftl", ".js": "javascript", ".jsx": "javascript",
-	".mjs": "javascript", ".cjs": "javascript", ".tsx": "javascript", ".mts": "javascript",
-	".cts": "javascript", ".liquid": "liquid", ".srt": "srt", ".vtt": "vtt", ".sbv": "sbv", ".svg": "svg",
-	".lottie": "lottie", ".png": "png", ".jpg": "jpeg", ".jpeg": "jpeg", ".webp": "webp", ".mp4": "mp4",
-	".docx": "docx", ".xlsx": "xlsx", ".xls": "xls", ".pptx": "pptx", ".pdf": "pdf",
-}
-
-func fileJobFormatOf(filename string) (string, bool) {
-	dot := strings.LastIndex(filename, ".")
-	if dot < 0 {
-		return "", false
-	}
-	format, ok := fileJobFormatsByExtension[strings.ToLower(filename[dot:])]
-	return format, ok
-}
-
-func validFileJobFormat(format string) bool {
-	for _, known := range fileJobFormatsByExtension {
-		if known == format {
-			return true
-		}
-	}
-	return false
-}
 
 var (
 	projectBranchPattern = regexp.MustCompile(`^[A-Za-z0-9._](?:[A-Za-z0-9._/-]{0,126}[A-Za-z0-9._])?$`)
 	keyTagPattern        = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
 )
 
-func normalizeBranchName(value string) string {
-	return strings.Trim(strings.TrimSpace(value), "/")
-}
-
 func validBranchName(value string) bool {
-	name := normalizeBranchName(value)
+	name := nativejob.NormalizeBranchName(value)
 	return projectBranchPattern.MatchString(name) && !strings.Contains(name, "//")
 }
 
@@ -125,18 +72,6 @@ func normalizeJobProjectID(value string) string {
 		projectID = decoded
 	}
 	return projectID
-}
-
-// normalizeJobSourcePath is the web app's normalizeSourcePath.
-func normalizeJobSourcePath(value string) string {
-	value = strings.ReplaceAll(value, `\`, "/")
-	for strings.HasPrefix(value, "./") {
-		value = value[2:]
-	}
-	for strings.Contains(value, "//") {
-		value = strings.ReplaceAll(value, "//", "/")
-	}
-	return value
 }
 
 type jobCreateBody struct {
@@ -341,7 +276,7 @@ func (b jobCreateBody) check() (jobCreate, bool) {
 		}
 		input := *b.FileInput
 		input.SourceFileID = strings.TrimSpace(input.SourceFileID)
-		if input.SourceFileID == "" || len(input.SourceFileID) > 128 || !validFileJobFormat(input.FileFormat) {
+		if input.SourceFileID == "" || len(input.SourceFileID) > 128 || !nativejob.ValidFileFormat(input.FileFormat) {
 			return jobCreate{}, false
 		}
 		if input.SourceLocale, ok = trimmedSourceLocale(input.SourceLocale); !ok {
@@ -358,7 +293,7 @@ func (b jobCreateBody) check() (jobCreate, bool) {
 			if trimmed == "" || len(trimmed) > 128 || !validBranchName(trimmed) {
 				return jobCreate{}, false
 			}
-			normalized := normalizeBranchName(trimmed)
+			normalized := nativejob.NormalizeBranchName(trimmed)
 			input.Branch = &normalized
 		}
 		if input.Step != nil {
@@ -462,7 +397,7 @@ func sortedUnique(values []string) []string {
 }
 
 func hashedLocale(value string) string {
-	if canonical, ok := canonicalLocale(value); ok {
+	if canonical, ok := nativejob.CanonicalLocale(value); ok {
 		return canonical
 	}
 	return value
@@ -685,12 +620,12 @@ func readBodyLimit(w http.ResponseWriter, r *http.Request, limit int64) ([]byte,
 }
 
 func writeJobCreateError(w http.ResponseWriter, err error) {
-	var localeErr jobLocaleError
+	var localeErr nativejob.LocaleError
 	var mismatch jobFormatMismatchError
-	var budget jobBudgetError
+	var budget nativejob.BudgetError
 	var assignees jobAssigneesError
 	var audience taskAudienceError
-	var clash stringsInActiveTaskError
+	var clash nativejob.StringsInActiveTaskError
 	switch {
 	case errors.As(err, &clash):
 		writeJSON(w, http.StatusConflict, struct {
@@ -698,7 +633,7 @@ func writeJobCreateError(w http.ResponseWriter, err error) {
 			Message string              `json:"message"`
 			Details map[string][]string `json:"details"`
 		}{
-			stringsInActiveTaskCode, stringsInActiveTaskMessage,
+			nativejob.StringsInActiveTaskCode, nativejob.StringsInActiveTaskMessage,
 			map[string][]string{"jobIds": clash.JobIDs},
 		})
 	case errors.As(err, &assignees):

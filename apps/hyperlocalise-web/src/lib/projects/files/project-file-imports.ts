@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
 import { getStoredFileContent } from "@/lib/file-storage/records";
@@ -24,17 +24,11 @@ import {
   inferCatBilingualFormat,
   maxCatFilteredExportSegments,
 } from "@/lib/projects/content-editor/content-editor-filtered-export";
-import { isTranslationFileCompatible } from "@/lib/projects/files/bilingual-file-inspection";
 import type {
   TranslationImportProtections,
   TranslationImportStatus,
 } from "@/lib/projects/files/translation-file-import-state-schema";
 import { getRepositorySourceFileByPath } from "@/lib/projects/translations/project-translation-service";
-import {
-  inferSupportedFileTranslationFileFormat,
-  inferSupportedOfficeTranslationFileFormat,
-} from "@/lib/translation/file-formats";
-import type { TranslationFileImportQueue } from "@/lib/workflow/types";
 
 type StoredFileRecord = typeof schema.storedFiles.$inferSelect;
 
@@ -106,85 +100,6 @@ async function writableImportBranch(
       : failure(404, "branch_not_found", "Branch not found.");
   }
   return ok(writable.value);
-}
-
-export type QueuedTranslationFileImport = {
-  id: string;
-  status: "queued";
-  sourcePath: string;
-  locale: string;
-  importStatus: TranslationImportStatus;
-};
-
-/**
- * Checks a translation file against its source file and queues its import. The stored file
- * is the import: the workflow records its progress on it.
- */
-export async function queueTranslationFileImport(
-  input: ProjectFileImportInput & { queue: TranslationFileImportQueue },
-): Promise<Result<QueuedTranslationFileImport, ProjectFileImportError>> {
-  const importStatus = input.status;
-  if (!isTranslationFileCompatible(input.storedFile.filename, input.sourcePath)) {
-    return failure(
-      400,
-      "translation_file_format_mismatch",
-      "Upload a file in the source file's format, or an XLIFF file.",
-    );
-  }
-  if (
-    !inferSupportedFileTranslationFileFormat(input.sourcePath) &&
-    !inferSupportedOfficeTranslationFileFormat(input.sourcePath)
-  ) {
-    return failure(400, "unsupported_translation_source_file", "Unsupported source file");
-  }
-  if (!input.targetLocales.includes(input.locale)) {
-    return failure(400, "invalid_target_locale", "Locale is not a target locale of this project.");
-  }
-  const branch = await writableImportBranch(input);
-  if (!branch.ok) return branch;
-
-  const sourceFile = await getRepositorySourceFileByPath({
-    organizationId: input.organizationId,
-    projectId: input.projectId,
-    sourcePath: input.sourcePath,
-    branchName: branch.value,
-  });
-  if (!sourceFile) {
-    return failure(404, "source_file_not_found", "Source file not found");
-  }
-
-  // go-svc recorded the status the person asked for; the import reads back the one it runs with.
-  await db
-    .update(schema.storedFiles)
-    .set({
-      metadata: sql`coalesce(${schema.storedFiles.metadata}, '{}'::jsonb) || ${JSON.stringify({ importStatus })}::jsonb`,
-    })
-    .where(
-      and(
-        eq(schema.storedFiles.id, input.storedFile.id),
-        eq(schema.storedFiles.organizationId, input.organizationId),
-      ),
-    );
-
-  await input.queue.enqueue({
-    organizationId: input.organizationId,
-    projectId: input.projectId,
-    storedFileId: input.storedFile.id,
-    sourcePath: input.sourcePath,
-    targetLocale: input.locale,
-    actorUserId: input.userId,
-    branchName: branch.value,
-    importStatus,
-    translationFilename: input.storedFile.filename,
-    protections: input.protections,
-  });
-  return ok({
-    id: input.storedFile.id,
-    status: "queued",
-    sourcePath: input.sourcePath,
-    locale: input.locale,
-    importStatus,
-  });
 }
 
 /** Imports a bilingual file exported from the Content Editor into one locale. */

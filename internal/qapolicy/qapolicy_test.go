@@ -55,3 +55,33 @@ func TestNormalizeScoringPolicyJSON(t *testing.T) {
 		require.ErrorIs(t, err, ErrInvalidScoringPolicy, name)
 	}
 }
+
+func TestMustFix(t *testing.T) {
+	no, yes := false, true
+	off := map[string]CheckLocaleSetting{"fr-fr": {Enabled: false, Severity: "error"}}
+	on := map[string]CheckLocaleSetting{"fr-fr": {Enabled: true, Severity: "error"}}
+	for _, tc := range []struct {
+		name    string
+		setting CheckSetting
+		want    bool
+	}{
+		{"blocking and not dismissible", CheckSetting{Enabled: true, Severity: "error", Dismissible: &no}, true},
+		{"dismissible", CheckSetting{Enabled: true, Severity: "error", Dismissible: &yes}, false},
+		{"dismissible not set", CheckSetting{Enabled: true, Severity: "error"}, false},
+		{"a warning", CheckSetting{Enabled: true, Severity: "warning", Dismissible: &no}, false},
+		{"off", CheckSetting{Severity: "error", Dismissible: &no}, false},
+		{"off for the language", CheckSetting{Enabled: true, Severity: "error", Dismissible: &no, Locales: off}, false},
+		{"on only for the language", CheckSetting{Severity: "warning", Dismissible: &no, Locales: on}, true},
+	} {
+		require.Equal(t, tc.want, tc.setting.MustFix("fr_FR"), tc.name)
+	}
+}
+
+func TestDefaultCheckPolicyCoversEveryCheck(t *testing.T) {
+	policy := DefaultCheckPolicy()
+	require.Len(t, policy, len(CheckTypes))
+	for check, setting := range policy {
+		require.Contains(t, CheckTypes, check)
+		require.False(t, setting.MustFix("fr"), check)
+	}
+}

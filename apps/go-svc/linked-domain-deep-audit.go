@@ -3,8 +3,11 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"log/slog"
+	"net"
 	"net/http"
 	"strconv"
 	"strings"
@@ -24,8 +27,12 @@ const (
 	deepAuditStartPathTemplate = "/api/internal/deep-audits/%s/start"
 )
 
+// errDeepAuditStartUnknown is a start whose answer was lost: the workflow may be running.
+var errDeepAuditStartUnknown = errors.New("deep audit: the web app did not answer")
+
 // deepAuditStarter asks the web app to start the deep audit workflow for a
-// queued run. The workflow runtime lives in the web app.
+// queued run. The workflow runtime lives in the web app. An error other than
+// errDeepAuditStartUnknown means the workflow did not start.
 type deepAuditStarter interface {
 	StartDeepAudit(ctx context.Context, runID string) error
 }
@@ -52,10 +59,19 @@ func (s webDeepAuditStarter) StartDeepAudit(ctx context.Context, runID string) e
 	}
 	resp, err := client.Do(req)
 	if err != nil {
-		return err
+		var network *net.OpError
+		if errors.As(err, &network) && network.Op == "dial" {
+			return err // never connected, so the web app was not asked
+		}
+		return errors.Join(errDeepAuditStartUnknown, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 1<<16))
+	switch resp.StatusCode {
+	case http.StatusBadGateway, http.StatusGatewayTimeout:
+		// A proxy's answer: the web app may still have started it.
+		return fmt.Errorf("%w: HTTP %d", errDeepAuditStartUnknown, resp.StatusCode)
+	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return fmt.Errorf("deep audit: start returned HTTP %d", resp.StatusCode)
 	}
@@ -141,7 +157,13 @@ func (api *linkedDomainAPI) startDeepAudit(r *http.Request, a workspaceActor) (a
 	if err != nil {
 		return nil, 0, err
 	}
-	if err := api.starter().StartDeepAudit(r.Context(), run.ID); err != nil {
+	// The run is committed: a member who hangs up does not stop its start.
+	err = api.starter().StartDeepAudit(context.WithoutCancel(r.Context()), run.ID)
+	if errors.Is(err, errDeepAuditStartUnknown) {
+		// The run stays queued. If nothing picks it up, the member can cancel it.
+		slog.WarnContext(r.Context(), "deep_audit_start_unknown",
+			"organization_id", a.organizationID, "run_id", run.ID, "error", err)
+	} else if err != nil {
 		// Use a fresh context: the request context may be the one that expired.
 		ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 5*time.Second)
 		defer cancel()

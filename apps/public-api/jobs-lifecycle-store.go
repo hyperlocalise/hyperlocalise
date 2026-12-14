@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/hyperlocalise/hyperlocalise/internal/activitylog"
 	"github.com/hyperlocalise/hyperlocalise/internal/authz"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -34,10 +34,6 @@ func mayManageJob(actor principal, createdByUserID *string) bool {
 
 // cancellableJobStatuses is the web app's CANCELLABLE_JOB_STATUSES.
 var cancellableJobStatuses = []string{"queued", "running", "waiting_for_review"}
-
-// openTaskStatuses is the web app's OPEN_TASK_STATUSES: a task in another status no longer holds
-// its unfinished strings in Reports.
-var openTaskStatuses = cancellableJobStatuses
 
 // jobTransition is one lifecycle action: the status it moves a job to and what it records.
 type jobTransition struct {
@@ -237,7 +233,7 @@ func (s *postgresStore) transitionJob(ctx context.Context, actor principal, jobI
 	}
 	// Reports never fail the action, as the web app's captureJobStatus never throws.
 	for _, id := range append([]string{jobID}, later...) {
-		if err := captureJobStatus(ctx, s.pool, actor.OrganizationID, id, t.ToStatus); err != nil {
+		if err := nativejob.CaptureStatus(ctx, s.pool, actor.OrganizationID, id, t.ToStatus); err != nil {
 			slog.Warn("reporting job status capture failed", "jobId", id, "error", err)
 		}
 	}
@@ -315,51 +311,4 @@ func cancelLaterJobs(ctx context.Context, tx pgx.Tx, actor principal, jobID stri
 		ids = append(ids, c.id)
 	}
 	return ids, nil
-}
-
-// captureJobStatus ports the web app's captureJobStatus: Reports starts for the workspace, a
-// succeeded task charges its fixed fee, and a task that is no longer open has its strings'
-// days worked out again, so Progress leaves out what it holds no more.
-func captureJobStatus(ctx context.Context, db activitylog.Executor, organizationID, jobID, status string) error {
-	if _, err := db.Exec(ctx, `INSERT INTO reporting_workspaces (organization_id, started_at)
-		SELECT $1::uuid, coalesce(least(
-			(SELECT min(created_at) FROM reporting_analyses WHERE organization_id = $1::uuid),
-			(SELECT min(created_at) FROM reporting_activity WHERE organization_id = $1::uuid),
-			(SELECT min(created_at) FROM reporting_costs WHERE organization_id = $1::uuid)
-		), now())
-		ON CONFLICT (organization_id) DO NOTHING`, organizationID); err != nil {
-		return fmt.Errorf("start reporting: %w", err)
-	}
-	if status == "succeeded" {
-		// Fixed task fees are recognized once, at job success.
-		if _, err := db.Exec(ctx, `INSERT INTO reporting_costs
-				(organization_id, project_id, job_id, operation_key, kind, step, amount_usd, basis, created_at)
-			SELECT r.organization_id, j.project_id, j.id, 'task-override:' || r.id, 'human', r.step, r.override_usd,
-				'manual', coalesce(j.completed_at, now())
-			FROM reporting_task_rates r JOIN jobs j ON j.id = r.job_id
-			WHERE j.id = $1 AND j.status = 'succeeded' AND r.override_usd IS NOT NULL
-			ON CONFLICT (organization_id, operation_key) DO NOTHING`, jobID); err != nil {
-			return fmt.Errorf("capture task overrides: %w", err)
-		}
-	}
-	if member(status, openTaskStatuses...) {
-		return nil
-	}
-	// The task's strings, and the same strings in other tasks: a project counts a string on its
-	// earliest current analysis, which may be another task's. Rows are marked in a stable order,
-	// so two writes marking the same days lock the queue rows in the same order.
-	if _, err := db.Exec(ctx, `INSERT INTO reporting_summary_queue (organization_id, project_id, day)
-		SELECT DISTINCT $1::uuid, s.project_id, (s.created_at AT TIME ZONE 'UTC')::date
-		FROM reporting_analyses a
-		JOIN reporting_analyses s ON s.organization_id = a.organization_id
-			AND s.segment_id = a.segment_id AND s.target_locale = a.target_locale
-			AND s.step = a.step AND s.source_revision = a.source_revision AND s.is_current
-		WHERE a.organization_id = $1::uuid AND a.job_id = $2 AND a.is_current AND s.project_id IS NOT NULL
-		ORDER BY 2, 3
-		ON CONFLICT (organization_id, project_id, day)
-		DO UPDATE SET generation = reporting_summary_queue.generation + 1, marked_at = now()`,
-		organizationID, jobID); err != nil {
-		return fmt.Errorf("mark task days: %w", err)
-	}
-	return nil
 }

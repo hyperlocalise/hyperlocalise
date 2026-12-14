@@ -15,7 +15,6 @@ import {
   projectIdParamsSchema,
   externalTmsTranslationPushBodySchema,
 } from "./project/project.schema";
-import { createJobAgentRunBodySchema } from "./project/agent-run.schema";
 import { upsertTmsAgentAutomationSettingsBodySchema } from "./tms-agent-automation/tms-agent-automation.schema";
 import {
   jobProjectParamsSchema,
@@ -144,19 +143,7 @@ describe("Identifier Schema length limits", () => {
     ).toBe(false);
   });
 
-  it("should enforce length limits on findings and locales", () => {
-    const item = { externalStringId: "v", key: "v" };
-    const findings = (message: string, key = "v") => ({
-      action: "leave_provider_comment",
-      selectedFindings: [
-        { checkType: "glossary", severity: "error", message, item: { ...item, key } },
-      ],
-    });
-    expect(createJobAgentRunBodySchema.safeParse(findings("a".repeat(2049))).success).toBe(false);
-    expect(createJobAgentRunBodySchema.safeParse(findings("v", "a".repeat(513))).success).toBe(
-      false,
-    );
-    expect(createJobAgentRunBodySchema.safeParse(findings("")).success).toBe(false);
+  it("should enforce length limits on automation locales", () => {
     expect(
       upsertTmsAgentAutomationSettingsBodySchema.safeParse({
         settings: { autoDraftTranslations: { enabled: true, locales: ["a".repeat(33)] } },

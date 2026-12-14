@@ -10,42 +10,42 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 
-import { isJobProviderActionAllowed } from "@/api/auth/capability-guards";
-import { createJobAgentRunBodySchema } from "@/api/routes/project/agent-run.schema";
-import { addKeyJobStringsBodySchema } from "@/api/routes/project/job.schema";
+import { serverAnalytics } from "@/lib/analytics/server";
 import {
-  AI_CREDIT_EXHAUSTED_CODE,
-  AI_FEATURES_CHECK_FAILED_CODE,
-  ensureAiFeaturesAllowed,
-} from "@/lib/billing/ai-features";
+  PRODUCT_USAGE_ANALYTICS_EVENTS,
+  productUsageSourceForActorKind,
+} from "@/lib/analytics/events";
 import { db, schema } from "@/lib/database/client";
-import { assertNever } from "@/lib/primitives/assert-never/assert-never";
+import { createLogger, serializeErrorForLog } from "@/lib/log";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { isErr } from "@/lib/primitives/result/results";
-import { createAgentRun, failAgentRun } from "@/lib/providers/agent-runs/agent-runs";
-import { maybeEnqueueAutoWriteBackAfterProposalReview } from "@/lib/providers/agent-runs/tms-agent-automation-runner";
-import {
-  getJobProviderActionDefinition,
-  isJobProviderActionAvailable,
-} from "@/lib/providers/jobs/job-provider-actions";
+import { enqueueSourceFileIngestAfterUpload } from "@/lib/projects/files/source-file-ingest";
+import { translationImportStatusSchema } from "@/lib/projects/files/translation-file-import-state-schema";
+import { failTranslationQaRun } from "@/lib/qa/run-project-qa-scan";
+import { notifyQaScanFailed } from "@/lib/qa/qa-scan-notifications";
+import { startTaskAnalysis } from "@/lib/reporting/task-analysis-start";
 import type {
+  JobQueue,
   ProviderAgentCommentQueue,
   ProviderAgentQaQueue,
   ProviderAgentTranslationQueue,
   ProviderAgentWritebackQueue,
+  TranslationFileImportQueue,
+  TranslationJobEventData,
+  TranslationQaScanQueue,
 } from "@/lib/workflow/types";
 
 import { autoAssignTask, reassignReleasedTask } from "./auto-assign-task";
 import { cancelNativeJob } from "./cancel-native-job";
-import { addKeyJobStrings, keyJobSelectionMessages, restartKeyJobTaskAnalysis } from "./key-job";
 
 /**
  * The parts of go-svc's job routes that need this app's workflow queues or workflow code
- * (apps/go-svc/project-org-job-*.go): giving an `auto` task out, starting an agent run, the
- * write-back a proposal review may queue, cancelling jobs and adding strings to a key job.
+ * (apps/go-svc/project-org-job-*.go): giving an `auto` task out and cancelling jobs. For a new or
+ * retried translation job, an agent run, a QA scan, a task's Reports analysis, a translation file
+ * import and reading a source file, go-svc writes the rows and this app only starts the workflow.
  *
  * go-svc has already checked that the member may act on the job, so each action only keeps the
  * job to the member's organization. Called through `/api/internal/iris/job-action` with the
@@ -53,21 +53,21 @@ import { addKeyJobStrings, keyJobSelectionMessages, restartKeyJobTaskAnalysis } 
  */
 
 export type GoSvcJobActionDeps = {
+  jobQueue: JobQueue<TranslationJobEventData>;
+  qaQueue: TranslationQaScanQueue;
+  importQueue: TranslationFileImportQueue;
   providerAgentTranslationQueue: ProviderAgentTranslationQueue;
   providerAgentQaQueue: ProviderAgentQaQueue;
   providerAgentCommentQueue: ProviderAgentCommentQueue;
   providerAgentWritebackQueue: ProviderAgentWritebackQueue;
 };
 
+const logger = createLogger("go-svc-job-actions");
+
 type ActionResult = { status: number; body: Record<string, unknown> };
 
-function fail(
-  status: number,
-  code: string,
-  message: string,
-  details?: Record<string, unknown>,
-): ActionResult {
-  return { status, body: { error: code, message, ...(details ? { details } : {}) } };
+function fail(status: number, code: string, message: string): ActionResult {
+  return { status, body: { error: code, message } };
 }
 
 function ok(body: Record<string, unknown>, status = 200): ActionResult {
@@ -82,23 +82,61 @@ function asString(value: unknown): string {
 const BULK_CANCEL_CONCURRENCY = 5;
 const MAX_BULK_CANCEL_JOB_IDS = 100;
 
-const providerQaAgentActions = new Set(["review_with_agent"]);
+/** Tells go-svc that a workflow did not start, so it can mark its row failed. */
+const WORKFLOW_QUEUE_UNAVAILABLE = "workflow_queue_unavailable";
+const MAX_STALE_QA_RUN_IDS = 20;
 
 const bulkCancelPayloadSchema = z.object({
   jobIds: z.array(z.string().min(1).max(128)).min(1).max(MAX_BULK_CANCEL_JOB_IDS),
 });
 
-export function serializeAgentRun(
-  run: typeof schema.agentRuns.$inferSelect,
-): Record<string, unknown> {
-  return {
-    ...run,
-    startedAt: run.startedAt?.toISOString() ?? null,
-    completedAt: run.completedAt?.toISOString() ?? null,
-    createdAt: run.createdAt.toISOString(),
-    updatedAt: run.updatedAt.toISOString(),
-  };
-}
+const translationJobStartSchema = z.object({
+  jobId: z.string().min(1).max(128),
+  projectId: z.string().min(1),
+  created: z.boolean().optional(),
+});
+
+const agentRunStartSchema = z.object({ agentRunId: z.uuid() });
+
+const qaScanStartSchema = z.object({
+  projectId: z.string().min(1),
+  runId: z.uuid(),
+  leaseId: z.uuid(),
+  staleRunIds: z.array(z.uuid()).max(MAX_STALE_QA_RUN_IDS).nullish(),
+});
+
+const taskAnalysisStartSchema = z.object({
+  projectId: z.string().min(1),
+  jobId: z.string().min(1).max(128),
+  step: z.enum(["translation", "review"]),
+  sourceLocale: z.string().min(1),
+  targetLocales: z.array(z.string().min(1)),
+  repositorySourceFileId: z.string().min(1).nullable(),
+});
+
+const translationImportStartSchema = z.object({
+  projectId: z.string().min(1),
+  storedFileId: z.string().min(1).max(128),
+});
+
+/** What go-svc recorded on a translation import's file (`translationImportUploadSpec`). */
+const translationImportMetadataSchema = z.object({
+  sourcePath: z.string().min(1),
+  targetLocale: z.string().min(1),
+  branch: z.string().min(1),
+  importStatus: translationImportStatusSchema,
+  importProtections: z.object({
+    allowEqualToSource: z.boolean(),
+    overwriteApproved: z.boolean(),
+  }),
+  translationImport: z.object({ status: z.string() }),
+});
+
+const sourceIngestStartSchema = z.object({
+  projectId: z.string().min(1),
+  sourceFileVersionId: z.uuid(),
+  uploaded: z.boolean().optional(),
+});
 
 export async function runGoSvcJobAction(
   action: string,
@@ -114,17 +152,336 @@ export async function runGoSvcJobAction(
   switch (action) {
     case "task_auto_assign":
       return taskAutoAssign(organizationId, payload);
-    case "agent_run_create":
-      return agentRunCreate(organizationId, userId, payload, deps);
-    case "agent_run_auto_write_back":
-      return agentRunAutoWriteBack(organizationId, payload, deps);
+    case "agent_run_start":
+      return agentRunStart(organizationId, payload, deps);
     case "jobs_bulk_cancel":
       return jobsBulkCancel(organizationId, userId, payload);
-    case "key_job_add_strings":
-      return keyJobAddStrings(organizationId, payload);
+    case "translation_job_start":
+      return translationJobStart(organizationId, payload, deps);
+    case "qa_scan_start":
+      return qaScanStart(organizationId, payload, deps);
+    case "task_analysis_start":
+      return taskAnalysisStart(organizationId, payload);
+    case "translation_import_start":
+      return translationImportStart(organizationId, userId, payload, deps);
+    case "source_ingest_start":
+      return sourceIngestStart(organizationId, payload);
     default:
       return fail(400, "unknown_job_action", "Unknown job action");
   }
+}
+
+/**
+ * Starts the workflow of a translation job go-svc queued, for a new job or a retry. Safe to call
+ * twice: a job that has moved on is left alone, and the workflow claims a job only once.
+ */
+async function translationJobStart(
+  organizationId: string,
+  payload: Record<string, unknown>,
+  deps: GoSvcJobActionDeps,
+): Promise<ActionResult> {
+  const parsed = translationJobStartSchema.safeParse(payload);
+  if (!parsed.success) {
+    return fail(400, "invalid_request_body", "job and project are required");
+  }
+  const { jobId, projectId, created } = parsed.data;
+  const [job] = await db
+    .select({ status: schema.jobs.status, type: schema.translationJobDetails.type })
+    .from(schema.jobs)
+    .innerJoin(schema.translationJobDetails, eq(schema.translationJobDetails.jobId, schema.jobs.id))
+    .where(
+      and(
+        eq(schema.jobs.id, jobId),
+        eq(schema.jobs.organizationId, organizationId),
+        eq(schema.jobs.projectId, projectId),
+        eq(schema.jobs.kind, "translation"),
+      ),
+    )
+    .limit(1);
+  if (!job) {
+    return fail(404, "job_not_found", "Job not found");
+  }
+  if (job.status !== "queued") {
+    return ok({ started: false });
+  }
+  try {
+    await deps.jobQueue.enqueue({ kind: "translation", jobId, projectId, type: job.type });
+  } catch (error) {
+    logger.error(
+      { jobId, err: serializeErrorForLog(error) },
+      "translation job workflow could not be started",
+    );
+    return fail(503, WORKFLOW_QUEUE_UNAVAILABLE, "Job queue is unavailable");
+  }
+  if (created) {
+    serverAnalytics.track(PRODUCT_USAGE_ANALYTICS_EVENTS.translationJobCreated, {
+      status: "created",
+      source: "translation_job",
+    });
+  } else {
+    serverAnalytics.track(PRODUCT_USAGE_ANALYTICS_EVENTS.jobRetried, {
+      feature: "translation",
+      source: "web",
+    });
+  }
+  return ok({ started: true });
+}
+
+/** The queue that runs an agent run, from the action go-svc recorded on it. */
+function agentRunQueue(action: unknown, deps: GoSvcJobActionDeps) {
+  switch (action) {
+    case "translate_with_agent":
+      return deps.providerAgentTranslationQueue;
+    case "review_with_agent":
+      return deps.providerAgentQaQueue;
+    case "leave_provider_comment":
+      return deps.providerAgentCommentQueue;
+    case "push_approved_changes":
+      return deps.providerAgentWritebackQueue;
+    default:
+      return null;
+  }
+}
+
+/**
+ * Starts the workflow of an agent run go-svc queued (`project-org-job-agent-run-start.go`). go-svc
+ * asks once for each run: a second workflow would fail the run the first one took.
+ */
+async function agentRunStart(
+  organizationId: string,
+  payload: Record<string, unknown>,
+  deps: GoSvcJobActionDeps,
+): Promise<ActionResult> {
+  const parsed = agentRunStartSchema.safeParse(payload);
+  if (!parsed.success) {
+    return fail(400, "invalid_request_body", "agent run is required");
+  }
+  const { agentRunId } = parsed.data;
+  const runs = schema.agentRuns;
+  const [run] = await db
+    .select({ status: runs.status, kind: runs.kind, inputSnapshot: runs.inputSnapshot })
+    .from(runs)
+    .where(and(eq(runs.id, agentRunId), eq(runs.organizationId, organizationId)))
+    .limit(1);
+  if (!run) {
+    return fail(404, "agent_run_not_found", "Agent run not found");
+  }
+  if (run.status !== "queued") {
+    return ok({ started: false });
+  }
+  const queue = agentRunQueue(run.inputSnapshot.action, deps);
+  if (!queue) {
+    return fail(400, "invalid_provider_action", "Unknown provider action");
+  }
+  try {
+    await queue.enqueue({ agentRunId, organizationId });
+  } catch (error) {
+    logger.error({ agentRunId, err: serializeErrorForLog(error) }, "agent run not started");
+    serverAnalytics.track(PRODUCT_USAGE_ANALYTICS_EVENTS.agentRunFailed, {
+      status: "failed",
+      source: run.kind,
+    });
+    return fail(503, WORKFLOW_QUEUE_UNAVAILABLE, "Agent run queue is unavailable");
+  }
+  return ok({ started: true });
+}
+
+/**
+ * Starts the workflow of a QA scan go-svc claimed (`qa-report-scan-start.go`), and tells people
+ * about the dead scans it replaced.
+ */
+async function qaScanStart(
+  organizationId: string,
+  payload: Record<string, unknown>,
+  deps: GoSvcJobActionDeps,
+): Promise<ActionResult> {
+  const parsed = qaScanStartSchema.safeParse(payload);
+  if (!parsed.success) {
+    return fail(400, "invalid_request_body", "project, run and lease are required");
+  }
+  const { projectId, runId, leaseId, staleRunIds } = parsed.data;
+  const runs = schema.translationQaRuns;
+  const ofProject = and(eq(runs.organizationId, organizationId), eq(runs.projectId, projectId));
+  const [run] = await db
+    .select({ id: runs.id })
+    .from(runs)
+    .where(
+      and(eq(runs.id, runId), eq(runs.leaseId, leaseId), eq(runs.status, "running"), ofProject),
+    )
+    .limit(1);
+  if (!run) {
+    return fail(409, "scan_not_running", "The QA scan is not running");
+  }
+  if (staleRunIds?.length) {
+    const stale = await db
+      .select({ id: runs.id })
+      .from(runs)
+      .where(and(inArray(runs.id, staleRunIds), eq(runs.errorCode, "qa_scan_stale"), ofProject));
+    for (const { id } of stale) {
+      await notifyQaScanFailed(id);
+    }
+  }
+  try {
+    await deps.qaQueue.enqueue({ runId, organizationId, projectId, leaseId });
+  } catch (error) {
+    logger.error({ runId, projectId, err: serializeErrorForLog(error) }, "qa scan not started");
+    await failTranslationQaRun({
+      runId,
+      errorCode: "qa_scan_enqueue_failed",
+      errorMessage: error instanceof Error ? error.message : "qa scan could not be queued",
+    });
+    return fail(503, WORKFLOW_QUEUE_UNAVAILABLE, "The QA scan queue is unavailable");
+  }
+  return ok({ started: true });
+}
+
+/** Records the strings a new task for people was given, for Reports. Never fails the task. */
+async function taskAnalysisStart(
+  organizationId: string,
+  payload: Record<string, unknown>,
+): Promise<ActionResult> {
+  const parsed = taskAnalysisStartSchema.safeParse(payload);
+  if (!parsed.success) {
+    return fail(400, "invalid_request_body", "Invalid task analysis payload");
+  }
+  const [job] = await db
+    .select({ id: schema.jobs.id })
+    .from(schema.jobs)
+    .where(
+      and(
+        eq(schema.jobs.id, parsed.data.jobId),
+        eq(schema.jobs.organizationId, organizationId),
+        eq(schema.jobs.projectId, parsed.data.projectId),
+      ),
+    )
+    .limit(1);
+  if (!job) {
+    return fail(404, "job_not_found", "Job not found");
+  }
+  await startTaskAnalysis({ organizationId, ...parsed.data });
+  return ok({ started: true });
+}
+
+/**
+ * Starts the import of a translation file go-svc stored and checked
+ * (`apps/go-svc/project-file-actions.go`). The file's metadata says what the import does.
+ */
+async function translationImportStart(
+  organizationId: string,
+  userId: string,
+  payload: Record<string, unknown>,
+  deps: GoSvcJobActionDeps,
+): Promise<ActionResult> {
+  const parsed = translationImportStartSchema.safeParse(payload);
+  if (!parsed.success) {
+    return fail(400, "invalid_request_body", "project and stored file are required");
+  }
+  const { projectId, storedFileId } = parsed.data;
+  const files = schema.storedFiles;
+  const [file] = await db
+    .select({ filename: files.filename, metadata: files.metadata })
+    .from(files)
+    .where(
+      and(
+        eq(files.id, storedFileId),
+        eq(files.organizationId, organizationId),
+        eq(files.projectId, projectId),
+      ),
+    )
+    .limit(1);
+  const recorded = translationImportMetadataSchema.safeParse(file?.metadata);
+  if (!file || !recorded.success) {
+    return fail(404, "translation_import_not_found", "Import not found");
+  }
+  const metadata = recorded.data;
+  if (metadata.translationImport.status !== "queued") {
+    return ok({ started: false });
+  }
+  try {
+    await deps.importQueue.enqueue({
+      organizationId,
+      projectId,
+      storedFileId,
+      sourcePath: metadata.sourcePath,
+      targetLocale: metadata.targetLocale,
+      actorUserId: userId,
+      branchName: metadata.branch,
+      importStatus: metadata.importStatus,
+      translationFilename: file.filename,
+      protections: metadata.importProtections,
+    });
+  } catch (error) {
+    logger.error(
+      { storedFileId, projectId, err: serializeErrorForLog(error) },
+      "translation import not started",
+    );
+    return fail(503, WORKFLOW_QUEUE_UNAVAILABLE, "The import queue is unavailable");
+  }
+  return ok({ started: true });
+}
+
+/**
+ * Starts reading the strings of a source file version go-svc recorded, or put back to `pending`
+ * after its file's settings changed.
+ */
+async function sourceIngestStart(
+  organizationId: string,
+  payload: Record<string, unknown>,
+): Promise<ActionResult> {
+  const parsed = sourceIngestStartSchema.safeParse(payload);
+  if (!parsed.success) {
+    return fail(400, "invalid_request_body", "project and source file version are required");
+  }
+  const { projectId, sourceFileVersionId, uploaded } = parsed.data;
+  const versions = schema.repositorySourceFileVersions;
+  const [version] = await db
+    .select({
+      storedFileId: versions.storedFileId,
+      sourcePath: versions.sourcePath,
+      sourceHash: versions.sourceHash,
+      ingestState: versions.ingestState,
+      reingestRequestedAt: versions.reingestRequestedAt,
+    })
+    .from(versions)
+    .where(
+      and(
+        eq(versions.id, sourceFileVersionId),
+        eq(versions.organizationId, organizationId),
+        eq(versions.projectId, projectId),
+      ),
+    )
+    .limit(1);
+  if (!version) {
+    return fail(404, "source_file_version_not_found", "Source file version not found");
+  }
+  if (uploaded) {
+    serverAnalytics.track(PRODUCT_USAGE_ANALYTICS_EVENTS.fileUploaded, {
+      status: "created",
+      source: productUsageSourceForActorKind("user"),
+    });
+  }
+  if (version.ingestState !== "pending") {
+    return ok({ started: false });
+  }
+  try {
+    await enqueueSourceFileIngestAfterUpload({
+      organizationId,
+      projectId,
+      storedFileId: version.storedFileId,
+      sourceFileVersionId,
+      sourcePath: version.sourcePath,
+      sourceHash: version.sourceHash,
+      // Already published once, so its upload automations must not run again.
+      ...(version.reingestRequestedAt ? { reingest: true } : {}),
+    });
+  } catch (error) {
+    logger.error(
+      { sourceFileVersionId, projectId, err: serializeErrorForLog(error) },
+      "source file ingest not started",
+    );
+    return fail(503, WORKFLOW_QUEUE_UNAVAILABLE, "The source file queue is unavailable");
+  }
+  return ok({ started: true });
 }
 
 async function taskAutoAssign(
@@ -139,169 +496,6 @@ async function taskAutoAssign(
     ? await reassignReleasedTask({ organizationId, jobId })
     : await autoAssignTask({ organizationId, jobId });
   return ok({ ownerUserId: outcome.kind === "assigned" ? outcome.ownerUserId : null });
-}
-
-async function loadProviderJob(organizationId: string, jobId: string) {
-  const [job] = await db
-    .select({
-      id: schema.jobs.id,
-      projectId: schema.jobs.projectId,
-      externalProviderKind: schema.externalJobDetails.providerKind,
-      externalJobId: schema.externalJobDetails.externalJobId,
-      externalTaskId: schema.externalJobDetails.externalTaskId,
-    })
-    .from(schema.jobs)
-    .leftJoin(schema.externalJobDetails, eq(schema.externalJobDetails.jobId, schema.jobs.id))
-    .where(and(eq(schema.jobs.id, jobId), eq(schema.jobs.organizationId, organizationId)))
-    .limit(1);
-  return job ?? null;
-}
-
-async function agentRunCreate(
-  organizationId: string,
-  userId: string,
-  payload: Record<string, unknown>,
-  deps: GoSvcJobActionDeps,
-): Promise<ActionResult> {
-  const parsed = createJobAgentRunBodySchema.safeParse({
-    action: payload.action,
-    ...(payload.selectedFindings == null ? {} : { selectedFindings: payload.selectedFindings }),
-  });
-  if (!parsed.success) {
-    return fail(400, "invalid_agent_run_payload", "Invalid agent run payload", {
-      issues: parsed.error.issues.map((issue) => ({ path: issue.path, message: issue.message })),
-    });
-  }
-  const body = parsed.data;
-
-  const [membership] = await db
-    .select({ role: schema.organizationMemberships.role })
-    .from(schema.organizationMemberships)
-    .where(
-      and(
-        eq(schema.organizationMemberships.organizationId, organizationId),
-        eq(schema.organizationMemberships.userId, userId),
-      ),
-    )
-    .limit(1);
-  if (!membership || !isJobProviderActionAllowed(membership.role, body.action)) {
-    return fail(403, "forbidden", "Insufficient permissions");
-  }
-
-  if (body.action === "translate_with_agent") {
-    const allowed = await ensureAiFeaturesAllowed({ organizationId });
-    if (!allowed.ok) {
-      const status =
-        allowed.error.code === AI_FEATURES_CHECK_FAILED_CODE
-          ? 503
-          : allowed.error.code === AI_CREDIT_EXHAUSTED_CODE
-            ? 402
-            : 403;
-      return fail(status, allowed.error.code, allowed.error.message);
-    }
-  }
-
-  const job = await loadProviderJob(organizationId, asString(payload.jobId));
-  if (!job) {
-    return fail(404, "job_not_found", "Job not found");
-  }
-  if (!job.externalProviderKind || !job.externalJobId) {
-    return fail(
-      409,
-      "provider_job_required",
-      "Agent runs are only available for provider-backed jobs",
-    );
-  }
-  if (!isJobProviderActionAvailable(job.externalProviderKind, body.action)) {
-    return fail(
-      409,
-      "provider_action_unavailable",
-      "This provider action is not available for the connected TMS",
-    );
-  }
-  const actionDefinition = getJobProviderActionDefinition(body.action);
-  if (!actionDefinition) {
-    return fail(400, "invalid_provider_action", "Unknown provider action");
-  }
-
-  const agentRun = await createAgentRun({
-    organizationId,
-    providerKind: job.externalProviderKind,
-    externalJobId: job.externalJobId,
-    externalTaskId: job.externalTaskId,
-    kind: actionDefinition.agentRunKind,
-    actorUserId: userId,
-    inputSnapshot: {
-      ...actionDefinition.inputSnapshot,
-      action: body.action,
-      hyperlocaliseJobId: job.id,
-      projectId: job.projectId,
-      ...(body.selectedFindings && body.selectedFindings.length > 0
-        ? { selectedFindings: body.selectedFindings }
-        : {}),
-    },
-    hyperlocaliseJobId: job.id,
-  });
-
-  const queue =
-    body.action === "translate_with_agent"
-      ? { queue: deps.providerAgentTranslationQueue, name: "translation" }
-      : providerQaAgentActions.has(body.action)
-        ? { queue: deps.providerAgentQaQueue, name: "QA" }
-        : body.action === "leave_provider_comment"
-          ? { queue: deps.providerAgentCommentQueue, name: "comment" }
-          : body.action === "push_approved_changes"
-            ? { queue: deps.providerAgentWritebackQueue, name: "write-back" }
-            : null;
-  if (queue) {
-    try {
-      await queue.queue.enqueue({ agentRunId: agentRun.id, organizationId });
-    } catch (error) {
-      await failAgentRun({
-        runId: agentRun.id,
-        organizationId,
-        outputSummary: { code: "agent_run_queue_unavailable" },
-        warnings: [
-          error instanceof Error ? error.message : `agent ${queue.name} queue unavailable`,
-        ],
-      });
-      return fail(503, "agent_run_queue_unavailable", `Agent ${queue.name} queue is unavailable`);
-    }
-  }
-
-  return ok({ agentRun: serializeAgentRun(agentRun) }, 201);
-}
-
-async function agentRunAutoWriteBack(
-  organizationId: string,
-  payload: Record<string, unknown>,
-  deps: GoSvcJobActionDeps,
-): Promise<ActionResult> {
-  const job = await loadProviderJob(organizationId, asString(payload.jobId));
-  if (!job?.projectId || !job.externalProviderKind || !job.externalJobId) {
-    return fail(404, "job_not_found", "Job not found");
-  }
-  const [project] = await db
-    .select({ externalProviderCredentialId: schema.projects.externalProviderCredentialId })
-    .from(schema.projects)
-    .where(
-      and(
-        eq(schema.projects.id, job.projectId),
-        eq(schema.projects.organizationId, organizationId),
-      ),
-    )
-    .limit(1);
-  await maybeEnqueueAutoWriteBackAfterProposalReview({
-    organizationId,
-    projectId: job.projectId,
-    providerCredentialId: project?.externalProviderCredentialId ?? null,
-    hyperlocaliseJobId: job.id,
-    externalProviderKind: job.externalProviderKind,
-    externalJobId: job.externalJobId,
-    externalTaskId: job.externalTaskId,
-    queues: { providerAgentWritebackQueue: deps.providerAgentWritebackQueue },
-  });
-  return ok({});
 }
 
 async function jobsBulkCancel(
@@ -337,44 +531,4 @@ async function jobsBulkCancel(
     },
   );
   return ok({ jobs });
-}
-
-async function keyJobAddStrings(
-  organizationId: string,
-  payload: Record<string, unknown>,
-): Promise<ActionResult> {
-  const projectId = asString(payload.projectId);
-  const jobId = asString(payload.jobId);
-  const parsed = addKeyJobStringsBodySchema.safeParse({ stringIds: payload.stringIds });
-  if (!projectId || !jobId || !parsed.success) {
-    return fail(400, "invalid_job_payload", "Invalid job payload");
-  }
-  const added = await addKeyJobStrings({
-    organizationId,
-    projectId,
-    jobId,
-    stringIds: parsed.data.stringIds,
-    accessWhere: eq(schema.jobs.organizationId, organizationId),
-  });
-  if (isErr(added)) {
-    switch (added.error.code) {
-      case "job_not_found":
-        return fail(404, "job_not_found", "Job not found");
-      case "not_key_job":
-      case "job_not_open":
-        return fail(409, added.error.code, "Strings can only be added to an open key job");
-      case "no_strings_matched":
-      case "too_many_strings":
-      case "mixed_branches":
-        return fail(400, added.error.code, keyJobSelectionMessages[added.error.code]);
-      case "strings_in_active_task":
-        return fail(409, added.error.code, added.error.message, added.error.details);
-      default:
-        return assertNever(added.error);
-    }
-  }
-  if (added.value > 0) {
-    await restartKeyJobTaskAnalysis({ organizationId, projectId, jobId });
-  }
-  return ok({ added: added.value });
 }

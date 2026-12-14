@@ -168,7 +168,7 @@ export function createOrgKnowledgeRoutes(
 export function createOrgProjectsRoutes(options: OrgScopedRouteOptions) {
   return new Hono()
     .route("/projects", createProjectRoutes(options))
-    .route("/jobs", createWorkspaceJobRoutes({ jobQueue: options.jobQueue }))
+    .route("/jobs", createWorkspaceJobRoutes())
     .route("/files", createFileRoutes({ fileStorageAdapter: options.fileStorageAdapter }))
     .route("/automations/assistant", createAutomationAssistantRoutes())
     .route(

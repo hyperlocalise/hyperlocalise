@@ -1,0 +1,210 @@
+package main
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
+	"github.com/stretchr/testify/require"
+)
+
+func TestJobCreateBodyCheck(t *testing.T) {
+	admin, translator := projectActor{role: "admin"}, projectActor{role: "translator"}
+	person := uuid.NewString()
+	people := []jobCreateAssignee{{UserID: person}}
+	base := func(change func(*jobCreateBody)) jobCreateBody {
+		body := jobCreateBody{FileIDs: []string{"a.json"}, TargetLocales: []string{"fr"}}
+		change(&body)
+		return body
+	}
+	for _, tc := range []struct {
+		name   string
+		actor  projectActor
+		body   jobCreateBody
+		status int
+		code   string
+	}{
+		{"no files", admin, base(func(b *jobCreateBody) { b.FileIDs = nil }), 400, "invalid_request_body"},
+		{"no languages", admin, base(func(b *jobCreateBody) { b.TargetLocales = nil }), 400, "invalid_request_body"},
+		{"unknown scope", admin, base(func(b *jobCreateBody) { b.Scope = "some" }), 400, "invalid_request_body"},
+		{"bad due date", admin, base(func(b *jobCreateBody) { b.DueAt = "soon" }), 400, "invalid_request_body"},
+		{"audience on an AI job", admin, base(func(b *jobCreateBody) { b.Assignees = people }), 400, "invalid_job_assignees"},
+		{"audience on chosen strings", admin, base(func(b *jobCreateBody) {
+			b.Kind, b.Scope, b.Assignees = "proofread", "unapproved", people
+		}), 400, "invalid_job_assignees"},
+		{"an owner and an audience", admin, base(func(b *jobCreateBody) {
+			b.Kind, b.Assignees, b.AssigneeUserIDs = "proofread", people, []string{person}
+		}), 400, "invalid_job_assignees"},
+		{"an assignment for nobody", admin, base(func(b *jobCreateBody) { b.Assignment = &jobCreateAssignment{Mode: "auto"} }), 400, "invalid_job_assignees"},
+		{"a threshold out of range", admin, base(func(b *jobCreateBody) { b.Pretranslation = json.RawMessage(`{"memoryThreshold":10}`) }), 400, "invalid_pretranslation"},
+		{"pre-translation on a proofread task", admin, base(func(b *jobCreateBody) {
+			b.Kind, b.Pretranslation = "proofread", json.RawMessage(`{"aiFill":true}`)
+		}), 400, "invalid_pretranslation"},
+		{"a translator confirming exact matches", translator, base(func(b *jobCreateBody) {
+			b.Pretranslation = json.RawMessage(`{"confirmExactMatches":true}`)
+		}), 403, "pretranslation_approval_forbidden"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := tc.body.check(tc.actor)
+			requireWorkflowFailure(t, err, tc.status, tc.code)
+		})
+	}
+
+	request, err := base(func(b *jobCreateBody) {
+		b.Pretranslation = json.RawMessage(`{"aiFill":false,"memoryThreshold":null}`)
+	}).check(translator)
+	require.NoError(t, err)
+	require.Equal(t, map[string]any{"aiFill": false}, request.pretranslation)
+}
+
+func TestJobCreateAudienceKeepsOneEntryEach(t *testing.T) {
+	person, team := uuid.NewString(), uuid.NewString()
+	audience, err := jobCreateBody{
+		Assignees:  []jobCreateAssignee{{UserID: person}, {TeamID: team}, {UserID: person}},
+		Assignment: &jobCreateAssignment{Mode: "auto", Strategy: "unknown", ClaimWithinHours: 1.5},
+	}.audience()
+	require.NoError(t, err)
+	require.Len(t, audience.entries, 2)
+	require.Equal(t, "user", audience.entries[0].Kind)
+	require.Equal(t, "auto", audience.mode)
+	require.Equal(t, "least_busy", *audience.strategy)
+	require.Nil(t, audience.claimWithinHours)
+
+	_, err = jobCreateBody{Assignees: []jobCreateAssignee{{UserID: person, TeamID: team}}}.audience()
+	requireWorkflowFailure(t, err, http.StatusBadRequest, "invalid_job_assignees")
+}
+
+func TestJobCreatePlan(t *testing.T) {
+	path := "locales/app.json"
+	files := []nativejob.SourceStoredFile{{ID: "file_1", Filename: "app.json", SourcePath: &path}, {ID: "file_2", Filename: "other.json"}}
+	now := time.Date(2026, 12, 14, 9, 30, 0, 0, time.UTC)
+
+	t.Run("a translation and its review for each file", func(t *testing.T) {
+		jobs := jobCreateRequest{metadata: map[string]string{}, locales: []string{"fr"}, reviewStep: true, branch: "release"}.plan("en", files, now)
+		require.Len(t, jobs, 4)
+		translation, review := jobs[0], jobs[1]
+		require.Equal(t, []any{"translation", "queued", false}, []any{translation.kind, translation.status, translation.person})
+		require.Equal(t, "app.json · 2026-12-14 09:30", translation.title)
+		require.Equal(t, "release", translation.payload["branch"])
+		require.Equal(t, []any{"proofread", "queued", true}, []any{review.kind, review.status, review.person})
+		require.Equal(t, translation.id, *review.after)
+		require.Equal(t, "Proofread: app.json · 2026-12-14 09:30", review.title)
+		require.Equal(t, jobs[2].id, *jobs[3].after)
+	})
+
+	t.Run("one job for the strings that need work", func(t *testing.T) {
+		jobs := jobCreateRequest{title: "Fill gaps", metadata: map[string]string{}, locales: []string{"fr"}, needing: "approval", branch: "main"}.plan("en", files, now)
+		require.Len(t, jobs, 1)
+		require.Equal(t, []string{"file_1", "file_2"}, jobs[0].fileIDs)
+		require.Equal(t, true, jobs[0].payload["overwriteUnapproved"])
+		require.NotContains(t, jobs[0].payload, "branch")
+	})
+
+	t.Run("an open task for people", func(t *testing.T) {
+		jobs := jobCreateRequest{metadata: map[string]string{}, locales: []string{"fr"}, proofread: true}.plan("en", files[:1], now)
+		require.Len(t, jobs, 1)
+		require.Equal(t, "waiting_for_review", jobs[0].status)
+		require.Nil(t, jobs[0].after)
+	})
+}
+
+func createJobs(t *testing.T, api *projectAPI, scope *testenv.Scope, body string) ([]map[string]string, error) {
+	t.Helper()
+	req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body))
+	req.SetPathValue("projectId", scope.ProjectID)
+	answer, status, err := api.nativeJobCreate(req, orgActor(scope, "admin"))
+	if err != nil {
+		return nil, err
+	}
+	require.Equal(t, http.StatusCreated, status)
+	return answer.(map[string]any)["jobs"].([]map[string]string), nil
+}
+
+func TestNativeJobCreate(t *testing.T) {
+	setUp := func(t *testing.T) (taskFixture, *projectAPI) {
+		f := newTaskFixture(t, "admin")
+		_, err := f.scope.Pool.Exec(t.Context(), `update projects set source_locale = 'en', target_locales = '["fr"]'::jsonb where id = $1`, f.scope.ProjectID)
+		require.NoError(t, err)
+		return f, &projectAPI{pool: f.scope.Pool, membership: f.scope.Membership("admin"), autumn: allowingAutumn(t)}
+	}
+	count := func(t *testing.T, f taskFixture) (n int) {
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `select count(*) from jobs where project_id = $1`, f.scope.ProjectID).Scan(&n))
+		return n
+	}
+
+	t.Run("writes a translation and its waiting review, and starts only the translation", func(t *testing.T) {
+		f, api := setUp(t)
+		calls := captureJobActions(t, nil)
+		jobs, err := createJobs(t, api, f.scope, `{"fileIds":["`+f.path+`"],"targetLocales":["fr"],"reviewStep":true}`)
+		require.NoError(t, err)
+		require.Len(t, jobs, 2)
+		started := map[string]any{}
+		for _, call := range calls.all() {
+			action := call["action"].(string)
+			started[action] = jobActionPayload(t, call)["jobId"]
+			if action == "translation_job_start" {
+				require.Equal(t, true, jobActionPayload(t, call)["created"])
+			}
+		}
+		require.Equal(t, map[string]any{"translation_job_start": jobs[0]["id"], "task_analysis_start": jobs[1]["id"]}, started)
+		var after *string
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `select after_job_id from jobs where id = $1`, jobs[1]["id"]).Scan(&after))
+		require.Equal(t, jobs[0]["id"], *after)
+		require.Equal(t, 1, jobChangeCount(t, f.scope, jobs[0]["id"], "job.created"))
+	})
+
+	t.Run("leaves no job behind when one of them is refused", func(t *testing.T) {
+		f, api := setUp(t)
+		calls := captureJobActions(t, nil)
+		f.mustTask(t, taskSeed{storedFileID: f.otherStoredFile})
+		before := count(t, f)
+		_, err := createJobs(t, api, f.scope, `{"kind":"proofread","fileIds":["`+f.path+`","`+f.otherPath+`"],"targetLocales":["fr"]}`)
+		requireWorkflowFailure(t, err, http.StatusConflict, nativejob.StringsInActiveTaskCode)
+		require.Equal(t, before, count(t, f))
+		require.Empty(t, calls.all())
+	})
+
+	t.Run("fails the job when its workflow did not start", func(t *testing.T) {
+		f, api := setUp(t)
+		answerJobActions(t, http.StatusServiceUnavailable, workflowQueueUnavailable)
+		_, err := createJobs(t, api, f.scope, `{"fileIds":["`+f.path+`"],"targetLocales":["fr"]}`)
+		requireWorkflowFailure(t, err, http.StatusServiceUnavailable, "job_queue_unavailable")
+		var status, lastError string
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(),
+			`select status::text, last_error from jobs where project_id = $1`, f.scope.ProjectID).Scan(&status, &lastError))
+		require.Equal(t, "failed", status)
+		require.NotEmpty(t, lastError)
+	})
+
+	t.Run("takes the strings still missing a translation", func(t *testing.T) {
+		f, api := setUp(t)
+		captureJobActions(t, nil)
+		mustEditorCatTranslation(t, f.scope, f.keyID, "fr", "Bonjour", "draft")
+		body := `{"scope":"untranslated","fileIds":["` + f.path + `","` + f.otherPath + `"],"targetLocales":["fr"]}`
+		jobs, err := createJobs(t, api, f.scope, body)
+		require.NoError(t, err)
+		var keys []string
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(),
+			`select array_agg(translation_key_id::text) from translation_job_keys where job_id = $1`, jobs[0]["id"]).Scan(&keys))
+		require.Equal(t, []string{f.otherKey}, keys)
+
+		_, err = createJobs(t, api, f.scope, strings.Replace(body, `,"`+f.otherPath+`"`, "", 1))
+		requireWorkflowFailure(t, err, http.StatusBadRequest, "no_strings_matched")
+	})
+
+	t.Run("refuses a file of no project and an owner outside the workspace", func(t *testing.T) {
+		f, api := setUp(t)
+		captureJobActions(t, nil)
+		_, err := createJobs(t, api, f.scope, `{"fileIds":["missing.json"],"targetLocales":["fr"]}`)
+		requireWorkflowFailure(t, err, http.StatusNotFound, "source_file_not_found")
+		_, err = createJobs(t, api, f.scope, `{"kind":"proofread","fileIds":["`+f.path+`"],"targetLocales":["fr"],"assigneeUserIds":["`+uuid.NewString()+`"]}`)
+		requireWorkflowFailure(t, err, http.StatusBadRequest, "owner_not_found")
+		require.Zero(t, count(t, f))
+	})
+}

@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 )
 
 func writeSourceFileStoreError(w http.ResponseWriter, err error, operation string) {
@@ -128,7 +130,7 @@ func (s apiServer) moveProjectSourceFile(w http.ResponseWriter, r *http.Request)
 		writeError(w, http.StatusBadRequest, "invalid_source_path", "Send the file's new sourcePath")
 		return
 	}
-	if _, supported := fileJobFormatOf(sourcePath); !supported {
+	if _, supported := nativejob.FileFormatOf(sourcePath); !supported {
 		writeError(w, http.StatusBadRequest, "unsupported_file", "Unsupported source file format")
 		return
 	}

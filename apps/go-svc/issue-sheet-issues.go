@@ -442,27 +442,31 @@ func (api *issueSheetAPI) loadIssueSummary(ctx context.Context, organizationID, 
 	return summary, rows.Err()
 }
 
+// issueAssignableMemberSQL is true for a member who can be given queries of a project. It expects
+// organization_memberships m, projects p and the organization ID as $1.
+var issueAssignableMemberSQL = `(
+            ` + activeOrgMembershipSQL + `
+            and not ` + publicauth.VendorTeamMemberSQLFor("m.user_id", "$1") + `
+            and (
+                m.role in ('admin', 'localization_manager')
+                or exists (
+                    select 1
+                    from team_memberships tm
+                    join teams t on t.id = tm.team_id
+                    where tm.user_id = m.user_id
+                      and t.organization_id = $1
+                      and (t.id = p.team_id or (p.team_id is null and t.slug = 'default'))
+                )
+                or ` + projectGrantAccessSQL("p.id", "m.user_id", "$1") + `
+            ))`
+
 func (api *issueSheetAPI) listAssignableMembers(ctx context.Context, actor issueSheetActor, project issueSheetProject) (any, int, error) {
 	rows, err := api.pool.Query(ctx, `
         select u.id, u.workos_user_id, u.email, u.first_name, u.last_name, u.avatar_url
         from organization_memberships m
         join users u on u.id = m.user_id
         join projects p on p.id = $2 and p.organization_id = $1
-        where m.organization_id = $1
-          and `+activeOrgMembershipSQL+`
-          and not `+publicauth.VendorTeamMemberSQLFor("m.user_id", "$1")+`
-          and (
-            m.role in ('admin', 'localization_manager')
-            or exists (
-                select 1
-                from team_memberships tm
-                join teams t on t.id = tm.team_id
-                where tm.user_id = m.user_id
-                  and t.organization_id = $1
-                  and (t.id = p.team_id or (p.team_id is null and t.slug = 'default'))
-            )
-            or `+projectGrantAccessSQL("p.id", "m.user_id", "$1")+`
-          )
+        where m.organization_id = $1 and `+issueAssignableMemberSQL+`
         order by u.email asc`, actor.organizationID, project.ID)
 	if err != nil {
 		return nil, 0, err

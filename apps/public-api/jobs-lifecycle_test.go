@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 	"github.com/stretchr/testify/require"
 )
 
@@ -288,7 +289,7 @@ func TestJobLifecycleDatabase(t *testing.T) {
 		// The action only logs a failed capture, so its SQL is checked here.
 		jobID := insertJob(t, "proofread", "succeeded", `{}`, nil)
 		for _, status := range []string{"succeeded", "cancelled", "waiting_for_review"} {
-			require.NoError(t, captureJobStatus(ctx, f.pool, f.actor.OrganizationID, jobID, status), status)
+			require.NoError(t, nativejob.CaptureStatus(ctx, f.pool, f.actor.OrganizationID, jobID, status), status)
 		}
 	})
 

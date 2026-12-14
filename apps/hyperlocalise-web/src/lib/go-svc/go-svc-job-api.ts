@@ -104,6 +104,51 @@ export class GoSvcJobApi {
     return this.request.json<{ job: T }>(orgPath(organizationSlug, "jobs", jobId), options);
   }
 
+  /** Puts a failed or stuck translation job back in the queue. */
+  retry<T>(organizationSlug: string, jobId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ job: T }>(orgPath(organizationSlug, "jobs", jobId, "retry"), {
+      method: "POST",
+      ...options,
+    });
+  }
+
+  markFailed<T>(organizationSlug: string, jobId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ job: T }>(orgPath(organizationSlug, "jobs", jobId, "mark-failed"), {
+      method: "POST",
+      ...options,
+    });
+  }
+
+  /** Cancels a job. `cascade` also cancels every unfinished job that comes after it. */
+  cancel<T>(
+    organizationSlug: string,
+    jobId: string,
+    query: { cascade?: boolean } = {},
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ job: T; cancelledLaterJobIds?: string[] }>(
+      orgPath(organizationSlug, "jobs", jobId, "cancel"),
+      { method: "POST", query: query.cascade ? { cascade: "true" } : {}, ...options },
+    );
+  }
+
+  /**
+   * Marks a task for people done. Refused with `open_queries` until the person acknowledges the
+   * open queries on its languages, and with `qa_must_fix_findings` while must-fix findings are open.
+   */
+  markDone<T>(
+    organizationSlug: string,
+    jobId: string,
+    query: { acknowledgeOpenQueries?: boolean } = {},
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ job: T }>(orgPath(organizationSlug, "jobs", jobId, "mark-done"), {
+      method: "POST",
+      query: query.acknowledgeOpenQueries ? { acknowledgeOpenQueries: "true" } : {},
+      ...options,
+    });
+  }
+
   /** Who the job can be given to: any active member for a task on a file (`job-owner.ts`). */
   assignableOwners<T>(organizationSlug: string, jobId: string, options: GoSvcRequestOptions = {}) {
     return this.request.json<{ members: T[] }>(

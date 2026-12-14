@@ -164,19 +164,12 @@ function resolveContentfulDispatchSkipReason(input: {
   return null;
 }
 
-async function dispatchWorkspaceAutomationViaOrchestrator(input: {
-  organizationId: string;
+/** What a run records as its input, and why it would be skipped. Writes nothing. */
+function buildWorkspaceAutomationRunInput(input: {
   automation: WorkspaceAutomationRecord;
-  triggerSource: WorkspaceAutomationRunTriggerSource;
-  idempotencyKey: string;
   inputSnapshot?: Record<string, unknown>;
   preDispatchSkipReason?: string | null;
-  retryFailedRuns?: boolean;
-  actorKind?: ActivityActorKind;
-  actorUserId?: string | null;
-  actorCredentialId?: string | null;
-  queue?: WorkspaceAutomationExecutionQueue;
-}): Promise<WorkspaceAutomationDispatchResult> {
+}): { inputSnapshot: Record<string, unknown>; skipReason: string | null } {
   const snapshot = {
     automationConfigVersion: input.automation.configVersion,
     automationName: input.automation.name,
@@ -193,8 +186,37 @@ async function dispatchWorkspaceAutomationViaOrchestrator(input: {
     input.preDispatchSkipReason ??
     (!isContentSyncAutomation(input.automation) && !planHasActionableTool(plan)
       ? "no_enabled_tools"
-      : null) ??
-    null;
+      : null);
+
+  return {
+    inputSnapshot: {
+      ...snapshot,
+      effectiveInstructions: composeWorkspaceAutomationInstructions({
+        templateSkillId,
+        skillIds: snapshot.skillIds,
+        userOverride: input.automation.instructions,
+        triggerMode: input.automation.triggerConfig.mode,
+        plan,
+      }),
+    },
+    skipReason,
+  };
+}
+
+async function dispatchWorkspaceAutomationViaOrchestrator(input: {
+  organizationId: string;
+  automation: WorkspaceAutomationRecord;
+  triggerSource: WorkspaceAutomationRunTriggerSource;
+  idempotencyKey: string;
+  inputSnapshot?: Record<string, unknown>;
+  preDispatchSkipReason?: string | null;
+  retryFailedRuns?: boolean;
+  actorKind?: ActivityActorKind;
+  actorUserId?: string | null;
+  actorCredentialId?: string | null;
+  queue?: WorkspaceAutomationExecutionQueue;
+}): Promise<WorkspaceAutomationDispatchResult> {
+  const { inputSnapshot, skipReason } = buildWorkspaceAutomationRunInput(input);
 
   const { idempotencyKey, existing } = await resolveDispatchTargetRun({
     organizationId: input.organizationId,
@@ -231,16 +253,7 @@ async function dispatchWorkspaceAutomationViaOrchestrator(input: {
       triggerSource: input.triggerSource,
       status: skipReason ? "skipped" : "queued",
       idempotencyKey,
-      inputSnapshot: {
-        ...snapshot,
-        effectiveInstructions: composeWorkspaceAutomationInstructions({
-          templateSkillId,
-          skillIds: snapshot.skillIds,
-          userOverride: input.automation.instructions,
-          triggerMode: input.automation.triggerConfig.mode,
-          plan,
-        }),
-      },
+      inputSnapshot,
       completedAt: skipReason ? new Date() : null,
       outputSummary: skipReason ? { skipReason } : {},
       actorKind: input.actorKind,
@@ -296,15 +309,12 @@ async function dispatchWorkspaceAutomationViaOrchestrator(input: {
   };
 }
 
-export async function dispatchManualWorkspaceAutomationRun(input: {
+/** A manual run's key, input and skip reason, or null when the automation cannot run by hand. */
+function buildManualWorkspaceAutomationRun(input: {
   automation: WorkspaceAutomationRecord;
   idempotencyKey: string;
   inputSnapshot?: Record<string, unknown>;
-  queue?: WorkspaceAutomationExecutionQueue;
-  actorKind?: ActivityActorKind;
-  actorUserId?: string | null;
-  actorCredentialId?: string | null;
-}): Promise<WorkspaceAutomationDispatchResult | null> {
+}) {
   if (input.automation.status !== "active") {
     return null;
   }
@@ -352,10 +362,7 @@ export async function dispatchManualWorkspaceAutomationRun(input: {
         idempotencyKey: input.idempotencyKey,
       });
 
-  return dispatchWorkspaceAutomationViaOrchestrator({
-    organizationId: input.automation.organizationId,
-    automation: input.automation,
-    triggerSource: "manual",
+  return {
     idempotencyKey,
     inputSnapshot: {
       ...input.inputSnapshot,
@@ -367,6 +374,51 @@ export async function dispatchManualWorkspaceAutomationRun(input: {
       entryId: contentfulEntryId,
       triggerSource: "manual",
     }),
+  };
+}
+
+/**
+ * Works out a manual run without saving it. go-svc saves the run and then asks for its workflow
+ * (`apps/go-svc/automations-run-start.go`).
+ */
+export function prepareManualWorkspaceAutomationRun(input: {
+  automation: WorkspaceAutomationRecord;
+  idempotencyKey: string;
+  inputSnapshot?: Record<string, unknown>;
+}): {
+  idempotencyKey: string;
+  inputSnapshot: Record<string, unknown>;
+  skipReason: string | null;
+} | null {
+  const manual = buildManualWorkspaceAutomationRun(input);
+  if (!manual) {
+    return null;
+  }
+  return {
+    idempotencyKey: manual.idempotencyKey,
+    ...buildWorkspaceAutomationRunInput({ automation: input.automation, ...manual }),
+  };
+}
+
+export async function dispatchManualWorkspaceAutomationRun(input: {
+  automation: WorkspaceAutomationRecord;
+  idempotencyKey: string;
+  inputSnapshot?: Record<string, unknown>;
+  queue?: WorkspaceAutomationExecutionQueue;
+  actorKind?: ActivityActorKind;
+  actorUserId?: string | null;
+  actorCredentialId?: string | null;
+}): Promise<WorkspaceAutomationDispatchResult | null> {
+  const manual = buildManualWorkspaceAutomationRun(input);
+  if (!manual) {
+    return null;
+  }
+
+  return dispatchWorkspaceAutomationViaOrchestrator({
+    organizationId: input.automation.organizationId,
+    automation: input.automation,
+    triggerSource: "manual",
+    ...manual,
     queue: input.queue,
     actorKind: input.actorKind,
     actorUserId: input.actorUserId,

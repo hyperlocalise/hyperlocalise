@@ -14,6 +14,7 @@ import "dotenv/config";
 
 import { randomUUID } from "node:crypto";
 
+import { eq } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { createApp } from "@/api/app";
@@ -110,7 +111,7 @@ describe("internal iris automation-action route", () => {
     const response = await app.request("/api/internal/iris/automation-action", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ action: "run_workspace_automation", payload: {} }),
+      body: JSON.stringify({ action: "workspace_automation_run_prepare", payload: {} }),
     });
     expect(response.status).toBe(401);
     await expect(response.json()).resolves.toMatchObject({ error: "unauthorized" });
@@ -120,7 +121,7 @@ describe("internal iris automation-action route", () => {
     const response = await app.request("/api/internal/iris/automation-action", {
       method: "POST",
       headers: serviceHeaders(),
-      body: JSON.stringify({ action: "run_workspace_automation" }),
+      body: JSON.stringify({ action: "workspace_automation_run_prepare" }),
     });
     expect(response.status).toBe(400);
     await expect(response.json()).resolves.toEqual({
@@ -137,7 +138,9 @@ describe("internal iris automation-action route", () => {
     expect(unknown.status).toBe(400);
     await expect(unknown.json()).resolves.toMatchObject({ error: "unknown_automation_action" });
 
-    const missing = await postAction("run_workspace_automation", { organizationId: randomUUID() });
+    const missing = await postAction("workspace_automation_run_prepare", {
+      organizationId: randomUUID(),
+    });
     expect(missing.status).toBe(400);
     await expect(missing.json()).resolves.toMatchObject({
       error: "invalid_request_body",
@@ -148,7 +151,7 @@ describe("internal iris automation-action route", () => {
   it("returns not found for a missing automation or visual workflow", async () => {
     const organizationId = randomUUID();
     const userId = randomUUID();
-    const run = await postAction("run_workspace_automation", {
+    const run = await postAction("workspace_automation_run_prepare", {
       organizationId,
       userId,
       automationId: randomUUID(),
@@ -205,7 +208,7 @@ describe("internal iris automation-action route", () => {
   it("rejects an archived or foreign-org workspace automation run", async () => {
     const archived = await seedWorkspace("archived");
     const other = await fixture.createLocalWorkosIdentity();
-    const invalid = await postAction("run_workspace_automation", {
+    const invalid = await postAction("workspace_automation_run_prepare", {
       organizationId: archived.organization.id,
       userId: archived.user.id,
       automationId: archived.automationId,
@@ -215,7 +218,7 @@ describe("internal iris automation-action route", () => {
       error: "invalid_workspace_automation_run",
     });
 
-    const run = await postAction("run_workspace_automation", {
+    const run = await postAction("workspace_automation_run_prepare", {
       organizationId: archived.organization.id,
       userId: archived.user.id,
       automationId: archived.automationId,
@@ -224,7 +227,7 @@ describe("internal iris automation-action route", () => {
     expect(run.status).toBe(400);
     await expect(run.json()).resolves.toMatchObject({ error: "workspace_automation_archived" });
 
-    const foreign = await postAction("run_workspace_automation", {
+    const foreign = await postAction("workspace_automation_run_prepare", {
       organizationId: other.organization.id,
       userId: other.user.id,
       automationId: archived.automationId,
@@ -261,7 +264,7 @@ describe("internal iris automation-action route", () => {
     expect(conflict.status).toBe(409);
     await expect(conflict.json()).resolves.toMatchObject({ error: "version_conflict" });
 
-    const unpublished = await postAction("run_visual_workflow", {
+    const unpublished = await postAction("visual_workflow_run_prepare", {
       organizationId: draft.organization.id,
       userId: draft.user.id,
       visualWorkflowId: draft.visualWorkflowId,
@@ -270,7 +273,7 @@ describe("internal iris automation-action route", () => {
     expect(unpublished.status).toBe(400);
     await expect(unpublished.json()).resolves.toMatchObject({ error: "workflow_not_published" });
 
-    const invalidRun = await postAction("run_visual_workflow", {
+    const invalidRun = await postAction("visual_workflow_run_prepare", {
       organizationId: draft.organization.id,
       userId: draft.user.id,
       visualWorkflowId: draft.visualWorkflowId,
@@ -280,7 +283,7 @@ describe("internal iris automation-action route", () => {
       error: "invalid_visual_workflow_run",
     });
 
-    const invalidTest = await postAction("test_visual_workflow", {
+    const invalidTest = await postAction("visual_workflow_test_prepare", {
       organizationId: draft.organization.id,
       userId: draft.user.id,
       visualWorkflowId: draft.visualWorkflowId,
@@ -289,7 +292,7 @@ describe("internal iris automation-action route", () => {
     expect(invalidTest.status).toBe(400);
     await expect(invalidTest.json()).resolves.toMatchObject({ error: "invalid_test_payload" });
 
-    const archivedTest = await postAction("test_visual_workflow", {
+    const archivedTest = await postAction("visual_workflow_test_prepare", {
       organizationId: archived.organization.id,
       userId: archived.user.id,
       visualWorkflowId: archived.visualWorkflowId,
@@ -302,7 +305,7 @@ describe("internal iris automation-action route", () => {
       error: "visual_workflow_not_found",
     });
 
-    const archivedRun = await postAction("run_visual_workflow", {
+    const archivedRun = await postAction("visual_workflow_run_prepare", {
       organizationId: archived.organization.id,
       userId: archived.user.id,
       visualWorkflowId: archived.visualWorkflowId,
@@ -312,5 +315,63 @@ describe("internal iris automation-action route", () => {
     await expect(archivedRun.json()).resolves.toMatchObject({
       error: "visual_workflow_not_found",
     });
+  });
+
+  it.each(["run_workspace_automation", "test_visual_workflow", "run_visual_workflow"])(
+    "no longer runs %s, which go-svc does itself",
+    async (action) => {
+      const response = await postAction(action, {
+        organizationId: randomUUID(),
+        userId: randomUUID(),
+      });
+      expect(response.status).toBe(400);
+      await expect(response.json()).resolves.toMatchObject({ error: "unknown_automation_action" });
+    },
+  );
+
+  it("works out a run without saving it", async () => {
+    const seeded = await seedVisualWorkflow({ published: true });
+    const response = await postAction("visual_workflow_run_prepare", {
+      organizationId: seeded.organization.id,
+      userId: seeded.user.id,
+      visualWorkflowId: seeded.visualWorkflowId,
+      idempotencyKey: "live-1",
+      inputSnapshot: { entryId: "entry-1" },
+    });
+    expect(response.status).toBe(200);
+    const { result } = (await response.json()) as { result: Record<string, unknown> };
+    expect(result).toMatchObject({
+      idempotencyKey: expect.stringContaining("live-1"),
+      definitionVersion: 1,
+      mode: "live",
+      realNodeIds: null,
+      inputSnapshot: { entryId: "entry-1" },
+    });
+    expect(JSON.stringify(result.encryptedPayload)).not.toContain("entry-1");
+    const runs = await db
+      .select({ id: schema.visualWorkflowRuns.id })
+      .from(schema.visualWorkflowRuns)
+      .where(eq(schema.visualWorkflowRuns.visualWorkflowId, seeded.visualWorkflowId));
+    expect(runs).toEqual([]);
+  });
+
+  it("does not find a run of another workspace to start", async () => {
+    const identity = { organizationId: randomUUID(), userId: randomUUID() };
+    const automation = await postAction("workspace_automation_run_start", {
+      ...identity,
+      runId: randomUUID(),
+    });
+    expect(automation.status).toBe(404);
+    const visual = await postAction("visual_workflow_run_start", {
+      ...identity,
+      visualWorkflowId: randomUUID(),
+      runId: randomUUID(),
+    });
+    expect(visual.status).toBe(404);
+    const malformed = await postAction("workspace_automation_run_start", {
+      ...identity,
+      runId: "nope",
+    });
+    expect(malformed.status).toBe(400);
   });
 });
