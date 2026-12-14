@@ -31,6 +31,18 @@ type Info struct {
 	ETag         string            `json:"etag"`
 	CacheControl string            `json:"cacheControl,omitempty"`
 	Metadata     map[string]string `json:"metadata,omitempty"`
+	// URL and DownloadURL are the object's permanent addresses, for providers that have them.
+	URL         string `json:"-"`
+	DownloadURL string `json:"-"`
+}
+
+// StorageURL is what a stored file's row records for an object just written: its permanent
+// address, or a reference when the provider has none.
+func StorageURL(ref Ref, info Info) string {
+	if info.URL != "" {
+		return info.URL
+	}
+	return fmt.Sprintf("object://%s/%s", ref.LocationID, ref.Key)
 }
 
 // PutInput streams a known number of bytes. IfAbsent prevents overwrites.
@@ -109,6 +121,8 @@ func ValidatePut(input PutInput) error {
 type Registry struct {
 	locations map[string]Store
 	defaultID string
+	// workerID is the location background workers can read; empty when there is none.
+	workerID string
 }
 
 // NewRegistry copies the configured locations and validates the write default.
@@ -123,7 +137,46 @@ func NewRegistry(defaultID string, locations map[string]Store) (*Registry, error
 	if copied[defaultID] == nil {
 		return nil, ErrUnknownLocation
 	}
-	return &Registry{locations: copied, defaultID: defaultID}, nil
+	return &Registry{locations: copied, defaultID: defaultID, workerID: defaultID}, nil
+}
+
+// AddLocation returns a registry that also holds store and writes to defaultID. Workers keeps
+// base's write location, because workers do not know the added one. base may be nil.
+func AddLocation(base *Registry, id string, store Store, defaultID string) (*Registry, error) {
+	locations := map[string]Store{id: store}
+	workerID := ""
+	if base != nil {
+		if _, exists := base.locations[id]; exists {
+			return nil, ErrInvalidInput
+		}
+		for existing, value := range base.locations {
+			locations[existing] = value
+		}
+		workerID = base.workerID
+	}
+	extended, err := NewRegistry(defaultID, locations)
+	if err != nil {
+		return nil, err
+	}
+	extended.workerID = workerID
+	return extended, nil
+}
+
+// WithDefault returns the same locations with another write default. Workers is unchanged.
+func (r *Registry) WithDefault(defaultID string) (*Registry, error) {
+	if _, err := r.Resolve(defaultID); err != nil {
+		return nil, err
+	}
+	return &Registry{locations: r.locations, defaultID: defaultID, workerID: r.workerID}, nil
+}
+
+// Workers returns the same locations, writing where background workers (the Lambdas) can read.
+// Use it for every object a queued job opens. It is nil when no such location is configured.
+func (r *Registry) Workers() *Registry {
+	if r == nil || r.workerID == "" {
+		return nil
+	}
+	return &Registry{locations: r.locations, defaultID: r.workerID, workerID: r.workerID}
 }
 
 // Resolve never falls back to the write default for an existing reference.
