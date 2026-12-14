@@ -96,6 +96,7 @@ import { loadProjectTranslationsAsPrefilledEntries } from "@/lib/projects/transl
 import { messageFormatSchema } from "@/lib/i18n/message-format";
 import { isErr, type Result } from "@/lib/primitives/result/results";
 import { startTranslationQaScan } from "@/lib/qa/run-project-qa-scan";
+import { inferSupportedSourceUploadFormat } from "@/lib/translation/file-formats";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 import type {
   JobQueue,
@@ -428,6 +429,12 @@ async function upload(
 ): Promise<ActionResult> {
   const sourcePath = asString(payload.sourcePath);
   if (!sourcePath) return fail(400, "invalid_request_body", "File and source path are required");
+  // go-svc removes the file it stored when the upload is refused.
+  if (!inferSupportedSourceUploadFormat(sourcePath)) {
+    return fail(400, "unsupported_translation_source_file", "Unsupported source file", {
+      filename: sourcePath,
+    });
+  }
   const file = await uploadedFileOf(organizationId, project.id, payload);
   if (!file.ok) return file.error;
   const uploaded = await uploadSourceFile({

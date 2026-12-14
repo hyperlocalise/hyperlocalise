@@ -88,6 +88,18 @@ func TestStoreProjectFileFromBodyWithoutAFile(t *testing.T) {
 	requireProjectFailure(t, err, http.StatusBadRequest, "invalid_request_body")
 }
 
+func TestStoreProjectFileFromBodyRejectsOversizedBase64Content(t *testing.T) {
+	service, _, _ := newStoredFileTestService(t, &scriptPool{})
+	api := &projectAPI{storedFiles: service}
+	actor := projectActor{userID: "user_1", organizationID: "org_1", role: "developer"}
+
+	_, err := api.storeProjectFileFromBody(t.Context(), actor, "proj_1", map[string]any{
+		"contentBase64": base64.StdEncoding.EncodeToString(make([]byte, projectFileUploadMaxBytes+1)),
+		"sourcePath":    "big.json",
+	}, projectSourceUploadSpec)
+	requireProjectFailure(t, err, http.StatusBadRequest, "file_upload_too_large")
+}
+
 func TestProjectFileImportsAllowTranslatorsButNotMembers(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`{"sourcePath":"app.json"}`))
 	req.SetPathValue("projectId", "proj-1")
