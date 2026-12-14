@@ -166,6 +166,10 @@ func TestEditorCatReplacePreviewAndApply(t *testing.T) {
 	require.Equal(t, 2, revisions)
 	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from organization_activity_events where event_type='string_segment_translation_updated' and payload->>'operationId'=$1`, applied.OperationID).Scan(&activities))
 	require.Equal(t, 2, activities)
+	var counted, listed int
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) filter (where payload->>'operationMemberCount'='2'), count(*) filter (where payload ? 'operationMemberIds') from organization_activity_events where payload->>'operationId'=$1`, applied.OperationID).Scan(&counted, &listed))
+	require.Equal(t, 2, counted)
+	require.Zero(t, listed)
 
 	rec = editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/operations/"+applied.OperationID+"/undo"), "")
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())

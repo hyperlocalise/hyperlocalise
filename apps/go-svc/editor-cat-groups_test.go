@@ -280,6 +280,10 @@ func TestEditorCatGroupedSaveUpdatesEveryOccurrenceInScope(t *testing.T) {
 	var operations int
 	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(distinct payload->>'operationId') from organization_activity_events where payload->>'projectId'=$1 and event_type='string_segment_translation_updated'`, scope.ProjectID).Scan(&operations))
 	require.Equal(t, 1, operations)
+	var counted, listed int
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) filter (where payload->>'operationMemberCount'='2'), count(*) filter (where payload ? 'operationMemberIds') from organization_activity_events where payload->>'projectId'=$1 and event_type='string_segment_translation_updated'`, scope.ProjectID).Scan(&counted, &listed))
+	require.Equal(t, 2, counted)
+	require.Zero(t, listed)
 }
 
 func TestEditorCatGroupVariantsListDivergentTranslationsAndSaveOneVariant(t *testing.T) {
