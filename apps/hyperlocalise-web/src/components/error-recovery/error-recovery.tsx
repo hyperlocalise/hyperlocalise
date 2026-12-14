@@ -60,7 +60,7 @@ export function ErrorRecovery({
         fullPage ? "min-h-dvh" : "min-h-[60vh]",
       )}
     >
-      <Empty className="max-w-xl border border-border bg-card px-6 py-12 shadow-sm sm:px-12">
+      <Empty className="max-w-xl border border-border bg-card px-6 py-12 shadow-resting sm:px-12">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <ShieldCheckIcon />

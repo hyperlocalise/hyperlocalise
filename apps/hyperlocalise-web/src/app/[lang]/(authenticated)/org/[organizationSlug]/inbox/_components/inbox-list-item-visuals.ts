@@ -43,11 +43,11 @@ import { getSourceLabel, type Conversation } from "./inbox-types";
 /** Icon colors tuned for `bg-card` badge backgrounds in light and dark themes. */
 const inboxBadgeIconBlue = "text-blue-800 dark:text-blue-900";
 const inboxBadgeIconPurple = "text-purple-800 dark:text-purple-900";
-const inboxBadgeIconAmber = "text-amber-900 dark:text-amber-700";
-const inboxBadgeIconGreen = "text-green-900 dark:text-green-900";
+const inboxBadgeIconAmber = "text-warning";
+const inboxBadgeIconGreen = "text-success";
 const inboxBadgeIconNeutral = "text-foreground";
 const inboxBadgeIconPrimary = "text-primary";
-const inboxBadgeIconRed = "text-red-900";
+const inboxBadgeIconRed = "text-destructive";
 
 /** The colour family a list item's type is drawn in, shared by the list and the detail panel. */
 export type InboxTone = "blue" | "purple" | "amber" | "green" | "red" | "neutral";
@@ -68,16 +68,20 @@ export const INBOX_TONE_CLASS_NAMES: Record<
     text: "text-purple-900",
   },
   amber: {
-    tile: "bg-amber-200 text-amber-900",
-    chip: "bg-amber-100 text-amber-900",
-    text: "text-amber-900",
+    tile: "bg-warning-muted text-warning",
+    chip: "bg-warning-muted text-warning",
+    text: "text-warning",
   },
   green: {
-    tile: "bg-green-200 text-green-900",
-    chip: "bg-green-100 text-green-900",
-    text: "text-green-900",
+    tile: "bg-success-muted text-success",
+    chip: "bg-success-muted text-success",
+    text: "text-success",
   },
-  red: { tile: "bg-red-200 text-red-900", chip: "bg-red-100 text-red-900", text: "text-red-900" },
+  red: {
+    tile: "bg-destructive-muted text-destructive",
+    chip: "bg-destructive-muted text-destructive",
+    text: "text-destructive",
+  },
   neutral: { tile: "bg-muted text-foreground", chip: "bg-muted text-muted-foreground", text: "" },
 };
 

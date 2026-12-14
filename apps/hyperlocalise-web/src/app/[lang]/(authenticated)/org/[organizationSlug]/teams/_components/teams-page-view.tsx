@@ -251,7 +251,7 @@ export function TeamsPageView({
           </TypographyP>
         ) : error ? (
           <div className="py-8">
-            <TypographyP className="text-flame-100" size="small" weight="medium">
+            <TypographyP className="text-destructive" size="small" weight="medium">
               <FormattedMessage {...teamsPageViewMessages.loadFailed} />
             </TypographyP>
             <TypographyP className="mt-1" size="xsmall" tone="subtle">

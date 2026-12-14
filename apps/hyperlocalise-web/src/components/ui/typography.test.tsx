@@ -138,6 +138,6 @@ describe("typography components", () => {
     const markup = renderToStaticMarkup(React.createElement(Title, { floatingBlob: true }, "New"));
 
     expect(markup).toContain('aria-hidden="true"');
-    expect(markup).toContain("var(--color-red-600)");
+    expect(markup).toContain("var(--color-destructive-solid)");
   });
 });

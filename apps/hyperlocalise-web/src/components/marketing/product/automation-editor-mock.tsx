@@ -55,7 +55,7 @@ function MockSection({
     <section
       className={cn(
         "flex flex-col gap-2 rounded-lg p-2 transition-all duration-500",
-        highlighted && "bg-primary/5 ring-1 ring-primary/20",
+        highlighted && "bg-primary-muted ring-1 ring-primary/20",
       )}
     >
       <h3 className="px-2 text-[0.7rem] font-medium text-muted-foreground">{title}</h3>
@@ -119,7 +119,7 @@ function MockEditorPreview({
       <div
         className={cn(
           "flex items-center justify-between gap-3 border-b border-border px-4 py-3 transition-all duration-500",
-          highlight === "name" && "bg-primary/5",
+          highlight === "name" && "bg-primary-muted",
         )}
       >
         <div className="min-w-0">
@@ -130,7 +130,7 @@ function MockEditorPreview({
             Settings
           </p>
         </div>
-        <span className="inline-flex size-2 shrink-0 rounded-full bg-primary" aria-hidden />
+        <span className="inline-flex size-2 shrink-0 rounded-full bg-primary-solid" aria-hidden />
       </div>
 
       <div className="flex flex-col gap-3 overflow-y-auto p-3">
@@ -387,7 +387,7 @@ export function AutomationEditorMock() {
         entranceAnimation="none"
         contentClassName="p-3 sm:p-5 lg:p-8"
       >
-        <div className="overflow-hidden rounded-xl border border-border/80 bg-background/95 shadow-lg">
+        <div className="overflow-hidden rounded-xl border border-border/80 bg-background/95 shadow-raised">
           <div className="grid md:grid-cols-[1.4fr_1fr]">
             <div className="border-b border-border/60 bg-background/80 md:border-b-0 md:border-r">
               <MockEditorPreview highlight={steps[currentStep]!.highlightSection} isDone={isDone} />

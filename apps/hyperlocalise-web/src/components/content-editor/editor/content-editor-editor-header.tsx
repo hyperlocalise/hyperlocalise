@@ -83,7 +83,10 @@ export function ContentEditorEditorHeader({
         {segment.isHidden ? <ContentEditorHiddenStringBadge /> : null}
         {segment.isLocked ? <ContentEditorLockedStringBadge /> : null}
         {isTargetDirty ? (
-          <Badge variant="outline" className="border-bud-500/40 bg-bud-500/10 text-bud-300">
+          <Badge
+            variant="outline"
+            className="border-category-3-border bg-category-3-muted text-category-3"
+          >
             <FormattedMessage {...contentEditorEditorPanelMessages.unsavedChanges} />
           </Badge>
         ) : null}

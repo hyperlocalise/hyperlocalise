@@ -408,7 +408,7 @@ function highlightRangesForTokens(text: string, tokens: string[], wholeTerm = fa
 function qaHighlightClassName(status: "warn" | "fail" = "warn") {
   return cn(
     "box-decoration-clone rounded-sm",
-    status === "fail" ? "bg-destructive/20" : "bg-warning/25",
+    status === "fail" ? "bg-destructive-muted" : "bg-warning-muted",
   );
 }
 
@@ -987,7 +987,7 @@ export function ContentEditorTargetEditor({
               "rounded-[2px] bg-background outline-1 outline-offset-2 outline-ring/60 focus-within:outline-ring aria-invalid:outline-destructive"
             : compact
               ? "overflow-hidden rounded-lg border border-border bg-background transition-colors"
-              : "rounded-2xl border border-border bg-background shadow-sm transition-colors",
+              : "rounded-2xl border border-border bg-background shadow-resting transition-colors",
           !bare && "focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50",
           "[&_.cat-mf-token]:rounded-md [&_.cat-mf-token]:px-1 [&_.cat-mf-token]:py-0.5 [&_.cat-mf-token]:font-mono [&_.cat-mf-token]:text-[0.9em]",
           // Collapse raw HL*PH sentinel glyphs; ::before paints the short MD#n / HT#n / LQ#n chip.

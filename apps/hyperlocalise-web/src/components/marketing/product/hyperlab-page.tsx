@@ -101,7 +101,7 @@ function HyperlabPreview() {
         <HyperlabMockUI
           priority
           showMesh={false}
-          className="rounded-t-xl rounded-b-none border-0 shadow-2xl shadow-[#172541]/20"
+          className="rounded-t-xl rounded-b-none border-0 shadow-floating"
         />
       </MeshStage>
     </div>
@@ -136,7 +136,7 @@ function SolutionPreview({
               className={cn(
                 "min-h-11 rounded-md border px-3 text-sm",
                 rolloutPercent === value
-                  ? "border-primary bg-primary/10 text-primary"
+                  ? "border-primary bg-primary-muted text-primary"
                   : "border-border bg-background/80 text-muted-foreground hover:text-foreground",
               )}
             >
@@ -314,7 +314,7 @@ function CompareSection() {
                   <p className="mt-5 font-heading text-2xl leading-tight">
                     <FormattedMessage {...messages[headline]} />
                   </p>
-                  <span className="mt-6 inline-flex rounded-md bg-primary px-3 py-1.5 text-xs text-primary-foreground">
+                  <span className="mt-6 inline-flex rounded-md bg-primary-solid px-3 py-1.5 text-xs text-primary-foreground">
                     <FormattedMessage {...messages[cta]} />
                   </span>
                 </button>
@@ -348,7 +348,7 @@ function AudienceSection() {
                   className={cn(
                     "rounded-full px-3 py-1 text-xs",
                     visitor === "everyone"
-                      ? "bg-primary text-primary-foreground"
+                      ? "bg-primary-solid text-primary-foreground"
                       : "bg-background text-muted-foreground",
                   )}
                 >
@@ -360,7 +360,7 @@ function AudienceSection() {
                   className={cn(
                     "rounded-full px-3 py-1 text-xs",
                     visitor === "pro"
-                      ? "bg-primary text-primary-foreground"
+                      ? "bg-primary-solid text-primary-foreground"
                       : "bg-background text-muted-foreground",
                   )}
                 >
@@ -381,7 +381,7 @@ function AudienceSection() {
                   {...(seesTreatment ? messages.compareHeadlineB : messages.compareHeadlineA)}
                 />
               </p>
-              <span className="mt-6 inline-flex rounded-md bg-primary px-3 py-1.5 text-xs text-primary-foreground">
+              <span className="mt-6 inline-flex rounded-md bg-primary-solid px-3 py-1.5 text-xs text-primary-foreground">
                 <FormattedMessage
                   {...(seesTreatment ? messages.compareCtaB : messages.compareCtaA)}
                 />

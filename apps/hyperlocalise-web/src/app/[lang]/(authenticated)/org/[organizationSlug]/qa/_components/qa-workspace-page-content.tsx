@@ -153,7 +153,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
       {failedReports.length ? (
         <section
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive-border bg-destructive-muted p-4"
         >
           <div className="flex flex-col gap-1">
             <h2 className="text-balance text-sm font-semibold text-destructive">

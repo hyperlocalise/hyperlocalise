@@ -24,12 +24,12 @@ import { issueTypeLabel, issueTypeValues, type IssueTypeValue } from "./issue-de
 const DEFAULT_TRIGGER_CLASS_NAME = "h-auto px-2 py-1.5 hover:bg-muted/60";
 
 const ISSUE_TYPE_DOT_CLASS_NAME: Record<IssueTypeValue, string> = {
-  general_question: "bg-sky-500",
-  translation_mistake: "bg-rose-500",
-  context_request: "bg-violet-500",
-  source_mistake: "bg-orange-500",
-  glossary_violation: "bg-amber-500",
-  qa_failure: "bg-red-500",
+  general_question: "bg-category-1-solid",
+  translation_mistake: "bg-category-3-solid",
+  context_request: "bg-category-2-solid",
+  source_mistake: "bg-category-4-solid",
+  glossary_violation: "bg-category-5-solid",
+  qa_failure: "bg-category-7-solid",
 };
 
 export function IssueTypeDot({ type, className }: { type: string; className?: string }) {

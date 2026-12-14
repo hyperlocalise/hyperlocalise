@@ -741,7 +741,7 @@ export function HeroFrame({
       : heroDemoState;
   const services = createHeroDemoServices(intl, heroDemoState);
   const frameClassName = cn(
-    "relative overflow-hidden rounded-2xl border border-border bg-background shadow-2xl shadow-gray-alpha-200",
+    "relative overflow-hidden rounded-2xl border border-border bg-background shadow-floating",
     className,
   );
   const workspace = (

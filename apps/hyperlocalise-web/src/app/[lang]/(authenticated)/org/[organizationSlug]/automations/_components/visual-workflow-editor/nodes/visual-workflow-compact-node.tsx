@@ -100,7 +100,7 @@ const HANDLE_CLASS = cn(
   // A target larger than the glyph, so it can be grabbed without aiming.
   "after:absolute after:-inset-[7px] after:rounded-full after:content-['']",
   // Where a connection being dragged would land: green once it is one the canvas allows.
-  "[&.connectingto.valid]:text-emerald-500",
+  "[&.connectingto.valid]:text-success",
 );
 
 const HANDLE_GLYPH_CLASS = cn(
@@ -225,18 +225,18 @@ const STEP_BAND_TONE_CLASS = {
   selected: "shadow-[0_0_0_3px_color-mix(in_srgb,var(--ring)_50%,transparent)]",
   // A step that appeared or was changed and has not been selected since; the selection's band
   // takes its place once it is.
-  fresh: "shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-violet-600,#7c3aed)_50%,transparent)]",
+  fresh: "shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-purple-800)_50%,transparent)]",
   // The step a value under the pointer in the settings panel comes from.
   pointed: "shadow-[0_0_0_3px_color-mix(in_srgb,var(--foreground)_25%,transparent)]",
 };
 
 export const DATA_TYPE_CLASS: Record<VisualWorkflowDataPort["type"], string> = {
-  string: "text-blue-500",
-  number: "text-amber-500",
-  boolean: "text-violet-500",
-  object: "text-emerald-500",
-  array: "text-pink-500",
-  unknown: "text-slate-500",
+  string: "text-category-1",
+  number: "text-category-5",
+  boolean: "text-category-2",
+  object: "text-category-6",
+  array: "text-category-3",
+  unknown: "text-muted-foreground",
 };
 
 // A step's execution handles and their labels are placed down its top part, above its data ports,
@@ -596,10 +596,10 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
       }
       className={cn(
         // The lift on hover says the card opens; selecting it opens its settings.
-        "group/card relative w-[280px] cursor-pointer gap-0 overflow-visible! rounded-xl p-3 shadow-sm transition-shadow hover:shadow-md motion-reduce:transition-none",
+        "group/card relative w-[280px] cursor-pointer gap-0 overflow-visible! rounded-xl p-3 shadow-resting transition-shadow hover:shadow-raised motion-reduce:transition-none",
         data.runStatus === "running" ? "ring-2 ring-primary/70" : null,
-        data.runStatus === "succeeded" ? "border-grove-700/40 bg-grove-100/60" : null,
-        data.runStatus === "failed" ? "border-destructive/40 bg-destructive/5" : null,
+        data.runStatus === "succeeded" ? "border-success-border bg-success-muted" : null,
+        data.runStatus === "failed" ? "border-destructive-border bg-destructive-muted" : null,
       )}
     >
       {/* Mounted only while selected: React Flow's toolbar follows the viewport even when hidden. */}

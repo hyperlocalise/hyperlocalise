@@ -134,7 +134,7 @@ export function PreferencesForm() {
                   role="radio"
                   aria-checked={checked}
                   disabled={isSaving}
-                  className={cn("h-10 justify-center gap-2", checked && "shadow-sm")}
+                  className={cn("h-10 justify-center gap-2", checked && "shadow-resting")}
                   onClick={() => {
                     void update({ theme: value as UserAppearanceTheme });
                   }}

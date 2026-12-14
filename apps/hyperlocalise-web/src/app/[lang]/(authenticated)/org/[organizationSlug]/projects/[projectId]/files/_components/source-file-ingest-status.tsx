@@ -48,7 +48,7 @@ export function SourceFileIngestStatus({
 
   const error = ingestError?.trim();
   return (
-    <TypographyP className="text-flame-100" size="xsmall">
+    <TypographyP className="text-destructive" size="xsmall">
       <FormattedMessage
         {...(error ? messages.ingestFailedWithReason : messages.ingestFailed)}
         values={error ? { error } : undefined}

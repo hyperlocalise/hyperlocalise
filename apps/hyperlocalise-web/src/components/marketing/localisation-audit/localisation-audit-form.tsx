@@ -92,7 +92,7 @@ export function LocalisationAuditForm({
       <Label htmlFor={`${idPrefix}-url`} className="sr-only">
         {copy.urlLabel}
       </Label>
-      <div className="flex flex-col gap-2 rounded-2xl border border-border bg-background p-2 shadow-sm transition-shadow focus-within:shadow-md focus-within:ring-2 focus-within:ring-ring/30 sm:flex-row">
+      <div className="flex flex-col gap-2 rounded-2xl border border-border bg-background p-2 shadow-resting transition-shadow focus-within:shadow-raised focus-within:ring-2 focus-within:ring-ring/30 sm:flex-row">
         <Input
           id={`${idPrefix}-url`}
           name="url"

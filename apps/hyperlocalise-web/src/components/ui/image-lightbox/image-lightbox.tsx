@@ -437,7 +437,7 @@ function ImageLightboxViewport({ alt, imageUrl, markers = [], edit }: ImageLight
               <span
                 key={`${marker.left}-${marker.top}-${index}`}
                 className={cn(
-                  "pointer-events-none absolute rounded-sm border-2 border-grove-300/90 bg-grove-300/20",
+                  "pointer-events-none absolute rounded-sm border-2 border-success-solid bg-success-solid/20",
                   "shadow-[0_0_0_1px_rgba(255,255,255,0.35)_inset]",
                 )}
                 style={{

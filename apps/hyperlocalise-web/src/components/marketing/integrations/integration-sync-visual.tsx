@@ -93,7 +93,7 @@ function useLocaleName() {
 
 function Endpoint({ children, label }: { children: ReactNode; label: string }) {
   return (
-    <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-black/[0.07] bg-background/90 px-3 py-2 shadow-[0_12px_30px_-18px_rgba(0,0,0,0.45)] backdrop-blur-xl dark:border-white/10">
+    <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-black/[0.07] bg-background/90 px-3 py-2 shadow-raised backdrop-blur-xl dark:border-white/10">
       {children}
       <span className="hidden truncate text-sm font-semibold tracking-[-0.01em] sm:inline">
         {label}
@@ -119,7 +119,7 @@ function Connector({ importing, pushing }: { importing: boolean; pushing: boolea
           {importing ? (
             <motion.span
               key="import"
-              className="absolute -top-[3px] size-[7px] rounded-full bg-sky-500 shadow-[0_0_10px_2px_rgba(14,165,233,0.55)]"
+              className="absolute -top-[3px] size-[7px] rounded-full bg-info-solid shadow-[0_0_10px_2px_rgba(14,165,233,0.55)]"
               initial={{ left: "0%", opacity: 0 }}
               animate={{ left: "100%", opacity: [0, 1, 1, 0] }}
               exit={{ opacity: 0 }}
@@ -129,7 +129,7 @@ function Connector({ importing, pushing }: { importing: boolean; pushing: boolea
           {pushing ? (
             <motion.span
               key="push"
-              className="absolute -top-[3px] size-[7px] rounded-full bg-emerald-500 shadow-[0_0_10px_2px_rgba(16,185,129,0.55)]"
+              className="absolute -top-[3px] size-[7px] rounded-full bg-success-solid shadow-[0_0_10px_2px_rgba(16,185,129,0.55)]"
               initial={{ left: "100%", opacity: 0 }}
               animate={{ left: "0%", opacity: [0, 1, 1, 0] }}
               exit={{ opacity: 0 }}
@@ -227,7 +227,7 @@ export function IntegrationSyncVisual({
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.35, ease: EASE_OUT }}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[0.68rem] font-medium text-emerald-700 dark:text-emerald-300"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-success-muted px-2 py-0.5 text-[0.68rem] font-medium text-success"
                 >
                   <CheckCircleIcon aria-hidden weight="bold" className="size-3" />
                   <FormattedMessage {...messages.pushedTo} values={{ name: integrationName }} />
@@ -254,10 +254,10 @@ export function IntegrationSyncVisual({
                       className={cn(
                         "absolute inset-y-0 left-0 rounded-full",
                         status === "done"
-                          ? "bg-emerald-500"
+                          ? "bg-success-solid"
                           : status === "warn"
-                            ? "bg-amber-500"
-                            : "bg-sky-500",
+                            ? "bg-warning-solid"
+                            : "bg-info-solid",
                       )}
                       initial={false}
                       animate={{ width: `${progress}%` }}
@@ -276,7 +276,7 @@ export function IntegrationSyncVisual({
           </ul>
 
           <p className="inline-flex items-center gap-1.5 text-[0.68rem] text-muted-foreground">
-            <SparkleIcon aria-hidden weight="fill" className="size-3 text-violet-500" />
+            <SparkleIcon aria-hidden weight="fill" className="size-3 text-purple-700" />
             <FormattedMessage {...messages.glossaryApplied} />
           </p>
         </div>

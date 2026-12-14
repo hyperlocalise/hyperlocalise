@@ -211,7 +211,7 @@ export function useContentEditorTagSearch({
         }
       : {},
     suggestions: open ? (
-      <div className="absolute top-full left-0 z-50 mt-1 w-full min-w-48 rounded-md border border-border bg-popover p-1 text-xs text-popover-foreground shadow-md">
+      <div className="absolute top-full left-0 z-50 mt-1 w-full min-w-48 rounded-md border border-border bg-popover p-1 text-xs text-popover-foreground shadow-floating">
         {suggestions.length > 0 ? (
           <ul id={listboxId} role="listbox" aria-label={intl.formatMessage(messages.suggestions)}>
             {suggestions.map((tag, index) => (
@@ -257,7 +257,7 @@ export function useContentEditorTagSearch({
               key={tag}
               data-slot="tag-pill"
               // The visual workflow editor's pill look, so tokens in fields read alike.
-              className="inline-flex h-5 shrink-0 items-center gap-1 rounded-md border border-primary/25 bg-primary/10 px-1.5 font-mono text-xs leading-none font-medium text-primary"
+              className="inline-flex h-5 shrink-0 items-center gap-1 rounded-md border border-primary-border bg-primary-muted px-1.5 font-mono text-xs leading-none font-medium text-primary"
             >
               <TagIcon className="size-3 opacity-70" />
               {tag}

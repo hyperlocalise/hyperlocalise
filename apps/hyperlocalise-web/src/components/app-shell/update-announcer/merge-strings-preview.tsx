@@ -19,7 +19,7 @@ export function MergeStringsPreview() {
   return (
     <div
       aria-hidden="true"
-      className="absolute inset-x-6 top-6 bottom-0 flex items-center gap-2 rounded-t-xl bg-background/90 p-3 shadow-lg ring-1 ring-black/5"
+      className="absolute inset-x-6 top-6 bottom-0 flex items-center gap-2 rounded-t-xl bg-background/90 p-3 shadow-floating ring-1 ring-black/5"
     >
       <div className="flex flex-1 flex-col gap-1.5">
         {SEPARATE_STRING_WIDTHS.map((width, index) => (
@@ -37,9 +37,9 @@ export function MergeStringsPreview() {
           strokeLinecap="round"
         />
       </svg>
-      <div className="flex flex-1 items-center gap-1.5 rounded-md bg-primary/10 px-2 py-2 ring-1 ring-primary/25">
-        <span className="h-1.5 w-12 rounded-full bg-primary/60" />
-        <span className="ms-auto rounded-sm bg-primary/20 px-1 text-[0.625rem] leading-4 font-medium text-primary">
+      <div className="flex flex-1 items-center gap-1.5 rounded-md bg-primary-muted px-2 py-2 ring-1 ring-primary/25">
+        <span className="h-1.5 w-12 rounded-full bg-primary-solid/60" />
+        <span className="ms-auto rounded-sm bg-primary-muted px-1 text-[0.625rem] leading-4 font-medium text-primary">
           ×3
         </span>
       </div>

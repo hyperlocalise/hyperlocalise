@@ -581,7 +581,7 @@ export function ProjectContentSyncPanel({
   if (syncQuery.isError && !syncQuery.data) {
     return (
       <section className="rounded-lg border border-border bg-muted p-4">
-        <TypographyP className="text-flame-100" size="small">
+        <TypographyP className="text-destructive" size="small">
           {syncQuery.error.message}
         </TypographyP>
       </section>
@@ -1321,7 +1321,7 @@ function ProjectContentSyncRuns({ runs }: { runs: SyncRun[] }) {
                   </TypographyP>
                 ) : null}
                 {run.status === "succeeded" && run.pushError ? (
-                  <TypographyP className="text-flame-100" size="small">
+                  <TypographyP className="text-destructive" size="small">
                     <FormattedMessage
                       {...messages.runPushError}
                       values={{ reason: run.pushError.message }}
@@ -1329,7 +1329,7 @@ function ProjectContentSyncRuns({ runs }: { runs: SyncRun[] }) {
                   </TypographyP>
                 ) : null}
                 {run.status === "failed" ? (
-                  <TypographyP className="text-flame-100" size="small">
+                  <TypographyP className="text-destructive" size="small">
                     <RunError run={run} provider={run.provider} />
                   </TypographyP>
                 ) : null}

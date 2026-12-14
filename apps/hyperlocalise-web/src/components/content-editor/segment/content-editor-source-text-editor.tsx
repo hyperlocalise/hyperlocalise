@@ -152,7 +152,7 @@ export function ContentEditorSourceTextEditor({
             aria-label={intl.formatMessage(messages.edit)}
             onClick={() => setIsEditing(true)}
           >
-            <PencilSimpleIcon className="size-3.5 text-beam-700" />
+            <PencilSimpleIcon className="size-3.5 text-warning" />
           </Button>
         ) : null}
       </div>

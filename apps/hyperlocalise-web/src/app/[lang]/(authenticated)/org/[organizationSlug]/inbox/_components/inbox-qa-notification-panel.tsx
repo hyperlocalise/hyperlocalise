@@ -43,7 +43,7 @@ export function InboxQaNotificationPanel({
           <span
             className={cn(
               "flex size-9 shrink-0 items-center justify-center rounded-lg",
-              failed ? "bg-warning/10 text-warning" : "bg-destructive/10 text-destructive",
+              failed ? "bg-warning-muted text-warning" : "bg-destructive-muted text-destructive",
             )}
           >
             <WarningIcon className="size-4" />

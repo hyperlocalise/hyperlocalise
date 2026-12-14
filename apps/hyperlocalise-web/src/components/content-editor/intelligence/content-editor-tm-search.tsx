@@ -90,7 +90,7 @@ export function highlightPhrase(text: string, phrase: string): ReactNode {
   }
   return parts.map((part, index) =>
     index % 2 === 1 ? (
-      <mark key={index} className="rounded-sm bg-beam-100 px-0.5 text-foreground">
+      <mark key={index} className="rounded-sm bg-warning-muted px-0.5 text-foreground">
         {part}
       </mark>
     ) : (

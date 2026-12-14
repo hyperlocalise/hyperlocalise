@@ -62,9 +62,9 @@ const FILTERS: { value: QaHistoryFilter; message: (typeof messages)[keyof typeof
 type Tone = "positive" | "warn" | "critical" | "neutral";
 
 const DOT_CLASSES: Record<Tone, string> = {
-  positive: "bg-success",
-  warn: "bg-warning",
-  critical: "bg-destructive",
+  positive: "bg-success-solid",
+  warn: "bg-warning-solid",
+  critical: "bg-destructive-solid",
   neutral: "bg-muted-foreground/40",
 };
 

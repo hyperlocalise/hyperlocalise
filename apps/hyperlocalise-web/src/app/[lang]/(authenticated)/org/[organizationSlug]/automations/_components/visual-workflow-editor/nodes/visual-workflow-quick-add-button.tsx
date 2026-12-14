@@ -34,7 +34,7 @@ export function VisualWorkflowQuickAddButton({
       data-visual-workflow-add=""
       data-visual-workflow-add-handle={handleId ?? ""}
       className={cn(
-        "nodrag nopan z-10 flex size-6 items-center justify-center rounded-full border border-border bg-background text-foreground shadow-sm hover:bg-muted",
+        "nodrag nopan z-10 flex size-6 items-center justify-center rounded-full border border-border bg-background text-foreground shadow-resting hover:bg-muted",
         className,
       )}
       aria-label={label}

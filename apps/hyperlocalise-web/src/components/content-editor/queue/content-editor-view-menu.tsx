@@ -212,7 +212,7 @@ export const ContentEditorViewMenu = observer(function ContentEditorViewMenu({
             type="button"
             variant="outline"
             size="sm"
-            className={cn("h-8 gap-1.5 font-normal", hasNonDefaultSort && "border-grove-400/40")}
+            className={cn("h-8 gap-1.5 font-normal", hasNonDefaultSort && "border-success-border")}
             aria-label={intl.formatMessage(messages.triggerAria)}
             // The layout tour points at the menu that arranges the panels.
             {...(docked ? onboardingAnchorProps(CONTENT_EDITOR_LAYOUT_BUTTON_ANCHOR) : {})}

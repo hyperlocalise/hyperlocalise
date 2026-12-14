@@ -181,10 +181,8 @@ function localeName(locale: string, intl: IntlShape) {
 /** Selected levels carry the same colors as findings: amber warnings, red blocking. */
 const LEVEL_SELECTED_CLASS: Record<QaCheckLevelChoice, string> = {
   off: "bg-muted text-foreground",
-  warning:
-    "border-warning/40 bg-warning/15 text-warning-foreground hover:bg-warning/20 dark:bg-warning/25",
-  error:
-    "border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/15 dark:bg-destructive/20",
+  warning: "border-warning-border bg-warning-muted text-warning hover:bg-warning/20",
+  error: "border-destructive-border bg-destructive-muted text-destructive hover:bg-destructive/15",
 };
 
 function QaLevelControl({
@@ -359,7 +357,7 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
                       {intl.formatMessage(d.summaryMustFix, { count: summary.mustFix })}
                     </Badge>
                   ) : null}
-                  <Badge variant="destructive" className="bg-destructive/5">
+                  <Badge variant="destructive" className="bg-destructive-muted">
                     {intl.formatMessage(d.summaryBlocking, { count: summary.blocking })}
                   </Badge>
                   <Badge variant="warning">
@@ -383,20 +381,23 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
                 </div>
                 <ul className="flex flex-col gap-1 text-xs text-muted-foreground">
                   <li className="flex gap-2">
-                    <span aria-hidden className="mt-1.5 size-2 shrink-0 rounded-full bg-warning" />
+                    <span
+                      aria-hidden
+                      className="mt-1.5 size-2 shrink-0 rounded-full bg-warning-solid"
+                    />
                     {intl.formatMessage(d.legendWarning)}
                   </li>
                   <li className="flex gap-2">
                     <span
                       aria-hidden
-                      className="mt-1.5 size-2 shrink-0 rounded-full bg-destructive/60"
+                      className="mt-1.5 size-2 shrink-0 rounded-full bg-destructive-solid/60"
                     />
                     {intl.formatMessage(d.legendBlocking)}
                   </li>
                   <li className="flex gap-2">
                     <span
                       aria-hidden
-                      className="mt-1.5 size-2 shrink-0 rounded-full bg-destructive"
+                      className="mt-1.5 size-2 shrink-0 rounded-full bg-destructive-solid"
                     />
                     {intl.formatMessage(d.legendMustFix)}
                   </li>
@@ -769,9 +770,9 @@ const QaEstimationThreshold = observer(function QaEstimationThreshold({
 
 const PENALTY_TILE_CLASS: Record<MqmSeverity, string> = {
   neutral: "bg-muted text-muted-foreground",
-  minor: "bg-warning/10 text-warning-foreground",
-  major: "bg-destructive/10 text-destructive",
-  critical: "bg-destructive text-white",
+  minor: "bg-warning-muted text-warning",
+  major: "bg-destructive-muted text-destructive",
+  critical: "bg-destructive-solid text-white",
 };
 
 const QaScoreTab = observer(function QaScoreTab({

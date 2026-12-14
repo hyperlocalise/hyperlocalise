@@ -78,7 +78,7 @@ export function DomainsAuditDashboard({ focus }: { focus: AuditFocus }) {
   );
 
   return (
-    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-background/90 shadow-lg backdrop-blur-sm">
+    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-background/90 shadow-raised backdrop-blur-sm">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border/50 px-4 py-3">
         <div>
           <div className="text-sm font-semibold text-foreground">
@@ -108,7 +108,7 @@ export function DomainsAuditDashboard({ focus }: { focus: AuditFocus }) {
                 key={dimension.id}
                 className={cn(
                   "space-y-1.5 rounded-lg border px-3 py-2.5 transition-colors",
-                  isFocused ? "border-primary/35 bg-primary/5" : "border-transparent",
+                  isFocused ? "border-primary-border bg-primary-muted" : "border-transparent",
                 )}
               >
                 <div className="flex items-center justify-between gap-3 text-xs">
@@ -125,8 +125,8 @@ export function DomainsAuditDashboard({ focus }: { focus: AuditFocus }) {
                   <div
                     className={cn(
                       "h-full rounded-full transition-all duration-500",
-                      dimension.tone === "watch" && "bg-bud-500",
-                      dimension.tone === "info" && "bg-dew-500",
+                      dimension.tone === "watch" && "bg-warning-solid",
+                      dimension.tone === "info" && "bg-info-solid",
                     )}
                     style={{ width: `${dimension.value}%` }}
                   />
@@ -147,7 +147,7 @@ export function DomainsAuditDashboard({ focus }: { focus: AuditFocus }) {
                 className={cn(
                   "rounded-md px-2 py-1.5",
                   issue.id === focus
-                    ? "border border-destructive/25 bg-destructive/10 text-destructive dark:border-destructive/30 dark:bg-destructive/20 dark:text-destructive"
+                    ? "border border-destructive-border bg-destructive-muted text-destructive"
                     : "text-muted-foreground",
                 )}
               >

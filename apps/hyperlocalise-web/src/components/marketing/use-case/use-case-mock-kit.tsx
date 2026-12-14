@@ -41,24 +41,24 @@ const STATUS_STYLES: Record<
   { chip: string; icon: typeof CheckCircleIcon; bar: string }
 > = {
   done: {
-    chip: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+    chip: "bg-success-muted text-success",
     icon: CheckCircleIcon,
-    bar: "bg-emerald-500",
+    bar: "bg-success-solid",
   },
   running: {
-    chip: "bg-sky-500/10 text-sky-700 dark:text-sky-300",
+    chip: "bg-info-muted text-info",
     icon: CircleNotchIcon,
-    bar: "bg-sky-500",
+    bar: "bg-info-solid",
   },
   warn: {
-    chip: "bg-amber-500/12 text-amber-700 dark:text-amber-300",
+    chip: "bg-warning-muted text-warning",
     icon: WarningCircleIcon,
-    bar: "bg-amber-500",
+    bar: "bg-warning-solid",
   },
   error: {
-    chip: "bg-rose-500/10 text-rose-700 dark:text-rose-300",
+    chip: "bg-destructive-muted text-destructive",
     icon: XCircleIcon,
-    bar: "bg-rose-500",
+    bar: "bg-destructive-solid",
   },
   todo: {
     chip: "bg-muted text-muted-foreground",
@@ -147,9 +147,9 @@ export function MockWindow({
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-2xl border shadow-[0_24px_60px_-28px_rgba(0,0,0,0.45)]",
+        "overflow-hidden rounded-2xl border shadow-floating",
         tone === "dark"
-          ? "border-white/10 bg-[#0d0f14] text-neutral-100"
+          ? "dark border-white/10 bg-[#0d0f14] text-foreground"
           : "border-black/[0.07] bg-background/95 text-foreground backdrop-blur-xl dark:border-white/10",
         className,
       )}
@@ -168,7 +168,7 @@ export function MockWindow({
         <span
           className={cn(
             "flex min-w-0 items-center gap-1.5 truncate text-xs font-medium",
-            tone === "dark" ? "font-mono text-neutral-400" : "text-muted-foreground",
+            tone === "dark" ? "font-mono text-muted-foreground" : "text-muted-foreground",
           )}
         >
           {icon}
@@ -290,7 +290,7 @@ function ChatMock({ visual }: { visual: Extract<UseCaseMockVisual, { kind: "chat
                   className={cn(
                     "flex size-7 shrink-0 items-center justify-center rounded-full text-[0.6rem] font-semibold",
                     isAgent
-                      ? "bg-primary text-primary-foreground"
+                      ? "bg-primary-solid text-primary-foreground"
                       : "bg-muted text-muted-foreground",
                   )}
                 >
@@ -305,7 +305,7 @@ function ChatMock({ visual }: { visual: Extract<UseCaseMockVisual, { kind: "chat
                     "max-w-[85%] rounded-2xl px-3.5 py-2.5 text-[0.82rem] leading-relaxed",
                     isAgent
                       ? "rounded-tl-md border border-border bg-background"
-                      : "rounded-tr-md bg-primary/10 text-foreground",
+                      : "rounded-tr-md bg-primary-muted text-foreground",
                   )}
                 >
                   {isAgent ? (
@@ -325,11 +325,11 @@ function ChatMock({ visual }: { visual: Extract<UseCaseMockVisual, { kind: "chat
 }
 
 const TERMINAL_LINE_STYLES = {
-  cmd: "text-neutral-100",
-  out: "text-neutral-300",
-  ok: "text-emerald-400",
-  warn: "text-amber-300",
-  dim: "text-neutral-500",
+  cmd: "text-foreground",
+  out: "text-muted-foreground",
+  ok: "text-success",
+  warn: "text-warning",
+  dim: "text-subtle-foreground",
 } as const;
 
 function TerminalMock({ visual }: { visual: Extract<UseCaseMockVisual, { kind: "terminal" }> }) {
@@ -344,13 +344,13 @@ function TerminalMock({ visual }: { visual: Extract<UseCaseMockVisual, { kind: "
             {...rowMotion(index)}
             className={cn("block whitespace-pre", TERMINAL_LINE_STYLES[line.kind])}
           >
-            {line.kind === "cmd" ? <span className="me-2 select-none text-sky-400">$</span> : null}
+            {line.kind === "cmd" ? <span className="me-2 select-none text-info">$</span> : null}
             {line.text}
           </motion.span>
         ))}
         <span
           aria-hidden
-          className="mt-1 inline-block h-4 w-2 animate-pulse bg-neutral-400/80 motion-reduce:animate-none"
+          className="mt-1 inline-block h-4 w-2 animate-pulse bg-muted-foreground/80 motion-reduce:animate-none"
         />
       </pre>
     </MockWindow>
@@ -466,9 +466,9 @@ function StringsMock({ visual }: { visual: Extract<UseCaseMockVisual, { kind: "s
               className={cn(
                 "flex flex-col gap-2 rounded-xl border bg-background p-3",
                 row.status === "error"
-                  ? "border-rose-500/30"
+                  ? "border-destructive-border"
                   : row.status === "warn"
-                    ? "border-amber-500/30"
+                    ? "border-warning-border"
                     : "border-border",
               )}
             >
@@ -491,9 +491,9 @@ function StringsMock({ visual }: { visual: Extract<UseCaseMockVisual, { kind: "s
                   className={cn(
                     "rounded-lg px-2.5 py-1.5 text-[0.7rem]",
                     row.status === "error"
-                      ? "bg-rose-500/10 text-rose-700 dark:text-rose-300"
+                      ? "bg-destructive-muted text-destructive"
                       : row.status === "warn"
-                        ? "bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                        ? "bg-warning-muted text-warning"
                         : "bg-muted text-muted-foreground",
                   )}
                 >
@@ -536,11 +536,11 @@ function PullRequestMock({
             <span className="font-normal text-muted-foreground">#{visual.number}</span>
           </p>
           <div className="flex flex-wrap items-center gap-2 text-[0.7rem] text-muted-foreground">
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 font-medium text-white">
+            <span className="inline-flex items-center gap-1 rounded-full bg-success-solid px-2 py-0.5 font-medium text-white">
               <GitPullRequestIcon aria-hidden weight="bold" className="size-3" />
               Open
             </span>
-            <code className="rounded bg-sky-500/10 px-1.5 py-0.5 font-mono text-sky-700 dark:text-sky-300">
+            <code className="rounded bg-info-muted px-1.5 py-0.5 font-mono text-info">
               {visual.branch}
             </code>
           </div>
@@ -550,7 +550,7 @@ function PullRequestMock({
           <div className="flex items-center gap-2 border-b border-border bg-muted/50 px-3.5 py-2 text-[0.72rem]">
             <span
               aria-hidden
-              className="flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground"
+              className="flex size-5 items-center justify-center rounded-full bg-primary-solid text-primary-foreground"
             >
               <UnicornIcon weight="fill" className="size-3" />
             </span>
@@ -603,8 +603,8 @@ function PullRequestMock({
 }
 
 const METRIC_TONES = {
-  good: "text-emerald-600 dark:text-emerald-400",
-  watch: "text-amber-600 dark:text-amber-400",
+  good: "text-success",
+  watch: "text-warning",
   neutral: "text-muted-foreground",
 } as const;
 

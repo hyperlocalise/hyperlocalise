@@ -286,7 +286,7 @@ export function VisualWorkflowExecutionsPanel({
               </div>
             ) : null}
             {selectedRunQuery.data.error ? (
-              <pre className="overflow-x-auto rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive">
+              <pre className="overflow-x-auto rounded-lg border border-destructive-border bg-destructive-muted p-3 text-xs text-destructive">
                 {JSON.stringify(selectedRunQuery.data.error, null, 2)}
               </pre>
             ) : null}

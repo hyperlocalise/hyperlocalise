@@ -170,7 +170,7 @@ function ProposalDiffRow({
                 {item.from || intl.formatMessage(messages.emptyValue)}
               </p>
             </div>
-            <div className="space-y-1 rounded-md border border-flame-100/20 bg-flame-100/5 p-3">
+            <div className="space-y-1 rounded-md border border-destructive-border bg-destructive-muted p-3">
               <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 <FormattedMessage {...messages.agentProposal} />
               </p>

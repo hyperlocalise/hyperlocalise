@@ -95,8 +95,8 @@ function FieldReferencePill({ node, selected }: ReactNodeViewProps) {
       className={cn(
         "mx-px my-0.5 inline-flex h-5 max-w-full cursor-default items-center gap-1 rounded-md border px-1.5 align-top text-xs leading-none font-medium select-none",
         description?.broken
-          ? "border-destructive/40 bg-destructive/10 text-destructive"
-          : "border-primary/25 bg-primary/10 text-primary",
+          ? "border-destructive-border bg-destructive-muted text-destructive"
+          : "border-primary-border bg-primary-muted text-primary",
         selected && "ring-2 ring-ring/60 ring-inset",
       )}
     >
@@ -544,7 +544,7 @@ export function WorkflowTemplateEditor({
               role="listbox"
               id={`${id}-fields`}
               data-slot="field-menu"
-              className="max-h-72 w-80 overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md"
+              className="max-h-72 w-80 overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-floating"
             >
               {groups.length === 0 ? (
                 <p className="px-2 py-1.5 text-sm text-muted-foreground">{emptyLabel}</p>

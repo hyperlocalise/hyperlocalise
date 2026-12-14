@@ -56,7 +56,7 @@ function GlossaryPreview() {
               className={cn(
                 "empty-state-fill h-1.5 shrink-0 rounded-full",
                 target,
-                kept ? "bg-foreground/60" : "bg-primary/70",
+                kept ? "bg-foreground/60" : "bg-primary-solid/70",
               )}
               style={delay}
             />

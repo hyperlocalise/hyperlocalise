@@ -225,7 +225,7 @@ function JobListItemTitle({ job }: { job: JobRow }) {
       </span>
       {failureSummary ? (
         <span
-          className="mt-0.5 flex min-w-0 items-center gap-1 text-xs font-normal text-red-900"
+          className="mt-0.5 flex min-w-0 items-center gap-1 text-xs font-normal text-destructive"
           title={failureSummary}
         >
           <WarningIcon aria-hidden className="size-3.5 shrink-0" weight="fill" />

@@ -248,7 +248,7 @@ export function WorkflowBoundField({
       {port.source ? (
         <div
           data-slot="bound-source"
-          className="flex min-h-9 items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 ps-3 pe-1 text-sm"
+          className="flex min-h-9 items-center gap-2 rounded-lg border border-primary-border bg-primary-muted ps-3 pe-1 text-sm"
           onMouseEnter={() => point(port.source?.nodeId)}
           onMouseLeave={() => point(null)}
         >

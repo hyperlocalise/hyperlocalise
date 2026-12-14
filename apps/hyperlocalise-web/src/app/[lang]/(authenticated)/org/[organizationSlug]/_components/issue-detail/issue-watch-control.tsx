@@ -30,14 +30,14 @@ import { useIssueSubscribersQuery, type IssueSubscriber } from "./use-issue-subs
 const MAX_VISIBLE_SUBSCRIBERS = 3;
 
 const AVATAR_FALLBACK_COLORS = [
-  "bg-emerald-600 text-white",
-  "bg-sky-600 text-white",
-  "bg-violet-600 text-white",
-  "bg-amber-600 text-white",
-  "bg-rose-600 text-white",
-  "bg-teal-600 text-white",
-  "bg-indigo-600 text-white",
-  "bg-orange-600 text-white",
+  "bg-category-1-solid text-category-1-foreground",
+  "bg-category-2-solid text-category-2-foreground",
+  "bg-category-3-solid text-category-3-foreground",
+  "bg-category-4-solid text-category-4-foreground",
+  "bg-category-5-solid text-category-5-foreground",
+  "bg-category-6-solid text-category-6-foreground",
+  "bg-category-7-solid text-category-7-foreground",
+  "bg-category-8-solid text-category-8-foreground",
 ] as const;
 
 function initials(name: string) {

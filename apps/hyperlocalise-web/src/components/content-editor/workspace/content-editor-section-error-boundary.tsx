@@ -42,7 +42,7 @@ function ContentEditorSectionErrorFallback({
     <div
       role="alert"
       className={cn(
-        "flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2.5 text-sm",
+        "flex items-start gap-2 rounded-lg border border-destructive-border bg-destructive-muted px-3 py-2.5 text-sm",
         className,
       )}
     >

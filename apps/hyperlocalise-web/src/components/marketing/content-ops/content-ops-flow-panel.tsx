@@ -191,7 +191,7 @@ export function ContentOpsFlowPanel({
                 className={cn(
                   "cursor-pointer rounded-full border px-2.5 py-1 text-[10px] font-medium transition-colors",
                   templateId === template.id
-                    ? "border-primary/40 bg-primary/10 text-foreground"
+                    ? "border-primary-border bg-primary-muted text-foreground"
                     : "border-border/60 text-muted-foreground hover:border-border hover:text-foreground",
                 )}
               >

@@ -182,7 +182,7 @@ function CompanyMark({
   const siteLabel = (profile?.name ?? domainKey).trim() || domainKey;
 
   return (
-    <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-border bg-background shadow-xs sm:size-16">
+    <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-border bg-background shadow-resting sm:size-16">
       {showLogo ? (
         // Arbitrary audited-site logos; next/image host allowlist cannot cover them.
         <img

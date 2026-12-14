@@ -42,7 +42,7 @@ function StatusBadge({ state }: { state: FigmaOauthCallbackState }) {
       aria-hidden
       className={
         ok
-          ? "flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"
+          ? "flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-solid text-primary-foreground"
           : "flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"
       }
     >

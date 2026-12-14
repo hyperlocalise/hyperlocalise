@@ -85,7 +85,7 @@ function FooterLinkContent({ link }: { link: MarketingFooterLink }) {
         useCaseLabelKey={link.useCaseLabelKey}
       />
       {link.isNew ? (
-        <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[0.7rem] font-semibold text-primary">
+        <span className="rounded-full bg-primary-muted px-2 py-0.5 text-[0.7rem] font-semibold text-primary">
           <FormattedMessage {...marketingPageMessages.footerNewBadge} />
         </span>
       ) : null}

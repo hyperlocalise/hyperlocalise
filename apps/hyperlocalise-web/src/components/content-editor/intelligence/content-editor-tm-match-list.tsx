@@ -38,9 +38,9 @@ import { tmMatchBand, type TmMatchBand } from "./tm-match-quality";
 const TM_CLAMP_MIN_CHARS = 140;
 
 const BAND_CLASS_NAME: Record<TmMatchBand, string> = {
-  full: "border-grove-700/40 bg-grove-100 text-grove-900",
-  high: "border-beam-700/40 bg-beam-100 text-beam-900",
-  low: "border-destructive/30 bg-destructive/10 text-destructive",
+  full: "border-success-border bg-success-muted text-success",
+  high: "border-warning-border bg-warning-muted text-warning",
+  low: "border-destructive-border bg-destructive-muted text-destructive",
 };
 
 /** The match % chip, coloured by band (100 / 85–99 / below 85). */
@@ -126,7 +126,7 @@ export function highlightTmSourceDifferences(
     return (
       <Fragment key={index}>
         {leading}
-        <mark className="rounded-xs bg-beam-100 text-foreground" data-tm-source-difference="">
+        <mark className="rounded-xs bg-warning-muted text-foreground" data-tm-source-difference="">
           {words}
         </mark>
         {trailing}

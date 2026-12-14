@@ -366,7 +366,7 @@ export const SpeechInput = ({
       {isListening &&
         [0, 1, 2].map((index) => (
           <div
-            className="absolute inset-0 animate-ping rounded-full border-2 border-red-400/30"
+            className="absolute inset-0 animate-ping rounded-full border-2 border-destructive-border"
             key={index}
             style={{
               animationDelay: `${index * 0.3}s`,
@@ -381,7 +381,7 @@ export const SpeechInput = ({
           "relative z-10 rounded-full transition-all duration-300",
           isListening
             ? "bg-destructive-solid text-destructive-foreground hover:bg-destructive-solid/90"
-            : "bg-primary text-primary-foreground hover:bg-primary/80 hover:text-primary-foreground",
+            : "bg-primary-solid text-primary-foreground hover:bg-primary-solid/80 hover:text-primary-foreground",
           className,
         )}
         disabled={isDisabled}

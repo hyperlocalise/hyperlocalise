@@ -63,7 +63,7 @@ export function VisualWorkflowInsertEdge({
           <button
             type="button"
             data-visual-workflow-insert-edge={id}
-            className="nodrag nopan pointer-events-auto absolute flex size-5 items-center justify-center rounded-full border border-border bg-background text-foreground shadow-sm hover:bg-muted"
+            className="nodrag nopan pointer-events-auto absolute flex size-5 items-center justify-center rounded-full border border-border bg-background text-foreground shadow-resting hover:bg-muted"
             style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }}
             aria-label={intl.formatMessage(messages.insertOnWire)}
             onClick={(event) => {

@@ -27,7 +27,7 @@ describe("QueueStatusDot", () => {
   it("uses yellow for segments that need review", () => {
     renderWithContentEditorProviders(<QueueStatusDot status="needs_review" />);
 
-    expect(screen.getByRole("img", { name: /Needs review/i })).toHaveClass("bg-beam-700");
+    expect(screen.getByRole("img", { name: /Needs review/i })).toHaveClass("bg-warning-solid");
   });
 });
 
@@ -44,16 +44,16 @@ describe("SegmentStatusBadge", () => {
     renderWithContentEditorProviders(<SegmentStatusBadge status="needs_review" />);
 
     const badge = screen.getByText("Needs review");
-    expect(badge).toHaveClass("bg-beam-100", "text-beam-900", "rounded-full");
-    expect(badge.querySelector("[aria-hidden]")).toHaveClass("bg-beam-700");
+    expect(badge).toHaveClass("bg-warning-muted", "text-warning", "rounded-full");
+    expect(badge.querySelector("[aria-hidden]")).toHaveClass("bg-warning-solid");
   });
 
   it("uses a green pill with a dot for approved segments", () => {
     renderWithContentEditorProviders(<SegmentStatusBadge status="reviewed" />);
 
     const badge = screen.getByText("Approved");
-    expect(badge).toHaveClass("bg-grove-100", "text-grove-900");
-    expect(badge.querySelector("[aria-hidden]")).toHaveClass("bg-grove-700");
+    expect(badge).toHaveClass("bg-success-muted", "text-success");
+    expect(badge.querySelector("[aria-hidden]")).toHaveClass("bg-success-solid");
   });
 
   it("uses a muted pill with a hollow dot for untranslated segments", () => {

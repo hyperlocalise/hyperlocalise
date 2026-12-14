@@ -62,10 +62,10 @@ describe("InboxList filters", () => {
     const readItem = screen.getByRole("link", { name: /Glossary term mismatch/i });
     expect(unreadItem).toHaveAttribute("data-unread", "true");
     // Unread rows get a leading bar and a dot; only the selected row gets a filled background.
-    expect(unreadItem.className).toMatch(/(?:^|\s)before:bg-primary(?:\s|$)/);
+    expect(unreadItem.className).toMatch(/(?:^|\s)before:bg-primary-solid(?:\s|$)/);
     expect(within(unreadItem).getByRole("img", { name: "Unread" })).toBeInTheDocument();
     expect(readItem).not.toHaveAttribute("data-unread");
-    expect(readItem.className).not.toMatch(/(?:^|\s)before:bg-primary(?:\s|$)/);
+    expect(readItem.className).not.toMatch(/(?:^|\s)before:bg-primary-solid(?:\s|$)/);
     expect(within(readItem).queryByRole("img", { name: "Unread" })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Unread" }));

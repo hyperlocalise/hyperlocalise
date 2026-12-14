@@ -17,9 +17,9 @@ import { cn } from "@/lib/primitives/cn";
 /** What an automation icon's colour stands for, the same on every automations screen. */
 export const AUTOMATION_ICON_TONES = {
   /** What starts the automation. */
-  trigger: "bg-blue-100 text-blue-900",
+  trigger: "bg-category-1-muted text-category-1",
   /** Part of Hyperlocalise, usable without an outside connection. */
-  builtIn: "bg-spruce-100 text-spruce-900",
+  builtIn: "bg-category-4-muted text-category-4",
   /** An outside service: its mark keeps its own brand colour on a plain tile. */
   external: "bg-background text-foreground ring-1 ring-border",
 } as const;
@@ -31,8 +31,8 @@ export type AutomationIconTone = keyof typeof AUTOMATION_ICON_TONES;
  * the icon goes grey, so colour also says the thing can be used.
  */
 export const AUTOMATION_ICON_GLYPH_TONES = {
-  trigger: "text-blue-900 in-data-disabled:text-muted-foreground",
-  builtIn: "text-spruce-900 in-data-disabled:text-muted-foreground",
+  trigger: "text-category-1 in-data-disabled:text-muted-foreground",
+  builtIn: "text-category-4 in-data-disabled:text-muted-foreground",
 } as const;
 
 /** A fixed-size slot for a row's icon, tinted by tone. Without a tone the icon stays grey. */

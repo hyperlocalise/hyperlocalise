@@ -87,7 +87,7 @@ export function mqmSeverityLabel(severity: MqmSeverity, intl: IntlShape) {
 /** Text colour of an MQM severity, matching the findings list's error and warning colours. */
 export function mqmSeverityTextClass(severity: MqmSeverity) {
   if (severity === "critical" || severity === "major") return "text-destructive";
-  if (severity === "minor") return "text-warning-foreground";
+  if (severity === "minor") return "text-warning";
   return "text-muted-foreground";
 }
 
@@ -219,7 +219,7 @@ export function QaMqmSelectableText({
       {span ? (
         <>
           {text.slice(0, span.spanStart)}
-          <mark className="rounded-sm bg-destructive/15 text-foreground underline decoration-destructive decoration-wavy underline-offset-4">
+          <mark className="rounded-sm bg-destructive-muted text-foreground underline decoration-destructive decoration-wavy underline-offset-4">
             {text.slice(span.spanStart, span.spanEnd)}
           </mark>
           {text.slice(span.spanEnd)}

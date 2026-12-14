@@ -56,7 +56,7 @@ export function QaAttentionCardView({
       aria-labelledby={titleId}
       className="flex flex-col gap-3 rounded-xl border border-border bg-card px-4 py-3 sm:flex-row sm:items-center"
     >
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-destructive-muted text-destructive">
         <WarningIcon className="size-4" />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">

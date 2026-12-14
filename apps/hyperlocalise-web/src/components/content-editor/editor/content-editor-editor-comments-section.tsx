@@ -89,7 +89,7 @@ function ContentEditorEditorCommentItem({
             {comment.type === "issue" ? (
               <Badge
                 variant="outline"
-                className="border-flame-700/40 bg-flame-100/10 text-flame-100"
+                className="border-destructive-border bg-destructive-muted text-destructive"
               >
                 <FormattedMessage {...contentEditorEditorPanelMessages.commentIssueLabel} />
               </Badge>
@@ -595,7 +595,7 @@ export function ContentEditorEditorCommentsSection({
           ) : null}
         </div>
       ) : null}
-      {commentPostError ? <p className="text-sm text-flame-100">{commentPostError}</p> : null}
+      {commentPostError ? <p className="text-sm text-destructive">{commentPostError}</p> : null}
       <div className="flex items-center justify-between gap-2">
         {showIssueSheetCta ? (
           <Button

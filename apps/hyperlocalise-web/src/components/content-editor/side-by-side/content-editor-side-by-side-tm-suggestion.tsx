@@ -50,7 +50,7 @@ export function ContentEditorSideBySideTmSuggestion({
     >
       <Columns spacing="0.5u" alignY="start">
         <Column width="content">
-          <DatabaseIcon className="mt-0.5 size-3.5 text-grove-900" aria-hidden />
+          <DatabaseIcon className="mt-0.5 size-3.5 text-success" aria-hidden />
         </Column>
         <Column width="content">
           <ContentEditorTmMatchPercent

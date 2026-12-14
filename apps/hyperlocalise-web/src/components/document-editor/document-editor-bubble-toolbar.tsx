@@ -144,7 +144,7 @@ export function DocumentEditorBubbleToolbar({
     >
       <div
         data-document-bubble-toolbar=""
-        className="flex items-center gap-0.5 rounded-xl border border-border bg-popover p-1 shadow-lg"
+        className="flex items-center gap-0.5 rounded-xl border border-border bg-popover p-1 shadow-floating"
       >
         <DropdownMenu open={blockMenuOpen} onOpenChange={setBlockMenuOpen}>
           <DropdownMenuTrigger

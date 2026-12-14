@@ -28,7 +28,7 @@ import { useVisualWorkflowCanvasActions } from "./visual-workflow-canvas-actions
 import { visualWorkflowEditorMessages as messages } from "./visual-workflow-editor.messages";
 
 const TOOLBAR_CLASS =
-  "nodrag nopan flex items-center gap-0.5 rounded-lg border bg-background p-0.5 shadow-sm";
+  "nodrag nopan flex items-center gap-0.5 rounded-lg border bg-background p-0.5 shadow-resting";
 
 function deleteKeys(isMac: boolean): string[] {
   return [isMac ? "⌫" : "Delete"];

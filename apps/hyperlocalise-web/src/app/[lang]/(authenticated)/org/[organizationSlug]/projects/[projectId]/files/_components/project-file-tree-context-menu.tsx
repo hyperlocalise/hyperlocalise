@@ -287,7 +287,7 @@ export function ProjectFileTreeContextMenu({
       aria-label={intl.formatMessage(messages.menuLabel, {
         filename: file.filename || file.sourcePath,
       })}
-      className="flex flex-col overflow-y-auto rounded-2xl bg-popover p-1 text-popover-foreground shadow-2xl ring-1 ring-border outline-none"
+      className="flex flex-col overflow-y-auto rounded-2xl bg-popover p-1 text-popover-foreground shadow-floating ring-1 ring-border outline-none"
       data-file-tree-context-menu-root="true"
       style={{ ...menuStyle, width: MENU_WIDTH_PX }}
       onKeyDown={handleKeyDown}

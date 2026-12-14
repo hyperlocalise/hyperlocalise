@@ -382,7 +382,9 @@ export const TmsConnectionRequired: Story = {
     tmsError: new Error("Crowdin needs a user connection."),
     renderError: ({ error }) => (
       <div>
-        <p className="text-sm font-medium text-flame-100">Connect Crowdin to view provider jobs.</p>
+        <p className="text-sm font-medium text-destructive">
+          Connect Crowdin to view provider jobs.
+        </p>
         {error instanceof Error ? (
           <p className="mt-1 text-xs text-muted-foreground">{error.message}</p>
         ) : null}
