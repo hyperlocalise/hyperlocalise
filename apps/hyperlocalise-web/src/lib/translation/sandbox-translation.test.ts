@@ -24,8 +24,6 @@ const { envMock, sandboxMocks } = vi.hoisted(() => {
       OPENAI_API_KEY: "test-openai-api-key" as string | undefined,
       AI_GATEWAY_API_KEY: undefined as string | undefined,
       AI_GATEWAY_BASE_URL: undefined as string | undefined,
-      FILE_STORAGE_PROVIDER: "vercel_blob",
-      FILE_STORAGE_ACCESS: "private",
     },
     sandboxMocks: { create, get, output, runCommand, update },
   };
