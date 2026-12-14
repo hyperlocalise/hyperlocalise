@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"regexp"
 	"strings"
 	"time"
@@ -21,6 +22,9 @@ import (
 // storedFileProviderVercelBlob is the storage_provider of every file the web app wrote to
 // Vercel Blob. Any other value names an object storage location in the registry.
 const storedFileProviderVercelBlob = vercelblob.LocationID
+
+// storedFileRequestS3 asks for a new file to be written to object storage, wherever its default is.
+const storedFileRequestS3 = "s3"
 
 const (
 	// storedFileDownloadDefaultTTL is how long a signed download URL lasts when the caller
@@ -84,6 +88,8 @@ type storedFileCreateInput struct {
 	Body                io.Reader
 	Size                int64
 	Metadata            map[string]any
+	// LocationID is where the file is written, from writeLocation. Empty means the default.
+	LocationID string
 }
 
 // storedFileService reads, deletes, links to and creates stored files. It picks the store
@@ -108,6 +114,30 @@ func (s *storedFileService) Resolve(provider string) (objectstore.Store, error) 
 		return nil, err
 	}
 	return store, nil
+}
+
+// writeLocation turns the provider a request asks for into the location a new file is written to:
+// storedFileRequestS3, storedFileProviderVercelBlob, or empty for the configured default.
+func (s *storedFileService) writeLocation(requested string) (string, error) {
+	unavailable := projectFailure(http.StatusServiceUnavailable, "object_storage_unavailable", "Object storage is unavailable")
+	if s.objects == nil {
+		return "", unavailable
+	}
+	location := ""
+	switch strings.TrimSpace(requested) {
+	case "":
+		location = s.objects.DefaultLocationID()
+	case storedFileRequestS3:
+		location = s.objects.ObjectStorage().DefaultLocationID()
+	case storedFileProviderVercelBlob:
+		location = storedFileProviderVercelBlob
+	default:
+		return "", projectFailure(http.StatusBadRequest, "invalid_storage_provider", "storageProvider must be s3 or vercel_blob")
+	}
+	if _, err := s.objects.Resolve(location); err != nil {
+		return "", unavailable
+	}
+	return location, nil
 }
 
 // Load reads a stored file's row. It returns errStoredFileNotFound when the organization has
@@ -210,6 +240,14 @@ func (s *storedFileService) Create(ctx context.Context, input storedFileCreateIn
 	if s.objects == nil {
 		return storedFileRecord{}, errStoredFileStorageUnavailable
 	}
+	objects := s.objects
+	if input.LocationID != "" {
+		chosen, err := s.objects.WithDefault(input.LocationID)
+		if err != nil {
+			return storedFileRecord{}, fmt.Errorf("%w: %s", errStoredFileStorageUnavailable, input.LocationID)
+		}
+		objects = chosen
+	}
 	filename := strings.TrimSpace(input.Filename)
 	if strings.TrimSpace(input.OrganizationID) == "" || filename == "" || input.Body == nil || input.Size < 0 ||
 		strings.TrimSpace(input.Role) == "" || strings.TrimSpace(input.SourceKind) == "" {
@@ -241,7 +279,7 @@ func (s *storedFileService) Create(ctx context.Context, input storedFileCreateIn
 	key := storedFileKey(input.OrganizationID, input.ProjectID, keyID, filename)
 	hash := sha256.New()
 	counted := &storedFileCountingReader{reader: io.TeeReader(input.Body, hash)}
-	ref, info, err := s.objects.Put(ctx, objectstore.PutInput{
+	ref, info, err := objects.Put(ctx, objectstore.PutInput{
 		Key:         key,
 		Body:        counted,
 		Size:        input.Size,

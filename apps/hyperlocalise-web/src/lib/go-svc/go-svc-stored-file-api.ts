@@ -44,7 +44,17 @@ export type GoSvcStoredFile = {
   sha256: string;
 };
 
+/**
+ * Where a new file is written. Only new files choose: reads and deletes follow the provider in
+ * the file's row. go-svc uses its configured default when a request names none.
+ */
+export type GoSvcNewFileStorageProvider = "s3" | "vercel_blob";
+
+/** The provider the web app asks for when it stores a new file. */
+export const NEW_FILE_STORAGE_PROVIDER: GoSvcNewFileStorageProvider = "s3";
+
 export type GoSvcStoredFileCreateInput = {
+  storageProvider?: GoSvcNewFileStorageProvider;
   id?: string;
   organizationId: string;
   projectId?: string | null;
@@ -94,9 +104,8 @@ export type GoSvcUploadStart = {
 };
 
 /**
- * Stored file bytes live in go-svc's stores (Vercel Blob for older files, object storage for
- * new ones). The service-token methods are for web server code and workflows; the others act
- * as the signed-in person.
+ * Stored file bytes live in go-svc's stores (S3 or Vercel Blob). The service-token methods are
+ * for web server code and workflows; the others act as the signed-in person.
  */
 export class GoSvcStoredFileApi {
   constructor(private readonly request: GoSvcRequest) {}
@@ -185,6 +194,7 @@ export class GoSvcStoredFileApi {
     organizationId: string;
     visitor: string;
     purpose: "web_chat_image";
+    storageProvider?: GoSvcNewFileStorageProvider;
     filename: string;
     contentType: string;
     byteSize: number;
@@ -209,6 +219,7 @@ export class GoSvcStoredFileApi {
     organizationSlug: string,
     input: {
       purpose: GoSvcUploadPurpose;
+      storageProvider?: GoSvcNewFileStorageProvider;
       filename: string;
       contentType: string;
       byteSize: number;
@@ -252,6 +263,7 @@ export async function uploadFileThroughGoSvc(
   const contentType = input.file.type || "application/octet-stream";
   const started = await api.startUpload(organizationSlug, {
     purpose: input.purpose,
+    storageProvider: NEW_FILE_STORAGE_PROVIDER,
     filename: input.file.name,
     contentType,
     byteSize: input.file.size,

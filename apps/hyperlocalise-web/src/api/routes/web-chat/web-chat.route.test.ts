@@ -267,6 +267,9 @@ describe("public web chat routes", () => {
     const cookie = uploadsResponse.headers.get("set-cookie") ?? "";
     const { visitor } = startVisitorUploadMock.mock.calls[0]![0] as { visitor: string };
     expect(visitor).toContain(`web-chat:${automation.id}:`);
+    expect(startVisitorUploadMock).toHaveBeenCalledWith(
+      expect.objectContaining({ purpose: "web_chat_image", storageProvider: "s3", byteSize: 4 }),
+    );
 
     claimUploadMock.mockImplementationOnce(async (input) =>
       createStoredFile({

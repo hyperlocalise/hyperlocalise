@@ -13,6 +13,7 @@
 import { and, desc, eq, isNull, or, sql, type SQL } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
+import { NEW_FILE_STORAGE_PROVIDER } from "@/lib/go-svc/go-svc-stored-file-api";
 import { normalizePlaceholderPatterns } from "@/lib/i18n/placeholder-patterns";
 import { effectivePlaceholderPatternsSql } from "@/lib/projects/files/effective-placeholder-patterns";
 import {
@@ -249,6 +250,7 @@ async function createStoredFileThroughGoSvc(input: CreateStoredFileInput) {
     filename: input.filename,
     contentType: input.contentType,
     metadata: input.metadata ?? {},
+    storageProvider: NEW_FILE_STORAGE_PROVIDER,
     content: bytesFromContent(input.content),
   });
   const [file] = await db

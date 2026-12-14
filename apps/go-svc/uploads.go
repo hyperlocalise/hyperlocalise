@@ -117,6 +117,8 @@ type uploadStartRequest struct {
 	ContentType string  `json:"contentType"`
 	ByteSize    int64   `json:"byteSize"`
 	ProjectID   *string `json:"projectId"`
+	// StorageProvider is s3 or vercel_blob. Empty means the configured default.
+	StorageProvider string `json:"storageProvider"`
 }
 
 type uploadStartResponse struct {
@@ -141,7 +143,6 @@ type claimedUpload struct {
 
 func (c claimedUpload) Filename() string    { return c.token.Filename }
 func (c claimedUpload) ContentType() string { return c.token.ContentType }
-func (c claimedUpload) Size() int64         { return c.token.Size }
 
 // startUploadHandler is POST /v1/orgs/{organizationSlug}/uploads.
 func (api *projectAPI) startUploadHandler(r *http.Request, actor projectActor) (any, int, error) {
@@ -176,7 +177,7 @@ func (api *projectAPI) startUploadHandler(r *http.Request, actor projectActor) (
 		}
 	}
 
-	started, err := api.storedFiles.signUpload(r.Context(), uploadToken{
+	started, err := api.storedFiles.signUpload(r.Context(), req.StorageProvider, uploadToken{
 		OrganizationID: actor.organizationID,
 		UserID:         actor.userID,
 		Purpose:        req.Purpose,
@@ -215,10 +216,13 @@ func checkUploadFile(rule uploadPurposeRule, rawFilename, rawContentType string,
 	return filename, contentType, nil
 }
 
-// signUpload signs a PUT to the default location and the uploadId that claims it. The caller has
+// signUpload signs a PUT to the requested provider (see writeLocation) and the uploadId that claims it. The caller has
 // checked the upload and sets who it is for and what it is.
-func (s *storedFileService) signUpload(ctx context.Context, token uploadToken) (uploadStartResponse, error) {
-	location := s.objects.DefaultLocationID()
+func (s *storedFileService) signUpload(ctx context.Context, provider string, token uploadToken) (uploadStartResponse, error) {
+	location, err := s.writeLocation(provider)
+	if err != nil {
+		return uploadStartResponse{}, err
+	}
 	signer, err := s.objects.Presigner(location)
 	if err != nil {
 		return uploadStartResponse{}, projectFailure(http.StatusServiceUnavailable, "object_storage_signing_unavailable", "Object storage signing is unavailable")
@@ -301,6 +305,8 @@ func (s *storedFileService) storeClaimedUpload(ctx context.Context, upload claim
 	}
 	defer func() { _ = body.Close() }()
 
+	// The file stays with the provider it was uploaded to.
+	input.LocationID = upload.token.LocationID
 	input.ID = "file_" + upload.token.Nonce
 	input.OrganizationID = upload.token.OrganizationID
 	if upload.token.ProjectID != "" {

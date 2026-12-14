@@ -43,6 +43,7 @@ import { getStoredFileStore } from "@/lib/file-storage/stored-file-store";
 import { discardStoredFile } from "@/lib/file-storage/records";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
+import { NEW_FILE_STORAGE_PROVIDER } from "@/lib/go-svc/go-svc-stored-file-api";
 
 import {
   webChatAgentParamsSchema,
@@ -228,6 +229,7 @@ export function createWebChatRoutes(options: CreateWebChatRoutesOptions = {}) {
             organizationId: agent.organization.id,
             visitor,
             purpose: "web_chat_image",
+            storageProvider: NEW_FILE_STORAGE_PROVIDER,
             ...file,
           }),
         ),

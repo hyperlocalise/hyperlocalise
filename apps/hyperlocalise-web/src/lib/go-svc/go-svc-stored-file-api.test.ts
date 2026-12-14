@@ -98,6 +98,7 @@ describe("GoSvcStoredFileApi", () => {
       organizationId: "org_1",
       role: "reference",
       sourceKind: "upload",
+      storageProvider: "s3",
       filename: "a.json",
       contentType: "application/json",
       content: new TextEncoder().encode('{"a":1}'),
@@ -109,9 +110,89 @@ describe("GoSvcStoredFileApi", () => {
     expect([...form.keys()]).toEqual(["metadata", "file"]);
     expect(JSON.parse(form.get("metadata") as string)).toMatchObject({
       organizationId: "org_1",
+      storageProvider: "s3",
       byteSize: 7,
     });
     await expect((form.get("file") as Blob).text()).resolves.toBe('{"a":1}');
+  });
+
+  it.each([404, 204])("treats a %i on delete as removed", async (status) => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status }));
+    await expect(
+      storedFileApi(fetchMock).delete({
+        organizationId: "org_1",
+        storageProvider: "vercel_blob",
+        storageKey: "a",
+      }),
+    ).resolves.toBeUndefined();
+  });
+
+  it("reports a delete that storage refused", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(Response.json({ error: "object_storage_unavailable" }, { status: 503 }));
+    await expect(
+      storedFileApi(fetchMock).delete({
+        organizationId: "org_1",
+        storageProvider: "primary",
+        storageKey: "a",
+      }),
+    ).rejects.toMatchObject({ code: "object_storage_unavailable" });
+  });
+
+  it("links a stored file, or returns null when it is gone", async () => {
+    const link = { url: "https://s3.example/a", expiresAt: "2026-01-01" };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json(link))
+      .mockResolvedValueOnce(Response.json({ error: "stored_file_not_found" }, { status: 404 }))
+      .mockResolvedValueOnce(Response.json({ error: "internal_error" }, { status: 500 }));
+    const api = storedFileApi(fetchMock);
+
+    await expect(api.downloadUrl({ ...ref, expiresInSeconds: 60 })).resolves.toEqual(link);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe(`${DEFAULT_GO_SVC_BASE_URL}/internal/stored-files/download-url`);
+    expect(JSON.parse(init.body as string)).toEqual({ ...ref, expiresInSeconds: 60 });
+    await expect(api.downloadUrl(ref)).resolves.toBeNull();
+    await expect(api.downloadUrl(ref)).rejects.toMatchObject({ status: 500 });
+  });
+
+  it("starts and claims a visitor's upload with the service token", async () => {
+    const started = { uploadId: "upload-1", upload: { url: "https://s3.example/put" } };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json(started, { status: 201 }))
+      .mockResolvedValueOnce(Response.json({ file: { id: "file_1" } }, { status: 201 }));
+    const api = storedFileApi(fetchMock);
+    const start = {
+      organizationId: "org_1",
+      visitor: "web-chat:auto_1:visitor_1",
+      purpose: "web_chat_image" as const,
+      storageProvider: "s3" as const,
+      filename: "a.png",
+      contentType: "image/png",
+      byteSize: 4,
+    };
+    const claim = {
+      uploadId: "upload-1",
+      organizationId: "org_1",
+      visitor: start.visitor,
+      purpose: "web_chat_image" as const,
+      role: "reference",
+      sourceKind: "chat_upload",
+    };
+
+    await expect(api.startVisitorUpload(start)).resolves.toEqual(started);
+    await expect(api.claimUpload(claim)).resolves.toEqual({ id: "file_1" });
+    expect(
+      fetchMock.mock.calls.map(([url, init]: [string, RequestInit]) => [
+        url.replace(DEFAULT_GO_SVC_BASE_URL, ""),
+        JSON.parse(init.body as string),
+      ]),
+    ).toEqual([
+      ["/internal/uploads", start],
+      ["/internal/uploads/claim", claim],
+    ]);
   });
 
   it("asks for a member's download link with the session token", async () => {
@@ -152,6 +233,7 @@ describe("uploadFileThroughGoSvc", () => {
     expect(uploadId).toBe("upload-token");
     expect(startUpload).toHaveBeenCalledWith("acme", {
       purpose: "project_source",
+      storageProvider: "s3",
       filename: "en.json",
       contentType: "application/json",
       byteSize: 5,

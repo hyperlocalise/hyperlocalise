@@ -801,8 +801,10 @@ and `OBJECT_STORAGE_DEFAULT_LOCATION` unset to disable object storage.
 
 **Stored file provider.** Flows that used Vercel Blob before (project files and imports, chat and
 automation files, and files the web app creates) can store new files in object storage or in Vercel
-Blob (`BLOB_READ_WRITE_TOKEN`, `FILE_STORAGE_ACCESS`). `STORED_FILES_DEFAULT_LOCATION` picks which: a
-location ID, or `vercel_blob`. Unset means `OBJECT_STORAGE_DEFAULT_LOCATION`, or Vercel Blob when no
+Blob (`BLOB_READ_WRITE_TOKEN`, `FILE_STORAGE_ACCESS`). A request that creates a file picks with
+`storageProvider`: `s3` or `vercel_blob`. The web app sends `s3`, so its uploads need object storage
+configured. For a request that names none, `STORED_FILES_DEFAULT_LOCATION` picks: a location ID, or
+`vercel_blob`. Unset means `OBJECT_STORAGE_DEFAULT_LOCATION`, or Vercel Blob when no
 object storage is configured. Reads, links and deletes always use the provider in the file's
 `storage_provider`, so keep both configured while rows name them. Every other module, and any new
 one, uses object storage only. public-api reads the same variables. See

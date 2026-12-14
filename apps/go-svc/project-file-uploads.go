@@ -141,10 +141,12 @@ func removeStoredFileAfterWorkflow(err error, transient bool) bool {
 // request has neither; the web app then reports the missing file.
 func (api *projectAPI) storeProjectFileFromBody(ctx context.Context, actor projectActor, projectID string, body map[string]any, spec projectFileStoreSpec) (*storedFileRecord, error) {
 	uploadID := bodyString(body, "uploadId")
+	provider := bodyString(body, "storageProvider")
 	content, hasContent := body["contentBase64"].(string)
 	delete(body, "uploadId")
 	delete(body, "contentBase64")
 	delete(body, "storedFileId")
+	delete(body, "storageProvider")
 	if uploadID == "" && (!hasContent || content == "") {
 		return nil, nil
 	}
@@ -188,6 +190,11 @@ func (api *projectAPI) storeProjectFileFromBody(ctx context.Context, actor proje
 		}
 		if input.Filename == "" {
 			return nil, projectFailure(http.StatusBadRequest, "invalid_request_body", "File and source path are required")
+		}
+		// An upload chose its provider when it started; content in the request chooses here.
+		input.LocationID, err = api.storedFiles.writeLocation(provider)
+		if err != nil {
+			return nil, err
 		}
 		input.OrganizationID = actor.organizationID
 		input.ContentType = projectFileContentType("", input.Filename, sourcePath)

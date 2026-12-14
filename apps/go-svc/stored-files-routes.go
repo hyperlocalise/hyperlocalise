@@ -46,6 +46,8 @@ type storedFileCreateMetadata struct {
 	ContentType         string         `json:"contentType,omitempty"`
 	ByteSize            int64          `json:"byteSize"`
 	Metadata            map[string]any `json:"metadata,omitempty"`
+	// StorageProvider is s3 or vercel_blob. Empty means the configured default.
+	StorageProvider string `json:"storageProvider,omitempty"`
 }
 
 // registerStoredFileRoutes adds the service-token routes the web app uses to read, delete,
@@ -85,6 +87,8 @@ type visitorUploadStartRequest struct {
 	Filename       string `json:"filename"`
 	ContentType    string `json:"contentType"`
 	ByteSize       int64  `json:"byteSize"`
+	// StorageProvider is s3 or vercel_blob. Empty means the configured default.
+	StorageProvider string `json:"storageProvider,omitempty"`
 }
 
 func (h *handler) startVisitorUpload(w http.ResponseWriter, r *http.Request) {
@@ -111,7 +115,7 @@ func (h *handler) startVisitorUpload(w http.ResponseWriter, r *http.Request) {
 		writeUploadClaimError(w, r, err)
 		return
 	}
-	started, err := h.storedFiles.signUpload(r.Context(), uploadToken{
+	started, err := h.storedFiles.signUpload(r.Context(), req.StorageProvider, uploadToken{
 		OrganizationID: organizationID,
 		VisitorHash:    visitorHash,
 		Purpose:        req.Purpose,
@@ -305,6 +309,11 @@ func (h *handler) createStoredFile(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	location, err := h.storedFiles.writeLocation(metadata.StorageProvider)
+	if err != nil {
+		writeUploadClaimError(w, r, err)
+		return
+	}
 	part, err := reader.NextPart()
 	if err != nil || part.FormName() != "file" {
 		writeBadRequest(w, r, "expected a file part after metadata")
@@ -325,6 +334,7 @@ func (h *handler) createStoredFile(w http.ResponseWriter, r *http.Request) {
 		Body:                part,
 		Size:                metadata.ByteSize,
 		Metadata:            metadata.Metadata,
+		LocationID:          location,
 	})
 	if err != nil {
 		writeStoredFileError(w, r, err)

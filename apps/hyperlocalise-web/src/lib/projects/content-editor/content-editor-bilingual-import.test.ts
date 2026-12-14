@@ -114,6 +114,7 @@ describe("postCatBilingualImport", () => {
 
     expect(startUpload).toHaveBeenCalledWith("acme", {
       purpose: "bilingual_import",
+      storageProvider: "s3",
       filename: "queue-fr.xliff",
       contentType: "application/xliff+xml",
       byteSize: file.size,
