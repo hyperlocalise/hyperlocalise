@@ -958,6 +958,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		// A vendor team's manager listing their own team's people.
 		"GET vendorTeamMembers",
 		"POST cat/comments",
+		"POST cat/replace",
+		"POST cat/replace/preview",
 		"POST cat/segments/{externalStringId}/revisions/{revisionId}/restore",
 		"POST cat/targets",
 		"POST cat/translations",

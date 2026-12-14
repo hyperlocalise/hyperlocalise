@@ -17,6 +17,7 @@ import {
   ClockCounterClockwiseIcon,
   KeyboardIcon,
   DotsThreeIcon,
+  MagnifyingGlassIcon,
   UploadSimpleIcon,
 } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
@@ -24,7 +25,10 @@ import { useHotkeys } from "react-hotkeys-hook";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { ContentEditorActivityLogDialog } from "@/components/content-editor/activity-log/content-editor-activity-log-dialog";
-import { getCatShortcutLabel } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
+import {
+  getCatShortcutHotkey,
+  getCatShortcutLabel,
+} from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
 import { ContentEditorShortcutHint } from "@/components/content-editor/editor/content-editor-shortcut-hints";
 import { contentEditorOverflowMenuMessages as messages } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
@@ -44,6 +48,8 @@ import type { CatBilingualImportHandler } from "@/lib/projects/content-editor/co
 import type { ContentEditorFilteredExportFormat } from "@/lib/projects/content-editor/content-editor-filtered-export";
 
 import { ContentEditorExportDialog } from "./content-editor-export-dialog";
+import type { ContentEditorFindReplaceHandlers } from "./content-editor-find-replace";
+import { ContentEditorFindReplaceDialog } from "./content-editor-find-replace-dialog";
 import { ContentEditorImportDialog } from "./content-editor-import-dialog";
 import { ContentEditorShortcutsDialog } from "./content-editor-shortcuts-dialog";
 
@@ -53,12 +59,15 @@ export const ContentEditorOverflowMenu = observer(function ContentEditorOverflow
   isDownloadingFilteredView = false,
   onImportBilingualFile,
   isImportingBilingualFile = false,
+  findReplace,
 }: {
   filterLabel: string;
   onDownloadFilteredView?: (format: ContentEditorFilteredExportFormat) => void;
   isDownloadingFilteredView?: boolean;
   onImportBilingualFile?: CatBilingualImportHandler;
   isImportingBilingualFile?: boolean;
+  /** Find and replace over the queue; omitted where the queue does not offer it. */
+  findReplace?: ContentEditorFindReplaceHandlers;
 }) {
   const intl = useIntl();
   const isMac = useIsMac();
@@ -67,6 +76,12 @@ export const ContentEditorOverflowMenu = observer(function ContentEditorOverflow
   useHotkeys("?", () => store?.ui.openChromeDialog("shortcuts"), {
     enabled: Boolean(store),
     useKey: true,
+    preventDefault: true,
+  });
+  useHotkeys(getCatShortcutHotkey("findReplace"), () => store?.ui.openChromeDialog("findReplace"), {
+    enabled: Boolean(store && findReplace),
+    enableOnFormTags: true,
+    enableOnContentEditable: true,
     preventDefault: true,
   });
 
@@ -112,9 +127,18 @@ export const ContentEditorOverflowMenu = observer(function ContentEditorOverflow
           <ContentEditorShortcutHint shortcut="openShortcuts" placement="below" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-60">
-          {onDownloadFilteredView || onImportBilingualFile || activityScope ? (
+          {onDownloadFilteredView || onImportBilingualFile || activityScope || findReplace ? (
             <>
               <DropdownMenuGroup>
+                {findReplace ? (
+                  <DropdownMenuItem onClick={() => ui.openChromeDialog("findReplace")}>
+                    <MagnifyingGlassIcon className="size-4" aria-hidden />
+                    <FormattedMessage {...messages.findReplace} />
+                    <DropdownMenuShortcut>
+                      {getCatShortcutLabel(isMac, "findReplace")}
+                    </DropdownMenuShortcut>
+                  </DropdownMenuItem>
+                ) : null}
                 {onDownloadFilteredView ? (
                   <DropdownMenuItem
                     disabled={isDownloadingFilteredView}
@@ -174,6 +198,14 @@ export const ContentEditorOverflowMenu = observer(function ContentEditorOverflow
           isImporting={isImportingBilingualFile}
           canApprove={store.fileContext.canApproveTranslations !== false}
           onImport={onImportBilingualFile}
+        />
+      ) : null}
+      {findReplace ? (
+        <ContentEditorFindReplaceDialog
+          open={ui.chromeDialog === "findReplace"}
+          onOpenChange={closeDialog}
+          locale={page.targetLocale || store.fileContext.targetLocale}
+          handlers={findReplace}
         />
       ) : null}
       {activityScope ? (

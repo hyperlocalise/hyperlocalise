@@ -609,7 +609,19 @@ func escapeEditorCatIlike(value string) string {
 	return editorCatIlikeReplacer.Replace(value)
 }
 
-func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceFileID *string, includeSourcePath bool) ([]editorCatSegment, int, error) {
+// editorCatQueueScope is the SQL a queue reads its keys with, before sorting and paging. The
+// key table is aliased k; join adds the source file as f when the queue spans files.
+type editorCatQueueScope struct {
+	join string
+	// where and args select the queue's keys: its file scope, search and filters.
+	where string
+	args  []any
+	// scopeWhere and scopeArgs select the file scope alone, without search or filters.
+	scopeWhere string
+	scopeArgs  []any
+}
+
+func editorCatQueueScopeSQL(actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceFileID *string, includeSourcePath bool) editorCatQueueScope {
 	args := []any{actor.organizationID, project.ID}
 	where := `k.organization_id=$1 and k.project_id=$2 and ` + editorCatExcludeCalloutFenceSQL("k")
 	if sourceFileID == nil {
@@ -677,6 +689,12 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 	if includeSourcePath {
 		join = ` inner join repository_source_files f on f.id = k.repository_source_file_id`
 	}
+	return editorCatQueueScope{join: join, where: where, args: countArgs, scopeWhere: scopeWhere, scopeArgs: scopeArgs}
+}
+
+func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceFileID *string, includeSourcePath bool) ([]editorCatSegment, int, error) {
+	scope := editorCatQueueScopeSQL(actor, project, query, sourceFileID, includeSourcePath)
+	join, where, countArgs, scopeWhere, scopeArgs := scope.join, scope.where, scope.args, scope.scopeWhere, scope.scopeArgs
 	identity := editorCatGroupIdentitySQL("k")
 	countExpr := `count(*)`
 	if query.grouped {

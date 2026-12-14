@@ -98,9 +98,16 @@ import {
   type ContentEditorQueueSort,
 } from "@/components/content-editor/queue/content-editor-queue-filter";
 import {
+  serializeAdvancedQueueFilter,
   withIncludedTag,
   type ContentEditorAdvancedQueueFilter,
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
+import {
+  buildContentEditorReplaceBody,
+  resolveContentEditorFindReplaceScopes,
+  type ContentEditorFindReplaceHandlers,
+  type ContentEditorFindReplaceInput,
+} from "@/components/content-editor/queue/content-editor-find-replace";
 import type { MessageFormat } from "@/lib/i18n/message-format";
 import { glossaryFormatChecksForSegment } from "@/components/content-editor/intelligence/content-editor-glossary-checks";
 import { buildCatSegmentShareUrl } from "@/components/content-editor/segment/content-editor-segment-share-link";
@@ -1858,6 +1865,71 @@ export function ProjectFileContentEditorWorkspace({
     ],
   );
   const canEditTranslations = Boolean(contentEditorFile?.canEditTranslations);
+  const refreshAfterReplace = useCallback(
+    () =>
+      Promise.all([
+        invalidateQueue(),
+        queryClient.invalidateQueries({
+          queryKey: ["project-file-content-editor-segment-target", organizationSlug, projectId],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["project-file-progress", organizationSlug, projectId],
+        }),
+      ]),
+    [invalidateQueue, organizationSlug, projectId, queryClient],
+  );
+  // Find and replace runs in go-svc over the queue's scope, so it needs the native editor there.
+  const findReplace = useMemo<ContentEditorFindReplaceHandlers | undefined>(() => {
+    if (!isNativeProject || !catGoSvcClient || !targetLocale) {
+      return undefined;
+    }
+    const client = catGoSvcClient;
+    const body = (input: ContentEditorFindReplaceInput) =>
+      buildContentEditorReplaceBody(input, {
+        sourcePath,
+        targetLocale,
+        sourcePaths: sourcePathsFilter,
+        search: debouncedSearch,
+        queueFilter: toServerQueueFilterForExport(queueFilter),
+        queueFilterQualifier,
+        queueAdvanced: serializeAdvancedQueueFilter(queueAdvanced) ?? undefined,
+      });
+    const options = withCatBranch(branch);
+    return {
+      scopes: resolveContentEditorFindReplaceScopes({ sourcePath, taskScoped }),
+      preview: (input) =>
+        client.cat.previewReplace(organizationSlug, projectId, body(input), options),
+      apply: async (input, externalStringIds) => {
+        const result = await client.cat.applyReplace(
+          organizationSlug,
+          projectId,
+          { ...body(input), externalStringIds },
+          options,
+        );
+        await refreshAfterReplace();
+        return result;
+      },
+      undo: async (operationId) => {
+        await client.cat.undoOperation(organizationSlug, projectId, operationId, options);
+        await refreshAfterReplace();
+      },
+    };
+  }, [
+    branch,
+    catGoSvcClient,
+    debouncedSearch,
+    isNativeProject,
+    organizationSlug,
+    projectId,
+    queueAdvanced,
+    queueFilter,
+    queueFilterQualifier,
+    refreshAfterReplace,
+    sourcePath,
+    sourcePathsFilter,
+    targetLocale,
+    taskScoped,
+  ]);
   const showGroupingControls =
     groupingSupported && (!contentEditorFile || isNativeContentEditorFile(contentEditorFile));
   const taskHistory = useMemo(
@@ -2219,6 +2291,7 @@ export function ProjectFileContentEditorWorkspace({
                                   : undefined
                               }
                               isImportingBilingualFile={isImportingBilingualFile}
+                              findReplace={findReplace}
                             />
                           </AiFeaturesUpgradeHrefProvider>
                         </ContentEditorKeyTagFilterContext.Provider>

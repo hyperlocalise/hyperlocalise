@@ -74,6 +74,11 @@ export const contentEditorOverflowMenuMessages = defineMessages({
     id: "cxb+FsoLJb",
     description: "Overflow menu item that opens the bilingual file re-import dialog",
   },
+  findReplace: {
+    defaultMessage: "Find and replace…",
+    id: "vtrfDmXmCU",
+    description: "Overflow menu item that opens the find and replace dialog",
+  },
   fileActivity: {
     defaultMessage: "File activity",
     id: "c2QYSQJf6k",
@@ -280,6 +285,11 @@ export const contentEditorShortcutsDialogMessages = defineMessages({
     defaultMessage: "Find context",
     id: "d3L1baYy7c",
     description: "Keyboard shortcuts dialog row for looking up repository context",
+  },
+  findReplace: {
+    defaultMessage: "Find and replace",
+    id: "MkJXHfyEIX",
+    description: "Keyboard shortcuts dialog row for opening find and replace",
   },
   searchTranslationMemory: {
     defaultMessage: "Search translations for the selected text",
