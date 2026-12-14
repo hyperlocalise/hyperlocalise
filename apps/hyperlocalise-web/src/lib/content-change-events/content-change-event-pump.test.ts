@@ -202,6 +202,41 @@ describe("content_change_events triggers", () => {
       ["source_file.uploaded", version.rows[0]!.id],
     ]);
   });
+
+  it("logs nothing when a published version is re-ingested or its re-ingest is rolled back", async () => {
+    const seed = await seedProject(0);
+    await addEndpoint(seed.organizationId, ["source_file.uploaded"]);
+    const stored = await db.execute<{ id: string }>(sql`INSERT INTO stored_files
+        (id, organization_id, role, source_kind, storage_provider, storage_key, storage_url,
+          filename, content_type, byte_size, sha256)
+      VALUES (${randomUUID()}, ${seed.organizationId}, 'source', 'repository_file', 'test', 'k',
+        'https://files.example.com/k', 'en.json', 'application/json', 2, 'sha')
+      RETURNING id`);
+    const version = await db.execute<{ id: string }>(sql`INSERT INTO repository_source_file_versions
+        (repository_source_file_id, organization_id, project_id, source_path, stored_file_id,
+          ingest_state, ingested_at)
+      VALUES (${seed.fileId}, ${seed.organizationId}, ${seed.projectId}, 'en.json', ${stored.rows[0]!.id},
+        'ingested', now())
+      RETURNING id`);
+    const versionId = version.rows[0]!.id;
+
+    // A re-ingest that runs to the end.
+    await db.execute(sql`UPDATE repository_source_file_versions
+      SET ingest_state = 'pending', ingested_at = NULL, reingest_requested_at = now()
+      WHERE id = ${versionId}`);
+    await db.execute(sql`UPDATE repository_source_file_versions
+      SET ingest_state = 'ingested', ingested_at = now() WHERE id = ${versionId}`);
+
+    // A re-ingest whose enqueue fails, so the row goes back to how it was.
+    await db.execute(sql`UPDATE repository_source_file_versions
+      SET ingest_state = 'pending', ingested_at = NULL, reingest_requested_at = now()
+      WHERE id = ${versionId}`);
+    await db.execute(sql`UPDATE repository_source_file_versions
+      SET ingest_state = 'ingested', ingested_at = now(), reingest_requested_at = NULL
+      WHERE id = ${versionId}`);
+
+    expect(await eventsOf(seed.organizationId)).toEqual([]);
+  });
 });
 
 describe("dispatchContentChangeEvents", () => {

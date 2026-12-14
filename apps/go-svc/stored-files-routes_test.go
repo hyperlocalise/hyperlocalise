@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -266,4 +267,12 @@ func requireProjectFailure(t *testing.T, err error, status int, code string) {
 	require.ErrorAs(t, err, &failure)
 	require.Equal(t, status, failure.status)
 	require.Equal(t, code, failure.code)
+}
+
+func TestStoredFileTransferTimeout(t *testing.T) {
+	require.Equal(t, storedFileTransferBaseTimeout, storedFileTransferTimeout(0))
+	require.Equal(t, storedFileTransferBaseTimeout, storedFileTransferTimeout(1024))
+	// 25 MB at the slowest allowed rate needs well over the server-wide 75s.
+	require.Greater(t, storedFileTransferTimeout(25<<20), 5*time.Minute)
+	require.Equal(t, storedFileTransferMaxTimeout, storedFileTransferTimeout(maxStoredFileCreateBytes))
 }
