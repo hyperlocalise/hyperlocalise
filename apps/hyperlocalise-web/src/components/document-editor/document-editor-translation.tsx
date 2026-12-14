@@ -186,7 +186,7 @@ export function DocumentTranslateDialog({
               key={option}
               className={cn(
                 "flex cursor-pointer items-center gap-3 rounded-lg border border-border px-3 py-2.5 text-sm transition-colors",
-                effectiveScope === option && "border-primary/50 bg-primary/5",
+                effectiveScope === option && "border-primary-border bg-primary-muted",
                 option === "untranslated" &&
                   counts.untranslated === 0 &&
                   "cursor-not-allowed opacity-50",
@@ -284,11 +284,11 @@ export function DocumentSuggestionBar({
     <div className="pointer-events-none sticky bottom-4 z-20 flex justify-center">
       <div
         role="status"
-        className="pointer-events-auto flex items-center gap-1 rounded-full border border-border bg-popover/95 py-1 ps-3 pe-1 text-sm shadow-lg backdrop-blur"
+        className="pointer-events-auto flex items-center gap-1 rounded-full border border-border bg-popover/95 py-1 ps-3 pe-1 text-sm shadow-floating backdrop-blur"
       >
         {progress ? (
           <>
-            <Spinner className="size-3.5 text-violet-500" />
+            <Spinner className="size-3.5 text-purple-700" />
             <span className="ms-1.5 tabular-nums">
               {intl.formatMessage(messages.translateProgress, progress)}
             </span>
@@ -302,7 +302,7 @@ export function DocumentSuggestionBar({
         ) : null}
         {suggestions.length > 0 ? (
           <>
-            <UnicornIcon className="size-3.5 text-violet-500" weight="fill" />
+            <UnicornIcon className="size-3.5 text-purple-700" weight="fill" />
             <span className="ms-1 me-1 tabular-nums">
               {intl.formatMessage(messages.suggestionCount, { count: suggestions.length })}
             </span>

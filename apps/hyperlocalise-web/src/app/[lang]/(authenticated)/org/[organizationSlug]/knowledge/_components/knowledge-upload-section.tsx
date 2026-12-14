@@ -253,7 +253,7 @@ export function KnowledgeUploadSection({
               className="pointer-events-none absolute inset-0 -z-10"
               style={DROPZONE_DOT_GRID_STYLE}
             />
-            <span className="flex size-11 items-center justify-center rounded-full bg-background text-primary shadow-sm ring-1 ring-border">
+            <span className="flex size-11 items-center justify-center rounded-full bg-background text-primary shadow-resting ring-1 ring-border">
               <UploadSimpleIcon className="size-5" />
             </span>
             <p className="text-sm text-foreground">

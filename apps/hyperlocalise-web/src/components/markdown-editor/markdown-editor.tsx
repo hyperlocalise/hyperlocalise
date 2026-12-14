@@ -602,7 +602,7 @@ export function MarkdownEditor({
           role="status"
           aria-live="polite"
         >
-          <div className="inline-flex items-center gap-2 rounded-md border border-border bg-muted px-3 py-1.5 text-sm text-subtle-foreground shadow-sm">
+          <div className="inline-flex items-center gap-2 rounded-md border border-border bg-muted px-3 py-1.5 text-sm text-subtle-foreground shadow-resting">
             <Spinner className="size-4" />
             <span>{intl.formatMessage(markdownEditorMessages.imageUploading)}</span>
           </div>

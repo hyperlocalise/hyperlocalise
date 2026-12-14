@@ -59,7 +59,7 @@ export function VisualWorkflowEditorPanel({
           "flex min-h-0 flex-col border-border bg-background",
           "md:relative md:z-auto md:flex md:w-[360px] md:max-h-none md:shrink-0 md:rounded-none md:border-l md:shadow-none",
           open
-            ? "absolute inset-x-0 bottom-0 z-30 max-h-[min(28rem,80%)] rounded-t-xl border-t shadow-2xl md:static"
+            ? "absolute inset-x-0 bottom-0 z-30 max-h-[min(28rem,80%)] rounded-t-xl border-t shadow-floating md:static"
             : "hidden md:flex",
         )}
       >

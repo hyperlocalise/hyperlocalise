@@ -24,8 +24,8 @@ import type { ReportTrend } from "./report-format";
 import { reportsPageMessages as messages } from "./reports-page.messages";
 
 const TREND_TONES = {
-  good: "text-green-900",
-  bad: "text-red-900",
+  good: "text-success",
+  bad: "text-destructive",
   neutral: "text-muted-foreground",
 } as const;
 

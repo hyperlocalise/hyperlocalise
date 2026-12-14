@@ -35,7 +35,7 @@ export function getSegmentTagKind(tag: string): ContentEditorSegmentTagKind {
 function segmentTagClassName(kind: ContentEditorSegmentTagKind) {
   switch (kind) {
     case "issue":
-      return "border-flame-200/40 text-flame-100";
+      return "border-destructive-border text-destructive";
     case "type":
       return "font-mono";
     default:

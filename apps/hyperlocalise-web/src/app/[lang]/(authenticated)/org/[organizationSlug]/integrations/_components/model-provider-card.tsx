@@ -61,7 +61,7 @@ export function ModelProviderCard({
           variant="outline"
           className={cn(
             "absolute top-4 right-4 text-[10px]",
-            "border-grove-500/35 bg-grove-100 text-grove-900 dark:border-grove-300/20 dark:bg-grove-300/10 dark:text-grove-300",
+            "border-success-border bg-success-muted text-success",
           )}
         >
           <FormattedMessage {...modelProviderCardMessages.connectedBadge} />

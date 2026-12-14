@@ -144,8 +144,8 @@ function StatusBadge({
       className={cn(
         "w-fit rounded-full border px-2.5 py-0.5 text-xs font-medium",
         isPending
-          ? "border-bud-700/30 bg-bud-100 text-gray-900 dark:border-bud-500/25 dark:bg-bud-500/10 dark:text-bud-300"
-          : "border-grove-500/35 bg-grove-100 text-grove-900 dark:border-grove-300/20 dark:bg-grove-300/10 dark:text-grove-300",
+          ? "border-warning-border bg-warning-muted text-warning"
+          : "border-success-border bg-success-muted text-success",
       )}
     >
       {getMembershipStatusLabel(status ?? "active", intl)}
@@ -613,7 +613,7 @@ export function MembersPageView({
           </TypographyP>
         ) : loadError ? (
           <div className="py-8">
-            <TypographyP className="text-flame-100" size="small" weight="medium">
+            <TypographyP className="text-destructive" size="small" weight="medium">
               <FormattedMessage {...membersPageContentMessages.loadErrorTitle} />
             </TypographyP>
             <TypographyP className="mt-1" size="xsmall" tone="subtle">
@@ -763,7 +763,7 @@ export function MembersPageView({
                   <FormattedMessage {...membersPageContentMessages.teamLabel} />
                 </FieldLabel>
                 {teamsLoadError ? (
-                  <TypographyP className="text-flame-100" size="small">
+                  <TypographyP className="text-destructive" size="small">
                     {teamsLoadError}
                   </TypographyP>
                 ) : inviteTeams.length === 0 && !isLoadingTeams ? (

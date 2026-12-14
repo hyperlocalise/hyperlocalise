@@ -290,7 +290,7 @@ function TranslationPipelinePanel({ step }: { step: number }) {
   });
 
   return (
-    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-background/90 shadow-lg backdrop-blur-sm">
+    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-background/90 shadow-raised backdrop-blur-sm">
       <div className="flex items-start justify-between gap-3 border-b border-border/50 px-4 py-3">
         <div>
           <div className="text-sm font-semibold text-foreground">
@@ -300,7 +300,7 @@ function TranslationPipelinePanel({ step }: { step: number }) {
             <FormattedMessage {...m.tmsPanelSubtitle} />
           </div>
         </div>
-        <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-medium text-primary">
+        <span className="rounded-full bg-primary-muted px-2.5 py-1 text-[10px] font-medium text-primary">
           <FormattedMessage {...m.tmsPanelLive} />
         </span>
       </div>
@@ -310,13 +310,15 @@ function TranslationPipelinePanel({ step }: { step: number }) {
             key={row.locale}
             className={cn(
               "flex items-center gap-3 rounded-lg border px-3 py-2.5",
-              row.status === "review" ? "border-primary/30 bg-primary/5" : "border-border/40",
+              row.status === "review"
+                ? "border-primary-border bg-primary-muted"
+                : "border-border/40",
             )}
           >
             <span className="w-6 text-[11px] font-semibold text-foreground">{row.locale}</span>
             <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-border/50">
               <div
-                className="h-full rounded-full bg-primary/70 transition-[width] duration-700 ease-out motion-reduce:transition-none"
+                className="h-full rounded-full bg-primary-solid/70 transition-[width] duration-700 ease-out motion-reduce:transition-none"
                 style={{ width: `${row.progress}%` }}
               />
             </div>
@@ -563,7 +565,7 @@ function IrisFilmPanel() {
   return (
     <div
       ref={panelRef}
-      className="relative aspect-video w-full overflow-hidden rounded-[1.5rem] bg-background shadow-[0_30px_80px_rgba(0,0,0,0.25)]"
+      className="relative aspect-video w-full overflow-hidden rounded-[1.5rem] bg-background shadow-floating"
     >
       {inView ? (
         <IrisVideoBackground />

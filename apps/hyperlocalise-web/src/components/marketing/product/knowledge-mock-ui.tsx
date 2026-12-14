@@ -175,9 +175,9 @@ function MemoryPanel({
                     transition: { duration: 0.5, ease: "easeInOut" },
                   }}
                   className={cn(
-                    "overflow-hidden rounded-xl border px-4 shadow-sm",
+                    "overflow-hidden rounded-xl border px-4 shadow-resting",
                     item.isNewest
-                      ? "border-primary/35 bg-primary/8 backdrop-blur-sm"
+                      ? "border-primary-border bg-primary-muted backdrop-blur-sm"
                       : "border-border/60 bg-background/60 backdrop-blur-sm",
                   )}
                 >
@@ -196,8 +196,8 @@ function MemoryPanel({
       />
       <motion.div
         className={cn(
-          "absolute inset-x-10 top-2 z-40 rounded-xl border bg-background px-4 py-4 shadow-md transition-colors duration-200",
-          showUpdated ? "border-primary/50" : "border-border",
+          "absolute inset-x-10 top-2 z-40 rounded-xl border bg-background px-4 py-4 shadow-floating transition-colors duration-200",
+          showUpdated ? "border-primary-border" : "border-border",
         )}
         animate={{ y: headerY }}
         transition={{ duration: DROP_MS / 1000, ease: "easeInOut" }}
@@ -276,7 +276,7 @@ function StagePanel({ activeStageIndex }: { activeStageIndex: number }) {
                     className={cn(
                       "flex size-5 shrink-0 items-center justify-center rounded-full border text-[10px] font-semibold transition-all duration-300",
                       isActive
-                        ? "border-primary/40 bg-primary/10 text-primary"
+                        ? "border-primary-border bg-primary-muted text-primary"
                         : "border-border/60 bg-muted/30 text-muted-foreground dark:border-foreground/30 dark:bg-background/40 dark:text-foreground/60",
                     )}
                   >
@@ -414,7 +414,7 @@ export function KnowledgeMockUI() {
   }, [shouldReduceMotion, cardTops, loopKey]);
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-2xl shadow-gray-alpha-100">
+    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-floating">
       <div className="grid min-h-[22rem] md:grid-cols-[1.4fr_1fr]">
         <div className="relative overflow-hidden border-b border-border/60 md:border-b-0 md:border-r">
           <Image

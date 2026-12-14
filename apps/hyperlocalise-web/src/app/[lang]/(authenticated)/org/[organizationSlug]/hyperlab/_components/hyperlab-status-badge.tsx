@@ -40,9 +40,10 @@ export function HyperlabStatusBadge({
       <Badge
         variant="outline"
         className={cn(
-          status === "active" && "border-grove-700/25 bg-grove-100 text-grove-900",
+          status === "active" && "border-success-border bg-success-muted text-success",
           status === "draft" && "bg-muted text-subtle-foreground",
-          status === "archived" && "border-destructive/25 bg-destructive/10 text-destructive",
+          status === "archived" &&
+            "border-destructive-border bg-destructive-muted text-destructive",
         )}
       >
         <FormattedMessage {...STATUS_MESSAGE[status]} />

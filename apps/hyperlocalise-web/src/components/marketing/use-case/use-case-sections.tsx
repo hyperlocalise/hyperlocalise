@@ -269,7 +269,7 @@ export function UseCaseShiftSection({ story }: { story: UseCaseStory }) {
           <ul className="flex flex-col gap-4">
             {story.shift.before.map((item, index) => (
               <li key={index} className="flex gap-3 text-[0.95rem] leading-7 text-muted-foreground">
-                <span className="mt-1 flex size-5 shrink-0 items-center justify-center rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-300">
+                <span className="mt-1 flex size-5 shrink-0 items-center justify-center rounded-full bg-destructive-muted text-destructive">
                   <XIcon aria-hidden weight="bold" className="size-3" />
                 </span>
                 <FormattedMessage {...item} />
@@ -278,10 +278,10 @@ export function UseCaseShiftSection({ story }: { story: UseCaseStory }) {
           </ul>
         </div>
 
-        <div className="relative isolate flex flex-col gap-5 overflow-hidden rounded-[1.75rem] border border-primary/20 bg-background p-6 shadow-[0_24px_60px_-32px_rgba(37,99,235,0.45)] sm:p-8">
+        <div className="relative isolate flex flex-col gap-5 overflow-hidden rounded-[1.75rem] border border-primary-border bg-background p-6 shadow-[0_24px_60px_-32px_rgba(37,99,235,0.45)] sm:p-8">
           <div
             aria-hidden
-            className="absolute inset-x-0 top-0 -z-10 h-1 bg-gradient-to-r from-primary via-sky-400 to-violet-400"
+            className="absolute inset-x-0 top-0 -z-10 h-1 bg-gradient-to-r from-primary via-info to-purple-600"
           />
           <DotGrid fade="radial" className="opacity-60" />
           <p className="text-sm font-semibold text-primary">
@@ -290,7 +290,7 @@ export function UseCaseShiftSection({ story }: { story: UseCaseStory }) {
           <ul className="flex flex-col gap-4">
             {story.shift.after.map((item, index) => (
               <li key={index} className="flex gap-3 text-[0.95rem] leading-7 font-medium">
-                <span className="mt-1 flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                <span className="mt-1 flex size-5 shrink-0 items-center justify-center rounded-full bg-primary-solid text-primary-foreground">
                   <CheckIcon aria-hidden weight="bold" className="size-3" />
                 </span>
                 <FormattedMessage {...item} />
@@ -377,7 +377,7 @@ export function UseCaseGuideSection({
                   className={cn(
                     "group relative flex w-full gap-4 overflow-hidden rounded-2xl border p-4 text-start transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:p-5",
                     isActive
-                      ? "border-border bg-background shadow-[0_16px_40px_-24px_rgba(0,0,0,0.35)]"
+                      ? "border-border bg-background shadow-floating"
                       : "border-transparent hover:bg-muted/60",
                   )}
                 >
@@ -385,7 +385,7 @@ export function UseCaseGuideSection({
                     className={cn(
                       "flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums transition-colors",
                       isActive
-                        ? "bg-primary text-primary-foreground"
+                        ? "bg-primary-solid text-primary-foreground"
                         : "bg-muted text-muted-foreground",
                     )}
                   >
@@ -420,7 +420,7 @@ export function UseCaseGuideSection({
                     <motion.span
                       key={`progress-${active}`}
                       aria-hidden
-                      className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-primary"
+                      className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-primary-solid"
                       initial={{ scaleX: 0 }}
                       animate={{ scaleX: 1 }}
                       transition={{ duration: GUIDE_STEP_MS / 1000, ease: "linear" }}
@@ -496,7 +496,7 @@ export function UseCaseVideoSection({ slug }: { slug: string }) {
         title={<FormattedMessage {...video.title} />}
         body={<FormattedMessage {...video.body} />}
       />
-      <div className="relative isolate mx-auto w-full max-w-5xl overflow-hidden rounded-[1.75rem] p-2 shadow-[0_40px_100px_-40px_rgba(0,0,0,0.55)] sm:p-3">
+      <div className="relative isolate mx-auto w-full max-w-5xl overflow-hidden rounded-[1.75rem] p-2 shadow-floating sm:p-3">
         <SectionMeshBackground src={mesh.hero} />
         <div className="relative aspect-video overflow-hidden rounded-[1.25rem] bg-black">
           {playing ? (
@@ -527,7 +527,7 @@ export function UseCaseVideoSection({ slug }: { slug: string }) {
                 aria-hidden
                 className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent"
               />
-              <span className="relative flex size-20 items-center justify-center rounded-full bg-white/90 text-neutral-900 shadow-[0_20px_50px_-10px_rgba(0,0,0,0.5)] backdrop-blur transition-transform duration-300 group-hover:scale-105 sm:size-24">
+              <span className="relative flex size-20 items-center justify-center rounded-full bg-white/90 text-ink shadow-floating backdrop-blur transition-transform duration-300 group-hover:scale-105 sm:size-24">
                 <PlayIcon aria-hidden weight="fill" className="ms-1 size-8" />
               </span>
             </button>
@@ -555,7 +555,7 @@ export function UseCaseIntegrationsRow({ story }: { story: UseCaseStory }) {
           return (
             <li
               key={id}
-              className="flex items-center gap-2.5 rounded-full border border-border bg-background/80 py-2 ps-2.5 pe-4 text-sm font-medium shadow-[0_1px_0_rgba(0,0,0,0.03)] backdrop-blur"
+              className="flex items-center gap-2.5 rounded-full border border-border bg-background/80 py-2 ps-2.5 pe-4 text-sm font-medium shadow-resting backdrop-blur"
             >
               <span className="flex size-7 items-center justify-center rounded-full bg-muted/70">
                 <Image
@@ -621,7 +621,7 @@ export function UseCaseCapabilitiesSection({
           return (
             <motion.li
               key={index}
-              className="group relative isolate flex flex-col gap-4 overflow-hidden rounded-[1.5rem] border border-border bg-background p-6 transition-shadow duration-300 hover:shadow-[0_24px_60px_-32px_rgba(0,0,0,0.35)]"
+              className="group relative isolate flex flex-col gap-4 overflow-hidden rounded-[1.5rem] border border-border bg-background p-6 transition-shadow duration-300 hover:shadow-floating"
               initial={reduceMotion ? false : { opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.4 }}
@@ -631,7 +631,7 @@ export function UseCaseCapabilitiesSection({
                 fade="radial"
                 className="opacity-0 transition-opacity duration-500 group-hover:opacity-100"
               />
-              <span className="relative isolate flex size-11 items-center justify-center overflow-hidden rounded-xl text-white shadow-[0_8px_20px_-8px_rgba(0,0,0,0.4)]">
+              <span className="relative isolate flex size-11 items-center justify-center overflow-hidden rounded-xl text-white shadow-raised">
                 <Image
                   src={mesh.hero}
                   alt=""
@@ -681,10 +681,10 @@ export function UseCaseScenarioSection({ story }: { story: UseCaseStory }) {
           >
             <span
               aria-hidden
-              className="absolute -start-8 top-5 flex size-[1.375rem] items-center justify-center rounded-full border-4 border-background bg-primary"
+              className="absolute -start-8 top-5 flex size-[1.375rem] items-center justify-center rounded-full border-4 border-background bg-primary-solid"
             />
             <div className="flex flex-col gap-2 rounded-2xl border border-border bg-background p-5 sm:p-6">
-              <span className="w-fit rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary tabular-nums">
+              <span className="w-fit rounded-full bg-primary-muted px-2.5 py-0.5 text-xs font-semibold text-primary tabular-nums">
                 <FormattedMessage {...event.time} />
               </span>
               <h3 className="text-lg font-semibold tracking-[-0.02em]">
@@ -705,7 +705,7 @@ export function UseCaseCtaSection({ slug, story }: { slug: string; story: UseCas
   const mesh = getUseCaseMesh(slug);
 
   return (
-    <section className="relative isolate overflow-hidden rounded-[1.75rem] px-6 py-20 text-center text-white shadow-[0_32px_80px_-28px_rgba(0,0,0,0.5)] sm:rounded-[2.25rem] sm:px-10 sm:py-24">
+    <section className="relative isolate overflow-hidden rounded-[1.75rem] px-6 py-20 text-center text-white shadow-floating sm:rounded-[2.25rem] sm:px-10 sm:py-24">
       <SectionMeshBackground src={mesh.accent} />
       <div aria-hidden className="absolute inset-0 -z-10 bg-black/35" />
       <DotGrid tone="light" fade="radial" />

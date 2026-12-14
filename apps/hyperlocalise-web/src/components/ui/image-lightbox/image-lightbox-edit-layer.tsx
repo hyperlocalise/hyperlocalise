@@ -94,9 +94,9 @@ const RESIZE_HANDLES: { mode: MarkerDragMode; className: string }[] = [
 ];
 
 const TONE_CLASSES: Record<ImageLightboxMarkerTone, string> = {
-  manual: "border-solid border-grove-300/90 bg-grove-300/20",
-  auto: "border-dashed border-amber-300/90 bg-amber-300/15",
-  missing: "border-dashed border-red-400/90 bg-red-400/15",
+  manual: "border-solid border-success-solid bg-success-solid/20",
+  auto: "border-dashed border-warning-border bg-warning-muted",
+  missing: "border-dashed border-destructive-solid bg-destructive-solid/15",
 };
 
 function isTypingTarget(target: EventTarget | null) {
@@ -345,7 +345,7 @@ export function ImageLightboxEditLayer({
       className={cn(
         "absolute inset-0 touch-none select-none",
         isPanning ? "pointer-events-none" : edit.readOnly ? "cursor-default" : "cursor-crosshair",
-        isDropTarget && "outline-2 outline-offset-2 outline-sky-300",
+        isDropTarget && "outline-2 outline-offset-2 outline-info",
       )}
       onPointerDown={handleLayerPointerDown}
       onPointerMove={handlePointerMove}
@@ -399,13 +399,13 @@ export function ImageLightboxEditLayer({
         <div
           data-testid="image-lightbox-draft-marker"
           aria-label={intl.formatMessage(imageLightboxMessages.draftMarker)}
-          className="pointer-events-none absolute rounded-sm border-2 border-dashed border-sky-300 bg-sky-300/20"
+          className="pointer-events-none absolute rounded-sm border-2 border-dashed border-info bg-info-muted"
           style={boxStyle(edit.draft)}
         />
       ) : null}
       {preview && preview.id === null ? (
         <div
-          className="pointer-events-none absolute rounded-sm border-2 border-dashed border-sky-300 bg-sky-300/20"
+          className="pointer-events-none absolute rounded-sm border-2 border-dashed border-info bg-info-muted"
           style={boxStyle(preview.marker)}
         />
       ) : null}

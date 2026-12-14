@@ -91,7 +91,7 @@ export function HyperlabFlagsPanel() {
   );
 
   return (
-    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-background/90 shadow-lg backdrop-blur-sm">
+    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-background/90 shadow-raised backdrop-blur-sm">
       <div className="border-b border-border/50 px-4 py-3">
         <div className="text-sm font-semibold text-foreground">
           <FormattedMessage {...hyperlabMockMessages.flagsPanelTitle} />
@@ -117,7 +117,7 @@ export function HyperlabFlagsPanel() {
               className={cn(
                 "rounded-full px-2 py-0.5 text-[10px] font-medium",
                 flag.tone === "experiment"
-                  ? "bg-primary/10 text-primary"
+                  ? "bg-primary-muted text-primary"
                   : "bg-muted text-muted-foreground",
               )}
             >
@@ -148,7 +148,7 @@ export function HyperlabExperimentsPanel({ rolloutPercent }: { rolloutPercent: n
   );
 
   return (
-    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-background/90 shadow-lg backdrop-blur-sm">
+    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-background/90 shadow-raised backdrop-blur-sm">
       <div className="flex items-start justify-between gap-3 border-b border-border/50 px-4 py-3">
         <div>
           <div className="text-sm font-semibold text-foreground">
@@ -158,7 +158,7 @@ export function HyperlabExperimentsPanel({ rolloutPercent }: { rolloutPercent: n
             <FormattedMessage {...hyperlabMockMessages.experimentsPanelSubtitle} />
           </div>
         </div>
-        <span className="rounded-full bg-grove-100 px-2.5 py-1 text-[10px] font-medium text-grove-900">
+        <span className="rounded-full bg-success-muted px-2.5 py-1 text-[10px] font-medium text-success">
           <FormattedMessage {...hyperlabMockMessages.statusActive} />
         </span>
       </div>
@@ -178,7 +178,7 @@ export function HyperlabExperimentsPanel({ rolloutPercent }: { rolloutPercent: n
             </div>
             <div className="h-1.5 overflow-hidden rounded-full bg-border/50">
               <motion.div
-                className="h-full rounded-full bg-primary/70"
+                className="h-full rounded-full bg-primary-solid/70"
                 initial={false}
                 animate={{ width: `${variant.percent}%` }}
                 transition={{ duration: 0.4, ease: "easeOut" }}
@@ -195,7 +195,7 @@ export function HyperlabAudiencesPanel({ showEvaluate }: { showEvaluate: boolean
   const intl = useIntl();
 
   return (
-    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-background/90 shadow-lg backdrop-blur-sm">
+    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-background/90 shadow-raised backdrop-blur-sm">
       <div className="border-b border-border/50 px-4 py-3">
         <div className="text-sm font-semibold text-foreground">
           <FormattedMessage {...hyperlabMockMessages.audiencesPanelTitle} />
@@ -208,7 +208,7 @@ export function HyperlabAudiencesPanel({ showEvaluate }: { showEvaluate: boolean
       <MockNav active="audiences" />
 
       <div className="space-y-4 p-4">
-        <div className="rounded-lg border border-primary/25 bg-primary/5 px-3 py-2.5">
+        <div className="rounded-lg border border-primary-border bg-primary-muted px-3 py-2.5">
           <div className="mb-2 text-sm font-medium text-foreground">
             <FormattedMessage {...hyperlabMockMessages.audienceProUsers} />
           </div>
@@ -217,7 +217,7 @@ export function HyperlabAudiencesPanel({ showEvaluate }: { showEvaluate: boolean
               {intl.formatMessage(hyperlabMockMessages.criterionAttribute)}
             </span>
             <span>{intl.formatMessage(hyperlabMockMessages.criterionMatch)}</span>
-            <span className="rounded border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-primary">
+            <span className="rounded border border-primary-border bg-primary-muted px-1.5 py-0.5 text-primary">
               {intl.formatMessage(hyperlabMockMessages.criterionValue)}
             </span>
           </div>

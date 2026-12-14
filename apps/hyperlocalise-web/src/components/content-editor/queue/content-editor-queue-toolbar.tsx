@@ -342,7 +342,7 @@ export function ContentEditorQueueToolbar({
                       size="sm"
                       className={cn(
                         "h-8 shrink-0 gap-1.5 font-normal",
-                        hasActiveFilter && "border-grove-400/40",
+                        hasActiveFilter && "border-success-border",
                       )}
                       aria-label={intl.formatMessage(
                         contentEditorQueuePanelMessages.filterQueueAria,

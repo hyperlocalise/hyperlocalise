@@ -474,6 +474,9 @@ func (api *projectAPI) fileBranchesHandler(r *http.Request, actor projectActor) 
 		}
 		ctx, cancel := context.WithTimeout(r.Context(), projectRequestTimeout)
 		defer cancel()
+		if err := api.requireAccessibleNativeProject(ctx, actor, projectID); err != nil {
+			return nil, 0, err
+		}
 		if err := nativeproject.EnsureDefaultBranch(ctx, api.pool, actor.organizationID, projectID, actor.userID); err != nil {
 			return nil, 0, err
 		}

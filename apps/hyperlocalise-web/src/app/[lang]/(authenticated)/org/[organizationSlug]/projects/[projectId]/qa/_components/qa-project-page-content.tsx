@@ -315,7 +315,7 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
         />
       ) : null}
       {viewingOlderScan && report ? (
-        <Alert className="border-warning/40 bg-warning/10">
+        <Alert className="border-warning-border bg-warning-muted">
           <ClockCounterClockwiseIcon />
           <AlertDescription className="flex flex-wrap items-center justify-between gap-3 text-foreground">
             <span>

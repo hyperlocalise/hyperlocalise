@@ -575,7 +575,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     <TooltipProvider>
       <div
         data-slot="row-toolbar"
-        className="pointer-events-none absolute end-0 top-0 z-10 flex items-center gap-0.5 rounded-md border border-border bg-background opacity-0 shadow-xs transition-opacity group-focus-within/row:pointer-events-auto group-focus-within/row:opacity-100 group-hover/row:pointer-events-auto group-hover/row:opacity-100"
+        className="pointer-events-none absolute end-0 top-0 z-10 flex items-center gap-0.5 rounded-md border border-border bg-background opacity-0 shadow-resting transition-opacity group-focus-within/row:pointer-events-auto group-focus-within/row:opacity-100 group-hover/row:pointer-events-auto group-hover/row:opacity-100"
       >
         {copyClearButtons}
       </div>
@@ -594,12 +594,12 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         </DropdownMenuItem>
       ) : aiSuggestionText ? (
         <DropdownMenuItem disabled={isTargetLoading} onClick={onUseAiSuggestion}>
-          <UnicornIcon className="size-4 text-grove-900" aria-hidden />
+          <UnicornIcon className="size-4 text-success" aria-hidden />
           <FormattedMessage {...contentEditorEditorPanelMessages.useAiSuggestion} />
         </DropdownMenuItem>
       ) : onGenerateAiRecommendation ? (
         <DropdownMenuItem onClick={onGenerateAiRecommendation}>
-          <UnicornIcon className="size-4 text-grove-900" aria-hidden />
+          <UnicornIcon className="size-4 text-success" aria-hidden />
           <FormattedMessage {...contentEditorEditorPanelMessages.generateAiSuggestion} />
         </DropdownMenuItem>
       ) : null
@@ -764,7 +764,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           index: showSegmentNumber,
         }),
         "group/row relative gap-y-(--editor-row-gap) border-b border-border px-(--editor-cell-px) py-(--editor-row-py) transition-colors",
-        isFocused ? "bg-primary/5" : isActive && "bg-muted/40",
+        isFocused ? "bg-primary-muted" : isActive && "bg-muted/40",
         // The line box follows the row's own line height, so Compact sets it here too.
         isCompact && CELL_TEXT_CLASS_NAME,
       )}
@@ -1160,7 +1160,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         {rowToolbar}
         {isDirty ? (
           <span
-            className="absolute right-1 bottom-1 size-1.5 rounded-full bg-bud-400"
+            className="absolute right-1 bottom-1 size-1.5 rounded-full bg-category-3-solid"
             aria-hidden
           />
         ) : null}

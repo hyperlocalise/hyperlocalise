@@ -70,22 +70,22 @@ function kindVisual(kind: SegmentActivityKind): KindVisual {
     case "approval":
       return {
         icon: CheckCircleIcon,
-        iconClassName: "bg-success/15 text-success",
-        badgeClassName: "border-success/40 bg-success/10 text-success",
+        iconClassName: "bg-success-muted text-success",
+        badgeClassName: "border-success-border bg-success-muted text-success",
         label: messages.kindApproval,
       };
     case "send_back":
       return {
         icon: ArrowUUpLeftIcon,
-        iconClassName: "bg-warning/15 text-warning",
-        badgeClassName: "border-warning/40 bg-warning/10 text-warning",
+        iconClassName: "bg-warning-muted text-warning",
+        badgeClassName: "border-warning-border bg-warning-muted text-warning",
         label: messages.kindSendBack,
       };
     case "qa_override":
       return {
         icon: ShieldWarningIcon,
-        iconClassName: "bg-destructive/10 text-destructive",
-        badgeClassName: "border-destructive/30 bg-destructive/10 text-destructive",
+        iconClassName: "bg-destructive-muted text-destructive",
+        badgeClassName: "border-destructive-border bg-destructive-muted text-destructive",
         label: messages.kindQaOverride,
       };
     case "lock":
@@ -112,8 +112,8 @@ function kindVisual(kind: SegmentActivityKind): KindVisual {
     case "comment":
       return {
         icon: ChatCircleIcon,
-        iconClassName: "bg-info/15 text-info",
-        badgeClassName: "border-info/40 bg-info/10 text-info",
+        iconClassName: "bg-info-muted text-info",
+        badgeClassName: "border-info-border bg-info-muted text-info",
         label: messages.kindComment,
       };
     case "qa":
@@ -172,11 +172,11 @@ function RevisionChange({ before, after }: { before: string; after: string }) {
     >
       {parts.map((part, index) =>
         part.kind === "removed" ? (
-          <del key={index} className="rounded-sm bg-destructive/10 text-destructive">
+          <del key={index} className="rounded-sm bg-destructive-muted text-destructive">
             {part.text}
           </del>
         ) : part.kind === "added" ? (
-          <ins key={index} className="rounded-sm bg-success/10 text-success no-underline">
+          <ins key={index} className="rounded-sm bg-success-muted text-success no-underline">
             {part.text}
           </ins>
         ) : (
@@ -240,7 +240,7 @@ function ActivityEntry({
               {intl.formatMessage(visual.label)}
             </span>
             {editedAfterApproval ? (
-              <span className="rounded-full border border-warning/40 bg-warning/10 px-1.5 text-[11px] leading-4 font-medium text-warning">
+              <span className="rounded-full border border-warning-border bg-warning-muted px-1.5 text-[11px] leading-4 font-medium text-warning">
                 {intl.formatMessage(messages.editedAfterApproval)}
               </span>
             ) : null}

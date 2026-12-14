@@ -578,7 +578,7 @@ export function ImageGenerationLoadingCard({
       aria-valuenow={value}
       aria-valuetext={percentLabel}
       className={cn(
-        "relative mx-auto w-full overflow-hidden rounded-xl border border-black/10 bg-neutral-50 dark:border-white/10 dark:bg-neutral-950",
+        "relative mx-auto w-full overflow-hidden rounded-xl border border-black/10 bg-gray-50 dark:border-white/10",
         className,
       )}
       style={{
@@ -604,7 +604,7 @@ export function ImageGenerationLoadingCard({
         />
       ) : null}
       {hasDimensions && !revealReady ? (
-        <span className="absolute top-3 right-3 rounded-full bg-white/80 px-2.5 py-1 font-mono text-xs text-neutral-600 tabular-nums shadow-sm backdrop-blur-sm dark:bg-black/55 dark:text-white/75 dark:shadow-none">
+        <span className="absolute top-3 right-3 rounded-full bg-white/80 px-2.5 py-1 font-mono text-xs text-gray-700 tabular-nums shadow-resting backdrop-blur-sm dark:bg-black/55 dark:text-white/75 dark:shadow-none">
           {intl.formatMessage(messages.dimensions, {
             width: intl.formatNumber(width!, { useGrouping: false }),
             height: intl.formatNumber(height!, { useGrouping: false }),
@@ -612,7 +612,7 @@ export function ImageGenerationLoadingCard({
         </span>
       ) : null}
       {!revealReady ? (
-        <span className="absolute bottom-3 left-3 rounded-full bg-white/80 px-2.5 py-1 font-mono text-xs text-neutral-600 tabular-nums shadow-sm backdrop-blur-sm dark:bg-black/55 dark:text-white/75 dark:shadow-none">
+        <span className="absolute bottom-3 left-3 rounded-full bg-white/80 px-2.5 py-1 font-mono text-xs text-gray-700 tabular-nums shadow-resting backdrop-blur-sm dark:bg-black/55 dark:text-white/75 dark:shadow-none">
           {percentLabel}
         </span>
       ) : null}

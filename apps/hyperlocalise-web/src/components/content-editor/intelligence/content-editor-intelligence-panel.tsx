@@ -163,7 +163,7 @@ export function ContentEditorIntelligencePanel(props: ContentEditorIntelligenceP
           <div>
             <Columns spacing="1u" alignY="center">
               <Column width="content">
-                <LightbulbIcon className="size-4 text-beam-700" />
+                <LightbulbIcon className="size-4 text-warning" />
               </Column>
               <Column width="fluid">
                 <h2 className="text-sm font-semibold text-foreground">

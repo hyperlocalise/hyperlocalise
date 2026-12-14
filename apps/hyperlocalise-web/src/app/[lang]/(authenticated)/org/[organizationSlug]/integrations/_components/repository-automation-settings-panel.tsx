@@ -960,7 +960,7 @@ export function RepositoryAutomationSettingsPanel({
             type="button"
             disabled={formDisabled}
             onClick={handleSave}
-            className="bg-primary text-primary-foreground hover:bg-primary/80"
+            className="bg-primary-solid text-primary-foreground hover:bg-primary-solid/80"
           >
             {saveSettings.isPending ? (
               <FormattedMessage {...repositoryAutomationSettingsPanelMessages.savingSettings} />

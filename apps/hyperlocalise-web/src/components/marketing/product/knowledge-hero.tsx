@@ -85,9 +85,9 @@ function HeroSignal({
   return (
     <motion.div
       variants={reduced ? staticVariants : itemVariants}
-      className="flex items-center gap-3 rounded-lg border border-primary/30 bg-background/75 px-3 py-2 backdrop-blur-md"
+      className="flex items-center gap-3 rounded-lg border border-primary-border bg-background/75 px-3 py-2 backdrop-blur-md"
     >
-      <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-primary/8 text-primary">
+      <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-primary-border bg-primary-muted text-primary">
         {createElement(icon, { className: "size-3.5" })}
       </span>
       <div className="min-w-0 text-left">

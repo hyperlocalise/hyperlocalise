@@ -287,7 +287,7 @@ function InboxListFiltersToolbar({
                   type="button"
                   variant="outline"
                   size="xs"
-                  className={cn("gap-1 font-normal", typeActive && "border-grove-400/40")}
+                  className={cn("gap-1 font-normal", typeActive && "border-success-border")}
                   aria-label={intl.formatMessage(inboxListMessages.filterTypeAria)}
                 />
               }
@@ -337,7 +337,7 @@ function InboxListFiltersToolbar({
                   type="button"
                   variant="outline"
                   size="xs"
-                  className={cn("gap-1 font-normal", priorityActive && "border-grove-400/40")}
+                  className={cn("gap-1 font-normal", priorityActive && "border-success-border")}
                   aria-label={intl.formatMessage(inboxListMessages.filterPriorityAria)}
                 />
               }
@@ -758,10 +758,10 @@ function listItemClassName(isSelected: boolean, isUnread = false) {
     "relative grid w-full grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-md px-2 py-2.5 text-left transition-colors",
     isSelected
       ? "bg-accent text-foreground"
-      : "text-foreground hover:bg-subtle hover:text-foreground",
+      : "text-foreground hover:bg-accent hover:text-foreground",
     // A bar on the leading edge marks unread rows; the filled background is kept for the selected row.
     isUnread &&
-      "before:absolute before:inset-y-2 before:start-0 before:w-0.5 before:rounded-full before:bg-primary",
+      "before:absolute before:inset-y-2 before:start-0 before:w-0.5 before:rounded-full before:bg-primary-solid",
   );
 }
 
@@ -795,7 +795,7 @@ function InboxListItemAvatar({
         className={cn(
           "absolute -end-0.5 -bottom-0.5 z-10 flex size-[18px] items-center justify-center rounded-full ring-2 ring-background",
           visual.tone === "neutral"
-            ? "bg-card shadow-sm"
+            ? "bg-card shadow-resting"
             : INBOX_TONE_CLASS_NAMES[visual.tone].tile,
         )}
         aria-label={visual.typeIconLabel}
@@ -846,7 +846,7 @@ function InboxListItemContent({
               <span
                 role="img"
                 aria-label={intl.formatMessage(inboxListMessages.unreadLabel)}
-                className="size-1.5 rounded-full bg-primary"
+                className="size-1.5 rounded-full bg-primary-solid"
               />
             ) : null}
           </span>

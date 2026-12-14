@@ -92,14 +92,14 @@ export function qaCheckLabel(check: string, intl: ReturnType<typeof useIntl>) {
 
 /** The small dot that marks a finding's severity, or that it was fixed or ignored. */
 function findingDotClass(finding: QaFindingRow) {
-  if (finding.status === "resolved") return "bg-success";
+  if (finding.status === "resolved") return "bg-success-solid";
   if (finding.status === "ignored") return "bg-muted-foreground/40";
   if (finding.mqm?.scored) {
     if (finding.mqm.severity === "neutral") return "bg-muted-foreground/60";
-    if (finding.mqm.severity === "minor") return "bg-warning";
-    return "bg-destructive";
+    if (finding.mqm.severity === "minor") return "bg-warning-solid";
+    return "bg-destructive-solid";
   }
-  return finding.severity === "error" ? "bg-destructive" : "bg-warning";
+  return finding.severity === "error" ? "bg-destructive-solid" : "bg-warning-solid";
 }
 
 /** Body of a classification request from the form's values. */
@@ -190,7 +190,7 @@ function FindingIcon({ finding }: { finding: QaFindingRow }) {
     ? "text-destructive"
     : finding.mqm?.scored && finding.mqm.severity === "neutral"
       ? "text-muted-foreground"
-      : "text-warning-foreground";
+      : "text-warning";
   if (finding.mqm?.origin === "ai" || finding.checkType === "quality_estimate") {
     return <SparkleIcon aria-hidden className={cn(className, tone)} />;
   }
@@ -547,7 +547,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                 className={cn(
                   "text-xs font-medium",
                   status === "open" &&
-                    (finding.severity === "error" ? "text-destructive" : "text-warning-foreground"),
+                    (finding.severity === "error" ? "text-destructive" : "text-warning"),
                 )}
               >
                 {intl.formatMessage(m[finding.severity])}
@@ -1172,7 +1172,7 @@ function renderQaChars(value: string, visibleWhitespace: boolean, nbspLabel: str
         <mark
           key={`nbsp-${index}`}
           title={nbspLabel}
-          className="rounded-sm bg-warning/50 px-0.5 text-warning-foreground"
+          className="rounded-sm bg-warning-solid/50 px-0.5 text-warning-foreground"
         >
           {(visibleWhitespace ? "·" : NBSP).repeat(count)}
         </mark>,

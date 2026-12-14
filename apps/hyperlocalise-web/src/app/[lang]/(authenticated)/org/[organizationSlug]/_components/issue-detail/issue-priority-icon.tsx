@@ -17,9 +17,9 @@ import { cn } from "@/lib/primitives/cn";
 import type { IssuePriorityValue } from "./issue-detail-utils";
 
 const PRIORITY_CIRCLE: Record<IssuePriorityValue, string> = {
-  P0: "bg-red-500 text-white",
-  P1: "bg-amber-500 text-white",
-  P2: "bg-sky-500 text-white",
+  P0: "bg-destructive-solid text-destructive-foreground",
+  P1: "bg-warning-solid text-white",
+  P2: "bg-info-solid text-white",
 };
 
 export function IssuePriorityIcon({

@@ -14,34 +14,12 @@
  */
 import { useQuery } from "@tanstack/react-query";
 
-import { readApiResponseError } from "@/lib/api-error";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
-import {
-  ProjectFilesBranchFilterView,
-  type ProviderProjectBranchOption,
-} from "./project-files-branch-filter-view";
-
-function providerBranchesApiPath(organizationSlug: string, projectId: string) {
-  return `/api/orgs/${encodeURIComponent(organizationSlug)}/projects/${encodeURIComponent(projectId)}/files/branches`;
-}
+import { ProjectFilesBranchFilterView } from "./project-files-branch-filter-view";
 
 export function projectProviderBranchesQueryKey(organizationSlug: string, projectId: string) {
   return ["project-provider-branches", organizationSlug, projectId] as const;
-}
-
-async function fetchProviderProjectBranches(organizationSlug: string, projectId: string) {
-  const response = await fetch(providerBranchesApiPath(organizationSlug, projectId), {
-    method: "GET",
-  });
-
-  if (!response.ok) {
-    throw await readApiResponseError(response, "Failed to load provider branches");
-  }
-
-  const body = (await response.json()) as {
-    branches: ProviderProjectBranchOption[];
-  };
-  return body.branches;
 }
 
 export function ProjectFilesBranchFilter({
@@ -57,9 +35,12 @@ export function ProjectFilesBranchFilter({
   onSelectedBranchChange: (branch: string | null) => void;
   allowAllBranches?: boolean;
 }) {
+  const { client, loading } = useGoSvcClient();
   const branchesQuery = useQuery({
     queryKey: projectProviderBranchesQueryKey(organizationSlug, projectId),
-    queryFn: () => fetchProviderProjectBranches(organizationSlug, projectId),
+    enabled: !loading,
+    queryFn: async () =>
+      (await client.projectBranch.pickerOptions(organizationSlug, projectId)).branches,
   });
 
   return (
@@ -67,7 +48,7 @@ export function ProjectFilesBranchFilter({
       branches={branchesQuery.data ?? []}
       selectedBranch={selectedBranch}
       onSelectedBranchChange={onSelectedBranchChange}
-      isLoading={branchesQuery.isLoading}
+      isLoading={loading || branchesQuery.isLoading}
       allowAllBranches={allowAllBranches}
     />
   );

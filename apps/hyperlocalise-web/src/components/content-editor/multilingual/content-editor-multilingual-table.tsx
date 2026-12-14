@@ -89,12 +89,12 @@ const CELL_HIGHLIGHTS = [
 ] as const satisfies readonly { value: CellHighlight; message: unknown }[];
 
 const STATUS_BAR_CLASS_NAME: Record<CellStatus, string | null> = {
-  approved: "bg-grove-700 dark:bg-grove-300",
-  needs_review: "bg-beam-700 dark:bg-warning",
+  approved: "bg-success-solid",
+  needs_review: "bg-warning-solid",
   draft: "bg-muted-foreground/40",
-  rejected: "bg-flame-700",
-  unsaved: "bg-bud-400",
-  error: "bg-destructive",
+  rejected: "bg-destructive-solid",
+  unsaved: "bg-category-3-solid",
+  error: "bg-destructive-solid",
   missing: null,
 };
 
@@ -342,7 +342,7 @@ const TranslationCell = observer(function TranslationCell({
   if (active && draft && editable) {
     return (
       <div
-        className="absolute inset-x-1 top-1 z-40 min-h-[calc(100%-0.5rem)] rounded-md bg-background shadow-lg ring-2 ring-ring"
+        className="absolute inset-x-1 top-1 z-40 min-h-[calc(100%-0.5rem)] rounded-md bg-background shadow-floating ring-2 ring-ring"
         onBlur={(event) => {
           if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
           if (!cancelled.current) save();
@@ -502,11 +502,11 @@ function LocaleColumnHeader({
             className="relative h-1 w-12 overflow-hidden rounded-full bg-muted"
           >
             <div
-              className="absolute inset-y-0 start-0 rounded-full bg-grove-300"
+              className="absolute inset-y-0 start-0 rounded-full bg-success-solid"
               style={{ width: `${Math.min(100, progress.translated)}%` }}
             />
             <div
-              className="absolute inset-y-0 start-0 rounded-full bg-grove-700"
+              className="absolute inset-y-0 start-0 rounded-full bg-success-solid"
               style={{ width: `${Math.min(100, progress.approved)}%` }}
             />
           </div>

@@ -91,7 +91,7 @@ function Conversation({ channel }: { channel: ChannelId }) {
 
 function SlackChrome() {
   return (
-    <div className="light flex min-h-[28rem] overflow-hidden rounded-xl border border-[#3f0e40]/40 bg-white text-[#1d1c1d] shadow-lg">
+    <div className="light flex min-h-[28rem] overflow-hidden rounded-xl border border-[#3f0e40]/40 bg-white text-[#1d1c1d] shadow-raised">
       <aside className="hidden w-[11.5rem] shrink-0 flex-col bg-[#3f0e40] text-white sm:flex">
         <div className="border-b border-white/10 px-4 py-4">
           <p className="text-sm font-bold">Acme</p>
@@ -116,7 +116,7 @@ function SlackChrome() {
 
 function TeamsChrome() {
   return (
-    <div className="light flex min-h-[28rem] overflow-hidden rounded-xl border border-[#5b5fc7]/25 bg-[#f5f5f5] text-[#242424] shadow-lg">
+    <div className="light flex min-h-[28rem] overflow-hidden rounded-xl border border-[#5b5fc7]/25 bg-[#f5f5f5] text-[#242424] shadow-raised">
       <aside className="hidden w-16 shrink-0 flex-col items-center gap-4 bg-[#5b5fc7] py-4 text-white sm:flex">
         <Image
           src="/images/microsoft-teams-logo.svg"
@@ -133,7 +133,9 @@ function TeamsChrome() {
           <p className="mt-1 text-[0.65rem] text-[#616161]">Team</p>
         </div>
         <div className="flex flex-col gap-1 px-2 py-3 text-[0.8rem]">
-          <span className="rounded-md bg-white px-2 py-1.5 font-medium shadow-sm">General</span>
+          <span className="rounded-md bg-white px-2 py-1.5 font-medium shadow-resting">
+            General
+          </span>
           <span className="px-2 py-1.5 text-[#616161]">Launches</span>
           <span className="px-2 py-1.5 text-[#616161]">Reviews</span>
         </div>
@@ -150,7 +152,7 @@ function TeamsChrome() {
 
 function GitHubChrome() {
   return (
-    <div className="flex min-h-[28rem] flex-col overflow-hidden rounded-xl border border-[#30363d] bg-[#0d1117] text-[#e6edf3] shadow-lg">
+    <div className="flex min-h-[28rem] flex-col overflow-hidden rounded-xl border border-[#30363d] bg-[#0d1117] text-[#e6edf3] shadow-raised">
       <div className="flex items-center gap-3 border-b border-[#30363d] bg-[#010409] px-5 py-3.5">
         <Image
           src="/images/github-logo.svg"

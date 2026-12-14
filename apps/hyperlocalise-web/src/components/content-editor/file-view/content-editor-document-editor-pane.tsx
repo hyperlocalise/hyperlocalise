@@ -528,7 +528,7 @@ export function ContentEditorDocumentEditorPane({
                 title={intl.formatMessage(messages.shortcutHint, { shortcut: `${modShortcut}J` })}
                 onClick={() => setAssistantOpen((open) => !open)}
               >
-                <UnicornIcon data-icon="inline-start" className="text-violet-500" />
+                <UnicornIcon data-icon="inline-start" className="text-purple-700" />
                 {intl.formatMessage(messages.assistant)}
               </Button>
             ) : null}
@@ -551,8 +551,8 @@ export function ContentEditorDocumentEditorPane({
         </div>
 
         {parseLossy ? (
-          <div className="mx-auto mt-4 flex max-w-[46rem] items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-sm">
-            <WarningIcon className="mt-0.5 size-4 shrink-0 text-amber-600" />
+          <div className="mx-auto mt-4 flex max-w-[46rem] items-start gap-2 rounded-lg border border-warning-border bg-warning-muted px-3 py-2 text-sm">
+            <WarningIcon className="mt-0.5 size-4 shrink-0 text-warning" />
             <p className="flex-1">{intl.formatMessage(messages.parseFallback)}</p>
             {!codeMode ? (
               <Button size="xs" variant="outline" onClick={() => setCodeMode(true)}>
@@ -562,8 +562,8 @@ export function ContentEditorDocumentEditorPane({
           </div>
         ) : null}
         {pendingSuggestionCount > 0 ? (
-          <div className="mx-auto mt-4 flex max-w-[46rem] items-start gap-2 rounded-lg border border-violet-500/30 bg-violet-500/5 px-3 py-2 text-sm">
-            <WarningIcon className="mt-0.5 size-4 shrink-0 text-violet-600" />
+          <div className="mx-auto mt-4 flex max-w-[46rem] items-start gap-2 rounded-lg border border-purple-700/30 bg-purple-700/5 px-3 py-2 text-sm">
+            <WarningIcon className="mt-0.5 size-4 shrink-0 text-purple-800" />
             <p className="flex-1">{intl.formatMessage(messages.reviewPendingSuggestions)}</p>
           </div>
         ) : null}
@@ -627,8 +627,8 @@ export function ContentEditorDocumentEditorPane({
             })}
           >
             {showUntranslatedBanner ? (
-              <div className="mx-auto mb-4 flex max-w-[46rem] items-start gap-2 rounded-lg border border-sky-500/30 bg-sky-500/5 px-3 py-2 text-sm">
-                <WarningIcon className="mt-0.5 size-4 shrink-0 text-sky-600" />
+              <div className="mx-auto mb-4 flex max-w-[46rem] items-start gap-2 rounded-lg border border-info-border bg-info-muted px-3 py-2 text-sm">
+                <WarningIcon className="mt-0.5 size-4 shrink-0 text-info" />
                 <p className="flex-1">
                   {intl.formatMessage(contentEditorFileViewMessages.targetUntranslatedHint)}
                 </p>

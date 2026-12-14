@@ -68,7 +68,7 @@ function ScopePill({
           aria-invalid={invalid ? true : undefined}
           className={cn(
             "h-8 max-w-full rounded-full ps-2.5 pe-2 font-normal",
-            active && "border-primary/30 bg-primary/5 hover:bg-primary/10",
+            active && "border-primary-border bg-primary-muted hover:bg-primary/10",
           )}
         />
       }
@@ -289,7 +289,7 @@ const ProjectsPill = observer(function ProjectsPill({
                     checked && "border-primary",
                   )}
                 >
-                  {checked ? <span className="size-2 rounded-full bg-primary" /> : null}
+                  {checked ? <span className="size-2 rounded-full bg-primary-solid" /> : null}
                 </span>
                 <span className="flex flex-col">
                   <span className="text-sm font-medium">

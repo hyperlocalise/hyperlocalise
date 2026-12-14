@@ -430,7 +430,7 @@ export function ImportTranslationsDialog({
                   onDrop={onDrop}
                   className={cn(
                     "flex items-center justify-center gap-2 rounded-md border border-dashed border-border px-4 py-4 text-sm text-muted-foreground transition-colors",
-                    isDragOver && "border-primary bg-primary/5 text-foreground",
+                    isDragOver && "border-primary bg-primary-muted text-foreground",
                   )}
                 >
                   <UploadSimpleIcon className="size-4" aria-hidden="true" />
@@ -598,7 +598,7 @@ function ImportFileRowItem({
             size="sm"
             className={cn(
               "w-full min-w-0",
-              row.localeFromFile && "border-primary/40 bg-primary/5 text-primary",
+              row.localeFromFile && "border-primary-border bg-primary-muted text-primary",
             )}
             aria-label={intl.formatMessage(messages.targetLocaleLabel)}
           >
@@ -635,7 +635,7 @@ function ImportFileRowItem({
           />
         </p>
       ) : localeMissingFromProject && !row.locale ? (
-        <p className="flex items-center gap-1.5 text-xs text-warning-foreground">
+        <p className="flex items-center gap-1.5 text-xs text-warning">
           <WarningIcon className="size-3.5 shrink-0" aria-hidden="true" />
           <FormattedMessage
             {...messages.localeNotInProject}

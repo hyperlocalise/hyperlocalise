@@ -84,7 +84,7 @@ function GuidelinesPreview() {
         <ContentOpsMockAppShell
           activeTab="brand"
           size="viewport"
-          className="rounded-t-xl rounded-b-none border-0 shadow-2xl shadow-[#172541]/20"
+          className="rounded-t-xl rounded-b-none border-0 shadow-floating"
         >
           <GuidelinesBoardMock />
         </ContentOpsMockAppShell>
@@ -98,7 +98,7 @@ function SourcePreview({ source }: { source: SourceId }) {
     return (
       <div className="relative isolate flex min-h-80 flex-1 items-center overflow-hidden p-5 sm:p-8">
         <SectionMeshBackground src={LAVENDER_MESH_GRADIENT_SRC} className="opacity-80" />
-        <div className="relative w-full rounded-xl border border-border bg-card p-6 text-card-foreground shadow-sm">
+        <div className="relative w-full rounded-xl border border-border bg-card p-6 text-card-foreground shadow-resting">
           <IntegrationLogoMark name="Notion" iconKey="notion" size="md" />
           <p className="mt-5 text-lg font-semibold">
             <FormattedMessage {...messages.sourceNotionFile} />
@@ -115,7 +115,7 @@ function SourcePreview({ source }: { source: SourceId }) {
     return (
       <div className="relative isolate flex min-h-80 flex-1 items-center overflow-hidden p-5 sm:p-8">
         <SectionMeshBackground src={ROSE_MESH_GRADIENT_SRC} className="opacity-75" />
-        <div className="relative w-full rounded-xl border border-border bg-card p-6 text-card-foreground shadow-sm">
+        <div className="relative w-full rounded-xl border border-border bg-card p-6 text-card-foreground shadow-resting">
           <IntegrationLogoMark name="SharePoint" logoSrc="/images/sharepoint-logo.svg" size="md" />
           <p className="mt-5 text-lg font-semibold">
             <FormattedMessage {...messages.sourceSharepointFile} />
@@ -131,7 +131,7 @@ function SourcePreview({ source }: { source: SourceId }) {
   return (
     <div className="relative isolate flex min-h-80 flex-1 items-center overflow-hidden p-5 sm:p-8">
       <SectionMeshBackground src={SAGE_MESH_GRADIENT_SRC} className="opacity-80" />
-      <div className="relative w-full overflow-hidden rounded-xl border border-[#d9d2c3] bg-[#f7f4ee] p-6 text-[#1d1a16] shadow-sm">
+      <div className="relative w-full overflow-hidden rounded-xl border border-[#d9d2c3] bg-[#f7f4ee] p-6 text-[#1d1a16] shadow-resting">
         <div className="flex items-center gap-3">
           <IntegrationLogoMark name="Google Drive" iconKey="googledrive" size="md" />
           <div>

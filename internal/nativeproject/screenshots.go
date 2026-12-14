@@ -29,8 +29,6 @@ func screenshotBranchID(row *branchRow) any {
 // name is replaced the way an image replacement does it: the target row keeps its id
 // and bindings and takes the branch's image, the branch's bindings win for the strings
 // both bind, and the target's other bindings are flagged missing from the new image.
-// Keep in step with `moveBranchScreenshots` in
-// apps/hyperlocalise-web/src/lib/projects/branches/project-branch-screenshots.ts.
 func moveBranchScreenshots(ctx context.Context, db DB, projectID string, source, target *branchRow) ([]ScreenshotObject, error) {
 	if err := moveBranchBindings(ctx, db, projectID, source.Name, target.Name); err != nil {
 		return nil, err

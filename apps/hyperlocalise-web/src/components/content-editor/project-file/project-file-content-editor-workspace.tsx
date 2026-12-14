@@ -1990,7 +1990,7 @@ export function ProjectFileContentEditorWorkspace({
 
   if (contentEditorQuery.isError) {
     return (
-      <div className="flex min-h-0 flex-1 items-center justify-center gap-2 text-flame-100">
+      <div className="flex min-h-0 flex-1 items-center justify-center gap-2 text-destructive">
         <WarningCircleIcon className="size-4" />
         <TypographyP size="small">
           {contentEditorQuery.error instanceof Error

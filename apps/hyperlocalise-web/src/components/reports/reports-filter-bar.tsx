@@ -321,7 +321,7 @@ export function ReportsFilterBar({
                 <FunnelSimpleIcon aria-hidden />
                 {intl.formatMessage(messages.filters)}
                 {chips.length ? (
-                  <span className="inline-flex size-4 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground tabular-nums">
+                  <span className="inline-flex size-4 items-center justify-center rounded-full bg-primary-solid text-[10px] font-semibold text-primary-foreground tabular-nums">
                     {chips.length}
                   </span>
                 ) : null}

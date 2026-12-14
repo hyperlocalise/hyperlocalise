@@ -82,7 +82,7 @@ export function ReportLoadFailed({
   return (
     <div
       role="alert"
-      className="flex flex-wrap items-center gap-2 rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2 text-[13px]"
+      className="flex flex-wrap items-center gap-2 rounded-lg border border-destructive-border bg-destructive-muted px-3 py-2 text-[13px]"
     >
       <WarningCircleIcon aria-hidden className="size-3.5 shrink-0 text-destructive" />
       <p className="min-w-0 flex-1 text-foreground">

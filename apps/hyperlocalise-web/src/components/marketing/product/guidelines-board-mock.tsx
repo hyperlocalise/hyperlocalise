@@ -96,7 +96,7 @@ function SourceFileButton({
       className={cn(
         "flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors",
         selected
-          ? "border-primary/40 bg-primary/10"
+          ? "border-primary-border bg-primary-muted"
           : "border-border/70 bg-background hover:border-border hover:bg-muted/40",
       )}
     >
@@ -120,7 +120,7 @@ function SourceFileButton({
 
 function ClaimsPdf({ highlightedClause }: { highlightedClause: ClauseId | null }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-border/70 bg-[#f7f4ee] text-[#1d1a16] shadow-sm">
+    <div className="overflow-hidden rounded-lg border border-border/70 bg-[#f7f4ee] text-[#1d1a16] shadow-resting">
       <div className="flex items-center justify-between border-b border-[#d9d2c3] px-4 py-2.5">
         <div className="flex items-center gap-2">
           <FileIcon className="size-4 text-[#8a3b2a]" />
@@ -219,7 +219,7 @@ function GuidelinesChat({
       role="region"
       aria-label={intl.formatMessage(messages.chatTitle)}
     >
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-background shadow-2xl shadow-black/15">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-background shadow-floating">
         <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-3">
           <p className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
             <FormattedMessage {...messages.chatTitle} />
@@ -323,7 +323,7 @@ function GuidelinesChat({
                             className={cn(
                               "w-full rounded-lg border px-3 py-2.5 text-left transition-colors",
                               selected
-                                ? "border-destructive/40 bg-destructive/10"
+                                ? "border-destructive-border bg-destructive-muted"
                                 : "border-border/70 bg-background hover:bg-muted/40",
                             )}
                           >
@@ -355,7 +355,7 @@ function GuidelinesChat({
             onStart();
           }}
         >
-          <div className="overflow-hidden rounded-xl border border-border bg-muted/30 shadow-sm">
+          <div className="overflow-hidden rounded-xl border border-border bg-muted/30 shadow-resting">
             <div className="flex flex-wrap gap-1.5 px-3 pt-3">
               <span className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2 py-0.5 text-[0.7rem] text-muted-foreground">
                 {MENTION_GLYPH}

@@ -22,11 +22,11 @@ export type ContentEditorTone = "safe" | "watch" | "risk" | "info";
 export function contentEditorToneClass(tone: ContentEditorTone) {
   switch (tone) {
     case "safe":
-      return "border-grove-700/25 bg-grove-100 text-grove-900 dark:border-grove-500/30 dark:bg-grove-100 dark:text-grove-900";
+      return "border-success-border bg-success-muted text-success";
     case "watch":
-      return "border-warning/25 bg-warning/10 text-warning-foreground dark:border-warning/30 dark:bg-warning/20 dark:text-warning-foreground";
+      return "border-warning-border bg-warning-muted text-warning";
     case "risk":
-      return "border-destructive/25 bg-destructive/10 text-destructive dark:border-destructive/30 dark:bg-destructive/20 dark:text-destructive";
+      return "border-destructive-border bg-destructive-muted text-destructive";
     default:
       return "border-blue-700/25 bg-blue-100 text-blue-1000 dark:border-blue-600/30 dark:bg-blue-100 dark:text-blue-900";
   }
@@ -88,11 +88,11 @@ export function formatCheckTone(status: ContentEditorFormatCheckStatus): Content
 export function formatCheckRowBackgroundClass(status: ContentEditorFormatCheckStatus) {
   switch (formatCheckTone(status)) {
     case "safe":
-      return "bg-success/10 dark:bg-success/15";
+      return "bg-success-muted";
     case "watch":
-      return "bg-warning/15 dark:bg-warning/20";
+      return "bg-warning-muted";
     case "risk":
-      return "bg-destructive/10 dark:bg-destructive/20";
+      return "bg-destructive-muted";
     default:
       return "bg-muted";
   }
@@ -101,11 +101,11 @@ export function formatCheckRowBackgroundClass(status: ContentEditorFormatCheckSt
 export function formatCheckStatusClass(status: ContentEditorFormatCheckStatus) {
   switch (formatCheckTone(status)) {
     case "safe":
-      return "text-grove-900";
+      return "text-success";
     case "watch":
-      return "text-beam-900";
+      return "text-warning";
     case "risk":
-      return "text-flame-900";
+      return "text-destructive";
     default:
       return "text-blue-900";
   }
@@ -135,11 +135,11 @@ export function glossaryTermStatusClass(
   }
 
   if (term.approved && !term.forbidden) {
-    return "text-grove-900 dark:text-grove-300";
+    return "text-success";
   }
 
   if (term.forbidden) {
-    return "text-beam-900 dark:text-warning-foreground";
+    return "text-warning";
   }
 
   return "text-muted-foreground";

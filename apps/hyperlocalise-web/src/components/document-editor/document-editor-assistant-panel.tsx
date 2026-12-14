@@ -133,7 +133,7 @@ function ConcordanceResults({
               className={cn(
                 "rounded px-1.5 text-[11px] font-medium tabular-nums",
                 match.matchPercent >= 100
-                  ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                  ? "bg-success-muted text-success"
                   : "bg-muted text-muted-foreground",
               )}
             >
@@ -282,7 +282,7 @@ export function DocumentEditorAssistantPanel({
     <div className="flex h-full min-h-0 flex-col">
       <header className="flex h-11 shrink-0 items-center justify-between border-b border-border px-4">
         <h2 className="flex items-center gap-1.5 text-sm font-medium">
-          <UnicornIcon className="size-4 text-violet-500" weight="fill" />
+          <UnicornIcon className="size-4 text-purple-700" weight="fill" />
           {intl.formatMessage(messages.assistant)}
         </h2>
         <Button
@@ -341,11 +341,11 @@ export function DocumentEditorAssistantPanel({
             >
               {ai.status === "idle" ? (
                 <Button size="sm" variant="outline" onClick={suggest} disabled={!canEdit}>
-                  <UnicornIcon data-icon="inline-start" className="text-violet-500" />
+                  <UnicornIcon data-icon="inline-start" className="text-purple-700" />
                   {intl.formatMessage(messages.translateBlock)}
                 </Button>
               ) : ai.status === "ok" ? (
-                <div className="rounded-lg border border-violet-500/25 bg-violet-500/5 p-2.5">
+                <div className="rounded-lg border border-purple-700/25 bg-purple-700/5 p-2.5">
                   <p className="text-sm leading-6 whitespace-pre-wrap">{ai.value}</p>
                   {canEdit ? (
                     <div className="mt-2 flex justify-end">
@@ -380,7 +380,7 @@ export function DocumentEditorAssistantPanel({
                             {intl.formatMessage(messages.glossaryUsesForbidden)}
                           </span>
                         ) : status === "missing" ? (
-                          <span className="inline-flex shrink-0 items-center gap-1 text-xs text-amber-600 dark:text-amber-400">
+                          <span className="inline-flex shrink-0 items-center gap-1 text-xs text-warning">
                             <WarningIcon className="size-3.5" />
                             {intl.formatMessage(messages.glossaryMissing)}
                           </span>

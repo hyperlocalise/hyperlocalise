@@ -168,7 +168,7 @@ export function AlternativeSwitchVisual({
                   key={index}
                   className={cn(
                     "relative flex items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-xs transition-[background-color,opacity] duration-500",
-                    isCurrent && "bg-primary/10",
+                    isCurrent && "bg-primary-muted",
                     isDone && "opacity-45",
                   )}
                 >
@@ -185,9 +185,7 @@ export function AlternativeSwitchVisual({
                   </span>
                   <span className="flex shrink-0 items-center gap-1.5 font-mono font-medium tabular-nums">
                     {asset.value}
-                    {isDone ? (
-                      <CheckIcon weight="bold" className="size-3 text-emerald-500" />
-                    ) : null}
+                    {isDone ? <CheckIcon weight="bold" className="size-3 text-success" /> : null}
                   </span>
                 </li>
               );
@@ -211,7 +209,7 @@ export function AlternativeSwitchVisual({
                 </div>
                 <div className="h-1.5 overflow-hidden rounded-full bg-muted">
                   <motion.div
-                    className="h-full rounded-full bg-gradient-to-r from-primary via-sky-400 to-emerald-400"
+                    className="h-full rounded-full bg-gradient-to-r from-primary via-info to-success"
                     initial={false}
                     animate={{ width: `${progress}%` }}
                     transition={{ duration: 0.6, ease: EASE_OUT }}
@@ -231,7 +229,7 @@ export function AlternativeSwitchVisual({
                       transition={{ duration: 0.5, ease: EASE_OUT }}
                     >
                       <span className="flex min-w-0 items-center gap-2">
-                        <span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">
+                        <span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-success-solid text-white">
                           <CheckIcon weight="bold" className="size-2.5" />
                         </span>
                         <span className="truncate">
@@ -260,7 +258,7 @@ export function AlternativeSwitchVisual({
                         className={cn(
                           "flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-[0.6875rem] font-medium transition-colors duration-500",
                           on
-                            ? "border-primary/30 bg-primary/10 text-foreground"
+                            ? "border-primary-border bg-primary-muted text-foreground"
                             : "border-dashed border-border text-muted-foreground/50",
                         )}
                         initial={false}

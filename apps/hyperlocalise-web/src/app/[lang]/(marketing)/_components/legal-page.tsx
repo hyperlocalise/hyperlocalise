@@ -82,7 +82,7 @@ export function LegalPage({ locale, eyebrow, title, description, children }: Leg
               </TypographyP>
             </div>
           </div>
-          <div className="mt-10 rounded-3xl border border-border bg-background/95 p-6 shadow-sm sm:p-8">
+          <div className="mt-10 rounded-3xl border border-border bg-background/95 p-6 shadow-resting sm:p-8">
             <div className="space-y-8 text-base leading-7 text-foreground">{children}</div>
           </div>
         </div>

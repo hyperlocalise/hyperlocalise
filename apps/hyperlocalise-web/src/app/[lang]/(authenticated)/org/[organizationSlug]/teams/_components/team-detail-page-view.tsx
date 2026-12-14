@@ -437,7 +437,7 @@ export function TeamDetailPageView({
           </TypographyP>
         ) : error ? (
           <div className="py-8">
-            <TypographyP className="text-flame-100" size="small" weight="medium">
+            <TypographyP className="text-destructive" size="small" weight="medium">
               <FormattedMessage {...teamDetailPageViewMessages.loadFailed} />
             </TypographyP>
             <TypographyP className="mt-1" size="xsmall" tone="subtle">

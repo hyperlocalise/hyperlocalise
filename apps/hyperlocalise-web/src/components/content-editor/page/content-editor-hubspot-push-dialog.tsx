@@ -307,8 +307,8 @@ function HubspotPushNotes({
             : messages.pushPolicyKeepRemote)}
         />
       </p>
-      <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-sm">
-        <WarningIcon className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden />
+      <div className="flex items-start gap-2 rounded-lg border border-warning-border bg-warning-muted px-3 py-2 text-sm">
+        <WarningIcon className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <p className="text-foreground">
             <FormattedMessage {...pushProgressMessages.approveHint} />

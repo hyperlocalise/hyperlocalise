@@ -326,8 +326,8 @@ function RevisionText({ text, previousText }: { text: string; previousText?: str
         <span
           key={index}
           className={cn(
-            part.kind === "added" && "bg-success/20",
-            part.kind === "removed" && "bg-destructive/10 text-destructive line-through",
+            part.kind === "added" && "bg-success-muted",
+            part.kind === "removed" && "bg-destructive-muted text-destructive line-through",
           )}
         >
           {part.text}

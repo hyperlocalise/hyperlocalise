@@ -27,8 +27,8 @@ function OpenStatusIcon({ className }: { className?: string }) {
 function InProgressStatusIcon({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 16 16" fill="none" className={className} aria-hidden>
-      <circle cx="8" cy="8" r="6" className="stroke-amber-500" strokeWidth="1.75" />
-      <path d="M8 2a6 6 0 0 1 0 12Z" className="fill-amber-500" />
+      <circle cx="8" cy="8" r="6" className="stroke-warning" strokeWidth="1.75" />
+      <path d="M8 2a6 6 0 0 1 0 12Z" className="fill-warning" />
     </svg>
   );
 }
@@ -36,7 +36,7 @@ function InProgressStatusIcon({ className }: { className?: string }) {
 function ResolvedStatusIcon({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 16 16" fill="none" className={className} aria-hidden>
-      <circle cx="8" cy="8" r="7" className="fill-green-500" />
+      <circle cx="8" cy="8" r="7" className="fill-success" />
       <path
         d="M5 8.2 7 10.2 11 6"
         stroke="white"

@@ -413,7 +413,7 @@ export function ProjectIssueColumnsSettings({
       ) : null}
 
       {columnsQuery.isError ? (
-        <TypographyP className="text-flame-100" size="small">
+        <TypographyP className="text-destructive" size="small">
           <FormattedMessage {...messages.loadError} />
         </TypographyP>
       ) : null}

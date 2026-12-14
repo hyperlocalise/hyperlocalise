@@ -119,7 +119,7 @@ function ThemeMenuSegmentedControl() {
           value={value}
           aria-label={intl.formatMessage(label)}
           title={intl.formatMessage(label)}
-          className="flex h-8 cursor-default items-center justify-center rounded-lg text-muted-foreground outline-hidden transition-[background-color,color,box-shadow] duration-150 select-none data-checked:bg-background data-checked:text-foreground data-checked:shadow-sm data-highlighted:text-foreground data-highlighted:ring-2 data-highlighted:ring-ring/40 data-checked:dark:bg-accent"
+          className="flex h-8 cursor-default items-center justify-center rounded-lg text-muted-foreground outline-hidden transition-[background-color,color,box-shadow] duration-150 select-none data-checked:bg-background data-checked:text-foreground data-checked:shadow-resting data-highlighted:text-foreground data-highlighted:ring-2 data-highlighted:ring-ring/40 data-checked:dark:bg-accent"
         >
           <Icon className="size-4" />
         </MenuPrimitive.RadioItem>

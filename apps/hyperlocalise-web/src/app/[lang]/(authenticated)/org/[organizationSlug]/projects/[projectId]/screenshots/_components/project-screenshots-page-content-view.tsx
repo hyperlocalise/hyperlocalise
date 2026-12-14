@@ -622,7 +622,7 @@ function UploadPanel({
         onDrop={onDrop}
         className={cn(
           "flex flex-col items-center gap-2 rounded-lg border border-dashed px-6 py-6 text-center transition-colors",
-          isDragging ? "border-primary bg-primary/5" : "border-border",
+          isDragging ? "border-primary bg-primary-muted" : "border-border",
         )}
       >
         <UploadSimpleIcon className="size-6 text-muted-foreground" />

@@ -322,7 +322,7 @@ export function JobProviderDetailSectionView({
         </TypographyH2>
         {agentRunsLoading ? <Skeleton className="mt-4 h-20 w-full bg-skeleton" /> : null}
         {agentRunsError ? (
-          <p className="mt-4 text-sm text-flame-100">
+          <p className="mt-4 text-sm text-destructive">
             {agentRunsError instanceof Error ? (
               agentRunsError.message
             ) : (

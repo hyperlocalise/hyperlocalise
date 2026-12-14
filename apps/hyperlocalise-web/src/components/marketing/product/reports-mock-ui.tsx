@@ -88,7 +88,7 @@ function ReportsDashboard({ focus }: { focus: ReportFocus }) {
     }, [focus, intl]);
 
   return (
-    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-background/90 shadow-lg backdrop-blur-sm">
+    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-background/90 shadow-raised backdrop-blur-sm">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border/50 px-4 py-3">
         <div>
           <div className="text-sm font-semibold text-foreground">
@@ -119,7 +119,7 @@ function ReportsDashboard({ focus }: { focus: ReportFocus }) {
             key={`${row.locale}-${row.step}`}
             className={cn(
               "flex items-center justify-between gap-3 px-4 py-2.5 text-xs",
-              row.highlight ? "bg-primary/5" : undefined,
+              row.highlight ? "bg-primary-muted" : undefined,
             )}
           >
             <span className="font-medium text-foreground">{row.locale}</span>

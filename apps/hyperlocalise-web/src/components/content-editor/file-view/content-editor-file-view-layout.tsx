@@ -107,7 +107,7 @@ function FileViewPaneLabel({ children }: { children: ReactNode }) {
 
 export function FileViewPage({ toolbar, children }: { toolbar?: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-resting">
       {toolbar ? (
         <div className="shrink-0 border-b border-border/60 bg-muted/20 px-3 py-1.5">
           <Row spacing="1u" alignY="center">

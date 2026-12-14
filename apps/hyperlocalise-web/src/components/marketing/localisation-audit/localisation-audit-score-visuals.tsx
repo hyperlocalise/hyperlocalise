@@ -179,7 +179,7 @@ export function ScoreBandScale({
         {score == null ? null : (
           <motion.span
             aria-hidden
-            className="absolute -top-1 size-4 -translate-x-1/2 rounded-full border-2 border-background bg-foreground shadow-sm"
+            className="absolute -top-1 size-4 -translate-x-1/2 rounded-full border-2 border-background bg-foreground shadow-resting"
             initial={{ left: reduceMotion ? `${clampScore(score)}%` : "0%" }}
             animate={{ left: `${clampScore(score)}%` }}
             transition={{ duration: reduceMotion ? 0 : 1.2, ease: REVEAL_EASE }}

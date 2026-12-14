@@ -20,12 +20,12 @@ import { cn } from "@/lib/primitives/cn";
  * mode, so the initials stay readable on either.
  */
 const AUTHOR_TINTS = [
-  "bg-sky-100 text-sky-800 dark:bg-sky-500/25 dark:text-sky-200",
-  "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/25 dark:text-emerald-200",
-  "bg-amber-100 text-amber-900 dark:bg-amber-500/25 dark:text-amber-200",
-  "bg-rose-100 text-rose-800 dark:bg-rose-500/25 dark:text-rose-200",
-  "bg-violet-100 text-violet-800 dark:bg-violet-500/25 dark:text-violet-200",
-  "bg-fuchsia-100 text-fuchsia-800 dark:bg-fuchsia-500/25 dark:text-fuchsia-200",
+  "bg-category-1-muted text-category-1",
+  "bg-category-6-muted text-category-6",
+  "bg-category-5-muted text-category-5",
+  "bg-category-7-muted text-category-7",
+  "bg-category-2-muted text-category-2",
+  "bg-category-3-muted text-category-3",
 ] as const;
 
 /** The same person always gets the same tint, keyed by their user id where there is one. */

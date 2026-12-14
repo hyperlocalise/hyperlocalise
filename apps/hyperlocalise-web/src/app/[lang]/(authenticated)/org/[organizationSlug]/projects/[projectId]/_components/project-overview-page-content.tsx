@@ -104,15 +104,15 @@ function jobStatusLabel(kind: ProjectOverviewJobKind, intl: ReturnType<typeof us
 function jobStatusDotClassName(kind: ProjectOverviewJobKind) {
   switch (kind) {
     case "review":
-      return "bg-amber-500";
+      return "bg-warning-solid";
     case "failed":
-      return "bg-red-500";
+      return "bg-destructive-solid";
     case "running":
-      return "bg-primary animate-pulse";
+      return "bg-primary-solid animate-pulse";
     case "queued":
       return "border-[1.5px] border-primary";
     case "succeeded":
-      return "bg-emerald-500";
+      return "bg-success-solid";
     case "cancelled":
       return "bg-muted-foreground/40";
     case "guidance":
@@ -126,9 +126,9 @@ function jobStatusDotClassName(kind: ProjectOverviewJobKind) {
 function jobStatusCalloutClassName(kind: ProjectOverviewJobKind): string | null {
   switch (kind) {
     case "review":
-      return "text-amber-700 dark:text-amber-400";
+      return "text-warning";
     case "failed":
-      return "text-red-700 dark:text-red-400";
+      return "text-destructive";
     case "running":
     case "queued":
     case "succeeded":
@@ -237,7 +237,7 @@ function ProjectOverviewTriageRow({
         </span>
       ) : null}
       {copy.cta ? (
-        <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-medium whitespace-nowrap text-amber-700 dark:text-amber-400">
+        <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-medium whitespace-nowrap text-warning">
           {copy.cta}
           <CaretRightIcon className="size-3 transition-transform group-hover:translate-x-0.5" />
         </span>

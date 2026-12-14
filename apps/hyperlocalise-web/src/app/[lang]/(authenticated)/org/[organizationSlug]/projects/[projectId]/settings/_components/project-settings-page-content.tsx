@@ -510,7 +510,7 @@ export function ProjectSettingsPageContent({
   if (projectQuery.isError || !project) {
     return (
       <ProjectPageShell>
-        <TypographyP className="text-flame-100" size="small">
+        <TypographyP className="text-destructive" size="small">
           <FormattedMessage {...projectSettingsPageContentMessages.loadError} />
         </TypographyP>
       </ProjectPageShell>

@@ -152,7 +152,7 @@ function PdfLazyPage({
       canvas.height = Math.floor(viewport.height * dpr);
       canvas.style.width = `${viewport.width}px`;
       canvas.style.height = `${viewport.height}px`;
-      canvas.className = "mx-auto block max-w-full bg-white shadow-sm";
+      canvas.className = "mx-auto block max-w-full bg-white shadow-resting";
       const context = canvas.getContext("2d");
       if (!context) {
         return;
@@ -412,7 +412,7 @@ export function ContentEditorPdfFileViewerPane({
         </p>
       ) : null}
       {loadState.overflowKeyCount > 0 ? (
-        <p className="text-center text-xs text-amber-600 dark:text-amber-400">
+        <p className="text-center text-xs text-warning">
           <FormattedMessage
             {...contentEditorFileViewMessages.pdfOverflowWarning}
             values={{ count: loadState.overflowKeyCount }}

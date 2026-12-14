@@ -572,7 +572,7 @@ export function IssueSheetImportDialog({
               </div>
             ) : null}
             {previewResult.errors.length > 0 ? (
-              <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm">
+              <div className="rounded-xl border border-destructive-border bg-destructive-muted p-3 text-sm">
                 <p className="font-medium text-destructive">
                   <FormattedMessage {...messages.errorsTitle} />
                 </p>

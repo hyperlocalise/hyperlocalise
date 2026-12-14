@@ -634,7 +634,7 @@ export function AutomationsPageView({
               <AutomationListSkeleton showProject={showProject} />
             ) : error ? (
               <div className="px-4 py-10">
-                <TypographyP className="text-flame-100" size="small" weight="medium">
+                <TypographyP className="text-destructive" size="small" weight="medium">
                   <FormattedMessage {...automationsPageViewMessages.loadError} />
                 </TypographyP>
                 <TypographyP className="mt-1" size="xsmall" tone="subtle">

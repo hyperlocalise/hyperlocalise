@@ -359,11 +359,11 @@ export const ConceptDetail: Story = {
 
     const termInput = canvas.getByDisplayValue("Đại lý");
     const termRow = termInput.closest("tr");
-    await expect(termRow?.querySelector(".bg-emerald-500")).toBeNull();
+    await expect(termRow?.querySelector(".bg-success-solid")).toBeNull();
     await userEvent.type(termInput, " updated");
     await expect(canvas.getByRole("button", { name: "Save" })).toBeEnabled();
     await waitFor(() => {
-      void expect(termRow?.querySelector(".bg-emerald-500")).toBeTruthy();
+      void expect(termRow?.querySelector(".bg-success-solid")).toBeTruthy();
     });
 
     const expandTermButton = termRow?.querySelector<HTMLButtonElement>(

@@ -40,9 +40,9 @@ const STATUS_STYLES: Record<
   { bar: string; badge: "secondary" | "warning" | "destructive" }
 > = {
   on_track: { bar: "bg-[var(--chart-1)]", badge: "secondary" },
-  over_80: { bar: "bg-warning", badge: "warning" },
-  forecast_over: { bar: "bg-destructive", badge: "destructive" },
-  over_budget: { bar: "bg-destructive", badge: "destructive" },
+  over_80: { bar: "bg-warning-solid", badge: "warning" },
+  forecast_over: { bar: "bg-destructive-solid", badge: "destructive" },
+  over_budget: { bar: "bg-destructive-solid", badge: "destructive" },
 };
 
 export function BudgetsTab({

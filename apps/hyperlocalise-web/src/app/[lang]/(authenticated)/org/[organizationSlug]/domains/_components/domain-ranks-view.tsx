@@ -188,7 +188,7 @@ export const DomainRanksView = observer(function DomainRanksView({
                   <span
                     className={cn(
                       "text-end tabular-nums text-sm",
-                      delta > 0 && "text-grove-900",
+                      delta > 0 && "text-success",
                       delta < 0 && "text-destructive",
                       delta === 0 && "text-muted-foreground",
                     )}

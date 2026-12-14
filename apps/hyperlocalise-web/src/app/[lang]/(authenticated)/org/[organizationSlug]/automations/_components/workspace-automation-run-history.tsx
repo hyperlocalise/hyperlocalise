@@ -256,7 +256,7 @@ export function RunDetails({ run }: { run: WorkspaceAutomationRunRecord }) {
       ) : (
         <>
           {hasError ? (
-            <div className="rounded-lg border border-destructive/25 bg-destructive/5 px-3 py-2">
+            <div className="rounded-lg border border-destructive-border bg-destructive-muted px-3 py-2">
               {/* Error text can hold literal * and _, so it is never read as markdown. */}
               <RunSummaryValue value={run.error} plainText />
             </div>

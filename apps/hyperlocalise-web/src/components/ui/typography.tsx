@@ -13,77 +13,12 @@
 import * as React from "react";
 import { cn } from "@/lib/primitives/cn";
 
+type IntentColorName = "primary" | "destructive" | "success" | "warning" | "info" | "neutral";
+type CategoryColorName = `category-${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8}`;
+
+/** A semantic color variable: an intent or category, as its base, `-solid` or `-muted` slot. */
 export type ColorTokenCssVariable =
-  | "--color-background-100"
-  | "--color-background-200"
-  | "--color-gray-50"
-  | "--color-gray-100"
-  | "--color-gray-200"
-  | "--color-gray-300"
-  | "--color-gray-400"
-  | "--color-gray-500"
-  | "--color-gray-600"
-  | "--color-gray-700"
-  | "--color-gray-800"
-  | "--color-gray-900"
-  | "--color-gray-1000"
-  | "--color-blue-100"
-  | "--color-blue-500"
-  | "--color-blue-700"
-  | "--color-blue-900"
-  | "--color-red-500"
-  | "--color-red-600"
-  | "--color-red-800"
-  | "--color-amber-500"
-  | "--color-amber-700"
-  | "--color-green-500"
-  | "--color-green-600"
-  | "--color-teal-500"
-  | "--color-purple-500"
-  | "--color-pink-500"
-  | "--color-pink-700"
-  | "--color-grove-900"
-  | "--color-grove-700"
-  | "--color-grove-500"
-  | "--color-grove-300"
-  | "--color-grove-100"
-  | "--color-bud-900"
-  | "--color-bud-700"
-  | "--color-bud-500"
-  | "--color-bud-300"
-  | "--color-bud-100"
-  | "--color-spruce-900"
-  | "--color-spruce-700"
-  | "--color-spruce-500"
-  | "--color-spruce-300"
-  | "--color-spruce-100"
-  | "--color-beam-900"
-  | "--color-beam-700"
-  | "--color-beam-500"
-  | "--color-beam-100"
-  | "--color-flame-900"
-  | "--color-flame-700"
-  | "--color-flame-500"
-  | "--color-flame-100"
-  | "--color-dew-900"
-  | "--color-dew-700"
-  | "--color-dew-500"
-  | "--color-dew-100"
-  | "--color-ice"
-  | "--color-ink"
-  | "--color-navy"
-  | "--color-slate"
-  | "--color-steel"
-  | "--color-fog"
-  | "--color-clay-900"
-  | "--color-clay-700"
-  | "--color-clay-500"
-  | "--color-clay-100"
-  | "--color-warning"
-  | "--color-success"
-  | "--color-error"
-  | "--color-info"
-  | "--color-neutral";
+  `--color-${IntentColorName | CategoryColorName}${"" | "-solid" | "-muted"}`;
 
 export const typographyAlignments = ["start", "center", "end", "inherit"] as const;
 export type TypographyAlignment = (typeof typographyAlignments)[number];
@@ -291,7 +226,9 @@ function HeadingContent({ children, floatingBlob }: Pick<TitleProps, "children" 
           "pointer-events-none absolute top-[-0.01em] right-[-0.1em] z-0 h-4 w-4 rounded-full",
           blobOptions?.className,
         )}
-        style={{ backgroundColor: `var(${blobOptions?.colorToken ?? "--color-red-600"})` }}
+        style={{
+          backgroundColor: `var(${blobOptions?.colorToken ?? "--color-destructive-solid"})`,
+        }}
       />
     </span>
   );

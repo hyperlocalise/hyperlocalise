@@ -112,7 +112,7 @@ export function DictionariesTable({
 
       {isError ? (
         <div className="py-8">
-          <TypographyP className="text-flame-100" size="small" weight="medium">
+          <TypographyP className="text-destructive" size="small" weight="medium">
             <FormattedMessage {...dictionariesTableMessages.loadFailed} />
           </TypographyP>
           {error?.message ? (

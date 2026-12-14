@@ -282,7 +282,7 @@ function DefaultRenderFilesError({
 
   return (
     <>
-      <TypographyP className="text-flame-100" size="small" weight="medium">
+      <TypographyP className="text-destructive" size="small" weight="medium">
         <FormattedMessage {...messages.filesFailedToLoad} />
       </TypographyP>
       <TypographyP className="mt-1" size="small" tone="subtle">
@@ -1117,7 +1117,7 @@ export function ProjectFilesPageContentView({
                           {sourcePathForFile(file)}
                         </TypographyP>
                         {bilingual ? (
-                          <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-primary/10 px-1.5 py-0.5 text-xs text-primary">
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-primary-muted px-1.5 py-0.5 text-xs text-primary">
                             <ArrowsLeftRightIcon className="size-3" aria-hidden="true" />
                             {bilingual.summary.format === "xcstrings" ? (
                               <FormattedMessage
@@ -1268,7 +1268,7 @@ function BilingualUploadControl({
 
   if (option.locales.length === 0) {
     return (
-      <p className="mt-2 flex items-start gap-1.5 text-xs text-warning-foreground">
+      <p className="mt-2 flex items-start gap-1.5 text-xs text-warning">
         <WarningIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
         {skipped ? (
           <FormattedMessage

@@ -423,7 +423,7 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
         {ai.isLoading && !suggestion ? (
           <Spinner className="mt-0.5 size-3.5 shrink-0" />
         ) : (
-          <UnicornIcon className="mt-0.5 size-3.5 shrink-0 text-grove-900" aria-hidden />
+          <UnicornIcon className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
         )}
         {ai.error ? (
           <p className="line-clamp-1 text-destructive text-xs">{ai.error}</p>

@@ -111,7 +111,7 @@ export function ProjectSettingsNav({
                     <FormattedMessage {...itemMessages[item]} />
                   </span>
                   {dirtyItems.has(item) ? (
-                    <span className="size-1.5 shrink-0 rounded-full bg-primary">
+                    <span className="size-1.5 shrink-0 rounded-full bg-primary-solid">
                       <span className="sr-only">
                         <FormattedMessage {...messages.unsavedChanges} />
                       </span>

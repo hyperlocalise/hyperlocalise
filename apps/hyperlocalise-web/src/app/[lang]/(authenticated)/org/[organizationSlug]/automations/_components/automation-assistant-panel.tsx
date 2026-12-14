@@ -91,7 +91,7 @@ function toBlocks(parts: UIMessage["parts"]): Block[] {
 const FIELD_REFERENCE = /`?(\{\{[^{}]*\}\})`?/g;
 const WHOLE_REFERENCE = /^\{\{[^{}]*\}\}$/;
 const FIELD_PILL_CLASS =
-  "inline-flex h-5.5 items-center rounded-md border border-primary/25 bg-primary/10 px-1.5 align-baseline text-xs font-medium text-primary";
+  "inline-flex h-5.5 items-center rounded-md border border-primary-border bg-primary-muted px-1.5 align-baseline text-xs font-medium text-primary";
 
 const HTML_ENTITIES: Record<string, string> = {
   "&amp;": "&",
@@ -325,7 +325,7 @@ export function AutomationAssistantPanel({ className }: { className?: string }) 
                 <AutomationAssistantPageEdits
                   edits={readAutomationAssistantPageEdits(message.parts)}
                 />
-                <div className="max-w-[85%] rounded-2xl bg-primary px-4 py-2.5 text-sm leading-6 text-primary-foreground whitespace-pre-wrap">
+                <div className="max-w-[85%] rounded-2xl bg-primary-solid px-4 py-2.5 text-sm leading-6 text-primary-foreground whitespace-pre-wrap">
                   {message.text}
                 </div>
                 {assistant.failure?.messageId === message.id ? (

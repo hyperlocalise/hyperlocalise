@@ -431,7 +431,7 @@ export function LocalisationAuditRunningView({
         </TypographyP>
         <p className="mt-2 text-sm text-muted-foreground">{copy.expectedDuration}</p>
 
-        <div className="mt-10 rounded-2xl border border-border bg-background p-5 shadow-xs sm:p-8">
+        <div className="mt-10 rounded-2xl border border-border bg-background p-5 shadow-resting sm:p-8">
           <div className="flex items-baseline justify-between gap-3">
             <p className="text-sm font-medium">{copy.progressBarLabel}</p>
             <p className="text-sm text-muted-foreground tabular-nums">
@@ -501,7 +501,9 @@ function StatusCard({
           <span
             className={cn(
               "flex size-10 items-center justify-center rounded-full",
-              tone === "risk" ? "bg-red-100 text-red-900" : "bg-beam-100 text-beam-900",
+              tone === "risk"
+                ? "bg-destructive-muted text-destructive"
+                : "bg-warning-muted text-warning",
             )}
           >
             {icon}

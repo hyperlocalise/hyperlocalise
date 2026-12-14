@@ -243,7 +243,7 @@ function WorkflowIllustration() {
   return (
     <div
       aria-hidden
-      className="flex w-[78%] flex-col gap-3 rounded-xl border border-border/70 bg-background p-4 shadow-[0_18px_40px_rgba(0,35,89,0.1)] sm:p-5"
+      className="flex w-[78%] flex-col gap-3 rounded-xl border border-border/70 bg-background p-4 shadow-floating sm:p-5"
     >
       <div className="flex items-center justify-between text-xs font-semibold">
         <FormattedMessage {...m.trustWorkflowLabel} />
@@ -299,7 +299,7 @@ function AccessIllustration() {
   return (
     <div
       aria-hidden
-      className="flex w-[78%] flex-col gap-3 rounded-xl border border-border/70 bg-background p-4 shadow-[0_18px_40px_rgba(0,35,89,0.1)] sm:p-5"
+      className="flex w-[78%] flex-col gap-3 rounded-xl border border-border/70 bg-background p-4 shadow-floating sm:p-5"
     >
       <div className="flex items-center gap-2 text-xs font-semibold">
         <svg
@@ -406,7 +406,7 @@ function TrustAndControlSection() {
             body={m.trustAccessBody}
             visual={<AccessIllustration />}
             meshSrc={BLUSH_MESH_GRADIENT_SRC}
-            visualClassName="bg-blue-50"
+            visualClassName="bg-blue-100"
           />
         </div>
       </div>

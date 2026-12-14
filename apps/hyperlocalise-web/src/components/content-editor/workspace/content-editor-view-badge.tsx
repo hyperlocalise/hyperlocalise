@@ -18,9 +18,9 @@ import type { ContentEditorViewBadge as Badge } from "./views/content-editor-wor
 const MAX_SHOWN_COUNT = 99;
 
 const TONE_CLASS_NAMES: Record<Badge["tone"], string> = {
-  alert: "bg-destructive text-white",
-  warning: "bg-warning text-warning-foreground",
-  success: "bg-success text-success-foreground",
+  alert: "bg-destructive-solid text-white",
+  warning: "bg-warning-solid text-warning-foreground",
+  success: "bg-success-solid text-success-foreground",
   count: "bg-foreground text-background",
 };
 

@@ -259,7 +259,7 @@ export function ReplyComposerView({
         ) : null}
         <PromptInput
           onSubmit={({ text, files }) => sendReply(text, files)}
-          className="overflow-hidden rounded-xl border border-border bg-muted/30 text-foreground shadow-sm [&_[data-slot=input-group]]:h-auto [&_[data-slot=input-group]]:rounded-xl [&_[data-slot=input-group]]:border-0 [&_[data-slot=input-group]]:bg-transparent"
+          className="overflow-hidden rounded-xl border border-border bg-muted/30 text-foreground shadow-resting [&_[data-slot=input-group]]:h-auto [&_[data-slot=input-group]]:rounded-xl [&_[data-slot=input-group]]:border-0 [&_[data-slot=input-group]]:bg-transparent"
         >
           <PromptInputBody>
             {attachments.files.length > 0 && (
@@ -358,7 +358,7 @@ export function ReplyComposerView({
               <PromptInputSubmit
                 size="sm"
                 disabled={(!replyText.trim() && attachments.files.length === 0) || disabled}
-                className="shrink-0 rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
+                className="shrink-0 rounded-full bg-primary-solid text-primary-foreground hover:bg-primary-solid/90"
                 aria-label={sendReplyLabel}
                 tooltip={{
                   content: sendReplyLabel,

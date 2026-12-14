@@ -131,7 +131,7 @@ function QaFailureStatus({
       className={
         stopped
           ? "flex flex-col gap-4 rounded-lg border border-border bg-muted/30 p-4 sm:p-5"
-          : "flex flex-col gap-4 rounded-lg border border-destructive/30 bg-destructive/5 p-4 sm:p-5"
+          : "flex flex-col gap-4 rounded-lg border border-destructive-border bg-destructive-muted p-4 sm:p-5"
       }
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -301,7 +301,7 @@ function QaRunningStatus({
   const stopAction = onStop ? <StopScanButton onStop={onStop} isStopping={isStopping} /> : null;
   if (stalled && report.updatedAt) {
     return (
-      <Alert role="status" className="border-warning/40 bg-warning/10">
+      <Alert role="status" className="border-warning-border bg-warning-muted">
         <AlertTitle>{intl.formatMessage(m.stalledTitle)}</AlertTitle>
         <AlertDescription className="flex flex-wrap items-center justify-between gap-3 text-foreground">
           <span className="max-w-prose text-pretty">

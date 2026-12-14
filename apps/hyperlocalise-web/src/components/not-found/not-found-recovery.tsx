@@ -42,7 +42,7 @@ export function NotFoundRecovery({
 }: NotFoundRecoveryProps) {
   return (
     <main className="flex min-h-dvh w-full items-center justify-center bg-background px-4 py-12 text-foreground">
-      <Empty className="max-w-xl border border-border bg-card px-6 py-12 shadow-sm sm:px-12">
+      <Empty className="max-w-xl border border-border bg-card px-6 py-12 shadow-resting sm:px-12">
         <EmptyHeader className="max-w-md">
           <p
             aria-hidden="true"

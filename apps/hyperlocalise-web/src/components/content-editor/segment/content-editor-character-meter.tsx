@@ -47,16 +47,16 @@ export function characterMeterState(
 
 const STATE_TEXT_CLASS_NAME: Record<ContentEditorCharacterMeterState, string> = {
   none: "text-muted-foreground",
-  within: "text-grove-900",
-  near: "text-beam-900",
-  over: "text-flame-900",
+  within: "text-success",
+  near: "text-warning",
+  over: "text-destructive",
 };
 
 const STATE_FILL_CLASS_NAME: Record<ContentEditorCharacterMeterState, string> = {
   none: "bg-muted-foreground/30",
-  within: "bg-grove-700",
-  near: "bg-beam-700",
-  over: "bg-flame-700",
+  within: "bg-success-solid",
+  near: "bg-warning-solid",
+  over: "bg-destructive-solid",
 };
 
 const STATE_ICON = {
@@ -187,7 +187,7 @@ export function ContentEditorCharacterMeter({
           aria-hidden
           className={cn(
             "min-w-0 truncate tabular-nums",
-            state === "over" ? "font-medium text-flame-900" : "text-muted-foreground",
+            state === "over" ? "font-medium text-destructive" : "text-muted-foreground",
           )}
         >
           {countLabel}
@@ -215,7 +215,7 @@ export function ContentEditorCharacterMeter({
         <span
           className={cn(
             "tabular-nums",
-            state === "over" ? "font-medium text-flame-900" : "text-muted-foreground",
+            state === "over" ? "font-medium text-destructive" : "text-muted-foreground",
           )}
         >
           {countLabel}
@@ -241,7 +241,7 @@ export function ContentEditorCharacterMeter({
         <span
           className={cn(
             "tabular-nums",
-            state === "over" ? "font-medium text-flame-900" : "text-muted-foreground",
+            state === "over" ? "font-medium text-destructive" : "text-muted-foreground",
           )}
         >
           {countLabel}
