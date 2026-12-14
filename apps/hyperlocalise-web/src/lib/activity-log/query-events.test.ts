@@ -20,10 +20,7 @@ vi.mock("./activity-log-writer", () => ({
   enqueueActivityLogEvent: enqueueActivityLogEventMock,
 }));
 
-import {
-  enqueueQueryCreatedActivity,
-  enqueueQueryDeletedActivity,
-} from "./query-events";
+import { enqueueQueryCreatedActivity, enqueueQueryDeletedActivity } from "./query-events";
 
 const userActor = {
   actorCredentialId: null,
