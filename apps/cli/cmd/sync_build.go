@@ -100,7 +100,7 @@ func newSyncBuildCmd() *cobra.Command {
 			if strings.TrimSpace(o.zipPath) == "" {
 				return fmt.Errorf("--zip must not be empty")
 			}
-			rt, err := newHyperlocaliseSyncRuntime(o.configPath)
+			rt, err := newHyperlocaliseSyncRuntime(o.configPath, false)
 			if err != nil {
 				return fmt.Errorf("initialize sync runtime: %w", err)
 			}

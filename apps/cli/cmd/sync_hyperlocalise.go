@@ -43,7 +43,8 @@ type hyperlocaliseSyncRuntime struct {
 	apiKey     string
 	client     *hyperlocaliseAPIClient
 	// fetchProjectLocaleMapping loads the project's localeCodeMapping from the public API
-	// before planning target paths. Runtimes built from config set it.
+	// before planning target paths. Runtimes built from config set it, except for a dry run,
+	// which plans with locales.mapping alone.
 	fetchProjectLocaleMapping bool
 	// mergedLocaleMapping caches the project mapping merged with locales.mapping.
 	mergedLocaleMapping map[string]string
@@ -161,7 +162,9 @@ type hyperlocaliseUploadFileResponse struct {
 	} `json:"file"`
 }
 
-func newHyperlocaliseSyncRuntime(configPath string) (*hyperlocaliseSyncRuntime, error) {
+// newHyperlocaliseSyncRuntime reads the sync settings from the config. A dry run is offline, so it
+// needs no API key.
+func newHyperlocaliseSyncRuntime(configPath string, dryRun bool) (*hyperlocaliseSyncRuntime, error) {
 	cfg, err := config.LoadForCLI(configPath)
 	if err != nil {
 		return nil, err
@@ -180,7 +183,7 @@ func newHyperlocaliseSyncRuntime(configPath string) (*hyperlocaliseSyncRuntime, 
 
 	apiKeyEnv := strings.TrimSpace(cfg.Hyperlocalise.APIKeyEnv)
 	apiKey := strings.TrimSpace(os.Getenv(apiKeyEnv))
-	if apiKey == "" {
+	if apiKey == "" && !dryRun {
 		return nil, fmt.Errorf("hyperlocalise api key is required: set %s", apiKeyEnv)
 	}
 
@@ -211,7 +214,7 @@ func newHyperlocaliseSyncRuntime(configPath string) (*hyperlocaliseSyncRuntime, 
 		projectID:                 projectID,
 		apiBaseURL:                apiBaseURL,
 		apiKey:                    apiKey,
-		fetchProjectLocaleMapping: true,
+		fetchProjectLocaleMapping: !dryRun,
 		client: &hyperlocaliseAPIClient{
 			baseURL:       apiBaseURL,
 			uploadBaseURL: uploadBaseURL,
