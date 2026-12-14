@@ -355,12 +355,19 @@ export class ContentEditorQueueHydrator {
       ...next.segmentFormatChecks,
     };
 
+    // Snapshots rarely carry checks: QA runs on the client per row. A later page must not
+    // wipe the results already shown for earlier rows, so keep them unless the server sent
+    // checks for a clean row. Dirty rows and failed saves always keep their local checks.
     for (const segmentId of queue.segmentMeta.keys()) {
       const currentChecks = currentShell.segmentFormatChecks?.[segmentId];
-      if (
-        currentChecks &&
-        (segments.drafts.get(segmentId)?.isDirty || hasSaveFailureCheck(currentChecks))
-      ) {
+      if (!currentChecks) {
+        continue;
+      }
+      const keepLocal =
+        segments.drafts.get(segmentId)?.isDirty ||
+        hasSaveFailureCheck(currentChecks) ||
+        !Object.hasOwn(segmentFormatChecks, segmentId);
+      if (keepLocal) {
         segmentFormatChecks[segmentId] = currentChecks;
       }
     }

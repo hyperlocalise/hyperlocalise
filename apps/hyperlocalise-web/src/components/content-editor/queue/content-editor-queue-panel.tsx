@@ -71,7 +71,7 @@ export function ContentEditorQueuePanel({
   isQueueLoading?: boolean;
   pagination?: ContentEditorQueuePagination | null;
   hasMoreQueue?: boolean;
-  onLoadMoreQueue?: () => void;
+  onLoadMoreQueue?: () => boolean | void;
   ingestState?: SourceFileIngestState | null;
   ingestError?: string | null;
   density?: ContentEditorDensity;

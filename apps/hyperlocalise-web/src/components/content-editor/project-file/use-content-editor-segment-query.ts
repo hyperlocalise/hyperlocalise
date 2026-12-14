@@ -398,21 +398,33 @@ export function useContentEditorSegmentQuery(input: {
 
   const pagination: ContentEditorFilePagination | null = contentEditorFile?.pagination ?? null;
 
-  const loadNextPage = useCallback(() => {
-    if (!contentEditorQuery.hasNextPage || contentEditorQuery.isFetching || isSearchPending) {
-      return;
+  // Paging waits only for another page fetch. A background refetch (ingest polling,
+  // invalidation, focus) re-reads every loaded page one after another, so waiting on
+  // `isFetching` left the reader stuck at the end of the window. fetchNextPage and
+  // fetchPreviousPage cancel that refetch instead (cancelRefetch defaults to true).
+  const isFetchingPage =
+    contentEditorQuery.isFetchingNextPage || contentEditorQuery.isFetchingPreviousPage;
+
+  /** Returns whether a fetch started, so callers can retry a request that was skipped. */
+  const loadNextPage = useCallback((): boolean => {
+    if (!contentEditorQuery.hasNextPage || isFetchingPage || isSearchPending) {
+      return false;
     }
 
     fetchDirection.current = "next";
-    void contentEditorQuery.fetchNextPage();
-  }, [contentEditorQuery, isSearchPending]);
+    void contentEditorQuery.fetchNextPage({ cancelRefetch: true });
+    return true;
+  }, [contentEditorQuery, isFetchingPage, isSearchPending]);
 
-  const loadPreviousPage = useCallback(() => {
-    if (!contentEditorQuery.hasPreviousPage || contentEditorQuery.isFetching || isSearchPending)
-      return;
+  /** Returns whether a fetch started, so callers can retry a request that was skipped. */
+  const loadPreviousPage = useCallback((): boolean => {
+    if (!contentEditorQuery.hasPreviousPage || isFetchingPage || isSearchPending) {
+      return false;
+    }
     fetchDirection.current = "previous";
-    void contentEditorQuery.fetchPreviousPage();
-  }, [contentEditorQuery, isSearchPending]);
+    void contentEditorQuery.fetchPreviousPage({ cancelRefetch: true });
+    return true;
+  }, [contentEditorQuery, isFetchingPage, isSearchPending]);
 
   const invalidateQueue = useCallback(async () => {
     await queryClient.invalidateQueries({ queryKey: baseQueryKey });
@@ -494,8 +506,7 @@ export function useContentEditorSegmentQuery(input: {
     loadNextPage,
     loadPreviousPage,
     hasPreviousPage: contentEditorQuery.hasPreviousPage,
-    isFetchingPage:
-      contentEditorQuery.isFetchingNextPage || contentEditorQuery.isFetchingPreviousPage,
+    isFetchingPage,
     invalidateQueue,
     invalidateQueueAfterSave,
     queryKey,

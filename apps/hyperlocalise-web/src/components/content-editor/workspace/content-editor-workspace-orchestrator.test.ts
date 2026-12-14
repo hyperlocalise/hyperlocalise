@@ -391,6 +391,40 @@ describe("ContentEditorWorkspaceOrchestrator hydration", () => {
     expect(store.getSegmentView("seg-02")?.targetText).toBe("Unsaved second");
   });
 
+  it("keeps on-demand QA checks for earlier rows when the next page arrives", () => {
+    const pageOne = createContentEditorWorkspaceState({
+      selectedSegmentId: "seg-01",
+      queueSegments: [
+        { id: "seg-01", index: 1, key: "first", sourceText: "First" },
+        { id: "seg-02", index: 2, key: "second", sourceText: "Second" },
+      ],
+      segmentFormatChecks: {},
+    });
+    const store = createCatWorkspace(pageOne);
+    const qaCheck = {
+      id: "qa-placeholder",
+      label: "Placeholders",
+      status: "pass" as const,
+      message: "Placeholders match.",
+    };
+    store.setFormatChecks("seg-02", [qaCheck], false);
+
+    store.hydrateFromServerSnapshot(
+      createContentEditorWorkspaceState({
+        selectedSegmentId: "seg-01",
+        queueSegments: [
+          { id: "seg-01", index: 1, key: "first", sourceText: "First" },
+          { id: "seg-02", index: 2, key: "second", sourceText: "Second" },
+          { id: "seg-03", index: 3, key: "third", sourceText: "Third" },
+        ],
+        segmentFormatChecks: {},
+      }),
+    );
+
+    expect(store.segmentFormatChecks["seg-02"]).toEqual([qaCheck]);
+    expect(store.segmentFormatChecks["seg-03"]).toBeUndefined();
+  });
+
   it("uses the new selected segment checks when a refresh removes the previous selection", () => {
     const store = createCatWorkspace(
       createContentEditorWorkspaceState({

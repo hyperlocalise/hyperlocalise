@@ -12,7 +12,7 @@
  */
 // @vitest-environment happy-dom
 import { QueryClient } from "@tanstack/react-query";
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import type {
@@ -22,6 +22,12 @@ import type {
 import { ContentEditorTestProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 
 import { useContentEditorSegmentQuery } from "./use-content-editor-segment-query";
+
+const fetchQueuePage = vi.hoisted(() => vi.fn());
+vi.mock("./project-file-content-editor-api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./project-file-content-editor-api")>()),
+  fetchProjectFileContentEditorQueuePage: fetchQueuePage,
+}));
 
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
@@ -165,5 +171,45 @@ describe("useContentEditorSegmentQuery queue refresh after a save", () => {
     expect(invalidate).toHaveBeenCalledWith(
       expect.objectContaining({ queryKey: result.current.baseQueryKey, refetchType: "active" }),
     );
+  });
+});
+
+describe("useContentEditorSegmentQuery paging", () => {
+  const PAGE_SIZE = 2;
+  function queuePage(offset: number) {
+    return {
+      segments: Array.from({ length: PAGE_SIZE }, (_, index) => ({
+        externalStringId: `s-${offset + index}`,
+      })),
+      pagination: {
+        offset,
+        limit: PAGE_SIZE,
+        returnedCount: PAGE_SIZE,
+        totalCount: 100,
+        hasMore: true,
+      },
+    };
+  }
+
+  it("loads the next page while a background refetch re-reads loaded pages", async () => {
+    fetchQueuePage.mockImplementation(async ({ offset }: { offset: number }) => queuePage(offset));
+    const { result } = renderQuery({ ...baseInput, enabled: true });
+    await waitFor(() => expect(result.current.contentEditorFile?.segments).toHaveLength(2));
+
+    // The background refetch never finishes on its own.
+    fetchQueuePage.mockImplementationOnce(() => new Promise(() => {}));
+    act(() => {
+      void result.current.invalidateQueue();
+    });
+    await waitFor(() => expect(result.current.contentEditorQuery.isFetching).toBe(true));
+    fetchQueuePage.mockImplementation(async ({ offset }: { offset: number }) => queuePage(offset));
+
+    let started = false;
+    act(() => {
+      started = result.current.loadNextPage();
+    });
+    expect(started).toBe(true);
+    await waitFor(() => expect(result.current.contentEditorFile?.segments).toHaveLength(4));
+    expect(fetchQueuePage).toHaveBeenLastCalledWith(expect.objectContaining({ offset: 2 }));
   });
 });
