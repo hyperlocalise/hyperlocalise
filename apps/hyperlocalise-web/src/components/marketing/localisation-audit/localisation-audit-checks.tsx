@@ -16,6 +16,7 @@ import { CaretDownIcon, CheckIcon, SparkleIcon, WarningIcon, XIcon } from "@phos
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { TypographyP } from "@/components/ui/typography";
@@ -107,14 +108,15 @@ function FindingEvidence({
         {clipped ? `${evidence.slice(0, EVIDENCE_PREVIEW_CHARS).trimEnd()}…` : evidence}
       </p>
       {evidence.length > EVIDENCE_PREVIEW_CHARS ? (
-        <button
+        <Button
           type="button"
-          className="mt-1.5 text-sm font-medium underline-offset-4 hover:underline"
+          variant="link"
+          className="mt-1.5 text-foreground"
           aria-expanded={expanded}
           onClick={() => setExpanded((value) => !value)}
         >
           {expanded ? copy.evidenceShowLess : copy.evidenceShowMore}
-        </button>
+        </Button>
       ) : null}
     </>
   );
@@ -460,23 +462,20 @@ export function LocalisationAuditChecks({
               ? criteria.length
               : criteria.filter((criterion) => criterion.dimension === value).length;
           return (
-            <button
+            <Button
               key={value}
               type="button"
+              variant="pill"
+              size="sm"
               aria-pressed={active}
               onClick={() => setFilter(value)}
-              className={cn(
-                "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-colors",
-                active
-                  ? "border-foreground bg-foreground text-background"
-                  : "border-border text-muted-foreground hover:text-foreground",
-              )}
+              className="gap-1.5 font-normal aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background"
             >
               {value === "all" ? copy.checksFilterAll : labels[value]}
               <span className={cn("tabular-nums", active ? "opacity-70" : "opacity-60")}>
                 {count}
               </span>
-            </button>
+            </Button>
           );
         })}
       </div>

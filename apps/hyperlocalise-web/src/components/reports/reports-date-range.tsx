@@ -21,10 +21,8 @@ import { Calendar } from "@/components/ui/calendar";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { cn } from "@/lib/primitives/cn";
 import { REPORT_PRESET_DAYS } from "@/lib/reporting/report-period";
 
-import { REPORT_PILL } from "./report-pill";
 import { reportsPageMessages as messages } from "./reports-page.messages";
 import { reportDates, type ReportSettings } from "./reports-queries";
 import type { ReportsPreset, ReportsUrlState } from "./reports-url-state";
@@ -118,10 +116,11 @@ export function ReportsDateRange({
         <PopoverTrigger
           render={
             // Named by the label and the range it shows.
-            <button
-              type="button"
+            <Button
+              variant="pill"
+              size="compact"
               aria-labelledby={`${labelId} ${valueId}`}
-              className={cn(REPORT_PILL, "max-w-full min-w-0 shrink")}
+              className="max-w-full min-w-0 shrink gap-1.5 text-sm [&_svg]:size-3.5"
             />
           }
         >

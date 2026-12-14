@@ -66,6 +66,7 @@ import { DotGrid } from "@/components/marketing/use-case/use-case-backdrops";
 import { UseCaseMockVisualView } from "@/components/marketing/use-case/use-case-mock-kit";
 import { DEFAULT_APP_LOCALE, normalizeAppLocale } from "@/lib/app-i18n/locales";
 import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
 
 import type { AlternativeEntry } from "./alternative-content";
@@ -574,18 +575,19 @@ export function AlternativeMigrationSection({
           body={<FormattedMessage {...story.migration.body} />}
         />
         {reduceMotion ? null : (
-          <button
-            type="button"
+          <Button
+            variant="pill"
+            size="icon-lg"
             onClick={() => setPlaying((value) => !value)}
             aria-label={intl.formatMessage(playing ? shared.migrationPause : shared.migrationPlay)}
-            className="flex size-10 shrink-0 items-center justify-center self-start rounded-full border border-border bg-background text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:self-end"
+            className="self-start text-foreground lg:self-end"
           >
             {playing ? (
               <PauseIcon aria-hidden weight="fill" className="size-4" />
             ) : (
               <PlayIcon aria-hidden weight="fill" className="size-4" />
             )}
-          </button>
+          </Button>
         )}
       </div>
 

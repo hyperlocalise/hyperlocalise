@@ -599,17 +599,19 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
               >
                 <span className="max-w-64 truncate">{entry.word}</span>
                 {canWriteDictionaries ? (
-                  <button
+                  <Button
                     type="button"
+                    variant="quiet"
+                    size="icon-xs"
                     aria-label={intl.formatMessage(dictionaryDetailMessages.deleteWord, {
                       word: entry.word,
                     })}
                     disabled={deleteWord.isPending}
                     onClick={() => deleteWord.mutate(entry.id)}
-                    className="inline-flex size-5 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    className="size-5 rounded"
                   >
                     <XIcon className="size-3" weight="bold" />
-                  </button>
+                  </Button>
                 ) : null}
               </li>
             ))}

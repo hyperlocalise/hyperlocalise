@@ -113,14 +113,15 @@ export function LocalisationAuditForm({
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         {showFocus ? null : (
-          <button
+          <Button
             type="button"
+            variant="link"
             onClick={() => setShowFocus(true)}
-            className="inline-flex items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            className="gap-1 font-normal text-muted-foreground hover:text-foreground"
           >
             <PlusIcon className="size-3.5" aria-hidden />
             {copy.focusToggle}
-          </button>
+          </Button>
         )}
         <p className="text-xs text-muted-foreground">
           {copy.onePerDomain({ limit: LOCALISATION_AUDIT_DAILY_RUN_LIMIT })}

@@ -22,6 +22,7 @@ import {
 import { PlusIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
+import { Button } from "@/components/ui/button";
 import type { VisualWorkflowCanvasEdge } from "@/lib/visual-workflows/schema/types";
 
 import { useVisualWorkflowCanvasActions } from "./visual-workflow-canvas-actions";
@@ -60,10 +61,12 @@ export function VisualWorkflowInsertEdge({
       <BaseEdge id={id} path={edgePath} markerEnd={markerEnd} style={style} />
       {canInsert ? (
         <EdgeLabelRenderer>
-          <button
+          <Button
             type="button"
+            variant="pill"
+            size="icon-xs"
             data-visual-workflow-insert-edge={id}
-            className="nodrag nopan pointer-events-auto absolute flex size-5 items-center justify-center rounded-full border border-border bg-background text-foreground shadow-resting hover:bg-muted"
+            className="nodrag nopan pointer-events-auto absolute size-5 text-foreground shadow-resting"
             style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }}
             aria-label={intl.formatMessage(messages.insertOnWire)}
             onClick={(event) => {
@@ -79,7 +82,7 @@ export function VisualWorkflowInsertEdge({
             }}
           >
             <PlusIcon className="size-3" />
-          </button>
+          </Button>
         </EdgeLabelRenderer>
       ) : null}
       {isStored && selected ? (

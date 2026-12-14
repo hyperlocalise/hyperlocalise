@@ -134,11 +134,6 @@ export function QaSegmentedControl({
 
 export type QaFindingFilterKey = "projectId" | "locale" | "checkType" | "severity" | "status";
 
-const QA_PILL =
-  "inline-flex h-7 items-center gap-1.5 rounded-full border px-3 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50";
-const QA_PILL_OFF = "border-border text-muted-foreground hover:text-foreground";
-const QA_PILL_ON = "border-transparent bg-muted text-foreground";
-
 /**
  * Linear-style findings header: review status as pills on the left, every other filter in one
  * menu on the right, and the filters in use as removable chips below.
@@ -236,18 +231,20 @@ export function QaFindingFilterBar({
           {statusOptions.map((option) => {
             const on = option.value === values.status;
             return (
-              <button
+              <Button
                 key={option.value}
-                type="button"
+                variant="pill"
+                size="compact"
                 role="radio"
                 aria-checked={on}
+                data-pressed={on || undefined}
                 onClick={() => {
                   if (!on) onChange("status", option.value);
                 }}
-                className={cn(QA_PILL, on ? QA_PILL_ON : QA_PILL_OFF)}
+                className="gap-1.5 text-sm"
               >
                 {option.label}
-              </button>
+              </Button>
             );
           })}
         </div>
@@ -260,14 +257,12 @@ export function QaFindingFilterBar({
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
-                <button
-                  type="button"
+                <Button
+                  variant="pill"
+                  size="icon-compact"
                   aria-label={filterLabel}
                   title={filterLabel}
-                  className={cn(
-                    "relative inline-flex size-7 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 aria-expanded:bg-muted aria-expanded:text-foreground",
-                    chips.length > 0 && "text-foreground",
-                  )}
+                  className={cn(chips.length > 0 && "text-foreground")}
                 />
               }
             >
@@ -310,23 +305,24 @@ export function QaFindingFilterBar({
             >
               {chip.label}
               <span className="truncate text-foreground">{chip.value}</span>
-              <button
-                type="button"
+              <Button
+                variant="quiet"
+                size="icon-xs"
                 aria-label={intl.formatMessage(m.removeFilter, chip)}
                 onClick={() => onChange(chip.key, QA_FILTER_ALL)}
-                className="inline-flex size-5 shrink-0 items-center justify-center rounded hover:bg-background/60 hover:text-foreground"
+                className="size-5 rounded hover:bg-background/60"
               >
                 <XIcon aria-hidden className="size-3" />
-              </button>
+              </Button>
             </span>
           ))}
-          <button
-            type="button"
+          <Button
+            variant="link"
             onClick={onClear}
-            className="ms-auto text-xs text-muted-foreground hover:text-foreground"
+            className="ms-auto text-xs font-normal text-muted-foreground hover:text-foreground hover:no-underline"
           >
             {intl.formatMessage(m.clearAll)}
-          </button>
+          </Button>
         </div>
       ) : null}
     </div>

@@ -385,19 +385,15 @@ function SearchSnippetSection() {
           </p>
           <div className="mt-6 flex flex-wrap gap-2">
             {previewLanguages.map((item) => (
-              <button
+              <Button
                 key={item.id}
-                type="button"
+                variant={market === item.id ? "default" : "secondary"}
+                size="xs"
                 onClick={() => setMarket(item.id)}
-                className={cn(
-                  "rounded-full px-3 py-1 text-xs",
-                  market === item.id
-                    ? "bg-primary-solid text-primary-foreground"
-                    : "bg-muted text-muted-foreground",
-                )}
+                className={cn("rounded-full px-3", market !== item.id && "text-muted-foreground")}
               >
                 <FormattedMessage {...messages[item.name]} />
-              </button>
+              </Button>
             ))}
           </div>
         </div>

@@ -55,6 +55,7 @@ import { StyleGuidePanel } from "@/components/marketing/product/guideline-mock-u
 import { HyperlabExperimentsPanel } from "@/components/marketing/product/hyperlab-mock-ui";
 import type { PostSummary } from "@/lib/blog/blog-post";
 import { IRIS_LAUNCH_YOUTUBE_ID } from "@/lib/iris/iris-launch-film";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
 
 import { DotGrid, getUseCaseMesh } from "./use-case-backdrops";
@@ -341,18 +342,20 @@ export function UseCaseGuideSection({
           body={<FormattedMessage {...story.guide.body} />}
         />
         {reduceMotion ? null : (
-          <button
+          <Button
             type="button"
+            variant="pill"
+            size="icon-lg"
             onClick={() => setPlaying((value) => !value)}
             aria-label={intl.formatMessage(playing ? shared.guidePause : shared.guidePlay)}
-            className="flex size-10 shrink-0 items-center justify-center self-start rounded-full border border-border bg-background text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:self-end"
+            className="self-start text-foreground lg:self-end"
           >
             {playing ? (
               <PauseIcon aria-hidden weight="fill" className="size-4" />
             ) : (
               <PlayIcon aria-hidden weight="fill" className="size-4" />
             )}
-          </button>
+          </Button>
         )}
       </div>
 

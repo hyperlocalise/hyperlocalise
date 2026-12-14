@@ -15,6 +15,7 @@
 import { PlusIcon, XIcon } from "@phosphor-icons/react";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
+import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import {
   DropdownMenu,
@@ -83,15 +84,16 @@ export function ProjectChips({
             project.name
           )}
           {canManage ? (
-            <button
-              type="button"
+            <Button
+              variant="quiet"
+              size="icon-xs"
               aria-label={labels.remove(project.name)}
               disabled={removing}
               onClick={() => onRemove(project.id)}
-              className="inline-flex size-5 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className="size-5 rounded-full"
             >
-              <XIcon className="size-3" weight="bold" />
-            </button>
+              <XIcon weight="bold" />
+            </Button>
           ) : (
             <span className="pe-1.5" />
           )}

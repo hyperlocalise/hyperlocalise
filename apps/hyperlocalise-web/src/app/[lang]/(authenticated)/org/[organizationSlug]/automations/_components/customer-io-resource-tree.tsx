@@ -26,6 +26,7 @@ import {
   RocketIcon,
 } from "@phosphor-icons/react";
 
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
@@ -367,9 +368,9 @@ function CustomerIoTreeGroup({
   return (
     <div>
       <div className="flex items-center gap-2 py-1">
-        <button
-          type="button"
-          className="inline-flex size-6 shrink-0 items-center justify-center rounded hover:bg-muted"
+        <Button
+          variant="ghost"
+          size="icon-xs"
           onClick={() => setExpandedGroups((open) => !open)}
           aria-expanded={expandedGroups}
           aria-label={`${expandedGroups ? "Collapse" : "Expand"} ${group.label}`}
@@ -377,7 +378,7 @@ function CustomerIoTreeGroup({
           <CaretRightIcon
             className={cn("size-4 transition-transform", expandedGroups && "rotate-90")}
           />
-        </button>
+        </Button>
         <GroupIcon className={TREE_ICON_CLASS} weight="fill" />
         <span className="min-w-0 truncate text-sm font-medium">{group.label}</span>
         {libraryQuery.data ? (
@@ -405,9 +406,9 @@ function CustomerIoTreeGroup({
               return (
                 <div key={resource.id}>
                   <div className="flex items-center gap-2 py-1">
-                    <button
-                      type="button"
-                      className="inline-flex size-6 shrink-0 items-center justify-center rounded hover:bg-muted"
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
                       onClick={() =>
                         setExpandedResources((keys) => {
                           const next = new Set(keys);
@@ -425,7 +426,7 @@ function CustomerIoTreeGroup({
                       <CaretRightIcon
                         className={cn("size-4 transition-transform", expanded && "rotate-90")}
                       />
-                    </button>
+                    </Button>
                     <Checkbox
                       checked={checked}
                       disabled={disabled || !connected}

@@ -400,20 +400,23 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
               className="inline-flex flex-wrap items-center gap-0.5 rounded-lg border border-border/60 bg-muted/60 p-0.5"
             >
               {viewModes.map(({ mode, label, disabled }) => (
-                <button
+                <Button
                   key={mode}
                   type="button"
+                  variant="quiet"
+                  size="xs"
                   role="radio"
                   aria-checked={viewMode === mode}
                   disabled={disabled}
                   onClick={() => changeView(mode)}
                   className={cn(
-                    "h-6 rounded-md px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50",
-                    viewMode === mode && "bg-background text-foreground shadow-resting",
+                    "rounded-md",
+                    viewMode === mode &&
+                      "bg-background text-foreground shadow-resting hover:bg-background",
                   )}
                 >
                   {label}
-                </button>
+                </Button>
               ))}
             </div>
             <Button

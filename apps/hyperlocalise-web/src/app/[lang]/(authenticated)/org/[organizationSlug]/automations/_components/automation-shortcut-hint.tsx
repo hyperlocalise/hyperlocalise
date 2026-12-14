@@ -15,6 +15,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 
+import { Button } from "@/components/ui/button";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useIsMac } from "@/hooks/use-is-mac";
@@ -103,13 +104,13 @@ export function AutomationShortcutAffordance({ onOpen }: { onOpen: () => void })
     <Tooltip>
       <TooltipTrigger
         render={
-          <button
-            type="button"
-            className="hidden text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline sm:inline"
+          <Button
+            variant="link"
+            className="hidden text-xs font-normal text-muted-foreground hover:text-foreground sm:inline-flex"
             onClick={onOpen}
           >
             {intl.formatMessage(messages.holdToReveal, { key })}
-          </button>
+          </Button>
         }
       />
       <TooltipContent side="bottom">

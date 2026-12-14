@@ -381,13 +381,14 @@ export function TranslationMemoriesPageView({
             {...translationMemoriesPageViewMessages.noFilterMatches}
             values={{
               clear: (chunks) => (
-                <button
+                <Button
                   type="button"
+                  variant="link"
                   onClick={onClearFilters}
                   className="text-subtle-foreground underline hover:text-foreground"
                 >
                   {chunks}
-                </button>
+                </Button>
               ),
             }}
           />

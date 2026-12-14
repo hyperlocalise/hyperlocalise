@@ -26,6 +26,7 @@ import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import { useIntl } from "react-intl";
 
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
 
 import type {
@@ -64,8 +65,10 @@ function MarkdownToolbarButton({
   onClick: () => void;
 }) {
   return (
-    <button
+    <Button
       type="button"
+      variant="quiet"
+      size="compact"
       title={title}
       aria-label={title}
       aria-pressed={pressed}
@@ -75,16 +78,10 @@ function MarkdownToolbarButton({
         event.preventDefault();
       }}
       onClick={onClick}
-      className={cn(
-        "inline-flex h-7 min-w-7 items-center justify-center rounded border border-transparent px-2 text-xs font-medium text-subtle-foreground transition-colors",
-        "hover:border-border hover:bg-muted hover:text-foreground",
-        "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none",
-        "disabled:pointer-events-none disabled:opacity-40",
-        pressed && "border-border bg-skeleton text-foreground",
-      )}
+      className="min-w-7 px-2"
     >
       {label}
-    </button>
+    </Button>
   );
 }
 

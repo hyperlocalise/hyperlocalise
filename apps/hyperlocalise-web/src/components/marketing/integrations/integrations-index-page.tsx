@@ -27,6 +27,7 @@ import { IntegrationCard } from "@/components/marketing/integrations/integration
 import { IntegrationCtaSection } from "@/components/marketing/integrations/integration-cta-section";
 import { MarketingFooter } from "@/components/marketing/marketing-footer";
 import { footerColumns } from "@/components/marketing/marketing-page-content";
+import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
@@ -34,7 +35,6 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
 import { TypographyH1, TypographyMuted, TypographyP } from "@/components/ui/typography";
-import { cn } from "@/lib/primitives/cn";
 
 type IntegrationsIndexPageProps = {
   integrations: MarketingIntegration[];
@@ -53,6 +53,10 @@ function groupIntegrationsIntoTriples(
 
   return rows;
 }
+
+/** Category filter pill; the chosen category is filled with the foreground colour. */
+const INTEGRATION_FILTER_PILL_CLASS =
+  "aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background aria-pressed:hover:bg-foreground/90";
 
 export function IntegrationsIndexPage({
   integrations,
@@ -102,32 +106,26 @@ export function IntegrationsIndexPage({
               </div>
 
               <div className="flex flex-wrap gap-2">
-                <button
-                  className={cn(
-                    "rounded-full border px-3 py-1.5 text-sm transition-colors",
-                    activeCategory === "all"
-                      ? "border-foreground bg-foreground text-background"
-                      : "border-border text-muted-foreground hover:text-foreground",
-                  )}
+                <Button
+                  variant="pill"
+                  size="sm"
+                  aria-pressed={activeCategory === "all"}
+                  className={INTEGRATION_FILTER_PILL_CLASS}
                   onClick={() => setActiveCategory("all")}
-                  type="button"
                 >
                   {copy.filterAll}
-                </button>
+                </Button>
                 {categoryLabels.map((category) => (
-                  <button
+                  <Button
                     key={category.id}
-                    className={cn(
-                      "rounded-full border px-3 py-1.5 text-sm transition-colors",
-                      activeCategory === category.id
-                        ? "border-foreground bg-foreground text-background"
-                        : "border-border text-muted-foreground hover:text-foreground",
-                    )}
+                    variant="pill"
+                    size="sm"
+                    aria-pressed={activeCategory === category.id}
+                    className={INTEGRATION_FILTER_PILL_CLASS}
                     onClick={() => setActiveCategory(category.id)}
-                    type="button"
                   >
                     {category.label}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </Rows>

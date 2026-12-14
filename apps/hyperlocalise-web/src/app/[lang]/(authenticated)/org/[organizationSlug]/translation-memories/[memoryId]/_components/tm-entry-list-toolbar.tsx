@@ -427,9 +427,10 @@ export function TmEntryListToolbar({
             return (
               <Badge key={chip.key} variant="secondary" className="gap-1 rounded-full pe-1">
                 <span>{label}</span>
-                <button
-                  type="button"
-                  className="rounded-full p-0.5 hover:bg-muted"
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  className="size-4.5 rounded-full"
                   aria-label={intl.formatMessage(messages.removeChipAriaLabel, { label })}
                   onClick={() => {
                     if (chip.key === "search") {
@@ -441,7 +442,7 @@ export function TmEntryListToolbar({
                   }}
                 >
                   <XIcon className="size-3.5" />
-                </button>
+                </Button>
               </Badge>
             );
           })}

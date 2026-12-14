@@ -540,13 +540,13 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
             {...projectsPageContentMessages.noSearchResults}
             values={{
               clear: (chunks) => (
-                <button
-                  type="button"
+                <Button
+                  variant="link"
                   onClick={() => pageStore.setSearchQuery("")}
                   className="text-subtle-foreground underline hover:text-foreground"
                 >
                   {chunks}
-                </button>
+                </Button>
               ),
             }}
           />

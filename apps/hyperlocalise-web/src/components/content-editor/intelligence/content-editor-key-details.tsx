@@ -239,15 +239,16 @@ function KeyTags({
               <span className="min-w-0 truncate">{tag}</span>
             )}
             {editing ? (
-              <button
-                type="button"
-                className="-mr-1 inline-flex size-4 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
+              <Button
+                variant="quiet"
+                size="icon-xs"
+                className="-mr-1 size-4 rounded-sm"
                 aria-label={intl.formatMessage(messages.removeTag, { tag })}
                 disabled={isSaving}
                 onClick={() => void change([], [tag])}
               >
-                <XIcon className="size-3" />
-              </button>
+                <XIcon />
+              </Button>
             ) : null}
           </span>
         ))}
@@ -290,15 +291,16 @@ function KeyTags({
             />
           </form>
         ) : editing ? (
-          <button
-            type="button"
-            className="inline-flex h-6 items-center gap-1 rounded-md border border-dashed border-border px-2 text-xs text-muted-foreground hover:border-foreground/30 hover:text-foreground disabled:opacity-50"
+          <Button
+            variant="outline"
+            size="xs"
+            className="rounded-md border-dashed bg-transparent px-2 text-muted-foreground hover:border-foreground/30 hover:bg-transparent"
             disabled={isSaving}
             onClick={startAdding}
           >
-            <PlusIcon className="size-3" />
+            <PlusIcon />
             <FormattedMessage {...messages.addTag} />
-          </button>
+          </Button>
         ) : null}
         {isPending ? <Spinner className="size-3 text-muted-foreground" /> : null}
       </div>
@@ -435,15 +437,16 @@ function DesignLink({
       return null;
     }
     return (
-      <button
-        type="button"
-        className="inline-flex h-6 items-center gap-1 rounded-md border border-dashed border-border px-2 text-xs text-muted-foreground hover:border-foreground/30 hover:text-foreground disabled:opacity-50"
+      <Button
+        variant="outline"
+        size="xs"
+        className="rounded-md border-dashed bg-transparent px-2 text-muted-foreground hover:border-foreground/30 hover:bg-transparent"
         disabled={isSaving}
         onClick={startEditing}
       >
-        <PlusIcon className="size-3" />
+        <PlusIcon />
         <FormattedMessage {...messages.addDesignUrl} />
-      </button>
+      </Button>
     );
   }
 

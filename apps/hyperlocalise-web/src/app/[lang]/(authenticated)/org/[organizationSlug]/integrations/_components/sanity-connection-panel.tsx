@@ -481,19 +481,25 @@ export function SanityConnectionPanel({
                         onChange={(event) => setApiToken(event.target.value)}
                         className="pe-9"
                       />
-                      <button
+                      <Button
                         type="button"
+                        variant="quiet"
+                        size="icon-xs"
                         onClick={() => setShowApiToken((current) => !current)}
                         disabled={!userCanManage || saveApiToken.isPending}
-                        className="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
+                        className="absolute inset-y-0 right-2 my-auto"
                         aria-label={intl.formatMessage(
                           showApiToken
                             ? sanityConnectionPanelMessages.hideApiTokenAriaLabel
                             : sanityConnectionPanelMessages.showApiTokenAriaLabel,
                         )}
                       >
-                        {showApiToken ? <EyeSlashIcon size={16} /> : <EyeIcon size={16} />}
-                      </button>
+                        {showApiToken ? (
+                          <EyeSlashIcon className="size-4" />
+                        ) : (
+                          <EyeIcon className="size-4" />
+                        )}
+                      </Button>
                     </div>
                     <FieldDescription>
                       <FormattedMessage
