@@ -192,7 +192,7 @@ export function WebChatPage({
     };
   }, [pendingPreviews]);
 
-  async function handleSubmit() {
+  function handleSubmit() {
     const text = draft.trim();
     if ((!text && pendingFiles.length === 0) || sendMutation.isPending || !available) {
       return;
@@ -200,7 +200,7 @@ export function WebChatPage({
     const files = pendingFiles;
     setDraft("");
     setPendingFiles([]);
-    await sendMutation.mutateAsync({ text, files });
+    sendMutation.mutate({ text, files });
   }
 
   return (
@@ -278,7 +278,7 @@ export function WebChatPage({
             className="sticky bottom-0 flex flex-col gap-3 border-t border-border bg-background pt-4 pb-2"
             onSubmit={(event) => {
               event.preventDefault();
-              void handleSubmit();
+              handleSubmit();
             }}
           >
             {pendingPreviews.length > 0 ? (
@@ -346,7 +346,7 @@ export function WebChatPage({
                 onKeyDown={(event) => {
                   if (event.key === "Enter" && !event.shiftKey) {
                     event.preventDefault();
-                    void handleSubmit();
+                    handleSubmit();
                   }
                 }}
               />

@@ -97,3 +97,38 @@ func TestPresignRejectsInvalidInput(t *testing.T) {
 	require.ErrorIs(t, err, objectstore.ErrInvalidInput)
 	require.Empty(t, *asked)
 }
+
+func TestPresignReportsTokenFailures(t *testing.T) {
+	for name, answer := range map[string]http.HandlerFunc{
+		"refused":    func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusForbidden) },
+		"not JSON":   func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("<html>")) },
+		"incomplete": func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(`{"delegationToken":"d"}`)) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			server := httptest.NewServer(answer)
+			t.Cleanup(server.Close)
+			store, err := New(Config{Token: testToken, APIURL: server.URL, HTTPClient: server.Client()})
+			require.NoError(t, err)
+			upload, err := store.PresignUpload(t.Context(), objectstore.Upload{Key: "a", ContentType: "text/plain"}, time.Minute)
+			require.Error(t, err)
+			require.Empty(t, upload.URL)
+			download, err := store.PresignDownload(t.Context(), "a", time.Minute)
+			require.Error(t, err)
+			require.Empty(t, download.URL)
+		})
+	}
+
+	server := httptest.NewServer(http.NotFoundHandler())
+	server.Close()
+	store, err := New(Config{Token: testToken, APIURL: server.URL})
+	require.NoError(t, err)
+	_, err = store.PresignDownload(t.Context(), "a", time.Minute)
+	require.ErrorContains(t, err, "vercel blob signed token")
+}
+
+func TestPresignDownloadRefusesAnotherStoresURL(t *testing.T) {
+	store, asked := presignTestStore(t, "", "x")
+	_, err := store.PresignDownload(t.Context(), "https://evil.example/a.json", time.Minute)
+	require.Error(t, err)
+	require.Empty(t, *asked)
+}

@@ -16,7 +16,9 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect, type ReactElement, type ReactNode } from "react";
 import { IntlProvider } from "react-intl";
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 
 import { createProjectFileRecord } from "./project-files.fixture";
 
@@ -39,16 +41,26 @@ const pricingFile = createProjectFileRecord({
   filename: "pricing.json",
 });
 
-const { routerPushMock, routerReplaceMock, searchParamsMock, uploadMutateMock, behaviorMock } =
-  vi.hoisted(() => ({
-    routerPushMock: vi.fn(),
-    routerReplaceMock: vi.fn(),
-    searchParamsMock: vi.fn(() => "sourcePath=en-US.json&locale=vi"),
-    uploadMutateMock: vi.fn(),
-    behaviorMock: vi.fn(
-      (): { approvedTranslationsOnSourceChange: string } | undefined => undefined,
-    ),
-  }));
+const {
+  routerPushMock,
+  routerReplaceMock,
+  searchParamsMock,
+  uploadMutateMock,
+  behaviorMock,
+  uploadMutation,
+  goSvcClientMock,
+} = vi.hoisted(() => ({
+  uploadMutation: { run: (_input: unknown): Promise<unknown> => Promise.resolve() },
+  goSvcClientMock: {
+    storedFile: { startUpload: vi.fn() },
+    project: { uploadFile: vi.fn(), importTranslations: vi.fn() },
+  },
+  routerPushMock: vi.fn(),
+  routerReplaceMock: vi.fn(),
+  searchParamsMock: vi.fn(() => "sourcePath=en-US.json&locale=vi"),
+  uploadMutateMock: vi.fn(),
+  behaviorMock: vi.fn((): { approvedTranslationsOnSourceChange: string } | undefined => undefined),
+}));
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/org/acme/projects/proj_1/files",
@@ -63,10 +75,10 @@ vi.mock("@tanstack/react-query", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@tanstack/react-query")>();
   return {
     ...actual,
-    useMutation: () => ({
-      mutate: uploadMutateMock,
-      isPending: false,
-    }),
+    useMutation: (options: { mutationFn: (input: unknown) => Promise<unknown> }) => {
+      uploadMutation.run = options.mutationFn;
+      return { mutate: uploadMutateMock, isPending: false };
+    },
     useQuery: () => ({ data: behaviorMock() }),
     useQueryClient: () => ({
       invalidateQueries: vi.fn(),
@@ -152,7 +164,7 @@ vi.mock("./project-file-segmentation-dialog", () => ({
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
-  useGoSvcClient: () => ({ client: { project: {} }, loading: false }),
+  useGoSvcClient: () => ({ client: goSvcClientMock, loading: false }),
 }));
 
 vi.mock("./project-files-branch-filter", () => ({
@@ -316,5 +328,117 @@ describe("ProjectFilesPageContent CAT entry UX", () => {
     expect(uploadMutateMock).toHaveBeenCalledWith(
       expect.objectContaining({ files: [upload], deleteMissingKeys: true }),
     );
+  });
+});
+
+describe("ProjectFilesPageContent uploads", () => {
+  const en = new File(["{}"], "en.json", { type: "application/json" });
+  const home = new File(["{ }"], "home.json", { type: "application/json" });
+  const variables = {
+    files: [en, home],
+    keepApproved: true,
+    deleteMissingKeys: false,
+    translationImports: [],
+  };
+
+  beforeEach(() => {
+    searchParamsMock.mockReturnValue("");
+    const { storedFile, project } = goSvcClientMock;
+    storedFile.startUpload.mockReset();
+    storedFile.startUpload.mockImplementation(
+      async (_slug: string, input: { filename: string }) => ({
+        uploadId: `upload-${input.filename}`,
+        upload: { url: "https://s3.example/put", method: "PUT", headers: null, expiresAt: "" },
+      }),
+    );
+    project.uploadFile.mockReset();
+    project.uploadFile.mockResolvedValue({});
+    project.importTranslations.mockReset();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 200 })),
+    );
+    renderWithIntl(<ProjectFilesPageContent organizationSlug="acme" projectId="proj_1" />);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("stores each file in S3, then records it as part of one drop", async () => {
+    await expect(uploadMutation.run(variables)).resolves.toEqual({ started: [] });
+
+    expect(goSvcClientMock.storedFile.startUpload).toHaveBeenCalledWith(
+      "acme",
+      expect.objectContaining({ purpose: "project_source", storageProvider: "s3" }),
+    );
+    const recorded = goSvcClientMock.project.uploadFile.mock.calls.map(
+      ([, , body]) => body as { workflowRunId: string },
+    );
+    expect(recorded).toEqual(
+      ["en.json", "home.json"].map((sourcePath) => ({
+        uploadId: `upload-${sourcePath}`,
+        sourcePath,
+        branch: "main",
+        keepApproved: true,
+        deleteMissingKeys: false,
+        workflowRunId: expect.stringMatching(/^files-page-/),
+        uploadSurface: "files_page",
+      })),
+    );
+    expect(recorded[0]?.workflowRunId).toBe(recorded[1]?.workflowRunId);
+  });
+
+  it("names the file when storage or the network fails", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 403 })),
+    );
+    await expect(uploadMutation.run(variables)).rejects.toThrow("Failed to upload en.json");
+    expect(goSvcClientMock.project.uploadFile).not.toHaveBeenCalled();
+  });
+
+  it("shows go-svc's reason when it refuses the file", async () => {
+    goSvcClientMock.project.uploadFile.mockRejectedValue(
+      new GoSvcClientError({
+        code: "protected_branch",
+        message: "This branch is protected.",
+        status: 409,
+      }),
+    );
+    await expect(uploadMutation.run(variables)).rejects.toThrow("This branch is protected.");
+  });
+
+  it("keeps the uploads when a translation import cannot start", async () => {
+    const { importTranslations } = goSvcClientMock.project;
+    importTranslations.mockResolvedValueOnce({ import: { id: "file_1" } });
+    importTranslations.mockRejectedValueOnce(
+      new Error("Locale is not a target locale of this project."),
+    );
+    const bilingual = {
+      file: en,
+      status: "needs_review",
+      protections: { allowEqualToSource: false, overwriteApproved: false },
+    };
+
+    await expect(
+      uploadMutation.run({
+        ...variables,
+        files: [en],
+        translationImports: [
+          { ...bilingual, locale: "vi" },
+          { ...bilingual, locale: "fr-FR" },
+        ],
+      }),
+    ).resolves.toMatchObject({
+      started: [
+        { locale: "vi", importId: "file_1", startError: null },
+        {
+          locale: "fr-FR",
+          importId: null,
+          startError: "Locale is not a target locale of this project.",
+        },
+      ],
+    });
   });
 });

@@ -53,7 +53,7 @@ const startedImports: StartedTranslationImport[] = [
   },
 ];
 
-function importHandlers(states: Record<string, TranslationFileImportState>) {
+function importHandlers(states: Record<string, TranslationFileImportState>, putStatus = 200) {
   return [
     http.post(UPLOADS_PATH, () =>
       HttpResponse.json(
@@ -64,7 +64,7 @@ function importHandlers(states: Record<string, TranslationFileImportState>) {
         { status: 201 },
       ),
     ),
-    http.put(SIGNED_PUT_URL, () => new HttpResponse(null, { status: 200 })),
+    http.put(SIGNED_PUT_URL, () => new HttpResponse(null, { status: putStatus })),
     http.post(IMPORT_PATH, () =>
       HttpResponse.json({ import: { id: "file_fr", status: "queued" } }),
     ),
@@ -208,5 +208,34 @@ export const SomeFailed: Story = {
     await expect(
       body.getByText("The source file couldn't be read, so nothing was imported."),
     ).toBeVisible();
+  },
+};
+
+async function importFrenchXliff() {
+  await addFiles([new File([BILINGUAL_XLIFF], "acme-checkout.fr.xliff")]);
+  const body = within(document.body);
+  await waitFor(() => expect(body.getByText("fr-FR · from file")).toBeVisible());
+  await userEvent.click(body.getByRole("button", { name: "Import file" }));
+  return body;
+}
+
+export const UploadsAndImports: Story = {
+  args: { initialSourcePath: "checkout/acme-checkout.xliff" },
+  play: async () => {
+    const body = await importFrenchXliff();
+    await waitFor(() => expect(body.getByText("142 imported")).toBeVisible());
+    await expect(body.getByText("Translations imported")).toBeVisible();
+  },
+};
+
+export const StorageRefusesUpload: Story = {
+  args: { initialSourcePath: "checkout/acme-checkout.xliff" },
+  parameters: { msw: { handlers: importHandlers({}, 403) } },
+  play: async () => {
+    const body = await importFrenchXliff();
+    await waitFor(() =>
+      expect(body.getByText("Couldn't start the import. Try again.")).toBeVisible(),
+    );
+    await expect(body.getByText("Some imports didn't finish")).toBeVisible();
   },
 };

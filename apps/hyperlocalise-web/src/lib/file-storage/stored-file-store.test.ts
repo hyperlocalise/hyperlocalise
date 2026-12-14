@@ -17,6 +17,7 @@ import {
   createAdapterStoredFileStore,
   createGoSvcStoredFileStore,
   localFileStorageAdapter,
+  readStoredFileBytes,
 } from "./stored-file-store";
 
 const file = {
@@ -75,5 +76,14 @@ describe("localFileStorageAdapter", () => {
     const adapter = createMemoryFileStorageAdapter();
     expect(localFileStorageAdapter(adapter)).toBe(adapter);
     expect(localFileStorageAdapter()).not.toBeNull();
+  });
+});
+
+describe("readStoredFileBytes", () => {
+  it("returns the bytes, or null when they are gone", async () => {
+    const adapter = createMemoryFileStorageAdapter();
+    await expect(readStoredFileBytes(file, { adapter })).resolves.toBeNull();
+    await adapter.put({ key: file.storageKey, body: Buffer.from("hi"), contentType: "text/plain" });
+    await expect(readStoredFileBytes(file, { adapter })).resolves.toEqual(Buffer.from("hi"));
   });
 });

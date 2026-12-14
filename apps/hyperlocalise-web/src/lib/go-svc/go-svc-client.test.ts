@@ -565,6 +565,24 @@ describe("GoSvcClient", () => {
     );
   });
 
+  it("sends a glossary import's exact size with its upload request", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(Response.json({ reportId: "report-1" }, { status: 201 }));
+    const body = {
+      format: "csv" as const,
+      sourceFilename: "terms.csv",
+      contentType: "text/csv",
+      byteSize: 12,
+    };
+    await clientWith(fetchMock).glossary.importUpload("acme", "glossary-1", body);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe(
+      `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/glossaries/glossary-1/concepts/import/uploads`,
+    );
+    expect(JSON.parse(init.body as string)).toEqual(body);
+  });
+
   it("nests resource methods such as glossary.create", async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       Response.json({
@@ -755,6 +773,9 @@ describe("GoSvcClient", () => {
       `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/translation-memories/memory-1/entries/import/uploads`,
     );
     expect((fetchMock.mock.calls[0][1] as RequestInit).method).toBe("POST");
+    expect(JSON.parse((fetchMock.mock.calls[0][1] as RequestInit).body as string)).toMatchObject({
+      byteSize: 6,
+    });
     expect(fetchMock.mock.calls[1][0]).toBe(
       `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/translation-memories/memory-1/entries/import`,
     );

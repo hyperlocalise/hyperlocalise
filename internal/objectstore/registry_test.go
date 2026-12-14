@@ -162,6 +162,9 @@ func TestAddLocationKeepsObjectStorageApart(t *testing.T) {
 	_, err = objectstore.AddLocation(base, "s3", blob, "s3")
 	require.ErrorIs(t, err, objectstore.ErrInvalidInput)
 
+	_, err = objectstore.AddLocation(base, "blob", blob, "gone")
+	require.ErrorIs(t, err, objectstore.ErrUnknownLocation)
+
 	alone, err := objectstore.AddLocation(nil, "blob", blob, "blob")
 	require.NoError(t, err)
 	require.Nil(t, alone.ObjectStorage())
