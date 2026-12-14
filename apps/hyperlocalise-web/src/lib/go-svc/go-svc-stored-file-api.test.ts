@@ -185,10 +185,10 @@ describe("GoSvcStoredFileApi", () => {
     await expect(api.startVisitorUpload(start)).resolves.toEqual(started);
     await expect(api.claimUpload(claim)).resolves.toEqual({ id: "file_1" });
     expect(
-      fetchMock.mock.calls.map(([url, init]: [string, RequestInit]) => [
-        url.replace(DEFAULT_GO_SVC_BASE_URL, ""),
-        JSON.parse(init.body as string),
-      ]),
+      fetchMock.mock.calls.map((call) => {
+        const [url, init] = call as [string, RequestInit];
+        return [url.replace(DEFAULT_GO_SVC_BASE_URL, ""), JSON.parse(init.body as string)];
+      }),
     ).toEqual([
       ["/internal/uploads", start],
       ["/internal/uploads/claim", claim],
