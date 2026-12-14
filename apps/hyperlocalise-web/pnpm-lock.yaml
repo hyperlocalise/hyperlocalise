@@ -544,8 +544,8 @@ importers:
         specifier: ^4.1.0
         version: 4.1.0(supports-color@8.1.1)
       loops:
-        specifier: 7.5.0
-        version: 7.5.0
+        specifier: 8.1.0
+        version: 8.1.0
       lottie-web:
         specifier: ^5.13.0
         version: 5.13.0
@@ -7796,9 +7796,9 @@ packages:
   longest-streak@3.1.0:
     resolution: {integrity: sha512-9Ri+o0JYgehTaVBBDoMqIl8GXtbWg711O3srftcHhZ0dqnETqLaoIK0x17fUw9rFSlK/0NlsKe0Ahhyl5pXE2g==}
 
-  loops@7.5.0:
-    resolution: {integrity: sha512-hCHjAeZFY7FjxqfvcA3wsA+r+yP68kiv7HzX5qVF2BV9PyaiqiC45Lp/YRJecqFg4wOCeHHNHCq9Qp9pBrratQ==}
-    engines: {node: '>=18'}
+  loops@8.1.0:
+    resolution: {integrity: sha512-8ua3374vNGjAFmrfYrG94ngAEBSW+LIz1OWwbRc3Q3SZ283W+PEMiMkQcgXYay73rAplssUbaZUyeLdAThuJcg==}
+    engines: {node: '>=20'}
 
   lop@0.4.2:
     resolution: {integrity: sha512-RefILVDQ4DKoRZsJ4Pj22TxE3omDO47yFpkIBoDKzkqPRISs5U1cnAdg/5583YPkWPaLIYHOKRMQSvjFsO26cw==}
@@ -16911,7 +16911,7 @@ snapshots:
 
   longest-streak@3.1.0: {}
 
-  loops@7.5.0: {}
+  loops@8.1.0: {}
 
   lop@0.4.2:
     dependencies:
