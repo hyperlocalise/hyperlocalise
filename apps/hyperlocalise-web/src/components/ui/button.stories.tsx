@@ -10,14 +10,43 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ArrowRightIcon, GitPullRequestIcon, PlusIcon } from "@phosphor-icons/react/ssr";
+import {
+  ArrowRightIcon,
+  CaretDownIcon,
+  FunnelSimpleIcon,
+  GitPullRequestIcon,
+  MagnifyingGlassIcon,
+  PlusIcon,
+  SlidersHorizontalIcon,
+} from "@phosphor-icons/react/ssr";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 
-import { Button } from "./button";
+import { Button, ButtonChevron, ButtonCount, ButtonIndicator } from "./button";
+import { ButtonGroup, ButtonGroupSeparator } from "./button-group";
 
-const buttonVariants = ["default", "secondary", "outline", "ghost", "destructive", "link"] as const;
-const buttonSizes = ["xs", "sm", "default", "lg", "icon-xs", "icon-sm", "icon", "icon-lg"] as const;
+const buttonVariants = [
+  "default",
+  "secondary",
+  "outline",
+  "ghost",
+  "destructive",
+  "link",
+  "pill",
+  "quiet",
+] as const;
+const buttonSizes = [
+  "xs",
+  "compact",
+  "sm",
+  "default",
+  "lg",
+  "icon-xs",
+  "icon-compact",
+  "icon-sm",
+  "icon",
+  "icon-lg",
+] as const;
 
 const meta = {
   title: "UI/Button",
@@ -73,9 +102,109 @@ export const Overview: Story = {
           </Button>
         </div>
       </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-sm font-medium text-muted-foreground">Dense (editor)</h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="compact" variant="outline">
+            Apply
+          </Button>
+          <Button size="compact" variant="quiet">
+            <PlusIcon data-icon="inline-start" />
+            Add note
+          </Button>
+          <Button aria-label="Collapse panel" size="icon-compact" variant="quiet">
+            <CaretDownIcon />
+          </Button>
+          <Button aria-label="Search (pressed)" aria-pressed size="icon-compact" variant="quiet">
+            <MagnifyingGlassIcon />
+          </Button>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          Push failed. <Button variant="link">Retry</Button> or{" "}
+          <Button size="xs" variant="link">
+            view details
+          </Button>
+          .
+        </p>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-sm font-medium text-muted-foreground">Toggle pills</h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button aria-pressed size="sm" variant="pill">
+            Open
+          </Button>
+          <Button aria-pressed={false} size="sm" variant="pill">
+            Ignored
+          </Button>
+          <Button aria-pressed size="sm" variant="pill">
+            Fixed
+            <ButtonCount>12</ButtonCount>
+          </Button>
+          <Button aria-pressed={false} disabled size="sm" variant="pill">
+            All
+          </Button>
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-sm font-medium text-muted-foreground">Icon buttons</h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button aria-label="Search" size="icon-sm" variant="ghost">
+            <MagnifyingGlassIcon />
+          </Button>
+          <Button aria-label="Search" size="icon-sm" variant="outline">
+            <MagnifyingGlassIcon />
+          </Button>
+          <Button aria-label="Filter" size="icon-sm" variant="pill">
+            <FunnelSimpleIcon />
+          </Button>
+          <Button aria-label="Filter (applied)" data-active size="icon-sm" variant="pill">
+            <FunnelSimpleIcon />
+          </Button>
+          <Button aria-label="Display options" size="icon-sm" variant="pill">
+            <SlidersHorizontalIcon />
+            <ButtonIndicator />
+          </Button>
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-sm font-medium text-muted-foreground">Menu and split</h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button aria-haspopup="menu" variant="outline">
+            Import
+            <ButtonChevron />
+          </Button>
+          <Button aria-haspopup="menu" variant="outline">
+            <span className="text-muted-foreground">Sort</span>
+            Priority
+            <ButtonChevron />
+          </Button>
+          <Button aria-expanded aria-haspopup="menu" variant="outline">
+            Import
+            <ButtonChevron />
+          </Button>
+          <ButtonGroup>
+            <Button>
+              <PlusIcon data-icon="inline-start" />
+              Issue
+            </Button>
+            <ButtonGroupSeparator className="bg-primary-foreground/25" />
+            <Button aria-haspopup="menu" aria-label="More create options" size="icon">
+              <CaretDownIcon />
+            </Button>
+          </ButtonGroup>
+        </div>
+      </section>
     </div>
   ),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("button", { name: "default" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Open" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   },
 };
