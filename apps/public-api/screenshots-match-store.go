@@ -144,14 +144,15 @@ func (s *postgresStore) createScreenshotMatch(ctx context.Context, actor princip
 	var process screenshotMatch
 	err := s.withNativeProject(ctx, actor, projectID, func(tx pgx.Tx, scope projectScope) error {
 		var status string
+		var branch *string
 		if _, err := uuid.Parse(screenshotID); err != nil {
 			return errScreenshotNotFound
 		}
 		err := tx.QueryRow(ctx, `
-			SELECT status FROM project_visual_context_screenshots
-			WHERE id=$1 AND organization_id=$2 AND project_id=$3`,
+			SELECT s.status, `+screenshotBranchNameSQL+` FROM project_visual_context_screenshots s
+			WHERE s.id=$1 AND s.organization_id=$2 AND s.project_id=$3`,
 			screenshotID, actor.OrganizationID, scope.ID,
-		).Scan(&status)
+		).Scan(&status, &branch)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return errScreenshotNotFound
 		}
@@ -161,7 +162,7 @@ func (s *postgresStore) createScreenshotMatch(ctx context.Context, actor princip
 		if status != "ready" {
 			return errScreenshotNotReady
 		}
-		resolved, err := resolveScreenshotMatchScope(ctx, tx, actor, scope, input)
+		resolved, err := resolveScreenshotMatchScope(ctx, tx, actor, scope, input, branch)
 		if err != nil {
 			return err
 		}
@@ -201,11 +202,16 @@ func validateScreenshotMatchCreate(input screenshotMatchCreate) error {
 }
 
 // resolveScreenshotMatchScope turns file paths and keys into ids. A key that exists in more than
-// one file is ambiguous; match by stringIds or filePath instead.
-func resolveScreenshotMatchScope(ctx context.Context, tx pgx.Tx, actor principal, scope projectScope, input screenshotMatchCreate) (screenshotMatchScopeResolved, error) {
+// one file is ambiguous; match by stringIds or filePath instead. Both resolve on the
+// screenshot's branch, the default branch when branch is nil.
+func resolveScreenshotMatchScope(ctx context.Context, tx pgx.Tx, actor principal, scope projectScope, input screenshotMatchCreate, branch *string) (screenshotMatchScopeResolved, error) {
 	resolved := screenshotMatchScopeResolved{overrideDays: input.OverrideContextOlderThanDays}
 	if filePath := strings.TrimSpace(input.FilePath); filePath != "" {
-		fileID, err := loadDefaultBranchSourceFileID(ctx, tx, actor, scope, filePath)
+		fileBranch := defaultBranchName
+		if branch != nil {
+			fileBranch = *branch
+		}
+		fileID, err := loadBranchSourceFileID(ctx, tx, actor, scope, filePath, fileBranch)
 		if err != nil {
 			return resolved, err
 		}
@@ -219,7 +225,7 @@ func resolveScreenshotMatchScope(ctx context.Context, tx pgx.Tx, actor principal
 	for _, key := range input.Keys {
 		inputs = append(inputs, screenshotMarkerInput{Key: strings.TrimSpace(key)})
 	}
-	items, err := resolveScreenshotStrings(ctx, tx, actor, scope, inputs)
+	items, err := resolveScreenshotStrings(ctx, tx, actor, scope, inputs, branch)
 	if err != nil {
 		return resolved, err
 	}

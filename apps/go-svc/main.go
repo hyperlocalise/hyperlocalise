@@ -267,6 +267,7 @@ func main() {
 	h.glossaries.objects = h.objects
 	h.memories.objects = h.objects
 	h.contentEditor.objects = files
+	h.projects.objects = h.objects
 	h.storedFiles = &storedFileService{objects: files}
 	if h.contentEditor.pool != nil {
 		h.storedFiles.pool = h.contentEditor.pool

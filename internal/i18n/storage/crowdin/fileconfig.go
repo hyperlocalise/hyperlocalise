@@ -109,6 +109,16 @@ func ResolveFileConfigPath(path string) (string, error) {
 
 // LoadFileWorkflowConfig loads and validates crowdin.yml into normalized file-mode config.
 func LoadFileWorkflowConfig(path, identityPath string) (storage.FileWorkflowConfig, string, error) {
+	return loadFileWorkflowConfig(path, identityPath, true)
+}
+
+// LoadFileWorkflowConfigForDryRun loads the same config as LoadFileWorkflowConfig but does not
+// need an API token, because a dry run never calls Crowdin.
+func LoadFileWorkflowConfigForDryRun(path, identityPath string) (storage.FileWorkflowConfig, string, error) {
+	return loadFileWorkflowConfig(path, identityPath, false)
+}
+
+func loadFileWorkflowConfig(path, identityPath string, requireToken bool) (storage.FileWorkflowConfig, string, error) {
 	resolvedPath, err := ResolveFileConfigPath(path)
 	if err != nil {
 		return storage.FileWorkflowConfig{}, "", err
@@ -125,7 +135,7 @@ func LoadFileWorkflowConfig(path, identityPath string) (storage.FileWorkflowConf
 	}
 
 	cfgDir := filepath.Dir(resolvedPath)
-	cfg, err := normalizeFileWorkflowConfig(projectCfg, identityCfg, cfgDir)
+	cfg, err := normalizeFileWorkflowConfig(projectCfg, identityCfg, cfgDir, requireToken)
 	if err != nil {
 		return storage.FileWorkflowConfig{}, "", err
 	}
@@ -204,13 +214,13 @@ func decodeYAMLFile[T any](path string) (T, error) {
 	return out, nil
 }
 
-func normalizeFileWorkflowConfig(raw fileConfigYAML, identity identityConfigYAML, cfgDir string) (storage.FileWorkflowConfig, error) {
+func normalizeFileWorkflowConfig(raw fileConfigYAML, identity identityConfigYAML, cfgDir string, requireToken bool) (storage.FileWorkflowConfig, error) {
 	projectID, err := resolveProjectID(raw, identity)
 	if err != nil {
 		return storage.FileWorkflowConfig{}, err
 	}
 	apiToken, err := resolveAPIToken(raw, identity)
-	if err != nil {
+	if err != nil && requireToken {
 		return storage.FileWorkflowConfig{}, err
 	}
 	baseURL, err := resolveBaseURL(raw, identity)

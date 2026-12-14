@@ -21,6 +21,9 @@ type claimedProcess struct {
 	// already bound to it are the only candidates, their boxes move to where the text
 	// now sits (manual ones too), and the ones not found again are flagged.
 	RelocateBindings bool
+	// BranchName is the version branch of a branch screenshot, whose candidates are that
+	// branch's strings only. Nil for a main screenshot, which matches as it always has.
+	BranchName       *string
 	Attempts         int
 	ScreenshotStatus string
 	ObjectLocation   string
@@ -53,13 +56,15 @@ func (r pgMatchRepository) ClaimProcess(ctx context.Context, processID string) (
         returning p.id::text, p.organization_id::text, p.project_id, p.screenshot_id::text,
             p.repository_source_file_id::text, p.translation_key_ids::text[],
             p.override_context_older_than_days, p.relocate_bindings, p.attempts,
-            s.status, s.object_location, s.object_key, s.content_type`,
+            s.status, s.object_location, s.object_key, s.content_type,
+            (select b.name from project_branches b where b.id = s.branch_id)`,
 		processID,
 	).Scan(
 		&process.ID, &process.OrganizationID, &process.ProjectID, &process.ScreenshotID,
 		&process.SourceFileID, &process.TranslationKeyIDs,
 		&process.OverrideDays, &process.RelocateBindings, &process.Attempts,
 		&process.ScreenshotStatus, &process.ObjectLocation, &process.ObjectKey, &process.ContentType,
+		&process.BranchName,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return process, false, nil
@@ -77,6 +82,7 @@ func (r pgMatchRepository) ClaimProcess(ctx context.Context, processID string) (
 // A relocation run takes only the strings already bound to this screenshot: it
 // re-places markers and never binds a new string, so its size does not grow with
 // the project.
+// A branch screenshot only takes its branch's strings.
 func (r pgMatchRepository) LoadCandidates(ctx context.Context, process claimedProcess, limit int) ([]matchCandidate, error) {
 	var rows pgx.Rows
 	var err error
@@ -95,6 +101,7 @@ func (r pgMatchRepository) LoadCandidates(ctx context.Context, process claimedPr
         from project_translation_keys k
         where k.organization_id=$1 and k.project_id=$2
           and k.is_hidden=false
+          and ($8::text is null or k.branch_name=$8::text)
           and trim(k.source_text) <> ':::' and trim(k.source_text) not like ':::callout%'
           and ($3::uuid is null or k.repository_source_file_id=$3::uuid)
           and ($4::uuid[] is null or k.id = any($4::uuid[]))
@@ -109,7 +116,7 @@ func (r pgMatchRepository) LoadCandidates(ctx context.Context, process claimedPr
           )
         limit $7`,
 			process.OrganizationID, process.ProjectID, process.SourceFileID, process.TranslationKeyIDs,
-			process.ScreenshotID, process.OverrideDays, limit,
+			process.ScreenshotID, process.OverrideDays, limit, process.BranchName,
 		)
 	}
 	if err != nil {

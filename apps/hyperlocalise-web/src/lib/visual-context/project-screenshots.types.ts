@@ -42,6 +42,8 @@ export type ProjectScreenshot = {
   height: number | null;
   source: ProjectScreenshotSource;
   figmaUrl: string | null;
+  /** The version branch the screenshot belongs to; null on main. */
+  branchName: string | null;
   manualBindingsCount: number;
   autoBindingsCount: number;
   activeMatchProcess: { id: string; status: ProjectScreenshotMatchStatus } | null;
@@ -57,6 +59,7 @@ export type ProjectScreenshotListQuery = {
   source?: ProjectScreenshotSource;
   /** Screenshots with a string from this source file. */
   sourcePath?: string;
+  /** Version branch: its own screenshots first, then main's. Defaults to main. */
   branch?: string;
   limit?: number;
   offset?: number;

@@ -37,7 +37,7 @@ func newSyncPushCmd() *cobra.Command {
 						return err
 					}
 				}
-				rt, err := newHyperlocaliseSyncRuntime(o.configPath)
+				rt, err := newHyperlocaliseSyncRuntime(o.configPath, o.dryRun)
 				if err != nil {
 					return fmt.Errorf("initialize sync runtime: %w", err)
 				}

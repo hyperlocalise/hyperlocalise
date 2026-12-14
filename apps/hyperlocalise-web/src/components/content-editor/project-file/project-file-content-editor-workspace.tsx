@@ -2186,6 +2186,7 @@ export function ProjectFileContentEditorWorkspace({
                                                   sourcePath,
                                                   externalStringId: segmentId,
                                                   file,
+                                                  ...(branch ? { branch } : {}),
                                                 });
                                               return visualContext;
                                             },

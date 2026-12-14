@@ -408,10 +408,15 @@ func rejectProtectedStrings(ctx context.Context, tx pgx.Tx, scope projectScope, 
 // loadDefaultBranchSourceFileID resolves a file path to its default-branch copy. Each version
 // branch holds its own row for the same path, so a path alone is ambiguous.
 func loadDefaultBranchSourceFileID(ctx context.Context, tx pgx.Tx, actor principal, scope projectScope, filePath string) (string, error) {
+	return loadBranchSourceFileID(ctx, tx, actor, scope, filePath, defaultBranchName)
+}
+
+// loadBranchSourceFileID resolves a file path to the named branch's copy.
+func loadBranchSourceFileID(ctx context.Context, tx pgx.Tx, actor principal, scope projectScope, filePath, branch string) (string, error) {
 	var id string
 	err := tx.QueryRow(ctx, `SELECT f.id FROM repository_source_files f
 		WHERE f.organization_id = $1 AND f.project_id = $2 AND f.source_path = $3 AND f.branch_name = $4`,
-		actor.OrganizationID, scope.ID, filePath, defaultBranchName).Scan(&id)
+		actor.OrganizationID, scope.ID, filePath, branch).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", errSourceFileNotFound
 	}

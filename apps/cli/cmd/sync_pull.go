@@ -32,7 +32,7 @@ func newSyncPullCmd() *cobra.Command {
 				if o.concurrency < 1 {
 					return fmt.Errorf("--concurrency must be at least 1")
 				}
-				rt, err := newHyperlocaliseSyncRuntime(o.configPath)
+				rt, err := newHyperlocaliseSyncRuntime(o.configPath, o.dryRun)
 				if err != nil {
 					return fmt.Errorf("initialize sync runtime: %w", err)
 				}

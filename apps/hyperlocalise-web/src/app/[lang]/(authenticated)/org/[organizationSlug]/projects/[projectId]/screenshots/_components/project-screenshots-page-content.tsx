@@ -23,6 +23,7 @@ import {
   contextCoverageQueryKey,
 } from "@/components/visual-context/context-coverage-card";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
@@ -40,6 +41,7 @@ import {
 } from "@/lib/visual-context/project-screenshots.types";
 
 import { useProjectPageQuery } from "../../_components/project-page-shell";
+import { ProjectFilesBranchFilter } from "../../files/_components/project-files-branch-filter";
 import { ProjectScreenshotEditMode } from "./project-screenshot-edit-mode";
 import {
   matchScopeBody,
@@ -111,6 +113,24 @@ export function ProjectScreenshotsPageContent({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const editingId = searchParams.get(SCREENSHOT_PARAM);
+  // The version branch lives in ?branch= as on the Files page. A branch lists its own
+  // screenshots first, then main's, and uploads land on it.
+  const branch = searchParams.get("branch") || DEFAULT_PROJECT_BRANCH_NAME;
+  const setBranch = useCallback(
+    (next: string | null) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (next && next !== DEFAULT_PROJECT_BRANCH_NAME) params.set("branch", next);
+      else params.delete("branch");
+      params.delete(SCREENSHOT_PARAM);
+      const nextQuery = params.toString();
+      router.replace(nextQuery ? `${pathname}?${nextQuery}` : pathname, { scroll: false });
+      // The file filter names a file on the old branch, which the new one may not have.
+      setQuery((current) => ({ ...current, sourcePath: null }));
+      setOffset(0);
+      setSelectedIds(new Set());
+    },
+    [router, pathname, searchParams],
+  );
   const setEditingId = useCallback(
     (screenshotId: string | null) => {
       const params = new URLSearchParams(searchParams.toString());
@@ -135,6 +155,7 @@ export function ProjectScreenshotsPageContent({
     ...(query.filter !== "all" ? { filter: query.filter } : {}),
     ...(query.source !== "all" ? { source: query.source } : {}),
     ...(query.sourcePath ? { sourcePath: query.sourcePath } : {}),
+    ...(branch !== DEFAULT_PROJECT_BRANCH_NAME ? { branch } : {}),
   };
 
   const screenshotsQuery = useQuery({
@@ -146,14 +167,14 @@ export function ProjectScreenshotsPageContent({
   });
 
   const filesQuery = useQuery({
-    queryKey: ["project-screenshots-files", organizationSlug, projectId],
+    queryKey: ["project-screenshots-files", organizationSlug, projectId, branch],
     enabled: !isProviderProject,
     staleTime: 60_000,
     queryFn: async ({ signal }) => {
       const body = await client.project.files(
         organizationSlug,
         projectId,
-        { limit: FILE_LIST_LIMIT, origin: "repository" },
+        { limit: FILE_LIST_LIMIT, origin: "repository", branch },
         { signal },
       );
       return [...new Set(body.files.map((file) => file.sourcePath))].sort();
@@ -280,6 +301,7 @@ export function ProjectScreenshotsPageContent({
         {
           sourcePath: "*",
           targetLocale,
+          branch,
           limit: KEY_SEARCH_LIMIT,
           ...(search ? { search } : {}),
         },
@@ -291,7 +313,7 @@ export function ProjectScreenshotsPageContent({
         sourceText: segment.sourceText,
       }));
     },
-    [client, organizationSlug, projectId, targetLocale],
+    [client, organizationSlug, projectId, targetLocale, branch],
   );
 
   const nameOf = (screenshotId: string) => {
@@ -319,6 +341,7 @@ export function ProjectScreenshotsPageContent({
           projectId,
           file,
           match,
+          branch,
         });
         if (result.process) {
           const processId = result.process.id;
@@ -446,6 +469,17 @@ export function ProjectScreenshotsPageContent({
           )
         }
         onOpenScreenshot={setEditingId}
+        branchPicker={
+          isProviderProject ? null : (
+            <ProjectFilesBranchFilter
+              organizationSlug={organizationSlug}
+              projectId={projectId}
+              selectedBranch={branch}
+              onSelectedBranchChange={setBranch}
+              allowAllBranches={false}
+            />
+          )
+        }
         canManage={canManage}
         isProviderProject={isProviderProject}
         isLoading={screenshotsQuery.isPending}

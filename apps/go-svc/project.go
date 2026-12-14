@@ -15,6 +15,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/authz"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
+	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -33,6 +34,8 @@ type projectAPI struct {
 	tms *tmsImports
 	// storedFiles serves links to stored files. Nil until object storage is configured.
 	storedFiles *storedFileService
+	// objects deletes the screenshot images a branch merge or delete leaves behind.
+	objects *objectstore.Registry
 
 	testBeforeUpdateWrite func()
 	testBeforeLocaleLock  func()

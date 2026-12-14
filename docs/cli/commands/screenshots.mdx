@@ -104,7 +104,7 @@ Prints each screenshot's id, status, name, file name, and marker count, newest f
 hyperlocalise screenshots delete <id-or-name>... [--dry-run]
 ```
 
-An argument that is a screenshot id deletes that screenshot. Any other argument deletes every screenshot with that exact name. A name that matches nothing is an error. `--dry-run` prints what it would delete.
+An argument that is a screenshot id deletes that screenshot. Any other argument deletes every screenshot with that exact name. A name that matches nothing is an error. `--dry-run` prints what it would delete. It calls the API only to look up names, so a dry run with ids alone needs no API key.
 
 ## coverage
 
