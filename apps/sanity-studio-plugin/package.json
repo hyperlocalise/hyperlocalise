@@ -1,6 +1,6 @@
 {
   "name": "sanity-plugin-hyperlocalise",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Hyperlocalise translation view and bulk tool for Sanity Studio (upload, translate, write)",
   "keywords": [
     "sanity",
