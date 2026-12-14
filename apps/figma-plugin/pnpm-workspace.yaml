@@ -4,7 +4,7 @@ allowBuilds:
 overrides:
   "undici@^7.0.0": "7.30.5"
   shell-quote: "1.12.0"
-  "postcss@^8.0.0": "8.5.34"
+  "postcss@^8.0.0": "8.5.35"
   vite@*: "catalog:"
 catalog:
   vite: npm:@voidzero-dev/vite-plus-core@8.4.2000
