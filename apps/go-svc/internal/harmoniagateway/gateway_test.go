@@ -717,3 +717,207 @@ func TestSplitBatch(t *testing.T) {
 	_, reset = splitBatch(testScope, []harmoniafeed.Change{{Kind: harmoniafeed.KindReset}})
 	require.True(t, reset, "a project or organization reset covers every branch")
 }
+
+// slowStore's first snapshot outlives its context by a while, like a database call that is slow
+// to notice a cancel.
+type slowStore struct {
+	fakeStore
+	calls   *int
+	callsMu *sync.Mutex
+}
+
+func (s slowStore) Snapshot(ctx context.Context, scope *harmoniav1.Scope, pageSize int, emit func([]*harmoniav1.Record) error) (string, error) {
+	s.callsMu.Lock()
+	*s.calls++
+	first := *s.calls == 1
+	s.callsMu.Unlock()
+	if first {
+		<-ctx.Done()
+		time.Sleep(200 * time.Millisecond)
+		return "", ctx.Err()
+	}
+	return s.fakeStore.Snapshot(ctx, scope, pageSize, emit)
+}
+
+func TestSubscribeRightAfterUnsubscribe(t *testing.T) {
+	h := newHarness(t, func(cfg *Config) {
+		cfg.Store = slowStore{calls: new(int), callsMu: &sync.Mutex{}}
+	})
+	c := h.connect(t, testToken)
+	c.write(subscribe(2, "s1", ""))
+	c.write(&harmoniav1.ClientMessage{RequestId: 3, Body: &harmoniav1.ClientMessage_Unsubscribe{Unsubscribe: &harmoniav1.Unsubscribe{SubscriptionId: "s1"}}})
+	c.write(subscribe(4, "s1", ""))
+
+	message := c.next()
+	require.Nil(t, message.GetError(), "the same id and scope are free once the old subscription ends")
+	require.Equal(t, uint64(4), message.GetRequestId())
+	require.Equal(t, "s1", message.GetSnapshot().GetSubscriptionId())
+}
+
+// fakePresence keeps peers in memory, announces Put and Leave like the Valkey publish, and
+// counts calls.
+type fakePresence struct {
+	mu      sync.Mutex
+	peers   map[string]map[string]harmoniafeed.Peer
+	puts    int
+	lists   int
+	changed func(scope string)
+}
+
+func newFakePresence() *fakePresence {
+	return &fakePresence{peers: map[string]map[string]harmoniafeed.Peer{}}
+}
+
+func (p *fakePresence) Put(_ context.Context, scope string, peer harmoniafeed.Peer) (harmoniafeed.Peer, error) {
+	peer, _ = p.Touch(context.Background(), scope, peer)
+	p.mu.Lock()
+	p.puts++
+	changed := p.changed
+	p.mu.Unlock()
+	if changed != nil {
+		changed(scope)
+	}
+	return peer, nil
+}
+
+func (p *fakePresence) Touch(_ context.Context, scope string, peer harmoniafeed.Peer) (harmoniafeed.Peer, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.peers[scope] == nil {
+		p.peers[scope] = map[string]harmoniafeed.Peer{}
+	}
+	peer.ExpiresAt = time.Now().Add(time.Minute)
+	p.peers[scope][peer.ConnectionID] = peer
+	return peer, nil
+}
+
+func (p *fakePresence) Leave(_ context.Context, scope, connectionID string) error {
+	p.mu.Lock()
+	delete(p.peers[scope], connectionID)
+	changed := p.changed
+	p.mu.Unlock()
+	if changed != nil {
+		changed(scope)
+	}
+	return nil
+}
+
+func (p *fakePresence) List(_ context.Context, scope string) ([]harmoniafeed.Peer, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.lists++
+	var peers []harmoniafeed.Peer
+	for _, peer := range p.peers[scope] {
+		peers = append(peers, peer)
+	}
+	return peers, nil
+}
+
+func (p *fakePresence) Watch(ctx context.Context, changed func(scope string)) {
+	p.mu.Lock()
+	p.changed = changed
+	p.mu.Unlock()
+	<-ctx.Done()
+}
+
+func (p *fakePresence) counts() (puts, lists int) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.puts, p.lists
+}
+
+func (p *fakePresence) only(scope string) harmoniafeed.Peer {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for _, peer := range p.peers[scope] {
+		return peer
+	}
+	return harmoniafeed.Peer{}
+}
+
+func presenceUpdate(keyID string, editing bool) *harmoniav1.ClientMessage {
+	return &harmoniav1.ClientMessage{Body: &harmoniav1.ClientMessage_PresenceUpdate{PresenceUpdate: &harmoniav1.PresenceUpdate{
+		SubscriptionId: "s1",
+		KeyId:          keyID,
+		Editing:        editing,
+	}}}
+}
+
+// presenceHarness opens one connection subscribed to testScope and waits until it is listed.
+func presenceHarness(t *testing.T) (*harness, *fakePresence, *client) {
+	t.Helper()
+	presence := newFakePresence()
+	h := newHarness(t, func(cfg *Config) { cfg.Presence = presence })
+	require.Eventually(t, func() bool {
+		presence.mu.Lock()
+		defer presence.mu.Unlock()
+		return presence.changed != nil
+	}, 2*time.Second, 5*time.Millisecond)
+	c := h.connect(t, testToken)
+	c.write(subscribe(2, "s1", cursor(t, testCursorA)))
+	h.feed.next(t)
+	require.Eventually(t, func() bool { return presence.only(presenceScope(testScope)).ConnectionID != "" }, 2*time.Second, 5*time.Millisecond)
+	return h, presence, c
+}
+
+func TestPresenceUpdateSkipsUnchangedFocus(t *testing.T) {
+	_, presence, c := presenceHarness(t)
+	scope := presenceScope(testScope)
+	c.write(presenceUpdate("k1", true))
+	require.Eventually(t, func() bool { return presence.only(scope).KeyID == "k1" }, 2*time.Second, 5*time.Millisecond)
+	before, _ := presence.counts()
+
+	for range 20 {
+		c.write(presenceUpdate("k1", true))
+	}
+	// A Ping answered means every update before it was handled.
+	c.write(&harmoniav1.ClientMessage{RequestId: 9, Body: &harmoniav1.ClientMessage_Ping{Ping: &harmoniav1.Ping{}}})
+	for c.next().GetPong() == nil {
+	}
+	after, _ := presence.counts()
+	require.Equal(t, before, after)
+}
+
+func TestPresenceUpdatesAreThrottled(t *testing.T) {
+	_, presence, c := presenceHarness(t)
+	scope := presenceScope(testScope)
+	before, _ := presence.counts()
+
+	const updates = 100
+	for i := range updates {
+		c.write(presenceUpdate("k"+string(rune('a'+i%2)), false))
+	}
+	c.write(presenceUpdate("final", true))
+	c.write(&harmoniav1.ClientMessage{RequestId: 9, Body: &harmoniav1.ClientMessage_Ping{Ping: &harmoniav1.Ping{}}})
+	for c.next().GetPong() == nil {
+	}
+	puts, _ := presence.counts()
+	require.LessOrEqual(t, puts-before, presenceUpdateBurst+2, "a burst writes at most the limiter's burst")
+
+	require.Eventually(t, func() bool {
+		peer := presence.only(scope)
+		return peer.KeyID == "final" && peer.Editing
+	}, 2*time.Second, 10*time.Millisecond, "the latest focus is written once the limiter allows")
+}
+
+func TestPresenceChangesAreMergedPerScope(t *testing.T) {
+	h, presence, _ := presenceHarness(t)
+	scope := presenceScope(testScope)
+	require.Eventually(t, func() bool {
+		h.gateway.mu.Lock()
+		defer h.gateway.mu.Unlock()
+		return len(h.gateway.presenceRefreshes) == 0
+	}, 2*time.Second, 5*time.Millisecond)
+	_, before := presence.counts()
+
+	for range 200 {
+		h.gateway.presenceChanged(scope)
+	}
+	require.Eventually(t, func() bool {
+		h.gateway.mu.Lock()
+		defer h.gateway.mu.Unlock()
+		return len(h.gateway.presenceRefreshes) == 0
+	}, 2*time.Second, 5*time.Millisecond)
+	_, after := presence.counts()
+	require.Equal(t, 1, after-before, "a burst of changes reads the scope once")
+}

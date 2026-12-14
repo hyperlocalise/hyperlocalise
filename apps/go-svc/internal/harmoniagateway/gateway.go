@@ -198,7 +198,10 @@ type Gateway struct {
 	perUser       map[string]int
 	perOrg        map[string]int
 	presenceLocal map[string]map[*subscription]struct{}
-	watchCancel   context.CancelFunc
+	// presenceRefreshes holds the scopes with a re-read of their peers pending; see
+	// presenceChanged.
+	presenceRefreshes map[string]*presenceRefresh
+	watchCancel       context.CancelFunc
 }
 
 // New returns a Gateway. It starts watching presence when Presence is set.
@@ -236,6 +239,8 @@ func New(cfg Config) (*Gateway, error) {
 		perUser:       map[string]int{},
 		perOrg:        map[string]int{},
 		presenceLocal: map[string]map[*subscription]struct{}{},
+
+		presenceRefreshes: map[string]*presenceRefresh{},
 	}
 	if cfg.Presence != nil {
 		ctx, cancel := context.WithCancel(context.Background())

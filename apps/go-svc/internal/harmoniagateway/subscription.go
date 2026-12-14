@@ -9,12 +9,21 @@ import (
 
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/harmoniafeed"
 	harmoniav1 "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1"
+	"golang.org/x/time/rate"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-// presenceTimeout bounds one presence call. Presence is best effort: a failure never ends a
-// subscription.
-const presenceTimeout = 2 * time.Second
+const (
+	// presenceTimeout bounds one presence call. Presence is best effort: a failure never ends a
+	// subscription.
+	presenceTimeout = 2 * time.Second
+	// presenceDebounce merges the presence changes to one scope that arrive this close together
+	// into one read of its peers.
+	presenceDebounce = 50 * time.Millisecond
+	// presenceUpdateRate and presenceUpdateBurst limit how often one connection writes its focus.
+	presenceUpdateRate  = rate.Limit(10)
+	presenceUpdateBurst = 5
+)
 
 // subscription streams one scope to one connection.
 type subscription struct {
@@ -53,17 +62,10 @@ func (c *connection) subscribe(requestID uint64, request *harmoniav1.Subscribe) 
 	scope := request.GetScope()
 	key := presenceScope(scope)
 
-	c.mu.Lock()
-	_, taken := c.subs[id]
-	sameScope := false
-	for _, sub := range c.subs {
-		if sub.presenceKey == key {
-			sameScope = true
-		}
+	taken, sameScope, full, identity, ok := c.admitSubscription(id, key)
+	if !ok {
+		return
 	}
-	full := len(c.subs) >= c.g.cfg.MaxSubscriptionsPerConnection
-	identity := c.identity
-	c.mu.Unlock()
 	switch {
 	case taken:
 		invalid("subscription_id is already in use on this connection")
@@ -110,6 +112,45 @@ func (c *connection) subscribe(requestID uint64, request *harmoniav1.Subscribe) 
 	c.subs[id] = sub
 	c.mu.Unlock()
 	go sub.run(requestID, request.GetCursor())
+}
+
+// admitSubscription checks a new subscription against the connection's open ones. A clash with
+// one that is already ending, such as an Unsubscribe sent just before, waits for it to finish
+// rather than failing: the server never acknowledges an Unsubscribe, so the client cannot tell
+// when its id and scope are free again. Waiting, rather than dropping the old entry early, also
+// lets the old subscription leave presence before the new one joins under the same connection.
+// ok is false when the connection closed while waiting.
+func (c *connection) admitSubscription(id, key string) (taken, sameScope, full bool, identity Identity, ok bool) {
+	for {
+		var ending *subscription
+		taken, sameScope = false, false
+		c.mu.Lock()
+		for subID, sub := range c.subs {
+			if subID != id && sub.presenceKey != key {
+				continue
+			}
+			if sub.ctx.Err() != nil {
+				ending = sub
+				continue
+			}
+			if subID == id {
+				taken = true
+			} else {
+				sameScope = true
+			}
+		}
+		full = len(c.subs) >= c.g.cfg.MaxSubscriptionsPerConnection
+		identity = c.identity
+		c.mu.Unlock()
+		if ending == nil || taken || sameScope {
+			return taken, sameScope, full, identity, true
+		}
+		select {
+		case <-ending.done:
+		case <-c.ctx.Done():
+			return false, false, false, Identity{}, false
+		}
+	}
 }
 
 // end stops the subscription. failure, when set, is the last frame its client gets for it.
@@ -361,7 +402,7 @@ func (s *subscription) leavePresence() {
 	}
 }
 
-// pushPresence sends the scope's peers when they changed since the last frame.
+// pushPresence reads the scope's peers and sends them when they changed since the last frame.
 func (s *subscription) pushPresence() {
 	g := s.c.g
 	ctx, cancel := context.WithTimeout(s.ctx, presenceTimeout)
@@ -371,6 +412,14 @@ func (s *subscription) pushPresence() {
 		if s.ctx.Err() == nil {
 			g.log.Warn("harmonia_presence_failed", "connection_id", s.c.id, "error", err)
 		}
+		return
+	}
+	s.applyPresence(peers)
+}
+
+// applyPresence sends a scope's peers when they changed since the last frame.
+func (s *subscription) applyPresence(peers []harmoniafeed.Peer) {
+	if s.ctx.Err() != nil {
 		return
 	}
 	frame := &harmoniav1.Presence{SubscriptionId: s.id}
@@ -399,19 +448,69 @@ func (s *subscription) pushPresence() {
 	}
 }
 
-// presenceChanged is called with a scope whose peers changed on any node.
+// presenceRefresh is the one pending re-read of a scope's peers on this node.
+type presenceRefresh struct {
+	dirty bool // a change arrived after the current read started
+}
+
+// presenceChanged is called with a scope whose peers changed on any node. Changes to one scope
+// are merged: one goroutine per scope waits presenceDebounce, reads the list once and hands it to
+// every local subscriber, and reads again if more changes arrived meanwhile.
 func (g *Gateway) presenceChanged(scope string) {
 	g.mu.Lock()
-	subs := make([]*subscription, 0, len(g.presenceLocal[scope]))
-	for sub := range g.presenceLocal[scope] {
-		subs = append(subs, sub)
+	defer g.mu.Unlock()
+	if len(g.presenceLocal[scope]) == 0 {
+		return
 	}
-	g.mu.Unlock()
-	for _, sub := range subs {
-		go sub.pushPresence()
+	if refresh := g.presenceRefreshes[scope]; refresh != nil {
+		refresh.dirty = true
+		return
+	}
+	refresh := &presenceRefresh{}
+	g.presenceRefreshes[scope] = refresh
+	go g.refreshPresence(scope, refresh)
+}
+
+func (g *Gateway) refreshPresence(scope string, refresh *presenceRefresh) {
+	for {
+		time.Sleep(presenceDebounce)
+		g.mu.Lock()
+		refresh.dirty = false
+		subs := make([]*subscription, 0, len(g.presenceLocal[scope]))
+		for sub := range g.presenceLocal[scope] {
+			subs = append(subs, sub)
+		}
+		if len(subs) == 0 {
+			delete(g.presenceRefreshes, scope)
+			g.mu.Unlock()
+			return
+		}
+		g.mu.Unlock()
+
+		ctx, cancel := context.WithTimeout(context.Background(), presenceTimeout)
+		peers, err := g.cfg.Presence.List(ctx, scope)
+		cancel()
+		if err != nil {
+			g.log.Warn("harmonia_presence_failed", "scope", scope, "error", err)
+		} else {
+			for _, sub := range subs {
+				sub.applyPresence(peers)
+			}
+		}
+
+		g.mu.Lock()
+		if !refresh.dirty {
+			delete(g.presenceRefreshes, scope)
+			g.mu.Unlock()
+			return
+		}
+		g.mu.Unlock()
 	}
 }
 
+// updatePresence records a client's focus. An update that changes nothing is dropped, and
+// writes are limited per connection: over the limit, the latest focus of each subscription is
+// written once the limiter allows.
 func (c *connection) updatePresence(update *harmoniav1.PresenceUpdate) {
 	if c.g.cfg.Presence == nil {
 		return
@@ -422,18 +521,59 @@ func (c *connection) updatePresence(update *harmoniav1.PresenceUpdate) {
 	if sub == nil {
 		return
 	}
+	keyID := update.GetKeyId()
+	editing := update.GetEditing() && keyID != ""
 	sub.mu.Lock()
-	sub.peer.KeyID = update.GetKeyId()
-	sub.peer.Editing = update.GetEditing() && update.GetKeyId() != ""
-	peer, present := sub.peer, sub.present
+	changed := sub.peer.KeyID != keyID || sub.peer.Editing != editing
+	sub.peer.KeyID = keyID
+	sub.peer.Editing = editing
+	present := sub.present
 	sub.mu.Unlock()
-	if !present {
+	if !changed || !present {
 		return // joinPresence lists the latest state
 	}
-	ctx, cancel := context.WithTimeout(sub.ctx, presenceTimeout)
-	defer cancel()
-	if _, err := c.g.cfg.Presence.Put(ctx, sub.presenceKey, peer); err != nil && sub.ctx.Err() == nil {
-		c.g.log.Warn("harmonia_presence_failed", "connection_id", c.id, "error", err)
+
+	c.presenceMu.Lock()
+	c.presenceDirty[sub] = struct{}{}
+	if c.presenceTimer != nil {
+		c.presenceMu.Unlock()
+		return // the pending write takes the latest focus
+	}
+	if delay := c.presenceLimiter.Reserve().Delay(); delay > 0 {
+		c.presenceTimer = time.AfterFunc(delay, c.flushPresence)
+		c.presenceMu.Unlock()
+		return
+	}
+	c.presenceMu.Unlock()
+	c.flushPresence()
+}
+
+// flushPresence writes the latest focus of every subscription with an unwritten update. Writes
+// are serialized, so an older focus never lands after a newer one.
+func (c *connection) flushPresence() {
+	c.presenceFlushMu.Lock()
+	defer c.presenceFlushMu.Unlock()
+	c.presenceMu.Lock()
+	dirty := c.presenceDirty
+	c.presenceDirty = map[*subscription]struct{}{}
+	c.presenceTimer = nil
+	c.presenceMu.Unlock()
+	for sub := range dirty {
+		if sub.ctx.Err() != nil {
+			continue
+		}
+		sub.mu.Lock()
+		peer, present := sub.peer, sub.present
+		sub.mu.Unlock()
+		if !present {
+			continue
+		}
+		ctx, cancel := context.WithTimeout(sub.ctx, presenceTimeout)
+		_, err := c.g.cfg.Presence.Put(ctx, sub.presenceKey, peer)
+		cancel()
+		if err != nil && sub.ctx.Err() == nil {
+			c.g.log.Warn("harmonia_presence_failed", "connection_id", c.id, "error", err)
+		}
 	}
 }
 

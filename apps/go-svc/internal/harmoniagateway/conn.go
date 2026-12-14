@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/harmonia"
 	harmoniav1 "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1"
+	"golang.org/x/time/rate"
 	"google.golang.org/protobuf/types/known/durationpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -62,6 +63,13 @@ type connection struct {
 	subs     map[string]*subscription
 	expiry   *time.Timer
 	userHeld bool
+
+	// Focus updates waiting for the presence limiter; see updatePresence.
+	presenceMu      sync.Mutex
+	presenceLimiter *rate.Limiter
+	presenceDirty   map[*subscription]struct{}
+	presenceTimer   *time.Timer
+	presenceFlushMu sync.Mutex
 }
 
 // ServeWebSocket upgrades a request to a Harmonia connection.
@@ -75,6 +83,9 @@ func (g *Gateway) ServeWebSocket(w http.ResponseWriter, r *http.Request) {
 		cancel: cancel,
 		done:   make(chan struct{}),
 		subs:   map[string]*subscription{},
+
+		presenceLimiter: rate.NewLimiter(presenceUpdateRate, presenceUpdateBurst),
+		presenceDirty:   map[*subscription]struct{}{},
 	}
 	defer close(c.done)
 	defer cancel()
@@ -499,6 +510,11 @@ func (c *connection) cleanup() {
 		sub.end(nil)
 		<-sub.done
 	}
+	c.presenceMu.Lock()
+	if c.presenceTimer != nil {
+		c.presenceTimer.Stop()
+	}
+	c.presenceMu.Unlock()
 	c.mu.Lock()
 	if c.expiry != nil {
 		c.expiry.Stop()
