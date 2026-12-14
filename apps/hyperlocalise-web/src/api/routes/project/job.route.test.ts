@@ -68,7 +68,6 @@ const {
   enqueueJobCancelledActivityMock,
   enqueueJobCompletedActivityMock,
   enqueueJobCreatedActivityMock,
-  enqueueJobDeletedActivityMock,
   enqueueJobFailedActivityMock,
   enqueueJobUpdatedActivityMock,
   ensureAiFeaturesAllowedMock,
@@ -78,7 +77,6 @@ const {
   enqueueJobCancelledActivityMock: vi.fn(),
   enqueueJobCompletedActivityMock: vi.fn(),
   enqueueJobCreatedActivityMock: vi.fn(),
-  enqueueJobDeletedActivityMock: vi.fn(),
   enqueueJobFailedActivityMock: vi.fn(),
   enqueueJobUpdatedActivityMock: vi.fn(),
   ensureAiFeaturesAllowedMock: vi.fn(),
@@ -115,7 +113,6 @@ vi.mock("@/lib/activity-log/job-automation-events", async (importOriginal) => ({
   enqueueJobCancelledActivity: enqueueJobCancelledActivityMock,
   enqueueJobCompletedActivity: enqueueJobCompletedActivityMock,
   enqueueJobCreatedActivity: enqueueJobCreatedActivityMock,
-  enqueueJobDeletedActivity: enqueueJobDeletedActivityMock,
   enqueueJobFailedActivity: enqueueJobFailedActivityMock,
   enqueueJobUpdatedActivity: enqueueJobUpdatedActivityMock,
   jobUpdatedFields: (

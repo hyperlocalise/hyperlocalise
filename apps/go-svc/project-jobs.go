@@ -850,7 +850,7 @@ const assignableVendorTeamSQL = `t.is_vendor and exists (
 
 // teamTaskAssignableOwners lists who a vendor team's manager can hand a task of the team to: the
 // team's people whose role works on jobs. Any other vendor, and a manager asking about a task not
-// given to their team, gets a not-found. Keep in step with handOutTeamTask in team-task.ts.
+// given to their team, gets a not-found.
 func (api *projectAPI) teamTaskAssignableOwners(r *http.Request, actor projectActor, jobID string) (any, int, error) {
 	var teamID string
 	err := api.pool.QueryRow(r.Context(), `

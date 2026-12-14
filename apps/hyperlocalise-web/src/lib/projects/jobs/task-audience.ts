@@ -494,63 +494,6 @@ export async function setTaskAudience(input: {
   });
 }
 
-export type TaskAudienceSummary = {
-  mode: "direct" | "claim" | "auto";
-  entries: Array<{
-    kind: "user" | "team";
-    id: string;
-    name: string;
-    roles: TaskAudienceRole[] | null;
-  }>;
-};
-
-/** The audience of each task, with names, for its page and the job list. */
-export async function describeTaskAudiences(input: {
-  organizationId: string;
-  jobIds: string[];
-  database?: DatabaseClient;
-}): Promise<Map<string, TaskAudienceSummary["entries"]>> {
-  const out = new Map<string, TaskAudienceSummary["entries"]>();
-  if (input.jobIds.length === 0) {
-    return out;
-  }
-  const rows = await (input.database ?? db)
-    .select({
-      jobId: schema.jobAudienceEntries.jobId,
-      kind: schema.jobAudienceEntries.kind,
-      userId: schema.jobAudienceEntries.userId,
-      teamId: schema.jobAudienceEntries.teamId,
-      roles: schema.jobAudienceEntries.roles,
-      userName: sql<
-        string | null
-      >`coalesce(nullif(trim(concat_ws(' ', ${schema.users.firstName}, ${schema.users.lastName})), ''), ${schema.users.email})`,
-      teamName: schema.teams.name,
-    })
-    .from(schema.jobAudienceEntries)
-    .leftJoin(schema.users, eq(schema.users.id, schema.jobAudienceEntries.userId))
-    .leftJoin(schema.teams, eq(schema.teams.id, schema.jobAudienceEntries.teamId))
-    .where(
-      and(
-        eq(schema.jobAudienceEntries.organizationId, input.organizationId),
-        inArray(schema.jobAudienceEntries.jobId, input.jobIds),
-      ),
-    )
-    .orderBy(schema.jobAudienceEntries.kind, schema.jobAudienceEntries.createdAt);
-  for (const row of rows) {
-    const id = row.kind === "user" ? row.userId : row.teamId;
-    if (!id) continue;
-    const list = out.get(row.jobId) ?? [];
-    list.push({
-      kind: row.kind,
-      id,
-      name: (row.kind === "user" ? row.userName : row.teamName) ?? "",
-      roles: row.roles,
-    });
-    out.set(row.jobId, list);
-  }
-  return out;
-}
-
 type ClaimedTask = {
   id: string;
   projectId: string | null;

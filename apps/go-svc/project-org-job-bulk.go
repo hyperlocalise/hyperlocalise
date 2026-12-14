@@ -423,7 +423,7 @@ func (api *projectAPI) bulkCancelJobs(ctx context.Context, actor projectActor, j
 // bulkDeleteJobs deletes the native jobs the member may work on. A running job is left alone,
 // so its workflow never writes to a job that is gone, and so is a provider mirror, which the next
 // sync would bring back. A task waiting for a deleted job opens: deleting the job is how a manager
-// moves on without it (deleteNativeJobs in delete-native-jobs.ts).
+// moves on without it.
 func (api *projectAPI) bulkDeleteJobs(ctx context.Context, actor projectActor, jobIDs []string) ([]bulkJobResult, error) {
 	tx, err := api.pool.Begin(ctx)
 	if err != nil {

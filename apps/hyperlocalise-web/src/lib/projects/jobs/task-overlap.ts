@@ -37,7 +37,7 @@ export const STRINGS_IN_ACTIVE_TASK_CODE = "strings_in_active_task";
 /** How many clashing tasks an error names. */
 const MAX_CONFLICTING_TASKS = 20;
 
-export type StringsInActiveTaskError = {
+type StringsInActiveTaskError = {
   code: typeof STRINGS_IN_ACTIVE_TASK_CODE;
   message: string;
   details: { jobIds: string[] };

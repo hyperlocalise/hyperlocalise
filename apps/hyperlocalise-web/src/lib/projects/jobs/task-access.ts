@@ -38,7 +38,7 @@ import { POST_EDIT_WORKFLOW_TASK_STEP } from "./person-task";
  *
  * The Go service keeps the same rule in apps/go-svc/vendor-access.go. Keep them in step.
  */
-export function ownedFileTaskWhere(input: {
+function ownedFileTaskWhere(input: {
   organizationId: string;
   userId: string;
   /** Also match a task that has not opened yet. */

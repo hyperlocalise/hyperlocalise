@@ -173,19 +173,6 @@ export const taskAssignmentSchema = z.object({
   strategy: z.enum(["least_busy", "round_robin", "first"]).optional(),
 });
 
-/** A manager changes who a task is for. `direct` takes the audience away. */
-export const updateTaskAudienceBodySchema = z
-  .object({
-    mode: z.enum(["direct", "claim", "auto"]),
-    strategy: z.enum(["least_busy", "round_robin", "first"]).optional(),
-    assignees: z.array(taskAudienceEntrySchema).max(MAX_TASK_AUDIENCE_ENTRIES).default([]),
-    claimWithinHours: z.number().int().min(1).max(MAX_CLAIM_WITHIN_HOURS).nullable().optional(),
-  })
-  .refine((body) => body.mode === "direct" || body.assignees.length > 0, {
-    message: "Name at least one person or team",
-    path: ["assignees"],
-  });
-
 const createJobSharedFields = {
   ownerWorkosUserId: z.string().trim().min(1).max(256).optional(),
   title: z.string().trim().min(1).max(256).optional(),
@@ -258,55 +245,6 @@ export const updateJobBodySchema = z
     message: "Give a task to a person or to a vendor team, not both",
   });
 
-/** How many jobs one bulk action may touch: a page of the jobs list. */
-export const MAX_BULK_JOB_IDS = 100;
-
-const bulkJobIdsSchema = z
-  .array(z.string().trim().min(1).max(128))
-  .min(1)
-  .max(MAX_BULK_JOB_IDS)
-  .transform((ids) => [...new Set(ids)]);
-
-/**
- * One action on many jobs from the jobs list. `update` takes the same owner and due date fields
- * as a single job update; each job is checked on its own, so one that cannot take the change
- * fails without stopping the rest.
- */
-export const bulkJobActionBodySchema = z.discriminatedUnion("action", [
-  z.object({
-    action: z.literal("update"),
-    jobIds: bulkJobIdsSchema,
-    changes: z
-      .object({
-        ownerWorkosUserId: z.string().trim().min(1).max(256).nullable().optional(),
-        ownerTeamId: z.string().uuid().optional(),
-        dueAt: jobDueAtSchema.nullable().optional(),
-      })
-      .refine(
-        (changes) =>
-          changes.ownerWorkosUserId !== undefined ||
-          changes.ownerTeamId !== undefined ||
-          changes.dueAt !== undefined,
-        { message: "At least one of ownerWorkosUserId, ownerTeamId, or dueAt is required" },
-      )
-      .refine(
-        (changes) => changes.ownerTeamId === undefined || changes.ownerWorkosUserId === undefined,
-        { message: "Give tasks to a person or to a vendor team, not both" },
-      ),
-  }),
-  z.object({ action: z.literal("cancel"), jobIds: bulkJobIdsSchema }),
-  z.object({ action: z.literal("delete"), jobIds: bulkJobIdsSchema }),
-]);
-
-export type BulkJobActionBody = z.infer<typeof bulkJobActionBodySchema>;
-
-export type BulkJobActionOutcome = "updated" | "cancelled" | "deleted" | "failed";
-
-/** A vendor team's manager hands a task of the team to a person in it, or back to the team. */
-export const handOutTeamTaskBodySchema = z.object({
-  ownerUserId: z.string().uuid().nullable(),
-});
-
 /** Statuses counted by project `openJobCount` and listed by `open=true`. */
 export const openJobStatusValues = ["queued", "running", "waiting_for_review"] as const;
 
@@ -337,17 +275,6 @@ export function isWithinOverviewTriageLookback(
   const updatedMs = Date.parse(updatedAt);
   return !Number.isNaN(updatedMs) && nowMs - updatedMs <= overviewTriageLookbackDays * MS_PER_DAY;
 }
-
-export const jobListQuerySchema = z.object({
-  kind: z.enum(schema.jobKindEnum.enumValues).optional(),
-  type: z.enum(schema.translationJobTypeEnum.enumValues).optional(),
-  status: z.enum(schema.jobStatusEnum.enumValues).optional(),
-  open: z.coerce.boolean().optional(),
-  /** Prefer review/failed before other open jobs, keep last 7 days, then apply `limit`. */
-  triage: z.coerce.boolean().optional(),
-  relationship: z.enum(["assigned", "created"]).optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(50),
-});
 
 export const jobRecordSchema = z
   .object({
@@ -398,48 +325,9 @@ export const jobRecordSchema = z
   })
   .passthrough();
 
-export const workspaceJobRecordSchema = jobRecordSchema.extend({
-  projectName: z.string().nullable(),
-});
-
-export const jobStatusRecordSchema = z.object({
-  id: z.string(),
-  projectId: z.string().nullable(),
-  kind: z.enum(schema.jobKindEnum.enumValues),
-  type: z.enum(schema.translationJobTypeEnum.enumValues).nullable(),
-  status: z.enum(schema.jobStatusEnum.enumValues),
-  createdAt: z.string(),
-  updatedAt: z.string(),
-  completedAt: z.string().nullable(),
-  lastError: z.string().nullable(),
-});
-
-export const jobResponseSchema = z.object({
-  job: jobRecordSchema,
-});
-
 export const jobsResponseSchema = z.object({
   jobs: z.array(jobRecordSchema),
 });
 
-export const workspaceJobResponseSchema = z.object({
-  job: workspaceJobRecordSchema,
-});
-
-export const workspaceJobsResponseSchema = z.object({
-  jobs: z.array(workspaceJobRecordSchema),
-});
-
-export const jobStatusResponseSchema = z.object({
-  job: jobStatusRecordSchema,
-});
-
-export type CreateJobBody = z.infer<typeof createJobBodySchema>;
 export type StringTranslationJobInput = z.infer<typeof stringTranslationJobInputSchema>;
-export type FileTranslationJobInput = z.infer<typeof fileTranslationJobInputSchema>;
 export type JobRecord = z.infer<typeof jobRecordSchema>;
-export type WorkspaceJobRecord = z.infer<typeof workspaceJobRecordSchema>;
-export type JobResponse = z.infer<typeof jobResponseSchema>;
-export type JobsResponse = z.infer<typeof jobsResponseSchema>;
-export type WorkspaceJobResponse = z.infer<typeof workspaceJobResponseSchema>;
-export type WorkspaceJobsResponse = z.infer<typeof workspaceJobsResponseSchema>;

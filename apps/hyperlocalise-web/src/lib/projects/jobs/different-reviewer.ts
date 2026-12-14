@@ -81,15 +81,6 @@ export function excludedAsEarlierOwnerSql(input: { job: SQL; user: SQL }): SQL {
 }
 
 /**
- * True when `user` may never own `job`: left out by `excluded_user_ids`, or ruled out by
- * `excludedAsEarlierOwnerSql`. For a task given to a named person, such as a vendor manager's
- * hand-out. The Go copy is `ExcludedOwnerSQLFor`.
- */
-export function excludedOwnerSql(input: { job: SQL; user: SQL }): SQL {
-  return sql`(${input.user} = any(${input.job}.excluded_user_ids) or ${excludedAsEarlierOwnerSql(input)})`;
-}
-
-/**
  * The people who may not own a task that comes after `afterJobId` with this setting: the owners
  * of the jobs before it, as `excludedAsEarlierOwnerSql` works them out. Used to refuse a named
  * assignee when the task is made.

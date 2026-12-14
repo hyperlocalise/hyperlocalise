@@ -125,10 +125,6 @@ const SYSTEM_FIELD_ALIASES: Record<string, IssueSheetSystemField> = {
 
 const JUNK_HEADERS = new Set(["", "#", "row", "row id", "row #", "row number", "index"]);
 
-export function issueSheetSystemFieldLabel(field: IssueSheetSystemField) {
-  return SYSTEM_FIELD_LABELS[field];
-}
-
 export function issueSheetSystemFields(): IssueSheetSystemField[] {
   return Object.keys(SYSTEM_FIELD_LABELS) as IssueSheetSystemField[];
 }
@@ -297,8 +293,4 @@ export function parseIssueSheetImportCsv(content: string) {
   }
 
   return parseIssueSheetImportTable(parseCsvRows(content));
-}
-
-export function issueSheetImportHasTitleMapping(mapping: IssueSheetImportColumnMapping[]) {
-  return mapping.some((entry) => entry.kind === "system" && entry.field === "title");
 }

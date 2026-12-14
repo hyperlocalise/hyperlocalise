@@ -12,15 +12,8 @@
  */
 import { z } from "zod";
 
-import { issueIdSchema } from "@/lib/projects/issue-identifier/project-issue-identifier";
 import { translationQaScanCheckTypes } from "@/lib/qa/types";
 import { ISSUE_SHEET_COLUMN_ICON_IDS } from "@/lib/projects/issue-sheet/issue-sheet-column-icons";
-
-import {
-  issueRelationshipKindSchema,
-  issueRelationshipPresentedKindSchema,
-} from "./issue-relationships.schema";
-import { projectIdParamsSchema } from "./project.schema";
 
 export const issueSheetIssueStatusSchema = z.enum(["open", "in_progress", "resolved", "wont_fix"]);
 export const issueSheetIssueTypeSchema = z.enum([
@@ -62,15 +55,7 @@ export const issueSheetColumnTypeSchema = z.enum([
   "user",
   "enrichment",
 ]);
-export const issueSheetColumnLayerSchema = z.enum(["system", "generated", "custom", "enrichment"]);
 export const issueSheetColumnIconIdSchema = z.enum(ISSUE_SHEET_COLUMN_ICON_IDS);
-
-export const issueSheetIssueParamsSchema = projectIdParamsSchema.extend({
-  issueId: issueIdSchema,
-});
-export const issueSheetColumnParamsSchema = projectIdParamsSchema.extend({
-  columnId: z.string().uuid(),
-});
 
 export const issueSheetSortSchema = z.enum(["updated_at", "created_at", "priority", "status"]);
 export const issueSheetSortDirSchema = z.enum(["asc", "desc"]);
@@ -187,10 +172,6 @@ export const issueSheetUpdateColumnBodySchema = z
     message: "at least one field must be provided",
   });
 
-export const issueSheetReorderColumnsBodySchema = z.object({
-  columnIds: z.array(z.string().uuid()).min(1).max(200),
-});
-
 export const issueSheetSetValueBodySchema = z.object({
   columnKey: z.string().trim().min(1).max(64),
   value: z.unknown(),
@@ -262,68 +243,8 @@ export const issueSheetFeedQuerySchema = z
     }
   });
 
-export const issueSheetAssignableMemberSchema = z.object({
-  userId: z.string().uuid(),
-  email: z.string(),
-  firstName: z.string().nullable(),
-  lastName: z.string().nullable(),
-  displayName: z.string(),
-  avatarUrl: z.string().nullable(),
-  isCurrentUser: z.boolean(),
-});
-
-export const issueSheetActivityUserSchema = z.object({
-  userId: z.string().uuid(),
-  displayName: z.string(),
-  email: z.string().nullable(),
-  avatarUrl: z.string().nullable(),
-});
-
-const issueSheetActivityBaseSchema = {
-  id: z.string().uuid(),
-  actor: issueSheetActivityUserSchema.nullable(),
-  createdAt: z.string(),
-};
-
-export const issueSheetActivitySchema = z.discriminatedUnion("type", [
-  z.object({
-    ...issueSheetActivityBaseSchema,
-    type: z.literal("assignee_changed"),
-    previousAssignee: issueSheetActivityUserSchema.nullable(),
-    nextAssignee: issueSheetActivityUserSchema.nullable(),
-  }),
-  z.object({
-    ...issueSheetActivityBaseSchema,
-    type: z.literal("issue_created"),
-  }),
-  z.object({
-    ...issueSheetActivityBaseSchema,
-    type: z.literal("status_changed"),
-    previousStatus: z.string(),
-    nextStatus: z.string(),
-  }),
-  z.object({
-    ...issueSheetActivityBaseSchema,
-    type: z.literal("relationship_added"),
-    relationshipKind: issueRelationshipKindSchema,
-    relatedIssue: z.object({ issueId: z.string().uuid(), title: z.string().nullable() }),
-  }),
-  z.object({
-    ...issueSheetActivityBaseSchema,
-    type: z.literal("relationship_removed"),
-    // Removal can be actioned from either side of the relationship, so the
-    // presented kind can also be "duplicate" (see presentRelationshipKind).
-    relationshipKind: issueRelationshipPresentedKindSchema,
-    relatedIssue: z.object({ issueId: z.string().uuid(), title: z.string().nullable() }),
-  }),
-]);
-
-export type IssueSheetFeedQuery = z.infer<typeof issueSheetFeedQuerySchema>;
-
 export type IssueSheetQuery = z.infer<typeof issueSheetQuerySchema>;
 export type IssueSheetCreateIssueBody = z.infer<typeof issueSheetCreateIssueBodySchema>;
 export type IssueSheetUpdateIssueBody = z.infer<typeof issueSheetUpdateIssueBodySchema>;
 export type IssueSheetCreateColumnBody = z.infer<typeof issueSheetCreateColumnBodySchema>;
-export type IssueSheetUpdateColumnBody = z.infer<typeof issueSheetUpdateColumnBodySchema>;
-export type IssueSheetReorderColumnsBody = z.infer<typeof issueSheetReorderColumnsBodySchema>;
 export type IssueSheetSetValueBody = z.infer<typeof issueSheetSetValueBodySchema>;

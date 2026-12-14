@@ -82,7 +82,6 @@ const { resolveApiAuthContextFromSessionMock, resolveWorkspaceKnowledgeFlagMock 
 vi.mock("@/lib/activity-log/query-events", () => ({
   enqueueQueryCreatedActivity: vi.fn(),
   enqueueQueryDeletedActivity: vi.fn(),
-  enqueueQueryImportedActivity: vi.fn(),
 }));
 
 vi.mock("@/api/auth/workos-session", async (importOriginal) => {

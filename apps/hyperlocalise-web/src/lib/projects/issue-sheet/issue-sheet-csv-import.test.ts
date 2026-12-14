@@ -16,7 +16,6 @@ import {
   getIssueSheetImportContentByteLength,
   inferIssueSheetImportColumnType,
   issueSheetImportContentExceedsByteLimit,
-  issueSheetImportHasTitleMapping,
   parseIssueSheetImportCsv,
   slugifyIssueSheetColumnKey,
   suggestIssueSheetImportMappings,
@@ -53,13 +52,6 @@ Update glossary term,Done,P2,S24,2`;
   it("infers long text columns from large values", () => {
     const longValue = "x".repeat(250);
     expect(inferIssueSheetImportColumnType(["short", longValue])).toBe("long_text");
-  });
-
-  it("requires a title mapping before import", () => {
-    expect(
-      issueSheetImportHasTitleMapping([{ kind: "system", field: "description" }, { kind: "skip" }]),
-    ).toBe(false);
-    expect(issueSheetImportHasTitleMapping([{ kind: "system", field: "title" }])).toBe(true);
   });
 
   it("slugifies column labels into valid keys", () => {

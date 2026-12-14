@@ -23,7 +23,6 @@ vi.mock("./activity-log-writer", () => ({
 import {
   enqueueQueryCreatedActivity,
   enqueueQueryDeletedActivity,
-  enqueueQueryImportedActivity,
 } from "./query-events";
 
 const userActor = {
@@ -37,7 +36,7 @@ describe("query activity events", () => {
     vi.clearAllMocks();
   });
 
-  it("records create, delete, and import payloads", async () => {
+  it("records create and delete payloads", async () => {
     await enqueueQueryCreatedActivity({
       ...userActor,
       identifier: "WEB-21",
@@ -52,12 +51,6 @@ describe("query activity events", () => {
       organizationId: "org_1",
       projectId: "project_1",
       queryId: "query_1",
-    });
-    await enqueueQueryImportedActivity({
-      ...userActor,
-      itemCount: 12,
-      organizationId: "org_1",
-      projectId: "project_1",
     });
 
     expect(enqueueActivityLogEventMock).toHaveBeenNthCalledWith(
@@ -86,18 +79,6 @@ describe("query activity events", () => {
           queryId: "query_1",
         },
         targetKind: "query",
-      }),
-    );
-    expect(enqueueActivityLogEventMock).toHaveBeenNthCalledWith(
-      3,
-      expect.objectContaining({
-        eventType: "query_imported",
-        payload: {
-          itemCount: 12,
-          projectId: "project_1",
-        },
-        targetId: "project_1",
-        targetKind: "project",
       }),
     );
   });
