@@ -5,10 +5,7 @@ package nativeproject
 // value both sides last agreed on (the branch point, or the branch's last sync from its parent).
 // Only a value that changed on the from side alone is copied; one changed on both sides to
 // different values is a conflict, so the receiving side's newer work is never silently lost.
-//
-// Keep in step with decideBranchValue in
-// apps/hyperlocalise-web/src/lib/projects/branches/branch-three-way.ts. Both run the cases in
-// testdata/branch-three-way-cases.json.
+// The cases are in testdata/branch-three-way-cases.json.
 
 // Decisions for one value.
 const (

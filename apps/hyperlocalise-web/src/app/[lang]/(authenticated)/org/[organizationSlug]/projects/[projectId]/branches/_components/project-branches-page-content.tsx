@@ -17,28 +17,17 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import type { ProjectBranchApiRecord } from "@/api/routes/project/project-branches.schema";
-import { readApiResponseError } from "@/lib/api-error";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import type { ProjectBranchRecord } from "@/lib/go-svc/go-svc-project-branch-api";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
 import { projectBranchesPageContentMessages as messages } from "./project-branches-page-content.messages";
 import { ProjectBranchesPageContentView } from "./project-branches-page-content-view";
 
-function branchesApiPath(organizationSlug: string, projectId: string, branchName?: string) {
-  const base = `/api/orgs/${encodeURIComponent(organizationSlug)}/projects/${encodeURIComponent(projectId)}/branches`;
-  return branchName ? `${base}/${encodeURIComponent(branchName)}` : base;
-}
-
 function projectBranchesQueryKey(organizationSlug: string, projectId: string) {
   return ["project-branches", organizationSlug, projectId] as const;
-}
-
-async function readJson<T>(response: Response, fallback: string): Promise<T> {
-  if (!response.ok) {
-    throw await readApiResponseError(response, fallback);
-  }
-  return (await response.json()) as T;
 }
 
 export function ProjectBranchesPageContent({
@@ -52,26 +41,20 @@ export function ProjectBranchesPageContent({
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const { client, loading } = useGoSvcClient();
   const isProviderProject = Boolean(parseProviderProjectId(projectId));
   const [name, setName] = useState("");
   const [title, setTitle] = useState("");
   const [baseBranchName, setBaseBranchName] = useState(DEFAULT_PROJECT_BRANCH_NAME);
-  const [mergeBranch, setMergeBranch] = useState<ProjectBranchApiRecord | null>(null);
+  const [mergeBranch, setMergeBranch] = useState<ProjectBranchRecord | null>(null);
   const [mergeStrategy, setMergeStrategy] = useState<"use_branch" | "use_base">("use_base");
   const [propagateRemovals, setPropagateRemovals] = useState(false);
   const [syncBranchName, setSyncBranchName] = useState<string | null>(null);
 
   const branchesQuery = useQuery({
     queryKey: projectBranchesQueryKey(organizationSlug, projectId),
-    enabled: !isProviderProject,
-    queryFn: async () => {
-      const response = await fetch(branchesApiPath(organizationSlug, projectId));
-      const body = await readJson<{ branches: ProjectBranchApiRecord[] }>(
-        response,
-        intl.formatMessage(messages.loadFailed),
-      );
-      return body.branches;
-    },
+    enabled: !isProviderProject && !loading,
+    queryFn: async () => (await client.projectBranch.list(organizationSlug, projectId)).branches,
   });
 
   const invalidate = () =>
@@ -80,21 +63,12 @@ export function ProjectBranchesPageContent({
     });
 
   const createBranch = useMutation({
-    mutationFn: async () => {
-      const response = await fetch(branchesApiPath(organizationSlug, projectId), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name,
-          title: title.trim() || null,
-          baseBranchName,
-        }),
-      });
-      return readJson<{ branch: ProjectBranchApiRecord }>(
-        response,
-        intl.formatMessage(messages.loadFailed),
-      );
-    },
+    mutationFn: () =>
+      client.projectBranch.create(organizationSlug, projectId, {
+        name,
+        title: title.trim() || null,
+        baseBranchName,
+      }),
     onSuccess: async (body) => {
       setName("");
       setTitle("");
@@ -102,61 +76,39 @@ export function ProjectBranchesPageContent({
       toast.success(intl.formatMessage(messages.createSuccess, { name: body.branch.name }));
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : intl.formatMessage(messages.loadFailed));
+      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.loadFailed)));
     },
   });
 
   const updateBranch = useMutation({
-    mutationFn: async (input: { name: string; isProtected: boolean }) => {
-      const response = await fetch(branchesApiPath(organizationSlug, projectId, input.name), {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ isProtected: input.isProtected }),
-      });
-      return readJson<{ branch: ProjectBranchApiRecord }>(
-        response,
-        intl.formatMessage(messages.loadFailed),
-      );
-    },
+    mutationFn: (input: { name: string; isProtected: boolean }) =>
+      client.projectBranch.update(organizationSlug, projectId, input.name, {
+        isProtected: input.isProtected,
+      }),
     onSuccess: invalidate,
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : intl.formatMessage(messages.loadFailed));
+      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.loadFailed)));
     },
   });
 
   const syncBranch = useMutation({
-    mutationFn: async (branchName: string) => {
-      const response = await fetch(
-        `${branchesApiPath(organizationSlug, projectId, branchName)}/sync`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ strategy: "use_base" }),
-        },
-      );
-      return readJson<{ branch: ProjectBranchApiRecord }>(
-        response,
-        intl.formatMessage(messages.loadFailed),
-      );
-    },
+    mutationFn: (branchName: string) =>
+      client.projectBranch.sync(organizationSlug, projectId, branchName, {
+        strategy: "use_base",
+      }),
     onSuccess: async (body) => {
       setSyncBranchName(null);
       await invalidate();
       toast.success(intl.formatMessage(messages.syncSuccess, { name: body.branch.name }));
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : intl.formatMessage(messages.loadFailed));
+      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.loadFailed)));
     },
   });
 
   const deleteBranch = useMutation({
     mutationFn: async (branchName: string) => {
-      const response = await fetch(branchesApiPath(organizationSlug, projectId, branchName), {
-        method: "DELETE",
-      });
-      if (!response.ok) {
-        throw await readApiResponseError(response, intl.formatMessage(messages.loadFailed));
-      }
+      await client.projectBranch.delete(organizationSlug, projectId, branchName);
       return branchName;
     },
     onSuccess: async (branchName) => {
@@ -164,7 +116,7 @@ export function ProjectBranchesPageContent({
       toast.success(intl.formatMessage(messages.deleteSuccess, { name: branchName }));
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : intl.formatMessage(messages.loadFailed));
+      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.loadFailed)));
     },
   });
 
@@ -175,15 +127,9 @@ export function ProjectBranchesPageContent({
       projectId,
       mergeBranch?.name ?? "",
     ],
-    enabled: Boolean(mergeBranch),
-    queryFn: async () => {
-      const response = await fetch(
-        `${branchesApiPath(organizationSlug, projectId, mergeBranch!.name)}/merge`,
-      );
-      return readJson<{
-        changes: Array<{ kind: "added" | "changed" | "conflicted" | "removed" }>;
-      }>(response, intl.formatMessage(messages.loadFailed));
-    },
+    enabled: Boolean(mergeBranch) && !loading,
+    queryFn: () =>
+      client.projectBranch.previewMerge(organizationSlug, projectId, mergeBranch!.name),
   });
 
   const mergeBranchMutation = useMutation({
@@ -191,18 +137,10 @@ export function ProjectBranchesPageContent({
       if (!mergeBranch) {
         throw new Error(intl.formatMessage(messages.loadFailed));
       }
-      const response = await fetch(
-        `${branchesApiPath(organizationSlug, projectId, mergeBranch.name)}/merge`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ strategy: mergeStrategy, propagateRemovals }),
-        },
-      );
-      return readJson<{ branch: ProjectBranchApiRecord }>(
-        response,
-        intl.formatMessage(messages.loadFailed),
-      );
+      return client.projectBranch.merge(organizationSlug, projectId, mergeBranch.name, {
+        strategy: mergeStrategy,
+        propagateRemovals,
+      });
     },
     onSuccess: async () => {
       const mergedName = mergeBranch?.name ?? "";
@@ -211,7 +149,7 @@ export function ProjectBranchesPageContent({
       toast.success(intl.formatMessage(messages.mergeSuccess, { name: mergedName }));
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : intl.formatMessage(messages.loadFailed));
+      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.loadFailed)));
     },
   });
 
@@ -229,14 +167,12 @@ export function ProjectBranchesPageContent({
     <ProjectBranchesPageContentView
       canManage={canManage}
       isProviderProject={isProviderProject}
-      isLoading={branchesQuery.isLoading}
+      isLoading={(!isProviderProject && loading) || branchesQuery.isLoading}
       isError={branchesQuery.isError}
       errorMessage={
-        branchesQuery.error instanceof Error
-          ? branchesQuery.error.message
-          : branchesQuery.isError
-            ? intl.formatMessage(messages.loadFailed)
-            : undefined
+        branchesQuery.isError
+          ? goSvcErrorMessage(branchesQuery.error, intl.formatMessage(messages.loadFailed))
+          : undefined
       }
       branches={branchesQuery.data ?? []}
       name={name}
