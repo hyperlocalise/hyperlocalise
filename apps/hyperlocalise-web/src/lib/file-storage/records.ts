@@ -304,6 +304,21 @@ export async function getStoredFileContent(input: StoredFileScopeInput) {
   };
 }
 
+/** A stored file's content as a stream, for serving large files without holding them in memory. */
+export async function getStoredFileStream(input: StoredFileScopeInput) {
+  const file = await getStoredFileForJobScope(input);
+  if (!file) {
+    throw new Error(`Stored file ${input.fileId} not found`);
+  }
+
+  const storedObject = await getStoredFileStore(input.adapter).read(file);
+  if (!storedObject) {
+    throw new Error(`Stored file content for ${input.fileId} not found`);
+  }
+
+  return { file, body: storedObject.body };
+}
+
 export async function getStoredFileForJobScope(input: StoredFileScopeInput) {
   const dbClient = input.db ?? db;
   const filters: SQL[] = [

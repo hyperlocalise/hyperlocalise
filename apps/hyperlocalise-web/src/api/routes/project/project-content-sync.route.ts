@@ -552,10 +552,7 @@ async function resolveSyncConnection(input: {
       if (!repository || !repository.enabled || repository.archived) {
         return err(CONNECTION_REQUIRED_ERROR);
       }
-      // A GitHub sync reads the repository's default branch and every file in the folder, so
-      // a branch or language file paths sent for it would only mislead the panel.
-      const { branch: _branch, pathTemplate: _pathTemplate, ...github } = config;
-      return ok({ ...github, resourceKey: repository.fullName });
+      return ok({ ...config, resourceKey: repository.fullName });
     }
     case "gitlab": {
       // Syncs run with one of the workspace's own GitLab connections, never a member's

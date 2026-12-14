@@ -35,7 +35,8 @@ type revisionQaFailure struct {
 type revisionQaCheck struct {
 	Version   int    `json:"version"`
 	CheckedBy string `json:"checkedBy"`
-	// Trigger is what wrote the revision: editor_save, editor_approve or editor_status.
+	// Trigger is what wrote the revision: editor_save, editor_approve, editor_status or
+	// editor_replace.
 	Trigger string `json:"trigger"`
 	// Modes are the optional segment QA modes that ran; format and length always run.
 	Modes  []string            `json:"modes"`

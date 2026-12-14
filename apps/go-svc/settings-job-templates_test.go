@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"math"
 	"net/http"
 	"strings"
@@ -172,8 +173,8 @@ func TestParseJobTemplateStepsRejects(t *testing.T) {
 		{name: "dashed id", raw: `[{"id":"post-edit","step":"post_edit","assignment":{"mode":"unassigned"}}]`, want: "lowercase letters"},
 		{name: "long id", raw: `[{"id":"` + strings.Repeat("a", 33) + `","step":"post_edit","assignment":{"mode":"unassigned"}}]`, want: "lowercase letters"},
 		{name: "blank id", raw: `[{"id":"  ","step":"post_edit","assignment":{"mode":"unassigned"}}]`, want: "lowercase letters"},
-		{name: "unknown step", raw: `[{"id":"pe","step":"translate","assignment":{"mode":"unassigned"}}]`, want: "post_edit or proofread"},
-		{name: "missing step", raw: `[{"id":"pe","assignment":{"mode":"unassigned"}}]`, want: "post_edit or proofread"},
+		{name: "unknown step", raw: `[{"id":"pe","step":"review","assignment":{"mode":"unassigned"}}]`, want: "translate, post_edit or proofread"},
+		{name: "missing step", raw: `[{"id":"pe","assignment":{"mode":"unassigned"}}]`, want: "translate, post_edit or proofread"},
 		{name: "long title", raw: "[" + step(`,"title":"`+strings.Repeat("t", jobTemplateTitleMaxLength+1)+`"`) + "]", want: "title must be at most 120"},
 		{name: "missing assignment", raw: `[{"id":"pe","step":"post_edit"}]`, want: "assignment is required"},
 		{name: "missing mode", raw: `[{"id":"pe","step":"post_edit","assignment":{}}]`, want: "assignment mode is required"},
@@ -203,6 +204,38 @@ func TestParseJobTemplateStepsRejects(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := parseJobTemplateSteps(decodeJobTemplateSteps(t, tc.raw))
 			requireJobTemplatePayloadError(t, err, tc.want)
+		})
+	}
+}
+
+func TestCheckJobTemplateStepOrder(t *testing.T) {
+	steps := func(kinds ...string) []jobTemplateStep {
+		out := make([]jobTemplateStep, len(kinds))
+		for i, kind := range kinds {
+			out[i] = jobTemplateStep{ID: fmt.Sprintf("s%d", i), Step: kind}
+		}
+		return out
+	}
+	require.NoError(t, checkJobTemplateStepOrder("none", steps("translate", "post_edit", "proofread")))
+	require.NoError(t, checkJobTemplateStepOrder("ai_translate", steps("post_edit", "proofread")))
+	require.NoError(t, checkJobTemplateStepOrder("none", steps("proofread")))
+
+	for name, tc := range map[string]struct {
+		head  string
+		kinds []string
+		want  string
+	}{
+		"translate after another step":   {head: "none", kinds: []string{"post_edit", "translate"}, want: "only be the first step"},
+		"two translate steps":            {head: "none", kinds: []string{"translate", "translate"}, want: "only be the first step"},
+		"translate after AI translation": {head: "ai_translate", kinds: []string{"translate", "proofread"}, want: "starts with AI translation"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			err := checkJobTemplateStepOrder(tc.head, steps(tc.kinds...))
+			var failure *settingsError
+			require.ErrorAs(t, err, &failure)
+			require.Equal(t, http.StatusBadRequest, failure.status)
+			require.Equal(t, jobTemplateStepOrderCode, failure.code)
+			require.Contains(t, failure.message, tc.want)
 		})
 	}
 }

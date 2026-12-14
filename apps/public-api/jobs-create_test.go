@@ -254,6 +254,7 @@ func TestJobCreateRoutes(t *testing.T) {
 		{errIdempotencyKeyReused, http.StatusUnprocessableEntity, "idempotency_key_reused"},
 		{errKeyJobNoStrings, http.StatusBadRequest, "no_strings_matched"},
 		{errKeyJobTooManyStrings, http.StatusBadRequest, "too_many_strings"},
+		{stringsInActiveTaskError{JobIDs: []string{"job_a"}}, http.StatusConflict, "strings_in_active_task"},
 	} {
 		t.Run("maps "+tc.code, func(t *testing.T) {
 			store := &fakeResourceStore{}
@@ -506,7 +507,23 @@ func TestJobCreateDatabase(t *testing.T) {
 		require.Equal(t, "post_edit", *read.Step)
 		require.Nil(t, read.After)
 
-		// After the earlier task is done or cancelled, a new task that comes after it opens at once.
+		// One string, one person, per step and language: a second proofread of the file in French
+		// is refused while the first is unfinished, naming it. Another language is not.
+		_, _, err = f.store.createJob(ctx, f.actor, task("proofread", nil, ""), nil)
+		var clash stringsInActiveTaskError
+		require.ErrorAs(t, err, &clash)
+		require.Equal(t, []string{proofread.ID}, clash.JobIDs)
+		german := task("proofread", nil, "")
+		german.File.TargetLocales = []string{"de"}
+		_, _, err = f.store.createJob(ctx, f.actor, german, nil)
+		require.NoError(t, err)
+		// A task that comes after the unfinished one works the same strings on purpose.
+		finalRead, _, err := f.store.createJob(ctx, f.actor, task("proofread", &proofread.ID, "Final read"), nil)
+		require.NoError(t, err)
+		require.Equal(t, "queued", finalRead.Status)
+		f.exec(t, `UPDATE jobs SET status = 'cancelled' WHERE id = ANY($1)`, []string{proofread.ID, finalRead.ID})
+
+		// After the earlier task is done, a new task that comes after it opens at once.
 		_, err = f.store.completeJob(ctx, f.actor, postEdit.ID)
 		require.NoError(t, err)
 		late, _, err := f.store.createJob(ctx, f.actor, task("proofread", &postEdit.ID, ""), nil)
@@ -638,7 +655,8 @@ func TestJobCreateDatabase(t *testing.T) {
 		require.ErrorAs(t, err, &budget)
 		_, _, err = f.store.createJob(ctx, f.actor, jobCreate{
 			Type: "keys", ProjectID: f.project,
-			Keys: &keysJobInput{SourceLocale: "en", TargetLocales: []string{"fr"}, StringIDs: []string{home.ID}},
+			// German: the key job above still holds the string in French.
+			Keys: &keysJobInput{SourceLocale: "en", TargetLocales: []string{"de"}, StringIDs: []string{home.ID}},
 		}, nil)
 		require.NoError(t, err)
 	})

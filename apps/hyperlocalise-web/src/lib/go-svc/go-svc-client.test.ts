@@ -157,7 +157,7 @@ describe("GoSvcClient", () => {
     });
     await client.project.get("acme", "project/1");
     await client.project.update("acme", "project/1", { name: "Docs" });
-    await client.project.delete("acme", "project/1");
+    await client.project.delete("acme", "project/1", "Docs");
     await client.project.localeProgress("acme", "project/1");
     await client.project.openJobCount("acme", "project/1");
     await client.project.contentEditorBehavior("acme", "project/1");
@@ -177,6 +177,9 @@ describe("GoSvcClient", () => {
     );
     expect((fetchMock.mock.calls[3][1] as RequestInit).method).toBe("PATCH");
     expect((fetchMock.mock.calls[4][1] as RequestInit).method).toBe("DELETE");
+    expect((fetchMock.mock.calls[4][1] as RequestInit).body).toBe(
+      JSON.stringify({ confirmName: "Docs" }),
+    );
     expect(fetchMock.mock.calls[5][0]).toBe(
       `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/projects/project%2F1/locale-progress`,
     );

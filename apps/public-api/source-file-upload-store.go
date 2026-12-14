@@ -47,7 +47,18 @@ type sourceUpload struct {
 	Filename          string
 	ContentType       string
 	Content           []byte
+	// Idempotency is the upload's Idempotency-Key and request hash; nil without the header.
+	Idempotency *uploadIdempotency
 }
+
+// uploadIdempotency is an upload's Idempotency-Key and the hash of what it uploads.
+type uploadIdempotency struct {
+	Key         string
+	RequestHash string
+}
+
+// errUploadIdempotencyRaced is a concurrent upload taking the same Idempotency-Key first.
+var errUploadIdempotencyRaced = errors.New("idempotency key taken by a concurrent upload")
 
 // uploadedSourceFile is the web app's NativeSourceFileUploadResult file.
 type uploadedSourceFile struct {
@@ -57,6 +68,46 @@ type uploadedSourceFile struct {
 	ContentType         string `json:"contentType"`
 	ByteSize            int    `json:"byteSize"`
 	SHA256              string `json:"sha256"`
+	// Replayed is an upload an earlier request with the same Idempotency-Key recorded.
+	Replayed bool `json:"-"`
+}
+
+// findIdempotentUpload returns the upload an earlier request with this key recorded. A key that
+// came with a different upload is errIdempotencyKeyReused.
+func findIdempotentUpload(ctx context.Context, db queryRower, organizationID string, idempotency uploadIdempotency) (uploadedSourceFile, bool, error) {
+	var hash string
+	var result uploadedSourceFile
+	err := db.QueryRow(ctx, `SELECT k.request_hash, f.id, v.id::text, f.filename, COALESCE(f.content_type, ''),
+			COALESCE(f.byte_size, 0), COALESCE(f.sha256, '')
+		FROM public_file_upload_idempotency_keys k
+		JOIN repository_source_file_versions v ON v.id = k.repository_source_file_version_id
+		JOIN stored_files f ON f.id = v.stored_file_id
+		WHERE k.organization_id = $1 AND k.key = $2`, organizationID, idempotency.Key).Scan(
+		&hash, &result.ID, &result.SourceFileVersionID, &result.Filename, &result.ContentType, &result.ByteSize, &result.SHA256)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return uploadedSourceFile{}, false, nil
+	}
+	if err != nil {
+		return uploadedSourceFile{}, false, fmt.Errorf("find idempotent upload: %w", err)
+	}
+	if hash != idempotency.RequestHash {
+		return uploadedSourceFile{}, false, errIdempotencyKeyReused
+	}
+	result.Replayed = true
+	return result, true, nil
+}
+
+// uploadRequestHash hashes what an upload records, so a retry with the same Idempotency-Key and
+// the same upload replays and one with a different upload is refused.
+func uploadRequestHash(upload sourceUpload) string {
+	digest := sha256.Sum256(upload.Content)
+	fields, _ := json.Marshal([]any{
+		upload.ProjectID, normalizeJobSourcePath(upload.SourcePath), upload.Branch, upload.SourceHash,
+		upload.CommitSHA, upload.WorkflowRunID, upload.KeepApproved, upload.DeleteMissingKeys,
+		upload.Filename, hex.EncodeToString(digest[:]),
+	})
+	sum := sha256.Sum256(fields)
+	return hex.EncodeToString(sum[:])
 }
 
 // safeStoragePathPart is the web app's safePathPart. JavaScript replaces each UTF-16 code unit,
@@ -96,6 +147,27 @@ func (s *postgresStore) uploadSourceFile(ctx context.Context, actor principal, i
 	if s.sourceBlobs == nil {
 		return uploadedSourceFile{}, errSourceUploadsUnavailable
 	}
+	if input.Idempotency != nil {
+		// A retry returns the version the first request recorded: no new bytes, version,
+		// activity or import.
+		if earlier, found, err := findIdempotentUpload(ctx, s.pool, actor.OrganizationID, *input.Idempotency); err != nil || found {
+			return earlier, err
+		}
+	}
+	result, err := s.recordSourceUpload(ctx, actor, input)
+	if errors.Is(err, errUploadIdempotencyRaced) {
+		earlier, found, findErr := findIdempotentUpload(ctx, s.pool, actor.OrganizationID, *input.Idempotency)
+		if findErr != nil {
+			return uploadedSourceFile{}, findErr
+		}
+		if found {
+			return earlier, nil
+		}
+	}
+	return result, err
+}
+
+func (s *postgresStore) recordSourceUpload(ctx context.Context, actor principal, input sourceUpload) (uploadedSourceFile, error) {
 	digest := sha256.Sum256(input.Content)
 	sha := hex.EncodeToString(digest[:])
 	fileID := "file_" + uuid.NewString()
@@ -196,6 +268,18 @@ func (s *postgresStore) uploadSourceFile(ctx context.Context, actor principal, i
 		}
 		if err := insertActivity(ctx, tx, actor, event); err != nil {
 			return err
+		}
+		if input.Idempotency != nil {
+			tag, err := tx.Exec(ctx, `INSERT INTO public_file_upload_idempotency_keys (
+					organization_id, key, request_hash, repository_source_file_version_id
+				) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`,
+				actor.OrganizationID, input.Idempotency.Key, input.Idempotency.RequestHash, versionID)
+			if err != nil {
+				return fmt.Errorf("record upload idempotency key: %w", err)
+			}
+			if tag.RowsAffected() == 0 {
+				return errUploadIdempotencyRaced
+			}
 		}
 		result = uploadedSourceFile{
 			ID: fileID, SourceFileVersionID: versionID, Filename: input.Filename,

@@ -164,10 +164,17 @@ export function ContentEditorImportDialog({
                     (result.locked ?? 0) +
                     (result.equalToSource ?? 0) +
                     (result.keptApproved ?? 0);
-                  const unmatchedOrEmpty = result.skipped - result.tagMismatch - protectedRows;
+                  const qaMustFix = result.qaMustFix ?? 0;
+                  const unmatchedOrEmpty =
+                    result.skipped - result.tagMismatch - protectedRows - qaMustFix;
                   if (protectedRows > 0) {
                     summary.push(
                       intl.formatMessage(messages.importProtected, { count: protectedRows }),
+                    );
+                  }
+                  if (qaMustFix > 0) {
+                    summary.push(
+                      intl.formatMessage(messages.importQaMustFix, { count: qaMustFix }),
                     );
                   }
                   if (unmatchedOrEmpty > 0 && (result.imported > 0 || result.unchanged > 0)) {
@@ -188,6 +195,8 @@ export function ContentEditorImportDialog({
                             : listed,
                       }),
                     );
+                    toast.warning(summary.join(" "));
+                  } else if (qaMustFix > 0) {
                     toast.warning(summary.join(" "));
                   } else {
                     toast.success(summary.join(" "));

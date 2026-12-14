@@ -95,6 +95,12 @@ export const projects = pgTable(
       .$type<string[]>()
       .notNull()
       .default(sql`'[]'::jsonb`),
+    // Export codes by project locale (`{ "pt-BR": "pt_BR" }`): downloads, builds, the CLI and
+    // OTA name files and folders by the mapped code.
+    localeCodeMapping: jsonb("locale_code_mapping")
+      .$type<Record<string, string>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
     // Optional direct project URL in provider UI.
     externalProjectUrl: text("external_project_url"),
     // Whether provider reports this project as active.
@@ -132,12 +138,13 @@ export const projects = pgTable(
     /**
      * What a source text change does to a key's approved translations: `stay_approved` leaves
      * them alone; `needs_review` moves them to `needs_review`. Every source writer follows it.
+     * New projects default to `needs_review`; projects created before keep their setting.
      */
     approvedTranslationsOnSourceChange: text("approved_translations_on_source_change", {
       enum: ["stay_approved", "needs_review"],
     })
       .notNull()
-      .default("stay_approved"),
+      .default("needs_review"),
     /**
      * Native QA scan cadence. `off` is manual only. `daily` lets the QA cron
      * start a scan when the last run is older than a day.

@@ -117,7 +117,9 @@ async function applyOfficeTranslations(input: {
         : ok({ content: content.value, contentType: XLSX_CONTENT_TYPE, extension: ".xlsx" });
     }
     case "docx": {
-      const content = await applyDocxTranslations(input.template, input.values);
+      const content = await applyDocxTranslations(input.template, input.values, {
+        targetLocale: input.targetLocale,
+      });
       return isErr(content)
         ? content
         : ok({
@@ -127,7 +129,9 @@ async function applyOfficeTranslations(input: {
           });
     }
     case "pptx": {
-      const content = await applyPptxTranslations(input.template, input.values);
+      const content = await applyPptxTranslations(input.template, input.values, {
+        targetLocale: input.targetLocale,
+      });
       return isErr(content)
         ? content
         : ok({
@@ -155,7 +159,7 @@ export async function loadProjectOfficeTranslationDownload(input: {
   targetLocale: string;
   approvedTranslationsOnly?: boolean;
   /** The file's branch; the default branch's file when left out, its import settings from any. */
-  branchName?: string;
+  branchName?: string | null;
 }): Promise<
   Result<ProjectOfficeTranslationDownload | null, ProjectOfficeTranslationDownloadError>
 > {

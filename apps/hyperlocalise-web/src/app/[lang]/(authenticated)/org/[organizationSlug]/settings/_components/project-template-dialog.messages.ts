@@ -163,4 +163,49 @@ export const projectTemplateDialogMessages = defineMessages({
     id: "ZD0WD0R4/O",
     description: "Help text under the default job template select in the project template editor",
   },
+  qualityLegend: {
+    defaultMessage: "Quality checks",
+    id: "QVLGZL6g3n",
+    description: "Heading of the QA settings section in the project template editor",
+  },
+  qaPolicyLabel: {
+    defaultMessage: "QA checks and scoring",
+    id: "S3UxzAPmEY",
+    description: "Label of the QA checks and scoring status in the project template editor",
+  },
+  qaPolicyDefault: {
+    defaultMessage:
+      "New projects start with the default QA checks. To copy a project's QA checks, save that project as a template.",
+    id: "7lKTgGyeLa",
+    description:
+      "Status when a project template keeps the default QA checks, with how to capture custom ones",
+  },
+  qaPolicyCustomChecks: {
+    defaultMessage:
+      "{checks, plural, one {New projects copy this template's QA checks, with # check turned on.} other {New projects copy this template's QA checks, with # checks turned on.}}",
+    id: "06hdcoZmk/",
+    description:
+      "Status when a project template carries custom QA checks, with the number of checks turned on",
+  },
+  qaPolicyCustomScoring: {
+    defaultMessage: "New projects copy this template's quality scoring settings.",
+    id: "CgyYO9uQF7",
+    description: "Status when a project template carries a custom QA scoring policy",
+  },
+  qaPolicyUseDefaults: {
+    defaultMessage: "Use default QA checks",
+    id: "WTN841AE3/",
+    description: "Button that clears a project template's custom QA checks and scoring",
+  },
+  placeholderPatternsLabel: {
+    defaultMessage: "Custom placeholder patterns",
+    id: "lB4/7i/iJN",
+    description: "Label of the placeholder patterns field in the project template editor",
+  },
+  placeholderPatternsHint: {
+    defaultMessage:
+      "One regular expression per line. New projects treat matching text as placeholders that translations must keep.",
+    id: "c69o8B0ksw",
+    description: "Help text under the placeholder patterns field in the project template editor",
+  },
 });

@@ -44,7 +44,7 @@ import {
   type JobsErrorRenderer,
   type JobsLinkRenderer,
 } from "./jobs-page-view";
-import { getJobStatusMessage, jobsPageViewMessages } from "./jobs-page-view.messages";
+import { getJobDisplayStatusMessage, jobsPageViewMessages } from "./jobs-page-view.messages";
 import { buildJobDetailHref, getDueUrgency, isKanbanStatus, jobDueDate } from "./jobs-view-helpers";
 import {
   buildMyJobsSections,
@@ -133,7 +133,7 @@ function JobStatusIcon({ job }: { job: JobRow }) {
   const intl = useIntl();
   const style = columnStyles[statusKey(job)];
   const label = isKanbanStatus(job.status)
-    ? intl.formatMessage(getJobStatusMessage(job.status))
+    ? intl.formatMessage(getJobDisplayStatusMessage(job))
     : job.status;
 
   return createElement(style.icon, {
@@ -154,7 +154,7 @@ function JobStatusText({ job }: { job: JobRow }) {
         columnStyles[job.status].countClassName,
       )}
     >
-      {intl.formatMessage(getJobStatusMessage(job.status))}
+      {intl.formatMessage(getJobDisplayStatusMessage(job))}
     </span>
   );
 }

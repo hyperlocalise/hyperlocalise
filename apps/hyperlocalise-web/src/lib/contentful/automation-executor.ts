@@ -12,7 +12,7 @@
  */
 import { createHash } from "node:crypto";
 
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 
 import type { StringTranslationJobInput } from "@/api/routes/project/job.schema";
 import { trackStringTranslationTokenUsage } from "@/lib/billing/agent-runtime-usage";
@@ -33,6 +33,7 @@ import {
 } from "./contentful-locale";
 import { loadContentfulConnectionWithToken } from "./connections";
 import {
+  contentfulValueText,
   detectContentfulTranslatableFields,
   formatTranslatedValueForContentful,
 } from "./field-detector";
@@ -224,6 +225,7 @@ async function createTextRunItem(input: {
   locale: string;
   status: string;
   translatedText?: string;
+  translatedValue?: unknown;
   qaFindings?: Array<Record<string, unknown>>;
   error?: Record<string, unknown>;
 }) {
@@ -236,6 +238,10 @@ async function createTextRunItem(input: {
     sourceHash: sha256(input.unit.sourceText),
     sourcePreview: input.unit.sourceText.slice(0, 160),
     translationPreview: input.translatedText ? input.translatedText.slice(0, 160) : null,
+    translatedValueHash:
+      input.translatedValue !== undefined
+        ? sha256(contentfulValueText(input.translatedValue))
+        : null,
     qaFindings: input.qaFindings ?? [],
     error: input.error ?? null,
   });
@@ -299,6 +305,8 @@ export async function translateTextUnit(input: {
       translations: [] as ContentfulDraftTranslation[],
       qaFindings: [] as Array<Record<string, unknown>>,
       skipped: input.targetLocales.length,
+      failed: 0,
+      refreshed: 0,
     };
   }
 
@@ -350,6 +358,8 @@ export async function translateTextUnit(input: {
       translations: [],
       qaFindings: [],
       skipped: 0,
+      failed: targetLocales.length,
+      refreshed: 0,
     };
   }
 
@@ -371,6 +381,9 @@ export async function translateTextUnit(input: {
 
   const qaFindings: Array<Record<string, unknown>> = [];
   const translations: ContentfulDraftTranslation[] = [];
+  const staleLocales = new Set(input.unit.staleLocales ?? []);
+  let failed = 0;
+  let refreshed = 0;
   for (const translation of result.translations) {
     const findings = input.runQa
       ? collectBasicQaFindings({
@@ -381,7 +394,6 @@ export async function translateTextUnit(input: {
       : [];
     qaFindings.push(...findings);
     const hasQaError = contentfulQaFindingsContainError(findings);
-    let embeddedAssetLocalizationFailed = false;
     if (hasQaError) {
       if (input.logContext) {
         logger.warn(
@@ -394,61 +406,98 @@ export async function translateTextUnit(input: {
           "contentful automation blocked draft writeback after QA failure",
         );
       }
-    } else {
-      let localizedAssetIdsBySourceId: Map<string, string> | undefined;
-      if (input.unit.embeddedAssetIds && input.unit.embeddedAssetIds.length > 0) {
-        try {
-          localizedAssetIdsBySourceId = await ensureLocalizedAssets({
-            client: input.client,
-            sourceLocale: input.unit.sourceLocale,
-            targetLocale: translation.locale,
-            fieldName: input.unit.fieldName,
-            assetIds: input.unit.embeddedAssetIds,
-            cache: input.localizedAssetCache,
-            organizationId: input.organizationId,
-            runId: input.runId,
-          });
-        } catch (error) {
-          embeddedAssetLocalizationFailed = true;
-          if (input.logContext) {
-            logger.warn(
-              {
-                ...input.logContext,
-                reason: "embedded_asset_localization_failed",
-                locale: translation.locale,
-                embeddedAssetCount: input.unit.embeddedAssetIds.length,
-                ...getContentfulAutomationErrorLogDetails(
-                  error,
-                  "contentful_embedded_asset_localization_failed",
-                ),
-              },
-              "contentful automation preserved embedded asset references after localization failed",
-            );
-          }
+      await createTextRunItem({
+        runId: input.runId,
+        unit: input.unit,
+        locale: translation.locale,
+        status: "qa_failed",
+        translatedText: translation.text,
+        qaFindings: findings,
+      });
+      continue;
+    }
+
+    let embeddedAssetLocalizationFailed = false;
+    let localizedAssetIdsBySourceId: Map<string, string> | undefined;
+    if (input.unit.embeddedAssetIds && input.unit.embeddedAssetIds.length > 0) {
+      try {
+        localizedAssetIdsBySourceId = await ensureLocalizedAssets({
+          client: input.client,
+          sourceLocale: input.unit.sourceLocale,
+          targetLocale: translation.locale,
+          fieldName: input.unit.fieldName,
+          assetIds: input.unit.embeddedAssetIds,
+          cache: input.localizedAssetCache,
+          organizationId: input.organizationId,
+          runId: input.runId,
+        });
+      } catch (error) {
+        embeddedAssetLocalizationFailed = true;
+        if (input.logContext) {
+          logger.warn(
+            {
+              ...input.logContext,
+              reason: "embedded_asset_localization_failed",
+              locale: translation.locale,
+              embeddedAssetCount: input.unit.embeddedAssetIds.length,
+              ...getContentfulAutomationErrorLogDetails(
+                error,
+                "contentful_embedded_asset_localization_failed",
+              ),
+            },
+            "contentful automation preserved embedded asset references after localization failed",
+          );
         }
       }
+    }
 
-      translations.push({
-        fieldId: input.unit.fieldId,
+    const formatted = formatTranslatedValueForContentful({
+      sourceValue: input.unit.sourceValue,
+      translatedText: translation.text,
+      valueKind: input.unit.contentfulValueKind,
+      localizedAssetIdsBySourceId,
+    });
+    if (isErr(formatted)) {
+      failed += 1;
+      if (input.logContext) {
+        logger.warn(
+          {
+            ...input.logContext,
+            reason: formatted.error.code,
+            locale: translation.locale,
+            expectedSegments: formatted.error.expectedSegments,
+            receivedSegments: formatted.error.receivedSegments,
+          },
+          "contentful automation blocked draft writeback after translation did not fit the field",
+        );
+      }
+      await createTextRunItem({
+        runId: input.runId,
+        unit: input.unit,
         locale: translation.locale,
-        value: formatTranslatedValueForContentful({
-          sourceValue: input.unit.sourceValue,
-          translatedText: translation.text,
-          valueKind: input.unit.contentfulValueKind,
-          localizedAssetIdsBySourceId,
-        }),
+        status: "failed",
+        translatedText: translation.text,
+        qaFindings: findings,
+        error: { ...formatted.error },
       });
+      continue;
+    }
+
+    translations.push({
+      fieldId: input.unit.fieldId,
+      locale: translation.locale,
+      value: formatted.value,
+    });
+    if (staleLocales.has(translation.locale)) {
+      refreshed += 1;
     }
     await createTextRunItem({
       runId: input.runId,
       unit: input.unit,
       locale: translation.locale,
-      status: hasQaError
-        ? "qa_failed"
-        : embeddedAssetLocalizationFailed
-          ? "translated_partial"
-          : "translated",
+      status: embeddedAssetLocalizationFailed ? "translated_partial" : "translated",
       translatedText: translation.text,
+      translatedValue: formatted.value,
       qaFindings: findings,
     });
   }
@@ -457,6 +506,8 @@ export async function translateTextUnit(input: {
     translations,
     qaFindings,
     skipped: 0,
+    failed,
+    refreshed,
   };
 }
 
@@ -487,10 +538,13 @@ async function translateImageUnit(input: {
       translations: [] as ContentfulDraftTranslation[],
       qaFindings: [] as Array<Record<string, unknown>>,
       skipped: input.targetLocales.length,
+      failed: 0,
+      refreshed: 0,
     };
   }
 
   const translations: ContentfulDraftTranslation[] = [];
+  let failed = 0;
   for (const locale of targetLocales) {
     try {
       const localizedAssetId = await getLocalizedAssetId({
@@ -540,6 +594,7 @@ async function translateImageUnit(input: {
           "contentful automation image field localization failed",
         );
       }
+      failed += 1;
       await createImageRunItem({
         runId: input.runId,
         unit: input.unit,
@@ -554,6 +609,8 @@ async function translateImageUnit(input: {
     translations,
     qaFindings: [] as Array<Record<string, unknown>>,
     skipped: 0,
+    failed,
+    refreshed: 0,
   };
 }
 
@@ -597,6 +654,99 @@ async function translateFieldUnit(input: {
     localizedAssetCache: input.localizedAssetCache,
     logContext: input.logContext,
   });
+}
+
+const CONTENTFUL_WRITTEN_RUN_STATUSES = ["succeeded", "succeeded_with_warnings"];
+
+export type ContentfulPriorLocaleWrite = {
+  sourceHash: string;
+  translatedValueHash: string;
+};
+
+export type ContentfulPriorLocaleWrites = ReadonlyMap<string, ContentfulPriorLocaleWrite>;
+
+function priorLocaleWriteKey(fieldId: string, locale: string) {
+  return `${fieldId}\u0000${locale}`;
+}
+
+/**
+ * Latest value we wrote per field and locale for an entry, from completed runs that wrote
+ * drafts on this connection.
+ */
+export async function loadContentfulPriorLocaleWrites(input: {
+  connectionId: string;
+  entryId: string;
+}): Promise<ContentfulPriorLocaleWrites> {
+  const rows = await db
+    .select({
+      fieldId: schema.contentfulTranslationRunItems.fieldId,
+      locale: schema.contentfulTranslationRunItems.locale,
+      sourceHash: schema.contentfulTranslationRunItems.sourceHash,
+      translatedValueHash: schema.contentfulTranslationRunItems.translatedValueHash,
+    })
+    .from(schema.contentfulTranslationRunItems)
+    .innerJoin(
+      schema.contentfulTranslationRuns,
+      eq(schema.contentfulTranslationRunItems.runId, schema.contentfulTranslationRuns.id),
+    )
+    .where(
+      and(
+        eq(schema.contentfulTranslationRuns.connectionId, input.connectionId),
+        eq(schema.contentfulTranslationRuns.entryId, input.entryId),
+        eq(schema.contentfulTranslationRuns.writeDrafts, true),
+        inArray(schema.contentfulTranslationRuns.status, CONTENTFUL_WRITTEN_RUN_STATUSES),
+      ),
+    )
+    .orderBy(desc(schema.contentfulTranslationRunItems.createdAt));
+
+  return buildContentfulPriorLocaleWrites(rows);
+}
+
+export function buildContentfulPriorLocaleWrites(
+  rows: Array<{
+    fieldId: string;
+    locale: string;
+    sourceHash: string | null;
+    translatedValueHash: string | null;
+  }>,
+): ContentfulPriorLocaleWrites {
+  const writes = new Map<string, ContentfulPriorLocaleWrite>();
+  for (const row of rows) {
+    if (!row.sourceHash || !row.translatedValueHash) {
+      continue;
+    }
+    const key = priorLocaleWriteKey(row.fieldId, row.locale);
+    if (!writes.has(key)) {
+      writes.set(key, { sourceHash: row.sourceHash, translatedValueHash: row.translatedValueHash });
+    }
+  }
+  return writes;
+}
+
+export type ContentfulExistingTranslationState = "current" | "stale" | "stale_edited" | "not_ours";
+
+/**
+ * Classifies an existing target value against what we last wrote:
+ * - `stale`: the source changed since our write and the value is still ours, so refresh it.
+ * - `stale_edited`: the source changed, but someone edited the value since; leave it alone.
+ * - `current`: the source has not changed since our write.
+ * - `not_ours`: we have no record of writing this locale.
+ */
+export function classifyContentfulExistingTranslation(input: {
+  priorWrites: ContentfulPriorLocaleWrites;
+  fieldId: string;
+  locale: string;
+  sourceText: string;
+  existingText: string;
+}): ContentfulExistingTranslationState {
+  const prior = input.priorWrites.get(priorLocaleWriteKey(input.fieldId, input.locale));
+  if (!prior) {
+    return "not_ours";
+  }
+  if (prior.sourceHash === sha256(input.sourceText)) {
+    return "current";
+  }
+  return prior.translatedValueHash === sha256(input.existingText) ? "stale" : "stale_edited";
 }
 
 export async function createContentfulTranslationRun(input: {
@@ -742,6 +892,13 @@ export async function executeContentfulAutomation(
     }
     const contentType = contentTypeResult.value;
     const fieldConfig = loaded.connection.fieldConfig as ContentfulConnectionFieldConfig;
+    const priorWrites = run.overwriteDraftLocales
+      ? new Map<string, ContentfulPriorLocaleWrite>()
+      : await loadContentfulPriorLocaleWrites({
+          connectionId: run.connectionId,
+          entryId: run.entryId,
+        });
+    const staleEditedLocales: Array<{ fieldId: string; locale: string }> = [];
     const units = detectContentfulTranslatableFields({
       entry,
       contentType,
@@ -750,6 +907,19 @@ export async function executeContentfulAutomation(
       fieldConfig,
       overwriteDraftLocales: run.overwriteDraftLocales,
       defaultLocale,
+      isStaleTranslation: ({ fieldId, locale, sourceText, existingText }) => {
+        const state = classifyContentfulExistingTranslation({
+          priorWrites,
+          fieldId,
+          locale,
+          sourceText,
+          existingText,
+        });
+        if (state === "stale_edited") {
+          staleEditedLocales.push({ fieldId, locale });
+        }
+        return state === "stale";
+      },
     });
 
     logger.info(
@@ -777,7 +947,9 @@ export async function executeContentfulAutomation(
               : resolvedTargetLocales.filter((locale) => !unit.existingLocales.includes(locale))
                   .length,
           embeddedAssetCount: unit.kind === "text" ? (unit.embeddedAssetIds?.length ?? 0) : 0,
+          staleLocaleCount: unit.kind === "text" ? (unit.staleLocales?.length ?? 0) : 0,
         })),
+        staleEditedLocaleCount: staleEditedLocales.length,
       },
       "contentful automation detected translatable fields",
     );
@@ -826,6 +998,8 @@ export async function executeContentfulAutomation(
     const translations = results.flatMap((result) => result.translations);
     const qaFindings = results.flatMap((result) => result.qaFindings);
     const skippedLocaleCount = results.reduce((total, result) => total + result.skipped, 0);
+    const failedLocaleCount = results.reduce((total, result) => total + result.failed, 0);
+    const refreshedLocaleCount = results.reduce((total, result) => total + result.refreshed, 0);
 
     for (const [index, unit] of units.entries()) {
       const result = results[index];
@@ -840,6 +1014,8 @@ export async function executeContentfulAutomation(
           fieldKind: unit.kind,
           localeValuesProduced: result.translations.length,
           skippedLocaleCount: result.skipped,
+          failedLocaleCount: result.failed,
+          refreshedLocaleCount: result.refreshed,
           qaFindingCount: result.qaFindings.length,
         },
         "contentful automation field translation finished",
@@ -873,7 +1049,10 @@ export async function executeContentfulAutomation(
     await db
       .update(schema.contentfulTranslationRuns)
       .set({
-        status: qaErrorCount > 0 ? "succeeded_with_warnings" : "succeeded",
+        status:
+          qaErrorCount > 0 || failedLocaleCount > 0 || staleEditedLocales.length > 0
+            ? "succeeded_with_warnings"
+            : "succeeded",
         qaSummary: {
           total: qaFindings.length,
           errors: qaErrorCount,
@@ -888,6 +1067,10 @@ export async function executeContentfulAutomation(
           contentfulVersion:
             translations.length > 0 && run.writeDrafts !== false ? updatedEntry.sys.version : null,
           blockedByQaErrors: qaErrorCount,
+          localeValuesFailed: failedLocaleCount,
+          localeValuesRefreshed: run.writeDrafts !== false ? refreshedLocaleCount : 0,
+          // Source changed, but the locale was edited after our last write: kept for review.
+          staleLocalesEdited: staleEditedLocales,
         },
         completedAt,
         updatedAt: completedAt,
@@ -902,6 +1085,9 @@ export async function executeContentfulAutomation(
             contentfulTranslationRunId: run.id,
             fieldsDetected: units.length,
             localeValuesWritten: translations.length,
+            localeValuesFailed: failedLocaleCount,
+            localeValuesRefreshed: refreshedLocaleCount,
+            staleLocalesEdited: staleEditedLocales.length,
             qaFindings: qaFindings.length,
           },
           completedAt,
@@ -927,6 +1113,8 @@ export async function executeContentfulAutomation(
         ...executionContext,
         runId: run.id,
         localeValuesWritten: translations.length,
+        localeValuesFailed: failedLocaleCount,
+        localeValuesRefreshed: refreshedLocaleCount,
         qaFindingCount: qaFindings.length,
         qaErrorCount,
         qaWarningCount,
@@ -940,6 +1128,8 @@ export async function executeContentfulAutomation(
       fieldsDetected: units.length,
       localeValuesWritten: translations.length,
       qaFindingCount: qaFindings.length,
+      localeValuesFailed: failedLocaleCount,
+      localeValuesRefreshed: refreshedLocaleCount,
     });
   } catch (error) {
     const completedAt = new Date();

@@ -319,8 +319,8 @@ func pdfTextBlockFromSpans(spans []pdfTextSpan) pdfTextBlock {
 
 func pdfIngestEntries(entries []PDFEntry) map[string]IngestEntry {
 	out := make(map[string]IngestEntry, len(entries))
-	for _, entry := range entries {
-		out[entry.Key] = IngestEntry{Text: entry.Text, Context: entry.Context}
+	for index, entry := range entries {
+		out[entry.Key] = IngestEntry{Text: entry.Text, Context: entry.Context, Position: index + 1}
 	}
 	return out
 }

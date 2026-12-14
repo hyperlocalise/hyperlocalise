@@ -421,6 +421,8 @@ export async function dispatchWorkspaceAutomationsForGithubPush(input: {
   organizationId: string;
   githubInstallationRepositoryId: string;
   branch: string;
+  /** The repository's default branch, from the push; a content sync without a branch reads it. */
+  defaultBranch?: string;
   commitBefore: string;
   commitAfter: string;
   queue?: WorkspaceAutomationExecutionQueue;
@@ -436,7 +438,9 @@ export async function dispatchWorkspaceAutomationsForGithubPush(input: {
       automation.repositoryTarget.kind === "github" &&
       automation.repositoryTarget.githubInstallationRepositoryId ===
         input.githubInstallationRepositoryId &&
-      workspaceAutomationShouldDispatchOnGithubPush(automation, input.branch),
+      workspaceAutomationShouldDispatchOnGithubPush(automation, input.branch, {
+        defaultBranch: input.defaultBranch,
+      }),
   );
 
   const results: WorkspaceAutomationDispatchResult[] = [];

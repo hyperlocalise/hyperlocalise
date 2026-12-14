@@ -22,7 +22,8 @@ import {
 describe("resolveFileTranslationSourceTexts", () => {
   it("keeps a late glossary term on the full source after guideline truncation", () => {
     const lateTerm = "BrandNameOnlyAfterCap";
-    const source = `${"a".repeat(FILE_GUIDELINE_SOURCE_MAX_CHARS)}${lateTerm}`;
+    // Glossary terms match whole words, so the term follows a space.
+    const source = `${"a".repeat(FILE_GUIDELINE_SOURCE_MAX_CHARS - 1)} ${lateTerm}`;
     const { glossarySourceText, guidelineSourceText } = resolveFileTranslationSourceTexts(source);
 
     expect(guidelineSourceText).toHaveLength(FILE_GUIDELINE_SOURCE_MAX_CHARS);

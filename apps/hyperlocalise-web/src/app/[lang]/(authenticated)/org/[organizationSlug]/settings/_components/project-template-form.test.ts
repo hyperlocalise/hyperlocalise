@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { createIntl } from "@formatjs/intl";
+import { DEFAULT_QA_SCORING_POLICY } from "@/lib/qa/qa-scoring";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -76,6 +77,9 @@ describe("project template form", () => {
       memoryIds: ["m2", "m1"],
       glossaryIds: [],
       defaultJobTemplateId: "jt-tep",
+      qaCheckPolicy: null,
+      qaScoringPolicy: { ...DEFAULT_QA_SCORING_POLICY, enabled: true, passThreshold: 90 },
+      placeholderPatterns: ["%\\w+%", "\\[\\[\\w+\\]\\]"],
       createdAt: "2026-11-12T00:00:00.000Z",
       updatedAt: "2026-11-12T00:00:00.000Z",
     };
@@ -97,9 +101,29 @@ describe("project template form", () => {
       },
       memoryIds: ["m2", "m1"],
       defaultJobTemplateId: "jt-tep",
+      qaCheckPolicy: null,
+      qaScoringPolicy: { ...DEFAULT_QA_SCORING_POLICY, enabled: true, passThreshold: 90 },
+      placeholderPatterns: ["%\\w+%", "\\[\\[\\w+\\]\\]"],
     });
     expect(
       toProjectTemplateBody({ ...values, defaultJobTemplateId: null }).defaultJobTemplateId,
     ).toBeNull();
+  });
+
+  it("validates placeholder patterns typed one per line", () => {
+    const base = {
+      ...createEmptyProjectTemplateForm(),
+      name: "UI",
+      targetLocales: ["fr-FR"],
+    };
+    const valid = { ...base, placeholderPatterns: "%\\w+%\n\n%\\w+%\n" };
+    expect(validateProjectTemplateForm(valid, intl)).toEqual({});
+    expect(toProjectTemplateBody(valid).placeholderPatterns).toEqual(["%\\w+%"]);
+
+    for (const placeholderPatterns of ["(", "a(?=b)", "a*"]) {
+      expect(
+        validateProjectTemplateForm({ ...base, placeholderPatterns }, intl).placeholderPatterns,
+      ).toBeDefined();
+    }
   });
 });

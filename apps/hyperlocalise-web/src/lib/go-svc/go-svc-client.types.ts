@@ -13,6 +13,8 @@
 import type { RepositorySourceFileImportSettings } from "@/lib/projects/files/source-file-import-settings-schema";
 import type { PretranslationPolicy } from "@/lib/projects/pretranslation-policy";
 import type { ProjectIcon } from "@/lib/projects/project-icon";
+import type { QaCheckPolicy } from "@/lib/qa/qa-policy";
+import type { QaScoringPolicy } from "@/lib/qa/qa-scoring";
 
 export type GoSvcQueryValue = string | number | boolean | null | undefined;
 export type GoSvcQuery = Record<string, GoSvcQueryValue | readonly GoSvcQueryValue[]>;
@@ -360,6 +362,8 @@ export type MemoryProject = {
   projectId: string;
   projectName: string;
   priority: number;
+  /** Whether the project writes its approved translations and job drafts into the memory. */
+  writable: boolean;
   sourceLocale: string | null;
   targetLocales: string[];
 };
@@ -785,6 +789,11 @@ export type RenderTranslationFileRequest = {
   values: Record<string, string>;
   /** Source text of every SRX span key the file has. */
   sourceSpans: Record<string, string>;
+  /**
+   * Leave keys without a value out of the file instead of keeping their source text. go-svc
+   * answers `422 skip_untranslated_unsupported` for formats it cannot do this for.
+   */
+  skipUntranslated?: boolean;
 };
 
 /** The "request" part of an extract; the file's bytes go in their own part. */
@@ -832,6 +841,8 @@ export type ProjectRecord = {
   defaultJobTemplateId?: string | null;
   /** The icon people picked. Null shows one picked from the project ID. */
   icon?: ProjectIcon | null;
+  /** True once the project has strings, translations or source files; the source locale is fixed. */
+  sourceLocaleLocked?: boolean;
 } & GoSvcRecord;
 
 export type CreateProjectBody = {
@@ -866,6 +877,12 @@ export type ProjectTemplateRecord = {
   glossaryIds: string[];
   /** Copied to new projects; the create-job dialog preselects it. Null for none. */
   defaultJobTemplateId: string | null;
+  /** QA checks copied to new projects. Null keeps the project default. */
+  qaCheckPolicy: QaCheckPolicy | null;
+  /** QA scoring copied to new projects. Null keeps the project default. */
+  qaScoringPolicy: QaScoringPolicy | null;
+  /** Custom placeholder regular expressions copied to new projects. */
+  placeholderPatterns: string[];
   createdAt: string;
   updatedAt: string;
 };

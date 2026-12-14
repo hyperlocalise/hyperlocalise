@@ -21,6 +21,7 @@ import { FormattedMessage } from "react-intl";
 import type { ProjectFileContentEditorQueueFile } from "@/api/routes/project/project.schema";
 import type { ContentEditorSegmentFileIdentityLookupRef } from "@/components/content-editor/project-file/use-content-editor-mutations";
 import type { CatBilingualImportHandler } from "@/lib/projects/content-editor/content-editor-bilingual-import";
+import type { ContentEditorFindReplaceHandlers } from "@/components/content-editor/queue/content-editor-find-replace";
 import type { ContentEditorFilteredExportFormat } from "@/lib/projects/content-editor/content-editor-filtered-export";
 import {
   AlertDialog,
@@ -131,6 +132,7 @@ export interface ContentEditorWorkspaceContainerProps {
   isDownloadingFilteredView?: boolean;
   onImportBilingualFile?: CatBilingualImportHandler;
   isImportingBilingualFile?: boolean;
+  findReplace?: ContentEditorFindReplaceHandlers;
   /** Stable identity for the open file/locale. Changing this resets workspace data only. */
   fileScopeKey?: string;
 }
@@ -181,6 +183,7 @@ const ContentEditorWorkspaceContainerObserver = observer(
     isDownloadingFilteredView = false,
     onImportBilingualFile,
     isImportingBilingualFile = false,
+    findReplace,
     fileScopeKey,
   }: ContentEditorWorkspaceContainerProps & { store: ContentEditorWorkspaceOrchestrator }) {
     const userPreferences = useOptionalUserPreferences();
@@ -370,6 +373,7 @@ const ContentEditorWorkspaceContainerObserver = observer(
             isDownloadingFilteredView={isDownloadingFilteredView}
             onImportBilingualFile={onImportBilingualFile}
             isImportingBilingualFile={isImportingBilingualFile}
+            findReplace={findReplace}
           />
         </ContentEditorPanelErrorBoundary>
 

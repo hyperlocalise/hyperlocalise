@@ -46,6 +46,9 @@ const meta = {
     isCreating: false,
     onProtectChange: noop,
     onSync: noop,
+    syncBranch: null,
+    onCloseSync: noop,
+    onConfirmSync: noop,
     isSyncing: false,
     onDelete: noop,
     isDeleting: false,
@@ -57,7 +60,9 @@ const meta = {
     onConfirmMerge: noop,
     isMerging: false,
     isMergePreviewLoading: false,
-    previewCounts: { added: 0, changed: 0, conflicted: 0 },
+    previewCounts: { added: 0, changed: 0, conflicted: 0, removed: 0 },
+    propagateRemovals: false,
+    onPropagateRemovalsChange: noop,
   },
 } satisfies Meta<typeof ProjectBranchesPageContentView>;
 
@@ -103,7 +108,7 @@ export const MergedHistory: Story = {
 export const MergeDialog: Story = {
   args: {
     mergeBranch: projectBranchesFeatureFixture,
-    previewCounts: { added: 2, changed: 3, conflicted: 1 },
+    previewCounts: { added: 2, changed: 3, conflicted: 1, removed: 1 },
   },
   play: async () => {
     const dialog = await within(document.body).findByRole("dialog", {

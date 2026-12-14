@@ -155,7 +155,7 @@ func parseEditorCatQueueQuery(values url.Values) (editorCatQueueQuery, error) {
 		queueFilter = "all"
 	}
 	switch queueFilter {
-	case "all", "untranslated", "needs_review", "reviewed", "has_issues", "hidden", "not_hidden", "qa_issues", "machine_translated", "origin", "translated_by", "with_comments":
+	case "all", "untranslated", "needs_review", "reviewed", "has_issues", "hidden", "not_hidden", "qa_issues", "machine_translated", "origin", "translated_by", "with_comments", "source_changed":
 	default:
 		return editorCatQueueQuery{}, editorCatFailure(400, "invalid_project_payload", "Invalid CAT query")
 	}
@@ -610,7 +610,19 @@ func escapeEditorCatIlike(value string) string {
 	return editorCatIlikeReplacer.Replace(value)
 }
 
-func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceFileID *string, includeSourcePath bool) ([]editorCatSegment, int, error) {
+// editorCatQueueScope is the SQL a queue reads its keys with, before sorting and paging. The
+// key table is aliased k; join adds the source file as f when the queue spans files.
+type editorCatQueueScope struct {
+	join string
+	// where and args select the queue's keys: its file scope, search and filters.
+	where string
+	args  []any
+	// scopeWhere and scopeArgs select the file scope alone, without search or filters.
+	scopeWhere string
+	scopeArgs  []any
+}
+
+func editorCatQueueScopeSQL(actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceFileID *string, includeSourcePath bool) editorCatQueueScope {
 	args := []any{actor.organizationID, project.ID}
 	where := `k.organization_id=$1 and k.project_id=$2 and ` + editorCatExcludeCalloutFenceSQL("k")
 	if sourceFileID == nil {
@@ -632,6 +644,10 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 	// because a grouped save writes every occurrence in that scope.
 	scopeWhere := where
 	scopeArgs := append([]any(nil), args...)
+	// A plural form ingest added for other locales, such as few for Polish, is not this
+	// locale's string.
+	args = append(args, query.targetLocale)
+	where += ` and ` + pluralFormAppliesSQL("k", "$"+strconv.Itoa(len(args))+"::text")
 	if query.search != "" {
 		args = append(args, "%"+escapeEditorCatIlike(query.search)+"%")
 		searchN := strconv.Itoa(len(args))
@@ -674,6 +690,12 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 	if includeSourcePath {
 		join = ` inner join repository_source_files f on f.id = k.repository_source_file_id`
 	}
+	return editorCatQueueScope{join: join, where: where, args: countArgs, scopeWhere: scopeWhere, scopeArgs: scopeArgs}
+}
+
+func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceFileID *string, includeSourcePath bool) ([]editorCatSegment, int, error) {
+	scope := editorCatQueueScopeSQL(actor, project, query, sourceFileID, includeSourcePath)
+	join, where, countArgs, scopeWhere, scopeArgs := scope.join, scope.where, scope.args, scope.scopeWhere, scope.scopeArgs
 	identity := editorCatGroupIdentitySQL("k")
 	countExpr := `count(*)`
 	if query.grouped {
@@ -684,9 +706,10 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 	if err != nil {
 		return nil, 0, err
 	}
-	order := `k.key, k.id`
+	// Keys read in the file's order; keys whose format reports none (null sorts last) by key.
+	order := `k.position, k.key, k.id`
 	if includeSourcePath {
-		order = `f.source_path, k.key, k.id`
+		order = `f.source_path, k.position, k.key, k.id`
 	}
 	listArgs := append([]any(nil), countArgs...)
 	if query.queueSort == "untranslated_first" {
@@ -725,7 +748,7 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
         limit $` + limitN + ` offset $` + offsetN
 	if includeSourcePath && query.queueSort != "untranslated_first" {
 		// The files come first in path order (the offset 0 keeps that subquery apart), and each
-		// file's keys are read in key order through its index, so a page stops once it has its
+		// file's keys are read in file order through its index, so a page stops once it has its
 		// rows instead of sorting every key on the branch.
 		listSQL = `
         select ` + selectCols + `
@@ -740,7 +763,7 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
             select k.*
             from project_translation_keys k
             where k.repository_source_file_id = f.id and ` + where + `
-            order by k.key, k.id
+            order by k.position, k.key, k.id
         ) k
         order by ` + order + `
         limit $` + limitN + ` offset $` + offsetN

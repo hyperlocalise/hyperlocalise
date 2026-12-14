@@ -55,6 +55,7 @@ import {
   keyJobInputPayload,
   keyJobSelectionMessages,
 } from "./key-job";
+import { refuseTaskSharingStrings, StringsInActiveTaskFailure } from "./task-overlap";
 import { statusForTaskAfter } from "./waiting-task";
 
 export type CreateKeyJobInput = {
@@ -90,7 +91,11 @@ export type CreateKeyJobInput = {
   jobQueue: JobQueue<TranslationJobEventData>;
 };
 
-export type CreateKeyJobError = { code: string; message: string };
+export type CreateKeyJobError = {
+  code: string;
+  message: string;
+  details?: Record<string, unknown>;
+};
 
 class AfterJobNotFoundError extends Error {}
 class UsageReservationError extends Error {}
@@ -284,6 +289,14 @@ export async function createKeyJob(
         selection: input.keysInput,
       });
       if (isErr(linked)) throw new KeyJobSelectionFailure(linked.error);
+      // One unfinished task per string, step and language (`task-overlap.ts`).
+      if (isPersonTask) {
+        await refuseTaskSharingStrings(tx, {
+          organizationId: input.organizationId,
+          projectId: input.projectId,
+          jobId,
+        });
+      }
 
       if (!isPersonTask) {
         const usage = await reserveUsageEvent({
@@ -314,6 +327,9 @@ export async function createKeyJob(
     }
     if (error instanceof UsageReservationError) {
       return err({ code: "usage_limit_reached", message: error.message });
+    }
+    if (error instanceof StringsInActiveTaskFailure) {
+      return err(error.toError());
     }
     throw error;
   }

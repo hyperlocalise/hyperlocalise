@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
 	"github.com/hyperlocalise/hyperlocalise/internal/translationorigin"
 	"github.com/jackc/pgx/v5"
 )
@@ -240,6 +241,10 @@ func applyEditorCatRestore(ctx context.Context, tx pgx.Tx, actor editorCatActor,
 	).Scan(&id, &text, &status, &afterVersion, &occurrencePath)
 	if err != nil {
 		return editorCatTranslation{}, "", err
+	}
+	if status == "approved" {
+		// A restored approval puts its text back in the project's writable memories.
+		projectmemory.WriteApprovedTranslationsBestEffort(ctx, tx, actor.organizationID, project.ID, []string{id})
 	}
 	saved := editorCatTranslation{
 		Text:                  text,

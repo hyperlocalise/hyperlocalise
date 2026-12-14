@@ -149,4 +149,56 @@ describe("moving a project file", () => {
     expect(missing.status).toBe(404);
     expect(await missing.json()).toMatchObject({ error: "source_file_not_found" });
   });
+
+  it("refuses to move a file a content sync keeps in step with a connected app", async () => {
+    const { identity, organization, project } = await projectFixture.createStoredProjectFixture();
+    const headers = await projectFixture.authHeadersFor(identity);
+    const scope = { organizationId: organization.id, projectId: project.id };
+    const fileId = await sourceFile(scope, "gdrive/Doc.docx.json");
+    await sourceFile(scope, "locales/plain.json");
+    const [automation] = await db
+      .insert(schema.workspaceAutomations)
+      .values({
+        organizationId: organization.id,
+        projectId: project.id,
+        kind: "content_sync",
+        name: "Drive sync",
+        instructions: "",
+      })
+      .returning({ id: schema.workspaceAutomations.id });
+    await db.insert(schema.googleDriveFileSyncStates).values({
+      ...scope,
+      automationId: automation!.id,
+      folderId: "folder",
+      driveFileId: "drive-file",
+      mimeType: "application/json",
+      ingestFormat: "json",
+      sourcePath: "gdrive/Doc.docx.json",
+      sourceContentHash: "hash",
+    });
+
+    const move = (sourcePath: string, newSourcePath: string) =>
+      client.api.orgs[":organizationSlug"].projects[":projectId"].files.move.$post(
+        {
+          param: {
+            organizationSlug: identity.organization.slug ?? "missing-slug",
+            projectId: project.id,
+          },
+          json: { sourcePath, newSourcePath },
+        },
+        { headers },
+      );
+
+    const synced = await move("gdrive/Doc.docx.json", "docs/Doc.docx.json");
+    expect(synced.status).toBe(409);
+    expect(await synced.json()).toMatchObject({ error: "source_file_connector_synced" });
+    const [file] = await db
+      .select({ sourcePath: schema.repositorySourceFiles.sourcePath })
+      .from(schema.repositorySourceFiles)
+      .where(eq(schema.repositorySourceFiles.id, fileId));
+    expect(file).toMatchObject({ sourcePath: "gdrive/Doc.docx.json" });
+
+    const plain = await move("locales/plain.json", "locales/renamed.json");
+    expect(plain.status).toBe(200);
+  });
 });

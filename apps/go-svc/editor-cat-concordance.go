@@ -9,6 +9,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/glossarymatch"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 )
 
@@ -78,9 +79,19 @@ func (api *editorCatAPI) loadConcordance(r *http.Request, actor editorCatActor, 
 	}}, 200, nil
 }
 
+const (
+	// editorCatGlossaryCandidateLimit is how many terms the substring prefilter hands to the
+	// token-boundary match; editorCatConcordanceGlossaryLimit is how many the concordance returns.
+	editorCatGlossaryCandidateLimit   = 200
+	editorCatConcordanceGlossaryLimit = 20
+)
+
+// searchConcordanceGlossary returns the project's approved glossary terms found in the source
+// text. The query narrows candidates by substring; glossarymatch then keeps only terms on token
+// boundaries ("art" is not in "start"), with the term's case sensitivity.
 func (api *editorCatAPI) searchConcordanceGlossary(r *http.Request, actor editorCatActor, project editorCatProject, sourceLocale, targetLocale, sourceText string) ([]editorCatGlossaryTerm, error) {
 	rows, err := api.pool.Query(r.Context(), `
-        select st.id::text, st.term, coalesce(tt.term, ''), coalesce(tt.forbidden, false)
+        select st.id::text, st.term, coalesce(tt.term, ''), coalesce(tt.forbidden, false), st.case_sensitive
         from project_glossaries pg
         join glossaries g on g.id = pg.glossary_id
         join glossary_terms st on st.glossary_id = g.id and st.locale=$3 and st.archived_at is null
@@ -91,7 +102,7 @@ func (api *editorCatAPI) searchConcordanceGlossary(r *http.Request, actor editor
           and st.term <> ''
           and $5 ilike '%' || replace(replace(replace(st.term, E'\\', E'\\\\'), '%', E'\\%'), '_', E'\\_') || '%' escape '\'
         order by pg.priority, st.term
-        limit 20`, actor.organizationID, project.ID, sourceLocale, targetLocale, sourceText)
+        limit $6`, actor.organizationID, project.ID, sourceLocale, targetLocale, sourceText, editorCatGlossaryCandidateLimit)
 	if err != nil {
 		return nil, err
 	}
@@ -99,8 +110,12 @@ func (api *editorCatAPI) searchConcordanceGlossary(r *http.Request, actor editor
 	terms := make([]editorCatGlossaryTerm, 0)
 	for rows.Next() {
 		var term editorCatGlossaryTerm
-		if err := rows.Scan(&term.ID, &term.Source, &term.Target, &term.Forbidden); err != nil {
+		var caseSensitive bool
+		if err := rows.Scan(&term.ID, &term.Source, &term.Target, &term.Forbidden, &caseSensitive); err != nil {
 			return nil, err
+		}
+		if len(terms) >= editorCatConcordanceGlossaryLimit || !glossarymatch.ContainsTerm(sourceText, term.Source, caseSensitive) {
+			continue
 		}
 		term.Approved = !term.Forbidden && term.Target != ""
 		terms = append(terms, term)
@@ -122,10 +137,25 @@ const (
 func editorCatMemoryCandidateSQL(normalized, sourceText, queryLength string) string {
 	return `(e.normalized_source_text = ` + normalized + `
             or (char_length(e.source_text) between ceil(` + queryLength + `::int * 0.5) and floor(` + queryLength + `::int / 0.5)
-                and e.search_vector @@ to_tsquery('simple', array_to_string(array(
+                and e.search_vector @@ ` + editorCatMemoryAnyWordQuerySQL(sourceText) + `))`
+}
+
+// editorCatMemoryAnyWordQuerySQL is the full-text query matching any word of sourceText.
+func editorCatMemoryAnyWordQuerySQL(sourceText string) string {
+	return `to_tsquery('simple', array_to_string(array(
                     select quote_literal(lexeme)
                     from unnest(tsvector_to_array(to_tsvector('simple', ` + sourceText + `::text))) as lexeme
-                ), ' | '))))`
+                ), ' | '))`
+}
+
+// editorCatMemoryCandidateOrderSQL orders the candidates editorCatMemoryCandidateSQL selects
+// before they are cut to a limit: the units with the string's normalized source first, then the
+// entries sharing the most of its words (ts_rank). Ranking before the limit keeps a close but
+// older match from being crowded out by the many recent entries that share only a common word
+// such as "the". Recency only breaks ties.
+func editorCatMemoryCandidateOrderSQL(normalized, sourceText string) string {
+	return `(e.normalized_source_text = ` + normalized + `) desc,
+            ts_rank(e.search_vector, ` + editorCatMemoryAnyWordQuerySQL(sourceText) + `) desc`
 }
 
 // editorCatMatchableReviewStatusSQL selects the memory entries the editor offers as matches:
@@ -156,7 +186,7 @@ func (api *editorCatAPI) searchConcordanceMemory(r *http.Request, actor editorCa
           and e.source_locale=$3 and e.target_locale=$4
           and `+reviewStatusSQL+`
           and `+editorCatMemoryCandidateSQL("$5", "$6", "$7")+`
-        order by (e.normalized_source_text = $5) desc, (e.review_status = 'approved') desc, e.updated_at desc, e.id
+        order by `+editorCatMemoryCandidateOrderSQL("$5", "$6")+`, (e.review_status = 'approved') desc, e.updated_at desc, e.id
         limit $8`, actor.organizationID, project.ID, sourceLocale, targetLocale,
 		normalizeMemorySourceText(sourceText), sourceText, utf8.RuneCountInString(sourceText), editorCatMemoryCandidateLimit)
 	if err != nil {
@@ -174,18 +204,27 @@ func (api *editorCatAPI) searchConcordanceMemory(r *http.Request, actor editorCa
 		if match.MatchPercent < memoryinterchange.LowestBandScore {
 			continue
 		}
-		match.CanEdit = true
-		match.CanDelete = actor.canWriteMemories()
+		match.CanEdit = actor.canWriteMemories()
+		match.CanDelete = match.CanEdit
 		match.SegmentRef = &editorCatTmSegmentRef{Kind: "native", MemoryID: memoryID, EntryID: match.ID}
 		matches = append(matches, match)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	// Stable, so equal scores keep the query's order: approved before pending, then the most
-	// recently updated entry first.
+	// Equal scores put approved entries before pending ones; past that, stable keeps the query's
+	// order: the entry sharing the most words, then the most recently updated.
 	slices.SortStableFunc(matches, func(left, right editorCatMemoryMatch) int {
-		return right.MatchPercent - left.MatchPercent
+		if left.MatchPercent != right.MatchPercent {
+			return right.MatchPercent - left.MatchPercent
+		}
+		if left.NeedsReview != right.NeedsReview {
+			if left.NeedsReview {
+				return 1
+			}
+			return -1
+		}
+		return 0
 	})
 	if len(matches) > editorCatConcordanceMemoryLimit {
 		matches = matches[:editorCatConcordanceMemoryLimit]

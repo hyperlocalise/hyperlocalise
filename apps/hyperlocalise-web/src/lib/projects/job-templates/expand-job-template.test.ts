@@ -129,6 +129,43 @@ describe("expandJobTemplate", () => {
     });
   });
 
+  it("starts each chain with a person's translate task", () => {
+    const steps: JobTemplateStep[] = [
+      { id: "tr", step: "translate", assignment: editor },
+      { id: "pr", step: "proofread", assignment: proofreader, differentReviewer: "previous" },
+    ];
+    const template = { ...input().template, steps };
+    const result = expandJobTemplate(input({ template }));
+    expect(isOk(result) && result.value.chains[0].steps.map((step) => step.step)).toEqual([
+      "translate",
+      "proofread",
+    ]);
+
+    // A translate task never comes after another job.
+    const after = expandJobTemplate(input({ template, after: "job_1" }));
+    expect(isErr(after) && after.error.code).toBe("job_template_after_with_translate_step");
+  });
+
+  it("refuses a saved template with a translate step out of place", () => {
+    const later: JobTemplateStep[] = [
+      { id: "pe", step: "post_edit", assignment: editor },
+      { id: "tr", step: "translate", assignment: proofreader },
+    ];
+    const notFirst = expandJobTemplate(input({ template: { ...input().template, steps: later } }));
+    expect(isErr(notFirst) && notFirst.error.code).toBe("invalid_job_template_step_order");
+
+    const withAi = expandJobTemplate(
+      input({
+        template: {
+          ...input().template,
+          head: "ai_translate",
+          steps: [{ id: "tr", step: "translate", assignment: editor }],
+        },
+      }),
+    );
+    expect(isErr(withAi) && withAi.error.code).toBe("invalid_job_template_step_order");
+  });
+
   it("refuses an apply that would make more jobs than the hourly rate", () => {
     const result = expandJobTemplate(
       input({

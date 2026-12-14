@@ -54,7 +54,8 @@ func (api *projectAPI) getHandler(r *http.Request, actor projectActor) (any, int
 					where j.organization_id = project.organization_id
 						and j.project_id = project.id
 						and j.status in ('queued', 'running', 'waiting_for_review')
-				), 0)
+				), 0),
+				'sourceLocaleLocked', `+projectHasContentSQL("project.id")+`
 			) from project)
 		`,
 		projectID,

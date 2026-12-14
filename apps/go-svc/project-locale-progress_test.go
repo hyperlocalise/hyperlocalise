@@ -62,6 +62,41 @@ func TestLocaleProgressHandler(t *testing.T) {
 		}`, rec.Body.String())
 	})
 
+	t.Run("counts plural forms ingest added only for locales that use them", func(t *testing.T) {
+		api, scope := projectTestAPI(t)
+		_, err := scope.Pool.Exec(t.Context(), `update projects set target_locales='["pl-PL","de-DE"]'::jsonb where id=$1`, scope.ProjectID)
+		require.NoError(t, err)
+
+		mustProjectTranslationKey(t, api, scope.OrganizationID, scope.ProjectID, "files.one", "One file")
+		mustProjectTranslationKey(t, api, scope.OrganizationID, scope.ProjectID, "files.other", "Many files")
+		few := mustProjectTranslationKey(t, api, scope.OrganizationID, scope.ProjectID, "files.few", "Many files")
+		_, err = scope.Pool.Exec(t.Context(), `update project_translation_keys set type='plural', plural_category='few', plural_target_only=true where id=$1`, few)
+		require.NoError(t, err)
+		mustProjectTranslation(t, api, scope.OrganizationID, scope.ProjectID, few, "pl-PL", "Pliki", "approved", time.Now())
+		// A stray German translation of a form German never selects does not count.
+		mustProjectTranslation(t, api, scope.OrganizationID, scope.ProjectID, few, "de-DE", "Dateien", "approved", time.Now())
+
+		rec := projectRequest(api, scope, scope.OrgPath("/projects/"+scope.ProjectID+"/locale-progress"))
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body struct {
+			Locales []struct {
+				Locale  string `json:"locale"`
+				Phrases struct {
+					Total    int `json:"total"`
+					Approved int `json:"approved"`
+				} `json:"phrases"`
+			} `json:"locales"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		require.Len(t, body.Locales, 2)
+		require.Equal(t, "pl-PL", body.Locales[0].Locale)
+		require.Equal(t, 3, body.Locales[0].Phrases.Total)
+		require.Equal(t, 1, body.Locales[0].Phrases.Approved)
+		require.Equal(t, "de-DE", body.Locales[1].Locale)
+		require.Equal(t, 2, body.Locales[1].Phrases.Total)
+		require.Equal(t, 0, body.Locales[1].Phrases.Approved)
+	})
+
 	t.Run("ignores hidden keys and their translations", func(t *testing.T) {
 		api, scope := projectTestAPI(t)
 		_, err := scope.Pool.Exec(t.Context(), `update projects set target_locales='["fr-FR"]'::jsonb where id=$1`, scope.ProjectID)

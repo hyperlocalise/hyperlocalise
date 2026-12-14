@@ -752,8 +752,15 @@ export function ProjectSettingsPageContent({
                     <ProjectSourceLocalePicker
                       value={values.sourceLocale}
                       onChange={(sourceLocale) => updateField("sourceLocale", sourceLocale)}
-                      disabled={isSavingSection("locales")}
+                      disabled={isSavingSection("locales") || project.sourceLocaleLocked === true}
                       error={errors.sourceLocale}
+                      description={
+                        project.sourceLocaleLocked ? (
+                          <FormattedMessage
+                            {...projectSettingsPageContentMessages.sourceLocaleLockedDescription}
+                          />
+                        ) : undefined
+                      }
                     />
                     <ProjectTargetLocalesPicker
                       value={values.targetLocales}

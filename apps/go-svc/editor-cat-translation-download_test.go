@@ -36,10 +36,17 @@ func mustEditorCatHTMLSource(t *testing.T, api *editorCatAPI, scope *testenv.Sco
 // mustEditorCatStoredSource adds a source file whose latest version stores content.
 func mustEditorCatStoredSource(t *testing.T, api *editorCatAPI, scope *testenv.Scope, sourcePath string, content []byte, contentType string) string {
 	t.Helper()
+	return mustEditorCatStoredSourceOnBranch(t, api, scope, sourcePath, "main", content, contentType)
+}
+
+// mustEditorCatStoredSourceOnBranch adds a source file on a version branch whose latest
+// version stores content.
+func mustEditorCatStoredSourceOnBranch(t *testing.T, api *editorCatAPI, scope *testenv.Scope, sourcePath, branch string, content []byte, contentType string) string {
+	t.Helper()
 	if api.objects == nil {
 		api.objects = visualContextObjectRegistry(t)
 	}
-	fileID := mustEditorCatSourceFile(t, scope, sourcePath)
+	fileID := mustEditorCatSourceFileOnBranch(t, scope, sourcePath, branch)
 	storedFileID := "file_" + uuid.NewString()
 	key := "editor-cat-html/" + storedFileID
 	_, _, err := api.objects.Put(t.Context(), objectstore.PutInput{
@@ -125,6 +132,36 @@ func TestEditorCatTranslationDownload(t *testing.T) {
 
 		rec = editorCatRequestScope(api, scope, http.MethodGet, editorCatTranslationDownloadPath(scope, "pages/missing.html", "fr"), "")
 		requireEditorCatError(t, rec, http.StatusNotFound, "source_file_not_found")
+	})
+
+	t.Run("reads the file from the requested branch", func(t *testing.T) {
+		api, scope := editorCatTestAPI(t, "translator")
+		_, err := scope.Pool.Exec(t.Context(), `
+            insert into project_branches (organization_id, project_id, name)
+            values ($1, $2, 'feature')`, scope.OrganizationID, scope.ProjectID)
+		require.NoError(t, err)
+		mainID := mustEditorCatHTMLSource(t, api, scope, "pages/home.html", html)
+		mainKey := mustEditorCatKey(t, scope, mainID, "html.body.p", "Hello")
+		mustEditorCatTranslation(t, scope, mainKey, "fr", "Bonjour", "approved")
+		featureID := mustEditorCatStoredSourceOnBranch(t, api, scope, "pages/home.html", "feature", html, "text/html")
+		featureKey := mustEditorCatBranchKey(t, scope, featureID, "feature", "html.body.p", "Hello")
+		mustEditorCatTranslation(t, scope, featureKey, "fr", "Salut", "approved")
+
+		path := editorCatTranslationDownloadPath(scope, "pages/home.html", "fr")
+		rec := editorCatRequestScope(api, scope, http.MethodGet, path+"&branch=feature", "")
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		require.Contains(t, rec.Body.String(), "Salut")
+		require.NotContains(t, rec.Body.String(), "Bonjour")
+
+		rec = editorCatRequestScope(api, scope, http.MethodGet, path+"&branch=", "")
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		require.Contains(t, rec.Body.String(), "Bonjour")
+
+		rec = editorCatRequestScope(api, scope, http.MethodGet, path+"&branch=missing", "")
+		requireEditorCatError(t, rec, http.StatusNotFound, "branch_not_found")
+
+		rec = editorCatRequestScope(api, scope, http.MethodGet, path+"&branch=-bad", "")
+		requireEditorCatError(t, rec, http.StatusBadRequest, "invalid_branch_name")
 	})
 
 	t.Run("hides another workspace's project", func(t *testing.T) {

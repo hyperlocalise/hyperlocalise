@@ -36,6 +36,7 @@ import { repositorySourceFileVersions, repositorySourceFiles } from "./files";
 import { jobs } from "./jobs";
 import { organizations, users } from "./organizations";
 import { projects } from "./projects";
+import { xid8 } from "./sync-changes";
 
 /**
  * Stores source translation keys for native projects, optionally scoped to a repository file.
@@ -64,9 +65,33 @@ export const projectTranslationKeys = pgTable(
      * three-way rule in `upsertKeysFromEntries` can tell a platform edit from a repository edit.
      */
     importedSourceText: text("imported_source_text"),
+    /**
+     * On a version branch: the source text the branch and its parent last agreed on (at the
+     * branch point, or the last sync from the parent). Null when no base was recorded: the key
+     * was added on the branch, or the branch predates recording it.
+     */
+    branchBaseSourceText: text("branch_base_source_text"),
     context: text("context"),
     type: text("type"),
+    /**
+     * The CLDR category (`zero`, `one`, `two`, `few`, `many`, `other`) when the key is one form
+     * of a plural message, such as an Android `<plurals>` item. Null for other keys.
+     */
+    pluralCategory: text("plural_category"),
+    /**
+     * The source file lacks this plural form; ingest added it for target locales that use it,
+     * such as `few` for Polish from an English file. It applies only to locales where
+     * `plural_category_used(plural_category, locale)` holds, so progress, the editor and
+     * exports leave it out for the rest.
+     */
+    pluralTargetOnly: boolean("plural_target_only").notNull().default(false),
     maxLength: integer("max_length"),
+    /**
+     * The key's place in its file, from 1, as ingest last read it, so the editor shows strings in
+     * reading order. Null for keys added outside a file and for formats that report no order;
+     * those sort by key after the others.
+     */
+    position: integer("position"),
     /**
      * Words in the source text, as go-svc counts them for progress. Null until counted; a trigger
      * clears it when the source text changes, and progress reads fill it again.
@@ -128,7 +153,16 @@ export const projectTranslationKeys = pgTable(
     ),
     index("idx_project_translation_keys_org_project").on(table.organizationId, table.projectId),
     index("idx_project_translation_keys_project_branch").on(table.projectId, table.branchName),
-    index("idx_project_translation_keys_file").on(table.repositorySourceFileId),
+    // A file's keys, and the editor queue's file order (go-svc editor-cat-queue,
+    // translationKeysQueueOrderBy, OTA snapshots). It holds the whole `position, key, id` order so
+    // a page reads its rows off the index: files whose format has no order keep `position` null,
+    // and without `key, id` here every such key in the file would be sorted for each page.
+    index("idx_project_translation_keys_file_position").on(
+      table.repositorySourceFileId,
+      table.position,
+      table.key,
+      table.id,
+    ),
     index("idx_project_translation_keys_tags").using("gin", table.tags),
     // Editor search: key, source text and context joined by a unit separator. Queries must use the
     // same expression (project-translation-service, go-svc editor-cat-queue).
@@ -170,6 +204,21 @@ export const projectTranslations = pgTable(
       onDelete: "set null",
     }),
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    /**
+     * The key's source text changed after this translation was written or approved. Source
+     * writers set it; a database trigger clears it when the text changes or the translation is
+     * approved again. OTA releases leave an outdated approved translation out only when the project
+     * is `needs_review`; under `stay_approved` it keeps shipping, flagged in the editor.
+     */
+    sourceOutdated: boolean("source_outdated").notNull().default(false),
+    /**
+     * On a version branch: this translation as the branch and its parent last agreed on it (at
+     * the branch point, or the last sync from the parent). Merge and sync compare both sides
+     * with it, so only a side that changed is carried over. Null text: the translation did not
+     * exist then. Null on keys whose `branchBaseSourceText` is null (no recorded base).
+     */
+    branchBaseText: text("branch_base_text"),
+    branchBaseStatus: projectTranslationStatusEnum("branch_base_status"),
     metadata: jsonb("metadata")
       .$type<Record<string, unknown>>()
       .notNull()
@@ -238,6 +287,11 @@ export const projectTranslationRevisions = pgTable(
     /** QA checks run on this revision's text when it was written; null when none ran. */
     qaCheck:
       jsonb("qa_check").$type<import("@/lib/qa/revision-qa-check").TranslationRevisionQaCheck>(),
+    /**
+     * The writing transaction. The Harmonia feed matches it to the transaction's `sync_changes`
+     * rows to say who made a change. Rows written before this column hold the migration's id.
+     */
+    txid: xid8("txid").default(sql`pg_current_xact_id()`),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

@@ -101,6 +101,11 @@ export const jobTemplatesPageContentMessages = defineMessages({
     id: "nZG58Bes9E",
     description: "A job template's revision number, which goes up on every save",
   },
+  stepTranslate: {
+    defaultMessage: "Translate",
+    id: "er43oNbgka",
+    description: "Name of a translate step in a job template's step summary",
+  },
   stepPostEdit: {
     defaultMessage: "Post-edit",
     id: "lIIUq1g7DO",

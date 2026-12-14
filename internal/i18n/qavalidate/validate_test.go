@@ -166,6 +166,32 @@ func TestGlossaryFindings(t *testing.T) {
 	}
 }
 
+func TestGlossaryFindingsMatchWholeTermsAdmittedTermsAndLanguageLocales(t *testing.T) {
+	policy := DefaultPolicy()
+	policy.GlossaryTerms = []GlossaryTerm{
+		{SourceTerm: "art", TargetTerm: "art", TargetLocale: "fr"},
+		{SourceTerm: "account", TargetTerm: "Konto", TargetLocale: "de", AcceptedTargetTerms: []string{"Account"}},
+		{SourceTerm: "import", TargetTerm: "port", TargetLocale: "fr", Forbidden: true},
+	}
+	matcher := newGlossaryMatcher(policy)
+
+	// "art" inside "start" is not the term, nor "port" inside "import".
+	if findings := matcher.findings(Segment{SourceText: "Start the import", TargetText: "Démarrer l'import", TargetLocale: "fr-FR"}); len(findings) != 0 {
+		t.Fatalf("substring matches = %+v", findings)
+	}
+	// "fr" terms apply to "fr-FR".
+	if findings := matcher.findings(Segment{SourceText: "Modern art", TargetText: "Moderne", TargetLocale: "fr-FR"}); len(findings) != 1 {
+		t.Fatalf("language fallback = %+v", findings)
+	}
+	// An admitted term satisfies the preferred term.
+	if findings := matcher.findings(Segment{SourceText: "Your account", TargetText: "Ihr Account", TargetLocale: "de-DE"}); len(findings) != 0 {
+		t.Fatalf("admitted term = %+v", findings)
+	}
+	if findings := matcher.findings(Segment{SourceText: "Your account", TargetText: "Ihr Zugang", TargetLocale: "de_DE"}); len(findings) != 1 {
+		t.Fatalf("missing term = %+v", findings)
+	}
+}
+
 func TestCollectSpellingPreservesWordCaseForHunspell(t *testing.T) {
 	root := t.TempDir()
 	dictDir := filepath.Join(root, "dict")

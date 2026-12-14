@@ -711,3 +711,20 @@ func TestEditorCatGroupedSaveDropsKeysThatLeftTheGroup(t *testing.T) {
 	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from project_translations where translation_key_id=$1`, second).Scan(&count))
 	require.Zero(t, count)
 }
+
+func TestEditorCatGroupedSaveSkipsApprovedOccurrencesForTranslators(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	file := mustEditorCatSourceFile(t, scope, "a.json")
+	first := mustEditorCatKey(t, scope, file, "member.a", "Member")
+	approved := mustEditorCatKey(t, scope, file, "member.b", "Member")
+	mustEditorCatTranslation(t, scope, approved, "fr", "Adhérent", "approved")
+
+	body := `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"` + first + `","text":"Membre","group":{"sourcePath":"a.json"}}`
+	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"), body)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+
+	var text, status string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select text, status::text from project_translations where translation_key_id=$1 and target_locale='fr'`, approved).Scan(&text, &status))
+	require.Equal(t, "Adhérent", text)
+	require.Equal(t, "approved", status)
+}

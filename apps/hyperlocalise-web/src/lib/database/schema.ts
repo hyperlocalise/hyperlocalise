@@ -60,6 +60,7 @@ export * from "./schema/translation-qa";
 export * from "./schema/project-content-sync";
 export * from "./schema/project-image-variants";
 export * from "./schema/project-video-variants";
+export * from "./schema/project-translation-builds";
 export * from "./schema/issue-sheet";
 export * from "./schema/repo-tms";
 export * from "./schema/knowledge-memory";
@@ -81,6 +82,7 @@ export * from "./schema/ota";
 
 export * from "./schema/reporting";
 export * from "./schema/job-change-events";
+export * from "./schema/content-change-events";
 export * from "./schema/outbound-webhooks";
 export * from "./schema/user-preferences";
 export * from "./schema/user-editor-layouts";

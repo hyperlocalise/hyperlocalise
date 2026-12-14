@@ -31,7 +31,6 @@ import {
   badRequestResponse,
   conflictResponse,
   forbiddenResponse as sharedForbiddenResponse,
-  internalErrorResponse,
   notFoundResponse,
   serviceUnavailableResponse,
 } from "@/api/response.schema";
@@ -39,7 +38,24 @@ import { createOtaDistributionRoutes } from "@/api/routes/ota-distribution/ota-d
 import { createProjectQaReportScanRoutes } from "@/api/routes/project/qa-report-scan.route";
 import { createProjectContentSyncRoutes } from "@/api/routes/project/project-content-sync.route";
 import { createProjectRepositoryRoutes } from "@/api/routes/project/project-repositories.route";
-import { translationsNotFoundResponse } from "@/api/routes/public-translations/public-translations.shared";
+import {
+  branchNotFoundResponse,
+  createTranslationBuildErrorResponse,
+  resolveExportBranch,
+  translationBuildArchiveErrorResponse,
+  translationFileDownloadErrorResponse,
+} from "@/api/routes/public-translations/public-translations.shared";
+import {
+  createPublicTranslationBuildBodySchema,
+  publicTranslationBuildParamsSchema,
+} from "@/api/routes/public-translations/public-translations.schema";
+import {
+  createProjectTranslationBuild,
+  failProjectTranslationBuild,
+  getProjectTranslationBuild,
+  loadProjectTranslationBuildArchive,
+} from "@/lib/projects/translation-builds/project-translation-build-service";
+import { loadProjectTranslationFileDownload } from "@/lib/projects/files/project-translation-file-download";
 import {
   enqueueStringSegmentApprovedActivity,
   enqueueStringSegmentCommentedActivity,
@@ -58,6 +74,10 @@ import { isReleaseContentEditorAllFilesEnabled } from "@/lib/flags/release-flags
 import { createLogger } from "@/lib/log";
 import { isProjectIdentifierTaken } from "@/lib/projects/issue-identifier/allocate-issue-identifier";
 import { projectIssueIdentifierSchema } from "@/lib/projects/issue-identifier/project-issue-identifier";
+import {
+  projectHasContent,
+  sameLocale,
+} from "@/lib/projects/source-locale-lock/project-has-content";
 import { getLatestRepositorySourceFileVersion } from "@/lib/file-storage/records";
 import { sourceContentType } from "@/lib/file-storage/source-file-metadata";
 import {
@@ -169,45 +189,24 @@ import {
   replaceVideoUrlTranslationBytes,
   setTranslationKeyTreatAsVideo,
 } from "@/lib/projects/files/video-url-translation-service";
-import { loadProjectLottieTranslationDownload } from "@/lib/projects/files/lottie-translation-download";
-import { loadProjectSubtitleTranslationDownload } from "@/lib/projects/files/subtitle-translation-download";
-import {
-  loadProjectTxtTranslationDownload,
-  txtTranslationDownloadFailure,
-} from "@/lib/projects/files/txt-translation-download";
-import { loadProjectHtmlTranslationDownload } from "@/lib/projects/files/html-translation-download";
-import { loadProjectSourceFormatTranslationDownload } from "@/lib/projects/files/source-format-translation-download";
-import { translationFileUnavailableResponse } from "@/api/routes/public-translations/public-translations.shared";
-import {
-  loadProjectOfficeTranslationDownload,
-  officeTranslationDownloadFailure,
-  officeTranslationDownloadFilename,
-} from "@/lib/projects/files/office-translation-download";
-import {
-  loadProjectPdfTranslationDownload,
-  pdfTranslationDownloadFailure,
-} from "@/lib/projects/files/pdf-translation-download";
-import {
-  fileVariantDownloadName,
-  loadProjectFileVariant,
-} from "@/lib/projects/files/file-variant-download";
 import {
   lookupCachedProjectFileStringRepositoryContext,
   lookupProjectFileStringRepositoryContext,
 } from "@/lib/projects/string-context/project-string-context-service";
-import {
-  getRepositorySourceFileByPath,
-  loadProjectTranslationsAsPrefilledEntries,
-} from "@/lib/projects/translations/project-translation-service";
+import { getRepositorySourceFileByPath } from "@/lib/projects/translations/project-translation-service";
 import type { ExternalTmsFileKeyMetadata } from "@/lib/providers/jobs/tms-provider-types";
 import type {
   JobQueue,
-  TranslationFileImportQueue,
+  TranslationBuildQueue,
   TranslationJobEventData,
   ProjectContentSyncQueue,
   TranslationQaScanQueue,
 } from "@/lib/workflow/types";
-import { createTranslationJobEventQueue, createTranslationQaScanQueue } from "@/workflows/adapters";
+import {
+  createTranslationBuildQueue,
+  createTranslationJobEventQueue,
+  createTranslationQaScanQueue,
+} from "@/workflows/adapters";
 
 import {
   maxProjectFileUploadBytes,
@@ -297,6 +296,10 @@ import {
   scheduleProjectNotFoundDiagnostics,
   tmsProviderLiveErrorResponse,
 } from "./project.shared";
+import {
+  resolveTranslationBuildAccess,
+  scopedTranslationBuildLocales,
+} from "./project-translation-build-access";
 import { createJobRoutes } from "./job.route";
 import { createIssueSheetRoutes } from "./issue-sheet.route";
 import { createProjectAssetRoutes } from "./project-assets.route";
@@ -317,7 +320,6 @@ import {
 import {
   inferSupportedDocumentTranslationFileFormat,
   inferSupportedImageTranslationFileFormat,
-  inferSupportedTranslationFileFormat,
   inferSupportedVideoTranslationFileFormat,
   inferSupportedWholeFileTranslationFileFormat,
   looksLikeImageUrl,
@@ -328,6 +330,7 @@ type ProjectUpdateErrorCode =
   | "invalid_project_team"
   | "external_project_locales_readonly"
   | "project_source_locale_attached_glossaries"
+  | "source_locale_locked"
   | "identifier_taken"
   | "invalid_identifier"
   | ProjectLocalePatchError;
@@ -342,7 +345,7 @@ type ProjectUpdateResult = Result<Project | null, ProjectUpdateError>;
 const projectLocalePatchErrorMessages: Record<
   Exclude<
     ProjectUpdateErrorCode,
-    "invalid_project_team" | "identifier_taken" | "invalid_identifier"
+    "invalid_project_team" | "identifier_taken" | "invalid_identifier" | "source_locale_locked"
   >,
   string
 > = {
@@ -525,6 +528,17 @@ const projectStore: ProjectStore = {
 
         if (!lockedProject) {
           return ok(null);
+        }
+
+        if (
+          !sameLocale(updateValues.sourceLocale, existing.sourceLocale) &&
+          (await projectHasContent(projectId, tx))
+        ) {
+          return err({
+            code: "source_locale_locked",
+            message:
+              "The source locale cannot change once the project has strings, translations or source files",
+          });
         }
 
         if (
@@ -1043,6 +1057,7 @@ const validateUpdateProjectBody = validator("json", (value, c) => {
 type CreateProjectRoutesOptions = {
   jobQueue?: JobQueue<TranslationJobEventData>;
   fileStorageAdapter?: FileStorageAdapter;
+  translationBuildQueue?: TranslationBuildQueue;
   translationQaScanQueue?: TranslationQaScanQueue;
   projectContentSyncQueue?: ProjectContentSyncQueue;
   deferAfterResponse?: (task: () => Promise<unknown>) => void;
@@ -1262,6 +1277,7 @@ function mediaVariantMutationErrorResponse(
 export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
   const jobQueue = options.jobQueue ?? createTranslationJobEventQueue();
   const translationQaScanQueue = options.translationQaScanQueue ?? createTranslationQaScanQueue();
+  const translationBuildQueue = options.translationBuildQueue ?? createTranslationBuildQueue();
   return new Hono<{ Variables: AuthVariables }>()
     .use("*", workosAuthMiddleware)
     .get("/", async (c) => {
@@ -1993,7 +2009,9 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
       validateProjectParams,
       validateProjectFileCatTmSegmentPatchBody,
       async (c) => {
-        if (!isWriteBackTranslationAllowed(c.var.auth.membership.role)) {
+        // The provider's memory is shared across projects: editing an entry needs memory-write
+        // rights, as deleting one does.
+        if (!isMemoryWriteAllowed(c.var.auth.membership.role)) {
           return projectForbiddenResponse(c);
         }
 
@@ -4200,242 +4218,162 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           return projectNotFoundResponse(c);
         }
 
-        const sourceFile = await getRepositorySourceFileByPath({
+        const branchName = await resolveExportBranch(params.projectId, query.branch);
+        if (!branchName) {
+          return branchNotFoundResponse(c);
+        }
+
+        const download = await loadProjectTranslationFileDownload({
           organizationId,
           projectId: params.projectId,
           sourcePath: query.sourcePath,
+          locale: query.locale,
+          fileStorageAdapter: options.fileStorageAdapter,
+          branchName,
+          approvedOnly: query.approvedOnly,
+          skipUntranslatedStrings: query.skipUntranslatedStrings,
+          skipUntranslatedFiles: query.skipUntranslatedFiles,
         });
-        if (!sourceFile) {
-          return notFoundResponse(c, "source_file_not_found", "Source file not found");
+        if (isErr(download)) {
+          return translationFileDownloadErrorResponse(c, download.error);
         }
-
-        const extension = path.extname(query.sourcePath);
-        const baseName = path.basename(query.sourcePath, extension);
-        const suffix = baseName.endsWith(`-${query.locale}`)
-          ? baseName
-          : `${baseName}-${query.locale}`;
-        const filename = extension ? `${suffix}${extension}` : `${suffix}.json`;
-        const contentDisposition = `attachment; filename*=UTF-8''${encodeURIComponent(filename)}`;
-
-        const officeDownload = await loadProjectOfficeTranslationDownload({
-          organizationId,
-          projectId: params.projectId,
-          sourcePath: query.sourcePath,
-          targetLocale: query.locale,
+        return c.body(download.value.content, 200, {
+          ...download.value.headers,
+          "Content-Type": download.value.contentType,
+          "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(download.value.filename)}`,
+          ...(download.value.sandbox
+            ? { "Content-Security-Policy": "default-src 'none'; sandbox;" }
+            : {}),
+          "X-Content-Type-Options": "nosniff",
+          "Cache-Control": "no-store",
         });
-        if (isErr(officeDownload)) {
-          const failure = officeTranslationDownloadFailure(query.sourcePath);
-          return internalErrorResponse(c, failure.code, failure.message);
+      },
+    )
+    .post(
+      "/:projectId/files/translations/builds",
+      validateProjectParams,
+      validator("json", (value, c) => {
+        const parsed = createPublicTranslationBuildBodySchema.safeParse(value);
+        if (!parsed.success) {
+          return invalidProjectPayloadResponse(c);
         }
-        if (officeDownload.value) {
-          const officeFilename = officeTranslationDownloadFilename(filename, officeDownload.value);
-          return c.body(new Uint8Array(officeDownload.value.content), 200, {
-            "Content-Type": officeDownload.value.contentType,
-            "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(officeFilename)}`,
-            "X-Content-Type-Options": "nosniff",
-            "Cache-Control": "no-store",
+        return parsed.data;
+      }),
+      async (c) => {
+        const params = c.req.valid("param");
+        const body = c.req.valid("json");
+        // Open to the same people as the single-file download: project grants and task owners
+        // too, held to the files and languages they may read.
+        const access = await resolveTranslationBuildAccess(c.var.auth, params.projectId);
+        if (!access) {
+          return projectNotFoundResponse(c);
+        }
+        const { project } = access;
+        let locales = body.locales;
+        if (access.scoped) {
+          const scopedLocales = scopedTranslationBuildLocales(access.scoped, {
+            projectTargetLocales: project.targetLocales,
+            locales: body.locales,
+            sourcePaths: body.sourcePaths,
           });
+          if (!scopedLocales) {
+            return projectNotFoundResponse(c);
+          }
+          locales = scopedLocales;
         }
-
-        const pdfDownload = await loadProjectPdfTranslationDownload({
-          organizationId,
-          projectId: params.projectId,
-          sourcePath: query.sourcePath,
-          targetLocale: query.locale,
+        const branchName = await resolveExportBranch(project.id, body.branch);
+        if (!branchName) {
+          return branchNotFoundResponse(c);
+        }
+        const created = await createProjectTranslationBuild({
+          organizationId: project.organizationId,
+          projectId: project.id,
+          projectTargetLocales: project.targetLocales,
+          createdByUserId: c.var.auth.user.localUserId,
+          locales,
+          sourcePaths: body.sourcePaths,
+          branchName,
+          approvedOnly: body.approvedOnly,
+          skipUntranslatedStrings: body.skipUntranslatedStrings,
+          skipUntranslatedFiles: body.skipUntranslatedFiles,
+          pathTemplate: body.pathTemplate,
         });
-        if (isErr(pdfDownload)) {
-          if (pdfDownload.error.code === "pdf_script_unsupported") {
-            return c.json(
-              {
-                error: "pdf_script_unsupported",
-                message: pdfDownload.error.message,
-              },
-              422,
-            );
-          }
-          if (pdfDownload.error.code === "pdf_export_failed") {
-            return internalErrorResponse(c, "pdf_export_failed", pdfDownload.error.message);
-          }
-          if (pdfDownload.error.code === "source_content_not_found") {
-            return notFoundResponse(c, "source_file_not_found", "Source file not found");
-          }
-          return internalErrorResponse(
-            c,
-            "pdf_export_failed",
-            pdfTranslationDownloadFailure().message,
-          );
+        if (isErr(created)) {
+          return createTranslationBuildErrorResponse(c, created.error);
         }
-        if (pdfDownload.value) {
-          const headers: Record<string, string> = {
-            "Content-Type": pdfDownload.value.contentType,
-            "Content-Disposition": contentDisposition,
-            "X-Content-Type-Options": "nosniff",
-            "Cache-Control": "no-store",
-          };
-          if (pdfDownload.value.overflowKeys.length > 0) {
-            headers["X-Hyperlocalise-Overflow-Keys"] = pdfDownload.value.overflowKeys.join(",");
-          }
-          return c.body(new Uint8Array(pdfDownload.value.content), 200, headers);
+        try {
+          await translationBuildQueue.enqueue({
+            organizationId: project.organizationId,
+            projectId: project.id,
+            buildId: created.value.id,
+          });
+        } catch (error) {
+          await failProjectTranslationBuild(created.value.id, "build_not_started");
+          throw error;
         }
-
-        if (inferSupportedWholeFileTranslationFileFormat(query.sourcePath)) {
-          const fileVariant = await loadProjectFileVariant({
-            organizationId,
-            projectId: params.projectId,
-            sourcePath: query.sourcePath,
-            locale: query.locale,
-            fileStorageAdapter: options.fileStorageAdapter,
-          });
-          if (!fileVariant) {
-            const htmlDownload = await loadProjectHtmlTranslationDownload({
-              organizationId,
-              projectId: params.projectId,
-              sourcePath: query.sourcePath,
-              targetLocale: query.locale,
-            });
-            if (isErr(htmlDownload)) {
-              if (htmlDownload.error.code === "source_content_not_found") {
-                return notFoundResponse(c, "source_file_not_found", "Source file not found");
-              }
-              return internalErrorResponse(c, htmlDownload.error.code, htmlDownload.error.message);
-            }
-            if (htmlDownload.value) {
-              return c.body(new Uint8Array(htmlDownload.value.content), 200, {
-                "Content-Type": htmlDownload.value.contentType,
-                "Content-Disposition": contentDisposition,
-                "X-Content-Type-Options": "nosniff",
-                "Cache-Control": "no-store",
-              });
-            }
-            // A text file without a saved translation is written from its strings.
-            if (inferSupportedTranslationFileFormat(query.sourcePath) === "txt") {
-              const txtDownload = await loadProjectTxtTranslationDownload({
-                organizationId,
-                projectId: params.projectId,
-                sourcePath: query.sourcePath,
-                targetLocale: query.locale,
-              });
-              if (isErr(txtDownload)) {
-                if (txtDownload.error.code === "source_content_not_found") {
-                  return notFoundResponse(c, "source_file_not_found", "Source file not found");
-                }
-                const failure = txtTranslationDownloadFailure();
-                return internalErrorResponse(c, failure.code, failure.message);
-              }
-              if (txtDownload.value) {
-                return c.body(new Uint8Array(txtDownload.value.content), 200, {
-                  "Content-Type": txtDownload.value.contentType,
-                  "Content-Disposition": contentDisposition,
-                  "X-Content-Type-Options": "nosniff",
-                  "Cache-Control": "no-store",
-                });
-              }
-            }
-            return notFoundResponse(
-              c,
-              "file_variant_not_found",
-              "No translated file has been saved for this source file and locale.",
-            );
-          }
-
-          const filename = fileVariantDownloadName({
-            sourcePath: query.sourcePath,
-            locale: query.locale,
-            storedFilename: fileVariant.storedFilename,
-          });
-          return c.body(fileVariant.body, 200, {
-            "Content-Type": fileVariant.contentType,
-            "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(filename)}`,
-            "Content-Security-Policy": "default-src 'none'; sandbox;",
-            "X-Content-Type-Options": "nosniff",
-            "Cache-Control": "no-store",
-          });
+        return c.json({ build: created.value }, 202);
+      },
+    )
+    .get(
+      "/:projectId/files/translations/builds/:buildId",
+      validator("param", (value, c) => {
+        const parsed = publicTranslationBuildParamsSchema.safeParse(value);
+        if (!parsed.success) {
+          return notFoundResponse(c, "build_not_found", "Build not found.");
         }
-
-        const sourceFormatDownload = await loadProjectSourceFormatTranslationDownload({
-          organizationId,
-          projectId: params.projectId,
-          sourcePath: query.sourcePath,
-          targetLocale: query.locale,
+        return parsed.data;
+      }),
+      async (c) => {
+        const params = c.req.valid("param");
+        const access = await resolveTranslationBuildAccess(c.var.auth, params.projectId);
+        if (!access) {
+          return projectNotFoundResponse(c);
+        }
+        const build = await getProjectTranslationBuild({
+          organizationId: access.project.organizationId,
+          projectId: access.project.id,
+          buildId: params.buildId,
+          // People held to a scope see only their own builds.
+          ...(access.scoped ? { createdByUserId: c.var.auth.user.localUserId } : {}),
+        });
+        if (!build) {
+          return notFoundResponse(c, "build_not_found", "Build not found.");
+        }
+        return c.json({ build }, 200);
+      },
+    )
+    .get(
+      "/:projectId/files/translations/builds/:buildId/download",
+      validator("param", (value, c) => {
+        const parsed = publicTranslationBuildParamsSchema.safeParse(value);
+        if (!parsed.success) {
+          return notFoundResponse(c, "build_not_found", "Build not found.");
+        }
+        return parsed.data;
+      }),
+      async (c) => {
+        const params = c.req.valid("param");
+        const access = await resolveTranslationBuildAccess(c.var.auth, params.projectId);
+        if (!access) {
+          return projectNotFoundResponse(c);
+        }
+        const archive = await loadProjectTranslationBuildArchive({
+          organizationId: access.project.organizationId,
+          projectId: access.project.id,
+          buildId: params.buildId,
+          ...(access.scoped ? { createdByUserId: c.var.auth.user.localUserId } : {}),
           fileStorageAdapter: options.fileStorageAdapter,
         });
-        if (sourceFormatDownload?.kind === "file") {
-          // A filled-in gettext template is a catalog, so it downloads as .po.
-          const sourceFormatFilename = filename.replace(/\.pot$/i, ".po");
-          return c.body(new Uint8Array(sourceFormatDownload.content), 200, {
-            "Content-Type": sourceFormatDownload.contentType,
-            "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(sourceFormatFilename)}`,
-            "Content-Security-Policy": "default-src 'none'; sandbox;",
-            "X-Content-Type-Options": "nosniff",
-            "Cache-Control": "no-store",
-          });
+        if (isErr(archive)) {
+          return translationBuildArchiveErrorResponse(c, archive.error);
         }
-        const result = await loadProjectTranslationsAsPrefilledEntries({
-          organizationId,
-          projectId: params.projectId,
-          sourcePath: query.sourcePath,
-          targetLocale: query.locale,
-          includeAllSourceKeys: true,
+        return c.body(archive.value.content, 200, {
+          "Content-Type": "application/zip",
+          "Content-Length": String(archive.value.byteSize),
+          "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(archive.value.filename)}`,
+          "X-Content-Type-Options": "nosniff",
+          "Cache-Control": "no-store",
         });
-
-        if (result.truncated) {
-          return badRequestResponse(
-            c,
-            "source_file_too_large",
-            `Translation export exceeds the ${result.maxKeyCount} key limit.`,
-          );
-        }
-
-        if (result.loadedKeyCount === 0) {
-          return translationsNotFoundResponse(c);
-        }
-        // A string file is only ever downloaded in its own format.
-        if (sourceFormatDownload?.kind === "unavailable") {
-          return translationFileUnavailableResponse(c);
-        }
-
-        const lottieDownload = await loadProjectLottieTranslationDownload({
-          organizationId,
-          projectId: params.projectId,
-          sourcePath: query.sourcePath,
-          prefilled: result.prefilled,
-        });
-        if (isErr(lottieDownload)) {
-          return internalErrorResponse(
-            c,
-            "lottie_export_failed",
-            "Could not write translations into the Lottie animation.",
-          );
-        }
-        if (lottieDownload.value) {
-          return c.body(new Uint8Array(lottieDownload.value.content), 200, {
-            "Content-Type": lottieDownload.value.contentType,
-            "Content-Disposition": contentDisposition,
-          });
-        }
-
-        const subtitleDownload = await loadProjectSubtitleTranslationDownload({
-          organizationId,
-          projectId: params.projectId,
-          sourcePath: query.sourcePath,
-          prefilled: result.prefilled,
-          fileStorageAdapter: options.fileStorageAdapter,
-        });
-        if (isErr(subtitleDownload)) {
-          return internalErrorResponse(
-            c,
-            "subtitle_export_failed",
-            "Could not write translations into the subtitle file.",
-          );
-        }
-        if (subtitleDownload.value) {
-          return c.body(new Uint8Array(subtitleDownload.value.content), 200, {
-            "Content-Type": subtitleDownload.value.contentType,
-            "Content-Disposition": contentDisposition,
-          });
-        }
-
-        return translationFileUnavailableResponse(c);
       },
     )
     .get("/:projectId/files/branches", validateProjectParams, async (c) => {
@@ -4687,6 +4625,12 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
                 result.error.code,
                 "The new path must keep the file's format.",
               );
+            case "source_file_connector_synced":
+              return conflictResponse(
+                c,
+                result.error.code,
+                "This file is kept in sync with a connected app, so it can't be renamed or moved here.",
+              );
             default:
               return assertNever(result.error);
           }
@@ -4930,6 +4874,10 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
 
         if (updateResult.error.code === "identifier_taken") {
           return conflictResponse(c, "identifier_taken", updateResult.error.message);
+        }
+
+        if (updateResult.error.code === "source_locale_locked") {
+          return conflictResponse(c, "source_locale_locked", updateResult.error.message);
         }
 
         return badRequestResponse(c, updateResult.error.code, updateResult.error.message);

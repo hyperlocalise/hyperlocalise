@@ -15,6 +15,8 @@ func writeSourceFileStoreError(w http.ResponseWriter, err error, operation strin
 		writeError(w, http.StatusConflict, "source_path_taken", "Another file is already at that path")
 	case errors.Is(err, errSourcePathFormatMismatch):
 		writeError(w, http.StatusBadRequest, "source_path_format_mismatch", "The new path must keep the file's format")
+	case errors.Is(err, errSourceFileConnectorSynced):
+		writeError(w, http.StatusConflict, "source_file_connector_synced", "This file is kept in sync with a connected app, so it can't be renamed or moved here")
 	default:
 		writeBranchStoreError(w, err, operation)
 	}
@@ -61,14 +63,18 @@ func (s apiServer) projectSourceFiles(w http.ResponseWriter, r *http.Request) {
 	}{items, page})
 }
 
-// projectSourceFile reads one tracked source file and its import settings, or moves it to a new
-// path with its strings and translations.
+// projectSourceFile reads one tracked source file and its import settings, moves it to a new path
+// with its strings and translations, or deletes it with them.
 func (s apiServer) projectSourceFile(w http.ResponseWriter, r *http.Request) {
-	if !allowMethods(w, r, http.MethodGet, http.MethodPatch) {
+	if !allowMethods(w, r, http.MethodGet, http.MethodPatch, http.MethodDelete) {
 		return
 	}
-	if r.Method == http.MethodPatch {
+	switch r.Method {
+	case http.MethodPatch:
 		s.moveProjectSourceFile(w, r)
+		return
+	case http.MethodDelete:
+		s.deleteProjectSourceFile(w, r)
 		return
 	}
 	projectID, ok := pathID(w, r, "projectId")

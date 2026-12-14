@@ -14,6 +14,7 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 
 import type { ProjectSourceStringEntry } from "@/api/routes/project/project.schema";
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
+import { createLogger } from "@/lib/log";
 import { ProjectTranslationService } from "@/lib/projects/translations/project-translation-service";
 import { sandboxCliFoldsHtmlSentences } from "@/lib/translation/sandbox-cli-version";
 
@@ -22,8 +23,12 @@ import {
   renameDocumentKeysToFollowText,
 } from "./document-key-follow";
 import { hideKeysMissingFromSync, unhideKeysSyncHid } from "./hide-keys-missing-from-sync";
+import { pluralCategoriesUsedByLocales, withTargetPluralForms } from "./target-plural-form-entries";
 import { htmlInlineTagsForTexts } from "./html-inline-tags";
+import { sourceEdgeWhitespaceSignificant } from "./source-edge-whitespace";
 import { SYNC_REPORT_KEY_LIMIT, type SourceFileSyncReport } from "./source-file-sync-report";
+
+const logger = createLogger("reconcile-source-file-translation-keys");
 
 /**
  * Office readers name what each placeholder stands for. Repeated paragraphs group by text and
@@ -44,6 +49,32 @@ function officeInlineTagsByKey(entries: ProjectSourceStringEntry[]): {
   };
 }
 
+/**
+ * The snapshot's entries with trimmed keys, one per key. A file that has a key twice (or twice
+ * once trimmed, such as `"a "` and `"a"`) keeps the last, as JSON readers do, and the key is
+ * reported; entries with a blank key are dropped. The rest of the file imports either way.
+ */
+export function uniqueSourceEntries(entries: ProjectSourceStringEntry[]): {
+  entries: ProjectSourceStringEntry[];
+  duplicateKeys: string[];
+} {
+  const byKey = new Map<string, ProjectSourceStringEntry>();
+  const duplicateKeys = new Set<string>();
+  for (const entry of entries) {
+    const key = entry.key.trim();
+    if (!key) {
+      continue;
+    }
+    if (byKey.has(key)) {
+      duplicateKeys.add(key);
+      // Deleted first so the key takes the place of its last occurrence.
+      byKey.delete(key);
+    }
+    byKey.set(key, entry.key === key ? entry : { ...entry, key });
+  }
+  return { entries: [...byKey.values()], duplicateKeys: [...duplicateKeys] };
+}
+
 export async function reconcileSourceFileTranslationKeys(input: {
   organizationId: string;
   projectId: string;
@@ -59,14 +90,17 @@ export async function reconcileSourceFileTranslationKeys(input: {
    */
   sourcePath?: string;
 }) {
-  // Validate the whole snapshot before batching; normalized duplicates are ambiguous.
-  const keys = new Set<string>();
-  for (const entry of input.entries) {
-    const key = entry.key.trim();
-    if (!key || keys.has(key)) {
-      throw new Error("Source snapshot contains blank or duplicate keys");
-    }
-    keys.add(key);
+  const { entries: fileEntries, duplicateKeys } = uniqueSourceEntries(input.entries);
+  const keys = new Set(fileEntries.map((entry) => entry.key));
+  if (duplicateKeys.length > 0) {
+    logger.warn(
+      {
+        projectId: input.projectId,
+        sourceFileVersionId: input.sourceFileVersionId,
+        duplicateKeyCount: duplicateKeys.length,
+      },
+      "source snapshot has duplicate keys; the last of each was imported",
+    );
   }
 
   return db.transaction(async (tx) => {
@@ -143,6 +177,7 @@ export async function reconcileSourceFileTranslationKeys(input: {
       .select({
         approvedTranslationsOnSourceChange: schema.projects.approvedTranslationsOnSourceChange,
         sourceTextEditable: schema.projects.sourceTextEditable,
+        targetLocales: schema.projects.targetLocales,
       })
       .from(schema.projects)
       .where(
@@ -151,6 +186,17 @@ export async function reconcileSourceFileTranslationKeys(input: {
           eq(schema.projects.organizationId, input.organizationId),
         ),
       );
+    // Plural forms the target locales use and the file lacks become keys of their own, kept
+    // like the file's keys by the missing-key steps below.
+    const entries = withTargetPluralForms(
+      fileEntries,
+      fileEntries.some((entry) => entry.plural)
+        ? await pluralCategoriesUsedByLocales(tx, project?.targetLocales ?? [])
+        : new Set(),
+    );
+    for (const entry of entries) {
+      keys.add(entry.key.trim());
+    }
     if (input.sourceHtml) {
       // Before the upsert overwrites each row's source text with whatever now sits at its key.
       const { renameHtmlKeysToFollowSentences } = await import("./html-key-follow");
@@ -158,7 +204,7 @@ export async function reconcileSourceFileTranslationKeys(input: {
         organizationId: input.organizationId,
         projectId: input.projectId,
         repositorySourceFileId: file.id,
-        entries: input.entries,
+        entries,
         sourceHtml: input.sourceHtml,
       });
     }
@@ -172,27 +218,30 @@ export async function reconcileSourceFileTranslationKeys(input: {
         organizationId: input.organizationId,
         projectId: input.projectId,
         repositorySourceFileId: file.id,
-        entries: input.entries,
+        entries: fileEntries,
         layout: documentKeyLayout,
       });
     }
     const { clashes } = await new ProjectTranslationService().upsertKeysFromEntries(
       {
         ...input,
+        entries,
         ...(input.sourceHtml
           ? {
               inlineTagsByKey: htmlInlineTagsForTexts(
                 input.sourceHtml,
-                new Map(input.entries.map((entry) => [entry.key.trim(), entry.text])),
+                new Map(entries.map((entry) => [entry.key, entry.text])),
               ),
             }
-          : officeInlineTagsByKey(input.entries)),
+          : officeInlineTagsByKey(entries)),
         preserveEmptySourceText: true,
         sendApprovedToReviewOnSourceChange:
           project?.approvedTranslationsOnSourceChange === "needs_review" &&
           !version.keepApprovedTranslations,
+        keepTranslationsCurrentOnSourceChange: version.keepApprovedTranslations === true,
         sourceTextEditable: project?.sourceTextEditable ?? false,
         sourceWhitespaceInsignificant: input.sourceHtml !== undefined,
+        sourceEdgeWhitespaceSignificant: sourceEdgeWhitespaceSignificant(file.sourcePath),
       },
       tx,
     );
@@ -256,9 +305,17 @@ export async function reconcileSourceFileTranslationKeys(input: {
     // Clashes are kept whatever brought the file in, so the next sync can settle them; the
     // whole list, since settling needs each clash's file text.
     const syncReport: SourceFileSyncReport | null =
-      keepsMissingKeys || clashes.length > 0
+      keepsMissingKeys || clashes.length > 0 || duplicateKeys.length > 0
         ? {
             ...(clashes.length > 0 ? { clashes } : {}),
+            ...(duplicateKeys.length > 0
+              ? {
+                  duplicateKeys: duplicateKeys.slice(0, SYNC_REPORT_KEY_LIMIT),
+                  ...(duplicateKeys.length > SYNC_REPORT_KEY_LIMIT
+                    ? { duplicateKeyCount: duplicateKeys.length }
+                    : {}),
+                }
+              : {}),
             missingKeys: missingKeys.slice(0, SYNC_REPORT_KEY_LIMIT),
             ...(missingKeys.length > SYNC_REPORT_KEY_LIMIT
               ? { missingKeyCount: missingKeys.length }

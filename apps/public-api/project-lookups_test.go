@@ -127,6 +127,7 @@ func TestProjectLookupRoutes(t *testing.T) {
 		for err, status := range map[error]int{
 			errSourcePathTaken:           http.StatusConflict,
 			errSourcePathFormatMismatch:  http.StatusBadRequest,
+			errSourceFileConnectorSynced: http.StatusConflict,
 			errProjectSourceFileNotFound: http.StatusNotFound,
 		} {
 			store := &fakeResourceStore{}
@@ -217,6 +218,29 @@ func TestProjectLookupsDatabase(t *testing.T) {
 		require.ErrorIs(t, err, errSourcePathFormatMismatch)
 		_, err = f.store.moveSourceFile(ctx, f.actor, f.project, uuid.NewString(), "a.json")
 		require.ErrorIs(t, err, errProjectSourceFileNotFound)
+		_, err = f.store.moveSourceFile(ctx, f.actor, f.project, "not-a-uuid", "a.json")
+		require.ErrorIs(t, err, errProjectSourceFileNotFound)
+		_, err = f.store.getSourceFile(ctx, f.actor, f.project, "not-a-uuid")
+		require.ErrorIs(t, err, errProjectSourceFileNotFound)
+	})
+
+	t.Run("a file a content sync maps cannot move", func(t *testing.T) {
+		fileID := f.sourceFile(t, "gdrive/synced.json")
+		var automationID string
+		require.NoError(t, f.pool.QueryRow(ctx, `INSERT INTO workspace_automations
+			(organization_id, project_id, kind, name, instructions)
+			VALUES ($1, $2, 'content_sync', 'Drive sync', '') RETURNING id::text`,
+			f.actor.OrganizationID, f.project).Scan(&automationID))
+		f.exec(t, `INSERT INTO google_drive_file_sync_states (organization_id, automation_id, project_id,
+			folder_id, drive_file_id, mime_type, ingest_format, source_path, source_content_hash)
+			VALUES ($1, $2, $3, 'folder', 'drive-file', 'application/json', 'json', 'gdrive/synced.json', 'hash')`,
+			f.actor.OrganizationID, automationID, f.project)
+
+		_, err := f.store.moveSourceFile(ctx, f.actor, f.project, fileID, "docs/synced.json")
+		require.ErrorIs(t, err, errSourceFileConnectorSynced)
+		item, err := f.store.getSourceFile(ctx, f.actor, f.project, fileID)
+		require.NoError(t, err)
+		require.Equal(t, "gdrive/synced.json", item.Path)
 	})
 
 	t.Run("source files without their own patterns use the project's", func(t *testing.T) {

@@ -259,14 +259,14 @@ func TestUpdateApprovedTranslationsOnSourceChange(t *testing.T) {
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	var resp contentEditorBehaviorResponseBody
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
-	require.Equal(t, "stay_approved", resp.ContentEditorBehavior.ApprovedTranslationsOnSourceChange)
+	require.Equal(t, "needs_review", resp.ContentEditorBehavior.ApprovedTranslationsOnSourceChange, "new projects send approved translations back to review")
 
 	rec = projectMutationRequest(api, scope, http.MethodPatch, path, map[string]any{
-		"approvedTranslationsOnSourceChange": "needs_review",
+		"approvedTranslationsOnSourceChange": "stay_approved",
 	})
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
-	require.Equal(t, "needs_review", resp.ContentEditorBehavior.ApprovedTranslationsOnSourceChange)
+	require.Equal(t, "stay_approved", resp.ContentEditorBehavior.ApprovedTranslationsOnSourceChange)
 	require.False(t, resp.ContentEditorBehavior.AutomaticallyGroupIdenticalStrings)
 	require.Equal(t, 0, resp.ContentEditorBehavior.GroupingRevision, "the source change setting must not bump the grouping revision")
 
@@ -278,7 +278,7 @@ func TestUpdateApprovedTranslationsOnSourceChange(t *testing.T) {
 
 	var stored string
 	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select approved_translations_on_source_change from projects where id=$1`, scope.ProjectID).Scan(&stored))
-	require.Equal(t, "needs_review", stored)
+	require.Equal(t, "stay_approved", stored)
 }
 
 func TestUpdateBothContentEditorBehaviorSettings(t *testing.T) {

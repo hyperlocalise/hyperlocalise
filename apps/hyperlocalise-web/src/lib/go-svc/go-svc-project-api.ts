@@ -70,9 +70,16 @@ export class GoSvcProjectApi {
     );
   }
 
-  delete(organizationSlug: string, projectId: string, options: GoSvcRequestOptions = {}) {
+  /** Hard-deletes a project. `confirmName` must match the project name (trimmed). */
+  delete(
+    organizationSlug: string,
+    projectId: string,
+    confirmName: string,
+    options: GoSvcRequestOptions = {},
+  ) {
     return this.request.empty(orgPath(organizationSlug, "projects", projectId), {
       method: "DELETE",
+      body: { confirmName },
       ...options,
     });
   }

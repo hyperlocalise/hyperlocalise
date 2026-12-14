@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	editor_export "github.com/hyperlocalise/hyperlocalise/internal/i18n/editor-export"
+	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
 	"github.com/hyperlocalise/hyperlocalise/internal/translationorigin"
 	"github.com/jackc/pgx/v5"
 )
@@ -453,6 +454,9 @@ func saveBilingualTranslations(ctx context.Context, tx pgx.Tx, actor principal, 
 	); err != nil {
 		return fmt.Errorf("record revisions: %w", err)
 	}
+	// The imported, approved texts go into the project's writable memories; a memory failure
+	// never fails the import.
+	projectmemory.WriteApprovedTranslationsBestEffort(ctx, tx, actor.OrganizationID, scope.ID, ids)
 	return nil
 }
 

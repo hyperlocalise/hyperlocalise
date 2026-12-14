@@ -280,6 +280,8 @@ func TestVendorJobListAndTaskPage(t *testing.T) {
 	finished := f.mustTask(t, taskSeed{status: "succeeded"})
 	cancelled := f.mustTask(t, taskSeed{status: "cancelled"})
 	translate := f.mustTask(t, taskSeed{kind: "translation", step: "translate"})
+	// An AI translation job carrying the translate step is no task for people.
+	aiTranslation := f.mustTask(t, taskSeed{kind: "translation", step: "translate", status: "running"})
 	queuedNotWaiting := f.mustTask(t, taskSeed{status: "queued"})
 	// A task on chosen strings names no file.
 	stringsTask := mustProjectJob(t, f.scope, projectJobSeed{kind: "proofread", status: "waiting_for_review", ownerUserID: &f.scope.UserID})
@@ -288,8 +290,8 @@ func TestVendorJobListAndTaskPage(t *testing.T) {
 	mustExternalJobDetails(t, f.scope, mirrored, "synced", `[]`)
 
 	t.Run("the assigned list holds their open and waiting tasks only", func(t *testing.T) {
-		require.ElementsMatch(t, []string{open, waiting}, f.jobList("?relationship=assigned&limit=100"))
-		require.ElementsMatch(t, []string{open}, f.jobList("?relationship=assigned&status=waiting_for_review"))
+		require.ElementsMatch(t, []string{open, waiting, translate}, f.jobList("?relationship=assigned&limit=100"))
+		require.ElementsMatch(t, []string{open, translate}, f.jobList("?relationship=assigned&status=waiting_for_review"))
 	})
 
 	t.Run("every other list is empty", func(t *testing.T) {
@@ -301,9 +303,10 @@ func TestVendorJobListAndTaskPage(t *testing.T) {
 	t.Run("the task page opens for their open and waiting tasks only", func(t *testing.T) {
 		require.Equal(t, http.StatusOK, f.jobDetailCode(open))
 		require.Equal(t, http.StatusOK, f.jobDetailCode(waiting))
+		require.Equal(t, http.StatusOK, f.jobDetailCode(translate))
 		for name, hidden := range map[string]string{
 			"another person's task": waitingFor, "finished": finished, "cancelled": cancelled,
-			"translate task": translate, "queued without an earlier task": queuedNotWaiting,
+			"AI translation job": aiTranslation, "queued without an earlier task": queuedNotWaiting,
 			"chosen strings": stringsTask, "provider mirror": mirrored,
 		} {
 			require.Equal(t, http.StatusNotFound, f.jobDetailCode(hidden), name)
@@ -628,6 +631,15 @@ func TestVendorRoleDecidesApproving(t *testing.T) {
 	})
 }
 
+func TestVendorEditorOpensForATranslateTask(t *testing.T) {
+	f := newTaskFixture(t, vendorRole)
+	f.mustTask(t, taskSeed{kind: "translation", step: "translate"})
+	require.Equal(t, http.StatusOK, f.queue(f.path, "fr", "").Code)
+	require.Equal(t, http.StatusOK, f.save(f.path, "fr", f.keyID, false).Code)
+	require.Equal(t, http.StatusForbidden, f.queue(f.path, "de", "").Code)
+	require.Equal(t, http.StatusForbidden, f.queue(f.otherPath, "fr", "").Code)
+}
+
 func TestVendorEditorClosesWhenTheTaskIsNotOpen(t *testing.T) {
 	for name, seed := range map[string]taskSeed{
 		"finished":  {status: "succeeded"},
@@ -645,6 +657,12 @@ func TestVendorEditorClosesWhenTheTaskIsNotOpen(t *testing.T) {
 			require.Equal(t, http.StatusNotFound, f.save(f.path, "fr", f.keyID, false).Code)
 		})
 	}
+
+	t.Run("an AI translation job", func(t *testing.T) {
+		f := newTaskFixture(t, vendorRole)
+		f.mustTask(t, taskSeed{kind: "translation", step: "translate", status: "running"})
+		require.Equal(t, http.StatusNotFound, f.queue(f.path, "fr", "").Code)
+	})
 
 	t.Run("given to someone else", func(t *testing.T) {
 		f := newTaskFixture(t, vendorRole)
@@ -880,7 +898,9 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		return out
 	}
 
-	require.Equal(t, []string{"editor-cat.go", "member.go", "notifications.go", "organization-actor.go", "project.go"}, keys(callers),
+	// harmonia-gateway.go holds a sync subscription to the editor's rules: a vendor reads only
+	// their open tasks' files and languages.
+	require.Equal(t, []string{"editor-cat.go", "harmonia-gateway.go", "member.go", "notifications.go", "organization-actor.go", "project.go"}, keys(callers),
 		"only these resolve an actor that may be a vendor; each must then limit a vendor to their own tasks")
 	require.Equal(t, []string{
 		"issue-org-bulk.go", "issue-org-notify.go", "issue-sheet-access.go", "issue-sheet-issues.go",
@@ -938,6 +958,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		// A vendor team's manager listing their own team's people.
 		"GET vendorTeamMembers",
 		"POST cat/comments",
+		"POST cat/replace",
+		"POST cat/replace/preview",
 		"POST cat/segments/{externalStringId}/revisions/{revisionId}/restore",
 		"POST cat/targets",
 		"POST cat/translations",

@@ -47,6 +47,7 @@ import {
   claimTask,
   findAvailableTask,
   listEligibleTaskOwnerIds,
+  memberCoversTaskLocales,
   releaseTask,
   replaceTaskAudience,
   setTaskAudience,
@@ -318,7 +319,7 @@ describe("task audiences", () => {
     expect(await t.noticesFor(jobId)).toEqual([{ type: "job_available", recipientUserId: ben }]);
   });
 
-  it("lets only people who can work in the project claim a translate task", async () => {
+  it("lets only people who can work in the project claim a translate task with no file", async () => {
     const t = await setup();
     const inTeam = await t.member("translator");
     const granted = await t.member("translator");
@@ -357,6 +358,125 @@ describe("task audiences", () => {
     expect(
       isOk(await claimTask({ organizationId: t.organizationId, jobId, userId: granted })),
     ).toBe(true);
+  });
+
+  it("only offers a task to people whose project access covers its language", async () => {
+    const t = await setup();
+    const french = await t.member("reviewer");
+    const everyLanguage = await t.member("reviewer");
+    const noGrant = await t.member("reviewer");
+    const viaTeam = await t.member("reviewer");
+    const manager = await t.member("localization_manager");
+    const frenchTeam = await t.team([viaTeam]);
+    await db.insert(schema.projectAccessGrants).values([
+      {
+        organizationId: t.organizationId,
+        projectId: t.projectId,
+        userId: french,
+        locales: ["FR_fr"],
+      },
+      { organizationId: t.organizationId, projectId: t.projectId, userId: everyLanguage },
+      {
+        organizationId: t.organizationId,
+        projectId: t.projectId,
+        teamId: frenchTeam,
+        locales: ["fr-FR"],
+      },
+      // A manager sees every project: a narrow grant does not hold them back.
+      {
+        organizationId: t.organizationId,
+        projectId: t.projectId,
+        userId: manager,
+        locales: ["fr-FR"],
+      },
+    ]);
+    const everyone = [french, everyLanguage, noGrant, viaTeam, manager];
+    const taskFor = (locale: string, values: Partial<typeof schema.jobs.$inferInsert> = {}) =>
+      t.task(
+        everyone.map((userId) => ({ kind: "user" as const, userId })),
+        {
+          inputPayload: {
+            sourceFileId: "file_1",
+            targetLocales: [locale],
+            metadata: { workflowTaskStep: "proofread" },
+          },
+          ...values,
+        },
+      );
+
+    const frenchTask = await taskFor("fr-fr");
+    expect(
+      await listEligibleTaskOwnerIds({ organizationId: t.organizationId, jobId: frenchTask }),
+    ).toEqual(everyone.toSorted());
+
+    const germanTask = await taskFor("de-DE");
+    expect(
+      await listEligibleTaskOwnerIds({ organizationId: t.organizationId, jobId: germanTask }),
+    ).toEqual([everyLanguage, noGrant, manager].toSorted());
+    for (const userId of [french, viaTeam]) {
+      const result = await claimTask({
+        organizationId: t.organizationId,
+        jobId: germanTask,
+        userId,
+      });
+      expect(isErr(result) && result.error).toEqual({ code: "not_in_task_audience" });
+    }
+
+    // Auto-assignment picks only among them too.
+    const autoGerman = await taskFor("de-DE", { assignmentMode: "auto", autoStrategy: "first" });
+    await replaceTaskAudience(db, {
+      organizationId: t.organizationId,
+      jobId: autoGerman,
+      entries: [french, viaTeam, noGrant].map((userId) => ({ kind: "user" as const, userId })),
+    });
+    expect(await autoAssignTask({ organizationId: t.organizationId, jobId: autoGerman })).toEqual({
+      kind: "assigned",
+      ownerUserId: noGrant,
+    });
+    expect(
+      await memberCoversTaskLocales({
+        organizationId: t.organizationId,
+        projectId: t.projectId,
+        userId: french,
+        locales: ["de-DE"],
+      }),
+    ).toBe(false);
+    expect(
+      await memberCoversTaskLocales({
+        organizationId: t.organizationId,
+        projectId: t.projectId,
+        userId: french,
+        locales: ["fr-FR"],
+      }),
+    ).toBe(true);
+  });
+
+  it("lets anyone in the audience who works on jobs claim a translate task on a file, a vendor included", async () => {
+    const t = await setup();
+    const outside = await t.member("translator");
+    const vendor = await t.member("translator");
+    const reader = await t.member("member");
+    const projectTeam = await t.team([]);
+    await db
+      .update(schema.projects)
+      .set({ teamId: projectTeam })
+      .where(eq(schema.projects.id, t.projectId));
+    const vendorTeam = await t.team([vendor]);
+    await db.update(schema.teams).set({ isVendor: true }).where(eq(schema.teams.id, vendorTeam));
+    const jobId = await t.task(
+      [outside, vendor, reader].map((userId) => ({ kind: "user" as const, userId })),
+      {
+        kind: "translation",
+        inputPayload: { sourceFileId: "file_1", metadata: { workflowTaskStep: "translate" } },
+      },
+    );
+
+    expect(await listEligibleTaskOwnerIds({ organizationId: t.organizationId, jobId })).toEqual(
+      [outside, vendor].toSorted(),
+    );
+    expect(isOk(await claimTask({ organizationId: t.organizationId, jobId, userId: vendor }))).toBe(
+      true,
+    );
   });
 
   it("tells the creator and the localization managers when nobody claims a task in time", async () => {

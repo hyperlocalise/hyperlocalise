@@ -209,7 +209,7 @@ export async function enqueueJobCompletedActivity(
 }
 
 /**
- * Records each task that opened because the job it waited for was marked done or cancelled
+ * Records each task that opened because the job it waited for was marked done
  * (`openWaitingTasks`). The platform opens them, so the actor is the system.
  */
 export async function enqueueJobOpenedActivities(

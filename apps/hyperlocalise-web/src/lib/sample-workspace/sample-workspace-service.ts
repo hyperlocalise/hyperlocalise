@@ -335,6 +335,7 @@ async function insertSampleResources(
       projectId,
       memoryId: memory.id,
       priority: 0,
+      writable: true,
     });
     await tx.insert(schema.projectSpellcheckDictionaries).values({
       organizationId: input.organizationId,

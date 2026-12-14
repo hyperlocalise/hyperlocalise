@@ -8,6 +8,7 @@ import (
 
 var jobLifecycleErrorResponses = []storeErrorResponse{
 	{errJobActionUnavailable, http.StatusConflict, "job_action_unavailable", "Job action is not available"},
+	{errJobManagementForbidden, http.StatusForbidden, "job_management_forbidden", jobManagementForbiddenMessage},
 	{errNotTaskAssignee, http.StatusForbidden, "not_task_assignee", "Only the task's owner, a reviewer, or a manager can complete this task"},
 	{errTaskAlreadyClaimed, http.StatusConflict, "task_already_claimed", "Someone else claimed this task"},
 	{errNotInTaskAudience, http.StatusForbidden, "not_in_task_audience", "You are not one of the people this task was given to"},
@@ -19,8 +20,8 @@ func (s apiServer) jobComplete(w http.ResponseWriter, r *http.Request) {
 }
 
 // jobCancel cancels a queued, running, or waiting-for-review job, as Cancel in the app. With
-// cascade=true it also cancels every unfinished job that comes after it; without, the task that
-// comes after it opens.
+// cascade=true it also cancels every unfinished job that comes after it; without, the tasks that
+// come after it keep waiting, as only a job marked done opens the next.
 func (s apiServer) jobCancel(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Query().Get("cascade") == "true" {
 		s.jobLifecycle(w, r, "cancel job", resourceStore.cancelJobWithLater)

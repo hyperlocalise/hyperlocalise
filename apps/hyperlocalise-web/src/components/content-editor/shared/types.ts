@@ -103,6 +103,11 @@ export interface ContentEditorQueueSegment {
   isHidden?: boolean;
   /** Explicit CAT lock. Editors can set and show this independently of approved/hidden. */
   isLocked?: boolean;
+  /**
+   * Native targets: the source text changed after the translation was written or approved, so
+   * it needs re-confirming before approved-only exports ship it.
+   */
+  sourceOutdated?: boolean;
   /** Set when the queue spans multiple files. */
   sourcePath?: string;
   /** Placeholder syntax of this row's file; set when the queue spans multiple files. */
@@ -173,6 +178,8 @@ export interface ContentEditorSegment {
   isHidden?: boolean;
   /** Explicit CAT lock. Editors can set and show this independently of approved/hidden. */
   isLocked?: boolean;
+  /** Native targets: the source changed after this translation, so it needs re-confirming. */
+  sourceOutdated?: boolean;
   tags?: string[];
   maxLength?: number;
   comments?: ContentEditorSegmentComment[];

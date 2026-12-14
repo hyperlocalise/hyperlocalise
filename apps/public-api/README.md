@@ -13,7 +13,9 @@ Glossaries, and Translation memories, creates native projects (optionally from a
 project template) and manages project templates, defines custom project fields and sets
 their values, manages and searches the strings, translations, screenshots, and settings of native
 projects, archives and deletes native projects, keeps custom metadata on strings, reads
-source-file import settings and a project's content sync, round-trips
+source-file import settings and a project's content sync, moves and deletes source files, reads a
+project's QA settings, scans and findings, adds and deletes single glossary terms and translation
+memory entries, round-trips
 bilingual files, downloads stored source and translated files from Vercel Blob, downloads a
 source file rendered in a language (through the web app), creates jobs, updates jobs one at a time or in bulk, completes and cancels jobs, exports
 glossaries, imports and exports glossaries and translation memories, registers job-change
@@ -43,7 +45,8 @@ export DATABASE_URL=postgresql://hyperlocalise:hyperlocalise@localhost:5432/hype
 go run ./apps/public-api
 ```
 
-`PORT` defaults to 8081. `DATABASE_URL` is required. Creating or rotating a webhook
+`PORT` defaults to 8081. `DATABASE_URL` is required. `PUBLIC_API_REQUESTS_PER_MINUTE` sets each
+token's request budget (default 1200, `0` turns it off); each process counts on its own. Creating or rotating a webhook
 endpoint asks the web app to mint and encrypt the signing secret, so it also needs
 `WORKOS_COOKIE_PASSWORD` and `HYPERLOCALISE_WEB_INTERNAL_URL` (or
 `HYPERLOCALISE_PUBLIC_APP_URL`). The service does not hold

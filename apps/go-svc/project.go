@@ -588,7 +588,11 @@ func (api *projectAPI) files(ctx context.Context, actor projectActor, projectID 
 				and ` + editorCatExcludeCalloutFenceSQL("k") + `
 			group by k.repository_source_file_id
 			having bool_and(k.is_hidden)
-		)
+		),
+		` + nativeFileLocaleReadinessCTEs(`
+			select s.repository_source_file_id as file_id, p.id as project_id, p.target_locales
+			from selected s
+			cross join project p`, "$2") + `
 		select exists(select 1 from project),
 			coalesce((
 				select jsonb_agg(
@@ -619,7 +623,7 @@ func (api *projectAPI) files(ctx context.Context, actor projectActor, projectID 
 					) || case
 						when jsonb_array_length(p.target_locales) = 0 then '{}'::jsonb
 						else jsonb_build_object(
-							'localeReadiness', ` + nativeFileLocaleReadinessSQL("s.repository_source_file_id", "p.target_locales", "$2", "$1") + `
+							'localeReadiness', coalesce(r.locale_readiness, '{}'::jsonb)
 						)
 					end
 					order by s.source_path
@@ -627,6 +631,7 @@ func (api *projectAPI) files(ctx context.Context, actor projectActor, projectID 
 				from selected s
 				cross join project p
 				left join latest_jobs j on j.source_file_version_id = s.version_id
+				left join file_locale_readiness r on r.file_id = s.repository_source_file_id
 			), '[]'::jsonb)`
 
 	var exists bool

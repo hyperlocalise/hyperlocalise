@@ -164,4 +164,11 @@ export const projectSettingsPageContentMessages = defineMessages({
     id: "5r0yAGU35E",
     description: "Description when project locales are provider-managed",
   },
+  sourceLocaleLockedDescription: {
+    defaultMessage:
+      "The source locale can't change once the project has strings, translations or source files. Create a new project to use a different source locale.",
+    id: "H0OVGZEpxf",
+    description:
+      "Help text under the disabled source locale picker explaining why it cannot be changed",
+  },
 });

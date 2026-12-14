@@ -24,7 +24,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 /** A Postgres `xid8` transaction id, read as a decimal string. */
-const xid8 = customType<{ data: string; driverData: string }>({
+export const xid8 = customType<{ data: string; driverData: string }>({
   dataType() {
     return "xid8";
   },

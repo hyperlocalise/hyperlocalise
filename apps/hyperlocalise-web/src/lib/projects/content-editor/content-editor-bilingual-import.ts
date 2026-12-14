@@ -43,6 +43,8 @@ export type CatBilingualImportCounts = {
   equalToSource?: number;
   /** Rows that would have replaced an approved translation, counted in `skipped`. */
   keptApproved?: number;
+  /** Rows whose text fails a QA check the project makes must fix, counted in `skipped`. */
+  qaMustFix?: number;
 };
 
 /** How many tag-mismatched keys an import result lists. */

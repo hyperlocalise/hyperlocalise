@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/glossarymatch"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/spellcheck"
 )
@@ -41,6 +42,9 @@ type GlossaryTerm struct {
 	TargetLocale  string `json:"targetLocale"`
 	Forbidden     bool   `json:"forbidden"`
 	CaseSensitive bool   `json:"caseSensitive"`
+	// AcceptedTargetTerms are other target terms that satisfy a preferred term, such as the
+	// concept's admitted terms.
+	AcceptedTargetTerms []string `json:"acceptedTargetTerms,omitempty"`
 }
 
 type Policy struct {
@@ -277,22 +281,18 @@ func categoryForCheck(check segmentvalidate.Check) string {
 // maxSpellingFindingsPerSegment caps spelling findings so one garbled segment cannot flood a report.
 const maxSpellingFindingsPerSegment = 5
 
-// glossaryMatcher holds the policy's glossary terms grouped by locale, with case-insensitive
-// terms lowercased once instead of once per segment.
+// glossaryMatcher holds the policy's glossary terms grouped by normalized locale. Terms match on
+// token boundaries (glossarymatch), and a segment's locale falls back from its region to its
+// language when the policy has no terms for it ("fr" terms for "fr-FR").
 type glossaryMatcher struct {
 	enabled  bool
 	severity string
-	byLocale map[string][]glossaryMatcherTerm
-}
-
-type glossaryMatcherTerm struct {
-	term                   GlossaryTerm
-	sourceTerm, targetTerm string
+	byLocale map[string][]GlossaryTerm
 }
 
 func newGlossaryMatcher(policy Policy) glossaryMatcher {
 	setting := policy.Checks["glossary_violation"]
-	matcher := glossaryMatcher{enabled: setting.Enabled, severity: setting.Severity, byLocale: map[string][]glossaryMatcherTerm{}}
+	matcher := glossaryMatcher{enabled: setting.Enabled, severity: setting.Severity, byLocale: map[string][]GlossaryTerm{}}
 	if !setting.Enabled {
 		return matcher
 	}
@@ -300,49 +300,61 @@ func newGlossaryMatcher(policy Policy) glossaryMatcher {
 		if term.SourceTerm == "" || term.TargetTerm == "" {
 			continue
 		}
-		entry := glossaryMatcherTerm{term: term, sourceTerm: term.SourceTerm, targetTerm: term.TargetTerm}
-		if !term.CaseSensitive {
-			entry.sourceTerm, entry.targetTerm = strings.ToLower(term.SourceTerm), strings.ToLower(term.TargetTerm)
-		}
-		matcher.byLocale[term.TargetLocale] = append(matcher.byLocale[term.TargetLocale], entry)
+		locale := glossarymatch.NormalizeLocale(term.TargetLocale)
+		matcher.byLocale[locale] = append(matcher.byLocale[locale], term)
 	}
 	return matcher
+}
+
+// termsFor returns the terms for a locale, or for its language when it has none.
+func (m glossaryMatcher) termsFor(locale string) []GlossaryTerm {
+	normalized := glossarymatch.NormalizeLocale(locale)
+	if terms := m.byLocale[normalized]; len(terms) > 0 {
+		return terms
+	}
+	if language := glossarymatch.Language(locale); language != normalized {
+		return m.byLocale[language]
+	}
+	return nil
 }
 
 func (m glossaryMatcher) findings(segment Segment) []Finding {
 	if !m.enabled || strings.TrimSpace(segment.TargetText) == "" {
 		return nil
 	}
-	terms := m.byLocale[segment.TargetLocale]
 	findings := []Finding{}
-	var lowerSource, lowerTarget string
-	lowered := false
-	for _, entry := range terms {
-		source, target := segment.SourceText, segment.TargetText
-		if !entry.term.CaseSensitive {
-			if !lowered {
-				lowerSource, lowerTarget, lowered = strings.ToLower(source), strings.ToLower(target), true
+	for _, term := range m.termsFor(segment.TargetLocale) {
+		if !glossarymatch.ContainsTerm(segment.SourceText, term.SourceTerm, term.CaseSensitive) {
+			continue
+		}
+		contains := glossarymatch.ContainsTermExact(segment.TargetText, term.TargetTerm, term.CaseSensitive)
+		if term.Forbidden {
+			if !contains {
+				continue
 			}
-			source, target = lowerSource, lowerTarget
-		}
-		if !strings.Contains(source, entry.sourceTerm) {
+		} else if contains || containsAny(segment.TargetText, term.AcceptedTargetTerms, term.CaseSensitive) {
 			continue
 		}
-		contains := strings.Contains(target, entry.targetTerm)
-		if entry.term.Forbidden && !contains || !entry.term.Forbidden && contains {
-			continue
-		}
-		message := fmt.Sprintf("Glossary term %q requires %q.", entry.term.SourceTerm, entry.term.TargetTerm)
-		if entry.term.Forbidden {
-			message = fmt.Sprintf("Forbidden term %q appears in the target.", entry.term.TargetTerm)
+		message := fmt.Sprintf("Glossary term %q requires %q.", term.SourceTerm, term.TargetTerm)
+		if term.Forbidden {
+			message = fmt.Sprintf("Forbidden term %q appears in the target.", term.TargetTerm)
 		}
 		findings = append(findings, Finding{
 			"glossary_violation", m.severity,
 			"glossary", message,
-			[]string{entry.term.TargetTerm},
+			[]string{term.TargetTerm},
 		})
 	}
 	return findings
+}
+
+func containsAny(text string, terms []string, caseSensitive bool) bool {
+	for _, term := range terms {
+		if term != "" && glossarymatch.ContainsTermExact(text, term, caseSensitive) {
+			return true
+		}
+	}
+	return false
 }
 
 func nonNil(values []string) []string {

@@ -36,7 +36,11 @@ import {
   type JobRow,
   type JobsLinkRenderer,
 } from "./jobs-page-view";
-import { getJobStatusMessage, jobsPageViewMessages } from "./jobs-page-view.messages";
+import {
+  getJobDisplayStatusMessage,
+  getJobStatusMessage,
+  jobsPageViewMessages,
+} from "./jobs-page-view.messages";
 import {
   buildJobDetailHref,
   isKanbanStatus,
@@ -258,7 +262,7 @@ function JobListRow({
   const isSelected = selection?.isSelected(job.id) ?? false;
   const statusStyle = columnStyles[isKanbanStatus(job.status) ? job.status : "other"];
   const statusLabel = isKanbanStatus(job.status)
-    ? intl.formatMessage(getJobStatusMessage(job.status))
+    ? intl.formatMessage(getJobDisplayStatusMessage(job))
     : intl.formatMessage(messages.otherGroup);
 
   return (

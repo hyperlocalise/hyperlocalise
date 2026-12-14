@@ -14,8 +14,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
+	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 )
 
 type memoryImportPayload struct {
@@ -380,28 +380,21 @@ func (api *memoryAPI) promoteMemoryFromProject(r *http.Request, actor memoryActo
 	if len(eligible) == 0 {
 		return map[string]any{"promoted": 0, "skipped": 0, "reason": "no_approved_translations"}, 200, nil
 	}
-	promoted := 0
+	entries := make([]projectmemory.Entry, 0, len(eligible))
 	for _, row := range eligible {
-		externalKey := row.keyID + ":" + row.targetLocale
-		metadata := map[string]any{
-			"projectId": ownedProject, "sourcePath": row.sourcePath, "segmentKey": row.key,
-			"translationId": row.translationID,
-		}
 		// The key and context note make the unit's context, for in-context (101%) matches.
-		if row.context != "" {
-			metadata["context"] = row.context
-		}
-		meta, _ := json.Marshal(metadata)
-		written, execErr := upsertApprovedMemoryEntry(r.Context(), api.pool, approvedMemoryEntry{
-			memoryID: m.ID, sourceLocale: sourceLocale, targetLocale: row.targetLocale,
-			sourceText: row.sourceText, targetText: row.targetText, externalKey: externalKey, metadata: meta,
+		entries = append(entries, projectmemory.Entry{
+			TargetLocale: row.targetLocale, SourceText: row.sourceText, TargetText: row.targetText,
+			ExternalKey: row.keyID + ":" + row.targetLocale,
+			SegmentKey:  row.key, Context: row.context,
+			Metadata: map[string]any{
+				"projectId": ownedProject, "sourcePath": row.sourcePath, "translationId": row.translationID,
+			},
 		})
-		if execErr != nil {
-			return nil, 0, execErr
-		}
-		if written {
-			promoted++
-		}
+	}
+	promoted, err := projectmemory.UpsertApproved(r.Context(), api.pool, m.ID, sourceLocale, entries)
+	if err != nil {
+		return nil, 0, err
 	}
 	return map[string]any{"promoted": promoted, "skipped": 0, "reason": nil}, 200, nil
 }
@@ -569,32 +562,4 @@ func (api *memoryAPI) loadMemoryImportAttempt(ctx context.Context, actor memoryA
 		})
 	}
 	return attempt, diagnostics, rows.Err()
-}
-
-type memoryEntryExecer interface {
-	Exec(ctx context.Context, sql string, arguments ...any) (pgconn.CommandTag, error)
-}
-
-// approvedMemoryEntry is one approved source/target pair bound for a native memory.
-type approvedMemoryEntry struct {
-	memoryID, sourceLocale, targetLocale string
-	sourceText, targetText, externalKey  string
-	metadata                             []byte
-}
-
-// upsertApprovedMemoryEntry writes an approved pair into a memory, replacing the unit with the
-// same normalized source and context (context_key, from the metadata's segmentKey and context);
-// the unit takes the new source text too, so its source and target agree. Project promotion and
-// image approval share it.
-func upsertApprovedMemoryEntry(ctx context.Context, db memoryEntryExecer, entry approvedMemoryEntry) (bool, error) {
-	metadata := entry.metadata
-	if len(metadata) == 0 {
-		metadata = []byte("{}")
-	}
-	tag, err := db.Exec(ctx, `insert into memory_entries (memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text, provenance, review_status, external_key, metadata) values ($1,$2,$3,$4,$5,$6,'approved_job','approved',$7,$8::jsonb) on conflict (memory_id, source_locale, target_locale, normalized_source_text, context_key) do update set source_text=excluded.source_text, target_text=excluded.target_text, provenance=excluded.provenance, review_status=excluded.review_status, external_key=excluded.external_key, metadata=excluded.metadata, version=memory_entries.version+1, updated_at=now()`,
-		entry.memoryID, entry.sourceLocale, entry.targetLocale, entry.sourceText, normalizeMemorySourceText(entry.sourceText), entry.targetText, entry.externalKey, metadata)
-	if err != nil {
-		return false, err
-	}
-	return tag.RowsAffected() > 0, nil
 }

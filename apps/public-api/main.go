@@ -96,11 +96,16 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	requestsPerMinute, err := requestsPerMinuteFromEnv(os.Getenv(requestsPerMinuteEnv))
+	if err != nil {
+		return err
+	}
 	options := []handlerOption{
 		withReports(newPostgresReports(pool)), withAPIPool(pool), withPublicConsumers(consumerPool),
 		withPlatform(newPlatformClientFromEnv()),
 		withSourceIngestQueue(newSourceIngestQueueFromEnv()),
 		withUploadLimit(concurrentUploads),
+		withRateLimit(requestsPerMinute),
 	}
 	if blobs != nil {
 		store.fileStores = map[string]objectstore.Store{storageProviderVercelBlob: blobs}

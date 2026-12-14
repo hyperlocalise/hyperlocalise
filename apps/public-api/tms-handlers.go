@@ -290,7 +290,7 @@ func (s apiServer) stringTranslations(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s apiServer) stringTranslation(w http.ResponseWriter, r *http.Request) {
-	if !allowMethods(w, r, http.MethodGet, http.MethodPut) {
+	if !allowMethods(w, r, http.MethodGet, http.MethodPut, http.MethodDelete) {
 		return
 	}
 	projectID, ok := pathID(w, r, "projectId")
@@ -307,6 +307,10 @@ func (s apiServer) stringTranslation(w http.ResponseWriter, r *http.Request) {
 	}
 	if len(locale) > maxLocaleLength {
 		writeError(w, http.StatusBadRequest, "invalid_locale", "Locale is not a target locale of the project")
+		return
+	}
+	if r.Method == http.MethodDelete {
+		s.deleteStringTranslation(w, r, projectID, stringID, locale)
 		return
 	}
 	if r.Method != http.MethodPut {
@@ -459,11 +463,15 @@ func (s apiServer) glossary(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s apiServer) glossaryTerms(w http.ResponseWriter, r *http.Request) {
-	if !allowMethods(w, r, http.MethodGet) {
+	if !allowMethods(w, r, http.MethodGet, http.MethodPost) {
 		return
 	}
 	glossaryID, ok := pathID(w, r, "glossaryId")
 	if !ok {
+		return
+	}
+	if r.Method == http.MethodPost {
+		s.createGlossaryTerm(w, r, glossaryID)
 		return
 	}
 	p, ok := s.authenticateWithStore(w, r, "glossaries:read")
@@ -544,11 +552,15 @@ func (s apiServer) memory(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s apiServer) memoryEntries(w http.ResponseWriter, r *http.Request) {
-	if !allowMethods(w, r, http.MethodGet) {
+	if !allowMethods(w, r, http.MethodGet, http.MethodPost) {
 		return
 	}
 	memoryID, ok := pathID(w, r, "memoryId")
 	if !ok {
+		return
+	}
+	if r.Method == http.MethodPost {
+		s.createMemoryEntry(w, r, memoryID)
 		return
 	}
 	p, ok := s.authenticateWithStore(w, r, "translation-memories:read")

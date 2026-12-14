@@ -29,6 +29,7 @@ import {
 } from "@/lib/i18n/locales";
 import { messageFormatSchema } from "@/lib/i18n/message-format";
 import { translationImportStatusSchema } from "@/lib/projects/files/translation-file-import-state-schema";
+import { translationExportOptionsQuerySchema } from "@/api/routes/public-translations/public-translations.schema";
 import { placeholderPatternsSchema } from "@/lib/i18n/placeholder-patterns";
 import {
   repositorySourceFileImportSettingsSchema,
@@ -249,10 +250,12 @@ export const projectFileRecordSchema = z.object({
   isHidden: z.boolean().optional(),
 });
 
-export const projectFileTranslationDownloadQuerySchema = z.object({
-  sourcePath: z.string().trim().min(1).max(2048),
-  locale: z.string().trim().min(1).max(32),
-});
+export const projectFileTranslationDownloadQuerySchema = z
+  .object({
+    sourcePath: z.string().trim().min(1).max(2048),
+    locale: z.string().trim().min(1).max(32),
+  })
+  .extend(translationExportOptionsQuerySchema.shape);
 
 export const projectFilesResponseSchema = z.object({
   files: z.array(projectFileRecordSchema),
@@ -343,6 +346,7 @@ export const projectFileCatQueueFilterSchema = z.enum([
   "origin",
   "translated_by",
   "with_comments",
+  "source_changed",
 ]);
 
 export const projectFileCatQueueSortSchema = z.enum(["file_order", "untranslated_first"]);
@@ -552,6 +556,22 @@ export const projectFileCatTreatAsVideoBodySchema = z.object({
 
 export const maxProjectFileUploadBytes = 25 * 1024 * 1024;
 
+export const projectFileTranslationImportBodySchema = z.object({
+  sourcePath: z.string().trim().min(1).max(2048),
+  locale: z.string().trim().min(1).max(32),
+  branch: z.string().trim().min(1).max(128).optional(),
+  /**
+   * What the import does: `needs_review` (the default) puts changed rows in review,
+   * `approve_changed` approves only rows whose text changed, and `approved` approves every row.
+   * The two approving choices need `reviews:approve`; anyone else's import goes to review.
+   */
+  status: translationImportStatusSchema.optional(),
+  /** Import entries whose text equals the source text. Off by default. */
+  allowEqualToSource: z.boolean().optional(),
+  /** Replace translations that are already approved. Off by default. */
+  overwriteApproved: z.boolean().optional(),
+});
+
 export const projectSourceStringEntrySchema = z.object({
   key: z.string(),
   text: z.string(),
@@ -561,6 +581,20 @@ export const projectSourceStringEntrySchema = z.object({
   id: z.number().optional(),
   /** Office files: what each placeholder in text stands for, such as `<b>`, by placeholder name. */
   inlineTags: z.record(z.string(), z.string()).optional(),
+  /** The entry's place in its file, from 1, when the file's format reports it. */
+  position: z.number().int().positive().optional(),
+  /**
+   * One form of a plural message: `base` is the key without the category, separator included
+   * (`files.` or `msgid||`). `targetOnly` marks a form the source file lacks that ingest added
+   * for target locales that use it.
+   */
+  plural: z
+    .object({
+      base: z.string(),
+      category: z.string(),
+      targetOnly: z.boolean().optional(),
+    })
+    .optional(),
 });
 
 export const projectSourceStringsPreviewSchema = z.object({
@@ -1096,6 +1130,11 @@ export const projectFileCatTranslationSchema = z.object({
   status: z.enum(["draft", "needs_review", "approved", "rejected"]).optional(),
   /** Whether a machine or a person wrote `text`; native string targets only. */
   origin: z.enum(translationOrigins).optional(),
+  /**
+   * Native string targets: the source text changed after this translation was written or
+   * approved. Cleared when the text changes or it is approved again.
+   */
+  sourceOutdated: z.boolean().optional(),
 });
 
 /** Bounds apply to the rectangle, including cells not explicitly requested by callers. */

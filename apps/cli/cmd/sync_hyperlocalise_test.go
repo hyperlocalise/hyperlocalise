@@ -326,7 +326,7 @@ func TestHyperlocalisePullSkipsMarkdownWhenFileVariantMissing(t *testing.T) {
 		},
 	}
 
-	report, err := runHyperlocalisePull(context.Background(), rt, syncCommonOptions{})
+	report, err := runHyperlocalisePull(context.Background(), rt, syncCommonOptions{allowMissing: true})
 	if err != nil {
 		t.Fatalf("pull missing markdown variant: %v", err)
 	}
@@ -399,7 +399,7 @@ func TestHyperlocalisePullSkipsMissingImageVariants(t *testing.T) {
 		},
 	}
 
-	report, err := runHyperlocalisePull(context.Background(), rt, syncCommonOptions{})
+	report, err := runHyperlocalisePull(context.Background(), rt, syncCommonOptions{allowMissing: true})
 	if err != nil {
 		t.Fatalf("pull missing image variant: %v", err)
 	}

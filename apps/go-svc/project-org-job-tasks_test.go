@@ -283,6 +283,22 @@ func TestOrgJobClaimAndRelease(t *testing.T) {
 		require.Nil(t, jobOwner(t, f.scope, task))
 	})
 
+	t.Run("refuses a task in a language their project access leaves out", func(t *testing.T) {
+		f := newClaimFixture(t)
+		_, err := f.scope.Pool.Exec(t.Context(), `
+            insert into project_access_grants (organization_id, project_id, user_id, role, locales)
+            values ($1, $2, $3, 'translator', array['FR'])`, f.scope.OrganizationID, f.scope.ProjectID, f.scope.UserID)
+		require.NoError(t, err)
+		german := f.mustTask(t, taskSeed{locales: `["de"]`})
+		giveTaskTo(t, f.scope, german, "claim", userEntry(f.scope.UserID))
+		requireJobError(t, f.post(german, "claim"), http.StatusForbidden, "not_in_task_audience")
+		require.Nil(t, jobOwner(t, f.scope, german))
+
+		// The French task is theirs to claim: languages compare without case.
+		rec := f.post(f.task, "claim")
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	})
+
 	t.Run("refuses a task that cannot be claimed, and one that does not exist", func(t *testing.T) {
 		f := newClaimFixture(t)
 		finished := f.mustTask(t, taskSeed{status: "succeeded"})

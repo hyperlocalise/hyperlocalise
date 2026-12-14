@@ -39,6 +39,7 @@ vi.mock("@/lib/activity-log/job-automation-events", () => ({
 import { createApp } from "@/api/app";
 import type { AppType } from "@/api/typed-app";
 import { db, schema } from "@/lib/database/client";
+import { addKeyJobStrings } from "@/lib/projects/jobs/key-job";
 import { err, ok } from "@/lib/primitives/result/results";
 import type { TranslationJobEventData } from "@/lib/workflow/types";
 
@@ -267,6 +268,81 @@ describe("public key jobs", () => {
       .from(schema.jobs)
       .where(eq(schema.jobs.projectId, project.id));
     expect(jobs).toEqual([]);
+  });
+
+  it("refuses strings an unfinished task of the same step and language holds", async () => {
+    const { apiKey, project } = await createPublicApiFixture();
+    await insertKey(project, "a");
+    await insertKey(project, "b");
+    const headers = { "x-api-key": apiKey };
+    const first = await client.api.v1.jobs.$post(
+      { json: keyJob(project.id, { keys: ["a"] }) },
+      { headers },
+    );
+    expect(first.status).toBe(201);
+    const firstBody = (await first.json()) as { job: { id: string } };
+
+    const clash = await client.api.v1.jobs.$post(
+      { json: keyJob(project.id, { keys: ["a", "b"] }) },
+      { headers },
+    );
+    expect(clash.status).toBe(409);
+    expect(await clash.json()).toMatchObject({
+      error: "strings_in_active_task",
+      details: { jobIds: [firstBody.job.id] },
+    });
+
+    // Other strings are fine, and so are the same strings once the first task is done.
+    const other = await client.api.v1.jobs.$post(
+      { json: keyJob(project.id, { keys: ["b"] }) },
+      { headers },
+    );
+    expect(other.status).toBe(201);
+    await db
+      .update(schema.jobs)
+      .set({ status: "succeeded" })
+      .where(eq(schema.jobs.id, firstBody.job.id));
+    const again = await client.api.v1.jobs.$post(
+      { json: keyJob(project.id, { keys: ["a"] }) },
+      { headers },
+    );
+    expect(again.status).toBe(201);
+  });
+
+  it("adds strings to a task that has a same-step task chained after it", async () => {
+    const { apiKey, project } = await createPublicApiFixture();
+    await insertKey(project, "a");
+    const added = await insertKey(project, "c");
+    const headers = { "x-api-key": apiKey };
+    const first = await client.api.v1.jobs.$post(
+      { json: keyJob(project.id, { keys: ["a"] }) },
+      { headers },
+    );
+    expect(first.status).toBe(201);
+    const firstId = ((await first.json()) as { job: { id: string } }).job.id;
+
+    // A second task on the same strings, chained after the first.
+    await db.update(schema.jobs).set({ status: "succeeded" }).where(eq(schema.jobs.id, firstId));
+    const second = await client.api.v1.jobs.$post(
+      { json: keyJob(project.id, { keys: ["a"] }) },
+      { headers },
+    );
+    expect(second.status).toBe(201);
+    const secondId = ((await second.json()) as { job: { id: string } }).job.id;
+    await db.update(schema.jobs).set({ afterJobId: firstId }).where(eq(schema.jobs.id, secondId));
+    await db
+      .update(schema.jobs)
+      .set({ status: "waiting_for_review" })
+      .where(eq(schema.jobs.id, firstId));
+
+    const result = await addKeyJobStrings({
+      organizationId: project.organizationId,
+      projectId: project.id,
+      jobId: firstId,
+      stringIds: [added],
+      accessWhere: undefined,
+    });
+    expect(result).toEqual(ok(1));
   });
 
   it("replays a key job when the same Idempotency-Key comes with the keys in another order", async () => {

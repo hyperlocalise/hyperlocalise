@@ -141,6 +141,128 @@ describe("decideJobChangeNotification", () => {
       ),
     ).toBeNull();
   });
+
+  describe("when a task for people ends", () => {
+    const ended = (toStatus: "succeeded" | "cancelled", actorUserId: string | null) => ({
+      id: "event_9",
+      type: "job.status_changed" as const,
+      fromStatus: "waiting_for_review" as const,
+      toStatus,
+      actorUserId,
+    });
+    const proofread = { ...job, inputPayload: { metadata: { workflowTaskStep: "proofread" } } };
+
+    it("tells the maker a task was marked done, but not the owner who did it", () => {
+      expect(
+        decideJobChangeNotification(ended("succeeded", "owner"), {
+          ...proofread,
+          status: "succeeded",
+        }),
+      ).toEqual({
+        type: "job_completed",
+        recipientUserIds: ["manager"],
+        tellLocalizationManagers: false,
+        actorUserId: "owner",
+        dedupeKey: "job_completed:job_1:event_9",
+      });
+    });
+
+    it("tells the maker and the owner a task was cancelled, but not the person who cancelled it", () => {
+      expect(
+        decideJobChangeNotification(ended("cancelled", "admin"), {
+          ...proofread,
+          status: "cancelled",
+        }),
+      ).toEqual({
+        type: "job_cancelled",
+        recipientUserIds: ["manager", "owner"],
+        tellLocalizationManagers: false,
+        actorUserId: "admin",
+        dedupeKey: "job_cancelled:job_1:event_9",
+      });
+      expect(
+        decideJobChangeNotification(ended("cancelled", "manager"), {
+          ...proofread,
+          status: "cancelled",
+        }),
+      ).toMatchObject({ type: "job_cancelled", recipientUserIds: ["owner"] });
+    });
+
+    it("prefers the workflow author read as maker, and falls back to localization managers", () => {
+      expect(
+        decideJobChangeNotification(ended("succeeded", "owner"), {
+          ...proofread,
+          status: "succeeded",
+          createdByUserId: null,
+          makerUserId: "author",
+        }),
+      ).toMatchObject({ recipientUserIds: ["author"], tellLocalizationManagers: false });
+      expect(
+        decideJobChangeNotification(ended("succeeded", "owner"), {
+          ...proofread,
+          status: "succeeded",
+          createdByUserId: null,
+          makerUserId: null,
+        }),
+      ).toMatchObject({ recipientUserIds: [], tellLocalizationManagers: true });
+    });
+
+    it("tells nobody when the maker ended their own task and nobody else is waiting", () => {
+      expect(
+        decideJobChangeNotification(ended("succeeded", "manager"), {
+          ...proofread,
+          status: "succeeded",
+        }),
+      ).toBeNull();
+      expect(
+        decideJobChangeNotification(ended("cancelled", "manager"), {
+          ...proofread,
+          status: "cancelled",
+          ownerUserId: "manager",
+        }),
+      ).toBeNull();
+    });
+
+    it("stays quiet for AI jobs, agent tasks, workspace jobs and overtaken changes", () => {
+      expect(
+        decideJobChangeNotification(ended("succeeded", null), {
+          ...job,
+          kind: "translation",
+          status: "succeeded",
+          inputPayload: {},
+        }),
+      ).toBeNull();
+      expect(
+        decideJobChangeNotification(ended("cancelled", "admin"), {
+          ...proofread,
+          status: "cancelled",
+          assigneeType: "agent",
+        }),
+      ).toBeNull();
+      expect(
+        decideJobChangeNotification(ended("cancelled", "admin"), {
+          ...proofread,
+          status: "cancelled",
+          projectId: null,
+        }),
+      ).toBeNull();
+      expect(
+        decideJobChangeNotification(ended("cancelled", "admin"), {
+          ...proofread,
+          status: "succeeded",
+        }),
+      ).toBeNull();
+      // A translate task for people is a translation job with its step stored.
+      expect(
+        decideJobChangeNotification(ended("succeeded", "owner"), {
+          ...job,
+          kind: "translation",
+          status: "succeeded",
+          inputPayload: { metadata: { workflowTaskStep: "translate" } },
+        }),
+      ).toMatchObject({ type: "job_completed" });
+    });
+  });
 });
 
 describe("decideJobDueReminder", () => {
@@ -224,6 +346,18 @@ describe("isJobChangeEventSilent", () => {
         assigneeType: null,
       }),
     ).toBe(false);
+    for (const toStatus of ["succeeded", "cancelled"] as const) {
+      expect(
+        isJobChangeEventSilent({ type: "job.status_changed", toStatus, assigneeType: "user" }),
+      ).toBe(false);
+    }
+    expect(
+      isJobChangeEventSilent({
+        type: "job.status_changed",
+        toStatus: "failed",
+        assigneeType: null,
+      }),
+    ).toBe(true);
   });
 });
 

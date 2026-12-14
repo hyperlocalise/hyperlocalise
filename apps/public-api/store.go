@@ -25,6 +25,17 @@ type pagination struct {
 	Total  int `json:"total"`
 }
 
+// pageOf cuts page from a short list read whole, and sets its total.
+func pageOf[T any](items []T, page pagination) ([]T, pagination) {
+	page.Total = len(items)
+	start := min(page.Offset, len(items))
+	end := min(start+page.Limit, len(items))
+	if items == nil {
+		return []T{}, page
+	}
+	return items[start:end], page
+}
+
 type project struct {
 	ID                   string   `json:"id"`
 	Name                 string   `json:"name"`
@@ -40,8 +51,10 @@ type project struct {
 	// Pretranslation is how translation jobs fill strings before the model runs; null for
 	// projects synced from an external TMS.
 	Pretranslation *nativeproject.Pretranslation `json:"pretranslation"`
-	CreatedAt      time.Time                     `json:"createdAt"`
-	UpdatedAt      time.Time                     `json:"updatedAt"`
+	// LocaleCodeMapping maps a project locale to the code exports use for it, e.g. pt-BR to pt_BR.
+	LocaleCodeMapping map[string]string `json:"localeCodeMapping"`
+	CreatedAt         time.Time         `json:"createdAt"`
+	UpdatedAt         time.Time         `json:"updatedAt"`
 }
 
 type queryRecord struct {
@@ -99,12 +112,17 @@ type resourceStore interface {
 	listStringTranslations(context.Context, principal, string, string) ([]translationRecord, error)
 	getStringTranslation(context.Context, principal, string, string, string) (translationRecord, error)
 	putTranslation(context.Context, principal, string, string, string, translationWrite) (translationRecord, error)
+	deleteTranslation(context.Context, principal, string, string, string) error
 	listGlossaries(context.Context, principal, int, int) ([]glossary, int, error)
 	getGlossary(context.Context, principal, string) (glossary, error)
 	listGlossaryTerms(context.Context, principal, string, glossaryTermFilters) ([]glossaryTerm, int, error)
+	createGlossaryTerm(context.Context, principal, string, glossaryTermCreate) (glossaryTerm, error)
+	deleteGlossaryTerm(context.Context, principal, string, string) error
 	listMemories(context.Context, principal, int, int) ([]translationMemory, int, error)
 	getMemory(context.Context, principal, string) (translationMemory, error)
 	listMemoryEntries(context.Context, principal, string, memoryEntryFilters) ([]memoryEntry, int, error)
+	createMemoryEntry(context.Context, principal, string, memoryEntryCreate) (memoryEntry, bool, error)
+	deleteMemoryEntry(context.Context, principal, string, string) error
 	exportBilingualRows(context.Context, principal, string, bilingualExportQuery) ([]editor_export.Row, error)
 	importBilingualRows(context.Context, principal, string, bilingualImportInput) (bilingualImportCounts, error)
 	listJobs(context.Context, principal, jobFilters) ([]job, int, error)
@@ -151,7 +169,12 @@ type resourceStore interface {
 	listSourceFiles(context.Context, principal, string, sourceFileFilters) ([]projectSourceFile, int, error)
 	getSourceFile(context.Context, principal, string, string) (projectSourceFile, error)
 	moveSourceFile(context.Context, principal, string, string, string) (projectSourceFile, error)
+	deleteSourceFile(context.Context, principal, string, string) error
 	getProjectContentSync(context.Context, principal, string) (projectContentSync, error)
+	getProjectQASettings(context.Context, principal, string) (projectQASettings, error)
+	listQARuns(context.Context, principal, string, int, int) ([]qaRun, int, error)
+	getQARun(context.Context, principal, string, string) (qaRun, error)
+	listQAFindings(context.Context, principal, string, qaFindingFilters) ([]qaFinding, int, string, error)
 	deleteProject(context.Context, principal, string) error
 	listScreenshotMarkers(context.Context, principal, string, string) ([]screenshotMarker, error)
 	listStringMetadataKeys(context.Context, principal, string) ([]stringMetadataKey, error)
@@ -159,8 +182,9 @@ type resourceStore interface {
 	createWebhookEndpoint(context.Context, principal, webhookCreate) (createdWebhookEndpoint, error)
 	updateWebhookEndpoint(context.Context, principal, string, webhookPatch) (webhookEndpoint, error)
 	deleteWebhookEndpoint(context.Context, principal, string) error
-	rotateWebhookEndpointSecret(context.Context, principal, string) (string, error)
-	listWebhookDeliveries(context.Context, principal, string, int) ([]webhookDelivery, error)
+	rotateWebhookEndpointSecret(context.Context, principal, string, time.Duration) (rotatedWebhookSecret, error)
+	listWebhookDeliveries(context.Context, principal, string, int, int) ([]webhookDelivery, int, error)
+	redeliverWebhookDelivery(context.Context, principal, string, string) (webhookDelivery, error)
 	listScreenshots(context.Context, principal, string, screenshotFilters) ([]screenshot, int, error)
 	getScreenshot(context.Context, principal, string, string) (screenshot, error)
 	createScreenshot(context.Context, principal, string, screenshotCreate) (screenshotCreateResult, error)
@@ -251,7 +275,7 @@ const projectColumns = `
 	p.target_locales, p.external_project_url, p.is_active,
 	p.pretranslation_memory_threshold, p.pretranslation_confirm_exact_matches,
 	p.pretranslation_lock_exact_matches, p.pretranslation_ai_fill,
-	p.pretranslation_strict_terminology,
+	p.pretranslation_strict_terminology, p.locale_code_mapping,
 	p.created_at, p.updated_at`
 
 func (s *postgresStore) listProjects(ctx context.Context, actor principal, limit, offset int) ([]project, int, error) {
@@ -303,13 +327,14 @@ func scanProject(row rowScanner) (project, error) {
 	var item project
 	var targetLocales []byte
 	var pretranslation nativeproject.Pretranslation
+	var localeCodeMapping []byte
 	if err := row.Scan(
 		&item.ID, &item.Name, &item.Identifier, &item.Description, &item.Source,
 		&item.ExternalProviderKind, &item.ExternalProjectID, &item.SourceLocale,
 		&targetLocales, &item.ExternalProjectURL, &item.Active,
 		&pretranslation.MemoryThreshold, &pretranslation.ConfirmExactMatches,
 		&pretranslation.LockExactMatches, &pretranslation.AIFill, &pretranslation.StrictTerminology,
-		&item.CreatedAt, &item.UpdatedAt,
+		&localeCodeMapping, &item.CreatedAt, &item.UpdatedAt,
 	); err != nil {
 		return project{}, err
 	}
@@ -321,6 +346,14 @@ func scanProject(row rowScanner) (project, error) {
 	}
 	if item.TargetLocales == nil {
 		item.TargetLocales = []string{}
+	}
+	if len(localeCodeMapping) > 0 {
+		if err := json.Unmarshal(localeCodeMapping, &item.LocaleCodeMapping); err != nil {
+			return project{}, fmt.Errorf("decode project locale code mapping: %w", err)
+		}
+	}
+	if item.LocaleCodeMapping == nil {
+		item.LocaleCodeMapping = map[string]string{}
 	}
 	return item, nil
 }

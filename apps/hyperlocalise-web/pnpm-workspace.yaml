@@ -44,8 +44,8 @@ overrides:
   "undici@^7.0.0": "7.30.5"
   "undici@^8.0.0": "8.14.1"
   devalue: "6.0.4"
-  qs: "6.17.1"
-  "@anthropic-ai/sdk": "1.18.0"
+  qs: "6.17.2"
+  "@anthropic-ai/sdk": "1.20.0"
   postcss: "8.5.34"
   postcss-selector-parser: "7.2.1"
   esbuild: "0.28.2"
@@ -59,7 +59,7 @@ overrides:
   "cross-spawn@^7.0.0": "7.1.2"
   fast-uri: "3.1.9"
   # Memory exhaustion DoS via unbounded automatic pong responses (ws >= 8.0.0, < 8.23.0).
-  "ws@^8.0.0": "8.23.1"
+  "ws@^8.0.0": "8.23.2"
   # mammoth is built for the 0.8 line; 0.9 rejects parseFromString without a mimeType.
   "@xmldom/xmldom": "0.9.12"
   browserslist: "4.29.6"
@@ -86,7 +86,7 @@ overrides:
   # @tiptap/pm 3.31.2 pulls prosemirror-view 1.42.3 while nested PM packages
   # still resolve 1.42.2; dual copies make DecorationSet unassignable to
   # Plugin props.decorations (DecorationSource).
-  prosemirror-view: "1.44.2"
+  prosemirror-view: "1.44.3"
   vite@*: 'catalog:'
   vitest@*: 'catalog:'
 peerDependencyRules:

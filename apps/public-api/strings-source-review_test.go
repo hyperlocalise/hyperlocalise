@@ -45,9 +45,10 @@ func (f dbFixture) setSourceChangeNeedsReview(t *testing.T) {
 	f.exec(t, `UPDATE projects SET approved_translations_on_source_change = 'needs_review' WHERE id = $1`, f.project)
 }
 
-func TestSourceChangeKeepsApprovedTranslationsByDefault(t *testing.T) {
+func TestSourceChangeKeepsApprovedTranslationsWhenTheProjectSaysSo(t *testing.T) {
 	f := newDBFixture(t)
 	ctx := t.Context()
+	f.exec(t, `UPDATE projects SET approved_translations_on_source_change = 'stay_approved' WHERE id = $1`, f.project)
 
 	title := f.createString(t, "", "home.title", "Home", nil)
 	f.insertTranslation(t, title.ID, "fr", "Accueil", "approved")
@@ -59,6 +60,23 @@ func TestSourceChangeKeepsApprovedTranslationsByDefault(t *testing.T) {
 	require.Equal(t, "approved", status)
 	require.True(t, reviewed)
 	require.Empty(t, f.revisionStatuses(t, title.ID, "fr"))
+	// Still approved, but flagged: the text was written for the old source.
+	var outdated bool
+	require.NoError(t, f.store.pool.QueryRow(ctx, `SELECT source_outdated FROM project_translations
+		WHERE translation_key_id = $1 AND target_locale = 'fr'`, title.ID).Scan(&outdated))
+	require.True(t, outdated)
+}
+
+func TestSourceChangeSendsApprovedTranslationsToReviewByDefault(t *testing.T) {
+	f := newDBFixture(t)
+	ctx := t.Context()
+
+	title := f.createString(t, "", "home.title", "Home", nil)
+	f.insertTranslation(t, title.ID, "fr", "Accueil", "approved")
+	_, err := f.store.updateString(ctx, f.actor, f.project, title.ID, stringPatch{SourceText: ptr("Home page")})
+	require.NoError(t, err)
+	status, _, _ := f.translationState(t, title.ID, "fr")
+	require.Equal(t, "needs_review", status)
 }
 
 func TestSourceChangeSendsApprovedTranslationsToReview(t *testing.T) {

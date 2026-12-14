@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"strconv"
+	"strings"
 
 	"gopkg.in/yaml.v3"
 )
@@ -13,7 +14,15 @@ import (
 // is re-encoded by yaml.v3 using the template's detected space indentation,
 // falling back to 2 spaces when the template has no nested indentation.
 func MarshalYAML(template []byte, values map[string]string) ([]byte, error) {
-	return marshalYAML(template, values, nil)
+	return marshalYAML(template, values, nil, "", "")
+}
+
+// MarshalYAMLForLocale is MarshalYAML for a target locale. A Rails-style file, whose only
+// top-level key names the source locale (en:, en-US:, en_US:), gets the target locale as that
+// key, so fr.yml is not loaded as English. Values are matched to the source's keys, root
+// included, before the rename. Other files are written as MarshalYAML writes them.
+func MarshalYAMLForLocale(template []byte, values map[string]string, sourceLocale, targetLocale string) ([]byte, error) {
+	return marshalYAML(template, values, nil, sourceLocale, targetLocale)
 }
 
 // MarshalYAMLWithPrune rewrites YAML string leaves and removes mapping string
@@ -21,10 +30,10 @@ func MarshalYAML(template []byte, values map[string]string) ([]byte, error) {
 // indexes stay stable, matching JSON array writeback behavior. Output uses the
 // same indentation detection as MarshalYAML.
 func MarshalYAMLWithPrune(template []byte, values map[string]string, pruneKeys map[string]struct{}) ([]byte, error) {
-	return marshalYAML(template, values, pruneKeys)
+	return marshalYAML(template, values, pruneKeys, "", "")
 }
 
-func marshalYAML(template []byte, values map[string]string, pruneKeys map[string]struct{}) ([]byte, error) {
+func marshalYAML(template []byte, values map[string]string, pruneKeys map[string]struct{}, sourceLocale, targetLocale string) ([]byte, error) {
 	var doc yaml.Node
 	if len(bytes.TrimSpace(template)) == 0 {
 		return nil, fmt.Errorf("yaml decode: empty YAML document")
@@ -49,6 +58,7 @@ func marshalYAML(template []byte, values map[string]string, pruneKeys map[string
 	if err := rewriteYAMLNode(root, "", values); err != nil {
 		return nil, err
 	}
+	renameYAMLLocaleRoot(root, sourceLocale, targetLocale)
 
 	var out bytes.Buffer
 	encoder := yaml.NewEncoder(&out)
@@ -245,4 +255,45 @@ func rewriteYAMLSequence(node *yaml.Node, prefix string, values map[string]strin
 		}
 	}
 	return nil
+}
+
+// renameYAMLLocaleRoot sets the target locale as the top-level key of a mapping whose only key
+// names the source locale, keeping that key's spelling of the separator (en_US: gives fr_FR:).
+func renameYAMLLocaleRoot(root *yaml.Node, sourceLocale, targetLocale string) {
+	targetLocale = strings.TrimSpace(targetLocale)
+	if targetLocale == "" || len(root.Content) != 2 {
+		return
+	}
+	keyNode := root.Content[0]
+	if keyNode.Kind != yaml.ScalarNode || root.Content[1].Kind != yaml.MappingNode {
+		return
+	}
+	if !yamlRootNamesLocale(keyNode.Value, sourceLocale) {
+		return
+	}
+	target := targetLocale
+	if strings.Contains(keyNode.Value, "_") {
+		target = strings.ReplaceAll(target, "-", "_")
+	} else {
+		target = strings.ReplaceAll(target, "_", "-")
+	}
+	keyNode.Value = target
+}
+
+// yamlRootNamesLocale reports whether a top-level YAML key is the source locale, or its language
+// alone (en: for en-US), compared without case and with _ and - alike.
+func yamlRootNamesLocale(key, sourceLocale string) bool {
+	normalize := func(value string) string {
+		return strings.ToLower(strings.ReplaceAll(strings.TrimSpace(value), "_", "-"))
+	}
+	key = normalize(key)
+	locale := normalize(sourceLocale)
+	if key == "" || locale == "" {
+		return false
+	}
+	if key == locale {
+		return true
+	}
+	language, _, _ := strings.Cut(locale, "-")
+	return key == language
 }

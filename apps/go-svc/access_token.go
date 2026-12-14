@@ -68,6 +68,8 @@ func (v *WorkOSSessionVerifier) VerifyAccessToken(ctx context.Context, accessTok
 		UserID:    claims.Subject,
 		OrgID:     claims.OrganizationID,
 		SessionID: claims.SessionID,
+		// Required by the parser, so never nil here.
+		ExpiresAt: claims.ExpiresAt.Time,
 	}, nil
 }
 

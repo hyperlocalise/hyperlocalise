@@ -134,16 +134,16 @@ export const nativeJobDetailContentMessages = defineMessages({
   },
   cancelChainedJobDescription: {
     defaultMessage:
-      "{count, plural, one {# task comes} other {# tasks come}} after this one. Skip this step to open the next task now, or cancel the later steps too.",
-    id: "V2Ckg/TKQI",
+      "{count, plural, one {# task comes} other {# tasks come}} after this one. If you cancel only this step, they keep waiting and do not open. Cancel the later steps too if the work is no longer needed.",
+    id: "BcElB2WG1X",
     description:
       "Description in the cancel dialog of a job that other tasks wait for, explaining the two choices",
   },
   skipThisStep: {
-    defaultMessage: "Skip this step",
-    id: "EvICI4/D6x",
+    defaultMessage: "Cancel only this step",
+    id: "UIZFBNIdt6",
     description:
-      "Button in the cancel dialog that cancels only this job, so the task after it opens",
+      "Button in the cancel dialog that cancels only this job; the tasks after it keep waiting",
   },
   cancelWithLaterSteps: {
     defaultMessage: "Cancel this and later steps",

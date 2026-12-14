@@ -60,9 +60,9 @@ export async function deleteNativeJobs(input: {
       return [];
     }
 
-    // A task waiting for one of these jobs opens now, as it would if the job were cancelled
-    // (`waiting-task.ts`). Once the job is gone the task no longer points at it, so the sweep
-    // that opens waiting tasks would leave it queued for good.
+    // A task waiting for one of these jobs opens now: deleting the job is how a manager moves
+    // on without it (`waiting-task.ts`). Once the job is gone the task no longer points at it, so
+    // the sweep that opens waiting tasks would leave it queued for good.
     await updateJobs(tx, {
       set: { status: "waiting_for_review", updatedAt: new Date() },
       where: and(

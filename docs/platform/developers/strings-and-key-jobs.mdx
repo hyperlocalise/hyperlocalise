@@ -321,7 +321,7 @@ curl --fail-with-body -X POST "https://public-api.hyperlocalise.com/v1/jobs/$JOB
 ```
 
 - `POST /v1/jobs/{jobId}/complete` moves an open proofread or post-edit task for people (`waiting_for_review`) to `succeeded`. Unfinished strings stay as they are. Reviewers, localization managers, and admins can complete any task. Anyone else can complete only tasks they own, and gets `403 not_task_assignee` for the rest. Tasks for an agent finish on their own.
-- `POST /v1/jobs/{jobId}/cancel` moves a `queued`, `running`, or `waiting_for_review` job to `cancelled` and stops it. A cancelled job can't be reopened. A task that comes after it then opens, which skips the cancelled step. Add `?cascade=true` to also cancel every unfinished job that comes after it, directly or through other tasks, so none of them opens.
+- `POST /v1/jobs/{jobId}/cancel` moves a `queued`, `running`, or `waiting_for_review` job to `cancelled` and stops it. A cancelled job can't be reopened. A task that comes after it keeps waiting: only a job marked done opens the next. Add `?cascade=true` to also cancel every unfinished job that comes after it, directly or through other tasks.
 
 A job that can't take the action, including a provider-backed job, returns `409 job_action_unavailable`.
 
@@ -343,6 +343,8 @@ curl --fail-with-body -OJ -G "https://public-api.hyperlocalise.com/v1/projects/$
   --data-urlencode "sourcePath=locales/en.json" --data-urlencode "locale=fr" \
   -H "x-api-key: $HYPERLOCALISE_API_KEY"
 ```
+
+Add `branch`, `approvedOnly=true`, `skipUntranslatedStrings=true` (JSON, JSONC and YAML) or `skipUntranslatedFiles=true` to change what is exported. To export many files and languages as one zip, start a build with `POST /v1/projects/{projectId}/translations/builds`. To load translations you already have, upload them with `POST /v1/projects/{projectId}/translations/imports`. See [Files and jobs](/platform/api#build-a-zip-of-many-files-and-languages).
 
 ## Related editor behavior
 

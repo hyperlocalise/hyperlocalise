@@ -15,19 +15,26 @@ import "dotenv/config";
 import { randomUUID } from "node:crypto";
 
 import { and, eq } from "drizzle-orm";
-import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { createAuthTestFixture } from "@/api/test-auth.fixture";
 import { insertStoredSourceFile } from "@/api/routes/public-jobs/public-jobs.fixture";
 import { db, schema } from "@/lib/database/client";
 import { createRepositorySourceFileVersion } from "@/lib/file-storage/records";
 import { projectBranchService } from "@/lib/projects/branches/project-branch-service";
+import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
 
 import {
   importApprovedProjectTranslationsFromEntries,
   upsertProjectTranslationKeysFromEntries,
 } from "./project-translation-service";
+
+const mocks = vi.hoisted(() => ({ validateSegment: vi.fn() }));
+
+vi.mock("@/lib/go-svc/go-svc-server-client", () => ({
+  createGoSvcServerClient: () => ({ qaReport: { validateSegment: mocks.validateSegment } }),
+}));
 
 const authFixture = createAuthTestFixture();
 
@@ -36,6 +43,7 @@ beforeAll(async () => {
 });
 
 afterEach(async () => {
+  mocks.validateSegment.mockReset();
   await authFixture.cleanup();
 });
 
@@ -206,5 +214,59 @@ describe("importApprovedTranslationsFromEntries with protections", () => {
 
     expect(result.imported).toBe(5);
     expect(result).not.toHaveProperty("hidden");
+  });
+
+  it("skips changed entries that fail a must-fix QA check", async () => {
+    const seed = await seedFile();
+    await db
+      .update(schema.projects)
+      .set({
+        qaCheckPolicy: {
+          ...DEFAULT_QA_POLICY,
+          placeholder_mismatch: { enabled: true, severity: "error", dismissible: false },
+        },
+      })
+      .where(eq(schema.projects.id, seed.projectId));
+    mocks.validateSegment.mockResolvedValue({
+      checks: [{ id: "placeholder-missing", category: "placeholder", status: "fail" }],
+    });
+
+    const result = await importApprovedProjectTranslationsFromEntries({
+      organizationId: seed.organizationId,
+      projectId: seed.projectId,
+      sourcePath: "locales/en.json",
+      targetLocale: "fr-FR",
+      // "approved" brings back its current text, which changes nothing, so it is not checked.
+      entries: { open: "Ouvert", approved: "Approuvé" },
+      actorUserId: seed.userId,
+      status: "approve_changed",
+      protections: { overwriteApproved: true },
+    });
+
+    expect(result).toMatchObject({ imported: 0, unchanged: 1, qaMustFix: 1, skipped: 1 });
+    expect(mocks.validateSegment).toHaveBeenCalledTimes(1);
+    expect(mocks.validateSegment.mock.calls[0]![0]).toMatchObject({
+      sourceText: "Source open",
+      targetText: "Ouvert",
+      targetLocale: "fr-FR",
+    });
+    expect(await translationOf(seed.keyId("open"))).toBeNull();
+  });
+
+  it("does not call go-svc when the policy has no must-fix check", async () => {
+    const seed = await seedFile();
+    const result = await importApprovedProjectTranslationsFromEntries({
+      organizationId: seed.organizationId,
+      projectId: seed.projectId,
+      sourcePath: "locales/en.json",
+      targetLocale: "fr-FR",
+      entries: { open: "Ouvert" },
+      actorUserId: seed.userId,
+      status: "needs_review",
+      protections: {},
+    });
+
+    expect(result).toMatchObject({ imported: 1, qaMustFix: 0 });
+    expect(mocks.validateSegment).not.toHaveBeenCalled();
   });
 });

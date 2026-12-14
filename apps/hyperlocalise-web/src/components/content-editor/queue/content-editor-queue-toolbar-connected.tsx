@@ -18,6 +18,7 @@ import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
 import type { CatBilingualImportHandler } from "@/lib/projects/content-editor/content-editor-bilingual-import";
+import type { ContentEditorFindReplaceHandlers } from "./content-editor-find-replace";
 import type { ContentEditorFilteredExportFormat } from "@/lib/projects/content-editor/content-editor-filtered-export";
 
 import {
@@ -66,6 +67,7 @@ export const ContentEditorQueueToolbarConnected = observer(
     isDownloadingFilteredView = false,
     onImportBilingualFile,
     isImportingBilingualFile = false,
+    findReplace,
   }: {
     onQueueSearchChange?: (value: string) => void;
     onQueueFilterChange?: (filter: ContentEditorQueueFilter) => void;
@@ -96,6 +98,7 @@ export const ContentEditorQueueToolbarConnected = observer(
     isDownloadingFilteredView?: boolean;
     onImportBilingualFile?: CatBilingualImportHandler;
     isImportingBilingualFile?: boolean;
+    findReplace?: ContentEditorFindReplaceHandlers;
   }) {
     const store = useContentEditorWorkspace();
     const [host, setHost] = useState<HTMLElement | null | undefined>(undefined);
@@ -215,6 +218,7 @@ export const ContentEditorQueueToolbarConnected = observer(
         isDownloadingFilteredView={isDownloadingFilteredView}
         onImportBilingualFile={onImportBilingualFile}
         isImportingBilingualFile={isImportingBilingualFile}
+        findReplace={findReplace}
       />
     );
 

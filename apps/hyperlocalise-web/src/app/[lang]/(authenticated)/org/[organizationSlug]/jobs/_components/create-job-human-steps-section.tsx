@@ -46,6 +46,7 @@ import {
   atApplySteps,
   buildApplyBody,
   humanStepsMode,
+  startsWithTranslateStep,
   stepOverrides,
   type CreateJobHumanStepsTemplate,
 } from "./create-job-human-steps";
@@ -143,11 +144,25 @@ export function CreateJobHumanStepsSection({
 
   const stepName = (step: Pick<JobTemplateStep, "step" | "title">) =>
     step.title ||
-    intl.formatMessage(step.step === "proofread" ? messages.stepProofread : messages.stepPostEdit);
+    intl.formatMessage(
+      step.step === "proofread"
+        ? messages.stepProofread
+        : step.step === "translate"
+          ? messages.stepTranslate
+          : messages.stepPostEdit,
+    );
 
+  // A template that starts with a person's translate step has nothing before its chains.
+  const translateFirst = selectedTemplate ? startsWithTranslateStep(selectedTemplate) : false;
   const chainSteps = selectedTemplate
     ? [
-        intl.formatMessage(mode === "apply_only" ? messages.stepAiTranslate : messages.stepThisJob),
+        ...(translateFirst
+          ? []
+          : [
+              intl.formatMessage(
+                mode === "apply_only" ? messages.stepAiTranslate : messages.stepThisJob,
+              ),
+            ]),
         ...selectedTemplate.steps.map(stepName),
       ].join(" → ")
     : "";
@@ -193,7 +208,11 @@ export function CreateJobHumanStepsSection({
         <>
           <p className="text-xs text-muted-foreground">
             <FormattedMessage
-              {...(mode === "apply_only" ? messages.aiHeadHint : messages.afterJobHint)}
+              {...(translateFirst
+                ? messages.translateHeadHint
+                : mode === "apply_only"
+                  ? messages.aiHeadHint
+                  : messages.afterJobHint)}
             />
           </p>
 

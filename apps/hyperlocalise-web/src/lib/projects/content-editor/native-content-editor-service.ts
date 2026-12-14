@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { writeApprovedTranslationsToProjectMemoriesSafely } from "@/lib/memory/write-approved-project-translations";
 import { captureNativeCatTranslationReporting } from "@/lib/projects/content-editor/native-cat-reporting-capture";
 import { and, eq } from "drizzle-orm";
 
@@ -1247,6 +1248,12 @@ export class NativeContentEditorService extends ProjectServiceBase {
               actorUserId: input.actorUserId ?? null,
             },
           });
+          // HL-1158: an approved save goes into the project's writable memories.
+          await writeApprovedTranslationsToProjectMemoriesSafely(tx, {
+            organizationId: input.organizationId,
+            projectId: input.projectId,
+            translationIds: saved.status === "approved" ? [saved.id] : [],
+          });
         }
         return { saved, sourceJobId };
       },
@@ -1335,6 +1342,12 @@ export class NativeContentEditorService extends ProjectServiceBase {
               actorKind: input.actorUserId ? "user" : "system",
               actorUserId: input.actorUserId ?? null,
             },
+          });
+          // HL-1158: approving goes into the project's writable memories.
+          await writeApprovedTranslationsToProjectMemoriesSafely(tx, {
+            organizationId: input.organizationId,
+            projectId: input.projectId,
+            translationIds: updated.status === "approved" ? [updated.id] : [],
           });
         }
         return updated;

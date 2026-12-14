@@ -18,6 +18,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -223,6 +224,13 @@ export const repositorySourceFileVersions = pgTable(
     ingestedAt: timestamp("ingested_at", { withTimezone: true }),
     ingestWorkflowRunId: text("ingest_workflow_run_id"),
     /**
+     * When an already published version was put back to `pending` to be read again (new
+     * segmentation settings, legacy Office keys). Null for a version that never published. The
+     * stranded-ingest sweep measures its grace from here and enqueues such a version as a
+     * re-ingest, so its upload automations do not run a second time.
+     */
+    reingestRequestedAt: timestamp("reingest_requested_at", { withTimezone: true }),
+    /**
      * When a batch-mode Source upload trigger was told about this version, with the others of its
      * `workflowRunId`. Null until then, so a sweep can find batches still waiting.
      */
@@ -252,6 +260,10 @@ export const repositorySourceFileVersions = pgTable(
       table.createdAt,
     ),
     index("idx_repository_source_file_versions_workflow_run").on(table.workflowRunId),
+    // The sweep that enqueues ingest again for uploads whose enqueue was lost.
+    index("idx_repository_source_file_versions_pending_created")
+      .on(table.createdAt)
+      .where(sql`${table.ingestState} = 'pending'`),
     // The sweep for batches still waiting to start their workflow runs reads recent versions
     // of a batch that no run was started for yet.
     index("idx_repository_source_file_versions_batch_waiting_created")
@@ -270,6 +282,35 @@ export const repositorySourceFileVersions = pgTable(
     index("idx_repository_source_file_versions_ingest_state").on(
       table.projectId,
       table.ingestState,
+    ),
+  ],
+);
+
+/**
+ * Remembers the `Idempotency-Key` a public API client sent with a source file upload, so a retried
+ * upload returns the version it already recorded instead of storing the file again.
+ */
+export const publicFileUploadIdempotencyKeys = pgTable(
+  "public_file_upload_idempotency_keys",
+  {
+    // Keys are unique per workspace, whichever API key sent them.
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    // The client's key, as sent.
+    key: text("key").notNull(),
+    // SHA-256 of the upload's fields and file, so a reused key with a different upload is refused.
+    requestHash: text("request_hash").notNull(),
+    // The version the first upload recorded.
+    repositorySourceFileVersionId: uuid("repository_source_file_version_id")
+      .notNull()
+      .references(() => repositorySourceFileVersions.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.organizationId, table.key] }),
+    index("idx_public_file_upload_idempotency_keys_version").on(
+      table.repositorySourceFileVersionId,
     ),
   ],
 );

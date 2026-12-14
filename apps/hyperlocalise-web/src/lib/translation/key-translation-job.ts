@@ -22,6 +22,10 @@ import {
 import { enqueueAgentTranslationActivities } from "@/lib/activity-log/file-segment-events";
 import { db, schema } from "@/lib/database/client";
 import { effectivePlaceholderPatternsSql } from "@/lib/projects/files/effective-placeholder-patterns";
+import {
+  pluralCategoriesByLocale,
+  pluralFormApplies,
+} from "@/lib/projects/files/target-plural-form-entries";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { isErr } from "@/lib/primitives/result/results";
@@ -227,7 +231,12 @@ export async function planKeyTranslationJob(input: {
 
   const keys = schema.projectTranslationKeys;
   const rows = await db
-    .select({ id: keys.id, sourceText: keys.sourceText })
+    .select({
+      id: keys.id,
+      sourceText: keys.sourceText,
+      pluralTargetOnly: keys.pluralTargetOnly,
+      pluralCategory: keys.pluralCategory,
+    })
     .from(schema.translationJobKeys)
     .innerJoin(keys, eq(keys.id, schema.translationJobKeys.translationKeyId))
     .where(
@@ -282,11 +291,17 @@ export async function planKeyTranslationJob(input: {
     targetLocales,
   });
 
+  // A plural form ingest added for target locales is translated only for locales that use it.
+  const categoriesByLocale = rows.some((row) => row.pluralTargetOnly)
+    ? await pluralCategoriesByLocale(db, targetLocales)
+    : new Map<string, Set<string>>();
   const items: KeyTranslationJobPlan["items"] = [];
-  for (const { id: translationKeyId, sourceText } of rows) {
+  for (const row of rows) {
+    const { id: translationKeyId, sourceText } = row;
     const needed = targetLocales.filter((locale) => {
       const id = lockKey(translationKeyId, locale);
       return (
+        pluralFormApplies(row, categoriesByLocale.get(locale)) &&
         !locked.has(id) &&
         isWritable(existing.get(id), overwriteUnapproved, {
           sourceText,
@@ -684,7 +699,7 @@ export const VISUAL_CONTEXT_MAX_SOURCE_WORDS = 3;
 /** Whether a string is short enough for its screenshot to go with its translation. */
 export function isShortUiString(sourceText: string, sourceLocale: string): boolean {
   const words = countSourceWords(sourceText, sourceLocale);
-  return words !== null && words > 0 && words <= VISUAL_CONTEXT_MAX_SOURCE_WORDS;
+  return words > 0 && words <= VISUAL_CONTEXT_MAX_SOURCE_WORDS;
 }
 
 /** Most characters of saved repository context sent with a string, so prompts stay small. */
@@ -911,7 +926,10 @@ export async function translateKeyBatch(input: {
       const key = keysById.get(item.translationKeyId);
       return key && !key.isHidden ? [key] : [];
     }),
-    enabled: input.visualContextEnabled ?? resolveWorkspaceTranslateVisualContextFlag,
+    // A workspace model that takes no images (some BYOK models) gets the strings alone.
+    enabled: generator.acceptsImages
+      ? (input.visualContextEnabled ?? resolveWorkspaceTranslateVisualContextFlag)
+      : async () => false,
     load: input.loadVisualContext ?? loadQeVisualContext,
   });
   const contextBuilder = new TranslationContextBuilder();
@@ -974,6 +992,26 @@ export async function translateKeyBatch(input: {
       );
       const accepted = new Map<string, string>();
       const acceptedChecks = new Map<string, TranslationRevisionQaCheck | null>();
+      // Dropped for the rest of the string once a call with it fails, so a model that refuses
+      // images still translates the string from its text.
+      let visualContext = visualContexts.get(key.id) ?? null;
+      const callModel = async (
+        jobRequest: Omit<Parameters<typeof generator.translateStringJob>[0], "visualContext">,
+      ) => {
+        if (!visualContext) return generator.translateStringJob({ ...jobRequest, visualContext });
+        try {
+          return await generator.translateStringJob({ ...jobRequest, visualContext });
+        } catch (error) {
+          if (error instanceof StringTranslationOutputError) throw error;
+          console.warn("[key-translation-job] call with screenshot failed; retrying on text", {
+            jobId: input.jobId,
+            translationKeyId: item.translationKeyId,
+            error: error instanceof Error ? error.message : "unknown error",
+          });
+          visualContext = null;
+          return generator.translateStringJob({ ...jobRequest, visualContext: null });
+        }
+      };
       // Calls the model for some of the string's languages, keeps the answers that pass the
       // checks, and returns the problems of those worth a retry. On the retry an answer whose
       // only problem is a glossary term is kept for review, unless the project's terminology is
@@ -982,9 +1020,8 @@ export async function translateKeyBatch(input: {
         let translation: StringTranslationJobResult;
         const retry = new Map<string, string[]>();
         try {
-          translation = await generator.translateStringJob({
+          translation = await callModel({
             ...request,
-            visualContext: visualContexts.get(key.id) ?? null,
             jobInput: {
               ...request.jobInput,
               targetLocales,
