@@ -70,15 +70,18 @@ export type GoSvcUploadPurpose =
 export type GoSvcUploadClaimInput = {
   uploadId: string;
   organizationId: string;
-  userId: string;
-  purpose: GoSvcUploadPurpose;
+  purpose: GoSvcUploadPurpose | "web_chat_image";
   projectId?: string | null;
   role: string;
   sourceKind: string;
   sourceInteractionId?: string | null;
   sourceJobId?: string | null;
   metadata?: Record<string, unknown>;
-};
+} & (
+  | { userId: string; visitor?: never }
+  // A web chat visitor, named as in `startVisitorUpload`.
+  | { visitor: string; userId?: never }
+);
 
 export type GoSvcUploadStart = {
   uploadId: string;
@@ -177,7 +180,22 @@ export class GoSvcStoredFileApi {
     return body.file;
   }
 
-  /** Records a file a signed-in person uploaded with `startUpload`. */
+  /** Asks for a signed upload for a web chat visitor the caller has checked. */
+  startVisitorUpload(input: {
+    organizationId: string;
+    visitor: string;
+    purpose: "web_chat_image";
+    filename: string;
+    contentType: string;
+    byteSize: number;
+  }): Promise<GoSvcUploadStart> {
+    return this.request.json<GoSvcUploadStart>("/internal/uploads", {
+      method: "POST",
+      body: input,
+    });
+  }
+
+  /** Records a file uploaded with `startUpload` or `startVisitorUpload`. */
   async claimUpload(input: GoSvcUploadClaimInput): Promise<GoSvcStoredFile> {
     const body = await this.request.json<{ file: GoSvcStoredFile }>("/internal/uploads/claim", {
       method: "POST",
@@ -239,21 +257,33 @@ export async function uploadFileThroughGoSvc(
     byteSize: input.file.size,
     projectId: input.projectId ?? null,
   });
+  await putSignedUpload(started.upload, input.file, { signal: input.signal, fetchImpl });
+  return started.uploadId;
+}
+
+/** Sends a file's bytes to the signed URL go-svc returned for it. */
+export async function putSignedUpload(
+  upload: GoSvcUploadStart["upload"],
+  file: File,
+  options: { signal?: AbortSignal; fetchImpl?: typeof fetch } = {},
+): Promise<void> {
+  const fetchImpl = options.fetchImpl ?? ((url, init) => globalThis.fetch(url, init));
   const headers = new Headers();
-  for (const [name, values] of Object.entries(started.upload.headers ?? {})) {
+  for (const [name, values] of Object.entries(upload.headers ?? {})) {
     // The browser sets Host and Content-Length itself.
     if (/^(host|content-length)$/i.test(name)) continue;
     for (const value of values) headers.append(name, value);
   }
-  if (!headers.has("content-type")) headers.set("content-type", contentType);
-  const response = await fetchImpl(started.upload.url, {
-    method: started.upload.method || "PUT",
+  if (!headers.has("content-type")) {
+    headers.set("content-type", file.type || "application/octet-stream");
+  }
+  const response = await fetchImpl(upload.url, {
+    method: upload.method || "PUT",
     headers,
-    body: input.file,
-    signal: input.signal,
+    body: file,
+    signal: options.signal,
   });
   if (!response.ok) {
     throw new Error(`Upload failed with status ${response.status}`);
   }
-  return started.uploadId;
 }

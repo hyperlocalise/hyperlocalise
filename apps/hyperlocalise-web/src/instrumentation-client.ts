@@ -47,6 +47,10 @@ initBotId({
       method: "POST",
     },
     {
+      path: "/api/public/web-chat/*/*/uploads",
+      method: "POST",
+    },
+    {
       path: "/api/public/web-chat/*/*/messages",
       method: "POST",
     },

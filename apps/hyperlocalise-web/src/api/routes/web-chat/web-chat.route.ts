@@ -11,8 +11,8 @@
  * Version 2.0 or later.
  */
 import { randomUUID } from "node:crypto";
-import { and, asc, desc, eq } from "drizzle-orm";
-import { Hono } from "hono";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { Hono, type Context } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
 
 import { createWebChatAgentUIStreamResponse } from "@/agents/automations/workspace/agent/channels/web-chat";
@@ -41,13 +41,17 @@ import { addInteractionMessage, createInteraction } from "@/lib/conversations/in
 import { db, schema } from "@/lib/database/client";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
 import { getStoredFileStore } from "@/lib/file-storage/stored-file-store";
-import { createStoredFile } from "@/lib/file-storage/records";
+import { createStoredFile, discardStoredFile } from "@/lib/file-storage/records";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
+import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
 
 import {
   webChatAgentParamsSchema,
   webChatConversationParamsSchema,
   webChatFileParamsSchema,
+  webChatMessageBodySchema,
   webChatStreamBodySchema,
+  webChatUploadsBodySchema,
 } from "./web-chat.schema";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -91,6 +95,82 @@ const imageUploadBodyLimit = createRequestBodyLimitMiddleware({
   maxSize: WEB_CHAT_MAX_IMAGE_REQUEST_BYTES,
   onError: (c) => payloadTooLargeResponse(c, "upload_too_large"),
 });
+
+const UPLOAD_CLAIM_REFUSALS = new Set([
+  "invalid_upload",
+  "upload_not_found",
+  "upload_already_used",
+  "upload_size_mismatch",
+]);
+
+/** The checks before a visitor may write to a chat. Returns the refusal, or who is writing. */
+async function openWebChat(c: Context) {
+  const botRejection = await rejectWebChatBot(c);
+  if (botRejection) {
+    return botRejection;
+  }
+
+  const parsed = webChatAgentParamsSchema.safeParse(c.req.param());
+  if (!parsed.success) {
+    return notFoundResponse(c, "web_chat_not_found");
+  }
+
+  const agent = await resolvePublicWebChatAgent(parsed.data);
+  if (!agent) {
+    return notFoundResponse(c, "web_chat_not_found");
+  }
+  if (agent.automation.status !== "active") {
+    return forbiddenResponse(c, "web_chat_unavailable", "This chat is currently unavailable.");
+  }
+
+  const aiFeaturesDenied = await rejectIfAiFeaturesUnavailable(c, agent.organization.id);
+  if (aiFeaturesDenied) {
+    return aiFeaturesDenied;
+  }
+
+  const visitorId = readVisitorId(c);
+  storeVisitorCookie(c, visitorId);
+  return { agent, params: parsed.data, visitorId };
+}
+
+function rejectWebChatImages(
+  c: Context,
+  files: ReadonlyArray<{ name: string; type: string; size: number }>,
+) {
+  for (const file of files) {
+    if (!isWebChatImageContentType(file.type)) {
+      return badRequestResponse(c, "unsupported_image_type", undefined, { filename: file.name });
+    }
+    if (file.size > WEB_CHAT_MAX_IMAGE_BYTES) {
+      return payloadTooLargeResponse(c, "upload_too_large");
+    }
+  }
+  return null;
+}
+
+/**
+ * Reads a message: JSON with the uploadIds of images already in storage. A form with the images
+ * in it is what chat pages opened before that change send; remove it after one release.
+ */
+async function readWebChatMessage(c: Context) {
+  if (c.req.header("content-type")?.toLowerCase().startsWith("application/json")) {
+    const body = webChatMessageBodySchema.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) {
+      return null;
+    }
+    return {
+      text: (body.data.text ?? "").trim(),
+      files: [] as File[],
+      uploadIds: body.data.uploadIds ?? [],
+    };
+  }
+  const body = await c.req.parseBody({ all: true });
+  return {
+    text: (asString(body.text) ?? "").trim(),
+    files: asFiles(body.files),
+    uploadIds: [] as string[],
+  };
+}
 
 type CreateWebChatRoutesOptions = {
   fileStorageAdapter?: FileStorageAdapter;
@@ -154,37 +234,53 @@ export function createWebChatRoutes(options: CreateWebChatRoutesOptions = {}) {
         200,
       );
     })
+    .post("/:organizationSlug/:automationId/uploads", async (c) => {
+      const chat = await openWebChat(c);
+      if (chat instanceof Response) {
+        return chat;
+      }
+      const { agent, visitorId } = chat;
+
+      const body = webChatUploadsBodySchema.safeParse(await c.req.json().catch(() => null));
+      if (!body.success) {
+        return badRequestResponse(c, "invalid_upload_payload");
+      }
+      const { files } = body.data;
+      const refused = rejectWebChatImages(
+        c,
+        files.map((file) => ({ name: file.filename, type: file.contentType, size: file.byteSize })),
+      );
+      if (refused) {
+        return refused;
+      }
+
+      const api = createGoSvcServerClient().storedFile;
+      const visitor = buildWebChatSourceThreadId({ automationId: agent.automation.id, visitorId });
+      const uploads = await Promise.all(
+        files.map((file) =>
+          api.startVisitorUpload({
+            organizationId: agent.organization.id,
+            visitor,
+            purpose: "web_chat_image",
+            ...file,
+          }),
+        ),
+      );
+      return c.json({ uploads }, 201);
+    })
     .post("/:organizationSlug/:automationId/messages", imageUploadBodyLimit, async (c) => {
-      const botRejection = await rejectWebChatBot(c);
-      if (botRejection) {
-        return botRejection;
+      const chat = await openWebChat(c);
+      if (chat instanceof Response) {
+        return chat;
       }
+      const { agent, params, visitorId } = chat;
 
-      const parsed = webChatAgentParamsSchema.safeParse(c.req.param());
-      if (!parsed.success) {
-        return notFoundResponse(c, "web_chat_not_found");
+      const message = await readWebChatMessage(c);
+      if (!message) {
+        return badRequestResponse(c, "invalid_chat_payload");
       }
-
-      const agent = await resolvePublicWebChatAgent(parsed.data);
-      if (!agent) {
-        return notFoundResponse(c, "web_chat_not_found");
-      }
-      if (agent.automation.status !== "active") {
-        return forbiddenResponse(c, "web_chat_unavailable", "This chat is currently unavailable.");
-      }
-
-      const aiFeaturesDenied = await rejectIfAiFeaturesUnavailable(c, agent.organization.id);
-      if (aiFeaturesDenied) {
-        return aiFeaturesDenied;
-      }
-
-      const visitorId = readVisitorId(c);
-      storeVisitorCookie(c, visitorId);
-
-      const body = await c.req.parseBody({ all: true });
-      const text = (asString(body.text) ?? "").trim();
-      const files = asFiles(body.files);
-      if (!text && files.length === 0) {
+      const { text, files, uploadIds } = message;
+      if (!text && files.length === 0 && uploadIds.length === 0) {
         return badRequestResponse(c, "invalid_chat_payload", "A message or image is required.");
       }
       if (files.length > WEB_CHAT_MAX_IMAGE_FILES) {
@@ -192,79 +288,115 @@ export function createWebChatRoutes(options: CreateWebChatRoutesOptions = {}) {
           maxFiles: WEB_CHAT_MAX_IMAGE_FILES,
         });
       }
-
-      for (const file of files) {
-        if (!isWebChatImageContentType(file.type)) {
-          return badRequestResponse(c, "unsupported_image_type", undefined, {
-            filename: file.name,
-          });
-        }
-        if (file.size > WEB_CHAT_MAX_IMAGE_BYTES) {
-          return c.json({ error: "upload_too_large" }, 413);
-        }
+      const refused = rejectWebChatImages(c, files);
+      if (refused) {
+        return refused;
       }
 
       const adapter = options.fileStorageAdapter;
-      let interaction = await findWebChatInteraction({
-        organizationId: agent.organization.id,
+      const sourceThreadId = buildWebChatSourceThreadId({
         automationId: agent.automation.id,
         visitorId,
       });
-      if (!interaction) {
-        interaction = await createInteraction({
-          organizationId: agent.organization.id,
-          source: "web_chat",
-          title: (text || "Image").slice(0, 120),
-          sourceThreadId: buildWebChatSourceThreadId({
-            automationId: agent.automation.id,
-            visitorId,
+      const metadata = { uploadSurface: "web_chat", automationId: agent.automation.id };
+      const results = await Promise.allSettled([
+        ...uploadIds.map((uploadId) =>
+          createGoSvcServerClient().storedFile.claimUpload({
+            uploadId,
+            organizationId: agent.organization.id,
+            visitor: sourceThreadId,
+            purpose: "web_chat_image",
+            role: "asset",
+            sourceKind: "chat_upload",
+            metadata,
           }),
-        });
-      }
-
-      const storedFiles = await Promise.all(
-        files.map(async (file) =>
+        ),
+        ...files.map(async (file) =>
           createStoredFile({
             organizationId: agent.organization.id,
             createdByUserId: null,
             role: "asset",
             sourceKind: "chat_upload",
-            sourceInteractionId: interaction.id,
             filename: file.name,
             contentType: file.type,
             content: Buffer.from(await file.arrayBuffer()),
-            metadata: {
-              uploadSurface: "web_chat",
-              automationId: agent.automation.id,
-            },
+            metadata,
             adapter,
           }),
         ),
-      );
+      ]);
+      const storedFiles = results
+        .filter((result) => result.status === "fulfilled")
+        .map((result) => result.value);
+      const discardFiles = () =>
+        Promise.all(storedFiles.map((file) => discardStoredFile(file, { adapter })));
 
-      const message = await addInteractionMessage({
-        interactionId: interaction.id,
-        senderType: "user",
-        text: text || "Attached an image.",
-        attachments: storedFiles.map((file) => ({
-          id: file.id,
-          filename: file.filename,
-          contentType: file.contentType,
-          url: publicWebChatFileUrl({
-            organizationSlug: parsed.data.organizationSlug,
-            automationId: parsed.data.automationId,
-            fileId: file.id,
-          }),
-        })),
-      });
+      const failed = results.find((result) => result.status === "rejected");
+      if (failed) {
+        await discardFiles();
+        // The upload expired, never finished or was not this visitor's.
+        if (
+          failed.reason instanceof GoSvcClientError &&
+          UPLOAD_CLAIM_REFUSALS.has(failed.reason.code)
+        ) {
+          return badRequestResponse(c, failed.reason.code, failed.reason.message);
+        }
+        throw failed.reason;
+      }
 
-      return c.json(
-        {
-          conversation: { id: interaction.id, title: interaction.title },
-          message: serializeMessage(message, parsed.data),
-        },
-        201,
-      );
+      try {
+        const interaction =
+          (await findWebChatInteraction({
+            organizationId: agent.organization.id,
+            automationId: agent.automation.id,
+            visitorId,
+          })) ??
+          (await createInteraction({
+            organizationId: agent.organization.id,
+            source: "web_chat",
+            title: (text || "Image").slice(0, 120),
+            sourceThreadId,
+          }));
+
+        if (storedFiles.length > 0) {
+          // The file route shows a visitor only files of their own conversation.
+          await db
+            .update(schema.storedFiles)
+            .set({ sourceInteractionId: interaction.id })
+            .where(
+              and(
+                eq(schema.storedFiles.organizationId, agent.organization.id),
+                inArray(
+                  schema.storedFiles.id,
+                  storedFiles.map((file) => file.id),
+                ),
+              ),
+            );
+        }
+
+        const created = await addInteractionMessage({
+          interactionId: interaction.id,
+          senderType: "user",
+          text: text || "Attached an image.",
+          attachments: storedFiles.map((file) => ({
+            id: file.id,
+            filename: file.filename,
+            contentType: file.contentType,
+            url: publicWebChatFileUrl({ ...params, fileId: file.id }),
+          })),
+        });
+
+        return c.json(
+          {
+            conversation: { id: interaction.id, title: interaction.title },
+            message: serializeMessage(created, params),
+          },
+          201,
+        );
+      } catch (error) {
+        await discardFiles();
+        throw error;
+      }
     })
     .post("/:organizationSlug/:automationId/conversations/:conversationId/chat", async (c) => {
       const botRejection = await rejectWebChatBot(c);

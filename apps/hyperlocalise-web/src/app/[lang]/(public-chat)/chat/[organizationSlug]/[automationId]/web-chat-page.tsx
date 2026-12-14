@@ -28,6 +28,7 @@ import {
 } from "@/lib/agents/workspace-automation-web-chat-constants";
 import { cn } from "@/lib/primitives/cn";
 
+import { uploadWebChatImages } from "./upload-web-chat-images";
 import { webChatPageMessages } from "./web-chat-page.messages";
 
 type WebChatMessage = {
@@ -102,19 +103,18 @@ export function WebChatPage({
 
   const sendMutation = useMutation({
     mutationFn: async (input: { text: string; files: File[] }) => {
-      const formData = new FormData();
-      if (input.text) {
-        formData.set("text", input.text);
-      }
-      for (const file of input.files) {
-        formData.append("files", file);
-      }
+      const uploadIds = await uploadWebChatImages({
+        organizationSlug,
+        automationId,
+        files: input.files,
+      });
 
       const response = await fetch(
         `/api/public/web-chat/${encodeURIComponent(organizationSlug)}/${encodeURIComponent(automationId)}/messages`,
         {
           method: "POST",
-          body: formData,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: input.text, uploadIds }),
         },
       );
       if (!response.ok) {

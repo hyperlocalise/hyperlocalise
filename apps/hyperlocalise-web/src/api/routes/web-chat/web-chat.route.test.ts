@@ -19,7 +19,11 @@ const {
   resolveApiAuthContextFromSessionMock,
   createWebChatAgentUIStreamResponseMock,
   ensureAiFeaturesAllowedMock,
+  startVisitorUploadMock,
+  claimUploadMock,
 } = vi.hoisted(() => ({
+  startVisitorUploadMock: vi.fn(),
+  claimUploadMock: vi.fn(),
   checkBotIdMock: vi.fn(),
   resolveApiAuthContextFromSessionMock: vi.fn(
     (options) =>
@@ -29,6 +33,12 @@ const {
   ),
   createWebChatAgentUIStreamResponseMock: vi.fn(() => new Response("ok", { status: 200 })),
   ensureAiFeaturesAllowedMock: vi.fn(),
+}));
+
+vi.mock("@/lib/go-svc/go-svc-server-client", () => ({
+  createGoSvcServerClient: () => ({
+    storedFile: { startVisitorUpload: startVisitorUploadMock, claimUpload: claimUploadMock },
+  }),
 }));
 
 vi.mock("botid/server", () => ({
@@ -68,6 +78,8 @@ import {
 } from "@/lib/agents/workspace-automation-web-chat";
 import { err, ok } from "@/lib/primitives/result/results";
 import { AI_FEATURES_REQUIRED_CODE, AI_FEATURES_REQUIRED_MESSAGE } from "@/lib/billing/ai-features";
+import { createStoredFile } from "@/lib/file-storage/records";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { createMemoryFileStorageAdapter } from "../file/file.fixture";
 
 const fileStorageAdapter = createMemoryFileStorageAdapter();
@@ -287,6 +299,107 @@ describe("public web chat routes", () => {
       conversation: { id: body.conversation.id },
       messages: [{ id: expect.any(String), text: "What does this screenshot show?" }],
     });
+  });
+
+  it("starts uploads for the visitor and attaches the claimed image", async () => {
+    const identity = fixture.createWorkosIdentityWithRole("admin");
+    const headers = await fixture.authHeadersFor(identity);
+    const organizationSlug = identity.organization.slug ?? "missing-slug";
+    const automation = await createWebChatAutomation({ organizationSlug, headers });
+    const base = `/api/public/web-chat/${organizationSlug}/${automation.id}`;
+    const started = {
+      uploadId: "upload-1",
+      upload: { url: "https://s3.example/put", method: "PUT", headers: null, expiresAt: "" },
+    };
+    startVisitorUploadMock.mockResolvedValueOnce(started);
+
+    const uploadsResponse = await app.request(`${base}/uploads`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        files: [{ filename: "screen.png", contentType: "image/png", byteSize: 4 }],
+      }),
+    });
+    expect(uploadsResponse.status).toBe(201);
+    await expect(uploadsResponse.json()).resolves.toEqual({ uploads: [started] });
+    const cookie = uploadsResponse.headers.get("set-cookie") ?? "";
+    const { visitor } = startVisitorUploadMock.mock.calls[0]![0] as { visitor: string };
+    expect(visitor).toContain(`web-chat:${automation.id}:`);
+
+    claimUploadMock.mockImplementationOnce(async (input) =>
+      createStoredFile({
+        organizationId: input.organizationId,
+        role: input.role,
+        sourceKind: input.sourceKind,
+        filename: "screen.png",
+        contentType: "image/png",
+        content: Buffer.from([137, 80, 78, 71]),
+        metadata: input.metadata,
+        adapter: fileStorageAdapter,
+      }),
+    );
+    const response = await app.request(`${base}/messages`, {
+      method: "POST",
+      headers: { cookie, "Content-Type": "application/json" },
+      body: JSON.stringify({ text: "", uploadIds: ["upload-1"] }),
+    });
+    expect(response.status).toBe(201);
+    expect(claimUploadMock).toHaveBeenCalledWith(
+      expect.objectContaining({ uploadId: "upload-1", visitor, purpose: "web_chat_image" }),
+    );
+    const body = (await response.json()) as { message: { attachments: Array<{ url: string }> } };
+    const url = body.message.attachments[0]!.url;
+    expect((await app.request(url, { headers: { cookie } })).status).toBe(200);
+    expect((await app.request(url)).status).toBe(404);
+  });
+
+  it("refuses a message whose upload cannot be claimed", async () => {
+    const identity = fixture.createWorkosIdentityWithRole("admin");
+    const headers = await fixture.authHeadersFor(identity);
+    const organizationSlug = identity.organization.slug ?? "missing-slug";
+    const automation = await createWebChatAutomation({ organizationSlug, headers });
+    const base = `/api/public/web-chat/${organizationSlug}/${automation.id}`;
+    claimUploadMock.mockRejectedValueOnce(
+      new GoSvcClientError({ code: "upload_not_found", message: "Expired", status: 400 }),
+    );
+
+    const response = await app.request(`${base}/messages`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: "hi", uploadIds: ["upload-1"] }),
+    });
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({ error: "upload_not_found" });
+
+    const conversation = await app.request(`${base}/conversation`, {
+      headers: { cookie: response.headers.get("set-cookie") ?? "" },
+    });
+    await expect(conversation.json()).resolves.toMatchObject({ conversation: null });
+  });
+
+  it("refuses uploads the chat does not take", async () => {
+    const identity = fixture.createWorkosIdentityWithRole("admin");
+    const headers = await fixture.authHeadersFor(identity);
+    const organizationSlug = identity.organization.slug ?? "missing-slug";
+    const automation = await createWebChatAutomation({ organizationSlug, headers });
+    const post = (file: Record<string, unknown>) =>
+      app.request(`/api/public/web-chat/${organizationSlug}/${automation.id}/uploads`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ files: [file] }),
+      });
+
+    const svg = { filename: "a.svg", contentType: "image/svg+xml", byteSize: 4 };
+    expect((await post(svg)).status).toBe(400);
+    const large = {
+      filename: "a.png",
+      contentType: "image/png",
+      byteSize: WEB_CHAT_MAX_IMAGE_BYTES + 1,
+    };
+    expect((await post(large)).status).toBe(413);
+    checkBotIdMock.mockResolvedValue({ isBot: true });
+    expect((await post({ ...large, byteSize: 4 })).status).toBe(403);
+    expect(startVisitorUploadMock).not.toHaveBeenCalled();
   });
 
   it("rejects bot traffic on message create", async () => {
