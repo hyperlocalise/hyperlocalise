@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"mime"
 	"mime/multipart"
 	"net/http"
@@ -21,7 +22,38 @@ const (
 	maxStoredFileCreateBytes = 512 << 20
 	// maxStoredFileCreateMetadataBytes bounds the JSON part that describes the file.
 	maxStoredFileCreateMetadataBytes = 64 << 10
+	// storedFileTransferBaseTimeout is the deadline a stored file transfer gets before its size
+	// is counted. It matches the server-wide read and write timeouts.
+	storedFileTransferBaseTimeout = 75 * time.Second
+	// storedFileTransferMinBytesPerSecond is the slowest client a stored file transfer allows
+	// for: 64 KiB/s, so a 25 MB download gets about 7 minutes on top of the base.
+	storedFileTransferMinBytesPerSecond = 64 << 10
+	// storedFileTransferMaxTimeout caps the deadline for the largest files.
+	storedFileTransferMaxTimeout = 2 * time.Hour
 )
+
+// storedFileTransferTimeout sizes a read or write deadline to the bytes a stored file moves,
+// because the server-wide 75s deadlines cut off large files sent to slow clients.
+func storedFileTransferTimeout(byteSize int64) time.Duration {
+	if byteSize <= 0 {
+		return storedFileTransferBaseTimeout
+	}
+	extra := time.Duration(byteSize/storedFileTransferMinBytesPerSecond) * time.Second
+	return min(storedFileTransferBaseTimeout+extra, storedFileTransferMaxTimeout)
+}
+
+func setStoredFileTransferDeadlines(w http.ResponseWriter, byteSize int64, read bool) {
+	deadline := time.Now().Add(storedFileTransferTimeout(byteSize))
+	controller := http.NewResponseController(w)
+	if read {
+		if err := controller.SetReadDeadline(deadline); err != nil && !errors.Is(err, http.ErrNotSupported) {
+			slog.Warn("stored_file_read_deadline_failed", "error", err)
+		}
+	}
+	if err := controller.SetWriteDeadline(deadline); err != nil && !errors.Is(err, http.ErrNotSupported) {
+		slog.Warn("stored_file_write_deadline_failed", "error", err)
+	}
+}
 
 // storedFileRefRequest names one stored file. The web app sends it on service-token calls,
 // where the organization comes from the caller instead of a session.
@@ -229,6 +261,11 @@ func (h *handler) readStoredFile(w http.ResponseWriter, r *http.Request) {
 	if info.Size > 0 {
 		w.Header().Set("Content-Length", strconv.FormatInt(info.Size, 10))
 	}
+	size := info.Size
+	if size <= 0 {
+		size = record.ByteSize
+	}
+	setStoredFileTransferDeadlines(w, size, false)
 	// Stream failures cannot be converted into JSON after headers are sent.
 	if _, err := io.Copy(w, body); err != nil {
 		panic(http.ErrAbortHandler)
@@ -309,6 +346,7 @@ func (h *handler) createStoredFile(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	setStoredFileTransferDeadlines(w, metadata.ByteSize, true)
 	location, err := h.storedFiles.writeLocation(metadata.StorageProvider)
 	if err != nil {
 		writeUploadClaimError(w, r, err)

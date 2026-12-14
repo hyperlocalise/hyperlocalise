@@ -15,6 +15,7 @@ import (
 	"path"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/authz"
@@ -351,9 +352,15 @@ func uploadFilename(raw string) string {
 		return ""
 	}
 	if len(name) > uploadMaxFilenameLength {
-		name = name[len(name)-uploadMaxFilenameLength:]
+		// Keep the end (it holds the extension), starting on a character boundary so the
+		// result stays valid UTF-8.
+		start := len(name) - uploadMaxFilenameLength
+		for start < len(name) && !utf8.RuneStart(name[start]) {
+			start++
+		}
+		name = name[start:]
 	}
-	return name
+	return strings.ToValidUTF8(name, "")
 }
 
 func containsFold(values []string, value string) bool {

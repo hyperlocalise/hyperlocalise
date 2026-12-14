@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -58,6 +59,12 @@ func TestUploadFilename(t *testing.T) {
 	require.Equal(t, "", uploadFilename("  "))
 	require.Equal(t, "", uploadFilename("a\nb"))
 	require.Len(t, uploadFilename(strings.Repeat("a", 400)+".json"), uploadMaxFilenameLength)
+
+	// 3-byte characters whose cut would land mid-character.
+	multibyte := uploadFilename(strings.Repeat("翻", 100) + ".json")
+	require.True(t, utf8.ValidString(multibyte))
+	require.LessOrEqual(t, len(multibyte), uploadMaxFilenameLength)
+	require.True(t, strings.HasSuffix(multibyte, ".json"))
 }
 
 func startUploadRequest(t *testing.T, body string) *http.Request {
