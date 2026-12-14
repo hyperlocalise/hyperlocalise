@@ -102,6 +102,36 @@ States: `pending` → `ready` | `failed` | `timeout`. When `ready`, pull proceed
 
 This replaces manifest-based job polling without reintroducing local bookkeeping.
 
+### 5. `--dry-run` is offline unless the preview is remote data
+
+*Added 2026-12-14.*
+
+A dry run never changes anything, locally or remotely. It also makes no network calls and needs no credentials, unless what it previews exists only on the server. A credential a dry run would not use must not be required.
+
+CLI 1.19.0 made every native pull read the project's `localeCodeMapping`, so `sync pull --dry-run` began to fail without a valid API key, for a report that only counts planned files.
+
+**Offline:**
+
+- `sync pull` and `sync push` on the Hyperlocalise API path, including `sync push --translations`. They plan from `i18n.yml` and local files.
+- `run`, `check --fix --fix-dry-run`, and `screenshots upload`
+- `screenshots delete` when every argument is an id
+- `crowdin`, `lokalise`, and `phrase` uploads and downloads, `smartling` uploads, `smartling files rename` and `delete`, and `smartling download sources --file-uri`
+
+**Still call the remote, and need credentials:**
+
+| Command | What the preview reads |
+|---------|------------------------|
+| `sync pull`, `sync push` with a TMS adapter | Remote entries, to find creates, updates, and conflicts |
+| `screenshots delete <name>` | The ids that have that name |
+| `phrase uploads cleanup` | The keys it would delete |
+| `smartling download sources --all` | The files that match |
+| `smartling download translations` | File status, for the locales each file has |
+
+Trade-offs of an offline native dry run:
+
+- It uses `locales.mapping` from `i18n.yml` only. If the project sets its own locale code mapping, real target paths can differ from the plan.
+- It does not test the API key or project id, or whether translations exist on the server. A preview that does would be a separate, explicit mode.
+
 ## CLI surface (target)
 
 ```bash
@@ -208,6 +238,7 @@ Deprecation:
 - Teams relying on manifest-based two-job GHA patterns must simplify workflows (one job or scheduled pull).
 - `--wait` requires new API endpoint; until shipped, CI can use scheduled pull or GitHub automation PR flow.
 - Format-aware export must be built before non-JSON repos get correct pull output.
+- A native `--dry-run` cannot be used to test an API key.
 
 ## References
 

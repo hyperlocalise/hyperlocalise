@@ -398,7 +398,7 @@ func newCrowdinUploadSourcesCmd() *cobra.Command {
 		Short:        "upload source files defined in crowdin.yml",
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			cfg, _, err := loadCrowdinWorkflowConfig(o.configPath, o.identityPath)
+			cfg, _, err := loadCrowdinFilesConfig(o.configPath, o.identityPath, o.dryRun)
 			if err != nil {
 				return err
 			}
@@ -425,7 +425,7 @@ func newCrowdinUploadTranslationsCmd() *cobra.Command {
 		Short:        "upload translated files defined in crowdin.yml",
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			cfg, _, err := loadCrowdinWorkflowConfig(o.configPath, o.identityPath)
+			cfg, _, err := loadCrowdinFilesConfig(o.configPath, o.identityPath, o.dryRun)
 			if err != nil {
 				return err
 			}
@@ -464,7 +464,7 @@ func newCrowdinDownloadTranslationsCmd() *cobra.Command {
 		Short:        "download translated files defined in crowdin.yml",
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			cfg, _, err := loadCrowdinWorkflowConfig(o.configPath, o.identityPath)
+			cfg, _, err := loadCrowdinFilesConfig(o.configPath, o.identityPath, o.dryRun)
 			if err != nil {
 				return err
 			}
@@ -546,7 +546,7 @@ func executeCrowdinDownloadSources(cmd *cobra.Command, o crowdinDownloadSourcesO
 		return err
 	}
 
-	cfg, _, err := loadCrowdinWorkflowConfig(o.configPath, o.identityPath)
+	cfg, _, err := loadCrowdinFilesConfig(o.configPath, o.identityPath, o.dryRun)
 	if err != nil {
 		return err
 	}
@@ -782,6 +782,14 @@ func loadCrowdinWorkflowConfig(configPath, identityPath string) (storage.FileWor
 		return storage.FileWorkflowConfig{}, "", err
 	}
 	return cfg, resolvedPath, nil
+}
+
+// loadCrowdinFilesConfig loads crowdin.yml for an upload or download. A dry run needs no API token.
+func loadCrowdinFilesConfig(configPath, identityPath string, dryRun bool) (storage.FileWorkflowConfig, string, error) {
+	if dryRun {
+		return crowdinstorage.LoadFileWorkflowConfigForDryRun(configPath, identityPath)
+	}
+	return loadCrowdinWorkflowConfig(configPath, identityPath)
 }
 
 func writeCrowdinFileResult(cmd *cobra.Command, action string, result storage.FileOperationResult) error {

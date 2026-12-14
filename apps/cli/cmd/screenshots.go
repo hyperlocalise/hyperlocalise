@@ -289,9 +289,14 @@ screenshot. Any other argument deletes every screenshot with that exact name.`,
 			if err := validateScreenshotsOutput(g.output); err != nil {
 				return err
 			}
-			client, err := newScreenshotsClient(*g)
-			if err != nil {
-				return err
+			// A dry run only calls the API to look names up, so ids alone need no API key.
+			var client *screenshotsClient
+			if !dryRun || slices.ContainsFunc(args, func(target string) bool { return !isScreenshotID(target) }) {
+				var err error
+				client, err = newScreenshotsClient(*g)
+				if err != nil {
+					return err
+				}
 			}
 			return runScreenshotDeletes(cmd.Context(), cmd.OutOrStdout(), client, args, dryRun, g.output)
 		},
@@ -1038,6 +1043,10 @@ func (c *screenshotsClient) doJSON(ctx context.Context, method, path string, bod
 	return nil
 }
 
+func isScreenshotID(target string) bool {
+	return screenshotUUIDPattern.MatchString(strings.TrimSpace(target))
+}
+
 func runScreenshotDeletes(ctx context.Context, w io.Writer, client *screenshotsClient, targets []string, dryRun bool, output string) error {
 	type deleted struct {
 		ID     string `json:"id"`
@@ -1047,7 +1056,7 @@ func runScreenshotDeletes(ctx context.Context, w io.Writer, client *screenshotsC
 	var ids []deleted
 	for _, target := range targets {
 		target = strings.TrimSpace(target)
-		if screenshotUUIDPattern.MatchString(target) {
+		if isScreenshotID(target) {
 			ids = append(ids, deleted{ID: target, DryRun: dryRun})
 			continue
 		}

@@ -17,13 +17,13 @@ hyperlocalise sync push [--config <path>] [flags]
 - When `hyperlocalise` is absent and `storage.adapter` is set, the CLI pushes translation entries through the builtin TMS adapter registry (`syncsvc`).
 - When both blocks are set, the Hyperlocalise API path wins. TMS entry sync is not used.
 
-Use `--dry-run` to preview the report without uploading files or pushing entries.
+Use `--dry-run` to preview the report without uploading files or pushing entries. On the Hyperlocalise API path a dry run is offline: it makes no API calls and needs no API key. With `--translations`, it finds local translation files with `locales.mapping` from `i18n.yml`, not the project's locale code mapping. With a TMS adapter, a dry run still reads the remote entries to compare them, so it needs credentials.
 
 ## Flags
 
 - `--config`: config path
 - `--locale`: locale(s) to sync, repeatable. On the TMS path, omitted locales default to `locales.targets`. Source locale is allowed on the TMS path.
-- `--dry-run`: preview only
+- `--dry-run`: preview only. Offline on the Hyperlocalise API path
 - `--output`: `text`, `json`, or `markdown`
 - `--force-conflicts`: TMS adapters only. Rejected on the Hyperlocalise API path. Default: `false`
 - `--fail-on-conflict`: TMS adapters only. Exit non-zero when the report contains conflicts. Default: `false` (conflicts stay in the report; push of non-conflicting entries still proceeds). Ignored on the Hyperlocalise API path.
