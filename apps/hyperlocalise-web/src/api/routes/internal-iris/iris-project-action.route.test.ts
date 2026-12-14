@@ -808,6 +808,12 @@ describe("internal iris project-action route", () => {
       importStatus: "needs_review",
       protections: { allowEqualToSource: false, overwriteApproved: false },
     });
+    // Sent without a status: the import reads back the default it ran with.
+    const [stored] = await db
+      .select({ metadata: schema.storedFiles.metadata })
+      .from(schema.storedFiles)
+      .where(eq(schema.storedFiles.id, translation.id));
+    expect(stored?.metadata).toMatchObject({ importStatus: "needs_review" });
   });
 
   it("lets only approvers import as approved, and records the status the import runs with", async () => {

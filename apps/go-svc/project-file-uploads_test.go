@@ -119,6 +119,23 @@ func TestProjectFileImportsAllowTranslatorsButNotMembers(t *testing.T) {
 	}
 }
 
+func TestTranslationImportMetadataRecordsTheStatus(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		body map[string]any
+		want string
+	}{
+		{"missing", map[string]any{}, "needs_review"},
+		{"null", map[string]any{"status": nil}, "needs_review"},
+		{"blank", map[string]any{"status": " "}, "needs_review"},
+		{"chosen", map[string]any{"status": "approve_changed"}, "approve_changed"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			require.Equal(t, tc.want, translationImportUploadSpec.metadata(tc.body)["importStatus"])
+		})
+	}
+}
+
 func TestTranslationImportHandler(t *testing.T) {
 	actor := projectActor{role: "translator", userID: "user-1", organizationID: "org-1"}
 	request := func() *http.Request {
@@ -137,7 +154,7 @@ func TestTranslationImportHandler(t *testing.T) {
 	require.NoError(t, pool.failed)
 	require.Equal(t, http.StatusOK, status)
 	record := result.(map[string]any)["import"].(map[string]any)
-	require.Equal(t, "approved", record["importStatus"])
+	require.Equal(t, "approved", record["importStatus"], "an import from before the status was recorded")
 	require.Equal(t, "fr", record["locale"])
 	state, err := json.Marshal(record["state"])
 	require.NoError(t, err)
@@ -145,11 +162,13 @@ func TestTranslationImportHandler(t *testing.T) {
 
 	pool = &scriptPool{steps: []dbStep{
 		{op: opQueryRow, scan: []any{true}},
-		{op: opQueryRow, scan: []any{"fr.json", []byte(`{"sourcePath":"en.json","targetLocale":"fr"}`)}},
+		{op: opQueryRow, scan: []any{"fr.json", []byte(`{"sourcePath":"en.json","targetLocale":"fr","importStatus":"needs_review"}`)}},
 	}}
 	result, _, err = (&projectAPI{pool: pool}).translationImportHandler(request(), actor)
 	require.NoError(t, err)
-	require.Equal(t, map[string]any{"status": "queued"}, result.(map[string]any)["import"].(map[string]any)["state"])
+	record = result.(map[string]any)["import"].(map[string]any)
+	require.Equal(t, map[string]any{"status": "queued"}, record["state"])
+	require.Equal(t, "needs_review", record["importStatus"])
 
 	pool = &scriptPool{steps: []dbStep{
 		{op: opQueryRow, scan: []any{true}},

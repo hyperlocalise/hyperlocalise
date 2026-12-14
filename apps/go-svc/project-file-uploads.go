@@ -23,6 +23,10 @@ import (
 
 const storedFileCleanupTimeout = 30 * time.Second
 
+// defaultTranslationImportStatus matches the web app's default for an import sent without a
+// status (translation-file-import-state-schema.ts).
+const defaultTranslationImportStatus = "needs_review"
+
 // projectFileStoreSpec says how one action stores the file it receives.
 type projectFileStoreSpec struct {
 	purpose    string
@@ -53,9 +57,8 @@ var (
 				"targetLocale":      bodyString(body, "locale"),
 				"translationImport": map[string]any{"status": "queued"},
 				"uploadSurface":     bodyStringOr(body, "uploadSurface", "iris"),
-			}
-			if status := bodyString(body, "status"); status != "" {
-				metadata["importStatus"] = status
+				// The web app replaces this with the status the import runs with.
+				"importStatus": bodyStringOr(body, "status", defaultTranslationImportStatus),
 			}
 			if branch := bodyString(body, "branch"); branch != "" {
 				metadata["branch"] = branch
@@ -239,6 +242,7 @@ func (api *projectAPI) translationImportHandler(r *http.Request, actor projectAc
 	if json.Unmarshal(rawMetadata, &metadata) != nil || metadata.SourcePath == "" || metadata.TargetLocale == "" {
 		return nil, 0, translationImportNotFound()
 	}
+	// Imports stored before the status was recorded approved every row.
 	importStatus := metadata.ImportStatus
 	if importStatus == "" {
 		importStatus = "approved"
