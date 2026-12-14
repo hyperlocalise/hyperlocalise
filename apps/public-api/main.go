@@ -9,7 +9,6 @@ import (
 	"os"
 	"os/signal"
 	"strconv"
-	"strings"
 	"syscall"
 	"time"
 
@@ -26,9 +25,6 @@ const (
 	idleTimeout       = 60 * time.Second
 	shutdownTimeout   = 10 * time.Second
 	maxHeaderBytes    = 16 * 1024
-	// uploadsToObjectStorageEnv turns on storing uploaded source files in object storage. Leave it
-	// off until the web app that reads them through go-svc is live.
-	uploadsToObjectStorageEnv = "PUBLIC_API_UPLOADS_TO_OBJECT_STORAGE"
 )
 
 func main() {
@@ -76,14 +72,19 @@ func run(ctx context.Context) error {
 		return errors.New("PORT must be between 1 and 65535")
 	}
 	store := &postgresStore{pool: pool, autumn: autumn}
-	if store.objects, err = s3compat.RegistryFromEnv(ctx); err != nil {
+	s3Objects, err := s3compat.RegistryFromEnv(ctx)
+	if err != nil {
 		return fmt.Errorf("configure object storage: %w", err)
 	}
-	if store.uploadsToObjects, err = uploadsToObjectStorageFromEnv(os.Getenv(uploadsToObjectStorageEnv)); err != nil {
-		return err
+	blobs, err := vercelblob.FromEnv()
+	if err != nil {
+		return fmt.Errorf("configure Vercel Blob: %w", err)
 	}
-	if store.uploadsToObjects && store.objects == nil {
-		return errors.New(uploadsToObjectStorageEnv + " needs object storage (OBJECT_STORAGE_LOCATIONS)")
+	if blobs == nil {
+		slog.Warn("vercel blob storage disabled", "reason", "BLOB_READ_WRITE_TOKEN not configured")
+	}
+	if store.objects, err = vercelblob.RegistryFromEnv(s3Objects, blobs); err != nil {
+		return fmt.Errorf("configure stored files: %w", err)
 	}
 	if store.glossaryImports, err = newGlossaryImportQueue(ctx); err != nil {
 		return fmt.Errorf("configure glossary import queue: %w", err)
@@ -94,12 +95,8 @@ func run(ctx context.Context) error {
 	if store.matches == nil {
 		slog.Warn("screenshot matching disabled", "reason", visualContextMatchQueueURLEnv+" not configured")
 	}
-	if store.objects == nil || store.glossaryImports == nil {
+	if store.objects.Workers() == nil || store.glossaryImports == nil {
 		slog.Warn("glossary imports disabled", "reason", "object storage or "+glossaryInterchangeQueueURLEnv+" not configured")
-	}
-	blobs, err := vercelblob.FromEnv()
-	if err != nil {
-		return fmt.Errorf("configure Vercel Blob: %w", err)
 	}
 	concurrentUploads, err := concurrentUploadsFromEnv(os.Getenv(maxConcurrentUploadsEnv))
 	if err != nil {
@@ -115,12 +112,6 @@ func run(ctx context.Context) error {
 		withSourceIngestQueue(newSourceIngestQueueFromEnv()),
 		withUploadLimit(concurrentUploads),
 		withRateLimit(requestsPerMinute),
-	}
-	if blobs != nil {
-		store.blobs = blobs
-		store.sourceBlobs = blobs
-	} else {
-		slog.Warn("uploads and downloads of Vercel Blob files disabled", "reason", "BLOB_READ_WRITE_TOKEN not configured")
 	}
 	store.webhookSecrets = newWebhookSecretMinterFromEnv()
 	server := &http.Server{
@@ -152,17 +143,4 @@ func run(ctx context.Context) error {
 		}
 		return nil
 	}
-}
-
-// uploadsToObjectStorageFromEnv reads the setting; empty means off.
-func uploadsToObjectStorageFromEnv(value string) (bool, error) {
-	value = strings.TrimSpace(value)
-	if value == "" {
-		return false, nil
-	}
-	enabled, err := strconv.ParseBool(value)
-	if err != nil {
-		return false, errors.New(uploadsToObjectStorageEnv + " must be true or false")
-	}
-	return enabled, nil
 }

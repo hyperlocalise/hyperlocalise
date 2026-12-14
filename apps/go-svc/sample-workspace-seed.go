@@ -352,7 +352,7 @@ func (api *sampleWorkspaceAPI) seedSampleFile(
 
 	if api.objects != nil {
 		objectKey := fmt.Sprintf("sample-workspace/%s/%s/%s/%s", actor.organizationID, projectID, storedFileID, filename)
-		ref, _, err := api.objects.Put(ctx, objectstore.PutInput{
+		ref, info, err := api.objects.Put(ctx, objectstore.PutInput{
 			Key:         objectKey,
 			Body:        bytes.NewReader(content),
 			Size:        int64(len(content)),
@@ -364,7 +364,7 @@ func (api *sampleWorkspaceAPI) seedSampleFile(
 		}
 		storageProvider = ref.LocationID
 		storageKey = ref.Key
-		storageURL = fmt.Sprintf("object://%s/%s", ref.LocationID, ref.Key)
+		storageURL = objectstore.StorageURL(ref, info)
 	}
 
 	tx, err := api.pool.Begin(ctx)

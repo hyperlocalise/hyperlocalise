@@ -799,13 +799,22 @@ Add more locations by listing their IDs and adding their corresponding variables
 multiple locations can use the same provider. Leave both `OBJECT_STORAGE_LOCATIONS`
 and `OBJECT_STORAGE_DEFAULT_LOCATION` unset to disable object storage.
 
+**Upload provider.** Stored files can live in an object storage location or in Vercel Blob
+(`BLOB_READ_WRITE_TOKEN`, `FILE_STORAGE_ACCESS`). `STORED_FILES_DEFAULT_LOCATION` picks where new
+ones go: a location ID, or `vercel_blob`. Unset means `OBJECT_STORAGE_DEFAULT_LOCATION`, or Vercel
+Blob when no object storage is configured. Reads, links and deletes always use the provider in the
+file's `storage_provider`, so keep both configured while rows name them. Files a Lambda reads
+(glossary and memory imports, guideline documents, screenshots) and Iris state always go to
+`OBJECT_STORAGE_DEFAULT_LOCATION`. public-api reads the same variables.
+
 **Staged uploads.** `POST /v1/orgs/{organizationSlug}/uploads` signs a PUT of exactly
-`byteSize` bytes to a key under `staged/` in the default location. go-svc moves the file out
+`byteSize` bytes to a key under `staged/` in the upload provider. Vercel Blob only caps the size
+while uploading; the claim rejects any other size. go-svc moves the file out
 when a feature claims it, and does not delete files that are never claimed. Every bucket used
 as the default location needs a lifecycle rule that expires objects with the prefix `staged/`
 after 1 day. An upload can be claimed for 2 hours, so the rule does not remove one still in
 use. This repository does not create the rule: add it in S3 or R2 before the bucket takes
-uploads.
+uploads. Vercel Blob has no such rule, so unclaimed files stay there until they are deleted.
 
 Public web chat visitors are not signed in, so the web app checks them and starts their uploads
 through `POST /internal/uploads` (service token, `web_chat_image` only). The `uploadId` names the

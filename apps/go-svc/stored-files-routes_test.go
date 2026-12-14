@@ -59,7 +59,9 @@ func TestStoredFileReadRouteStreamsBytesFromTheRowsProvider(t *testing.T) {
 		storedFileRow("proj_1", nil, "primary", "s3-key"),
 		dbStep{op: opQueryRow, err: pgx.ErrNoRows},
 	)
-	putStoredFileTestObject(t, service.blobs, "blob-key", "blob")
+	blobs, err := service.objects.Resolve(storedFileProviderVercelBlob)
+	require.NoError(t, err)
+	putStoredFileTestObject(t, blobs, "blob-key", "blob")
 	s3, err := service.objects.Resolve("primary")
 	require.NoError(t, err)
 	putStoredFileTestObject(t, s3, "s3-key", "s3!")

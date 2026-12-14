@@ -35,7 +35,9 @@ func newStoredFileTestService(t *testing.T, pool dictionaryDB) (*storedFileServi
 	registry, err := objectstore.NewRegistry("primary", map[string]objectstore.Store{"primary": s3})
 	require.NoError(t, err)
 	blobs := memory.New()
-	return &storedFileService{pool: pool, objects: registry, blobs: blobs}, s3, blobs
+	registry, err = objectstore.AddLocation(registry, storedFileProviderVercelBlob, blobs, "primary")
+	require.NoError(t, err)
+	return &storedFileService{pool: pool, objects: registry}, s3, blobs
 }
 
 func putStoredFileTestObject(t *testing.T, store objectstore.Store, key, body string) {
@@ -75,12 +77,8 @@ func TestStoredFileServiceResolveReportsUnconfiguredStores(t *testing.T) {
 	_, err := service.Resolve("unknown-location")
 	require.ErrorIs(t, err, errStoredFileStorageUnavailable)
 
-	withoutBlob := &storedFileService{objects: service.objects}
-	_, err = withoutBlob.Resolve(storedFileProviderVercelBlob)
-	require.ErrorIs(t, err, errStoredFileStorageUnavailable)
-
-	withoutObjects := &storedFileService{blobs: memory.New()}
-	_, err = withoutObjects.Resolve("primary")
+	unconfigured := &storedFileService{}
+	_, err = unconfigured.Resolve(storedFileProviderVercelBlob)
 	require.ErrorIs(t, err, errStoredFileStorageUnavailable)
 }
 
@@ -111,7 +109,18 @@ func TestStoredFileServiceDownloadURL(t *testing.T) {
 		require.Equal(t, time.Unix(0, 0).Add(time.Hour), *link.ExpiresAt)
 	})
 
-	t.Run("Blob rows keep their stored URL", func(t *testing.T) {
+	t.Run("Blob rows get a signed URL", func(t *testing.T) {
+		objects, err := objectstore.AddLocation(nil, storedFileProviderVercelBlob, signingMemoryStore{memory.New()}, storedFileProviderVercelBlob)
+		require.NoError(t, err)
+		link, err := (&storedFileService{objects: objects}).DownloadURL(t.Context(), storedFileRecord{
+			StorageProvider: storedFileProviderVercelBlob, StorageKey: "a.json", StorageURL: "https://store.blob.vercel-storage.com/a.json",
+		}, 0)
+		require.NoError(t, err)
+		require.Equal(t, "https://s3.example/get/a.json", link.URL)
+		require.NotNil(t, link.ExpiresAt)
+	})
+
+	t.Run("Blob rows keep their stored URL when Blob cannot be signed", func(t *testing.T) {
 		download := "https://store.blob.vercel-storage.com/a.json?download=1"
 		link, err := service.DownloadURL(t.Context(), storedFileRecord{
 			StorageProvider: storedFileProviderVercelBlob, StorageURL: "https://store.blob.vercel-storage.com/a.json", DownloadURL: &download,
@@ -183,6 +192,26 @@ func TestStoredFileServiceCreate(t *testing.T) {
 	require.NoError(t, err)
 	content, _ := io.ReadAll(stored)
 	require.Equal(t, `{"a":1}`, string(content))
+}
+
+func TestStoredFileServiceCreateWritesToTheChosenProvider(t *testing.T) {
+	pool := &scriptPool{steps: []dbStep{{op: opExec, tag: pgconn.NewCommandTag("INSERT 0 1")}}}
+	service, s3, blobs := newStoredFileTestService(t, pool)
+	objects, err := service.objects.WithDefault(storedFileProviderVercelBlob)
+	require.NoError(t, err)
+	service.objects = objects
+
+	record, err := service.Create(t.Context(), storedFileCreateInput{
+		OrganizationID: "org_1", Role: "reference", SourceKind: "upload",
+		Filename: "a.txt", Body: strings.NewReader("abc"), Size: 3,
+	})
+	require.NoError(t, err)
+	require.Equal(t, storedFileProviderVercelBlob, record.StorageProvider)
+	require.Equal(t, "abc", readStoredFileTestBody(t, service, record))
+	_, err = blobs.Stat(t.Context(), record.StorageKey)
+	require.NoError(t, err)
+	_, err = s3.Stat(t.Context(), record.StorageKey)
+	require.ErrorIs(t, err, objectstore.ErrNotFound)
 }
 
 func TestStoredFileServiceCreateRemovesTheObjectWhenTheRowFails(t *testing.T) {

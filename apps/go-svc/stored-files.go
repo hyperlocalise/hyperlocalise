@@ -14,12 +14,13 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
+	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/vercelblob"
 	"github.com/jackc/pgx/v5"
 )
 
 // storedFileProviderVercelBlob is the storage_provider of every file the web app wrote to
 // Vercel Blob. Any other value names an object storage location in the registry.
-const storedFileProviderVercelBlob = "vercel_blob"
+const storedFileProviderVercelBlob = vercelblob.LocationID
 
 const (
 	// storedFileDownloadDefaultTTL is how long a signed download URL lasts when the caller
@@ -88,21 +89,14 @@ type storedFileCreateInput struct {
 // storedFileService reads, deletes, links to and creates stored files. It picks the store
 // from each row's storage_provider, so files in Vercel Blob and in object storage both work.
 type storedFileService struct {
-	pool    dictionaryDB
+	pool dictionaryDB
+	// objects holds every configured provider, Vercel Blob included, and writes to the chosen one.
 	objects *objectstore.Registry
-	// blobs reads rows the web app wrote to Vercel Blob. Nil when no Blob token is set.
-	blobs objectstore.Store
 }
 
 // Resolve returns the store that holds the bytes of a row with this storage_provider.
 func (s *storedFileService) Resolve(provider string) (objectstore.Store, error) {
 	provider = strings.TrimSpace(provider)
-	if provider == storedFileProviderVercelBlob {
-		if s.blobs == nil {
-			return nil, fmt.Errorf("%w: %s", errStoredFileStorageUnavailable, provider)
-		}
-		return s.blobs, nil
-	}
 	if s.objects == nil {
 		return nil, fmt.Errorf("%w: %s", errStoredFileStorageUnavailable, provider)
 	}
@@ -177,11 +171,16 @@ func (s *storedFileService) Remove(ctx context.Context, record storedFileRecord)
 	return s.Delete(ctx, record)
 }
 
-// DownloadURL returns a link to a stored file's bytes. An object storage row gets a signed
-// URL that lasts ttl (five minutes when ttl is zero, at most an hour). A Vercel Blob row gets
-// the URL stored with it, which does not expire.
+// DownloadURL returns a link to a stored file's bytes, signed by the provider its row names. It
+// lasts ttl (five minutes when ttl is zero, at most an hour). A Vercel Blob row gets the URL stored
+// with it, which does not expire, when this service cannot sign for Vercel Blob.
 func (s *storedFileService) DownloadURL(ctx context.Context, record storedFileRecord, ttl time.Duration) (storedFileDownload, error) {
-	if strings.TrimSpace(record.StorageProvider) == storedFileProviderVercelBlob {
+	store, err := s.Resolve(record.StorageProvider)
+	if err != nil && !errors.Is(err, errStoredFileStorageUnavailable) {
+		return storedFileDownload{}, err
+	}
+	signer, ok := store.(objectstore.Presigner)
+	if !ok && strings.TrimSpace(record.StorageProvider) == storedFileProviderVercelBlob {
 		url := strings.TrimSpace(record.StorageURL)
 		if record.DownloadURL != nil && strings.TrimSpace(*record.DownloadURL) != "" {
 			url = strings.TrimSpace(*record.DownloadURL)
@@ -191,11 +190,9 @@ func (s *storedFileService) DownloadURL(ctx context.Context, record storedFileRe
 		}
 		return storedFileDownload{URL: url}, nil
 	}
-	store, err := s.Resolve(record.StorageProvider)
 	if err != nil {
 		return storedFileDownload{}, err
 	}
-	signer, ok := store.(objectstore.Presigner)
 	if !ok {
 		return storedFileDownload{}, fmt.Errorf("%w: %s cannot sign downloads", errStoredFileStorageUnavailable, record.StorageProvider)
 	}
@@ -207,7 +204,7 @@ func (s *storedFileService) DownloadURL(ctx context.Context, record storedFileRe
 	return storedFileDownload{URL: signed.URL, ExpiresAt: &expiresAt}, nil
 }
 
-// Create writes a new file to the default object storage location and records it. When the
+// Create writes a new file to the provider chosen for uploads and records it. When the
 // row cannot be written, the object is removed again.
 func (s *storedFileService) Create(ctx context.Context, input storedFileCreateInput) (storedFileRecord, error) {
 	if s.objects == nil {
@@ -266,12 +263,14 @@ func (s *storedFileService) Create(ctx context.Context, input storedFileCreateIn
 		CreatedByUserID: input.CreatedByUserID,
 		StorageProvider: ref.LocationID,
 		StorageKey:      ref.Key,
-		// storage_url is NOT NULL. Object storage rows hold a reference, not a link.
-		StorageURL:  fmt.Sprintf("object://%s/%s", ref.LocationID, ref.Key),
-		Filename:    filename,
-		ContentType: contentType,
-		ByteSize:    input.Size,
-		SHA256:      hex.EncodeToString(hash.Sum(nil)),
+		StorageURL:      objectstore.StorageURL(ref, info),
+		Filename:        filename,
+		ContentType:     contentType,
+		ByteSize:        input.Size,
+		SHA256:          hex.EncodeToString(hash.Sum(nil)),
+	}
+	if info.DownloadURL != "" {
+		record.DownloadURL = &info.DownloadURL
 	}
 	var etag *string
 	if strings.TrimSpace(info.ETag) != "" {
@@ -280,11 +279,11 @@ func (s *storedFileService) Create(ctx context.Context, input storedFileCreateIn
 	_, err = s.pool.Exec(ctx, `
         insert into stored_files (
             id, organization_id, project_id, created_by_user_id, source_interaction_id, source_job_id, role, source_kind,
-            storage_provider, storage_key, storage_url, filename, content_type, byte_size, sha256, etag, metadata
-        ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17::jsonb)`,
+            storage_provider, storage_key, storage_url, download_url, filename, content_type, byte_size, sha256, etag, metadata
+        ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18::jsonb)`,
 		record.ID, record.OrganizationID, record.ProjectID, input.CreatedByUserID, input.SourceInteractionID, input.SourceJobID,
 		input.Role, input.SourceKind,
-		record.StorageProvider, record.StorageKey, record.StorageURL, record.Filename, record.ContentType,
+		record.StorageProvider, record.StorageKey, record.StorageURL, record.DownloadURL, record.Filename, record.ContentType,
 		record.ByteSize, record.SHA256, etag, string(metadataJSON),
 	)
 	if err != nil {

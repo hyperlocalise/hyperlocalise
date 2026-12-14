@@ -165,7 +165,7 @@ func (api *editorCatAPI) insertOrgEditorStoredFile(
 		storedID,
 		path.Base(filename),
 	)
-	ref, _, err := api.objects.Put(ctx, objectstore.PutInput{
+	ref, info, err := api.objects.Put(ctx, objectstore.PutInput{
 		Key:         objectKey,
 		Body:        bytes.NewReader(content),
 		Size:        int64(len(content)),
@@ -176,7 +176,7 @@ func (api *editorCatAPI) insertOrgEditorStoredFile(
 	}
 	sum := sha256.Sum256(content)
 	metaJSON, _ := json.Marshal(map[string]any{"uploadSurface": "markdown_editor"})
-	storageURL := fmt.Sprintf("object://%s/%s", ref.LocationID, ref.Key)
+	storageURL := objectstore.StorageURL(ref, info)
 	var projectValue any
 	if projectID != nil {
 		projectValue = *projectID

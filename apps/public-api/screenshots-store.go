@@ -297,7 +297,7 @@ func (s *postgresStore) getScreenshot(ctx context.Context, actor principal, proj
 }
 
 func (s *postgresStore) createScreenshot(ctx context.Context, actor principal, projectID string, input screenshotCreate) (screenshotCreateResult, error) {
-	if s.objects == nil {
+	if s.objects.Workers() == nil {
 		return screenshotCreateResult{}, errScreenshotStorageUnavailable
 	}
 	filename, contentType, err := normalizeScreenshotUpload(input.Filename, input.ContentType)
@@ -326,8 +326,10 @@ func (s *postgresStore) createScreenshot(ctx context.Context, actor principal, p
 		return screenshotCreateResult{}, err
 	}
 	s.sweepStaleScreenshotUploadsInBackground(ctx, actor, scope)
-	location := s.objects.DefaultLocationID()
-	signer, err := s.objects.Presigner(location)
+	// The screenshot matching Lambda reads this object.
+	objects := s.objects.Workers()
+	location := objects.DefaultLocationID()
+	signer, err := objects.Presigner(location)
 	if err != nil {
 		return screenshotCreateResult{}, errScreenshotStorageUnavailable
 	}

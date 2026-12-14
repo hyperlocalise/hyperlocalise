@@ -11,15 +11,16 @@ import (
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
+	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/vercelblob"
 	"github.com/jackc/pgx/v5"
 )
 
 // Stored files are the web app's uploads and job outputs. Their bytes live with the provider
-// stored_files.storage_provider names at storage_key: "vercel_blob" for older files, otherwise an
-// object storage location.
+// stored_files.storage_provider names at storage_key: "vercel_blob" or an object
+// storage location.
 
 const (
-	storageProviderVercelBlob = "vercel_blob"
+	storageProviderVercelBlob = vercelblob.LocationID
 	// fileDownloadWriteTimeout replaces the server's write timeout for one download.
 	fileDownloadWriteTimeout = 10 * time.Minute
 )
@@ -39,12 +40,6 @@ type storedFileDownload struct {
 
 // storedFileStore returns the store that holds the bytes of a row with this storage_provider.
 func (s *postgresStore) storedFileStore(provider string) (objectstore.Store, error) {
-	if provider == storageProviderVercelBlob {
-		if s.blobs == nil {
-			return nil, errFileStorageUnavailable
-		}
-		return s.blobs, nil
-	}
 	if s.objects == nil {
 		return nil, errFileStorageUnavailable
 	}

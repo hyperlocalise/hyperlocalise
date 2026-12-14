@@ -99,7 +99,8 @@ func TestStoredFileStoreFollowsProvider(t *testing.T) {
 	_, err = store.storedFileStore("r2-primary")
 	require.ErrorIs(t, err, errFileStorageUnavailable)
 
-	store.blobs, store.objects = blobs, screenshotObjects(t)
+	store.objects, err = objectstore.AddLocation(screenshotObjects(t), storageProviderVercelBlob, blobs, "r2-primary")
+	require.NoError(t, err)
 	got, err := store.storedFileStore(storageProviderVercelBlob)
 	require.NoError(t, err)
 	require.Same(t, blobs, got)
@@ -133,10 +134,12 @@ func TestStoredFileDownloadDatabase(t *testing.T) {
 		require.ErrorIs(t, err, errFileStorageUnavailable)
 	})
 
-	f.store.blobs = blobServer(t, map[string]string{prefix + "fr.json": `{"a":"b"}`, prefix + "loose.json": `{}`})
+	blobs := blobServer(t, map[string]string{prefix + "fr.json": `{"a":"b"}`, prefix + "loose.json": `{}`})
+	var err error
+	f.store.objects, err = objectstore.AddLocation(screenshotObjects(t), storageProviderVercelBlob, blobs, "r2-primary")
+	require.NoError(t, err)
 
 	t.Run("reads a project file from object storage", func(t *testing.T) {
-		f.store.objects = screenshotObjects(t)
 		key := prefix + "de.json"
 		ref, _, err := f.store.objects.Put(ctx, objectstore.PutInput{
 			Key: key, Body: strings.NewReader(`{"a":"c"}`), Size: 9, ContentType: "application/json",

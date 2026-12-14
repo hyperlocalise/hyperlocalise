@@ -244,31 +244,35 @@ func main() {
 	}
 
 	storageCtx, cancelStorage := context.WithTimeout(context.Background(), 15*time.Second)
-	h.objects, err = configureObjectStorage(storageCtx)
+	s3Objects, err := configureObjectStorage(storageCtx)
 	cancelStorage()
 	if err != nil {
 		log.Fatalf("configure object storage: %v", err)
 	}
+	blobs, err := vercelblob.FromEnv()
+	if err != nil {
+		log.Fatalf("configure Vercel Blob: %v", err)
+	}
+	if blobs == nil {
+		slog.Warn("vercel blob storage disabled", "reason", "BLOB_READ_WRITE_TOKEN not configured")
+	}
+	// files holds both providers and writes to the chosen one. h.objects reads the same locations
+	// but always writes to object storage, where the Lambdas and Iris look for their objects.
+	files, err := vercelblob.RegistryFromEnv(s3Objects, blobs)
+	if err != nil {
+		log.Fatalf("configure stored files: %v", err)
+	}
+	h.objects = files.Workers()
 	h.glossaries.objects = h.objects
 	h.memories.objects = h.objects
-	h.contentEditor.objects = h.objects
-	blobs, blobErr := vercelblob.FromEnv()
-	if blobErr != nil {
-		log.Fatalf("configure Vercel Blob: %v", blobErr)
-	}
-	h.storedFiles = &storedFileService{objects: h.objects}
+	h.contentEditor.objects = files
+	h.storedFiles = &storedFileService{objects: files}
 	if h.contentEditor.pool != nil {
 		h.storedFiles.pool = h.contentEditor.pool
 	}
-	if blobs != nil {
-		h.contentEditor.blobs = blobs
-		h.storedFiles.blobs = blobs
-	} else {
-		slog.Warn("vercel blob reads disabled", "reason", "BLOB_READ_WRITE_TOKEN not configured")
-	}
 	h.contentEditor.ai = h.irisGeneration
 	h.projects.storedFiles = h.storedFiles
-	h.sampleWorkspace.objects = h.objects
+	h.sampleWorkspace.objects = files
 	if h.irisGeneration != nil {
 		h.irisGeneration.objects = h.objects
 		if h.objects != nil {

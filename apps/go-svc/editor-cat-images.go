@@ -1029,9 +1029,8 @@ func (api *editorCatAPI) insertEditorCatStoredOutput(
 		filename = "image.png"
 	}
 	storedID := "file_" + uuid.NewString()
-	location := api.objects.DefaultLocationID()
 	objectKey := fmt.Sprintf("editor-cat-images/%s/%s/%s/%s", actor.organizationID, project.ID, storedID, path.Base(filename))
-	ref, _, err := api.objects.Put(r.Context(), objectstore.PutInput{
+	ref, info, err := api.objects.Put(r.Context(), objectstore.PutInput{
 		Key:         objectKey,
 		Body:        bytes.NewReader(content),
 		Size:        int64(len(content)),
@@ -1042,7 +1041,7 @@ func (api *editorCatAPI) insertEditorCatStoredOutput(
 	}
 	sum := sha256.Sum256(content)
 	metaJSON, _ := json.Marshal(metadata)
-	storageURL := fmt.Sprintf("object://%s/%s", ref.LocationID, ref.Key)
+	storageURL := objectstore.StorageURL(ref, info)
 	_, err = api.pool.Exec(r.Context(), `
         insert into stored_files (
             id, organization_id, project_id, created_by_user_id, role, source_kind,
@@ -1055,7 +1054,6 @@ func (api *editorCatAPI) insertEditorCatStoredOutput(
 		return "", "", err
 	}
 	assetURL := editorCatAssetPath(actor.organizationSlug, project.ID, storedID)
-	_ = location
 	return storedID, assetURL, nil
 }
 
