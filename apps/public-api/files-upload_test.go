@@ -17,6 +17,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/memory"
+	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/vercelblob"
 	"github.com/stretchr/testify/require"
 )
 
@@ -291,7 +292,7 @@ func (b *memorySourceBlobs) Delete(ctx context.Context, key string) error {
 // sourceFileObjects holds both providers and writes uploads to blobs.
 func sourceFileObjects(t *testing.T, blobs *memorySourceBlobs) *objectstore.Registry {
 	t.Helper()
-	registry, err := objectstore.AddLocation(screenshotObjects(t), storageProviderVercelBlob, blobs, storageProviderVercelBlob)
+	registry, err := objectstore.AddLocation(screenshotObjects(t), vercelblob.LocationID, blobs, vercelblob.LocationID)
 	require.NoError(t, err)
 	return registry
 }

@@ -20,7 +20,6 @@ import {
 import { and, eq } from "drizzle-orm";
 import { validationErrorResponse } from "@/api/errors";
 import {
-  badRequestResponse,
   forbiddenResponse as sharedForbiddenResponse,
   notFoundResponse,
   type JsonContext,
@@ -63,12 +62,6 @@ export function invalidProjectPayloadResponse(c: { json: JsonContext["json"] }) 
 
 export function projectNotFoundResponse(c: { json: JsonContext["json"] }) {
   return notFoundResponse(c, "project_not_found", "Project not found");
-}
-
-export function unsupportedProjectFileResponse(c: { json: JsonContext["json"] }, filename: string) {
-  return badRequestResponse(c, "unsupported_translation_source_file", "Unsupported source file", {
-    filename,
-  });
 }
 
 export function projectForbiddenResponse(c: { json: JsonContext["json"] }) {

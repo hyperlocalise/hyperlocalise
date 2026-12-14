@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
-	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/vercelblob"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -19,11 +18,8 @@ import (
 // stored_files.storage_provider names at storage_key: "vercel_blob" or an object
 // storage location.
 
-const (
-	storageProviderVercelBlob = vercelblob.LocationID
-	// fileDownloadWriteTimeout replaces the server's write timeout for one download.
-	fileDownloadWriteTimeout = 10 * time.Minute
-)
+// fileDownloadWriteTimeout replaces the server's write timeout for one download.
+const fileDownloadWriteTimeout = 10 * time.Minute
 
 var (
 	errStoredFileNotFound     = fmt.Errorf("%w: stored file", errResourceNotFound)

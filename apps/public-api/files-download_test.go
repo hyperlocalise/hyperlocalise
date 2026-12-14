@@ -94,14 +94,14 @@ func blobServer(t *testing.T, objects map[string]string) *vercelblob.Store {
 func TestStoredFileStoreFollowsProvider(t *testing.T) {
 	blobs := blobServer(t, nil)
 	store := &postgresStore{}
-	_, err := store.storedFileStore(storageProviderVercelBlob)
+	_, err := store.storedFileStore(vercelblob.LocationID)
 	require.ErrorIs(t, err, errFileStorageUnavailable)
 	_, err = store.storedFileStore("r2-primary")
 	require.ErrorIs(t, err, errFileStorageUnavailable)
 
-	store.objects, err = objectstore.AddLocation(screenshotObjects(t), storageProviderVercelBlob, blobs, "r2-primary")
+	store.objects, err = objectstore.AddLocation(screenshotObjects(t), vercelblob.LocationID, blobs, "r2-primary")
 	require.NoError(t, err)
-	got, err := store.storedFileStore(storageProviderVercelBlob)
+	got, err := store.storedFileStore(vercelblob.LocationID)
 	require.NoError(t, err)
 	require.Same(t, blobs, got)
 	got, err = store.storedFileStore("r2-primary")
@@ -136,7 +136,7 @@ func TestStoredFileDownloadDatabase(t *testing.T) {
 
 	blobs := blobServer(t, map[string]string{prefix + "fr.json": `{"a":"b"}`, prefix + "loose.json": `{}`})
 	var err error
-	f.store.objects, err = objectstore.AddLocation(screenshotObjects(t), storageProviderVercelBlob, blobs, "r2-primary")
+	f.store.objects, err = objectstore.AddLocation(screenshotObjects(t), vercelblob.LocationID, blobs, "r2-primary")
 	require.NoError(t, err)
 
 	t.Run("reads a project file from object storage", func(t *testing.T) {
