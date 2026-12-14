@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -22,7 +23,10 @@ const (
 func callAutomationWorkflow(ctx context.Context, action string, payload map[string]any) (any, int, error) {
 	baseURL := strings.TrimRight(tmsauth.BaseURLFromEnv(), "/")
 	if baseURL == "" || strings.TrimSpace(os.Getenv("WORKOS_COOKIE_PASSWORD")) == "" {
-		return nil, 0, automationFailure(http.StatusServiceUnavailable, "automations_workflow_unconfigured", "This action needs the web app workflow service.")
+		return nil, 0, &automationError{
+			status: http.StatusServiceUnavailable, code: "automations_workflow_unconfigured",
+			message: "This action needs the web app workflow service.", workflowRejected: true,
+		}
 	}
 	body, err := json.Marshal(map[string]any{"action": action, "payload": payload})
 	if err != nil {
@@ -48,10 +52,9 @@ func callAutomationWorkflow(ctx context.Context, action string, payload map[stri
 		return nil, 0, err
 	}
 	var decoded map[string]any
+	var decodeErr error
 	if len(raw) > 0 {
-		if err := json.Unmarshal(raw, &decoded); err != nil {
-			return nil, 0, fmt.Errorf("automation workflow: %w", err)
-		}
+		decodeErr = json.Unmarshal(raw, &decoded)
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		code, _ := decoded["error"].(string)
@@ -63,15 +66,25 @@ func callAutomationWorkflow(ctx context.Context, action string, payload map[stri
 			message = "The web app workflow service rejected the action."
 		}
 		details, _ := decoded["details"].(map[string]any)
-		if len(details) > 0 {
-			return nil, 0, automationFailureDetails(resp.StatusCode, code, message, details)
+		return nil, 0, &automationError{
+			status: resp.StatusCode, code: code, message: message, details: details,
+			workflowRejected: resp.StatusCode >= 400 && resp.StatusCode < 500,
 		}
-		return nil, 0, automationFailure(resp.StatusCode, code, message)
+	}
+	if decodeErr != nil {
+		return nil, 0, fmt.Errorf("automation workflow: %w", decodeErr)
 	}
 	if result, ok := decoded["result"]; ok {
 		return result, resp.StatusCode, nil
 	}
 	return decoded, resp.StatusCode, nil
+}
+
+// automationWorkflowNotStarted reports whether err says the web app definitely did not start a
+// workflow. A timeout, a lost connection or any other 5xx answer leaves that open.
+func automationWorkflowNotStarted(err error) bool {
+	var failure *automationError
+	return errors.As(err, &failure) && (failure.workflowRejected || failure.code == workflowQueueUnavailable)
 }
 
 func automationWorkflowPayload(actor automationActor, extra map[string]any) map[string]any {

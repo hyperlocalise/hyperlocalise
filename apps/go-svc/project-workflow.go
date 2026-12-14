@@ -124,7 +124,7 @@ func workflowPayload(actor projectActor, projectID string, extra map[string]any)
 
 func (api *projectAPI) accessibleWorkflowProject(r *http.Request, actor projectActor) (string, error) {
 	projectID := strings.TrimSpace(r.PathValue("projectId"))
-	// Grant-only people pass here; the web app's action runner holds them to their grants.
+	// Grant-only people pass here; each action then holds them to their grants.
 	if err := api.requireReadableNativeProject(r.Context(), actor, projectID); err != nil {
 		return "", err
 	}
@@ -141,54 +141,4 @@ func (api *projectAPI) downloadFileHandler(r *http.Request, actor projectActor) 
 		"sourcePath": query.Get("sourcePath"),
 		"locale":     query.Get("locale"),
 	}))
-}
-
-func (api *projectAPI) translateFileHandler(r *http.Request, actor projectActor) (any, int, error) {
-	if !actor.canCreateJobs() {
-		return nil, 0, projectForbidden()
-	}
-	return api.forwardFileAction(r, actor, "translate_file")
-}
-
-func (api *projectAPI) fileSettingsGetHandler(r *http.Request, actor projectActor) (any, int, error) {
-	projectID, err := api.accessibleWorkflowProject(r, actor)
-	if err != nil {
-		return nil, 0, err
-	}
-	query := r.URL.Query()
-	return callProjectWorkflow(r.Context(), "file_settings_get", workflowPayload(actor, projectID, map[string]any{
-		"sourcePath": query.Get("sourcePath"),
-		"kind":       query.Get("kind"),
-	}))
-}
-
-func (api *projectAPI) fileSettingsPatchHandler(r *http.Request, actor projectActor) (any, int, error) {
-	if !actor.canMutateProjects() {
-		return nil, 0, projectForbidden()
-	}
-	return api.forwardFileAction(r, actor, "file_settings_patch")
-}
-
-func (api *projectAPI) useTranslationAsSourceHandler(r *http.Request, actor projectActor) (any, int, error) {
-	if !actor.canMutateProjects() {
-		return nil, 0, projectForbidden()
-	}
-	return api.forwardFileAction(r, actor, "use_translation_as_source")
-}
-
-func (api *projectAPI) forwardFileAction(r *http.Request, actor projectActor, action string) (any, int, error) {
-	projectID, err := api.accessibleWorkflowProject(r, actor)
-	if err != nil {
-		return nil, 0, err
-	}
-	var body map[string]any
-	if err := decodeProjectBody(r, &body); err != nil {
-		return nil, 0, err
-	}
-	if action == "file_settings_patch" || action == "use_translation_as_source" || action == "translate_file" {
-		if err := api.rejectProtectedBranchWrite(r, actor, projectID, action, body); err != nil {
-			return nil, 0, err
-		}
-	}
-	return callProjectWorkflow(r.Context(), action, workflowPayload(actor, projectID, body))
 }

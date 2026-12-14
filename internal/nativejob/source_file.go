@@ -63,26 +63,21 @@ func EnsureSourceFileVersion(ctx context.Context, tx pgx.Tx, organizationID, pro
 	if branch != nil && strings.TrimSpace(*branch) != "" {
 		branchName = strings.TrimSpace(*branch)
 	}
-	sourcePath := NormalizeSourcePath(*file.SourcePath)
-	if err := tx.QueryRow(ctx, `INSERT INTO repository_source_files (organization_id, project_id, source_path, branch_name)
-		VALUES ($1, $2, $3, $4)
-		ON CONFLICT (project_id, branch_name, source_path) DO UPDATE SET updated_at = now()
-		RETURNING id`, organizationID, *file.ProjectID, sourcePath, branchName).Scan(&version.RepositorySourceFileID); err != nil {
-		return nil, fmt.Errorf("upsert repository source file: %w", err)
+	text := func(value *string) string {
+		if value == nil {
+			return ""
+		}
+		return *value
 	}
-	sourceHash := file.SHA256
-	if file.SourceHash != nil {
-		sourceHash = *file.SourceHash
+	sourceHash := text(file.SourceHash)
+	if sourceHash == "" {
+		sourceHash = file.SHA256
 	}
-	if err := tx.QueryRow(ctx, `INSERT INTO repository_source_file_versions
-			(repository_source_file_id, organization_id, project_id, source_path, stored_file_id, source_hash,
-			commit_sha, workflow_run_id, uploaded_by_user_id, upload_surface)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-		RETURNING id::text`, version.RepositorySourceFileID, organizationID, *file.ProjectID, sourcePath, file.ID, sourceHash,
-		file.CommitSHA, file.WorkflowRun, file.CreatedBy, file.Surface).Scan(&version.ID); err != nil {
-		return nil, fmt.Errorf("insert source file version: %w", err)
-	}
-	return &version, nil
+	return InsertSourceFileVersion(ctx, tx, NewSourceVersion{
+		OrganizationID: organizationID, ProjectID: *file.ProjectID, SourcePath: *file.SourcePath, Branch: branchName,
+		StoredFileID: file.ID, SourceHash: sourceHash, CommitSHA: text(file.CommitSHA), WorkflowRunID: text(file.WorkflowRun),
+		UploadedByUserID: text(file.CreatedBy), UploadSurface: text(file.Surface),
+	})
 }
 
 // fileFormatsByExtension is the web app's formatsByExtension. Every format it names is a file

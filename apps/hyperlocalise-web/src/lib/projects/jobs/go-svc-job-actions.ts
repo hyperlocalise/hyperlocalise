@@ -14,11 +14,16 @@ import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 
 import { serverAnalytics } from "@/lib/analytics/server";
-import { PRODUCT_USAGE_ANALYTICS_EVENTS } from "@/lib/analytics/events";
+import {
+  PRODUCT_USAGE_ANALYTICS_EVENTS,
+  productUsageSourceForActorKind,
+} from "@/lib/analytics/events";
 import { db, schema } from "@/lib/database/client";
 import { createLogger, serializeErrorForLog } from "@/lib/log";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { isErr } from "@/lib/primitives/result/results";
+import { enqueueSourceFileIngestAfterUpload } from "@/lib/projects/files/source-file-ingest";
+import { translationImportStatusSchema } from "@/lib/projects/files/translation-file-import-state-schema";
 import { failTranslationQaRun } from "@/lib/qa/run-project-qa-scan";
 import { notifyQaScanFailed } from "@/lib/qa/qa-scan-notifications";
 import { startTaskAnalysis } from "@/lib/reporting/task-analysis-start";
@@ -28,6 +33,7 @@ import type {
   ProviderAgentQaQueue,
   ProviderAgentTranslationQueue,
   ProviderAgentWritebackQueue,
+  TranslationFileImportQueue,
   TranslationJobEventData,
   TranslationQaScanQueue,
 } from "@/lib/workflow/types";
@@ -38,8 +44,8 @@ import { cancelNativeJob } from "./cancel-native-job";
 /**
  * The parts of go-svc's job routes that need this app's workflow queues or workflow code
  * (apps/go-svc/project-org-job-*.go): giving an `auto` task out and cancelling jobs. For a new or
- * retried translation job, an agent run, a QA scan and a task's Reports analysis, go-svc writes the
- * rows and this app only starts the workflow.
+ * retried translation job, an agent run, a QA scan, a task's Reports analysis, a translation file
+ * import and reading a source file, go-svc writes the rows and this app only starts the workflow.
  *
  * go-svc has already checked that the member may act on the job, so each action only keeps the
  * job to the member's organization. Called through `/api/internal/iris/job-action` with the
@@ -49,6 +55,7 @@ import { cancelNativeJob } from "./cancel-native-job";
 export type GoSvcJobActionDeps = {
   jobQueue: JobQueue<TranslationJobEventData>;
   qaQueue: TranslationQaScanQueue;
+  importQueue: TranslationFileImportQueue;
   providerAgentTranslationQueue: ProviderAgentTranslationQueue;
   providerAgentQaQueue: ProviderAgentQaQueue;
   providerAgentCommentQueue: ProviderAgentCommentQueue;
@@ -107,6 +114,30 @@ const taskAnalysisStartSchema = z.object({
   repositorySourceFileId: z.string().min(1).nullable(),
 });
 
+const translationImportStartSchema = z.object({
+  projectId: z.string().min(1),
+  storedFileId: z.string().min(1).max(128),
+});
+
+/** What go-svc recorded on a translation import's file (`translationImportUploadSpec`). */
+const translationImportMetadataSchema = z.object({
+  sourcePath: z.string().min(1),
+  targetLocale: z.string().min(1),
+  branch: z.string().min(1),
+  importStatus: translationImportStatusSchema,
+  importProtections: z.object({
+    allowEqualToSource: z.boolean(),
+    overwriteApproved: z.boolean(),
+  }),
+  translationImport: z.object({ status: z.string() }),
+});
+
+const sourceIngestStartSchema = z.object({
+  projectId: z.string().min(1),
+  sourceFileVersionId: z.uuid(),
+  uploaded: z.boolean().optional(),
+});
+
 export async function runGoSvcJobAction(
   action: string,
   payload: Record<string, unknown>,
@@ -131,6 +162,10 @@ export async function runGoSvcJobAction(
       return qaScanStart(organizationId, payload, deps);
     case "task_analysis_start":
       return taskAnalysisStart(organizationId, payload);
+    case "translation_import_start":
+      return translationImportStart(organizationId, userId, payload, deps);
+    case "source_ingest_start":
+      return sourceIngestStart(organizationId, payload);
     default:
       return fail(400, "unknown_job_action", "Unknown job action");
   }
@@ -324,6 +359,128 @@ async function taskAnalysisStart(
     return fail(404, "job_not_found", "Job not found");
   }
   await startTaskAnalysis({ organizationId, ...parsed.data });
+  return ok({ started: true });
+}
+
+/**
+ * Starts the import of a translation file go-svc stored and checked
+ * (`apps/go-svc/project-file-actions.go`). The file's metadata says what the import does.
+ */
+async function translationImportStart(
+  organizationId: string,
+  userId: string,
+  payload: Record<string, unknown>,
+  deps: GoSvcJobActionDeps,
+): Promise<ActionResult> {
+  const parsed = translationImportStartSchema.safeParse(payload);
+  if (!parsed.success) {
+    return fail(400, "invalid_request_body", "project and stored file are required");
+  }
+  const { projectId, storedFileId } = parsed.data;
+  const files = schema.storedFiles;
+  const [file] = await db
+    .select({ filename: files.filename, metadata: files.metadata })
+    .from(files)
+    .where(
+      and(
+        eq(files.id, storedFileId),
+        eq(files.organizationId, organizationId),
+        eq(files.projectId, projectId),
+      ),
+    )
+    .limit(1);
+  const recorded = translationImportMetadataSchema.safeParse(file?.metadata);
+  if (!file || !recorded.success) {
+    return fail(404, "translation_import_not_found", "Import not found");
+  }
+  const metadata = recorded.data;
+  if (metadata.translationImport.status !== "queued") {
+    return ok({ started: false });
+  }
+  try {
+    await deps.importQueue.enqueue({
+      organizationId,
+      projectId,
+      storedFileId,
+      sourcePath: metadata.sourcePath,
+      targetLocale: metadata.targetLocale,
+      actorUserId: userId,
+      branchName: metadata.branch,
+      importStatus: metadata.importStatus,
+      translationFilename: file.filename,
+      protections: metadata.importProtections,
+    });
+  } catch (error) {
+    logger.error(
+      { storedFileId, projectId, err: serializeErrorForLog(error) },
+      "translation import not started",
+    );
+    return fail(503, WORKFLOW_QUEUE_UNAVAILABLE, "The import queue is unavailable");
+  }
+  return ok({ started: true });
+}
+
+/**
+ * Starts reading the strings of a source file version go-svc recorded, or put back to `pending`
+ * after its file's settings changed.
+ */
+async function sourceIngestStart(
+  organizationId: string,
+  payload: Record<string, unknown>,
+): Promise<ActionResult> {
+  const parsed = sourceIngestStartSchema.safeParse(payload);
+  if (!parsed.success) {
+    return fail(400, "invalid_request_body", "project and source file version are required");
+  }
+  const { projectId, sourceFileVersionId, uploaded } = parsed.data;
+  const versions = schema.repositorySourceFileVersions;
+  const [version] = await db
+    .select({
+      storedFileId: versions.storedFileId,
+      sourcePath: versions.sourcePath,
+      sourceHash: versions.sourceHash,
+      ingestState: versions.ingestState,
+      reingestRequestedAt: versions.reingestRequestedAt,
+    })
+    .from(versions)
+    .where(
+      and(
+        eq(versions.id, sourceFileVersionId),
+        eq(versions.organizationId, organizationId),
+        eq(versions.projectId, projectId),
+      ),
+    )
+    .limit(1);
+  if (!version) {
+    return fail(404, "source_file_version_not_found", "Source file version not found");
+  }
+  if (uploaded) {
+    serverAnalytics.track(PRODUCT_USAGE_ANALYTICS_EVENTS.fileUploaded, {
+      status: "created",
+      source: productUsageSourceForActorKind("user"),
+    });
+  }
+  if (version.ingestState !== "pending") {
+    return ok({ started: false });
+  }
+  try {
+    await enqueueSourceFileIngestAfterUpload({
+      organizationId,
+      projectId,
+      storedFileId: version.storedFileId,
+      sourceFileVersionId,
+      sourcePath: version.sourcePath,
+      sourceHash: version.sourceHash,
+      // Already published once, so its upload automations must not run again.
+      ...(version.reingestRequestedAt ? { reingest: true } : {}),
+    });
+  } catch (error) {
+    logger.error(
+      { sourceFileVersionId, projectId, err: serializeErrorForLog(error) },
+      "source file ingest not started",
+    );
+    return fail(503, WORKFLOW_QUEUE_UNAVAILABLE, "The source file queue is unavailable");
+  }
   return ok({ started: true });
 }
 

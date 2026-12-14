@@ -52,18 +52,13 @@ vi.mock("@/lib/projects/translations/project-translation-service", () => ({
   getRepositorySourceFileByPath: mocks.getRepositorySourceFileByPath,
 }));
 
-import {
-  importBilingualFile,
-  loadProjectImportStoredFile,
-  queueTranslationFileImport,
-} from "./project-file-imports";
+import { importBilingualFile, loadProjectImportStoredFile } from "./project-file-imports";
 
-type QueueInput = Parameters<typeof queueTranslationFileImport>[0];
+type ImportInput = Parameters<typeof importBilingualFile>[0];
 
-const enqueue = vi.fn(async () => ({ ids: ["run_1"] }));
 const protections = { allowEqualToSource: false, overwriteApproved: true };
 
-function importInput(filename: string, overrides: Partial<QueueInput> = {}): QueueInput {
+function importInput(filename: string, overrides: Partial<ImportInput> = {}): ImportInput {
   return {
     organizationId: "org_1",
     projectId: "project_1",
@@ -74,8 +69,7 @@ function importInput(filename: string, overrides: Partial<QueueInput> = {}): Que
     branch: "feature",
     status: "needs_review",
     protections,
-    storedFile: { id: "file_1", filename } as QueueInput["storedFile"],
-    queue: { enqueue } as QueueInput["queue"],
+    storedFile: { id: "file_1", filename } as ImportInput["storedFile"],
     ...overrides,
   };
 }
@@ -97,66 +91,6 @@ describe("loadProjectImportStoredFile", () => {
     await expect(loadProjectImportStoredFile(ref)).resolves.toEqual({ id: "file_1" });
     mocks.selectRows.mockResolvedValueOnce([]);
     await expect(loadProjectImportStoredFile(ref)).resolves.toBeNull();
-  });
-});
-
-describe("queueTranslationFileImport", () => {
-  it("records the status the import runs with, then queues it", async () => {
-    const queued = await queueTranslationFileImport(importInput("fr.json"));
-
-    expect(queued).toMatchObject({
-      ok: true,
-      value: {
-        id: "file_1",
-        status: "queued",
-        sourcePath: "locales/en.json",
-        locale: "fr",
-        importStatus: "needs_review",
-      },
-    });
-    expect(mocks.updateWhere).toHaveBeenCalledOnce();
-    expect(enqueue).toHaveBeenCalledWith({
-      organizationId: "org_1",
-      projectId: "project_1",
-      storedFileId: "file_1",
-      sourcePath: "locales/en.json",
-      targetLocale: "fr",
-      actorUserId: "user_1",
-      branchName: "feature",
-      importStatus: "needs_review",
-      translationFilename: "fr.json",
-      protections,
-    });
-  });
-
-  it.each([
-    ["fr.csv", {}, 400, "translation_file_format_mismatch"],
-    ["notes.exe", { sourcePath: "notes.exe" }, 400, "unsupported_translation_source_file"],
-    ["de.json", { locale: "de" }, 400, "invalid_target_locale"],
-  ])("refuses %s with %o", async (filename, overrides, status, code) => {
-    const queued = await queueTranslationFileImport(importInput(filename, overrides));
-    expect(queued).toMatchObject({ ok: false, error: { status, code } });
-    expect(enqueue).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    ["protected_branch", 409],
-    ["branch_not_found", 404],
-  ])("refuses a branch that answers %s", async (code, status) => {
-    mocks.assertWritable.mockResolvedValue(err(code));
-    const queued = await queueTranslationFileImport(importInput("fr.json"));
-    expect(queued).toMatchObject({ ok: false, error: { status, code } });
-    expect(enqueue).not.toHaveBeenCalled();
-  });
-
-  it("refuses a source file the branch does not have", async () => {
-    mocks.getRepositorySourceFileByPath.mockResolvedValue(null);
-    const queued = await queueTranslationFileImport(importInput("fr.json"));
-    expect(queued).toMatchObject({
-      ok: false,
-      error: { status: 404, code: "source_file_not_found" },
-    });
-    expect(mocks.updateWhere).not.toHaveBeenCalled();
   });
 });
 

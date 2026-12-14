@@ -82,11 +82,6 @@ vi.mock("@/lib/projects/files/lottie-translation-download", () => ({
 import { runIrisProjectAction } from "./iris-project-actions";
 
 const fixture = createAuthTestFixture();
-const unusedDeps = {
-  jobQueue: { enqueue: async () => ({ ids: [] }) },
-  importQueue: { enqueue: async () => ({ ids: [] }) },
-};
-
 async function seedNativeProject() {
   const created = await fixture.createLocalWorkosIdentity();
   const team = await ensureDefaultWorkspaceTeam(created.organization.id);
@@ -152,7 +147,6 @@ describe("runIrisProjectAction download_file", () => {
     const result = await runIrisProjectAction(
       "download_file",
       downloadPayload(seeded, "locales/app.json"),
-      unusedDeps,
     );
 
     expect(result).toMatchObject({
@@ -172,7 +166,6 @@ describe("runIrisProjectAction download_file", () => {
     const result = await runIrisProjectAction(
       "download_file",
       downloadPayload(seeded, "locales/app.json"),
-      unusedDeps,
     );
 
     expect(result).toEqual({
@@ -200,7 +193,6 @@ describe("runIrisProjectAction download_file", () => {
     const result = await runIrisProjectAction(
       "download_file",
       downloadPayload(seeded, "animations/intro.lottie"),
-      unusedDeps,
     );
 
     expect(result).toEqual({
@@ -224,7 +216,6 @@ describe("runIrisProjectAction download_file", () => {
     const result = await runIrisProjectAction(
       "download_file",
       downloadPayload(seeded, "animations/intro.lottie"),
-      unusedDeps,
     );
 
     expect(result).toEqual({
@@ -252,7 +243,6 @@ describe("runIrisProjectAction download_file", () => {
     const result = await runIrisProjectAction(
       "download_file",
       downloadPayload(seeded, "copy/strings.xlsx"),
-      unusedDeps,
     );
 
     expect(result).toEqual({
@@ -330,7 +320,6 @@ describe("runIrisProjectAction queue_source_ingest", () => {
         projectId: seeded.project.id,
         sourceFileVersionId: versionId,
       },
-      unusedDeps,
     );
 
     expect(result.status).toBe(202);
@@ -360,14 +349,12 @@ describe("runIrisProjectAction queue_source_ingest", () => {
     const missing = await runIrisProjectAction(
       "queue_source_ingest",
       { ...payload, sourceFileVersionId: versionId },
-      unusedDeps,
     );
     expect(missing.status).toBe(404);
 
     const malformed = await runIrisProjectAction(
       "queue_source_ingest",
       { ...payload, sourceFileVersionId: "nope" },
-      unusedDeps,
     );
     expect(malformed.status).toBe(400);
     expect(mocks.enqueueSourceFileIngestAfterUpload).not.toHaveBeenCalled();
@@ -416,7 +403,7 @@ describe("runIrisProjectAction import_bilingual", () => {
     const { storedFileId, payload } = await seedImport();
     mocks.importBilingualFile.mockResolvedValue(ok({ imported: 2 }));
 
-    const result = await runIrisProjectAction("import_bilingual", payload, unusedDeps);
+    const result = await runIrisProjectAction("import_bilingual", payload);
 
     expect(result).toMatchObject({ status: 200, body: { result: { import: { imported: 2 } } } });
     expect(mocks.importBilingualFile).toHaveBeenCalledWith(
@@ -440,7 +427,7 @@ describe("runIrisProjectAction import_bilingual", () => {
     mocks.importBilingualFile.mockResolvedValue(
       err({ status: 409, code: "protected_branch", message: "This branch is protected." }),
     );
-    const result = await runIrisProjectAction("import_bilingual", payload, unusedDeps);
+    const result = await runIrisProjectAction("import_bilingual", payload);
     expect(result).toMatchObject({
       status: 409,
       body: { error: "protected_branch", message: "This branch is protected." },
@@ -451,19 +438,9 @@ describe("runIrisProjectAction import_bilingual", () => {
     "refuses a request with %o",
     async (change) => {
       const { payload } = await seedImport();
-      const result = await runIrisProjectAction(
-        "import_bilingual",
-        { ...payload, ...change },
-        unusedDeps,
-      );
+      const result = await runIrisProjectAction("import_bilingual", { ...payload, ...change });
       expect(result).toMatchObject({ status: 400, body: { error: "invalid_request_body" } });
       expect(mocks.importBilingualFile).not.toHaveBeenCalled();
     },
   );
-
-  it("does not record a translation file as a source upload", async () => {
-    const { payload } = await seedImport();
-    const result = await runIrisProjectAction("upload_file", payload, unusedDeps);
-    expect(result).toMatchObject({ status: 400, body: { error: "invalid_request_body" } });
-  });
 });

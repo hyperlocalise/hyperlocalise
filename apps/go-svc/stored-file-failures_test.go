@@ -439,33 +439,30 @@ func writableBranchSteps(protected bool) []dbStep {
 	}
 }
 
-func TestProjectFileActionsStoreThenForward(t *testing.T) {
+func TestBilingualImportStoresThenForwards(t *testing.T) {
 	inserted := dbStep{op: opExec, tag: pgconn.NewCommandTag("INSERT 0 1")}
 	deleted := dbStep{op: opExec, tag: pgconn.NewCommandTag("DELETE 1")}
 	body := `{"contentBase64":"` + base64.StdEncoding.EncodeToString([]byte("data")) + `","sourcePath":"en.json","locale":"fr","branch":"main"}`
 	developer := projectActor{userID: "user_1", organizationID: "org_1", role: "developer"}
 
 	for _, tc := range []struct {
-		name, action string
-		handler      func(*projectAPI, *http.Request, projectActor) (any, int, error)
-		status       int
-		answer       string
-		after        []dbStep
-		kept         bool
-		fails        string
+		name   string
+		status int
+		answer string
+		after  []dbStep
+		kept   bool
+		fails  string
 	}{
-		{"a source upload keeps its file", "upload_file", (*projectAPI).uploadFileHandler, 200, `{"result":{"ok":true}}`, nil, true, ""},
-		{"an import keeps its file", "import_translations", (*projectAPI).importTranslationsHandler, 200, `{"result":{"ok":true}}`, nil, true, ""},
-		{"a bilingual import removes its file once read", "import_bilingual", (*projectAPI).bilingualImportHandler, 200, `{"result":{"ok":true}}`, []dbStep{deleted}, false, ""},
-		{"a refused upload removes its file", "upload_file", (*projectAPI).uploadFileHandler, 400, `{"error":"unsupported_file"}`, []dbStep{deleted}, false, "unsupported_file"},
-		{"a failed cleanup does not hide the refusal", "upload_file", (*projectAPI).uploadFileHandler, 400, `{"error":"unsupported_file"}`, []dbStep{{op: opExec, err: errors.New("database down")}}, true, "unsupported_file"},
-		{"an unknown outcome keeps the file", "upload_file", (*projectAPI).uploadFileHandler, 500, `{"error":"internal_error"}`, nil, true, "internal_error"},
+		{"the file goes once it was read", 200, `{"result":{"ok":true}}`, []dbStep{deleted}, false, ""},
+		{"a refusal removes the file", 400, `{"error":"unsupported_file"}`, []dbStep{deleted}, false, "unsupported_file"},
+		{"a failed cleanup does not hide the refusal", 400, `{"error":"unsupported_file"}`, []dbStep{{op: opExec, err: errors.New("database down")}}, true, "unsupported_file"},
+		{"an unknown outcome keeps the file", 500, `{"error":"internal_error"}`, nil, true, "internal_error"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			calls := projectFileWorkflow(t, tc.status, tc.answer)
 			pool := &scriptPool{steps: append(append(writableBranchSteps(false), inserted), tc.after...)}
 			service, s3, _ := newStoredFileTestService(t, pool)
-			result, _, err := tc.handler(&projectAPI{pool: pool, storedFiles: service}, projectFileRequest(body), developer)
+			result, _, err := (&projectAPI{pool: pool, storedFiles: service}).bilingualImportHandler(projectFileRequest(body), developer)
 			require.NoError(t, pool.failed)
 			require.Equal(t, len(pool.steps), pool.n)
 			if tc.fails == "" {
@@ -476,7 +473,7 @@ func TestProjectFileActionsStoreThenForward(t *testing.T) {
 			}
 
 			require.Len(t, *calls, 1)
-			require.Equal(t, tc.action, (*calls)[0]["action"])
+			require.Equal(t, "import_bilingual", (*calls)[0]["action"])
 			payload := (*calls)[0]["payload"].(map[string]any)
 			require.Contains(t, payload["storedFileId"], "file_")
 			require.NotContains(t, payload, "contentBase64")
@@ -485,28 +482,6 @@ func TestProjectFileActionsStoreThenForward(t *testing.T) {
 			require.Equal(t, tc.kept, len(keys) == 1)
 		})
 	}
-}
-
-func TestProjectFileActionsStopBeforeForwarding(t *testing.T) {
-	calls := projectFileWorkflow(t, 200, `{}`)
-	developer := projectActor{userID: "user_1", organizationID: "org_1", role: "developer"}
-	call := func(body string, actor projectActor, steps ...dbStep) error {
-		pool := &scriptPool{steps: steps}
-		service, s3, _ := newStoredFileTestService(t, pool)
-		_, _, err := (&projectAPI{pool: pool, storedFiles: service}).uploadFileHandler(projectFileRequest(body), actor)
-		require.NoError(t, pool.failed)
-		keys, listErr := s3.List(t.Context(), "organizations/")
-		require.NoError(t, listErr)
-		require.Empty(t, keys)
-		return err
-	}
-
-	requireForbidden(t, call(`{}`, projectActor{role: "translator"}))
-	requireProjectFailure(t, call(`{`, developer, dbStep{op: opQueryRow, scan: []any{true}}), http.StatusBadRequest, "invalid_project_payload")
-	requireProjectFailure(t, call(`{"sourcePath":"en.json"}`, developer, writableBranchSteps(true)...), http.StatusConflict, "protected_branch")
-	requireProjectFailure(t, call(`{"uploadId":"forged"}`, developer, writableBranchSteps(false)...), http.StatusBadRequest, "invalid_upload")
-	requireProjectFailure(t, call(`{"contentBase64":"YQ=="}`, developer, writableBranchSteps(false)...), http.StatusBadRequest, "invalid_request_body")
-	require.Empty(t, *calls)
 }
 
 func TestStoreProjectFileFromBodyStorageFailures(t *testing.T) {

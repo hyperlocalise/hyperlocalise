@@ -17,17 +17,14 @@ import { maxProjectFileUploadBytes } from "@/api/routes/project/project.schema";
 import { verifyGoSvcServiceToken } from "@/lib/go-svc/go-svc-service-token";
 import { runIrisAutomationAction } from "@/lib/automations/iris-automation-actions";
 import { runGoSvcCdnDestinationAction } from "@/lib/ota/go-svc-cdn-destination-actions";
-import {
-  runIrisProjectAction,
-  type IrisProjectActionDeps,
-} from "@/lib/projects/iris-project-actions";
+import { runIrisProjectAction } from "@/lib/projects/iris-project-actions";
 import { runGoSvcJobAction, type GoSvcJobActionDeps } from "@/lib/projects/jobs/go-svc-job-actions";
 import { serviceUnavailableResponse, unauthorizedResponse } from "@/api/response.schema";
 
 /** Room for base64-encoded project file bytes plus JSON metadata (matches go-svc). */
 const irisProjectActionBodyLimit = Math.ceil(maxProjectFileUploadBytes * (4 / 3)) + 64 * 1024;
 
-export function createIrisProjectActionRoutes(deps: IrisProjectActionDeps & GoSvcJobActionDeps) {
+export function createIrisProjectActionRoutes(deps: GoSvcJobActionDeps) {
   return (
     new Hono()
       .use("*", async (c, next) => {
@@ -58,7 +55,7 @@ export function createIrisProjectActionRoutes(deps: IrisProjectActionDeps & GoSv
               400,
             );
           }
-          const result = await runIrisProjectAction(body.action, body.payload, deps);
+          const result = await runIrisProjectAction(body.action, body.payload);
           return c.json(result.body, result.status as 200);
         },
       )

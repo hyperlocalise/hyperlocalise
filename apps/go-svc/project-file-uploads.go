@@ -18,8 +18,8 @@ import (
 
 // Project file uploads and imports keep their bytes in go-svc. A browser sends an uploadId
 // from POST /uploads; an API or Iris caller may still send contentBase64. Either way go-svc
-// stores the file first and passes the web app a storedFileId, so the web app records the
-// version or queues the import without handling the bytes.
+// stores the file, and no one else handles the bytes of the request. Source uploads and
+// translation imports are in project-file-actions.go.
 
 const storedFileCleanupTimeout = 30 * time.Second
 
@@ -57,8 +57,12 @@ var (
 				"targetLocale":      bodyString(body, "locale"),
 				"translationImport": map[string]any{"status": "queued"},
 				"uploadSurface":     bodyStringOr(body, "uploadSurface", "iris"),
-				// The web app replaces this with the status the import runs with.
-				"importStatus": bodyStringOr(body, "status", defaultTranslationImportStatus),
+				"importStatus":      bodyStringOr(body, "status", defaultTranslationImportStatus),
+				// What the import may replace; the web app reads it back when it starts the import.
+				"importProtections": map[string]any{
+					"allowEqualToSource": body["allowEqualToSource"] == true,
+					"overwriteApproved":  body["overwriteApproved"] == true,
+				},
 			}
 			if branch := bodyString(body, "branch"); branch != "" {
 				metadata["branch"] = branch
@@ -78,30 +82,13 @@ var (
 	}
 )
 
-func (api *projectAPI) uploadFileHandler(r *http.Request, actor projectActor) (any, int, error) {
-	if !actor.canMutateProjects() {
-		return nil, 0, projectForbidden()
-	}
-	return api.forwardStoredFileAction(r, actor, "upload_file", projectSourceUploadSpec, false)
-}
-
-func (api *projectAPI) importTranslationsHandler(r *http.Request, actor projectActor) (any, int, error) {
-	if !canWriteBackTranslation(actor) {
-		return nil, 0, projectForbidden()
-	}
-	return api.forwardStoredFileAction(r, actor, "import_translations", translationImportUploadSpec, false)
-}
-
-// bilingualImportHandler imports a Content Editor export. The file is only read once, so it
-// is removed when the import finishes.
+// bilingualImportHandler imports a Content Editor export. The web app reads and saves it while this
+// request waits, so no workflow starts. The file is only read once and goes when the import is
+// finished or refused; after an unknown outcome the import may still be reading it.
 func (api *projectAPI) bilingualImportHandler(r *http.Request, actor projectActor) (any, int, error) {
 	if !canWriteBackTranslation(actor) {
 		return nil, 0, projectForbidden()
 	}
-	return api.forwardStoredFileAction(r, actor, "import_bilingual", bilingualImportUploadSpec, true)
-}
-
-func (api *projectAPI) forwardStoredFileAction(r *http.Request, actor projectActor, action string, spec projectFileStoreSpec, transient bool) (any, int, error) {
 	projectID, err := api.accessibleWorkflowProject(r, actor)
 	if err != nil {
 		return nil, 0, err
@@ -110,30 +97,18 @@ func (api *projectAPI) forwardStoredFileAction(r *http.Request, actor projectAct
 	if err := decodeProjectBody(r, &body); err != nil {
 		return nil, 0, err
 	}
-	if err := api.rejectProtectedBranchWrite(r, actor, projectID, action, body); err != nil {
+	if err := api.assertProjectBranchWritable(r, actor, projectID, bodyString(body, "branch")); err != nil {
 		return nil, 0, err
 	}
-	record, err := api.storeProjectFileFromBody(r.Context(), actor, projectID, body, spec)
+	record, err := api.storeProjectFileFromBody(r.Context(), actor, projectID, body, bilingualImportUploadSpec)
 	if err != nil {
 		return nil, 0, err
 	}
-	result, status, err := callProjectWorkflow(r.Context(), action, workflowPayload(actor, projectID, body))
-	if record != nil && removeStoredFileAfterWorkflow(err, transient) {
+	result, status, err := callProjectWorkflow(r.Context(), "import_bilingual", workflowPayload(actor, projectID, body))
+	if record != nil && (err == nil || workflowRejected(err)) {
 		api.removeStoredFile(*record)
 	}
 	return result, status, err
-}
-
-// removeStoredFileAfterWorkflow says whether a file stored for a workflow action can go once
-// the action returns. The web app may have committed a file version or queued an import that
-// points at the file even when its answer is lost (stored_file_id cascades on delete), so the
-// file goes only when the web app definitely refused the action, or when a transient action
-// finished with it. A file kept after an unknown outcome is at worst an orphan.
-func removeStoredFileAfterWorkflow(err error, transient bool) bool {
-	if err != nil {
-		return workflowRejected(err)
-	}
-	return transient
 }
 
 // storeProjectFileFromBody stores the file a request names by uploadId or carries as

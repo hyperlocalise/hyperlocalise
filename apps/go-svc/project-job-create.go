@@ -128,7 +128,7 @@ func (api *projectAPI) nativeJobCreate(r *http.Request, actor projectActor) (any
 	if !actor.canCreateJobs() {
 		return nil, 0, projectForbidden()
 	}
-	projectID, err := api.accessibleWorkflowProject(r, actor)
+	projectID, _, err := api.managedWorkflowProject(r, actor)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -137,15 +137,6 @@ func (api *projectAPI) nativeJobCreate(r *http.Request, actor projectActor) (any
 		return nil, 0, err
 	}
 	ctx := r.Context()
-	if !actor.canReadAllTeams() {
-		grants, err := loadProjectGrantScope(ctx, api.pool, actor.organizationID, actor.userID, projectID, actor.role)
-		if err != nil {
-			return nil, 0, fmt.Errorf("load project grants: %w", err)
-		}
-		if grants != nil && !grants.allowsAllLocales(projectGrantManage) {
-			return nil, 0, projectGrantForbidden()
-		}
-	}
 	request, err := body.check(actor)
 	if err != nil {
 		return nil, 0, err
@@ -154,12 +145,9 @@ func (api *projectAPI) nativeJobCreate(r *http.Request, actor projectActor) (any
 		return nil, 0, err
 	}
 
-	project := nativejob.LocaleScope{}
-	if err := api.pool.QueryRow(ctx, `
-        select source, source_locale, coalesce(array(select jsonb_array_elements_text(target_locales)), '{}')
-        from projects where id = $1 and organization_id = $2`, projectID, actor.organizationID,
-	).Scan(&project.Source, &project.SourceLocale, &project.TargetLocales); err != nil {
-		return nil, 0, fmt.Errorf("load project languages: %w", err)
+	project, err := api.jobProjectLanguages(ctx, actor, projectID)
+	if err != nil {
+		return nil, 0, err
 	}
 	if project.SourceLocale == nil || strings.TrimSpace(*project.SourceLocale) == "" {
 		return nil, 0, invalidJobBody("Project has no source language")

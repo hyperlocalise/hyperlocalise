@@ -954,10 +954,7 @@ func (api *automationAPI) loadWorkspaceAutomation(ctx context.Context, organizat
 }
 
 func (api *automationAPI) loadWorkspaceAutomationRuns(ctx context.Context, organizationID, automationID string, limit, offset int) ([]workspaceAutomationRunRecord, error) {
-	rows, err := api.pool.Query(ctx, `
-        select id::text, automation_id::text, organization_id::text, trigger_source, status, idempotency_key,
-               coalesce(input_snapshot, '{}'::jsonb), coalesce(output_summary, '{}'::jsonb), error,
-               github_repository_automation_job_id::text, started_at, completed_at, created_at, updated_at
+	rows, err := api.pool.Query(ctx, workspaceAutomationRunSelect+`
         from workspace_automation_runs
         where organization_id=$1 and automation_id=$2
         order by created_at desc
@@ -968,33 +965,47 @@ func (api *automationAPI) loadWorkspaceAutomationRuns(ctx context.Context, organ
 	defer rows.Close()
 	runs := make([]workspaceAutomationRunRecord, 0)
 	for rows.Next() {
-		var (
-			run                                    workspaceAutomationRunRecord
-			inputSnapshot, outputSummary, errorRaw []byte
-			createdAt, updatedAt                   time.Time
-			startedAtPtr, completedAtPtr           *time.Time
-		)
-		if err := rows.Scan(
-			&run.ID, &run.AutomationID, &run.OrganizationID, &run.TriggerSource, &run.Status, &run.IdempotencyKey,
-			&inputSnapshot, &outputSummary, &errorRaw, &run.GithubRepositoryAutomationJobID, &startedAtPtr, &completedAtPtr,
-			&createdAt, &updatedAt,
-		); err != nil {
+		run, err := scanWorkspaceAutomationRun(rows)
+		if err != nil {
 			return nil, err
 		}
-		run.InputSnapshot = jsonRawObject(inputSnapshot)
-		run.OutputSummary = jsonRawObject(outputSummary)
-		if len(bytesTrim(errorRaw)) == 0 || string(bytesTrim(errorRaw)) == "null" {
-			run.Error = nil
-		} else {
-			run.Error = json.RawMessage(append([]byte(nil), errorRaw...))
-		}
-		run.StartedAt = formatAutomationTimePtr(startedAtPtr)
-		run.CompletedAt = formatAutomationTimePtr(completedAtPtr)
-		run.CreatedAt = formatAutomationTime(createdAt)
-		run.UpdatedAt = formatAutomationTime(updatedAt)
 		runs = append(runs, run)
 	}
 	return runs, rows.Err()
+}
+
+const workspaceAutomationRunSelect = `
+        select id::text, automation_id::text, organization_id::text, trigger_source, status, idempotency_key,
+               coalesce(input_snapshot, '{}'::jsonb), coalesce(output_summary, '{}'::jsonb), error,
+               github_repository_automation_job_id::text, started_at, completed_at, created_at, updated_at
+`
+
+func scanWorkspaceAutomationRun(row pgx.Row) (workspaceAutomationRunRecord, error) {
+	var (
+		run                                    workspaceAutomationRunRecord
+		inputSnapshot, outputSummary, errorRaw []byte
+		createdAt, updatedAt                   time.Time
+		startedAtPtr, completedAtPtr           *time.Time
+	)
+	if err := row.Scan(
+		&run.ID, &run.AutomationID, &run.OrganizationID, &run.TriggerSource, &run.Status, &run.IdempotencyKey,
+		&inputSnapshot, &outputSummary, &errorRaw, &run.GithubRepositoryAutomationJobID, &startedAtPtr, &completedAtPtr,
+		&createdAt, &updatedAt,
+	); err != nil {
+		return workspaceAutomationRunRecord{}, err
+	}
+	run.InputSnapshot = jsonRawObject(inputSnapshot)
+	run.OutputSummary = jsonRawObject(outputSummary)
+	if len(bytesTrim(errorRaw)) == 0 || string(bytesTrim(errorRaw)) == "null" {
+		run.Error = nil
+	} else {
+		run.Error = json.RawMessage(append([]byte(nil), errorRaw...))
+	}
+	run.StartedAt = formatAutomationTimePtr(startedAtPtr)
+	run.CompletedAt = formatAutomationTimePtr(completedAtPtr)
+	run.CreatedAt = formatAutomationTime(createdAt)
+	run.UpdatedAt = formatAutomationTime(updatedAt)
+	return run, nil
 }
 
 func (api *automationAPI) insertWorkspaceAutomation(ctx context.Context, actor automationActor, write workspaceAutomationWrite) (workspaceAutomationRecord, error) {

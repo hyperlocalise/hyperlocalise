@@ -15,6 +15,7 @@ import { and, eq } from "drizzle-orm";
 import { hasCapability } from "@/api/auth/policy";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
+import { createStoredFile } from "@/lib/file-storage/records";
 import { DEFAULT_WORKSPACE_TEAM_SLUG } from "@/lib/teams/default-workspace-team-constants";
 import {
   buildProjectGrantScope,
@@ -26,57 +27,27 @@ import {
   loadProjectGrantEntries,
   type ProjectAccessLevel,
 } from "@/lib/projects/access/project-grant-scope";
-import { getLatestRepositorySourceFileVersion } from "@/lib/file-storage/records";
-import { resolvedProjectBranchName } from "@/lib/projects/branches/project-branch-name";
-import { projectBranchService } from "@/lib/projects/branches/project-branch-service";
-import { uploadSourceFile } from "@/lib/projects/files/source-file-upload-service";
 import {
   importBilingualFile,
   loadProjectImportStoredFile,
-  queueTranslationFileImport,
 } from "@/lib/projects/files/project-file-imports";
 import { enqueueSourceFileIngestAfterUpload } from "@/lib/projects/files/source-file-ingest";
 import {
   defaultTranslationImportStatus,
   translationImportStatusSchema,
 } from "@/lib/projects/files/translation-file-import-state-schema";
-import {
-  getRepositorySourceFileImportSettings,
-  updateRepositorySourceFileImportSettings,
-} from "@/lib/projects/files/source-file-import-settings";
-import {
-  getRepositorySourceFilePlaceholderSettings,
-  updateRepositorySourceFilePlaceholderSettings,
-} from "@/lib/projects/files/source-file-message-format";
-import {
-  getRepositorySourceFileSegmentation,
-  updateRepositorySourceFileSegmentation,
-} from "@/lib/projects/files/source-file-segmentation";
 import { loadProjectOfficeTranslationDownload } from "@/lib/projects/files/office-translation-download";
 import { loadProjectPdfTranslationDownload } from "@/lib/projects/files/pdf-translation-download";
 import { loadProjectLottieTranslationDownload } from "@/lib/projects/files/lottie-translation-download";
 import { loadProjectSourceFormatTranslationDownload } from "@/lib/projects/files/source-format-translation-download";
-import { repositorySourceFileSegmentationSettingsSchema } from "@/lib/projects/files/source-file-segmentation-schema";
-import { sendTranslationAsSource } from "@/lib/projects/files/translation-as-source";
-import { enqueueFileTranslationJob } from "@/lib/projects/jobs/enqueue-file-translation-job";
+import { buildTranslationAsSource } from "@/lib/projects/files/translation-as-source";
+import { TRANSLATION_AS_SOURCE_UPLOAD_SURFACE } from "@/lib/projects/files/translation-as-source-support";
 import {
   canApproveImportedTranslations,
   effectiveTranslationImportStatus,
 } from "@/lib/projects/files/translation-import-policy";
 import { loadProjectTranslationsAsPrefilledEntries } from "@/lib/projects/translations/project-translation-service";
-import { messageFormatSchema } from "@/lib/i18n/message-format";
 import { isErr } from "@/lib/primitives/result/results";
-import { inferSupportedSourceUploadFormat } from "@/lib/translation/file-formats";
-import type {
-  JobQueue,
-  TranslationFileImportQueue,
-  TranslationJobEventData,
-} from "@/lib/workflow/types";
-
-export type IrisProjectActionDeps = {
-  jobQueue: JobQueue<TranslationJobEventData>;
-  importQueue: TranslationFileImportQueue;
-};
 
 type ActionResult = { status: number; body: Record<string, unknown> };
 
@@ -91,11 +62,6 @@ function fail(
 
 function ok(body: Record<string, unknown>, status = 200): ActionResult {
   return { status, body: { result: body } };
-}
-
-function sourceLocaleOf(project: { sourceLocale: string | null }): string | null {
-  const locale = project.sourceLocale?.trim();
-  return locale ? locale : null;
 }
 
 type NativeProjectRow = typeof schema.projects.$inferSelect;
@@ -184,26 +150,9 @@ function grantAllowsProjectAction(
         ? grantScopeAllowsLocales(scope, "read", [locale])
         : grantScopeAllowsAny(scope, "read");
     }
-    case "file_settings_get":
-      return grantScopeAllowsAny(scope, "read");
     default:
       return grantScopeAllowsLocales(scope, "manage", []);
   }
-}
-
-async function storedFileIdForPath(
-  organizationId: string,
-  projectId: string,
-  sourcePath: string,
-  branchName?: string | null,
-) {
-  const version = await getLatestRepositorySourceFileVersion({
-    organizationId,
-    projectId,
-    sourcePath,
-    branchName,
-  });
-  return version?.storedFileId ?? null;
 }
 
 function asString(value: unknown): string {
@@ -213,7 +162,6 @@ function asString(value: unknown): string {
 export async function runIrisProjectAction(
   action: string,
   payload: Record<string, unknown>,
-  deps: IrisProjectActionDeps,
 ): Promise<ActionResult> {
   const organizationId = asString(payload.organizationId);
   const userId = asString(payload.userId);
@@ -223,14 +171,9 @@ export async function runIrisProjectAction(
   }
 
   switch (action) {
-    case "upload_file":
     case "download_file":
-    case "import_translations":
     case "import_bilingual":
-    case "translate_file":
-    case "file_settings_get":
-    case "file_settings_patch":
-    case "use_translation_as_source":
+    case "translation_as_source_build":
     case "queue_source_ingest":
       break;
     default:
@@ -248,28 +191,15 @@ export async function runIrisProjectAction(
   }
 
   switch (action) {
-    case "upload_file":
-      return upload(organizationId, userId, project, payload);
     case "download_file":
       return download(organizationId, projectId, payload);
-    case "import_translations":
-      return importTranslations(organizationId, userId, project, payload, deps, {
-        role,
-        access: accessible.access,
-      });
     case "import_bilingual":
       return importBilingual(organizationId, userId, project, payload, {
         role,
         access: accessible.access,
       });
-    case "translate_file":
-      return translateFile(organizationId, userId, project, payload, deps);
-    case "file_settings_get":
-      return fileSettings(organizationId, userId, projectId, payload, false);
-    case "file_settings_patch":
-      return fileSettings(organizationId, userId, projectId, payload, true);
-    case "use_translation_as_source":
-      return useTranslation(organizationId, userId, project, payload);
+    case "translation_as_source_build":
+      return buildTranslation(organizationId, userId, project, payload);
     case "queue_source_ingest":
       return queueSourceIngest(organizationId, projectId, payload);
     default:
@@ -321,40 +251,6 @@ async function queueSourceIngest(
     sourceHash: version.sourceHash,
   });
   return ok({ sourceFileVersionId: version.id, workflowRunIds: queued.workflowRunIds }, 202);
-}
-
-async function upload(
-  organizationId: string,
-  userId: string,
-  project: NativeProjectRow,
-  payload: Record<string, unknown>,
-): Promise<ActionResult> {
-  const sourcePath = asString(payload.sourcePath);
-  if (!sourcePath) return fail(400, "invalid_request_body", "File and source path are required");
-  // go-svc removes the file it stored when the upload is refused.
-  if (!inferSupportedSourceUploadFormat(sourcePath)) {
-    return fail(400, "unsupported_translation_source_file", "Unsupported source file", {
-      filename: sourcePath,
-    });
-  }
-  const file = await uploadedFileOf(organizationId, project.id, payload);
-  if (!file.ok) return file.error;
-  const uploaded = await uploadSourceFile({
-    organizationId,
-    project,
-    file: file.value,
-    sourcePath,
-    branch: typeof payload.branch === "string" ? payload.branch : null,
-    sourceHash: asString(payload.sourceHash) || null,
-    commitSha: asString(payload.commitSha) || null,
-    workflowRunId: asString(payload.workflowRunId) || null,
-    uploadSurface: payload.uploadSurface === "files_page" ? "files_page" : "iris",
-    keepApprovedTranslations: payload.keepApproved === true || payload.keepApproved === "true",
-    deleteMissingKeys: payload.deleteMissingKeys === true,
-    uploadedByUserId: userId,
-  });
-  if (isErr(uploaded)) return fail(400, uploaded.error.code, "Upload failed");
-  return ok({ sourcePath, fileId: uploaded.value.file.id, file: uploaded.value.file }, 201);
 }
 
 async function download(
@@ -440,40 +336,6 @@ async function download(
 
 const TRANSLATION_FILE_UNAVAILABLE_MESSAGE =
   "The translations could not be written into this source file. Upload the source file again, then retry.";
-
-async function importTranslations(
-  organizationId: string,
-  userId: string,
-  project: NativeProjectRow,
-  payload: Record<string, unknown>,
-  deps: IrisProjectActionDeps,
-  caller: ImportCaller,
-): Promise<ActionResult> {
-  const request = importRequestOf(payload, caller);
-  if (!request.ok) return request.error;
-  const storedFile = await importStoredFileOf(organizationId, project.id, payload);
-  if (!storedFile.ok) return storedFile.error;
-  const queued = await queueTranslationFileImport({
-    organizationId,
-    projectId: project.id,
-    userId,
-    targetLocales: project.targetLocales,
-    ...request.value,
-    storedFile: storedFile.value,
-    queue: deps.importQueue,
-  });
-  if (isErr(queued)) return fail(queued.error.status, queued.error.code, queued.error.message);
-  return ok(
-    {
-      imported: true,
-      sourcePath: queued.value.sourcePath,
-      locale: queued.value.locale,
-      importStatus: queued.value.importStatus,
-      import: queued.value,
-    },
-    201,
-  );
-}
 
 async function importBilingual(
   organizationId: string,
@@ -563,133 +425,12 @@ async function importStoredFileOf(
   return { ok: true as const, value: storedFile };
 }
 
-/** The source file go-svc stored for this upload. */
-async function uploadedFileOf(
-  organizationId: string,
-  projectId: string,
-  payload: Record<string, unknown>,
-) {
-  const storedFileId = asString(payload.storedFileId);
-  const storedFile = storedFileId
-    ? await loadProjectImportStoredFile({ organizationId, projectId, storedFileId })
-    : null;
-  if (!storedFile || storedFile.role !== "source") {
-    return {
-      ok: false as const,
-      error: fail(400, "invalid_request_body", "File and source path are required"),
-    };
-  }
-  return { ok: true as const, value: { storedFile } };
-}
-
-async function translateFile(
-  organizationId: string,
-  userId: string,
-  project: NativeProjectRow,
-  payload: Record<string, unknown>,
-  deps: IrisProjectActionDeps,
-): Promise<ActionResult> {
-  const sourceLocale = sourceLocaleOf(project);
-  if (!sourceLocale) return fail(400, "invalid_request_body", "Project has no source language");
-  const sourcePath = asString(payload.sourcePath);
-  const locales = Array.isArray(payload.locales) ? payload.locales.map(String) : [];
-  const branchName = asString(payload.branch).trim() || undefined;
-  const fileId = await storedFileIdForPath(organizationId, project.id, sourcePath, branchName);
-  if (!fileId) return fail(404, "source_file_not_found", "Source file not found");
-  const created = await enqueueFileTranslationJob({
-    organizationId,
-    projectId: project.id,
-    createdByUserId: userId,
-    sourceFileId: fileId,
-    sourceLocale,
-    targetLocales: locales,
-    assigneeType: "agent",
-    jobQueue: deps.jobQueue,
-    metadata: payload.forceEmpty === true ? { forceEmpty: "true" } : undefined,
-    branchName,
-  });
-  if (!created.ok) return fail(400, created.code, created.message);
-  return ok({ jobId: created.jobId, sourcePath }, 201);
-}
-
-async function fileSettings(
-  organizationId: string,
-  userId: string,
-  projectId: string,
-  payload: Record<string, unknown>,
-  write: boolean,
-): Promise<ActionResult> {
-  const sourcePath = asString(payload.sourcePath);
-  const kind = asString(payload.kind);
-  let branchName = resolvedProjectBranchName(asString(payload.branch));
-  if (write) {
-    await projectBranchService.ensureDefaultBranch({
-      organizationId,
-      projectId,
-      createdByUserId: userId,
-    });
-    const writable = await projectBranchService.assertWritable({
-      projectId,
-      branchName: asString(payload.branch),
-    });
-    if (!writable.ok) {
-      if (writable.error === "protected_branch") {
-        return fail(409, "protected_branch", "This branch is protected");
-      }
-      return fail(404, "branch_not_found", "Branch not found");
-    }
-    branchName = writable.value;
-  }
-  const scope = { organizationId, projectId, sourcePath, branchName };
-  if (kind === "segmentation") {
-    if (!write) {
-      const record = await getRepositorySourceFileSegmentation(scope);
-      if (!record) return fail(404, "source_file_not_found", "Source file not found");
-      return ok({ settings: record.segmentation });
-    }
-    const settings = repositorySourceFileSegmentationSettingsSchema.safeParse(payload.settings);
-    if (!settings.success)
-      return fail(400, "invalid_request_body", "Invalid segmentation settings");
-    const result = await updateRepositorySourceFileSegmentation({
-      ...scope,
-      settings: settings.data,
-    });
-    if (!result.ok) return fail(400, result.error, "Could not update segmentation");
-    return ok({ settings: result.segmentation ?? payload.settings });
-  }
-  if (kind === "placeholder") {
-    if (!write) {
-      const settings = await getRepositorySourceFilePlaceholderSettings(scope);
-      return ok({ settings });
-    }
-    const messageFormat = messageFormatSchema.safeParse(
-      (payload.settings as { messageFormat?: unknown } | undefined)?.messageFormat,
-    );
-    if (!messageFormat.success)
-      return fail(400, "invalid_request_body", "messageFormat is required");
-    const settings = await updateRepositorySourceFilePlaceholderSettings({
-      ...scope,
-      messageFormat: messageFormat.data,
-    });
-    return ok({ settings });
-  }
-  if (kind === "import") {
-    if (!write) {
-      const record = await getRepositorySourceFileImportSettings(scope);
-      if (!record) return fail(404, "source_file_not_found", "Source file not found");
-      return ok({ settings: record.importSettings });
-    }
-    const result = await updateRepositorySourceFileImportSettings({
-      ...scope,
-      settings: payload.settings as never,
-    });
-    if (!result.ok) return fail(400, String(result.error), "Could not update import settings");
-    return ok({ settings: result.importSettings });
-  }
-  return fail(400, "invalid_request_body", "Unknown file settings kind");
-}
-
-async function useTranslation(
+/**
+ * Builds a file from approved translations for another project to take as its source, and stores
+ * its bytes there. go-svc checks the destination again and records the version, or removes the
+ * stored file (`apps/go-svc/project-translation-as-source.go`).
+ */
+async function buildTranslation(
   organizationId: string,
   userId: string,
   source: NativeProjectRow,
@@ -701,7 +442,7 @@ async function useTranslation(
     asString(payload.destinationProjectId),
   );
   if (!destination) return fail(404, "project_not_found", "Project not found");
-  const sent = await sendTranslationAsSource({
+  const built = await buildTranslationAsSource({
     organizationId,
     sourceProject: source,
     destinationProject: destination.project,
@@ -711,6 +452,28 @@ async function useTranslation(
     replaceVersionId:
       typeof payload.replaceVersionId === "string" ? payload.replaceVersionId : undefined,
   });
-  if (isErr(sent)) return fail(400, sent.error.code, "Could not send the translation as source");
-  return ok({ sent: true, sourcePath: asString(payload.sourcePath) });
+  if (isErr(built)) return fail(400, built.error.code, "Could not send the translation as source");
+  const { file, destinationPath, importSettings, translationSource } = built.value;
+  const storedFile = await createStoredFile({
+    organizationId,
+    projectId: destination.project.id,
+    createdByUserId: userId,
+    role: "source",
+    sourceKind: "repository_file",
+    ...file,
+    metadata: {
+      sourcePath: destinationPath,
+      sourceHash: null,
+      commitSha: null,
+      workflowRunId: null,
+      uploadSurface: TRANSLATION_AS_SOURCE_UPLOAD_SURFACE,
+      translationSource,
+    },
+  });
+  return ok({
+    storedFileId: storedFile.id,
+    repositorySourceFileId: built.value.repositorySourceFileId,
+    destinationPath,
+    importSettings: importSettings ?? null,
+  });
 }

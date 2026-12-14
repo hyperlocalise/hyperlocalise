@@ -1,0 +1,158 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
+const mocks = vi.hoisted(() => ({
+  selectRows: vi.fn(),
+  enqueueSourceFileIngestAfterUpload: vi.fn(),
+  track: vi.fn(),
+}));
+
+vi.mock("@/lib/database/client", async () => ({
+  schema: await import("@/lib/database/schema"),
+  db: { select: () => ({ from: () => ({ where: () => ({ limit: mocks.selectRows }) }) }) },
+}));
+vi.mock("@/lib/analytics/server", () => ({ serverAnalytics: { track: mocks.track } }));
+vi.mock("@/lib/projects/files/source-file-ingest", () => ({
+  enqueueSourceFileIngestAfterUpload: mocks.enqueueSourceFileIngestAfterUpload,
+}));
+vi.mock("@/lib/qa/run-project-qa-scan", () => ({ failTranslationQaRun: vi.fn() }));
+vi.mock("@/lib/qa/qa-scan-notifications", () => ({ notifyQaScanFailed: vi.fn() }));
+vi.mock("@/lib/reporting/task-analysis-start", () => ({ startTaskAnalysis: vi.fn() }));
+vi.mock("./auto-assign-task", () => ({ autoAssignTask: vi.fn(), reassignReleasedTask: vi.fn() }));
+vi.mock("./cancel-native-job", () => ({ cancelNativeJob: vi.fn() }));
+
+import { runGoSvcJobAction, type GoSvcJobActionDeps } from "./go-svc-job-actions";
+
+const enqueueImport = vi.fn();
+const deps = { importQueue: { enqueue: enqueueImport } } as unknown as GoSvcJobActionDeps;
+const identity = { organizationId: "org_1", userId: "user_1", projectId: "project_1" };
+const versionId = "3f0f1f5e-6f0b-4a52-9a7f-0d5f3f3f9a11";
+
+beforeEach(() => {
+  vi.resetAllMocks();
+});
+
+describe("translation_import_start", () => {
+  const payload = { ...identity, storedFileId: "file_1" };
+  const metadata = {
+    sourcePath: "locales/en.json",
+    targetLocale: "fr",
+    branch: "feature",
+    importStatus: "approved",
+    importProtections: { allowEqualToSource: false, overwriteApproved: true },
+    translationImport: { status: "queued" },
+  };
+
+  it("starts the import as go-svc recorded it on the file", async () => {
+    mocks.selectRows.mockResolvedValue([{ filename: "fr.json", metadata }]);
+    const result = await runGoSvcJobAction("translation_import_start", payload, deps);
+    expect(result).toEqual({ status: 200, body: { result: { started: true } } });
+    expect(enqueueImport).toHaveBeenCalledWith({
+      organizationId: "org_1",
+      projectId: "project_1",
+      storedFileId: "file_1",
+      sourcePath: "locales/en.json",
+      targetLocale: "fr",
+      actorUserId: "user_1",
+      branchName: "feature",
+      importStatus: "approved",
+      translationFilename: "fr.json",
+      protections: metadata.importProtections,
+    });
+  });
+
+  it("leaves an import that has started alone", async () => {
+    mocks.selectRows.mockResolvedValue([
+      {
+        filename: "fr.json",
+        metadata: { ...metadata, translationImport: { status: "importing" } },
+      },
+    ]);
+    const result = await runGoSvcJobAction("translation_import_start", payload, deps);
+    expect(result.body).toEqual({ result: { started: false } });
+    expect(enqueueImport).not.toHaveBeenCalled();
+  });
+
+  it.each([[[]], [[{ filename: "a.png", metadata: {} }]]])(
+    "does not find a file that is no import",
+    async (rows) => {
+      mocks.selectRows.mockResolvedValue(rows);
+      const result = await runGoSvcJobAction("translation_import_start", payload, deps);
+      expect(result).toMatchObject({ status: 404, body: { error: "translation_import_not_found" } });
+    },
+  );
+
+  it("says when the workflow did not start", async () => {
+    mocks.selectRows.mockResolvedValue([{ filename: "fr.json", metadata }]);
+    enqueueImport.mockRejectedValue(new Error("queue down"));
+    const result = await runGoSvcJobAction("translation_import_start", payload, deps);
+    expect(result).toMatchObject({ status: 503, body: { error: "workflow_queue_unavailable" } });
+  });
+});
+
+describe("source_ingest_start", () => {
+  const payload = { ...identity, sourceFileVersionId: versionId };
+  const version = {
+    storedFileId: "file_1",
+    sourcePath: "locales/en.json",
+    sourceHash: "abc",
+    ingestState: "pending",
+    reingestRequestedAt: null as Date | null,
+  };
+
+  it("starts reading a new upload", async () => {
+    mocks.selectRows.mockResolvedValue([version]);
+    const result = await runGoSvcJobAction(
+      "source_ingest_start",
+      { ...payload, uploaded: true },
+      deps,
+    );
+    expect(result.body).toEqual({ result: { started: true } });
+    expect(mocks.enqueueSourceFileIngestAfterUpload).toHaveBeenCalledWith({
+      organizationId: "org_1",
+      projectId: "project_1",
+      storedFileId: "file_1",
+      sourceFileVersionId: versionId,
+      sourcePath: "locales/en.json",
+      sourceHash: "abc",
+    });
+    expect(mocks.track).toHaveBeenCalledOnce();
+  });
+
+  it("marks a published version read again, so its automations do not run twice", async () => {
+    mocks.selectRows.mockResolvedValue([{ ...version, reingestRequestedAt: new Date() }]);
+    await runGoSvcJobAction("source_ingest_start", payload, deps);
+    expect(mocks.enqueueSourceFileIngestAfterUpload).toHaveBeenCalledWith(
+      expect.objectContaining({ reingest: true }),
+    );
+    expect(mocks.track).not.toHaveBeenCalled();
+  });
+
+  it("leaves a version that is being read alone", async () => {
+    mocks.selectRows.mockResolvedValue([{ ...version, ingestState: "ingesting" }]);
+    const result = await runGoSvcJobAction("source_ingest_start", payload, deps);
+    expect(result.body).toEqual({ result: { started: false } });
+    expect(mocks.enqueueSourceFileIngestAfterUpload).not.toHaveBeenCalled();
+  });
+
+  it("refuses an unknown version, and says when the workflow did not start", async () => {
+    mocks.selectRows.mockResolvedValueOnce([]);
+    expect((await runGoSvcJobAction("source_ingest_start", payload, deps)).status).toBe(404);
+
+    mocks.selectRows.mockResolvedValueOnce([version]);
+    mocks.enqueueSourceFileIngestAfterUpload.mockRejectedValue(new Error("queue down"));
+    const result = await runGoSvcJobAction("source_ingest_start", payload, deps);
+    expect(result).toMatchObject({ status: 503, body: { error: "workflow_queue_unavailable" } });
+  });
+});

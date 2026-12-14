@@ -54,25 +54,6 @@ func (api *automationAPI) listWorkspaceAutomationRuns(r *http.Request, actor aut
 	return map[string]any{"automationRuns": runs}, http.StatusOK, nil
 }
 
-func (api *automationAPI) createWorkspaceAutomationRun(r *http.Request, actor automationActor) (any, int, error) {
-	id, err := automationIDParam(r, "automationId", "workspace_automation_not_found")
-	if err != nil {
-		return nil, 0, err
-	}
-	if _, err := api.loadWorkspaceAutomation(r.Context(), actor.organizationID, id); err != nil {
-		return nil, 0, err
-	}
-	body, err := readAutomationJSONMap(r)
-	if err != nil {
-		return nil, 0, err
-	}
-	return callAutomationWorkflow(r.Context(), "run_workspace_automation", automationWorkflowPayload(actor, map[string]any{
-		"automationId":   id,
-		"idempotencyKey": body["idempotencyKey"],
-		"inputSnapshot":  body["inputSnapshot"],
-	}))
-}
-
 func (api *automationAPI) publishVisualWorkflow(r *http.Request, actor automationActor) (any, int, error) {
 	id, err := automationIDParam(r, "visualWorkflowId", "visual_workflow_not_found")
 	if err != nil {
@@ -88,49 +69,6 @@ func (api *automationAPI) publishVisualWorkflow(r *http.Request, actor automatio
 	return callAutomationWorkflow(r.Context(), "publish_visual_workflow", automationWorkflowPayload(actor, map[string]any{
 		"visualWorkflowId": id,
 		"expectedRevision": body["expectedRevision"],
-	}))
-}
-
-func (api *automationAPI) testVisualWorkflow(r *http.Request, actor automationActor) (any, int, error) {
-	id, err := automationIDParam(r, "visualWorkflowId", "visual_workflow_not_found")
-	if err != nil {
-		return nil, 0, err
-	}
-	if _, err := api.requireMutableVisualWorkflow(r.Context(), actor.organizationID, id); err != nil {
-		return nil, 0, err
-	}
-	body, err := readAutomationJSONMap(r)
-	if err != nil {
-		return nil, 0, err
-	}
-	return callAutomationWorkflow(r.Context(), "test_visual_workflow", automationWorkflowPayload(actor, map[string]any{
-		"visualWorkflowId": id,
-		"idempotencyKey":   body["idempotencyKey"],
-		"definition":       body["definition"],
-		"mode":             body["mode"],
-		"inputSnapshot":    body["inputSnapshot"],
-		"mockOutputs":      body["mockOutputs"],
-		"realNodeIds":      body["realNodeIds"],
-		"mockFailures":     body["mockFailures"],
-	}))
-}
-
-func (api *automationAPI) createVisualWorkflowRun(r *http.Request, actor automationActor) (any, int, error) {
-	id, err := automationIDParam(r, "visualWorkflowId", "visual_workflow_not_found")
-	if err != nil {
-		return nil, 0, err
-	}
-	if _, err := api.requireMutableVisualWorkflow(r.Context(), actor.organizationID, id); err != nil {
-		return nil, 0, err
-	}
-	body, err := readAutomationJSONMap(r)
-	if err != nil {
-		return nil, 0, err
-	}
-	return callAutomationWorkflow(r.Context(), "run_visual_workflow", automationWorkflowPayload(actor, map[string]any{
-		"visualWorkflowId": id,
-		"idempotencyKey":   body["idempotencyKey"],
-		"inputSnapshot":    body["inputSnapshot"],
 	}))
 }
 

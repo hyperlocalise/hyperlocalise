@@ -154,7 +154,8 @@ func TestProjectBranchesCreateSyncMergeAndDelete(t *testing.T) {
 	})
 	require.Equal(t, http.StatusOK, protected.Code, protected.Body.String())
 	upload := projectMutationRequest(api, scope, http.MethodPost, scope.OrgPath("/projects/"+scope.ProjectID+"/files"), map[string]any{
-		"branch": "main",
+		"branch":     "main",
+		"sourcePath": "lang/en.json",
 	})
 	require.Equal(t, http.StatusConflict, upload.Code, upload.Body.String())
 	require.Contains(t, upload.Body.String(), "protected_branch")
