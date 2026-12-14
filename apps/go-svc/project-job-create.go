@@ -576,7 +576,8 @@ func insertNewJob(ctx context.Context, tx pgx.Tx, actor projectActor, projectID 
 		}
 	}
 
-	var createdBy, assigneeType, mode, strategy *string
+	var createdBy, assigneeType, strategy *string
+	mode := "direct"
 	var claimWithinHours *int
 	if !job.person || job.file == nil {
 		createdBy = &actor.userID
@@ -587,7 +588,7 @@ func insertNewJob(ctx context.Context, tx pgx.Tx, actor projectActor, projectID 
 		assigneeType = nonBlank("agent")
 	}
 	if job.audience != nil {
-		mode, strategy, claimWithinHours = &job.audience.mode, job.audience.strategy, job.audience.claimWithinHours
+		mode, strategy, claimWithinHours = job.audience.mode, job.audience.strategy, job.audience.claimWithinHours
 	}
 	// A review given to several people never goes to whoever did the work before it.
 	excludeAfterOwner := job.audience != nil && job.after != nil
