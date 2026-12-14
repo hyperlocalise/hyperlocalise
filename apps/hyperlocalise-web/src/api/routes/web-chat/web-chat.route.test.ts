@@ -72,8 +72,7 @@ import { db, schema } from "@/lib/database/client";
 import {
   WEB_CHAT_HISTORY_LIMIT,
   WEB_CHAT_MAX_IMAGE_BYTES,
-  WEB_CHAT_MAX_IMAGE_FILES,
-  WEB_CHAT_MAX_IMAGE_REQUEST_BYTES,
+  WEB_CHAT_MAX_MESSAGE_REQUEST_BYTES,
   listRecentWebChatMessages,
 } from "@/lib/agents/workspace-automation-web-chat";
 import { err, ok } from "@/lib/primitives/result/results";
@@ -130,14 +129,15 @@ async function postVisitorMessage(input: {
   text: string;
   cookie?: string;
 }) {
-  const formData = new FormData();
-  formData.set("text", input.text);
   const response = await app.request(
     `/api/public/web-chat/${input.organizationSlug}/${input.automationId}/messages`,
     {
       method: "POST",
-      headers: input.cookie ? { cookie: input.cookie } : undefined,
-      body: formData,
+      headers: {
+        "Content-Type": "application/json",
+        ...(input.cookie ? { cookie: input.cookie } : {}),
+      },
+      body: JSON.stringify({ text: input.text }),
     },
   );
   const body = (await response.json()) as {
@@ -243,64 +243,6 @@ describe("public web chat routes", () => {
     });
   });
 
-  it("creates a visitor message with an image and stores the conversation", async () => {
-    const identity = fixture.createWorkosIdentityWithRole("admin");
-    const headers = await fixture.authHeadersFor(identity);
-    const organizationSlug = identity.organization.slug ?? "missing-slug";
-    const automation = await createWebChatAutomation({ organizationSlug, headers });
-
-    const formData = new FormData();
-    formData.set("text", "What does this screenshot show?");
-    formData.append(
-      "files",
-      new File([Uint8Array.from([137, 80, 78, 71])], "screen.png", { type: "image/png" }),
-    );
-
-    const response = await app.request(
-      `/api/public/web-chat/${organizationSlug}/${automation.id}/messages`,
-      {
-        method: "POST",
-        body: formData,
-      },
-    );
-    expect(response.status).toBe(201);
-    const body = (await response.json()) as {
-      conversation: { id: string };
-      message: {
-        text: string;
-        attachments: Array<{ filename: string; contentType: string; url: string }>;
-      };
-    };
-    expect(body.message.text).toBe("What does this screenshot show?");
-    expect(body.message.attachments).toEqual([
-      expect.objectContaining({
-        filename: "screen.png",
-        contentType: "image/png",
-      }),
-    ]);
-
-    const visitorCookie = response.headers.get("set-cookie") ?? "";
-    const fileResponse = await app.request(body.message.attachments[0].url, {
-      headers: { cookie: visitorCookie },
-    });
-    expect(fileResponse.status).toBe(200);
-    expect(fileResponse.headers.get("content-type")).toBe("image/png");
-
-    const conversationResponse = await app.request(
-      `/api/public/web-chat/${organizationSlug}/${automation.id}/conversation`,
-      {
-        headers: {
-          cookie: visitorCookie,
-        },
-      },
-    );
-    expect(conversationResponse.status).toBe(200);
-    await expect(conversationResponse.json()).resolves.toMatchObject({
-      conversation: { id: body.conversation.id },
-      messages: [{ id: expect.any(String), text: "What does this screenshot show?" }],
-    });
-  });
-
   it("starts uploads for the visitor and attaches the claimed image", async () => {
     const identity = fixture.createWorkosIdentityWithRole("admin");
     const headers = await fixture.authHeadersFor(identity);
@@ -341,16 +283,30 @@ describe("public web chat routes", () => {
     const response = await app.request(`${base}/messages`, {
       method: "POST",
       headers: { cookie, "Content-Type": "application/json" },
-      body: JSON.stringify({ text: "", uploadIds: ["upload-1"] }),
+      body: JSON.stringify({ text: "What does this show?", uploadIds: ["upload-1"] }),
     });
     expect(response.status).toBe(201);
     expect(claimUploadMock).toHaveBeenCalledWith(
       expect.objectContaining({ uploadId: "upload-1", visitor, purpose: "web_chat_image" }),
     );
-    const body = (await response.json()) as { message: { attachments: Array<{ url: string }> } };
+    const body = (await response.json()) as {
+      conversation: { id: string };
+      message: { attachments: Array<{ filename: string; contentType: string; url: string }> };
+    };
+    expect(body.message.attachments).toEqual([
+      expect.objectContaining({ filename: "screen.png", contentType: "image/png" }),
+    ]);
     const url = body.message.attachments[0]!.url;
-    expect((await app.request(url, { headers: { cookie } })).status).toBe(200);
+    const fileResponse = await app.request(url, { headers: { cookie } });
+    expect(fileResponse.status).toBe(200);
+    expect(fileResponse.headers.get("content-type")).toBe("image/png");
     expect((await app.request(url)).status).toBe(404);
+
+    const conversation = await app.request(`${base}/conversation`, { headers: { cookie } });
+    await expect(conversation.json()).resolves.toMatchObject({
+      conversation: { id: body.conversation.id },
+      messages: [{ id: expect.any(String), text: "What does this show?" }],
+    });
   });
 
   it("refuses a message whose upload cannot be claimed", async () => {
@@ -409,14 +365,12 @@ describe("public web chat routes", () => {
     const organizationSlug = identity.organization.slug ?? "missing-slug";
     const automation = await createWebChatAutomation({ organizationSlug, headers });
 
-    const formData = new FormData();
-    formData.set("text", "hello from a bot");
-
     const response = await app.request(
       `/api/public/web-chat/${organizationSlug}/${automation.id}/messages`,
       {
         method: "POST",
-        body: formData,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: "hello from a bot" }),
       },
     );
     expect(response.status).toBe(403);
@@ -584,13 +538,23 @@ describe("public web chat routes", () => {
     expect(createWebChatAgentUIStreamResponseMock).not.toHaveBeenCalled();
   });
 
-  it("covers every attached image in the streamed upload limit", () => {
-    expect(WEB_CHAT_MAX_IMAGE_REQUEST_BYTES).toBeGreaterThan(
-      WEB_CHAT_MAX_IMAGE_FILES * WEB_CHAT_MAX_IMAGE_BYTES,
+  it("refuses a message sent as a form", async () => {
+    const identity = fixture.createWorkosIdentityWithRole("admin");
+    const headers = await fixture.authHeadersFor(identity);
+    const organizationSlug = identity.organization.slug ?? "missing-slug";
+    const automation = await createWebChatAutomation({ organizationSlug, headers });
+    const formData = new FormData();
+    formData.set("text", "hello");
+
+    const response = await app.request(
+      `/api/public/web-chat/${organizationSlug}/${automation.id}/messages`,
+      { method: "POST", body: formData },
     );
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({ error: "invalid_chat_payload" });
   });
 
-  it("rejects oversized uploads from content-length before parsing", async () => {
+  it("rejects oversized messages from content-length before parsing", async () => {
     const identity = fixture.createWorkosIdentityWithRole("admin");
     const headers = await fixture.authHeadersFor(identity);
     const organizationSlug = identity.organization.slug ?? "missing-slug";
@@ -601,13 +565,13 @@ describe("public web chat routes", () => {
       {
         method: "POST",
         headers: {
-          "content-length": String(WEB_CHAT_MAX_IMAGE_REQUEST_BYTES + 1),
-          "content-type": "multipart/form-data; boundary=----test",
+          "content-length": String(WEB_CHAT_MAX_MESSAGE_REQUEST_BYTES + 1),
+          "content-type": "application/json",
         },
         body: "x",
       },
     );
     expect(response.status).toBe(413);
-    await expect(response.json()).resolves.toMatchObject({ error: "upload_too_large" });
+    await expect(response.json()).resolves.toMatchObject({ error: "payload_too_large" });
   });
 });

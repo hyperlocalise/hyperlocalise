@@ -29,8 +29,7 @@ import {
 import { rejectWebChatBot } from "@/lib/agents/web-chat-bot-protection";
 import {
   WEB_CHAT_MAX_IMAGE_BYTES,
-  WEB_CHAT_MAX_IMAGE_FILES,
-  WEB_CHAT_MAX_IMAGE_REQUEST_BYTES,
+  WEB_CHAT_MAX_MESSAGE_REQUEST_BYTES,
   WEB_CHAT_VISITOR_COOKIE_NAME,
   buildWebChatSourceThreadId,
   findWebChatInteraction,
@@ -41,7 +40,7 @@ import { addInteractionMessage, createInteraction } from "@/lib/conversations/in
 import { db, schema } from "@/lib/database/client";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
 import { getStoredFileStore } from "@/lib/file-storage/stored-file-store";
-import { createStoredFile, discardStoredFile } from "@/lib/file-storage/records";
+import { discardStoredFile } from "@/lib/file-storage/records";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
 
@@ -55,15 +54,6 @@ import {
 } from "./web-chat.schema";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-function asFiles(value: unknown) {
-  const values = Array.isArray(value) ? value : value ? [value] : [];
-  return values.filter((item): item is File => item instanceof File && item.size > 0);
-}
-
-function asString(value: unknown) {
-  return typeof value === "string" ? value : undefined;
-}
 
 function publicWebChatFileUrl(input: {
   organizationSlug: string;
@@ -91,9 +81,9 @@ function readVisitorId(c: Parameters<typeof getCookie>[0]) {
   return randomUUID();
 }
 
-const imageUploadBodyLimit = createRequestBodyLimitMiddleware({
-  maxSize: WEB_CHAT_MAX_IMAGE_REQUEST_BYTES,
-  onError: (c) => payloadTooLargeResponse(c, "upload_too_large"),
+const messageBodyLimit = createRequestBodyLimitMiddleware({
+  maxSize: WEB_CHAT_MAX_MESSAGE_REQUEST_BYTES,
+  onError: (c) => payloadTooLargeResponse(c),
 });
 
 const UPLOAD_CLAIM_REFUSALS = new Set([
@@ -146,30 +136,6 @@ function rejectWebChatImages(
     }
   }
   return null;
-}
-
-/**
- * Reads a message: JSON with the uploadIds of images already in storage. A form with the images
- * in it is what chat pages opened before that change send; remove it after one release.
- */
-async function readWebChatMessage(c: Context) {
-  if (c.req.header("content-type")?.toLowerCase().startsWith("application/json")) {
-    const body = webChatMessageBodySchema.safeParse(await c.req.json().catch(() => null));
-    if (!body.success) {
-      return null;
-    }
-    return {
-      text: (body.data.text ?? "").trim(),
-      files: [] as File[],
-      uploadIds: body.data.uploadIds ?? [],
-    };
-  }
-  const body = await c.req.parseBody({ all: true });
-  return {
-    text: (asString(body.text) ?? "").trim(),
-    files: asFiles(body.files),
-    uploadIds: [] as string[],
-  };
 }
 
 type CreateWebChatRoutesOptions = {
@@ -234,7 +200,7 @@ export function createWebChatRoutes(options: CreateWebChatRoutesOptions = {}) {
         200,
       );
     })
-    .post("/:organizationSlug/:automationId/uploads", async (c) => {
+    .post("/:organizationSlug/:automationId/uploads", messageBodyLimit, async (c) => {
       const chat = await openWebChat(c);
       if (chat instanceof Response) {
         return chat;
@@ -268,29 +234,21 @@ export function createWebChatRoutes(options: CreateWebChatRoutesOptions = {}) {
       );
       return c.json({ uploads }, 201);
     })
-    .post("/:organizationSlug/:automationId/messages", imageUploadBodyLimit, async (c) => {
+    .post("/:organizationSlug/:automationId/messages", messageBodyLimit, async (c) => {
       const chat = await openWebChat(c);
       if (chat instanceof Response) {
         return chat;
       }
       const { agent, params, visitorId } = chat;
 
-      const message = await readWebChatMessage(c);
-      if (!message) {
+      const body = webChatMessageBodySchema.safeParse(await c.req.json().catch(() => null));
+      if (!body.success) {
         return badRequestResponse(c, "invalid_chat_payload");
       }
-      const { text, files, uploadIds } = message;
-      if (!text && files.length === 0 && uploadIds.length === 0) {
+      const text = (body.data.text ?? "").trim();
+      const uploadIds = body.data.uploadIds ?? [];
+      if (!text && uploadIds.length === 0) {
         return badRequestResponse(c, "invalid_chat_payload", "A message or image is required.");
-      }
-      if (files.length > WEB_CHAT_MAX_IMAGE_FILES) {
-        return badRequestResponse(c, "too_many_files", undefined, {
-          maxFiles: WEB_CHAT_MAX_IMAGE_FILES,
-        });
-      }
-      const refused = rejectWebChatImages(c, files);
-      if (refused) {
-        return refused;
       }
 
       const adapter = options.fileStorageAdapter;
@@ -298,9 +256,8 @@ export function createWebChatRoutes(options: CreateWebChatRoutesOptions = {}) {
         automationId: agent.automation.id,
         visitorId,
       });
-      const metadata = { uploadSurface: "web_chat", automationId: agent.automation.id };
-      const results = await Promise.allSettled([
-        ...uploadIds.map((uploadId) =>
+      const results = await Promise.allSettled(
+        uploadIds.map((uploadId) =>
           createGoSvcServerClient().storedFile.claimUpload({
             uploadId,
             organizationId: agent.organization.id,
@@ -308,23 +265,10 @@ export function createWebChatRoutes(options: CreateWebChatRoutesOptions = {}) {
             purpose: "web_chat_image",
             role: "asset",
             sourceKind: "chat_upload",
-            metadata,
+            metadata: { uploadSurface: "web_chat", automationId: agent.automation.id },
           }),
         ),
-        ...files.map(async (file) =>
-          createStoredFile({
-            organizationId: agent.organization.id,
-            createdByUserId: null,
-            role: "asset",
-            sourceKind: "chat_upload",
-            filename: file.name,
-            contentType: file.type,
-            content: Buffer.from(await file.arrayBuffer()),
-            metadata,
-            adapter,
-          }),
-        ),
-      ]);
+      );
       const storedFiles = results
         .filter((result) => result.status === "fulfilled")
         .map((result) => result.value);

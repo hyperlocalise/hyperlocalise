@@ -16,10 +16,6 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   buildWebChatSourceThreadId,
   isWebChatImageContentType,
-  WEB_CHAT_IMAGE_UPLOAD_MULTIPART_OVERHEAD_BYTES,
-  WEB_CHAT_MAX_IMAGE_BYTES,
-  WEB_CHAT_MAX_IMAGE_FILES,
-  WEB_CHAT_MAX_IMAGE_REQUEST_BYTES,
 } from "./workspace-automation-web-chat-constants";
 
 describe("workspace automation web chat constants", () => {
@@ -36,13 +32,6 @@ describe("workspace automation web chat constants", () => {
         visitorId: "visitor-1",
       }),
     ).toBe("web-chat:auto-1:visitor-1");
-  });
-
-  it("sizes the request body limit for every attached image plus multipart overhead", () => {
-    expect(WEB_CHAT_MAX_IMAGE_REQUEST_BYTES).toBe(
-      WEB_CHAT_MAX_IMAGE_FILES * WEB_CHAT_MAX_IMAGE_BYTES +
-        WEB_CHAT_IMAGE_UPLOAD_MULTIPART_OVERHEAD_BYTES,
-    );
   });
 
   it("does not import the drizzle web chat store from the public chat client page", () => {
