@@ -47,8 +47,12 @@ import {
   unsupportedFileResponse,
 } from "./public-files.shared";
 
+/**
+ * A form field's text; an empty field counts as missing. The CLI always sends `commitSha` and
+ * `workflowRunId`, and both are empty outside GitHub Actions.
+ */
 function asString(value: unknown) {
-  return typeof value === "string" ? value : undefined;
+  return typeof value === "string" && value.trim() ? value : undefined;
 }
 
 function asFile(value: unknown) {

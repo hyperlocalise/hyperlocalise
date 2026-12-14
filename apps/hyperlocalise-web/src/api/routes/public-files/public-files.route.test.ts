@@ -213,6 +213,52 @@ describe("publicFileRoutes", () => {
     expect(await downloadResponse.text()).toBe("# Hello");
   });
 
+  it("treats the empty fields a CLI sends outside GitHub Actions as missing", async () => {
+    const { apiKey, project } = await createPublicApiFixture();
+
+    const response = await client.api.v1.files.$post(
+      {
+        form: {
+          projectId: project.id,
+          sourcePath: "content/en/home.md",
+          sourceHash: "sha256:abc123",
+          commitSha: "",
+          workflowRunId: "",
+          file: new File(["# Hello"], "home.md", { type: "text/markdown" }),
+        },
+      },
+      { headers: { "x-api-key": apiKey } },
+    );
+
+    expect(response.status).toBe(201);
+    const body = (await response.json()) as { file: { sourceFileVersionId: string } };
+    const [version] = await db
+      .select({
+        commitSha: schema.repositorySourceFileVersions.commitSha,
+        workflowRunId: schema.repositorySourceFileVersions.workflowRunId,
+      })
+      .from(schema.repositorySourceFileVersions)
+      .where(eq(schema.repositorySourceFileVersions.id, body.file.sourceFileVersionId));
+    expect(version).toEqual({ commitSha: null, workflowRunId: null });
+  });
+
+  it("rejects uploads whose required fields are empty", async () => {
+    const { apiKey, project } = await createPublicApiFixture();
+
+    const response = await client.api.v1.files.$post(
+      {
+        form: {
+          projectId: project.id,
+          sourcePath: "",
+          file: new File(["# Hello"], "home.md", { type: "text/markdown" }),
+        },
+      },
+      { headers: { "x-api-key": apiKey } },
+    );
+
+    expect(response.status).toBe(400);
+  });
+
   it("rejects native uploads onto a protected branch", async () => {
     const { apiKey, project } = await createPublicApiFixture();
     await projectBranchService.ensureDefaultBranch({
