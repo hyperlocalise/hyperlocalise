@@ -253,10 +253,7 @@ import {
   type ProjectFileContentEditorQueueFile,
   type UpdateProjectBody,
 } from "./project.schema";
-import {
-  getVisibleTeamIds,
-  hasOrganizationWideProjectAccess,
-} from "@/api/auth/team-access";
+import { getVisibleTeamIds, hasOrganizationWideProjectAccess } from "@/api/auth/team-access";
 import { normalizeProjectLocalePatch, type ProjectLocalePatchError } from "@/lib/i18n/locales";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
