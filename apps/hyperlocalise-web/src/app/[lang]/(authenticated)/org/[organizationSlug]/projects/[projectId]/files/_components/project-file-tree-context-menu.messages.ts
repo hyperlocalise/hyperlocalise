@@ -31,6 +31,12 @@ export const projectFileTreeContextMenuMessages = defineMessages({
     description:
       "Context menu group that expands to segmentation, placeholder format, and import filter settings",
   },
+  moveFile: {
+    defaultMessage: "Rename or move",
+    id: "4HP2H5FgJE",
+    description:
+      "Context menu action that renames or moves a project file, keeping its translations",
+  },
   deleteFile: {
     defaultMessage: "Delete file",
     id: "80Wtv34wK4",

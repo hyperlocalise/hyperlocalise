@@ -1,0 +1,40 @@
+load("@protobuf//bazel:proto_library.bzl", "proto_library")
+load("@rules_go//go:def.bzl", "go_library")
+load("@rules_go//proto:def.bzl", "go_proto_library")
+
+proto_library(
+    name = "harmoniav1_proto",
+    srcs = [
+        "auth.proto",
+        "connect.proto",
+        "delta.proto",
+        "entities.proto",
+        "envelope.proto",
+        "error.proto",
+        "mutation.proto",
+        "presence.proto",
+        "reset.proto",
+        "snapshot.proto",
+        "subscribe.proto",
+    ],
+    strip_import_prefix = "/proto",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@protobuf//:duration_proto",
+        "@protobuf//:timestamp_proto",
+    ],
+)
+
+go_proto_library(
+    name = "harmoniav1_go_proto",
+    importpath = "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1",
+    proto = ":harmoniav1_proto",
+    visibility = ["//visibility:public"],
+)
+
+go_library(
+    name = "harmonia",
+    embed = [":harmoniav1_go_proto"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1",
+    visibility = ["//visibility:public"],
+)

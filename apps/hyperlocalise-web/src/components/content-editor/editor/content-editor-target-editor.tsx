@@ -711,6 +711,7 @@ export function ContentEditorTargetEditor({
   maxLength,
   disabled = false,
   compact = false,
+  bare = false,
   inline = false,
   autoFocus = false,
   ariaLabel,
@@ -730,6 +731,11 @@ export function ContentEditorTargetEditor({
   placeholderPatterns?: readonly string[];
   disabled?: boolean;
   compact?: boolean;
+  /**
+   * Edits in the grid cell itself: the cell's text size and line height, no box, no count
+   * and no token chips, so the row keeps its height (Compact rows).
+   */
+  bare?: boolean;
   inline?: boolean;
   autoFocus?: boolean;
   ariaLabel?: string;
@@ -868,9 +874,12 @@ export function ContentEditorTargetEditor({
     editorProps: {
       attributes: {
         class: cn(
-          compact
-            ? "min-h-8 px-2.5 py-1.5 text-sm leading-snug text-foreground focus:outline-none"
-            : "min-h-36 px-4 py-4 text-lg leading-relaxed text-foreground focus:outline-none md:text-lg",
+          bare
+            ? // Wraps like the source beside it; the grid row grows with it.
+              "min-h-(--editor-line-height) text-(length:--editor-font-size) leading-(--editor-line-height) text-foreground focus:outline-none"
+            : compact
+              ? "min-h-8 px-2.5 py-1.5 text-sm leading-snug text-foreground focus:outline-none"
+              : "min-h-36 px-4 py-4 text-lg leading-relaxed text-foreground focus:outline-none md:text-lg",
           "whitespace-pre-wrap break-words",
         ),
         role: "textbox",
@@ -962,17 +971,24 @@ export function ContentEditorTargetEditor({
 
   const showCharacterCount = !inline && (maxLength !== undefined || characterCount > 0);
   const characterCountLabel = showCharacterCount ? (
-    <ContentEditorCharacterMeter count={characterCount} maxLength={maxLength} variant="compact" />
+    <ContentEditorCharacterMeter
+      count={characterCount}
+      maxLength={maxLength}
+      variant={bare ? "inline" : "compact"}
+    />
   ) : null;
 
   return (
     <div className={cn(!compact && "space-y-2")}>
       <div
         className={cn(
-          compact
-            ? "overflow-hidden rounded-lg border border-border bg-background transition-colors"
-            : "rounded-2xl border border-border bg-background shadow-sm transition-colors",
-          "focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50",
+          bare
+            ? // An outline, so marking the cell as being edited moves nothing.
+              "rounded-[2px] bg-background outline-1 outline-offset-2 outline-ring/60 focus-within:outline-ring aria-invalid:outline-destructive"
+            : compact
+              ? "overflow-hidden rounded-lg border border-border bg-background transition-colors"
+              : "rounded-2xl border border-border bg-background shadow-sm transition-colors",
+          !bare && "focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50",
           "[&_.cat-mf-token]:rounded-md [&_.cat-mf-token]:px-1 [&_.cat-mf-token]:py-0.5 [&_.cat-mf-token]:font-mono [&_.cat-mf-token]:text-[0.9em]",
           // Collapse raw HL*PH sentinel glyphs; ::before paints the short MD#n / HT#n / LQ#n chip.
           "[&_.cat-mf-token.cat-mf-markup-chip]:text-[0px] [&_.cat-mf-token.cat-mf-markup-chip]:leading-none",
@@ -993,7 +1009,11 @@ export function ContentEditorTargetEditor({
           <div
             className={cn(
               "text-muted-foreground",
-              compact ? "min-h-8 px-2.5 py-1.5 text-sm" : "min-h-36 px-4 py-4 text-lg",
+              bare
+                ? "min-h-(--editor-line-height)"
+                : compact
+                  ? "min-h-8 px-2.5 py-1.5 text-sm"
+                  : "min-h-36 px-4 py-4 text-lg",
             )}
           />
         )}

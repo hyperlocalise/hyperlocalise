@@ -18,8 +18,8 @@ type claimedProcess struct {
 	TranslationKeyIDs []string
 	OverrideDays      *int
 	// RelocateBindings is set after the screenshot's image was replaced: the strings
-	// already bound to it are always candidates, their boxes move to where the text now
-	// sits (manual ones too), and the ones not found again are flagged.
+	// already bound to it are the only candidates, their boxes move to where the text
+	// now sits (manual ones too), and the ones not found again are flagged.
 	RelocateBindings bool
 	Attempts         int
 	ScreenshotStatus string
@@ -74,35 +74,44 @@ func (r pgMatchRepository) ClaimProcess(ctx context.Context, processID string) (
 // Keys with a manual binding on this screenshot are skipped, and keys already
 // bound to another screenshot are skipped unless that context is older than
 // the override window (Smartling's overrideContextOlderThanDays semantics).
-// A relocation run also takes every string already bound to this screenshot, first,
-// so the limit never drops one of them.
+// A relocation run takes only the strings already bound to this screenshot: it
+// re-places markers and never binds a new string, so its size does not grow with
+// the project.
 func (r pgMatchRepository) LoadCandidates(ctx context.Context, process claimedProcess, limit int) ([]matchCandidate, error) {
-	rows, err := r.pool.Query(ctx, `
+	var rows pgx.Rows
+	var err error
+	if process.RelocateBindings {
+		rows, err = r.pool.Query(ctx, `
+        select k.id::text, k.source_text
+        from project_visual_context_bindings b
+        join project_translation_keys k on k.id=b.translation_key_id
+        where b.screenshot_id=$3 and k.organization_id=$1 and k.project_id=$2
+        limit $4`,
+			process.OrganizationID, process.ProjectID, process.ScreenshotID, limit,
+		)
+	} else {
+		rows, err = r.pool.Query(ctx, `
         select k.id::text, k.source_text
         from project_translation_keys k
-        left join project_visual_context_bindings kept
-          on $8::boolean and kept.screenshot_id=$5 and kept.translation_key_id=k.id
         where k.organization_id=$1 and k.project_id=$2
-          and (kept.id is not null or (
-            k.is_hidden=false
-            and trim(k.source_text) <> ':::' and trim(k.source_text) not like ':::callout%'
-            and ($3::uuid is null or k.repository_source_file_id=$3::uuid)
-            and ($4::uuid[] is null or k.id = any($4::uuid[]))
-            and not exists (
-              select 1 from project_visual_context_bindings b
-              where b.screenshot_id=$5 and b.translation_key_id=k.id and b.source='manual'
-            )
-            and not exists (
-              select 1 from project_visual_context_bindings b
-              where b.translation_key_id=k.id and b.screenshot_id<>$5
-                and ($6::int is null or b.updated_at > now() - make_interval(days => $6::int))
-            )
-          ))
-        order by (kept.id is not null) desc
+          and k.is_hidden=false
+          and trim(k.source_text) <> ':::' and trim(k.source_text) not like ':::callout%'
+          and ($3::uuid is null or k.repository_source_file_id=$3::uuid)
+          and ($4::uuid[] is null or k.id = any($4::uuid[]))
+          and not exists (
+            select 1 from project_visual_context_bindings b
+            where b.screenshot_id=$5 and b.translation_key_id=k.id and b.source='manual'
+          )
+          and not exists (
+            select 1 from project_visual_context_bindings b
+            where b.translation_key_id=k.id and b.screenshot_id<>$5
+              and ($6::int is null or b.updated_at > now() - make_interval(days => $6::int))
+          )
         limit $7`,
-		process.OrganizationID, process.ProjectID, process.SourceFileID, process.TranslationKeyIDs,
-		process.ScreenshotID, process.OverrideDays, limit, process.RelocateBindings,
-	)
+			process.OrganizationID, process.ProjectID, process.SourceFileID, process.TranslationKeyIDs,
+			process.ScreenshotID, process.OverrideDays, limit,
+		)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("load match candidates: %w", err)
 	}

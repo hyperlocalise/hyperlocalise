@@ -100,7 +100,12 @@ export interface ContentEditorWorkspaceReview {
     input: ContentEditorSegmentCommentInput,
   ) => void | Promise<void>;
   onAddToIssueSheet?: (segmentId: string) => void | Promise<void>;
-  onResolveComment?: (segmentId: string, commentId: string) => void | Promise<void>;
+  onResolveComment?: (
+    segmentId: string,
+    commentId: string,
+    /** The language of the comment's thread, when not the file's (a Multilingual cell). */
+    options?: { targetLocale?: string },
+  ) => void | Promise<void>;
   onAskQuestion: (segmentId: string, options?: { forceRefresh?: boolean }) => void | Promise<void>;
   onReviewWithAi: (segmentId: string) => void | Promise<void>;
   onExplainGuideline?: (segmentId: string, check: ContentEditorFormatCheck) => void | Promise<void>;

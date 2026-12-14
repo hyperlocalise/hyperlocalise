@@ -41,9 +41,12 @@ import {
   matchSourcePathForTranslationFile,
   type BilingualFileFormat,
 } from "@/lib/projects/files/bilingual-file-inspection";
+import { TranslationImportProtectionOptions } from "@/components/translation-import/translation-import-protection-options";
 import { TranslationImportStatusToggle } from "@/components/translation-import/translation-import-status-toggle";
 import {
+  defaultTranslationImportProtections,
   defaultTranslationImportStatus,
+  type TranslationImportProtections,
   type TranslationImportStatus,
 } from "@/lib/projects/files/translation-file-import-state-schema";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -111,6 +114,8 @@ type ImportTranslationsDialogProps = {
   branch?: string | null;
   /** Imports already started elsewhere (an upload); the dialog opens on their results. */
   initialImports?: readonly StartedTranslationImport[];
+  /** Whether the person may approve on import. Otherwise rows always wait for review. */
+  canApprove?: boolean;
 };
 
 function basename(path: string) {
@@ -141,6 +146,7 @@ export function ImportTranslationsDialog({
   sourceLocale = null,
   branch,
   initialImports,
+  canApprove = true,
 }: ImportTranslationsDialogProps) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -148,6 +154,9 @@ export function ImportTranslationsDialog({
   const inputRef = useRef<HTMLInputElement>(null);
   const [rows, setRows] = useState<ImportFileRow[]>([]);
   const [status, setStatus] = useState<TranslationImportStatus>(defaultTranslationImportStatus);
+  const [protections, setProtections] = useState<TranslationImportProtections>(
+    defaultTranslationImportProtections,
+  );
   const [imports, setImports] = useState<readonly StartedTranslationImport[]>([]);
   const [isStarting, setIsStarting] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
@@ -158,6 +167,7 @@ export function ImportTranslationsDialog({
     if (!open) return;
     setRows([]);
     setStatus(defaultTranslationImportStatus);
+    setProtections(defaultTranslationImportProtections);
     setImports(initialImports ?? []);
     setIsStarting(false);
     setIsDragOver(false);
@@ -311,7 +321,8 @@ export function ImportTranslationsDialog({
           file: row.file,
           sourcePath,
           locale,
-          status,
+          status: canApprove ? status : defaultTranslationImportStatus,
+          protections,
           branch,
           fallbackMessage: intl.formatMessage(messages.importFailed),
         });
@@ -464,6 +475,12 @@ export function ImportTranslationsDialog({
                 <TranslationImportStatusToggle
                   value={status}
                   onChange={setStatus}
+                  disabled={isStarting}
+                  canApprove={canApprove}
+                />
+                <TranslationImportProtectionOptions
+                  value={protections}
+                  onChange={setProtections}
                   disabled={isStarting}
                 />
 

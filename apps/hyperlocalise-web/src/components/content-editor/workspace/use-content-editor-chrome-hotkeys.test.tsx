@@ -31,8 +31,6 @@ const Hotkeys = observer(function Hotkeys({ workspace }: { workspace: Workspace 
 
 function setup({ docked }: { docked: boolean }) {
   const workspace = createCatWorkspace(createContentEditorWorkspaceState());
-  workspace.ui.setViewMode("side-by-side");
-  workspace.ui.setDockingWorkspaceEnabled(docked);
   workspace.layout.openFamily("strings");
   workspace.layout.setHostMounted(docked);
   render(<Hotkeys workspace={workspace} />);
@@ -68,6 +66,19 @@ describe("useContentEditorChromeHotkeys with the dockable workspace", () => {
 
     press({ key: "j", code: "KeyJ", ctrlKey: true });
     expect(workspace.layout.pendingModel).toBeNull();
+  });
+
+  it("tucks and reopens the right sidebar with the Details shortcut", () => {
+    const workspace = setup({ docked: true });
+
+    press({ key: "b", code: "KeyB", ctrlKey: true, altKey: true });
+    expect(workspace.layout.pendingModel).not.toBeNull();
+    workspace.layout.handleModelChanged(workspace.layout.pendingModel!, {
+      reason: "set-model",
+      isUserInteraction: false,
+    });
+    expect(workspace.layout.isSlotCollapsed("right")).toBe(true);
+    expect(workspace.layout.isVisible("tm")).toBe(false);
   });
 
   it("leaves layout shortcuts off without docking", () => {

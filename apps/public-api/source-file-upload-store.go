@@ -41,9 +41,12 @@ type sourceUpload struct {
 	CommitSHA     string
 	WorkflowRunID string
 	KeepApproved  bool
-	Filename      string
-	ContentType   string
-	Content       []byte
+	// DeleteMissingKeys deletes the file's keys this upload no longer has, with their
+	// translations; otherwise the import hides them until a later upload has them again.
+	DeleteMissingKeys bool
+	Filename          string
+	ContentType       string
+	Content           []byte
 }
 
 // uploadedSourceFile is the web app's NativeSourceFileUploadResult file.
@@ -174,13 +177,14 @@ func (s *postgresStore) uploadSourceFile(ctx context.Context, actor principal, i
 		if err := tx.QueryRow(ctx, `INSERT INTO repository_source_file_versions (
 				repository_source_file_id, organization_id, project_id, source_path, stored_file_id, source_hash,
 				commit_sha, workflow_run_id, uploaded_by_user_id, uploaded_by_api_key_id, upload_surface,
-				keep_approved_translations
+				keep_approved_translations, delete_missing_keys
 			) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
 				(SELECT k.id FROM organization_api_keys k WHERE k.id::text = $10 AND k.organization_id = $2),
-				'public_api', $11)
+				'public_api', $11, $12)
 			RETURNING id::text`,
 			sourceFileID, actor.OrganizationID, scope.ID, sourcePath, fileID, sourceHash,
 			nullableText(input.CommitSHA), nullableText(input.WorkflowRunID), actor.UserID, actor.TokenID, input.KeepApproved,
+			input.DeleteMissingKeys,
 		).Scan(&versionID); err != nil {
 			return fmt.Errorf("insert source file version: %w", err)
 		}

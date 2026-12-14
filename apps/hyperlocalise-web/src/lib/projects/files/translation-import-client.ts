@@ -16,6 +16,7 @@ import { uploadProjectFile } from "./project-upload-client";
 
 import type {
   TranslationFileImportRecord,
+  TranslationImportProtections,
   TranslationImportStatus,
 } from "./translation-file-import-state-schema";
 
@@ -29,6 +30,7 @@ export async function startTranslationImport(
     sourcePath: string;
     locale: string;
     status: TranslationImportStatus;
+    protections?: TranslationImportProtections;
     branch?: string | null;
     fallbackMessage: string;
   },
@@ -45,6 +47,7 @@ export async function startTranslationImport(
     sourcePath: input.sourcePath,
     locale: input.locale,
     status: input.status,
+    ...input.protections,
     branch: input.branch?.trim() || null,
     uploadSurface: "files_page_translation_import",
   });

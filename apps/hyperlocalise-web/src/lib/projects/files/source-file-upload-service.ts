@@ -82,6 +82,8 @@ export type SourceFileUploadInput = {
   uploadSurface: string;
   /** Keep approved translations approved for this upload's source text changes. */
   keepApprovedTranslations?: boolean;
+  /** Delete the file's keys this upload no longer has, instead of hiding them. */
+  deleteMissingKeys?: boolean;
   /** Set when the file was built from another project's translations. */
   translationSource?: {
     projectId: string;
@@ -213,6 +215,7 @@ async function uploadNativeSourceFile(
         uploadedByUserId: input.uploadedByUserId ?? undefined,
         uploadSurface: input.uploadSurface,
         keepApprovedTranslations: input.keepApprovedTranslations,
+        deleteMissingKeys: input.deleteMissingKeys,
         db: tx,
       });
       if (input.importSettings) {

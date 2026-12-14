@@ -30,6 +30,8 @@ const meta = {
   parameters: {
     layout: "fullscreen",
   },
+  // The first-run card is a modal; these stories are about the workspace behind it.
+  beforeEach: () => markContentEditorFirstRunSeen(),
   decorators: [
     (Story) => (
       <div className="h-svh bg-background text-foreground">
@@ -42,9 +44,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** The one-string editor on the Focus layout, which leaves this browser's saved layouts alone. */
 export const Default: Story = {
   args: {
-    initialViewMode: "comfortable",
+    layoutPreset: "focus",
     initialState: createContentEditorWorkspaceState({
       segmentIntelligence: {
         "seg-02": {
@@ -80,51 +83,38 @@ export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 
-    await expect(canvas.getByText("Queue")).toBeInTheDocument();
-    await expect(canvas.getByText("Translation Intelligence")).toBeInTheDocument();
-    await expect(canvas.getByRole("separator", { name: "Resize queue panel" })).toBeInTheDocument();
+    // Focus: one string in the editor, with the tools open on the right.
+    await expect(await canvas.findByRole("region", { name: "Editor panels" })).toBeInTheDocument();
     await expect(
-      canvas.getByRole("separator", { name: "Resize translation intelligence panel" }),
+      await canvas.findByRole("textbox", { name: "Target translation" }),
     ).toBeInTheDocument();
-    await expect(canvas.getByText("Translation memory")).toBeInTheDocument();
+    await expect(canvas.getByRole("tab", { name: /Translation memory|TM/ })).toBeInTheDocument();
     await expect(
-      canvas.getByText("Dashboard card showing how many reviews still need approval."),
-    ).toBeInTheDocument();
-    await expect(
-      canvas.getByText(
-        "“Review” refers to a human approval step for translated content, not a product rating.",
-      ),
-    ).toBeInTheDocument();
-    await expect(
-      canvas.getByText(
-        "Cached repository context: this card is rendered in the dashboard overview after a project sync.",
-      ),
-    ).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: /Refresh context/ })).toBeInTheDocument();
+      canvas.getAllByText("Dashboard card showing how many reviews still need approval.").length,
+    ).toBeGreaterThan(0);
     await expect(canvas.getByRole("button", { name: "Approve" })).toBeInTheDocument();
-    await expect(canvasElement.querySelectorAll('[data-slot="kbd"]')).toHaveLength(10);
   },
 };
 
-/** The release-content-editor-docking-workspace flag on: the editor renders through the host. */
+/** The default layout for strings: the grid, with the tools docked beside it. */
 export const Docked: Story = {
   args: {
     ...Default.args,
-    initialViewMode: "side-by-side",
-    dockingWorkspaceEnabled: true,
+    layoutPreset: "sidebars",
   },
-  // The first-run card is a modal; this story is about the workspace behind it.
-  beforeEach: () => markContentEditorFirstRunSeen(),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 
     await expect(canvas.getByRole("region", { name: "Editor panels" })).toBeInTheDocument();
     await expect(canvas.getByRole("tab", { name: /Translation memory|TM/ })).toBeInTheDocument();
-    // Reviewers and PMs keep QA checks and comments with the flag on.
-    await expect(canvas.getByRole("tab", { name: "QA checks" })).toBeInTheDocument();
+    // Reviewers and PMs keep QA checks and comments.
+    await expect(canvas.getByRole("tab", { name: /^QA checks\b/ })).toBeInTheDocument();
     await expect(canvas.getByRole("tab", { name: "Comments" })).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Collapse panel" })).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Layout options" })).toBeInTheDocument();
+    await expect(canvas.getAllByRole("button", { name: "Collapse panel" }).length).toBeGreaterThan(
+      0,
+    );
+    // The open panel's ⋯ menu (Move to, Collapse, Hide).
+    await expect(canvas.getAllByRole("button", { name: / options$/ }).length).toBeGreaterThan(0);
   },
 };
 
@@ -135,16 +125,18 @@ export const EmptyQueue: Story = {
 };
 
 export const MobileReview: Story = {
-  parameters: {
-    viewport: {
-      defaultViewport: "mobile1",
-    },
-  },
+  // The phone layout follows the viewport, which play functions can't resize.
+  globals: { viewport: { value: "mobile1", isRotated: false } },
   args: {
     initialState: createContentEditorWorkspaceState(),
     services: {
       validateFormat: mockValidateFormat,
       lookupSegmentContext: async () => "Found this string in the dashboard review card.",
+      // The AI suggestion, and its Use button, show only where the editor can generate one.
+      generateAiRecommendation: async () => ({
+        aiSuggestion: "Thẻ trên bảng điều khiển hiển thị số lượng đánh giá cần phê duyệt.",
+        aiReasoning: "Matches the source meaning and dashboard tone.",
+      }),
     },
     review: { onApprove: fn() },
     editing: { onUseAiSuggestion: fn(), onSetMaxLength: fn() },
@@ -160,7 +152,7 @@ export const MobileReview: Story = {
     await expect(canvas.getByRole("tab", { name: "AI" })).toBeInTheDocument();
 
     await userEvent.click(canvas.getByRole("tab", { name: "AI" }));
-    await userEvent.click(await canvas.findByRole("button", { name: /Find context/ }));
+    // The AI tab looks up the string's context on its own.
     await expect(
       await canvas.findByText("Found this string in the dashboard review card."),
     ).toBeInTheDocument();
@@ -199,7 +191,7 @@ export const MobileEmptyQueue: Story = {
 
 export const InteractiveReview: Story = {
   args: {
-    initialViewMode: "comfortable",
+    layoutPreset: "focus",
     initialState: createContentEditorWorkspaceState(),
     services: { validateFormat: mockValidateFormat },
     review: { onApprove: fn() },
@@ -219,9 +211,8 @@ export const InteractiveReview: Story = {
 
     await userEvent.click(approveButton);
     await expect(onApprove).toHaveBeenCalled();
-    await expect(canvas.getByText("50 total · 32 reviewed")).toBeInTheDocument();
     await waitFor(() =>
-      expect(canvas.getByText("Your review is ready for approval")).toBeInTheDocument(),
+      expect(canvas.getAllByText("Your review is ready for approval").length).toBeGreaterThan(0),
     );
     await waitFor(() =>
       expect(
@@ -233,7 +224,7 @@ export const InteractiveReview: Story = {
 
 export const PluralIcuSegment: Story = {
   args: {
-    initialViewMode: "comfortable",
+    layoutPreset: "focus",
     initialState: createContentEditorWorkspaceState({
       selectedSegmentId: "seg-06",
       formatChecks: [
@@ -254,7 +245,7 @@ export const PluralIcuSegment: Story = {
 
     await expect(canvas.getByText("ICU structure")).toBeInTheDocument();
     await expect(canvas.getAllByText("count").at(0)).toBeInTheDocument();
-    await expect(canvas.getByText("plural")).toBeInTheDocument();
+    await expect(canvas.getByText(/^·\s*plural$/)).toBeInTheDocument();
     await expect(canvas.getAllByText("one").at(0)).toBeInTheDocument();
     await expect(canvas.getAllByText("other").at(0)).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "{count, plural}" })).toBeInTheDocument();
@@ -272,7 +263,7 @@ const placeholderSegments = contentEditorSegmentsFixture.map((segment) =>
 
 export const MissingPlaceholderSegment: Story = {
   args: {
-    initialViewMode: "comfortable",
+    layoutPreset: "focus",
     initialState: createContentEditorWorkspaceState({
       segments: placeholderSegments,
       selectedSegmentId: "seg-13",

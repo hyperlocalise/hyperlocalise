@@ -233,6 +233,19 @@ describe("multilingual table", () => {
     );
   });
 
+  it("tells the page which string and language a cell opened", async () => {
+    const onSelectCell = vi.fn();
+    renderTable({ onSelectCell });
+    fireEvent.click(await screen.findByRole("button", { name: "Edit message.1 in French" }));
+    await waitFor(() =>
+      expect(onSelectCell).toHaveBeenCalledWith(
+        segments[1],
+        "fr",
+        expect.objectContaining({ text: "fr:key-1" }),
+      ),
+    );
+  });
+
   it("loads new language columns on horizontal scroll without mounting the whole file", async () => {
     renderTable();
     const scroller = screen.getByRole("region", { name: "Multilingual translations" });

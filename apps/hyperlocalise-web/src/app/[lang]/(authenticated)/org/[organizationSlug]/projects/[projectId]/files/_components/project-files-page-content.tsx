@@ -48,9 +48,12 @@ import {
   matchProjectLocale,
   type BilingualFileSummary,
 } from "@/lib/projects/files/bilingual-file-inspection";
+import { TranslationImportProtectionOptions } from "@/components/translation-import/translation-import-protection-options";
 import { TranslationImportStatusToggle } from "@/components/translation-import/translation-import-status-toggle";
 import {
+  defaultTranslationImportProtections,
   defaultTranslationImportStatus,
+  type TranslationImportProtections,
   type TranslationImportStatus,
 } from "@/lib/projects/files/translation-file-import-state-schema";
 import { startTranslationImport } from "@/lib/projects/files/translation-import-client";
@@ -65,6 +68,7 @@ import {
 } from "../../_components/project-page-shell";
 import { ProjectFileActionDialogs } from "./project-file-action-dialogs";
 import { ProjectFileDeleteDialog } from "./project-file-delete-dialog";
+import { ProjectFileMoveDialog } from "./project-file-move-dialog";
 import { ImportTranslationsDialog } from "./import-translations-dialog";
 import { importTranslationsDialogMessages } from "./import-translations-dialog.messages";
 import type { StartedTranslationImport } from "./translation-import-results";
@@ -295,18 +299,25 @@ function defaultRenderFilesError(props: Parameters<ProjectFilesErrorRenderer>[0]
 export function ProjectFilesPageContent({
   organizationSlug,
   projectId,
+  canApproveImports = true,
 }: {
   organizationSlug: string;
   projectId: string;
+  /** Whether the person's role may approve translations on import. */
+  canApproveImports?: boolean;
 }) {
   return (
     <ProjectFilesPageStoreProvider organizationSlug={organizationSlug} projectId={projectId}>
-      <ProjectFilesPageContentInner />
+      <ProjectFilesPageContentInner canApproveImports={canApproveImports} />
     </ProjectFilesPageStoreProvider>
   );
 }
 
-const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentInner() {
+const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentInner({
+  canApproveImports,
+}: {
+  canApproveImports: boolean;
+}) {
   const intl = useIntl();
   const router = useRouter();
   const pathname = usePathname();
@@ -358,6 +369,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
 
   const { client: goSvcClient } = useGoSvcClient();
   const [keepApprovedTranslations, setKeepApprovedTranslations] = useState(false);
+  const [deleteMissingKeys, setDeleteMissingKeys] = useState(false);
   // Shares its cache with the project settings page, which owns this setting.
   const contentEditorBehaviorQuery = useQuery({
     queryKey: ["project-content-editor-behavior", organizationSlug, projectId],
@@ -371,6 +383,9 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
   if (selectedFiles.length === 0 && keepApprovedTranslations) {
     setKeepApprovedTranslations(false);
   }
+  if (selectedFiles.length === 0 && deleteMissingKeys) {
+    setDeleteMissingKeys(false);
+  }
   const offerKeepApprovedTranslations =
     contentEditorBehaviorQuery.data?.approvedTranslationsOnSourceChange === "needs_review";
 
@@ -382,6 +397,8 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
   const [bilingualImportStatus, setBilingualImportStatus] = useState<TranslationImportStatus>(
     defaultTranslationImportStatus,
   );
+  const [bilingualImportProtections, setBilingualImportProtections] =
+    useState<TranslationImportProtections>(defaultTranslationImportProtections);
   const [importDialog, setImportDialog] = useState<{
     initialImports?: readonly StartedTranslationImport[];
   } | null>(null);
@@ -413,12 +430,20 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
     mutationFn: async ({
       files,
       keepApproved,
+      deleteMissingKeys,
       translationImports,
     }: {
       files: File[];
       keepApproved: boolean;
+      /** Delete the keys each file no longer has, instead of hiding them. */
+      deleteMissingKeys: boolean;
       /** Bilingual files whose translations import once their source is read. */
-      translationImports: Array<{ file: File; locale: string; status: TranslationImportStatus }>;
+      translationImports: Array<{
+        file: File;
+        locale: string;
+        status: TranslationImportStatus;
+        protections: TranslationImportProtections;
+      }>;
     }) => {
       // Files dropped together share one id, so a workflow set to run once per upload starts one
       // run for the drop. A file on its own is its own batch and needs none.
@@ -440,6 +465,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
             sourcePath: sourcePathForFile(file),
             branch: !isProviderProject && selectedBranch ? selectedBranch : null,
             keepApproved,
+            deleteMissingKeys,
             workflowRunId: uploadBatchId,
             uploadSurface: "files_page",
           });
@@ -450,7 +476,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
 
       // The import waits for the source to be read, so it can start right away.
       const started: StartedTranslationImport[] = [];
-      for (const { file, locale, status } of translationImports) {
+      for (const { file, locale, status, protections } of translationImports) {
         const sourcePath = sourcePathForFile(file);
         const key = `${fileKey(file)}:${locale}`;
         try {
@@ -461,6 +487,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
             sourcePath,
             locale,
             status,
+            protections,
             branch: isProviderProject ? null : selectedBranch,
             fallbackMessage: intl.formatMessage(importTranslationsDialogMessages.importFailed),
           });
@@ -482,8 +509,10 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
     },
     onSuccess: async ({ started }, { files }) => {
       setKeepApprovedTranslations(false);
+      setDeleteMissingKeys(false);
       setBilingualExcluded(new Set());
       setBilingualImportStatus(defaultTranslationImportStatus);
+      setBilingualImportProtections(defaultTranslationImportProtections);
       if (started.length > 0) {
         setImportDialog({ initialImports: started });
       }
@@ -649,6 +678,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
     null,
   );
   const [fileToDelete, setFileToDelete] = useState<ProjectFileRecord | null>(null);
+  const [fileToMove, setFileToMove] = useState<ProjectFileRecord | null>(null);
 
   const closeFileDialog = useCallback(() => {
     pageStore.closeAll();
@@ -678,6 +708,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
       onMessageFormatSettings: (file) => openFileDialog(file, "messageFormat"),
       onImportSettings: (file) => openFileDialog(file, "importSettings"),
       onUseTranslationAsSource: setTranslationAsSourceFile,
+      onMoveFile: setFileToMove,
       onDeleteFile: setFileToDelete,
     }),
     [
@@ -723,6 +754,25 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
           sourcePath={translationAsSourceFile.sourcePath}
         />
       ) : null}
+      {fileToMove ? (
+        <ProjectFileMoveDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) {
+              setFileToMove(null);
+            }
+          }}
+          organizationSlug={organizationSlug}
+          projectId={projectId}
+          file={fileToMove}
+          branch={selectedBranch}
+          onMoved={(file, sourcePath) => {
+            if (file.sourcePath === selectedSourcePath) {
+              setSelectedSourcePath(sourcePath);
+            }
+          }}
+        />
+      ) : null}
       {fileToDelete ? (
         <ProjectFileDeleteDialog
           open
@@ -754,6 +804,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
         sourceLocale={projectSourceLocale}
         branch={selectedBranch}
         initialImports={importDialog?.initialImports}
+        canApprove={canApproveImports}
       />
       <ProjectFilesPageContentView
         organizationSlug={organizationSlug}
@@ -777,9 +828,15 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
         offerKeepApprovedTranslations={offerKeepApprovedTranslations}
         keepApprovedTranslations={keepApprovedTranslations}
         onKeepApprovedTranslationsChange={setKeepApprovedTranslations}
+        offerDeleteMissingKeys={!isProviderProject}
+        deleteMissingKeys={deleteMissingKeys}
+        onDeleteMissingKeysChange={setDeleteMissingKeys}
         bilingualUploads={bilingualUploads}
         bilingualImportStatus={bilingualImportStatus}
         onBilingualImportStatusChange={setBilingualImportStatus}
+        bilingualImportProtections={bilingualImportProtections}
+        onBilingualImportProtectionsChange={setBilingualImportProtections}
+        canApproveBilingualImports={canApproveImports}
         onBilingualIncludeChange={(file, include) =>
           setBilingualExcluded((current) => {
             const next = new Set(current);
@@ -793,6 +850,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
           uploadFiles.mutate({
             files: selectedFiles,
             keepApproved: offerKeepApprovedTranslations && keepApprovedTranslations,
+            deleteMissingKeys: !isProviderProject && deleteMissingKeys,
             translationImports: selectedFiles.flatMap((file) => {
               const upload = bilingualUploads.get(fileKey(file));
               if (!upload?.include) return [];
@@ -800,7 +858,8 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
               return upload.locales.map(({ locale }) => ({
                 file,
                 locale,
-                status: bilingualImportStatus,
+                status: canApproveImports ? bilingualImportStatus : defaultTranslationImportStatus,
+                protections: bilingualImportProtections,
               }));
             }),
           })
@@ -855,9 +914,15 @@ export function ProjectFilesPageContentView({
   offerKeepApprovedTranslations = false,
   keepApprovedTranslations = false,
   onKeepApprovedTranslationsChange,
+  offerDeleteMissingKeys = false,
+  deleteMissingKeys = false,
+  onDeleteMissingKeysChange,
   bilingualUploads,
   bilingualImportStatus = defaultTranslationImportStatus,
   onBilingualImportStatusChange,
+  bilingualImportProtections = defaultTranslationImportProtections,
+  onBilingualImportProtectionsChange,
+  canApproveBilingualImports = true,
   onBilingualIncludeChange,
   onImportTranslations,
   onUploadSelectedFiles,
@@ -888,10 +953,17 @@ export function ProjectFilesPageContentView({
   offerKeepApprovedTranslations?: boolean;
   keepApprovedTranslations?: boolean;
   onKeepApprovedTranslationsChange?: (keep: boolean) => void;
+  /** Native projects: offer deleting the keys an upload no longer has. */
+  offerDeleteMissingKeys?: boolean;
+  deleteMissingKeys?: boolean;
+  onDeleteMissingKeysChange?: (remove: boolean) => void;
   /** Bilingual XLIFF files among the selection, keyed by `fileKey`. */
   bilingualUploads?: ReadonlyMap<string, BilingualUploadOption>;
   bilingualImportStatus?: TranslationImportStatus;
   onBilingualImportStatusChange?: (status: TranslationImportStatus) => void;
+  bilingualImportProtections?: TranslationImportProtections;
+  onBilingualImportProtectionsChange?: (protections: TranslationImportProtections) => void;
+  canApproveBilingualImports?: boolean;
   onBilingualIncludeChange?: (file: File, include: boolean) => void;
   /** Opens the import translations dialog; the toolbar button hides without it. */
   onImportTranslations?: () => void;
@@ -1008,6 +1080,26 @@ export function ProjectFilesPageContentView({
               </div>
             </div>
           ) : null}
+          {offerDeleteMissingKeys ? (
+            <div className="mt-3 flex items-start gap-2">
+              <Checkbox
+                id="delete-missing-keys"
+                aria-describedby="delete-missing-keys-help"
+                className="mt-0.5"
+                checked={deleteMissingKeys}
+                disabled={isUploading}
+                onCheckedChange={(checked) => onDeleteMissingKeysChange?.(checked === true)}
+              />
+              <div className="min-w-0">
+                <label htmlFor="delete-missing-keys" className="text-sm font-medium">
+                  <FormattedMessage {...messages.deleteMissingKeys} />
+                </label>
+                <TypographyP id="delete-missing-keys-help" size="xsmall" tone="subtle">
+                  <FormattedMessage {...messages.deleteMissingKeysHelp} />
+                </TypographyP>
+              </div>
+            </div>
+          ) : null}
           <ul className="mt-3 divide-y divide-border rounded-md border border-border bg-background">
             {selectedFiles.map((file) => {
               const bilingual = bilingualUploads?.get(fileKey(file));
@@ -1076,12 +1168,21 @@ export function ProjectFilesPageContentView({
             })}
           </ul>
           {bilingualUploads && [...bilingualUploads.values()].some((option) => option.include) ? (
-            <TranslationImportStatusToggle
-              className="mt-3"
-              value={bilingualImportStatus}
-              onChange={(status) => onBilingualImportStatusChange?.(status)}
-              disabled={isUploading}
-            />
+            <>
+              <TranslationImportStatusToggle
+                className="mt-3"
+                value={bilingualImportStatus}
+                onChange={(status) => onBilingualImportStatusChange?.(status)}
+                disabled={isUploading}
+                canApprove={canApproveBilingualImports}
+              />
+              <TranslationImportProtectionOptions
+                className="mt-3"
+                value={bilingualImportProtections}
+                onChange={(protections) => onBilingualImportProtectionsChange?.(protections)}
+                disabled={isUploading}
+              />
+            </>
           ) : null}
         </section>
       ) : null}

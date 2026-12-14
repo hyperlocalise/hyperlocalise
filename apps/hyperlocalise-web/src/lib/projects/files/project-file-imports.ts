@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
 import { getStoredFileContent } from "@/lib/file-storage/records";
@@ -25,9 +25,9 @@ import {
   maxCatFilteredExportSegments,
 } from "@/lib/projects/content-editor/content-editor-filtered-export";
 import { isTranslationFileCompatible } from "@/lib/projects/files/bilingual-file-inspection";
-import {
-  defaultTranslationImportStatus,
-  type TranslationImportStatus,
+import type {
+  TranslationImportProtections,
+  TranslationImportStatus,
 } from "@/lib/projects/files/translation-file-import-state-schema";
 import { getRepositorySourceFileByPath } from "@/lib/projects/translations/project-translation-service";
 import {
@@ -53,7 +53,9 @@ type ProjectFileImportInput = {
   sourcePath: string;
   locale: string;
   branch?: string | null;
-  status?: TranslationImportStatus;
+  /** What the import may do for this person: see `effectiveTranslationImportStatus`. */
+  status: TranslationImportStatus;
+  protections: TranslationImportProtections;
   /** The uploaded translation file, which go-svc stored. */
   storedFile: StoredFileRecord;
 };
@@ -121,7 +123,7 @@ export type QueuedTranslationFileImport = {
 export async function queueTranslationFileImport(
   input: ProjectFileImportInput & { queue: TranslationFileImportQueue },
 ): Promise<Result<QueuedTranslationFileImport, ProjectFileImportError>> {
-  const importStatus = input.status ?? defaultTranslationImportStatus;
+  const importStatus = input.status;
   if (!isTranslationFileCompatible(input.storedFile.filename, input.sourcePath)) {
     return failure(
       400,
@@ -151,6 +153,19 @@ export async function queueTranslationFileImport(
     return failure(404, "source_file_not_found", "Source file not found");
   }
 
+  // go-svc recorded the status the person asked for; the import reads back the one it runs with.
+  await db
+    .update(schema.storedFiles)
+    .set({
+      metadata: sql`coalesce(${schema.storedFiles.metadata}, '{}'::jsonb) || ${JSON.stringify({ importStatus })}::jsonb`,
+    })
+    .where(
+      and(
+        eq(schema.storedFiles.id, input.storedFile.id),
+        eq(schema.storedFiles.organizationId, input.organizationId),
+      ),
+    );
+
   await input.queue.enqueue({
     organizationId: input.organizationId,
     projectId: input.projectId,
@@ -161,6 +176,7 @@ export async function queueTranslationFileImport(
     branchName: branch.value,
     importStatus,
     translationFilename: input.storedFile.filename,
+    protections: input.protections,
   });
   return ok({
     id: input.storedFile.id,
@@ -252,7 +268,8 @@ export async function importBilingualFile(
         rows,
         actorUserId: input.userId,
         branchName: input.branch ?? undefined,
-        status: input.status ?? defaultTranslationImportStatus,
+        status: input.status,
+        protections: input.protections,
       }),
     );
   } catch (error) {

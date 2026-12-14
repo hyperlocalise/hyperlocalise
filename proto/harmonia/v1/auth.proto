@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package harmonia.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1;harmoniav1";
+
+// Authenticate replaces the session token on an open connection. Send it
+// before Authenticated.expires_at. A connection whose token expires is closed
+// with ERROR_CODE_UNAUTHENTICATED.
+message Authenticate {
+  string session_token = 1;
+}
+
+// Authenticated confirms the token in Hello or Authenticate.
+message Authenticated {
+  string user_id = 1;
+  // When the token stops being accepted.
+  google.protobuf.Timestamp expires_at = 2;
+}

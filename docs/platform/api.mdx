@@ -101,6 +101,7 @@ Permission: `files:write`
 | `format` | no | |
 | `branch` | no | Native version branch name. Defaults to `main` when omitted. |
 | `keepApproved` | no | `true` keeps approved translations approved for this upload's source text changes, in a project whose **When source text changes** setting is **Needs review**. Native projects only. See [Update source content safely](/platform/guides/update-source-content#skip-the-review-for-a-small-fix). |
+| `deleteMissingKeys` | no | `true` deletes the file's strings this upload no longer has, with their translations, history and comments. By default they are hidden and come back with their translations when a later upload has them. See [Update source content safely](/platform/guides/update-source-content#delete-strings-a-file-dropped). |
 
 `201` response for a native project (resource-keyed):
 
@@ -693,7 +694,7 @@ Send the same `x-api-key`. These routes wrap the native workspace memory the own
 
 Permission: `memories:read`
 
-Returns TMX 1.4 bytes (`application/x-tmx+xml`). Pass `format=csv` for the Hyperlocalise row layout. Optional `sourceLocale` and `targetLocale` filter to one language pair.
+Returns TMX 1.4 bytes (`application/x-tmx+xml`). Pass `format=csv` for the Hyperlocalise row layout. Optional `sourceLocale` and `targetLocale` filter to one language pair. Only approved entries are exported unless `reviewStatus` is `pending`, `rejected`, or `all`; TMX marks entries that are not approved with an `x-review-status` prop.
 
 ```bash
 curl --fail-with-body "https://public-api.hyperlocalise.com/v1/translation-memories/$MEMORY_ID/entries/export?format=tmx" \
@@ -716,7 +717,7 @@ JSON body. Inline TMX (or CSV) is applied immediately.
 }
 ```
 
-`201` includes `imported`, `skipped`, and the import report. Units with a stable `tuid` upsert.
+`201` includes `imported`, `skipped`, and the import report. Units with a stable `tuid` upsert. Optional `reviewStatus` (`pending`, the default, or `approved`) sets the status of imported entries. Optional `conflictMode` (`add`, the default, or `overwrite`) decides whether a unit whose source the memory already has is skipped or replaces that entry.
 
 Large files can use `POST .../entries/import/uploads` to receive a signed upload URL, then `POST .../entries/import` with `attemptId` to apply. `GET .../import-attempts/{attemptId}` and `GET .../import-attempts/{attemptId}/download` read the attempt and its source file (`memories:read`).
 
@@ -864,6 +865,8 @@ These reconstruct current project state. They do not require a job id. That is w
 Permission: `files:read`
 
 Returns the translated file bytes for that source path and target locale.
+
+Every file comes back in its own format. JSON, ARB, YAML, PO, XLIFF and other string files are written into the source file, keeping its nesting and key order; strings without a translation keep their source text. A file that cannot be written that way (for example, its source file was never uploaded) returns `422 translation_file_unavailable`. Documents, images and videos return their saved translation, or `404 file_variant_not_found` when none is saved. `hl sync pull` writes the file as it comes; update the CLI, since older versions expect flat JSON for string files.
 
 To export only the segments that match Content Editor filters (CSV, TMX, XLIFF, XLSX), use **Download** in the [Content Editor](/platform/cat) queue—not this endpoint.
 

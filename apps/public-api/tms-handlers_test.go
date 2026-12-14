@@ -415,6 +415,8 @@ func TestTranslationRoutes(t *testing.T) {
 			errLocaleNotInProject: http.StatusBadRequest,
 			errTranslationTooLong: http.StatusUnprocessableEntity,
 			errProtectedBranch:    http.StatusConflict,
+			errQAMustFixFailed:    http.StatusUnprocessableEntity,
+			errApprovalForbidden:  http.StatusForbidden,
 		} {
 			store := &fakeResourceStore{}
 			store.tmsErr = err

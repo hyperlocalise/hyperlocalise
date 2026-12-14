@@ -26,6 +26,7 @@ import {
   resolvedProjectBranchName,
 } from "@/lib/projects/branches/project-branch-name";
 import { incrementMemoryEntryVersionSql } from "@/lib/memory/memory-entry-lifecycle";
+import { SYNC_CHANGES_RESET_THRESHOLD, tagSyncChanges } from "@/lib/sync/sync-changes";
 import type { SourceFileSyncClash } from "@/lib/projects/files/source-file-sync-report";
 import type { TranslationImportStatus } from "@/lib/projects/files/translation-file-import-state-schema";
 import { ProjectServiceBase } from "@/lib/projects/project-service-base";
@@ -43,7 +44,11 @@ import { enqueueFileJobAgentTranslationActivities } from "@/lib/activity-log/fil
 import { shouldRetrySameAsSourcePrefill } from "@/lib/projects/translations/should-retry-same-as-source-prefill";
 import { shouldPrefillTranslation } from "@/lib/projects/translations/translation-prefill";
 import { inlineTagsMatch } from "@/lib/projects/translations/inline-tag-match";
-import { normalizeTranslationMemorySourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
+import {
+  foldTranslationSourceText,
+  normalizeTranslationMemorySourceText,
+} from "@/lib/translation/normalizeTranslationMemorySourceText";
+import { memoryEntryContextKey } from "@/lib/translation/memory-entry-context";
 import { isMemoryWritableForExecution } from "@/lib/memory/memory-capabilities";
 
 type ProjectKeysScopeInput = {
@@ -432,7 +437,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
         type: entry.type?.trim() || null,
         maxLength:
           entry.maxLength != null && entry.maxLength > 0 ? Math.trunc(entry.maxLength) : null,
-        normalizedSourceText: normalizeTranslationMemorySourceText(entry.text),
+        normalizedSourceText: foldTranslationSourceText(entry.text),
       }))
       .filter(
         (entry) =>
@@ -513,7 +518,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
         normalizedSourceText:
           decision.text === entry.sourceText
             ? entry.normalizedSourceText
-            : normalizeTranslationMemorySourceText(decision.text),
+            : foldTranslationSourceText(decision.text),
       };
     });
     const imported = entries.length - updated;
@@ -1299,6 +1304,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
     const rows = await this.database
       .select({
         key: schema.projectTranslationKeys.key,
+        context: schema.projectTranslationKeys.context,
         sourceText: schema.projectTranslationKeys.sourceText,
         targetLocale: schema.projectTranslations.targetLocale,
         targetText: schema.projectTranslations.text,
@@ -1326,9 +1332,12 @@ export class ProjectTranslationService extends ProjectServiceBase {
       return { promoted: 0, skipped: 0, reason: "no_approved_translations" as const };
     }
 
-    const values = eligible.map((row) => {
+    // One unit per source and context (`context_key`); a statement may write each unit once.
+    const valuesByUnit = new Map<string, typeof schema.memoryEntries.$inferInsert>();
+    for (const row of eligible) {
       const normalized = normalizeTranslationMemorySourceText(row.sourceText);
-      return {
+      const contextKey = memoryEntryContextKey({ segmentKey: row.key, context: row.context });
+      valuesByUnit.set([row.targetLocale, normalized, contextKey].join("\0"), {
         memoryId: input.memoryId,
         sourceLocale: input.sourceLocale,
         targetLocale: row.targetLocale,
@@ -1342,11 +1351,13 @@ export class ProjectTranslationService extends ProjectServiceBase {
           projectId: input.projectId,
           sourcePath: row.sourcePath,
           segmentKey: row.key,
+          ...(row.context ? { context: row.context } : {}),
           sourceTextHash: sourceTextHash(row.sourceText),
           translationId: row.translationId,
         },
-      };
-    });
+      });
+    }
+    const values = [...valuesByUnit.values()];
 
     await this.database
       .insert(schema.memoryEntries)
@@ -1357,8 +1368,10 @@ export class ProjectTranslationService extends ProjectServiceBase {
           schema.memoryEntries.sourceLocale,
           schema.memoryEntries.targetLocale,
           schema.memoryEntries.normalizedSourceText,
+          schema.memoryEntries.contextKey,
         ],
         set: {
+          sourceText: sql`excluded.source_text`,
           targetText: sql`excluded.target_text`,
           provenance: sql`excluded.provenance`,
           reviewStatus: sql`excluded.review_status`,
@@ -1523,10 +1536,12 @@ export class ProjectTranslationService extends ProjectServiceBase {
     targetLocale: string;
     sourceEntries: Record<string, string>;
     targetEntries: Record<string, string>;
-    /** Keys saved as approved: exact memory matches the project confirms. */
+    /** Keys saved as approved: exact or in-context memory matches the project confirms. */
     approvedKeys?: readonly string[];
     /** Approved keys also locked, so they skip post-editing. */
     lockKeys?: readonly string[];
+    /** Keys holding the translation memory's text, saved with the `memory` origin. */
+    memoryKeys?: readonly string[];
   }): Promise<{ matchedKeyCount: number } | null> {
     const sourceFileId = await this.resolveFileJobSourceFileId(input);
     if (!sourceFileId) {
@@ -1569,6 +1584,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       translationKeyIds: keys.map((key) => key.id),
     });
     const approvedKeys = new Set(input.approvedKeys ?? []);
+    const memoryKeys = new Set(input.memoryKeys ?? []);
     const reviewedAt = new Date();
     const translationValues = keys.flatMap((key) => {
       if (key.isHidden || lockedKeyIds.has(key.id)) {
@@ -1590,7 +1606,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
           text: targetText,
           status: approved ? ("approved" as const) : ("needs_review" as const),
           provenance: "translation_job" as const,
-          origin: "machine" as const,
+          origin: memoryKeys.has(key.key) ? ("memory" as const) : ("machine" as const),
           sourceJobId: input.jobId,
           reviewedAt: approved ? reviewedAt : null,
         },
@@ -1742,6 +1758,34 @@ export class ProjectTranslationService extends ProjectServiceBase {
     }
   }
 
+  /** The keys locked in one language, by lowercase id (the editor's lock id for a key). */
+  async lockedTranslationKeyIds(input: {
+    organizationId: string;
+    projectId: string;
+    targetLocale: string;
+    keyIds: string[];
+  }): Promise<Set<string>> {
+    const locked = new Set<string>();
+    for (const keyBatch of chunkItems(input.keyIds, PROJECT_TRANSLATION_WRITE_BATCH_SIZE)) {
+      const rows = await this.database
+        .select({ id: schema.projectContentEditorSegmentLocks.externalStringId })
+        .from(schema.projectContentEditorSegmentLocks)
+        .where(
+          and(
+            eq(schema.projectContentEditorSegmentLocks.organizationId, input.organizationId),
+            eq(schema.projectContentEditorSegmentLocks.projectId, input.projectId),
+            eq(schema.projectContentEditorSegmentLocks.targetLocale, input.targetLocale),
+            inArray(
+              schema.projectContentEditorSegmentLocks.externalStringId,
+              keyBatch.flatMap((id) => [id, id.toLowerCase()]),
+            ),
+          ),
+        );
+      for (const row of rows) locked.add(row.id.toLowerCase());
+    }
+    return locked;
+  }
+
   /**
    * Migrates already-translated entries into a target locale, matching them to
    * existing source keys for the given file. Imported translations are stored with
@@ -1775,6 +1819,12 @@ export class ProjectTranslationService extends ProjectServiceBase {
      * listed in `tagMismatchKeys`.
      */
     requireMatchingInlineTags?: boolean;
+    /**
+     * A file a person uploads (`ImportProtections`): skips hidden and locked strings, entries
+     * equal to the source and approved translations unless the options allow them. Integrations
+     * that mirror a CMS leave it out.
+     */
+    protections?: ImportProtections;
   }): Promise<ImportedTranslationCounts> {
     const entryKeys = Object.keys(input.entries);
     if (entryKeys.length === 0) {
@@ -1838,13 +1888,15 @@ export class ProjectTranslationService extends ProjectServiceBase {
         ...entryKeys.flatMap((key) => (Object.hasOwn(keyAliases, key) ? [keyAliases[key]!] : [])),
       ]),
     ];
-    const sourceKeys: Array<{ id: string; key: string; sourceText: string }> = [];
+    const sourceKeys: Array<{ id: string; key: string; sourceText: string; isHidden: boolean }> =
+      [];
     for (const keyBatch of chunkItems(lookupKeys, PROJECT_TRANSLATION_WRITE_BATCH_SIZE)) {
       const rows = await this.database
         .select({
           id: schema.projectTranslationKeys.id,
           key: schema.projectTranslationKeys.key,
           sourceText: schema.projectTranslationKeys.sourceText,
+          isHidden: schema.projectTranslationKeys.isHidden,
         })
         .from(schema.projectTranslationKeys)
         .where(
@@ -1858,6 +1910,15 @@ export class ProjectTranslationService extends ProjectServiceBase {
     }
 
     const { keys, entries } = resolveImportedEntryKeys(input.entries, keyAliases, sourceKeys);
+    const protections = input.protections;
+    const lockedKeyIds = protections
+      ? await this.lockedTranslationKeyIds({
+          organizationId: input.organizationId,
+          projectId: input.projectId,
+          targetLocale: input.targetLocale,
+          keyIds: keys.map((key) => key.id),
+        })
+      : new Set<string>();
 
     const approved = rowStatus === "approved";
     const reviewedAt = approved ? new Date() : null;
@@ -1865,10 +1926,28 @@ export class ProjectTranslationService extends ProjectServiceBase {
     const actorUserId = input.actorUserId ?? null;
 
     const tagMismatchKeys: string[] = [];
+    let hidden = 0;
+    let locked = 0;
+    let equalToSource = 0;
+    let keptApproved = 0;
     const translationValues = keys.flatMap((key) => {
       const text = entries[key.key];
       if (!text?.trim()) {
         return [];
+      }
+      if (protections) {
+        if (key.isHidden) {
+          hidden += 1;
+          return [];
+        }
+        if (lockedKeyIds.has(key.id.toLowerCase())) {
+          locked += 1;
+          return [];
+        }
+        if (!protections.allowEqualToSource && text.trim() === key.sourceText.trim()) {
+          equalToSource += 1;
+          return [];
+        }
       }
       if (input.requireMatchingInlineTags && !inlineTagsMatch(key.sourceText, text)) {
         tagMismatchKeys.push(key.key);
@@ -1895,17 +1974,19 @@ export class ProjectTranslationService extends ProjectServiceBase {
     const matched = keys.length;
     const written = translationValues.length;
     const tagMismatch = tagMismatchKeys.length;
-    const empty = matched - written - tagMismatch;
+    const protectedSkips = hidden + locked + equalToSource;
+    const empty = matched - written - tagMismatch - protectedSkips;
     const unmatched = entryKeys.length - matched;
     let unchanged = 0;
     const countsWith = (unchangedCount: number): ImportedTranslationCounts => ({
       matched,
-      imported: written - unchangedCount,
-      skipped: empty + unmatched + tagMismatch,
+      imported: written - unchangedCount - keptApproved,
+      skipped: empty + unmatched + tagMismatch + protectedSkips + keptApproved,
       empty,
       unmatched,
       unchanged: unchangedCount,
       ...(input.requireMatchingInlineTags ? { tagMismatchKeys } : {}),
+      ...(protections ? { hidden, locked, equalToSource, keptApproved } : {}),
     });
 
     if (translationValues.length === 0) {
@@ -1913,6 +1994,8 @@ export class ProjectTranslationService extends ProjectServiceBase {
     }
 
     const operationId = `import:${randomUUID()}`;
+    // An import split over several transactions is one bulk write for the sync change log.
+    const bulk = translationValues.length > SYNC_CHANGES_RESET_THRESHOLD;
     const actor: TranslationRevisionActor = {
       actorKind: actorUserId ? "user" : "system",
       actorUserId,
@@ -1929,6 +2012,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
           targetLocales: [input.targetLocale],
         },
         async (tx, before) => {
+          await tagSyncChanges(tx, { operationId, bulk });
           const unchangedInReview = new Set(
             [...before.values()]
               .filter((row) => keepUnchangedInReview && row.status === "needs_review")
@@ -1938,10 +2022,22 @@ export class ProjectTranslationService extends ProjectServiceBase {
           const unchangedText = new Set(
             keepUnchanged ? [...before.values()].map((row) => translationTextKey(row)) : [],
           );
+          // An approved translation stays unless the person chose to overwrite approved ones.
+          const approvedKeyIds = new Set(
+            protections && !protections.overwriteApproved
+              ? [...before.values()]
+                  .filter((row) => row.status === "approved")
+                  .map((row) => row.translationKeyId)
+              : [],
+          );
           const values = translationBatch.filter((row) => {
             const textKey = translationTextKey(row);
             if (unchangedText.has(textKey)) {
               unchanged += 1;
+              return false;
+            }
+            if (approvedKeyIds.has(row.translationKeyId)) {
+              keptApproved += 1;
               return false;
             }
             return !unchangedInReview.has(textKey);
@@ -1991,6 +2087,14 @@ export class ProjectTranslationService extends ProjectServiceBase {
 
 export const projectTranslationService = new ProjectTranslationService();
 
+/** What a file a person uploads may change. Both are off unless the person turns them on. */
+export type ImportProtections = {
+  /** Import entries whose text equals the source text. */
+  allowEqualToSource?: boolean;
+  /** Replace translations that are already approved. */
+  overwriteApproved?: boolean;
+};
+
 /**
  * What an import does: approve every entry, approve only changed entries, or put changed
  * entries in review.
@@ -2015,6 +2119,14 @@ export type ImportedTranslationCounts = {
    * from the source text's. Counted in `skipped`.
    */
   tagMismatchKeys?: string[];
+  /** With `protections`: entries skipped because their string is hidden. Counted in `skipped`. */
+  hidden?: number;
+  /** With `protections`: entries skipped because their string is locked in this language. */
+  locked?: number;
+  /** With `protections`: entries skipped because their text equals the source text. */
+  equalToSource?: number;
+  /** With `protections`: entries that would have replaced an approved translation. */
+  keptApproved?: number;
 };
 
 export const getRepositorySourceFileByPath = (

@@ -143,8 +143,6 @@ function ProjectFileContentEditorPageContentInner({
   canWriteDictionaries = false,
   canReviewQaFindings = false,
   canManageAutomations = false,
-  adaptiveWorkspaceEnabled = false,
-  dockingWorkspaceEnabled = false,
 }: {
   organizationSlug: string;
   projectId: string;
@@ -166,8 +164,6 @@ function ProjectFileContentEditorPageContentInner({
   /** Whether the role may review QA findings and mark MQM errors. */
   canReviewQaFindings?: boolean;
   canManageAutomations?: boolean;
-  adaptiveWorkspaceEnabled?: boolean;
-  dockingWorkspaceEnabled?: boolean;
 }) {
   const intl = useIntl();
   const router = useRouter();
@@ -827,7 +823,11 @@ function ProjectFileContentEditorPageContentInner({
         </>
       }
     >
-      <ContentEditorFileProgressSync organizationSlug={organizationSlug} projectId={projectId} />
+      <ContentEditorFileProgressSync
+        organizationSlug={organizationSlug}
+        projectId={projectId}
+        branch={branch}
+      />
       <ProjectFileContentEditorWorkspace
         organizationSlug={organizationSlug}
         projectId={projectId}
@@ -855,8 +855,6 @@ function ProjectFileContentEditorPageContentInner({
         pageNavigationGuardRef={pageNavigationGuardRef}
         canWriteDictionaries={canWriteDictionaries}
         canReviewQaFindings={canReviewQaFindings}
-        adaptiveWorkspaceEnabled={adaptiveWorkspaceEnabled}
-        dockingWorkspaceEnabled={dockingWorkspaceEnabled}
       />
     </ContentEditorPageRoot>
   );

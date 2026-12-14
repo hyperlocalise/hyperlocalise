@@ -79,8 +79,6 @@ describe("ContentEditorWorkspaceHost", () => {
 
   it("fetches for the views the docking layout shows", () => {
     const workspace = createCatWorkspace(createContentEditorWorkspaceState());
-    workspace.ui.setDockingWorkspaceEnabled(true);
-    workspace.ui.setViewMode("side-by-side");
     workspace.layout.openFamily("strings");
     expect([...workspace.visibleViews].sort()).toEqual(["files", "grid", "tm"]);
 
@@ -93,8 +91,6 @@ describe("ContentEditorWorkspaceHost", () => {
 
   it("keeps fetching for views popped out into another window", () => {
     const workspace = createCatWorkspace(createContentEditorWorkspaceState());
-    workspace.ui.setDockingWorkspaceEnabled(true);
-    workspace.ui.setViewMode("side-by-side");
     workspace.layout.openFamily("strings");
     workspace.layout.handleModelChanged(collapseRight(workspace.layout.model!), {
       reason: "collapse",

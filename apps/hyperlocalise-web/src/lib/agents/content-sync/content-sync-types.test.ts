@@ -13,23 +13,12 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
-  GITLAB_CONTENT_SYNC_UPLOAD_SURFACE,
   buildDefaultContentSyncTriggerMode,
   contentSyncNeedsPathTemplate,
   contentSyncNeedsProviderFolder,
   defaultContentSyncName,
   defaultContentSyncProjectFolder,
-  uploadSurfaceKeepsMissingKeys,
 } from "./content-sync-types";
-
-describe("uploadSurfaceKeepsMissingKeys", () => {
-  it("keeps keys only for a GitLab content sync upload", () => {
-    expect(uploadSurfaceKeepsMissingKeys(GITLAB_CONTENT_SYNC_UPLOAD_SURFACE)).toBe(true);
-    expect(uploadSurfaceKeepsMissingKeys("github")).toBe(false);
-    expect(uploadSurfaceKeepsMissingKeys("")).toBe(false);
-    expect(uploadSurfaceKeepsMissingKeys(null)).toBe(false);
-  });
-});
 
 describe("content sync defaults", () => {
   it("asks GitLab for a language path template and git providers for a folder", () => {

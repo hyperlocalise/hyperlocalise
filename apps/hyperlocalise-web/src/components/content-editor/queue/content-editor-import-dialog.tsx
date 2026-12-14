@@ -26,12 +26,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { TranslationImportProtectionOptions } from "@/components/translation-import/translation-import-protection-options";
 import { TranslationImportStatusToggle } from "@/components/translation-import/translation-import-status-toggle";
 import { Spinner } from "@/components/ui/spinner";
 import type { CatBilingualImportHandler } from "@/lib/projects/content-editor/content-editor-bilingual-import";
 import { catBilingualImportAccept } from "@/lib/projects/content-editor/content-editor-filtered-export";
 import {
+  defaultTranslationImportProtections,
   defaultTranslationImportStatus,
+  type TranslationImportProtections,
   type TranslationImportStatus,
 } from "@/lib/projects/files/translation-file-import-state-schema";
 import { UploadSimpleIcon } from "@phosphor-icons/react";
@@ -41,23 +44,30 @@ export function ContentEditorImportDialog({
   onOpenChange,
   locale,
   isImporting = false,
+  canApprove = true,
   onImport,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   locale: string;
   isImporting?: boolean;
+  /** Whether the person may approve on import. Otherwise rows always wait for review. */
+  canApprove?: boolean;
   onImport: CatBilingualImportHandler;
 }) {
   const intl = useIntl();
   const inputRef = useRef<HTMLInputElement>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [status, setStatus] = useState<TranslationImportStatus>(defaultTranslationImportStatus);
+  const [protections, setProtections] = useState<TranslationImportProtections>(
+    defaultTranslationImportProtections,
+  );
 
   useEffect(() => {
     if (open) {
       setSelectedFile(null);
       setStatus(defaultTranslationImportStatus);
+      setProtections(defaultTranslationImportProtections);
     }
   }, [open]);
 
@@ -103,7 +113,17 @@ export function ContentEditorImportDialog({
           </div>
         </div>
 
-        <TranslationImportStatusToggle value={status} onChange={setStatus} disabled={isImporting} />
+        <TranslationImportStatusToggle
+          value={status}
+          onChange={setStatus}
+          disabled={isImporting}
+          canApprove={canApprove}
+        />
+        <TranslationImportProtectionOptions
+          value={protections}
+          onChange={setProtections}
+          disabled={isImporting}
+        />
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
@@ -116,7 +136,11 @@ export function ContentEditorImportDialog({
               if (!selectedFile) {
                 return;
               }
-              void onImport(selectedFile, status)
+              void onImport(
+                selectedFile,
+                canApprove ? status : defaultTranslationImportStatus,
+                protections,
+              )
                 .then((result) => {
                   const summary: string[] = [];
                   if (result.imported <= 0 && result.unchanged <= 0) {
@@ -135,7 +159,17 @@ export function ContentEditorImportDialog({
                       );
                     }
                   }
-                  const unmatchedOrEmpty = result.skipped - result.tagMismatch;
+                  const protectedRows =
+                    (result.hidden ?? 0) +
+                    (result.locked ?? 0) +
+                    (result.equalToSource ?? 0) +
+                    (result.keptApproved ?? 0);
+                  const unmatchedOrEmpty = result.skipped - result.tagMismatch - protectedRows;
+                  if (protectedRows > 0) {
+                    summary.push(
+                      intl.formatMessage(messages.importProtected, { count: protectedRows }),
+                    );
+                  }
                   if (unmatchedOrEmpty > 0 && (result.imported > 0 || result.unchanged > 0)) {
                     summary.push(
                       intl.formatMessage(messages.importSkipped, { skipped: unmatchedOrEmpty }),

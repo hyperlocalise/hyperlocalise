@@ -172,6 +172,7 @@ export const ContentEditorOverflowMenu = observer(function ContentEditorOverflow
           onOpenChange={closeDialog}
           locale={page.targetLocale || store.fileContext.targetLocale}
           isImporting={isImportingBilingualFile}
+          canApprove={store.fileContext.canApproveTranslations !== false}
           onImport={onImportBilingualFile}
         />
       ) : null}

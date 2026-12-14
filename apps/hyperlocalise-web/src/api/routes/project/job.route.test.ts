@@ -2313,6 +2313,62 @@ describe("workspace job update", () => {
     expect(body.job.ownerUserId).toBeNull();
   });
 
+  it("lets a translator change or cancel only the jobs they created", async () => {
+    const { identity, organization, project, user } =
+      await projectFixture.createStoredProjectFixture();
+    if (!project.teamId) {
+      throw new Error("expected project team");
+    }
+    const organizationSlug = identity.organization.slug ?? "missing-slug";
+    const translator = projectFixture.createWorkosIdentityForOrganization(
+      identity.organization,
+      "translator",
+    );
+    const translatorHeaders = await projectFixture.authHeadersFor(translator);
+    const translatorUserId = await projectFixture.getLocalUserId(translator.user.workosUserId);
+    await db.insert(schema.teamMemberships).values({
+      teamId: project.teamId,
+      userId: translatorUserId,
+      role: "member",
+    });
+    const [managersJob] = await insertNativeJob({
+      organizationId: organization.id,
+      projectId: project.id,
+      createdByUserId: user.id,
+      ownerUserId: translatorUserId,
+    });
+    const [ownJob] = await insertNativeJob({
+      organizationId: organization.id,
+      projectId: project.id,
+      createdByUserId: translatorUserId,
+    });
+
+    const patch = (jobId: string) =>
+      client.api.orgs[":organizationSlug"].jobs[":jobId"].$patch(
+        {
+          param: { organizationSlug, jobId },
+          json: { dueAt: "2030-01-01T00:00:00.000Z" },
+        },
+        { headers: translatorHeaders },
+      );
+    const cancel = (jobId: string) =>
+      client.api.orgs[":organizationSlug"].jobs[":jobId"].cancel.$post(
+        { query: {}, param: { organizationSlug, jobId } },
+        { headers: translatorHeaders },
+      );
+
+    expect((await patch(managersJob.id)).status).toBe(403);
+    expect((await cancel(managersJob.id)).status).toBe(403);
+    const [unchanged] = await db
+      .select({ status: schema.jobs.status, ownerUserId: schema.jobs.ownerUserId })
+      .from(schema.jobs)
+      .where(eq(schema.jobs.id, managersJob.id));
+    expect(unchanged).toEqual({ status: managersJob.status, ownerUserId: translatorUserId });
+
+    expect((await patch(ownJob.id)).status).toBe(200);
+    expect((await cancel(ownJob.id)).status).toBe(200);
+  });
+
   it("rejects assignee updates for users without project access", async () => {
     const { identity, organization, project } = await projectFixture.createStoredProjectFixture();
     const headers = await projectFixture.authHeadersFor(identity);

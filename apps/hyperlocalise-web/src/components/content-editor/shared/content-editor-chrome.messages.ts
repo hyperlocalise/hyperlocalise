@@ -25,16 +25,6 @@ export const contentEditorViewMenuMessages = defineMessages({
     id: "Ps7pQymjZB",
     description: "Accessible label for the Content Editor view options menu trigger",
   },
-  layoutLabel: {
-    defaultMessage: "Layout",
-    id: "HpSZVN9p7L",
-    description: "Section label for workspace layout options in the Content Editor view menu",
-  },
-  modeLabel: {
-    defaultMessage: "Mode",
-    id: "NiBNvdtgqF",
-    description: "Section label for workspace persona options in the Content Editor view menu",
-  },
   sortLabel: {
     defaultMessage: "Sort strings",
     id: "3B3n54tU18",
@@ -54,11 +44,6 @@ export const contentEditorViewMenuMessages = defineMessages({
     defaultMessage: "Files panel",
     id: "FZ/OkTcJpl",
     description: "View menu toggle that shows or hides the files panel",
-  },
-  detailsPanel: {
-    defaultMessage: "Details panel",
-    id: "qbyieDePtF",
-    description: "View menu toggle that shows or hides the string details panel",
   },
   filesLabel: {
     defaultMessage: "Files",
@@ -223,6 +208,13 @@ export const contentEditorImportDialogMessages = defineMessages({
     id: "dqobvAelbr",
     description:
       "Follow-on toast text after bilingual import. {unchanged} is rows whose text matched the current translation, so their status was kept",
+  },
+  importProtected: {
+    defaultMessage:
+      "{count, plural, one {Left # row alone: locked, hidden, already approved or the same as the source.} other {Left # rows alone: locked, hidden, already approved or the same as the source.}}",
+    id: "geme+SkIah",
+    description:
+      "Follow-on toast text after bilingual import. {count} is rows the import protections skipped",
   },
   importSkipped: {
     defaultMessage:

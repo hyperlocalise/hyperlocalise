@@ -28,6 +28,7 @@ import type {
 import type { ProjectFileProgressRecord } from "@/api/routes/project/project.schema";
 import type {
   TranslationFileImportRecord,
+  TranslationImportProtections,
   TranslationImportStatus,
 } from "@/lib/projects/files/translation-file-import-state-schema";
 import { orgPath, type GoSvcRequest } from "./go-svc-request";
@@ -76,10 +77,15 @@ export class GoSvcProjectApi {
     });
   }
 
-  localeProgress(organizationSlug: string, projectId: string, options: GoSvcRequestOptions = {}) {
+  /** Progress per target locale on one branch; the default branch when `branch` is omitted. */
+  localeProgress(
+    organizationSlug: string,
+    projectId: string,
+    { branch, ...options }: GoSvcRequestOptions & { branch?: string | null } = {},
+  ) {
     return this.request.json<{ locales: ProjectLocaleProgressRow[] }>(
       orgPath(organizationSlug, "projects", projectId, "locale-progress"),
-      options,
+      { query: { branch: branch?.trim() || undefined }, ...options },
     );
   }
 
@@ -139,6 +145,8 @@ export class GoSvcProjectApi {
       sourcePath: string;
       branch?: string | null;
       keepApproved?: boolean;
+      /** Delete the keys the file no longer has, instead of hiding them. */
+      deleteMissingKeys?: boolean;
       workflowRunId?: string | null;
       uploadSurface?: "files_page";
     },
@@ -166,7 +174,7 @@ export class GoSvcProjectApi {
       status: TranslationImportStatus;
       branch?: string | null;
       uploadSurface?: "files_page_translation_import";
-    },
+    } & Partial<TranslationImportProtections>,
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<{ import: { id: string } }>(
@@ -198,7 +206,7 @@ export class GoSvcProjectApi {
       locale: string;
       status?: TranslationImportStatus;
       branch?: string | null;
-    },
+    } & Partial<TranslationImportProtections>,
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<{ import: TResult }>(
@@ -219,15 +227,16 @@ export class GoSvcProjectApi {
     );
   }
 
+  /** Per-file progress for one locale on one branch; the default branch when `branch` is omitted. */
   fileProgress(
     organizationSlug: string,
     projectId: string,
     locale: string,
-    options: GoSvcRequestOptions = {},
+    { branch, ...options }: GoSvcRequestOptions & { branch?: string | null } = {},
   ) {
     return this.request.json<{ files: ProjectFileProgressRecord[] }>(
       orgPath(organizationSlug, "projects", projectId, "file-progress"),
-      { query: { locale }, ...options },
+      { query: { locale, branch: branch?.trim() || undefined }, ...options },
     );
   }
 

@@ -122,12 +122,16 @@ import {
   listFilteredProjectFiles,
 } from "@/lib/projects/files/project-file-service";
 import { deleteRepositorySourceFile } from "@/lib/projects/files/source-file-delete";
+import { moveRepositorySourceFile } from "@/lib/projects/files/source-file-move";
 import {
   getRepositorySourceFileSegmentation,
   updateRepositorySourceFileSegmentation,
 } from "@/lib/projects/files/source-file-segmentation";
 import {
+  getProjectPlaceholderPatterns,
   getRepositorySourceFilePlaceholderSettings,
+  type RepositorySourceFilePlaceholderSettings,
+  updateProjectPlaceholderPatterns,
   updateRepositorySourceFilePlaceholderSettings,
 } from "@/lib/projects/files/source-file-message-format";
 import {
@@ -167,12 +171,13 @@ import {
 } from "@/lib/projects/files/video-url-translation-service";
 import { loadProjectLottieTranslationDownload } from "@/lib/projects/files/lottie-translation-download";
 import { loadProjectSubtitleTranslationDownload } from "@/lib/projects/files/subtitle-translation-download";
+import {
+  loadProjectTxtTranslationDownload,
+  txtTranslationDownloadFailure,
+} from "@/lib/projects/files/txt-translation-download";
 import { loadProjectHtmlTranslationDownload } from "@/lib/projects/files/html-translation-download";
 import { loadProjectSourceFormatTranslationDownload } from "@/lib/projects/files/source-format-translation-download";
-import {
-  TRANSLATION_DOWNLOAD_FALLBACK_HEADER,
-  TRANSLATION_DOWNLOAD_JSON_FALLBACK,
-} from "@/lib/projects/files/translation-download-fallback";
+import { translationFileUnavailableResponse } from "@/api/routes/public-translations/public-translations.shared";
 import {
   loadProjectOfficeTranslationDownload,
   officeTranslationDownloadFailure,
@@ -231,9 +236,11 @@ import {
   projectFileDetailQuerySchema,
   projectFileSegmentationQuerySchema,
   projectFileDeleteQuerySchema,
+  moveProjectFileBodySchema,
   updateProjectFileSegmentationBodySchema,
   projectFileMessageFormatQuerySchema,
   updateProjectFileMessageFormatBodySchema,
+  updateProjectPlaceholderPatternsBodySchema,
   projectFileImportSettingsQuerySchema,
   updateProjectFileImportSettingsBodySchema,
   projectFileStringContextBodySchema,
@@ -247,9 +254,13 @@ import {
   type ProjectFileContentEditorQueueFile,
   type UpdateProjectBody,
 } from "./project.schema";
-import { getVisibleTeamIds, hasOrganizationWideProjectAccess } from "@/api/auth/team-access";
+import {
+  getVisibleTeamIds,
+  hasOrganizationWideProjectAccess,
+} from "@/api/auth/team-access";
 import { normalizeProjectLocalePatch, type ProjectLocalePatchError } from "@/lib/i18n/locales";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
+import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
 import { ensureOrganizationProjectRecord } from "@/lib/projects/organization/organization-project-service";
 import { normalizeProjectId } from "@/lib/projects/identity/project-id";
@@ -267,8 +278,10 @@ import {
 } from "@/api/routes/glossary/glossary.shared";
 import {
   isAiActionAllowed,
+  isMemoryWriteAllowed,
   isReviewApproveAllowed,
   isWriteBackTranslationAllowed,
+  isProjectContentEditorBehaviorMutationAllowed,
 } from "@/api/auth/capability-guards";
 import {
   projectForbiddenResponse,
@@ -304,6 +317,7 @@ import {
 import {
   inferSupportedDocumentTranslationFileFormat,
   inferSupportedImageTranslationFileFormat,
+  inferSupportedTranslationFileFormat,
   inferSupportedVideoTranslationFileFormat,
   inferSupportedWholeFileTranslationFileFormat,
   looksLikeImageUrl,
@@ -607,6 +621,16 @@ const validateProjectFileDeleteQuery = validator("query", (value, c) => {
   return parsed.data;
 });
 
+const validateMoveProjectFileBody = validator("json", (value, c) => {
+  const parsed = moveProjectFileBodySchema.safeParse(value);
+
+  if (!parsed.success) {
+    return invalidProjectPayloadResponse(c);
+  }
+
+  return parsed.data;
+});
+
 const validateUpdateProjectFileSegmentationBody = validator("json", (value, c) => {
   const parsed = updateProjectFileSegmentationBodySchema.safeParse(value);
 
@@ -636,6 +660,25 @@ const validateUpdateProjectFileMessageFormatBody = validator("json", (value, c) 
 
   return parsed.data;
 });
+
+const validateUpdateProjectPlaceholderPatternsBody = validator("json", (value, c) => {
+  const parsed = updateProjectPlaceholderPatternsBodySchema.safeParse(value);
+
+  if (!parsed.success) {
+    return invalidProjectPayloadResponse(c);
+  }
+
+  return parsed.data;
+});
+
+function placeholderSettingsResponse(settings: RepositorySourceFilePlaceholderSettings) {
+  return {
+    messageFormat: settings.messageFormat,
+    placeholderPatterns: settings.placeholderPatterns,
+    usesProjectPlaceholderPatterns: settings.filePlaceholderPatterns === null,
+    projectPlaceholderPatterns: settings.projectPlaceholderPatterns,
+  };
+}
 
 const validateProjectFileImportSettingsQuery = validator("query", (value, c) => {
   const parsed = projectFileImportSettingsQuerySchema.safeParse(value);
@@ -1000,7 +1043,6 @@ const validateUpdateProjectBody = validator("json", (value, c) => {
 type CreateProjectRoutesOptions = {
   jobQueue?: JobQueue<TranslationJobEventData>;
   fileStorageAdapter?: FileStorageAdapter;
-  translationFileImportQueue?: TranslationFileImportQueue;
   translationQaScanQueue?: TranslationQaScanQueue;
   projectContentSyncQueue?: ProjectContentSyncQueue;
   deferAfterResponse?: (task: () => Promise<unknown>) => void;
@@ -1888,6 +1930,10 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             sourceLocale: body.sourceLocale,
             targetLocale: body.targetLocale,
             sourceText: body.sourceText,
+            sourceContext:
+              body.key || body.context
+                ? { segmentKey: body.key ?? null, context: body.context ?? null }
+                : undefined,
           });
           const concordance = lookupOnly ? toLookupOnlyConcordance(found) : found;
 
@@ -1994,7 +2040,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
       validateProjectFileCatTmSegmentRecordParams,
       validateProjectFileCatTmSegmentDeleteQuery,
       async (c) => {
-        if (!isWriteBackTranslationAllowed(c.var.auth.membership.role)) {
+        if (!isMemoryWriteAllowed(c.var.auth.membership.role)) {
           return projectForbiddenResponse(c);
         }
 
@@ -3816,13 +3862,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           return notFoundResponse(c, "source_file_not_found");
         }
 
-        return c.json(
-          {
-            messageFormat: settings.messageFormat,
-            placeholderPatterns: settings.placeholderPatterns,
-          },
-          200,
-        );
+        return c.json(placeholderSettingsResponse(settings), 200);
       },
     )
     .patch(
@@ -3867,13 +3907,71 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           return notFoundResponse(c, "source_file_not_found");
         }
 
-        return c.json(
-          {
-            messageFormat: settings.messageFormat,
-            placeholderPatterns: settings.placeholderPatterns,
-          },
-          200,
+        return c.json(placeholderSettingsResponse(settings), 200);
+      },
+    )
+    .get("/:projectId/placeholder-patterns", validateProjectParams, async (c) => {
+      const params = c.req.valid("param");
+      const target = await resolveProjectResourceTarget(c.var.auth, params.projectId);
+      if (target.kind !== "native") {
+        return badRequestResponse(
+          c,
+          "message_format_not_supported",
+          "Placeholder patterns apply to native workspace projects only.",
         );
+      }
+
+      const project = await getOwnedProject(c.var.auth, params.projectId);
+      if (!project) {
+        return projectNotFoundResponse(c);
+      }
+
+      const placeholderPatterns = await getProjectPlaceholderPatterns({
+        organizationId: c.var.auth.organization.localOrganizationId,
+        projectId: params.projectId,
+      });
+      if (!placeholderPatterns) {
+        return projectNotFoundResponse(c);
+      }
+
+      return c.json({ placeholderPatterns }, 200);
+    })
+    .put(
+      "/:projectId/placeholder-patterns",
+      validateProjectParams,
+      validateUpdateProjectPlaceholderPatternsBody,
+      async (c) => {
+        // A project-wide setting, like the Content Editor behavior: admins and managers only.
+        if (!isProjectContentEditorBehaviorMutationAllowed(c.var.auth.membership.role)) {
+          return projectForbiddenResponse(c);
+        }
+
+        const params = c.req.valid("param");
+        const body = c.req.valid("json");
+        const target = await resolveProjectResourceTarget(c.var.auth, params.projectId);
+        if (target.kind !== "native") {
+          return badRequestResponse(
+            c,
+            "message_format_not_supported",
+            "Placeholder patterns apply to native workspace projects only.",
+          );
+        }
+
+        const project = await getOwnedProject(c.var.auth, params.projectId);
+        if (!project) {
+          return projectNotFoundResponse(c);
+        }
+
+        const placeholderPatterns = await updateProjectPlaceholderPatterns({
+          organizationId: c.var.auth.organization.localOrganizationId,
+          projectId: params.projectId,
+          placeholderPatterns: body.placeholderPatterns,
+        });
+        if (!placeholderPatterns) {
+          return projectNotFoundResponse(c);
+        }
+
+        return c.json({ placeholderPatterns }, 200);
       },
     )
     .get(
@@ -4209,6 +4307,30 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
                 "Cache-Control": "no-store",
               });
             }
+            // A text file without a saved translation is written from its strings.
+            if (inferSupportedTranslationFileFormat(query.sourcePath) === "txt") {
+              const txtDownload = await loadProjectTxtTranslationDownload({
+                organizationId,
+                projectId: params.projectId,
+                sourcePath: query.sourcePath,
+                targetLocale: query.locale,
+              });
+              if (isErr(txtDownload)) {
+                if (txtDownload.error.code === "source_content_not_found") {
+                  return notFoundResponse(c, "source_file_not_found", "Source file not found");
+                }
+                const failure = txtTranslationDownloadFailure();
+                return internalErrorResponse(c, failure.code, failure.message);
+              }
+              if (txtDownload.value) {
+                return c.body(new Uint8Array(txtDownload.value.content), 200, {
+                  "Content-Type": txtDownload.value.contentType,
+                  "Content-Disposition": contentDisposition,
+                  "X-Content-Type-Options": "nosniff",
+                  "Cache-Control": "no-store",
+                });
+              }
+            }
             return notFoundResponse(
               c,
               "file_variant_not_found",
@@ -4248,13 +4370,6 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             "Cache-Control": "no-store",
           });
         }
-        // A file that could not be written in its own format downloads as JSON, named and
-        // marked so.
-        const jsonFallback = sourceFormatDownload?.kind === "json";
-        const jsonContentDisposition = jsonFallback
-          ? `attachment; filename*=UTF-8''${encodeURIComponent(`${suffix}.json`)}`
-          : contentDisposition;
-
         const result = await loadProjectTranslationsAsPrefilledEntries({
           organizationId,
           projectId: params.projectId,
@@ -4273,6 +4388,10 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
 
         if (result.loadedKeyCount === 0) {
           return translationsNotFoundResponse(c);
+        }
+        // A string file is only ever downloaded in its own format.
+        if (sourceFormatDownload?.kind === "unavailable") {
+          return translationFileUnavailableResponse(c);
         }
 
         const lottieDownload = await loadProjectLottieTranslationDownload({
@@ -4316,15 +4435,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           });
         }
 
-        const content = JSON.stringify(result.prefilled, null, 2) + "\n";
-
-        return c.body(content, 200, {
-          "Content-Type": "application/json; charset=utf-8",
-          "Content-Disposition": jsonContentDisposition,
-          ...(jsonFallback
-            ? { [TRANSLATION_DOWNLOAD_FALLBACK_HEADER]: TRANSLATION_DOWNLOAD_JSON_FALLBACK }
-            : {}),
-        });
+        return translationFileUnavailableResponse(c);
       },
     )
     .get("/:projectId/files/branches", validateProjectParams, async (c) => {
@@ -4516,6 +4627,80 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         );
 
         return c.body(null, 204);
+      },
+    )
+    .post(
+      "/:projectId/files/move",
+      validateProjectParams,
+      validateMoveProjectFileBody,
+      async (c) => {
+        if (!isProjectMutationAllowed(c.var.auth.membership.role)) {
+          return projectForbiddenResponse(c);
+        }
+
+        const params = c.req.valid("param");
+        const body = c.req.valid("json");
+        const target = await resolveProjectResourceTarget(c.var.auth, params.projectId);
+        if (target.kind === "provider_unavailable") {
+          return providerProjectUnavailableResponse(c, target);
+        }
+        if (target.kind !== "native") {
+          return badRequestResponse(
+            c,
+            "file_move_not_supported",
+            "Only files stored in this workspace can be renamed or moved.",
+          );
+        }
+
+        const project = await getOwnedProject(c.var.auth, params.projectId);
+        if (!project) {
+          return projectNotFoundResponse(c);
+        }
+
+        const writableBranch = await writableProjectFileBranch(c, params.projectId, body.branch);
+        if (!writableBranch.ok) {
+          return writableBranch.response;
+        }
+
+        const result = await moveRepositorySourceFile({
+          organizationId: c.var.auth.organization.localOrganizationId,
+          projectId: params.projectId,
+          sourcePath: body.sourcePath,
+          newSourcePath: body.newSourcePath,
+          branchName: writableBranch.branchName,
+        });
+        if (isErr(result)) {
+          switch (result.error.code) {
+            case "source_file_not_found":
+              return notFoundResponse(c, result.error.code, "Source file not found");
+            case "source_path_taken":
+              return conflictResponse(
+                c,
+                result.error.code,
+                "Another file is already at that path.",
+              );
+            case "unsupported_file":
+              return badRequestResponse(c, result.error.code, "Unsupported source file format.");
+            case "source_path_format_mismatch":
+              return badRequestResponse(
+                c,
+                result.error.code,
+                "The new path must keep the file's format.",
+              );
+            default:
+              return assertNever(result.error);
+          }
+        }
+
+        projectFileRouteLogger.info(
+          {
+            projectId: params.projectId,
+            repositorySourceFileId: result.value.repositorySourceFileId,
+          },
+          "project file moved",
+        );
+
+        return c.json({ file: { sourcePath: result.value.sourcePath } }, 200);
       },
     )
     .get("/:projectId/locale-progress", validateProjectParams, async (c) => {

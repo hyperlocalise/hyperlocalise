@@ -18,79 +18,50 @@ export type NativeLocaleReadinessValue =
   | "in_progress"
   | "needs_review";
 
-export type FileJobLocaleStatus = {
-  locale: string;
-  status: string;
-  createdAt: Date;
+/** Countable strings of one file in one locale. Hidden strings and callout fences are left out. */
+export type FileLocaleStringCounts = {
+  total: number;
+  /** Strings with visible, non-rejected text. */
+  translated: number;
+  approved: number;
 };
 
-export function parseJobTargetLocales(inputPayload: unknown): string[] {
-  if (typeof inputPayload !== "object" || inputPayload === null) {
-    return [];
+/**
+ * A file's readiness in one locale, derived from its strings rather than its jobs, so
+ * hand-translated strings count, a new upload keeps its translations, and a failed later job does
+ * not hide finished work. go-svc's `nativeFileLocaleReadinessSQL` applies the same rules.
+ */
+export function nativeFileLocaleReadinessFromCounts(
+  counts: FileLocaleStringCounts | undefined,
+): NativeLocaleReadinessValue {
+  if (!counts || counts.total <= 0 || counts.translated <= 0) {
+    return "missing";
   }
-
-  const targetLocales = (inputPayload as Record<string, unknown>).targetLocales;
-  if (!Array.isArray(targetLocales)) {
-    return [];
+  if (counts.translated < counts.total) {
+    return "in_progress";
   }
-
-  return targetLocales.filter((locale): locale is string => typeof locale === "string");
-}
-
-export function mapJobStatusToLocaleReadiness(jobStatus: string): NativeLocaleReadinessValue {
-  switch (jobStatus) {
-    case "succeeded":
-      return "ready";
-    case "waiting_for_review":
-      return "needs_review";
-    case "failed":
-    case "cancelled":
-      return "stale";
-    case "queued":
-    case "running":
-      return "in_progress";
-    default:
-      return "missing";
+  if (counts.approved < counts.total) {
+    return "needs_review";
   }
-}
-
-export function buildJobsByLocaleFromRecords(
-  jobs: readonly {
-    status: string;
-    createdAt: Date;
-    inputPayload: unknown;
-  }[],
-): Map<string, FileJobLocaleStatus> {
-  const jobsByLocale = new Map<string, FileJobLocaleStatus>();
-
-  const sortedJobs = [...jobs].toSorted(
-    (left, right) => right.createdAt.getTime() - left.createdAt.getTime(),
-  );
-
-  for (const job of sortedJobs) {
-    for (const locale of parseJobTargetLocales(job.inputPayload)) {
-      if (!jobsByLocale.has(locale)) {
-        jobsByLocale.set(locale, {
-          locale,
-          status: job.status,
-          createdAt: job.createdAt,
-        });
-      }
-    }
-  }
-
-  return jobsByLocale;
+  return "ready";
 }
 
 export function buildNativeFileLocaleReadiness(input: {
-  targetLocales: string[];
-  jobsByLocale: Map<string, FileJobLocaleStatus>;
+  targetLocales: readonly string[];
+  /** Total countable strings in the file. */
+  total: number;
+  /** Translated and approved string counts by locale. */
+  countsByLocale: ReadonlyMap<string, { translated: number; approved: number }>;
 }): Record<string, NativeLocaleReadinessValue> {
   const result: Record<string, NativeLocaleReadinessValue> = {};
 
   for (const locale of input.targetLocales) {
-    const job = input.jobsByLocale.get(locale);
-    result[locale] = job ? mapJobStatusToLocaleReadiness(job.status) : "missing";
+    const counts = input.countsByLocale.get(locale);
+    result[locale] = nativeFileLocaleReadinessFromCounts({
+      total: input.total,
+      translated: counts?.translated ?? 0,
+      approved: counts?.approved ?? 0,
+    });
   }
 
   return result;

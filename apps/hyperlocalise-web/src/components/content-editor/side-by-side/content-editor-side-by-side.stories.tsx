@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import type { Decorator, Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { ContentEditorWorkspaceContainer } from "@/components/content-editor/workspace/content-editor-workspace-container";
@@ -21,11 +21,13 @@ import {
 } from "@/components/content-editor/shared/content-editor.fixture";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 import { toQueueSegment } from "@/components/content-editor/workspace/store/content-editor-segment-view";
+import { markContentEditorFirstRunSeen } from "@/components/content-editor/workspace/store/content-editor-guidance-store.fixture";
 import {
-  CAT_WORKSPACE_VIEW_MODE_STORAGE_KEY,
-  writeCatWorkspaceViewMode,
-} from "@/components/content-editor/workspace/content-editor-workspace-view-mode";
-import { writeContentEditorDensity } from "@/components/content-editor/workspace/content-editor-density";
+  CONTENT_EDITOR_SEGMENT_NUMBERS_STORAGE_KEY,
+  writeContentEditorDensity,
+  writeContentEditorSegmentNumbers,
+  type ContentEditorDensity,
+} from "@/components/content-editor/workspace/content-editor-density";
 
 const meta = {
   title: "CAT/Side by side",
@@ -33,10 +35,13 @@ const meta = {
   parameters: {
     layout: "fullscreen",
   },
+  // The first-run card is a modal; these stories are about the workspace behind it.
+  beforeEach: () => markContentEditorFirstRunSeen(),
   decorators: [
     (Story) => {
-      writeCatWorkspaceViewMode("side-by-side");
       writeContentEditorDensity("comfortable");
+      // The # column follows the density unless a story picks.
+      window.localStorage.removeItem(CONTENT_EDITOR_SEGMENT_NUMBERS_STORAGE_KEY);
       return (
         <div className="h-svh min-w-[1100px] bg-background text-foreground">
           <Story />
@@ -127,6 +132,8 @@ async function delayedMockValidateFormat(
 }
 
 const sideBySideArgs = {
+  // The grid, with the tools docked beside it, whatever this browser saved.
+  layoutPreset: "sidebars",
   initialState: createSideBySideState(),
   navigation: {
     onSelectSegment: fn(),
@@ -168,29 +175,20 @@ export const Default: Story = {
     await expect(canvas.getByText("en-US")).toBeInTheDocument();
     await expect(canvas.getByText("vi")).toBeInTheDocument();
     await expect(canvas.queryByText("Key & context")).not.toBeInTheDocument();
-    await expect(
-      canvas.getByRole("separator", { name: "Resize translation intelligence panel" }),
-    ).toBeInTheDocument();
+    await expect(canvas.getByRole("region", { name: "Editor panels" })).toBeInTheDocument();
     await expect(canvas.getByText("dashboard.reviews.pending.card")).toBeInTheDocument();
     await expect(canvas.getByRole("textbox", { name: "Target translation" })).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: /Copy source/i })).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: /Clear target/i })).toBeInTheDocument();
+    // The focused row's actions (the row and its toolbar can both show them).
+    await expect(canvas.getAllByRole("button", { name: /Copy source/i }).length).toBeGreaterThan(0);
+    await expect(canvas.getAllByRole("button", { name: /Clear target/i }).length).toBeGreaterThan(
+      0,
+    );
     await expect(
-      canvas.getByRole("button", { name: /Generate AI suggestion/i }),
-    ).toBeInTheDocument();
-    await expect(canvas.queryByText(/AI recommendation/i)).not.toBeInTheDocument();
-    await expect(canvas.getByRole("tab", { name: /Comments/i })).toHaveTextContent("2");
-    await expect(canvas.getByRole("tab", { name: "Unicode table" })).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("tab", { name: /QA checks/i }));
-    await waitFor(() => expect(canvas.getByText(/Terminology consistency/i)).toBeInTheDocument(), {
-      timeout: 3000,
-    });
-    await expect(canvas.getByText(/Format & QA checks/i)).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("tab", { name: "Details" }));
-    await expect(canvas.getByRole("button", { name: "String actions" })).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: /Find context/i })).toBeInTheDocument();
-    await expect(canvas.queryByRole("button", { name: /^Approve/i })).not.toBeInTheDocument();
-    await expect(canvas.queryByText(/ICU structure/i)).not.toBeInTheDocument();
+      canvas.getAllByRole("button", { name: /Generate AI suggestion/i }).length,
+    ).toBeGreaterThan(0);
+    // The tools dock beside the grid: TM open, the rest in the right rail.
+    await expect(canvas.getByRole("tab", { name: /^Comments\b/ })).toBeInTheDocument();
+    await expect(canvas.getByRole("tab", { name: /^QA checks\b/ })).toBeInTheDocument();
 
     const imageKey = canvas.getByText("assets.dashboard.hero");
     const imageRow = imageKey.closest(".grid.grid-cols-2");
@@ -202,7 +200,6 @@ export const Default: Story = {
       expect(canvas.getByRole("button", { name: /Treat as image/i })).toBeInTheDocument(),
     );
     await expect(canvas.getByText("https://placehold.co/640x360/png")).toBeInTheDocument();
-    await expect(canvas.queryByRole("tab", { name: "Unicode table" })).not.toBeInTheDocument();
   },
 };
 
@@ -228,7 +225,6 @@ export const CompactDensity: Story = {
   args: sideBySideArgs,
   decorators: [
     (Story) => {
-      writeCatWorkspaceViewMode("side-by-side");
       writeContentEditorDensity("compact");
       return (
         <div className="h-svh min-w-[1100px] bg-background text-foreground">
@@ -262,6 +258,53 @@ export const CompactDensity: Story = {
   },
 };
 
+function segmentNumbersDecorator(density: ContentEditorDensity): Decorator {
+  return (Story) => {
+    writeContentEditorDensity(density);
+    writeContentEditorSegmentNumbers(true);
+    return (
+      <div className="h-svh min-w-[1100px] bg-background text-foreground">
+        <Story />
+      </div>
+    );
+  };
+}
+
+async function expectSegmentNumbers(canvasElement: HTMLElement) {
+  await waitFor(() => expect(sideBySideRows(canvasElement).length).toBeGreaterThan(1));
+  const rows = sideBySideRows(canvasElement);
+  const numbers = rows.map(
+    (row) => row.querySelector<HTMLElement>('[data-slot="segment-number"]')?.textContent,
+  );
+  await expect(numbers.every((number) => number && /^\d+$/.test(number))).toBe(true);
+  // The # column sits before Status in a wide pane.
+  const firstNumber = rows[0]?.querySelector<HTMLElement>('[data-slot="segment-number"]');
+  await expect(firstNumber && getComputedStyle(firstNumber).display).not.toBe("none");
+  await expect(within(canvasElement).getByText("Segment number")).toBeInTheDocument();
+  return rows;
+}
+
+export const SegmentNumbersComfortable: Story = {
+  args: sideBySideArgs,
+  decorators: [segmentNumbersDecorator("comfortable")],
+  play: async ({ canvasElement }) => {
+    const rows = await expectSegmentNumbers(canvasElement);
+    await expect(rows.every((row) => row.dataset.density === "comfortable")).toBe(true);
+  },
+};
+
+export const SegmentNumbersCompact: Story = {
+  args: sideBySideArgs,
+  decorators: [segmentNumbersDecorator("compact")],
+  play: async ({ canvasElement }) => {
+    const rows = await expectSegmentNumbers(canvasElement);
+    await expect(rows.every((row) => row.dataset.density === "compact")).toBe(true);
+    // The # column keeps a one-line row at about 28px.
+    const shortestRow = Math.min(...rows.map((row) => row.getBoundingClientRect().height));
+    await expect(shortestRow).toBeLessThanOrEqual(32);
+  },
+};
+
 export const DirtySaveActions: Story = {
   args: sideBySideArgs,
   play: async ({ args, canvasElement }) => {
@@ -277,11 +320,9 @@ export const DirtySaveActions: Story = {
     await expect(canvas.getByRole("button", { name: /^Save draft$/i })).toBeInTheDocument();
 
     await userEvent.click(canvas.getByRole("button", { name: /^Save draft$/i }));
-    await expect(args.review?.onSaveDraft).toHaveBeenCalled();
-
-    await waitFor(() =>
-      expect(canvas.queryByRole("button", { name: /^Approve/i })).not.toBeInTheDocument(),
-    );
+    await waitFor(() => expect(args.review?.onSaveDraft).toHaveBeenCalled());
+    // A saved draft still needs review, so the focused row keeps Approve.
+    await expect(canvas.getByRole("button", { name: /^Approve/i })).toBeInTheDocument();
 
     await userEvent.click(targetEditor);
     await userEvent.keyboard("!");
@@ -295,14 +336,10 @@ export const DirtySaveActions: Story = {
 };
 
 export const ComfortableFallbackOnMobile: Story = {
-  parameters: {
-    viewport: {
-      defaultViewport: "mobile1",
-    },
-  },
+  // The phone layout follows the viewport, which play functions can't resize.
+  globals: { viewport: { value: "mobile1", isRotated: false } },
   decorators: [
     (Story) => {
-      writeCatWorkspaceViewMode("side-by-side");
       return (
         <div className="h-svh bg-background text-foreground">
           <Story />
@@ -321,25 +358,5 @@ export const ComfortableFallbackOnMobile: Story = {
     await expect(canvas.getByRole("tab", { name: "Queue" })).toBeInTheDocument();
     await expect(canvas.getByRole("tab", { name: "AI" })).toBeInTheDocument();
     await expect(canvas.queryByText("Source")).not.toBeInTheDocument();
-  },
-};
-
-export const PersistenceRoundTrip: Story = {
-  args: sideBySideArgs,
-  play: async ({ canvasElement }) => {
-    await expect(window.localStorage.getItem(CAT_WORKSPACE_VIEW_MODE_STORAGE_KEY)).toBe(
-      "side-by-side",
-    );
-
-    const canvas = within(canvasElement);
-    await expect(canvas.getByText("Source")).toBeInTheDocument();
-
-    await userEvent.click(canvas.getByRole("button", { name: /Side by side/i }));
-    await userEvent.click(canvas.getByRole("menuitemradio", { name: /Comfortable/i }));
-
-    await waitFor(() => expect(canvas.getByText("Queue")).toBeInTheDocument());
-    await expect(window.localStorage.getItem(CAT_WORKSPACE_VIEW_MODE_STORAGE_KEY)).toBe(
-      "comfortable",
-    );
   },
 };

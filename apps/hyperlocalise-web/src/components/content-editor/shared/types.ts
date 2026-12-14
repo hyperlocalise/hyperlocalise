@@ -65,6 +65,8 @@ export interface ContentEditorSegmentCommentInput {
   parentCommentId?: string;
   /** People mentioned in the text, who are notified (native projects). */
   mentionedUserIds?: string[];
+  /** The language the comment belongs to, when not the file's (a Multilingual cell). */
+  targetLocale?: string;
 }
 
 export interface ContentEditorSegmentComment {
@@ -127,6 +129,8 @@ export interface ContentEditorFileContext {
   targetLocale: string;
   providerKind: string | null;
   canEditTranslations: boolean;
+  /** False when the person may edit but not approve. Missing means approving follows editing. */
+  canApproveTranslations?: boolean;
   canAddComments: boolean;
   truncated?: boolean;
   teamGlossaries?: { id: string; name: string; teamId: string }[];
@@ -266,6 +270,8 @@ export interface ContentEditorTranslationMemoryMatch {
   matchPercent: number;
   matchKind?: ContentEditorTmMatchKind;
   contextLabel?: string;
+  /** From a memory entry pending review: shown, but marked, and never used to pre-translate. */
+  needsReview?: boolean;
   canEdit?: boolean;
   canDelete?: boolean;
   segmentRef?: ContentEditorTmSegmentRef;

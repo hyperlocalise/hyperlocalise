@@ -11,8 +11,8 @@ allowBuilds:
   protobufjs: false
   sharp: false
 catalog:
-  vite: npm:@voidzero-dev/vite-plus-core@8.4.0
-  vite-plus: 1.9.0
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.2000
+  vite-plus: 1.10.0
   vitest: 5.1.2
   '@vitest/browser-playwright': 5.1.2
 ignoredBuiltDependencies:
@@ -38,7 +38,7 @@ packageExtensions:
       fzstd: "0.1.1"
 overrides:
   # GHSA-c859-jr93-m5j4, GHSA-hqmv-qgp3-jx75, GHSA-cf2h-pxjq-68xw, GHSA-3924-r96c-gp9w (stay on the 11.x major).
-  "minimatch@^11.0.0": "11.0.11"
+  "minimatch@^11.0.0": "11.0.12"
   # Pin each undici major independently (transitive deps use 6/7/8).
   "undici@^6.0.0": "6.29.2"
   "undici@^7.0.0": "7.30.5"
@@ -50,11 +50,11 @@ overrides:
   postcss-selector-parser: "7.2.1"
   esbuild: "0.28.2"
   "ip-address": "10.7.7"
-  hono: "4.13.23"
+  hono: "4.13.24"
   "@hono/node-server": "2.1.11"
   # GHSA-mrhx-c7xc-m3w5: zod < 4.6.6 can exhaust memory on oversized constrained collections.
   zod: "4.6.7"
-  form-data: "4.0.6"
+  form-data: "4.0.7"
   "axios@^1.0.0": "1.22.0"
   "cross-spawn@^7.0.0": "7.1.2"
   fast-uri: "3.1.9"

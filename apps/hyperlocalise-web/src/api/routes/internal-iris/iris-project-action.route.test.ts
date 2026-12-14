@@ -557,10 +557,11 @@ describe("internal iris project-action route", () => {
       role: "member",
     });
     const other = await seedOtherTeamProject(admin.organization.id, admin.user.id);
+    // The developer created the job, so only the project scope stands in the way.
     const otherJob = await insertJob({
       organizationId: admin.organization.id,
       projectId: other.project.id,
-      createdByUserId: admin.user.id,
+      createdByUserId: developer.user.id,
     });
 
     const response = await postAction("job_action", {
@@ -774,6 +775,70 @@ describe("internal iris project-action route", () => {
       targetLocale: "fr-FR",
       branchName: "feature-checkout",
       translationFilename: "fr.json",
+      importStatus: "needs_review",
+      protections: { allowEqualToSource: false, overwriteApproved: false },
+    });
+  });
+
+  it("lets only approvers import as approved, and records the status the import runs with", async () => {
+    const { organization, user, project, identity: admin } = await seedNativeProject();
+    const translator = await fixture.createLocalWorkosIdentity(
+      fixture.createWorkosIdentityForOrganization(admin.organization, "translator"),
+    );
+    await db.insert(schema.teamMemberships).values({
+      teamId: project.teamId!,
+      userId: translator.user.id,
+      role: "member",
+    });
+    const source = await insertStoredSourceFile({
+      organizationId: organization.id,
+      projectId: project.id,
+      filename: "en.json",
+      contentType: "application/json",
+      sourceKind: "repository_file",
+      metadata: { sourcePath: "locales/en.json" },
+    });
+    await createRepositorySourceFileVersion({ storedFile: source, sourcePath: "locales/en.json" });
+
+    const importAs = async (userId: string) => {
+      const translation = await insertStoredSourceFile({
+        organizationId: organization.id,
+        projectId: project.id,
+        filename: "fr.json",
+        contentType: "application/json",
+        sourceKind: "tms_file",
+        metadata: { sourcePath: "locales/en.json", importStatus: "approved" },
+      });
+      const response = await postAction("import_translations", {
+        organizationId: organization.id,
+        userId,
+        projectId: project.id,
+        sourcePath: "locales/en.json",
+        locale: "fr-FR",
+        storedFileId: translation.id,
+        status: "approved",
+        overwriteApproved: true,
+      });
+      expect(response.status).toBe(201);
+      const [row] = await db
+        .select({ metadata: schema.storedFiles.metadata })
+        .from(schema.storedFiles)
+        .where(eq(schema.storedFiles.id, translation.id));
+      return row?.metadata;
+    };
+
+    expect(await importAs(user.id)).toMatchObject({ importStatus: "approved" });
+    expect(await importAs(translator.user.id)).toMatchObject({
+      sourcePath: "locales/en.json",
+      importStatus: "needs_review",
+    });
+    expect(enqueuedImports.map((queued) => queued.importStatus)).toEqual([
+      "approved",
+      "needs_review",
+    ]);
+    expect(enqueuedImports[0]?.protections).toEqual({
+      allowEqualToSource: false,
+      overwriteApproved: true,
     });
   });
 

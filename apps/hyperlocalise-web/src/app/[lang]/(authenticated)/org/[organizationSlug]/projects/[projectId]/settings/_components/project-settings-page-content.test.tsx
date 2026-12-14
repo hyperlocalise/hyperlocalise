@@ -353,6 +353,34 @@ describe("ProjectSettingsPageContent", () => {
     await waitFor(() => expect(toastSuccessMock).toHaveBeenCalledWith("Locales saved"));
   });
 
+  it("asks before saving locales that remove a target locale", async () => {
+    const user = userEvent.setup();
+    renderSettings();
+
+    await openSection(user, "Locales");
+    await user.click(await screen.findByRole("button", { name: /French \(France\) \(fr-FR\)/i }));
+    await user.click(screen.getByRole("button", { name: "Save locales" }));
+
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent("Remove 1 target locale?");
+    expect(dialog).toHaveTextContent("fr-FR will no longer be translated");
+    expect(updateMock).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(updateMock).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Save locales" }));
+    await user.click(await screen.findByRole("button", { name: "Remove and save" }));
+
+    await waitFor(() => expect(updateMock).toHaveBeenCalled());
+    expect(updateMock).toHaveBeenCalledWith("acme", "project_1", {
+      sourceLocale: "en-US",
+      targetLocales: ["de-DE"],
+    });
+    await waitFor(() => expect(toastSuccessMock).toHaveBeenCalledWith("Locales saved"));
+  });
+
   it("shows a toast and skips PATCH when the identifier is invalid", async () => {
     const user = userEvent.setup();
     renderSettings();

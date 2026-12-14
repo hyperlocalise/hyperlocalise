@@ -69,62 +69,31 @@ export const projectFileMessageFormatDialogMessages = defineMessages({
     id: "8MUhdYT135",
     description: "Label for the per-file custom placeholder regular expressions field",
   },
-  patternsPlaceholder: {
-    defaultMessage: "\\[\\[\\w+\\]\\]",
-    id: "XgwWkCr4oC",
-    description:
-      "Example regular expression shown in the empty custom placeholder patterns field; matches [[name]]",
-  },
   patternsHint: {
     defaultMessage:
       "One regular expression per line, up to {max}. Text that matches is treated as a placeholder, in addition to the syntax above. Lookaround and backreferences are not supported.",
     id: "XD+bIMwUyH",
     description: "Help text under the custom placeholder patterns field",
   },
-  patternErrorInvalid: {
-    defaultMessage: "Line {line} is not a valid regular expression.",
-    id: "jhaXEyezy6",
-    description: "Validation error for an invalid custom placeholder pattern",
+  useProjectPatterns: {
+    defaultMessage: "Use the project's patterns",
+    id: "XJk2A7h3gX",
+    description:
+      "Checkbox in the per-file placeholder format dialog that makes the file use the project's custom placeholder patterns instead of its own",
   },
-  patternErrorTooLong: {
-    defaultMessage: "Line {line} is longer than {max} characters.",
-    id: "Z73RWKPiOM",
-    description: "Validation error for a custom placeholder pattern that is too long",
+  projectPatternsHint: {
+    defaultMessage:
+      "This file uses the patterns set in project settings and follows them when they change. Clear the checkbox to set this file's own patterns.",
+    id: "Vzd62TFgrR",
+    description:
+      "Help text under the custom placeholder patterns field when the file uses the project's patterns",
   },
-  patternErrorUnsupported: {
-    defaultMessage: "Line {line} uses lookaround or a backreference, which is not supported.",
-    id: "p4EP3lBEdG",
-    description: "Validation error for a custom placeholder pattern that uses unsupported syntax",
-  },
-  patternErrorMatchesEmpty: {
-    defaultMessage: "Line {line} matches empty text. Make it match at least one character.",
-    id: "qjQww08Liu",
-    description: "Validation error for a custom placeholder pattern that can match an empty string",
-  },
-  patternErrorTooMany: {
-    defaultMessage: "Use at most {max} patterns.",
-    id: "qjLg/sUBaB",
-    description: "Validation error when too many custom placeholder patterns are entered",
-  },
-  sampleLabel: {
-    defaultMessage: "Test your patterns",
-    id: "ck1HBQc2GC",
-    description: "Label for a sample text field that previews custom placeholder matches",
-  },
-  samplePlaceholder: {
-    defaultMessage: "Paste a source string",
-    id: "Tkf+LdCpRA",
-    description: "Placeholder text for the custom placeholder sample field",
-  },
-  sampleMatches: {
-    defaultMessage: "{count, plural, one {# placeholder} other {# placeholders}}: {matches}",
-    id: "9klX4rpx6h",
-    description: "Lists the custom placeholders found in the sample text",
-  },
-  sampleNoMatches: {
-    defaultMessage: "No placeholders match.",
-    id: "P+ULCdr4tE",
-    description: "Shown when no custom placeholder pattern matches the sample text",
+  projectPatternsEmptyHint: {
+    defaultMessage:
+      "The project has no custom placeholder patterns. Set them in project settings, or clear the checkbox to set this file's own.",
+    id: "0Ma/YaXzOx",
+    description:
+      "Help text when the file uses the project's custom placeholder patterns and the project has none",
   },
   loadFailed: {
     defaultMessage: "Could not load placeholder format.",

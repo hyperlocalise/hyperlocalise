@@ -4,14 +4,20 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"unicode/utf8"
 )
 
 func writeSourceFileStoreError(w http.ResponseWriter, err error, operation string) {
-	if errors.Is(err, errProjectSourceFileNotFound) {
+	switch {
+	case errors.Is(err, errProjectSourceFileNotFound):
 		writeError(w, http.StatusNotFound, "source_file_not_found", "Source file not found")
-		return
+	case errors.Is(err, errSourcePathTaken):
+		writeError(w, http.StatusConflict, "source_path_taken", "Another file is already at that path")
+	case errors.Is(err, errSourcePathFormatMismatch):
+		writeError(w, http.StatusBadRequest, "source_path_format_mismatch", "The new path must keep the file's format")
+	default:
+		writeBranchStoreError(w, err, operation)
 	}
-	writeStoreError(w, err, operation)
 }
 
 // projectSourceFiles lists a project's tracked source files with their import settings. path and
@@ -55,9 +61,14 @@ func (s apiServer) projectSourceFiles(w http.ResponseWriter, r *http.Request) {
 	}{items, page})
 }
 
-// projectSourceFile reads one tracked source file and its import settings.
+// projectSourceFile reads one tracked source file and its import settings, or moves it to a new
+// path with its strings and translations.
 func (s apiServer) projectSourceFile(w http.ResponseWriter, r *http.Request) {
-	if !allowMethods(w, r, http.MethodGet) {
+	if !allowMethods(w, r, http.MethodGet, http.MethodPatch) {
+		return
+	}
+	if r.Method == http.MethodPatch {
+		s.moveProjectSourceFile(w, r)
 		return
 	}
 	projectID, ok := pathID(w, r, "projectId")
@@ -75,6 +86,49 @@ func (s apiServer) projectSourceFile(w http.ResponseWriter, r *http.Request) {
 	item, err := s.store.getSourceFile(r.Context(), p, projectID, fileID)
 	if err != nil {
 		writeSourceFileStoreError(w, err, "get source file")
+		return
+	}
+	writeJSON(w, http.StatusOK, struct {
+		SourceFile projectSourceFile `json:"sourceFile"`
+	}{item})
+}
+
+// maxSourcePathLength matches the upload form's sourcePath limit.
+const maxSourcePathLength = 2048
+
+// moveProjectSourceFile renames or moves a source file. Its strings, translations, history and
+// comments stay with it, unlike uploading it at the new path and deleting the old one.
+func (s apiServer) moveProjectSourceFile(w http.ResponseWriter, r *http.Request) {
+	projectID, ok := pathID(w, r, "projectId")
+	if !ok {
+		return
+	}
+	fileID, ok := pathID(w, r, "fileId")
+	if !ok {
+		return
+	}
+	p, ok := s.authenticateWithStore(w, r, "files:write")
+	if !ok {
+		return
+	}
+	var body struct {
+		SourcePath string `json:"sourcePath"`
+	}
+	if !decodeJSONBody(w, r, &body) {
+		return
+	}
+	sourcePath := strings.TrimSpace(body.SourcePath)
+	if sourcePath == "" || utf8.RuneCountInString(sourcePath) > maxSourcePathLength {
+		writeError(w, http.StatusBadRequest, "invalid_source_path", "Send the file's new sourcePath")
+		return
+	}
+	if _, supported := fileJobFormatOf(sourcePath); !supported {
+		writeError(w, http.StatusBadRequest, "unsupported_file", "Unsupported source file format")
+		return
+	}
+	item, err := s.store.moveSourceFile(r.Context(), p, projectID, fileID, sourcePath)
+	if err != nil {
+		writeSourceFileStoreError(w, err, "move source file")
 		return
 	}
 	writeJSON(w, http.StatusOK, struct {

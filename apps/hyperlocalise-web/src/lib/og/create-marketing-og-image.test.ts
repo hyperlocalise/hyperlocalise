@@ -21,11 +21,11 @@ import {
 import { loadMarketingOgFonts } from "./load-marketing-og-fonts";
 
 describe("loadMarketingOgFonts", () => {
-  it("uses Inter Bold + Inter Regular for Vietnamese", async () => {
+  it("uses Manrope Bold + Manrope Regular for Vietnamese", async () => {
     const fonts = await loadMarketingOgFonts("vi-VN");
-    expect(fonts.headingFontFamily).toBe("Inter");
-    expect(fonts.bodyFontFamily).toBe("Inter");
-    expect(fonts.fonts.map((font) => font.name)).toEqual(["Inter", "Inter"]);
+    expect(fonts.headingFontFamily).toBe("Manrope");
+    expect(fonts.bodyFontFamily).toBe("Manrope");
+    expect(fonts.fonts.map((font) => font.name)).toEqual(["Manrope", "Manrope"]);
     expect(fonts.fonts.map((font) => font.weight)).toEqual([700, 400]);
   });
 
@@ -34,15 +34,15 @@ describe("loadMarketingOgFonts", () => {
     expect(fonts.headingFontFamily).toBe("Noto Serif SC");
     expect(fonts.bodyFontFamily).toContain("Noto Serif SC");
     expect(fonts.fonts.some((font) => font.name === "Noto Serif SC")).toBe(true);
-    expect(fonts.fonts.some((font) => font.name === "Inter")).toBe(true);
+    expect(fonts.fonts.some((font) => font.name === "Manrope")).toBe(true);
   });
 
-  it("uses Inter for Latin locales", async () => {
+  it("uses Manrope for Latin locales", async () => {
     for (const locale of ["en", "de-DE", "fr-FR"] as const) {
       const fonts = await loadMarketingOgFonts(locale);
-      expect(fonts.headingFontFamily).toBe("Inter");
-      expect(fonts.bodyFontFamily).toBe("Inter");
-      expect(fonts.fonts.map((font) => font.name)).toEqual(["Inter", "Inter"]);
+      expect(fonts.headingFontFamily).toBe("Manrope");
+      expect(fonts.bodyFontFamily).toBe("Manrope");
+      expect(fonts.fonts.map((font) => font.name)).toEqual(["Manrope", "Manrope"]);
       expect(fonts.fonts.map((font) => font.weight)).toEqual([700, 400]);
     }
   });
@@ -62,7 +62,7 @@ describe("createMarketingOgImage", () => {
     expect(bytes.byteLength).toBeGreaterThan(10_000);
   });
 
-  it("renders Vietnamese copy without throwing (Inter vietnamese)", async () => {
+  it("renders Vietnamese copy without throwing (Manrope vietnamese)", async () => {
     const response = await createMarketingOgImage({
       heading: "Kiểm tra bản địa hóa website là gì?",
       description:

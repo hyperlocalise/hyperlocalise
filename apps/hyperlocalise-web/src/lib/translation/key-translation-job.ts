@@ -21,6 +21,7 @@ import {
 } from "@/lib/billing/usage-control";
 import { enqueueAgentTranslationActivities } from "@/lib/activity-log/file-segment-events";
 import { db, schema } from "@/lib/database/client";
+import { effectivePlaceholderPatternsSql } from "@/lib/projects/files/effective-placeholder-patterns";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { isErr } from "@/lib/primitives/result/results";
@@ -48,8 +49,16 @@ import {
   listCachedProjectStringRepositoryContexts,
   stringContextKey,
 } from "@/lib/projects/string-context/project-string-context-service";
-import type { StringTranslationJobResult } from "@/lib/translation/domain";
-import { resolveWorkspaceKnowledgeFlag } from "@/lib/flags/workspace-flags";
+import type {
+  StringTranslationJobResult,
+  StringTranslationVisualContext,
+} from "@/lib/translation/domain";
+import {
+  resolveWorkspaceKnowledgeFlag,
+  resolveWorkspaceTranslateVisualContextFlag,
+} from "@/lib/flags/workspace-flags";
+import { loadQeVisualContext, type QeLoadVisualContext } from "@/lib/qa/quality-visual-context";
+import { countSourceWords } from "@/lib/reporting/word-analysis";
 import { loadProjectPretranslationPolicy } from "@/lib/projects/load-project-pretranslation-policy";
 import {
   DEFAULT_PRETRANSLATION_POLICY,
@@ -64,7 +73,10 @@ import {
   findFileTranslationMemoryFuzzyMatches,
   reuseFileTranslationMemoryEntries,
 } from "@/lib/translation/file-memory";
-import { EXACT_MEMORY_MATCH_SCORE } from "@/lib/translation/memory-match-score";
+import {
+  EXACT_MEMORY_MATCH_SCORE,
+  isConfirmableMemoryMatchScore,
+} from "@/lib/translation/memory-match-score";
 import {
   OrganizationModelResolver,
   StringTranslationOutputError,
@@ -323,13 +335,18 @@ export async function persistKeyJobTranslations(input: {
     text: string;
     /** QA checks the job ran on the text, stored on its revision. */
     qaCheck?: TranslationRevisionQaCheck | null;
-    /** Saved as approved: an exact memory match the project confirms. */
+    /** Saved as approved: an exact or in-context memory match the project confirms. */
     approved?: boolean;
     /** With `approved`: also locked, so it skips post-editing. */
     lock?: boolean;
   }>;
   /** Shown in the activity log next to each translation the agent wrote. */
   activity?: { modelId: string | null; sourcePath: string | null };
+  /**
+   * Who wrote the texts: the model (`machine`, the default) or the translation memory
+   * (`memory`), so Reports and the editor tell machine translation from memory reuse.
+   */
+  origin?: "machine" | "memory";
 }): Promise<string[] | null> {
   const candidates = input.translations.filter((translation) => translation.text.trim() !== "");
   if (candidates.length === 0) {
@@ -414,7 +431,7 @@ export async function persistKeyJobTranslations(input: {
             text: translation.text,
             status: translation.approved ? ("approved" as const) : ("needs_review" as const),
             provenance: "translation_job" as const,
-            origin: "machine" as const,
+            origin: input.origin ?? ("machine" as const),
             sourceJobId: input.jobId,
             reviewedAt: translation.approved ? reviewedAt : null,
           })),
@@ -582,10 +599,25 @@ async function findKeyMemoryMatches(input: {
   items: KeyTranslationJobPlan["items"];
   keysById: ReadonlyMap<
     string,
-    { id: string; sourceText: string; isHidden: boolean; placeholderPatterns: string[] | null }
+    {
+      id: string;
+      key: string;
+      context: string | null;
+      sourceText: string;
+      isHidden: boolean;
+      placeholderPatterns: string[] | null;
+    }
   >;
 }): Promise<Map<string, KeyMemoryMatch>> {
   const entriesByLocale = new Map<string, Record<string, string>>();
+  // A string's memory unit is keyed by its key and context note, as approved translations are
+  // promoted, so an exact match from the same string scores 101 (in context).
+  const sourceContexts = Object.fromEntries(
+    [...input.keysById.values()].map((key) => [
+      key.id,
+      { segmentKey: key.key, context: key.context },
+    ]),
+  );
   for (const item of input.items) {
     const key = input.keysById.get(item.translationKeyId);
     if (!key || key.isHidden || !key.sourceText.trim()) continue;
@@ -603,6 +635,7 @@ async function findKeyMemoryMatches(input: {
         sourceLocale: input.sourceLocale,
         targetLocale,
         sourceEntries,
+        sourceContexts,
         memoryThreshold: input.memoryThreshold,
         fuzzyMatches: input.fuzzyMatches
           ? fuzzyMatchesBySourceText(sourceEntries, input.fuzzyMatches[targetLocale] ?? {})
@@ -640,6 +673,18 @@ function fuzzyMatchesBySourceText(
     if (match) bySourceText.set(sourceText, match);
   }
   return bySourceText;
+}
+
+/**
+ * Most words a string may have for its bound screenshot to go with its translation. Short UI
+ * strings ("Save", "Home", "Sign in") are the ones whose meaning the text alone leaves open.
+ */
+export const VISUAL_CONTEXT_MAX_SOURCE_WORDS = 3;
+
+/** Whether a string is short enough for its screenshot to go with its translation. */
+export function isShortUiString(sourceText: string, sourceLocale: string): boolean {
+  const words = countSourceWords(sourceText, sourceLocale);
+  return words !== null && words > 0 && words <= VISUAL_CONTEXT_MAX_SOURCE_WORDS;
 }
 
 /** Most characters of saved repository context sent with a string, so prompts stay small. */
@@ -694,6 +739,10 @@ export async function translateKeyBatch(input: {
   fuzzyMatches?: Record<string, KeyMemoryFuzzyMatches>;
   recordProvenance: boolean;
   items: KeyTranslationJobPlan["items"];
+  /** Whether bound screenshots go with short strings; the workspace flag by default. Tests replace it. */
+  visualContextEnabled?: (input: { organizationId: string }) => Promise<boolean>;
+  /** Loads the screenshot each string is bound to; tests replace it. */
+  loadVisualContext?: QeLoadVisualContext;
 }): Promise<KeyTranslationBatchResult> {
   const result: KeyTranslationBatchResult = { translated: {}, failed: {}, tokenUsage: null };
   const countFailed = (locales: string[]) => {
@@ -721,7 +770,10 @@ export async function translateKeyBatch(input: {
       isHidden: keys.isHidden,
       sourcePath: files.sourcePath,
       messageFormat: files.messageFormat,
-      placeholderPatterns: files.placeholderPatterns,
+      placeholderPatterns: effectivePlaceholderPatternsSql(
+        files.placeholderPatterns,
+        keys.projectId,
+      ),
     })
     .from(keys)
     .leftJoin(files, eq(files.id, keys.repositorySourceFileId))
@@ -770,7 +822,7 @@ export async function translateKeyBatch(input: {
         sourceLocale: input.sourceLocale,
         overwriteUnapproved: input.overwriteUnapproved,
         translations: matched.map((match) => {
-          const approved = policy.confirmExactMatches && match.score === EXACT_MEMORY_MATCH_SCORE;
+          const approved = policy.confirmExactMatches && isConfirmableMemoryMatchScore(match.score);
           return {
             locale: match.locale,
             text: match.text,
@@ -779,6 +831,7 @@ export async function translateKeyBatch(input: {
           };
         }),
         activity: { modelId: null, sourcePath: key.sourcePath },
+        origin: "memory",
       });
       if (written === null) {
         result.stopped = true;
@@ -850,6 +903,17 @@ export async function translateKeyBatch(input: {
     countFailed(modelItems.flatMap((item) => item.targetLocales));
     return result;
   }
+  const visualContexts = await loadShortStringVisualContexts({
+    organizationId: input.organizationId,
+    projectId: input.projectId,
+    sourceLocale: input.sourceLocale,
+    keys: modelItems.flatMap((item) => {
+      const key = keysById.get(item.translationKeyId);
+      return key && !key.isHidden ? [key] : [];
+    }),
+    enabled: input.visualContextEnabled ?? resolveWorkspaceTranslateVisualContextFlag,
+    load: input.loadVisualContext ?? loadQeVisualContext,
+  });
   const contextBuilder = new TranslationContextBuilder();
   let provenancePending = input.recordProvenance;
 
@@ -920,6 +984,7 @@ export async function translateKeyBatch(input: {
         try {
           translation = await generator.translateStringJob({
             ...request,
+            visualContext: visualContexts.get(key.id) ?? null,
             jobInput: {
               ...request.jobInput,
               targetLocales,
@@ -1058,6 +1123,37 @@ export async function translateKeyBatch(input: {
 }
 
 /**
+ * The screenshots bound to the batch's short strings, by key id, when the workspace sends them. Uses
+ * QA's loader and limits (5 MB inline, 32 screenshots a step); a string without a readable
+ * screenshot is translated on text alone, and so is every string when loading fails.
+ */
+async function loadShortStringVisualContexts(input: {
+  organizationId: string;
+  projectId: string;
+  sourceLocale: string;
+  keys: ReadonlyArray<{ id: string; sourceText: string }>;
+  enabled: (input: { organizationId: string }) => Promise<boolean>;
+  load: QeLoadVisualContext;
+}): Promise<Map<string, StringTranslationVisualContext>> {
+  const short = input.keys.filter((key) => isShortUiString(key.sourceText, input.sourceLocale));
+  if (short.length === 0) return new Map();
+  try {
+    if (!(await input.enabled({ organizationId: input.organizationId }))) return new Map();
+    return await input.load({
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      translationKeyIds: short.map((key) => key.id),
+    });
+  } catch (error) {
+    console.warn("[key-translation-job] screenshots could not be loaded", {
+      projectId: input.projectId,
+      error: error instanceof Error ? error.name : "unknown error",
+    });
+    return new Map();
+  }
+}
+
+/**
  * Records a string's saved languages for Reports as automated work, the model's or the memory's:
  * no person's cost.
  */
@@ -1118,6 +1214,8 @@ async function recordKeyTranslationAnalysis(
   const keys = await db
     .select({
       id: schema.projectTranslationKeys.id,
+      key: schema.projectTranslationKeys.key,
+      context: schema.projectTranslationKeys.context,
       sourceText: schema.projectTranslationKeys.sourceText,
     })
     .from(schema.projectTranslationKeys)
@@ -1132,6 +1230,9 @@ async function recordKeyTranslationAnalysis(
       ),
     );
   const sourceTextById = new Map(keys.map((key) => [key.id, key.sourceText] as const));
+  const segmentContexts = Object.fromEntries(
+    keys.map((key) => [key.id, { segmentKey: key.key, context: key.context }] as const),
+  );
   const entriesByLocale = new Map<string, Record<string, string>>();
   for (const item of input.items) {
     const sourceText = sourceTextById.get(item.translationKeyId);
@@ -1153,6 +1254,7 @@ async function recordKeyTranslationAnalysis(
       sourceLocale: input.sourceLocale,
       targetLocale,
       sourceEntries,
+      segmentContexts,
     });
   }
 }

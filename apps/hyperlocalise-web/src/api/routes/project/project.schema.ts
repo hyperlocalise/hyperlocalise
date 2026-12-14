@@ -552,31 +552,6 @@ export const projectFileCatTreatAsVideoBodySchema = z.object({
 
 export const maxProjectFileUploadBytes = 25 * 1024 * 1024;
 
-export const projectFileUploadBodySchema = z.object({
-  sourcePath: z.string().trim().min(1).max(2048),
-  sourceHash: z.string().trim().min(1).max(256).optional(),
-  commitSha: z.string().trim().min(1).max(256).optional(),
-  workflowRunId: z.string().trim().min(1).max(256).optional(),
-  keepApproved: z.enum(["true", "false"]).optional(),
-  branch: z.string().trim().min(1).max(128).optional(),
-});
-
-export const projectFileTranslationImportBodySchema = z.object({
-  sourcePath: z.string().trim().min(1).max(2048),
-  locale: z.string().trim().min(1).max(32),
-  branch: z.string().trim().min(1).max(128).optional(),
-  /**
-   * What the import does: `approve_changed` (the default) approves only rows whose text changed,
-   * `approved` approves every row, and `needs_review` puts changed rows in review.
-   */
-  status: translationImportStatusSchema.optional(),
-});
-
-export const projectFileTranslationImportParamsSchema = projectIdParamsSchema.extend({
-  /** The stored file id of the uploaded translation file. */
-  importId: z.string().trim().min(1).max(128),
-});
-
 export const projectSourceStringEntrySchema = z.object({
   key: z.string(),
   text: z.string(),
@@ -707,6 +682,12 @@ export const projectFileSegmentationQuerySchema = z.object({
 
 export const projectFileDeleteQuerySchema = projectFileSegmentationQuerySchema;
 
+export const moveProjectFileBodySchema = z.object({
+  sourcePath: z.string().trim().min(1).max(2048),
+  newSourcePath: z.string().trim().min(1).max(2048),
+  branch: z.string().trim().min(1).max(128).optional(),
+});
+
 export const updateProjectFileSegmentationBodySchema = z.object({
   sourcePath: z.string().trim().min(1).max(2048),
   branch: z.string().trim().min(1).max(128).optional(),
@@ -719,7 +700,12 @@ export const updateProjectFileMessageFormatBodySchema = z.object({
   sourcePath: z.string().trim().min(1).max(2048),
   branch: z.string().trim().min(1).max(128).optional(),
   messageFormat: messageFormatSchema,
-  placeholderPatterns: placeholderPatternsSchema.optional(),
+  /** The file's own patterns. Null makes the file use the project's; omitted keeps them. */
+  placeholderPatterns: placeholderPatternsSchema.nullable().optional(),
+});
+
+export const updateProjectPlaceholderPatternsBodySchema = z.object({
+  placeholderPatterns: placeholderPatternsSchema,
 });
 
 export const projectFileImportSettingsQuerySchema = projectFileSegmentationQuerySchema;
@@ -808,6 +794,10 @@ export const projectFileCatConcordanceBodySchema = z.object({
   sourceLocale: z.string().trim().min(1).max(32),
   targetLocale: z.string().trim().min(1).max(32),
   sourceText: z.string().min(1).max(100_000),
+  /** The string's key; with `context`, a memory unit from the same string scores 101%. */
+  key: z.string().max(2_048).optional(),
+  /** The string's context note. */
+  context: z.string().max(10_000).optional(),
 });
 
 export const projectFileCatConcordanceGlossaryTermSchema = z.object({
@@ -839,6 +829,7 @@ export const projectFileCatConcordanceTranslationMemoryMatchSchema = z.object({
   targetText: z.string(),
   matchPercent: z.number(),
   contextLabel: z.string().optional(),
+  needsReview: z.boolean().optional(),
   canEdit: z.boolean().optional(),
   canDelete: z.boolean().optional(),
   segmentRef: projectFileCatTmSegmentRefSchema.optional(),
@@ -1086,6 +1077,15 @@ export const projectFileCatContentKindSchema = z.enum([
 ]);
 
 export const projectFileCatTranslationSchema = z.object({
+  /**
+   * Native string targets: the row's sync version, bumped by the database on every write. Use it
+   * as the base version for the next write.
+   */
+  version: z.number().int().positive().optional(),
+  /**
+   * TMS targets: the provider's revision token. Native targets: `version` as a string, kept until
+   * clients read `version`.
+   */
   revision: z.string().optional(),
   text: z.string(),
   externalTranslationId: z.string().nullable(),
@@ -1199,6 +1199,8 @@ export const projectFileCatResponseSchema = z.object({
     provider: projectFileRecordSchema.shape.provider,
     targetLocale: z.string(),
     canEditTranslations: z.boolean(),
+    // False when the person may edit but not approve (translators and developers).
+    canApproveTranslations: z.boolean().optional(),
     // The project's QA check policy, sent only to a person who is here through a task.
     qaChecks: z
       .record(z.string(), z.object({ enabled: z.boolean(), severity: z.string() }))

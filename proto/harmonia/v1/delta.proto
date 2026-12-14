@@ -1,0 +1,39 @@
+syntax = "proto3";
+
+package harmonia.v1;
+
+import "harmonia/v1/entities.proto";
+
+option go_package = "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1;harmoniav1";
+
+// Delta is a batch of committed changes in commit order. Each write
+// transaction arrives whole, in exactly one Delta.
+message Delta {
+  string subscription_id = 1;
+  repeated Change changes = 2;
+  // Opaque cursor after this batch. Store it once the batch is applied.
+  string cursor = 3;
+}
+
+message Change {
+  oneof change {
+    // The row's new state.
+    Record upsert = 1;
+    Tombstone tombstone = 2;
+  }
+  // Set when the change came from a Harmonia mutation, so its sender can
+  // drop the mutation from its queue.
+  string mutation_id = 3;
+}
+
+// Tombstone says a row was deleted.
+message Tombstone {
+  EntityKind kind = 1;
+  string id = 2;
+  // For a key: the branch it belonged to.
+  string branch = 3;
+  // For a translation, comment or segment lock: its key. A deleted key's
+  // translations may arrive without their own tombstones, so clients drop
+  // every row of a deleted key.
+  string key_id = 4;
+}

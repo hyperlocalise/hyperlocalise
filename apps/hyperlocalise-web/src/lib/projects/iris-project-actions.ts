@@ -80,6 +80,14 @@ import { enqueueFileTranslationJob } from "@/lib/projects/jobs/enqueue-file-tran
 import { markTaskDone } from "@/lib/projects/jobs/mark-task-done";
 import { updateNativeJob } from "@/lib/projects/jobs/update-native-job";
 import {
+  isJobManagementRefused,
+  jobManagementWhere,
+} from "@/lib/projects/jobs/job-management-access";
+import {
+  canApproveImportedTranslations,
+  effectiveTranslationImportStatus,
+} from "@/lib/projects/files/translation-import-policy";
+import {
   overrideApprovesExactMatches,
   pretranslationOverrideSchema,
 } from "@/lib/projects/pretranslation-policy";
@@ -314,9 +322,15 @@ export async function runIrisProjectAction(
     case "download_file":
       return download(organizationId, projectId, payload);
     case "import_translations":
-      return importTranslations(organizationId, userId, project, payload, deps);
+      return importTranslations(organizationId, userId, project, payload, deps, {
+        role,
+        access: accessible.access,
+      });
     case "import_bilingual":
-      return importBilingual(organizationId, userId, project, payload);
+      return importBilingual(organizationId, userId, project, payload, {
+        role,
+        access: accessible.access,
+      });
     case "translate_file":
       return translateFile(organizationId, userId, project, payload, deps);
     case "file_settings_get":
@@ -407,6 +421,7 @@ async function upload(
     workflowRunId: asString(payload.workflowRunId) || null,
     uploadSurface: payload.uploadSurface === "files_page" ? "files_page" : "iris",
     keepApprovedTranslations: payload.keepApproved === true || payload.keepApproved === "true",
+    deleteMissingKeys: payload.deleteMissingKeys === true,
     uploadedByUserId: userId,
   });
   if (isErr(uploaded)) return fail(400, uploaded.error.code, "Upload failed");
@@ -468,6 +483,9 @@ async function download(
   if (result.loadedKeyCount === 0) {
     return fail(404, "translation_not_found", "No translations found for this locale");
   }
+  if (source?.kind === "unavailable") {
+    return fail(422, "translation_file_unavailable", TRANSLATION_FILE_UNAVAILABLE_MESSAGE);
+  }
   const lottieDownload = await loadProjectLottieTranslationDownload({
     organizationId,
     projectId,
@@ -488,11 +506,11 @@ async function download(
       contentBase64: Buffer.from(lottieDownload.value.content).toString("base64"),
     });
   }
-  return ok({
-    filename: `${sourcePath.split("/").pop() ?? "download"}.json`,
-    contentBase64: Buffer.from(JSON.stringify(result.prefilled)).toString("base64"),
-  });
+  return fail(422, "translation_file_unavailable", TRANSLATION_FILE_UNAVAILABLE_MESSAGE);
 }
+
+const TRANSLATION_FILE_UNAVAILABLE_MESSAGE =
+  "The translations could not be written into this source file. Upload the source file again, then retry.";
 
 async function importTranslations(
   organizationId: string,
@@ -500,8 +518,9 @@ async function importTranslations(
   project: NativeProjectRow,
   payload: Record<string, unknown>,
   deps: IrisProjectActionDeps,
+  caller: ImportCaller,
 ): Promise<ActionResult> {
-  const request = importRequestOf(payload);
+  const request = importRequestOf(payload, caller);
   if (!request.ok) return request.error;
   const storedFile = await importStoredFileOf(organizationId, project.id, payload);
   if (!storedFile.ok) return storedFile.error;
@@ -532,8 +551,9 @@ async function importBilingual(
   userId: string,
   project: NativeProjectRow,
   payload: Record<string, unknown>,
+  caller: ImportCaller,
 ): Promise<ActionResult> {
-  const request = importRequestOf(payload);
+  const request = importRequestOf(payload, caller);
   if (!request.ok) return request.error;
   const storedFile = await importStoredFileOf(organizationId, project.id, payload);
   if (!storedFile.ok) return storedFile.error;
@@ -551,7 +571,10 @@ async function importBilingual(
   return ok({ import: imported.value });
 }
 
-function importRequestOf(payload: Record<string, unknown>) {
+/** Who imports, for whether they may approve what they import. */
+type ImportCaller = Pick<Parameters<typeof canApproveImportedTranslations>[0], "role" | "access">;
+
+function importRequestOf(payload: Record<string, unknown>, caller: ImportCaller) {
   const sourcePath = asString(payload.sourcePath).trim();
   const locale = asString(payload.locale).trim();
   const branch = asString(payload.branch).trim() || null;
@@ -574,7 +597,22 @@ function importRequestOf(payload: Record<string, unknown>) {
       ),
     };
   }
-  return { ok: true as const, value: { sourcePath, locale, branch, status: status.data } };
+  return {
+    ok: true as const,
+    value: {
+      sourcePath,
+      locale,
+      branch,
+      status: effectiveTranslationImportStatus(
+        status.data,
+        canApproveImportedTranslations({ ...caller, locale }),
+      ),
+      protections: {
+        allowEqualToSource: payload.allowEqualToSource === true,
+        overwriteApproved: payload.overwriteApproved === true,
+      },
+    },
+  };
 }
 
 /** The translation file go-svc stored for this import. */
@@ -1062,6 +1100,8 @@ async function jobAction(
   const jobId = asString(payload.jobId);
   const action = asString(payload.action);
   const accessWhere = jobAccessWhere(organizationId, projectId);
+  // Reassigning, re-dating and cancelling are for managers or the job's creator.
+  const manageWhere = and(accessWhere, jobManagementWhere({ role, userId }))!;
   // go-svc forwards these for the signed-in member, as cancelNativeJob logs them.
   const activityActor = {
     actorCredentialId: null,
@@ -1073,10 +1113,18 @@ async function jobAction(
       organizationId,
       jobId,
       actorUserId: userId,
-      accessWhere,
+      accessWhere: manageWhere,
       cascade: payload.cascade === true,
     });
-    if (isErr(cancelled)) return fail(409, cancelled.error.code, "Job action is not available");
+    if (isErr(cancelled)) {
+      if (
+        cancelled.error.code === "job_not_found" &&
+        (await isJobManagementRefused({ role, jobId, accessWhere }))
+      ) {
+        return fail(403, "forbidden", "Only managers or the job's creator can cancel it");
+      }
+      return fail(409, cancelled.error.code, "Job action is not available");
+    }
     return ok({ id: jobId, action, cancelledLaterJobIds: cancelled.value.laterJobIds });
   }
   if (action === "assign" || action === "due") {
@@ -1099,11 +1147,19 @@ async function jobAction(
     const updated = await updateNativeJob({
       organizationId,
       jobId,
-      accessWhere,
+      accessWhere: manageWhere,
       body,
       actorUserId: userId,
     });
-    if (isErr(updated)) return fail(400, updated.error.code, "Could not update the job");
+    if (isErr(updated)) {
+      if (
+        updated.error.code === "job_not_found" &&
+        (await isJobManagementRefused({ role, jobId, accessWhere }))
+      ) {
+        return fail(403, "forbidden", "Only managers or the job's creator can change it");
+      }
+      return fail(400, updated.error.code, "Could not update the job");
+    }
     const changedFields = jobUpdatedFields(body);
     if (changedFields.length > 0) {
       await enqueueJobUpdatedActivity({

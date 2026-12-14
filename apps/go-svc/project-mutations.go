@@ -193,6 +193,7 @@ const projectResponseColumns = `
 		'description', p.description,
 		'translationContext', p.translation_context,
 		'defaultJobTemplateId', p.default_job_template_id,
+		'icon', p.icon,
 		'source', p.source,
 		'externalProviderKind', p.external_provider_kind,
 		'externalProjectId', p.external_project_id,
@@ -450,6 +451,9 @@ type updateProjectRequest struct {
 	active             *bool
 	// defaultJobTemplate is set when the body names defaultJobTemplateId; its value nil clears it.
 	defaultJobTemplate *projecttemplate.Nullable[string]
+	// iconSet is true when the body names icon; icon nil then clears it.
+	iconSet bool
+	icon    *projectIcon
 }
 
 func decodeUpdateProjectRequest(r *http.Request) (updateProjectRequest, []string, error) {
@@ -542,6 +546,15 @@ func decodeUpdateProjectRequest(r *http.Request) (updateProjectRequest, []string
 		v.Set = true
 		req.defaultJobTemplate = &v
 		changed = append(changed, "defaultJobTemplateId")
+	}
+	if raw, ok := fields["icon"]; ok {
+		icon, valid := decodeProjectIcon(raw)
+		if !valid {
+			return updateProjectRequest{}, nil, invalidProjectPayload()
+		}
+		req.iconSet = true
+		req.icon = icon
+		changed = append(changed, "icon")
 	}
 	if raw, ok := fields["active"]; ok {
 		var v bool
@@ -640,6 +653,19 @@ func (api *projectAPI) updateHandler(r *http.Request, actor projectActor) (any, 
 			jobTemplateID = &trimmed
 		}
 		sets = append(sets, "default_job_template_id="+arg(jobTemplateID)+"::uuid")
+	}
+
+	if req.iconSet {
+		var iconJSON *string
+		if req.icon != nil {
+			encoded, err := json.Marshal(req.icon)
+			if err != nil {
+				return nil, 0, err
+			}
+			value := string(encoded)
+			iconJSON = &value
+		}
+		sets = append(sets, "icon="+arg(iconJSON)+"::jsonb")
 	}
 
 	localeChanging := req.sourceLocale != nil || req.targetLocales != nil

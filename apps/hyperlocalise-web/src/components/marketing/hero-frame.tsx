@@ -17,7 +17,7 @@ import type { IntlShape } from "react-intl";
 import { useIntl } from "react-intl";
 
 import { ContentEditorWorkspaceContainer } from "@/components/content-editor/workspace/content-editor-workspace-container";
-import type { ContentEditorWorkspaceViewMode } from "@/components/content-editor/workspace/content-editor-workspace-view-mode";
+import type { ContentEditorLayoutPresetId } from "@/components/content-editor/workspace/views/content-editor-layout-presets";
 import { toQueueSegment } from "@/components/content-editor/workspace/store/content-editor-segment-view";
 import type {
   ContentEditorFormatCheck,
@@ -37,8 +37,8 @@ type HeroFrameProps = {
   initialSelectedSegmentId?: string;
   /** Override the workspace viewport height (contained layouts). */
   workspaceClassName?: string;
-  /** Lock the demo workspace to a view mode without touching persisted preferences. */
-  initialViewMode?: ContentEditorWorkspaceViewMode;
+  /** The demo workspace's layout; the visitor's own saved layouts are left alone. */
+  layoutPreset?: ContentEditorLayoutPresetId;
 };
 
 const DEFAULT_WORKSPACE_CLASSNAME =
@@ -730,7 +730,7 @@ export function HeroFrame({
   className,
   initialSelectedSegmentId,
   workspaceClassName = DEFAULT_WORKSPACE_CLASSNAME,
-  initialViewMode = "comfortable",
+  layoutPreset = "focus",
 }: HeroFrameProps) {
   const intl = useIntl();
   const shouldReduceMotion = useReducedMotion();
@@ -753,7 +753,7 @@ export function HeroFrame({
     >
       <ContentEditorWorkspaceContainer
         initialState={initialState}
-        initialViewMode={initialViewMode}
+        layoutPreset={layoutPreset}
         services={services}
         className={layout === "contained" ? "min-h-0 flex-1" : undefined}
       />

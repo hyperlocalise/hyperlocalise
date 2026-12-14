@@ -14,7 +14,10 @@ import { isContentEditorAllFilesSourcePath } from "@/lib/projects/content-editor
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { uploadProjectFile } from "@/lib/projects/files/project-upload-client";
 
-import type { TranslationImportStatus } from "@/lib/projects/files/translation-file-import-state-schema";
+import type {
+  TranslationImportProtections,
+  TranslationImportStatus,
+} from "@/lib/projects/files/translation-file-import-state-schema";
 
 import type { ContentEditorFilteredExportRow } from "./content-editor-filtered-export";
 
@@ -32,15 +35,24 @@ export type CatBilingualImportCounts = {
   tagMismatch: number;
   /** The first of those rows' keys, at most `maxReportedTagMismatchKeys`. */
   tagMismatchKeys: string[];
+  /** Rows skipped because their string is hidden, counted in `skipped`. */
+  hidden?: number;
+  /** Rows skipped because their string is locked in this language, counted in `skipped`. */
+  locked?: number;
+  /** Rows skipped because their text equals the source text, counted in `skipped`. */
+  equalToSource?: number;
+  /** Rows that would have replaced an approved translation, counted in `skipped`. */
+  keptApproved?: number;
 };
 
 /** How many tag-mismatched keys an import result lists. */
 export const maxReportedTagMismatchKeys = 20;
 
-/** Imports a bilingual file with the approval choice the person picked. */
+/** Imports a bilingual file with the approval choice and protections the person picked. */
 export type CatBilingualImportHandler = (
   file: File,
   status: TranslationImportStatus,
+  protections?: TranslationImportProtections,
 ) => Promise<CatBilingualImportCounts>;
 
 export function localesMatch(left: string, right: string) {
@@ -97,8 +109,9 @@ export async function postCatBilingualImport(
     fallbackMessage: string;
     /** Native version branch; omit for the default branch. */
     branch?: string | null;
-    /** What the import does with each row; the server approves changed rows when omitted. */
+    /** What the import does with each row; rows wait for review when omitted. */
     status?: TranslationImportStatus;
+    protections?: TranslationImportProtections;
   },
   fetchImpl?: typeof fetch,
 ): Promise<CatBilingualImportCounts> {
@@ -121,6 +134,7 @@ export async function postCatBilingualImport(
       sourcePath: input.sourcePath,
       locale: input.locale,
       ...(input.status ? { status: input.status } : {}),
+      ...input.protections,
       branch: input.branch?.trim() || null,
     },
   );

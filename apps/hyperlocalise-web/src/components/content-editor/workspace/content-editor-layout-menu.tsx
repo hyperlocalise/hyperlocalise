@@ -16,29 +16,28 @@ import {
   ArrowCounterClockwiseIcon,
   ArrowSquareOutIcon,
   ArrowUUpLeftIcon,
-  CaretDownIcon,
   LayoutIcon,
+  LockSimpleIcon,
+  QuestionIcon,
+  SidebarSimpleIcon,
   SignpostIcon,
   SquaresFourIcon,
 } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Button } from "@/components/ui/button";
 import {
-  DropdownMenu,
   DropdownMenuCheckboxItem,
-  DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
-  DropdownMenuTrigger,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
-import { onboardingAnchorProps } from "@/components/onboarding/onboarding-flow";
-import { cn } from "@/lib/primitives/cn";
 
 import { isContentEditorDensity } from "./content-editor-density";
 import { CONTENT_EDITOR_LAYOUT_PRESET_LABELS } from "./content-editor-layout-labels";
@@ -83,38 +82,22 @@ export function useContentEditorLayoutPresets() {
 }
 
 /**
- * The editor header's Layout menu: starting layouts, every panel (hidden ones unchecked,
- * so none is ever lost), row size, lock, undo and reset.
+ * View ▸ Layout: the starting layouts, then a Panels sub-menu with every panel (hidden ones
+ * unchecked, so none is ever lost), lock, undo and reset.
  */
-export const ContentEditorLayoutMenu = observer(function ContentEditorLayoutMenu({
-  className,
-}: {
-  className?: string;
-}) {
+export const ContentEditorLayoutSubmenu = observer(function ContentEditorLayoutSubmenu() {
   const intl = useIntl();
   const store = useContentEditorWorkspace();
   const layout = store.layout;
-  const { setDensity, setOneLine } = useContentEditorRowPreferenceActions();
   const { presets, applyPreset } = useContentEditorLayoutPresets();
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className={cn("h-7 gap-1.5 px-2", className)}
-            {...onboardingAnchorProps(CONTENT_EDITOR_LAYOUT_BUTTON_ANCHOR)}
-          />
-        }
-      >
-        <LayoutIcon className="size-3.5" aria-hidden />
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger>
+        <LayoutIcon aria-hidden />
         <FormattedMessage {...messages.layoutButton} />
-        <CaretDownIcon className="size-3 text-muted-foreground" aria-hidden />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="max-h-(--available-height) w-72 overflow-y-auto">
+      </DropdownMenuSubTrigger>
+      <DropdownMenuSubContent className="max-h-(--available-height) w-60 overflow-y-auto">
         <DropdownMenuGroup>
           <DropdownMenuLabel>
             <FormattedMessage {...messages.startingLayouts} />
@@ -122,84 +105,118 @@ export const ContentEditorLayoutMenu = observer(function ContentEditorLayoutMenu
           {presets.map((preset) => {
             const labels = CONTENT_EDITOR_LAYOUT_PRESET_LABELS[preset];
             return (
-              <DropdownMenuItem key={preset} onClick={() => applyPreset(preset)}>
-                <span className="flex min-w-0 flex-col">
-                  <span>{intl.formatMessage(labels.name)}</span>
-                  <span className="truncate text-xs text-muted-foreground">
-                    {intl.formatMessage(labels.hint)}
-                  </span>
-                </span>
+              <DropdownMenuItem
+                key={preset}
+                // The one-line description stays a hover hint; the first-run card explains each.
+                title={intl.formatMessage(labels.hint)}
+                onClick={() => applyPreset(preset)}
+              >
+                {intl.formatMessage(labels.name)}
               </DropdownMenuItem>
             );
           })}
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>
+            <SidebarSimpleIcon aria-hidden />
             <FormattedMessage {...messages.panels} />
-          </DropdownMenuLabel>
-          {CONTENT_EDITOR_VIEWS.map((view) => {
-            const shown = !layout.isHidden(view.id);
-            const Icon = view.icon;
-            return (
-              <DropdownMenuCheckboxItem
-                key={view.id}
-                checked={shown}
-                // The centre always keeps one surface.
-                disabled={shown && !layout.canHide(view.id)}
-                onCheckedChange={(checked) =>
-                  checked ? layout.showView(view.id) : layout.hideView(view.id)
-                }
-              >
-                <Icon aria-hidden />
-                {intl.formatMessage(view.title)}
-              </DropdownMenuCheckboxItem>
-            );
-          })}
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>
-            <FormattedMessage {...rowSizeMessages.rowSizeGroup} />
-          </DropdownMenuLabel>
-          <DropdownMenuRadioGroup
-            value={store.ui.density}
-            onValueChange={(value) => {
-              const next = String(value);
-              if (isContentEditorDensity(next)) {
-                setDensity(next);
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent className="max-h-(--available-height) w-56 overflow-y-auto">
+            {CONTENT_EDITOR_VIEWS.map((view) => {
+              // All languages needs every language's translations, which not every page loads.
+              if (view.id === "multilingual" && !store.viewInputs.inputs?.multilingual) {
+                return null;
               }
-            }}
-          >
-            <DropdownMenuRadioItem value="comfortable">
-              <FormattedMessage {...rowSizeMessages.comfortable} />
-            </DropdownMenuRadioItem>
-            <DropdownMenuRadioItem value="compact">
-              <FormattedMessage {...rowSizeMessages.compact} />
-            </DropdownMenuRadioItem>
-          </DropdownMenuRadioGroup>
-          <DropdownMenuCheckboxItem
-            checked={store.ui.oneLine}
-            onCheckedChange={(checked) => setOneLine(checked)}
-          >
-            <FormattedMessage {...rowSizeMessages.oneLine} />
-          </DropdownMenuCheckboxItem>
-        </DropdownMenuGroup>
+              const shown = !layout.isHidden(view.id);
+              const Icon = view.icon;
+              return (
+                <DropdownMenuCheckboxItem
+                  key={view.id}
+                  checked={shown}
+                  // The centre always keeps one surface.
+                  disabled={shown && !layout.canHide(view.id)}
+                  onCheckedChange={(checked) =>
+                    checked ? layout.showView(view.id) : layout.hideView(view.id)
+                  }
+                >
+                  <Icon aria-hidden />
+                  {intl.formatMessage(view.title)}
+                </DropdownMenuCheckboxItem>
+              );
+            })}
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
         <DropdownMenuSeparator />
         <DropdownMenuCheckboxItem
           checked={layout.locked}
           onCheckedChange={(checked) => layout.setLocked(checked)}
         >
+          <LockSimpleIcon aria-hidden />
           <FormattedMessage {...messages.lockLayout} />
         </DropdownMenuCheckboxItem>
-        <DropdownMenuItem disabled={!layout.canUndo} onClick={() => layout.undo()}>
-          <ArrowUUpLeftIcon aria-hidden />
-          <FormattedMessage {...messages.undoLayoutChange} />
-        </DropdownMenuItem>
+        {/* Only while there is something to undo; the change's toast offers it too. */}
+        {layout.canUndo ? (
+          <DropdownMenuItem onClick={() => layout.undo()}>
+            <ArrowUUpLeftIcon aria-hidden />
+            <FormattedMessage {...messages.undoLayoutChange} />
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuItem onClick={() => layout.resetLayout()}>
           <ArrowCounterClockwiseIcon aria-hidden />
           <FormattedMessage {...messages.resetLayout} />
         </DropdownMenuItem>
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
+  );
+});
+
+/** View's row size: Comfortable or Compact, and One line per segment. */
+export const ContentEditorRowSizeGroup = observer(function ContentEditorRowSizeGroup() {
+  const store = useContentEditorWorkspace();
+  const { setDensity, setOneLine } = useContentEditorRowPreferenceActions();
+
+  return (
+    <DropdownMenuGroup>
+      <DropdownMenuLabel>
+        <FormattedMessage {...rowSizeMessages.rowSizeGroup} />
+      </DropdownMenuLabel>
+      <DropdownMenuRadioGroup
+        value={store.ui.density}
+        onValueChange={(value) => {
+          const next = String(value);
+          if (isContentEditorDensity(next)) {
+            setDensity(next);
+          }
+        }}
+      >
+        <DropdownMenuRadioItem value="comfortable">
+          <FormattedMessage {...rowSizeMessages.comfortable} />
+        </DropdownMenuRadioItem>
+        <DropdownMenuRadioItem value="compact">
+          <FormattedMessage {...rowSizeMessages.compact} />
+        </DropdownMenuRadioItem>
+      </DropdownMenuRadioGroup>
+      <DropdownMenuCheckboxItem
+        checked={store.ui.oneLine}
+        onCheckedChange={(checked) => setOneLine(checked)}
+      >
+        <FormattedMessage {...rowSizeMessages.oneLine} />
+      </DropdownMenuCheckboxItem>
+    </DropdownMenuGroup>
+  );
+});
+
+/** View ▸ Help: the first-run card, the layout tour and the help page. */
+export function ContentEditorLayoutHelpSubmenu() {
+  const store = useContentEditorWorkspace();
+  return (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger>
+        <QuestionIcon aria-hidden />
+        <FormattedMessage {...messages.help} />
+      </DropdownMenuSubTrigger>
+      <DropdownMenuSubContent className="w-56">
         <DropdownMenuItem onClick={() => store.guidance.replayFlow(CONTENT_EDITOR_TIPS.firstRun)}>
           <SquaresFourIcon aria-hidden />
           <FormattedMessage {...messages.changeStartingLayout} />
@@ -214,7 +231,7 @@ export const ContentEditorLayoutMenu = observer(function ContentEditorLayoutMenu
           <ArrowSquareOutIcon aria-hidden />
           <FormattedMessage {...messages.learnMore} />
         </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
   );
-});
+}

@@ -23,7 +23,7 @@ type editorCatImageApprovalFixture struct {
 // memory attached to the project, and the given text layers on the source asset.
 func seedEditorCatImageApproval(t *testing.T, layers *editorCatImageTextLayers) editorCatImageApprovalFixture {
 	t.Helper()
-	api, scope := editorCatTestAPI(t, "translator")
+	api, scope := editorCatTestAPI(t, "reviewer")
 	fileID := mustEditorCatSourceFile(t, scope, "hero.png")
 	metadata := map[string]any{}
 	if layers != nil {

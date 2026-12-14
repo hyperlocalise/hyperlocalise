@@ -22,6 +22,14 @@ type targetFromSourceCase struct {
 
 var targetFromSourceCases = []targetFromSourceCase{
 	{
+		name:      "arb",
+		path:      "lib/l10n/app_en.arb",
+		source:    "{\n  \"@@locale\": \"en\",\n  \"title\": \"Hello\",\n  \"@title\": {\n    \"description\": \"Page title\"\n  },\n  \"cta\": \"Buy now\"\n}\n",
+		translate: map[string]string{"Hello": "Hallo", "Buy now": "Jetzt kaufen"},
+		gone:      []string{"\"Hello\"", "\"Buy now\""},
+		keeps:     []string{"\"@@locale\": \"de\"", "\"description\": \"Page title\""},
+	},
+	{
 		name:      "yaml",
 		path:      "locales/en.yml",
 		source:    "home:\n  title: Hello\n  cta: Buy now\n",
@@ -308,7 +316,6 @@ func TestMarshalTargetFromSourceLeavesUntranslatedKeysAsTheSourceHasThem(t *test
 // or listed here with the writer that covers it instead.
 func TestMarshalTargetFromSourceCoversEveryParsedFileType(t *testing.T) {
 	writtenElsewhere := map[string]string{
-		".arb":      "MarshalARB, which also takes a target template",
 		".lottie":   "MarshalDotLottie",
 		".md":       "MarshalMarkdown",
 		".mdx":      "MarshalMarkdown",

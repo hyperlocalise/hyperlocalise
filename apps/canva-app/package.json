@@ -53,9 +53,9 @@
     "url-loader": "4.1.1",
     "vite-plus": "catalog:",
     "webpack": "5.113.0",
-    "webpack-cli": "7.3.2",
-    "webpack-dev-server": "6.2.0",
-    "yargs": "18.2.0"
+    "webpack-cli": "7.3.3",
+    "webpack-dev-server": "6.2.1",
+    "yargs": "18.2.1"
   },
   "engines": {
     "node": "^22.23.4 || ^24.22.1"

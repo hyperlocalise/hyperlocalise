@@ -225,6 +225,11 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "7u4XqrtDZ0",
     description: "Activity log event type label for translation memory exports",
   },
+  translationMemoryEntriesDeletedEventType: {
+    defaultMessage: "Translation Memory Entries Deleted",
+    id: "iFy5aFSPQZ",
+    description: "Activity log event type label for deleting translation memory entries",
+  },
   translationMemoryProjectAttachedEventType: {
     defaultMessage: "Translation Memory Project Attached",
     id: "nn5YVrUh9W",
@@ -910,6 +915,11 @@ export const activityLogsPageContentMessages = defineMessages({
     defaultMessage: "exported translation memory",
     id: "HsKYBaml0e",
     description: "Action for a translation memory export activity",
+  },
+  translationMemoryEntriesDeletedAction: {
+    defaultMessage: "deleted translation memory entries",
+    id: "qjmszbKIig",
+    description: "Action for deleting entries from a translation memory",
   },
   translationMemoryProjectAttachedAction: {
     defaultMessage: "attached translation memory to a project",

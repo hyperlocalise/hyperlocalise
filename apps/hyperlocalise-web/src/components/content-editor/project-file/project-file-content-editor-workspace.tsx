@@ -50,7 +50,10 @@ import {
 } from "@/components/content-editor/intelligence/content-editor-tm-search-context";
 import { contentEditorImportDialogMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import { postCatBilingualImport } from "@/lib/projects/content-editor/content-editor-bilingual-import";
-import type { TranslationImportStatus } from "@/lib/projects/files/translation-file-import-state-schema";
+import type {
+  TranslationImportProtections,
+  TranslationImportStatus,
+} from "@/lib/projects/files/translation-file-import-state-schema";
 import { apiClient } from "@/lib/api-client-instance";
 import {
   formatLocaleDisplayName,
@@ -131,10 +134,7 @@ import {
   type ContentEditorPageNavigationGuard,
   type ContentEditorPageNavigationGuardRef,
 } from "@/components/content-editor/workspace/content-editor-page-navigation-guard";
-import {
-  contentEditorPageLimitForViewMode,
-  readCatWorkspaceViewMode,
-} from "@/components/content-editor/workspace/content-editor-workspace-view-mode";
+import { CONTENT_EDITOR_GRID_PAGE_LIMIT } from "@/components/content-editor/workspace/content-editor-workspace-page-limit";
 
 import {
   isFileBackedCatSegment,
@@ -226,8 +226,6 @@ export function ProjectFileContentEditorWorkspace({
   className,
   pageNavigationGuardRef,
   canWriteDictionaries = false,
-  adaptiveWorkspaceEnabled = false,
-  dockingWorkspaceEnabled = false,
   taskScoped = false,
   taskAiSuggestionAllowed = false,
   canReviewQaFindings = false,
@@ -258,8 +256,6 @@ export function ProjectFileContentEditorWorkspace({
   className?: string;
   pageNavigationGuardRef?: ContentEditorPageNavigationGuardRef;
   canWriteDictionaries?: boolean;
-  adaptiveWorkspaceEnabled?: boolean;
-  dockingWorkspaceEnabled?: boolean;
   /**
    * The person is here through a task they own and not through the project's team (a vendor,
    * or a member given a task outside their teams). They may read, save, comment, look up
@@ -329,9 +325,8 @@ export function ProjectFileContentEditorWorkspace({
   const retainedSegmentIdentityRef = useRef<
     ((externalStringId: string) => ContentEditorSegmentFileIdentity | undefined) | null
   >(null);
-  const [pageLimit, setPageLimit] = useState(() =>
-    contentEditorPageLimitForViewMode(readCatWorkspaceViewMode()),
-  );
+  // Most files open on the grid; the workspace reports the layout's real page size.
+  const [pageLimit, setPageLimit] = useState(CONTENT_EDITOR_GRID_PAGE_LIMIT);
   const [targetLocaleState, setTargetLocaleState] = useState(
     () => targetLocaleProp ?? initialTargetLocale(targetLocales ?? [], highlightLocale),
   );
@@ -500,7 +495,11 @@ export function ProjectFileContentEditorWorkspace({
   );
 
   const handleImportBilingualFile = useCallback(
-    async (file: File, status: TranslationImportStatus) => {
+    async (
+      file: File,
+      status: TranslationImportStatus,
+      protections?: TranslationImportProtections,
+    ) => {
       if (!targetLocale) {
         throw new Error(intl.formatMessage(contentEditorImportDialogMessages.importFailed));
       }
@@ -515,6 +514,7 @@ export function ProjectFileContentEditorWorkspace({
           fallbackMessage: intl.formatMessage(contentEditorImportDialogMessages.importFailed),
           branch,
           status,
+          protections,
         });
         await Promise.all([
           invalidateQueue(),
@@ -1182,18 +1182,23 @@ export function ProjectFileContentEditorWorkspace({
         issueType: input.issueType,
         parentCommentId: input.parentCommentId,
         mentionedUserIds: input.mentionedUserIds,
+        ...(input.targetLocale ? { targetLocale: input.targetLocale } : {}),
       });
     },
     [contentEditorFile?.canEditTranslations, intl, postComment],
   );
 
   const handleResolveComment = useCallback(
-    async (segmentId: string, commentId: string) => {
+    async (segmentId: string, commentId: string, options?: { targetLocale?: string }) => {
       if (!contentEditorFile?.canEditTranslations) {
         throw new Error(intl.formatMessage(projectFileCatWorkspaceMessages.cannotResolveIssues));
       }
 
-      await resolveComment({ externalStringId: segmentId, externalCommentId: commentId });
+      await resolveComment({
+        externalStringId: segmentId,
+        externalCommentId: commentId,
+        ...(options?.targetLocale ? { targetLocale: options.targetLocale } : {}),
+      });
     },
     [contentEditorFile?.canEditTranslations, intl, resolveComment],
   );
@@ -1518,6 +1523,9 @@ export function ProjectFileContentEditorWorkspace({
           sourceLocale: segment.sourceLocale,
           targetLocale: segment.targetLocale,
           sourceText: segment.sourceText,
+          // A memory unit from this same string and context is an in-context (101%) match.
+          key: segment.key || undefined,
+          context: segment.contextLabel || undefined,
         },
       });
 
@@ -1671,6 +1679,7 @@ export function ProjectFileContentEditorWorkspace({
 
   const localeProgressQuery = useProjectLocaleProgressQuery(organizationSlug, projectId, {
     enabled: (targetLocales?.length ?? 0) > 1,
+    branch,
   });
   const localeProgress = useMemo(
     () =>
@@ -2026,8 +2035,6 @@ export function ProjectFileContentEditorWorkspace({
                               queueSnapshot={workspaceState}
                               fileScopeKey={`${sourcePath}:${externalResourceId ?? "source-path"}:${targetLocale}`}
                               pageNavigationGuardRef={resolvedPageNavigationGuardRef}
-                              adaptiveWorkspaceEnabled={adaptiveWorkspaceEnabled}
-                              dockingWorkspaceEnabled={dockingWorkspaceEnabled}
                               lazySegment={{
                                 organizationSlug,
                                 projectId,

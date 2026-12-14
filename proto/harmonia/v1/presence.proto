@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package harmonia.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1;harmoniav1";
+
+// PresenceUpdate tells the server where this client's user is in a
+// subscription. Presence is never persisted.
+message PresenceUpdate {
+  string subscription_id = 1;
+  // The focused key, or empty when nothing is focused.
+  string key_id = 2;
+  // True while the user is typing in the focused segment.
+  bool editing = 3;
+}
+
+// Presence lists everyone in a subscription's scope. Each frame replaces the
+// previous list.
+message Presence {
+  string subscription_id = 1;
+  repeated Peer peers = 2;
+}
+
+message Peer {
+  string connection_id = 1;
+  string user_id = 2;
+  string key_id = 3;
+  bool editing = 4;
+  // Drop the peer after this time if no newer Presence arrives.
+  google.protobuf.Timestamp expires_at = 5;
+}

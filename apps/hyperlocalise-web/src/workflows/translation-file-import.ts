@@ -196,9 +196,10 @@ async function importAndRecord(
     entries,
     actorUserId: event.actorUserId ?? null,
     branchName: event.branchName,
-    // A person's upload approves only the rows it changed unless they chose otherwise.
-    status: event.importStatus ?? "approve_changed",
+    // An upload puts what it changed in review unless the person chose (and may) approve.
+    status: event.importStatus ?? "needs_review",
     ...(keyAliases ? { keyAliases } : {}),
+    ...(event.protections ? { protections: event.protections } : {}),
   });
 
   await recordState(event, {
@@ -207,6 +208,10 @@ async function importAndRecord(
     unchanged: result.unchanged,
     empty: result.empty,
     unmatched: result.unmatched,
+    ...(result.hidden ? { hidden: result.hidden } : {}),
+    ...(result.locked ? { locked: result.locked } : {}),
+    ...(result.equalToSource ? { equalToSource: result.equalToSource } : {}),
+    ...(result.keptApproved ? { keptApproved: result.keptApproved } : {}),
   });
 
   await enqueueFileTranslationsImportedActivityStep({

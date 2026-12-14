@@ -1,0 +1,111 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { sql } from "drizzle-orm";
+import {
+  bigint,
+  boolean,
+  check,
+  customType,
+  index,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+/** A Postgres `xid8` transaction id, read as a decimal string. */
+const xid8 = customType<{ data: string; driverData: string }>({
+  dataType() {
+    return "xid8";
+  },
+});
+
+/** Entity kinds a `sync_changes` row can name. `reset` is a marker: re-snapshot the scope. */
+export const SYNC_CHANGE_ENTITY_KINDS = [
+  "translation",
+  "translation_key",
+  "translation_comment",
+  "segment_lock",
+  "reset",
+] as const;
+
+export type SyncChangeEntityKind = (typeof SYNC_CHANGE_ENTITY_KINDS)[number];
+
+/**
+ * The Harmonia change log (HL-1098). Database triggers on every synced table write it, so go-svc,
+ * the web app and the public API all feed it without code changes; nothing else may insert rows.
+ * See `drizzle/0241_sync_changes_triggers.sql` for the triggers and the reader contract.
+ *
+ * No foreign keys: a tombstone or a reset marker outlives the rows it names.
+ */
+export const syncChanges = pgTable(
+  "sync_changes",
+  {
+    seq: bigint("seq", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    /** The writing top-level transaction. The snapshot cursor reader filters on it. */
+    txid: xid8("txid")
+      .notNull()
+      .default(sql`pg_current_xact_id()`),
+    organizationId: uuid("organization_id").notNull(),
+    /** Null only on a reset marker for a whole organization. */
+    projectId: text("project_id"),
+    /** Null when unknown: segment locks, and translation tombstones whose key is already gone. */
+    branchName: text("branch_name"),
+    entityKind: text("entity_kind").$type<SyncChangeEntityKind>().notNull(),
+    /** Null only on a reset marker. */
+    entityId: uuid("entity_id"),
+    /** The key a translation, comment or key change belongs to, so clients route tombstones. */
+    translationKeyId: uuid("translation_key_id"),
+    targetLocale: text("target_locale"),
+    /** The row's version after the change; a tombstone carries the deleted version + 1. */
+    version: bigint("version", { mode: "number" }),
+    deleted: boolean("deleted").notNull().default(false),
+    /** The mutation that caused the change, from `SET LOCAL sync.operation_id`; null otherwise. */
+    operationId: text("operation_id"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .default(sql`clock_timestamp()`),
+  },
+  (table) => [
+    // The snapshot cursor reader: one project's changes after a transaction id, in seq order.
+    index("idx_sync_changes_project_txid").on(table.projectId, table.txid, table.seq),
+    // Organization-wide reset markers, which carry no project.
+    index("idx_sync_changes_org_reset")
+      .on(table.organizationId, table.txid, table.seq)
+      .where(sql`${table.projectId} IS NULL`),
+    // Retention. Rows arrive in created_at order, so a BRIN range index stays tiny.
+    index("idx_sync_changes_created_at").using("brin", table.createdAt),
+    check(
+      "sync_changes_entity_kind_check",
+      sql`${table.entityKind} IN ('translation', 'translation_key', 'translation_comment', 'segment_lock', 'reset')`,
+    ),
+    check(
+      "sync_changes_reset_shape_check",
+      sql`(${table.entityKind} = 'reset') = (${table.entityId} IS NULL)`,
+    ),
+    check(
+      "sync_changes_project_check",
+      sql`${table.projectId} IS NOT NULL OR ${table.entityKind} = 'reset'`,
+    ),
+  ],
+);
+
+/**
+ * One row: how far retention has pruned `sync_changes`. A cursor whose snapshot xmin is at or
+ * below `prunedThroughTxid` may have lost changes, so its client must re-snapshot.
+ */
+export const syncChangesRetention = pgTable("sync_changes_retention", {
+  id: boolean("id").primaryKey().default(true),
+  prunedThroughTxid: xid8("pruned_through_txid"),
+  prunedAt: timestamp("pruned_at", { withTimezone: true }),
+});

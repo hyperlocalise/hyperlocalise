@@ -88,14 +88,17 @@ export function ContentEditorKeyDetails({
   segmentId,
   tags,
   designUrl,
+  limit,
 }: {
   segmentId?: string;
   tags: string[];
   designUrl?: string;
+  /** The string's character limit, shown as its own row. */
+  limit?: ReactNode;
 }) {
   const editing = useKeyDetailsEditingFor(segmentId);
   const href = sanitizeExternalUrl(designUrl);
-  if (tags.length === 0 && !href && !editing) {
+  if (tags.length === 0 && !href && !editing && !limit) {
     return null;
   }
   return (
@@ -114,6 +117,9 @@ export function ContentEditorKeyDetails({
             editing={editing}
           />
         </PropertyRow>
+      ) : null}
+      {limit ? (
+        <PropertyRow label={<FormattedMessage {...messages.limitLabel} />}>{limit}</PropertyRow>
       ) : null}
     </dl>
   );

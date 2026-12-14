@@ -143,6 +143,7 @@ describe("postCatBilingualImport", () => {
           file: new File(["<xliff/>"], "queue-fr.xliff", { type: "application/xliff+xml" }),
           fallbackMessage: "import failed",
           status: "needs_review",
+          protections: { allowEqualToSource: false, overwriteApproved: true },
           branch: "feature-checkout",
         },
         putOk,
@@ -151,7 +152,12 @@ describe("postCatBilingualImport", () => {
     expect(importBilingual).toHaveBeenCalledWith(
       "acme",
       "project_1",
-      expect.objectContaining({ status: "needs_review", branch: "feature-checkout" }),
+      expect.objectContaining({
+        status: "needs_review",
+        allowEqualToSource: false,
+        overwriteApproved: true,
+        branch: "feature-checkout",
+      }),
     );
   });
 

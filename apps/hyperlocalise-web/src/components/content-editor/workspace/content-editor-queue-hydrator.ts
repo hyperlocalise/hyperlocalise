@@ -23,7 +23,6 @@ import type {
   ContentEditorWorkspaceState,
 } from "@/components/content-editor/shared/types";
 
-import { resolveCatFileViewCapabilities } from "./content-editor-file-view-capabilities";
 import type { ContentEditorIntelligenceStore } from "./store/content-editor-intelligence-store";
 import type { ContentEditorQueueStore } from "./store/content-editor-queue-store";
 import { ContentEditorSegmentDraft } from "./store/content-editor-segment-draft";
@@ -196,7 +195,6 @@ export class ContentEditorQueueHydrator {
       breadcrumbs: next.breadcrumbs,
       primaryActionLabel: next.primaryActionLabel,
     });
-    ui.applyFileFamily(this.resolveInitialFamily(next, nextFileContext, initialSegmentKeyOrId));
     intelligence.setFileIntelligence(next.intelligence);
 
     if (isFirstSnapshot) {
@@ -262,37 +260,6 @@ export class ContentEditorQueueHydrator {
     this.hasSnapshot = true;
     this.queueIdentity = queueSnapshotIdentity(next);
     ui.setTranslationViewLoading(false);
-  }
-
-  private resolveInitialFamily(
-    next: ContentEditorWorkspaceState,
-    fileContext: ContentEditorFileContext,
-    initialSegmentKeyOrId: string | null | undefined,
-  ) {
-    // Seed the persona for the incoming file's content family so auto-detection and
-    // per-family localStorage preferences apply immediately.
-    if (fileContext.sourcePath !== "*") {
-      return resolveCatFileViewCapabilities({
-        sourcePath: fileContext.sourcePath,
-        providerKind: fileContext.providerKind,
-      }).family;
-    }
-
-    const matches = (segment: { id: string; key?: string }) =>
-      segment.id === initialSegmentKeyOrId || segment.key === initialSegmentKeyOrId;
-    const initialSegment =
-      (initialSegmentKeyOrId
-        ? (next.segments?.find(matches) ?? next.queueSegments?.find(matches))
-        : undefined) ??
-      next.segments?.[0] ??
-      next.queueSegments?.[0];
-    return resolveCatFileViewCapabilities({
-      sourcePath:
-        initialSegment?.sourcePath ??
-        (initialSegment as { filePath?: string } | undefined)?.filePath,
-      contentKind: initialSegment?.contentKind,
-      providerKind: fileContext.providerKind,
-    }).family;
   }
 
   private applySnapshotQueueMeta(

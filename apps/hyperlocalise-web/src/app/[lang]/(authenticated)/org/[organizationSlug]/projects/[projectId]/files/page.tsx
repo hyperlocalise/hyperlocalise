@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { hasCapability } from "@/api/auth/policy";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 
@@ -33,7 +34,15 @@ async function ProjectFilesPageLoader({
   params: Promise<{ organizationSlug: string; projectId: string }>;
 }) {
   const { organizationSlug, projectId } = await params;
-  await requireAppAuthContext({ organizationSlug });
+  const auth = await requireAppAuthContext({ organizationSlug });
+  // The server still checks the locale's approve grant; this only hides choices the role lacks.
+  const canApproveImports = hasCapability(auth.membership.role, "reviews:approve");
 
-  return <ProjectFilesPageContent organizationSlug={organizationSlug} projectId={projectId} />;
+  return (
+    <ProjectFilesPageContent
+      organizationSlug={organizationSlug}
+      projectId={projectId}
+      canApproveImports={canApproveImports}
+    />
+  );
 }

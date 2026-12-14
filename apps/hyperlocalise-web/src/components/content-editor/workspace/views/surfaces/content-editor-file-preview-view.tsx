@@ -44,10 +44,9 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
 
   const { shell, dependencies, queueSegments, organizationSlug, projectId } = inputs;
   const { navigation, editing, review } = dependencies;
-  const { canApprove, isNativeProject } = selectWorkspacePermissions(store);
+  const { canEdit, canApprove, isNativeProject } = selectWorkspacePermissions(store);
   const { hasPreviousSegment, hasNextSegment } = selectEditorNavigation(store);
   const selectedSegmentIntelligence = selectSegmentIntelligence(store, editorSegment.id);
-  const isAdaptiveEnabled = store.ui.adaptiveWorkspaceEnabled;
   const capabilities = resolveCatFileViewCapabilities({
     sourcePath: editorSegment.sourcePath ?? shell.fileContext.sourcePath,
     contentKind: editorSegment.contentKind,
@@ -57,7 +56,7 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
   // The target Office file is generated from segment translations, so edits go to segments.
   const isGeneratedFileView =
     capabilities.family === "office-segments" || capabilities.family === "pdf-segments";
-  const canEditFileView = canApprove && !fileViewSegment.isLocked && !isGeneratedFileView;
+  const canEditFileView = canEdit && !fileViewSegment.isLocked && !isGeneratedFileView;
   const saveDraft = review.onSaveDraft;
   const officeSegments = isGeneratedFileView
     ? {
@@ -66,7 +65,7 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
           return view ? [view] : [];
         }),
         dirtySegmentIds: store.dirtySegmentIds ?? new Set<string>(),
-        canEdit: canApprove && Boolean(saveDraft),
+        canEdit: canEdit && Boolean(saveDraft),
         hasMore: inputs.hasMoreQueue ?? false,
         onLoadMore: inputs.onLoadMoreQueue,
         onChange: (segmentId: string, value: string) => editing.onTargetChange(segmentId, value),
@@ -91,17 +90,14 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
     : undefined;
 
   return (
-    <ContentEditorPanelErrorBoundary
-      scope="editor"
-      resetKeys={[store.ui.viewMode, fileViewSegment.id]}
-    >
+    <ContentEditorPanelErrorBoundary scope="editor" resetKeys={[fileViewSegment.id]}>
       <ContentEditorFileViewPanel
         segment={fileViewSegment}
         viewerId={capabilities.viewerId}
         officeSegments={officeSegments}
         filename={shell.fileContext.filename}
         canEdit={canEditFileView}
-        canApprove={canEditFileView}
+        canApprove={canEditFileView && canApprove}
         isApproving={store.isApproving}
         isImageBusy={inputs.isImageBusy ?? false}
         isImageGenerating={isContentEditorImageGenerating({
@@ -127,7 +123,7 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
             : undefined
         }
         selectionAi={
-          dependencies.services?.generateAiRecommendation && canApprove && !fileViewSegment.isLocked
+          dependencies.services?.generateAiRecommendation && canEdit && !fileViewSegment.isLocked
             ? {
                 sourceLocale: fileViewSegment.sourceLocale,
                 targetLocale: fileViewSegment.targetLocale,
@@ -158,7 +154,7 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
         documentAssistant={
           dependencies.services?.lookupSegmentConcordance &&
           dependencies.services.generateAiRecommendation &&
-          canApprove &&
+          canEdit &&
           !fileViewSegment.isLocked
             ? {
                 sourceLocale: fileViewSegment.sourceLocale,
@@ -228,9 +224,6 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
             ? (input) => editing.onEditImage!(fileViewSegment.id, input)
             : undefined
         }
-        adaptiveWorkspaceEnabled={isAdaptiveEnabled}
-        isDesignerPersona={isAdaptiveEnabled && store.ui.isDesignerPersona}
-        intelligence={selectedSegmentIntelligence}
       />
     </ContentEditorPanelErrorBoundary>
   );

@@ -1240,10 +1240,12 @@ paths:
       tags: [Translations]
       summary: Save a string's translation in one locale
       description: >-
-        Requires `strings:write`; saving as `approved` or `rejected` also requires
-        `translations:approve` (admins, localization managers and reviewers). Native projects only.
+        Requires `strings:write`; saving as `approved` or `rejected`, or changing the text or
+        status of an approved translation, also requires `translations:approve` (admins,
+        localization managers and reviewers). Native projects only.
         Creates or replaces the translation and records a revision attributed to the token owner.
-        Locked segments return `409`, text longer than the string's `maxLength` returns `422`.
+        Locked segments return `409`, text longer than the string's `maxLength` returns `422`, and
+        so does text that fails a QA check the project requires fixing (`qa_must_fix_failed`).
         Without `origin`, the saved text is labelled as a person's: `human`, or
         `machine_post_edited` when it changes machine text, and unchanged text keeps its origin.
         Send `origin: machine` when the text comes from your own machine translation.
@@ -1263,7 +1265,7 @@ paths:
                   default: draft
                 origin:
                   type: string
-                  enum: [machine, machine_post_edited, human, unknown]
+                  enum: [machine, machine_post_edited, memory, human, unknown]
                   description: Who wrote `text`. Omit to apply the rule for a person's edit.
       responses:
         "200":
@@ -1301,7 +1303,7 @@ paths:
         - name: origin
           in: query
           description: Only translations of this origin. See the `Translation` schema's `origin`.
-          schema: { type: string, enum: [machine, machine_post_edited, human, unknown] }
+          schema: { type: string, enum: [machine, machine_post_edited, memory, human, unknown] }
         - name: key
           in: query
           description: Only translations of strings with these keys. Repeat for up to 100 keys.
@@ -1347,8 +1349,8 @@ paths:
         Requires `translations:approve` (admins, localization managers and reviewers). Native
         projects only. Approves the picked strings' translations that wait for review or are
         drafts, when they have text, recording the token owner as reviewer. Blank translations,
-        rejected translations, texts over the string's `maxLength` and segments locked in the
-        content editor are left alone. A selection includes hidden strings.
+        rejected translations, texts over the string's `maxLength`, texts that fail a QA check
+        the project requires fixing and segments locked in the content editor are left alone. A selection includes hidden strings.
       parameters:
         - $ref: "#/components/parameters/ProjectId"
       requestBody:
@@ -1389,7 +1391,8 @@ paths:
       tags: [Translations]
       summary: Send approved translations back to review
       description: >-
-        Requires `strings:write`. Native projects only. Moves the picked strings' approved
+        Requires `translations:approve` (admins, localization managers and reviewers). Native
+        projects only. Moves the picked strings' approved
         translations to `needs_review`, keeping their text, as a source text change does.
         Segments locked in the content editor are left alone.
       parameters:
@@ -1452,6 +1455,16 @@ paths:
           in: query
           description: With `key`, only markers in this source file.
           schema: { type: string, maxLength: 2048 }
+        - name: name
+          in: query
+          description: Only screenshots with exactly this name. The CLI uses it to find the screenshot an upload replaces.
+          schema: { type: string, maxLength: 256 }
+        - name: needsReview
+          in: query
+          description: >-
+            With `true`, only screenshots that have an `auto` marker nobody accepted, or a marker
+            with `missingFromImage`.
+          schema: { type: boolean }
         - name: status
           in: query
           schema: { type: string, enum: [ready, upload_pending] }
@@ -1533,6 +1546,33 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ScreenshotResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+    patch:
+      operationId: renameScreenshot
+      tags: [Screenshots]
+      summary: Rename a screenshot
+      description: Requires `strings:write`. Native projects only. The CLI finds the screenshot an upload replaces by name.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 256 }
+      responses:
+        "200":
+          description: Renamed screenshot.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScreenshotResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -1629,6 +1669,47 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "503": { $ref: "#/components/responses/Unavailable" }
+    patch:
+      operationId: moveProjectSourceFile
+      tags: [Projects]
+      summary: Rename or move a source file
+      description: >-
+        Requires `files:write`. Native projects only. Gives the file a new `sourcePath` on its
+        branch. The file keeps its id, versions, strings, translations, history and comments, so
+        later uploads go to the new path. Uploading the file at a new path instead starts it over
+        with no translations. The new path must keep the file's format (`400
+        source_path_format_mismatch`) and be free on the branch (`409 source_path_taken`). A
+        protected branch returns `409 protected_branch`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [sourcePath]
+              properties:
+                sourcePath:
+                  type: string
+                  minLength: 1
+                  maxLength: 2048
+                  description: The file's new path in the project, such as `i18n/en.json`.
+      responses:
+        "200":
+          description: The moved source file.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sourceFile]
+                properties:
+                  sourceFile: { $ref: "#/components/schemas/SourceFile" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/Unavailable" }
   /v1/projects/{projectId}/translations/download:
     parameters:
       - $ref: "#/components/parameters/ProjectId"
@@ -1647,8 +1728,12 @@ paths:
       summary: Download a source file in one language
       description: >-
         Requires `files:read`. Renders the source file with the language's current translations, in
-        the file's own format (structured files, Word, Excel, PowerPoint, PDF, HTML, Lottie). In structured
-        files, strings without a translation keep their source text. Served by `GET /api/v1/projects/{projectId}/translations/download`
+        the file's own format (JSON, ARB, YAML, PO, XLIFF and other string files, Word, Excel,
+        PowerPoint, PDF, HTML, text, Lottie, subtitles), keeping its nesting and key order. Strings
+        without a translation keep their source text. A file that cannot be written in its own
+        format, for example because its source file was never uploaded, returns
+        `422 translation_file_unavailable`; a document, image or video with no saved translation
+        returns `404 file_variant_not_found`. Served by `GET /api/v1/projects/{projectId}/translations/download`
         on the files and jobs host, so the file, its name, its headers and its errors are the same,
         for example `404 source_file_not_found`, `404 translations_not_found`,
         `422 source_file_too_large` and `422 pdf_script_unsupported`. A PDF lists keys whose
@@ -1710,6 +1795,13 @@ paths:
                   type: string
                   enum: ["true", "false"]
                   description: Keep approved translations of strings whose source text changed.
+                deleteMissingKeys:
+                  type: string
+                  enum: ["true", "false"]
+                  description: >-
+                    Delete the file's strings this upload no longer has, with their translations,
+                    history and comments. By default they are hidden instead, and shown again with
+                    their translations when a later upload has them.
                 sourceHash: { type: string, minLength: 1, maxLength: 256 }
                 commitSha: { type: string, minLength: 1, maxLength: 256 }
                 workflowRunId: { type: string, minLength: 1, maxLength: 256 }
@@ -1870,6 +1962,241 @@ paths:
         "409": { $ref: "#/components/responses/Conflict" }
         "413": { $ref: "#/components/responses/PayloadTooLarge" }
         "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/projects/{projectId}/screenshots/{screenshotId}/replacement:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - $ref: "#/components/parameters/ScreenshotId"
+    post:
+      operationId: createScreenshotReplacement
+      tags: [Screenshots]
+      summary: Start replacing a screenshot's image
+      description: >-
+        Requires `strings:write`. Native projects only. The screenshot must be `ready`, or the
+        service returns `409 screenshot_not_ready`. Returns a replacement id and a time-limited
+        PUT URL. PUT the new image bytes with the returned headers, then finalize the
+        replacement. Nothing changes until then.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [filename, contentType, byteSize]
+              properties:
+                filename: { type: string, minLength: 1, maxLength: 255, description: A PNG, JPEG, or WebP file name. Spaces become underscores. }
+                contentType: { type: string, enum: [image/png, image/jpeg, image/jpg, image/webp] }
+                byteSize: { type: integer, format: int64, minimum: 1, maximum: 10485760 }
+      responses:
+        "201":
+          description: Replacement and upload request.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScreenshotReplacementCreateResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/projects/{projectId}/screenshots/{screenshotId}/replacement/{replacementId}/finalize:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - $ref: "#/components/parameters/ScreenshotId"
+      - name: replacementId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      operationId: finalizeScreenshotReplacement
+      tags: [Screenshots]
+      summary: Finalize a screenshot image replacement
+      description: >-
+        Requires `strings:write`. Native projects only. Swaps in the uploaded image and keeps
+        the screenshot's name and every marker. `filename` is the one the replacement response
+        returned. Width and height come from the image unless you send them. When automatic
+        matching is configured, a relocation run is queued (`match`): it moves each kept
+        marker to where its text now sits and sets `missingFromImage` on markers whose text is
+        gone. Send `relocate: false` when you post exact markers next, so the run does not
+        move them; `match` is then null. When a run is already in progress the image is still
+        replaced, no relocation run is queued, and `match` is null. Missing uploads return
+        `409 screenshot_upload_missing`. Invalid images are discarded and return
+        `415 screenshot_invalid_image`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [filename]
+              properties:
+                filename: { type: string, minLength: 1, maxLength: 255 }
+                width: { type: [integer, "null"], minimum: 1, maximum: 10000 }
+                height: { type: [integer, "null"], minimum: 1, maximum: 10000 }
+                relocate: { type: boolean, default: true, description: Queue a relocation run for the kept markers. }
+      responses:
+        "200":
+          description: Screenshot with its new image, and the relocation run when one was queued.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [screenshot, match]
+                properties:
+                  screenshot: { $ref: "#/components/schemas/Screenshot" }
+                  match: { oneOf: [{ $ref: "#/components/schemas/ScreenshotMatch" }, { type: "null" }] }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/projects/{projectId}/screenshots/coverage:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+    get:
+      operationId: getScreenshotCoverage
+      tags: [Screenshots]
+      summary: Count which strings have a screenshot
+      description: >-
+        Requires `strings:read`. Native projects only. Counts a branch's visible strings. A
+        string is covered when it has a `manual` marker (accepting an `auto` marker makes it
+        manual), pending when it has only `auto` markers, and uncovered otherwise. Files come
+        least covered first. Use it in CI to find screens that still need screenshots.
+      parameters:
+        - name: branch
+          in: query
+          description: Branch to count. Default `main`.
+          schema: { type: string, maxLength: 255 }
+      responses:
+        "200":
+          description: Coverage.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [coverage]
+                properties:
+                  coverage: { $ref: "#/components/schemas/ScreenshotCoverage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/projects/{projectId}/screenshots/{screenshotId}/matches:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - $ref: "#/components/parameters/ScreenshotId"
+    post:
+      operationId: createScreenshotMatch
+      tags: [Screenshots]
+      summary: Match strings to a screenshot automatically
+      description: >-
+        Requires `strings:write`. Native projects only. The screenshot must be `ready`. Queues
+        a run that reads the image, finds where each candidate string's text sits, and binds it
+        with an `auto` marker. Scope candidates with `filePath`, or with `stringIds` and `keys`
+        (at most 500 together), not both; with neither, every visible string is a candidate.
+        Strings that already have context are skipped unless it is older than
+        `overrideContextOlderThanDays`. Poll the run with GET. Returns
+        `503 screenshot_matching_unavailable` when matching is not configured and
+        `409 screenshot_match_in_progress` while another run on the screenshot is queued or running.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                filePath: { type: string, maxLength: 2048 }
+                stringIds:
+                  type: array
+                  maxItems: 500
+                  items: { type: string, format: uuid }
+                keys:
+                  type: array
+                  maxItems: 500
+                  items: { type: string, maxLength: 1000 }
+                overrideContextOlderThanDays: { type: [integer, "null"], minimum: 1, maximum: 3650 }
+      responses:
+        "202":
+          description: Queued run. A run whose message could not be queued comes back `failed` with error `enqueue_failed`.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [match]
+                properties:
+                  match: { $ref: "#/components/schemas/ScreenshotMatch" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/projects/{projectId}/screenshots/{screenshotId}/matches/{matchId}:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - $ref: "#/components/parameters/ScreenshotId"
+      - name: matchId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      operationId: getScreenshotMatch
+      tags: [Screenshots]
+      summary: Get an automatic match run
+      description: >-
+        Requires `strings:read`. Native projects only. `markers` lists the `auto` markers the
+        run placed that nobody has accepted or moved yet.
+      responses:
+        "200":
+          description: Match run.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [match]
+                properties:
+                  match: { $ref: "#/components/schemas/ScreenshotMatch" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/projects/{projectId}/screenshots/{screenshotId}/markers/{markerId}/accept:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - $ref: "#/components/parameters/ScreenshotId"
+      - $ref: "#/components/parameters/MarkerId"
+    post:
+      operationId: acceptScreenshotMarker
+      tags: [Screenshots]
+      summary: Accept an automatic marker
+      description: >-
+        Requires `strings:write`. Native projects only. Makes an `auto` marker `manual`, so the
+        string counts as covered and later matches do not move it. Posting a marker with a box
+        also makes it manual.
+      responses:
+        "200":
+          description: Accepted marker.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [marker]
+                properties:
+                  marker: { $ref: "#/components/schemas/ScreenshotMarker" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
         "503": { $ref: "#/components/responses/Unavailable" }
   /v1/projects/{projectId}/screenshots/{screenshotId}/markers:
     parameters:
@@ -4046,7 +4373,7 @@ components:
         marker: { $ref: "#/components/schemas/ScreenshotMarkerBox" }
     ScreenshotMarker:
       type: object
-      required: [id, screenshotId, stringId, key, filePath, marker, source]
+      required: [id, screenshotId, stringId, key, filePath, marker, source, missingFromImage]
       properties:
         id: { type: string, format: uuid }
         screenshotId: { type: string, format: uuid }
@@ -4054,7 +4381,13 @@ components:
         key: { type: string }
         filePath: { type: [string, "null"] }
         marker: { oneOf: [{ $ref: "#/components/schemas/ScreenshotMarkerBox" }, { type: "null" }] }
-        source: { type: string, enum: [manual, auto] }
+        source:
+          type: string
+          enum: [manual, auto]
+          description: "`auto` markers come from automatic matching and wait for review; accept one to make it `manual`."
+        missingFromImage:
+          type: boolean
+          description: A relocation run did not find this string's text on the screenshot's current image.
     Screenshot:
       type: object
       required: [id, name, filename, contentType, status, width, height, imageUrl, figmaUrl, source, markers, createdAt, updatedAt]
@@ -4110,6 +4443,48 @@ components:
         key: { type: string }
         filePath: { type: [string, "null"] }
         designUrl: { type: string, format: uri, description: The string's design link as stored. }
+    ScreenshotMatch:
+      type: object
+      required: [id, screenshotId, status, relocate, checkedStrings, boundStrings, missingStrings, error, markers, createdAt, updatedAt, completedAt]
+      properties:
+        id: { type: string, format: uuid }
+        screenshotId: { type: string, format: uuid }
+        status: { type: string, enum: [queued, in_progress, completed, failed] }
+        relocate: { type: boolean, description: The run an image replacement queued. }
+        checkedStrings: { type: [integer, "null"] }
+        boundStrings: { type: [integer, "null"] }
+        missingStrings: { type: [integer, "null"], description: For a relocation run, kept markers whose text was not found. }
+        error: { type: [string, "null"] }
+        markers:
+          type: array
+          items: { $ref: "#/components/schemas/ScreenshotMarker" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        completedAt: { type: [string, "null"], format: date-time }
+    ScreenshotCoverageCounts:
+      type: object
+      required: [totalStrings, coveredStrings, pendingStrings, uncoveredStrings]
+      properties:
+        totalStrings: { type: integer }
+        coveredStrings: { type: integer }
+        pendingStrings: { type: integer }
+        uncoveredStrings: { type: integer }
+    ScreenshotCoverage:
+      allOf:
+        - $ref: "#/components/schemas/ScreenshotCoverageCounts"
+        - type: object
+          required: [branch, files]
+          properties:
+            branch: { type: string }
+            files:
+              type: array
+              items:
+                allOf:
+                  - $ref: "#/components/schemas/ScreenshotCoverageCounts"
+                  - type: object
+                    required: [filePath]
+                    properties:
+                      filePath: { type: [string, "null"] }
     ScreenshotResponse:
       type: object
       required: [screenshot]
@@ -4133,6 +4508,17 @@ components:
       properties:
         screenshot: { $ref: "#/components/schemas/Screenshot" }
         upload: { $ref: "#/components/schemas/ScreenshotUpload" }
+    ScreenshotReplacementCreateResult:
+      type: object
+      required: [replacement, upload]
+      properties:
+        replacement:
+          type: object
+          required: [id, filename]
+          properties:
+            id: { type: string, format: uuid }
+            filename: { type: string, description: The sanitized file name to send to finalize. }
+        upload: { $ref: "#/components/schemas/ScreenshotUpload" }
     Translation:
       type: object
       required: [id, stringId, key, locale, text, status, provenance, origin, reviewedByUserId, reviewedAt, createdAt, updatedAt]
@@ -4149,10 +4535,11 @@ components:
           description: The last writer. Overwritten by every save; use `origin` for machine or human authorship.
         origin:
           type: string
-          enum: [machine, machine_post_edited, human, unknown]
+          enum: [machine, machine_post_edited, memory, human, unknown]
           description: >-
             Whether a machine or a person wrote `text`. `machine`: a translation job or the agent,
             or kept unchanged by a person. `machine_post_edited`: machine text a person changed.
+            `memory`: filled by a translation job from the translation memory, kept unchanged.
             `human`: a person's own text. `unknown`: imported with no record of who wrote it.
             Approving or rejecting doesn't change it.
         reviewedByUserId: { type: [string, "null"], format: uuid }
@@ -4364,7 +4751,7 @@ components:
           description: The placeholder syntax validation uses.
         placeholderPatterns:
           type: array
-          description: Custom placeholder regular expressions.
+          description: The custom placeholder regular expressions the file uses, its own or, when it has none, the project's.
           items: { type: string }
         segmentation:
           type: object
@@ -4505,7 +4892,7 @@ components:
               tuid: { type: string }
     BilingualImportCounts:
       type: object
-      required: [matched, imported, unchanged, skipped, files, tagMismatch]
+      required: [matched, imported, unchanged, skipped, files, tagMismatch, qaMustFix]
       properties:
         matched: { type: integer, minimum: 0, description: Strings found for the file's rows. }
         imported: { type: integer, minimum: 0, description: Rows whose changed text was saved and approved. }
@@ -4517,6 +4904,7 @@ components:
           type: array
           description: The first 20 keys counted in `tagMismatch`. Omitted when there are none.
           items: { type: string }
+        qaMustFix: { type: integer, minimum: 0, description: Rows skipped because they fail a QA check the project requires fixing. Also counted in `skipped`. }
     WebhookEventType:
       type: string
       enum: [job.created, job.status_changed, job.assignee_changed, job.due_date_changed, job.details_changed]

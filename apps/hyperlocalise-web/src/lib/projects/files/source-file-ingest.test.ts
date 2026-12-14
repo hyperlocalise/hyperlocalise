@@ -90,6 +90,7 @@ async function createSourceVersion(input: {
   filename?: string;
   uploadSurface?: string;
   keepApprovedTranslations?: boolean;
+  deleteMissingKeys?: boolean;
 }) {
   const storedFile = await insertStoredSourceFile({
     organizationId: input.organizationId,
@@ -108,6 +109,7 @@ async function createSourceVersion(input: {
     sourceHash: input.sourceHash === undefined ? SOURCE_HASH : input.sourceHash,
     uploadSurface: input.uploadSurface ?? "test",
     keepApprovedTranslations: input.keepApprovedTranslations,
+    deleteMissingKeys: input.deleteMissingKeys,
   });
 
   if (input.ingestState || input.ingestWorkflowRunId !== undefined) {
@@ -416,7 +418,7 @@ describe("reconcileSourceFileTranslationKeys", () => {
     projectId: string,
     entries: { key: string; text: string }[],
     sourcePath = SOURCE_PATH,
-    options: { keepApprovedTranslations?: boolean } = {},
+    options: { keepApprovedTranslations?: boolean; deleteMissingKeys?: boolean } = {},
   ) {
     const version = await createSourceVersion({
       organizationId,
@@ -425,6 +427,7 @@ describe("reconcileSourceFileTranslationKeys", () => {
       ingestState: "ingesting",
       ingestWorkflowRunId: "run_reconcile",
       keepApprovedTranslations: options.keepApprovedTranslations,
+      deleteMissingKeys: options.deleteMissingKeys,
     });
     const input = {
       organizationId,
@@ -579,7 +582,55 @@ describe("reconcileSourceFileTranslationKeys", () => {
     });
   });
 
-  it("removes missing keys and their translations/comments while preserving retained IDs and other files", async () => {
+  it("hides missing keys with their translations, and shows them again when they come back", async () => {
+    const { organization, project } = await createStoredProjectFixture();
+    const first = await snapshot(organization.id, project.id, [
+      { key: "keep", text: "Keep" },
+      { key: "dropped", text: "Dropped" },
+    ]);
+    const [dropped] = await db
+      .select()
+      .from(schema.projectTranslationKeys)
+      .where(
+        and(
+          eq(schema.projectTranslationKeys.repositorySourceFileId, first.repositorySourceFileId),
+          eq(schema.projectTranslationKeys.key, "dropped"),
+        ),
+      );
+    await db.insert(schema.projectTranslations).values({
+      organizationId: organization.id,
+      projectId: project.id,
+      translationKeyId: dropped!.id,
+      targetLocale: "fr",
+      text: "Abandonné",
+    });
+
+    await snapshot(organization.id, project.id, [{ key: "keep", text: "Keep" }]);
+    const [hidden] = await db
+      .select()
+      .from(schema.projectTranslationKeys)
+      .where(eq(schema.projectTranslationKeys.id, dropped!.id));
+    expect(hidden).toMatchObject({ isHidden: true });
+    expect(hidden!.hiddenBySyncAt).not.toBeNull();
+
+    await snapshot(organization.id, project.id, [
+      { key: "keep", text: "Keep" },
+      { key: "dropped", text: "Dropped" },
+    ]);
+    const [back] = await db
+      .select()
+      .from(schema.projectTranslationKeys)
+      .where(eq(schema.projectTranslationKeys.id, dropped!.id));
+    expect(back).toMatchObject({ isHidden: false, hiddenBySyncAt: null });
+    expect(
+      await db
+        .select({ text: schema.projectTranslations.text })
+        .from(schema.projectTranslations)
+        .where(eq(schema.projectTranslations.translationKeyId, dropped!.id)),
+    ).toEqual([{ text: "Abandonné" }]);
+  });
+
+  it("removes missing keys and their translations/comments when the upload asks, preserving retained IDs and other files", async () => {
     const { organization, project } = await createStoredProjectFixture();
     const first = await snapshot(organization.id, project.id, [
       { key: "keep", text: "Keep" },
@@ -608,10 +659,16 @@ describe("reconcileSourceFileTranslationKeys", () => {
         text: "Comment",
       });
     }
-    const next = await snapshot(organization.id, project.id, [
-      { key: "keep", text: "" },
-      { key: "new", text: "New" },
-    ]);
+    const next = await snapshot(
+      organization.id,
+      project.id,
+      [
+        { key: "keep", text: "" },
+        { key: "new", text: "New" },
+      ],
+      SOURCE_PATH,
+      { deleteMissingKeys: true },
+    );
     await expect(reconcileSourceFileTranslationKeys(next)).resolves.toEqual({ status: "ingested" });
     const remaining = await db
       .select()
@@ -636,7 +693,7 @@ describe("reconcileSourceFileTranslationKeys", () => {
     ).toHaveLength(1);
   });
 
-  it("carries split-key HTML translations onto sentence keys before deleting the split keys", async () => {
+  it("carries split-key HTML translations onto sentence keys before deleting the split keys an upload drops", async () => {
     const { organization, project } = await createStoredProjectFixture();
     const sourcePath = "pages/home.html";
     const sourceHtml = "<p>Follow a <b>top trader</b> today.</p><p>Second line</p>";
@@ -682,6 +739,7 @@ describe("reconcileSourceFileTranslationKeys", () => {
       sourcePath,
       ingestState: "ingesting",
       ingestWorkflowRunId: "run_reconcile",
+      deleteMissingKeys: true,
     });
     await reconcileSourceFileTranslationKeys({
       organizationId: organization.id,
@@ -993,7 +1051,7 @@ describe("reconcileSourceFileTranslationKeys", () => {
       ingestWorkflowRunId: "run_old",
     });
     await snapshot(organization.id, project.id, [{ key: "key", text: "Value" }]);
-    await snapshot(organization.id, project.id, []);
+    await snapshot(organization.id, project.id, [], SOURCE_PATH, { deleteMissingKeys: true });
     await expect(
       reconcileSourceFileTranslationKeys({
         organizationId: organization.id,
@@ -1019,7 +1077,9 @@ describe("reconcileSourceFileTranslationKeys", () => {
       text: `Value ${index}`,
     }));
     await snapshot(organization.id, project.id, entries);
-    await snapshot(organization.id, project.id, entries.slice(1));
+    await snapshot(organization.id, project.id, entries.slice(1), SOURCE_PATH, {
+      deleteMissingKeys: true,
+    });
     const keys = await db
       .select()
       .from(schema.projectTranslationKeys)
@@ -1386,7 +1446,7 @@ describe("reconcileSourceFileTranslationKeys for a GitLab sync", () => {
     });
   });
 
-  it("keeps a hand upload's clashes, and a hand upload still deletes what it lacks", async () => {
+  it("keeps a hand upload's clashes, and a hand upload that asks deletes what it lacks", async () => {
     const { organization, project } = await createStoredProjectFixture();
     await turnOnSourceTextEditing(project.id);
     const first = await syncSnapshot({
@@ -1405,6 +1465,7 @@ describe("reconcileSourceFileTranslationKeys for a GitLab sync", () => {
       projectId: project.id,
       ingestState: "ingesting",
       ingestWorkflowRunId: "run_hand_clash_2",
+      deleteMissingKeys: true,
     });
     const result = await reconcileSourceFileTranslationKeys({
       organizationId: organization.id,
@@ -1423,7 +1484,7 @@ describe("reconcileSourceFileTranslationKeys for a GitLab sync", () => {
     expect(after.get("clash")).toMatchObject({ sourceText: "edited here" });
   });
 
-  it("stores no report for a hand upload, which still deletes what it lacks", async () => {
+  it("stores no report for a hand upload that deletes what it lacks", async () => {
     const { organization, project } = await createStoredProjectFixture();
     const first = await syncSnapshot({
       organizationId: organization.id,
@@ -1440,6 +1501,7 @@ describe("reconcileSourceFileTranslationKeys for a GitLab sync", () => {
       projectId: project.id,
       ingestState: "ingesting",
       ingestWorkflowRunId: "run_mixed_2",
+      deleteMissingKeys: true,
     });
     const result = await reconcileSourceFileTranslationKeys({
       organizationId: organization.id,

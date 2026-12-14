@@ -25,16 +25,13 @@ import { hasHiddenContentEditorFiles } from "@/components/content-editor/files/c
 import { useContentEditorGrouping } from "@/components/content-editor/groups/content-editor-grouping-context";
 import { groupMessages } from "@/components/content-editor/groups/content-editor-groups.messages";
 import { contentEditorViewMenuMessages as messages } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import { resolveCatFileViewCapabilities } from "@/components/content-editor/workspace/content-editor-file-view-capabilities";
-import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
-import { isCatWorkspacePersona } from "@/components/content-editor/workspace/content-editor-workspace-persona";
-import { personaLabel } from "@/components/content-editor/workspace/content-editor-workspace-persona-switcher";
 import {
-  applyWorkspacePersona,
-  availablePersonasForFamily,
-} from "@/components/content-editor/workspace/content-editor-workspace-persona-switcher-connected";
-import { isCatWorkspaceViewMode } from "@/components/content-editor/workspace/content-editor-workspace-view-mode";
-import { viewModeLabel } from "@/components/content-editor/workspace/content-editor-workspace-view-switcher";
+  CONTENT_EDITOR_LAYOUT_BUTTON_ANCHOR,
+  ContentEditorLayoutHelpSubmenu,
+  ContentEditorLayoutSubmenu,
+  ContentEditorRowSizeGroup,
+} from "@/components/content-editor/workspace/content-editor-layout-menu";
+import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -49,6 +46,7 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { onboardingAnchorProps } from "@/components/onboarding/onboarding-flow";
 import { useIsMac } from "@/hooks/use-is-mac";
 import { cn } from "@/lib/primitives/cn";
 
@@ -58,12 +56,10 @@ import { queueSortMessageByValue } from "./content-editor-queue-filter-messages"
 type ViewMenuSection = { id: string; className?: string; content: ReactNode };
 
 export const ContentEditorViewMenu = observer(function ContentEditorViewMenu({
-  showPersona = false,
   queueSort = "file_order",
   onQueueSortChange,
   availableQueueSorts = [],
 }: {
-  showPersona?: boolean;
   queueSort?: ContentEditorQueueSort;
   onQueueSortChange?: (sort: ContentEditorQueueSort) => void;
   availableQueueSorts?: readonly ContentEditorQueueSort[];
@@ -72,68 +68,22 @@ export const ContentEditorViewMenu = observer(function ContentEditorViewMenu({
   const isMac = useIsMac();
   const store = useOptionalCatWorkspace();
   const grouping = useContentEditorGrouping();
-  const selectedSegment = store?.selectedSegmentView ?? null;
-  const capabilities = resolveCatFileViewCapabilities({
-    sourcePath: selectedSegment?.sourcePath ?? store?.fileContext.sourcePath,
-    contentKind: selectedSegment?.contentKind,
-    providerKind: store?.fileContext.providerKind,
-    multilingualViewAvailable: store?.ui.multilingualViewAvailable,
-  });
   const sections: ViewMenuSection[] = [];
+  // The docked workspace arranges its panels from here too: one View menu, no Layout menu.
+  const docked = Boolean(store?.layout.hostMounted);
 
-  if (store && capabilities.availableViews.length > 1) {
+  if (docked) {
+    // Arranging panels needs room, so these are for wide screens.
     sections.push({
-      id: "layout",
+      id: "workspace-layout",
+      className: "hidden lg:block",
       content: (
         <DropdownMenuGroup>
-          <DropdownMenuLabel>
-            <FormattedMessage {...messages.layoutLabel} />
-          </DropdownMenuLabel>
-          <DropdownMenuRadioGroup
-            value={store.ui.viewMode}
-            onValueChange={(value) => {
-              if (isCatWorkspaceViewMode(value) && capabilities.availableViews.includes(value)) {
-                store.ui.setViewMode(value);
-              }
-            }}
-          >
-            {capabilities.availableViews.map((mode) => (
-              <DropdownMenuRadioItem key={mode} value={mode}>
-                <FormattedMessage {...viewModeLabel(mode)} />
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
+          <ContentEditorLayoutSubmenu />
         </DropdownMenuGroup>
       ),
     });
-  }
-
-  const personas = availablePersonasForFamily(capabilities.family, capabilities.availableViews);
-  if (store && showPersona && personas.length > 1) {
-    sections.push({
-      id: "persona",
-      content: (
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>
-            <FormattedMessage {...messages.modeLabel} />
-          </DropdownMenuLabel>
-          <DropdownMenuRadioGroup
-            value={store.ui.resolvedPersona}
-            onValueChange={(value) => {
-              if (isCatWorkspacePersona(value) && personas.includes(value)) {
-                applyWorkspacePersona(store, value, capabilities.family);
-              }
-            }}
-          >
-            {personas.map((persona) => (
-              <DropdownMenuRadioItem key={persona} value={persona}>
-                <FormattedMessage {...personaLabel(persona)} />
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-        </DropdownMenuGroup>
-      ),
-    });
+    sections.push({ id: "row-size", content: <ContentEditorRowSizeGroup /> });
   }
 
   if (onQueueSortChange && availableQueueSorts.includes("untranslated_first")) {
@@ -211,10 +161,7 @@ export const ContentEditorViewMenu = observer(function ContentEditorViewMenu({
     });
   }
 
-  const showFilesToggle = Boolean(store?.page.showFileSidebar);
-  const showDetailsToggle =
-    store?.ui.viewMode === "comfortable" || store?.ui.viewMode === "side-by-side";
-  if (store && (showFilesToggle || showDetailsToggle)) {
+  if (store?.page.showFileSidebar) {
     sections.push({
       id: "panels",
       // Panel collapse only applies to the desktop split layout.
@@ -224,30 +171,28 @@ export const ContentEditorViewMenu = observer(function ContentEditorViewMenu({
           <DropdownMenuLabel>
             <FormattedMessage {...messages.panelsLabel} />
           </DropdownMenuLabel>
-          {showFilesToggle ? (
-            <DropdownMenuCheckboxItem
-              checked={!store.ui.filesPanelCollapsed}
-              onCheckedChange={(checked) => store.ui.setFilesPanelCollapsed(!checked)}
-              aria-keyshortcuts={getCatShortcutAriaKeys(isMac, "toggleFilesPanel")}
-            >
-              <FormattedMessage {...messages.filesPanel} />
-              <DropdownMenuShortcut aria-hidden>
-                {getCatShortcutLabel(isMac, "toggleFilesPanel")}
-              </DropdownMenuShortcut>
-            </DropdownMenuCheckboxItem>
-          ) : null}
-          {showDetailsToggle ? (
-            <DropdownMenuCheckboxItem
-              checked={!store.ui.detailsPanelCollapsed}
-              onCheckedChange={(checked) => store.ui.setDetailsPanelCollapsed(!checked)}
-              aria-keyshortcuts={getCatShortcutAriaKeys(isMac, "toggleDetailsPanel")}
-            >
-              <FormattedMessage {...messages.detailsPanel} />
-              <DropdownMenuShortcut aria-hidden>
-                {getCatShortcutLabel(isMac, "toggleDetailsPanel")}
-              </DropdownMenuShortcut>
-            </DropdownMenuCheckboxItem>
-          ) : null}
+          <DropdownMenuCheckboxItem
+            checked={!store.ui.filesPanelCollapsed}
+            onCheckedChange={(checked) => store.ui.setFilesPanelCollapsed(!checked)}
+            aria-keyshortcuts={getCatShortcutAriaKeys(isMac, "toggleFilesPanel")}
+          >
+            <FormattedMessage {...messages.filesPanel} />
+            <DropdownMenuShortcut aria-hidden>
+              {getCatShortcutLabel(isMac, "toggleFilesPanel")}
+            </DropdownMenuShortcut>
+          </DropdownMenuCheckboxItem>
+        </DropdownMenuGroup>
+      ),
+    });
+  }
+
+  if (docked) {
+    sections.push({
+      id: "help",
+      className: "hidden lg:block",
+      content: (
+        <DropdownMenuGroup>
+          <ContentEditorLayoutHelpSubmenu />
         </DropdownMenuGroup>
       ),
     });
@@ -269,6 +214,8 @@ export const ContentEditorViewMenu = observer(function ContentEditorViewMenu({
             size="sm"
             className={cn("h-8 gap-1.5 font-normal", hasNonDefaultSort && "border-grove-400/40")}
             aria-label={intl.formatMessage(messages.triggerAria)}
+            // The layout tour points at the menu that arranges the panels.
+            {...(docked ? onboardingAnchorProps(CONTENT_EDITOR_LAYOUT_BUTTON_ANCHOR) : {})}
           />
         }
       >
@@ -278,7 +225,7 @@ export const ContentEditorViewMenu = observer(function ContentEditorViewMenu({
         </span>
         <CaretDownIcon className="size-3 text-muted-foreground" aria-hidden />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-60">
+      <DropdownMenuContent align="end" className="max-h-(--available-height) w-60 overflow-y-auto">
         {sections.map((section, index) => (
           <Fragment key={section.id}>
             {index > 0 ? <DropdownMenuSeparator className={section.className} /> : null}

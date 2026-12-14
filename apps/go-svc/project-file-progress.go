@@ -12,8 +12,8 @@ const maxFileProgressLocaleLength = 32
 
 type fileProgressRow struct {
 	SourcePath          string               `json:"sourcePath"`
-	TranslationProgress int                  `json:"translationProgress"`
-	ApprovalProgress    int                  `json:"approvalProgress"`
+	TranslationProgress float64              `json:"translationProgress"`
+	ApprovalProgress    float64              `json:"approvalProgress"`
 	Phrases             localeProgressCounts `json:"phrases"`
 }
 
@@ -34,7 +34,11 @@ func (api *projectAPI) fileProgressHandler(r *http.Request, actor projectActor) 
 	if locale == "" || len(locale) > maxFileProgressLocaleLength {
 		return nil, 0, invalidProjectPayload()
 	}
-	rows, err := api.fileProgress(r.Context(), actor, projectID, locale)
+	branch, err := parseProgressBranch(r)
+	if err != nil {
+		return nil, 0, err
+	}
+	rows, err := api.fileProgress(r.Context(), actor, projectID, locale, branch)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -42,9 +46,10 @@ func (api *projectAPI) fileProgressHandler(r *http.Request, actor projectActor) 
 }
 
 // fileProgress returns word-weighted translation and approval progress per
-// source file for one locale. Hidden strings and callout fences are excluded,
-// matching locale-progress.
-func (api *projectAPI) fileProgress(ctx context.Context, actor projectActor, projectID, locale string) ([]fileProgressRow, error) {
+// source file on one branch for one locale. Hidden strings and callout fences
+// are excluded and rejected translations are not translated, matching
+// locale-progress.
+func (api *projectAPI) fileProgress(ctx context.Context, actor projectActor, projectID, locale, branch string) ([]fileProgressRow, error) {
 	var exists bool
 	if err := api.pool.QueryRow(ctx, `
 		select exists(
@@ -67,8 +72,8 @@ func (api *projectAPI) fileProgress(ctx context.Context, actor projectActor, pro
 	rows, err := api.pool.Query(ctx, `
 		with marked as (
 			select f.source_path, coalesce(k.source_word_count, 0) as words,
-				coalesce(t.text, '') ~ '`+nonSpaceCharPattern+`' as translated,
-				coalesce(t.status::text, '') = 'approved' as approved
+				coalesce(`+nativeTranslatedSQL+`, false) as translated,
+				coalesce(`+nativeApprovedSQL+`, false) as approved
 			from project_translation_keys k
 			join repository_source_files f on f.id = k.repository_source_file_id
 				and f.organization_id = k.organization_id
@@ -78,6 +83,7 @@ func (api *projectAPI) fileProgress(ctx context.Context, actor projectActor, pro
 				and t.project_id = k.project_id
 				and t.target_locale = $3
 			where k.organization_id = $1 and k.project_id = $2 and k.is_hidden = false
+				and k.branch_name = $4
 				and `+editorCatExcludeCalloutFenceSQL("k")+`
 		)
 		select source_path,
@@ -86,7 +92,7 @@ func (api *projectAPI) fileProgress(ctx context.Context, actor projectActor, pro
 			coalesce(sum(words) filter (where approved), 0)::int, count(*) filter (where approved)::int
 		from marked
 		group by source_path`,
-		actor.organizationID, projectID, locale)
+		actor.organizationID, projectID, locale, branch)
 	if err != nil {
 		return nil, fmt.Errorf("list native file progress: %w", err)
 	}

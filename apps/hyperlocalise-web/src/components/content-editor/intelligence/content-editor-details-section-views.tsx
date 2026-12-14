@@ -12,18 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useRef, useState } from "react";
 import {
-  CheckIcon,
   DatabaseIcon,
   FileIcon,
   ImagesIcon,
   ListMagnifyingGlassIcon,
   TagIcon,
   TextAaIcon,
-  TextTIcon,
 } from "@phosphor-icons/react";
-import { useHotkeys } from "react-hotkeys-hook";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
@@ -34,19 +30,8 @@ import {
   useContentEditorSourceTextEditing,
 } from "@/components/content-editor/segment/content-editor-source-text-editor";
 import { contentEditorSourceTextEditorMessages } from "@/components/content-editor/segment/content-editor-source-text-editor.messages";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getCatShortcutHotkey } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
 import { ContentEditorMergedRowContext } from "@/components/content-editor/groups/content-editor-group-copy-notes";
 import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/workspace/content-editor-section-error-boundary";
 import { countRunes } from "@/lib/qa/count-runes";
@@ -67,8 +52,9 @@ import {
   ContentEditorDetailsCompactRow,
   ContentEditorDetailsSection,
 } from "./content-editor-details-sections";
-import { ContentEditorTmMatchList, TM_MATCH_SHORTCUTS } from "./content-editor-tm-match-list";
-import { requiresLowMatchConfirmation } from "./tm-match-quality";
+import { ContentEditorTmMatchList } from "./content-editor-tm-match-list";
+import { useContentEditorTmMatchUse } from "./content-editor-tm-match-shortcuts";
+import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import {
   ContentEditorKeyDetails,
   useContentEditorKeyDetailsVisible,
@@ -110,11 +96,6 @@ export type ContentEditorDetailsSectionProps = {
   onUseTmMatch?: (match: ContentEditorTranslationMemoryMatch) => void;
   onSetMaxLength?: (maxLength: number | null) => void | Promise<void>;
   onTmSegmentMutated?: () => void;
-  /**
-   * When true, the TM section scrolls itself into view for each new string.
-   * Enabled in Translator persona so TM matches are immediately visible.
-   */
-  scrollToTm?: boolean;
   canUploadVisualContext?: boolean;
   isUploadingVisualContext?: boolean;
   onUploadVisualContext?: (file: File) => void | Promise<void>;
@@ -125,7 +106,7 @@ function sectionKey(props: ContentEditorDetailsSectionProps) {
   return props.segmentId ?? props.segmentKey ?? "__default__";
 }
 
-function tmMatchesForDisplay(props: ContentEditorDetailsSectionProps) {
+export function tmMatchesForDisplay(props: ContentEditorDetailsSectionProps) {
   return props.isConcordanceLoading ? [] : (props.intelligence.translationMemoryMatches ?? []);
 }
 
@@ -143,7 +124,7 @@ export function useContentEditorDetailsSectionVisibility(
     tm: Boolean(props.isConcordanceLoading) || tmMatchesForDisplay(props).length > 0,
     context: true,
     agent: Boolean(props.showAgentContext),
-    key: showKeyDetails,
+    key: showKeyDetails || Boolean(props.showMaxLengthEditor),
     visual: Boolean(props.showVisualContext),
     source:
       Boolean(sourceTextEditing?.canEdit) &&
@@ -151,7 +132,6 @@ export function useContentEditorDetailsSectionVisibility(
       props.segmentId !== undefined &&
       props.sourceText !== undefined &&
       !isContentEditorAssetContentKind(props.contentKind),
-    limit: Boolean(props.showMaxLengthEditor),
   };
 }
 
@@ -182,13 +162,10 @@ function AgentContextSkeleton() {
   );
 }
 
-const TM_MATCH_SHORTCUT_DIGITS = ["Digit1", "Digit2", "Digit3"];
-
 /** Translation memory matches, with the 1–3 shortcuts and the low-match confirmation. */
 export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSectionProps) {
   const {
     intelligence,
-    segmentId,
     sourceText,
     sourceLocale,
     organizationSlug,
@@ -198,76 +175,17 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
     isTranslationLocked = false,
     onUseTmMatch,
     onTmSegmentMutated,
-    scrollToTm = false,
   } = props;
   const intl = useIntl();
-  const [pendingLowMatch, setPendingLowMatch] =
-    useState<ContentEditorTranslationMemoryMatch | null>(null);
-  const tmSectionRef = useRef<HTMLDivElement>(null);
-  const lastScrolledSegmentIdRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (!scrollToTm) {
-      lastScrolledSegmentIdRef.current = null;
-      return;
-    }
-    const currentSegmentKey = segmentId ?? "__default__";
-    if (lastScrolledSegmentIdRef.current === currentSegmentKey) {
-      return;
-    }
-    const el = tmSectionRef.current;
-    if (!el) {
-      return;
-    }
-    // Use "nearest" so the panel container does not jump if TM is already visible.
-    el.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
-    lastScrolledSegmentIdRef.current = currentSegmentKey;
-  }, [scrollToTm, segmentId, isConcordanceLoading, intelligence.translationMemoryMatches]);
-
-  function handleUseTmMatch(match: ContentEditorTranslationMemoryMatch) {
-    if (!onUseTmMatch) {
-      return;
-    }
-
-    if (requiresLowMatchConfirmation(match.matchPercent)) {
-      setPendingLowMatch(match);
-      return;
-    }
-
-    onUseTmMatch(match);
-  }
-
-  const canUseTmMatchShortcuts =
-    canEditTranslations &&
-    !isTranslationLocked &&
-    Boolean(onUseTmMatch) &&
-    !isConcordanceLoading &&
-    pendingLowMatch === null;
-  const tmMatches = intelligence.translationMemoryMatches;
-  useHotkeys(
-    TM_MATCH_SHORTCUTS.map((shortcut) => getCatShortcutHotkey(shortcut)).join(", "),
-    (event) => {
-      const index = TM_MATCH_SHORTCUT_DIGITS.indexOf(event.code);
-      const match = index >= 0 ? tmMatches?.[index] : undefined;
-      if (match) {
-        handleUseTmMatch(match);
-      }
-    },
-    {
-      enabled: canUseTmMatchShortcuts && Boolean(tmMatches?.length),
-      enableOnFormTags: false,
-      enableOnContentEditable: true,
-      preventDefault: true,
-    },
-    [canUseTmMatchShortcuts, tmMatches, handleUseTmMatch],
-  );
-
-  function confirmLowMatchApply() {
-    if (pendingLowMatch && onUseTmMatch) {
-      onUseTmMatch(pendingLowMatch);
-    }
-    setPendingLowMatch(null);
-  }
+  // Inside the workspace, ContentEditorTmMatchShortcuts owns 1–3 so they work while this
+  // panel is hidden; elsewhere (the visual editor) this section registers them.
+  const inWorkspace = useOptionalCatWorkspace() !== null;
+  const canUseTmMatches = canEditTranslations && !isTranslationLocked && Boolean(onUseTmMatch);
+  const { applyMatch: handleUseTmMatch, confirmDialog } = useContentEditorTmMatchUse({
+    matches: intelligence.translationMemoryMatches,
+    onUse: canUseTmMatches ? onUseTmMatch : undefined,
+    hotkeys: !inWorkspace && !isConcordanceLoading,
+  });
 
   const canUseMatches = canEditTranslations && !isTranslationLocked;
   const tmMatchList = tmMatchesForDisplay(props);
@@ -281,77 +199,43 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
   return (
     <>
       {showTmSection ? (
-        <div ref={tmSectionRef}>
-          <ContentEditorDetailsSection
-            sectionId="tm"
-            title={intl.formatMessage(contentEditorIntelligencePanelMessages.translationMemory)}
-            icon={DatabaseIcon}
-            padded={false}
-            badge={
-              hasTmMatches ? (
-                // Just the number, so the section title keeps the room in a narrow panel.
-                <Badge
-                  variant="success"
-                  className="h-5 min-w-5 justify-center px-1.5 text-[10px] font-medium tabular-nums"
-                  aria-label={tmMatchCountLabel}
-                  title={tmMatchCountLabel}
-                >
-                  {tmMatchList.length}
-                </Badge>
-              ) : null
-            }
-          >
-            {isConcordanceLoading ? (
-              <ConcordanceSkeleton />
-            ) : (
-              <ContentEditorTmMatchList
-                key={sectionKey(props)}
-                matches={tmMatchList}
-                currentSourceText={sourceText}
-                organizationSlug={canUseMatches ? organizationSlug : undefined}
-                projectId={canUseMatches ? projectId : undefined}
-                sourceLocale={canUseMatches ? sourceLocale : undefined}
-                onTmSegmentMutated={onTmSegmentMutated}
-                onUse={canUseMatches && onUseTmMatch ? handleUseTmMatch : undefined}
-              />
-            )}
-          </ContentEditorDetailsSection>
-        </div>
+        <ContentEditorDetailsSection
+          sectionId="tm"
+          title={intl.formatMessage(contentEditorIntelligencePanelMessages.translationMemory)}
+          icon={DatabaseIcon}
+          padded={false}
+          badge={
+            hasTmMatches ? (
+              // Just the number, so the section title keeps the room in a narrow panel.
+              <Badge
+                variant="success"
+                className="h-5 min-w-5 justify-center px-1.5 text-[10px] font-medium tabular-nums"
+                aria-label={tmMatchCountLabel}
+                title={tmMatchCountLabel}
+              >
+                {tmMatchList.length}
+              </Badge>
+            ) : null
+          }
+        >
+          {isConcordanceLoading ? (
+            <ConcordanceSkeleton />
+          ) : (
+            <ContentEditorTmMatchList
+              key={sectionKey(props)}
+              matches={tmMatchList}
+              currentSourceText={sourceText}
+              organizationSlug={canUseMatches ? organizationSlug : undefined}
+              projectId={canUseMatches ? projectId : undefined}
+              sourceLocale={canUseMatches ? sourceLocale : undefined}
+              onTmSegmentMutated={onTmSegmentMutated}
+              onUse={canUseMatches && onUseTmMatch ? handleUseTmMatch : undefined}
+            />
+          )}
+        </ContentEditorDetailsSection>
       ) : null}
 
-      <AlertDialog
-        open={pendingLowMatch !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            setPendingLowMatch(null);
-          }
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...contentEditorIntelligencePanelMessages.lowMatchConfirmTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {pendingLowMatch ? (
-                <FormattedMessage
-                  {...contentEditorIntelligencePanelMessages.lowMatchConfirmDescription}
-                  values={{ matchPercent: pendingLowMatch.matchPercent }}
-                />
-              ) : null}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              <FormattedMessage {...contentEditorIntelligencePanelMessages.cancel} />
-            </AlertDialogCancel>
-            <AlertDialogAction onClick={confirmLowMatchApply}>
-              <CheckIcon data-icon="inline-start" />
-              <FormattedMessage {...contentEditorIntelligencePanelMessages.lowMatchConfirmAction} />
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {confirmDialog}
     </>
   );
 }
@@ -472,15 +356,39 @@ export function ContentEditorDetailsAgentSection(props: ContentEditorDetailsSect
 /** The key's tags and design link. */
 export function ContentEditorDetailsKeySection(props: ContentEditorDetailsSectionProps) {
   const intl = useIntl();
-  const keyTags = props.intelligence.keyTags ?? [];
+  const {
+    intelligence,
+    targetText = "",
+    canEditTranslations = true,
+    isTranslationLocked = false,
+    isMaxLengthSaving = false,
+    onSetMaxLength,
+  } = props;
+  const keyTags = intelligence.keyTags ?? [];
   const showKeyDetails = useContentEditorKeyDetailsVisible({
     segmentId: props.segmentId,
     tags: keyTags,
-    designUrl: props.intelligence.designUrl,
+    designUrl: intelligence.designUrl,
   });
-  if (!showKeyDetails) {
+  const showLimit = Boolean(props.showMaxLengthEditor);
+  if (!showKeyDetails && !showLimit) {
     return null;
   }
+  const canEditMaxLength = canEditTranslations && !isTranslationLocked && Boolean(onSetMaxLength);
+  const hasLimit = intelligence.maxLength != null && intelligence.maxLength > 0;
+  const limit = showLimit ? (
+    <ContentEditorSegmentMaxLengthEditor
+      maxLength={intelligence.maxLength}
+      canEdit={canEditMaxLength}
+      isSaving={isMaxLengthSaving}
+      // With a limit set, the row shows how much of it the translation uses.
+      characterCount={hasLimit ? countRunes(targetText) : undefined}
+      compact
+      onSave={async (maxLength) => {
+        await (onSetMaxLength ?? (async () => undefined))(maxLength);
+      }}
+    />
+  ) : undefined;
 
   return (
     <ContentEditorDetailsSection
@@ -491,7 +399,8 @@ export function ContentEditorDetailsKeySection(props: ContentEditorDetailsSectio
       <ContentEditorKeyDetails
         segmentId={props.segmentId}
         tags={keyTags}
-        designUrl={props.intelligence.designUrl}
+        designUrl={intelligence.designUrl}
+        limit={limit}
       />
     </ContentEditorDetailsSection>
   );
@@ -592,52 +501,9 @@ export function ContentEditorDetailsSourceSection(props: ContentEditorDetailsSec
         segmentId={segmentId}
         sourceText={sourceText}
         isLocked={Boolean(props.isTranslationLocked)}
+        readOnly={props.canEditTranslations === false}
         editing={sourceTextEditing}
       />
     </ContentEditorDetailsSection>
-  );
-}
-
-/** The string's character limit. */
-export function ContentEditorDetailsLimitSection(props: ContentEditorDetailsSectionProps) {
-  const intl = useIntl();
-  const {
-    intelligence,
-    targetText = "",
-    canEditTranslations = true,
-    isTranslationLocked = false,
-    isMaxLengthSaving = false,
-    onSetMaxLength,
-  } = props;
-  if (!props.showMaxLengthEditor) {
-    return null;
-  }
-  const canEditMaxLength = canEditTranslations && !isTranslationLocked && Boolean(onSetMaxLength);
-  const hasLimit = intelligence.maxLength != null && intelligence.maxLength > 0;
-  const saveMaxLength = async (maxLength: number | null) => {
-    await (onSetMaxLength ?? (async () => undefined))(maxLength);
-  };
-  const title = intl.formatMessage(contentEditorIntelligencePanelMessages.maxLengthTitle);
-
-  return hasLimit ? (
-    <ContentEditorDetailsSection sectionId="limit" title={title} icon={TextTIcon}>
-      <ContentEditorSegmentMaxLengthEditor
-        maxLength={intelligence.maxLength}
-        canEdit={canEditMaxLength}
-        isSaving={isMaxLengthSaving}
-        characterCount={countRunes(targetText)}
-        onSave={saveMaxLength}
-      />
-    </ContentEditorDetailsSection>
-  ) : (
-    <ContentEditorDetailsCompactRow sectionId="limit" title={title} icon={TextTIcon}>
-      <ContentEditorSegmentMaxLengthEditor
-        maxLength={intelligence.maxLength}
-        canEdit={canEditMaxLength}
-        isSaving={isMaxLengthSaving}
-        compact
-        onSave={saveMaxLength}
-      />
-    </ContentEditorDetailsCompactRow>
   );
 }

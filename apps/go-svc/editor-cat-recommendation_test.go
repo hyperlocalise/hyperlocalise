@@ -196,7 +196,9 @@ func TestRecommendTranslationZero(t *testing.T) {
 		api := &editorCatAPI{pool: &scriptPool{steps: []dbStep{
 			{op: opQueryRow, scan: []any{"Checkout", "Selling shoes"}},
 			{op: opQuery, table: [][]any{{"g1", "Checkout", "Commander", false}}},
-			{op: opQuery, table: [][]any{{"e1", "m1", "Checkout", "Commander", 95, "Product"}}},
+			// id, memory, source, target, context key, memory name, needs review: the score is computed
+			// from the sources.
+			{op: opQuery, table: [][]any{{"e1", "m1", "Hello", "Bonjour", "", "Product", false}}},
 		}}}
 		text := &stubIrisText{reply: `{"suggestion":"Commander","reasoning":"Terme du glossaire."}`}
 		meter := &stubIrisMeter{features: true, tokens: true}
@@ -209,7 +211,7 @@ func TestRecommendTranslationZero(t *testing.T) {
 		require.Contains(t, text.request.System, "Project name:\nCheckout")
 		require.Contains(t, text.request.System, "Project translation context:\nSelling shoes")
 		require.Contains(t, text.request.System, "Checkout => Commander (fr-FR)")
-		require.Contains(t, text.request.System, "Approved translation: Commander")
+		require.Contains(t, text.request.System, "Approved translation: Bonjour")
 		requireCatRecommendationCharged(t, meter, "org", "p", "")
 	})
 

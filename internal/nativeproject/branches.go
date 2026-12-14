@@ -999,7 +999,7 @@ func applyBranchChanges(
 				}
 			}
 		}
-		normalized := memoryinterchange.NormalizeSourceText(snapshot.sourceText)
+		normalized := memoryinterchange.FoldSourceText(snapshot.sourceText)
 		var keyID string
 		err := db.QueryRow(ctx, `
 			select id::text from project_translation_keys

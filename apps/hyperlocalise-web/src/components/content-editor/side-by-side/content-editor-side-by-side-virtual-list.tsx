@@ -296,6 +296,7 @@ export function ContentEditorSideBySideVirtualList({
   onNearEnd,
   density = "comfortable",
   oneLine = false,
+  showSegmentNumbers = false,
   className,
 }: {
   segments: ContentEditorSegment[];
@@ -346,6 +347,8 @@ export function ContentEditorSideBySideVirtualList({
   density?: ContentEditorDensity;
   /** Every row but the focused one is one line tall (the workspace root clips them). */
   oneLine?: boolean;
+  /** Rows show the # (segment number) column. */
+  showSegmentNumbers?: boolean;
   className?: string;
 }) {
   const parentRef = useRef<HTMLDivElement>(null);
@@ -434,13 +437,22 @@ export function ContentEditorSideBySideVirtualList({
   useEditorPageWindow(segments, parentRef, virtualizer);
 
   // Rows change height with density and One line per segment: drop the old
-  // measurements and estimates.
+  // measurements and estimates, then measure the rows on screen again. Their resize
+  // observer reports only changes, so a row whose height stayed the same (the open
+  // one, which is never clipped) would otherwise keep the new, shorter estimate and
+  // the rows below would draw over it.
   const measuredRowSize = useRef(`${density}:${oneLine}`);
   useLayoutEffect(() => {
     const rowSize = `${density}:${oneLine}`;
     if (measuredRowSize.current === rowSize) return;
     measuredRowSize.current = rowSize;
     virtualizer.measure();
+    const frame = requestAnimationFrame(() => {
+      parentRef.current
+        ?.querySelectorAll<HTMLElement>("[data-index]")
+        .forEach((row) => virtualizer.measureElement(row));
+    });
+    return () => cancelAnimationFrame(frame);
   }, [density, oneLine, virtualizer]);
 
   useEffect(() => {
@@ -523,6 +535,7 @@ export function ContentEditorSideBySideVirtualList({
                 explainingGuidelineCheckId={explainingGuidelineCheckId}
                 checkedSegmentIds={checkedSegmentIds}
                 density={density}
+                showSegmentNumber={showSegmentNumbers}
                 selectable={showSelection && Boolean(onToggleSegmentChecked)}
                 actions={rowActions}
                 available={availableActions}

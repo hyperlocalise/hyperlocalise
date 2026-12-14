@@ -12,9 +12,9 @@
  */
 import "dotenv/config";
 
-import { and, desc, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { testClient } from "hono/testing";
-import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { createApp } from "@/api/app";
 import type { AppType } from "@/api/typed-app";
@@ -42,6 +42,14 @@ import {
   hashApiKey,
 } from "../public-jobs/public-jobs.fixture";
 
+const { renderTranslationFileMock } = vi.hoisted(() => ({
+  renderTranslationFileMock: vi.fn(),
+}));
+
+vi.mock("@/lib/go-svc/go-svc-server-client", () => ({
+  createGoSvcServerClient: () => ({ translationFile: { render: renderTranslationFileMock } }),
+}));
+
 const client = testClient<AppType>(createApp());
 
 beforeAll(async () => {
@@ -49,6 +57,7 @@ beforeAll(async () => {
 });
 
 afterEach(async () => {
+  renderTranslationFileMock.mockReset();
   await cleanupPublicApiFixture();
 });
 
@@ -125,42 +134,144 @@ async function approveTranslation(project: Project, key: string, text: string) {
   });
 }
 
+/** Stores a source file as the file's version and registers its keys. */
+async function seedStoredSource(
+  project: Project,
+  sourcePath: string,
+  source: string,
+  entries: { key: string; text: string; context: null }[],
+  contentType = "application/json",
+) {
+  const storedFile = await createStoredFile({
+    organizationId: project.organizationId,
+    projectId: project.id,
+    role: "source",
+    sourceKind: "repository_file",
+    filename: sourcePath.split("/").at(-1)!,
+    contentType,
+    content: Buffer.from(source),
+    metadata: { sourcePath },
+  });
+  const version = await createRepositorySourceFileVersion({ storedFile, sourcePath });
+  await upsertProjectTranslationKeysFromEntries({
+    organizationId: project.organizationId,
+    projectId: project.id,
+    repositorySourceFileId: version.repositorySourceFileId,
+    entries,
+  });
+}
+
+/** A nested JSON source stored as the file's version, with one approved translation. */
+async function seedNestedJsonSource(project: Project, sourcePath: string, source: string) {
+  await seedStoredSource(project, sourcePath, source, [
+    { key: "order.title", text: "Orders", context: null },
+    { key: "advertise.about", text: "About", context: null },
+  ]);
+  await approveTranslation(project, "advertise.about", "À propos");
+}
+
+function renderedFile(content: string) {
+  return {
+    blob: new Blob([content]),
+    contentType: "application/octet-stream",
+    filename: null,
+    extension: null,
+    warningCount: 0,
+  };
+}
+
+const NESTED_SOURCE =
+  '{\n  "order": {\n    "title": "Orders"\n  },\n  "advertise": {\n    "about": "About"\n  }\n}\n';
+const NESTED_RENDERED =
+  '{\n  "order": {\n    "title": "Orders"\n  },\n  "advertise": {\n    "about": "À propos"\n  }\n}\n';
+
 describe("publicTranslationRoutes", () => {
-  it("downloads a translation file built from project translations", async () => {
+  // A download is the source file in its own format, as translation management tools return
+  // it, never flat key/value JSON: same extension, same structure, the writer's bytes as-is.
+  it.each([
+    {
+      sourcePath: "lang/en.yaml",
+      contentType: "application/yaml",
+      source: "home:\n  title: Hello\n",
+      key: "home.title",
+      rendered: "home:\n  title: Bonjour\n",
+      filename: "en-fr.yaml",
+    },
+    {
+      sourcePath: "lib/l10n/app_en.arb",
+      contentType: "application/json",
+      source: '{\n  "@@locale": "en",\n  "title": "Hello"\n}\n',
+      key: "title",
+      rendered: '{\n  "@@locale": "fr",\n  "title": "Bonjour"\n}\n',
+      filename: "app_en-fr.arb",
+    },
+    {
+      sourcePath: "locale/messages.po",
+      contentType: "text/x-gettext-translation",
+      source: 'msgid "Hello"\nmsgstr ""\n',
+      key: "Hello",
+      rendered: 'msgid "Hello"\nmsgstr "Bonjour"\n',
+      filename: "messages-fr.po",
+    },
+    {
+      sourcePath: "res/messages.properties",
+      contentType: "text/plain",
+      source: "greeting=Hello\n",
+      key: "greeting",
+      rendered: "greeting=Bonjour\n",
+      filename: "messages-fr.properties",
+    },
+    {
+      sourcePath: "i18n/messages.xlf",
+      contentType: "application/xliff+xml",
+      source:
+        '<xliff version="1.2"><file source-language="en"><body><trans-unit id="greeting"><source>Hello</source></trans-unit></body></file></xliff>',
+      key: "greeting",
+      rendered:
+        '<xliff version="1.2"><file source-language="en" target-language="fr"><body><trans-unit id="greeting"><source>Hello</source><target>Bonjour</target></trans-unit></body></file></xliff>',
+      filename: "messages-fr.xlf",
+    },
+  ])(
+    "downloads $sourcePath in its own format",
+    async ({ sourcePath, contentType, source, key, rendered, filename }) => {
+      const { apiKey, project } = await createPublicApiFixture();
+      await allowAllPermissions(apiKey);
+      await seedStoredSource(
+        project,
+        sourcePath,
+        source,
+        [{ key, text: "Hello", context: null }],
+        contentType,
+      );
+      await approveTranslation(project, key, "Bonjour");
+      renderTranslationFileMock.mockResolvedValue(renderedFile(rendered));
+
+      const response = await client.api.v1.projects[":projectId"].translations.download.$get(
+        { param: { projectId: project.id }, query: { sourcePath, locale: "fr" } },
+        { headers: { "x-api-key": apiKey } },
+      );
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get("content-disposition")).toBe(
+        `attachment; filename*=UTF-8''${filename}`,
+      );
+      expect(await response.text()).toBe(rendered);
+      expect(renderTranslationFileMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          source: Buffer.from(source),
+          request: expect.objectContaining({ values: { [key]: "Bonjour" } }),
+        }),
+        expect.anything(),
+      );
+    },
+  );
+
+  it("writes JSON into its source file, keeping nesting and key order", async () => {
     const { apiKey, project } = await createPublicApiFixture();
-    await db
-      .update(schema.organizationApiKeys)
-      .set({ permissions: [...defaultApiKeyPermissions] })
-      .where(eq(schema.organizationApiKeys.keyHash, hashApiKey(apiKey)));
-    const sourcePath = "lang/en.json";
-    const sourceFile = await ensureRepositorySourceFile({
-      organizationId: project.organizationId,
-      projectId: project.id,
-      sourcePath,
-    });
-
-    await upsertProjectTranslationKeysFromEntries({
-      organizationId: project.organizationId,
-      projectId: project.id,
-      repositorySourceFileId: sourceFile.id,
-      entries: [{ key: "greeting", text: "Hello", context: null }],
-    });
-
-    await db.insert(schema.projectTranslations).values({
-      organizationId: project.organizationId,
-      projectId: project.id,
-      translationKeyId: (
-        await db
-          .select({ id: schema.projectTranslationKeys.id })
-          .from(schema.projectTranslationKeys)
-          .where(eq(schema.projectTranslationKeys.repositorySourceFileId, sourceFile.id))
-          .limit(1)
-      )[0].id,
-      targetLocale: "fr",
-      text: "Bonjour",
-      status: "approved",
-      provenance: "import",
-    });
+    await allowAllPermissions(apiKey);
+    const sourcePath = "lang/nested.json";
+    await seedNestedJsonSource(project, sourcePath, NESTED_SOURCE);
+    renderTranslationFileMock.mockResolvedValue(renderedFile(NESTED_RENDERED));
 
     const response = await client.api.v1.projects[":projectId"].translations.download.$get(
       {
@@ -172,9 +283,84 @@ describe("publicTranslationRoutes", () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("application/json");
-    expect(response.headers.get("content-disposition")).toContain("attachment");
-    const content = await response.text();
-    expect(JSON.parse(content)).toEqual({ greeting: "Bonjour" });
+    expect(response.headers.get("content-disposition")).toBe(
+      "attachment; filename*=UTF-8''nested-fr.json",
+    );
+    expect(await response.text()).toBe(NESTED_RENDERED);
+    // Untranslated keys are left out so the writer keeps what the source has for them.
+    expect(renderTranslationFileMock).toHaveBeenCalledWith(
+      {
+        source: Buffer.from(NESTED_SOURCE),
+        request: expect.objectContaining({
+          sourcePath: "nested.json",
+          targetLocale: "fr",
+          values: { "advertise.about": "À propos" },
+        }),
+      },
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+  });
+
+  it("downloads the file when a string was added that the file does not have", async () => {
+    const { apiKey, project } = await createPublicApiFixture();
+    await allowAllPermissions(apiKey);
+    const sourcePath = "lang/nested.json";
+    await seedNestedJsonSource(project, sourcePath, NESTED_SOURCE);
+    // A string added through the API, after the upload, has no key in the stored file.
+    const [sourceFile] = await db
+      .select({ id: schema.repositorySourceFiles.id })
+      .from(schema.repositorySourceFiles)
+      .where(eq(schema.repositorySourceFiles.projectId, project.id));
+    await upsertProjectTranslationKeysFromEntries({
+      organizationId: project.organizationId,
+      projectId: project.id,
+      repositorySourceFileId: sourceFile!.id,
+      entries: [{ key: "added.later", text: "Added", context: null }],
+    });
+    await approveTranslation(project, "added.later", "Ajouté");
+    // The writer leaves the extra translation out and reports it.
+    renderTranslationFileMock.mockResolvedValue({
+      ...renderedFile(NESTED_RENDERED),
+      warningCount: 1,
+    });
+
+    const response = await client.api.v1.projects[":projectId"].translations.download.$get(
+      { param: { projectId: project.id }, query: { sourcePath, locale: "fr" } },
+      { headers: { "x-api-key": apiKey } },
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe(NESTED_RENDERED);
+  });
+
+  it("returns 422 when the source file was not stored", async () => {
+    const { apiKey, project } = await createPublicApiFixture();
+    await allowAllPermissions(apiKey);
+    const sourcePath = "lang/unstored.json";
+    const sourceFile = await ensureRepositorySourceFile({
+      organizationId: project.organizationId,
+      projectId: project.id,
+      sourcePath,
+    });
+    await upsertProjectTranslationKeysFromEntries({
+      organizationId: project.organizationId,
+      projectId: project.id,
+      repositorySourceFileId: sourceFile.id,
+      entries: [{ key: "greeting", text: "Hello", context: null }],
+    });
+    await approveTranslation(project, "greeting", "Bonjour");
+
+    const response = await client.api.v1.projects[":projectId"].translations.download.$get(
+      {
+        param: { projectId: project.id },
+        query: { sourcePath, locale: "fr" },
+      },
+      { headers: { "x-api-key": apiKey } },
+    );
+
+    expect(response.status).toBe(422);
+    expect(await response.json()).toMatchObject({ error: "translation_file_unavailable" });
+    expect(renderTranslationFileMock).not.toHaveBeenCalled();
   });
 
   it("writes ready translations into the target column of an Excel source", async () => {
@@ -335,31 +521,24 @@ describe("publicTranslationRoutes", () => {
     expect(await response.text()).toBe("<td>&nbsp;</td><p>Bienvenue</p>");
   });
 
-  it("downloads large source files across paginated key fetches", async () => {
+  it("writes translations from every page of a large source file's keys", async () => {
     const { apiKey, project } = await createPublicApiFixture();
-    await db
-      .update(schema.organizationApiKeys)
-      .set({ permissions: [...defaultApiKeyPermissions] })
-      .where(eq(schema.organizationApiKeys.keyHash, hashApiKey(apiKey)));
+    await allowAllPermissions(apiKey);
     const sourcePath = "lang/en-large.json";
-    const sourceFile = await ensureRepositorySourceFile({
-      organizationId: project.organizationId,
-      projectId: project.id,
-      sourcePath,
-    });
-
-    const keys = Array.from({ length: 5_001 }, (_, index) => ({
-      organizationId: project.organizationId,
-      projectId: project.id,
-      repositorySourceFileId: sourceFile.id,
+    const entries = Array.from({ length: 5_001 }, (_, index) => ({
       key: `entry_${index}`,
-      sourceText: `Hello ${index}`,
-      normalizedSourceText: `hello ${index}`,
+      text: `Hello ${index}`,
+      context: null,
     }));
-
-    for (let offset = 0; offset < keys.length; offset += 1_000) {
-      await db.insert(schema.projectTranslationKeys).values(keys.slice(offset, offset + 1_000));
-    }
+    const source = JSON.stringify(
+      Object.fromEntries(entries.map((entry) => [entry.key, entry.text])),
+      null,
+      2,
+    );
+    await seedStoredSource(project, sourcePath, source, entries);
+    // The last key sits on the second page of the key fetch.
+    await approveTranslation(project, "entry_5000", "Bonjour 5000");
+    renderTranslationFileMock.mockResolvedValue(renderedFile("{}"));
 
     const response = await client.api.v1.projects[":projectId"].translations.download.$get(
       {
@@ -370,13 +549,13 @@ describe("publicTranslationRoutes", () => {
     );
 
     expect(response.status).toBe(200);
-    const content = await response.text();
-    const parsed = JSON.parse(content) as Record<string, string>;
-    expect(Object.keys(parsed)).toHaveLength(5_001);
-    expect(parsed.entry_0).toBe("Hello 0");
-    expect(parsed.entry_5000).toBe("Hello 5000");
+    expect(renderTranslationFileMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        request: expect.objectContaining({ values: { entry_5000: "Bonjour 5000" } }),
+      }),
+      expect.anything(),
+    );
   });
-
   it("returns 404 when the source path is not registered in the project", async () => {
     const { apiKey, project } = await createPublicApiFixture();
     await db
@@ -397,25 +576,15 @@ describe("publicTranslationRoutes", () => {
     expect(body.error).toBe("source_file_not_found");
   });
 
-  it("downloads source fallbacks when source keys exist but no translations are ready", async () => {
+  it("downloads the source text when no translations are ready", async () => {
     const { apiKey, project } = await createPublicApiFixture();
-    await db
-      .update(schema.organizationApiKeys)
-      .set({ permissions: [...defaultApiKeyPermissions] })
-      .where(eq(schema.organizationApiKeys.keyHash, hashApiKey(apiKey)));
+    await allowAllPermissions(apiKey);
     const sourcePath = "lang/en-pending.json";
-    const sourceFile = await ensureRepositorySourceFile({
-      organizationId: project.organizationId,
-      projectId: project.id,
-      sourcePath,
-    });
-
-    await upsertProjectTranslationKeysFromEntries({
-      organizationId: project.organizationId,
-      projectId: project.id,
-      repositorySourceFileId: sourceFile.id,
-      entries: [{ key: "greeting", text: "Hello", context: null }],
-    });
+    await seedStoredSource(project, sourcePath, NESTED_SOURCE, [
+      { key: "order.title", text: "Orders", context: null },
+      { key: "advertise.about", text: "About", context: null },
+    ]);
+    renderTranslationFileMock.mockResolvedValue(renderedFile(NESTED_SOURCE));
 
     const response = await client.api.v1.projects[":projectId"].translations.download.$get(
       {
@@ -426,66 +595,13 @@ describe("publicTranslationRoutes", () => {
     );
 
     expect(response.status).toBe(200);
-    const content = await response.text();
-    expect(JSON.parse(content)).toEqual({ greeting: "Hello" });
-  });
-
-  it("exports every source key while preserving translated values", async () => {
-    const { apiKey, project } = await createPublicApiFixture();
-    await db
-      .update(schema.organizationApiKeys)
-      .set({ permissions: [...defaultApiKeyPermissions] })
-      .where(eq(schema.organizationApiKeys.keyHash, hashApiKey(apiKey)));
-    const sourcePath = "lang/en-partial.json";
-    const sourceFile = await ensureRepositorySourceFile({
-      organizationId: project.organizationId,
-      projectId: project.id,
-      sourcePath,
-    });
-
-    await upsertProjectTranslationKeysFromEntries({
-      organizationId: project.organizationId,
-      projectId: project.id,
-      repositorySourceFileId: sourceFile.id,
-      entries: [
-        { key: "greeting", text: "Hello", context: null },
-        { key: "farewell", text: "Goodbye", context: null },
-      ],
-    });
-
-    const [translationKey] = await db
-      .select({ id: schema.projectTranslationKeys.id })
-      .from(schema.projectTranslationKeys)
-      .where(eq(schema.projectTranslationKeys.repositorySourceFileId, sourceFile.id))
-      .orderBy(desc(schema.projectTranslationKeys.key))
-      .limit(1);
-
-    await db.insert(schema.projectTranslations).values({
-      organizationId: project.organizationId,
-      projectId: project.id,
-      translationKeyId: translationKey.id,
-      targetLocale: "fr",
-      text: "Bonjour",
-      status: "approved",
-      provenance: "import",
-    });
-
-    const response = await client.api.v1.projects[":projectId"].translations.download.$get(
-      {
-        param: { projectId: project.id },
-        query: { sourcePath, locale: "fr" },
-      },
-      { headers: { "x-api-key": apiKey } },
+    expect(await response.text()).toBe(NESTED_SOURCE);
+    // With no values the writer keeps every string as the source has it.
+    expect(renderTranslationFileMock).toHaveBeenCalledWith(
+      expect.objectContaining({ request: expect.objectContaining({ values: {} }) }),
+      expect.anything(),
     );
-
-    expect(response.status).toBe(200);
-    const content = await response.text();
-    expect(JSON.parse(content)).toEqual({
-      greeting: "Bonjour",
-      farewell: "Goodbye",
-    });
   });
-
   it("rejects translation downloads without files:read", async () => {
     const { apiKey, project } = await createPublicApiFixture();
     await db

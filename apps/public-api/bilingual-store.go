@@ -54,6 +54,9 @@ type bilingualImportCounts struct {
 	TagMismatch int `json:"tagMismatch"`
 	// TagMismatchKeys lists the first maxReportedTagMismatchKeys of those rows' keys.
 	TagMismatchKeys []string `json:"tagMismatchKeys,omitempty"`
+	// QAMustFix counts rows skipped because they fail a QA check the project requires fixing.
+	// They are counted in Skipped too.
+	QAMustFix int `json:"qaMustFix"`
 }
 
 // maxReportedTagMismatchKeys matches the web app's bilingual import result.
@@ -222,9 +225,17 @@ func (s *postgresStore) importBilingualRows(ctx context.Context, actor principal
 		if err != nil {
 			return err
 		}
+		checkRows := make([]mustFixRow, len(keys))
+		for i, key := range keys {
+			checkRows[i] = mustFixRow{keyID: key.id, locale: input.Locale, text: texts[[2]string{key.path, key.key}]}
+		}
+		mustFix, err := mustFixFailures(ctx, tx, actor.OrganizationID, scope.ID, checkRows)
+		if err != nil {
+			return err
+		}
 		write := bilingualWrite{}
 		importedByPath := map[string]int{}
-		for _, key := range keys {
+		for i, key := range keys {
 			text := texts[[2]string{key.path, key.key}]
 			if _, ok := locked[key.id]; ok || (key.maxLength != nil && *key.maxLength > 0 && utf8.RuneCountInString(text) > *key.maxLength) {
 				counts.Skipped++
@@ -240,6 +251,11 @@ func (s *postgresStore) importBilingualRows(ctx context.Context, actor principal
 				continue
 			}
 			snapshot, existed := before[key.id]
+			if _, failed := mustFix[i]; failed && (!existed || snapshot.text != text) {
+				counts.Skipped++
+				counts.QAMustFix++
+				continue
+			}
 			if existed && snapshot.text == text {
 				// An untouched row is not a person's approval (HL-1065).
 				counts.Unchanged++

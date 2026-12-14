@@ -735,6 +735,19 @@ func (s *postgresStore) putTranslation(ctx context.Context, actor principal, pro
 			saved, err = scanTranslation(tx.QueryRow(ctx, `SELECT `+translationColumns+translationFrom+` WHERE t.id = $1`, before.id))
 			return err
 		}
+		// Editing an approved translation, or moving it out of approved, is a review decision.
+		if before != nil && before.status == "approved" && (before.text != input.Text || input.Status != "approved") &&
+			!contains(actor.Permissions, "translations:approve") {
+			return errApprovalForbidden
+		}
+		failures, err := mustFixFailures(ctx, tx, actor.OrganizationID, scope.ID,
+			[]mustFixRow{{keyID: stringID, locale: locale, text: input.Text}})
+		if err != nil {
+			return err
+		}
+		if len(failures) > 0 {
+			return errQAMustFixFailed
+		}
 		reviewedBy, reviewedAt := reviewerForTranslationStatus(input.Status, actor.UserID, time.Now().UTC())
 		var translationID string
 		if err := tx.QueryRow(ctx, `INSERT INTO project_translations (

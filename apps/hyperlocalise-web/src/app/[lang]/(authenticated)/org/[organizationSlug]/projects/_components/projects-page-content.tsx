@@ -112,7 +112,9 @@ function RecentProjectsStrip({
               compact
               project={
                 allProjects.find((row) => row.id === project.id) ?? {
+                  id: project.id,
                   name: project.name,
+                  icon: null,
                   logoUrl: null,
                   source: "native",
                   externalProviderKind: null,

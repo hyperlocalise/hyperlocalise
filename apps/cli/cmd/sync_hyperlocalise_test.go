@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -735,32 +736,6 @@ func TestHyperlocalisePullReconstructsNativeFormats(t *testing.T) {
 		assertNative  func(t *testing.T, content string)
 	}{
 		{
-			name:          "json",
-			sourceLocale:  "en",
-			targetLocale:  "fr",
-			sourcePath:    "locales/en.json",
-			targetPath:    "locales/fr.json",
-			fromPattern:   "locales/{{source}}.json",
-			toPattern:     "locales/{{target}}.json",
-			sourceContent: `{"hello":"Hello","bye":"Bye"}`,
-			translate: func(key, value string) string {
-				switch key {
-				case "hello":
-					return "Bonjour"
-				case "bye":
-					return "Au revoir"
-				default:
-					return value
-				}
-			},
-			assertNative: func(t *testing.T, content string) {
-				t.Helper()
-				if !strings.Contains(content, `"hello": "Bonjour"`) || !strings.Contains(content, `"bye": "Au revoir"`) {
-					t.Fatalf("target content = %q, want reconstructed JSON locale file", content)
-				}
-			},
-		},
-		{
 			name:          "arb",
 			sourceLocale:  "en",
 			targetLocale:  "fr",
@@ -974,6 +949,105 @@ func TestHyperlocalisePullReconstructsNativeFormats(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			runHyperlocalisePullReconstructCase(t, tc)
 		})
+	}
+}
+
+// runHyperlocalisePullOne pulls one file from source to target from a server that
+// answers with body. It returns the query the CLI sent and the target file it wrote.
+func runHyperlocalisePullOne(t *testing.T, sourcePath, targetPattern, targetPath, source, existingTarget, body string) (url.Values, string) {
+	t.Helper()
+	dir := t.TempDir()
+	wd, err := os.Getwd()
+	if err != nil {
+		t.Fatalf("getwd: %v", err)
+	}
+	t.Cleanup(func() {
+		_ = os.Chdir(wd)
+	})
+	if err := os.Chdir(dir); err != nil {
+		t.Fatalf("chdir project dir: %v", err)
+	}
+	writePullSourceFile(t, filepath.FromSlash(sourcePath), source)
+	if existingTarget != "" {
+		writePullSourceFile(t, filepath.FromSlash(targetPath), existingTarget)
+	}
+
+	var query url.Values
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !strings.HasPrefix(r.URL.Path, "/v1/projects/project-1/translations/download") {
+			t.Fatalf("unexpected path: %s", r.URL.Path)
+		}
+		query = r.URL.Query()
+		_, _ = w.Write([]byte(body))
+	}))
+	t.Cleanup(server.Close)
+
+	rt := &hyperlocaliseSyncRuntime{
+		cfg: &config.I18NConfig{
+			Locales: config.LocaleConfig{Source: "en", Targets: []string{"fr"}},
+			Buckets: map[string]config.BucketConfig{
+				"strings": {
+					Files: []config.BucketFileMapping{{From: sourcePath, To: targetPattern}},
+				},
+			},
+		},
+		configRoot: dir,
+		projectID:  "project-1",
+		client: &hyperlocaliseAPIClient{
+			baseURL:    server.URL,
+			apiKey:     "test-key",
+			httpClient: server.Client(),
+		},
+	}
+
+	report, err := runHyperlocalisePull(context.Background(), rt, syncCommonOptions{})
+	if err != nil {
+		t.Fatalf("pull: %v", err)
+	}
+	if report.Downloaded != 1 {
+		t.Fatalf("report = %#v, want one download", report)
+	}
+	got, err := os.ReadFile(filepath.FromSlash(targetPath))
+	if err != nil {
+		t.Fatalf("read target: %v", err)
+	}
+	return query, string(got)
+}
+
+func TestRunHyperlocalisePullWritesJSONAsDownloaded(t *testing.T) {
+	source := "{\n  \"zeta\": \"Last\",\n  \"alpha\": {\n    \"title\": \"First\"\n  }\n}\n"
+	rendered := "{\n  \"zeta\": \"Dernier\",\n  \"alpha\": {\n    \"title\": \"Premier\"\n  }\n}\n"
+	// The existing target's order would put alpha first; the downloaded file's order wins.
+	existing := "{\n  \"alpha\": {\n    \"title\": \"Ancien\"\n  },\n  \"zeta\": \"Ancien\"\n}\n"
+
+	query, got := runHyperlocalisePullOne(t, "lang/en.json", "lang/{{target}}.json", "lang/fr.json", source, existing, rendered)
+
+	if len(query) != 2 || query.Get("sourcePath") != "lang/en.json" || query.Get("locale") != "fr" {
+		t.Fatalf("query = %v, want only sourcePath and locale", query)
+	}
+	if got != rendered {
+		t.Fatalf("target = %q, want the downloaded file %q", got, rendered)
+	}
+}
+
+func TestRunHyperlocalisePullWritesNonJSONFileAsDownloaded(t *testing.T) {
+	source := "greeting: Hello\n"
+	rendered := "greeting: Bonjour\n"
+
+	_, got := runHyperlocalisePullOne(t, "lang/en.yaml", "lang/{{target}}.yaml", "lang/fr.yaml", source, "", rendered)
+
+	if got != rendered {
+		t.Fatalf("target = %q, want the downloaded file %q", got, rendered)
+	}
+}
+
+func TestRunHyperlocalisePullRebuildsNonJSONFileFromOlderServerEntries(t *testing.T) {
+	source := "greeting: Hello\n"
+
+	_, got := runHyperlocalisePullOne(t, "lang/en.yaml", "lang/{{target}}.yaml", "lang/fr.yaml", source, "", `{"greeting": "Bonjour"}`)
+
+	if got != "greeting: Bonjour\n" {
+		t.Fatalf("target = %q, want YAML rebuilt from the local source", got)
 	}
 }
 

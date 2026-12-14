@@ -20,7 +20,9 @@ import type {
   MemoryEntryPage,
   MemoryEntryReviewSummary,
   MemoryExportJob,
+  MemoryExportQuery,
   MemoryImportCancelResponse,
+  MemoryImportQueueRequest,
   MemoryImportQueueResponse,
   MemoryImportUploadSession,
   MemoryInterchangeAttempt,
@@ -257,7 +259,7 @@ export class GoSvcMemoryEntriesApi {
   queueImport(
     organizationSlug: string,
     memoryId: string,
-    body: { attemptId: string; mode: "preview" | "apply" | "cancel"; maxUnits?: number },
+    body: MemoryImportQueueRequest,
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<MemoryImportQueueResponse>(
@@ -281,11 +283,7 @@ export class GoSvcMemoryEntriesApi {
   export(
     organizationSlug: string,
     memoryId: string,
-    query: {
-      format?: "csv" | "tmx";
-      sourceLocale?: string;
-      targetLocale?: string;
-    } = {},
+    query: MemoryExportQuery = {},
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.download(
@@ -297,11 +295,7 @@ export class GoSvcMemoryEntriesApi {
   createExport(
     organizationSlug: string,
     memoryId: string,
-    query: {
-      format?: "csv" | "tmx";
-      sourceLocale?: string;
-      targetLocale?: string;
-    } = {},
+    query: MemoryExportQuery = {},
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<MemoryExportJob>(

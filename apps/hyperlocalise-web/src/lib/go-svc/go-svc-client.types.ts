@@ -12,6 +12,7 @@
  */
 import type { RepositorySourceFileImportSettings } from "@/lib/projects/files/source-file-import-settings-schema";
 import type { PretranslationPolicy } from "@/lib/projects/pretranslation-policy";
+import type { ProjectIcon } from "@/lib/projects/project-icon";
 
 export type GoSvcQueryValue = string | number | boolean | null | undefined;
 export type GoSvcQuery = Record<string, GoSvcQueryValue | readonly GoSvcQueryValue[]>;
@@ -435,6 +436,32 @@ export type MemoryImportUploadSession = {
   };
 };
 
+/** Status imported entries get. Imports default to `pending` (needs review). */
+export type MemoryImportReviewStatus = "pending" | "approved";
+
+/** What an import does when an entry with the same source exists. Defaults to `add`. */
+export type MemoryImportConflictMode = "add" | "overwrite";
+
+/** Review status an export includes. Exports default to `approved` entries only. */
+export type MemoryExportReviewStatus = "approved" | "pending" | "rejected" | "all";
+
+export type MemoryImportQueueRequest = {
+  attemptId: string;
+  mode: "preview" | "apply" | "cancel";
+  maxUnits?: number;
+  /** Applying a preview keeps the preview's value unless this is set. */
+  reviewStatus?: MemoryImportReviewStatus;
+  /** Applying a preview keeps the preview's value unless this is set. */
+  conflictMode?: MemoryImportConflictMode;
+};
+
+export type MemoryExportQuery = {
+  format?: "csv" | "tmx";
+  sourceLocale?: string;
+  targetLocale?: string;
+  reviewStatus?: MemoryExportReviewStatus;
+};
+
 export type MemoryImportQueueResponse = {
   attemptId: string;
   operation: "import";
@@ -803,6 +830,8 @@ export type ProjectRecord = {
   openJobCount: number;
   /** The job template the create-job dialog preselects. Null for none. */
   defaultJobTemplateId?: string | null;
+  /** The icon people picked. Null shows one picked from the project ID. */
+  icon?: ProjectIcon | null;
 } & GoSvcRecord;
 
 export type CreateProjectBody = {
@@ -859,6 +888,8 @@ export type UpdateProjectBody = {
   identifier?: string;
   /** An active job template of the workspace, or null to clear it. */
   defaultJobTemplateId?: string | null;
+  /** The project icon, or null to go back to the one picked from the project ID. */
+  icon?: ProjectIcon | null;
 };
 
 export type ProjectLocaleProgressCounts = {

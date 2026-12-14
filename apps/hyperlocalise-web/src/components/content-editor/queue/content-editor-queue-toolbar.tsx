@@ -105,7 +105,6 @@ export function ContentEditorQueueToolbar({
   isDownloadingFilteredView = false,
   onImportBilingualFile,
   isImportingBilingualFile = false,
-  adaptiveWorkspaceEnabled = false,
 }: {
   search?: string;
   onSearchChange?: (value: string) => void;
@@ -157,8 +156,6 @@ export function ContentEditorQueueToolbar({
   isDownloadingFilteredView?: boolean;
   onImportBilingualFile?: CatBilingualImportHandler;
   isImportingBilingualFile?: boolean;
-  /** When true, the View menu offers the adaptive workspace persona switch. Off by default. */
-  adaptiveWorkspaceEnabled?: boolean;
 }) {
   const intl = useIntl();
   const [advancedOpen, setAdvancedOpen] = useState(false);
@@ -420,7 +417,6 @@ export function ContentEditorQueueToolbar({
           </Button>
         ) : null}
         <ContentEditorViewMenu
-          showPersona={adaptiveWorkspaceEnabled}
           queueSort={queueSort}
           onQueueSortChange={onQueueSortChange}
           availableQueueSorts={availableQueueSorts}

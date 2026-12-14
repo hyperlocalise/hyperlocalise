@@ -150,11 +150,11 @@ export const repositorySourceFiles = pgTable(
       .default(sql`'{"enabled":false,"template":"default"}'::jsonb`),
     /** Placeholder syntax used by validation: auto, icu, or i18next. */
     messageFormat: text("message_format").$type<MessageFormat>().notNull().default("auto"),
-    /** Custom placeholder regular expressions used by validation and the editor. */
-    placeholderPatterns: jsonb("placeholder_patterns")
-      .$type<string[]>()
-      .notNull()
-      .default(sql`'[]'::jsonb`),
+    /**
+     * The file's own custom placeholder regular expressions, used by validation and the editor.
+     * Null uses the project's `placeholder_patterns`; an empty list turns them off for this file.
+     */
+    placeholderPatterns: jsonb("placeholder_patterns").$type<string[]>(),
     /** Format-specific import filters applied on ingest. */
     importSettings: jsonb("import_settings")
       .$type<RepositorySourceFileImportSettings>()
@@ -213,6 +213,11 @@ export const repositorySourceFileVersions = pgTable(
     uploadSurface: text("upload_surface"),
     // The uploader asked to keep approved translations approved for this version's source changes.
     keepApprovedTranslations: boolean("keep_approved_translations").notNull().default(false),
+    /**
+     * The uploader asked to delete the file's keys this version no longer has, with their
+     * translations. Otherwise ingest hides them and shows them again when they come back.
+     */
+    deleteMissingKeys: boolean("delete_missing_keys").notNull().default(false),
     ingestState: repositorySourceFileIngestStateEnum("ingest_state").notNull().default("pending"),
     ingestError: text("ingest_error"),
     ingestedAt: timestamp("ingested_at", { withTimezone: true }),

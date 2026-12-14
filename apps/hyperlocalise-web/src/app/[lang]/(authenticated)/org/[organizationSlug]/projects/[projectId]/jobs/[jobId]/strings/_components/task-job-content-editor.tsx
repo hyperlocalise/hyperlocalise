@@ -70,8 +70,6 @@ export function TaskJobContentEditor({
   initialQueueSort = "file_order",
   initialSearch = "",
   aiSuggestionAllowed,
-  adaptiveWorkspaceEnabled = false,
-  dockingWorkspaceEnabled = false,
 }: {
   organizationSlug: string;
   projectId: string;
@@ -81,8 +79,6 @@ export function TaskJobContentEditor({
   initialQueueFilter?: ContentEditorQueueFilter;
   initialQueueSort?: ContentEditorQueueSort;
   initialSearch?: string;
-  adaptiveWorkspaceEnabled?: boolean;
-  dockingWorkspaceEnabled?: boolean;
   /** Whether the person's role runs AI actions, which decides whether the AI suggestion shows. */
   aiSuggestionAllowed: boolean;
 }) {
@@ -232,8 +228,6 @@ export function TaskJobContentEditor({
         layout="fullscreen"
         className="min-h-0 flex-1"
         pageNavigationGuardRef={pageNavigationGuardRef}
-        adaptiveWorkspaceEnabled={adaptiveWorkspaceEnabled}
-        dockingWorkspaceEnabled={dockingWorkspaceEnabled}
         taskScoped
         taskAiSuggestionAllowed={aiSuggestionAllowed}
       />

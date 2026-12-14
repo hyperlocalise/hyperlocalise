@@ -206,6 +206,14 @@ for the token. Without both, the import endpoint returns `503`. The lambda
 bumps the glossary's `updated_at`, which go-svc includes in its cache keys, so
 the app does not serve stale glossary data after an import.
 
+Automatic screenshot matching (`POST .../screenshots/{id}/matches`) and the
+relocation run an image replacement queues use the Content Editor's pipeline: a
+`project_visual_context_match_processes` row is queued and
+`VISUAL_CONTEXT_MATCH_QUEUE_URL` hands it to the visual context match lambda.
+The service needs `sqs:SendMessage` on that queue. Without the variable, the
+match endpoint returns `503 screenshot_matching_unavailable` and replacements
+keep their markers where they were.
+
 Database-backed tests run when `DATABASE_URL` points at a migrated database
 and are skipped otherwise.
 

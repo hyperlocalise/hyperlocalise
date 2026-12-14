@@ -34,6 +34,7 @@ const CRON_ROUTES = [
   ["/api/cron/github-repository-automation-dispatch", "github_repository_automation_dispatch"],
   ["/api/cron/sandbox-cleanup", "sandbox_cleanup"],
   ["/api/cron/snapshot-cleanup", "snapshot_cleanup"],
+  ["/api/cron/sync-changes-retention", "sync_changes_retention"],
   ["/api/cron/localisation-audit-schedule", "localisation_audit_schedule"],
   ["/api/cron/issue-notification-digest", "issue_notification_digest"],
   ["/api/cron/reporting-capture", "reporting_capture"],

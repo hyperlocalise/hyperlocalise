@@ -93,7 +93,7 @@ describe("importCatBilingualRows", () => {
       entries: { keep: tagged },
       actorUserId: "user-1",
       branchName: undefined,
-      status: "approve_changed",
+      status: "needs_review",
       requireMatchingInlineTags: true,
     });
     expect(mocks.importApprovedProjectTranslationsFromEntries).toHaveBeenCalledWith({
@@ -104,7 +104,7 @@ describe("importCatBilingualRows", () => {
       entries: { other: "Autre" },
       actorUserId: "user-1",
       branchName: undefined,
-      status: "approve_changed",
+      status: "needs_review",
       requireMatchingInlineTags: true,
     });
     expect(mocks.enqueueFileTranslationsImportedActivity).toHaveBeenCalledTimes(2);
@@ -139,7 +139,7 @@ describe("importCatBilingualRows", () => {
       entries: { keep: "Bonjour" },
       actorUserId: "user-1",
       branchName: "feature-checkout",
-      status: "approve_changed",
+      status: "needs_review",
       requireMatchingInlineTags: true,
     });
   });

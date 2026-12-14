@@ -27,14 +27,12 @@ describe("ContentEditorPageHeader", () => {
     onLocaleChange: vi.fn(),
   };
 
-  it("hides desktop file picker when adaptiveWorkspaceEnabled is false even if isFileView is true", () => {
+  it("keeps the header file picker for narrow screens, beside the docked files panel", () => {
     const state = createContentEditorWorkspaceState();
     const orchestrator = createCatWorkspace(state);
     orchestrator.page.files = [
       { sourcePath: "assets/logo.png", targetLocales: ["fr"], stringCount: 1 } as never,
     ];
-    orchestrator.ui.setViewMode("file");
-    orchestrator.ui.setAdaptiveWorkspaceEnabled(false);
 
     renderWithContentEditorProviders(
       <ContentEditorWorkspaceContext.Provider value={orchestrator}>
@@ -43,30 +41,7 @@ describe("ContentEditorPageHeader", () => {
     );
 
     const pickerButton = screen.getByRole("button", { name: "Source file" });
-    const pickerContainer = pickerButton.parentElement;
-    expect(pickerContainer).toHaveClass("lg:hidden");
-    expect(pickerContainer).not.toHaveClass("inline-flex");
-  });
-
-  it("shows desktop file picker when adaptiveWorkspaceEnabled is true and isFileView is true", () => {
-    const state = createContentEditorWorkspaceState();
-    const orchestrator = createCatWorkspace(state);
-    orchestrator.page.files = [
-      { sourcePath: "assets/logo.png", targetLocales: ["fr"], stringCount: 1 } as never,
-    ];
-    orchestrator.ui.setAdaptiveWorkspaceEnabled(true);
-    orchestrator.ui.setViewMode("file");
-
-    renderWithContentEditorProviders(
-      <ContentEditorWorkspaceContext.Provider value={orchestrator}>
-        <ContentEditorPageHeader backHref="/projects" actions={defaultActions} />
-      </ContentEditorWorkspaceContext.Provider>,
-    );
-
-    const pickerButton = screen.getByRole("button", { name: "Source file" });
-    const pickerContainer = pickerButton.parentElement;
-    expect(pickerContainer).toHaveClass("inline-flex");
-    expect(pickerContainer).not.toHaveClass("lg:hidden");
+    expect(pickerButton.parentElement).toHaveClass("lg:hidden");
   });
 
   it("renders headerTrailing in the header chrome", () => {
@@ -86,11 +61,10 @@ describe("ContentEditorPageHeader", () => {
     expect(screen.getByRole("button", { name: "Push to Intercom" })).toBeInTheDocument();
   });
 
-  it("puts the files-panel toggle first in side-by-side view and links back to the file list", async () => {
+  it("puts the files-panel toggle first and links back to the file list", async () => {
     const state = createContentEditorWorkspaceState();
     const orchestrator = createCatWorkspace(state);
     orchestrator.page.showFileSidebar = true;
-    orchestrator.ui.setViewMode("side-by-side");
     orchestrator.ui.setFilesPanelCollapsed(false, { persist: false });
 
     renderWithContentEditorProviders(
@@ -107,6 +81,7 @@ describe("ContentEditorPageHeader", () => {
       "href",
       "/projects",
     );
-    expect(screen.getByRole("button", { name: /details panel/i })).toBeInTheDocument();
+    // The docked layout's sidebars hold the Details tools; the View menu arranges them.
+    expect(screen.queryByRole("button", { name: /details panel/i })).not.toBeInTheDocument();
   });
 });

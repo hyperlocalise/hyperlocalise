@@ -177,6 +177,11 @@ export type TranslationFileImportEventData = {
   importStatus?: "approve_changed" | "approved" | "needs_review";
   /** Name of the uploaded file. An XLIFF upload is read as XLIFF whatever the source format. */
   translationFilename?: string;
+  /**
+   * Set for a file a person uploads: hidden, locked and equal-to-source strings and approved
+   * translations are skipped unless these allow them.
+   */
+  protections?: { allowEqualToSource?: boolean; overwriteApproved?: boolean };
 };
 
 export type TranslationFileImportQueue = JobQueue<TranslationFileImportEventData>;

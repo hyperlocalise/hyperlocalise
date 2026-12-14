@@ -50,12 +50,14 @@ function termStatus(term: ContentEditorGlossaryConceptTerm, intl: ReturnType<typ
     ContentEditorGlossaryTermStatus,
     (typeof contentEditorIntelligencePanelMessages)[keyof typeof contentEditorIntelligencePanelMessages]
   >;
+  // Light text for dark mode only: on a light panel the 300 shades fall far below 4.5:1.
   const classNames = {
-    preferred: "border-emerald-500/30 text-emerald-300",
-    admitted: "border-sky-500/30 text-sky-300",
-    draft: "border-amber-500/30 text-amber-300",
-    not_recommended: "border-rose-500/30 text-rose-300",
-    obsolete: "border-slate-500/30 text-slate-300",
+    preferred:
+      "border-emerald-600/30 text-emerald-700 dark:border-emerald-500/30 dark:text-emerald-300",
+    admitted: "border-sky-600/30 text-sky-700 dark:border-sky-500/30 dark:text-sky-300",
+    draft: "border-amber-600/30 text-amber-700 dark:border-amber-500/30 dark:text-amber-300",
+    not_recommended: "border-rose-600/30 text-rose-700 dark:border-rose-500/30 dark:text-rose-300",
+    obsolete: "border-slate-500/30 text-slate-600 dark:text-slate-300",
   } satisfies Record<ContentEditorGlossaryTermStatus, string>;
   return { status, label: intl.formatMessage(labels[status]), className: classNames[status] };
 }
@@ -109,7 +111,7 @@ function TermStatusIcon({ status }: { status: ContentEditorGlossaryTermStatus })
 
 function UntranslatableBadge({ intl }: { intl: ReturnType<typeof useIntl> }) {
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-500/30 px-1.5 py-0.5 text-xs font-medium text-slate-300">
+    <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-500/30 px-1.5 py-0.5 text-xs font-medium text-slate-600 dark:text-slate-300">
       {intl.formatMessage(contentEditorIntelligencePanelMessages.glossaryUntranslatable)}
     </span>
   );
