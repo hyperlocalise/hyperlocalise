@@ -364,6 +364,25 @@ func TestSourceFileUploadDatabase(t *testing.T) {
 		blobs.deleted = nil
 	})
 
+	t.Run("records an upload kept in object storage", func(t *testing.T) {
+		f.store.objects, f.store.uploadsToObjects = screenshotObjects(t), true
+		t.Cleanup(func() { f.store.objects, f.store.uploadsToObjects = nil, false })
+		uploaded, err := f.store.uploadSourceFile(ctx, f.actor, sourceUpload{
+			ProjectID: f.project, SourcePath: "s3.json", Filename: "s3.json", ContentType: "application/json", Content: []byte("{}"),
+		})
+		require.NoError(t, err)
+		var provider, url string
+		var downloadURL *string
+		require.NoError(t, f.pool.QueryRow(ctx, `SELECT storage_provider, storage_url, download_url FROM stored_files WHERE id = $1`, uploaded.ID).
+			Scan(&provider, &url, &downloadURL))
+		require.Equal(t, "r2-primary", provider)
+		require.Equal(t, "object://r2-primary/"+sourceFileStorageKey(f.actor.OrganizationID, f.project, uploaded.ID, "s3.json"), url)
+		require.Nil(t, downloadURL)
+		file, err := f.store.openStoredFile(ctx, f.actor, uploaded.ID)
+		require.NoError(t, err)
+		require.NoError(t, file.Body.Close())
+	})
+
 	t.Run("refuses a project of another TMS", func(t *testing.T) {
 		f.exec(t, `UPDATE projects SET source = 'external_tms' WHERE id = $1`, f.project)
 		t.Cleanup(func() {
@@ -374,4 +393,48 @@ func TestSourceFileUploadDatabase(t *testing.T) {
 		})
 		require.ErrorIs(t, err, errProjectNotNative)
 	})
+}
+
+func TestPutSourceBytesFollowsTheSetting(t *testing.T) {
+	input := func() objectstore.PutInput {
+		return objectstore.PutInput{Key: "a/en.json", Body: strings.NewReader("{}"), Size: 2, ContentType: "application/json", IfAbsent: true}
+	}
+	store := &postgresStore{objects: screenshotObjects(t)}
+	require.False(t, store.canStoreSources())
+	blobs := &memorySourceBlobs{store: memory.New()}
+	store.sourceBlobs = blobs
+	require.True(t, store.canStoreSources())
+	stored, err := store.putSourceBytes(t.Context(), input())
+	require.NoError(t, err)
+	require.Equal(t, storageProviderVercelBlob, stored.Provider)
+	require.NoError(t, stored.Delete(t.Context()))
+	require.Equal(t, []string{"a/en.json"}, blobs.deleted)
+
+	store.sourceBlobs, store.uploadsToObjects = nil, true
+	require.True(t, store.canStoreSources())
+	stored, err = store.putSourceBytes(t.Context(), input())
+	require.NoError(t, err)
+	require.Equal(t, "r2-primary", stored.Provider)
+	require.Equal(t, "object://r2-primary/a/en.json", stored.URL)
+	require.Empty(t, stored.DownloadURL)
+	objects, err := store.objects.Resolve("r2-primary")
+	require.NoError(t, err)
+	_, err = objects.Stat(t.Context(), "a/en.json")
+	require.NoError(t, err)
+	require.NoError(t, stored.Delete(t.Context()))
+	_, err = objects.Stat(t.Context(), "a/en.json")
+	require.ErrorIs(t, err, objectstore.ErrNotFound)
+
+	store.objects = nil
+	require.False(t, store.canStoreSources())
+}
+
+func TestUploadsToObjectStorageFromEnv(t *testing.T) {
+	for value, want := range map[string]bool{"": false, "false": false, "true": true, " 1 ": true} {
+		got, err := uploadsToObjectStorageFromEnv(value)
+		require.NoError(t, err)
+		require.Equal(t, want, got, value)
+	}
+	_, err := uploadsToObjectStorageFromEnv("maybe")
+	require.Error(t, err)
 }

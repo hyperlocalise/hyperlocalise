@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/signal"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
@@ -25,6 +26,9 @@ const (
 	idleTimeout       = 60 * time.Second
 	shutdownTimeout   = 10 * time.Second
 	maxHeaderBytes    = 16 * 1024
+	// uploadsToObjectStorageEnv turns on storing uploaded source files in object storage. Leave it
+	// off until the web app that reads them through go-svc is live.
+	uploadsToObjectStorageEnv = "PUBLIC_API_UPLOADS_TO_OBJECT_STORAGE"
 )
 
 func main() {
@@ -74,6 +78,12 @@ func run(ctx context.Context) error {
 	store := &postgresStore{pool: pool, autumn: autumn}
 	if store.objects, err = s3compat.RegistryFromEnv(ctx); err != nil {
 		return fmt.Errorf("configure object storage: %w", err)
+	}
+	if store.uploadsToObjects, err = uploadsToObjectStorageFromEnv(os.Getenv(uploadsToObjectStorageEnv)); err != nil {
+		return err
+	}
+	if store.uploadsToObjects && store.objects == nil {
+		return errors.New(uploadsToObjectStorageEnv + " needs object storage (OBJECT_STORAGE_LOCATIONS)")
 	}
 	if store.glossaryImports, err = newGlossaryImportQueue(ctx); err != nil {
 		return fmt.Errorf("configure glossary import queue: %w", err)
@@ -142,4 +152,17 @@ func run(ctx context.Context) error {
 		}
 		return nil
 	}
+}
+
+// uploadsToObjectStorageFromEnv reads the setting; empty means off.
+func uploadsToObjectStorageFromEnv(value string) (bool, error) {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return false, nil
+	}
+	enabled, err := strconv.ParseBool(value)
+	if err != nil {
+		return false, errors.New(uploadsToObjectStorageEnv + " must be true or false")
+	}
+	return enabled, nil
 }

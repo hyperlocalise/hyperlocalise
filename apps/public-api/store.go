@@ -225,8 +225,10 @@ type postgresStore struct {
 	// blobs reads stored files kept in Vercel Blob; objects reads the others. A download whose
 	// store is not configured returns file_storage_unavailable.
 	blobs objectstore.Store
-	// sourceBlobs stores uploaded source files where the web app reads them; nil refuses uploads.
+	// sourceBlobs stores uploaded source files in Vercel Blob; nil refuses uploads.
 	sourceBlobs sourceFileBlobs
+	// uploadsToObjects stores uploaded source files in objects instead of sourceBlobs.
+	uploadsToObjects bool
 	// webhookSecrets mints encrypted signing secrets from the web app. Create and rotate
 	// return webhook_secret_encryption_failed when it is nil.
 	webhookSecrets webhookSecretMinter
