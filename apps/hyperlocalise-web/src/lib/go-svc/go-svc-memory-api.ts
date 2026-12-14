@@ -248,7 +248,13 @@ export class GoSvcMemoryEntriesApi {
   createImportUpload(
     organizationSlug: string,
     memoryId: string,
-    body: { format: "csv" | "tmx"; sourceFilename?: string; contentType?: string },
+    body: {
+      format: "csv" | "tmx";
+      sourceFilename?: string;
+      contentType?: string;
+      /** Exact size of the upload; the signed PUT accepts nothing else. */
+      byteSize: number;
+    },
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<MemoryImportUploadSession>(

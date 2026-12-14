@@ -741,6 +741,7 @@ describe("GoSvcClient", () => {
         format: "tmx",
         sourceFilename: "memory.tmx",
         contentType: "application/xml",
+        byteSize: 6,
       }),
     ).resolves.toMatchObject({ attemptId: "attempt-1", status: "upload_pending" });
     await expect(

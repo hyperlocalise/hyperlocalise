@@ -167,7 +167,13 @@ export class GoSvcGlossaryApi {
   importUpload(
     organizationSlug: string,
     glossaryId: string,
-    body: { format: "csv" | "tbx" | "xlsx"; sourceFilename: string; contentType: string },
+    body: {
+      format: "csv" | "tbx" | "xlsx";
+      sourceFilename: string;
+      contentType: string;
+      /** Exact size of the upload; the signed PUT accepts nothing else. */
+      byteSize: number;
+    },
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<GlossaryUploadSession>(
