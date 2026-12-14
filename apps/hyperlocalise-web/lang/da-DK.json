@@ -632,6 +632,9 @@
   "+lZdY3j6EH": {
     "defaultMessage": "Den afsluttende tegnsætning afviger fra kildeteksten."
   },
+  "+lhAds3SeO": {
+    "defaultMessage": "Projektadgangen er opdateret"
+  },
   "+lpW+08+KS": {
     "defaultMessage": "Sprog og terminologi"
   },
@@ -1628,6 +1631,9 @@
   "06WDA4hoab": {
     "defaultMessage": "Annuller"
   },
+  "06hdcoZmk/": {
+    "defaultMessage": "{checks, plural, one {Nye projekter kopierer denne skabelons QA-tjek, hvor # tjek er aktiveret.} other {Nye projekter kopierer denne skabelons QA-tjek, hvor # tjek er aktiveret.}}"
+  },
   "06r9h28Hou": {
     "defaultMessage": "Lokalisering"
   },
@@ -2294,6 +2300,9 @@
   "0tcV3U/r5g": {
     "defaultMessage": "Kunne ikke downloade den filtrerede visning"
   },
+  "0tqFdax3jK": {
+    "defaultMessage": "Annulleret: Du skal ikke længere arbejde på den."
+  },
   "0u8uIbidv5": {
     "defaultMessage": "Hvert fund koster point pr. kildeord. Et sprog består, hvis det når tærsklen uden kritiske fejl. QA-trin i arbejdsgange består eller fejler ud fra denne score."
   },
@@ -2551,9 +2560,6 @@
   },
   "1FrqZ8RCIU": {
     "defaultMessage": "Opgavedetaljer"
-  },
-  "1FtlDpxkyT": {
-    "defaultMessage": "Job-id'et fra et tidligere trin af typen Tildel opgave eller AI-oversættelse. Denne opgave afventer og åbnes, når jobbet markeres som fuldført, afsluttes eller annulleres. Lad feltet være tomt for at åbne opgaven med det samme."
   },
   "1GEHkVD2YM": {
     "defaultMessage": "Annuller"
@@ -4784,6 +4790,9 @@
   "45uXWs1VTb": {
     "defaultMessage": "Målsprog"
   },
+  "46+jLsBIdc": {
+    "defaultMessage": "Din CDN kan fortsætte med at levere de tidligere filer i op til en time. Ryd CDN'ens cache for at opdatere apps hurtigere."
+  },
   "46WEusZVEg": {
     "defaultMessage": "Kontekstaudit"
   },
@@ -4958,9 +4967,6 @@
   "4Jugy83x5L": {
     "defaultMessage": "Kanalnotifikationer"
   },
-  "4JyzfnXrai": {
-    "defaultMessage": "En GitHub-synkronisering kloner repositoriet, sletter nøgler, som er fjernet fra repositoriet, og sender alle oversættelser, bortset fra dem, der er afvist, tilbage i en pull request, uanset om de er gennemgået eller ej."
-  },
   "4Jz0LdypFu": {
     "defaultMessage": "Versionen kunne ikke gendannes."
   },
@@ -5071,6 +5077,9 @@
   },
   "4RkgEG18eS": {
     "defaultMessage": "Brug dette projekts repositories ({count})"
+  },
+  "4S4dnR8scE": {
+    "defaultMessage": "{count, plural, one {Downloadede en ZIP-fil med # fil.} other {Downloadede en ZIP-fil med # filer.}}"
   },
   "4T/AtweOC2": {
     "defaultMessage": "Filtre"
@@ -5759,6 +5768,9 @@
   "5Ftr9lj7RM": {
     "defaultMessage": "Opdater rolle"
   },
+  "5FxNJckzXJ": {
+    "defaultMessage": "{removed, plural, one {# fjernet} other {# fjernet}}"
+  },
   "5FzQe9/xce": {
     "defaultMessage": "Forbind Bitbucket for at vælge et repository"
   },
@@ -5833,6 +5845,9 @@
   },
   "5LQhHEkaW9": {
     "defaultMessage": "Annuller"
+  },
+  "5LV4Vke4zV": {
+    "defaultMessage": "Skjul strenge, der er fjernet på denne gren"
   },
   "5LcEkHs40U": {
     "defaultMessage": "Kunne ikke godkende videoen"
@@ -6968,6 +6983,9 @@
   "6x6KaRjdJB": {
     "defaultMessage": "Noter om projektets omfang, udgivelse eller ejerskab"
   },
+  "6x7lLpOVIn": {
+    "defaultMessage": "Projektnavn"
+  },
   "6xK5TAQHSq": {
     "defaultMessage": "Crowdin er et modent TMS med en stor appmarkedsplads og et stærkt fællesskab omkring oversættelse. Hyperlocalise passer bedre, når du har brug for reviewarbejdsgange, kvalitetsscoring og kontrol af kreativt indhold og retningslinjer uden en Enterprise-aftale eller en hel række apps. Du kan begynde at bruge Hyperlocalise sammen med Crowdin, før du flytter noget."
   },
@@ -7600,6 +7618,9 @@
   },
   "7l8Z5CE6R2": {
     "defaultMessage": "Blokeret"
+  },
+  "7lKTgGyeLa": {
+    "defaultMessage": "Nye projekter starter med standardkontrollerne for kvalitetssikring. Hvis du vil kopiere et projekts QA-kontroller, skal du gemme projektet som en skabelon."
   },
   "7lMLKD1e5H": {
     "defaultMessage": "Godkend adgangen i din browser. Agenten får din rolle og intet mere."
@@ -10667,6 +10688,9 @@
   "BbkM1vD0OG": {
     "defaultMessage": "Om teksten i denne version er skrevet af en maskine eller en person."
   },
+  "BcElB2WG1X": {
+    "defaultMessage": "{count, plural, one {# opgave følger} other {# opgaver følger}} efter denne. Hvis du kun annullerer dette trin, bliver de ved med at vente og åbnes ikke. Annuller også de senere trin, hvis arbejdet ikke længere er nødvendigt."
+  },
   "BcMa5KTy8c": {
     "defaultMessage": "Assistenten skal have et abonnement med AI-funktioner."
   },
@@ -11525,6 +11549,9 @@
   "CgwxKh13Qu": {
     "defaultMessage": "Bed din agent om at oversætte nye strenge, så klarer den hele processen frem og tilbage."
   },
+  "CgyYO9uQF7": {
+    "defaultMessage": "Nye projekter kopierer denne skabelons indstillinger for kvalitetsscore."
+  },
   "ChFRfTR60m": {
     "defaultMessage": "Beskeder i produktet"
   },
@@ -11566,6 +11593,9 @@
   },
   "CjNPGTfdyg": {
     "defaultMessage": "Tastaturgenvej"
+  },
+  "CjNqMhOk1R": {
+    "defaultMessage": "Ingen af de valgte filer har oversættelser til download."
   },
   "CjUoMPR8JB": {
     "defaultMessage": "Den samlede score er reduceret med {percent} %, fordi vi fandt få lokaliteter på webstedet."
@@ -12365,6 +12395,9 @@
   "DpujlokITJ": {
     "defaultMessage": "Download JSON-rapporten"
   },
+  "Dq8M5J+gji": {
+    "defaultMessage": "Job-id'et fra et tidligere trin med tildeling af en opgave eller AI-oversættelse. Denne opgave venter og åbnes, når jobbet markeres som færdigt eller afsluttes. Hvis jobbet annulleres, bliver denne opgave ved med at vente. Lad feltet være tomt for at åbne opgaven med det samme."
+  },
   "Dr6q7soTm3": {
     "defaultMessage": "Gennemgå denne tyske lanceringstekst"
   },
@@ -12796,6 +12829,9 @@
   },
   "ENauN48xg5": {
     "defaultMessage": "oprettede et projekt"
+  },
+  "ENcX8x40/s": {
+    "defaultMessage": "Denne opgave åbnes, når den anden er markeret som fuldført."
   },
   "ENzJH/YOAt": {
     "defaultMessage": "Oprettet"
@@ -13244,9 +13280,6 @@
   "EvF3cGlK0a": {
     "defaultMessage": "Udgivelsesparathed"
   },
-  "EvICI4/D6x": {
-    "defaultMessage": "Spring dette trin over"
-  },
   "EvWiYXo1fn": {
     "defaultMessage": "Agenterne gennemgår udkastene i forhold til dine noter om markedet og juridiske dokumenter, før de godkendes, og Iris håndterer billeder, video og stemme."
   },
@@ -13669,6 +13702,9 @@
   },
   "FMJWoiFuqB": {
     "defaultMessage": "Hvornår denne hukommelse skal bruges"
+  },
+  "FMT5frsgEC": {
+    "defaultMessage": "Denne opgave er markeret som fuldført."
   },
   "FMbeuPK0Fl": {
     "defaultMessage": "Filformater fra ICU til XLIFF"
@@ -14180,6 +14216,9 @@
   "G2FfFfqiLZ": {
     "defaultMessage": "Efterfulgt af hver agent"
   },
+  "G2H9nqj8o0": {
+    "defaultMessage": "{count, number} ikke gemt: De fejler et QA-tjek, som projektet kræver, at man retter."
+  },
   "G2TVjdH5Cf": {
     "defaultMessage": "Importér"
   },
@@ -14302,6 +14341,9 @@
   },
   "GDAIerdtbH": {
     "defaultMessage": "Kladde"
+  },
+  "GDTi0Zg8OS": {
+    "defaultMessage": "Åben"
   },
   "GDUQE2YEtY": {
     "defaultMessage": "Et par ting,\ndu måske spørger om."
@@ -14942,6 +14984,9 @@
   "H0IVjRDKWW": {
     "defaultMessage": "Forårsudgivelse"
   },
+  "H0OVGZEpxf": {
+    "defaultMessage": "Kildesproget kan ikke ændres, når projektet indeholder tekststrenge, oversættelser eller kildefiler. Opret et nyt projekt for at bruge et andet kildesprog."
+  },
   "H0Rnoert6W": {
     "defaultMessage": "{kind} · {taskId}"
   },
@@ -15301,6 +15346,9 @@
   },
   "HXB7LX3AZ/": {
     "defaultMessage": "Virkningen rækker langt ud over driftseffektivitet. Virksomheder kan hurtigere træde ind på nye markeder, lancere hver udgivelse globalt med tryghed og høste gevinsten ved at betjene kunder på deres eget sprog og i deres kulturelle kontekst. Jo hurtigere produkter udvikler sig, desto vigtigere bliver det."
+  },
+  "HXC9pTMZL6": {
+    "defaultMessage": "Oversæt"
   },
   "HYHV9OorEn": {
     "defaultMessage": "Send lokaliserede transaktionsmails med Resend."
@@ -15763,6 +15811,9 @@
   },
   "I83rkJFROQ": {
     "defaultMessage": "Arbejdsområde"
+  },
+  "I9GBQBwSt9": {
+    "defaultMessage": "En GitHub-synkronisering læser repositoryet via dets API, skjuler nøgler, som repositoryet har fjernet, og sender godkendte oversættelser tilbage i en pull request."
   },
   "I9H84YoLOE": {
     "defaultMessage": "Aktivér automatisk gennemgang"
@@ -16256,6 +16307,9 @@
   "IrSQ6vE36K": {
     "defaultMessage": "GPT-5.6 Luna"
   },
+  "IrciGln9HN": {
+    "defaultMessage": "Skriv {projectName} for at bekræfte. Dette kan ikke fortrydes."
+  },
   "IreTmJO2L0": {
     "defaultMessage": "HeyGen oversætter video til mange sprog med talerens klonede stemme, med læbesynkronisering for ansigter på kamera og en mulighed med kun lyd for talere uden for billedet. En brandordliste sikrer, at termer ikke oversættes, kræver bestemte oversættelser og fastlægger udtalen."
   },
@@ -16432,6 +16486,9 @@
   },
   "J3iBgQkjdJ": {
     "defaultMessage": "Planlæg din næste markedslancering sammen med os"
+  },
+  "J3oEORjYal": {
+    "defaultMessage": "Skriver godkendte oversættelser"
   },
   "J3yZ0R6Av/": {
     "defaultMessage": "Succes"
@@ -16706,6 +16763,9 @@
   "JPB+PSHO43": {
     "defaultMessage": "Juridisk gennemgang"
   },
+  "JPOByUxd9E": {
+    "defaultMessage": "Spring filer uden oversættelser over"
+  },
   "JPh5F8lV0A": {
     "defaultMessage": "GitHub"
   },
@@ -16861,6 +16921,9 @@
   },
   "JcKI+VZHx5": {
     "defaultMessage": "Overskriv"
+  },
+  "JcRQeiE7XA": {
+    "defaultMessage": "Oversæt"
   },
   "JdbyW4qn3s": {
     "defaultMessage": "Gemini 4 Neon"
@@ -17408,6 +17471,9 @@
   "KMLGXJn67q": {
     "defaultMessage": "Gem og gå videre"
   },
+  "KMpfocoJBP": {
+    "defaultMessage": "Kilde ændret"
+  },
   "KMqfuFnJC7": {
     "defaultMessage": "Nye projekter, der oprettes ud fra denne skabelon, starter med disse sprog, indstillinger, oversættelseshukommelser og ordlister. Hvis skabelonen ændres senere, påvirker det ikke eksisterende projekter."
   },
@@ -17894,6 +17960,9 @@
   "L4XIkXC3v1": {
     "defaultMessage": "Mislykkede"
   },
+  "L4rp8G7dxc": {
+    "defaultMessage": "Afventer"
+  },
   "L56glOY7AR": {
     "defaultMessage": "Kultur"
   },
@@ -17920,6 +17989,9 @@
   },
   "L6p+9YrKNU": {
     "defaultMessage": "Menneskelige eksperter kontrollerer hver eftersynkronisering, før den leveres. Du gennemgår det færdige resultat i stedet for hvert enkelt trin."
+  },
+  "L7+Dj9jnqz": {
+    "defaultMessage": "Kilden er ændret"
   },
   "L7RK+vOCAe": {
     "defaultMessage": "Resend-support gør det muligt for teams at sende lokaliserede transaktionsmails fra det samme arbejdsområde, hvor teksten gennemgås og godkendes."
@@ -18397,6 +18469,9 @@
   },
   "LfRnarhSYl": {
     "defaultMessage": "Ingen"
+  },
+  "LflFRA0mxV": {
+    "defaultMessage": "Tilføj højst {max, number} pladsholdermønstre."
   },
   "Lfo/HfkA0U": {
     "defaultMessage": "AI-forbrug"
@@ -20504,6 +20579,9 @@
   "OKShz/MD4b": {
     "defaultMessage": "En friskhedsvisning viser alle lokaliteter, der er bagud, og hvorfor."
   },
+  "OKT7s2VFP7": {
+    "defaultMessage": "CDN-cachen kunne ikke ryddes, så apps kan hente de tidligere filer i op til en time."
+  },
   "OKuhgUJXOJ": {
     "defaultMessage": "Flyt output {index} op"
   },
@@ -22166,6 +22244,9 @@
   "QVIM/OKT+p": {
     "defaultMessage": "Åbner en offentlig URL og læser dens tekst."
   },
+  "QVLGZL6g3n": {
+    "defaultMessage": "Kvalitetstjek"
+  },
   "QVQzu9FFdo": {
     "defaultMessage": "Onsdag"
   },
@@ -22589,6 +22670,9 @@
   "R32W5WVswi": {
     "defaultMessage": "fjernede et medlem"
   },
+  "R3LGW0E72R": {
+    "defaultMessage": "Udelad ikke-oversatte strenge (JSON og YAML)"
+  },
   "R3s4z9CFzm": {
     "defaultMessage": "Live forhåndsvisning af kildefilen med dine aktuelle oversættelser anvendt på tekstlagene."
   },
@@ -22753,6 +22837,9 @@
   },
   "RI4oGEeV+s": {
     "defaultMessage": "Dette sprog har allerede et godkendt billede. Hvis du genererer det igen, bliver det erstattet."
+  },
+  "RIMprn63+W": {
+    "defaultMessage": "Nogle af disse strenge findes allerede i en ufærdig opgave for samme trin og sprog. Fuldfør eller annullér den opgave først."
   },
   "RIXeMDU5jk": {
     "defaultMessage": "Projektsynkronisering"
@@ -23099,6 +23186,9 @@
   "Rjw14XFQ0k": {
     "defaultMessage": "Tekniske detaljer"
   },
+  "Rk5NB3qxpI": {
+    "defaultMessage": "Flere filer eller alle landestandarder downloades som én zipfil."
+  },
   "Rk8U85urY5": {
     "defaultMessage": "Test en ændring med nogle brugere, før du viser den til alle."
   },
@@ -23347,6 +23437,9 @@
   },
   "S3K61/UB4B": {
     "defaultMessage": "Sten"
+  },
+  "S3UxzAPmEY": {
+    "defaultMessage": "QA-tjek og scoring"
   },
   "S3hIFEOuBV": {
     "defaultMessage": "Til"
@@ -24503,6 +24596,9 @@
   "TWTSM0Nfet": {
     "defaultMessage": "API-nøglepræfiks"
   },
+  "TWUssKY/wc": {
+    "defaultMessage": "Nye strenge og ændringer fra den overordnede gren føjes til denne gren. Oversættelser og godkendelser, der er ændret i denne gren, bevares."
+  },
   "TWWOWkYG7q": {
     "defaultMessage": "Trin {current} af {total}"
   },
@@ -25130,6 +25226,9 @@
   "UIVDFeShi4": {
     "defaultMessage": "Forgrening i Phrase Strings på Business-abonnementer og derover."
   },
+  "UIZFBNIdt6": {
+    "defaultMessage": "Annuller kun dette trin"
+  },
   "UIvzDxY9Tn": {
     "defaultMessage": "Starter med {prefix}"
   },
@@ -25747,9 +25846,6 @@
   },
   "V26cwAwSbN": {
     "defaultMessage": "Annuller"
-  },
-  "V2Ckg/TKQI": {
-    "defaultMessage": "{count, plural, one {# opgave kommer} other {# opgaver kommer}} efter denne. Spring dette trin over for at åbne den næste opgave nu, eller annuller også de efterfølgende trin."
   },
   "V2KbNrUrJg": {
     "defaultMessage": "Når denne tekst ændres senere, forbliver godkendte oversættelser i {project} godkendte. Hvis du vil ændre dette, skal du bruge “Når kildeteksten ændres” i projektets indstillinger."
@@ -26810,6 +26906,9 @@
   "WSkNEsSC15": {
     "defaultMessage": "Sprogpattern"
   },
+  "WTN841AE3/": {
+    "defaultMessage": "Brug standard-QA-tjek"
+  },
   "WTPy3nBjlT": {
     "defaultMessage": "{count, plural, one {# fil} other {# filer}}"
   },
@@ -26944,6 +27043,9 @@
   },
   "WgLAzA3vxA": {
     "defaultMessage": "Fang oversættelsesfejl, før dine kunder gør det."
+  },
+  "WgSiP2Wz8n": {
+    "defaultMessage": "Annuller også de opgaver, der kommer efter dem."
   },
   "WgTwa4eiEE": {
     "defaultMessage": "Importér rapporten"
@@ -27100,6 +27202,9 @@
   },
   "Wtnws5pYza": {
     "defaultMessage": "Kunne ikke indlæse udbyderfiler."
+  },
+  "Wu3wB2FmkT": {
+    "defaultMessage": "Markér importerede oversættelser som godkendte"
   },
   "WuN0lCA6yk": {
     "defaultMessage": "Udløser"
@@ -27638,9 +27743,6 @@
   "XZbfIiLtye": {
     "defaultMessage": "Lokaliser Storyblok-historier med oversættelser på feltniveau."
   },
-  "XZxeIIyr6v": {
-    "defaultMessage": "Annuller også de opgaver, der kommer efter dem."
-  },
   "XaU9VG5iR6": {
     "defaultMessage": "Kunne ikke tilføje medlem til teamet."
   },
@@ -27989,6 +28091,9 @@
   "XzxvmbqgLh": {
     "defaultMessage": "Det opretter Jira-sager ud fra oversættelsesblokeringer, så lokaliseringsarbejdet ligger side om side med de udviklingsopgaver, der blokerer en udgivelse."
   },
+  "Y+GGq4mrCj": {
+    "defaultMessage": "Kun ændringer fra denne gren flettes ind. Oversættelser og godkendelser, der siden er ændret på den overordnede gren, bevares. En streng, der er ændret på begge grene, udgør en konflikt."
+  },
   "Y+HVGLFFig": {
     "defaultMessage": "Opgave"
   },
@@ -28000,6 +28105,9 @@
   },
   "Y/+xOQi7sH": {
     "defaultMessage": "Søgeord sendt til rangsporing."
+  },
+  "Y/AZWpRWfT": {
+    "defaultMessage": "Denne skabelon starter med, at en person oversætter, så der oprettes ikke et AI-job. Titlen, opgavetypen og de tildelte personer ovenfor bruges ikke."
   },
   "Y/N3J2JfQ8": {
     "defaultMessage": "Vi kunne ikke indlæse denne side. Prøv igen."
@@ -28415,6 +28523,9 @@
   "YaKRAqJTYd": {
     "defaultMessage": "Stop med at gennemgå strenge i blinde."
   },
+  "YaLYVZm1d5": {
+    "defaultMessage": "Kildeteksten er ændret, siden denne oversættelse blev skrevet. Kontrollér den, og gem eller godkend den igen."
+  },
   "YaVmFv2BWn": {
     "defaultMessage": "Hyperlocalise er også et komplet TMS med branches, QA-scoring, leverandørpriskort og web-OTA. AI'en læser dit repository for at besvare oversætternes spørgsmål. Hyperlocalise dækker også det, som Crowdin overlader til apps på markedspladsen eller ikke tilbyder: søgeords- og AI-synlighedsanalyser for hvert marked, audits af live-sites, markedseksperimenter, kontroller op mod dine egne politikdokumenter samt arbejde med billeder, undertekster og dubbing i Hyperlocalise til Mac. Bruger du allerede Crowdin? Så forbind det i stedet for at migrere."
   },
@@ -28675,6 +28786,9 @@
   },
   "YvzCKqEm+j": {
     "defaultMessage": "Eksternt job-id"
+  },
+  "Yw1O7f3fsL": {
+    "defaultMessage": "Zipfilen kunne ikke oprettes. Prøv igen."
   },
   "YwLXaKADU8": {
     "defaultMessage": "Bevæg dig hurtigere → uden at miste kontrollen"
@@ -31256,6 +31370,9 @@
   "c5rN3aZahB": {
     "defaultMessage": "Gælder for"
   },
+  "c69o8B0ksw": {
+    "defaultMessage": "Ét regulært udtryk pr. linje. Nye projekter behandler matchende tekst som pladsholdere, der skal bevares i oversættelserne."
+  },
   "c6U0JK/OgK": {
     "defaultMessage": "Spring over"
   },
@@ -31544,6 +31661,9 @@
   "cYAVUJiv07": {
     "defaultMessage": "Indlæser medlemmer..."
   },
+  "cZ6x7HHOI3": {
+    "defaultMessage": "{count, plural, one {Kunne ikke gemme # række: Den fejler et QA-tjek, og projektet kræver, at det bliver rettet.} other {Kunne ikke gemme # rækker: De fejler et QA-tjek, og projektet kræver, at de bliver rettet.}}"
+  },
   "cZBJLZRh+f": {
     "defaultMessage": "Jobbet bliver annulleret og stopper med at køre. Du kan oprette et nyt job, hvis du får brug for arbejdet igen."
   },
@@ -31555,9 +31675,6 @@
   },
   "caNZDGtpcW": {
     "defaultMessage": "Fjern filen"
-  },
-  "caOnhTFV4k": {
-    "defaultMessage": "Denne opgave bliver tilgængelig, når den anden er markeret som fuldført eller annulleret."
   },
   "caRzkfsNIb": {
     "defaultMessage": "Vælg e-mail-skabeloner eller kampagner og en Canvas-skabelon, tilknyt et projekt, og kør det efter en tidsplan eller efter behov."
@@ -31744,6 +31861,9 @@
   },
   "crl+iS9U19": {
     "defaultMessage": "Smartling giver tilbud baseret på den enkelte kontrakt. Med AI-oversættelsesprisen på 0,06 $ pr. ord, som er angivet på deres egen sammenligningsside, koster de 8.000 opdaterede ord cirka 480 $ om måneden før platformgebyrer, og oversættelseshukommelsen på Core-abonnementet gemmes i 180 dage."
+  },
+  "crr0BJ0GSA": {
+    "defaultMessage": "Importér eksisterende oversættelser"
   },
   "crt5xcZBYE": {
     "defaultMessage": "Søgeordsbrief"
@@ -32708,6 +32828,9 @@
   "dxQYJf490c": {
     "defaultMessage": "Dag 1"
   },
+  "dxVk8kpdTj": {
+    "defaultMessage": "Skal udføres"
+  },
   "dy2mVzOtSq": {
     "defaultMessage": "Målet mangler {tokens} fra kildestrengen."
   },
@@ -33067,6 +33190,9 @@
   },
   "eKyyNCvt1B": {
     "defaultMessage": "Kun disse filer, uanset hvad der startede kørslen."
+  },
+  "eL5mApk/Qv": {
+    "defaultMessage": "Opgave annulleret"
   },
   "eL6tF0+mE9": {
     "defaultMessage": "Dine lanceringer omfatter annoncer, video og lyd samt produkttekster."
@@ -33428,6 +33554,9 @@
   "eqvHfeCEcq": {
     "defaultMessage": "Medicinske, juridiske og finansielle forudindstillinger hæver scoregrænserne og kræver, at en person gennemgår det, før noget lanceres."
   },
+  "er43oNbgka": {
+    "defaultMessage": "Oversæt"
+  },
   "erBXPIZo2r": {
     "defaultMessage": "Ingen matchende landestandarder"
   },
@@ -33496,6 +33625,9 @@
   },
   "evosYJYI3D": {
     "defaultMessage": "Én i18n.yml i repoet definerer lokaliteter, filer og tilknytninger."
+  },
+  "ewQP1YjNW1": {
+    "defaultMessage": "Et oversættelsestrin kan kun være det første trin og må ikke komme efter AI-oversættelse."
   },
   "ewhECg3d7Q": {
     "defaultMessage": "Grænse for match i oversættelseshukommelsen"
@@ -34696,6 +34828,9 @@
   },
   "gOG3lApYkM": {
     "defaultMessage": "Løs"
+  },
+  "gOP3zODMVy": {
+    "defaultMessage": "synkronisering"
   },
   "gOX6iX+moS": {
     "defaultMessage": "{count, plural, one {# funktion sammenlignet} other {# funktioner sammenlignet}}"
@@ -37160,6 +37295,9 @@
   "jdQpL3Ol9L": {
     "defaultMessage": "{unit}, der ankom på disse datoer, fordelt efter matchinterval. Hver streng tælles én gang pr. sprog i sin aktuelle version."
   },
+  "jdiSGHuVem": {
+    "defaultMessage": "Eksportindstillinger"
+  },
   "jdmF7x0/Tk": {
     "defaultMessage": "Søgeordsanalyse pr. sprog og region"
   },
@@ -37574,6 +37712,9 @@
   "kAr/xvgRp/": {
     "defaultMessage": "Lokaliserede marketing-e-mails, blogindlæg og formularer."
   },
+  "kB9RxeOy0c": {
+    "defaultMessage": "Alle målsprog"
+  },
   "kBB5urcgnt": {
     "defaultMessage": "et andet problem"
   },
@@ -37618,6 +37759,9 @@
   },
   "kDiXBdNQE9": {
     "defaultMessage": "Udbyder: {value}"
+  },
+  "kEDkltOjAQ": {
+    "defaultMessage": "Importerer de sprogfiler, der allerede findes i repositoriet, hvis projektet ikke har oversættelser til dem, så de ikke oversættes igen."
   },
   "kETV5gBJ4s": {
     "defaultMessage": "Opsummering af lanceringen slået op"
@@ -37780,6 +37924,9 @@
   },
   "kQCAngZDoM": {
     "defaultMessage": "Opret projekter"
+  },
+  "kQGuFEwRRr": {
+    "defaultMessage": "Oversæt"
   },
   "kQdK+U9dBZ": {
     "defaultMessage": "Til {value}"
@@ -38354,6 +38501,9 @@
   "l93be/Tf9z": {
     "defaultMessage": "Send ind"
   },
+  "l992OZiZ2U": {
+    "defaultMessage": "{pattern} er ikke et brugbart pladsholdermønster. Brug et regulært udtryk uden lookaround eller backreferences, der aldrig matcher tom tekst."
+  },
   "l9EKX8oU1U": {
     "defaultMessage": "Papercup er en administreret tjeneste. Hyperlocalise er software, som jeres eget team driver i jeres TMS."
   },
@@ -38383,6 +38533,9 @@
   },
   "lB0h34jODa": {
     "defaultMessage": "Afvis"
+  },
+  "lB4/7i/iJN": {
+    "defaultMessage": "Brugerdefinerede pladsholdermønstre"
   },
   "lBFv+UuzDN": {
     "defaultMessage": "Fakturerede AI-kald på og uden for opgaver"
@@ -39242,6 +39395,9 @@
   "mCz1OMRk2y": {
     "defaultMessage": "Hvad det hjælper med"
   },
+  "mCznrfvpog": {
+    "defaultMessage": "Denne opgave blev annulleret. Opgaverne efter den bliver ved med at vente."
+  },
   "mDQhaViqkQ": {
     "defaultMessage": "Automatiseringer med færdigheden Translate Sanity-dokumenter bruger denne forbindelse til at læse og skrive kladder."
   },
@@ -39965,6 +40121,9 @@
   "n7kQpjbGxA": {
     "defaultMessage": "Godkend anmeldelser"
   },
+  "n85DEIe+/F": {
+    "defaultMessage": "Når den er slået fra, bliver de først sendt til gennemgang."
+  },
   "n8Ah06y+R3": {
     "defaultMessage": "Kildeord"
   },
@@ -40075,6 +40234,9 @@
   },
   "nGhHgq3gXR": {
     "defaultMessage": "Lad feltet være tomt for at oversætte automatisk."
+  },
+  "nHBg8n7axN": {
+    "defaultMessage": "Kun godkendte oversættelser"
   },
   "nHm2321vb2": {
     "defaultMessage": "f.eks. Hold logoet synligt, og bevar det oprindelige tempo og den oprindelige tone."
@@ -42107,9 +42269,6 @@
   "plDoLEcfb7": {
     "defaultMessage": "Beslutninger bygger videre på hinanden, efterhånden som teams lærer, hvad der virker på hvert marked."
   },
-  "plPoWuOVzN": {
-    "defaultMessage": "Repositoryets standardgren på GitHub. En GitHub-synkronisering læser altid fra den."
-  },
   "pm6XQRllKJ": {
     "defaultMessage": "Iris tilpasser annoncetekster, bannere og videoer til hvert marked. Til e-mails kan du forbinde Braze, HubSpot, Mailchimp, Iterable eller Customer.io og lokalisere skabeloner og kampagner dér, hvor dit team allerede opretter dem."
   },
@@ -42148,6 +42307,9 @@
   },
   "poLxV0+BEN": {
     "defaultMessage": "Søg i filer…"
+  },
+  "poV20LgDTX": {
+    "defaultMessage": "Luk"
   },
   "pp9GGJhzXL": {
     "defaultMessage": "Slack-billeder"
@@ -42415,6 +42577,9 @@
   },
   "q82hDvskBV": {
     "defaultMessage": "Domæner"
+  },
+  "q841cWMfjE": {
+    "defaultMessage": "Kunne ikke opdatere adgangen til projektet."
   },
   "q8XoGsQB0C": {
     "defaultMessage": "Slet"
@@ -43049,6 +43214,9 @@
   "qxK7wREk5o": {
     "defaultMessage": "Arbejdsområde"
   },
+  "qxVyNPyGr2": {
+    "defaultMessage": "Læs og skriv"
+  },
   "qxdCTJo5wL": {
     "defaultMessage": "Pull-anmodning"
   },
@@ -43444,6 +43612,9 @@
   },
   "rPfBFhjUXr": {
     "defaultMessage": "Installér én gang, så får hver pull request en lokaliseringsstatus."
+  },
+  "rPtTPQzPYi": {
+    "defaultMessage": "Skrivebeskyttet."
   },
   "rQ4NeDF7KU": {
     "defaultMessage": "Fortsæt"
@@ -44780,6 +44951,9 @@
   "tCTZcsL4Cc": {
     "defaultMessage": "Én kampagne → lokalt relevant overalt"
   },
+  "tCY+cc89GI": {
+    "defaultMessage": "{count, plural, one {# fil blev udeladt af zip-filen, fordi den ikke har nogen oversættelser eller ikke kunne skrives.} other {# filer blev udeladt af zip-filen, fordi de ikke har nogen oversættelser eller ikke kunne skrives.}}"
+  },
   "tCdxVUY0DH": {
     "defaultMessage": "Slutnoter"
   },
@@ -45355,9 +45529,6 @@
   },
   "typi8awoP0": {
     "defaultMessage": "Afbryd forbindelsen"
-  },
-  "tz78TaaqjA": {
-    "defaultMessage": "Mappen i repositoryet, som indeholder kildefilerne, f.eks. locales. Alle understøttede filer i mappen importeres."
   },
   "tzNTVPZse0": {
     "defaultMessage": "Ryd alle"
@@ -46816,6 +46987,9 @@
   },
   "vnJqxWYdFd": {
     "defaultMessage": "Automatisering slettet"
+  },
+  "vnXGM+lDAJ": {
+    "defaultMessage": "Opgave fuldført"
   },
   "vnzJD4KSDt": {
     "defaultMessage": "Alle lokaliteter"
@@ -49066,6 +49240,9 @@
   },
   "ybeD8Dwr0/": {
     "defaultMessage": "Du redigerede opsætningen · {count, plural, one {# ændring} other {# ændringer}}"
+  },
+  "ybn9tmWoQP": {
+    "defaultMessage": "Synkroniser {name} fra den overordnede gren?"
   },
   "ybysXlWsw7": {
     "defaultMessage": "Prøv at indlæse rapporten igen, eller start en ny lokaliseringsaudit."
