@@ -306,6 +306,62 @@ describe("listGlossaryTermsForProject", () => {
     });
   });
 
+  it("serves a regional target locale from its language's terms", async () => {
+    const organization = await createOrganization();
+    const project = await createProject(organization.id);
+    const [glossary] = await db
+      .insert(schema.glossaries)
+      .values({
+        organizationId: organization.id,
+        name: "Language Glossary",
+        description: "",
+        sourceLocale: "en",
+        targetLocale: null,
+        status: "active",
+      })
+      .returning();
+    await db.insert(schema.projectGlossaries).values({
+      organizationId: organization.id,
+      projectId: project.id,
+      glossaryId: glossary.id,
+    });
+    const [concept] = await db
+      .insert(schema.glossaryConcepts)
+      .values({ glossaryId: glossary.id, primaryTerm: "account" })
+      .returning();
+    await db.insert(schema.glossaryTerms).values(
+      [
+        { locale: "en", term: "account", status: "preferred" },
+        { locale: "de", term: "Konto", status: "preferred" },
+        { locale: "de", term: "Account", status: "admitted" },
+      ].map((term) => ({
+        glossaryId: glossary.id,
+        conceptId: concept.id,
+        sourceTerm: term.term,
+        targetTerm: term.term,
+        reviewStatus: "approved",
+        ...term,
+      })),
+    );
+
+    const terms = await listGlossaryTermsForProject({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourceLocale: "en",
+      targetLocales: ["de-DE"],
+    });
+
+    expect(terms).toEqual([
+      expect.objectContaining({
+        sourceTerm: "account",
+        targetTerm: "Konto",
+        targetLocale: "de-DE",
+        forbidden: false,
+        acceptedTargetTerms: ["Account"],
+      }),
+    ]);
+  });
+
   it("returns preferred targets and forbidden not_recommended alternatives", async () => {
     const organization = await createOrganization();
     const project = await createProject(organization.id);

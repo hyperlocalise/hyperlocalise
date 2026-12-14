@@ -72,10 +72,19 @@ import {
 } from "@/lib/projects/jobs/create-workflow-task-job";
 import { releaseTaskAndReassign } from "@/lib/projects/jobs/auto-assign-task";
 import { claimTask } from "@/lib/projects/jobs/task-audience";
+import { STRINGS_IN_ACTIVE_TASK_CODE } from "@/lib/projects/jobs/task-overlap";
 import { taskStepOfJob } from "@/lib/projects/jobs/person-task";
 import { enqueueFileTranslationJob } from "@/lib/projects/jobs/enqueue-file-translation-job";
 import { markTaskDone } from "@/lib/projects/jobs/mark-task-done";
 import { updateNativeJob } from "@/lib/projects/jobs/update-native-job";
+import {
+  isJobManagementRefused,
+  jobManagementWhere,
+} from "@/lib/projects/jobs/job-management-access";
+import {
+  canApproveImportedTranslations,
+  effectiveTranslationImportStatus,
+} from "@/lib/projects/files/translation-import-policy";
 import {
   overrideApprovesExactMatches,
   pretranslationOverrideSchema,
@@ -106,8 +115,27 @@ export type IrisProjectActionDeps = {
 
 type ActionResult = { status: number; body: Record<string, unknown> };
 
-function fail(status: number, code: string, message: string): ActionResult {
-  return { status, body: { error: code, message } };
+function fail(
+  status: number,
+  code: string,
+  message: string,
+  details?: Record<string, unknown>,
+): ActionResult {
+  return { status, body: { error: code, message, ...(details ? { details } : {}) } };
+}
+
+/** A task that could not be made: a clash with another task is a conflict, naming its jobs. */
+function failTaskCreate(error: {
+  code: string;
+  message: string;
+  details?: Record<string, unknown>;
+}): ActionResult {
+  return fail(
+    error.code === STRINGS_IN_ACTIVE_TASK_CODE ? 409 : 400,
+    error.code,
+    error.message,
+    error.details,
+  );
 }
 
 function ok(body: Record<string, unknown>, status = 200): ActionResult {
@@ -316,7 +344,10 @@ export async function runIrisProjectAction(
     case "download_file":
       return download(organizationId, projectId, payload);
     case "import_translations":
-      return importTranslations(organizationId, userId, projectId, payload, deps);
+      return importTranslations(organizationId, userId, projectId, payload, deps, {
+        role,
+        access: accessible.access,
+      });
     case "translate_file":
       return translateFile(organizationId, userId, project, payload, deps);
     case "file_settings_get":
@@ -412,6 +443,7 @@ async function upload(
     branch: typeof payload.branch === "string" ? payload.branch : null,
     uploadSurface: "iris",
     keepApprovedTranslations: payload.keepApproved === true,
+    deleteMissingKeys: payload.deleteMissingKeys === true,
     uploadedByUserId: userId,
   });
   if (isErr(uploaded)) return fail(400, uploaded.error.code, "Upload failed");
@@ -473,6 +505,9 @@ async function download(
   if (result.loadedKeyCount === 0) {
     return fail(404, "translation_not_found", "No translations found for this locale");
   }
+  if (source?.kind === "unavailable") {
+    return fail(422, "translation_file_unavailable", TRANSLATION_FILE_UNAVAILABLE_MESSAGE);
+  }
   const lottieDownload = await loadProjectLottieTranslationDownload({
     organizationId,
     projectId,
@@ -493,11 +528,11 @@ async function download(
       contentBase64: Buffer.from(lottieDownload.value.content).toString("base64"),
     });
   }
-  return ok({
-    filename: `${sourcePath.split("/").pop() ?? "download"}.json`,
-    contentBase64: Buffer.from(JSON.stringify(result.prefilled)).toString("base64"),
-  });
+  return fail(422, "translation_file_unavailable", TRANSLATION_FILE_UNAVAILABLE_MESSAGE);
 }
+
+const TRANSLATION_FILE_UNAVAILABLE_MESSAGE =
+  "The translations could not be written into this source file. Upload the source file again, then retry.";
 
 async function importTranslations(
   organizationId: string,
@@ -505,6 +540,7 @@ async function importTranslations(
   projectId: string,
   payload: Record<string, unknown>,
   deps: IrisProjectActionDeps,
+  caller: Pick<Parameters<typeof canApproveImportedTranslations>[0], "role" | "access">,
 ): Promise<ActionResult> {
   const sourcePath = asString(payload.sourcePath);
   const locale = asString(payload.locale);
@@ -513,16 +549,26 @@ async function importTranslations(
   if (!sourcePath || !locale || !bytes) {
     return fail(400, "invalid_request_body", "File, source path, and locale are required");
   }
-  const importStatus = translationImportStatusSchema.safeParse(
+  const requestedStatus = translationImportStatusSchema.safeParse(
     payload.status ?? defaultTranslationImportStatus,
   );
-  if (!importStatus.success) {
+  if (!requestedStatus.success) {
     return fail(
       400,
       "invalid_request_body",
       "status must be approve_changed, approved or needs_review",
     );
   }
+  const importStatus = {
+    data: effectiveTranslationImportStatus(
+      requestedStatus.data,
+      canApproveImportedTranslations({ ...caller, locale }),
+    ),
+  };
+  const protections = {
+    allowEqualToSource: payload.allowEqualToSource === true,
+    overwriteApproved: payload.overwriteApproved === true,
+  };
   if (bytes.byteLength > maxProjectFileUploadBytes) {
     return fail(400, "file_upload_too_large", "File upload is too large");
   }
@@ -554,6 +600,7 @@ async function importTranslations(
     actorUserId: userId,
     branchName,
     importStatus: importStatus.data,
+    protections,
   });
   return ok({ imported: true, sourcePath, locale, importStatus: importStatus.data }, 201);
 }
@@ -828,7 +875,7 @@ async function createJob(
       dueAt,
       jobQueue: deps.jobQueue,
     });
-    if (isErr(created)) return fail(400, created.error.code, created.error.message);
+    if (isErr(created)) return failTaskCreate(created.error);
     jobs.push({ id: created.value.jobId, title });
     if (reviewStep) {
       // Everything the translation job takes is not approved yet, so this picks the same strings.
@@ -843,7 +890,7 @@ async function createJob(
         afterJobId: created.value.jobId,
         jobQueue: deps.jobQueue,
       });
-      if (isErr(review)) return fail(400, review.error.code, review.error.message);
+      if (isErr(review)) return failTaskCreate(review.error);
       jobs.push({ id: review.value.jobId, title });
     }
     return ok({ jobs }, 201);
@@ -866,7 +913,7 @@ async function createJob(
         metadata,
         branchName,
       });
-      if (isErr(created)) return fail(400, created.error.code, created.error.message);
+      if (isErr(created)) return failTaskCreate(created.error);
       jobs.push({ id: created.value.jobId, title });
       continue;
     }
@@ -905,7 +952,7 @@ async function createJob(
         metadata,
         branchName,
       });
-      if (isErr(review)) return fail(400, review.error.code, review.error.message);
+      if (isErr(review)) return failTaskCreate(review.error);
       jobs.push({ id: review.value.jobId, title });
     }
   }
@@ -1005,6 +1052,8 @@ async function jobAction(
   const jobId = asString(payload.jobId);
   const action = asString(payload.action);
   const accessWhere = jobAccessWhere(organizationId, projectId);
+  // Reassigning, re-dating and cancelling are for managers or the job's creator.
+  const manageWhere = and(accessWhere, jobManagementWhere({ role, userId }))!;
   // go-svc forwards these for the signed-in member, as cancelNativeJob logs them.
   const activityActor = {
     actorCredentialId: null,
@@ -1016,10 +1065,18 @@ async function jobAction(
       organizationId,
       jobId,
       actorUserId: userId,
-      accessWhere,
+      accessWhere: manageWhere,
       cascade: payload.cascade === true,
     });
-    if (isErr(cancelled)) return fail(409, cancelled.error.code, "Job action is not available");
+    if (isErr(cancelled)) {
+      if (
+        cancelled.error.code === "job_not_found" &&
+        (await isJobManagementRefused({ role, jobId, accessWhere }))
+      ) {
+        return fail(403, "forbidden", "Only managers or the job's creator can cancel it");
+      }
+      return fail(409, cancelled.error.code, "Job action is not available");
+    }
     return ok({ id: jobId, action, cancelledLaterJobIds: cancelled.value.laterJobIds });
   }
   if (action === "assign" || action === "due") {
@@ -1042,11 +1099,19 @@ async function jobAction(
     const updated = await updateNativeJob({
       organizationId,
       jobId,
-      accessWhere,
+      accessWhere: manageWhere,
       body,
       actorUserId: userId,
     });
-    if (isErr(updated)) return fail(400, updated.error.code, "Could not update the job");
+    if (isErr(updated)) {
+      if (
+        updated.error.code === "job_not_found" &&
+        (await isJobManagementRefused({ role, jobId, accessWhere }))
+      ) {
+        return fail(403, "forbidden", "Only managers or the job's creator can change it");
+      }
+      return fail(400, updated.error.code, "Could not update the job");
+    }
     const changedFields = jobUpdatedFields(body);
     if (changedFields.length > 0) {
       await enqueueJobUpdatedActivity({

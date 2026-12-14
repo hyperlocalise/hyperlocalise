@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/keymeta"
+	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -154,13 +155,15 @@ func (s *postgresStore) reviewTranslations(ctx context.Context, actor principal,
 		}
 		from := `t.status = 'approved'`
 		set := `status = 'needs_review', reviewed_by_user_id = NULL, reviewed_at = NULL`
+		// Rows that fail a must-fix QA check are left as they are, like rows over their max length.
+		excluded := []string{}
 		if change == reviewApprove {
 			from = `t.status IN ('needs_review', 'draft') AND trim(t.text) <> ''
 				AND NOT EXISTS (
 					SELECT 1 FROM project_translation_keys mk
 					WHERE mk.id = t.translation_key_id AND mk.max_length > 0 AND char_length(t.text) > mk.max_length
 				)`
-			set = `status = 'approved', reviewed_by_user_id = $5::uuid, reviewed_at = now()`
+			set = `status = 'approved', reviewed_by_user_id = $6::uuid, reviewed_at = now()`
 		}
 		match := `t.organization_id = $1 AND t.project_id = $2 AND t.translation_key_id = ANY($3::uuid[])
 			AND ` + from + ` AND (cardinality($4::text[]) = 0 OR t.target_locale = ANY($4::text[]))
@@ -168,16 +171,70 @@ func (s *postgresStore) reviewTranslations(ctx context.Context, actor principal,
 				SELECT 1 FROM project_cat_segment_locks l
 				WHERE l.organization_id = t.organization_id AND l.project_id = t.project_id
 					AND l.external_string_id = t.translation_key_id::text AND l.target_locale = t.target_locale
-			)`
+			) AND NOT (t.id = ANY($5::uuid[]))`
+		if change == reviewApprove {
+			excluded, err = mustFixApprovalExclusions(ctx, tx, match, actor.OrganizationID, scope.ID, keyIDs, resolved)
+			if err != nil {
+				return err
+			}
+		}
+		var approvedIDs []string
+		if change == reviewApprove {
+			rows, err := tx.Query(ctx, `SELECT t.id::text FROM project_translations t WHERE `+match,
+				actor.OrganizationID, scope.ID, keyIDs, resolved, excluded)
+			if err != nil {
+				return fmt.Errorf("list approved translations: %w", err)
+			}
+			if approvedIDs, err = pgx.CollectRows(rows, pgx.RowTo[string]); err != nil {
+				return fmt.Errorf("read approved translations: %w", err)
+			}
+		}
 		count, err := moveTranslations(ctx, tx, match, set,
-			actor.OrganizationID, scope.ID, keyIDs, resolved, actor.UserID)
+			actor.OrganizationID, scope.ID, keyIDs, resolved, excluded, actor.UserID)
 		if err != nil {
 			return fmt.Errorf("review translations: %w", err)
 		}
 		moved = int(count)
+		// Approved text goes into the project's writable memories; a memory failure never fails
+		// the review.
+		projectmemory.WriteApprovedTranslationsBestEffort(ctx, tx, actor.OrganizationID, scope.ID, approvedIDs)
 		return nil
 	})
 	return moved, err
+}
+
+// mustFixApprovalExclusions lists the matched translations that fail a must-fix QA check.
+func mustFixApprovalExclusions(ctx context.Context, tx pgx.Tx, match, organizationID, projectID string, keyIDs, locales []string) ([]string, error) {
+	rows, err := tx.Query(ctx, `SELECT t.id, t.translation_key_id, t.target_locale, t.text
+		FROM project_translations t WHERE `+match,
+		organizationID, projectID, keyIDs, locales, []string{})
+	if err != nil {
+		return nil, fmt.Errorf("list approval candidates: %w", err)
+	}
+	var ids []string
+	var candidates []mustFixRow
+	for rows.Next() {
+		var id string
+		var row mustFixRow
+		if err := rows.Scan(&id, &row.keyID, &row.locale, &row.text); err != nil {
+			rows.Close()
+			return nil, fmt.Errorf("scan approval candidate: %w", err)
+		}
+		ids = append(ids, id)
+		candidates = append(candidates, row)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("read approval candidates: %w", err)
+	}
+	failures, err := mustFixFailures(ctx, tx, organizationID, projectID, candidates)
+	if err != nil {
+		return nil, err
+	}
+	excluded := []string{}
+	for i := range failures {
+		excluded = append(excluded, ids[i])
+	}
+	return excluded, nil
 }
 
 // keyJobScope is an accessible key job, locked for the rest of the transaction.

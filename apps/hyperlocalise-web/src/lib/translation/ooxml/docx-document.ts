@@ -12,6 +12,7 @@
  */
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 
+import { setOoxmlPackageLanguage } from "./ooxml-language";
 import {
   OOXML_LINE_BREAK,
   OoxmlParagraph,
@@ -386,13 +387,23 @@ export async function marshalDocxParts(
   return ok({ pkg: pkg.value, replacements });
 }
 
-/** Writes `values` into a copy of `template`; paragraphs without a value keep their text. */
+/**
+ * Writes `values` into a copy of `template`; paragraphs without a value keep their text. With a
+ * `targetLocale`, the file is also marked as written in it (`setOoxmlPackageLanguage`): its text's
+ * language, and right-to-left reading for a right-to-left language.
+ */
 export async function applyDocxTranslations(
   template: Uint8Array,
   values: Readonly<Record<string, string>>,
+  options: { targetLocale?: string } = {},
 ): Promise<Result<Uint8Array, OoxmlError>> {
   const marshalled = await marshalDocxParts(template, values);
   if (isErr(marshalled)) return marshalled;
-  if (marshalled.value.replacements.size === 0) return ok(template);
-  return rewriteOoxmlPackage(marshalled.value.pkg, marshalled.value.replacements);
+  const { pkg, replacements } = marshalled.value;
+  if (options.targetLocale) {
+    const language = await setOoxmlPackageLanguage(pkg, replacements, options.targetLocale);
+    if (isErr(language)) return language;
+  }
+  if (replacements.size === 0) return ok(template);
+  return rewriteOoxmlPackage(pkg, replacements);
 }

@@ -14,6 +14,7 @@ import { and, asc, eq, gt, inArray, lt, ne, sql } from "drizzle-orm";
 
 import { trackAiCallTokenUsage } from "@/lib/billing/agent-runtime-usage";
 import { db, schema, type DatabaseTransaction } from "@/lib/database/client";
+import { effectivePlaceholderPatternsSql } from "@/lib/projects/files/effective-placeholder-patterns";
 import type {
   TranslationQaScanProgress,
   TranslationQaSummary,
@@ -611,7 +612,10 @@ async function scanTranslationQaPageOnce(input: {
       maxLength: schema.projectTranslationKeys.maxLength,
       sourcePath: schema.repositorySourceFiles.sourcePath,
       messageFormat: schema.repositorySourceFiles.messageFormat,
-      placeholderPatterns: schema.repositorySourceFiles.placeholderPatterns,
+      placeholderPatterns: effectivePlaceholderPatternsSql(
+        schema.repositorySourceFiles.placeholderPatterns,
+        schema.projectTranslationKeys.projectId,
+      ),
     })
     .from(schema.projectTranslationKeys)
     .leftJoin(

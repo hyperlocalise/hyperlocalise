@@ -252,6 +252,10 @@ func TestPgMatchRepositoryRelocationMovesKeptBindingsAndFlagsMissing(t *testing.
 	hidden := f.key(t, "cart.hidden", "Hidden", true)
 	f.bind(t, f.screenshotID, hidden, "auto", 0)
 	f.bind(t, f.otherShotID, hidden, "manual", 0)
+	// Visible strings the screenshot does not bind: a relocation run never adds them.
+	unbound := f.key(t, "cart.unbound", "Unbound", false)
+	elsewhere := f.key(t, "cart.elsewhere", "Elsewhere", false)
+	f.bind(t, f.otherShotID, elsewhere, "auto", 30)
 	processID := f.process(t, f.screenshotID, "queued", nil, nil)
 	f.exec(t, `update project_visual_context_match_processes set relocate_bindings=true where id=$1`, processID)
 	process, ok, err := f.repo.ClaimProcess(t.Context(), processID)
@@ -262,9 +266,12 @@ func TestPgMatchRepositoryRelocationMovesKeptBindingsAndFlagsMissing(t *testing.
 	candidates, err := f.repo.LoadCandidates(t.Context(), process, 2)
 	require.NoError(t, err)
 	require.Len(t, candidates, 2)
+	// The unbound string and the one bound only elsewhere stay out, whatever the scope says.
+	process.TranslationKeyIDs = []string{unbound}
 	all, err := f.repo.LoadCandidates(t.Context(), process, 100)
 	require.NoError(t, err)
-	require.Subset(t, candidateIDs(all), []string{moved, gone, hidden})
+	require.ElementsMatch(t, []string{moved, gone, hidden}, candidateIDs(all))
+	process.TranslationKeyIDs = nil
 
 	_, err = f.repo.CompleteProcess(t.Context(), process, 3, []stringMatch{
 		{KeyIDs: []string{moved}, Marker: markerPercent{Left: 40, Top: 30, Width: 20, Height: 5}},

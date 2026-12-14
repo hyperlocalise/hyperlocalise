@@ -4,9 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"net/http"
-	"sort"
+	"strings"
 	"time"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 )
 
 type localeProgressCounts struct {
@@ -17,8 +20,8 @@ type localeProgressCounts struct {
 
 type localeProgressRow struct {
 	Locale              string               `json:"locale"`
-	TranslationProgress int                  `json:"translationProgress"`
-	ApprovalProgress    int                  `json:"approvalProgress"`
+	TranslationProgress float64              `json:"translationProgress"`
+	ApprovalProgress    float64              `json:"approvalProgress"`
 	Words               localeProgressCounts `json:"words"`
 	Phrases             localeProgressCounts `json:"phrases"`
 	LastActivityAt      *string              `json:"lastActivityAt"`
@@ -40,14 +43,34 @@ func (api *projectAPI) localeProgressHandler(r *http.Request, actor projectActor
 	if err != nil {
 		return nil, 0, err
 	}
-	rows, err := api.localeProgress(r.Context(), actor, projectID)
+	branch, err := parseProgressBranch(r)
+	if err != nil {
+		return nil, 0, err
+	}
+	rows, err := api.localeProgress(r.Context(), actor, projectID, branch)
 	if err != nil {
 		return nil, 0, err
 	}
 	return map[string]any{"locales": rows}, http.StatusOK, nil
 }
 
-func (api *projectAPI) localeProgress(ctx context.Context, actor projectActor, projectID string) ([]localeProgressRow, error) {
+// maxProgressBranchLength matches the files list's branch limit.
+const maxProgressBranchLength = 256
+
+// parseProgressBranch reads the optional branch query parameter. Like the files list, an absent
+// branch means the default branch, and a present but blank one is rejected.
+func parseProgressBranch(r *http.Request) (string, error) {
+	values := r.URL.Query()
+	branch := strings.TrimSpace(values.Get("branch"))
+	if len(branch) > maxProgressBranchLength || (values.Has("branch") && branch == "") {
+		return "", invalidProjectPayload()
+	}
+	return nativeproject.ResolveBranchName(branch), nil
+}
+
+// localeProgress returns one row per configured target locale, in their configured order.
+// Translations in locales the project no longer targets are left out.
+func (api *projectAPI) localeProgress(ctx context.Context, actor projectActor, projectID, branch string) ([]localeProgressRow, error) {
 	var exists bool
 	var targetLocalesRaw json.RawMessage
 	if err := api.pool.QueryRow(ctx, `
@@ -77,11 +100,15 @@ func (api *projectAPI) localeProgress(ctx context.Context, actor projectActor, p
 	if err := api.fillNativeSourceWordCounts(ctx, actor.organizationID, projectID); err != nil {
 		return nil, err
 	}
-	phraseTotal, wordTotal, err := api.nativeProjectSourceTotals(ctx, actor.organizationID, projectID)
+	phraseTotal, wordTotal, err := api.nativeProjectSourceTotals(ctx, actor.organizationID, projectID, branch)
 	if err != nil {
 		return nil, err
 	}
-	statsByLocale, err := api.nativeProjectLocaleStats(ctx, actor.organizationID, projectID)
+	pluralTotals, err := api.nativeProjectTargetPluralTotals(ctx, actor.organizationID, projectID, branch, targetLocales)
+	if err != nil {
+		return nil, err
+	}
+	statsByLocale, err := api.nativeProjectLocaleStats(ctx, actor.organizationID, projectID, branch, targetLocales)
 	if err != nil {
 		return nil, err
 	}
@@ -89,26 +116,32 @@ func (api *projectAPI) localeProgress(ctx context.Context, actor projectActor, p
 	rows := make([]localeProgressRow, 0, len(targetLocales))
 	seen := make(map[string]bool, len(targetLocales))
 	for _, locale := range targetLocales {
-		seen[locale] = true
-		rows = append(rows, buildLocaleProgressRow(locale, statsByLocale[locale], wordTotal, phraseTotal))
-	}
-	extraLocales := make([]string, 0, len(statsByLocale))
-	for locale := range statsByLocale {
-		if !seen[locale] {
-			extraLocales = append(extraLocales, locale)
+		if seen[locale] {
+			continue
 		}
-	}
-	sort.Strings(extraLocales)
-	for _, locale := range extraLocales {
-		rows = append(rows, buildLocaleProgressRow(locale, statsByLocale[locale], wordTotal, phraseTotal))
+		seen[locale] = true
+		extra := pluralTotals[locale]
+		rows = append(rows, buildLocaleProgressRow(locale, statsByLocale[locale], wordTotal+extra.words, phraseTotal+extra.phrases))
 	}
 	return rows, nil
 }
 
 // nativeProgressKeysSQL selects the keys that progress counts: not hidden and not markdown callout
-// fences. Parameters $1 and $2 are the organization and project.
+// fences. Parameters $1 and $2 are the organization and project. It spans every branch; use
+// nativeBranchProgressKeysSQL to count one branch.
 const nativeProgressKeysSQL = `k.organization_id = $1 and k.project_id = $2 and k.is_hidden = false
 		  and trim(k.source_text) <> ':::' and trim(k.source_text) not like ':::callout%'`
+
+// nativeBranchProgressKeysSQL narrows nativeProgressKeysSQL to the branch in $3. Creating a branch
+// copies every key and translation, so progress counted across branches would double.
+const nativeBranchProgressKeysSQL = nativeProgressKeysSQL + ` and k.branch_name = $3`
+
+// nativeTranslatedSQL is true when translation t counts as translated: it has visible text and was
+// not rejected. Rejecting keeps the text, but downloads leave rejected rows out.
+const nativeTranslatedSQL = `(t.status <> 'rejected' and t.text ~ '` + nonSpaceCharPattern + `')`
+
+// nativeApprovedSQL is true when translation t counts as approved.
+const nativeApprovedSQL = `(t.status = 'approved')`
 
 // nativeWordCountFillBatchSize bounds each word count write.
 const nativeWordCountFillBatchSize = 1000
@@ -156,15 +189,61 @@ func (api *projectAPI) fillNativeSourceWordCounts(ctx context.Context, organizat
 	return nil
 }
 
-func (api *projectAPI) nativeProjectSourceTotals(ctx context.Context, organizationID, projectID string) (int, int, error) {
+// nativeProjectSourceTotals counts the keys every target locale has. Plural forms only some
+// locales use are counted per locale by nativeProjectTargetPluralTotals.
+func (api *projectAPI) nativeProjectSourceTotals(ctx context.Context, organizationID, projectID, branch string) (int, int, error) {
 	var phraseTotal, wordTotal int
 	if err := api.pool.QueryRow(ctx, `
 		select count(*)::int, coalesce(sum(k.source_word_count), 0)::int
 		from project_translation_keys k
-		where `+nativeProgressKeysSQL, organizationID, projectID).Scan(&phraseTotal, &wordTotal); err != nil {
+		where `+nativeBranchProgressKeysSQL+` and not k.plural_target_only`, organizationID, projectID, branch).Scan(&phraseTotal, &wordTotal); err != nil {
 		return 0, 0, fmt.Errorf("total native project source words: %w", err)
 	}
 	return phraseTotal, wordTotal, nil
+}
+
+type progressTotals struct {
+	phrases int
+	words   int
+}
+
+// nativeProjectTargetPluralTotals counts, per target locale, the plural forms ingest added for
+// the locales that use them, such as few and many for Polish.
+func (api *projectAPI) nativeProjectTargetPluralTotals(ctx context.Context, organizationID, projectID, branch string, targetLocales []string) (map[string]progressTotals, error) {
+	if len(targetLocales) == 0 {
+		return nil, nil
+	}
+	rows, err := api.pool.Query(ctx, `
+		select locale, count(*)::int, coalesce(sum(k.source_word_count), 0)::int
+		from unnest($4::text[]) as locale
+		join project_translation_keys k on k.plural_target_only
+			and plural_category_used(k.plural_category, locale)
+		where `+nativeBranchProgressKeysSQL+`
+		group by locale`, organizationID, projectID, branch, targetLocales)
+	if err != nil {
+		return nil, fmt.Errorf("total native project plural forms: %w", err)
+	}
+	defer rows.Close()
+	out := map[string]progressTotals{}
+	for rows.Next() {
+		var locale string
+		var totals progressTotals
+		if err := rows.Scan(&locale, &totals.phrases, &totals.words); err != nil {
+			return nil, fmt.Errorf("scan native project plural forms: %w", err)
+		}
+		out[locale] = totals
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("total native project plural forms: %w", err)
+	}
+	return out, nil
+}
+
+// pluralFormAppliesSQL is true when key alias applies to the locale localeExpr: every key
+// does, except a plural form ingest added for target locales, which applies only where the
+// locale uses its category.
+func pluralFormAppliesSQL(alias, localeExpr string) string {
+	return `(not ` + alias + `.plural_target_only or plural_category_used(` + alias + `.plural_category, ` + localeExpr + `))`
 }
 
 // nonSpaceCharPattern matches a character that Go's strings.TrimSpace would keep: anything but
@@ -173,19 +252,25 @@ const nonSpaceCharPattern = `[^\s\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u20
 
 func (api *projectAPI) nativeProjectLocaleStats(
 	ctx context.Context,
-	organizationID, projectID string,
+	organizationID, projectID, branch string,
+	targetLocales []string,
 ) (map[string]*localeProgressStats, error) {
+	if targetLocales == nil {
+		targetLocales = []string{}
+	}
 	// The counted keys and their stored word counts are joined in Postgres, and the totals are
 	// summed there: one row comes back per locale, not one per translation.
 	rows, err := api.pool.Query(ctx, `
 		with marked as (
 			select t.target_locale, coalesce(k.source_word_count, 0) as words, t.updated_at,
-				t.text ~ '`+nonSpaceCharPattern+`' as translated,
-				t.status = 'approved' as approved
+				`+nativeTranslatedSQL+` as translated,
+				`+nativeApprovedSQL+` as approved
 			from project_translation_keys k
 			join project_translations t on t.translation_key_id = k.id
-			where `+nativeProgressKeysSQL+`
+			where `+nativeBranchProgressKeysSQL+`
 			  and t.organization_id = $1 and t.project_id = $2
+			  and t.target_locale = any($4::text[])
+			  and `+pluralFormAppliesSQL("k", "t.target_locale")+`
 		)
 		select target_locale,
 			count(*) filter (where translated)::int,
@@ -195,7 +280,7 @@ func (api *projectAPI) nativeProjectLocaleStats(
 			max(updated_at)
 		from marked
 		group by target_locale
-		`, organizationID, projectID)
+		`, organizationID, projectID, branch, targetLocales)
 	if err != nil {
 		return nil, fmt.Errorf("list native project translations: %w", err)
 	}
@@ -244,16 +329,25 @@ func buildLocaleProgressRow(locale string, stats *localeProgressStats, wordTotal
 	return row
 }
 
-func progressPercent(completed, total int) int {
-	if total <= 0 {
+// progressPercentScale keeps two decimal places in progress percentages.
+const progressPercentScale = 100
+
+// minPartialProgressPercent and maxPartialProgressPercent keep partial progress off the
+// endpoints: 99.995% must not read as 100%, and 0.001% must not read as 0%.
+const (
+	minPartialProgressPercent = 1.0 / progressPercentScale
+	maxPartialProgressPercent = 100 - minPartialProgressPercent
+)
+
+// progressPercent returns completed/total as a percentage with two decimal places. Only complete
+// work reads as 100 and only no work as 0, matching toProgressPercent in the web app.
+func progressPercent(completed, total int) float64 {
+	if total <= 0 || completed <= 0 {
 		return 0
 	}
-	percent := (completed*100 + total/2) / total
-	if percent < 0 {
-		return 0
-	}
-	if percent > 100 {
+	if completed >= total {
 		return 100
 	}
-	return percent
+	percent := math.Round(float64(completed)/float64(total)*100*progressPercentScale) / progressPercentScale
+	return min(maxPartialProgressPercent, max(minPartialProgressPercent, percent))
 }

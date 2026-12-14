@@ -177,9 +177,23 @@ export type TranslationFileImportEventData = {
   importStatus?: "approve_changed" | "approved" | "needs_review";
   /** Name of the uploaded file. An XLIFF upload is read as XLIFF whatever the source format. */
   translationFilename?: string;
+  /**
+   * Set for a file a person uploads: hidden, locked and equal-to-source strings and approved
+   * translations are skipped unless these allow them.
+   */
+  protections?: { allowEqualToSource?: boolean; overwriteApproved?: boolean };
 };
 
 export type TranslationFileImportQueue = JobQueue<TranslationFileImportEventData>;
+
+/** A project translation build to render and zip in the background. */
+export type TranslationBuildEventData = {
+  organizationId: string;
+  projectId: string;
+  buildId: string;
+};
+
+export type TranslationBuildQueue = JobQueue<TranslationBuildEventData>;
 
 /** Pre-rendered Issue Sheet Inbox email for the Resend delivery workflow. */
 export type IssueNotificationEmailEventData = {

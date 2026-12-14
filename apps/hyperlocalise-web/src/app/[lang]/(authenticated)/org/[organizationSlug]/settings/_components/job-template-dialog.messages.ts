@@ -127,6 +127,12 @@ export const jobTemplateDialogMessages = defineMessages({
     id: "b+knw3K+wW",
     description: "Error shown when a job template has more than 10 steps",
   },
+  stepsTranslateOrder: {
+    defaultMessage: "A translate step can only be the first step, and not after AI translation.",
+    id: "ewQP1YjNW1",
+    description:
+      "Error shown when a job template has a translate step that is not first, or starts with AI translation",
+  },
   stepHeading: {
     defaultMessage: "Step {index}",
     id: "H42S/NWZpB",
@@ -136,6 +142,11 @@ export const jobTemplateDialogMessages = defineMessages({
     defaultMessage: "Task",
     id: "4lvdTb5Yg6",
     description: "Label of the select for a job template step's task type",
+  },
+  stepKindTranslate: {
+    defaultMessage: "Translate",
+    id: "kQGuFEwRRr",
+    description: "Job template step type: a person translates from scratch",
   },
   stepKindPostEdit: {
     defaultMessage: "Post-edit",

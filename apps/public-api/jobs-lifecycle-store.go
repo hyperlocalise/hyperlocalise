@@ -8,13 +8,29 @@ import (
 	"log/slog"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/activitylog"
+	"github.com/hyperlocalise/hyperlocalise/internal/authz"
 	"github.com/jackc/pgx/v5"
 )
 
 var (
 	errJobActionUnavailable = errors.New("job action is not available")
 	errNotTaskAssignee      = errors.New("job is assigned to someone else")
+	// errJobManagementForbidden: only an admin, a localization manager, or the job's creator may
+	// reassign, re-date, retitle or cancel a job, as job-management-access.ts in the web app.
+	errJobManagementForbidden = errors.New("job is managed by its creator or a manager")
 )
+
+// canManageAnyJob reports whether the actor's role may manage every job in the workspace, as
+// canManageAnyJob in the web app's job-management-access.ts.
+func canManageAnyJob(actor principal) bool {
+	return authz.HasCapability(actor.Role, "integrations:write")
+}
+
+// mayManageJob reports whether the actor may reassign, re-date, retitle or cancel a job created
+// by createdByUserID.
+func mayManageJob(actor principal, createdByUserID *string) bool {
+	return canManageAnyJob(actor) || (createdByUserID != nil && *createdByUserID == actor.UserID)
+}
 
 // cancellableJobStatuses is the web app's CANCELLABLE_JOB_STATUSES.
 var cancellableJobStatuses = []string{"queued", "running", "waiting_for_review"}
@@ -34,6 +50,9 @@ type jobTransition struct {
 	JobEvent string
 	// Activity is the activity-log event type, when the action records one.
 	Activity string
+	// RequiresJobManagement limits the action to an admin, a localization manager, or the job's
+	// creator (mayManageJob).
+	RequiresJobManagement bool
 	// allowed reports whether a locked job can take the action.
 	allowed func(lockedJob) bool
 	// Cascade, with a cancel, also cancels every unfinished job that comes after this one, in the
@@ -49,6 +68,7 @@ type lockedJob struct {
 	OwnerUserID  *string
 	AssigneeType *string
 	External     bool
+	CreatedBy    *string
 	// WorkflowTaskStep is the step saved in the job's input metadata, or "".
 	WorkflowTaskStep string
 }
@@ -94,6 +114,8 @@ var cancelJobTransition = jobTransition{
 	ClearWorkflowRun: true,
 	JobEvent:         "job_cancelled",
 	Activity:         "job_cancelled",
+
+	RequiresJobManagement: true,
 	allowed: func(j lockedJob) bool {
 		return member(j.Status, cancellableJobStatuses...)
 	},
@@ -121,7 +143,7 @@ func (s *postgresStore) completeJob(ctx context.Context, actor principal, jobID 
 }
 
 // cancelJob cancels a job that is still open, as Cancel in the app. A task that comes after it
-// then opens, which skips its step.
+// keeps waiting: only a job marked done opens the next.
 func (s *postgresStore) cancelJob(ctx context.Context, actor principal, jobID string) (job, error) {
 	return s.transitionJob(ctx, actor, jobID, cancelJobTransition, true)
 }
@@ -139,20 +161,23 @@ func (s *postgresStore) transitionJob(ctx context.Context, actor principal, jobI
 		var locked lockedJob
 		err := tx.QueryRow(ctx, `SELECT j.project_id, j.kind::text, j.status::text, j.owner_user_id::text,
 				j.assignee_type::text, x.job_id IS NOT NULL,
-				COALESCE(j.input_payload->'metadata'->>'workflowTaskStep', '')
+				COALESCE(j.input_payload->'metadata'->>'workflowTaskStep', ''), j.created_by_user_id::text
 			FROM jobs j
 			LEFT JOIN external_job_details x ON x.job_id = j.id
 			WHERE `+jobAccessPredicate(actor)+` AND j.id = $3
 			FOR UPDATE OF j`, actor.OrganizationID, actor.UserID, jobID).Scan(&locked.ProjectID, &locked.Kind,
-			&locked.Status, &locked.OwnerUserID, &locked.AssigneeType, &locked.External, &locked.WorkflowTaskStep)
+			&locked.Status, &locked.OwnerUserID, &locked.AssigneeType, &locked.External, &locked.WorkflowTaskStep, &locked.CreatedBy)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return errJobNotFound
 		}
 		if err != nil {
 			return fmt.Errorf("lock job: %w", err)
 		}
-		// As the web app does, someone who may only act on their own tasks hears that the job is
-		// someone else's before hearing that it cannot take the action.
+		// As the web app does, someone who may not manage or act on the job hears so before
+		// hearing that it cannot take the action.
+		if t.RequiresJobManagement && !mayManageJob(actor, locked.CreatedBy) {
+			return errJobManagementForbidden
+		}
 		if !mayActOnAnyJob && (locked.OwnerUserID == nil || *locked.OwnerUserID != actor.UserID) {
 			return errNotTaskAssignee
 		}
@@ -178,7 +203,7 @@ func (s *postgresStore) transitionJob(ctx context.Context, actor principal, jobI
 		// The job change outbox, as the web app's updateJobs records it, so outbound webhooks and
 		// Job changed workflows hear about the new status.
 		if err := insertJobChangeEvent(ctx, tx, "job.status_changed", actor.OrganizationID, jobID, locked.ProjectID,
-			locked.Kind, locked.Status, t.ToStatus, locked.AssigneeType); err != nil {
+			locked.Kind, locked.Status, t.ToStatus, locked.AssigneeType, actor.UserID); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO job_events (job_id, organization_id, actor_user_id, type, payload)
@@ -268,7 +293,7 @@ func cancelLaterJobs(ctx context.Context, tx pgx.Tx, actor principal, jobID stri
 	ids := make([]string, 0, len(jobs))
 	for _, c := range jobs {
 		if err := insertJobChangeEvent(ctx, tx, "job.status_changed", actor.OrganizationID, c.id, c.projectID,
-			c.kind, c.previous, "cancelled", c.assigneeType); err != nil {
+			c.kind, c.previous, "cancelled", c.assigneeType, actor.UserID); err != nil {
 			return nil, err
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO job_events (job_id, organization_id, actor_user_id, type, payload)

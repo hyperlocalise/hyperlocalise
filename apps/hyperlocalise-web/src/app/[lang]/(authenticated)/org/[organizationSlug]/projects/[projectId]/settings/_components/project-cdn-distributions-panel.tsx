@@ -15,7 +15,7 @@
 import { useState } from "react";
 import { BroadcastIcon, CopyIcon, PlusIcon, ProhibitIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
 import {
@@ -96,6 +96,39 @@ async function readError(response: Response, fallback: string) {
   return fallback;
 }
 
+/** How the action reached the CDN cache; see `OtaCachePurgeStatus` in `lib/ota/s3-store`. */
+type CachePurge = "purged" | "failed" | "not_configured" | "customer_cdn" | null;
+
+async function readCachePurge(response: Response): Promise<CachePurge> {
+  const body = (await response.json().catch(() => null)) as { cachePurge?: unknown } | null;
+  switch (body?.cachePurge) {
+    case "purged":
+    case "failed":
+    case "not_configured":
+    case "customer_cdn":
+      return body.cachePurge;
+    default:
+      return null;
+  }
+}
+
+/** The action's toast, warning when apps may keep getting the previous files from the cache. */
+function toastCdnAction(intl: IntlShape, done: MessageDescriptor, cachePurge: CachePurge) {
+  if (cachePurge === "failed" || cachePurge === "not_configured") {
+    toast.warning(intl.formatMessage(done), {
+      description: intl.formatMessage(messages.cachePurgeFailed),
+    });
+    return;
+  }
+  if (cachePurge === "customer_cdn") {
+    toast.success(intl.formatMessage(done), {
+      description: intl.formatMessage(messages.cachePurgeCustomerCdn),
+    });
+    return;
+  }
+  toast.success(intl.formatMessage(done));
+}
+
 export function ProjectCdnDistributionsPanel({
   organizationSlug,
   projectId,
@@ -145,9 +178,10 @@ export function ProjectCdnDistributionsPanel({
       if (!response.ok) {
         throw new Error(await readError(response, intl.formatMessage(messages.actionFailed)));
       }
+      return readCachePurge(response);
     },
-    onSuccess: async () => {
-      toast.success(intl.formatMessage(messages.releasedToast));
+    onSuccess: async (cachePurge) => {
+      toastCdnAction(intl, messages.releasedToast, cachePurge);
       await invalidate();
     },
     onError: (error) => toast.error(error.message),
@@ -161,9 +195,10 @@ export function ProjectCdnDistributionsPanel({
       if (!response.ok) {
         throw new Error(await readError(response, intl.formatMessage(messages.actionFailed)));
       }
+      return readCachePurge(response);
     },
-    onSuccess: async () => {
-      toast.success(intl.formatMessage(messages.rotatedToast));
+    onSuccess: async (cachePurge) => {
+      toastCdnAction(intl, messages.rotatedToast, cachePurge);
       await invalidate();
     },
     onError: (error) => toast.error(error.message),
@@ -177,9 +212,10 @@ export function ProjectCdnDistributionsPanel({
       if (!response.ok) {
         throw new Error(await readError(response, intl.formatMessage(messages.actionFailed)));
       }
+      return readCachePurge(response);
     },
-    onSuccess: async () => {
-      toast.success(intl.formatMessage(messages.revokedToast));
+    onSuccess: async (cachePurge) => {
+      toastCdnAction(intl, messages.revokedToast, cachePurge);
       await invalidate();
     },
     onError: (error) => toast.error(error.message),

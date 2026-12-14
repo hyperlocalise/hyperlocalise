@@ -1,5 +1,5 @@
 import type { Preview } from "@storybook/nextjs-vite";
-import { Geist_Mono, Inter } from "next/font/google";
+import { Geist_Mono, Manrope } from "next/font/google";
 import { setupWorker } from "msw/browser";
 import { mswLoader } from "msw-storybook-addon/csf3";
 import "@pierre/trees/web-components";
@@ -15,7 +15,7 @@ import { cn } from "../src/lib/primitives/cn";
 import { mswHandlers } from "./msw-handlers";
 import { StorybookDecorator, type StorybookTheme } from "./storybook-decorator";
 
-const inter = Inter({
+const manrope = Manrope({
   subsets: ["latin", "latin-ext", "vietnamese"],
   variable: "--font-sans",
 });
@@ -84,7 +84,7 @@ const preview: Preview = {
             theme={(globals.theme as StorybookTheme | undefined) ?? "light"}
           >
             <TooltipProvider>
-              <div className={cn("font-sans antialiased", geistMono.variable, inter.variable)}>
+              <div className={cn("font-sans antialiased", geistMono.variable, manrope.variable)}>
                 <BrandThemeProvider
                   theme={globals.brandTheme === "marketing" ? "marketing" : "product"}
                 >
@@ -121,7 +121,7 @@ const preview: Preview = {
       "font-sans",
       "antialiased",
       geistMono.variable,
-      inter.variable,
+      manrope.variable,
     );
   },
 };

@@ -15,13 +15,46 @@ import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/database/client";
 import { normalizeSourcePath } from "@/lib/file-storage/records";
 import { type MessageFormat, normalizeMessageFormat } from "@/lib/i18n/message-format";
-import { normalizePlaceholderPatterns } from "@/lib/i18n/placeholder-patterns";
+import {
+  normalizePlaceholderPatterns,
+  resolvePlaceholderPatterns,
+} from "@/lib/i18n/placeholder-patterns";
 import { resolvedProjectBranchName } from "@/lib/projects/branches/project-branch-name";
 
 export interface RepositorySourceFilePlaceholderSettings {
   messageFormat: MessageFormat;
+  /** The patterns the file uses: its own, or the project's when it has none. */
   placeholderPatterns: string[];
+  /** The file's own patterns; null when it uses the project's. */
+  filePlaceholderPatterns: string[] | null;
+  /** The project's default patterns. */
+  projectPlaceholderPatterns: string[];
 }
+
+function placeholderSettings(row: {
+  messageFormat: string;
+  placeholderPatterns: unknown;
+  projectPlaceholderPatterns: unknown;
+}): RepositorySourceFilePlaceholderSettings {
+  return {
+    messageFormat: normalizeMessageFormat(row.messageFormat),
+    placeholderPatterns: resolvePlaceholderPatterns(
+      row.placeholderPatterns,
+      row.projectPlaceholderPatterns,
+    ),
+    filePlaceholderPatterns:
+      row.placeholderPatterns === null
+        ? null
+        : normalizePlaceholderPatterns(row.placeholderPatterns),
+    projectPlaceholderPatterns: normalizePlaceholderPatterns(row.projectPlaceholderPatterns),
+  };
+}
+
+const placeholderSettingsColumns = {
+  messageFormat: schema.repositorySourceFiles.messageFormat,
+  placeholderPatterns: schema.repositorySourceFiles.placeholderPatterns,
+  projectPlaceholderPatterns: schema.projects.placeholderPatterns,
+};
 
 function sourceFileWhere(input: {
   organizationId: string;
@@ -61,32 +94,25 @@ export async function getRepositorySourceFilePlaceholderSettings(input: {
   branchName?: string | null;
 }): Promise<RepositorySourceFilePlaceholderSettings | null> {
   const [row] = await db
-    .select({
-      messageFormat: schema.repositorySourceFiles.messageFormat,
-      placeholderPatterns: schema.repositorySourceFiles.placeholderPatterns,
-    })
+    .select(placeholderSettingsColumns)
     .from(schema.repositorySourceFiles)
+    .innerJoin(schema.projects, eq(schema.projects.id, schema.repositorySourceFiles.projectId))
     .where(sourceFileWhere(input))
     .limit(1);
 
-  return row
-    ? {
-        messageFormat: normalizeMessageFormat(row.messageFormat),
-        placeholderPatterns: normalizePlaceholderPatterns(row.placeholderPatterns),
-      }
-    : null;
+  return row ? placeholderSettings(row) : null;
 }
 
 /**
  * Validation-only settings: changing them does not re-ingest the file.
- * Omitted `placeholderPatterns` keeps the stored patterns.
+ * Omitted `placeholderPatterns` keeps the file's patterns; null makes the file use the project's.
  */
 export async function updateRepositorySourceFilePlaceholderSettings(input: {
   organizationId: string;
   projectId: string;
   sourcePath: string;
   messageFormat: MessageFormat;
-  placeholderPatterns?: string[];
+  placeholderPatterns?: string[] | null;
   /** The file's branch; the default branch when left out. */
   branchName?: string | null;
 }): Promise<RepositorySourceFilePlaceholderSettings | null> {
@@ -99,24 +125,60 @@ export async function updateRepositorySourceFilePlaceholderSettings(input: {
     return null;
   }
 
-  const [row] = await db
+  await db
     .update(schema.repositorySourceFiles)
     .set({
       messageFormat: input.messageFormat,
-      ...(input.placeholderPatterns
-        ? { placeholderPatterns: normalizePlaceholderPatterns(input.placeholderPatterns) }
-        : {}),
+      ...(input.placeholderPatterns === undefined
+        ? {}
+        : {
+            placeholderPatterns:
+              input.placeholderPatterns === null
+                ? null
+                : normalizePlaceholderPatterns(input.placeholderPatterns),
+          }),
     })
-    .where(eq(schema.repositorySourceFiles.id, file.id))
-    .returning({
-      messageFormat: schema.repositorySourceFiles.messageFormat,
-      placeholderPatterns: schema.repositorySourceFiles.placeholderPatterns,
-    });
+    .where(eq(schema.repositorySourceFiles.id, file.id));
 
-  return row
-    ? {
-        messageFormat: normalizeMessageFormat(row.messageFormat),
-        placeholderPatterns: normalizePlaceholderPatterns(row.placeholderPatterns),
-      }
-    : null;
+  return getRepositorySourceFilePlaceholderSettings(input);
+}
+
+/** The project's default custom placeholder patterns; null when the project is not found. */
+export async function getProjectPlaceholderPatterns(input: {
+  organizationId: string;
+  projectId: string;
+}): Promise<string[] | null> {
+  const [row] = await db
+    .select({ placeholderPatterns: schema.projects.placeholderPatterns })
+    .from(schema.projects)
+    .where(
+      and(
+        eq(schema.projects.organizationId, input.organizationId),
+        eq(schema.projects.id, input.projectId),
+      ),
+    )
+    .limit(1);
+  return row ? normalizePlaceholderPatterns(row.placeholderPatterns) : null;
+}
+
+/**
+ * Sets the project's default custom placeholder patterns. Every file without its own patterns
+ * uses them from its next read. Null when the project is not found.
+ */
+export async function updateProjectPlaceholderPatterns(input: {
+  organizationId: string;
+  projectId: string;
+  placeholderPatterns: string[];
+}): Promise<string[] | null> {
+  const [row] = await db
+    .update(schema.projects)
+    .set({ placeholderPatterns: normalizePlaceholderPatterns(input.placeholderPatterns) })
+    .where(
+      and(
+        eq(schema.projects.organizationId, input.organizationId),
+        eq(schema.projects.id, input.projectId),
+      ),
+    )
+    .returning({ placeholderPatterns: schema.projects.placeholderPatterns });
+  return row ? normalizePlaceholderPatterns(row.placeholderPatterns) : null;
 }

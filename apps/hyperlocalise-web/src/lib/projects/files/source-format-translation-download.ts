@@ -22,7 +22,8 @@ import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import type { RenderTranslationFileRequest } from "@/lib/go-svc/go-svc-client.types";
 import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
 import { createLogger } from "@/lib/log";
-import { fromThrowableAsync, isErr } from "@/lib/primitives/result/results";
+import { err, fromThrowableAsync, isErr, ok, type Result } from "@/lib/primitives/result/results";
+import { resolvedProjectBranchName } from "@/lib/projects/branches/project-branch-name";
 import { findLatestReconciledVersionForFile } from "@/lib/projects/files/source-file-segmentation";
 import {
   listProjectTranslationKeysForFile,
@@ -43,11 +44,10 @@ const SPAN_SOURCE_PAGE_SIZE = 2_000;
 const SRX_SPAN_KEY_PATTERN = /#srx\.\d+$/;
 
 /**
- * ARB downloads as key/value JSON; Lottie, subtitles and PDF have their own writers. JSON
- * and JSONC are written into the source file like the other catalogs, keeping its nesting.
+ * Lottie, subtitles and PDF have their own writers. JSON, JSONC and ARB are written into
+ * the source file like the other catalogs, keeping its nesting and metadata.
  */
 const OWN_DOWNLOAD_FORMATS: ReadonlySet<SupportedTranslationFileFormat> = new Set([
-  "arb",
   "lottie",
   "srt",
   "vtt",
@@ -59,14 +59,16 @@ const OWN_DOWNLOAD_FORMATS: ReadonlySet<SupportedTranslationFileFormat> = new Se
 const RENDER_SOURCE_MAX_BYTES = 25 * 1024 * 1024;
 
 /**
- * A file written in its own format, or `json` when it should have been but could not be:
- * the caller then downloads the translations as JSON, named as JSON. The reason is logged.
+ * A file written in its own format, or `unavailable` when it could not be written (no
+ * stored source, no keys, or a render that failed). The reason is logged.
  */
 export type ProjectSourceFormatTranslationDownload =
-  | { kind: "file"; content: Uint8Array; contentType: string }
-  | { kind: "json" };
+  | { kind: "file"; content: Uint8Array; contentType: string; translatedKeyCount: number }
+  | { kind: "unavailable" }
+  /** `skipUntranslatedStrings` was asked for a format that cannot leave strings out. */
+  | { kind: "skip_untranslated_unsupported" };
 
-const JSON_FALLBACK: ProjectSourceFormatTranslationDownload = { kind: "json" };
+const UNAVAILABLE: ProjectSourceFormatTranslationDownload = { kind: "unavailable" };
 
 /**
  * JSON and JSONC that cannot be written into their source file still download as JSON,
@@ -74,7 +76,22 @@ const JSON_FALLBACK: ProjectSourceFormatTranslationDownload = { kind: "json" };
  */
 const JSON_SYNTAX_FORMATS: ReadonlySet<SupportedTranslationFileFormat> = new Set(["json", "jsonc"]);
 
-function isWrittenInSourceFormat(sourcePath: string): boolean {
+/** String formats whose writer can leave untranslated strings out (go-svc `skipUntranslated`). */
+const SKIP_UNTRANSLATED_EXTENSIONS: ReadonlySet<string> = new Set([
+  ".json",
+  ".jsonc",
+  ".yaml",
+  ".yml",
+]);
+
+/** Whether `skipUntranslatedStrings` can be honoured for this file. */
+export function canSkipUntranslatedStrings(sourcePath: string): boolean {
+  const dot = sourcePath.lastIndexOf(".");
+  return dot >= 0 && SKIP_UNTRANSLATED_EXTENSIONS.has(sourcePath.slice(dot).toLowerCase());
+}
+
+/** Whether a file's translations download written into its stored source file. */
+export function isWrittenInSourceFormat(sourcePath: string): boolean {
   const format = inferSupportedTranslationFileFormat(sourcePath);
   return (
     format !== null &&
@@ -173,13 +190,21 @@ export async function loadProjectSourceFormatTranslationDownload(input: {
   sourcePath: string;
   targetLocale: string;
   fileStorageAdapter?: FileStorageAdapter;
+  /** The file's branch; the default branch when left out. */
+  branchName?: string | null;
+  /** Only approved translations; others are written as untranslated. */
+  approvedTranslationsOnly?: boolean;
+  /** Leave untranslated strings out instead of keeping their source text. */
+  skipUntranslatedStrings?: boolean;
 }): Promise<ProjectSourceFormatTranslationDownload | null> {
   if (!isWrittenInSourceFormat(input.sourcePath)) {
     return null;
   }
+  if (input.skipUntranslatedStrings && !canSkipUntranslatedStrings(input.sourcePath)) {
+    return { kind: "skip_untranslated_unsupported" };
+  }
   const format = inferSupportedTranslationFileFormat(input.sourcePath);
-  const fallbackDownload =
-    format !== null && JSON_SYNTAX_FORMATS.has(format) ? null : JSON_FALLBACK;
+  const fallbackDownload = UNAVAILABLE;
   const fallBack = (reason: string, details: Record<string, unknown> = {}) => {
     logger.warn(
       {
@@ -190,7 +215,7 @@ export async function loadProjectSourceFormatTranslationDownload(input: {
         reason,
         ...details,
       },
-      "translation file not written in its own format; downloading JSON",
+      "translation file could not be written in its own format",
     );
     return fallbackDownload;
   };
@@ -201,6 +226,8 @@ export async function loadProjectSourceFormatTranslationDownload(input: {
     sourcePath: input.sourcePath,
     targetLocale: input.targetLocale,
     readyTranslationsOnly: true,
+    approvedTranslationsOnly: input.approvedTranslationsOnly,
+    branchName: input.branchName,
   });
   if (translations.loadedKeyCount === 0) {
     // The JSON download reports a file without strings.
@@ -212,6 +239,7 @@ export async function loadProjectSourceFormatTranslationDownload(input: {
     organizationId: input.organizationId,
     projectId: input.projectId,
     sourcePath: input.sourcePath,
+    branchName: resolvedProjectBranchName(input.branchName),
   });
   if (!sourceFile?.reconciledSourceFileVersionId) {
     return fallBack("source_version_not_found");
@@ -287,12 +315,16 @@ export async function loadProjectSourceFormatTranslationDownload(input: {
       targetLocale: input.targetLocale,
       values,
       sourceSpans,
+      ...(input.skipUntranslatedStrings ? { skipUntranslated: true } : {}),
     }),
   );
   if (isErr(rendered)) {
     // Covers a go-svc without this route yet (mid-deploy or rolled back), one that cannot
     // be reached, and a source file its writer rejects.
     const error = rendered.error;
+    if (error instanceof GoSvcClientError && error.code === "skip_untranslated_unsupported") {
+      return { kind: "skip_untranslated_unsupported" };
+    }
     return fallBack("render_failed", {
       status: error instanceof GoSvcClientError ? error.status : null,
       code: error instanceof GoSvcClientError ? error.code : null,
@@ -306,17 +338,92 @@ export async function loadProjectSourceFormatTranslationDownload(input: {
     });
   }
 
-  // A translation that matches no key of the file means the file was read differently (an
-  // older CLI's key shapes), the template is not the version the keys were read from, or
-  // the string was added outside an upload (the public API); its translation would be
-  // missing from the file, so JSON is the safer download.
+  // A translation whose key the file does not have (a string added outside an upload, such
+  // as through the public API, or keys read from another version) is left out: the file
+  // holds only its own keys. The count is logged so a mismatch can be traced.
   if (rendered.value.unmatchedCount > 0) {
-    return fallBack("keys_not_matched", { unmatchedCount: rendered.value.unmatchedCount });
+    logger.info(
+      {
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        targetLocale: input.targetLocale,
+        format,
+        unmatchedCount: rendered.value.unmatchedCount,
+      },
+      "translations without a key in the source file were left out of the download",
+    );
   }
 
   return {
     kind: "file",
     content: rendered.value.content,
     contentType: source.value.file.contentType || "application/octet-stream",
+    translatedKeyCount: translations.translatedKeyCount,
   };
+}
+
+/** Why `renderSourceFormatTranslationFile` wrote nothing; the cause is logged. */
+export type SourceFormatRenderError = { code: "source_too_large" } | { code: "render_failed" };
+
+/**
+ * Writes `values` (translated text by key) into the given source file's bytes, in its own
+ * format, for a repository delivery that builds a language file from the source at the commit
+ * it read. Keys the values lack stay as the source has them, so a caller that wants a
+ * language file's existing text kept passes it in `values`. SRX sentence keys are joined
+ * against the file's stored source spans.
+ */
+export async function renderSourceFormatTranslationFile(input: {
+  organizationId: string;
+  projectId: string;
+  /** The file's path in the project; its base name picks the layout, as at ingest. */
+  sourcePath: string;
+  source: Uint8Array;
+  sourceLocale: string;
+  targetLocale: string;
+  values: Record<string, string>;
+}): Promise<Result<{ content: Uint8Array; unmatchedCount: number }, SourceFormatRenderError>> {
+  if (input.source.byteLength > RENDER_SOURCE_MAX_BYTES) {
+    return err({ code: "source_too_large" });
+  }
+  let sourceSpans: Record<string, string> = {};
+  if (Object.keys(input.values).some((key) => SRX_SPAN_KEY_PATTERN.test(key))) {
+    const sourceFile = await findLatestReconciledVersionForFile({
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      sourcePath: input.sourcePath,
+    });
+    if (sourceFile) {
+      sourceSpans = await loadSpanSourceTexts({
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        repositorySourceFileId: sourceFile.repositorySourceFileId,
+        skipKeys: new Set(),
+      });
+    }
+  }
+  const rendered = await fromThrowableAsync(
+    renderWithGoSvc(input.source, {
+      sourcePath: basename(input.sourcePath),
+      sourceLocale: input.sourceLocale,
+      targetLocale: input.targetLocale,
+      values: input.values,
+      sourceSpans,
+    }),
+  );
+  if (isErr(rendered)) {
+    const error = rendered.error;
+    logger.warn(
+      {
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        targetLocale: input.targetLocale,
+        format: inferSupportedTranslationFileFormat(input.sourcePath),
+        status: error instanceof GoSvcClientError ? error.status : null,
+        code: error instanceof GoSvcClientError ? error.code : null,
+      },
+      "translation file could not be rendered in its own format",
+    );
+    return err({ code: "render_failed" });
+  }
+  return ok(rendered.value);
 }

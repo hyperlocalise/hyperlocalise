@@ -438,7 +438,7 @@ func (api *sampleWorkspaceAPI) seedSampleFile(
 			) values ($1,$2,$3,$4,'main',$5,$6,$7,$8)
 			returning id`,
 			actor.organizationID, projectID, sourceFileID, entry.key, entry.text,
-			memoryinterchange.NormalizeSourceText(entry.text), contextValue, maxLength,
+			memoryinterchange.FoldSourceText(entry.text), contextValue, maxLength,
 		).Scan(&keyID); err != nil {
 			return err
 		}

@@ -18,6 +18,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -142,11 +143,11 @@ export const repositorySourceFiles = pgTable(
       .default(sql`'{"enabled":false,"template":"default"}'::jsonb`),
     /** Placeholder syntax used by validation: auto, icu, or i18next. */
     messageFormat: text("message_format").$type<MessageFormat>().notNull().default("auto"),
-    /** Custom placeholder regular expressions used by validation and the editor. */
-    placeholderPatterns: jsonb("placeholder_patterns")
-      .$type<string[]>()
-      .notNull()
-      .default(sql`'[]'::jsonb`),
+    /**
+     * The file's own custom placeholder regular expressions, used by validation and the editor.
+     * Null uses the project's `placeholder_patterns`; an empty list turns them off for this file.
+     */
+    placeholderPatterns: jsonb("placeholder_patterns").$type<string[]>(),
     /** Format-specific import filters applied on ingest. */
     importSettings: jsonb("import_settings")
       .$type<RepositorySourceFileImportSettings>()
@@ -205,10 +206,22 @@ export const repositorySourceFileVersions = pgTable(
     uploadSurface: text("upload_surface"),
     // The uploader asked to keep approved translations approved for this version's source changes.
     keepApprovedTranslations: boolean("keep_approved_translations").notNull().default(false),
+    /**
+     * The uploader asked to delete the file's keys this version no longer has, with their
+     * translations. Otherwise ingest hides them and shows them again when they come back.
+     */
+    deleteMissingKeys: boolean("delete_missing_keys").notNull().default(false),
     ingestState: repositorySourceFileIngestStateEnum("ingest_state").notNull().default("pending"),
     ingestError: text("ingest_error"),
     ingestedAt: timestamp("ingested_at", { withTimezone: true }),
     ingestWorkflowRunId: text("ingest_workflow_run_id"),
+    /**
+     * When an already published version was put back to `pending` to be read again (new
+     * segmentation settings, legacy Office keys). Null for a version that never published. The
+     * stranded-ingest sweep measures its grace from here and enqueues such a version as a
+     * re-ingest, so its upload automations do not run a second time.
+     */
+    reingestRequestedAt: timestamp("reingest_requested_at", { withTimezone: true }),
     /**
      * When a batch-mode Source upload trigger was told about this version, with the others of its
      * `workflowRunId`. Null until then, so a sweep can find batches still waiting.
@@ -239,6 +252,10 @@ export const repositorySourceFileVersions = pgTable(
       table.createdAt,
     ),
     index("idx_repository_source_file_versions_workflow_run").on(table.workflowRunId),
+    // The sweep that enqueues ingest again for uploads whose enqueue was lost.
+    index("idx_repository_source_file_versions_pending_created")
+      .on(table.createdAt)
+      .where(sql`${table.ingestState} = 'pending'`),
     // The sweep for batches still waiting to start their workflow runs reads recent versions
     // of a batch that no run was started for yet.
     index("idx_repository_source_file_versions_batch_waiting_created")
@@ -257,6 +274,35 @@ export const repositorySourceFileVersions = pgTable(
     index("idx_repository_source_file_versions_ingest_state").on(
       table.projectId,
       table.ingestState,
+    ),
+  ],
+);
+
+/**
+ * Remembers the `Idempotency-Key` a public API client sent with a source file upload, so a retried
+ * upload returns the version it already recorded instead of storing the file again.
+ */
+export const publicFileUploadIdempotencyKeys = pgTable(
+  "public_file_upload_idempotency_keys",
+  {
+    // Keys are unique per workspace, whichever API key sent them.
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    // The client's key, as sent.
+    key: text("key").notNull(),
+    // SHA-256 of the upload's fields and file, so a reused key with a different upload is refused.
+    requestHash: text("request_hash").notNull(),
+    // The version the first upload recorded.
+    repositorySourceFileVersionId: uuid("repository_source_file_version_id")
+      .notNull()
+      .references(() => repositorySourceFileVersions.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.organizationId, table.key] }),
+    index("idx_public_file_upload_idempotency_keys_version").on(
+      table.repositorySourceFileVersionId,
     ),
   ],
 );

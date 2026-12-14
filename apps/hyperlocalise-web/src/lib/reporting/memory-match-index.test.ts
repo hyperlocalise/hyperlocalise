@@ -99,7 +99,10 @@ function seededRandom(seed: number) {
 describe("memoryMatchScore", () => {
   it("is 100 only for the same text, as translation reuse requires", () => {
     expect(memoryMatchScore("Save", "Save")).toBe(100);
-    expect(memoryMatchScore("Save", "save")).toBe(99);
+    // Case is kept: "save" is a one-letter edit of "Save", not a near-exact copy.
+    expect(memoryMatchScore("Save", "save")).toBe(75);
+    expect(memoryMatchScore("US", "us")).toBe(0);
+    expect(memoryMatchScore("Save  changes", "Save changes")).toBe(99);
     expect(memoryMatchScore("Save and close", "Save & close")).toBeLessThan(95);
   });
 });
@@ -126,9 +129,13 @@ describe("MemoryMatchIndex", () => {
     expect(index.bestScore("Hello world")).toBe(100);
   });
 
-  it("scores text that differs only in case or spacing as 99, not 100", () => {
-    expect(index.bestScore("hello  WORLD")).toBe(99);
+  it("scores text that differs only in spacing as 99, not 100", () => {
+    expect(index.bestScore("Hello  world")).toBe(99);
     expect(index.bestScore("Hello world ")).toBe(99);
+  });
+
+  it("counts a case difference as an edit", () => {
+    expect(index.bestScore("hello world")).toBe(90);
   });
 
   it("finds a match when a word is added, removed or changed", () => {
@@ -219,7 +226,9 @@ describe("MemoryMatchIndex", () => {
   });
 
   it("deduplicates entries and reports its size", () => {
-    expect(new MemoryMatchIndex(["a b", "A  B", "c"]).size).toBe(2);
+    expect(new MemoryMatchIndex(["a b", "a  b", "c"]).size).toBe(2);
+    // Case is kept, so differently cased entries stay apart.
+    expect(new MemoryMatchIndex(["a b", "A B", "c"]).size).toBe(3);
   });
 });
 

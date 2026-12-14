@@ -280,7 +280,7 @@ describe("Mark done for a vendor", () => {
     const cases: Array<[string, string]> = [
       ["another person's task", earlier],
       ["a waiting task", await s.addTask({ status: "queued", afterJobId: earlier })],
-      ["a translate task", await s.addTask({ kind: "translation", step: "translate" })],
+      ["an AI translation job", await s.addTask({ kind: "translation", status: "queued" })],
       ["a task on chosen strings", await s.addTask({ storedFileId: null })],
     ];
     for (const [name, jobId] of cases) {
@@ -288,6 +288,13 @@ describe("Mark done for a vendor", () => {
       expect((await s.markDone(jobId)).status, name).toBe(404);
       expect(await jobStatus(jobId), name).toBe(before);
     }
+  });
+
+  it("finishes their own translate task on a file", async () => {
+    const s = await setUp("vendor");
+    const translate = await s.addTask({ kind: "translation", step: "translate" });
+    expect((await s.markDone(translate)).status).toBe(200);
+    expect(await jobStatus(translate)).toBe("succeeded");
   });
 
   it("is not helped by a team they were left in", async () => {
@@ -500,10 +507,10 @@ describe("the task's file", () => {
     expect(await s.errorCode(await s.download(s.file.sourcePath, "de-DE"))).toBe(
       "project_not_found",
     );
-    // Past the access check, the route answers with the file itself.
+    // Past the access check, the route goes on to write the file. The fixture's upload has
+    // no readable content, so the file itself cannot be written.
     const own = await s.download(s.file.sourcePath, "fr-FR");
-    expect(own.status).toBe(200);
-    expect(own.headers.get("content-disposition")).toContain("app-fr-FR.json");
+    expect(await s.errorCode(own)).toBe("translation_file_unavailable");
   });
 
   it("does not open the default branch's file to a task on another branch of that path", async () => {
@@ -797,12 +804,15 @@ describe("a task given to a vendor team", () => {
     expect((await patch({ ownerTeamId: teamId })).status).toBe(200);
     expect(await ownerOf(task)).toEqual({ ownerUserId: null, ownerTeamId: teamId });
 
-    // Only an open or waiting task on a file, and only a vendor team.
+    // Only an open or waiting task on a file, and only a vendor team. An open translate task on a
+    // file is one; an AI translation job is not.
     const translate = await s.addTask({ kind: "translation", step: "translate" });
-    const translateResponse = await s.request("PATCH", `/jobs/${translate}`, {
-      ownerTeamId: teamId,
-    });
-    expect(await s.errorCode(translateResponse)).toBe("team_not_assignable");
+    expect((await s.request("PATCH", `/jobs/${translate}`, { ownerTeamId: teamId })).status).toBe(
+      200,
+    );
+    const aiJob = await s.addTask({ kind: "translation", status: "queued" });
+    const aiResponse = await s.request("PATCH", `/jobs/${aiJob}`, { ownerTeamId: teamId });
+    expect(await s.errorCode(aiResponse)).toBe("team_not_assignable");
     const finished = await s.addTask({ ownerUserId: s.adminId, status: "succeeded" });
     const finishedResponse = await s.request("PATCH", `/jobs/${finished}`, {
       ownerTeamId: teamId,

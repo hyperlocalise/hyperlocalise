@@ -63,6 +63,32 @@ func TestMemoryActivityEvents(t *testing.T) {
 		require.Equal(t, "Product TM", events[0].Payload["name"])
 	})
 
+	t.Run("entry deletes emit translation_memory_entries_deleted and keep history", func(t *testing.T) {
+		api, scope := memoryTestAPI(t, "admin")
+		publisher := &recordingActivityLogPublisher{}
+		api.activityLog = publisher
+		id := scope.MustMemory(t, "", "Product TM")
+		first := mustMemoryEntry(t, scope, id, "en-US", "fr-FR", "Hello", "Bonjour")
+		second := mustMemoryEntry(t, scope, id, "en-US", "fr-FR", "Bye", "Au revoir")
+		third := mustMemoryEntry(t, scope, id, "en-US", "fr-FR", "OK", "OK")
+
+		rec := memoryRequest(api, scope, "DELETE", scope.OrgPath("/translation-memories/"+id+"/entries/"+first), "")
+		require.Equal(t, 204, rec.Code, rec.Body.String())
+		rec = memoryRequest(api, scope, "POST", scope.OrgPath("/translation-memories/"+id+"/entries/bulk-delete"), `{"entryIds":["`+second+`","`+third+`"]}`)
+		require.Equal(t, 200, rec.Code, rec.Body.String())
+
+		events := publisher.recorded()
+		require.Len(t, events, 2)
+		for i, count := range []float64{1, 2} {
+			require.Equal(t, "translation_memory_entries_deleted", events[i].EventType)
+			require.Equal(t, id, events[i].TargetID)
+			require.EqualValues(t, count, events[i].Payload["itemCount"])
+		}
+		var deletedEvents int
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from memory_entry_events where memory_id=$1 and event_type='deleted' and actor_user_id=$2`, id, scope.UserID).Scan(&deletedEvents))
+		require.Equal(t, 3, deletedEvents)
+	})
+
 	t.Run("attach and detach emit project events", func(t *testing.T) {
 		api, scope := memoryTestAPI(t, "admin")
 		publisher := &recordingActivityLogPublisher{}

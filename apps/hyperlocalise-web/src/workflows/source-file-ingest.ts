@@ -300,10 +300,10 @@ export async function sourceFileIngestWorkflow(event: SourceFileIngestEventData)
       sourceFileVersionId: event.sourceFileVersionId,
       workflowRunId,
       entries,
-      // Only HTML reads the source here; other formats skip the extra step payload.
-      ...(/\.html?$/i.test(event.sourcePath)
-        ? { sourcePath: event.sourcePath, sourceContent: content }
-        : {}),
+      // The path lets positional document keys follow their text. Only HTML reads the source
+      // here; other formats skip the extra step payload.
+      sourcePath: event.sourcePath,
+      ...(/\.html?$/i.test(event.sourcePath) ? { sourceContent: content } : {}),
     });
 
     ingestCompleted = true;

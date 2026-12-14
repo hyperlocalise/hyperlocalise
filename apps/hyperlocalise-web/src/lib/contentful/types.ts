@@ -146,6 +146,8 @@ export type ContentfulTranslatableUnit = {
   }>;
   contentfulValueKind: "string" | "array" | "rich_text" | "json";
   embeddedAssetIds?: string[];
+  /** Target locales whose existing value we wrote for an older source and will refresh. */
+  staleLocales?: string[];
 };
 
 export type ContentfulImageUnit = {
@@ -227,6 +229,10 @@ export type ContentfulAutomationExecutionSuccess = {
   fieldsDetected: number;
   localeValuesWritten: number;
   qaFindingCount: number;
+  /** Locale values that could not be produced (translation, formatting, or asset failures). */
+  localeValuesFailed?: number;
+  /** Outdated locale values re-translated because their source changed. */
+  localeValuesRefreshed?: number;
 };
 
 export function hasContentfulNoWriteback(input: {

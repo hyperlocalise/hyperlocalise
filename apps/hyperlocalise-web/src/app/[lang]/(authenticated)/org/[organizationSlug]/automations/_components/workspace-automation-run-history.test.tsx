@@ -77,4 +77,28 @@ describe("RunDetails", () => {
     expect(screen.queryByRole("article")).toBeNull();
     expect(screen.getByText("Listed issues")).toBeTruthy();
   });
+
+  it("renders a markdown field of a step result and keeps its siblings plain", () => {
+    const digest = "# Repository Digest\n\n- **`dialog.result.test`** is new.";
+    renderDetails(
+      run({
+        outputSummary: {
+          orchestratorStepResults: { use_gitlab_repository: { branch: "master", digest } },
+        },
+      }),
+    );
+
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    expect(screen.getByRole("article", { name: "Digest" }).textContent).toBe(digest);
+    expect(screen.getByText("Digest", { selector: "dt" })).toBeTruthy();
+    expect(screen.getByText("master")).toBeTruthy();
+  });
+
+  it("shows error text literally", () => {
+    const message = "No files match **/*.json";
+    renderDetails(run({ status: "failed", error: { message, cause: { message } } }));
+
+    expect(screen.queryByRole("article")).toBeNull();
+    expect(screen.getAllByText(message)).toHaveLength(2);
+  });
 });

@@ -149,15 +149,11 @@ func TestTranslationReviewRoutes(t *testing.T) {
 			require.Equal(t, []string{"release-7"}, store.selection.Tags)
 			require.Equal(t, []string{"fr"}, store.reviewLocales)
 
-			// As in the app: only reviewing roles approve; everyone who edits may send back.
+			// Approving and taking an approval back are both review decisions.
 			for _, role := range []string{"developer", "translator"} {
 				scopes := authz.EffectivePermissions([]string{"files:read", "files:write"}, role)
 				w := sendResource(t, resourcePrincipal(scopes...), &fakeResourceStore{}, http.MethodPost, target, `{"keys":["a"]}`)
-				want := http.StatusOK
-				if change == reviewApprove {
-					want = http.StatusForbidden
-				}
-				require.Equal(t, want, w.Code, role)
+				require.Equal(t, http.StatusForbidden, w.Code, role)
 			}
 			w = sendResource(t, resourcePrincipal(readScopes...), &fakeResourceStore{}, http.MethodPost, target, `{"keys":["a"]}`)
 			require.Equal(t, http.StatusForbidden, w.Code, "a read-only key")

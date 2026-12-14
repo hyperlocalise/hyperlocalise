@@ -73,6 +73,7 @@ import {
 import { analyzeCatMessageFormat } from "@/components/content-editor/message-format/content-editor-message-format";
 import { ContentEditorHiddenStringBadge } from "@/components/content-editor/segment/content-editor-hidden-string-badge";
 import { ContentEditorLockedStringBadge } from "@/components/content-editor/segment/content-editor-locked-string-badge";
+import { ContentEditorSourceChangedBadge } from "@/components/content-editor/segment/content-editor-source-changed-badge";
 import {
   getSegmentStatusMessage,
   QueueStatusDot,
@@ -106,6 +107,7 @@ import { ContentEditorSideBySideTmSuggestion } from "./content-editor-side-by-si
 import { bestInlineTmMatch } from "@/components/content-editor/intelligence/tm-match-quality";
 import {
   SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME,
+  SIDE_BY_SIDE_INDEX_AREA_CLASS_NAME,
   SIDE_BY_SIDE_SOURCE_AREA_CLASS_NAME,
   SIDE_BY_SIDE_STATUS_AREA_CLASS_NAME,
   SIDE_BY_SIDE_TARGET_AREA_CLASS_NAME,
@@ -187,6 +189,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   checkedSegmentIds,
   onCheckedChange,
   density = "comfortable",
+  showSegmentNumber = false,
 }: {
   segment: ContentEditorSegment;
   isFocused: boolean;
@@ -230,6 +233,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   onCheckedChange?: (checked: boolean, extendRange: boolean) => void;
   /** Compact flattens the cells, narrows the status column and floats the row toolbar. */
   density?: ContentEditorDensity;
+  /** Shows the # column with the segment's number (wide panes only). */
+  showSegmentNumber?: boolean;
 }) {
   const intl = useIntl();
   const isMac = useIsMac();
@@ -338,6 +343,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       {hasTranslationVariants ? <ContentEditorDifferentTranslationsBadge /> : null}
       {segment.isHidden ? <ContentEditorHiddenStringBadge /> : null}
       {segment.isLocked ? <ContentEditorLockedStringBadge /> : null}
+      {segment.sourceOutdated ? <ContentEditorSourceChangedBadge /> : null}
     </Box>
   );
   const statusCell = isCompact ? (
@@ -752,7 +758,11 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   return (
     <div
       className={cn(
-        sideBySideGridClassName({ compact: isCompact, selection: Boolean(onCheckedChange) }),
+        sideBySideGridClassName({
+          compact: isCompact,
+          selection: Boolean(onCheckedChange),
+          index: showSegmentNumber,
+        }),
         "group/row relative gap-y-(--editor-row-gap) border-b border-border px-(--editor-cell-px) py-(--editor-row-py) transition-colors",
         isFocused ? "bg-primary/5" : isActive && "bg-muted/40",
         // The line box follows the row's own line height, so Compact sets it here too.
@@ -767,12 +777,26 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     >
       {onCheckedChange ? (
         <ContentEditorSegmentCheckbox
-          className={SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME}
+          className={cn(SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME, "h-(--editor-line-height)")}
           segmentId={segment.id}
           segmentKey={segment.key}
           checkedSegmentIds={checkedSegmentIds}
           onCheckedChange={onCheckedChange}
         />
+      ) : null}
+      {showSegmentNumber ? (
+        <div
+          className={cn(
+            SIDE_BY_SIDE_INDEX_AREA_CLASS_NAME,
+            "truncate text-end font-mono text-muted-foreground tabular-nums",
+            // Comfortable lines the number up with the first line inside the bordered cell.
+            isCompact ? "h-(--editor-line-height)" : "pt-[calc(0.375rem+1px)]",
+            CELL_TEXT_CLASS_NAME,
+          )}
+          data-slot="segment-number"
+        >
+          {segment.index}
+        </div>
       ) : null}
       <div className={SIDE_BY_SIDE_STATUS_AREA_CLASS_NAME}>{statusCell}</div>
 
@@ -939,7 +963,9 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                         }
                       : undefined
                   }
-                  actions={secondaryActions}
+                  // Compact rows already end in the string menu; a second ⋯ would repeat it.
+                  actions={isCompact ? undefined : secondaryActions}
+                  compact={isCompact}
                 >
                   {isCompact ? (
                     // Edits in the cell. QA opens from the row's status mark and the AI
@@ -1110,7 +1136,13 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             )}
           </div>
           {showCollapsedQaStatus ? (
-            <div className={cn("shrink-0", !isCompact && "pt-2")}>
+            // Compact centres the 24px mark on the first text line, like the row's other marks.
+            <div
+              className={cn(
+                "shrink-0",
+                isCompact ? "flex h-(--editor-line-height) items-center" : "pt-2",
+              )}
+            >
               <ContentEditorSideBySideQaStatus
                 formatChecks={formatChecks}
                 isLoading={isFormatChecksLoading}

@@ -23,14 +23,20 @@ import { taskStepOfJob } from "./person-task";
 /**
  * A post-edit or proofread task can come after another job (`jobs.after_job_id`). Until that job
  * is finished the task waits: it is `queued`, which nothing starts for a proofread job, so it
- * cannot be marked done. It opens (`waiting_for_review`) when the earlier job is marked done or
- * cancelled, at the next run of `openWaitingTasks`; a failed job leaves it waiting. A translate task cannot wait, because Retry starts
+ * cannot be marked done. It opens (`waiting_for_review`) when the earlier job is marked done, at
+ * the next run of `openWaitingTasks`. A failed or cancelled job leaves it waiting, so nobody gets
+ * work whose earlier step was never done: cancelling a step tells its maker (`job-notifications.ts`),
+ * who cancels the later tasks too or deletes the cancelled job, which opens them
+ * (`delete-native-jobs.ts`). A translate task cannot wait, because Retry starts
  * the AI on a queued translation job. The Go public API creates such tasks by the same rules in
  * `apps/public-api/jobs-create-store.go`: keep the two in step.
  */
 
-/** Statuses of the earlier job that open the tasks waiting for it. */
-export const OPENING_JOB_STATUSES = ["succeeded", "cancelled"] as const;
+/**
+ * Statuses of the earlier job that open the tasks waiting for it. Only a finished step opens the
+ * next: a cancelled one would hand proofreaders work nobody translated.
+ */
+export const OPENING_JOB_STATUSES = ["succeeded"] as const;
 
 function opensWaitingTasks(status: string): boolean {
   return (OPENING_JOB_STATUSES as readonly string[]).includes(status);
@@ -66,7 +72,7 @@ export async function statusForTaskAfter(
 const OPEN_WAITING_TASKS_BATCH = 500;
 
 /**
- * Opens every waiting task whose earlier job is now marked done or cancelled. Run once a minute
+ * Opens every waiting task whose earlier job is now marked done. Run once a minute
  * with the job change events, whichever service finished the earlier job; safe to repeat, and a
  * task missed by one run is found by the next. Each opened task records its own status change, so
  * webhooks and Job changed workflows hear that it can start, and the activity log records
@@ -91,19 +97,50 @@ export async function openWaitingTasks(
       ),
     )
     .limit(OPEN_WAITING_TASKS_BATCH);
-  if (ready.length === 0) {
+  return openTasks(
+    database,
+    ready.map((task) => task.id),
+  );
+}
+
+/**
+ * Opens the tasks waiting for these jobs now, whatever became of the jobs: for an earlier job that
+ * will never be done but whose later tasks should go ahead without it, such as a job template's AI
+ * translation that could not start. Returns how many it opened.
+ */
+export async function openTasksWaitingFor(
+  database: DatabaseClient,
+  input: { organizationId: string; afterJobIds: string[] },
+): Promise<number> {
+  if (input.afterJobIds.length === 0) {
+    return 0;
+  }
+  const waiting = await database
+    .select({ id: schema.jobs.id })
+    .from(schema.jobs)
+    .where(
+      and(
+        eq(schema.jobs.organizationId, input.organizationId),
+        inArray(schema.jobs.afterJobId, input.afterJobIds),
+        eq(schema.jobs.status, "queued"),
+        eq(schema.jobs.kind, "proofread"),
+      ),
+    );
+  return openTasks(
+    database,
+    waiting.map((task) => task.id),
+  );
+}
+
+/** Opens these waiting tasks, logging each and giving out the `auto` ones. */
+async function openTasks(database: DatabaseClient, taskIds: string[]): Promise<number> {
+  if (taskIds.length === 0) {
     return 0;
   }
   // The update checks the status again: a task cancelled since the read stays cancelled.
   const opened = await updateJobs(database, {
     set: { status: "waiting_for_review" },
-    where: and(
-      inArray(
-        schema.jobs.id,
-        ready.map((task) => task.id),
-      ),
-      eq(schema.jobs.status, "queued"),
-    ),
+    where: and(inArray(schema.jobs.id, taskIds), eq(schema.jobs.status, "queued")),
     returning: {
       id: schema.jobs.id,
       organizationId: schema.jobs.organizationId,

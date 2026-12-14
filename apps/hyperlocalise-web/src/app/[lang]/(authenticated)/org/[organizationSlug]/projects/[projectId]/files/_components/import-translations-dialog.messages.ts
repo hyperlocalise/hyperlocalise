@@ -177,6 +177,18 @@ export const importTranslationsDialogMessages = defineMessages({
     id: "1omeAeCqti",
     description: "Number of units an import skipped because their key is not in the source file",
   },
+  protectedCount: {
+    defaultMessage: "{count, number} left alone (locked, hidden, approved or same as source)",
+    id: "wtPnTJl4LS",
+    description:
+      "Number of units an import skipped to protect them: locked, hidden, already approved, or equal to the source text",
+  },
+  qaMustFixCount: {
+    defaultMessage: "{count, number} not saved: they fail a QA check the project requires fixing",
+    id: "G2H9nqj8o0",
+    description:
+      "Number of units an import did not save because their translation fails a QA check the project marks must fix",
+  },
   failedSourceIngest: {
     defaultMessage: "The source file couldn't be read, so nothing was imported.",
     id: "O1QOqGJcSm",

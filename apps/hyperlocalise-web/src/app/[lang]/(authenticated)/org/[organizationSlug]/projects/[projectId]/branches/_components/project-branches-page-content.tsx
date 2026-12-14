@@ -58,6 +58,8 @@ export function ProjectBranchesPageContent({
   const [baseBranchName, setBaseBranchName] = useState(DEFAULT_PROJECT_BRANCH_NAME);
   const [mergeBranch, setMergeBranch] = useState<ProjectBranchApiRecord | null>(null);
   const [mergeStrategy, setMergeStrategy] = useState<"use_branch" | "use_base">("use_base");
+  const [propagateRemovals, setPropagateRemovals] = useState(false);
+  const [syncBranchName, setSyncBranchName] = useState<string | null>(null);
 
   const branchesQuery = useQuery({
     queryKey: projectBranchesQueryKey(organizationSlug, projectId),
@@ -138,6 +140,7 @@ export function ProjectBranchesPageContent({
       );
     },
     onSuccess: async (body) => {
+      setSyncBranchName(null);
       await invalidate();
       toast.success(intl.formatMessage(messages.syncSuccess, { name: body.branch.name }));
     },
@@ -178,7 +181,7 @@ export function ProjectBranchesPageContent({
         `${branchesApiPath(organizationSlug, projectId, mergeBranch!.name)}/merge`,
       );
       return readJson<{
-        changes: Array<{ kind: "added" | "changed" | "conflicted" }>;
+        changes: Array<{ kind: "added" | "changed" | "conflicted" | "removed" }>;
       }>(response, intl.formatMessage(messages.loadFailed));
     },
   });
@@ -193,7 +196,7 @@ export function ProjectBranchesPageContent({
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ strategy: mergeStrategy }),
+          body: JSON.stringify({ strategy: mergeStrategy, propagateRemovals }),
         },
       );
       return readJson<{ branch: ProjectBranchApiRecord }>(
@@ -218,6 +221,7 @@ export function ProjectBranchesPageContent({
       added: changes.filter((change) => change.kind === "added").length,
       changed: changes.filter((change) => change.kind === "changed").length,
       conflicted: changes.filter((change) => change.kind === "conflicted").length,
+      removed: changes.filter((change) => change.kind === "removed").length,
     };
   }, [mergePreviewQuery.data]);
 
@@ -244,7 +248,10 @@ export function ProjectBranchesPageContent({
       onCreate={() => createBranch.mutate()}
       isCreating={createBranch.isPending}
       onProtectChange={(input) => updateBranch.mutate(input)}
-      onSync={(branchName) => syncBranch.mutate(branchName)}
+      onSync={setSyncBranchName}
+      syncBranch={syncBranchName}
+      onCloseSync={() => setSyncBranchName(null)}
+      onConfirmSync={() => syncBranchName && syncBranch.mutate(syncBranchName)}
       isSyncing={syncBranch.isPending}
       onDelete={(branchName) => deleteBranch.mutate(branchName)}
       isDeleting={deleteBranch.isPending}
@@ -253,6 +260,7 @@ export function ProjectBranchesPageContent({
       onMergeStrategyChange={setMergeStrategy}
       onOpenMerge={(branch) => {
         setMergeStrategy("use_base");
+        setPropagateRemovals(false);
         setMergeBranch(branch);
       }}
       onCloseMerge={() => setMergeBranch(null)}
@@ -260,6 +268,8 @@ export function ProjectBranchesPageContent({
       isMerging={mergeBranchMutation.isPending}
       isMergePreviewLoading={mergePreviewQuery.isLoading}
       previewCounts={previewCounts}
+      propagateRemovals={propagateRemovals}
+      onPropagateRemovalsChange={setPropagateRemovals}
     />
   );
 }

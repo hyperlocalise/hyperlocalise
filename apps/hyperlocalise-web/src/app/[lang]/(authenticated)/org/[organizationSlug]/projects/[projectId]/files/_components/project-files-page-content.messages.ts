@@ -97,6 +97,18 @@ export const projectFilesPageContentMessages = defineMessages({
     description:
       "Upload checkbox that keeps approved translations approved when source text changes",
   },
+  deleteMissingKeys: {
+    defaultMessage: "Delete strings missing from this upload",
+    id: "8QKMGE3icJ",
+    description:
+      "Upload checkbox that deletes the strings an uploaded file no longer has, with their translations",
+  },
+  deleteMissingKeysHelp: {
+    defaultMessage:
+      "Deletes them with their translations, history and comments. You can't undo this. Left off, they're hidden and come back with their translations if a later upload has them.",
+    id: "0jvIpPGHRS",
+    description: "Help text under the upload checkbox that deletes strings missing from the upload",
+  },
   keepApprovedTranslationsHelp: {
     defaultMessage:
       "For typo or punctuation fixes. Leave it off when the meaning changed, so changed strings go back to review.",

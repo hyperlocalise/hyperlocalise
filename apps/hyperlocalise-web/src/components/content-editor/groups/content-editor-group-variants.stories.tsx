@@ -50,7 +50,13 @@ const variants: CatGroupVariant[] = [
   },
 ];
 
-function GroupVariantsStory({ aiSuggestion }: { aiSuggestion: string }) {
+function GroupVariantsStory({
+  aiSuggestion,
+  compact = false,
+}: {
+  aiSuggestion: string;
+  compact?: boolean;
+}) {
   const client = {
     cat: { groupVariants: fn().mockResolvedValue({ variants }) },
   } as unknown as GoSvcClient;
@@ -69,10 +75,11 @@ function GroupVariantsStory({ aiSuggestion }: { aiSuggestion: string }) {
         saveVariant: fn().mockResolvedValue(undefined),
       }}
     >
-      <div className="w-[26rem] p-4">
+      <div className="w-[26rem] p-4" data-density={compact ? "compact" : undefined}>
         <ContentEditorGroupVariantsGate
           segment={segment}
           locale="fr-FR"
+          compact={compact}
           ai={{
             intelligence: { ...contentEditorIntelligenceFixture, aiSuggestion },
             isLoading: false,
@@ -110,5 +117,14 @@ export const WithAiSuggestion: Story = {
     await expect(
       await canvas.findByRole("complementary", { name: "AI recommendation" }),
     ).toBeInTheDocument();
+  },
+};
+
+export const Compact: Story = {
+  args: { compact: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText("2 different translations")).toBeInTheDocument();
+    await expect(canvas.getByText("footer.join, pricing.cta.join")).toBeInTheDocument();
   },
 };

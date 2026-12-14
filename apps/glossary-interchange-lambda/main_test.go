@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/aws/aws-lambda-go/events"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/glossaryexport"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
@@ -74,7 +75,7 @@ func TestCSVFormulaEscapingRoundTrips(t *testing.T) {
 }
 
 func TestEncodeDocumentCSVRoundTrips(t *testing.T) {
-	body, contentType, ext, err := encodeDocument("csv", sampleConcepts())
+	body, contentType, ext, err := encodeDocument("csv", exportGlossary{}, sampleConcepts())
 	require.NoError(t, err)
 	require.Equal(t, "text/csv; charset=utf-8", contentType)
 	require.Equal(t, "csv", ext)
@@ -98,7 +99,7 @@ func TestEncodeDocumentCSVRoundTrips(t *testing.T) {
 }
 
 func TestEncodeDocumentXLSXRoundTrips(t *testing.T) {
-	body, contentType, ext, err := encodeDocument("xlsx", sampleConcepts())
+	body, contentType, ext, err := encodeDocument("xlsx", exportGlossary{}, sampleConcepts())
 	require.NoError(t, err)
 	require.Equal(t, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", contentType)
 	require.Equal(t, "xlsx", ext)
@@ -144,7 +145,7 @@ func TestDecodeXLSXRequiresSheets(t *testing.T) {
 }
 
 func TestEncodeDocumentTBXRoundTrips(t *testing.T) {
-	body, contentType, ext, err := encodeDocument("tbx", sampleConcepts())
+	body, contentType, ext, err := encodeDocument("tbx", exportGlossary{Name: "Glossary", SourceLocale: "en-US"}, sampleConcepts())
 	require.NoError(t, err)
 	require.Equal(t, "application/xml; charset=utf-8", contentType)
 	require.Equal(t, "tbx", ext)
@@ -164,9 +165,35 @@ func TestEncodeDocumentTBXRoundTrips(t *testing.T) {
 	require.Equal(t, "Paiement", byLocale["fr-FR"].Term)
 	require.True(t, byLocale["fr-FR"].Forbidden)
 
-	empty, _, _, err := encodeDocument("tbx", nil)
+	empty, _, _, err := encodeDocument("tbx", exportGlossary{Name: "Glossary", SourceLocale: "en-US"}, nil)
 	require.NoError(t, err)
-	require.Contains(t, string(empty), "<martif>")
+	require.Contains(t, string(empty), `<tbx xmlns="urn:iso:std:iso:30042:ed-2" style="dca" type="TBX-Basic" xml:lang="en-US">`)
+}
+
+func TestEncodeDocumentTBXMatchesSyncTBXBasicWriter(t *testing.T) {
+	glossary := exportGlossary{Name: "Glossary", SourceLocale: "en-US"}
+	body, _, _, err := encodeDocument("tbx", glossary, sampleConcepts())
+	require.NoError(t, err)
+	want, err := glossaryexport.SerializeTBX(glossary.SourceLocale, glossary.Name, toGlossaryExportConcepts(sampleConcepts()))
+	require.NoError(t, err)
+	require.Equal(t, string(want), string(body))
+
+	text := string(body)
+	require.NotContains(t, text, "<martif")
+	require.Contains(t, text, `<langSec xml:lang="en-US">`)
+	require.NotContains(t, text, `<langSec lang=`)
+	require.NotContains(t, text, `<descrip type="partOfSpeech">`)
+	require.NotContains(t, text, `<descrip type="forbidden">`)
+	require.Contains(t, text, `<termNote type="administrativeStatus">deprecatedTerm-admn-sts</termNote>`)
+
+	// langSec order follows the loaded term order, not map iteration: the same input always
+	// yields the same bytes.
+	for range 20 {
+		again, _, _, err := encodeDocument("tbx", glossary, sampleConcepts())
+		require.NoError(t, err)
+		require.Equal(t, text, string(again))
+	}
+	require.Less(t, strings.Index(text, `xml:lang="en-US">`+"\n"), strings.Index(text, `xml:lang="fr-FR"`))
 }
 
 func TestDecodeCSVWithoutHeaderUsesPositionalColumns(t *testing.T) {
@@ -340,4 +367,21 @@ func TestNewRegistryFromEnv(t *testing.T) {
 	t.Setenv("OBJECT_STORAGE_S3_FILES_ENDPOINT", "http://insecure.example.com")
 	_, err = newRegistry(context.Background())
 	require.ErrorIs(t, err, objectstore.ErrInvalidInput)
+}
+
+func TestEncodeReplaceBackupKeepsFieldsInStableOrder(t *testing.T) {
+	first, _, ext, err := encodeReplaceBackup(sampleConcepts())
+	require.NoError(t, err)
+	require.Equal(t, "tbx", ext)
+	for range 20 {
+		again, _, _, err := encodeReplaceBackup(sampleConcepts())
+		require.NoError(t, err)
+		require.Equal(t, string(first), string(again))
+	}
+	concepts, diagnostics, err := decodeDocument("tbx", first)
+	require.NoError(t, err)
+	require.Empty(t, diagnostics)
+	require.Equal(t, "en-US", concepts[0].Terms[0].Locale)
+	require.Equal(t, "noun", concepts[0].Terms[0].PartOfSpeech)
+	require.Equal(t, "Concept note", concepts[0].Note)
 }

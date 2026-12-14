@@ -48,6 +48,7 @@ var implementedEventTypes = map[string]string{
 	"translation_memory_deleted":             "translation_memory",
 	"translation_memory_imported":            "translation_memory",
 	"translation_memory_exported":            "translation_memory",
+	"translation_memory_entries_deleted":     "translation_memory",
 	"translation_memory_project_attached":    "project",
 	"translation_memory_project_detached":    "project",
 	"translation_memory_action_rejected":     "translation_memory",

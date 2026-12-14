@@ -1817,3 +1817,16 @@ func TestHyperlocalisePublicAPIBaseURLDefaults(t *testing.T) {
 		})
 	}
 }
+
+func TestValidateLocaleMappingCodeRejectsDotSegments(t *testing.T) {
+	for _, code := range []string{".", "..", "a..b", "..pt", "pt.."} {
+		if err := ValidateLocaleMappingCode(code); err == nil {
+			t.Fatalf("ValidateLocaleMappingCode(%q) = nil, want error", code)
+		}
+	}
+	for _, code := range []string{"pt_BR", "pt.BR", "zh-Hans", "b+es+419", ".pt"} {
+		if err := ValidateLocaleMappingCode(code); err != nil {
+			t.Fatalf("ValidateLocaleMappingCode(%q) = %v, want nil", code, err)
+		}
+	}
+}

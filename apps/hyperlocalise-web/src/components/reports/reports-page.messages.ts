@@ -435,6 +435,12 @@ export const reportsPageMessages = defineMessages({
     defaultMessage: "Repetition",
     description: "Match band: strings repeated within the work",
   },
+  band_101: {
+    id: "QSHn1Glmxj",
+    defaultMessage: "101% (in context)",
+    description:
+      "Match band: exact translation memory matches translated under the same string key and context",
+  },
   band_100: {
     id: "CRO3i+O935",
     defaultMessage: "100%",

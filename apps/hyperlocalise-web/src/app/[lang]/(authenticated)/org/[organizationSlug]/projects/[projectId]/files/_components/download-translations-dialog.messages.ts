@@ -71,13 +71,6 @@ export const downloadTranslationsDialogMessages = defineMessages({
     id: "lH4tr3c/1j",
     description: "Toast after translation files download successfully",
   },
-  downloadedAsJson: {
-    defaultMessage:
-      "{count, plural, one {{files} could not be written in its own format, so it was downloaded as JSON.} other {{files} could not be written in their own format, so they were downloaded as JSON.}}",
-    id: "yC+i4u1RyR",
-    description:
-      "Toast naming the translation files that downloaded as JSON instead of their own format",
-  },
   downloadFailed: {
     defaultMessage: "Failed to download translations",
     id: "u9Z5lV8isJ",
@@ -87,5 +80,57 @@ export const downloadTranslationsDialogMessages = defineMessages({
     defaultMessage: "Failed to download {sourcePath}",
     id: "9hJA/KTyJf",
     description: "Fallback API error when a specific translation file fails to download",
+  },
+  allLocales: {
+    defaultMessage: "All target locales",
+    id: "kB9RxeOy0c",
+    description: "Option in the download dialog that downloads every target locale as one zip",
+  },
+  optionsLabel: {
+    defaultMessage: "Export options",
+    id: "jdiSGHuVem",
+    description: "Label for the export options in the download translations dialog",
+  },
+  approvedOnly: {
+    defaultMessage: "Approved translations only",
+    id: "nHBg8n7axN",
+    description: "Download option that exports only approved translations",
+  },
+  skipUntranslatedStrings: {
+    defaultMessage: "Leave out untranslated strings (JSON and YAML)",
+    id: "R3LGW0E72R",
+    description: "Download option that removes untranslated strings instead of keeping source text",
+  },
+  skipUntranslatedFiles: {
+    defaultMessage: "Skip files with no translations",
+    id: "JPOByUxd9E",
+    description: "Download option that leaves out files with no translated strings",
+  },
+  zipHint: {
+    defaultMessage: "Several files or all locales download as one zip.",
+    id: "Rk5NB3qxpI",
+    description: "Hint in the download dialog that multi-file downloads are zipped",
+  },
+  buildFailed: {
+    defaultMessage: "The zip could not be built. Try again.",
+    id: "Yw1O7f3fsL",
+    description: "Toast when building a zip of translations fails",
+  },
+  buildSuccess: {
+    defaultMessage:
+      "{count, plural, one {Downloaded a zip with # file.} other {Downloaded a zip with # files.}}",
+    id: "4S4dnR8scE",
+    description: "Toast after a zip of translations downloads",
+  },
+  buildIncomplete: {
+    defaultMessage:
+      "{count, plural, one {# file was left out of the zip because it has no translations or could not be written.} other {# files were left out of the zip because they have no translations or could not be written.}}",
+    id: "tCY+cc89GI",
+    description: "Warning after a zip downloads when some files were skipped or failed",
+  },
+  buildEmpty: {
+    defaultMessage: "None of the chosen files have translations to download.",
+    id: "CjNqMhOk1R",
+    description: "Toast when a zip build has no files because none were translated",
   },
 });

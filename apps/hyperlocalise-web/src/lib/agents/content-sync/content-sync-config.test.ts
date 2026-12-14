@@ -28,6 +28,7 @@ const githubConfig: ContentSyncConfig = {
   resourceKey: "acme/web",
   providerFolder: "locales",
   projectFolder: "github/acme/web",
+  pathTemplate: "{{locale}}.json",
 };
 
 describe("content sync config", () => {
@@ -66,7 +67,8 @@ describe("content sync config", () => {
       providerFolder: "",
       projectFolder: "contentful/space-1",
     });
-    expect(isOk(contentful)).toBe(true);
+    // Contentful has its own connector; a content sync naming it could never run.
+    expect(isErr(contentful) && contentful.error.code).toBe("content_sync_provider_not_ready");
   });
 
   it("requires a safe path template for GitLab and keeps its settings", () => {

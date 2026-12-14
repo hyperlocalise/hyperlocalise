@@ -138,6 +138,10 @@ Error: Failed to collect configuration for /[lang]/blog
   [cause]: Error: Attempted to call defineMessages() from the server but defineMessages is on the client.
 ```
 
+## Message catalogs (`lang/*.json`)
+
+Do not edit `lang/en-US.json` (or any other `lang/*.json`) when you add or change messages. The Hyperlocalise Web localize workflow ([`.github/workflows/hyperlocalise-web-localize.yml`](../../.github/workflows/hyperlocalise-web-localize.yml)) extracts `lang/en-US.json` from source and syncs translations after merge. Hand edits only cause merge conflicts.
+
 ## Server Components and translated strings
 
 **Do not import `*.messages.ts` from Server Components.** Message modules are client modules; pick one of these patterns instead:
@@ -360,7 +364,7 @@ For GitHub Actions, consider using [`voidzero-dev/setup-vp`](https://github.com/
 ## Review Checklist for Agents
 
 - [ ] Run `vp install` after pulling remote changes and before getting started.
-- [ ] Run `vp check --fix` and `vp test` to validate changes.
+- [ ] Run `vp check --fix` and `vp test <paths>` on the tests your change touches. Do not run the whole suite or a build unless asked.
 
 <!--VITE PLUS END-->
 

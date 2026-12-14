@@ -72,6 +72,8 @@ export type TranslationQaGlossaryTerm = {
   targetLocale: string;
   forbidden: boolean;
   caseSensitive: boolean;
+  /** Admitted terms that also satisfy a preferred term. */
+  acceptedTargetTerms?: readonly string[] | null;
 };
 
 export type TranslationQaSegmentInput = {

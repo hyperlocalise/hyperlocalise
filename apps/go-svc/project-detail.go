@@ -35,6 +35,7 @@ func (api *projectAPI) getHandler(r *http.Request, actor projectActor) (any, int
 				'description', project.description,
 				'translationContext', project.translation_context,
 				'defaultJobTemplateId', project.default_job_template_id,
+				'icon', project.icon,
 				'source', project.source,
 				'externalProviderKind', project.external_provider_kind,
 				'externalProjectId', project.external_project_id,
@@ -53,7 +54,8 @@ func (api *projectAPI) getHandler(r *http.Request, actor projectActor) (any, int
 					where j.organization_id = project.organization_id
 						and j.project_id = project.id
 						and j.status in ('queued', 'running', 'waiting_for_review')
-				), 0)
+				), 0),
+				'sourceLocaleLocked', `+projectHasContentSQL("project.id")+`
 			) from project)
 		`,
 		projectID,

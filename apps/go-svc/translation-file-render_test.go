@@ -121,6 +121,55 @@ func TestRenderTranslationFileJoinsSegmentedTranslations(t *testing.T) {
 	require.Equal(t, "key,value\nintro,Hallo. Welt.\noutro,Bye. See you.\n", rec.Body.String())
 }
 
+func TestRenderTranslationFileSkipsUntranslatedKeys(t *testing.T) {
+	mux, token := newTranslationFileRenderMux(t)
+
+	rec := postTranslationFileRender(t, mux, token, translationFileRenderParts{
+		source: []byte("{\n  \"intro\": \"Hello. World.\",\n  \"outro\": \"Bye. See you.\",\n  \"title\": \"Ads\",\n  \"limit\": 3\n}\n"),
+		request: translationFileRenderRequest{
+			SourcePath:   "en.json",
+			SourceLocale: "en",
+			TargetLocale: "de",
+			Values: map[string]string{
+				"intro#srx.0": "Hallo.",
+				"intro#srx.1": "Welt.",
+				// outro has one span of two, so it counts as untranslated.
+				"outro#srx.0": "Tschüss.",
+			},
+			SourceSpans: map[string]string{
+				"intro#srx.0": "Hello.",
+				"intro#srx.1": " World.",
+				"outro#srx.0": "Bye.",
+				"outro#srx.1": " See you.",
+			},
+			SkipUntranslated: true,
+		},
+	})
+
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Equal(t, "{\n  \"intro\": \"Hallo. Welt.\",\n  \"limit\": 3\n}\n", rec.Body.String())
+}
+
+func TestRenderTranslationFileSkipUntranslatedUnsupportedFormat(t *testing.T) {
+	mux, token := newTranslationFileRenderMux(t)
+
+	rec := postTranslationFileRender(t, mux, token, translationFileRenderParts{
+		source: []byte("key,value\ngreeting,Hello\nfarewell,Goodbye\n"),
+		request: translationFileRenderRequest{
+			SourcePath:       "messages.csv",
+			SourceLocale:     "en-US",
+			TargetLocale:     "de-DE",
+			Values:           map[string]string{"greeting": "Hallo"},
+			SkipUntranslated: true,
+		},
+	})
+
+	require.Equal(t, http.StatusUnprocessableEntity, rec.Code, rec.Body.String())
+	var body map[string]string
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	require.Equal(t, "skip_untranslated_unsupported", body["error"])
+}
+
 func TestRenderTranslationFileIgnoresFieldsItDoesNotKnow(t *testing.T) {
 	mux, token := newTranslationFileRenderMux(t)
 

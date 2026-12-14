@@ -266,6 +266,10 @@ func (api *memoryAPI) ownedMemoryProject(ctx context.Context, actor memoryActor,
 type memoryAttachmentPayload struct {
 	ProjectID string `json:"projectId"`
 	Priority  *int   `json:"priority"`
+	// Writable makes the project write its approved translations and job drafts into the
+	// memory. A new attachment is read-only unless the caller asks; omitted on an existing
+	// attachment, it keeps its setting.
+	Writable *bool `json:"writable"`
 }
 
 func (p memoryAttachmentPayload) validate() error {
@@ -282,12 +286,13 @@ type memoryProjectRecord struct {
 	ProjectID     string   `json:"projectId"`
 	ProjectName   string   `json:"projectName"`
 	Priority      int      `json:"priority"`
+	Writable      bool     `json:"writable"`
 	SourceLocale  *string  `json:"sourceLocale"`
 	TargetLocales []string `json:"targetLocales"`
 }
 
 func (api *memoryAPI) memoryProjects(ctx context.Context, actor memoryActor, memoryID string) ([]memoryProjectRecord, error) {
-	rows, err := api.pool.Query(ctx, `select a.project_id, p.name, a.priority, p.source_locale, p.target_locales from project_memories a join projects p on p.id=a.project_id where a.memory_id=$1 and a.organization_id=$2 and p.organization_id=$2 and ($3 or exists(select 1 from team_memberships m join teams t on t.id=m.team_id where m.user_id=$4 and t.organization_id=$2 and (t.id=p.team_id or (p.team_id is null and t.slug='default'))) or `+projectGrantAccessSQLParams("p.id", 4, 2)+`) order by a.priority, a.created_at, a.project_id`, memoryID, actor.organizationID, actor.orgWideAccess(), actor.userID)
+	rows, err := api.pool.Query(ctx, `select a.project_id, p.name, a.priority, a.writable, p.source_locale, p.target_locales from project_memories a join projects p on p.id=a.project_id where a.memory_id=$1 and a.organization_id=$2 and p.organization_id=$2 and ($3 or exists(select 1 from team_memberships m join teams t on t.id=m.team_id where m.user_id=$4 and t.organization_id=$2 and (t.id=p.team_id or (p.team_id is null and t.slug='default'))) or `+projectGrantAccessSQLParams("p.id", 4, 2)+`) order by a.priority, a.created_at, a.project_id`, memoryID, actor.organizationID, actor.orgWideAccess(), actor.userID)
 	if err != nil {
 		return nil, err
 	}
@@ -296,7 +301,7 @@ func (api *memoryAPI) memoryProjects(ctx context.Context, actor memoryActor, mem
 	for rows.Next() {
 		var record memoryProjectRecord
 		var targets []byte
-		if err := rows.Scan(&record.ProjectID, &record.ProjectName, &record.Priority, &record.SourceLocale, &targets); err != nil {
+		if err := rows.Scan(&record.ProjectID, &record.ProjectName, &record.Priority, &record.Writable, &record.SourceLocale, &targets); err != nil {
 			return nil, err
 		}
 		record.TargetLocales = []string{}
@@ -318,7 +323,7 @@ func (api *memoryAPI) attachMemoryProject(r *http.Request, actor memoryActor, m 
 		return nil, 0, err
 	}
 	var payload memoryAttachmentPayload
-	if err := readMemoryBody(r, []string{"projectId", "priority"}, &payload); err != nil {
+	if err := readMemoryBody(r, []string{"projectId", "priority", "writable"}, &payload); err != nil {
 		return nil, 0, err
 	}
 	if err := payload.validate(); err != nil {
@@ -333,7 +338,8 @@ func (api *memoryAPI) attachMemoryProject(r *http.Request, actor memoryActor, m 
 	if payload.Priority != nil {
 		priority = *payload.Priority
 	}
-	_, err = api.pool.Exec(ctx, `insert into project_memories (organization_id, project_id, memory_id, priority) values ($1,$2,$3,$4) on conflict (project_id, memory_id) do update set priority=excluded.priority, updated_at=now()`, actor.organizationID, projectID, m.ID, priority)
+	// Re-attaching updates only the fields sent, so the read/write switch keeps the priority.
+	_, err = api.pool.Exec(ctx, `insert into project_memories (organization_id, project_id, memory_id, priority, writable) values ($1,$2,$3,$4,coalesce($5::boolean, false)) on conflict (project_id, memory_id) do update set priority=case when $6::boolean then excluded.priority else project_memories.priority end, writable=coalesce($5::boolean, project_memories.writable), updated_at=now()`, actor.organizationID, projectID, m.ID, priority, payload.Writable, payload.Priority != nil)
 	if err != nil {
 		return nil, 0, err
 	}

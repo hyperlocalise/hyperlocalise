@@ -16,6 +16,7 @@
  * placeholders intact. Problems are phrased for the model, which gets one retry to fix them.
  */
 import {
+  glossaryTermsForTargetLocale,
   validateGlossaryTermsInTranslation,
   type GlossaryTermConstraint,
 } from "@/lib/glossary/validate-glossary-terms-in-translation";
@@ -261,7 +262,7 @@ export async function checkTranslation(
   const glossary = glossaryProblems({
     sourceText: input.sourceText,
     translatedText: input.translatedText,
-    terms: input.glossaryTerms.filter((term) => term.targetLocale === input.targetLocale),
+    terms: glossaryTermsForTargetLocale(input.glossaryTerms, input.targetLocale),
   });
   const format = await formatCheck(input, validate);
   const record: TranslationCheckRecord = {

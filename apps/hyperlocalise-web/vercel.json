@@ -17,6 +17,10 @@
       "schedule": "0 4 * * *"
     },
     {
+      "path": "/api/cron/sync-changes-retention",
+      "schedule": "17 * * * *"
+    },
+    {
       "path": "/api/cron/issue-notification-digest",
       "schedule": "*/15 * * * *"
     },
@@ -26,6 +30,10 @@
     },
     {
       "path": "/api/cron/guideline-ingest-sweep",
+      "schedule": "*/15 * * * *"
+    },
+    {
+      "path": "/api/cron/source-ingest-sweep",
       "schedule": "*/15 * * * *"
     },
     {

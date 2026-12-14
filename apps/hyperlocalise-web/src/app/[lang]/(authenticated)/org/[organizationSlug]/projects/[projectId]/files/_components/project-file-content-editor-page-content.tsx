@@ -823,7 +823,11 @@ function ProjectFileContentEditorPageContentInner({
         </>
       }
     >
-      <ContentEditorFileProgressSync organizationSlug={organizationSlug} projectId={projectId} />
+      <ContentEditorFileProgressSync
+        organizationSlug={organizationSlug}
+        projectId={projectId}
+        branch={branch}
+      />
       <ProjectFileContentEditorWorkspace
         organizationSlug={organizationSlug}
         projectId={projectId}

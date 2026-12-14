@@ -1,0 +1,462 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import "dotenv/config";
+
+import { and, eq } from "drizzle-orm";
+import { testClient } from "hono/testing";
+import JSZip from "jszip";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
+
+import { createApp } from "@/api/app";
+import type { AppType } from "@/api/typed-app";
+import { defaultApiKeyPermissions } from "@/api/routes/api-key/api-key.schema";
+import { db, schema } from "@/lib/database/client";
+import { createRepositorySourceFileVersion, createStoredFile } from "@/lib/file-storage/records";
+import { runProjectTranslationBuild } from "@/lib/projects/translation-builds/project-translation-build-service";
+import { upsertProjectTranslationKeysFromEntries } from "@/lib/projects/translations/project-translation-service";
+import type {
+  TranslationBuildEventData,
+  TranslationFileImportEventData,
+} from "@/lib/workflow/types";
+
+import {
+  cleanupPublicApiFixture,
+  createPublicApiFixture,
+  hashApiKey,
+} from "../public-jobs/public-jobs.fixture";
+
+const { renderTranslationFileMock, enqueuedBuilds, enqueuedImports } = vi.hoisted(() => ({
+  renderTranslationFileMock: vi.fn(),
+  enqueuedBuilds: [] as TranslationBuildEventData[],
+  enqueuedImports: [] as TranslationFileImportEventData[],
+}));
+
+vi.mock("@/lib/go-svc/go-svc-server-client", () => ({
+  createGoSvcServerClient: () => ({ translationFile: { render: renderTranslationFileMock } }),
+}));
+
+vi.mock("@/workflows/adapters", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/workflows/adapters")>()),
+  createTranslationBuildQueue: () => ({
+    async enqueue(event: TranslationBuildEventData) {
+      enqueuedBuilds.push(event);
+      return { ids: ["run_build"] };
+    },
+  }),
+  createTranslationFileImportQueue: () => ({
+    async enqueue(event: TranslationFileImportEventData) {
+      enqueuedImports.push(event);
+      return { ids: ["run_import"] };
+    },
+  }),
+}));
+
+const client = testClient<AppType>(createApp());
+
+beforeAll(async () => {
+  await db.$client.query("select 1");
+});
+
+afterEach(async () => {
+  renderTranslationFileMock.mockReset();
+  enqueuedBuilds.length = 0;
+  enqueuedImports.length = 0;
+  await cleanupPublicApiFixture();
+});
+
+type Project = Awaited<ReturnType<typeof createPublicApiFixture>>["project"];
+
+const SOURCE = '{\n  "title": "Orders",\n  "about": "About"\n}\n';
+
+async function setup(targetLocales: string[] = ["fr"]) {
+  const fixture = await createPublicApiFixture();
+  await db
+    .update(schema.organizationApiKeys)
+    .set({ permissions: [...defaultApiKeyPermissions] })
+    .where(eq(schema.organizationApiKeys.keyHash, hashApiKey(fixture.apiKey)));
+  await db
+    .update(schema.projects)
+    .set({ targetLocales })
+    .where(eq(schema.projects.id, fixture.project.id));
+  return fixture;
+}
+
+async function seedSource(project: Project, sourcePath: string, source = SOURCE) {
+  const storedFile = await createStoredFile({
+    organizationId: project.organizationId,
+    projectId: project.id,
+    role: "source",
+    sourceKind: "repository_file",
+    filename: sourcePath.split("/").at(-1)!,
+    contentType: "application/json",
+    content: Buffer.from(source),
+    metadata: { sourcePath },
+  });
+  const version = await createRepositorySourceFileVersion({ storedFile, sourcePath });
+  await upsertProjectTranslationKeysFromEntries({
+    organizationId: project.organizationId,
+    projectId: project.id,
+    repositorySourceFileId: version.repositorySourceFileId,
+    entries: [
+      { key: "title", text: "Orders", context: null },
+      { key: "about", text: "About", context: null },
+    ],
+  });
+}
+
+async function addTranslation(
+  project: Project,
+  key: string,
+  text: string,
+  status: "approved" | "draft",
+  targetLocale = "fr",
+) {
+  // Every file's key of that name.
+  const translationKeys = await db
+    .select({ id: schema.projectTranslationKeys.id })
+    .from(schema.projectTranslationKeys)
+    .where(
+      and(
+        eq(schema.projectTranslationKeys.projectId, project.id),
+        eq(schema.projectTranslationKeys.key, key),
+      ),
+    );
+  await db.insert(schema.projectTranslations).values(
+    translationKeys.map((translationKey) => ({
+      organizationId: project.organizationId,
+      projectId: project.id,
+      translationKeyId: translationKey.id,
+      targetLocale,
+      text,
+      status,
+      provenance: "import" as const,
+    })),
+  );
+}
+
+function rendered(content: string) {
+  return {
+    blob: new Blob([content]),
+    contentType: "application/octet-stream",
+    filename: null,
+    extension: null,
+    warningCount: 0,
+  };
+}
+
+function download(apiKey: string, projectId: string, query: Record<string, string>) {
+  return client.api.v1.projects[":projectId"].translations.download.$get(
+    {
+      param: { projectId },
+      query: query as { sourcePath: string; locale: string },
+    },
+    { headers: { "x-api-key": apiKey } },
+  );
+}
+
+describe("public translation export options", () => {
+  it("writes only approved translations with approvedOnly", async () => {
+    const { apiKey, project } = await setup();
+    await seedSource(project, "lang/en.json");
+    await addTranslation(project, "title", "Commandes", "approved");
+    await addTranslation(project, "about", "À propos", "draft");
+    renderTranslationFileMock.mockResolvedValue(rendered(SOURCE));
+
+    const all = await download(apiKey, project.id, { sourcePath: "lang/en.json", locale: "fr" });
+    expect(all.status).toBe(200);
+    expect(renderTranslationFileMock.mock.calls[0]![0].request.values).toEqual({
+      title: "Commandes",
+      about: "À propos",
+    });
+
+    const approved = await download(apiKey, project.id, {
+      sourcePath: "lang/en.json",
+      locale: "fr",
+      approvedOnly: "true",
+    });
+    expect(approved.status).toBe(200);
+    expect(renderTranslationFileMock.mock.calls[1]![0].request.values).toEqual({
+      title: "Commandes",
+    });
+  });
+
+  it("asks the writer to leave untranslated strings out of JSON", async () => {
+    const { apiKey, project } = await setup();
+    await seedSource(project, "lang/en.json");
+    await addTranslation(project, "title", "Commandes", "approved");
+    renderTranslationFileMock.mockResolvedValue(rendered('{\n  "title": "Commandes"\n}\n'));
+
+    const response = await download(apiKey, project.id, {
+      sourcePath: "lang/en.json",
+      locale: "fr",
+      skipUntranslatedStrings: "true",
+    });
+
+    expect(response.status).toBe(200);
+    expect(renderTranslationFileMock.mock.calls[0]![0].request).toMatchObject({
+      skipUntranslated: true,
+    });
+  });
+
+  it("refuses skipUntranslatedStrings for formats that cannot leave strings out", async () => {
+    const { apiKey, project } = await setup();
+    await seedSource(project, "res/messages.properties", "title=Orders\nabout=About\n");
+
+    const response = await download(apiKey, project.id, {
+      sourcePath: "res/messages.properties",
+      locale: "fr",
+      skipUntranslatedStrings: "true",
+    });
+
+    expect(response.status).toBe(422);
+    await expect(response.json()).resolves.toMatchObject({
+      error: "skip_untranslated_strings_unsupported",
+    });
+    expect(renderTranslationFileMock).not.toHaveBeenCalled();
+  });
+
+  it("answers file_untranslated for a file without translations when asked to skip it", async () => {
+    const { apiKey, project } = await setup();
+    await seedSource(project, "lang/en.json");
+    await addTranslation(project, "title", "Commandes", "draft");
+
+    const skipped = await download(apiKey, project.id, {
+      sourcePath: "lang/en.json",
+      locale: "fr",
+      approvedOnly: "true",
+      skipUntranslatedFiles: "true",
+    });
+    expect(skipped.status).toBe(404);
+    await expect(skipped.json()).resolves.toMatchObject({ error: "file_untranslated" });
+    expect(renderTranslationFileMock).not.toHaveBeenCalled();
+  });
+
+  it("answers branch_not_found for a branch the project does not have", async () => {
+    const { apiKey, project } = await setup();
+    await seedSource(project, "lang/en.json");
+
+    const response = await download(apiKey, project.id, {
+      sourcePath: "lang/en.json",
+      locale: "fr",
+      branch: "release/9",
+    });
+
+    expect(response.status).toBe(404);
+    await expect(response.json()).resolves.toMatchObject({ error: "branch_not_found" });
+  });
+
+  it("rejects an export flag that is not true or false", async () => {
+    const { apiKey, project } = await setup();
+    const response = await download(apiKey, project.id, {
+      sourcePath: "lang/en.json",
+      locale: "fr",
+      approvedOnly: "yes",
+    });
+    expect(response.status).toBe(400);
+  });
+
+  it("names the download by the project's locale code mapping", async () => {
+    const { apiKey, project } = await setup(["pt-BR"]);
+    await db
+      .update(schema.projects)
+      .set({ localeCodeMapping: { "pt-BR": "pt_BR" } })
+      .where(eq(schema.projects.id, project.id));
+    await seedSource(project, "lang/en.json");
+    await addTranslation(project, "title", "Pedidos", "approved", "pt-BR");
+    renderTranslationFileMock.mockResolvedValue(rendered(SOURCE));
+
+    const response = await download(apiKey, project.id, {
+      sourcePath: "lang/en.json",
+      locale: "pt-BR",
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-disposition")).toBe(
+      "attachment; filename*=UTF-8''en-pt_BR.json",
+    );
+    // The writer still gets the project locale.
+    expect(renderTranslationFileMock.mock.calls[0]![0].request.targetLocale).toBe("pt-BR");
+  });
+});
+
+describe("public translation builds", () => {
+  it("builds every file in every locale into one zip", async () => {
+    const { apiKey, project } = await setup(["fr", "pt-BR"]);
+    await db
+      .update(schema.projects)
+      .set({ localeCodeMapping: { "pt-BR": "pt_BR" } })
+      .where(eq(schema.projects.id, project.id));
+    await seedSource(project, "lang/en.json");
+    await seedSource(project, "lang/other.json");
+    await addTranslation(project, "title", "Commandes", "approved");
+    renderTranslationFileMock.mockImplementation(async ({ request }) =>
+      rendered(JSON.stringify({ locale: request.targetLocale })),
+    );
+
+    const created = await client.api.v1.projects[":projectId"].translations.builds.$post(
+      {
+        param: { projectId: project.id },
+        json: {
+          skipUntranslatedFiles: true,
+          pathTemplate: "{{target}}/{{sourceName}}{{sourceExt}}",
+        },
+      },
+      { headers: { "x-api-key": apiKey } },
+    );
+    expect(created.status).toBe(202);
+    const { build } = (await created.json()) as { build: { id: string; status: string } };
+    expect(build.status).toBe("queued");
+    expect(enqueuedBuilds).toEqual([
+      { organizationId: project.organizationId, projectId: project.id, buildId: build.id },
+    ]);
+
+    const notReady = await client.api.v1.projects[":projectId"].translations.builds[
+      ":buildId"
+    ].download.$get(
+      { param: { projectId: project.id, buildId: build.id } },
+      { headers: { "x-api-key": apiKey } },
+    );
+    expect(notReady.status).toBe(409);
+
+    await expect(runProjectTranslationBuild(enqueuedBuilds[0]!)).resolves.toBe("finished");
+
+    const status = await client.api.v1.projects[":projectId"].translations.builds[":buildId"].$get(
+      { param: { projectId: project.id, buildId: build.id } },
+      { headers: { "x-api-key": apiKey } },
+    );
+    expect(status.status).toBe(200);
+    const finished = ((await status.json()) as { build: Record<string, unknown> }).build;
+    expect(finished).toMatchObject({
+      status: "finished",
+      progress: { total: 4, done: 4 },
+      fileCount: 2,
+    });
+    // pt-BR has no translation at all, so both files are skipped there.
+    expect(finished.skipped).toEqual([
+      { sourcePath: "lang/en.json", locale: "pt-BR", reason: "file_untranslated" },
+      { sourcePath: "lang/other.json", locale: "pt-BR", reason: "file_untranslated" },
+    ]);
+
+    const archive = await client.api.v1.projects[":projectId"].translations.builds[
+      ":buildId"
+    ].download.$get(
+      { param: { projectId: project.id, buildId: build.id } },
+      { headers: { "x-api-key": apiKey } },
+    );
+    expect(archive.status).toBe(200);
+    expect(archive.headers.get("content-type")).toBe("application/zip");
+    const zip = await JSZip.loadAsync(await archive.arrayBuffer());
+    expect(
+      Object.keys(zip.files)
+        .filter((name) => !zip.files[name]!.dir)
+        .sort(),
+    ).toEqual(["fr/en.json", "fr/other.json"]);
+  });
+
+  it("keeps both files when two locales resolve to the same zip path", async () => {
+    const { apiKey, project } = await setup(["fr", "pt-BR"]);
+    // Stored before mappings were checked: both locales write to one folder.
+    await db
+      .update(schema.projects)
+      .set({ localeCodeMapping: { fr: "shared", "pt-BR": "shared" } })
+      .where(eq(schema.projects.id, project.id));
+    await seedSource(project, "lang/en.json");
+    renderTranslationFileMock.mockImplementation(async ({ request }) =>
+      rendered(JSON.stringify({ locale: request.targetLocale })),
+    );
+
+    const created = await client.api.v1.projects[":projectId"].translations.builds.$post(
+      { param: { projectId: project.id }, json: {} },
+      { headers: { "x-api-key": apiKey } },
+    );
+    expect(created.status).toBe(202);
+    const { build } = (await created.json()) as { build: { id: string } };
+    await expect(runProjectTranslationBuild(enqueuedBuilds[0]!)).resolves.toBe("finished");
+
+    const archive = await client.api.v1.projects[":projectId"].translations.builds[
+      ":buildId"
+    ].download.$get(
+      { param: { projectId: project.id, buildId: build.id } },
+      { headers: { "x-api-key": apiKey } },
+    );
+    const zip = await JSZip.loadAsync(await archive.arrayBuffer());
+    const names = Object.keys(zip.files)
+      .filter((name) => !zip.files[name]!.dir)
+      .sort();
+    expect(names).toEqual(["pt-BR/lang/en.json", "shared/lang/en.json"]);
+  });
+
+  it("refuses a locale the project does not translate into", async () => {
+    const { apiKey, project } = await setup();
+    await seedSource(project, "lang/en.json");
+    const response = await client.api.v1.projects[":projectId"].translations.builds.$post(
+      { param: { projectId: project.id }, json: { locales: ["de"] } },
+      { headers: { "x-api-key": apiKey } },
+    );
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({ error: "locale_not_in_project" });
+    expect(enqueuedBuilds).toHaveLength(0);
+  });
+});
+
+describe("public translation imports", () => {
+  it("queues an import of a translated file in the project's locale spelling", async () => {
+    const { apiKey, project } = await setup(["pt-BR"]);
+    await seedSource(project, "lang/en.json");
+
+    const form = new FormData();
+    form.set("sourcePath", "lang/en.json");
+    form.set("locale", "pt_br");
+    form.set("file", new File(['{"title":"Pedidos"}'], "pt-BR.json", { type: "application/json" }));
+    const response = await createApp().request(
+      `/api/v1/projects/${encodeURIComponent(project.id)}/translations/imports`,
+      { method: "POST", body: form, headers: { "x-api-key": apiKey } },
+    );
+
+    expect(response.status).toBe(202);
+    const body = (await response.json()) as { import: { id: string; locale: string } };
+    expect(body.import).toMatchObject({ status: "queued", locale: "pt-BR" });
+    expect(enqueuedImports).toEqual([
+      expect.objectContaining({
+        projectId: project.id,
+        storedFileId: body.import.id,
+        sourcePath: "lang/en.json",
+        targetLocale: "pt-BR",
+        branchName: "main",
+        importStatus: "needs_review",
+      }),
+    ]);
+
+    const status = await client.api.v1.projects[":projectId"].translations.imports[
+      ":importId"
+    ].$get(
+      { param: { projectId: project.id, importId: body.import.id } },
+      { headers: { "x-api-key": apiKey } },
+    );
+    expect(status.status).toBe(200);
+  });
+
+  it("answers source_file_not_found for a file the project does not have", async () => {
+    const { apiKey, project } = await setup();
+    const form = new FormData();
+    form.set("sourcePath", "lang/missing.json");
+    form.set("locale", "fr");
+    form.set("file", new File(["{}"], "fr.json", { type: "application/json" }));
+    const response = await createApp().request(
+      `/api/v1/projects/${encodeURIComponent(project.id)}/translations/imports`,
+      { method: "POST", body: form, headers: { "x-api-key": apiKey } },
+    );
+    expect(response.status).toBe(404);
+    expect(enqueuedImports).toHaveLength(0);
+  });
+});

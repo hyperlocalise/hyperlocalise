@@ -139,6 +139,11 @@ function RowStatus({ row }: { row: TranslationImportRow }) {
       </p>
     );
   }
+  const protectedCount =
+    (state.hidden ?? 0) +
+    (state.locked ?? 0) +
+    (state.equalToSource ?? 0) +
+    (state.keptApproved ?? 0);
   return (
     <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
       <span>
@@ -152,6 +157,16 @@ function RowStatus({ row }: { row: TranslationImportRow }) {
       {state.empty > 0 ? (
         <span className="text-muted-foreground">
           <FormattedMessage {...messages.emptyCount} values={{ count: state.empty }} />
+        </span>
+      ) : null}
+      {protectedCount > 0 ? (
+        <span className="text-muted-foreground">
+          <FormattedMessage {...messages.protectedCount} values={{ count: protectedCount }} />
+        </span>
+      ) : null}
+      {state.qaMustFix ? (
+        <span className="text-warning-foreground">
+          <FormattedMessage {...messages.qaMustFixCount} values={{ count: state.qaMustFix }} />
         </span>
       ) : null}
       {state.unmatched > 0 ? (

@@ -32,9 +32,10 @@ import {
   createS3OtaObjectStore,
   hostedOtaS3Location,
   invalidateOtaCloudFront,
+  type OtaCachePurgeStatus,
   type OtaS3Location,
 } from "./s3-store";
-import { buildOtaReleaseSnapshot, otaSnapshotContents } from "./snapshot";
+import { buildOtaReleaseSnapshot, otaSnapshotContents, type OtaSnapshotError } from "./snapshot";
 import type { OtaObjectStore } from "./store";
 import { hostedOtaPublicBaseUrl, otaManifestUrl } from "./urls";
 import { otaDistributionWriter, type OtaDistributionWriterError } from "./writer";
@@ -43,6 +44,7 @@ const logger = createLogger("ota-release");
 
 export type OtaPublishError =
   | OtaDistributionWriterError
+  | OtaSnapshotError
   | { code: "hosted_cdn_not_configured" }
   | { code: "destination_credentials_invalid" }
   | { code: "publish_failed"; message: string };
@@ -80,11 +82,14 @@ export function hostedOtaObjectStore(): OtaObjectStore | null {
   return objectStoreFor(location);
 }
 
-async function invalidateHostedPrefix(distribution: OtaDistribution, hashes: readonly string[]) {
+async function invalidateHostedPrefix(
+  distribution: OtaDistribution,
+  hashes: readonly string[],
+): Promise<OtaCachePurgeStatus> {
   if (distribution.destinationId) {
-    return;
+    return "customer_cdn";
   }
-  await invalidateOtaCloudFront(hashes);
+  return invalidateOtaCloudFront(hashes);
 }
 
 export async function resolveOtaPublishTarget(
@@ -136,7 +141,12 @@ async function loadLatestRelease(distributionId: string): Promise<OtaRelease | n
 export async function publishOtaDistributionRelease(input: {
   distributionId: string;
   actorUserId: string;
-}): Promise<Result<{ release: OtaRelease; manifestUrl: string }, OtaPublishError>> {
+}): Promise<
+  Result<
+    { release: OtaRelease; manifestUrl: string; cachePurge: OtaCachePurgeStatus },
+    OtaPublishError
+  >
+> {
   const distribution = await loadDistribution(input.distributionId);
   if (!distribution) {
     return err({ code: "distribution_not_found" });
@@ -148,6 +158,7 @@ export async function publishOtaDistributionRelease(input: {
   const [project] = await db
     .select({
       sourceLocale: schema.projects.sourceLocale,
+      approvedTranslationsOnSourceChange: schema.projects.approvedTranslationsOnSourceChange,
     })
     .from(schema.projects)
     .where(eq(schema.projects.id, distribution.projectId))
@@ -166,15 +177,21 @@ export async function publishOtaDistributionRelease(input: {
     store = hostedOtaObjectStore();
   }
 
-  const snapshot = await buildOtaReleaseSnapshot({
+  const snapshotResult = await buildOtaReleaseSnapshot({
     organizationId: distribution.organizationId,
     projectId: distribution.projectId,
     fileIds: distribution.fileIds,
     locales: distribution.locales,
     format: distribution.format,
     sourceLocale: project?.sourceLocale ?? null,
+    approvedTranslationsOnSourceChange:
+      project?.approvedTranslationsOnSourceChange ?? "needs_review",
     branchName: distribution.branchName,
   });
+  if (!snapshotResult.ok) {
+    return snapshotResult;
+  }
+  const snapshot = snapshotResult.value;
 
   if (store) {
     try {
@@ -201,17 +218,23 @@ export async function publishOtaDistributionRelease(input: {
     return released;
   }
 
-  await invalidateHostedPrefix(distribution, [distribution.publicHash]);
+  const cachePurge = await invalidateHostedPrefix(distribution, [distribution.publicHash]);
   return ok({
     release: released.value,
     manifestUrl: otaManifestUrl(publicBaseUrl, distribution.publicHash),
+    cachePurge,
   });
 }
 
 export async function rotateOtaDistributionHash(input: {
   distributionId: string;
   actorUserId: string;
-}): Promise<Result<{ distribution: OtaDistribution; previousHash: string }, OtaPublishError>> {
+}): Promise<
+  Result<
+    { distribution: OtaDistribution; previousHash: string; cachePurge: OtaCachePurgeStatus },
+    OtaPublishError
+  >
+> {
   const existing = await loadDistribution(input.distributionId);
   if (!existing) {
     return err({ code: "distribution_not_found" });
@@ -275,17 +298,23 @@ export async function rotateOtaDistributionHash(input: {
       logger.error("ota_rotate_delete_failed", { error: serializeErrorForLog(error) });
     }
   }
-  await invalidateHostedPrefix(existing, [
+  const cachePurge = await invalidateHostedPrefix(existing, [
     rotated.value.previousHash,
     rotated.value.distribution.publicHash,
   ]);
-  return ok(rotated.value);
+  return ok({ ...rotated.value, cachePurge });
 }
 
 export async function revokeOtaDistributionAndPurge(input: {
   distributionId: string;
   actorUserId: string;
-}): Promise<Result<OtaDistribution, OtaPublishError>> {
+}): Promise<
+  Result<
+    // `cachePurge` is null when nothing was published to purge (already revoked, or no store).
+    { distribution: OtaDistribution; cachePurge: OtaCachePurgeStatus | null },
+    OtaPublishError
+  >
+> {
   const existing = await loadDistribution(input.distributionId);
   if (!existing) {
     return err({ code: "distribution_not_found" });
@@ -304,14 +333,15 @@ export async function revokeOtaDistributionAndPurge(input: {
     return revoked;
   }
 
+  let cachePurge: OtaCachePurgeStatus | null = null;
   if (target?.ok && target.value.store) {
     try {
       await deleteOtaPrefix(target.value.store, existing.publicHash);
     } catch (error) {
       logger.error("ota_revoke_delete_failed", { error: serializeErrorForLog(error) });
     }
-    await invalidateHostedPrefix(existing, [existing.publicHash]);
+    cachePurge = await invalidateHostedPrefix(existing, [existing.publicHash]);
   }
 
-  return ok(revoked.value);
+  return ok({ distribution: revoked.value, cachePurge });
 }

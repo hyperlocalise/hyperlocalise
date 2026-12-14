@@ -30,7 +30,7 @@
     "@ngrok/ngrok": "1.8.1",
     "@svgr/webpack": "8.1.0",
     "@testing-library/react": "16.3.3",
-    "@types/node": "24.19.4",
+    "@types/node": "24.19.5",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@types/webpack-env": "1.18.8",
@@ -53,12 +53,12 @@
     "url-loader": "4.1.1",
     "vite-plus": "catalog:",
     "webpack": "5.113.0",
-    "webpack-cli": "7.3.2",
-    "webpack-dev-server": "6.2.0",
-    "yargs": "18.2.0"
+    "webpack-cli": "7.3.3",
+    "webpack-dev-server": "6.2.1",
+    "yargs": "18.2.1"
   },
   "engines": {
     "node": "^22.23.4 || ^24.22.1"
   },
-  "packageManager": "pnpm@12.28.0"
+  "packageManager": "pnpm@12.29.0"
 }

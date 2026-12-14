@@ -21,6 +21,13 @@ export const useProjectFileActionsMessages = defineMessages({
     id: "p6KaHASBUr",
     description: "Tooltip when Translate with agent is disabled for a project file",
   },
+  moveSyncedFileTitle: {
+    defaultMessage:
+      "This file comes from a connected repository. Move it there, or the next sync adds it back at its old path.",
+    id: "EpAkLFDdte",
+    description:
+      "Tooltip when Rename or move is unavailable because the file is synced from a repository",
+  },
   deleteSyncedFileTitle: {
     defaultMessage:
       "This file comes from a connected repository. Remove it there, or the next sync adds it back.",

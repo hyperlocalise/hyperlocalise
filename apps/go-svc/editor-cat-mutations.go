@@ -6,16 +6,22 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
+	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
 	"github.com/hyperlocalise/hyperlocalise/internal/translationorigin"
 	"github.com/jackc/pgx/v5"
 )
 
 type editorCatTranslation struct {
+	// Version is the translation row's sync version, the base version for the next write.
+	Version *int64 `json:"version,omitempty"`
+	// Revision is Version as a string, kept until clients read Version.
 	Revision              *string `json:"revision,omitempty"`
 	Text                  string  `json:"text"`
 	ExternalTranslationID *string `json:"externalTranslationId"`
@@ -26,6 +32,29 @@ type editorCatTranslation struct {
 	Status                string  `json:"status,omitempty"`
 	// Origin says whether a machine or a person wrote Text (translationorigin values).
 	Origin string `json:"origin,omitempty"`
+	// SourceOutdated: the source text changed after Text was written or approved.
+	SourceOutdated bool `json:"sourceOutdated,omitempty"`
+}
+
+// setVersion sets the translation's sync version and the legacy revision string that mirrors it.
+func (t *editorCatTranslation) setVersion(version int64) {
+	revision := strconv.FormatInt(version, 10)
+	t.Version = &version
+	t.Revision = &revision
+}
+
+// addEditorCatVersionFields records the translation's version before and after a write on an
+// activity payload. before is nil when the write created the translation. beforeRevision and
+// afterRevision repeat the versions as strings until readers move to the version fields.
+func addEditorCatVersionFields(payload map[string]any, before *editorCatTranslationSnapshot, afterVersion int64) {
+	payload["afterVersion"] = afterVersion
+	payload["afterRevision"] = strconv.FormatInt(afterVersion, 10)
+	if before == nil {
+		payload["beforeRevision"] = "missing"
+		return
+	}
+	payload["beforeVersion"] = before.version
+	payload["beforeRevision"] = strconv.FormatInt(before.version, 10)
 }
 
 type editorCatComment struct {
@@ -130,25 +159,29 @@ func (api *editorCatAPI) loadTextTarget(r *http.Request, actor editorCatActor, p
 	if err != nil {
 		return nil, err
 	}
-	var id, text, status, revision, origin string
+	var id, text, status, origin string
+	var version int64
+	var sourceOutdated bool
 	err = api.pool.QueryRow(r.Context(), `
-        select id, text, status, xmin::text, origin::text from project_translations
+        select id, text, status, version, origin::text, source_outdated from project_translations
         where organization_id=$1 and project_id=$2 and translation_key_id=$3 and target_locale=$4
-        limit 1`, actor.organizationID, project.ID, keyID, targetLocale).Scan(&id, &text, &status, &revision, &origin)
+        limit 1`, actor.organizationID, project.ID, keyID, targetLocale).Scan(&id, &text, &status, &version, &origin, &sourceOutdated)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	return &editorCatTranslation{
+	translation := &editorCatTranslation{
 		Text:                  text,
 		ExternalTranslationID: &id,
 		IsApproved:            status == "approved",
 		Status:                status,
-		Revision:              &revision,
 		Origin:                origin,
-	}, nil
+		SourceOutdated:        sourceOutdated,
+	}
+	translation.setVersion(version)
+	return translation, nil
 }
 
 func (api *editorCatAPI) requireTranslationKey(r *http.Request, actor editorCatActor, project editorCatProject, sourcePath, externalStringID string) (string, error) {
@@ -399,8 +432,10 @@ func (api *editorCatAPI) saveTranslation(r *http.Request, actor editorCatActor, 
 		qaTrigger = "editor_approve"
 	}
 	var saved editorCatTranslation
+	skippedApproved := false
 	savedIDs := make([]string, 0, len(keyIDs))
 	savedPaths := make([]string, 0, len(keyIDs))
+	approvedTranslationIDs := []string{}
 	for _, occurrenceID := range keyIDs {
 		if lockedIDs[canonicalEditorCatID(occurrenceID)] {
 			continue
@@ -409,7 +444,7 @@ func (api *editorCatAPI) saveTranslation(r *http.Request, actor editorCatActor, 
 		var occurrenceMaxLength *int
 		var occurrencePlaceholderPatterns []string
 		err = tx.QueryRow(r.Context(), `
-            select k.source_text, coalesce(f.source_path, $4), k.max_length, coalesce(f.message_format, 'auto'), f.placeholder_patterns
+            select k.source_text, coalesce(f.source_path, $4), k.max_length, coalesce(f.message_format, 'auto'), `+segmentvalidate.EffectivePlaceholderPatternsSQL("f.placeholder_patterns", "k.project_id")+`
             from project_translation_keys k
             left join repository_source_files f on f.id=k.repository_source_file_id
                 and f.organization_id=k.organization_id and f.project_id=k.project_id
@@ -434,6 +469,9 @@ func (api *editorCatAPI) saveTranslation(r *http.Request, actor editorCatActor, 
 				return nil, 0, err
 			}
 		}
+		if err = editorCatRejectMustFix(qaPolicy, validation); err != nil {
+			return nil, 0, err
+		}
 		qaCheck := runEditorCatQaCheck(editorCatQaCheckInput{
 			validation: validation,
 			policy:     qaPolicy,
@@ -445,38 +483,42 @@ func (api *editorCatAPI) saveTranslation(r *http.Request, actor editorCatActor, 
 		if err != nil {
 			return nil, 0, err
 		}
-		beforeRevision := "missing"
-		if before != nil {
-			beforeRevision = before.revision
+		approving := body.Approve != nil && *body.Approve
+		switch editorCatSaveOverExisting(before, body.Text, approving, actor.canApproveLocale(targetLocale)) {
+		case editorCatSaveUnchanged:
+			// Identical text: keep the row, its status and its review as they are.
+			savedIDs = append(savedIDs, occurrenceID)
+			savedPaths = append(savedPaths, occurrencePath)
+			if occurrenceID == keyID || saved.ExternalTranslationID == nil {
+				saved = editorCatTranslationFromSnapshot(before)
+			}
+			continue
+		case editorCatSaveApprovedRefused:
+			if body.Group != nil {
+				// Grouped saves leave approved occurrences alone unless the actor can approve.
+				skippedApproved = true
+				continue
+			}
+			return nil, 0, editorCatFailure(409, "cat_translation_approved", "This translation is approved. Ask a reviewer for this language to change it.")
 		}
-		var id, text, savedStatus, afterRevision string
-		err = tx.QueryRow(r.Context(), `
-            with saved as (
-                insert into project_translations (
-                    organization_id, project_id, translation_key_id, target_locale, text, status, provenance,
-                    reviewed_by_user_id, reviewed_at
-                    , origin
-                ) values ($1,$2,$3,$4,$5,$6,'manual',$7,$8,$10::text::project_translation_origin)
-                on conflict (translation_key_id, target_locale) do update set
-                    text=excluded.text,
-                    status=excluded.status,
-                    provenance=excluded.provenance,
-                    origin=excluded.origin,
-                    reviewed_by_user_id=excluded.reviewed_by_user_id,
-                    reviewed_at=excluded.reviewed_at,
-                    updated_at=now()
-                returning id, text, status, xmin::text as revision
-            )
-            select saved.id, saved.text, saved.status, saved.revision, coalesce(f.source_path, $9)
-            from saved
-            join project_translation_keys k on k.id=$3
-            left join repository_source_files f on f.id=k.repository_source_file_id`,
-			actor.organizationID, project.ID, occurrenceID, targetLocale, body.Text, status, reviewedBy, reviewedAt, sourcePath,
-			translationorigin.Next(before.originPrevious(), translationorigin.WriterPerson, body.Text),
-		).Scan(&id, &text, &savedStatus, &afterRevision, &occurrencePath)
+		var written editorCatManualTranslationRow
+		written, err = writeEditorCatManualTranslation(r.Context(), tx, editorCatManualTranslationWrite{
+			organizationID: actor.organizationID,
+			projectID:      project.ID,
+			keyID:          occurrenceID,
+			targetLocale:   targetLocale,
+			text:           body.Text,
+			status:         status,
+			reviewedBy:     reviewedBy,
+			reviewedAt:     reviewedAt,
+			sourcePath:     sourcePath,
+			before:         before,
+		})
 		if err != nil {
 			return nil, 0, err
 		}
+		id, text, savedStatus, afterVersion := written.id, written.text, written.status, written.version
+		occurrencePath = written.sourcePath
 		var revisionID string
 		revisionID, err = recordEditorCatRevision(r.Context(), tx, actor.organizationID, editorCatRevisionWrite{
 			translationID: id,
@@ -492,8 +534,9 @@ func (api *editorCatAPI) saveTranslation(r *http.Request, actor editorCatActor, 
 		}
 		payload := map[string]any{
 			"projectId": project.ID, "segmentId": occurrenceID, "sourcePath": occurrencePath, "targetLocale": targetLocale,
-			"groupId": groupID, "beforeRevision": beforeRevision, "afterRevision": afterRevision, "nextStatus": savedStatus,
+			"groupId": groupID, "nextStatus": savedStatus,
 		}
+		addEditorCatVersionFields(payload, before, afterVersion)
 		if revisionID != "" {
 			payload["revisionId"] = revisionID
 			qaCheck.qaActivityFields(payload)
@@ -503,6 +546,9 @@ func (api *editorCatAPI) saveTranslation(r *http.Request, actor editorCatActor, 
 			payload["operationMemberIds"] = keyIDs
 		}
 		insertEditorCatActivity(r.Context(), tx, actor, "string_segment_translation_updated", occurrenceID, payload)
+		if savedStatus == "approved" {
+			approvedTranslationIDs = append(approvedTranslationIDs, id)
+		}
 		savedIDs = append(savedIDs, occurrenceID)
 		savedPaths = append(savedPaths, occurrencePath)
 		if occurrenceID == keyID || saved.ExternalTranslationID == nil {
@@ -511,13 +557,19 @@ func (api *editorCatAPI) saveTranslation(r *http.Request, actor editorCatActor, 
 				ExternalTranslationID: &id,
 				IsApproved:            savedStatus == "approved",
 				Status:                savedStatus,
-				Revision:              &afterRevision,
 			}
+			saved.setVersion(afterVersion)
 		}
 	}
 	if len(savedIDs) == 0 {
+		if skippedApproved {
+			return nil, 0, editorCatFailure(409, "cat_translation_approved", "These translations are approved or locked. Ask a reviewer for this language to change them.")
+		}
 		return nil, 0, editorCatFailure(409, "cat_segment_locked", "Segment is locked")
 	}
+	// Approved text goes into the project's writable memories with the approval; a memory
+	// failure is logged and never fails the save.
+	projectmemory.WriteApprovedTranslationsBestEffort(r.Context(), tx, actor.organizationID, project.ID, approvedTranslationIDs)
 	if err = tx.Commit(r.Context()); err != nil {
 		return nil, 0, err
 	}
@@ -608,6 +660,12 @@ func (api *editorCatAPI) updateTranslationStatus(r *http.Request, actor editorCa
 	if err != nil {
 		return nil, 0, err
 	}
+	// Approving needs the text to pass the must-fix checks, whoever saved it.
+	if status == "approved" {
+		if err = editorCatRejectMustFix(qaPolicy, validation); err != nil {
+			return nil, 0, err
+		}
+	}
 	if _, err = recordEditorCatRevision(r.Context(), tx, actor.organizationID, editorCatRevisionWrite{
 		translationID: id,
 		before:        before,
@@ -621,6 +679,9 @@ func (api *editorCatAPI) updateTranslationStatus(r *http.Request, actor editorCa
 		})),
 	}); err != nil {
 		return nil, 0, err
+	}
+	if status == "approved" {
+		projectmemory.WriteApprovedTranslationsBestEffort(r.Context(), tx, actor.organizationID, project.ID, []string{id})
 	}
 	if err = tx.Commit(r.Context()); err != nil {
 		return nil, 0, err
@@ -803,7 +864,7 @@ func (api *editorCatAPI) resolveComment(r *http.Request, actor editorCatActor, p
 }
 
 func (api *editorCatAPI) setHidden(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
-	if !actor.canEdit() {
+	if !actor.canManageSegments() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := requireNativeEditorCat(project); err != nil {
@@ -882,7 +943,7 @@ func deleteEditorCatSegmentLocks(ctx context.Context, tx pgx.Tx, organizationID,
 }
 
 func (api *editorCatAPI) setLocked(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
-	if !actor.canEdit() {
+	if !actor.canManageSegments() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	var body struct {
@@ -956,7 +1017,7 @@ func (api *editorCatAPI) setLocked(r *http.Request, actor editorCatActor, projec
 }
 
 func (api *editorCatAPI) setMaxLength(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
-	if !actor.canEdit() {
+	if !actor.canManageSegments() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := requireNativeEditorCat(project); err != nil {
@@ -1107,6 +1168,9 @@ func (api *editorCatAPI) updateImageStatus(r *http.Request, actor editorCatActor
 	}
 	sourcePath := trimEditorCat(body.SourcePath)
 	targetLocale := trimEditorCat(body.TargetLocale)
+	if (body.Status == "approved" || body.Status == "rejected") && !actor.canApproveLocale(targetLocale) {
+		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
+	}
 	if err := api.rejectProtectedBranchQuery(r, project.ID); err != nil {
 		return nil, 0, err
 	}
@@ -1315,4 +1379,91 @@ func ioReadAllLimited(r *http.Request) ([]byte, error) {
 		return nil, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
 	}
 	return payload, nil
+}
+
+type editorCatManualTranslationWrite struct {
+	organizationID, projectID, keyID, targetLocale string
+	text, status                                   string
+	reviewedBy                                     *string
+	reviewedAt                                     *time.Time
+	// sourcePath is returned when the key has no source file.
+	sourcePath string
+	// before is the locked row the write replaces, or nil when there is none.
+	before *editorCatTranslationSnapshot
+}
+
+type editorCatManualTranslationRow struct {
+	id, text, status, sourcePath string
+	version                      int64
+}
+
+// writeEditorCatManualTranslation writes a person's translation of a key, creating the row
+// when the key has none in the locale. The caller holds the row lock from
+// lockEditorCatTranslation and records the revision.
+func writeEditorCatManualTranslation(ctx context.Context, tx pgx.Tx, write editorCatManualTranslationWrite) (editorCatManualTranslationRow, error) {
+	var row editorCatManualTranslationRow
+	err := tx.QueryRow(ctx, `
+            with saved as (
+                insert into project_translations (
+                    organization_id, project_id, translation_key_id, target_locale, text, status, provenance,
+                    reviewed_by_user_id, reviewed_at
+                    , origin
+                ) values ($1,$2,$3,$4,$5,$6,'manual',$7,$8,$10::text::project_translation_origin)
+                on conflict (translation_key_id, target_locale) do update set
+                    text=excluded.text,
+                    status=excluded.status,
+                    provenance=excluded.provenance,
+                    origin=excluded.origin,
+                    reviewed_by_user_id=excluded.reviewed_by_user_id,
+                    reviewed_at=excluded.reviewed_at,
+                    updated_at=now()
+                returning id, text, status, version
+            )
+            select saved.id, saved.text, saved.status, saved.version, coalesce(f.source_path, $9)
+            from saved
+            join project_translation_keys k on k.id=$3
+            left join repository_source_files f on f.id=k.repository_source_file_id`,
+		write.organizationID, write.projectID, write.keyID, write.targetLocale, write.text, write.status,
+		write.reviewedBy, write.reviewedAt, write.sourcePath,
+		translationorigin.Next(write.before.originPrevious(), translationorigin.WriterPerson, write.text),
+	).Scan(&row.id, &row.text, &row.status, &row.version, &row.sourcePath)
+	return row, err
+}
+
+type editorCatSaveDecision int
+
+const (
+	editorCatSaveWrite editorCatSaveDecision = iota
+	// editorCatSaveUnchanged: the text is what the row already holds and the save does not
+	// approve, so nothing is written and the status stays.
+	editorCatSaveUnchanged
+	// editorCatSaveApprovedRefused: the row is approved and the actor cannot approve in the
+	// locale, so new text would replace reviewed text. Approved text stays live.
+	editorCatSaveApprovedRefused
+)
+
+// editorCatSaveOverExisting decides how an editor save treats the translation it lands on.
+func editorCatSaveOverExisting(before *editorCatTranslationSnapshot, text string, approving, canApprove bool) editorCatSaveDecision {
+	if before == nil {
+		return editorCatSaveWrite
+	}
+	if before.text == text && !approving {
+		return editorCatSaveUnchanged
+	}
+	if before.status == "approved" && !canApprove {
+		return editorCatSaveApprovedRefused
+	}
+	return editorCatSaveWrite
+}
+
+func editorCatTranslationFromSnapshot(before *editorCatTranslationSnapshot) editorCatTranslation {
+	id := before.id
+	translation := editorCatTranslation{
+		Text:                  before.text,
+		ExternalTranslationID: &id,
+		IsApproved:            before.status == "approved",
+		Status:                before.status,
+	}
+	translation.setVersion(before.version)
+	return translation
 }

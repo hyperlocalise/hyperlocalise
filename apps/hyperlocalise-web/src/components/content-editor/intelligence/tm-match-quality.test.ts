@@ -28,8 +28,12 @@ describe("inferTmMatchKind", () => {
     expect(inferTmMatchKind(100, "Hello world", "Hello world")).toBe("exact");
   });
 
-  it("classifies different source at 100% as context", () => {
-    expect(inferTmMatchKind(100, "Hello", "Hello world")).toBe("context");
+  it("classifies an in-context match (101%) as context", () => {
+    expect(inferTmMatchKind(101, "Close", "Close")).toBe("context");
+  });
+
+  it("does not call a 100% score with a different source exact or in context", () => {
+    expect(inferTmMatchKind(100, "Hello", "Hello world")).toBe("fuzzy");
   });
 });
 

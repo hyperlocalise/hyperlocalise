@@ -690,7 +690,17 @@ func writeJobCreateError(w http.ResponseWriter, err error) {
 	var budget jobBudgetError
 	var assignees jobAssigneesError
 	var audience taskAudienceError
+	var clash stringsInActiveTaskError
 	switch {
+	case errors.As(err, &clash):
+		writeJSON(w, http.StatusConflict, struct {
+			Error   string              `json:"error"`
+			Message string              `json:"message"`
+			Details map[string][]string `json:"details"`
+		}{
+			stringsInActiveTaskCode, stringsInActiveTaskMessage,
+			map[string][]string{"jobIds": clash.JobIDs},
+		})
 	case errors.As(err, &assignees):
 		writeError(w, http.StatusBadRequest, "invalid_job_assignees", assignees.Message)
 	case errors.As(err, &audience):

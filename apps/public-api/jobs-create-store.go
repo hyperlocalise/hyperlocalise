@@ -19,8 +19,9 @@ const (
 )
 
 // openingJobStatuses is the web app's OPENING_JOB_STATUSES: the statuses of an earlier job that
-// let a task that comes after it start.
-var openingJobStatuses = []string{"succeeded", "cancelled"}
+// let a task that comes after it start. Only a step marked done opens the next; a cancelled one
+// leaves it waiting.
+var openingJobStatuses = []string{"succeeded"}
 
 // createJob ports the platform's POST /api/v1/jobs. It records the job, its details, a key job's
 // strings, the job change event, and the activity event, in one transaction. It does not start
@@ -196,6 +197,11 @@ func (s *postgresStore) createJob(ctx context.Context, actor principal, input jo
 		}
 		if isKeyJob {
 			if err := insertKeyJobStrings(ctx, tx, actor.OrganizationID, scope.ID, result.ID, *input.Keys); err != nil {
+				return err
+			}
+		}
+		if isPersonTask {
+			if err := refuseTaskSharingStrings(ctx, tx, actor.OrganizationID, scope.ID, result.ID); err != nil {
 				return err
 			}
 		}

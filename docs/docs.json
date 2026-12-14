@@ -15,7 +15,7 @@
   },
   "favicon": "/favicon.svg",
   "fonts": {
-    "family": "Inter"
+    "family": "Manrope"
   },
   "navbar": {
     "links": [
@@ -175,6 +175,7 @@
                       "platform/translation/workflows",
                       "platform/translation/start",
                       "platform/cat",
+                      "platform/translation/editor-layout",
                       "platform/translation/keyboard-shortcuts",
                       "platform/translation/merge-strings",
                       "platform/translation/jobs",
@@ -563,6 +564,7 @@
                     "group": "Guides",
                     "pages": [
                       "cli/guides/react-intl",
+                      "cli/guides/screenshots-from-ci",
                       "cli/workflows/translate-changed-strings",
                       "cli/workflows/local-generation",
                       "cli/workflows/tms-curation-loop",
@@ -655,7 +657,8 @@
                             "group": "Sync translations",
                             "pages": [
                               "cli/commands/sync-push",
-                              "cli/commands/sync-pull"
+                              "cli/commands/sync-pull",
+                              "cli/commands/screenshots"
                             ]
                           },
                           {
@@ -697,6 +700,7 @@
                         "root": "changelog",
                         "directory": "accordion",
                         "pages": [
+                          "changelog/v1-18-0",
                           "changelog/v1-17-0",
                           "changelog/v1-16-0",
                           "changelog/v1-15-1",
@@ -735,6 +739,7 @@
                       "contributing/google-drive-oauth",
                       "contributing/sanity-studio-plugin",
                       "contributing/lambda-deploy",
+                      "contributing/protobuf",
                       "contributing/release-maintenance"
                     ],
                     "expanded": false

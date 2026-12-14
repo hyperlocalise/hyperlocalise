@@ -152,6 +152,7 @@ export async function requestSourceFileReingest(input: {
       ingestError: schema.repositorySourceFileVersions.ingestError,
       ingestWorkflowRunId: schema.repositorySourceFileVersions.ingestWorkflowRunId,
       ingestedAt: schema.repositorySourceFileVersions.ingestedAt,
+      reingestRequestedAt: schema.repositorySourceFileVersions.reingestRequestedAt,
     })
     .from(schema.repositorySourceFileVersions)
     .where(
@@ -174,6 +175,10 @@ export async function requestSourceFileReingest(input: {
     return { queued: false as const, reason: "no_reconciled_version" as const };
   }
 
+  // A published version already ran its upload automations; a version that never
+  // finished reading has not, so those still run once it does.
+  const reingest = input.reconciledSourceFileVersionId === version.id;
+
   // A read already under way started with the old settings, so it is taken over: once the
   // version is pending again, that run no longer owns it and cannot publish its keys.
   const [claimed] = await db
@@ -183,6 +188,8 @@ export async function requestSourceFileReingest(input: {
       ingestError: null,
       ingestWorkflowRunId: null,
       ingestedAt: null,
+      // Tells the stranded-ingest sweep to enqueue it as a re-ingest too.
+      reingestRequestedAt: reingest ? new Date() : null,
     })
     .where(
       and(
@@ -206,9 +213,7 @@ export async function requestSourceFileReingest(input: {
       sourceFileVersionId: version.id,
       sourcePath: version.sourcePath,
       sourceHash: version.sourceHash,
-      // A published version already ran its upload automations; a version that never
-      // finished reading has not, so those still run once it does.
-      ...(input.reconciledSourceFileVersionId === version.id ? { reingest: true } : {}),
+      ...(reingest ? { reingest: true } : {}),
     });
   } catch (error) {
     // Nothing would ever claim the pending row, so it goes back to how it was.
@@ -219,6 +224,7 @@ export async function requestSourceFileReingest(input: {
         ingestError: version.ingestError,
         ingestWorkflowRunId: version.ingestWorkflowRunId,
         ingestedAt: version.ingestedAt,
+        reingestRequestedAt: version.reingestRequestedAt,
       })
       .where(
         and(
@@ -257,6 +263,8 @@ export async function findLatestReconciledVersionForFile(input: {
   organizationId: string;
   projectId: string;
   sourcePath: string;
+  /** Only the file on this branch. Left out, the file on any branch. */
+  branchName?: string | null;
 }) {
   const sourcePath = normalizeSourcePath(input.sourcePath);
   const [file] = await db
@@ -271,6 +279,9 @@ export async function findLatestReconciledVersionForFile(input: {
         eq(schema.repositorySourceFiles.organizationId, input.organizationId),
         eq(schema.repositorySourceFiles.projectId, input.projectId),
         eq(schema.repositorySourceFiles.sourcePath, sourcePath),
+        input.branchName?.trim()
+          ? eq(schema.repositorySourceFiles.branchName, input.branchName.trim())
+          : undefined,
       ),
     )
     .limit(1);

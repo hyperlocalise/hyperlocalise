@@ -28,7 +28,7 @@ import { openFileTaskWhere } from "./open-file-task";
 import { POST_EDIT_WORKFLOW_TASK_STEP } from "./person-task";
 
 /**
- * Access through a task: the owner of a post-edit or proofread task on a file reaches that task
+ * Access through a task: the owner of a translate, post-edit or proofread task on a file reaches that task
  * whatever team its project is in. It is the only access a vendor has (`vendor-access.ts`), and
  * it also lets any other member open a task they were given outside their teams.
  *
@@ -53,8 +53,8 @@ export type OwnedFileTask = {
   status: string;
   sourceFileId: string;
   targetLocales: string[];
-  /** A proofread task may approve and reject; a post-edit task may only edit. */
-  step: "edit" | "proofread";
+  /** A proofread task may approve and reject; a translate or post-edit task may only edit. */
+  step: "translate" | "edit" | "proofread";
 };
 
 function readTargetLocales(inputPayload: unknown): string[] {
@@ -76,6 +76,9 @@ function readTaskStep(inputPayload: unknown): OwnedFileTask["step"] {
     metadata && typeof metadata === "object" && !Array.isArray(metadata)
       ? (metadata as Record<string, unknown>).workflowTaskStep
       : null;
+  if (step === "translate") {
+    return "translate";
+  }
   return step === POST_EDIT_WORKFLOW_TASK_STEP ? "edit" : "proofread";
 }
 

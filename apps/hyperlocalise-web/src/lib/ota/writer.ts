@@ -25,7 +25,7 @@ import {
 
 import { exportPathFromSourcePath, findExportPathCollisions } from "./export-path";
 import { generateOtaPublicHash } from "./public-hash";
-import { buildOtaManifestSnapshot } from "./snapshot";
+import { buildOtaManifestSnapshot, loadOtaLanguageMapping } from "./snapshot";
 
 const OTA_DISTRIBUTION_NAME_MAX_LENGTH = 120;
 const OTA_PUBLIC_HASH_INSERT_ATTEMPTS = 5;
@@ -672,6 +672,7 @@ export async function releaseOtaDistribution(
       files: snapshotFiles,
       locales: distribution.locales,
       format: distribution.format,
+      languageMapping: await loadOtaLanguageMapping(distribution.projectId, tx),
     });
     const manifest: OtaManifestSnapshot = {
       ...built,

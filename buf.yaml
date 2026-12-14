@@ -1,0 +1,12 @@
+# Harmonia sync protocol. See docs/contributing/protobuf.mdx.
+version: v2
+modules:
+  - path: proto
+lint:
+  use:
+    - STANDARD
+breaking:
+  # Old Iris builds replay weeks-old queues against a newer server, and the
+  # JSON debug mode uses field names, so both encodings must stay compatible.
+  use:
+    - WIRE_JSON

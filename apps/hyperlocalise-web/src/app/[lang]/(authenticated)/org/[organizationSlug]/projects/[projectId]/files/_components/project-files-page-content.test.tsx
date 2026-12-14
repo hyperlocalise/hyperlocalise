@@ -293,7 +293,28 @@ describe("ProjectFilesPageContent CAT entry UX", () => {
     expect(uploadMutateMock).toHaveBeenCalledWith({
       files: [upload],
       keepApproved: true,
+      deleteMissingKeys: false,
       translationImports: [],
     });
+  });
+
+  it("asks before an upload deletes the strings it no longer has", async () => {
+    const user = userEvent.setup();
+    const upload = new File(["{}"], "en-US.json", { type: "application/json" });
+    const { container } = renderWithIntl(
+      <ProjectFilesPageContent organizationSlug="acme" projectId="proj_1" />,
+    );
+    await user.upload(container.querySelector('input[type="file"]') as HTMLInputElement, upload);
+
+    const deleteMissing = screen.getByRole("checkbox", {
+      name: "Delete strings missing from this upload",
+    });
+    expect(deleteMissing).not.toBeChecked();
+    expect(deleteMissing).toHaveAccessibleDescription(/You can't undo this/);
+    await user.click(deleteMissing);
+    await user.click(screen.getByRole("button", { name: "Upload" }));
+    expect(uploadMutateMock).toHaveBeenCalledWith(
+      expect.objectContaining({ files: [upload], deleteMissingKeys: true }),
+    );
   });
 });

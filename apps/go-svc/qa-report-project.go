@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"math"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -13,6 +12,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/qapolicy"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -230,22 +230,12 @@ type qaSettingsBody struct {
 }
 
 // qaScoringSetting mirrors QaScoringPolicy in apps/hyperlocalise-web/src/lib/qa/qa-scoring.ts.
-type qaScoringSetting struct {
-	Enabled             bool              `json:"enabled"`
-	PassThreshold       float64           `json:"passThreshold"`
-	Penalties           map[string]string `json:"penalties"`
-	EstimationThreshold float64           `json:"estimationThreshold"`
-	Domain              string            `json:"domain"`
-	// DimensionWeights multiply the points of a dimension's errors; a dimension left out
-	// weighs 1.
-	DimensionWeights map[string]float64 `json:"dimensionWeights"`
-	// SeverityPoints replace the MQM default points of the severities it names.
-	SeverityPoints map[string]float64 `json:"severityPoints"`
-}
+// Its validation lives in internal/qapolicy, shared with project templates.
+type qaScoringSetting qapolicy.ScoringSetting
 
 const (
-	maxQaDimensionWeight = 10
-	maxQaSeverityPoints  = 100
+	maxQaDimensionWeight = qapolicy.MaxDimensionWeight
+	maxQaSeverityPoints  = qapolicy.MaxSeverityPoints
 )
 
 // UnmarshalJSON fills a field the JSON leaves out with its default, so a stored policy or
@@ -265,12 +255,12 @@ func (setting *qaScoringSetting) UnmarshalJSON(data []byte) error {
 }
 
 const (
-	defaultQaScoreThreshold      = 95
-	defaultQaEstimationThreshold = 70
+	defaultQaScoreThreshold      = qapolicy.DefaultScoreThreshold
+	defaultQaEstimationThreshold = qapolicy.DefaultEstimationThreshold
 )
 
 // qaDomains mirrors qaDomains in apps/hyperlocalise-web/src/lib/qa/quality-domains.ts.
-var qaDomains = map[string]struct{}{"general": {}, "medical": {}, "legal": {}, "financial": {}}
+var qaDomains = qapolicy.Domains
 
 // resolveQaScoringSetting reads the stored policy, falling back to scoring off.
 func resolveQaScoringSetting(raw []byte) qaScoringSetting {
@@ -319,70 +309,18 @@ func resolveQaScoringSetting(raw []byte) qaScoringSetting {
 }
 
 func validQaScoring(setting *qaScoringSetting) bool {
-	if setting.PassThreshold < 0 || setting.PassThreshold > 100 ||
-		setting.EstimationThreshold < 0 || setting.EstimationThreshold > 100 {
-		return false
-	}
-	if setting.Domain == "" {
-		setting.Domain = "general"
-	}
-	if _, ok := qaDomains[setting.Domain]; !ok {
-		return false
-	}
-	if setting.Penalties == nil {
-		setting.Penalties = map[string]string{}
-	}
-	for check, severity := range setting.Penalties {
-		if _, ok := qaPolicyCheckTypes[check]; !ok {
-			return false
-		}
-		if !validQaMqmSeverity(severity) {
-			return false
-		}
-	}
-	if setting.DimensionWeights == nil {
-		setting.DimensionWeights = map[string]float64{}
-	}
-	for dimension, weight := range setting.DimensionWeights {
-		if !validQaMqmDimension(dimension) || math.IsNaN(weight) || weight < 0 || weight > maxQaDimensionWeight {
-			return false
-		}
-	}
-	if setting.SeverityPoints == nil {
-		setting.SeverityPoints = map[string]float64{}
-	}
-	for severity, value := range setting.SeverityPoints {
-		if !validQaMqmSeverity(severity) || math.IsNaN(value) || value < 0 || value > maxQaSeverityPoints {
-			return false
-		}
-	}
-	return true
+	return qapolicy.ValidScoring((*qapolicy.ScoringSetting)(setting))
 }
 
 // qaCheckSetting mirrors QaCheckSetting in apps/hyperlocalise-web/src/lib/qa/qa-policy.ts.
-type qaCheckSetting struct {
-	Enabled  bool   `json:"enabled"`
-	Severity string `json:"severity"`
-	// Dismissible is whether a translator may save past, or ignore, a blocking finding. Nil
-	// reads as true, as before the field existed.
-	Dismissible *bool `json:"dismissible,omitempty"`
-	// Locales replaces Enabled and Severity for the target locales it names.
-	Locales map[string]qaCheckLocaleSetting `json:"locales,omitempty"`
-}
+// Its validation lives in internal/qapolicy, shared with project templates.
+type qaCheckSetting qapolicy.CheckSetting
 
-type qaCheckLocaleSetting struct {
-	Enabled  bool   `json:"enabled"`
-	Severity string `json:"severity"`
-}
-
-const (
-	maxQaCheckLocaleOverrides = 200
-	maxQaLocaleLength         = 35
-)
+type qaCheckLocaleSetting = qapolicy.CheckLocaleSetting
 
 // normalizeQaLocale matches normalizeQaLocale in apps/hyperlocalise-web/src/lib/qa/qa-policy.ts.
 func normalizeQaLocale(locale string) string {
-	return strings.ToLower(strings.ReplaceAll(strings.TrimSpace(locale), "_", "-"))
+	return qapolicy.NormalizeLocale(locale)
 }
 
 // forLocale is the check's level for one target locale.
@@ -399,51 +337,20 @@ func (setting qaCheckSetting) mustFix(locale string) bool {
 	return level.Enabled && level.Severity == "error" && setting.Dismissible != nil && !*setting.Dismissible
 }
 
-func validQaSeverity(severity string) bool {
-	return severity == "error" || severity == "warning"
-}
+var qaPolicyCheckTypes = qapolicy.CheckTypes
 
-var qaPolicyCheckTypes = map[string]struct{}{
-	"not_localized": {}, "whitespace_only": {}, "same_as_source": {}, "escaped_char_mismatch": {},
-	"length": {}, "placeholder_mismatch": {}, "glossary_violation": {}, "format": {}, "spelling": {},
-	"numbers_mismatch": {}, "punctuation_mismatch": {}, "character_case_mismatch": {},
-	"unreachable_plural_case": {}, "guideline": {}, "quality_estimate": {},
-}
-
+// validQaPolicy validates and normalizes checks in place (see qapolicy.ValidCheckPolicy).
 func validQaPolicy(checks map[string]qaCheckSetting) bool {
-	if _, ok := checks["unreachable_plural_case"]; !ok {
-		checks["unreachable_plural_case"] = qaCheckSetting{Enabled: true, Severity: "warning"}
+	shared := make(map[string]qapolicy.CheckSetting, len(checks))
+	for key, rule := range checks {
+		shared[key] = qapolicy.CheckSetting(rule)
 	}
-	if _, ok := checks["guideline"]; !ok {
-		checks["guideline"] = qaCheckSetting{Enabled: false, Severity: "warning"}
-	}
-	if _, ok := checks["quality_estimate"]; !ok {
-		checks["quality_estimate"] = qaCheckSetting{Enabled: false, Severity: "warning"}
-	}
-	if len(checks) != len(qaPolicyCheckTypes) {
+	if !qapolicy.ValidCheckPolicy(shared) {
 		return false
 	}
-	for key, rule := range checks {
-		if _, ok := qaPolicyCheckTypes[key]; !ok || !validQaSeverity(rule.Severity) {
-			return false
-		}
-		if len(rule.Locales) > maxQaCheckLocaleOverrides {
-			return false
-		}
-		if len(rule.Locales) > 0 {
-			locales := make(map[string]qaCheckLocaleSetting, len(rule.Locales))
-			for locale, level := range rule.Locales {
-				normalized := normalizeQaLocale(locale)
-				if normalized == "" || len(normalized) > maxQaLocaleLength || !validQaSeverity(level.Severity) {
-					return false
-				}
-				locales[normalized] = level
-			}
-			rule.Locales = locales
-		} else {
-			rule.Locales = nil
-		}
-		checks[key] = rule
+	clear(checks)
+	for key, rule := range shared {
+		checks[key] = qaCheckSetting(rule)
 	}
 	return true
 }

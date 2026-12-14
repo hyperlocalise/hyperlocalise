@@ -15,7 +15,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { translationKeysQueueOrderBy } from "./project-translation-queue-order";
 
 describe("translationKeysQueueOrderBy", () => {
-  it("uses key then id for file order", () => {
+  it("uses file position, then key, then id for file order", () => {
     expect(
       translationKeysQueueOrderBy({
         organizationId: "org_1",
@@ -23,7 +23,7 @@ describe("translationKeysQueueOrderBy", () => {
         queueSort: "file_order",
         targetLocale: "fr",
       }),
-    ).toHaveLength(2);
+    ).toHaveLength(3);
   });
 
   it("prefixes a status-band rank for untranslated first", () => {
@@ -34,7 +34,7 @@ describe("translationKeysQueueOrderBy", () => {
         queueSort: "untranslated_first",
         targetLocale: "fr",
       }),
-    ).toHaveLength(3);
+    ).toHaveLength(4);
   });
 
   it("keeps source path first for project-wide file order", () => {
@@ -44,7 +44,7 @@ describe("translationKeysQueueOrderBy", () => {
         projectId: "proj_1",
         includeSourcePath: true,
       }),
-    ).toHaveLength(3);
+    ).toHaveLength(4);
   });
 
   it("ranks untranslated first then source path for project-wide lists", () => {
@@ -56,6 +56,6 @@ describe("translationKeysQueueOrderBy", () => {
         targetLocale: "fr",
         includeSourcePath: true,
       }),
-    ).toHaveLength(4);
+    ).toHaveLength(5);
   });
 });

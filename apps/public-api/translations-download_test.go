@@ -4,6 +4,8 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/authz"
@@ -45,6 +47,40 @@ func TestTranslationsDownloadRoute(t *testing.T) {
 		require.Equal(t, "no-store", w.Header().Get("Cache-Control"))
 		require.Equal(t, "nosniff", w.Header().Get("X-Content-Type-Options"))
 		require.Empty(t, w.Header().Get("Set-Cookie"))
+	})
+
+	t.Run("forwards export options only when given", func(t *testing.T) {
+		var got url.Values
+		h := translationsHandler(t, resourcePrincipal(readScopes...), func(w http.ResponseWriter, r *http.Request) {
+			got = r.URL.Query()
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{}`))
+		})
+		w := getWithKey(h, "/v1/projects/p/translations/download?sourcePath=a.json&locale=fr"+
+			"&branch=+release-2+&approvedOnly=true&skipUntranslatedStrings=false&skipUntranslatedFiles=true")
+		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+		require.Equal(t, url.Values{
+			"sourcePath": {"a.json"}, "locale": {"fr"}, "branch": {"release-2"},
+			"approvedOnly": {"true"}, "skipUntranslatedStrings": {"false"}, "skipUntranslatedFiles": {"true"},
+		}, got)
+
+		w = getWithKey(h, "/v1/projects/p/translations/download?sourcePath=a.json&locale=fr&branch=")
+		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+		require.Equal(t, url.Values{"sourcePath": {"a.json"}, "locale": {"fr"}}, got)
+	})
+
+	t.Run("rejects invalid export options", func(t *testing.T) {
+		called := false
+		h := translationsHandler(t, resourcePrincipal(readScopes...), func(http.ResponseWriter, *http.Request) { called = true })
+		for _, option := range []string{
+			"approvedOnly=1", "approvedOnly=", "skipUntranslatedStrings=yes", "skipUntranslatedFiles=TRUE",
+			"branch=" + strings.Repeat("b", 129),
+		} {
+			w := getWithKey(h, "/v1/projects/p/translations/download?sourcePath=a.json&locale=fr&"+option)
+			require.Equal(t, http.StatusBadRequest, w.Code, option)
+			require.Contains(t, w.Body.String(), `"error":"invalid_translation_payload"`, option)
+		}
+		require.False(t, called)
 	})
 
 	t.Run("forwards HEAD as HEAD and sends no body", func(t *testing.T) {

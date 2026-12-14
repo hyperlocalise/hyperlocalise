@@ -6,6 +6,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/qaenforce"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 )
 
@@ -34,7 +35,8 @@ type revisionQaFailure struct {
 type revisionQaCheck struct {
 	Version   int    `json:"version"`
 	CheckedBy string `json:"checkedBy"`
-	// Trigger is what wrote the revision: editor_save, editor_approve or editor_status.
+	// Trigger is what wrote the revision: editor_save, editor_approve, editor_status or
+	// editor_replace.
 	Trigger string `json:"trigger"`
 	// Modes are the optional segment QA modes that ran; format and length always run.
 	Modes  []string            `json:"modes"`
@@ -172,11 +174,33 @@ func (record revisionQaCheck) qaActivityFields(payload map[string]any) {
 	}
 }
 
+// editorCatRejectMustFix refuses a translation that fails a check the project's QA policy makes
+// must fix. The editor stops these before saving; this holds every other client to the same rule.
+func editorCatRejectMustFix(policy []byte, input editorCatValidationInput) error {
+	limit := 0
+	if input.maxLength != nil && *input.maxLength > 0 {
+		limit = *input.maxLength
+	}
+	violations := qaenforce.Check(policy, segmentvalidate.Request{
+		SourceText:          input.sourceText,
+		TargetText:          input.targetText,
+		SourcePath:          input.sourcePath,
+		MaxLength:           limit,
+		TargetLocale:        input.targetLocale,
+		MessageFormat:       segmentvalidate.ParseMessageFormat(input.messageFormat),
+		PlaceholderPatterns: input.placeholderPatterns,
+	})
+	if len(violations) == 0 {
+		return nil
+	}
+	return editorCatFailure(422, "qa_must_fix_failed", input.sourcePath+": "+violations[0].Message)
+}
+
 // loadEditorCatValidationInput reads the key's source text and its file's validation settings.
 func loadEditorCatValidationInput(ctx context.Context, db dictionaryDB, organizationID, projectID, keyID, fallbackSourcePath, targetText, targetLocale string) (editorCatValidationInput, error) {
 	input := editorCatValidationInput{targetText: targetText, targetLocale: targetLocale}
 	err := db.QueryRow(ctx, `
-        select k.source_text, coalesce(f.source_path, $4), k.max_length, coalesce(f.message_format, 'auto'), f.placeholder_patterns
+        select k.source_text, coalesce(f.source_path, $4), k.max_length, coalesce(f.message_format, 'auto'), `+segmentvalidate.EffectivePlaceholderPatternsSQL("f.placeholder_patterns", "k.project_id")+`
         from project_translation_keys k
         left join repository_source_files f on f.id=k.repository_source_file_id
             and f.organization_id=k.organization_id and f.project_id=k.project_id

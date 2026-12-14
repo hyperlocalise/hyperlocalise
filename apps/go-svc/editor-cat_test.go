@@ -595,6 +595,31 @@ func TestEditorCatQueueAllFiles(t *testing.T) {
 	require.Equal(t, "locales/en.json", *body.ContentEditorQueue.Segments[0].SourcePath)
 }
 
+// Keys read in the file's order where ingest stored one, and by key after the rest.
+func TestEditorCatQueueReadsKeysInFileOrder(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	fileID := mustEditorCatSourceFile(t, scope, "docs/guide.md")
+	for key, position := range map[string]any{"md.p.10": 2, "md.p.2": 1, "md.a": nil, "md.p.1": 3} {
+		keyID := mustEditorCatKey(t, scope, fileID, key, key)
+		_, err := scope.Pool.Exec(t.Context(), `update project_translation_keys set position=$2 where id=$1`, keyID, position)
+		require.NoError(t, err)
+	}
+
+	for _, sourcePath := range []string{"docs/guide.md", "*"} {
+		rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/queue?sourcePath="+sourcePath+"&targetLocale=fr"), "")
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body struct {
+			ContentEditorQueue editorCatQueueFile `json:"contentEditorQueue"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		keys := make([]string, 0, len(body.ContentEditorQueue.Segments))
+		for _, segment := range body.ContentEditorQueue.Segments {
+			keys = append(keys, segment.Key)
+		}
+		require.Equal(t, []string{"md.p.2", "md.p.10", "md.p.1", "md.a"}, keys, sourcePath)
+	}
+}
+
 func TestEditorCatQueueWholeFile(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "translator")
 	fileID := mustEditorCatSourceFile(t, scope, "hero.png")
@@ -974,6 +999,29 @@ func TestEditorCatResolveComment(t *testing.T) {
 	require.Contains(t, rec.Body.String(), `"status":"resolved"`)
 }
 
+func TestEditorCatConcordanceGlossaryMatchesWholeTerms(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	glossaryID := scope.MustGlossary(t, "", "Product terms", "en")
+	mustAttachGlossary(t, scope, scope.ProjectID, glossaryID)
+	artID := mustGlossaryConcept(t, scope, glossaryID, "Art", "", "")
+	mustGlossaryTerm(t, scope, glossaryID, artID, "en", "art")
+	mustGlossaryTerm(t, scope, glossaryID, artID, "fr", "art")
+	startID := mustGlossaryConcept(t, scope, glossaryID, "Start", "", "")
+	mustGlossaryTerm(t, scope, glossaryID, startID, "en", "start")
+	mustGlossaryTerm(t, scope, glossaryID, startID, "fr", "démarrer")
+
+	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/concordance"), `{"sourceLocale":"en","targetLocale":"fr","sourceText":"Start the import"}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var body struct {
+		Concordance struct {
+			GlossaryTerms []editorCatGlossaryTerm `json:"glossaryTerms"`
+		} `json:"concordance"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	require.Len(t, body.Concordance.GlossaryTerms, 1, "\"art\" inside \"Start\" is not the term")
+	require.Equal(t, "start", body.Concordance.GlossaryTerms[0].Source)
+}
+
 func TestEditorCatConcordance(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "translator")
 	glossaryID := scope.MustGlossary(t, "", "Product terms", "en")
@@ -997,9 +1045,10 @@ func TestEditorCatConcordance(t *testing.T) {
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
 	require.Equal(t, "Enregistrer", body.Concordance.GlossaryTerms[0].Target)
 	require.True(t, body.Concordance.GlossaryTerms[0].Approved)
-	require.Equal(t, 90, body.Concordance.TranslationMemoryMatches[0].MatchPercent)
-	require.True(t, body.Concordance.TranslationMemoryMatches[0].CanEdit)
-	require.True(t, body.Concordance.TranslationMemoryMatches[0].CanDelete)
+	// The score is computed from the sources, not the stored quality hint.
+	require.Equal(t, 100, body.Concordance.TranslationMemoryMatches[0].MatchPercent)
+	require.False(t, body.Concordance.TranslationMemoryMatches[0].CanEdit, "editing a shared memory is for managers")
+	require.False(t, body.Concordance.TranslationMemoryMatches[0].CanDelete, "deleting from a shared memory is for managers")
 	require.Equal(t, &editorCatTmSegmentRef{
 		Kind:     "native",
 		MemoryID: memoryID,
@@ -1007,8 +1056,94 @@ func TestEditorCatConcordance(t *testing.T) {
 	}, body.Concordance.TranslationMemoryMatches[0].SegmentRef)
 }
 
-func TestEditorCatSetHidden(t *testing.T) {
+func TestEditorCatConcordanceCaseAndContext(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "translator")
+	memoryID := scope.MustMemory(t, "", "Product TM")
+	mustAttachMemory(t, scope, scope.ProjectID, memoryID)
+	mustMemoryEntry(t, scope, memoryID, "en", "fr", "US", "États-Unis")
+	mustMemoryEntry(t, scope, memoryID, "en", "fr", "us", "nous")
+	for _, unit := range []struct{ segmentKey, context, target string }{
+		{"dialog.close", "Button that closes the dialog", "Fermer"},
+		{"distance.close", "Adjective: near", "Proche"},
+	} {
+		_, err := scope.Pool.Exec(t.Context(), `
+            insert into memory_entries (
+                memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text,
+                match_score, provenance, created_by_user_id, metadata
+            ) values ($1, 'en', 'fr', 'Close', 'Close', $2, 100, 'manual', $3,
+                jsonb_build_object('segmentKey', $4::text, 'context', $5::text))`,
+			memoryID, unit.target, scope.UserID, unit.segmentKey, unit.context)
+		require.NoError(t, err)
+	}
+	concordance := func(payload string) []editorCatMemoryMatch {
+		t.Helper()
+		rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/concordance"), payload)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body struct {
+			Concordance struct {
+				TranslationMemoryMatches []editorCatMemoryMatch `json:"translationMemoryMatches"`
+			} `json:"concordance"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		return body.Concordance.TranslationMemoryMatches
+	}
+	scores := func(matches []editorCatMemoryMatch) map[string]int {
+		out := make(map[string]int, len(matches))
+		for _, match := range matches {
+			out[match.TargetText] = match.MatchPercent
+		}
+		return out
+	}
+
+	// "US" and "us" are separate units; the other case is no near-exact match.
+	require.Equal(t, map[string]int{"États-Unis": 100},
+		scores(concordance(`{"sourceLocale":"en","targetLocale":"fr","sourceText":"US"}`)))
+	// The homograph's own context is 101, its other sense an exact 100.
+	matches := concordance(`{"sourceLocale":"en","targetLocale":"fr","sourceText":"Close",
+		"key":"dialog.close","context":"Button that closes the dialog"}`)
+	require.Equal(t, map[string]int{"Fermer": 101, "Proche": 100}, scores(matches))
+	require.Equal(t, "Fermer", matches[0].TargetText)
+}
+
+// The editor offers pending entries as matches, flagged and after an approved one of the same
+// score, and never rejected ones.
+func TestEditorCatConcordanceFlagsPendingMatches(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	memoryID := scope.MustMemory(t, "", "Imported TM")
+	mustAttachMemory(t, scope, scope.ProjectID, memoryID)
+	for _, unit := range []struct{ target, status, context string }{
+		{"Payer", "pending", ""},
+		{"Régler", "approved", "checkout"},
+		{"Salaire", "rejected", "hr"},
+	} {
+		_, err := scope.Pool.Exec(t.Context(), `
+            insert into memory_entries (
+                memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text,
+                match_score, provenance, created_by_user_id, review_status, metadata
+            ) values ($1, 'en', 'fr', 'Pay', 'Pay', $2, 100, 'import', $3, $4,
+                case when $5::text = '' then '{}'::jsonb else jsonb_build_object('context', $5::text) end)`,
+			memoryID, unit.target, scope.UserID, unit.status, unit.context)
+		require.NoError(t, err)
+	}
+	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/concordance"),
+		`{"sourceLocale":"en","targetLocale":"fr","sourceText":"Pay"}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var body struct {
+		Concordance struct {
+			TranslationMemoryMatches []editorCatMemoryMatch `json:"translationMemoryMatches"`
+		} `json:"concordance"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	matches := body.Concordance.TranslationMemoryMatches
+	require.Len(t, matches, 2)
+	require.Equal(t, "Régler", matches[0].TargetText)
+	require.False(t, matches[0].NeedsReview)
+	require.Equal(t, "Payer", matches[1].TargetText)
+	require.True(t, matches[1].NeedsReview)
+}
+
+func TestEditorCatSetHidden(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "localization_manager")
 	fileID := mustEditorCatSourceFile(t, scope, "a.json")
 	hiddenID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
 	visibleID := mustEditorCatKey(t, scope, fileID, "world", "World")
@@ -1037,7 +1172,7 @@ func TestEditorCatSetHidden(t *testing.T) {
 }
 
 func TestEditorCatSetLocked(t *testing.T) {
-	api, scope := editorCatTestAPI(t, "translator")
+	api, scope := editorCatTestAPI(t, "localization_manager")
 	fileID := mustEditorCatSourceFile(t, scope, "a.json")
 	keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
 	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/strings/locked"), `{"sourcePath":"a.json","targetLocale":"fr","externalStringIds":["`+keyID+`"],"isLocked":true}`)
@@ -1046,7 +1181,7 @@ func TestEditorCatSetLocked(t *testing.T) {
 }
 
 func TestEditorCatBulkLockActivityIncludesEverySegment(t *testing.T) {
-	api, scope := editorCatTestAPI(t, "translator")
+	api, scope := editorCatTestAPI(t, "localization_manager")
 	fileID := mustEditorCatSourceFile(t, scope, "a.json")
 	first := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
 	second := mustEditorCatKey(t, scope, fileID, "bye", "Bye")
@@ -1066,7 +1201,7 @@ func TestEditorCatBulkLockActivityIncludesEverySegment(t *testing.T) {
 }
 
 func TestEditorCatBulkUnlockRecordsOnlyDeletedLocks(t *testing.T) {
-	api, scope := editorCatTestAPI(t, "translator")
+	api, scope := editorCatTestAPI(t, "localization_manager")
 	fileID := mustEditorCatSourceFile(t, scope, "a.json")
 	openID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
 	firstLockedID := mustEditorCatKey(t, scope, fileID, "bye", "Bye")
@@ -1103,7 +1238,7 @@ func TestEditorCatBulkUnlockRecordsOnlyDeletedLocks(t *testing.T) {
 }
 
 func TestEditorCatUnlock(t *testing.T) {
-	api, scope := editorCatTestAPI(t, "translator")
+	api, scope := editorCatTestAPI(t, "localization_manager")
 	fileID := mustEditorCatSourceFile(t, scope, "a.json")
 	keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
 	_, err := scope.Pool.Exec(t.Context(), `
@@ -1117,7 +1252,7 @@ func TestEditorCatUnlock(t *testing.T) {
 }
 
 func TestEditorCatSetMaxLength(t *testing.T) {
-	api, scope := editorCatTestAPI(t, "translator")
+	api, scope := editorCatTestAPI(t, "localization_manager")
 	fileID := mustEditorCatSourceFile(t, scope, "a.json")
 	keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
 	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/segments/"+keyID+"/max-length"), `{"sourcePath":"a.json","externalStringId":"`+keyID+`","maxLength":80}`)
@@ -1135,7 +1270,7 @@ func TestEditorCatTreatAsImage(t *testing.T) {
 }
 
 func TestEditorCatUpdateImageStatus(t *testing.T) {
-	api, scope := editorCatTestAPI(t, "translator")
+	api, scope := editorCatTestAPI(t, "reviewer")
 	fileID := mustEditorCatSourceFile(t, scope, "hero.png")
 	_, err := scope.Pool.Exec(t.Context(), `
         insert into project_image_variants (

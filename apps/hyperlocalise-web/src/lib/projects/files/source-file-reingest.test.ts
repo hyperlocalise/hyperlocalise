@@ -108,7 +108,7 @@ function saveSettings(organizationId: string, projectId: string) {
 }
 
 describe("re-reading a file after its import settings change", () => {
-  it("re-reads the published version, keeping translations of keys that still match", async () => {
+  it("re-reads the published version, keeping translations of keys that still match and hiding the rest", async () => {
     const { organization, project } = await createStoredProjectFixture();
     const scope = { organizationId: organization.id, projectId: project.id };
     const version = await uploadVersion(organization.id, project.id);
@@ -146,10 +146,21 @@ describe("re-reading a file after its import settings change", () => {
       ingestError: null,
     });
     const keys = await db
-      .select({ id: schema.projectTranslationKeys.id, key: schema.projectTranslationKeys.key })
+      .select({
+        id: schema.projectTranslationKeys.id,
+        key: schema.projectTranslationKeys.key,
+        isHidden: schema.projectTranslationKeys.isHidden,
+      })
       .from(schema.projectTranslationKeys)
       .where(eq(schema.projectTranslationKeys.projectId, project.id));
-    expect(keys.map((row) => row.key).sort()).toEqual(["added", "keep"]);
+    expect(
+      keys
+        .filter((row) => !row.isHidden)
+        .map((row) => row.key)
+        .sort(),
+    ).toEqual(["added", "keep"]);
+    // The key the new settings leave out is hidden with its translation, not deleted.
+    const dropId = keys.find((row) => row.key === "drop" && row.isHidden)!.id;
 
     const translations = await db
       .select({
@@ -159,7 +170,13 @@ describe("re-reading a file after its import settings change", () => {
       .from(schema.projectTranslations)
       .where(eq(schema.projectTranslations.projectId, project.id));
     const keepId = keys.find((row) => row.key === "keep")!.id;
-    expect(translations).toEqual([{ text: "Garder", translationKeyId: keepId }]);
+    expect(translations).toEqual(
+      expect.arrayContaining([
+        { text: "Garder", translationKeyId: keepId },
+        { text: "Lâcher", translationKeyId: dropId },
+      ]),
+    );
+    expect(translations).toHaveLength(2);
   });
 
   it("re-reads the newest upload when it failed under the old settings", async () => {

@@ -117,6 +117,19 @@ export function normalizePlaceholderPatterns(raw: unknown): string[] {
   return out;
 }
 
+/**
+ * The patterns a file uses: its own list when it has one (an empty list included, which turns
+ * the project's off), otherwise the project's. A file's stored list is null until it overrides.
+ */
+export function resolvePlaceholderPatterns(
+  filePatterns: unknown,
+  projectPatterns: unknown,
+): string[] {
+  return normalizePlaceholderPatterns(
+    filePatterns === null || filePatterns === undefined ? projectPatterns : filePatterns,
+  );
+}
+
 const compiledCache = new Map<string, RE2JS[]>();
 const COMPILED_CACHE_LIMIT = 64;
 

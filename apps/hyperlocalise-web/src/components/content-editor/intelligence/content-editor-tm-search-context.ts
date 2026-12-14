@@ -33,6 +33,7 @@ export type ContentEditorTmSearchEntry = Pick<
   | "targetLocale"
   | "updatedAt"
   | "modifiedByName"
+  | "needsReview"
 >;
 
 export type ContentEditorGlossarySearchTerm = Pick<

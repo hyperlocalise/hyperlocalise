@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import type { Decorator, Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { ContentEditorWorkspaceContainer } from "@/components/content-editor/workspace/content-editor-workspace-container";
@@ -22,7 +22,12 @@ import {
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 import { toQueueSegment } from "@/components/content-editor/workspace/store/content-editor-segment-view";
 import { markContentEditorFirstRunSeen } from "@/components/content-editor/workspace/store/content-editor-guidance-store.fixture";
-import { writeContentEditorDensity } from "@/components/content-editor/workspace/content-editor-density";
+import {
+  CONTENT_EDITOR_SEGMENT_NUMBERS_STORAGE_KEY,
+  writeContentEditorDensity,
+  writeContentEditorSegmentNumbers,
+  type ContentEditorDensity,
+} from "@/components/content-editor/workspace/content-editor-density";
 
 const meta = {
   title: "CAT/Side by side",
@@ -35,6 +40,8 @@ const meta = {
   decorators: [
     (Story) => {
       writeContentEditorDensity("comfortable");
+      // The # column follows the density unless a story picks.
+      window.localStorage.removeItem(CONTENT_EDITOR_SEGMENT_NUMBERS_STORAGE_KEY);
       return (
         <div className="h-svh min-w-[1100px] bg-background text-foreground">
           <Story />
@@ -248,6 +255,53 @@ export const CompactDensity: Story = {
     // Cells are flat: no per-cell footer carrying the key.
     await expect(canvas.queryByText("dashboard.reviews.pending.card")).not.toBeInTheDocument();
     await expect(canvas.getByRole("textbox", { name: "Target translation" })).toBeInTheDocument();
+  },
+};
+
+function segmentNumbersDecorator(density: ContentEditorDensity): Decorator {
+  return (Story) => {
+    writeContentEditorDensity(density);
+    writeContentEditorSegmentNumbers(true);
+    return (
+      <div className="h-svh min-w-[1100px] bg-background text-foreground">
+        <Story />
+      </div>
+    );
+  };
+}
+
+async function expectSegmentNumbers(canvasElement: HTMLElement) {
+  await waitFor(() => expect(sideBySideRows(canvasElement).length).toBeGreaterThan(1));
+  const rows = sideBySideRows(canvasElement);
+  const numbers = rows.map(
+    (row) => row.querySelector<HTMLElement>('[data-slot="segment-number"]')?.textContent,
+  );
+  await expect(numbers.every((number) => number && /^\d+$/.test(number))).toBe(true);
+  // The # column sits before Status in a wide pane.
+  const firstNumber = rows[0]?.querySelector<HTMLElement>('[data-slot="segment-number"]');
+  await expect(firstNumber && getComputedStyle(firstNumber).display).not.toBe("none");
+  await expect(within(canvasElement).getByText("Segment number")).toBeInTheDocument();
+  return rows;
+}
+
+export const SegmentNumbersComfortable: Story = {
+  args: sideBySideArgs,
+  decorators: [segmentNumbersDecorator("comfortable")],
+  play: async ({ canvasElement }) => {
+    const rows = await expectSegmentNumbers(canvasElement);
+    await expect(rows.every((row) => row.dataset.density === "comfortable")).toBe(true);
+  },
+};
+
+export const SegmentNumbersCompact: Story = {
+  args: sideBySideArgs,
+  decorators: [segmentNumbersDecorator("compact")],
+  play: async ({ canvasElement }) => {
+    const rows = await expectSegmentNumbers(canvasElement);
+    await expect(rows.every((row) => row.dataset.density === "compact")).toBe(true);
+    // The # column keeps a one-line row at about 28px.
+    const shortestRow = Math.min(...rows.map((row) => row.getBoundingClientRect().height));
+    await expect(shortestRow).toBeLessThanOrEqual(32);
   },
 };
 

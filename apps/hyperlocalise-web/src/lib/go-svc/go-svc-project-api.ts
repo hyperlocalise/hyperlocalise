@@ -65,17 +65,29 @@ export class GoSvcProjectApi {
     );
   }
 
-  delete(organizationSlug: string, projectId: string, options: GoSvcRequestOptions = {}) {
+  /** Hard-deletes a project. `confirmName` must match the project name (trimmed). */
+  delete(
+    organizationSlug: string,
+    projectId: string,
+    confirmName: string,
+    options: GoSvcRequestOptions = {},
+  ) {
     return this.request.empty(orgPath(organizationSlug, "projects", projectId), {
       method: "DELETE",
+      body: { confirmName },
       ...options,
     });
   }
 
-  localeProgress(organizationSlug: string, projectId: string, options: GoSvcRequestOptions = {}) {
+  /** Progress per target locale on one branch; the default branch when `branch` is omitted. */
+  localeProgress(
+    organizationSlug: string,
+    projectId: string,
+    { branch, ...options }: GoSvcRequestOptions & { branch?: string | null } = {},
+  ) {
     return this.request.json<{ locales: ProjectLocaleProgressRow[] }>(
       orgPath(organizationSlug, "projects", projectId, "locale-progress"),
-      options,
+      { query: { branch: branch?.trim() || undefined }, ...options },
     );
   }
 
@@ -138,15 +150,16 @@ export class GoSvcProjectApi {
     );
   }
 
+  /** Per-file progress for one locale on one branch; the default branch when `branch` is omitted. */
   fileProgress(
     organizationSlug: string,
     projectId: string,
     locale: string,
-    options: GoSvcRequestOptions = {},
+    { branch, ...options }: GoSvcRequestOptions & { branch?: string | null } = {},
   ) {
     return this.request.json<{ files: ProjectFileProgressRecord[] }>(
       orgPath(organizationSlug, "projects", projectId, "file-progress"),
-      { query: { locale }, ...options },
+      { query: { locale, branch: branch?.trim() || undefined }, ...options },
     );
   }
 

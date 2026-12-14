@@ -37,7 +37,7 @@ async function loadJobContentEditorQueueFilterContext(
     }
 
     const job = await getOrganizationJobById(auth, jobId);
-    return job ? { kind: job.kind, status: job.status } : null;
+    return job ? { kind: job.kind, status: job.status, inputPayload: job.inputPayload } : null;
   } catch {
     return null;
   }

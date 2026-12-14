@@ -435,3 +435,31 @@ func trimMemoryInput(value string) string {
 func normalizeMemorySourceText(sourceText string) string {
 	return memoryinterchange.NormalizeSourceText(sourceText)
 }
+
+// foldProjectKeySourceText is the case-insensitive normalized_source_text of a project string
+// key. Memory entries keep case (normalizeMemorySourceText).
+func foldProjectKeySourceText(sourceText string) string {
+	return memoryinterchange.FoldSourceText(sourceText)
+}
+
+// memoryEntryMetadataContextKey is the context_key the database derives from an entry's metadata:
+// its segmentKey and context values (memoryinterchange.ContextKey). Values are read as Postgres'
+// ->> reads them: a string as is, null or missing as empty, anything else as its JSON text.
+func memoryEntryMetadataContextKey(metadata json.RawMessage) string {
+	var object map[string]json.RawMessage
+	if json.Unmarshal(metadata, &object) != nil {
+		return ""
+	}
+	text := func(key string) string {
+		raw, ok := object[key]
+		if !ok || string(raw) == "null" {
+			return ""
+		}
+		var value string
+		if json.Unmarshal(raw, &value) == nil {
+			return value
+		}
+		return string(raw)
+	}
+	return memoryinterchange.ContextKey(text("segmentKey"), text("context"))
+}

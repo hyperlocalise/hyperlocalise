@@ -280,6 +280,8 @@ func TestVendorJobListAndTaskPage(t *testing.T) {
 	finished := f.mustTask(t, taskSeed{status: "succeeded"})
 	cancelled := f.mustTask(t, taskSeed{status: "cancelled"})
 	translate := f.mustTask(t, taskSeed{kind: "translation", step: "translate"})
+	// An AI translation job carrying the translate step is no task for people.
+	aiTranslation := f.mustTask(t, taskSeed{kind: "translation", step: "translate", status: "running"})
 	queuedNotWaiting := f.mustTask(t, taskSeed{status: "queued"})
 	// A task on chosen strings names no file.
 	stringsTask := mustProjectJob(t, f.scope, projectJobSeed{kind: "proofread", status: "waiting_for_review", ownerUserID: &f.scope.UserID})
@@ -288,8 +290,8 @@ func TestVendorJobListAndTaskPage(t *testing.T) {
 	mustExternalJobDetails(t, f.scope, mirrored, "synced", `[]`)
 
 	t.Run("the assigned list holds their open and waiting tasks only", func(t *testing.T) {
-		require.ElementsMatch(t, []string{open, waiting}, f.jobList("?relationship=assigned&limit=100"))
-		require.ElementsMatch(t, []string{open}, f.jobList("?relationship=assigned&status=waiting_for_review"))
+		require.ElementsMatch(t, []string{open, waiting, translate}, f.jobList("?relationship=assigned&limit=100"))
+		require.ElementsMatch(t, []string{open, translate}, f.jobList("?relationship=assigned&status=waiting_for_review"))
 	})
 
 	t.Run("every other list is empty", func(t *testing.T) {
@@ -301,9 +303,10 @@ func TestVendorJobListAndTaskPage(t *testing.T) {
 	t.Run("the task page opens for their open and waiting tasks only", func(t *testing.T) {
 		require.Equal(t, http.StatusOK, f.jobDetailCode(open))
 		require.Equal(t, http.StatusOK, f.jobDetailCode(waiting))
+		require.Equal(t, http.StatusOK, f.jobDetailCode(translate))
 		for name, hidden := range map[string]string{
 			"another person's task": waitingFor, "finished": finished, "cancelled": cancelled,
-			"translate task": translate, "queued without an earlier task": queuedNotWaiting,
+			"AI translation job": aiTranslation, "queued without an earlier task": queuedNotWaiting,
 			"chosen strings": stringsTask, "provider mirror": mirrored,
 		} {
 			require.Equal(t, http.StatusNotFound, f.jobDetailCode(hidden), name)
@@ -579,6 +582,7 @@ func TestVendorEditorIsHeldToTheTask(t *testing.T) {
 			{"resolve comment", http.MethodPatch, "/comments/" + uuid.NewString() + "/resolve", `{}`},
 			{"lookup in the service", http.MethodPost, "/concordance", `{"sourceLocale":"en","targetLocale":"fr","sourceText":"Hello"}`},
 			{"free-text concordance search", http.MethodPost, "/concordance-search", `{"sourceLocale":"en","targetLocale":"fr","query":"Hello"}`},
+			{"best memory matches", http.MethodPost, "/tm-best-matches", `{"sourceLocale":"en","targetLocale":"fr","segments":[{"externalStringId":"` + f.keyID + `","sourceText":"Hello"}]}`},
 			{"memory entry", http.MethodGet, "/tm-segments/" + uuid.NewString(), ""},
 			{"edit memory entry", http.MethodPatch, "/tm-segments/" + uuid.NewString(), `{}`},
 			{"delete memory record", http.MethodDelete, "/tm-segments/" + uuid.NewString() + "/records/" + uuid.NewString(), ""},
@@ -610,7 +614,7 @@ func TestVendorRoleDecidesApproving(t *testing.T) {
 		f.mustTask(t, taskSeed{step: "edit"})
 		rec := f.save(f.path, "fr", f.keyID, true)
 		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
-		require.NotContains(t, f.queue(f.path, "fr", "").Body.String(), "canApproveTranslations")
+		require.Contains(t, f.queue(f.path, "fr", "").Body.String(), `"canApproveTranslations":true`)
 	})
 
 	t.Run("a reviewer restores an approved version on a post-edit task", func(t *testing.T) {
@@ -625,6 +629,15 @@ func TestVendorRoleDecidesApproving(t *testing.T) {
 		rec := f.cat(http.MethodPost, "/segments/"+f.keyID+"/revisions/"+revisionID+"/restore", `{"sourcePath":"`+f.path+`","targetLocale":"fr"}`)
 		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	})
+}
+
+func TestVendorEditorOpensForATranslateTask(t *testing.T) {
+	f := newTaskFixture(t, vendorRole)
+	f.mustTask(t, taskSeed{kind: "translation", step: "translate"})
+	require.Equal(t, http.StatusOK, f.queue(f.path, "fr", "").Code)
+	require.Equal(t, http.StatusOK, f.save(f.path, "fr", f.keyID, false).Code)
+	require.Equal(t, http.StatusForbidden, f.queue(f.path, "de", "").Code)
+	require.Equal(t, http.StatusForbidden, f.queue(f.otherPath, "fr", "").Code)
 }
 
 func TestVendorEditorClosesWhenTheTaskIsNotOpen(t *testing.T) {
@@ -644,6 +657,12 @@ func TestVendorEditorClosesWhenTheTaskIsNotOpen(t *testing.T) {
 			require.Equal(t, http.StatusNotFound, f.save(f.path, "fr", f.keyID, false).Code)
 		})
 	}
+
+	t.Run("an AI translation job", func(t *testing.T) {
+		f := newTaskFixture(t, vendorRole)
+		f.mustTask(t, taskSeed{kind: "translation", step: "translate", status: "running"})
+		require.Equal(t, http.StatusNotFound, f.queue(f.path, "fr", "").Code)
+	})
 
 	t.Run("given to someone else", func(t *testing.T) {
 		f := newTaskFixture(t, vendorRole)
@@ -688,8 +707,9 @@ func TestTaskOwnerOutsideTheProjectTeam(t *testing.T) {
 		require.Equal(t, http.StatusOK, f.queue(f.path, "fr", "").Code)
 		require.Equal(t, http.StatusForbidden, f.queue(f.otherPath, "fr", "").Code)
 		require.Equal(t, http.StatusForbidden, f.queue(f.path, "de", "").Code)
-		// Their role decides approving, as it did before: the step rule is for vendors.
-		require.Equal(t, http.StatusOK, f.save(f.path, "fr", f.keyID, true).Code)
+		// Their role decides approving: a translator saves but never approves.
+		require.Equal(t, http.StatusForbidden, f.save(f.path, "fr", f.keyID, true).Code)
+		require.Equal(t, http.StatusOK, f.save(f.path, "fr", f.keyID, false).Code)
 		// A route that is not opened to task owners answers as it always did off the team.
 		rec := f.cat(http.MethodPost, "/strings/hidden", `{"sourcePath":"`+f.path+`","externalStringIds":["`+f.keyID+`"],"isHidden":true}`)
 		require.Equal(t, http.StatusNotFound, rec.Code, rec.Body.String())
@@ -878,7 +898,9 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		return out
 	}
 
-	require.Equal(t, []string{"editor-cat.go", "member.go", "notifications.go", "organization-actor.go", "project.go"}, keys(callers),
+	// harmonia-gateway.go holds a sync subscription to the editor's rules: a vendor reads only
+	// their open tasks' files and languages.
+	require.Equal(t, []string{"editor-cat.go", "harmonia-gateway.go", "member.go", "notifications.go", "organization-actor.go", "project.go"}, keys(callers),
 		"only these resolve an actor that may be a vendor; each must then limit a vendor to their own tasks")
 	require.Equal(t, []string{
 		"issue-org-bulk.go", "issue-org-notify.go", "issue-sheet-access.go", "issue-sheet-issues.go",
@@ -936,6 +958,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		// A vendor team's manager listing their own team's people.
 		"GET vendorTeamMembers",
 		"POST cat/comments",
+		"POST cat/replace",
+		"POST cat/replace/preview",
 		"POST cat/segments/{externalStringId}/revisions/{revisionId}/restore",
 		"POST cat/targets",
 		"POST cat/translations",

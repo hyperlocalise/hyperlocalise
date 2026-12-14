@@ -74,14 +74,22 @@ func (s apiServer) projectBranches(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	// The default page holds 100 branches, so callers written before pagination see every branch
+	// of all but the largest projects.
+	page, valid := parsePagination(w, r.URL.Query(), 100)
+	if !valid {
+		return
+	}
 	branches, err := s.store.listProjectBranches(r.Context(), p, projectID)
 	if err != nil {
 		writeBranchStoreError(w, err, "list branches")
 		return
 	}
+	branches, page = pageOf(branches, page)
 	writeJSON(w, http.StatusOK, struct {
-		Branches []nativeproject.BranchRecord `json:"branches"`
-	}{branches})
+		Branches   []nativeproject.BranchRecord `json:"branches"`
+		Pagination pagination                   `json:"pagination"`
+	}{branches, page})
 }
 
 // projectBranch reads one version branch's state.
@@ -155,6 +163,8 @@ func (s apiServer) projectBranchMerge(w http.ResponseWriter, r *http.Request) {
 		TargetName  *string `json:"targetName"`
 		Strategy    string  `json:"strategy"`
 		DeleteAfter *bool   `json:"deleteAfter"`
+		// PropagateRemovals hides on the target the keys the branch removed.
+		PropagateRemovals bool `json:"propagateRemovals"`
 	}
 	if !decodeJSONBody(w, r, &body) {
 		return
@@ -172,6 +182,8 @@ func (s apiServer) projectBranchMerge(w http.ResponseWriter, r *http.Request) {
 		TargetName:  target,
 		Strategy:    body.Strategy,
 		DeleteAfter: body.DeleteAfter,
+
+		PropagateRemovals: body.PropagateRemovals,
 	})
 	if err != nil {
 		writeBranchStoreError(w, err, "merge branch")

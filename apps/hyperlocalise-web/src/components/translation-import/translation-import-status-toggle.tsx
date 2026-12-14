@@ -19,6 +19,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { TranslationImportStatus } from "@/lib/projects/files/translation-file-import-state-schema";
 import { cn } from "@/lib/primitives/cn";
 
+import { TranslationImportReviewOnlyNote } from "./translation-import-protection-options";
 import { translationImportStatusToggleMessages as messages } from "./translation-import-status-toggle.messages";
 
 const STATUS_CHOICES: readonly TranslationImportStatus[] = [
@@ -39,23 +40,32 @@ const CHOICE_HELP: Record<TranslationImportStatus, MessageDescriptor> = {
   needs_review: messages.approveNoneHelp,
 };
 
-/** Picks which imported rows are approved: changed rows, all rows, or none. */
+/**
+ * Picks which imported rows are approved: changed rows, all rows, or none. People who cannot
+ * approve see a note instead: the server imports their rows for review whatever they pick.
+ */
 export function TranslationImportStatusToggle({
   value,
   onChange,
   disabled = false,
   showHelp = true,
+  canApprove = true,
   className,
 }: {
   value: TranslationImportStatus;
   onChange: (value: TranslationImportStatus) => void;
   disabled?: boolean;
   showHelp?: boolean;
+  canApprove?: boolean;
   className?: string;
 }) {
   const intl = useIntl();
   const labelId = useId();
   const helpId = useId();
+
+  if (!canApprove) {
+    return <TranslationImportReviewOnlyNote className={className} />;
+  }
 
   return (
     <div className={cn("space-y-1.5", className)}>

@@ -390,15 +390,16 @@ func TestNormalizeMemorySourceText(t *testing.T) {
 		{name: "empty", in: "", want: ""},
 		{name: "whitespace only ascii", in: " \t\n\r\f\v ", want: ""},
 		{name: "already normalized ascii", in: "hello world", want: "hello world"},
-		{name: "trim and collapse ascii", in: "  Hello   WORLD  ", want: "hello world"},
-		{name: "ascii control whitespace", in: "A\t\nB\r\fC\vD", want: "a b c d"},
+		{name: "trim and collapse ascii", in: "  Hello   WORLD  ", want: "Hello WORLD"},
+		{name: "ascii control whitespace", in: "A\t\nB\r\fC\vD", want: "A B C D"},
 		{name: "ascii double space mid", in: "foo  bar", want: "foo bar"},
-		{name: "nbsp and unicode space", in: "\u00a0A\t  B\n", want: "a b"},
-		{name: "precomposed accent", in: "CAFÉ", want: "café"},
-		{name: "combining accent", in: "CAFE\u0301", want: "café"},
-		{name: "fullwidth latin nfkc", in: "Ｈｅｌｌｏ", want: "hello"},
+		{name: "nbsp and unicode space", in: "\u00a0A\t  B\n", want: "A B"},
+		{name: "precomposed accent", in: "CAFÉ", want: "CAFÉ"},
+		{name: "combining accent", in: "CAFE\u0301", want: "CAFÉ"},
+		{name: "fullwidth latin nfkc", in: "Ｈｅｌｌｏ", want: "Hello"},
 		{name: "fi ligature nfkc", in: "ﬁle", want: "file"},
-		{name: "mixed ascii and accent trim", in: "  Brand\u00a0Name  ", want: "brand name"},
+		{name: "mixed ascii and accent trim", in: "  Brand\u00a0Name  ", want: "Brand Name"},
+		{name: "keeps case apart", in: "US", want: "US"},
 	}
 
 	for _, tc := range cases {
@@ -417,4 +418,45 @@ func TestNormalizeMemorySourceTextNormalizedASCIIZeroAllocs(t *testing.T) {
 		}
 	})
 	require.Zero(t, allocs)
+}
+
+func TestMemoryProjectAttachmentWritable(t *testing.T) {
+	api, scope := memoryTestAPI(t, "admin")
+	id := scope.MustMemory(t, "", "Shared TM")
+	projectID := scope.MustProject(t, scope.ProjectID, "Project")
+	path := scope.OrgPath("/translation-memories/" + id + "/projects")
+	writable := func() (bool, int) {
+		t.Helper()
+		var value bool
+		var priority int
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select writable, priority from project_memories where memory_id=$1 and project_id=$2`, id, projectID).Scan(&value, &priority))
+		return value, priority
+	}
+
+	// A shared memory attaches read-only unless the caller asks.
+	rec := memoryRequest(api, scope, "POST", path, `{"projectId":"`+projectID+`","priority":3}`)
+	require.Equal(t, 200, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), `"writable":false`)
+	value, priority := writable()
+	require.False(t, value)
+	require.Equal(t, 3, priority)
+
+	// Switching to read/write keeps the priority.
+	rec = memoryRequest(api, scope, "POST", path, `{"projectId":"`+projectID+`","writable":true}`)
+	require.Equal(t, 200, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), `"writable":true`)
+	value, priority = writable()
+	require.True(t, value)
+	require.Equal(t, 3, priority)
+
+	// Re-attaching without the flag keeps it.
+	rec = memoryRequest(api, scope, "POST", path, `{"projectId":"`+projectID+`","priority":1}`)
+	require.Equal(t, 200, rec.Code, rec.Body.String())
+	value, priority = writable()
+	require.True(t, value)
+	require.Equal(t, 1, priority)
+
+	rec = memoryRequest(api, scope, "GET", path, "")
+	require.Equal(t, 200, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), `"writable":true`)
 }

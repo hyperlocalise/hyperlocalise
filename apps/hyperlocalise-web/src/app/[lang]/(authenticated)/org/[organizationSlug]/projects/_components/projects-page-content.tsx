@@ -112,7 +112,9 @@ function RecentProjectsStrip({
               compact
               project={
                 allProjects.find((row) => row.id === project.id) ?? {
+                  id: project.id,
                   name: project.name,
+                  icon: null,
                   logoUrl: null,
                   source: "native",
                   externalProviderKind: null,
@@ -256,9 +258,9 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
     },
   });
   const deleteProjectMutation = useMutation({
-    mutationFn: async (projectId: string) => {
+    mutationFn: async ({ projectId, confirmName }: { projectId: string; confirmName: string }) => {
       try {
-        await goSvcClient.project.delete(organizationSlug, projectId);
+        await goSvcClient.project.delete(organizationSlug, projectId, confirmName);
       } catch (error) {
         throw new Error(
           goSvcErrorMessage(

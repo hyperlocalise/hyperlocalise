@@ -225,7 +225,7 @@ describe("tasks that come after another job", () => {
     expect(await statusOf(signOff)).toBe("waiting_for_review");
   });
 
-  it("opens after a cancelled step or a finished AI job, waits on a failed one, and leaves other queued jobs alone", async () => {
+  it("opens after a finished AI job, waits on a cancelled or failed one, and leaves other queued jobs alone", async () => {
     const organizationId = await insertOrganization();
     const cancelled = await insertTask(organizationId, null);
     const afterCancelled = await insertTask(organizationId, cancelled);
@@ -238,9 +238,10 @@ describe("tasks that come after another job", () => {
     await finish(cancelled, "cancelled");
     await finish(aiJob, "succeeded");
     await finish(failed, "failed");
-    expect(await openWaitingTasks(db, { organizationId })).toBe(2);
+    expect(await openWaitingTasks(db, { organizationId })).toBe(1);
 
-    expect(await statusOf(afterCancelled)).toBe("waiting_for_review");
+    // Only a job marked done opens what comes after it: a cancelled step leaves it waiting.
+    expect(await statusOf(afterCancelled)).toBe("queued");
     expect(await statusOf(afterAiJob)).toBe("waiting_for_review");
     expect(await statusOf(afterFailed)).toBe("queued");
     expect(await statusOf(unrelated)).toBe("queued");

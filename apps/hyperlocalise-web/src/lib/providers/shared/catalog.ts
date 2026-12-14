@@ -83,6 +83,17 @@ export const defaultModelByProvider = Object.fromEntries(
   ]),
 ) as Record<LlmProvider, string>;
 
+/**
+ * Providers whose catalog models all take image input. Groq's Llama models and Mistral's are
+ * treated as text only: a request with an image part fails there.
+ */
+const imageInputProviders = new Set<LlmProvider>(["openai", "anthropic", "gemini"]);
+
+/** Whether a workspace's own model (BYOK) can be sent an image, such as a bound screenshot. */
+export function providerModelAcceptsImages(provider: LlmProvider, model: string) {
+  return imageInputProviders.has(provider) && isSupportedModelForProvider(provider, model);
+}
+
 export function isSupportedModelForProvider(provider: LlmProvider, model: string) {
   return (llmProviderContentEditoralog[provider].models as readonly string[]).includes(model);
 }

@@ -148,6 +148,13 @@ export const CONTENT_EDITOR_SHORTCUTS = {
     label: messages.searchStrings,
     group: "workspace",
   },
+  findReplace: {
+    // Not Mod+H: Cmd+H hides the browser on macOS before the page sees it.
+    hotkey: "mod+shift+h",
+    keys: ["mod", "shift", "H"],
+    label: messages.findReplace,
+    group: "workspace",
+  },
   toggleFilesPanel: {
     hotkey: "mod+b",
     keys: ["mod", "B"],

@@ -96,6 +96,12 @@ func ValidateSegment(req Request) []Check {
 		})
 	}
 
+	if formatErr == nil && strings.TrimSpace(req.TargetText) != "" {
+		if check, include := missingPluralCheck(req.TargetLocale, req.TargetText); include {
+			checks = append(checks, check)
+		}
+	}
+
 	if check := customPlaceholderCheck(req.PlaceholderPatterns, req.SourceText, req.TargetText); check != nil {
 		checks = append(checks, *check)
 	}

@@ -1,0 +1,68 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+
+const sendMock = vi.hoisted(() => vi.fn());
+const envOverrides = vi.hoisted(() => ({ OTA_CLOUDFRONT_DISTRIBUTION_ID: "E2EXAMPLE" as string }));
+
+vi.mock("@aws-sdk/client-cloudfront", () => ({
+  CloudFrontClient: class {
+    send = sendMock;
+  },
+  CreateInvalidationCommand: class {
+    constructor(readonly input: unknown) {}
+  },
+}));
+
+vi.mock("@/lib/env", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/env")>();
+  return {
+    ...actual,
+    env: new Proxy(actual.env, {
+      get: (target, property) =>
+        property in envOverrides
+          ? envOverrides[property as keyof typeof envOverrides]
+          : Reflect.get(target, property),
+    }),
+  };
+});
+
+import { invalidateOtaCloudFront } from "./s3-store";
+
+afterEach(() => {
+  sendMock.mockReset();
+  envOverrides.OTA_CLOUDFRONT_DISTRIBUTION_ID = "E2EXAMPLE";
+});
+
+describe("invalidateOtaCloudFront", () => {
+  it("reports a purge that went through", async () => {
+    sendMock.mockResolvedValue({});
+    expect(await invalidateOtaCloudFront(["abc"])).toBe("purged");
+    expect(sendMock).toHaveBeenCalledTimes(1);
+    const command = sendMock.mock.calls[0]?.[0] as {
+      input: { InvalidationBatch: { Paths: { Items: string[] } } };
+    };
+    expect(command.input.InvalidationBatch.Paths.Items).toEqual(["/abc", "/abc/*"]);
+  });
+
+  it("reports a failed purge instead of only logging it", async () => {
+    sendMock.mockRejectedValue(new Error("AccessDenied"));
+    expect(await invalidateOtaCloudFront(["abc"])).toBe("failed");
+  });
+
+  it("reports when no CloudFront distribution is configured", async () => {
+    envOverrides.OTA_CLOUDFRONT_DISTRIBUTION_ID = "";
+    expect(await invalidateOtaCloudFront(["abc"])).toBe("not_configured");
+    expect(sendMock).not.toHaveBeenCalled();
+  });
+});

@@ -26,7 +26,7 @@ var (
 	// The tiers the volume chart draws match bands in, strongest memory match first.
 	reportingBandTierOrder = []string{"exact", "high", "fuzzy", "low", "new"}
 	reportingBandTierOf    = map[string]string{
-		"repetition": "exact", "100": "exact", "95-99": "high", "85-94": "fuzzy", "75-84": "fuzzy",
+		"repetition": "exact", "101": "exact", "100": "exact", "95-99": "high", "85-94": "fuzzy", "75-84": "fuzzy",
 		"50-74": "low", "new": "new", "unavailable": "new",
 	}
 )
