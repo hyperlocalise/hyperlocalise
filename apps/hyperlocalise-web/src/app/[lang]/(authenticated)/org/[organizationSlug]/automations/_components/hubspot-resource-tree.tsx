@@ -16,6 +16,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { CaretRightIcon, FileIcon, FolderIcon } from "@phosphor-icons/react";
 
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
@@ -96,15 +97,16 @@ function HubspotTreeGroup({
   return (
     <div>
       <div className="flex items-center gap-2 py-1">
-        <button
+        <Button
           type="button"
-          className="inline-flex size-6 shrink-0 items-center justify-center rounded hover:bg-muted"
+          variant="ghost"
+          size="icon-xs"
           onClick={() => setExpanded((open) => !open)}
           aria-expanded={expanded}
           aria-label={`${expanded ? "Collapse" : "Expand"} ${group.label}`}
         >
           <CaretRightIcon className={cn("size-4 transition-transform", expanded && "rotate-90")} />
-        </button>
+        </Button>
         <FolderIcon className={TREE_ICON_CLASS} weight="fill" />
         <span className="min-w-0 truncate text-sm font-medium">{group.label}</span>
         <span className="shrink-0 text-xs text-muted-foreground">

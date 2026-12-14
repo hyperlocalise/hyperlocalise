@@ -53,6 +53,7 @@ import {
   type WorkspaceProps,
 } from "react-resizable-panels";
 
+import { Button } from "@/components/ui/button";
 import { PopoutDocumentContext } from "@/components/ui/popout-document";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
@@ -298,15 +299,16 @@ const ContentEditorWorkspaceSidebarHeader = observer(function ContentEditorWorks
         <FormattedMessage {...view.title} />
       </h2>
       {canCollapse ? (
-        <button
+        <Button
           type="button"
+          variant="quiet"
+          size="icon-compact"
           aria-label={label}
           title={label}
-          className={HEADER_BUTTON_CLASS_NAME}
           onClick={() => tabset?.collapse()}
         >
           <CollapseIcon className="size-3.5 rtl:-scale-x-100" aria-hidden />
-        </button>
+        </Button>
       ) : null}
       {tabset ? (
         <ContentEditorLayoutPanelMenu

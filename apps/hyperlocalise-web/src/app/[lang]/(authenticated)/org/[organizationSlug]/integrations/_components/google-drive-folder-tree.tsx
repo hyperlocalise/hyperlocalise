@@ -20,6 +20,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { siGoogledocs, siGoogledrive, siGooglesheets, siGoogleslides } from "simple-icons";
 import { toast } from "sonner";
 
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
@@ -333,9 +334,10 @@ function DriveFolderTreeRow({
   return (
     <div className="flex items-center gap-2 py-1">
       {node.isFolder && (node.children.length > 0 || !node.childrenLoaded) ? (
-        <button
+        <Button
           type="button"
-          className="inline-flex size-6 shrink-0 items-center justify-center rounded hover:bg-muted"
+          variant="ghost"
+          size="icon-xs"
           onClick={() => onExpand(node)}
           disabled={isExpanding}
           aria-expanded={node.expanded}
@@ -349,7 +351,7 @@ function DriveFolderTreeRow({
               className={cn("size-4 transition-transform", node.expanded && "rotate-90")}
             />
           )}
-        </button>
+        </Button>
       ) : (
         <span className="inline-flex size-6 shrink-0" aria-hidden />
       )}

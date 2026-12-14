@@ -29,6 +29,7 @@ import {
   LAVENDER_MESH_GRADIENT_SRC,
   MeshStage,
 } from "@/components/marketing/hero-frame-mesh-stage";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
 
 import { automationEditorMockMessages } from "./automation-editor-mock.messages";
@@ -279,14 +280,16 @@ function VerticalStepper({
       {isLastStep && (
         <div className="mt-4">
           <div className="border-t border-border/60" />
-          <button
+          <Button
             type="button"
+            variant="quiet"
+            size="compact"
             onClick={onReplay}
-            className="mt-3 flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-[0.72rem] text-muted-foreground transition-colors hover:bg-muted/40"
+            className="mt-3 cursor-pointer gap-1.5 px-3 text-[0.72rem] font-normal"
           >
             <ArrowClockwiseIcon className="size-3.5" />
             {intl.formatMessage(automationEditorMockMessages.replay)}
-          </button>
+          </Button>
         </div>
       )}
     </div>

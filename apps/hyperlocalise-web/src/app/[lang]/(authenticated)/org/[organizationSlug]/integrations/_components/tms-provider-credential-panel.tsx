@@ -228,18 +228,19 @@ function CrowdinOAuthSetupFields({
             )}
             className="ps-9 pe-9"
           />
-          <button
-            type="button"
+          <Button
+            variant="quiet"
+            size="icon-xs"
             onClick={onToggleShowSecret}
-            className="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
+            className="absolute inset-y-0 right-2 my-auto"
             aria-label={intl.formatMessage(
               showSecret
                 ? tmsProviderCredentialPanelMessages.hideSecretAriaLabel
                 : tmsProviderCredentialPanelMessages.showSecretAriaLabel,
             )}
           >
-            {showSecret ? <EyeSlashIcon size={16} /> : <EyeIcon size={16} />}
-          </button>
+            {showSecret ? <EyeSlashIcon className="size-4" /> : <EyeIcon className="size-4" />}
+          </Button>
         </div>
       </Field>
     </>
@@ -588,18 +589,19 @@ export function TmsProviderCredentialPanel({
               )}
               className="ps-9 pe-9"
             />
-            <button
-              type="button"
+            <Button
+              variant="quiet"
+              size="icon-xs"
               onClick={onToggleShowSecret}
-              className="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
+              className="absolute inset-y-0 right-2 my-auto"
               aria-label={intl.formatMessage(
                 showSecret
                   ? tmsProviderCredentialPanelMessages.hideSecretAriaLabel
                   : tmsProviderCredentialPanelMessages.showSecretAriaLabel,
               )}
             >
-              {showSecret ? <EyeSlashIcon size={16} /> : <EyeIcon size={16} />}
-            </button>
+              {showSecret ? <EyeSlashIcon className="size-4" /> : <EyeIcon className="size-4" />}
+            </Button>
           </div>
         </Field>
       ) : null}

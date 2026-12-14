@@ -236,19 +236,21 @@ export function BrazeConnectionPanel({
               onChange={(event) => setApiKey(event.target.value)}
               className="pe-9"
             />
-            <button
+            <Button
               type="button"
+              variant="quiet"
+              size="icon-xs"
               onClick={() => setShowApiKey((current) => !current)}
               disabled={!userCanManage || saveConnection.isPending}
-              className="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
+              className="absolute inset-y-0 right-2 my-auto"
               aria-label={intl.formatMessage(
                 showApiKey
                   ? brazeConnectionPanelMessages.hideApiKeyAriaLabel
                   : brazeConnectionPanelMessages.showApiKeyAriaLabel,
               )}
             >
-              {showApiKey ? <EyeSlashIcon size={16} /> : <EyeIcon size={16} />}
-            </button>
+              {showApiKey ? <EyeSlashIcon className="size-4" /> : <EyeIcon className="size-4" />}
+            </Button>
           </div>
           <p className="text-xs text-muted-foreground">
             <FormattedMessage

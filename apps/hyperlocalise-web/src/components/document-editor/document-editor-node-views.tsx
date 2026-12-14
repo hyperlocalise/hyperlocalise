@@ -129,10 +129,12 @@ function CalloutView({ node, editor, updateAttributes }: NodeViewProps) {
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="icon-xs"
                   aria-label={intl.formatMessage(style.label)}
-                  className="rounded-md p-0.5 hover:bg-foreground/5"
+                  className="size-5 rounded-md hover:bg-foreground/5"
                 />
               }
             >

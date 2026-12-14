@@ -31,6 +31,7 @@ import {
   ContentEditorDetailsSectionsStore,
   type ContentEditorDetailsSectionId,
 } from "@/components/content-editor/workspace/store/content-editor-details-sections-store";
+import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { cn } from "@/lib/primitives/cn";
 
@@ -263,10 +264,11 @@ export function ContentEditorDetailsJumpChips({
       className="sticky top-0 z-10 -mx-4 -mt-3 flex flex-wrap items-center gap-0.5 border-b border-border bg-background/95 px-3 py-1.5 backdrop-blur-sm"
     >
       {chips.map((chip) => (
-        <button
+        <Button
           key={chip.id}
-          type="button"
-          className="inline-flex h-6 items-center gap-1 rounded-md px-2 whitespace-nowrap text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          variant="quiet"
+          size="xs"
+          className="px-2"
           onClick={() => jumpTo(chip.id)}
         >
           {chip.label}
@@ -275,7 +277,7 @@ export function ContentEditorDetailsJumpChips({
               {chip.count}
             </span>
           ) : null}
-        </button>
+        </Button>
       ))}
     </nav>
   );

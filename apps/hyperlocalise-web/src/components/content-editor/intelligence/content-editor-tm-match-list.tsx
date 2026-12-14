@@ -240,16 +240,17 @@ function TranslationMemoryRow({
             {sourceNode}
           </p>
           {isLong ? (
-            <button
+            <Button
               type="button"
-              className="text-xs font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+              variant="link"
+              className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground"
               aria-expanded={isExpanded}
               onClick={() => setIsExpanded((value) => !value)}
             >
               <FormattedMessage
                 {...(isExpanded ? messages.tmMatchShowLess : messages.tmMatchShowMore)}
               />
-            </button>
+            </Button>
           ) : null}
         </Rows>
       </Rows>

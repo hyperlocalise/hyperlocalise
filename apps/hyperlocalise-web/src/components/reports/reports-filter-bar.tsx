@@ -51,10 +51,8 @@ import { REPORT_STEPS } from "@/lib/reporting/report-units";
 
 import { channelLabel, dimensionLabel, keyTypeLabel, originLabel } from "./ai-usage-labels";
 import { aiUsageTabMessages as aiMessages } from "./ai-usage-tab.messages";
-import { cn } from "@/lib/primitives/cn";
 
 import { stepLabel } from "./report-format";
-import { REPORT_PILL } from "./report-pill";
 import { ReportsDateRange } from "./reports-date-range";
 import { reportsPageMessages as messages } from "./reports-page.messages";
 import {
@@ -312,9 +310,10 @@ export function ReportsFilterBar({
             <Popover>
               <PopoverTrigger
                 render={
-                  <button
-                    type="button"
-                    className={cn(REPORT_PILL, chips.length > 0 && "text-foreground")}
+                  <Button
+                    variant="pill"
+                    size="compact"
+                    className={chips.length > 0 ? "text-foreground" : undefined}
                   />
                 }
               >
@@ -335,9 +334,9 @@ export function ReportsFilterBar({
             <ReportsDateRange state={state} settings={settings} onChange={onChange} />
           ) : null}
           {filters.rateCard ? (
-            <button type="button" className={REPORT_PILL} onClick={onOpenRates}>
+            <Button variant="pill" size="compact" onClick={onOpenRates}>
               {intl.formatMessage(settings.canManage ? messages.manageRates : messages.viewRates)}
-            </button>
+            </Button>
           ) : null}
         </div>
       </div>
@@ -360,14 +359,16 @@ export function ReportsFilterBar({
                 filter: chip.filter,
                 value: chip.value,
               })}
-              <button
+              <Button
                 type="button"
+                variant="quiet"
+                size="icon-xs"
                 aria-label={intl.formatMessage(messages.removeFilter, { filter: chip.filter })}
-                className="inline-flex size-5 items-center justify-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                className="size-5 rounded-full hover:bg-background"
                 onClick={() => onChange(chip.clear)}
               >
                 <XIcon aria-hidden className="size-3" />
-              </button>
+              </Button>
             </span>
           ))}
           {chips.length > 1 ? (

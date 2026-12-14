@@ -18,6 +18,7 @@ import { observer } from "mobx-react-lite";
 import { ImageSquareIcon, XIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
 import { IMAGE_EDIT_MARK_COLOR } from "@/lib/projects/files/image-edit";
 
@@ -110,16 +111,18 @@ const PinEditor = observer(function PinEditor({
           aria-label={intl.formatMessage(messages.note, { number: index + 1 })}
           className="h-7 min-w-0 flex-1 rounded-md bg-muted px-2 text-xs text-foreground outline-none placeholder:text-muted-foreground"
         />
-        <button
+        <Button
           type="button"
+          variant="quiet"
+          size="icon-compact"
           disabled={store.referencesLeft === 0}
           aria-label={intl.formatMessage(messages.addReference)}
           title={intl.formatMessage(messages.addReference)}
           onClick={() => picker.current?.click()}
-          className="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
+          className="rounded-md"
         >
           <ImageSquareIcon aria-hidden />
-        </button>
+        </Button>
         <input
           ref={picker}
           type="file"
@@ -131,14 +134,16 @@ const PinEditor = observer(function PinEditor({
             event.currentTarget.value = "";
           }}
         />
-        <button
+        <Button
           type="button"
+          variant="quiet"
+          size="icon-compact"
           aria-label={intl.formatMessage(messages.removeNote)}
           onClick={() => store.removePin(index)}
-          className="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="rounded-md"
         >
           <XIcon aria-hidden />
-        </button>
+        </Button>
       </div>
       {references.length ? (
         <ul className="flex flex-wrap gap-1 px-1 pb-1">

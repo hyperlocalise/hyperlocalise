@@ -28,7 +28,7 @@ import { VISUAL_WORKFLOW_NODE_TYPES } from "@/app/[lang]/(authenticated)/org/[or
 import { Canvas } from "@/components/ai-elements/canvas";
 import { Controls } from "@/components/ai-elements/controls";
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/primitives/cn";
+import { Button } from "@/components/ui/button";
 import type { VisualWorkflowRfNode } from "@/lib/visual-workflows/schema/types";
 
 import {
@@ -184,19 +184,16 @@ export function ContentOpsFlowPanel({
           </span>
           <div className="flex flex-wrap gap-1.5">
             {templates.map((template) => (
-              <button
+              <Button
                 key={template.id}
                 type="button"
+                variant="pill"
+                size="xs"
+                data-active={templateId === template.id || undefined}
                 onClick={() => handleTemplateSelect(template.id)}
-                className={cn(
-                  "cursor-pointer rounded-full border px-2.5 py-1 text-[10px] font-medium transition-colors",
-                  templateId === template.id
-                    ? "border-primary-border bg-primary-muted text-foreground"
-                    : "border-border/60 text-muted-foreground hover:border-border hover:text-foreground",
-                )}
               >
                 <FormattedMessage {...template.label} />
-              </button>
+              </Button>
             ))}
           </div>
         </div>

@@ -18,6 +18,7 @@ import { XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { HeroFrameLoadingShell } from "@/components/marketing/hero-frame-mesh-stage";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
 
 import {
@@ -76,14 +77,16 @@ function EditorIssuesOverlay() {
         <h3 className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
           <FormattedMessage {...contentOpsMockStageMessages.editorIssuesPanelTitle} />
         </h3>
-        <button
+        <Button
           type="button"
-          className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground"
+          variant="quiet"
+          size="icon-compact"
+          className="rounded-md"
           aria-hidden
           tabIndex={-1}
         >
           <XIcon className="size-3.5" />
-        </button>
+        </Button>
       </header>
       <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto p-2">
         {issues.map((issue) => (

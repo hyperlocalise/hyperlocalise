@@ -5180,16 +5180,18 @@ function RuleLocalesField({
             >
               <span>{localeName(intl, code)}</span>
               <span className="font-mono text-[10px] text-muted-foreground">{code}</span>
-              <button
+              <Button
                 type="button"
-                className="rounded-full p-0.5 text-muted-foreground hover:text-foreground"
+                variant="quiet"
+                size="icon-xs"
+                className="size-4 rounded-full"
                 aria-label={intl.formatMessage(messages.pickAssigneeRemoveLocale, {
                   locale: localeName(intl, code),
                 })}
                 onClick={() => onChange(locales.filter((entry) => entry !== code).join(", "))}
               >
                 <XIcon aria-hidden className="size-3" />
-              </button>
+              </Button>
             </li>
           ))}
         </ul>

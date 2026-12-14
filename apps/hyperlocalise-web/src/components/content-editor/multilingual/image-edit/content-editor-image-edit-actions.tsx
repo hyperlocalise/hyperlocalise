@@ -283,17 +283,15 @@ const DrawingBar = observer(function DrawingBar({
             className="flex items-center gap-0.5"
           >
             {(Object.keys(IMAGE_EDIT_BRUSH_SIZES) as ImageEditBrushSize[]).map((size) => (
-              <button
+              <Button
                 key={size}
-                type="button"
+                variant="ghost"
+                size="icon-compact"
                 role="radio"
                 aria-checked={store.brush === size}
                 aria-label={intl.formatMessage(BRUSH_LABELS[size])}
                 onClick={() => store.setBrush(size)}
-                className={cn(
-                  "grid size-7 place-items-center rounded-lg hover:bg-muted",
-                  store.brush === size && "bg-muted",
-                )}
+                className={cn(store.brush === size && "bg-muted")}
               >
                 <span
                   className="rounded-full bg-foreground"
@@ -302,7 +300,7 @@ const DrawingBar = observer(function DrawingBar({
                     height: IMAGE_EDIT_BRUSH_SIZES[size] * 160,
                   }}
                 />
-              </button>
+              </Button>
             ))}
           </div>
         </>

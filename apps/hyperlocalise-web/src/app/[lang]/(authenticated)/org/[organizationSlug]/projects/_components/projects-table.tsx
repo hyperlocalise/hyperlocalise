@@ -63,13 +63,14 @@ function NativeEmptyState({
           values={{
             action: (chunks) =>
               onCreateProject ? (
-                <button
+                <Button
                   type="button"
+                  variant="link"
                   onClick={onCreateProject}
                   className="text-subtle-foreground underline hover:text-foreground"
                 >
                   {chunks}
-                </button>
+                </Button>
               ) : (
                 chunks
               ),

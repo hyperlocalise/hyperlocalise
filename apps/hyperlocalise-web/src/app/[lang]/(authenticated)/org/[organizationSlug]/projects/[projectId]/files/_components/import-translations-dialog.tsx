@@ -441,13 +441,14 @@ export function ImportTranslationsDialog({
                       {...messages.dropzone}
                       values={{
                         choose: (chunks) => (
-                          <button
+                          <Button
                             type="button"
-                            className="text-primary underline-offset-2 hover:underline"
+                            variant="link"
+                            className="underline-offset-2"
                             onClick={() => inputRef.current?.click()}
                           >
                             {chunks}
-                          </button>
+                          </Button>
                         ),
                       }}
                     />

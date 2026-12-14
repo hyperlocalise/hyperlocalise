@@ -19,10 +19,10 @@ import { useIntl } from "react-intl";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 
+import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { cn } from "@/lib/primitives/cn";
 
 import { ActivityTab } from "./activity-tab";
 import { AiUsageTab } from "./ai-usage-tab";
@@ -31,7 +31,6 @@ import { ContributorsTab } from "./contributors-tab";
 import { CostEstimateTab } from "./cost-estimate-tab";
 import { CostsTab } from "./costs-tab";
 import { ManageRatesSheet } from "./manage-rates-sheet";
-import { REPORT_PILL, REPORT_PILL_ON } from "./report-pill";
 import { ReportLoadFailed } from "./report-section";
 import { chosenRateCard, ReportsFilterBar } from "./reports-filter-bar";
 import { reportsPageMessages as messages } from "./reports-page.messages";
@@ -242,16 +241,17 @@ function ReportViewPills({
       {options.map((option) => {
         const on = option.value === value;
         return (
-          <button
+          <Button
             key={option.value}
-            type="button"
+            variant="pill"
+            size="compact"
             role="radio"
             aria-checked={on}
+            data-pressed={on ? "" : undefined}
             onClick={() => onChange(option.value)}
-            className={cn(REPORT_PILL, on && REPORT_PILL_ON)}
           >
             {option.label}
-          </button>
+          </Button>
         );
       })}
     </div>
@@ -286,10 +286,11 @@ function ReportsStatus({
       <Popover>
         <PopoverTrigger
           render={
-            <button
-              type="button"
+            <Button
+              variant="quiet"
+              size="icon-xs"
               aria-label={intl.formatMessage(messages.aboutFigures)}
-              className="inline-flex size-6 items-center justify-center rounded-full text-subtle-foreground hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+              className="rounded-full text-subtle-foreground"
             />
           }
         >

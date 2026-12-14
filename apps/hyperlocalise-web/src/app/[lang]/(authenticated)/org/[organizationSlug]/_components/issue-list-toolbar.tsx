@@ -246,23 +246,21 @@ export function IssueListToolbar({
           {viewOptions.map((option) => {
             const on = state.view === option.value;
             return (
-              <button
+              <Button
                 key={option.value}
                 type="button"
+                variant="pill"
+                size="compact"
                 role="radio"
                 aria-checked={on}
+                data-pressed={on ? "" : undefined}
                 onClick={() => {
                   if (!on) onStateChange({ view: option.value });
                 }}
-                className={cn(
-                  "h-7 rounded-full border px-3 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-                  on
-                    ? "border-transparent bg-muted text-foreground"
-                    : "border-border text-muted-foreground hover:text-foreground",
-                )}
+                className="text-sm"
               >
                 {option.label}
-              </button>
+              </Button>
             );
           })}
         </div>
@@ -428,9 +426,11 @@ export function IssueListToolbar({
                 className="inline-flex h-6 max-w-72 items-center gap-1.5 rounded-md bg-muted ps-2 pe-0.5 text-xs text-foreground"
               >
                 <span className="truncate">{label}</span>
-                <button
+                <Button
                   type="button"
-                  className="inline-flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-background/60 hover:text-foreground"
+                  variant="quiet"
+                  size="icon-xs"
+                  className="size-5 rounded hover:bg-background/60"
                   aria-label={intl.formatMessage(messages.removeChipAriaLabel, { label })}
                   onClick={() => {
                     if (chip.key === "search") {
@@ -440,17 +440,19 @@ export function IssueListToolbar({
                   }}
                 >
                   <XIcon aria-hidden className="size-3" />
-                </button>
+                </Button>
               </span>
             );
           })}
-          <button
+          <Button
             type="button"
+            variant="link"
+            size="xs"
             onClick={onClearFilters}
-            className="ms-auto text-xs text-muted-foreground hover:text-foreground"
+            className="ms-auto text-muted-foreground hover:text-foreground"
           >
             <FormattedMessage {...messages.clearFilters} />
-          </button>
+          </Button>
         </div>
       ) : null}
     </div>

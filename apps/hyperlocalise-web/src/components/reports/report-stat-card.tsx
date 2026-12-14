@@ -16,6 +16,7 @@ import { InfoIcon, TrendDownIcon, TrendUpIcon } from "@phosphor-icons/react";
 import { Children } from "react";
 import { useIntl } from "react-intl";
 
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
@@ -75,10 +76,12 @@ export function ReportStatCard({
           <Tooltip>
             <TooltipTrigger
               render={
-                <button
+                <Button
                   type="button"
+                  variant="quiet"
+                  size="icon-xs"
                   aria-label={intl.formatMessage(messages.aboutMetric, { metric: label })}
-                  className="inline-flex shrink-0 rounded-full text-subtle-foreground hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                  className="size-5 rounded-full text-subtle-foreground"
                 />
               }
             >

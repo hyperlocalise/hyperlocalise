@@ -14,7 +14,6 @@ import type { Metadata } from "next";
 
 import { JsonLd } from "@/components/seo/json-ld";
 import { buildOrganizationJsonLd } from "@/components/seo/organization-json-ld";
-import { BrandThemeProvider } from "@/components/ui/brand-theme";
 import { SUPPORTED_APP_LOCALES } from "@/lib/app-i18n/locales";
 import { INDEXABLE_ROBOTS } from "@/lib/seo/robots-metadata";
 
@@ -36,10 +35,10 @@ export default function MarketingLayout({ children }: MarketingLayoutProps) {
   const organizationJsonLd = buildOrganizationJsonLd();
 
   return (
-    <BrandThemeProvider theme="marketing">
+    <>
       <JsonLd data={organizationJsonLd} />
       <Navbar />
       <main>{children}</main>
-    </BrandThemeProvider>
+    </>
   );
 }

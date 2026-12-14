@@ -698,9 +698,11 @@ export function RepositoryAutomationSettingsPanel({
                   {form.pushBranches.map((branch) => (
                     <Badge key={branch} variant="secondary" className="gap-1 pe-1">
                       {branch}
-                      <button
+                      <Button
                         type="button"
-                        className="rounded-full px-1 text-muted-foreground hover:text-foreground"
+                        variant="quiet"
+                        size="icon-xs"
+                        className="size-4 rounded-full"
                         disabled={formDisabled}
                         aria-label={intl.formatMessage(
                           repositoryAutomationSettingsPanelMessages.removeBranchPatternAriaLabel,
@@ -713,7 +715,7 @@ export function RepositoryAutomationSettingsPanel({
                         }
                       >
                         {MULTIPLICATION_SIGN}
-                      </button>
+                      </Button>
                     </Badge>
                   ))}
                 </div>

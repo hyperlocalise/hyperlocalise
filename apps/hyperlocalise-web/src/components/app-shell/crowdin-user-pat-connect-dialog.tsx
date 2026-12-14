@@ -156,18 +156,19 @@ export function CrowdinUserPatConnectDialog({
               placeholder={intl.formatMessage(crowdinUserPatConnectDialogMessages.tokenPlaceholder)}
               className="ps-9 pe-9"
             />
-            <button
-              type="button"
+            <Button
+              variant="quiet"
+              size="icon-xs"
               onClick={() => setShowToken((current) => !current)}
-              className="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
+              className="absolute inset-y-0 right-2 my-auto"
               aria-label={intl.formatMessage(
                 showToken
                   ? crowdinUserPatConnectDialogMessages.hideToken
                   : crowdinUserPatConnectDialogMessages.showToken,
               )}
             >
-              {showToken ? <EyeSlashIcon size={16} /> : <EyeIcon size={16} />}
-            </button>
+              {showToken ? <EyeSlashIcon className="size-4" /> : <EyeIcon className="size-4" />}
+            </Button>
           </div>
         </Field>
 
