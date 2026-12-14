@@ -232,38 +232,68 @@ describe("internal iris project-action route", () => {
     await expect(response.json()).resolves.toMatchObject({ error: "project_not_found" });
   });
 
-  it("rejects Iris uploads larger than 25 MiB", async () => {
-    const { organization, user, project } = await seedNativeProject();
-    const response = await postAction("upload_file", {
-      organizationId: organization.id,
-      userId: user.id,
-      projectId: project.id,
-      sourcePath: "big.bin",
-      contentBase64: Buffer.alloc(25 * 1024 * 1024 + 1).toString("base64"),
-    });
-    expect(response.status).toBe(400);
-    await expect(response.json()).resolves.toMatchObject({ error: "file_upload_too_large" });
-  });
+  it.each(["notes.exe", "locales/README"])(
+    "rejects an upload to %s, which is not a supported source format",
+    async (sourcePath) => {
+      const { organization, user, project } = await seedNativeProject();
+      const storedFile = await insertStoredSourceFile({
+        organizationId: organization.id,
+        projectId: project.id,
+        filename: sourcePath.split("/").pop(),
+        contentType: "application/octet-stream",
+        sourceKind: "repository_file",
+      });
+      const response = await postAction("upload_file", {
+        organizationId: organization.id,
+        userId: user.id,
+        projectId: project.id,
+        sourcePath,
+        storedFileId: storedFile.id,
+      });
+      expect(response.status).toBe(400);
+      await expect(response.json()).resolves.toEqual({
+        error: "unsupported_translation_source_file",
+        message: "Unsupported source file",
+        details: { filename: sourcePath },
+      });
+      const versions = await db
+        .select({ id: schema.repositorySourceFileVersions.id })
+        .from(schema.repositorySourceFileVersions)
+        .where(eq(schema.repositorySourceFileVersions.projectId, project.id));
+      expect(versions).toEqual([]);
+    },
+  );
 
-  it("stores the inferred image content type when Iris uploads a JPEG", async () => {
+  it("records a source file version for the file go-svc stored", async () => {
     const { organization, user, project } = await seedNativeProject();
     const sourcePath = "assets/hero.jpg";
+    const storedFile = await insertStoredSourceFile({
+      organizationId: organization.id,
+      projectId: project.id,
+      filename: "hero.jpg",
+      contentType: "image/jpeg",
+      sourceKind: "repository_file",
+      metadata: { sourcePath },
+    });
     const response = await postAction("upload_file", {
       organizationId: organization.id,
       userId: user.id,
       projectId: project.id,
       sourcePath,
-      filename:
-        "1795924918039_1997305003405874876_4645328509619735932_0203af8640113fa5841f4cecc35bab60.jpg",
-      contentBase64: Buffer.from("jpeg-bytes").toString("base64"),
+      storedFileId: storedFile.id,
     });
     expect(response.status).toBe(201);
-    const body = (await response.json()) as { result: { fileId: string } };
-    const [stored] = await db
-      .select({ contentType: schema.storedFiles.contentType })
-      .from(schema.storedFiles)
-      .where(eq(schema.storedFiles.id, body.result.fileId));
-    expect(stored?.contentType).toBe("image/jpeg");
+    await expect(response.json()).resolves.toMatchObject({
+      result: { sourcePath, fileId: storedFile.id },
+    });
+    const versions = await db
+      .select({
+        sourcePath: schema.repositorySourceFileVersions.sourcePath,
+        storedFileId: schema.repositorySourceFileVersions.storedFileId,
+      })
+      .from(schema.repositorySourceFileVersions)
+      .where(eq(schema.repositorySourceFileVersions.projectId, project.id));
+    expect(versions).toEqual([{ sourcePath, storedFileId: storedFile.id }]);
   });
 
   it("validates file, job, and settings payloads before calling workflows", async () => {
