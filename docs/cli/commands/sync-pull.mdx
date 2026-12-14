@@ -17,13 +17,13 @@ hyperlocalise sync pull [--config <path>] [flags]
 - When `hyperlocalise` is absent and `storage.adapter` is set, the CLI pulls translation entries through the builtin TMS adapter registry (`syncsvc`) into flat JSON locale files plus sidecar metadata.
 - When both blocks are set, the Hyperlocalise API path wins. TMS entry sync is not used.
 
-Use `--dry-run` to preview the report without writing files.
+Use `--dry-run` to preview the report without writing files. On the Hyperlocalise API path a dry run is offline: it plans target files from `i18n.yml` and your local source files, makes no API calls, and needs no API key. It does not check that the translations exist in Hyperlocalise. With a TMS adapter, a dry run still reads the remote entries to compare them, so it needs credentials.
 
 ## Flags
 
 - `--config`: config path
 - `--locale`: locale(s) to sync, repeatable. On the TMS path, omitted locales default to `locales.targets`. Source locale is allowed on the TMS path.
-- `--dry-run`: preview only
+- `--dry-run`: preview only. Offline on the Hyperlocalise API path
 - `--output`: `text`, `json`, or `markdown`
 - `--fail-on-conflict`: TMS adapters only. Exit non-zero when the report contains conflicts. Default: `false` (conflicts stay in the report; non-conflicting creates and updates still apply). Ignored on the Hyperlocalise API path.
 - `--allow-missing`: Hyperlocalise API path only. Succeed when the platform has no translated file for a source and locale (HTTP 404). A locale that is not one of the project's target locales (`400 locale_not_in_project`) counts as missing too. Default: `false`, so a missing file fails the pull with a non-zero exit, and the report counts it under `missing`.
@@ -36,7 +36,7 @@ Use `--dry-run` to preview the report without writing files.
 
 ## Locale codes in target paths
 
-On the Hyperlocalise API path, pull reads the project's locale code mapping once and merges `locales.mapping` from `i18n.yml` over it. `{{target}}` and `[locale]` in target paths use the mapped code, for example `locales/pt_BR.json` for `pt-BR`. The API is always called with the project locale. See [Path templates](/cli/configuration/path-templates#locale-codes-in-paths).
+On the Hyperlocalise API path, pull reads the project's locale code mapping once and merges `locales.mapping` from `i18n.yml` over it. A dry run uses `locales.mapping` only. `{{target}}` and `[locale]` in target paths use the mapped code, for example `locales/pt_BR.json` for `pt-BR`. The API is always called with the project locale. See [Path templates](/cli/configuration/path-templates#locale-codes-in-paths).
 
 ## Build a zip
 
