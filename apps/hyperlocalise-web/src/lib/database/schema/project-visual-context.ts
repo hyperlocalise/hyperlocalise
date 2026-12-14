@@ -26,6 +26,7 @@ import {
 
 import { repositorySourceFiles, storedFiles } from "./files";
 import { organizations, users } from "./organizations";
+import { projectBranches } from "./project-branches";
 import { projects } from "./projects";
 import { projectTranslationKeys } from "./project-strings";
 
@@ -46,6 +47,12 @@ export const projectVisualContextScreenshots = pgTable(
     storedFileId: text("stored_file_id").references(() => storedFiles.id, {
       onDelete: "cascade",
     }),
+    /**
+     * The version branch the screenshot belongs to. Null is the default branch (`main`).
+     * A branch shows its own screenshots and main's; merging moves them to the target
+     * branch and deleting the branch deletes them.
+     */
+    branchId: uuid("branch_id").references(() => projectBranches.id, { onDelete: "cascade" }),
     name: text("name"),
     filename: text("filename").notNull(),
     contentType: text("content_type").notNull(),
@@ -85,6 +92,7 @@ export const projectVisualContextScreenshots = pgTable(
       table.projectId,
     ),
     index("idx_project_visual_context_screenshots_stored_file").on(table.storedFileId),
+    index("idx_project_visual_context_screenshots_branch").on(table.branchId),
     uniqueIndex("project_visual_context_screenshots_figma_frame")
       .on(table.projectId, table.figmaFileKey, table.figmaNodeId)
       .where(sql`${table.figmaFileKey} is not null`),

@@ -252,6 +252,7 @@ func main() {
 	h.glossaries.objects = h.objects
 	h.memories.objects = h.objects
 	h.contentEditor.objects = h.objects
+	h.projects.objects = h.objects
 	blobs, blobErr := vercelblob.FromEnv()
 	if blobErr != nil {
 		log.Fatalf("configure Vercel Blob: %v", blobErr)

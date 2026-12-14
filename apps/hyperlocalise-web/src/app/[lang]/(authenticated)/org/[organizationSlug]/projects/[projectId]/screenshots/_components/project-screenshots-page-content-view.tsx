@@ -16,6 +16,7 @@ import { useRef, useState, type DragEvent, type ReactNode } from "react";
 import {
   CheckCircleIcon,
   DotsThreeIcon,
+  GitBranchIcon,
   ImagesIcon,
   UploadSimpleIcon,
   WarningCircleIcon,
@@ -109,6 +110,8 @@ export const DEFAULT_PROJECT_SCREENSHOTS_QUERY: ProjectScreenshotsQueryState = {
 export type ProjectScreenshotsPageContentViewProps = {
   /** How many strings have a screenshot; shown above the screenshots. */
   coverageCard?: ReactNode;
+  /** Picks the version branch whose screenshots are listed; shown in the page header. */
+  branchPicker?: ReactNode;
   /** Opens the screenshot full screen, in edit mode for people who can manage. */
   onOpenScreenshot?: (screenshotId: string) => void;
   canManage: boolean;
@@ -191,6 +194,7 @@ function hasActiveFilters(query: ProjectScreenshotsQueryState) {
 export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageContentViewProps) {
   const {
     coverageCard,
+    branchPicker,
     onOpenScreenshot,
     canManage,
     isProviderProject,
@@ -270,7 +274,11 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
 
   return (
     <ProjectPageShell>
-      <ProjectSectionHeader icon={ImagesIcon} section={intl.formatMessage(messages.title)} />
+      <ProjectSectionHeader
+        icon={ImagesIcon}
+        section={intl.formatMessage(messages.title)}
+        actions={branchPicker}
+      />
       <TypographyP size="small" tone="subtle">
         <FormattedMessage {...messages.description} />
       </TypographyP>
@@ -975,6 +983,12 @@ function ScreenshotCard({
             </Badge>
           ) : null}
           <Badge variant="outline">{sourceLabel(screenshot.source, intl)}</Badge>
+          {screenshot.branchName ? (
+            <Badge variant="outline" title={screenshot.branchName}>
+              <GitBranchIcon data-icon="inline-start" />
+              <span className="max-w-24 truncate">{screenshot.branchName}</span>
+            </Badge>
+          ) : null}
         </div>
         <p className="flex items-center gap-1 text-xs text-muted-foreground">
           {matchStatus ? <Spinner className="size-3" /> : null}
