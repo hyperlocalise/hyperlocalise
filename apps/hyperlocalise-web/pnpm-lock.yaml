@@ -193,7 +193,7 @@ catalogs:
 overrides:
   minimatch@^11.0.0: 11.0.12
   undici@^6.0.0: 6.29.2
-  undici@^7.0.0: 7.30.5
+  undici@^7.0.0: 8.14.1
   undici@^8.0.0: 8.14.1
   devalue: 6.0.4
   qs: 6.17.2
@@ -9670,10 +9670,6 @@ packages:
     resolution: {integrity: sha512-C+UmjyhIX6k9Mtr3VtxoPU6FmxV44MSEX/y/TSJG67OkAAYdrCUyBf9V9WGGejinKm/x3vj9CYCTmF5NV0cq2w==}
     engines: {node: '>=18.17'}
 
-  undici@7.30.5:
-    resolution: {integrity: sha512-i3Q7zyqV+qOwVSWUtILr0mXTQt0oUevFobbyCKiQ2MZKgYufbel4+RtdTcfvFt89g0kIaLkTzuYsNZNrUNnwHA==}
-    engines: {node: '>=20.18.1'}
-
   undici@8.14.1:
     resolution: {integrity: sha512-mZ8eZekRw1Cv94xAigmXNwZJqvLz8VSt4w61TYkf61twqjTMog818vNzOIbnnuUeyWE5VrKQHG3607WVwRHEGQ==}
     engines: {node: '>=22.19.0'}
@@ -10792,7 +10788,7 @@ snapshots:
       open: 8.4.2
       picomatch: 4.0.7
       systeminformation: 5.33.16
-      undici: 7.30.5
+      undici: 8.14.1
       which: 4.0.0
       yocto-spinner: 1.2.2
 
@@ -12965,7 +12961,7 @@ snapshots:
       stringify-object: 5.0.0
       tsconfig-paths: 4.2.0
       type-fest: 4.41.0
-      undici: 7.30.5
+      undici: 8.14.1
       zod: 4.6.7
     transitivePeerDependencies:
       - supports-color
@@ -14733,7 +14729,7 @@ snapshots:
       '@workflow/world': 5.4.5
       async-sema: 3.1.1
       ulid: 3.0.2
-      undici: 7.30.5
+      undici: 8.14.1
       zod: 4.6.7
     optionalDependencies:
       '@opentelemetry/api': 1.9.1
@@ -14748,7 +14744,7 @@ snapshots:
       '@workflow/world': 5.4.5
       cbor-x: 1.6.9
       ulid: 3.0.2
-      undici: 7.30.5
+      undici: 8.14.1
       ws: 8.23.2
       zod: 4.6.7
     optionalDependencies:
@@ -16289,7 +16285,7 @@ snapshots:
 
   get-it@9.7.0(vitest@5.1.2):
     dependencies:
-      undici: 7.30.5
+      undici: 8.14.1
     optionalDependencies:
       vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(@vitest/browser-playwright@5.1.2)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(happy-dom@21.0.4)(msw@3.0.10(@types/node@24.19.5)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(graphql@16.11.0)(supports-color@8.1.1)(typescript@7.0.2))
 
@@ -16356,7 +16352,7 @@ snapshots:
   guarded-fetch@0.2.0:
     dependencies:
       ipaddr.js: 2.2.0
-      undici: 7.30.5
+      undici: 8.14.1
 
   happy-dom@21.0.4:
     dependencies:
@@ -18669,7 +18665,7 @@ snapshots:
       stringify-object: 5.0.0
       ts-morph: 28.0.0
       tsconfig-paths: 4.2.0
-      undici: 7.30.5
+      undici: 8.14.1
       validate-npm-package-name: 7.0.2
       zod: 4.6.7
     transitivePeerDependencies:
@@ -19215,8 +19211,6 @@ snapshots:
   undici-types@8.9.0: {}
 
   undici@6.29.2: {}
-
-  undici@7.30.5: {}
 
   undici@8.14.1: {}
 

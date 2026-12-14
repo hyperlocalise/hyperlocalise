@@ -41,7 +41,7 @@ overrides:
   "minimatch@^11.0.0": "11.0.12"
   # Pin each undici major independently (transitive deps use 6/7/8).
   "undici@^6.0.0": "6.29.2"
-  "undici@^7.0.0": "7.30.5"
+  "undici@^7.0.0": "8.14.1"
   "undici@^8.0.0": "8.14.1"
   devalue: "6.0.4"
   qs: "6.17.2"
