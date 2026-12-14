@@ -62,7 +62,7 @@ export function ContentEditorQueueVirtualList({
   onSelectSegment: (segmentId: string) => void;
   hasMore?: boolean;
   isLoadingMore?: boolean;
-  onNearEnd?: () => void;
+  onNearEnd?: () => boolean | void;
   density?: ContentEditorDensity;
   className?: string;
 }) {

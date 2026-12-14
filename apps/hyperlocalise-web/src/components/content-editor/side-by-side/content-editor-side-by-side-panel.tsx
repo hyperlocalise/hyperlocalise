@@ -288,7 +288,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   isTranslationViewLoading?: boolean;
   pagination?: ContentEditorQueuePagination | null;
   hasMoreQueue?: boolean;
-  onLoadMoreQueue?: () => void;
+  onLoadMoreQueue?: () => boolean | void;
   checkedSegmentIds?: ReadonlySet<string>;
   onToggleSegmentChecked?: ContentEditorSegmentCheckHandler;
   showSelection?: boolean;

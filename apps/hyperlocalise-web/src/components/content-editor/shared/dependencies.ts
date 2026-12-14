@@ -209,7 +209,7 @@ export interface ContentEditorWorkspaceViewProps {
     hasMore: boolean;
   } | null;
   hasMoreQueue?: boolean;
-  onLoadMoreQueue?: () => void;
+  onLoadMoreQueue?: () => boolean | void;
   isImageBusy?: boolean;
   /** Narrower than isImageBusy: only true while a target image is being generated. */
   isImageGenerating?: boolean;

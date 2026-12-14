@@ -43,6 +43,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { TypographyP } from "@/components/ui/typography";
+import { useStableValue } from "@/hooks/use-stable-value";
 import { readApiError, readApiResponseError } from "@/lib/api-error";
 import {
   ContentEditorTmSearchContext,
@@ -431,10 +432,13 @@ export function ProjectFileContentEditorWorkspace({
   });
   // The project's QA rules. Someone here through a task cannot read the project's QA settings,
   // so the service sends them with the queue: their saves meet the same rules as everyone's.
-  const qaPolicy: QaCheckPolicy =
+  // Stable while the rules stay the same: a new reference on every queue page would give
+  // validateFormat a new identity and re-run QA on every visible row.
+  const qaPolicy: QaCheckPolicy = useStableValue(
     (taskScoped
       ? (contentEditorFile?.qaChecks as QaCheckPolicy | undefined)
-      : qaPolicyQuery.data?.settings.checks) ?? DEFAULT_QA_POLICY;
+      : qaPolicyQuery.data?.settings.checks) ?? DEFAULT_QA_POLICY,
+  );
   const taskScope = useMemo(() => ({ taskScoped }), [taskScoped]);
 
   useContentEditorWorkspaceQuerySync({
@@ -643,7 +647,9 @@ export function ProjectFileContentEditorWorkspace({
     return projectFileCatToWorkspaceState(contentEditorFile, sourceLocale, intl);
   }, [contentEditorFile, intl, sourceLocale]);
   const fileMessageFormat = contentEditorFile?.messageFormat;
-  const filePlaceholderPatterns = contentEditorFile?.placeholderPatterns;
+  // Each queue page or refetch rebuilds this array. Keep one reference while it is equal,
+  // or validateFormat changes identity and QA re-runs for every loaded row.
+  const filePlaceholderPatterns = useStableValue(contentEditorFile?.placeholderPatterns);
 
   const validateFormat = useCallback(
     async (

@@ -121,7 +121,7 @@ export interface ContentEditorWorkspaceContainerProps {
   isMaxLengthSaving?: boolean;
   queuePagination?: ContentEditorWorkspaceViewProps["queuePagination"];
   hasMoreQueue?: boolean;
-  onLoadMoreQueue?: () => void;
+  onLoadMoreQueue?: () => boolean | void;
   initialSegmentKeyOrId?: string | null;
   buildSegmentShareUrl?: (segment: ContentEditorSegment) => string | null;
   canLookupFreshContext?: boolean;

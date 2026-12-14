@@ -68,7 +68,7 @@ export interface ContentEditorNavigationControllerPorts {
   usesServerQueueFilter: boolean;
   /** When true, Next at the loaded-page boundary should fetch more queue rows. */
   hasMoreQueue: boolean;
-  onLoadMoreQueue?: () => void;
+  onLoadMoreQueue?: () => boolean | void;
   /** Host callbacks run after the workspace moved the selection. */
   navigation?: Partial<ContentEditorWorkspaceNavigation>;
 }

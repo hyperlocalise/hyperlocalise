@@ -19,7 +19,7 @@ import type { Virtualizer } from "@tanstack/react-virtual";
 
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 
-import { useEditorPageWindow } from "./content-editor-page-window";
+import { ContentEditorPageWindowProvider, useEditorPageWindow } from "./content-editor-page-window";
 
 const ROW_HEIGHT = 80;
 
@@ -72,5 +72,34 @@ describe("useEditorPageWindow", () => {
     );
 
     expect(scrollToOffset).toHaveBeenCalledWith(ROW_HEIGHT + 20);
+  });
+
+  it("asks for the previous page again when an earlier request was skipped", () => {
+    const segments = [{ id: "u" }, { id: "v" }];
+    const virtualizer = {
+      getVirtualItems: () => makeVirtualItems([0, 1]),
+      getOffsetForIndex: (index: number) => [index * ROW_HEIGHT, "start"] as const,
+      scrollToOffset: vi.fn(),
+    } as unknown as Virtualizer<HTMLDivElement, Element>;
+    // A background refetch is running, so the query skips the first request.
+    const loadPreviousPage = vi.fn().mockReturnValueOnce(false).mockReturnValue(true);
+    const render = (value: { isFetchingPage: boolean }) => (
+      <ContentEditorPageWindowProvider
+        value={{ hasPreviousPage: true, isFetchingPage: value.isFetchingPage, loadPreviousPage }}
+      >
+        <PageWindowProbe segments={segments} virtualizer={virtualizer} />
+      </ContentEditorPageWindowProvider>
+    );
+
+    const { rerender } = renderWithContentEditorProviders(render({ isFetchingPage: false }));
+    expect(loadPreviousPage).toHaveBeenCalledTimes(1);
+
+    fireEvent.scroll(screen.getByTestId("scroller"));
+    expect(loadPreviousPage).toHaveBeenCalledTimes(2);
+
+    // Once a request started, the same window does not ask again.
+    rerender(render({ isFetchingPage: false }));
+    fireEvent.scroll(screen.getByTestId("scroller"));
+    expect(loadPreviousPage).toHaveBeenCalledTimes(2);
   });
 });

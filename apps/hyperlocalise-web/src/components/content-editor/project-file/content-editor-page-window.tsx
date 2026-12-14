@@ -15,10 +15,17 @@
 import { createContext, useContext, useLayoutEffect, useRef, type RefObject } from "react";
 import type { Virtualizer } from "@tanstack/react-virtual";
 
-const Context = createContext({
+type ContentEditorPageWindowValue = {
+  hasPreviousPage: boolean;
+  isFetchingPage: boolean;
+  /** Returns whether a fetch started. A skipped request (another fetch running) is retried. */
+  loadPreviousPage: () => boolean;
+};
+
+const Context = createContext<ContentEditorPageWindowValue>({
   hasPreviousPage: false,
   isFetchingPage: false,
-  loadPreviousPage: () => {},
+  loadPreviousPage: () => false,
 });
 export const ContentEditorPageWindowProvider = Context.Provider;
 
@@ -63,8 +70,9 @@ export function useEditorPageWindow(
         !pagination.isFetchingPage &&
         requestedFirst.current !== first
       ) {
-        requestedFirst.current = first;
-        pagination.loadPreviousPage();
+        // Only remember requests that started. A background refetch makes the query skip
+        // the call, and remembering it would block every later attempt at this window.
+        if (pagination.loadPreviousPage()) requestedFirst.current = first;
       }
     };
     capture();

@@ -58,7 +58,8 @@ export function useNearEndPagination({
   isLoadingMore?: boolean;
   itemCount: number;
   prefetchDistance: number;
-  onNearEnd?: () => void;
+  /** Return `false` when no fetch started, so the next scroll can ask again. */
+  onNearEnd?: () => boolean | void;
 }) {
   const requestedAtEndRef = useRef(false);
 
@@ -75,8 +76,8 @@ export function useNearEndPagination({
         alreadyRequestedAtEnd: requestedAtEndRef.current,
       });
       requestedAtEndRef.current = plan.requestedAtEnd;
-      if (plan.request) {
-        onNearEnd?.();
+      if (plan.request && onNearEnd?.() === false) {
+        requestedAtEndRef.current = false;
       }
     },
     [hasMore, isLoadingMore, itemCount, onNearEnd, prefetchDistance],

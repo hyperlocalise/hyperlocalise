@@ -343,7 +343,7 @@ export function ContentEditorSideBySideVirtualList({
   onToggleSegmentChecked?: ContentEditorSegmentCheckHandler;
   hasMore?: boolean;
   isLoadingMore?: boolean;
-  onNearEnd?: () => void;
+  onNearEnd?: () => boolean | void;
   density?: ContentEditorDensity;
   /** Every row but the focused one is one line tall (the workspace root clips them). */
   oneLine?: boolean;

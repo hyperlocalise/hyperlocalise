@@ -66,7 +66,7 @@ export interface UseCatWorkspaceRuntimeInput {
   canLookupFreshContext?: boolean;
   /** When true, Next at the loaded-page boundary should fetch more queue rows. */
   hasMoreQueue?: boolean;
-  onLoadMoreQueue?: () => void;
+  onLoadMoreQueue?: () => boolean | void;
   /** Saves layouts to the signed-in account; without it they stay in this browser. */
   layoutServer?: ContentEditorLayoutServer | null;
 }
