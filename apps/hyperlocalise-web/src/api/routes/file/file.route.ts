@@ -148,7 +148,6 @@ export function createFileRoutes(options: CreateFileRoutesOptions = {}) {
           createdByUserId: schema.storedFiles.createdByUserId,
           storageProvider: schema.storedFiles.storageProvider,
           storageKey: schema.storedFiles.storageKey,
-          storageUrl: schema.storedFiles.storageUrl,
           filename: schema.storedFiles.filename,
           contentType: schema.storedFiles.contentType,
         })

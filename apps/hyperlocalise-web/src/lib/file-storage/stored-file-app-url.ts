@@ -12,12 +12,10 @@
  */
 import { eq } from "drizzle-orm";
 
-import type { schema } from "@/lib/database/client";
+import { getStoredFileStore, type StoredFileLocator } from "./stored-file-store";
 
-type LinkableStoredFile = Pick<
-  typeof schema.storedFiles.$inferSelect,
-  "id" | "organizationId" | "storageUrl" | "downloadUrl"
->;
+/** go-svc signs links for an hour at most. */
+const SIGNED_LINK_SECONDS = 60 * 60;
 
 /**
  * The app's lasting link to a stored file, for links saved in messages. The route checks
@@ -29,18 +27,28 @@ export function storedFileAppUrl(organizationSlug: string, fileId: string) {
 
 /**
  * The app link for a file, looking up its organization's slug. An organization without a
- * slug has no app route, so it keeps the provider URL older Vercel Blob files carry.
+ * slug has no app route, so it gets a signed link, which stops working after an hour.
  */
 export async function storedFileAppUrlFor(
-  file: LinkableStoredFile,
+  file: StoredFileLocator,
   organizationSlug?: string | null,
 ): Promise<string> {
   const slug = organizationSlug?.trim() || (await organizationSlugOf(file.organizationId));
   if (slug) {
     return storedFileAppUrl(slug, file.id);
   }
-  // Deprecated columns, read only for an organization without a slug.
-  return file.downloadUrl ?? file.storageUrl;
+  return storedFileSignedUrl(file);
+}
+
+/** A signed link to a file's bytes, for callers with no app route to link to. */
+export async function storedFileSignedUrl(file: StoredFileLocator): Promise<string> {
+  const link = await getStoredFileStore().downloadUrl(file, {
+    expiresInSeconds: SIGNED_LINK_SECONDS,
+  });
+  if (!link) {
+    throw new Error(`Stored file ${file.id} has no retrievable URL`);
+  }
+  return link.url;
 }
 
 async function organizationSlugOf(organizationId: string): Promise<string | null> {
