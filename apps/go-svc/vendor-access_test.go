@@ -576,7 +576,6 @@ func TestVendorEditorIsHeldToTheTask(t *testing.T) {
 		ids := `"externalStringIds":["` + f.keyID + `"]`
 		for _, route := range []struct{ name, method, suffix, body string }{
 			{"activity log", http.MethodGet, "/activity-logs" + q, ""},
-			{"undo", http.MethodPost, "/operations/op-1/undo", `{}`},
 			{"parse back", http.MethodPost, "/document/parse-back", `{` + own + `,"content":""}`},
 			{"status", http.MethodPatch, "/translations/status", `{` + own + `,"externalStringId":"` + f.keyID + `","status":"approved"}`},
 			{"resolve comment", http.MethodPatch, "/comments/" + uuid.NewString() + "/resolve", `{}`},
@@ -629,6 +628,54 @@ func TestVendorRoleDecidesApproving(t *testing.T) {
 		rec := f.cat(http.MethodPost, "/segments/"+f.keyID+"/revisions/"+revisionID+"/restore", `{"sourcePath":"`+f.path+`","targetLocale":"fr"}`)
 		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	})
+}
+
+// A vendor undoes their own find and replace in the task's file. Undo stays held to the task:
+// it must name the task's file and language, and every string the operation wrote must be in it.
+func TestVendorUndoesTheirOwnReplace(t *testing.T) {
+	f := newTaskFixture(t, vendorRole)
+	f.mustTask(t, taskSeed{step: "edit"})
+	mustEditorCatTranslation(t, f.scope, f.keyID, "fr", "Acme", "draft")
+	// A replace over one string has no operation to undo, so the file gets a second one.
+	var fileID string
+	require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `select repository_source_file_id from project_translation_keys where id=$1`, f.keyID).Scan(&fileID))
+	secondKey := mustEditorCatKey(t, f.scope, fileID, "welcome", "Welcome")
+	mustEditorCatTranslation(t, f.scope, secondKey, "fr", "Acme bienvenue", "draft")
+	textOf := func(keyID string) string {
+		t.Helper()
+		var text string
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `select text from project_translations where translation_key_id=$1 and target_locale='fr'`, keyID).Scan(&text))
+		return text
+	}
+
+	rec := f.cat(http.MethodPost, "/replace", `{"sourcePath":"`+f.path+`","targetLocale":"fr","find":"Acme","replace":"Nova","externalStringIds":["`+f.keyID+`","`+secondKey+`"]}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var applied editorCatReplaceApplyResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &applied))
+	require.Equal(t, 2, applied.ReplacedCount)
+	require.NotEmpty(t, applied.OperationID)
+	require.Equal(t, "Nova", textOf(f.keyID))
+
+	undo := func(operationID, query string) *httptest.ResponseRecorder {
+		return f.cat(http.MethodPost, "/operations/"+operationID+"/undo"+query, "")
+	}
+	own := "?sourcePath=" + url.QueryEscape(f.path) + "&targetLocale=fr"
+	require.Equal(t, http.StatusForbidden, undo(applied.OperationID, "").Code)
+	require.Equal(t, http.StatusForbidden, undo(applied.OperationID, "?sourcePath="+url.QueryEscape(f.path)+"&targetLocale=de").Code)
+	rec = undo(applied.OperationID, own)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Equal(t, "Acme", textOf(f.keyID))
+	require.Equal(t, "Acme bienvenue", textOf(secondKey))
+
+	// An operation that also wrote a string of another file is not theirs to undo.
+	otherTranslation := mustEditorCatTranslation(t, f.scope, f.otherKey, "fr", "Au revoir", "draft")
+	_, err := f.scope.Pool.Exec(t.Context(), `
+        insert into project_translation_revisions (organization_id, project_id, translation_id, translation_key_id, target_locale, text, status, provenance, origin, actor_kind, actor_user_id, operation_id)
+        values ($1, $2, $3, $4, 'fr', 'Au revoir', 'draft', 'manual', 'human', 'user', $5, 'op-other-file')`,
+		f.scope.OrganizationID, f.scope.ProjectID, otherTranslation, f.otherKey, f.scope.UserID)
+	require.NoError(t, err)
+	rec = undo("op-other-file", own)
+	require.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
 }
 
 func TestVendorEditorOpensForATranslateTask(t *testing.T) {
@@ -958,6 +1005,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		// A vendor team's manager listing their own team's people.
 		"GET vendorTeamMembers",
 		"POST cat/comments",
+		// Undo of the person's own operation, when every string it wrote is in the task.
+		"POST cat/operations/{operationId}/undo",
 		"POST cat/replace",
 		"POST cat/replace/preview",
 		"POST cat/segments/{externalStringId}/revisions/{revisionId}/restore",

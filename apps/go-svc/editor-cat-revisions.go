@@ -453,7 +453,14 @@ func (api *editorCatAPI) undoOperation(r *http.Request, actor editorCatActor, pr
 	if len(members) > editorCatMaxGroupSaveOccurrences {
 		return nil, 0, editorCatFailure(400, "cat_operation_too_large", "This operation changed too many strings to undo at once")
 	}
-	if !actor.canManageSegments() {
+	if actor.taskScope != nil {
+		// Here through a task: every string the operation wrote must be in the task's files
+		// and languages, or it is not theirs to undo.
+		if err := requireEditorCatOperationInTaskScope(r.Context(), tx, actor, project, operationID); err != nil {
+			return nil, 0, err
+		}
+	}
+	if !actor.canManageSegments() || actor.taskScope != nil {
 		var othersCount int
 		if err := tx.QueryRow(r.Context(), `
             select count(*) from project_translation_revisions
@@ -548,6 +555,32 @@ func (api *editorCatAPI) undoOperation(r *http.Request, actor editorCatActor, pr
 		"skippedChangedCount": skippedChanged,
 		"skippedLockedCount":  skippedLocked,
 	}, 200, nil
+}
+
+// requireEditorCatOperationInTaskScope refuses an undo by a task-scoped person when the
+// operation wrote a string outside their tasks' files and languages.
+func requireEditorCatOperationInTaskScope(ctx context.Context, db dictionaryDB, actor editorCatActor, project editorCatProject, operationID string) error {
+	rows, err := db.Query(ctx, `
+        select distinct coalesce(f.source_path, ''), coalesce(f.branch_name, ''), r.target_locale
+        from project_translation_revisions r
+        left join project_translation_keys k on k.id = r.translation_key_id
+        left join repository_source_files f on f.id = k.repository_source_file_id
+        where r.organization_id=$1 and r.project_id=$2 and r.operation_id=$3`,
+		actor.organizationID, project.ID, operationID)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var sourcePath, branch, locale string
+		if err := rows.Scan(&sourcePath, &branch, &locale); err != nil {
+			return err
+		}
+		if !actor.taskScope.allows(sourcePath, branch, locale) {
+			return editorScopeDenied()
+		}
+	}
+	return rows.Err()
 }
 
 // unreviewedEditorCatRestoreStatus turns a restored review decision back into a translation

@@ -1911,7 +1911,11 @@ export function ProjectFileContentEditorWorkspace({
         return result;
       },
       undo: async (operationId) => {
-        await client.cat.undoOperation(organizationSlug, projectId, operationId, options);
+        // The file and language let a task-scoped person undo their own replace.
+        await client.cat.undoOperation(organizationSlug, projectId, operationId, {
+          ...options,
+          query: { ...options.query, sourcePath, targetLocale },
+        });
         await refreshAfterReplace();
       },
     };
