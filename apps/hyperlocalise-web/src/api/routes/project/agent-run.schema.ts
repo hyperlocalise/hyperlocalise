@@ -13,7 +13,6 @@
 import { z } from "zod";
 
 import * as schema from "@/lib/database/schema";
-import { providerQaFindingSchema } from "@/api/routes/project/job-qa.schema";
 import {
   jobProviderActionDefinitions,
   type JobProviderActionId,
@@ -24,11 +23,6 @@ export const supportedJobProviderActionIds = jobProviderActionDefinitions.map(
 ) as [JobProviderActionId, ...JobProviderActionId[]];
 
 export const jobProviderActionIdSchema = z.enum(supportedJobProviderActionIds);
-
-export const createJobAgentRunBodySchema = z.object({
-  action: jobProviderActionIdSchema,
-  selectedFindings: z.array(providerQaFindingSchema).max(500).optional(),
-});
 
 export const agentRunProposalReviewStateSchema = z.enum(["pending", "accepted", "rejected"]);
 
@@ -189,7 +183,6 @@ export const jobProviderActionsResponseSchema = z.object({
   actions: z.array(jobProviderActionAvailabilitySchema),
 });
 
-export type CreateJobAgentRunBody = z.infer<typeof createJobAgentRunBodySchema>;
 export type AgentRunRecord = z.infer<typeof agentRunRecordSchema>;
 export type JobProviderActionAvailabilityRecord = z.infer<
   typeof jobProviderActionAvailabilitySchema

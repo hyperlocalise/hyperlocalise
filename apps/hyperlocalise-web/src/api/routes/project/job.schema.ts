@@ -137,10 +137,6 @@ export const keysTranslationJobInputSchema = z
 
 export type KeysTranslationJobInput = z.infer<typeof keysTranslationJobInputSchema>;
 
-export const addKeyJobStringsBodySchema = z.object({
-  stringIds: z.array(z.string().uuid()).min(1).max(maxKeyJobStrings),
-});
-
 const jobDueAtSchema = z.string().datetime({ offset: true });
 
 export const taskAudienceRoleSchema = z.enum([

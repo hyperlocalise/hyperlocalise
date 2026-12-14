@@ -16,9 +16,8 @@ import (
 )
 
 // Agent runs on a provider-backed job: what Hyperlocalise's agents did on the TMS task, and the
-// review of the translations they proposed. Starting a run enqueues work in the web app's
-// workflow queues, so it goes through the job action bridge (callJobWorkflow in project-workflow.go); so does the
-// write-back that may follow a review.
+// review of the translations they proposed. Starting a run, and the write-back that may follow a
+// review, are in project-org-job-agent-run-start.go.
 
 const (
 	agentRunListLimit       = 50
@@ -371,7 +370,7 @@ func agentRunNotReviewable(message string) error {
 
 // orgJobReviewAgentRunHandler accepts or rejects the translations a finished agent run proposed
 // on a provider-backed job. With any accepted, the project's automation may write them back to
-// the TMS; that is asked of the web app and does not fail the review.
+// the TMS; that does not fail the review.
 func (api *projectAPI) orgJobReviewAgentRunHandler(r *http.Request, actor projectActor) (any, int, error) {
 	jobID, jobOK := jobIDParam(r.PathValue("jobId"))
 	runID := strings.TrimSpace(r.PathValue("agentRunId"))
@@ -447,10 +446,7 @@ func (api *projectAPI) orgJobReviewAgentRunHandler(r *http.Request, actor projec
 	}
 
 	if _, accepted := countProposals(reviewed); accepted > 0 && ref.ProjectID != nil {
-		if _, _, err := callJobWorkflow(ctx, actor, "agent_run_auto_write_back", map[string]any{
-			"jobId":      ref.ID,
-			"agentRunId": updated.ID,
-		}); err != nil {
+		if err := api.autoWriteBack(context.WithoutCancel(ctx), actor, ref); err != nil {
 			// The review is saved; a write-back that could not be queued is only logged.
 			slog.WarnContext(ctx, "agent_run_auto_write_back_failed",
 				"organization_id", actor.organizationID,
@@ -461,28 +457,4 @@ func (api *projectAPI) orgJobReviewAgentRunHandler(r *http.Request, actor projec
 		}
 	}
 	return map[string]any{"agentRun": updated}, http.StatusOK, nil
-}
-
-// orgJobCreateAgentRunHandler starts an agent run on a provider-backed job the member may work
-// on. The web app checks the action against the member's role, the provider and the plan,
-// records the run and enqueues it.
-func (api *projectAPI) orgJobCreateAgentRunHandler(r *http.Request, actor projectActor) (any, int, error) {
-	jobID, ok := jobIDParam(r.PathValue("jobId"))
-	if !ok {
-		return nil, 0, projectJobNotFound()
-	}
-	var body map[string]any
-	if err := decodeProjectBody(r, &body); err != nil || body == nil {
-		return nil, 0, projectFailure(http.StatusBadRequest, "invalid_agent_run_payload", "Invalid agent run payload")
-	}
-	ctx := r.Context()
-	ref, err := api.accessibleProviderJob(ctx, actor, jobID)
-	if err != nil {
-		return nil, 0, err
-	}
-	return callJobWorkflow(ctx, actor, "agent_run_create", map[string]any{
-		"jobId":            ref.ID,
-		"action":           body["action"],
-		"selectedFindings": body["selectedFindings"],
-	})
 }

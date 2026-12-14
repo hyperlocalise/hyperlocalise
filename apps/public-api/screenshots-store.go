@@ -18,6 +18,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/jackc/pgx/v5"
@@ -353,7 +354,7 @@ func (s *postgresStore) createScreenshot(ctx context.Context, actor principal, p
 	}
 	var branchName *string
 	if branchID != nil {
-		name := normalizeBranchName(input.Branch)
+		name := nativejob.NormalizeBranchName(input.Branch)
 		branchName = &name
 	}
 	s.sweepStaleScreenshotUploadsInBackground(ctx, actor, scope)
@@ -698,7 +699,7 @@ const screenshotBranchNameSQL = `(SELECT br.name FROM project_branches br WHERE 
 // resolveScreenshotBranch returns the branch_id screenshots on the named branch carry: nil
 // for the default branch (an empty name is main).
 func resolveScreenshotBranch(ctx context.Context, db queryRower, scope projectScope, name string) (*string, error) {
-	name = normalizeBranchName(name)
+	name = nativejob.NormalizeBranchName(name)
 	if name == "" {
 		name = nativeproject.DefaultBranchName
 	}

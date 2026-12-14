@@ -180,20 +180,6 @@ export async function enqueueJobFailedActivity(
   });
 }
 
-/** A failed or queued job sent back to the queue by a person. */
-export async function enqueueJobRetriedActivity(
-  input: Omit<JobActivityInput, "status"> & { status: "queued" },
-) {
-  return enqueueActivityLogEvent({
-    ...activityActor(input),
-    eventType: "job_retried",
-    organizationId: input.organizationId,
-    payload: jobPayload(input),
-    targetId: input.jobId,
-    targetKind: "job",
-  });
-}
-
 /** A task for people marked done by its assignee or a reviewer. */
 export async function enqueueJobCompletedActivity(
   input: Omit<JobActivityInput, "status"> & { status: "succeeded" },

@@ -8,10 +8,10 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/sourcetext"
 	"github.com/jackc/pgx/v5"
-	"golang.org/x/text/language"
 )
 
 // maxProjectTargetLocales matches maxProjectTargetLocales in the web app.
@@ -92,28 +92,13 @@ type projectPatch struct {
 	LocaleCodeMapping map[string]string
 }
 
-// canonicalLocale follows canonicalizeLocale in the web app, which uses
-// Intl.getCanonicalLocales: "en-us" becomes "en-US" and "iw" becomes "he".
-func canonicalLocale(raw string) (string, bool) {
-	trimmed := strings.TrimSpace(raw)
-	// Intl rejects underscores and private-use-only tags; x/text accepts them.
-	if trimmed == "" || strings.Contains(trimmed, "_") || len(trimmed) > maxLocaleLength {
-		return "", false
-	}
-	tag, err := language.Parse(trimmed)
-	if err != nil || tag == language.Und {
-		return "", false
-	}
-	return tag.String(), true
-}
-
 // normalizeTargetLocales follows the web app's normalizeTargetLocales: canonical tags, case-
 // insensitive duplicates dropped, at most 50, and never the source locale.
 func normalizeTargetLocales(raw []string, sourceLocale *string) ([]string, error) {
 	seen := map[string]struct{}{}
 	locales := make([]string, 0, len(raw))
 	for _, item := range raw {
-		locale, ok := canonicalLocale(item)
+		locale, ok := nativejob.CanonicalLocale(item)
 		if !ok {
 			return nil, errInvalidTargetLocales
 		}

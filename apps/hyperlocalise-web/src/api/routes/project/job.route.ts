@@ -16,7 +16,7 @@ import {
 } from "@/lib/projects/jobs/different-reviewer";
 import { randomUUID } from "node:crypto";
 
-import { and, eq, notExists, or, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { validator } from "hono/validator";
 
@@ -30,9 +30,8 @@ import {
   jobManagementWhere,
 } from "@/lib/projects/jobs/job-management-access";
 import { buildAccessibleJobsWhere, canAccessStoredFile } from "@/api/auth/team-access";
-import { isInVendorTeam } from "@/api/auth/vendor-access";
 import { rejectIfAiFeaturesUnavailable } from "@/api/billing/ai-features-response";
-import { workosAuthMiddleware, type ApiAuthContext, type AuthVariables } from "@/api/auth/workos";
+import { workosAuthMiddleware, type AuthVariables } from "@/api/auth/workos";
 import { validationErrorResponse } from "@/api/errors";
 import {
   badRequestResponse,
@@ -41,8 +40,6 @@ import {
   notFoundResponse,
   serviceUnavailableResponse,
 } from "@/api/response.schema";
-import { PRODUCT_USAGE_ANALYTICS_EVENTS } from "@/lib/analytics/events";
-import { serverAnalytics } from "@/lib/analytics/server";
 import { db, schema } from "@/lib/database/client";
 import { insertJobs, updateJobs } from "@/lib/job-change-events/job-writes";
 import { startTaskAnalysis } from "@/lib/reporting/task-analysis-start";
@@ -67,9 +64,7 @@ import { isErr } from "@/lib/primitives/result/results";
 import {
   enqueueJobCreatedActivity,
   enqueueJobFailedActivity,
-  enqueueJobRetriedActivity,
 } from "@/lib/activity-log/job-automation-events";
-import { recordJobEvents } from "@/lib/job-events/job-events-writer";
 import {
   enqueueJobUpdatedActivity,
   taskAssignmentSummary,
@@ -105,29 +100,20 @@ import {
   workspaceJobParamsSchema,
 } from "./job.schema";
 import { updateNativeJob } from "@/lib/projects/jobs/update-native-job";
-import { cancelNativeJob } from "@/lib/projects/jobs/cancel-native-job";
 import { autoAssignTask } from "@/lib/projects/jobs/auto-assign-task";
 import { refuseVendorOwnerUnlessFileTask } from "@/lib/projects/jobs/job-owner";
-import { ownedFileTaskWhere } from "@/lib/projects/jobs/task-access";
 import {
   replaceTaskAudience,
   validateTaskAudience,
   type TaskAudienceEntryInput,
 } from "@/lib/projects/jobs/task-audience";
-import { markTaskDone } from "@/lib/projects/jobs/mark-task-done";
 import {
   refuseTaskSharingStrings,
   StringsInActiveTaskFailure,
 } from "@/lib/projects/jobs/task-overlap";
 import { statusForTaskAfter } from "@/lib/projects/jobs/waiting-task";
-import { assertNever } from "@/lib/primitives/assert-never/assert-never";
-import { hasCapability } from "@/api/auth/policy";
 
 type CreateJobRoutesOptions = {
-  jobQueue: JobQueue<TranslationJobEventData>;
-};
-
-type CreateWorkspaceJobRoutesOptions = {
   jobQueue: JobQueue<TranslationJobEventData>;
 };
 
@@ -203,43 +189,6 @@ async function getOwnedJob(projectId: string, jobId: string) {
     .limit(1);
 
   return job ? enrichJobWithSourceFileDisplay(job) : null;
-}
-
-async function retryableJobWhere(auth: ApiAuthContext, jobId: string) {
-  return and(
-    eq(schema.jobs.id, jobId),
-    await buildAccessibleJobsWhere(auth),
-    eq(schema.jobs.kind, "translation"),
-    or(eq(schema.jobs.status, "queued"), eq(schema.jobs.status, "failed")),
-  );
-}
-
-async function activeJobWhere(auth: ApiAuthContext, jobId: string) {
-  return and(
-    eq(schema.jobs.id, jobId),
-    await buildAccessibleJobsWhere(auth),
-    // Include waiting_for_review so native proofread jobs (and review-gated
-    // translation jobs) can be cancelled. Those that are not tasks for people
-    // count toward the open-job budget while they wait.
-    or(
-      eq(schema.jobs.status, "queued"),
-      eq(schema.jobs.status, "running"),
-      eq(schema.jobs.status, "waiting_for_review"),
-    ),
-    // Provider mirrors stay in sync with the remote TMS. Local cancel /
-    // mark-failed would leave the remote task active until the next sync
-    // overwrites the local status.
-    notExists(
-      db
-        .select({ jobId: schema.externalJobDetails.jobId })
-        .from(schema.externalJobDetails)
-        .where(eq(schema.externalJobDetails.jobId, schema.jobs.id)),
-    ),
-  );
-}
-
-async function agentActiveJobWhere(auth: ApiAuthContext, jobId: string) {
-  return and(await activeJobWhere(auth, jobId), eq(schema.jobs.assigneeType, "agent"));
 }
 
 const validateProjectParams = validator("param", (value, c) => {
@@ -785,7 +734,7 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
   );
 }
 
-export function createWorkspaceJobRoutes(options: CreateWorkspaceJobRoutesOptions) {
+export function createWorkspaceJobRoutes() {
   return new Hono<{ Variables: AuthVariables }>()
     .use("*", workosAuthMiddleware)
     .get("/:jobId", validateWorkspaceJobParams, async (c) => {
@@ -808,262 +757,6 @@ export function createWorkspaceJobRoutes(options: CreateWorkspaceJobRoutesOption
         },
         200,
       );
-    })
-    .post("/:jobId/retry", validateWorkspaceJobParams, async (c) => {
-      if (!isJobMutationAllowed(c.var.auth.membership.role)) {
-        return projectForbiddenResponse(c);
-      }
-
-      const params = c.req.valid("param");
-      const [job] = await db
-        .select({
-          id: schema.jobs.id,
-          projectId: schema.jobs.projectId,
-          kind: schema.jobs.kind,
-          type: schema.translationJobDetails.type,
-        })
-        .from(schema.jobs)
-        .innerJoin(
-          schema.translationJobDetails,
-          eq(schema.translationJobDetails.jobId, schema.jobs.id),
-        )
-        .where(await retryableJobWhere(c.var.auth, params.jobId))
-        .limit(1);
-
-      if (!job) {
-        const [existingJob] = await db
-          .select({ id: schema.jobs.id })
-          .from(schema.jobs)
-          .where(and(eq(schema.jobs.id, params.jobId), await buildAccessibleJobsWhere(c.var.auth)))
-          .limit(1);
-
-        return existingJob
-          ? conflictResponse(c, "job_action_unavailable", "Job action is not available")
-          : notFoundResponse(c, "job_not_found", "Job not found");
-      }
-
-      // A key job for people has no run to retry; one for AI translation does.
-      if (!job.projectId || !job.type || (job.type === "keys" && job.kind !== "translation")) {
-        return conflictResponse(c, "job_action_unavailable", "Job action is not available");
-      }
-
-      const aiFeaturesDenied = await rejectIfAiFeaturesUnavailable(
-        c,
-        c.var.auth.organization.localOrganizationId,
-      );
-      if (aiFeaturesDenied) {
-        return aiFeaturesDenied;
-      }
-
-      const projectId = job.projectId;
-      const type = job.type;
-
-      const retriedJob = await db.transaction(async (tx) => {
-        const [updatedJob] = await updateJobs(tx, {
-          set: {
-            status: "queued",
-            workflowRunId: null,
-            lastError: null,
-            outcomePayload: null,
-            completedAt: null,
-          },
-          where: await retryableJobWhere(c.var.auth, params.jobId),
-          returning: { id: schema.jobs.id, projectId: schema.jobs.projectId },
-        });
-
-        if (!updatedJob) {
-          return null;
-        }
-
-        await tx
-          .update(schema.translationJobDetails)
-          .set({ outcomeKind: null })
-          .where(eq(schema.translationJobDetails.jobId, params.jobId));
-
-        return { id: updatedJob.id, projectId, type };
-      });
-
-      if (!retriedJob) {
-        return conflictResponse(c, "job_action_unavailable", "Job action is not available");
-      }
-
-      await recordJobEvents({
-        jobId: retriedJob.id,
-        actorUserId: c.var.auth.user.localUserId,
-        events: [{ type: "job_retried", payload: {} }],
-      });
-
-      await enqueueJobRetriedActivity({
-        actorCredentialId: null,
-        actorKind: "user",
-        actorUserId: c.var.auth.user.localUserId,
-        jobId: retriedJob.id,
-        kind: job.kind,
-        organizationId: c.var.auth.organization.localOrganizationId,
-        projectId: retriedJob.projectId,
-        status: "queued",
-      });
-
-      try {
-        await options.jobQueue.enqueue({
-          kind: "translation",
-          jobId: retriedJob.id,
-          projectId: retriedJob.projectId,
-          type: retriedJob.type,
-        });
-      } catch (error) {
-        await db.transaction(async (tx) => {
-          await updateJobs(tx, {
-            set: {
-              status: "failed",
-              lastError:
-                error instanceof Error ? error.message : "translation job queue unavailable",
-              completedAt: new Date(),
-            },
-            where: and(
-              eq(schema.jobs.id, params.jobId),
-              await buildAccessibleJobsWhere(c.var.auth),
-            ),
-          });
-
-          await tx
-            .update(schema.translationJobDetails)
-            .set({ outcomeKind: "error" })
-            .where(eq(schema.translationJobDetails.jobId, params.jobId));
-        });
-
-        await enqueueJobFailedActivity({
-          actorCredentialId: null,
-          actorKind: "user",
-          actorUserId: c.var.auth.user.localUserId,
-          errorCode: "queue_unavailable",
-          jobId: retriedJob.id,
-          kind: "translation",
-          organizationId: c.var.auth.organization.localOrganizationId,
-          projectId: retriedJob.projectId,
-          status: "failed",
-        });
-
-        return serviceUnavailableResponse(c, "job_queue_unavailable", "Job queue is unavailable");
-      }
-
-      const [updatedJob] = await db
-        .select(jobWithProjectSelect)
-        .from(schema.jobs)
-        .leftJoin(
-          schema.translationJobDetails,
-          eq(schema.translationJobDetails.jobId, schema.jobs.id),
-        )
-        .leftJoin(schema.reviewJobDetails, eq(schema.reviewJobDetails.jobId, schema.jobs.id))
-        .leftJoin(schema.syncJobDetails, eq(schema.syncJobDetails.jobId, schema.jobs.id))
-        .leftJoin(
-          schema.assetManagementJobDetails,
-          eq(schema.assetManagementJobDetails.jobId, schema.jobs.id),
-        )
-        .leftJoin(schema.externalJobDetails, eq(schema.externalJobDetails.jobId, schema.jobs.id))
-        .leftJoin(
-          schema.projects,
-          and(
-            eq(schema.projects.id, schema.jobs.projectId),
-            eq(schema.projects.organizationId, schema.jobs.organizationId),
-          ),
-        )
-        .where(and(eq(schema.jobs.id, params.jobId), await buildAccessibleJobsWhere(c.var.auth)))
-        .limit(1);
-
-      serverAnalytics.track(PRODUCT_USAGE_ANALYTICS_EVENTS.jobRetried, {
-        feature: "translation",
-        source: "web",
-      });
-
-      return c.json({ job: updatedJob }, 200);
-    })
-    .post("/:jobId/mark-failed", validateWorkspaceJobParams, async (c) => {
-      if (!isJobMutationAllowed(c.var.auth.membership.role)) {
-        return projectForbiddenResponse(c);
-      }
-
-      const params = c.req.valid("param");
-      const updatedJob = await db.transaction(async (tx) => {
-        const [job] = await updateJobs(tx, {
-          set: {
-            status: "failed",
-            workflowRunId: null,
-            lastError: "Marked failed by user",
-            outcomePayload: {
-              code: "manual_failure",
-              message: "Marked failed by user",
-            },
-            completedAt: new Date(),
-          },
-          where: await agentActiveJobWhere(c.var.auth, params.jobId),
-          returning: { id: schema.jobs.id, kind: schema.jobs.kind },
-        });
-
-        if (job?.kind === "translation") {
-          await tx
-            .update(schema.translationJobDetails)
-            .set({ outcomeKind: "error" })
-            .where(eq(schema.translationJobDetails.jobId, params.jobId));
-        }
-
-        return job;
-      });
-
-      if (!updatedJob) {
-        const [existingJob] = await db
-          .select({ id: schema.jobs.id })
-          .from(schema.jobs)
-          .where(and(eq(schema.jobs.id, params.jobId), await buildAccessibleJobsWhere(c.var.auth)))
-          .limit(1);
-
-        return existingJob
-          ? conflictResponse(c, "job_action_unavailable", "Job action is not available")
-          : notFoundResponse(c, "job_not_found", "Job not found");
-      }
-
-      await recordJobEvents({
-        jobId: updatedJob.id,
-        actorUserId: c.var.auth.user.localUserId,
-        events: [{ type: "job_marked_failed", payload: {} }],
-      });
-
-      await enqueueJobFailedActivity({
-        actorCredentialId: null,
-        actorKind: "user",
-        actorUserId: c.var.auth.user.localUserId,
-        errorCode: "manual_failure",
-        jobId: updatedJob.id,
-        kind: updatedJob.kind,
-        organizationId: c.var.auth.organization.localOrganizationId,
-        status: "failed",
-      });
-
-      const [job] = await db
-        .select(jobWithProjectSelect)
-        .from(schema.jobs)
-        .leftJoin(
-          schema.translationJobDetails,
-          eq(schema.translationJobDetails.jobId, schema.jobs.id),
-        )
-        .leftJoin(schema.reviewJobDetails, eq(schema.reviewJobDetails.jobId, schema.jobs.id))
-        .leftJoin(schema.syncJobDetails, eq(schema.syncJobDetails.jobId, schema.jobs.id))
-        .leftJoin(
-          schema.assetManagementJobDetails,
-          eq(schema.assetManagementJobDetails.jobId, schema.jobs.id),
-        )
-        .leftJoin(schema.externalJobDetails, eq(schema.externalJobDetails.jobId, schema.jobs.id))
-        .leftJoin(
-          schema.projects,
-          and(
-            eq(schema.projects.id, schema.jobs.projectId),
-            eq(schema.projects.organizationId, schema.jobs.organizationId),
-          ),
-        )
-        .where(and(eq(schema.jobs.id, params.jobId), await buildAccessibleJobsWhere(c.var.auth)))
-        .limit(1);
-
-      return c.json({ job }, 200);
     })
     .patch("/:jobId", validateWorkspaceJobParams, validateUpdateJobBody, async (c) => {
       if (!isJobMutationAllowed(c.var.auth.membership.role)) {
@@ -1151,189 +844,5 @@ export function createWorkspaceJobRoutes(options: CreateWorkspaceJobRoutesOption
       });
 
       return c.json({ job }, 200);
-    })
-    .post(
-      "/:jobId/cancel",
-      validateWorkspaceJobParams,
-      // `cascade=true` also cancels every unfinished job that comes after this one; without it
-      // the tasks after it keep waiting, as only a job marked done opens the next.
-      validator("query", (value): { cascade?: "true" } =>
-        value.cascade === "true" ? { cascade: "true" } : {},
-      ),
-      async (c) => {
-        if (!isJobMutationAllowed(c.var.auth.membership.role)) {
-          return projectForbiddenResponse(c);
-        }
-
-        const params = c.req.valid("param");
-        const accessWhere = await buildAccessibleJobsWhere(c.var.auth);
-        const cancelled = await cancelNativeJob({
-          organizationId: c.var.auth.organization.localOrganizationId,
-          jobId: params.jobId,
-          actorUserId: c.var.auth.user.localUserId,
-          accessWhere: and(
-            accessWhere,
-            jobManagementWhere({
-              role: c.var.auth.membership.role,
-              userId: c.var.auth.user.localUserId,
-            }),
-          ),
-          cascade: c.req.valid("query").cascade === "true",
-        });
-
-        if (isErr(cancelled)) {
-          if (cancelled.error.code === "job_action_unavailable") {
-            return conflictResponse(c, "job_action_unavailable", "Job action is not available");
-          }
-          return (await isJobManagementRefused({
-            role: c.var.auth.membership.role,
-            jobId: params.jobId,
-            accessWhere,
-          }))
-            ? projectForbiddenResponse(c)
-            : notFoundResponse(c, "job_not_found", "Job not found");
-        }
-
-        const [job] = await db
-          .select(jobWithProjectSelect)
-          .from(schema.jobs)
-          .leftJoin(
-            schema.translationJobDetails,
-            eq(schema.translationJobDetails.jobId, schema.jobs.id),
-          )
-          .leftJoin(schema.reviewJobDetails, eq(schema.reviewJobDetails.jobId, schema.jobs.id))
-          .leftJoin(schema.syncJobDetails, eq(schema.syncJobDetails.jobId, schema.jobs.id))
-          .leftJoin(
-            schema.assetManagementJobDetails,
-            eq(schema.assetManagementJobDetails.jobId, schema.jobs.id),
-          )
-          .leftJoin(schema.externalJobDetails, eq(schema.externalJobDetails.jobId, schema.jobs.id))
-          .leftJoin(
-            schema.projects,
-            and(
-              eq(schema.projects.id, schema.jobs.projectId),
-              eq(schema.projects.organizationId, schema.jobs.organizationId),
-            ),
-          )
-          .where(and(eq(schema.jobs.id, params.jobId), await buildAccessibleJobsWhere(c.var.auth)))
-          .limit(1);
-
-        return c.json({ job, cancelledLaterJobIds: cancelled.value.laterJobIds }, 200);
-      },
-    )
-    .post(
-      "/:jobId/mark-done",
-      validateWorkspaceJobParams,
-      validator("query", (value): { acknowledgeOpenQueries?: "true" } =>
-        value.acknowledgeOpenQueries === "true" ? { acknowledgeOpenQueries: "true" } : {},
-      ),
-      async (c) => {
-        // Open to vendors (`vendor-access.ts`): a vendor finishes only an open task they own, and
-        // only if their role works on jobs, as for anyone.
-        const isVendor = isInVendorTeam(c.var.auth);
-        if (!isJobMutationAllowed(c.var.auth.membership.role)) {
-          return projectForbiddenResponse(c);
-        }
-
-        const params = c.req.valid("param");
-        const organizationId = c.var.auth.organization.localOrganizationId;
-        // The owner of an open task may finish it whatever team its project is in.
-        const ownTask = ownedFileTaskWhere({
-          organizationId,
-          userId: c.var.auth.user.localUserId,
-        });
-        const done = await markTaskDone({
-          organizationId,
-          jobId: params.jobId,
-          actorUserId: c.var.auth.user.localUserId,
-          actorMayFinishAnyTask:
-            !isVendor && hasCapability(c.var.auth.membership.role, "reviews:approve"),
-          accessWhere: isVendor ? ownTask : or(await buildAccessibleJobsWhere(c.var.auth), ownTask),
-          activityActor: {
-            actorCredentialId: null,
-            actorKind: "user",
-            actorUserId: c.var.auth.user.localUserId,
-          },
-          acknowledgeOpenQueries: c.req.valid("query").acknowledgeOpenQueries === "true",
-        });
-
-        if (isErr(done)) {
-          switch (done.error.code) {
-            case "job_action_unavailable":
-              return conflictResponse(c, "job_action_unavailable", "Job action is not available");
-            case "not_task_assignee":
-              return projectForbiddenResponse(c);
-            case "job_not_found":
-              return notFoundResponse(c, "job_not_found", "Job not found");
-            case "qa_must_fix_findings":
-              return conflictResponse(
-                c,
-                "qa_must_fix_findings",
-                "Fix the open must-fix QA findings before marking this task done",
-                { count: done.error.count },
-              );
-            case "open_queries":
-              return conflictResponse(
-                c,
-                "open_queries",
-                "Open queries remain on this task's languages",
-                { count: done.error.count },
-              );
-            default:
-              return assertNever(done.error);
-          }
-        }
-
-        const [job] = await db
-          .select(jobWithProjectSelect)
-          .from(schema.jobs)
-          .leftJoin(
-            schema.translationJobDetails,
-            eq(schema.translationJobDetails.jobId, schema.jobs.id),
-          )
-          .leftJoin(schema.reviewJobDetails, eq(schema.reviewJobDetails.jobId, schema.jobs.id))
-          .leftJoin(schema.syncJobDetails, eq(schema.syncJobDetails.jobId, schema.jobs.id))
-          .leftJoin(
-            schema.assetManagementJobDetails,
-            eq(schema.assetManagementJobDetails.jobId, schema.jobs.id),
-          )
-          .leftJoin(schema.externalJobDetails, eq(schema.externalJobDetails.jobId, schema.jobs.id))
-          .leftJoin(
-            schema.projects,
-            and(
-              eq(schema.projects.id, schema.jobs.projectId),
-              eq(schema.projects.organizationId, schema.jobs.organizationId),
-            ),
-          )
-          // The update above was the access check; a finished task is no longer its owner's to open.
-          .where(
-            and(eq(schema.jobs.id, params.jobId), eq(schema.jobs.organizationId, organizationId)),
-          )
-          .limit(1);
-
-        // A vendor's finished task is no longer theirs: the reply says it is done and leaves out
-        // who made the job, how it ran and what its creator stored with it.
-        if (isVendor && job) {
-          return c.json(
-            {
-              job: {
-                ...job,
-                createdByUserId: null,
-                inputPayload: {},
-                outcomePayload: null,
-                lastError: null,
-                workflowRunId: null,
-                interactionId: null,
-                contextSnapshot: null,
-                reviewCriteria: null,
-                reviewConfig: null,
-              },
-            },
-            200,
-          );
-        }
-
-        return c.json({ job }, 200);
-      },
-    );
+    });
 }

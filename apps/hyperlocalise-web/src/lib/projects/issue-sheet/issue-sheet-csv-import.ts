@@ -12,10 +12,11 @@
  */
 import { parseCsvRows } from "@/lib/csv/parse-csv-rows";
 
+// The import itself is in go-svc (apps/go-svc/issue-sheet-import-csv.go), with the same limits and
+// the same reading of the file. Keep the two in step.
 export const ISSUE_SHEET_IMPORT_MAX_ROWS = 2_000;
 export const ISSUE_SHEET_IMPORT_MAX_CONTENT_BYTES = 2 * 1024 * 1024;
 export const ISSUE_SHEET_IMPORT_MAX_COLUMN_KEY_LENGTH = 64;
-export const ISSUE_SHEET_IMPORT_MAX_NEW_COLUMNS = 20;
 
 const textEncoder = new TextEncoder();
 
@@ -62,16 +63,6 @@ export type IssueSheetSuggestedMapping = {
   csvHeader: string;
   target: IssueSheetImportColumnMapping;
 };
-
-export type IssueSheetImportStatus = "open" | "in_progress" | "resolved" | "wont_fix";
-
-export type IssueSheetImportIssueType =
-  | "general_question"
-  | "translation_mistake"
-  | "context_request"
-  | "source_mistake"
-  | "glossary_violation"
-  | "qa_failure";
 
 const SYSTEM_FIELD_LABELS: Record<IssueSheetSystemField, string> = {
   title: "Title",
@@ -133,46 +124,6 @@ const SYSTEM_FIELD_ALIASES: Record<string, IssueSheetSystemField> = {
 };
 
 const JUNK_HEADERS = new Set(["", "#", "row", "row id", "row #", "row number", "index"]);
-
-const STATUS_ALIASES: Record<string, IssueSheetImportStatus> = {
-  open: "open",
-  new: "open",
-  todo: "open",
-  backlog: "open",
-  "in progress": "in_progress",
-  "in-progress": "in_progress",
-  doing: "in_progress",
-  active: "in_progress",
-  resolved: "resolved",
-  done: "resolved",
-  closed: "resolved",
-  fixed: "resolved",
-  complete: "resolved",
-  completed: "resolved",
-  "won't fix": "wont_fix",
-  wontfix: "wont_fix",
-  "wont fix": "wont_fix",
-  invalid: "wont_fix",
-  rejected: "wont_fix",
-};
-
-const ISSUE_TYPE_ALIASES: Record<string, IssueSheetImportIssueType> = {
-  general_question: "general_question",
-  question: "general_question",
-  general: "general_question",
-  translation_mistake: "translation_mistake",
-  translation: "translation_mistake",
-  mistake: "translation_mistake",
-  context_request: "context_request",
-  context: "context_request",
-  source_mistake: "source_mistake",
-  source: "source_mistake",
-  glossary_violation: "glossary_violation",
-  glossary: "glossary_violation",
-  qa_failure: "qa_failure",
-  qa: "qa_failure",
-  lqa: "qa_failure",
-};
 
 export function issueSheetSystemFieldLabel(field: IssueSheetSystemField) {
   return SYSTEM_FIELD_LABELS[field];
@@ -348,46 +299,6 @@ export function parseIssueSheetImportCsv(content: string) {
   return parseIssueSheetImportTable(parseCsvRows(content));
 }
 
-export function normalizeIssueSheetImportStatus(raw: string): {
-  status?: IssueSheetImportStatus;
-  error?: string;
-} {
-  const normalized = raw.trim().toLowerCase().replace(/[_-]+/g, " ");
-  if (!normalized) {
-    return { status: "open" };
-  }
-  const status = STATUS_ALIASES[normalized];
-  if (status) {
-    return { status };
-  }
-  return { error: `Unknown status: ${raw.trim()}` };
-}
-
-export function normalizeIssueSheetImportIssueType(raw: string): {
-  issueType: IssueSheetImportIssueType;
-  warning?: string;
-} {
-  const normalized = raw
-    .trim()
-    .toLowerCase()
-    .replace(/[\s-]+/g, "_");
-  if (!normalized) {
-    return { issueType: "general_question" };
-  }
-  const issueType = ISSUE_TYPE_ALIASES[normalized];
-  if (issueType) {
-    return { issueType };
-  }
-  return {
-    issueType: "general_question",
-    warning: `Unknown issue type "${raw.trim()}", defaulted to general question`,
-  };
-}
-
 export function issueSheetImportHasTitleMapping(mapping: IssueSheetImportColumnMapping[]) {
   return mapping.some((entry) => entry.kind === "system" && entry.field === "title");
-}
-
-export function countIssueSheetImportCreateMappings(mapping: IssueSheetImportColumnMapping[]) {
-  return mapping.filter((entry) => entry.kind === "create").length;
 }

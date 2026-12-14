@@ -21,8 +21,8 @@ const (
 	projectWorkflowTimeout = 2 * time.Minute
 )
 
-// callProjectWorkflow asks the web app to run a file, job, QA, or query action
-// with the signed-in member. The web app keeps the workflow and storage code.
+// callProjectWorkflow asks the web app to run a file action with the signed-in member. The web
+// app keeps the workflow and storage code.
 func callProjectWorkflow(ctx context.Context, action string, payload map[string]any) (any, int, error) {
 	return callWebWorkflow(ctx, projectWorkflowPath, action, payload)
 }
@@ -176,22 +176,6 @@ func (api *projectAPI) useTranslationAsSourceHandler(r *http.Request, actor proj
 	return api.forwardFileAction(r, actor, "use_translation_as_source")
 }
 
-func (api *projectAPI) nativeJobActionHandler(r *http.Request, actor projectActor) (any, int, error) {
-	if !actor.canWriteJobs() {
-		return nil, 0, projectForbidden()
-	}
-	projectID, err := api.accessibleWorkflowProject(r, actor)
-	if err != nil {
-		return nil, 0, err
-	}
-	var body map[string]any
-	if err := decodeProjectBody(r, &body); err != nil {
-		return nil, 0, err
-	}
-	body["jobId"] = r.PathValue("jobId")
-	return callProjectWorkflow(r.Context(), "job_action", workflowPayload(actor, projectID, body))
-}
-
 func (api *projectAPI) forwardFileAction(r *http.Request, actor projectActor, action string) (any, int, error) {
 	projectID, err := api.accessibleWorkflowProject(r, actor)
 	if err != nil {
@@ -201,46 +185,10 @@ func (api *projectAPI) forwardFileAction(r *http.Request, actor projectActor, ac
 	if err := decodeProjectBody(r, &body); err != nil {
 		return nil, 0, err
 	}
-	if action == "file_settings_patch" || action == "use_translation_as_source" || action == "translate_file" || action == "create_job" {
+	if action == "file_settings_patch" || action == "use_translation_as_source" || action == "translate_file" {
 		if err := api.rejectProtectedBranchWrite(r, actor, projectID, action, body); err != nil {
 			return nil, 0, err
 		}
 	}
 	return callProjectWorkflow(r.Context(), action, workflowPayload(actor, projectID, body))
-}
-
-func (api *projectAPI) importQueriesHandler(r *http.Request, actor projectActor) (any, int, error) {
-	if !actor.canMutateProjects() {
-		return nil, 0, projectForbidden()
-	}
-	return api.forwardFileAction(r, actor, "import_queries")
-}
-
-func (api *qaReportAPI) startProjectQaScanHandler(r *http.Request, actor qaReportActor) (any, int, error) {
-	if !actor.canPromoteFindings() {
-		return nil, 0, qaReportFailure(http.StatusForbidden, "forbidden", "Forbidden")
-	}
-	if _, err := api.withOwnedProject(r, actor); err != nil {
-		return nil, 0, err
-	}
-	result, status, err := callProjectWorkflow(r.Context(), "qa_start", map[string]any{
-		"organizationId": actor.organizationID,
-		"userId":         actor.userID,
-		"projectId":      strings.TrimSpace(r.PathValue("projectId")),
-	})
-	if err != nil {
-		var failure *projectError
-		if errors.As(err, &failure) {
-			return nil, 0, qaReportFailure(failure.status, failure.code, failure.message)
-		}
-		return nil, 0, err
-	}
-	return result, status, nil
-}
-
-func (api *projectAPI) nativeJobCreate(r *http.Request, actor projectActor) (any, int, error) {
-	if !actor.canCreateJobs() {
-		return nil, 0, projectForbidden()
-	}
-	return api.forwardFileAction(r, actor, "create_job")
 }

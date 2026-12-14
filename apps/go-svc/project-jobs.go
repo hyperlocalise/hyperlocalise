@@ -669,43 +669,53 @@ func (api *projectAPI) orgJobDetailHandler(r *http.Request, actor projectActor) 
 		visible = vendorVisibleJobSQL(1, 2) + " and j.id = $3"
 		args = []any{actor.organizationID, actor.userID, jobID}
 	}
-	job, err := scanJobRecord(api.pool.QueryRow(r.Context(), "select "+jobRecordColumnsSQL+"\n        "+jobRecordFromSQL+`
-        where `+visible+`
+	job, err := api.loadJobDetail(r.Context(), actor, jobID, visible, args...)
+	if err != nil {
+		return nil, 0, err
+	}
+	return map[string]jobWithProjectRecord{"job": job}, http.StatusOK, nil
+}
+
+// loadJobDetail reads a native job for its page. where limits which job the actor may see, with
+// args as its parameters.
+func (api *projectAPI) loadJobDetail(ctx context.Context, actor projectActor, jobID, where string, args ...any) (jobWithProjectRecord, error) {
+	job, err := scanJobRecord(api.pool.QueryRow(ctx, "select "+jobRecordColumnsSQL+"\n        "+jobRecordFromSQL+`
+        where `+where+`
             and e.job_id is null
         limit 1`, args...))
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, 0, projectJobNotFound()
+		return jobWithProjectRecord{}, projectJobNotFound()
 	}
 	if err != nil {
-		return nil, 0, fmt.Errorf("get organization job: %w", err)
+		return jobWithProjectRecord{}, fmt.Errorf("get organization job: %w", err)
 	}
 	jobs := []jobWithProjectRecord{job}
-	if err := api.attachJobSourceFiles(r.Context(), jobs); err != nil {
-		return nil, 0, err
+	if err := api.attachJobSourceFiles(ctx, jobs); err != nil {
+		return jobWithProjectRecord{}, err
 	}
-	if jobs[0].TaskFile, err = loadJobTaskFile(r.Context(), api.pool, actor.organizationID, jobID); err != nil {
-		return nil, 0, err
+	if jobs[0].TaskFile, err = loadJobTaskFile(ctx, api.pool, actor.organizationID, jobID); err != nil {
+		return jobWithProjectRecord{}, err
 	}
 	if jobs[0].AssignmentMode == "claim" {
 		var claimable bool
-		if err := api.pool.QueryRow(r.Context(), `select exists (select 1 from jobs j where j.id = $3 and `+
+		if err := api.pool.QueryRow(ctx, `select exists (select 1 from jobs j where j.id = $3 and `+
 			availableTaskSQL(1, 2)+`)`, actor.organizationID, actor.userID, jobID).Scan(&claimable); err != nil {
-			return nil, 0, fmt.Errorf("check claimable job: %w", err)
+			return jobWithProjectRecord{}, fmt.Errorf("check claimable job: %w", err)
 		}
 		jobs[0].ClaimableByMe = &claimable
 	}
 	var later int
-	if err := api.pool.QueryRow(r.Context(), `select count(*) from jobs j
+	if err := api.pool.QueryRow(ctx, `select count(*) from jobs j
         where j.organization_id = $1 and j.after_job_id = $2
             and j.status in ('queued', 'running', 'waiting_for_review')`,
 		actor.organizationID, jobID).Scan(&later); err != nil {
-		return nil, 0, fmt.Errorf("count later jobs: %w", err)
+		return jobWithProjectRecord{}, fmt.Errorf("count later jobs: %w", err)
 	}
 	jobs[0].LaterOpenJobCount = &later
 	if actor.isVendor() {
 		redactJobForVendor(&jobs[0])
 	}
-	return map[string]jobWithProjectRecord{"job": jobs[0]}, http.StatusOK, nil
+	return jobs[0], nil
 }
 
 // orgJobAssignableOwnersHandler lists who a job can be given to. An open or waiting post-edit or

@@ -17,8 +17,6 @@ import {
   inferIssueSheetImportColumnType,
   issueSheetImportContentExceedsByteLimit,
   issueSheetImportHasTitleMapping,
-  normalizeIssueSheetImportIssueType,
-  normalizeIssueSheetImportStatus,
   parseIssueSheetImportCsv,
   slugifyIssueSheetColumnKey,
   suggestIssueSheetImportMappings,
@@ -50,20 +48,6 @@ Update glossary term,Done,P2,S24,2`;
       },
       { csvHeader: "Row #", target: { kind: "skip" } },
     ]);
-  });
-
-  it("normalizes status and issue type values", () => {
-    expect(normalizeIssueSheetImportStatus("In Progress")).toEqual({ status: "in_progress" });
-    expect(normalizeIssueSheetImportStatus("weird")).toEqual({
-      error: "Unknown status: weird",
-    });
-    expect(normalizeIssueSheetImportIssueType("QA")).toEqual({
-      issueType: "qa_failure",
-    });
-    expect(normalizeIssueSheetImportIssueType("misc")).toEqual({
-      issueType: "general_question",
-      warning: 'Unknown issue type "misc", defaulted to general question',
-    });
   });
 
   it("infers long text columns from large values", () => {

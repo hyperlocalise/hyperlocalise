@@ -28,7 +28,7 @@ import type { DatabaseClient } from "@/lib/database/client";
  *
  * The check runs in the transaction that makes the task, after its row and strings are written,
  * under a lock per project so two tasks made at once cannot both pass. The Go public API keeps
- * the same rule in `apps/public-api/task-overlap.go`. Keep them in step.
+ * the same rule in `internal/nativejob/task_overlap.go`. Keep them in step.
  */
 
 /** The error code a clash is refused with. */
@@ -192,7 +192,7 @@ export async function refuseTaskSharingStrings(
 
 /**
  * Holds the project's task lock until the transaction ends, so tasks are checked one at a time.
- * The Go public API takes the same lock (`refuseTaskSharingStrings` in task-overlap.go).
+ * The Go services take the same lock (`internal/nativejob/task_overlap.go`).
  */
 async function lockProjectTasks(tx: DatabaseClient, projectId: string): Promise<void> {
   await tx.execute(

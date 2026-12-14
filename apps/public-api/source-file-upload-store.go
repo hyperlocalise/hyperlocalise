@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/jackc/pgx/v5"
@@ -95,7 +96,7 @@ func findIdempotentUpload(ctx context.Context, db queryRower, organizationID str
 func uploadRequestHash(upload sourceUpload) string {
 	digest := sha256.Sum256(upload.Content)
 	fields, _ := json.Marshal([]any{
-		upload.ProjectID, normalizeJobSourcePath(upload.SourcePath), upload.Branch, upload.SourceHash,
+		upload.ProjectID, nativejob.NormalizeSourcePath(upload.SourcePath), upload.Branch, upload.SourceHash,
 		upload.CommitSHA, upload.WorkflowRunID, upload.KeepApproved, upload.DeleteMissingKeys,
 		upload.Filename, hex.EncodeToString(digest[:]),
 	})
@@ -226,7 +227,7 @@ func (s *postgresStore) recordSourceUpload(ctx context.Context, actor principal,
 		); err != nil {
 			return fmt.Errorf("insert stored source file: %w", err)
 		}
-		sourcePath := normalizeJobSourcePath(input.SourcePath)
+		sourcePath := nativejob.NormalizeSourcePath(input.SourcePath)
 		var sourceFileID string
 		if err := tx.QueryRow(ctx, `INSERT INTO repository_source_files (organization_id, project_id, source_path, branch_name)
 			VALUES ($1, $2, $3, $4)

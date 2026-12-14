@@ -27,6 +27,7 @@ const mocks = vi.hoisted(() => ({
   markDone: vi.fn(),
   replace: vi.fn(),
   toastInfo: vi.fn(),
+  toastError: vi.fn(),
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -36,25 +37,11 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
         get: mocks.getJob,
         assignableOwners: mocks.assignableOwners,
         handOut: mocks.handOut,
+        markDone: mocks.markDone,
       },
     },
     loading: false,
   }),
-}));
-vi.mock("@/lib/api-client-instance", () => ({
-  apiClient: {
-    api: {
-      orgs: {
-        ":organizationSlug": {
-          jobs: {
-            ":jobId": {
-              "mark-done": { $post: mocks.markDone },
-            },
-          },
-        },
-      },
-    },
-  },
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: mocks.replace, push: vi.fn(), refresh: vi.fn() }),
@@ -65,7 +52,7 @@ vi.mock("next/link", () => ({
   ),
 }));
 vi.mock("sonner", () => ({
-  toast: { info: mocks.toastInfo, success: vi.fn(), error: vi.fn() },
+  toast: { info: mocks.toastInfo, success: vi.fn(), error: mocks.toastError },
 }));
 vi.mock("@/components/app-shell/store/use-app-shell-breadcrumb", () => ({
   useAppShellBreadcrumbAppend: () => undefined,
@@ -225,11 +212,7 @@ describe("the task page for someone here through a task they own", () => {
 
   it("goes to My jobs once the task is marked done", async () => {
     mocks.getJob.mockResolvedValue({ job: task });
-    mocks.markDone.mockResolvedValue({
-      ok: true,
-      status: 200,
-      json: async () => ({ job: { ...task, status: "succeeded" } }),
-    });
+    mocks.markDone.mockResolvedValue({ job: { ...task, status: "succeeded" } });
 
     renderPage(taskOwner);
     fireEvent.click(await screen.findByRole("button", { name: "Mark done" }));
@@ -238,6 +221,50 @@ describe("the task page for someone here through a task they own", () => {
 
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/org/acme/my-jobs"));
     expect(mocks.markDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers to finish anyway when go-svc names open queries, and then acknowledges them", async () => {
+    mocks.getJob.mockResolvedValue({ job: task });
+    mocks.markDone
+      .mockRejectedValueOnce(
+        new GoSvcClientError({
+          code: "open_queries",
+          message: "2 open queries remain",
+          status: 409,
+          details: { count: 2 },
+        }),
+      )
+      .mockResolvedValueOnce({ job: { ...task, status: "succeeded" } });
+
+    renderPage(taskOwner);
+    fireEvent.click(await screen.findByRole("button", { name: "Mark done" }));
+    fireEvent.click((await screen.findAllByRole("button", { name: "Mark done" })).at(-1)!);
+    fireEvent.click(await screen.findByRole("button", { name: "Mark done anyway" }));
+
+    await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/org/acme/my-jobs"));
+    expect(mocks.markDone).toHaveBeenLastCalledWith("acme", "job_1", {
+      acknowledgeOpenQueries: true,
+    });
+  });
+
+  it("stops at must-fix QA findings with no way past them", async () => {
+    mocks.getJob.mockResolvedValue({ job: task });
+    mocks.markDone.mockRejectedValue(
+      new GoSvcClientError({
+        code: "qa_must_fix_findings",
+        message: "Fix the 3 open must-fix QA findings",
+        status: 409,
+        details: { count: 3 },
+      }),
+    );
+
+    renderPage(taskOwner);
+    fireEvent.click(await screen.findByRole("button", { name: "Mark done" }));
+    fireEvent.click((await screen.findAllByRole("button", { name: "Mark done" })).at(-1)!);
+
+    await waitFor(() => expect(mocks.toastError).toHaveBeenCalledTimes(1));
+    expect(mocks.toastError.mock.calls[0]![0]).toContain("3");
+    expect(mocks.replace).not.toHaveBeenCalled();
   });
 
   it("says the task has ended and goes to My jobs when it is no longer theirs", async () => {

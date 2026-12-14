@@ -4,12 +4,14 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 	"github.com/stretchr/testify/require"
 )
 
@@ -583,13 +585,32 @@ func TestOrgJobAgentRuns(t *testing.T) {
 		require.JSONEq(t, `{"agentRuns":[]}`, rec.Body.String())
 	})
 
-	t.Run("records a review and asks the web app to write back what was accepted", func(t *testing.T) {
+	accept := func(t *testing.T, api *projectAPI, scope *testenv.Scope, job, run string) *httptest.ResponseRecorder {
+		return projectMutationRequest(api, scope, http.MethodPatch, scope.OrgPath("/jobs/"+job+"/agent-runs/"+run+"/review"),
+			map[string]any{"updates": []map[string]any{{"itemId": "s1:fr", "reviewState": "accepted"}}})
+	}
+	setAutoWriteBack := func(t *testing.T, scope *testenv.Scope, level string, projectID *string, settings string) {
+		_, err := scope.Pool.Exec(t.Context(), `
+            insert into tms_agent_automation_settings (organization_id, scope, project_id, settings)
+            values ($1, $2::tms_agent_automation_scope, $3, $4::jsonb)`, scope.OrganizationID, level, projectID, settings)
+		require.NoError(t, err)
+	}
+	const writeBackOn, writeBackOff = `{"writeBack":{"autoWriteBackEnabled":true}}`, `{"writeBack":{"autoWriteBackEnabled":false}}`
+	writeBacks := func(t *testing.T, scope *testenv.Scope, job string) (statuses []string) {
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+            select coalesce(array_agg(status::text order by created_at), '{}') from agent_runs
+            where hyperlocalise_job_id = $1 and input_snapshot->>'triggeredBy' = 'tms_automation'`, job).Scan(&statuses))
+		return statuses
+	}
+
+	t.Run("records a review, and writes nothing back unless automation says so", func(t *testing.T) {
 		api, scope, job := setUp(t, "admin")
 		calls := captureJobActions(t, nil)
+		setAutoWriteBack(t, scope, "organization", nil, writeBackOn)
+		setAutoWriteBack(t, scope, "project", &scope.ProjectID, writeBackOff)
 		run := mustRun(t, scope, job, job, "succeeded", proposals)
 
-		rec := projectMutationRequest(api, scope, http.MethodPatch, scope.OrgPath("/jobs/"+job+"/agent-runs/"+run+"/review"),
-			map[string]any{"updates": []map[string]any{{"itemId": "s1:fr", "reviewState": "accepted"}}})
+		rec := accept(t, api, scope, job, run)
 		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 		var body struct {
 			AgentRun struct {
@@ -601,11 +622,30 @@ func TestOrgJobAgentRuns(t *testing.T) {
 		require.Equal(t, "accepted", body.AgentRun.ChangedItems[0]["reviewState"])
 		require.Equal(t, "s1:fr", body.AgentRun.ChangedItems[0]["itemId"])
 		require.Equal(t, "pending", body.AgentRun.ChangedItems[1]["reviewState"])
+		require.Empty(t, calls.all())
+		require.Empty(t, writeBacks(t, scope, job))
+	})
 
-		got := calls.all()
-		require.Len(t, got, 1)
-		require.Equal(t, "agent_run_auto_write_back", got[0]["action"])
-		require.Equal(t, run, jobActionPayload(t, got[0])["agentRunId"])
+	t.Run("writes accepted translations back once while a write-back is open", func(t *testing.T) {
+		api, scope, job := setUp(t, "admin")
+		calls := captureJobActions(t, nil)
+		setAutoWriteBack(t, scope, "organization", nil, writeBackOn)
+		for range 2 {
+			run := mustRun(t, scope, job, job, "succeeded", proposals)
+			require.Equal(t, http.StatusOK, accept(t, api, scope, job, run).Code)
+		}
+		require.Equal(t, []string{"queued"}, writeBacks(t, scope, job))
+		require.Len(t, calls.all(), 1)
+		require.Equal(t, "agent_run_start", calls.all()[0]["action"])
+	})
+
+	t.Run("a write-back that does not start leaves the review in place", func(t *testing.T) {
+		api, scope, job := setUp(t, "admin")
+		answerJobActions(t, http.StatusServiceUnavailable, workflowQueueUnavailable)
+		setAutoWriteBack(t, scope, "organization", nil, writeBackOn)
+		run := mustRun(t, scope, job, job, "succeeded", proposals)
+		require.Equal(t, http.StatusOK, accept(t, api, scope, job, run).Code)
+		require.Equal(t, []string{"failed"}, writeBacks(t, scope, job))
 	})
 
 	t.Run("refuses a run that cannot be reviewed", func(t *testing.T) {
@@ -635,52 +675,184 @@ func TestOrgJobAgentRuns(t *testing.T) {
 		requireJobError(t, rec, http.StatusForbidden, "forbidden")
 	})
 
-	t.Run("starts a run through the web app", func(t *testing.T) {
-		api, scope, job := setUp(t, "admin")
-		calls := captureJobActions(t, map[string]any{"agent_run_create": map[string]any{"agentRun": map[string]any{"id": "run-1"}}})
-		rec := projectMutationRequest(api, scope, http.MethodPost, scope.OrgPath("/jobs/"+job+"/agent-runs"),
-			map[string]any{"action": "translate_with_agent"})
-		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
-		got := calls.all()
-		require.Len(t, got, 1)
-		payload := jobActionPayload(t, got[0])
-		require.Equal(t, job, payload["jobId"])
-		require.Equal(t, "translate_with_agent", payload["action"])
+	start := func(api *projectAPI, scope *testenv.Scope, job string, body map[string]any) *httptest.ResponseRecorder {
+		return projectMutationRequest(api, scope, http.MethodPost, scope.OrgPath("/jobs/"+job+"/agent-runs"), body)
+	}
 
-		foreign := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
-		foreignJob := mustProjectJob(t, foreign, projectJobSeed{})
-		rec = projectMutationRequest(api, scope, http.MethodPost, scope.OrgPath("/jobs/"+foreignJob+"/agent-runs"),
-			map[string]any{"action": "translate_with_agent"})
-		requireJobError(t, rec, http.StatusNotFound, "job_not_found")
+	t.Run("records a run and asks the web app to start it", func(t *testing.T) {
+		api, scope, job := setUp(t, "admin")
+		api.autumn = allowingAutumn(t)
+		calls := captureJobActions(t, nil)
+		rec := start(api, scope, job, map[string]any{
+			"action": "translate_with_agent",
+			"selectedFindings": []map[string]any{{
+				"checkType": "glossary_violation", "severity": "error", "message": " Wrong term ",
+				"item": map[string]any{"externalStringId": "s1", "key": "greeting"},
+			}},
+		})
+		require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+		var body struct {
+			AgentRun agentRunRecord `json:"agentRun"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		require.Equal(t, "queued", body.AgentRun.Status)
+		require.Equal(t, "translate", body.AgentRun.Kind)
 		require.Len(t, calls.all(), 1)
+		require.Equal(t, "agent_run_start", calls.all()[0]["action"])
+		require.Equal(t, body.AgentRun.ID, jobActionPayload(t, calls.all()[0])["agentRunId"])
+
+		var input string
+		var usage int
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+            select input_snapshot::text, (select count(*) from usage_events where operation_key = 'agent-run:' || $1::text || ':agent_runs')
+            from agent_runs where id = $1::uuid`, body.AgentRun.ID).Scan(&input, &usage))
+		require.JSONEq(t, `{"action":"translate_with_agent","hyperlocaliseJobId":"`+job+`","projectId":"`+scope.ProjectID+`",
+            "selectedFindings":[{"checkType":"glossary_violation","severity":"error","message":"Wrong term",
+                "item":{"externalStringId":"s1","key":"greeting"}}]}`, input)
+		require.Equal(t, 1, usage)
+	})
+
+	t.Run("marks the run failed only when its workflow did not start", func(t *testing.T) {
+		for _, tc := range []struct {
+			answer     int
+			code       string
+			want       int
+			wantStatus string
+		}{
+			{http.StatusServiceUnavailable, workflowQueueUnavailable, http.StatusServiceUnavailable, "failed"},
+			{http.StatusBadGateway, "bad_gateway", http.StatusCreated, "queued"},
+		} {
+			api, scope, job := setUp(t, "admin")
+			answerJobActions(t, tc.answer, tc.code)
+			rec := start(api, scope, job, map[string]any{"action": "review_with_agent"})
+			require.Equal(t, tc.want, rec.Code, rec.Body.String())
+			var status string
+			require.NoError(t, scope.Pool.QueryRow(t.Context(),
+				`select status::text from agent_runs where hyperlocalise_job_id = $1`, job).Scan(&status))
+			require.Equal(t, tc.wantStatus, status)
+		}
+	})
+
+	t.Run("refuses a run that may not start", func(t *testing.T) {
+		api, scope, job := setUp(t, "admin")
+		calls := captureJobActions(t, nil)
+		review := map[string]any{"action": "review_with_agent"}
+		native := mustProjectJob(t, scope, projectJobSeed{})
+		requireJobError(t, start(api, scope, native, review), http.StatusConflict, "provider_job_required")
+		foreign := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
+		requireJobError(t, start(api, scope, mustProjectJob(t, foreign, projectJobSeed{}), review), http.StatusNotFound, "job_not_found")
+		_, err := scope.Pool.Exec(t.Context(), `update external_job_details set provider_kind = 'phrase' where job_id = $1`, job)
+		require.NoError(t, err)
+		requireJobError(t, start(api, scope, job, map[string]any{"action": "leave_provider_comment"}),
+			http.StatusConflict, "provider_action_unavailable")
+
+		translator, translatorScope, translatorJob := setUp(t, "translator")
+		requireJobError(t, start(translator, translatorScope, translatorJob, map[string]any{"action": pushApprovedChanges}),
+			http.StatusForbidden, "forbidden")
+		require.Empty(t, calls.all())
 	})
 }
 
+func TestAgentRunCreateBodyCheck(t *testing.T) {
+	finding := func(change func(*agentRunFinding)) []agentRunFinding {
+		f := agentRunFinding{
+			CheckType: "markdown_link", Severity: "info", Message: "m",
+			Item: agentRunFindingItem{ExternalStringID: "s", Key: "k"},
+		}
+		change(&f)
+		return []agentRunFinding{f}
+	}
+	text := func(n int) string { return strings.Repeat("é", n) }
+	two, field, locale := 2.0, "note", text(33)
+	for name, tc := range map[string]struct {
+		body agentRunCreateBody
+		ok   bool
+	}{
+		"no findings":          {agentRunCreateBody{Action: "review_with_agent"}, true},
+		"longest message":      {agentRunCreateBody{Action: "review_with_agent", SelectedFindings: finding(func(f *agentRunFinding) { f.Message = text(2048) })}, true},
+		"unknown action":       {agentRunCreateBody{Action: "run_qa_checks"}, false},
+		"too many findings":    {agentRunCreateBody{Action: "review_with_agent", SelectedFindings: make([]agentRunFinding, agentRunMaxFindings+1)}, false},
+		"message too long":     {agentRunCreateBody{Action: "review_with_agent", SelectedFindings: finding(func(f *agentRunFinding) { f.Message = text(2049) })}, false},
+		"blank message":        {agentRunCreateBody{Action: "review_with_agent", SelectedFindings: finding(func(f *agentRunFinding) { f.Message = " " })}, false},
+		"key too long":         {agentRunCreateBody{Action: "review_with_agent", SelectedFindings: finding(func(f *agentRunFinding) { f.Item.Key = text(513) })}, false},
+		"locale too long":      {agentRunCreateBody{Action: "review_with_agent", SelectedFindings: finding(func(f *agentRunFinding) { f.Item.Locale = &locale })}, false},
+		"unknown field":        {agentRunCreateBody{Action: "review_with_agent", SelectedFindings: finding(func(f *agentRunFinding) { f.Item.Field = &field })}, false},
+		"unknown check":        {agentRunCreateBody{Action: "review_with_agent", SelectedFindings: finding(func(f *agentRunFinding) { f.CheckType = "glossary" })}, false},
+		"confidence above one": {agentRunCreateBody{Action: "review_with_agent", SelectedFindings: finding(func(f *agentRunFinding) { f.Confidence = &two })}, false},
+	} {
+		_, ok := tc.body.check()
+		require.Equal(t, tc.ok, ok, name)
+	}
+}
+
 func TestProjectJobAddKeys(t *testing.T) {
-	scope := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
-	api := &projectAPI{pool: scope.Pool, membership: scope.Membership("admin")}
-	job := mustProjectJob(t, scope, projectJobSeed{})
-	path := func(jobID string) string {
-		return scope.OrgPath("/projects/" + scope.ProjectID + "/jobs/" + jobID + "/keys")
+	f := newTaskFixture(t, "admin")
+	mustKeyJob := func(t *testing.T, payload string, keyIDs ...string) string {
+		job := mustProjectJob(t, f.scope, projectJobSeed{kind: "proofread", status: "waiting_for_review", jobType: "keys", inputPayload: payload})
+		_, err := f.scope.Pool.Exec(t.Context(),
+			`insert into translation_job_keys (job_id, translation_key_id) select $1::text, unnest($2::uuid[])`, job, keyIDs)
+		require.NoError(t, err)
+		return job
 	}
-
-	calls := captureJobActions(t, map[string]any{"key_job_add_strings": map[string]any{"added": 1}})
-	stringID := uuid.NewString()
-	rec := projectMutationRequest(api, scope, http.MethodPost, path(job), map[string]any{"stringIds": []string{stringID}})
-	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
-	require.JSONEq(t, `{"added":1}`, rec.Body.String())
-	got := calls.all()
-	require.Len(t, got, 1)
-	payload := jobActionPayload(t, got[0])
-	require.Equal(t, scope.ProjectID, payload["projectId"])
-	require.Equal(t, job, payload["jobId"])
-	require.Equal(t, []any{stringID}, payload["stringIds"])
-
-	for _, body := range []map[string]any{{}, {"stringIds": []string{}}, {"stringIds": []string{"nope"}}} {
-		requireJobError(t, projectMutationRequest(api, scope, http.MethodPost, path(job), body),
-			http.StatusBadRequest, "invalid_job_payload")
+	add := func(jobID string, body map[string]any) *httptest.ResponseRecorder {
+		return projectMutationRequest(f.jobs, f.scope, http.MethodPost,
+			f.scope.OrgPath("/projects/"+f.scope.ProjectID+"/jobs/"+jobID+"/keys"), body)
 	}
-	requireJobError(t, projectMutationRequest(api, scope, http.MethodPost, path("job_"+uuid.NewString()),
-		map[string]any{"stringIds": []string{stringID}}), http.StatusNotFound, "job_not_found")
-	require.Len(t, calls.all(), 1)
+	picked := func(ids ...string) map[string]any { return map[string]any{"stringIds": ids} }
+	const french, german = `{"sourceLocale":"en","targetLocales":["fr"]}`, `{"sourceLocale":"en","targetLocales":["de"]}`
+
+	t.Run("adds strings once and has Reports count them", func(t *testing.T) {
+		calls := captureJobActions(t, nil)
+		job := mustKeyJob(t, french, f.keyID)
+		rec := add(job, picked(f.keyID, f.otherKey))
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		require.JSONEq(t, `{"added":1}`, rec.Body.String())
+		rec = add(job, picked(f.keyID, f.otherKey))
+		require.JSONEq(t, `{"added":0}`, rec.Body.String())
+		require.Len(t, calls.all(), 1)
+		require.Equal(t, "task_analysis_start", calls.all()[0]["action"])
+		payload := jobActionPayload(t, calls.all()[0])
+		require.Equal(t, []any{"review", "en", []any{"fr"}, nil},
+			[]any{payload["step"], payload["sourceLocale"], payload["targetLocales"], payload["repositorySourceFileId"]})
+
+		clash := mustKeyJob(t, french)
+		requireJobError(t, add(clash, picked(f.keyID)), http.StatusConflict, nativejob.StringsInActiveTaskCode)
+		// A task chained after the one that holds the strings may hold them too.
+		_, err := f.scope.Pool.Exec(t.Context(), `update jobs set after_job_id = $1 where id = $2`, job, clash)
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, add(clash, picked(f.keyID)).Code)
+	})
+
+	t.Run("refuses what does not belong in the job", func(t *testing.T) {
+		calls := captureJobActions(t, nil)
+		job := mustKeyJob(t, german)
+		for _, body := range []map[string]any{{}, picked(), picked("nope")} {
+			requireJobError(t, add(job, body), http.StatusBadRequest, "invalid_job_payload")
+		}
+		requireJobError(t, add("job_"+uuid.NewString(), picked(f.keyID)), http.StatusNotFound, "job_not_found")
+		requireJobError(t, add(job, picked(uuid.NewString())), http.StatusBadRequest, "no_strings_matched")
+		onBranch := mustKeyJob(t, `{"sourceLocale":"en","targetLocales":["de"],"branch":"release"}`)
+		requireJobError(t, add(onBranch, picked(f.keyID)), http.StatusBadRequest, "no_strings_matched")
+		onFile := mustProjectJob(t, f.scope, projectJobSeed{kind: "proofread", status: "waiting_for_review", jobType: "file"})
+		requireJobError(t, add(onFile, picked(f.keyID)), http.StatusConflict, "not_key_job")
+		done := mustProjectJob(t, f.scope, projectJobSeed{kind: "proofread", status: "succeeded", jobType: "keys"})
+		requireJobError(t, add(done, picked(f.keyID)), http.StatusConflict, "job_not_open")
+		require.Empty(t, calls.all())
+	})
+
+	t.Run("keeps to the string limit", func(t *testing.T) {
+		captureJobActions(t, nil)
+		job := mustKeyJob(t, german)
+		_, err := f.scope.Pool.Exec(t.Context(), `
+            with keys as (
+                insert into project_translation_keys (organization_id, project_id, repository_source_file_id, key, source_text, normalized_source_text)
+                select organization_id, project_id, repository_source_file_id, 'limit.' || n, 'x', 'x'
+                from project_translation_keys, generate_series(1, $3::int) n where id = $2::uuid returning id)
+            insert into translation_job_keys (job_id, translation_key_id) select $1::text, id from keys`, job, f.keyID, maxKeyJobStrings)
+		require.NoError(t, err)
+		requireJobError(t, add(job, picked(f.otherKey)), http.StatusBadRequest, "too_many_strings")
+		var held int
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `select count(*) from translation_job_keys where job_id = $1`, job).Scan(&held))
+		require.Equal(t, maxKeyJobStrings, held)
+	})
 }

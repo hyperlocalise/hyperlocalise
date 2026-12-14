@@ -158,13 +158,15 @@ describe("the pages a vendor may open", () => {
 
 describe("the API routes a vendor may call", () => {
   it("matches a route by method and pattern only", () => {
-    const route = "/api/orgs/:organizationSlug/jobs/:jobId/mark-done";
+    const route = "/api/orgs/:organizationSlug/projects/:projectId/files/detail/cat/concordance";
     expect(isVendorApiRoute("POST", route)).toBe(true);
     expect(isVendorApiRoute("post", route)).toBe(true);
     expect(isVendorApiRoute("GET", route)).toBe(false);
     expect(isVendorApiRoute("POST", undefined)).toBe(false);
-    expect(isVendorApiRoute("POST", "/api/orgs/:organizationSlug/jobs/:jobId/cancel")).toBe(false);
-    expect(isVendorApiRoute("POST", "/api/orgs/acme/jobs/job_1/mark-done")).toBe(false);
+    expect(isVendorApiRoute("PATCH", "/api/orgs/:organizationSlug/jobs/:jobId")).toBe(false);
+    expect(
+      isVendorApiRoute("POST", "/api/orgs/acme/projects/project_1/files/detail/cat/concordance"),
+    ).toBe(false);
   });
 
   // Every route the API registers is asked for as a signed-in vendor. Wherever a route reads the
@@ -278,7 +280,6 @@ describe("the API routes a vendor may call", () => {
     expect([...VENDOR_API_ROUTES].toSorted()).toEqual([
       "GET /api/orgs/:organizationSlug/projects/:projectId/assets/:fileId",
       "GET /api/orgs/:organizationSlug/projects/:projectId/files/translations/download",
-      "POST /api/orgs/:organizationSlug/jobs/:jobId/mark-done",
       "POST /api/orgs/:organizationSlug/projects/:projectId/files/detail/cat/concordance",
       "POST /api/orgs/:organizationSlug/projects/:projectId/files/detail/cat/recommendation",
     ]);

@@ -2,14 +2,12 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -38,35 +36,6 @@ type existsBoolRow struct{ exists bool }
 
 func (r existsBoolRow) Scan(dest ...any) error {
 	*dest[0].(*bool) = r.exists
-	return nil
-}
-
-type qaOwnedProjectPool struct{}
-
-func (qaOwnedProjectPool) Query(context.Context, string, ...any) (pgx.Rows, error) {
-	return nil, errors.New("unexpected query")
-}
-
-func (qaOwnedProjectPool) QueryRow(context.Context, string, ...any) pgx.Row {
-	return qaOwnedProjectRow{}
-}
-
-func (qaOwnedProjectPool) Exec(context.Context, string, ...any) (pgconn.CommandTag, error) {
-	return pgconn.CommandTag{}, errors.New("unexpected exec")
-}
-
-func (qaOwnedProjectPool) Begin(context.Context) (pgx.Tx, error) {
-	return nil, errors.New("unexpected begin")
-}
-
-type qaOwnedProjectRow struct{}
-
-func (qaOwnedProjectRow) Scan(dest ...any) error {
-	*dest[0].(*string) = "proj-1"
-	*dest[1].(*string) = "native"
-	*dest[2].(*string) = "manual"
-	*dest[3].(**time.Time) = nil
-	*dest[4].(*[]byte) = nil
 	return nil
 }
 
@@ -108,10 +77,10 @@ func TestCallProjectWorkflowForwardsTheServiceToken(t *testing.T) {
 		gotPath = r.URL.Path
 		gotToken = r.Header.Get(serverCallTokenHeader)
 		body, _ := io.ReadAll(r.Body)
-		if !strings.Contains(string(body), `"qa_start"`) {
+		if !strings.Contains(string(body), `"translate_file"`) {
 			t.Errorf("body = %s", body)
 		}
-		gotAction = "qa_start"
+		gotAction = "translate_file"
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{"result":{"run":{"id":"run-1","status":"queued"}}}`))
 	}))
@@ -120,7 +89,7 @@ func TestCallProjectWorkflowForwardsTheServiceToken(t *testing.T) {
 	t.Setenv("WORKOS_COOKIE_PASSWORD", "test-cookie")
 	t.Setenv("HYPERLOCALISE_PUBLIC_APP_URL", "")
 
-	result, status, err := callProjectWorkflow(context.Background(), "qa_start", map[string]any{
+	result, status, err := callProjectWorkflow(context.Background(), "translate_file", map[string]any{
 		"organizationId": "org",
 		"userId":         "user",
 		"projectId":      "project",
@@ -128,7 +97,7 @@ func TestCallProjectWorkflowForwardsTheServiceToken(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if status != http.StatusOK || gotAction != "qa_start" || gotToken == "" || gotPath != projectWorkflowPath {
+	if status != http.StatusOK || gotAction != "translate_file" || gotToken == "" || gotPath != projectWorkflowPath {
 		t.Fatalf("status %d action %q token %q path %q result %#v", status, gotAction, gotToken, gotPath, result)
 	}
 	run, ok := result.(map[string]any)
@@ -141,12 +110,12 @@ func TestCallProjectWorkflowUnconfigured(t *testing.T) {
 	t.Setenv("HYPERLOCALISE_PUBLIC_APP_URL", "")
 	t.Setenv("WORKOS_COOKIE_PASSWORD", "test-cookie")
 
-	_, _, err := callProjectWorkflow(context.Background(), "qa_start", map[string]any{})
+	_, _, err := callProjectWorkflow(context.Background(), "translate_file", map[string]any{})
 	requireWorkflowFailure(t, err, http.StatusServiceUnavailable, "project_workflow_unconfigured")
 
 	t.Setenv("HYPERLOCALISE_WEB_INTERNAL_URL", "http://127.0.0.1:9")
 	t.Setenv("WORKOS_COOKIE_PASSWORD", "")
-	_, _, err = callProjectWorkflow(context.Background(), "qa_start", map[string]any{})
+	_, _, err = callProjectWorkflow(context.Background(), "translate_file", map[string]any{})
 	requireWorkflowFailure(t, err, http.StatusServiceUnavailable, "project_workflow_unconfigured")
 }
 
@@ -161,7 +130,7 @@ func TestCallProjectWorkflowMapsRejectedActions(t *testing.T) {
 	t.Setenv("WORKOS_COOKIE_PASSWORD", "test-cookie")
 	t.Setenv("HYPERLOCALISE_PUBLIC_APP_URL", "")
 
-	_, _, err := callProjectWorkflow(context.Background(), "qa_start", map[string]any{
+	_, _, err := callProjectWorkflow(context.Background(), "translate_file", map[string]any{
 		"organizationId": "org",
 		"userId":         "user",
 		"projectId":      "project",
@@ -176,7 +145,7 @@ func TestCallProjectWorkflowUnavailableOnTransportError(t *testing.T) {
 	t.Setenv("WORKOS_COOKIE_PASSWORD", "test-cookie")
 	t.Setenv("HYPERLOCALISE_PUBLIC_APP_URL", "")
 
-	_, _, err := callProjectWorkflow(context.Background(), "qa_start", map[string]any{})
+	_, _, err := callProjectWorkflow(context.Background(), "translate_file", map[string]any{})
 	requireWorkflowFailure(t, err, http.StatusBadGateway, "project_workflow_unavailable")
 }
 
@@ -207,7 +176,6 @@ func TestNativeProjectWorkflowActionsForbidMembers(t *testing.T) {
 		api.importTranslationsHandler,
 		api.fileSettingsPatchHandler,
 		api.useTranslationAsSourceHandler,
-		api.importQueriesHandler,
 		api.translateFileHandler,
 		api.nativeJobCreate,
 		api.nativeJobActionHandler,
@@ -265,33 +233,6 @@ func TestProjectQaScanForbidsMembers(t *testing.T) {
 	require.True(t, errors.As(err, &failure))
 	require.Equal(t, http.StatusForbidden, failure.status)
 	require.Equal(t, "forbidden", failure.code)
-}
-
-func TestStartProjectQaScanForwardsWorkflowFailure(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusConflict)
-		_ = json.NewEncoder(w).Encode(map[string]string{
-			"error":   "scan_in_progress",
-			"message": "A scan is already running",
-		})
-	}))
-	defer server.Close()
-	t.Setenv("HYPERLOCALISE_WEB_INTERNAL_URL", server.URL)
-	t.Setenv("WORKOS_COOKIE_PASSWORD", "test-cookie")
-	t.Setenv("HYPERLOCALISE_PUBLIC_APP_URL", "")
-
-	req := httptest.NewRequest(http.MethodPost, "/v1/orgs/acme/projects/proj-1/qa-reports", nil)
-	req.SetPathValue("projectId", "proj-1")
-	_, _, err := (&qaReportAPI{pool: qaOwnedProjectPool{}}).startProjectQaScanHandler(req, qaReportActor{
-		role:           "admin",
-		userID:         "user-1",
-		organizationID: "org-1",
-	})
-	var failure *qaReportError
-	require.True(t, errors.As(err, &failure))
-	require.Equal(t, http.StatusConflict, failure.status)
-	require.Equal(t, "scan_in_progress", failure.code)
 }
 
 func TestStartProjectQaScanHidesOtherTeamProjects(t *testing.T) {

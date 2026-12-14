@@ -22,7 +22,6 @@ import {
   type IssueSheetTemplateConfigBody,
   type IssueSheetUpdateIssueBody,
 } from "@/api/routes/project/issue-sheet.schema";
-import type { IssueSheetImportBody } from "@/api/routes/project/issue-sheet.schema";
 import { PRODUCT_USAGE_ANALYTICS_EVENTS } from "@/lib/analytics/events";
 import { serverAnalytics } from "@/lib/analytics/server";
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
@@ -50,10 +49,6 @@ import {
   mapIssueSheetCommentRow,
   type IssueSheetComment,
 } from "./issue-sheet-comment-service";
-import {
-  runIssueSheetCsvImport,
-  type IssueSheetImportResult,
-} from "./issue-sheet-csv-import-runner";
 import {
   buildIssueListFilterConditions,
   buildIssueListOrderBy,
@@ -1796,15 +1791,6 @@ export class IssueSheetService {
     }
 
     return issue;
-  }
-
-  async importFromCsv(input: {
-    organizationId: string;
-    projectId: string;
-    actorUserId: string;
-    body: IssueSheetImportBody;
-  }): Promise<IssueSheetImportResult> {
-    return runIssueSheetCsvImport(this, input);
   }
 
   async getIssueForActor(input: {

@@ -905,7 +905,7 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 	require.Equal(t, []string{
 		"issue-org-bulk.go", "issue-org-notify.go", "issue-sheet-access.go", "issue-sheet-issues.go",
 		"member-handlers.go", "organization-actor.go", "project-access.go", "project-grants.go",
-		"project-jobs.go", "project-org-job-bulk.go", "team-handlers.go", "vendor-access.go",
+		"project-job-create.go", "project-jobs.go", "project-org-job-bulk.go", "team-handlers.go", "vendor-access.go",
 		"vendor-team-members.go",
 	}, keys(naming), "vendor teams are read only where a vendor is refused or held to a task, and by the team rules")
 	// The two helpers above are the only ways a route is opened: nothing else may ask a wrapper

@@ -36,8 +36,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { TypographyP } from "@/components/ui/typography";
-import { apiClient } from "@/lib/api-client-instance";
-import { readApiResponseError } from "@/lib/api-error";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
+import type { GoSvcIssueSheetImportResult } from "@/lib/go-svc/go-svc-issue-sheet-api";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
   ISSUE_SHEET_IMPORT_MAX_CONTENT_BYTES,
   issueSheetImportContentExceedsByteLimit,
@@ -64,19 +65,6 @@ type IssueSheetColumn = {
   key: string;
   label: string;
   type: string;
-};
-
-type ImportResponse = {
-  import: {
-    dryRun: boolean;
-    totalRows: number;
-    created: number;
-    skippedDuplicates: number;
-    skippedInvalid: number;
-    warnings: { row: number; message: string }[];
-    errors: { row: number; message: string }[];
-    columnsCreated: { key: string; label: string }[];
-  };
 };
 
 type ImportStep = "upload" | "map" | "preview" | "done";
@@ -181,13 +169,14 @@ export function IssueSheetImportDialog({
   format?: IssueSheetImportFormat;
 }) {
   const intl = useIntl();
+  const { client: goSvcClient } = useGoSvcClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState<ImportStep>("upload");
   const [csvContent, setCsvContent] = useState("");
   const [headers, setHeaders] = useState<string[]>([]);
   const [previewRows, setPreviewRows] = useState<string[][]>([]);
   const [mappings, setMappings] = useState<IssueSheetSuggestedMapping[]>([]);
-  const [previewResult, setPreviewResult] = useState<ImportResponse["import"] | null>(null);
+  const [previewResult, setPreviewResult] = useState<GoSvcIssueSheetImportResult | null>(null);
 
   const emptyValue = intl.formatMessage(sharedMessages.emptyValue);
   const importFailed = intl.formatMessage(messages.importFailed);
@@ -218,11 +207,8 @@ export function IssueSheetImportDialog({
 
   const importMutation = useMutation({
     mutationFn: async (dryRun: boolean) => {
-      const response = await apiClient.api.orgs[":organizationSlug"].projects[":projectId"][
-        "issue-sheet"
-      ]["import"].$post({
-        param: { organizationSlug, projectId },
-        json: {
+      try {
+        return await goSvcClient.issueSheet.importCsv(organizationSlug, projectId, {
           content: csvContent,
           dryRun,
           mapping: mappings.map((entry) => ({
@@ -230,14 +216,14 @@ export function IssueSheetImportDialog({
             target: entry.target,
           })),
           options: { skipInvalidRows: true },
-        },
-      } as never);
-      if (response.status !== 200 && response.status !== 201) {
+        });
+      } catch (error) {
         throw new Error(
-          (await readApiResponseError(response, importFailed)).message || importFailed,
+          (error instanceof GoSvcClientError && error.status !== null && error.message) ||
+            importFailed,
+          { cause: error },
         );
       }
-      return response.json();
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : importFailed),
   });

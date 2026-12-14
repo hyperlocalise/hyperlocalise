@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/keymeta"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
 	"github.com/jackc/pgx/v5"
 )
@@ -464,7 +465,7 @@ func (s *postgresStore) removeJobLocale(ctx context.Context, actor principal, jo
 // localeIn returns the spelling of raw in locales. Job create stores the project's spelling;
 // this matches "en-us" to "en-US" the same way.
 func localeIn(locales []string, raw string) (string, bool) {
-	canonical, ok := canonicalLocale(raw)
+	canonical, ok := nativejob.CanonicalLocale(raw)
 	needle := raw
 	if ok {
 		needle = canonical
