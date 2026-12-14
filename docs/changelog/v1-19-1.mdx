@@ -1,0 +1,20 @@
+---
+title: "v1.19.1"
+description: "Hyperlocalise CLI v1.19.1: --dry-run on hl sync, hl crowdin upload and download, and hl screenshots delete runs offline and needs no API key or token."
+---
+
+`--dry-run` is now offline wherever the preview comes from your local files. `hl sync pull` and `hl sync push` on the Hyperlocalise API path, the `hl crowdin` upload and download commands, and `hl screenshots delete` with ids make no API calls and need no API key or token. CI preview jobs can run without secrets.
+
+[View the GitHub release](https://github.com/hyperlocalise/hyperlocalise/releases/tag/v1.19.1) · [Full changelog](https://github.com/hyperlocalise/hyperlocalise/compare/v1.19.0...v1.19.1)
+
+## Fixes
+
+- `--dry-run` no longer needs credentials when the preview is built from local files ([#3867](https://github.com/hyperlocalise/hyperlocalise/pull/3867)):
+  - [`hl sync pull`](/cli/commands/sync-pull) and [`hl sync push`](/cli/commands/sync-push) on the Hyperlocalise API path plan from `i18n.yml` and your local files, with no API calls and no `HYPERLOCALISE_API_KEY`. Target paths use `locales.mapping` from `i18n.yml` only, not the project's locale code mapping, and a pull dry run doesn't check that the translations exist in Hyperlocalise. With a TMS adapter, a dry run still reads remote entries, so it still needs that adapter's credentials.
+  - [`hl crowdin`](/cli/commands/crowdin) `upload sources`, `upload translations`, `download sources` and `download translations` read `crowdin.yml` only, with no Crowdin calls and no API token.
+  - [`hl screenshots delete`](/cli/commands/screenshots) calls the API only to look up names, so a dry run with screenshot ids alone needs no API key.
+  - A dry run on the Hyperlocalise API path doesn't test `HYPERLOCALISE_API_KEY`. To check a rotated key, run a real sync.
+
+## Maintenance
+
+- Update Go dependencies, including the AWS SDK, `genproto` and `coder/websocket` ([#3854](https://github.com/hyperlocalise/hyperlocalise/pull/3854), [#3860](https://github.com/hyperlocalise/hyperlocalise/pull/3860), [#3865](https://github.com/hyperlocalise/hyperlocalise/pull/3865)).

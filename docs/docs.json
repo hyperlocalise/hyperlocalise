@@ -700,6 +700,8 @@
                         "root": "changelog",
                         "directory": "accordion",
                         "pages": [
+                          "changelog/v1-19-1",
+                          "changelog/v1-19-0",
                           "changelog/v1-18-0",
                           "changelog/v1-17-0",
                           "changelog/v1-16-0",
