@@ -102,6 +102,9 @@ func TestStartUploadHandler(t *testing.T) {
 	}{
 		{"unknown purpose", developer, `{"purpose":"nope","filename":"a","byteSize":1}`, 400, "invalid_upload_purpose"},
 		{"viewer cannot upload project files", viewer, `{"purpose":"project_source","filename":"a","byteSize":1,"projectId":"p"}`, 403, "forbidden"},
+		{"empty file", developer, `{"purpose":"project_source","filename":"a","byteSize":0,"projectId":"p"}`, 400, "invalid_upload_payload"},
+		{"size required", developer, `{"purpose":"project_source","filename":"a","projectId":"p"}`, 400, "invalid_upload_payload"},
+		{"negative size", developer, `{"purpose":"project_source","filename":"a","byteSize":-1,"projectId":"p"}`, 400, "invalid_upload_payload"},
 		{"too large", developer, `{"purpose":"project_source","filename":"a","byteSize":26214401,"projectId":"p"}`, 413, "file_upload_too_large"},
 		{"project required", developer, `{"purpose":"translation_import","filename":"a","byteSize":1}`, 400, "invalid_upload_payload"},
 		{"filename required", developer, `{"purpose":"conversation_attachment","filename":" ","byteSize":1}`, 400, "invalid_upload_payload"},
