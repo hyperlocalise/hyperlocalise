@@ -434,6 +434,7 @@ func (api *editorCatAPI) saveTranslation(r *http.Request, actor editorCatActor, 
 	var saved editorCatTranslation
 	skippedApproved := false
 	savedIDs := make([]string, 0, len(keyIDs))
+	activities := make([]editorCatActivityRow, 0, len(keyIDs))
 	savedPaths := make([]string, 0, len(keyIDs))
 	approvedTranslationIDs := []string{}
 	for _, occurrenceID := range keyIDs {
@@ -541,11 +542,7 @@ func (api *editorCatAPI) saveTranslation(r *http.Request, actor editorCatActor, 
 			payload["revisionId"] = revisionID
 			qaCheck.qaActivityFields(payload)
 		}
-		if operationID != "" {
-			payload["operationId"] = operationID
-			payload["operationMemberIds"] = keyIDs
-		}
-		insertEditorCatActivity(r.Context(), tx, actor, "string_segment_translation_updated", occurrenceID, payload)
+		activities = append(activities, editorCatActivityRow{segmentID: occurrenceID, payload: payload})
 		if savedStatus == "approved" {
 			approvedTranslationIDs = append(approvedTranslationIDs, id)
 		}
@@ -567,6 +564,15 @@ func (api *editorCatAPI) saveTranslation(r *http.Request, actor editorCatActor, 
 		}
 		return nil, 0, editorCatFailure(409, "cat_segment_locked", "Segment is locked")
 	}
+	// Each event carries the operation's size, not its members: undo finds them through
+	// revisions.operation_id, and a list on every event would grow with the square of the count.
+	if operationID != "" {
+		for _, activity := range activities {
+			activity.payload["operationId"] = operationID
+			activity.payload["operationMemberCount"] = len(activities)
+		}
+	}
+	insertEditorCatActivities(r.Context(), tx, actor, "string_segment_translation_updated", activities)
 	// Approved text goes into the project's writable memories with the approval; a memory
 	// failure is logged and never fails the save.
 	projectmemory.WriteApprovedTranslationsBestEffort(r.Context(), tx, actor.organizationID, project.ID, approvedTranslationIDs)

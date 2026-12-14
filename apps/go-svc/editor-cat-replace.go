@@ -572,12 +572,7 @@ func (api *editorCatAPI) applyReplace(r *http.Request, actor editorCatActor, pro
 	replaced, unchanged := 0, len(ids)-len(candidates)
 	skipped := editorCatReplaceSkipped{}
 	translations := make([]editorCatReplacedTranslation, 0, len(candidates))
-	writtenIDs := make([]string, 0, len(candidates))
-	type pendingActivity struct {
-		keyID   string
-		payload map[string]any
-	}
-	activities := make([]pendingActivity, 0, len(candidates))
+	activities := make([]editorCatActivityRow, 0, len(candidates))
 	for _, c := range candidates {
 		before, err := lockEditorCatTranslation(r.Context(), tx, actor.organizationID, c.keyID, targetLocale)
 		if err != nil {
@@ -642,8 +637,7 @@ func (api *editorCatAPI) applyReplace(r *http.Request, actor editorCatActor, pro
 			payload["revisionId"] = revisionID
 			qaCheck.qaActivityFields(payload)
 		}
-		activities = append(activities, pendingActivity{keyID: c.keyID, payload: payload})
-		writtenIDs = append(writtenIDs, c.keyID)
+		activities = append(activities, editorCatActivityRow{segmentID: c.keyID, payload: payload})
 		translation := editorCatTranslation{
 			Text:                  written.text,
 			ExternalTranslationID: &written.id,
@@ -654,13 +648,15 @@ func (api *editorCatAPI) applyReplace(r *http.Request, actor editorCatActor, pro
 		translations = append(translations, editorCatReplacedTranslation{ExternalStringID: c.keyID, SourcePath: written.sourcePath, Translation: translation})
 		replaced++
 	}
-	for _, activity := range activities {
-		if operationID != "" {
+	// Each event carries the operation's size, not its members: undo finds them through
+	// revisions.operation_id, and a list on every event would grow with the square of the count.
+	if operationID != "" {
+		for _, activity := range activities {
 			activity.payload["operationId"] = operationID
-			activity.payload["operationMemberIds"] = writtenIDs
+			activity.payload["operationMemberCount"] = len(activities)
 		}
-		insertEditorCatActivity(r.Context(), tx, actor, "string_segment_translation_updated", activity.keyID, activity.payload)
 	}
+	insertEditorCatActivities(r.Context(), tx, actor, "string_segment_translation_updated", activities)
 	if err := tx.Commit(r.Context()); err != nil {
 		return nil, 0, err
 	}

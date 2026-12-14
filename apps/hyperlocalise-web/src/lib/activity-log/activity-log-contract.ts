@@ -659,6 +659,9 @@ export type ActivityPayloadByEventType = {
     groupId?: string;
     nextStatus?: string;
     operationId?: string;
+    /** How many strings the grouped save or replace changed. */
+    operationMemberCount?: number;
+    /** @deprecated Events written before HL-1206 list every member here; newer ones set `operationMemberCount`. */
     operationMemberIds?: string[];
     /** Failing checks the server found on save, plus those the editor reported. */
     qaFailedCount?: number;

@@ -289,9 +289,12 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
         ) : null}
         {Array.from(operations.entries()).map(([key, entries]) => {
           const event = entries[0];
-          const count = Array.isArray(event.payload.operationMemberIds)
-            ? event.payload.operationMemberIds.length
-            : entries.length;
+          const count =
+            typeof event.payload.operationMemberCount === "number"
+              ? event.payload.operationMemberCount
+              : Array.isArray(event.payload.operationMemberIds)
+                ? event.payload.operationMemberIds.length
+                : entries.length;
           return (
             <article key={key} className="border-b py-3">
               <p className="flex flex-wrap items-center gap-2 font-medium">

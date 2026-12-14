@@ -317,3 +317,40 @@ func insertEditorCatActivity(ctx context.Context, db dictionaryDB, actor editorC
 		slog.ErrorContext(ctx, "editor_cat_activity_insert_failed", "event_type", eventType)
 	}
 }
+
+// editorCatActivityRow is one activity event of a batch written by insertEditorCatActivities.
+type editorCatActivityRow struct {
+	segmentID string
+	payload   map[string]any
+}
+
+// insertEditorCatActivities writes the activity events of one operation in a single statement.
+// Like insertEditorCatActivity, a failure is logged and never fails the edit.
+func insertEditorCatActivities(ctx context.Context, db dictionaryDB, actor editorCatActor, eventType string, rows []editorCatActivityRow) {
+	if len(rows) == 0 {
+		return
+	}
+	segmentIDs := make([]string, 0, len(rows))
+	payloads := make([]string, 0, len(rows))
+	for _, row := range rows {
+		encoded, err := json.Marshal(row.payload)
+		if err != nil {
+			slog.ErrorContext(ctx, "editor_cat_activity_encode_failed", "event_type", eventType)
+			continue
+		}
+		segmentIDs = append(segmentIDs, row.segmentID)
+		payloads = append(payloads, string(encoded))
+	}
+	if len(segmentIDs) == 0 {
+		return
+	}
+	if _, err := db.Exec(ctx, `
+        insert into organization_activity_events(organization_id,actor_kind,actor_user_id,event_type,target_kind,target_id,payload)
+        select $1,'user',$2,$3,'string_segment',e.target_id,e.payload::jsonb
+        from unnest($4::text[], $5::text[]) with ordinality as e(target_id, payload, position)
+        order by e.position`,
+		actor.organizationID, actor.userID, eventType, segmentIDs, payloads,
+	); err != nil {
+		slog.ErrorContext(ctx, "editor_cat_activity_insert_failed", "event_type", eventType, "events", len(segmentIDs))
+	}
+}
