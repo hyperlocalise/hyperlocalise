@@ -89,7 +89,10 @@ describe("translation_import_start", () => {
     async (rows) => {
       mocks.selectRows.mockResolvedValue(rows);
       const result = await runGoSvcJobAction("translation_import_start", payload, deps);
-      expect(result).toMatchObject({ status: 404, body: { error: "translation_import_not_found" } });
+      expect(result).toMatchObject({
+        status: 404,
+        body: { error: "translation_import_not_found" },
+      });
     },
   );
 

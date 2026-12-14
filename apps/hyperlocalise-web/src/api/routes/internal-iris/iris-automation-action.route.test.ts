@@ -138,7 +138,9 @@ describe("internal iris automation-action route", () => {
     expect(unknown.status).toBe(400);
     await expect(unknown.json()).resolves.toMatchObject({ error: "unknown_automation_action" });
 
-    const missing = await postAction("workspace_automation_run_prepare", { organizationId: randomUUID() });
+    const missing = await postAction("workspace_automation_run_prepare", {
+      organizationId: randomUUID(),
+    });
     expect(missing.status).toBe(400);
     await expect(missing.json()).resolves.toMatchObject({
       error: "invalid_request_body",

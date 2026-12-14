@@ -258,8 +258,11 @@ func TestFileSettingsSaveThenReadTheFileAgain(t *testing.T) {
 		fails  bool
 	}{
 		{"started", 200, `{"result":{"started":true}}`, []dbStep{saved, version, fileTestUpdated}, 1, false},
-		{"a read that did not start puts the version back", 503, `{"error":"workflow_queue_unavailable"}`,
-			[]dbStep{saved, version, fileTestUpdated, fileTestUpdated}, 1, true},
+		{
+			"a read that did not start puts the version back", 503, `{"error":"workflow_queue_unavailable"}`,
+			[]dbStep{saved, version, fileTestUpdated, fileTestUpdated},
+			1, true,
+		},
 		{"after a lost answer the read may be running", 502, ``, []dbStep{saved, version, fileTestUpdated}, 1, false},
 		{"a file with no version has nothing to read", 200, `{}`, []dbStep{saved, noVersion}, 0, false},
 	} {

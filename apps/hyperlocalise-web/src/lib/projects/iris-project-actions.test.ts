@@ -312,15 +312,12 @@ describe("runIrisProjectAction queue_source_ingest", () => {
     const seeded = await seedNativeProject();
     const { storedFileId, versionId } = await seedVersion(seeded);
 
-    const result = await runIrisProjectAction(
-      "queue_source_ingest",
-      {
-        organizationId: seeded.organization.id,
-        userId: seeded.user.id,
-        projectId: seeded.project.id,
-        sourceFileVersionId: versionId,
-      },
-    );
+    const result = await runIrisProjectAction("queue_source_ingest", {
+      organizationId: seeded.organization.id,
+      userId: seeded.user.id,
+      projectId: seeded.project.id,
+      sourceFileVersionId: versionId,
+    });
 
     expect(result.status).toBe(202);
     expect(result.body).toEqual({
@@ -346,16 +343,16 @@ describe("runIrisProjectAction queue_source_ingest", () => {
       projectId: seeded.project.id,
     };
 
-    const missing = await runIrisProjectAction(
-      "queue_source_ingest",
-      { ...payload, sourceFileVersionId: versionId },
-    );
+    const missing = await runIrisProjectAction("queue_source_ingest", {
+      ...payload,
+      sourceFileVersionId: versionId,
+    });
     expect(missing.status).toBe(404);
 
-    const malformed = await runIrisProjectAction(
-      "queue_source_ingest",
-      { ...payload, sourceFileVersionId: "nope" },
-    );
+    const malformed = await runIrisProjectAction("queue_source_ingest", {
+      ...payload,
+      sourceFileVersionId: "nope",
+    });
     expect(malformed.status).toBe(400);
     expect(mocks.enqueueSourceFileIngestAfterUpload).not.toHaveBeenCalled();
   });

@@ -177,19 +177,16 @@ describe("internal iris project-action route", () => {
     "file_settings_get",
     "file_settings_patch",
     "use_translation_as_source",
-  ])(
-    "no longer runs %s, which go-svc does itself",
-    async (action) => {
-      const { organization, user, project } = await seedNativeProject();
-      const response = await postAction(action, {
-        organizationId: organization.id,
-        userId: user.id,
-        projectId: project.id,
-      });
-      expect(response.status).toBe(400);
-      await expect(response.json()).resolves.toMatchObject({ error: "unknown_project_action" });
-    },
-  );
+  ])("no longer runs %s, which go-svc does itself", async (action) => {
+    const { organization, user, project } = await seedNativeProject();
+    const response = await postAction(action, {
+      organizationId: organization.id,
+      userId: user.id,
+      projectId: project.id,
+    });
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({ error: "unknown_project_action" });
+  });
 
   it("does not run an action against a project from another organization", async () => {
     const owned = await seedNativeProject();
@@ -216,7 +213,6 @@ describe("internal iris project-action route", () => {
     const download = await postAction("download_file", { ...identity, sourcePath: "app.json" });
     expect(download.status).toBe(400);
     await expect(download.json()).resolves.toMatchObject({ error: "invalid_request_body" });
-
   });
 
   it("hides another team's native project from developers who cannot GET it", async () => {
