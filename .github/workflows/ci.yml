@@ -117,20 +117,8 @@ jobs:
       - name: Dry-run sync push
         run: hl sync push --dry-run
 
-      # A pull reads the project's locale mapping from the public API, even on a dry run. This job
-      # has no real API key, so a local stub answers that one request.
       - name: Dry-run sync pull
-        run: |
-          stub="${RUNNER_TEMP}/public-api"
-          mkdir -p "${stub}/v1/projects"
-          echo '{"project":{"localeCodeMapping":{}}}' > "${stub}/v1/projects/${HYPERLOCALISE_PROJECT_ID}"
-          python3 -m http.server 8787 --bind 127.0.0.1 --directory "${stub}" &
-          stub_pid=$!
-          trap 'kill "${stub_pid}"; rm -f i18n.smoke.yml' EXIT
-          curl --silent --fail --retry 10 --retry-connrefused --retry-delay 1 --output /dev/null \
-            "http://127.0.0.1:8787/v1/projects/${HYPERLOCALISE_PROJECT_ID}"
-          awk '{ print } /^hyperlocalise:$/ { print "  public_api_base_url: http://127.0.0.1:8787" }' i18n.yml > i18n.smoke.yml
-          hl sync pull --dry-run --config i18n.smoke.yml
+        run: hl sync pull --dry-run
 
       - name: Pack locale catalogs
         run: hl pack
