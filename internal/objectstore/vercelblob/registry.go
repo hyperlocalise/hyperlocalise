@@ -21,7 +21,7 @@ const (
 // are. New files go to STORED_FILES_DEFAULT_LOCATION, or when that is unset to the object
 // storage default, or to Vercel Blob when no object storage is configured.
 func RegistryFromEnv(objects *objectstore.Registry, blobs *Store) (*objectstore.Registry, error) {
-	location := strings.TrimSpace(os.Getenv(defaultLocationEnv))
+	location := strings.TrimSpace(os.Getenv("STORED_FILES_DEFAULT_LOCATION"))
 	if location == "" {
 		location = objects.DefaultLocationID()
 	}

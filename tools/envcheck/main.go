@@ -15,10 +15,11 @@ import (
 
 // sharedFiles attributes env reads in shared internal files to services.
 var sharedFiles = map[string][]string{
-	"internal/objectstore/vercelblob/env.go": {"go-svc", "public-api"},
-	"internal/objectstore/s3compat/env.go":   {"go-svc", "public-api"},
-	"internal/publicauth/agent.go":           {"go-svc"},
-	"internal/publicauth/membership.go":      {"go-svc", "public-api"},
+	"internal/objectstore/vercelblob/env.go":      {"go-svc", "public-api"},
+	"internal/objectstore/vercelblob/registry.go": {"go-svc", "public-api"},
+	"internal/objectstore/s3compat/env.go":        {"go-svc", "public-api"},
+	"internal/publicauth/agent.go":                {"go-svc"},
+	"internal/publicauth/membership.go":           {"go-svc", "public-api"},
 }
 
 // dynamicShared are env names built dynamically (location prefix + suffix)
