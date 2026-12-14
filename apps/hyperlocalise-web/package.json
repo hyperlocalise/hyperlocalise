@@ -183,7 +183,7 @@
     "undici": "8.14.1",
     "unpdf": "^2.0.0",
     "use-stick-to-bottom": "^1.1.6",
-    "workflow": "5.9.3",
+    "workflow": "5.10.1",
     "workos": "0.24.0",
     "xlsx": "npm:@e965/xlsx@0.20.3",
     "yaml": "^2.9.1",
