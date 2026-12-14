@@ -501,35 +501,24 @@ func (api *editorCatAPI) saveTranslation(r *http.Request, actor editorCatActor, 
 			}
 			return nil, 0, editorCatFailure(409, "cat_translation_approved", "This translation is approved. Ask a reviewer for this language to change it.")
 		}
-		var id, text, savedStatus string
-		var afterVersion int64
-		err = tx.QueryRow(r.Context(), `
-            with saved as (
-                insert into project_translations (
-                    organization_id, project_id, translation_key_id, target_locale, text, status, provenance,
-                    reviewed_by_user_id, reviewed_at
-                    , origin
-                ) values ($1,$2,$3,$4,$5,$6,'manual',$7,$8,$10::text::project_translation_origin)
-                on conflict (translation_key_id, target_locale) do update set
-                    text=excluded.text,
-                    status=excluded.status,
-                    provenance=excluded.provenance,
-                    origin=excluded.origin,
-                    reviewed_by_user_id=excluded.reviewed_by_user_id,
-                    reviewed_at=excluded.reviewed_at,
-                    updated_at=now()
-                returning id, text, status, version
-            )
-            select saved.id, saved.text, saved.status, saved.version, coalesce(f.source_path, $9)
-            from saved
-            join project_translation_keys k on k.id=$3
-            left join repository_source_files f on f.id=k.repository_source_file_id`,
-			actor.organizationID, project.ID, occurrenceID, targetLocale, body.Text, status, reviewedBy, reviewedAt, sourcePath,
-			translationorigin.Next(before.originPrevious(), translationorigin.WriterPerson, body.Text),
-		).Scan(&id, &text, &savedStatus, &afterVersion, &occurrencePath)
+		var written editorCatManualTranslationRow
+		written, err = writeEditorCatManualTranslation(r.Context(), tx, editorCatManualTranslationWrite{
+			organizationID: actor.organizationID,
+			projectID:      project.ID,
+			keyID:          occurrenceID,
+			targetLocale:   targetLocale,
+			text:           body.Text,
+			status:         status,
+			reviewedBy:     reviewedBy,
+			reviewedAt:     reviewedAt,
+			sourcePath:     sourcePath,
+			before:         before,
+		})
 		if err != nil {
 			return nil, 0, err
 		}
+		id, text, savedStatus, afterVersion := written.id, written.text, written.status, written.version
+		occurrencePath = written.sourcePath
 		var revisionID string
 		revisionID, err = recordEditorCatRevision(r.Context(), tx, actor.organizationID, editorCatRevisionWrite{
 			translationID: id,
@@ -1390,6 +1379,55 @@ func ioReadAllLimited(r *http.Request) ([]byte, error) {
 		return nil, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
 	}
 	return payload, nil
+}
+
+type editorCatManualTranslationWrite struct {
+	organizationID, projectID, keyID, targetLocale string
+	text, status                                   string
+	reviewedBy                                     *string
+	reviewedAt                                     *time.Time
+	// sourcePath is returned when the key has no source file.
+	sourcePath string
+	// before is the locked row the write replaces, or nil when there is none.
+	before *editorCatTranslationSnapshot
+}
+
+type editorCatManualTranslationRow struct {
+	id, text, status, sourcePath string
+	version                      int64
+}
+
+// writeEditorCatManualTranslation writes a person's translation of a key, creating the row
+// when the key has none in the locale. The caller holds the row lock from
+// lockEditorCatTranslation and records the revision.
+func writeEditorCatManualTranslation(ctx context.Context, tx pgx.Tx, write editorCatManualTranslationWrite) (editorCatManualTranslationRow, error) {
+	var row editorCatManualTranslationRow
+	err := tx.QueryRow(ctx, `
+            with saved as (
+                insert into project_translations (
+                    organization_id, project_id, translation_key_id, target_locale, text, status, provenance,
+                    reviewed_by_user_id, reviewed_at
+                    , origin
+                ) values ($1,$2,$3,$4,$5,$6,'manual',$7,$8,$10::text::project_translation_origin)
+                on conflict (translation_key_id, target_locale) do update set
+                    text=excluded.text,
+                    status=excluded.status,
+                    provenance=excluded.provenance,
+                    origin=excluded.origin,
+                    reviewed_by_user_id=excluded.reviewed_by_user_id,
+                    reviewed_at=excluded.reviewed_at,
+                    updated_at=now()
+                returning id, text, status, version
+            )
+            select saved.id, saved.text, saved.status, saved.version, coalesce(f.source_path, $9)
+            from saved
+            join project_translation_keys k on k.id=$3
+            left join repository_source_files f on f.id=k.repository_source_file_id`,
+		write.organizationID, write.projectID, write.keyID, write.targetLocale, write.text, write.status,
+		write.reviewedBy, write.reviewedAt, write.sourcePath,
+		translationorigin.Next(write.before.originPrevious(), translationorigin.WriterPerson, write.text),
+	).Scan(&row.id, &row.text, &row.status, &row.version, &row.sourcePath)
+	return row, err
 }
 
 type editorCatSaveDecision int
