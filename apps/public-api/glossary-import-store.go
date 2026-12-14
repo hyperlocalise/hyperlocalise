@@ -127,7 +127,9 @@ func requireGlossaryWrite(ctx context.Context, db queryRower, actor principal, i
 // queueGlossaryImport stores the file where go-svc's upload flow puts it and queues the same
 // run, so the glossary interchange lambda parses and applies it (TBX 2 and 3, CSV, XLSX).
 func (s *postgresStore) queueGlossaryImport(ctx context.Context, actor principal, glossaryID string, input glossaryImportInput) (glossaryImportReport, error) {
-	if s.objects == nil || s.glossaryImports == nil {
+	// The glossary Lambda reads this, so it stays in object storage.
+	objects := s.objects.ObjectStorage()
+	if objects == nil || s.glossaryImports == nil {
 		return glossaryImportReport{}, errGlossaryImportUnavailable
 	}
 	item, err := s.getGlossary(ctx, actor, glossaryID)
@@ -138,9 +140,9 @@ func (s *postgresStore) queueGlossaryImport(ctx context.Context, actor principal
 		return glossaryImportReport{}, err
 	}
 	runID := uuid.NewString()
-	location := s.objects.DefaultLocationID()
+	location := objects.DefaultLocationID()
 	key := fmt.Sprintf("glossary-interchange/%s/%s/import/%s.%s", actor.OrganizationID, item.ID, runID, input.Format)
-	if _, _, err := s.objects.Put(ctx, objectstore.PutInput{
+	if _, _, err := objects.Put(ctx, objectstore.PutInput{
 		Key: key, Body: bytes.NewReader(input.Body), Size: int64(len(input.Body)),
 		ContentType: "application/octet-stream", IfAbsent: true,
 	}); err != nil {

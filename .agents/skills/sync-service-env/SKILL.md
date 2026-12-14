@@ -59,7 +59,7 @@ Reference:
 ## 3. Classify the new var
 
 1. Secret (token, key, password, `DATABASE_URL`) -> must be added to the service's `*_runtime_secret_keys` set in `compute.tf` or `public-api.tf`. The value lives in the manually-managed `prod/hyperlocalise` JSON secret — never commit it. The infra owner must document it in infra `README.md`.
-2. Plain non-secret app config (`HYPERLOCALISE_*`, `TURBOPUFFER_*`, `WORKOS_AUTHKIT_DOMAIN`, `FILE_STORAGE_ACCESS`) -> must be added to that service's `additional_environment` in infra.
+2. Plain non-secret app config (`HYPERLOCALISE_*`, `TURBOPUFFER_*`, `WORKOS_AUTHKIT_DOMAIN`, `FILE_STORAGE_ACCESS`, `STORED_FILES_DEFAULT_LOCATION`) -> must be added to that service's `additional_environment` in infra.
 3. Plumbing (new queue URL, new Valkey/S3 field) -> infra needs a dedicated variable in `modules/ecs-fargate-service/variables.tf` + `main.tf` local, wired in `compute.tf` and/or `public-api.tf`, plus IAM and SSM handoff. Hand the infra owner the queue ARN, required IAM (`sqs:SendMessage/GetQueueAttributes`), and whether go-svc, public-api, or both produce it.
 4. Service scope matters: go-svc and public-api have different sets. `VALKEY_*`, `MEMORY_*`, `GUIDELINE_INGEST_*`, `VISUAL_*`, `ACTIVITY_LOG_*`, `TURBOPUFFER_*`, `WORKOS_AUTHKIT_DOMAIN/CLIENT_ID`, `AI_*/DATAFORSEO/ELEVENLABS/FAL/OPENAI/GA_*` are go-svc-only today. Do not ask infra to copy them to public-api unless code actually reads them there.
 

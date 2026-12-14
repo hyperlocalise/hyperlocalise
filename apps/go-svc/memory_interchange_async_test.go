@@ -400,7 +400,7 @@ func TestCreateMemoryImportUploadSignsObject(t *testing.T) {
 	api, scope := memoryTestAPI(t, "admin")
 	api.objects = memoryObjectRegistry(t)
 	id := scope.MustMemory(t, "", "Product TM")
-	rec := memoryRequest(api, scope, "POST", scope.OrgPath("/translation-memories/"+id+"/entries/import/uploads"), `{"format":"tmx","sourceFilename":"folder/memory.tmx"}`)
+	rec := memoryRequest(api, scope, "POST", scope.OrgPath("/translation-memories/"+id+"/entries/import/uploads"), `{"format":"tmx","sourceFilename":"folder/memory.tmx","byteSize":6}`)
 	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
 	require.Contains(t, rec.Body.String(), `"status":"upload_pending"`)
 	require.Contains(t, rec.Body.String(), "https://objects.test/upload/")

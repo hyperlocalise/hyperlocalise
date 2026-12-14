@@ -67,7 +67,6 @@ import {
 } from "@/lib/agents/github/github-auto-review-settings";
 import { db, schema } from "@/lib/database/client";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
-import { getFileStorageAdapter } from "@/lib/file-storage/get-file-storage-adapter";
 import { getLatestRepositorySourceFileVersion } from "@/lib/file-storage/records";
 import { isErr } from "@/lib/primitives/result/results";
 import {
@@ -652,7 +651,7 @@ export function createWorkspaceAutomationRoutes(
           return badRequestResponse(c, "file_required", "A knowledge file is required.");
         }
 
-        const adapter = options.fileStorageAdapter ?? getFileStorageAdapter();
+        const adapter = options.fileStorageAdapter;
         const result = await createWorkspaceAutomationKnowledgeFile({
           organizationId,
           automationId: automation.id,
@@ -685,7 +684,7 @@ export function createWorkspaceAutomationRoutes(
           return notFoundResponse(c, "workspace_automation_not_found");
         }
 
-        const adapter = options.fileStorageAdapter ?? getFileStorageAdapter();
+        const adapter = options.fileStorageAdapter;
         const deleted = await deleteWorkspaceAutomationKnowledgeFile({
           organizationId,
           automationId: automation.id,

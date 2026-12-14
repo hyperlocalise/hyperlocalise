@@ -10,7 +10,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { validator } from "hono/validator";
@@ -35,9 +34,7 @@ import {
   maxProjectFileUploadBytes,
   projectFileTranslationImportBodySchema,
 } from "@/api/routes/project/project.schema";
-import { db, schema } from "@/lib/database/client";
-import { createStoredFile } from "@/lib/file-storage/records";
-import { getFileStorageAdapter } from "@/lib/file-storage/get-file-storage-adapter";
+import { createStoredFile, discardStoredFile } from "@/lib/file-storage/records";
 import { sourceContentType } from "@/lib/file-storage/source-file-metadata";
 import { projectBranchService } from "@/lib/projects/branches/project-branch-service";
 import { isTranslationFileCompatible } from "@/lib/projects/files/bilingual-file-inspection";
@@ -385,7 +382,6 @@ export function createPublicTranslationRoutes(
             locale,
           }),
         );
-        const adapter = options.fileStorageAdapter ?? getFileStorageAdapter();
         const storedFile = await createStoredFile({
           organizationId,
           projectId: project.id,
@@ -402,7 +398,7 @@ export function createPublicTranslationRoutes(
             translationImport: { status: "queued" },
             uploadSurface: "public_api_translation_import",
           },
-          adapter,
+          adapter: options.fileStorageAdapter,
         });
         try {
           await translationFileImportQueue.enqueue({
@@ -421,11 +417,7 @@ export function createPublicTranslationRoutes(
             },
           });
         } catch (error) {
-          await db
-            .delete(schema.storedFiles)
-            .where(eq(schema.storedFiles.id, storedFile.id))
-            .catch(() => undefined);
-          await adapter.delete({ keyOrUrl: storedFile.storageKey }).catch(() => undefined);
+          await discardStoredFile(storedFile, { adapter: options.fileStorageAdapter });
           throw error;
         }
 

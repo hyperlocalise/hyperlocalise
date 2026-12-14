@@ -59,7 +59,10 @@ type Store struct {
 	http        Doer
 }
 
-var _ objectstore.Store = (*Store)(nil)
+var (
+	_ objectstore.Store     = (*Store)(nil)
+	_ objectstore.Presigner = (*Store)(nil)
+)
 
 // StoreIDFromToken is the SDK's parseStoreIdFromReadWriteToken: the fourth `_` field of
 // `vercel_blob_rw_<storeId>_<secret>`.
@@ -167,32 +170,18 @@ type blobResult struct {
 }
 
 func (r blobResult) info() objectstore.Info {
-	return objectstore.Info{Size: r.Size, ContentType: r.ContentType, ETag: r.ETag, CacheControl: r.CacheControl}
-}
-
-// Blob is a written blob as Vercel describes it, with the URLs the SDK's put() returns.
-type Blob struct {
-	objectstore.Info
-	Pathname    string
-	URL         string
-	DownloadURL string
+	return objectstore.Info{Size: r.Size, ContentType: r.ContentType, ETag: r.ETag, CacheControl: r.CacheControl, URL: r.URL, DownloadURL: r.DownloadURL}
 }
 
 // Put writes with addRandomSuffix off, so the key is the stored pathname. IfAbsent turns
 // overwrite off; IfMatch sends x-if-match.
 func (s *Store) Put(ctx context.Context, input objectstore.PutInput) (objectstore.Info, error) {
-	blob, err := s.PutBlob(ctx, input)
-	return blob.Info, err
-}
-
-// PutBlob is Put, also returning the blob's pathname and URLs.
-func (s *Store) PutBlob(ctx context.Context, input objectstore.PutInput) (Blob, error) {
 	if err := objectstore.ValidatePut(input); err != nil {
-		return Blob{}, err
+		return objectstore.Info{}, err
 	}
 	req, err := s.apiRequest(ctx, http.MethodPut, "/?"+url.Values{"pathname": {input.Key}}.Encode(), input.Body)
 	if err != nil {
-		return Blob{}, err
+		return objectstore.Info{}, err
 	}
 	req.ContentLength = input.Size
 	req.Header.Set("x-vercel-blob-access", s.access)
@@ -209,26 +198,22 @@ func (s *Store) PutBlob(ctx context.Context, input objectstore.PutInput) (Blob, 
 	}
 	resp, err := s.http.Do(req)
 	if err != nil {
-		return Blob{}, fmt.Errorf("vercel blob put: %w", err)
+		return objectstore.Info{}, fmt.Errorf("vercel blob put: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		return Blob{}, apiError(resp)
+		return objectstore.Info{}, apiError(resp)
 	}
 	var result blobResult
 	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
-		return Blob{}, fmt.Errorf("vercel blob put: decode: %w", err)
+		return objectstore.Info{}, fmt.Errorf("vercel blob put: decode: %w", err)
 	}
 	info := result.info()
 	info.Size = input.Size
 	if info.ContentType == "" {
 		info.ContentType = input.ContentType
 	}
-	pathname := result.Pathname
-	if pathname == "" {
-		pathname = input.Key
-	}
-	return Blob{Info: info, Pathname: pathname, URL: result.URL, DownloadURL: result.DownloadURL}, nil
+	return info, nil
 }
 
 // Get streams a blob from the store's host with the read-write token, as the SDK's get() does.

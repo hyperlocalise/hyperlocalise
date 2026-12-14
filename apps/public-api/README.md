@@ -16,11 +16,11 @@ projects, archives and deletes native projects, keeps custom metadata on strings
 source-file import settings and a project's content sync, moves and deletes source files, reads a
 project's QA settings, scans and findings, adds and deletes single glossary terms and translation
 memory entries, round-trips
-bilingual files, downloads stored source and translated files from Vercel Blob, downloads a
+bilingual files, downloads stored source and translated files, downloads a
 source file rendered in a language (through the web app), creates jobs, updates jobs one at a time or in bulk, completes and cancels jobs, exports
 glossaries, imports and exports glossaries and translation memories, registers job-change
 webhook endpoints, and reads the Reports page's reports. It uploads source files to native
-projects itself: the bytes go to the workspace's Vercel Blob store and the stored file, version, and
+projects itself: the bytes go to object storage or Vercel Blob and the stored file, version, and
 activity rows are written here, then the web app is asked, server to server, to queue the import
 workflow that turns the file into strings. Creating an AI translation job (a string job, or a file
 job without a step) is forwarded to the web app's own `POST /api/v1/jobs` with the caller's token,
@@ -35,7 +35,9 @@ export PORT=8081
 export DATABASE_URL=postgresql://hyperlocalise:hyperlocalise@localhost:5432/hyperlocalise
 # Optional. Required to expose Queries resources for entitled workspaces.
 # export AUTUMN_API_KEY=am_sk_test_...
-# Required for file downloads and uploads. Same Vercel Blob store and access as the web app.
+# File uploads and downloads need object storage (OBJECT_STORAGE_LOCATIONS), Vercel Blob, or both;
+# the same variables go-svc reads. Uploads go to STORED_FILES_DEFAULT_LOCATION (a location ID or
+# vercel_blob), by default the object storage default. Downloads use the provider in the file's row.
 # export BLOB_READ_WRITE_TOKEN=vercel_blob_rw_...
 # export FILE_STORAGE_ACCESS=private
 # Required to create or rotate webhook endpoints, for translation downloads and AI translation

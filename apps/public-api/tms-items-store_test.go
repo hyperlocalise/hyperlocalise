@@ -11,7 +11,7 @@ import (
 func TestSourceFileUploadIdempotencyDatabase(t *testing.T) {
 	f := newDBFixture(t)
 	ctx := t.Context()
-	f.store.sourceBlobs = &memorySourceBlobs{store: memory.New()}
+	f.store.objects = sourceFileObjects(t, &memorySourceBlobs{Store: memory.New()})
 	upload := func(content, key string) sourceUpload {
 		input := sourceUpload{
 			ProjectID: f.project, SourcePath: "en.json", Filename: "en.json", ContentType: "application/json",

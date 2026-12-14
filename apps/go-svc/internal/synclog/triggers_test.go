@@ -2,7 +2,9 @@ package synclog
 
 import (
 	"errors"
+	"slices"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -167,21 +169,35 @@ func TestTruncateIsRefused(t *testing.T) {
 
 // truncateError runs TRUNCATE ... CASCADE in a transaction it rolls back and returns the error.
 // TRUNCATE takes ACCESS EXCLUSIVE locks on the table and every table that references it before
-// its triggers run, so writes from other test packages sharing the database can make Postgres
-// abort it as a deadlock first. Those attempts never reached the trigger, so they are retried.
+// its triggers run, so it can deadlock with writes from other test packages sharing the database,
+// and Postgres may abort their write instead of this one. Postgres looks for a deadlock only after
+// a session has waited deadlock_timeout (1s by default). Each attempt therefore gives up, and
+// releases its locks, well before that; an attempt that gave up never reached the trigger, so it
+// is retried.
 func truncateError(t *testing.T, f fixture, table string) error {
 	t.Helper()
-	const attempts = 5
+	const (
+		attempts = 100
+		pause    = 50 * time.Millisecond
+	)
 	var err error
 	for range attempts {
 		tx, beginErr := f.Pool.Begin(t.Context())
 		require.NoError(t, beginErr)
+		// lock_timeout limits each lock wait, statement_timeout all of them together.
+		_, setErr := tx.Exec(t.Context(), `SET LOCAL lock_timeout = '50ms'; SET LOCAL statement_timeout = '500ms'`)
+		require.NoError(t, setErr)
 		_, err = tx.Exec(t.Context(), `TRUNCATE `+table+` CASCADE`)
 		require.NoError(t, tx.Rollback(t.Context()))
 		var pgErr *pgconn.PgError
-		if !errors.As(err, &pgErr) || pgErr.Code != "40P01" {
+		if !errors.As(err, &pgErr) || !slices.Contains([]string{
+			"55P03", // lock_not_available: lock_timeout
+			"57014", // query_canceled: statement_timeout
+			"40P01", // deadlock_detected
+		}, pgErr.Code) {
 			return err
 		}
+		time.Sleep(pause)
 	}
 	return err
 }

@@ -13,7 +13,6 @@
 import { basename } from "node:path";
 
 import { createStoredFile } from "@/lib/file-storage/records";
-import { getFileStorageAdapter } from "@/lib/file-storage/get-file-storage-adapter";
 import { sourceContentType } from "@/lib/file-storage/source-file-metadata";
 import { createLogger } from "@/lib/log";
 import { isErr } from "@/lib/primitives/result/results";
@@ -95,7 +94,6 @@ export async function importExistingRepositoryTranslations(input: {
           importStatus: input.status,
           uploadSurface: input.uploadSurface,
         },
-        adapter: getFileStorageAdapter(),
       });
       await input.importQueue.enqueue({
         organizationId: input.organizationId,

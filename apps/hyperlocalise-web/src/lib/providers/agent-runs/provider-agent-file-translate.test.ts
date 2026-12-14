@@ -19,8 +19,6 @@ vi.hoisted(() => {
 vi.mock("@/lib/env", () => ({
   env: {
     OPENAI_API_KEY: "test-openai-api-key",
-    FILE_STORAGE_PROVIDER: "vercel_blob",
-    FILE_STORAGE_ACCESS: "private",
   },
 }));
 

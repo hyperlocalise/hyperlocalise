@@ -22,7 +22,8 @@ import { badRequestResponse } from "@/api/response.schema";
 import { normalizeProjectId } from "@/lib/projects/identity/project-id";
 import { db, schema } from "@/lib/database/client";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
-import { getFileStorageAdapter } from "@/lib/file-storage/get-file-storage-adapter";
+import { getStoredFileStore } from "@/lib/file-storage/stored-file-store";
+import { storedFileAppUrlFor } from "@/lib/file-storage/stored-file-app-url";
 import { createStoredFile } from "@/lib/file-storage/records";
 import { getOwnedProject } from "@/api/routes/project/project.shared";
 import { addInteractionMessage, createInteraction } from "@/lib/conversations/interactions";
@@ -142,7 +143,7 @@ function invalidMessagePayloadResponse(c: {
 
 async function cleanupStoredFiles(
   storedFiles: Array<typeof schema.storedFiles.$inferSelect>,
-  adapter: FileStorageAdapter,
+  adapter: FileStorageAdapter | undefined,
 ) {
   if (storedFiles.length === 0) {
     return;
@@ -154,19 +155,14 @@ async function cleanupStoredFiles(
       storedFiles.map((file) => file.id),
     ),
   );
-  await Promise.allSettled(
-    storedFiles.map((file) => adapter.delete({ keyOrUrl: file.storageKey })),
-  );
+  const files = getStoredFileStore(adapter);
+  await Promise.allSettled(storedFiles.map((file) => files.delete(file)));
 }
 
 function tooManyFilesResponse(c: {
   json(body: { error: string; maxFiles: number }, status: 400): Response;
 }) {
   return c.json({ error: "too_many_files", maxFiles: maxMessageUploadFiles }, 400);
-}
-
-function buildOrganizationFileUrl(organizationSlug: string, fileId: string) {
-  return `/api/orgs/${encodeURIComponent(organizationSlug)}/files/${fileId}`;
 }
 
 function normalizeRepositoryFullName(value: string | undefined): string | undefined {
@@ -506,7 +502,7 @@ export function createConversationRoutes(options: CreateConversationRoutesOption
         return selectedRepositoryUnavailableResponse(c, additional.error);
       }
 
-      const adapter = options.fileStorageAdapter ?? getFileStorageAdapter();
+      const adapter = options.fileStorageAdapter;
       const organizationSlug = c.var.auth.activeOrganization.slug ?? "";
 
       const storedFileProjectId = resolveStoredFileProjectId(projectId);
@@ -603,14 +599,14 @@ export function createConversationRoutes(options: CreateConversationRoutesOption
           senderType: "user",
           senderEmail: c.var.auth.user.email,
           text: messageText,
-          attachments: storedFiles.map((file) => ({
-            id: file.id,
-            filename: file.filename,
-            contentType: file.contentType,
-            url: organizationSlug
-              ? buildOrganizationFileUrl(organizationSlug, file.id)
-              : (file.downloadUrl ?? file.storageUrl),
-          })),
+          attachments: await Promise.all(
+            storedFiles.map(async (file) => ({
+              id: file.id,
+              filename: file.filename,
+              contentType: file.contentType,
+              url: await storedFileAppUrlFor(file, organizationSlug),
+            })),
+          ),
         });
       } catch (error) {
         try {
@@ -725,7 +721,7 @@ export function createConversationRoutes(options: CreateConversationRoutesOption
           }
         }
 
-        const adapter = options.fileStorageAdapter ?? getFileStorageAdapter();
+        const adapter = options.fileStorageAdapter;
         const organizationSlug = c.var.auth.activeOrganization.slug ?? "";
 
         const storedFileProjectId = resolveStoredFileProjectId(conversation.projectId);
@@ -798,14 +794,14 @@ export function createConversationRoutes(options: CreateConversationRoutesOption
             senderType: "user",
             senderEmail: c.var.auth.user.email,
             text: messageText,
-            attachments: storedFiles.map((file) => ({
-              id: file.id,
-              filename: file.filename,
-              contentType: file.contentType,
-              url: organizationSlug
-                ? buildOrganizationFileUrl(organizationSlug, file.id)
-                : (file.downloadUrl ?? file.storageUrl),
-            })),
+            attachments: await Promise.all(
+              storedFiles.map(async (file) => ({
+                id: file.id,
+                filename: file.filename,
+                contentType: file.contentType,
+                url: await storedFileAppUrlFor(file, organizationSlug),
+              })),
+            ),
           });
         } catch (error) {
           await cleanupStoredFiles(storedFiles, adapter);

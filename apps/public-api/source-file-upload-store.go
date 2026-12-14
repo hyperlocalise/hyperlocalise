@@ -15,20 +15,13 @@ import (
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
-	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/vercelblob"
 	"github.com/jackc/pgx/v5"
 )
 
 // A source file upload to a native project, as the web app's uploadNativeSourceFile records one:
-// the bytes in the workspace's Vercel Blob store, then a stored file, a version of the file's path
+// the bytes in Vercel Blob or object storage, then a stored file, a version of the file's path
 // on the branch, and a file_uploaded activity event, in one transaction. The import that turns the
 // file into strings runs in the web app's workflow, which the handler queues afterwards.
-
-// sourceFileBlobs writes source files where the web app reads them.
-type sourceFileBlobs interface {
-	PutBlob(context.Context, objectstore.PutInput) (vercelblob.Blob, error)
-	Delete(context.Context, string) error
-}
 
 var errSourceUploadsUnavailable = errors.New("source file uploads unavailable")
 
@@ -144,7 +137,7 @@ func nullableText(value string) any {
 }
 
 func (s *postgresStore) uploadSourceFile(ctx context.Context, actor principal, input sourceUpload) (uploadedSourceFile, error) {
-	if s.sourceBlobs == nil {
+	if s.objects == nil {
 		return uploadedSourceFile{}, errSourceUploadsUnavailable
 	}
 	if input.Idempotency != nil {
@@ -191,7 +184,7 @@ func (s *postgresStore) recordSourceUpload(ctx context.Context, actor principal,
 		}
 	}
 	key := sourceFileStorageKey(actor.OrganizationID, preScope.ID, fileID, input.Filename)
-	blob, err := s.sourceBlobs.PutBlob(ctx, objectstore.PutInput{
+	ref, info, err := s.objects.Put(ctx, objectstore.PutInput{
 		Key: key, Body: bytes.NewReader(input.Content), Size: int64(len(input.Content)),
 		ContentType: input.ContentType, IfAbsent: true,
 	})
@@ -218,7 +211,7 @@ func (s *postgresStore) recordSourceUpload(ctx context.Context, actor principal,
 		if err != nil {
 			return err
 		}
-		contentType := blob.ContentType
+		contentType := info.ContentType
 		if contentType == "" {
 			contentType = input.ContentType
 		}
@@ -228,8 +221,8 @@ func (s *postgresStore) recordSourceUpload(ctx context.Context, actor principal,
 				byte_size, sha256, etag, metadata
 			) VALUES ($1, $2, $3, $4, 'source', 'repository_file', $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
 			fileID, actor.OrganizationID, scope.ID, actor.UserID,
-			storageProviderVercelBlob, blob.Pathname, blob.URL, nullableText(blob.DownloadURL), input.Filename, contentType,
-			len(input.Content), sha, nullableText(blob.ETag), metadata,
+			ref.LocationID, ref.Key, objectstore.StorageURL(ref, info), nullableText(info.DownloadURL), input.Filename, contentType,
+			len(input.Content), sha, nullableText(info.ETag), metadata,
 		); err != nil {
 			return fmt.Errorf("insert stored source file: %w", err)
 		}
@@ -291,7 +284,11 @@ func (s *postgresStore) recordSourceUpload(ctx context.Context, actor principal,
 		// The transaction did not commit, so nothing refers to the stored bytes.
 		cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 		defer cancel()
-		if deleteErr := s.sourceBlobs.Delete(cleanup, blob.Pathname); deleteErr != nil {
+		store, deleteErr := s.objects.Resolve(ref.LocationID)
+		if deleteErr == nil {
+			deleteErr = store.Delete(cleanup, ref.Key)
+		}
+		if deleteErr != nil {
 			slog.Warn("delete unrecorded source file failed", "error", deleteErr)
 		}
 	}

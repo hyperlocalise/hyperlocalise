@@ -18,6 +18,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 
 import { createAuthTestFixture } from "@/api/test-auth.fixture";
 import { db, schema } from "@/lib/database/client";
+import { err, ok } from "@/lib/primitives/result/results";
 import { uniqueTestProjectIdentifier } from "@/lib/projects/issue-identifier/test-project-identifier";
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
 
@@ -27,6 +28,7 @@ const mocks = vi.hoisted(() => ({
   loadProjectSourceFormatTranslationDownload: vi.fn(),
   loadProjectTranslationsAsPrefilledEntries: vi.fn(),
   loadProjectLottieTranslationDownload: vi.fn(),
+  importBilingualFile: vi.fn(),
   enqueueJobFailedActivity: vi.fn(async () => undefined),
   enqueueJobRetriedActivity: vi.fn(async () => undefined),
   enqueueJobUpdatedActivity: vi.fn(async () => undefined),
@@ -40,6 +42,11 @@ vi.mock("@/lib/projects/files/source-file-ingest", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/projects/files/source-file-ingest")>()),
   enqueueSourceFileIngestAfterUpload: (...args: unknown[]) =>
     mocks.enqueueSourceFileIngestAfterUpload(...(args as [])),
+}));
+
+vi.mock("@/lib/projects/files/project-file-imports", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/projects/files/project-file-imports")>()),
+  importBilingualFile: (...args: unknown[]) => mocks.importBilingualFile(...args),
 }));
 
 vi.mock("@/lib/activity-log/job-automation-events", async (importOriginal) => ({
@@ -508,5 +515,99 @@ describe("runIrisProjectAction queue_source_ingest", () => {
     );
     expect(malformed.status).toBe(400);
     expect(mocks.enqueueSourceFileIngestAfterUpload).not.toHaveBeenCalled();
+  });
+});
+
+describe("runIrisProjectAction import_bilingual", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  afterEach(async () => {
+    await fixture.cleanup();
+  });
+
+  async function seedImport() {
+    const seeded = await seedNativeProject();
+    const storedFileId = `file_${randomUUID()}`;
+    await db.insert(schema.storedFiles).values({
+      id: storedFileId,
+      organizationId: seeded.organization.id,
+      projectId: seeded.project.id,
+      createdByUserId: seeded.user.id,
+      role: "reference",
+      sourceKind: "tms_file",
+      storageProvider: "primary",
+      storageKey: `organizations/o/projects/p/files/${storedFileId}/queue.csv`,
+      storageUrl: "",
+      filename: "queue.csv",
+      contentType: "text/csv",
+      byteSize: 2,
+      sha256: "abc",
+    });
+    return {
+      storedFileId,
+      payload: {
+        ...downloadPayload(seeded, "locales/en.json"),
+        storedFileId,
+        branch: " feature ",
+        overwriteApproved: true,
+      },
+    };
+  }
+
+  it("imports the file go-svc stored", async () => {
+    const { storedFileId, payload } = await seedImport();
+    mocks.importBilingualFile.mockResolvedValue(ok({ imported: 2 }));
+
+    const result = await runIrisProjectAction("import_bilingual", payload, unusedDeps);
+
+    expect(result).toMatchObject({ status: 200, body: { result: { import: { imported: 2 } } } });
+    expect(mocks.importBilingualFile).toHaveBeenCalledWith(
+      expect.objectContaining({
+        organizationId: payload.organizationId,
+        projectId: payload.projectId,
+        userId: payload.userId,
+        targetLocales: ["fr-FR"],
+        sourcePath: "locales/en.json",
+        locale: "fr-FR",
+        branch: "feature",
+        status: "needs_review",
+        protections: { allowEqualToSource: false, overwriteApproved: true },
+        storedFile: expect.objectContaining({ id: storedFileId, filename: "queue.csv" }),
+      }),
+    );
+  });
+
+  it("answers with the import's own status and code", async () => {
+    const { payload } = await seedImport();
+    mocks.importBilingualFile.mockResolvedValue(
+      err({ status: 409, code: "protected_branch", message: "This branch is protected." }),
+    );
+    const result = await runIrisProjectAction("import_bilingual", payload, unusedDeps);
+    expect(result).toMatchObject({
+      status: 409,
+      body: { error: "protected_branch", message: "This branch is protected." },
+    });
+  });
+
+  it.each([{ storedFileId: "file_missing" }, { locale: " " }, { status: "done" }])(
+    "refuses a request with %o",
+    async (change) => {
+      const { payload } = await seedImport();
+      const result = await runIrisProjectAction(
+        "import_bilingual",
+        { ...payload, ...change },
+        unusedDeps,
+      );
+      expect(result).toMatchObject({ status: 400, body: { error: "invalid_request_body" } });
+      expect(mocks.importBilingualFile).not.toHaveBeenCalled();
+    },
+  );
+
+  it("does not record a translation file as a source upload", async () => {
+    const { payload } = await seedImport();
+    const result = await runIrisProjectAction("upload_file", payload, unusedDeps);
+    expect(result).toMatchObject({ status: 400, body: { error: "invalid_request_body" } });
   });
 });

@@ -720,7 +720,7 @@ JSON body. Inline TMX (or CSV) is applied immediately.
 
 `201` includes `imported`, `skipped`, and the import report. Units with a stable `tuid` upsert. Optional `reviewStatus` (`pending`, the default, or `approved`) sets the status of imported entries. Optional `conflictMode` (`add`, the default, or `overwrite`) decides whether a unit whose source the memory already has is skipped or replaces that entry.
 
-Large files can use `POST .../entries/import/uploads` to receive a signed upload URL, then `POST .../entries/import` with `attemptId` to apply. `GET .../import-attempts/{attemptId}` and `GET .../import-attempts/{attemptId}/download` read the attempt and its source file (`memories:read`).
+Large files can use `POST .../entries/import/uploads` to receive a signed upload URL, sending `format` and `byteSize` (the exact file size in bytes, up to 100 MB). The upload must match that size. Then call `POST .../entries/import` with `attemptId` to apply it. `GET .../import-attempts/{attemptId}` and `GET .../import-attempts/{attemptId}/download` read the attempt and its source file (`memories:read`).
 
 ### Copy from a connected TMS
 

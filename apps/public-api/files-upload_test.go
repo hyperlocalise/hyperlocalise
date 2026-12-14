@@ -270,28 +270,38 @@ func TestWebSourceIngestQueue(t *testing.T) {
 
 // memorySourceBlobs stands in for Vercel Blob in database tests.
 type memorySourceBlobs struct {
+	*memory.Store
 	mu      sync.Mutex
-	store   *memory.Store
 	deleted []string
 }
 
-func (b *memorySourceBlobs) PutBlob(ctx context.Context, input objectstore.PutInput) (vercelblob.Blob, error) {
-	info, err := b.store.Put(ctx, input)
-	return vercelblob.Blob{Info: info, Pathname: input.Key, URL: "https://blob.example/" + input.Key}, err
+func (b *memorySourceBlobs) Put(ctx context.Context, input objectstore.PutInput) (objectstore.Info, error) {
+	info, err := b.Store.Put(ctx, input)
+	info.URL = "https://blob.example/" + input.Key
+	info.DownloadURL = info.URL + "?download=1"
+	return info, err
 }
 
 func (b *memorySourceBlobs) Delete(ctx context.Context, key string) error {
 	b.mu.Lock()
 	b.deleted = append(b.deleted, key)
 	b.mu.Unlock()
-	return b.store.Delete(ctx, key)
+	return b.Store.Delete(ctx, key)
+}
+
+// sourceFileObjects holds both providers and writes uploads to blobs.
+func sourceFileObjects(t *testing.T, blobs *memorySourceBlobs) *objectstore.Registry {
+	t.Helper()
+	registry, err := objectstore.AddLocation(screenshotObjects(t), vercelblob.LocationID, blobs, vercelblob.LocationID)
+	require.NoError(t, err)
+	return registry
 }
 
 func TestSourceFileUploadDatabase(t *testing.T) {
 	f := newDBFixture(t)
 	ctx := t.Context()
-	blobs := &memorySourceBlobs{store: memory.New()}
-	f.store.sourceBlobs = blobs
+	blobs := &memorySourceBlobs{Store: memory.New()}
+	f.store.objects = sourceFileObjects(t, blobs)
 
 	t.Run("records the file, its version on main, and the activity", func(t *testing.T) {
 		uploaded, err := f.store.uploadSourceFile(ctx, f.actor, sourceUpload{
@@ -313,7 +323,7 @@ func TestSourceFileUploadDatabase(t *testing.T) {
 		require.Equal(t, "source", role)
 		require.Equal(t, "repository_file", kind)
 		require.Equal(t, "public_api", surface)
-		body, _, err := blobs.store.Get(ctx, key)
+		body, _, err := blobs.Get(ctx, key)
 		require.NoError(t, err)
 		content, err := io.ReadAll(body)
 		require.NoError(t, err)
@@ -359,9 +369,29 @@ func TestSourceFileUploadDatabase(t *testing.T) {
 		})
 		require.Error(t, err)
 		require.Len(t, blobs.deleted, 1)
-		_, _, err = blobs.store.Get(ctx, blobs.deleted[0])
+		_, _, err = blobs.Get(ctx, blobs.deleted[0])
 		require.Error(t, err)
 		blobs.deleted = nil
+	})
+
+	t.Run("records an upload kept in object storage", func(t *testing.T) {
+		blobDefault := f.store.objects
+		t.Cleanup(func() { f.store.objects = blobDefault })
+		f.store.objects = screenshotObjects(t)
+		uploaded, err := f.store.uploadSourceFile(ctx, f.actor, sourceUpload{
+			ProjectID: f.project, SourcePath: "s3.json", Filename: "s3.json", ContentType: "application/json", Content: []byte("{}"),
+		})
+		require.NoError(t, err)
+		var provider, url string
+		var downloadURL *string
+		require.NoError(t, f.pool.QueryRow(ctx, `SELECT storage_provider, storage_url, download_url FROM stored_files WHERE id = $1`, uploaded.ID).
+			Scan(&provider, &url, &downloadURL))
+		require.Equal(t, "r2-primary", provider)
+		require.Equal(t, "object://r2-primary/"+sourceFileStorageKey(f.actor.OrganizationID, f.project, uploaded.ID, "s3.json"), url)
+		require.Nil(t, downloadURL)
+		file, err := f.store.openStoredFile(ctx, f.actor, uploaded.ID)
+		require.NoError(t, err)
+		require.NoError(t, file.Body.Close())
 	})
 
 	t.Run("refuses a project of another TMS", func(t *testing.T) {

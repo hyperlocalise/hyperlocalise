@@ -512,7 +512,7 @@ export function ProjectFileContentEditorWorkspace({
       }
       setIsImportingBilingualFile(true);
       try {
-        const result = await postCatBilingualImport({
+        const result = await postCatBilingualImport(goSvcClient, {
           organizationSlug,
           projectId,
           sourcePath,
@@ -542,6 +542,7 @@ export function ProjectFileContentEditorWorkspace({
     },
     [
       branch,
+      goSvcClient,
       invalidateQueue,
       intl,
       organizationSlug,

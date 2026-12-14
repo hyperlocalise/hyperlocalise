@@ -27,13 +27,16 @@ import {
   loadProjectGrantEntries,
   type ProjectAccessLevel,
 } from "@/lib/projects/access/project-grant-scope";
-import { createStoredFile, getLatestRepositorySourceFileVersion } from "@/lib/file-storage/records";
-import { sourceContentType } from "@/lib/file-storage/source-file-metadata";
-import { getFileStorageAdapter } from "@/lib/file-storage/get-file-storage-adapter";
+import { getLatestRepositorySourceFileVersion } from "@/lib/file-storage/records";
 import { resolvedProjectBranchName } from "@/lib/projects/branches/project-branch-name";
 import { projectBranchService } from "@/lib/projects/branches/project-branch-service";
 import { IssueSheetService } from "@/lib/projects/issue-sheet/issue-sheet-service";
 import { uploadSourceFile } from "@/lib/projects/files/source-file-upload-service";
+import {
+  importBilingualFile,
+  loadProjectImportStoredFile,
+  queueTranslationFileImport,
+} from "@/lib/projects/files/project-file-imports";
 import { enqueueSourceFileIngestAfterUpload } from "@/lib/projects/files/source-file-ingest";
 import {
   defaultTranslationImportStatus,
@@ -93,6 +96,7 @@ import { loadProjectTranslationsAsPrefilledEntries } from "@/lib/projects/transl
 import { messageFormatSchema } from "@/lib/i18n/message-format";
 import { isErr, type Result } from "@/lib/primitives/result/results";
 import { startTranslationQaScan } from "@/lib/qa/run-project-qa-scan";
+import { inferSupportedSourceUploadFormat } from "@/lib/translation/file-formats";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 import type {
   JobQueue,
@@ -101,7 +105,6 @@ import type {
   TranslationQaScanQueue,
 } from "@/lib/workflow/types";
 
-import { maxProjectFileUploadBytes } from "@/api/routes/project/project.schema";
 import type { issueSheetImportBodySchema } from "@/api/routes/project/issue-sheet.schema";
 import type { z } from "zod";
 
@@ -283,11 +286,6 @@ async function storedFileIdForPath(
   return version?.storedFileId ?? null;
 }
 
-function bytesOf(value: unknown): Uint8Array | null {
-  if (typeof value !== "string" || value.length === 0) return null;
-  return Uint8Array.from(Buffer.from(value, "base64"));
-}
-
 function asString(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
@@ -308,6 +306,7 @@ export async function runIrisProjectAction(
     case "upload_file":
     case "download_file":
     case "import_translations":
+    case "import_bilingual":
     case "translate_file":
     case "file_settings_get":
     case "file_settings_patch":
@@ -344,7 +343,12 @@ export async function runIrisProjectAction(
     case "download_file":
       return download(organizationId, projectId, payload);
     case "import_translations":
-      return importTranslations(organizationId, userId, projectId, payload, deps, {
+      return importTranslations(organizationId, userId, project, payload, deps, {
+        role,
+        access: accessible.access,
+      });
+    case "import_bilingual":
+      return importBilingual(organizationId, userId, project, payload, {
         role,
         access: accessible.access,
       });
@@ -423,31 +427,32 @@ async function upload(
   project: NativeProjectRow,
   payload: Record<string, unknown>,
 ): Promise<ActionResult> {
-  const bytes = bytesOf(payload.contentBase64);
   const sourcePath = asString(payload.sourcePath);
-  if (!bytes || !sourcePath)
-    return fail(400, "invalid_request_body", "File and source path are required");
-  if (bytes.byteLength > maxProjectFileUploadBytes) {
-    return fail(400, "file_upload_too_large", "File upload is too large");
+  if (!sourcePath) return fail(400, "invalid_request_body", "File and source path are required");
+  // go-svc removes the file it stored when the upload is refused.
+  if (!inferSupportedSourceUploadFormat(sourcePath)) {
+    return fail(400, "unsupported_translation_source_file", "Unsupported source file", {
+      filename: sourcePath,
+    });
   }
-  const filename = asString(payload.filename) || sourcePath;
+  const file = await uploadedFileOf(organizationId, project.id, payload);
+  if (!file.ok) return file.error;
   const uploaded = await uploadSourceFile({
     organizationId,
     project,
-    file: {
-      filename,
-      contentType: sourceContentType(filename || sourcePath),
-      content: bytes,
-    },
+    file: file.value,
     sourcePath,
     branch: typeof payload.branch === "string" ? payload.branch : null,
-    uploadSurface: "iris",
-    keepApprovedTranslations: payload.keepApproved === true,
+    sourceHash: asString(payload.sourceHash) || null,
+    commitSha: asString(payload.commitSha) || null,
+    workflowRunId: asString(payload.workflowRunId) || null,
+    uploadSurface: payload.uploadSurface === "files_page" ? "files_page" : "iris",
+    keepApprovedTranslations: payload.keepApproved === true || payload.keepApproved === "true",
     deleteMissingKeys: payload.deleteMissingKeys === true,
     uploadedByUserId: userId,
   });
   if (isErr(uploaded)) return fail(400, uploaded.error.code, "Upload failed");
-  return ok({ sourcePath, fileId: uploaded.value.file.id }, 201);
+  return ok({ sourcePath, fileId: uploaded.value.file.id, file: uploaded.value.file }, 201);
 }
 
 async function download(
@@ -537,72 +542,142 @@ const TRANSLATION_FILE_UNAVAILABLE_MESSAGE =
 async function importTranslations(
   organizationId: string,
   userId: string,
-  projectId: string,
+  project: NativeProjectRow,
   payload: Record<string, unknown>,
   deps: IrisProjectActionDeps,
-  caller: Pick<Parameters<typeof canApproveImportedTranslations>[0], "role" | "access">,
+  caller: ImportCaller,
 ): Promise<ActionResult> {
-  const sourcePath = asString(payload.sourcePath);
-  const locale = asString(payload.locale);
-  const branchName = asString(payload.branch).trim() || undefined;
-  const bytes = bytesOf(payload.contentBase64);
-  if (!sourcePath || !locale || !bytes) {
-    return fail(400, "invalid_request_body", "File, source path, and locale are required");
+  const request = importRequestOf(payload, caller);
+  if (!request.ok) return request.error;
+  const storedFile = await importStoredFileOf(organizationId, project.id, payload);
+  if (!storedFile.ok) return storedFile.error;
+  const queued = await queueTranslationFileImport({
+    organizationId,
+    projectId: project.id,
+    userId,
+    targetLocales: project.targetLocales,
+    ...request.value,
+    storedFile: storedFile.value,
+    queue: deps.importQueue,
+  });
+  if (isErr(queued)) return fail(queued.error.status, queued.error.code, queued.error.message);
+  return ok(
+    {
+      imported: true,
+      sourcePath: queued.value.sourcePath,
+      locale: queued.value.locale,
+      importStatus: queued.value.importStatus,
+      import: queued.value,
+    },
+    201,
+  );
+}
+
+async function importBilingual(
+  organizationId: string,
+  userId: string,
+  project: NativeProjectRow,
+  payload: Record<string, unknown>,
+  caller: ImportCaller,
+): Promise<ActionResult> {
+  const request = importRequestOf(payload, caller);
+  if (!request.ok) return request.error;
+  const storedFile = await importStoredFileOf(organizationId, project.id, payload);
+  if (!storedFile.ok) return storedFile.error;
+  const imported = await importBilingualFile({
+    organizationId,
+    projectId: project.id,
+    userId,
+    targetLocales: project.targetLocales,
+    ...request.value,
+    storedFile: storedFile.value,
+  });
+  if (isErr(imported)) {
+    return fail(imported.error.status, imported.error.code, imported.error.message);
   }
-  const requestedStatus = translationImportStatusSchema.safeParse(
+  return ok({ import: imported.value });
+}
+
+/** Who imports, for whether they may approve what they import. */
+type ImportCaller = Pick<Parameters<typeof canApproveImportedTranslations>[0], "role" | "access">;
+
+function importRequestOf(payload: Record<string, unknown>, caller: ImportCaller) {
+  const sourcePath = asString(payload.sourcePath).trim();
+  const locale = asString(payload.locale).trim();
+  const branch = asString(payload.branch).trim() || null;
+  if (!sourcePath || !locale) {
+    return {
+      ok: false as const,
+      error: fail(400, "invalid_request_body", "File, source path, and locale are required"),
+    };
+  }
+  const status = translationImportStatusSchema.safeParse(
     payload.status ?? defaultTranslationImportStatus,
   );
-  if (!requestedStatus.success) {
-    return fail(
-      400,
-      "invalid_request_body",
-      "status must be approve_changed, approved or needs_review",
-    );
+  if (!status.success) {
+    return {
+      ok: false as const,
+      error: fail(
+        400,
+        "invalid_request_body",
+        "status must be approve_changed, approved or needs_review",
+      ),
+    };
   }
-  const importStatus = {
-    data: effectiveTranslationImportStatus(
-      requestedStatus.data,
-      canApproveImportedTranslations({ ...caller, locale }),
-    ),
-  };
-  const protections = {
-    allowEqualToSource: payload.allowEqualToSource === true,
-    overwriteApproved: payload.overwriteApproved === true,
-  };
-  if (bytes.byteLength > maxProjectFileUploadBytes) {
-    return fail(400, "file_upload_too_large", "File upload is too large");
-  }
-  const importFilename = asString(payload.filename) || sourcePath;
-  const storedFile = await createStoredFile({
-    organizationId,
-    projectId,
-    createdByUserId: userId,
-    role: "reference",
-    sourceKind: "tms_file",
-    filename: importFilename,
-    contentType: sourceContentType(importFilename || sourcePath),
-    content: bytes,
-    metadata: {
+  return {
+    ok: true as const,
+    value: {
       sourcePath,
-      targetLocale: locale,
-      importStatus: importStatus.data,
-      uploadSurface: "iris",
-      branch: branchName,
+      locale,
+      branch,
+      status: effectiveTranslationImportStatus(
+        status.data,
+        canApproveImportedTranslations({ ...caller, locale }),
+      ),
+      protections: {
+        allowEqualToSource: payload.allowEqualToSource === true,
+        overwriteApproved: payload.overwriteApproved === true,
+      },
     },
-    adapter: getFileStorageAdapter(),
-  });
-  await deps.importQueue.enqueue({
-    organizationId,
-    projectId,
-    storedFileId: storedFile.id,
-    sourcePath,
-    targetLocale: locale,
-    actorUserId: userId,
-    branchName,
-    importStatus: importStatus.data,
-    protections,
-  });
-  return ok({ imported: true, sourcePath, locale, importStatus: importStatus.data }, 201);
+  };
+}
+
+/** The translation file go-svc stored for this import. */
+async function importStoredFileOf(
+  organizationId: string,
+  projectId: string,
+  payload: Record<string, unknown>,
+) {
+  const storedFileId = asString(payload.storedFileId);
+  const storedFile = storedFileId
+    ? await loadProjectImportStoredFile({ organizationId, projectId, storedFileId })
+    : null;
+  if (!storedFile) {
+    return {
+      ok: false as const,
+      error: fail(400, "invalid_request_body", "File, source path, and locale are required"),
+    };
+  }
+  return { ok: true as const, value: storedFile };
+}
+
+/** The source file go-svc stored for this upload. */
+async function uploadedFileOf(
+  organizationId: string,
+  projectId: string,
+  payload: Record<string, unknown>,
+) {
+  const storedFileId = asString(payload.storedFileId);
+  const storedFile = storedFileId
+    ? await loadProjectImportStoredFile({ organizationId, projectId, storedFileId })
+    : null;
+  if (!storedFile || storedFile.role !== "source") {
+    return {
+      ok: false as const,
+      error: fail(400, "invalid_request_body", "File and source path are required"),
+    };
+  }
+  return { ok: true as const, value: { storedFile } };
 }
 
 async function translateFile(

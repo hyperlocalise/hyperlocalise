@@ -547,16 +547,6 @@ export const projectFileCatTreatAsVideoBodySchema = z.object({
 
 export const maxProjectFileUploadBytes = 25 * 1024 * 1024;
 
-export const projectFileUploadBodySchema = z.object({
-  sourcePath: z.string().trim().min(1).max(2048),
-  sourceHash: z.string().trim().min(1).max(256).optional(),
-  commitSha: z.string().trim().min(1).max(256).optional(),
-  workflowRunId: z.string().trim().min(1).max(256).optional(),
-  keepApproved: z.enum(["true", "false"]).optional(),
-  deleteMissingKeys: z.enum(["true", "false"]).optional(),
-  branch: z.string().trim().min(1).max(128).optional(),
-});
-
 export const projectFileTranslationImportBodySchema = z.object({
   sourcePath: z.string().trim().min(1).max(2048),
   locale: z.string().trim().min(1).max(32),
@@ -571,11 +561,6 @@ export const projectFileTranslationImportBodySchema = z.object({
   allowEqualToSource: z.boolean().optional(),
   /** Replace translations that are already approved. Off by default. */
   overwriteApproved: z.boolean().optional(),
-});
-
-export const projectFileTranslationImportParamsSchema = projectIdParamsSchema.extend({
-  /** The stored file id of the uploaded translation file. */
-  importId: z.string().trim().min(1).max(128),
 });
 
 export const projectSourceStringEntrySchema = z.object({

@@ -430,6 +430,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
         format,
         sourceFilename: file.name,
         contentType: file.type || "application/octet-stream",
+        byteSize: file.size,
       });
       const headers = new Headers();
       for (const [name, values] of Object.entries(upload.upload.headers)) {

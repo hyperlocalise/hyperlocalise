@@ -590,8 +590,8 @@ function convertDependencies(input: {
     async findFile({ fileId }) {
       return files.get(fileId) ?? null;
     },
-    async getObject({ keyOrUrl }) {
-      const content = objects.get(keyOrUrl);
+    async getObject({ storageKey }) {
+      const content = objects.get(storageKey);
       return content
         ? { body: body(content), contentType: "application/octet-stream", etag: null }
         : null;

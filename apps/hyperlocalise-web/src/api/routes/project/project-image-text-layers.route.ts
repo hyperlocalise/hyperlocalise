@@ -26,7 +26,7 @@ import {
   serviceUnavailableResponse,
 } from "@/api/response.schema";
 import { db, schema } from "@/lib/database/client";
-import { getFileStorageAdapter } from "@/lib/file-storage/get-file-storage-adapter";
+import { getStoredFileStore } from "@/lib/file-storage/stored-file-store";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
 import { extractImageText } from "@/lib/agents/image-text-extraction";
 import { readBoundedResponseBody } from "@/lib/security/public-http-fetch";
@@ -104,9 +104,7 @@ export function createProjectImageTextLayerRoutes(
           "image_too_large",
           "Text extraction supports images up to 20 MB.",
         );
-      const stored = await (options.fileStorageAdapter ?? getFileStorageAdapter()).get({
-        keyOrUrl: file.storageKey,
-      });
+      const stored = await getStoredFileStore(options.fileStorageAdapter).read(file);
       if (!stored) return fileNotFoundResponse(c);
       let content: Uint8Array;
       try {

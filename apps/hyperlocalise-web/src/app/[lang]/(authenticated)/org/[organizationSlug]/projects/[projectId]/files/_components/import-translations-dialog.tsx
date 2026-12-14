@@ -49,6 +49,7 @@ import {
   type TranslationImportProtections,
   type TranslationImportStatus,
 } from "@/lib/projects/files/translation-file-import-state-schema";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { startTranslationImport } from "@/lib/projects/files/translation-import-client";
 import { cn } from "@/lib/primitives/cn";
 import { getSupportedFileTranslationAccept } from "@/lib/translation/file-formats";
@@ -149,6 +150,7 @@ export function ImportTranslationsDialog({
 }: ImportTranslationsDialogProps) {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const { client: goSvcClient } = useGoSvcClient();
   const inputRef = useRef<HTMLInputElement>(null);
   const [rows, setRows] = useState<ImportFileRow[]>([]);
   const [status, setStatus] = useState<TranslationImportStatus>(defaultTranslationImportStatus);
@@ -208,6 +210,7 @@ export function ImportTranslationsDialog({
         .filter((row) => row.record?.state.status !== "failed")
         .map((row) => row.started);
       watchTranslationImportsInBackground({
+        client: goSvcClient,
         organizationSlug,
         projectId,
         imports: unfinished,
@@ -312,7 +315,7 @@ export function ImportTranslationsDialog({
       const sourcePath = row.sourcePath as string;
       const locale = row.locale as string;
       try {
-        const { id } = await startTranslationImport({
+        const { id } = await startTranslationImport(goSvcClient, {
           organizationSlug,
           projectId,
           file: row.file,

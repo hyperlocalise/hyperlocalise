@@ -134,7 +134,7 @@ func (api *editorCatAPI) createVisualContextScreenshot(r *http.Request, actor ed
 	if !actor.canEdit() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
-	if api.objects == nil {
+	if api.objects.ObjectStorage() == nil {
 		return nil, 0, editorCatFailure(503, "object_storage_unavailable", "Visual context object storage is unavailable")
 	}
 	var body editorCatVisualContextUploadBody
@@ -185,8 +185,10 @@ func (api *editorCatAPI) createVisualContextScreenshot(r *http.Request, actor ed
 		}
 	}
 	api.sweepStaleVisualContextUploads(r, actor, project)
-	location := api.objects.DefaultLocationID()
-	signer, err := api.objects.Presigner(location)
+	// The screenshot matching Lambda reads this, so it stays in object storage.
+	objects := api.objects.ObjectStorage()
+	location := objects.DefaultLocationID()
+	signer, err := objects.Presigner(location)
 	if err != nil {
 		return nil, 0, editorCatFailure(503, "object_storage_signing_unavailable", "Visual context object storage signing is unavailable")
 	}

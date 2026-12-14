@@ -75,9 +75,11 @@ function renderPanel() {
   );
 }
 
+const importContent = '<tmx version="1.4"><body></body></tmx>';
+
 function chooseImportFile() {
   const input = screen.getByLabelText("Import CSV or TMX file");
-  const file = new File(['<tmx version="1.4"><body></body></tmx>'], "memory.tmx", {
+  const file = new File([importContent], "memory.tmx", {
     type: "application/xml",
   });
   fireEvent.change(input, { target: { files: [file] } });
@@ -102,6 +104,12 @@ describe("TmImportExportPanel", () => {
     chooseImportFile();
 
     await waitFor(() => expect(queueImportMock).toHaveBeenCalledTimes(1));
+    expect(createImportUploadMock).toHaveBeenCalledWith("acme", "memory-1", {
+      format: "tmx",
+      sourceFilename: "memory.tmx",
+      contentType: "application/xml",
+      byteSize: importContent.length,
+    });
     expect(queueImportMock).toHaveBeenCalledWith("acme", "memory-1", {
       attemptId: "attempt-1",
       mode: "preview",

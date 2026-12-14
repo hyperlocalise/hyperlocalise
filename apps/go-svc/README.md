@@ -799,6 +799,30 @@ Add more locations by listing their IDs and adding their corresponding variables
 multiple locations can use the same provider. Leave both `OBJECT_STORAGE_LOCATIONS`
 and `OBJECT_STORAGE_DEFAULT_LOCATION` unset to disable object storage.
 
+**Stored file provider.** Flows that used Vercel Blob before (project files and imports, chat and
+automation files, and files the web app creates) can store new files in object storage or in Vercel
+Blob (`BLOB_READ_WRITE_TOKEN`, `FILE_STORAGE_ACCESS`). A request that creates a file picks with
+`storageProvider`: `s3` or `vercel_blob`. The web app sends `s3`, so its uploads need object storage
+configured. For a request that names none, `STORED_FILES_DEFAULT_LOCATION` picks: a location ID, or
+`vercel_blob`. Unset means `OBJECT_STORAGE_DEFAULT_LOCATION`, or Vercel Blob when no
+object storage is configured. Reads, links and deletes always use the provider in the file's
+`storage_provider`, so keep both configured while rows name them. Every other module, and any new
+one, uses object storage only. public-api reads the same variables. See
+[the decision](../../docs/adr/2026-12-14-stored-file-providers-design.md).
+
+**Staged uploads.** `POST /v1/orgs/{organizationSlug}/uploads` signs a PUT of exactly
+`byteSize` bytes to a key under `staged/` in the upload provider. Vercel Blob only caps the size
+while uploading; the claim rejects any other size. go-svc moves the file out
+when a feature claims it, and does not delete files that are never claimed. Every bucket used
+as the default location needs a lifecycle rule that expires objects with the prefix `staged/`
+after 1 day. An upload can be claimed for 2 hours, so the rule does not remove one still in
+use. This repository does not create the rule: add it in S3 or R2 before the bucket takes
+uploads. Vercel Blob has no such rule, so unclaimed files stay there until they are deleted.
+
+Public web chat visitors are not signed in, so the web app checks them and starts their uploads
+through `POST /internal/uploads` (service token, `web_chat_image` only). The `uploadId` names the
+visitor, and `POST /internal/uploads/claim` must name the same one.
+
 The default controls new uploads through `PUT /v1/storage/object`. Reads, deletes,
 and signed requests use the recorded `locationId`. Bundle publishers select their
 location explicitly. Do not repoint an existing location ID at another bucket;
@@ -1338,7 +1362,7 @@ All paths below are relative to `/v1/orgs/{organizationSlug}`:
 | GET | `/glossaries/{glossaryId}/concepts/page` | Cursor-paginated concepts |
 | GET | `/glossaries/{glossaryId}/concepts/authors` | Distinct concept/term authors |
 | GET | `/glossaries/{glossaryId}/concepts/history` | Glossary history events |
-| POST | `/glossaries/{glossaryId}/concepts/import/uploads` | Create a signed import upload |
+| POST | `/glossaries/{glossaryId}/concepts/import/uploads` | Create a signed import upload of exactly `byteSize` bytes (required, up to 25 MB) |
 | POST | `/glossaries/{glossaryId}/concepts/import` | Finalize and queue an asynchronous CSV/TBX/XLSX import |
 | GET | `/glossaries/{glossaryId}/import-reports/{reportId}/download` | Get a signed export download URL |
 | GET, PATCH, DELETE | `/glossaries/{glossaryId}/concepts/{conceptId}` | Concept CRUD |
