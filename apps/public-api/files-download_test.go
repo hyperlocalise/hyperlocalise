@@ -91,6 +91,27 @@ func blobServer(t *testing.T, objects map[string]string) *vercelblob.Store {
 	return store
 }
 
+func TestStoredFileStoreFollowsProvider(t *testing.T) {
+	blobs := blobServer(t, nil)
+	store := &postgresStore{}
+	_, err := store.storedFileStore(storageProviderVercelBlob)
+	require.ErrorIs(t, err, errFileStorageUnavailable)
+	_, err = store.storedFileStore("r2-primary")
+	require.ErrorIs(t, err, errFileStorageUnavailable)
+
+	store.blobs, store.objects = blobs, screenshotObjects(t)
+	got, err := store.storedFileStore(storageProviderVercelBlob)
+	require.NoError(t, err)
+	require.Same(t, blobs, got)
+	got, err = store.storedFileStore("r2-primary")
+	require.NoError(t, err)
+	want, err := store.objects.Resolve("r2-primary")
+	require.NoError(t, err)
+	require.Equal(t, want, got)
+	_, err = store.storedFileStore("gone")
+	require.ErrorIs(t, err, errFileStorageUnavailable)
+}
+
 func TestStoredFileDownloadDatabase(t *testing.T) {
 	f := newDBFixture(t)
 	ctx := t.Context()
@@ -112,9 +133,24 @@ func TestStoredFileDownloadDatabase(t *testing.T) {
 		require.ErrorIs(t, err, errFileStorageUnavailable)
 	})
 
-	f.store.fileStores = map[string]objectstore.Store{
-		storageProviderVercelBlob: blobServer(t, map[string]string{prefix + "fr.json": `{"a":"b"}`, prefix + "loose.json": `{}`}),
-	}
+	f.store.blobs = blobServer(t, map[string]string{prefix + "fr.json": `{"a":"b"}`, prefix + "loose.json": `{}`})
+
+	t.Run("reads a project file from object storage", func(t *testing.T) {
+		f.store.objects = screenshotObjects(t)
+		key := prefix + "de.json"
+		ref, _, err := f.store.objects.Put(ctx, objectstore.PutInput{
+			Key: key, Body: strings.NewReader(`{"a":"c"}`), Size: 9, ContentType: "application/json",
+		})
+		require.NoError(t, err)
+		id := insertFile(t, &f.project, nil, key)
+		f.exec(t, `UPDATE stored_files SET storage_provider = $2 WHERE id = $1`, id, ref.LocationID)
+		file, err := f.store.openStoredFile(ctx, f.actor, id)
+		require.NoError(t, err)
+		body, err := io.ReadAll(file.Body)
+		require.NoError(t, file.Body.Close())
+		require.NoError(t, err)
+		require.Equal(t, `{"a":"c"}`, string(body))
+	})
 
 	t.Run("reads a project file from Vercel Blob", func(t *testing.T) {
 		file, err := f.store.openStoredFile(ctx, f.actor, projectFile)

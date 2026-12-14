@@ -35,7 +35,8 @@ export PORT=8081
 export DATABASE_URL=postgresql://hyperlocalise:hyperlocalise@localhost:5432/hyperlocalise
 # Optional. Required to expose Queries resources for entitled workspaces.
 # export AUTUMN_API_KEY=am_sk_test_...
-# Required for file downloads and uploads. Same Vercel Blob store and access as the web app.
+# Required for file uploads and for downloads of older files. Same Vercel Blob store and access as
+# go-svc. Downloads of newer files need OBJECT_STORAGE_LOCATIONS, the same variables go-svc reads.
 # export BLOB_READ_WRITE_TOKEN=vercel_blob_rw_...
 # export FILE_STORAGE_ACCESS=private
 # Required to create or rotate webhook endpoints, for translation downloads and AI translation

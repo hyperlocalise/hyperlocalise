@@ -214,16 +214,17 @@ type resourceStore interface {
 
 type postgresStore struct {
 	pool *pgxpool.Pool
-	// objects and glossaryImports are optional; glossary imports need both.
+	// objects and glossaryImports are optional; glossary imports need both. objects also reads
+	// stored files kept in object storage.
 	objects         *objectstore.Registry
 	glossaryImports glossaryImportQueue
 	// matches queues automatic screenshot matching; nil disables matching and relocation.
 	matches screenshotMatchQueue
 	// autumn checks the workspace's project limit; nil allows one project, as go-svc does.
 	autumn *autumnClient
-	// fileStores reads stored files by stored_files.storage_provider; downloads of a provider
-	// with no store return file_storage_unavailable.
-	fileStores map[string]objectstore.Store
+	// blobs reads stored files kept in Vercel Blob; objects reads the others. A download whose
+	// store is not configured returns file_storage_unavailable.
+	blobs objectstore.Store
 	// sourceBlobs stores uploaded source files where the web app reads them; nil refuses uploads.
 	sourceBlobs sourceFileBlobs
 	// webhookSecrets mints encrypted signing secrets from the web app. Create and rotate

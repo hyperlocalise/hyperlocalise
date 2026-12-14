@@ -12,7 +12,6 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/s3compat"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/vercelblob"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
@@ -108,10 +107,10 @@ func run(ctx context.Context) error {
 		withRateLimit(requestsPerMinute),
 	}
 	if blobs != nil {
-		store.fileStores = map[string]objectstore.Store{storageProviderVercelBlob: blobs}
+		store.blobs = blobs
 		store.sourceBlobs = blobs
 	} else {
-		slog.Warn("file downloads and uploads disabled", "reason", "BLOB_READ_WRITE_TOKEN not configured")
+		slog.Warn("uploads and downloads of Vercel Blob files disabled", "reason", "BLOB_READ_WRITE_TOKEN not configured")
 	}
 	store.webhookSecrets = newWebhookSecretMinterFromEnv()
 	server := &http.Server{
