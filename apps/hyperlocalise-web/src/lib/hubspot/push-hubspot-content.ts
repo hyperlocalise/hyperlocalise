@@ -570,6 +570,7 @@ export async function runPushHubspotContent(input: {
               await client.cloneEmail({
                 id: mapping.sourceId,
                 cloneName: copyName,
+                language: hubspotCode,
               })
             ).id;
           await client.updateEmailDraft({

@@ -274,4 +274,94 @@ export const webhooksPageContentMessages = defineMessages({
     id: "udK74uH/OP",
     description: "Toast after a webhook endpoint is deleted",
   },
+  contentEventsLabel: {
+    defaultMessage: "Content changes",
+    id: "fJRMRBJ2jM",
+    description:
+      "Label above the content event type checkboxes (files, strings, translations) when adding a webhook endpoint",
+  },
+  contentEventsHint: {
+    defaultMessage: "Content events are sent only when you pick them.",
+    id: "Fjm40r0RX9",
+    description:
+      "Hint under the content event checkboxes: endpoints get content events only when listed",
+  },
+  eventSourceFileUploaded: {
+    defaultMessage: "Source file uploaded",
+    id: "u9ST9l4FrQ",
+    description: "Event type checkbox for source_file.uploaded webhooks",
+  },
+  eventStringAdded: {
+    defaultMessage: "String added",
+    id: "OJ2aEtjRHo",
+    description: "Event type checkbox for string.added webhooks",
+  },
+  eventStringUpdated: {
+    defaultMessage: "String updated",
+    id: "ULGHY42Yi2",
+    description: "Event type checkbox for string.updated webhooks",
+  },
+  eventStringDeleted: {
+    defaultMessage: "String deleted",
+    id: "VMWjUy+okM",
+    description: "Event type checkbox for string.deleted webhooks",
+  },
+  eventTranslationUpdated: {
+    defaultMessage: "Translation updated",
+    id: "zbnzo8KE9g",
+    description: "Event type checkbox for translation.updated webhooks",
+  },
+  eventTranslationApproved: {
+    defaultMessage: "Translation approved",
+    id: "kTYNgt4Lob",
+    description: "Event type checkbox for translation.approved webhooks",
+  },
+  eventTranslationDeleted: {
+    defaultMessage: "Translation deleted",
+    id: "W/5/4S/FOU",
+    description: "Event type checkbox for translation.deleted webhooks",
+  },
+  eventFileTranslated: {
+    defaultMessage: "File fully translated in a language",
+    id: "qs4vg2pBkD",
+    description: "Event type checkbox for file.translated webhooks",
+  },
+  eventFileApproved: {
+    defaultMessage: "File fully approved in a language",
+    id: "mRj46CjvjY",
+    description: "Event type checkbox for file.approved webhooks",
+  },
+  eventProjectTranslated: {
+    defaultMessage: "Project fully translated in a language",
+    id: "dkBlKWSmcw",
+    description: "Event type checkbox for project.translated webhooks",
+  },
+  eventProjectApproved: {
+    defaultMessage: "Project fully approved in a language",
+    id: "A2++EdOhqa",
+    description: "Event type checkbox for project.approved webhooks",
+  },
+  previousSecretValidUntil: {
+    defaultMessage:
+      "Deliveries are also signed with the old secret until {date}, so you can switch without missing events.",
+    id: "ctaPvkk8uq",
+    description:
+      "Note in the new secret dialog after a rotation: until when the previous webhook secret still signs deliveries",
+  },
+  previousSecretActive: {
+    defaultMessage: "Old secret valid until {date}",
+    id: "dbqhrJTDLX",
+    description:
+      "Small note on a webhook endpoint while the secret replaced by a rotation still signs deliveries",
+  },
+  redeliver: {
+    defaultMessage: "Send again",
+    id: "Je5xNUfPcq",
+    description: "Button that queues a finished webhook delivery to be sent again",
+  },
+  redeliverQueued: {
+    defaultMessage: "Delivery queued. It is sent within a minute.",
+    id: "3ZPFa/dMsh",
+    description: "Toast after a webhook delivery is queued to be sent again",
+  },
 });

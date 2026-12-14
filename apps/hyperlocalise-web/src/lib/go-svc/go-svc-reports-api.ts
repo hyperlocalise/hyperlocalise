@@ -230,7 +230,7 @@ export type TimeReport = {
  * A post-edit band: how close a person's text is to the text they were given, banded as memory
  * matches are; "" is work with no given text to compare (written from scratch, or unknown).
  */
-export type PostEditBucket = Exclude<MatchBucket, "repetition" | "unavailable"> | "";
+export type PostEditBucket = Exclude<MatchBucket, "repetition" | "101" | "unavailable"> | "";
 
 export type ContributorRow = {
   userId: string;

@@ -15,11 +15,9 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import {
-  PROJECT_AVATAR_KEY_MAX_LENGTH,
-  ProjectAvatar,
-  projectAvatarLabelFromName,
-} from "./project-avatar";
+import { defaultProjectIcon } from "@/lib/projects/project-icon";
+
+import { ProjectAvatar } from "./project-avatar";
 
 afterEach(() => {
   cleanup();
@@ -43,54 +41,45 @@ function stubLoadedImages() {
   );
 }
 
-describe("projectAvatarLabelFromName", () => {
-  it("uses word initials for multi-word names", () => {
-    expect(projectAvatarLabelFromName("Website Launch")).toBe("WL");
-    expect(projectAvatarLabelFromName("Hyper Local App")).toBe("HLA");
-  });
-
-  it("uses leading letters for single-word names", () => {
-    expect(projectAvatarLabelFromName("Tourmatic")).toBe("TOU");
-  });
-
-  it("falls back when the name is empty", () => {
-    expect(projectAvatarLabelFromName("")).toBe("PRJ");
-    expect(projectAvatarLabelFromName("   ")).toBe("PRJ");
-  });
-});
+function tile() {
+  return document.querySelector<HTMLElement>('[data-slot="project-icon-tile"]');
+}
 
 describe("ProjectAvatar", () => {
-  it("derives the fallback from the project name instead of the identifier", () => {
+  it("shows the icon picked from the project ID when none is set", () => {
     render(
       <ProjectAvatar
         project={{
+          id: "project_abc",
           name: "Tourmatic",
           logoUrl: null,
           externalProviderKind: null,
           source: "native",
+          icon: null,
         }}
       />,
     );
 
-    expect(screen.getByText("TOU")).toBeInTheDocument();
-    expect(screen.queryByText("P1F")).not.toBeInTheDocument();
+    expect(tile()?.dataset.color).toBe(defaultProjectIcon("project_abc").color);
     expect(screen.getByTitle("Tourmatic")).toBeInTheDocument();
-    expect(PROJECT_AVATAR_KEY_MAX_LENGTH).toBe(3);
   });
 
-  it("keeps short name labels unchanged", () => {
+  it("shows the chosen emoji on its color", () => {
     render(
       <ProjectAvatar
         project={{
+          id: "project_abc",
           name: "Docs",
           logoUrl: null,
           externalProviderKind: null,
           source: "native",
+          icon: { type: "emoji", emoji: "🌸", color: "blush" },
         }}
       />,
     );
 
-    expect(screen.getByText("DOC")).toBeInTheDocument();
+    expect(tile()?.dataset.color).toBe("blush");
+    expect(screen.getByText("🌸")).toBeInTheDocument();
   });
 
   it("renders the project image when a logo URL is present", () => {
@@ -98,32 +87,17 @@ describe("ProjectAvatar", () => {
     render(
       <ProjectAvatar
         project={{
+          id: "ext:crowdin:1",
           name: "Mobile App",
           logoUrl: "https://crowdin.example/project.png",
           externalProviderKind: "crowdin",
           source: "external_tms",
+          icon: null,
         }}
       />,
     );
 
     expect(document.querySelector('img[src="https://crowdin.example/project.png"]')).not.toBeNull();
     expect(screen.getByTitle("Mobile App")).toBeInTheDocument();
-  });
-
-  it("uses two letters in compact chips", () => {
-    render(
-      <ProjectAvatar
-        compact
-        project={{
-          name: "Tourmatic",
-          logoUrl: null,
-          externalProviderKind: null,
-          source: "native",
-        }}
-      />,
-    );
-
-    expect(screen.getByText("TO")).toBeInTheDocument();
-    expect(screen.queryByText("TOU")).not.toBeInTheDocument();
   });
 });

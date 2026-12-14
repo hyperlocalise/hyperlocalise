@@ -125,10 +125,15 @@ async function ProjectJobStringsPageLoader({
           initialSegmentKey={segment ?? null}
           initialQueueFilter={
             parseJobContentEditorQueueFilterParam(queueFilter) ??
-            resolveDefaultJobContentEditorQueueFilter({
-              kind: "proofread",
-              status: "waiting_for_review",
-            })
+            resolveDefaultJobContentEditorQueueFilter(
+              task.step === "translate"
+                ? {
+                    kind: "translation",
+                    status: "waiting_for_review",
+                    inputPayload: { metadata: { workflowTaskStep: "translate" } },
+                  }
+                : { kind: "proofread", status: "waiting_for_review" },
+            )
           }
           initialQueueSort={parseCatWorkspaceQueueSortParam(queueSort) ?? "file_order"}
           initialSearch={parseCatWorkspaceSearchParam(search)}

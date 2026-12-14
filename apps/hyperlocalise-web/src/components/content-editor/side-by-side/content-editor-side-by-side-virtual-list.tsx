@@ -296,6 +296,7 @@ export function ContentEditorSideBySideVirtualList({
   onNearEnd,
   density = "comfortable",
   oneLine = false,
+  showSegmentNumbers = false,
   className,
 }: {
   segments: ContentEditorSegment[];
@@ -346,6 +347,8 @@ export function ContentEditorSideBySideVirtualList({
   density?: ContentEditorDensity;
   /** Every row but the focused one is one line tall (the workspace root clips them). */
   oneLine?: boolean;
+  /** Rows show the # (segment number) column. */
+  showSegmentNumbers?: boolean;
   className?: string;
 }) {
   const parentRef = useRef<HTMLDivElement>(null);
@@ -532,6 +535,7 @@ export function ContentEditorSideBySideVirtualList({
                 explainingGuidelineCheckId={explainingGuidelineCheckId}
                 checkedSegmentIds={checkedSegmentIds}
                 density={density}
+                showSegmentNumber={showSegmentNumbers}
                 selectable={showSelection && Boolean(onToggleSegmentChecked)}
                 actions={rowActions}
                 available={availableActions}

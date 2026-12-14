@@ -56,6 +56,7 @@ func (d stringsdictDocument) render(values map[string]string) []byte {
 	// BOLT OPTIMIZATION: Removed redundant clones and slices.SortFunc.
 	// Entries are naturally collected in document order during parsing.
 	entries := d.entries
+	extraForms := d.stringsdictExtraPluralForms(values)
 
 	var b strings.Builder
 	b.Grow(len(d.template))
@@ -77,9 +78,71 @@ func (d stringsdictDocument) render(values map[string]string) []byte {
 			b.WriteString(entry.valueRaw)
 		}
 		cursor = entry.valueEnd
+		if extra := extraForms[entry.key]; len(extra) > 0 {
+			cursor = d.writeStringsdictPluralForms(&b, entry, cursor, extra, values)
+		}
 	}
 	b.WriteString(d.template[cursor:])
 	return []byte(b.String())
+}
+
+// stringsdictExtraPluralForms finds plural forms that values translates but the
+// template lacks, such as "few" for a Polish file written from an English one. They are
+// keyed by the last form of their substitution, which they follow.
+func (d stringsdictDocument) stringsdictExtraPluralForms(values map[string]string) map[string][]string {
+	present := map[string]map[string]struct{}{}
+	last := map[string]string{}
+	for _, entry := range d.entries {
+		lastDot := strings.LastIndexByte(entry.key, '.')
+		if lastDot < 0 || !isPluralCategory(entry.key[lastDot+1:]) {
+			continue
+		}
+		base := entry.key[:lastDot+1]
+		if present[base] == nil {
+			present[base] = map[string]struct{}{}
+		}
+		present[base][entry.key[lastDot+1:]] = struct{}{}
+		last[base] = entry.key
+	}
+	extra := map[string][]string{}
+	for base, categories := range present {
+		if _, ok := categories["other"]; !ok {
+			continue
+		}
+		if missing := targetOnlyPluralCategories(categories, func(category string) bool {
+			_, ok := values[base+category]
+			return ok
+		}); len(missing) > 0 {
+			extra[last[base]] = missing
+		}
+	}
+	return extra
+}
+
+// writeStringsdictPluralForms writes key and string pairs for categories after the
+// entry's <string> closes, with its indentation, and returns the template offset it
+// wrote up to.
+func (d stringsdictDocument) writeStringsdictPluralForms(b *strings.Builder, entry stringsdictEntry, cursor int, categories []string, values map[string]string) int {
+	closeEnd := strings.IndexByte(d.template[entry.valueEnd:], '>')
+	if closeEnd < 0 {
+		return cursor
+	}
+	end := entry.valueEnd + closeEnd + 1
+	b.WriteString(d.template[cursor:end])
+	indent := lineIndentBefore(d.template, strings.LastIndex(d.template[:entry.valueStart], "<string"))
+	base := entry.key[:strings.LastIndexByte(entry.key, '.')+1]
+	for _, category := range categories {
+		b.WriteString("\n")
+		b.WriteString(indent)
+		b.WriteString("<key>")
+		b.WriteString(category)
+		b.WriteString("</key>\n")
+		b.WriteString(indent)
+		b.WriteString("<string>")
+		b.WriteString(escapeXMLText(values[base+category]))
+		b.WriteString("</string>")
+	}
+	return end
 }
 
 func parseStringsdictDocument(content []byte) (stringsdictDocument, error) {

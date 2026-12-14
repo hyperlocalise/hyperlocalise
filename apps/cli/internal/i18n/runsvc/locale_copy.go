@@ -67,7 +67,7 @@ func (s *Service) localeCopyOriginPath(cfg *config.I18NConfig, file config.Bucke
 	if origin == cfg.Locales.Source {
 		return sourcePath, nil
 	}
-	resolvedOriginPattern := pathresolver.ResolveTargetPath(file.To, cfg.Locales.Source, origin)
+	resolvedOriginPattern := pathresolver.ResolveTargetPathMapped(file.To, cfg.Locales.Source, origin, cfg.Locales.Mapping)
 	return s.resolveProjectTargetPath(sourcePattern, resolvedOriginPattern, sourcePath)
 }
 

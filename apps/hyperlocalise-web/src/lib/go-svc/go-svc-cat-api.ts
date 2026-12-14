@@ -102,6 +102,12 @@ import type {
 } from "./go-svc-cat-document.types";
 import type { CatGroupVariant, CatGroupVariantsQuery } from "./go-svc-cat-groups.types";
 import type {
+  CatReplaceApplyBody,
+  CatReplaceApplyResponse,
+  CatReplaceBody,
+  CatReplacePreviewResponse,
+} from "./go-svc-cat-replace.types";
+import type {
   CatRestoreRevisionBody,
   CatRestoreRevisionResponse,
   CatSegmentRevisionsQuery,
@@ -265,6 +271,32 @@ export class GoSvcCatApi {
   ) {
     return this.request.json<ProjectFileContentEditorTranslationResponse>(
       catPath(organizationSlug, projectId, "translations"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** Lists the strings a find matches in a queue scope and what a replace would write. */
+  previewReplace(
+    organizationSlug: string,
+    projectId: string,
+    body: CatReplaceBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<CatReplacePreviewResponse>(
+      catPath(organizationSlug, projectId, "replace", "preview"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** Replaces the find in the target text of strings a preview listed, as one operation. */
+  applyReplace(
+    organizationSlug: string,
+    projectId: string,
+    body: CatReplaceApplyBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<CatReplaceApplyResponse>(
+      catPath(organizationSlug, projectId, "replace"),
       { method: "POST", body, ...options },
     );
   }

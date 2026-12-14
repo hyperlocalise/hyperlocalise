@@ -583,7 +583,8 @@ export async function executeVisualWorkflowNode(input: {
         providerFolder: text(node.config.providerFolder).trim(),
         projectFolder,
         branch: text(node.config.branch ?? "").trim(),
-        pathTemplate: text(node.config.pathTemplate ?? "").trim(),
+        // `{{locale}}` is the sync's own placeholder, not a workflow expression: taken as written.
+        pathTemplate: (node.config.pathTemplate ?? "").trim(),
       });
       if (isErr(syncValidation)) {
         return {
@@ -622,14 +623,9 @@ export async function executeVisualWorkflowNode(input: {
         workflowId,
         runId: input.visualWorkflowRunId ?? input.idempotencyKey ?? crypto.randomUUID(),
         syncConfig: syncValidation.value,
-        // A GitLab or Bitbucket step keeps one review of its own; two steps in a workflow must
-        // not rebuild each other's branch. GitHub steps keep their branch per run.
-        ...(syncValidation.value.provider === "gitlab" ||
-        syncValidation.value.provider === "bitbucket"
-          ? {
-              pullRequestBranchKey: `workflow-${workflowId}-${node.id.replace(/[^A-Za-z0-9_-]/g, "-")}`,
-            }
-          : {}),
+        // Each step keeps one review of its own, updated in place on every run; two steps in a
+        // workflow must not rebuild each other's branch.
+        pullRequestBranchKey: `workflow-${workflowId}-${node.id.replace(/[^A-Za-z0-9_-]/g, "-")}`,
       });
       if (isErr(result)) {
         return {

@@ -112,18 +112,46 @@ func (a editorCatActor) canEditLocale(locale string) bool {
 	return a.canEditAnyLocale() && (a.grantScope == nil || a.grantScope.allowsLocale(projectGrantEdit, locale))
 }
 
-// canApproveLocale holds grant-only people to their grants. Others keep today's editor rule.
-func (a editorCatActor) canApproveLocale(locale string) bool {
-	return a.grantScope == nil || a.grantScope.allowsLocale(projectGrantApprove, locale)
-}
-
-func (a editorCatActor) canReviewApprove() bool {
+// roleCanApprove is the reviews:approve roles. Translators and developers never approve.
+func (a editorCatActor) roleCanApprove() bool {
 	switch a.role {
 	case "admin", "localization_manager", "reviewer":
-		return a.grantScope == nil || a.grantScope.allowsAllLocales(projectGrantApprove)
+		return true
 	default:
 		return false
 	}
+}
+
+// canApproveLocale needs an approving role, and holds grant-only people to their grants.
+func (a editorCatActor) canApproveLocale(locale string) bool {
+	if a.isVendor() && a.taskScope == nil {
+		return false
+	}
+	if !a.roleCanApprove() {
+		return false
+	}
+	return a.grantScope == nil || a.grantScope.allowsLocale(projectGrantApprove, locale)
+}
+
+// canManageSegments is the manager roles: hiding, locking, unlocking and limiting the length of
+// strings shape what translators may change, so translators, reviewers and developers do not.
+func (a editorCatActor) canManageSegments() bool {
+	if a.isVendor() {
+		return false
+	}
+	switch a.role {
+	case "admin", "localization_manager":
+		return a.grantAllowsManage()
+	default:
+		return false
+	}
+}
+
+func (a editorCatActor) canReviewApprove() bool {
+	if !a.roleCanApprove() {
+		return false
+	}
+	return a.grantScope == nil || a.grantScope.allowsAllLocales(projectGrantApprove)
 }
 
 // grantAllowsManage is false for a grant-only person without a manager grant on every language.
@@ -138,6 +166,15 @@ func (a editorCatActor) hasOrgWideProjectAccess() bool {
 		return false
 	}
 	return a.role == "admin" || a.role == "localization_manager"
+}
+
+// canWriteMemories is memories:write: translation memories are shared across projects, so
+// deleting an entry from one project's editor is for managers only.
+func (a editorCatActor) canWriteMemories() bool {
+	if a.isVendor() {
+		return false
+	}
+	return (a.role == "admin" || a.role == "localization_manager") && a.grantAllowsManage()
 }
 
 func (a editorCatActor) canManageGlossaries() bool {
@@ -256,6 +293,8 @@ func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) 
 	taskRoute("POST "+cat+"/segments/{externalStringId}/revisions/{revisionId}/restore", editorScopeBody, api.restoreSegmentRevision)
 	route("POST "+cat+"/operations/{operationId}/undo", api.undoOperation)
 	taskRoute("POST "+cat+"/translations", editorScopeBody, api.saveTranslation)
+	taskRoute("POST "+cat+"/replace/preview", editorScopeBody, api.previewReplace)
+	taskRoute("POST "+cat+"/replace", editorScopeBody, api.applyReplace)
 	route("POST "+cat+"/document/parse-back", api.parseBackDocument)
 	route("PATCH "+cat+"/translations/status", api.updateTranslationStatus)
 	route("POST "+cat+"/translations/status", api.updateTranslationStatus)
@@ -263,6 +302,7 @@ func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) 
 	route("PATCH "+cat+"/comments/{commentId}/resolve", api.resolveComment)
 	route("PATCH "+cat+"/comments/{commentId}/reopen", api.reopenComment)
 	route("POST "+cat+"/concordance", api.loadConcordance)
+	route("POST "+cat+"/tm-best-matches", api.loadTmBestMatches)
 	route("POST "+cat+"/concordance-search", api.searchConcordanceText)
 	route("GET "+cat+"/tm-segments/{entryId}", api.getTmSegment)
 	route("PATCH "+cat+"/tm-segments/{entryId}", api.patchTmSegment)

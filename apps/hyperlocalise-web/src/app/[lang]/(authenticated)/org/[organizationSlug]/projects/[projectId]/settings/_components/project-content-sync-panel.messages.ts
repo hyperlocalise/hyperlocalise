@@ -279,8 +279,8 @@ export const projectContentSyncPanelMessages = defineMessages({
   },
   githubBehaviour: {
     defaultMessage:
-      "A GitHub sync clones the repository, deletes keys the repository dropped, and sends every translation except rejected ones back in a pull request, reviewed or not.",
-    id: "4JyzfnXrai",
+      "A GitHub sync reads the repository through its API, hides keys the repository dropped, and sends approved translations back in a pull request.",
+    id: "I9GBQBwSt9",
     description:
       "Note under the repository service picker while GitHub is chosen, saying what a GitHub sync does",
   },
@@ -290,17 +290,6 @@ export const projectContentSyncPanelMessages = defineMessages({
     id: "VDeyA5c96f",
     description:
       "Note under the repository service picker while GitLab is chosen, saying what a GitLab sync does",
-  },
-  branchFromIntegrations: {
-    defaultMessage: "The repository's default branch on GitHub. A GitHub sync always reads it.",
-    id: "plPoWuOVzN",
-    description: "Help text under the read-only branch field of a GitHub project sync",
-  },
-  providerFolderHelpGithub: {
-    defaultMessage:
-      "The folder in the repository that holds the source files, for example locales. Every supported file in it is imported.",
-    id: "tz78TaaqjA",
-    description: "Help text for the repository folder field of a GitHub project sync",
   },
   notSetUp: {
     defaultMessage: "No sync is set up for this project.",
@@ -661,6 +650,30 @@ export const projectContentSyncPanelMessages = defineMessages({
     description: "Label for the switch that runs a Bitbucket project sync on every push",
   },
 
+  importExistingLabel: {
+    defaultMessage: "Import existing translations",
+    id: "crr0BJ0GSA",
+    description:
+      "Label of the switch that imports the repository's language files in the project Sync panel",
+  },
+  importExistingHelp: {
+    defaultMessage:
+      "Brings in the language files the repository already has, while the project has no translations for them, so they aren't translated again.",
+    id: "kEDkltOjAQ",
+    description: "Help under the Import existing translations switch in the project Sync panel",
+  },
+  approveExistingLabel: {
+    defaultMessage: "Mark imported translations approved",
+    id: "Wu3wB2FmkT",
+    description:
+      "Label of the switch that approves imported existing translations in the project Sync panel",
+  },
+  approveExistingHelp: {
+    defaultMessage: "Off puts them in review first.",
+    id: "n85DEIe+/F",
+    description:
+      "Help under the Mark imported translations approved switch in the project Sync panel",
+  },
   syncOnPushHelp: {
     defaultMessage:
       "Runs the sync each time the branch is pushed to. Needs admin access to the repository for the connected Bitbucket account.",

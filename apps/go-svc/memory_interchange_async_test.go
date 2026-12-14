@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/memory"
+	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 )
 
@@ -404,4 +405,67 @@ func TestCreateMemoryImportUploadSignsObject(t *testing.T) {
 	require.Contains(t, rec.Body.String(), `"status":"upload_pending"`)
 	require.Contains(t, rec.Body.String(), "https://objects.test/upload/")
 	require.Contains(t, rec.Body.String(), `"attemptId"`)
+}
+
+func memoryImportAttemptOptions(t *testing.T, pool interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}, attemptID string,
+) map[string]any {
+	t.Helper()
+	var raw []byte
+	require.NoError(t, pool.QueryRow(t.Context(), `select options from memory_import_attempts where id=$1`, attemptID).Scan(&raw))
+	var options map[string]any
+	require.NoError(t, json.Unmarshal(raw, &options))
+	return options
+}
+
+func TestFinalizeMemoryImportStoresImportOptions(t *testing.T) {
+	api, scope := memoryTestAPI(t, "admin")
+	publisher := &recordingMemoryInterchangePublisher{}
+	api.interchange = publisher
+	registry := memoryObjectRegistry(t)
+	api.objects = registry
+	id := scope.MustMemory(t, "", "Product TM")
+	queueUpload := func(t *testing.T, body string) (string, int) {
+		t.Helper()
+		attemptID := uuid.NewString()
+		key := "memory-interchange/" + attemptID + ".tmx"
+		_, err := scope.Pool.Exec(t.Context(), `
+			insert into memory_import_attempts (
+				id, organization_id, memory_id, created_by_user_id, operation, status, mode, format, source_object_location, source_object_key
+			) values ($1,$2,$3,$4,'import','upload_pending','apply','tmx','r2-primary',$5)`,
+			attemptID, scope.OrganizationID, id, scope.UserID, key)
+		require.NoError(t, err)
+		_, _, err = registry.Put(t.Context(), objectstore.PutInput{Key: key, Body: strings.NewReader("<tmx/>"), Size: 6, ContentType: "application/xml"})
+		require.NoError(t, err)
+		rec := memoryRequest(api, scope, "POST", scope.OrgPath("/translation-memories/"+id+"/entries/import"), `{"attemptId":"`+attemptID+`",`+body+`}`)
+		return attemptID, rec.Code
+	}
+
+	defaults, code := queueUpload(t, `"mode":"preview"`)
+	require.Equal(t, http.StatusAccepted, code)
+	options := memoryImportAttemptOptions(t, scope.Pool, defaults)
+	require.Equal(t, "pending", options["reviewStatus"])
+	require.Equal(t, "add", options["conflictMode"])
+
+	chosen, code := queueUpload(t, `"mode":"preview","reviewStatus":"approved","conflictMode":"overwrite"`)
+	require.Equal(t, http.StatusAccepted, code)
+	options = memoryImportAttemptOptions(t, scope.Pool, chosen)
+	require.Equal(t, "approved", options["reviewStatus"])
+	require.Equal(t, "overwrite", options["conflictMode"])
+
+	// Applying the preview keeps the options it ran with.
+	_, err := scope.Pool.Exec(t.Context(), `update memory_import_attempts set status='preview_completed', completed_at=now() where id=$1`, chosen)
+	require.NoError(t, err)
+	rec := memoryRequest(api, scope, "POST", scope.OrgPath("/translation-memories/"+id+"/entries/import"), `{"attemptId":"`+chosen+`","mode":"apply"}`)
+	require.Equal(t, http.StatusAccepted, rec.Code, rec.Body.String())
+	options = memoryImportAttemptOptions(t, scope.Pool, chosen)
+	require.Equal(t, "apply", options["mode"])
+	require.Equal(t, "approved", options["reviewStatus"])
+	require.Equal(t, "overwrite", options["conflictMode"])
+
+	_, code = queueUpload(t, `"mode":"apply","reviewStatus":"rejected"`)
+	require.Equal(t, http.StatusBadRequest, code)
+	_, code = queueUpload(t, `"mode":"apply","conflictMode":"merge"`)
+	require.Equal(t, http.StatusBadRequest, code)
 }

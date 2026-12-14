@@ -139,9 +139,9 @@ func main() {
 	h.conversations = &conversationAPI{}
 	h.automations = &automationAPI{activityLog: activityLogPublisher}
 	h.overview = &overviewAPI{}
-	h.publicTranslations = &publicTranslationsAPI{auth: newPublicAPIAuthFromEnv(nil, nil)}
-	h.publicJobs = &publicJobsAPI{auth: h.publicTranslations.auth}
-	h.publicMemory = &publicMemoryAPI{auth: h.publicTranslations.auth, memories: h.memories}
+	publicAuth := newPublicAPIAuthFromEnv(nil, nil)
+	h.publicJobs = &publicJobsAPI{auth: publicAuth}
+	h.publicMemory = &publicMemoryAPI{auth: publicAuth, memories: h.memories}
 	if autumnKey := strings.TrimSpace(os.Getenv("AUTUMN_API_KEY")); autumnKey != "" {
 		if client, err := autumn.NewClient(autumn.Config{SecretKey: autumnKey}); err != nil {
 			log.Printf("configure autumn: %v", err)
@@ -196,7 +196,7 @@ func main() {
 		}
 	}
 
-	var guidelinePool *pgxpool.Pool
+	var guidelinePool, servicePool *pgxpool.Pool
 	if databaseURL := os.Getenv("DATABASE_URL"); databaseURL != "" {
 		pool, err := openServiceDatabase(context.Background(), databaseURL)
 		if err != nil {
@@ -205,6 +205,7 @@ func main() {
 		defer pool.Close()
 		h.postgres = pool
 		guidelinePool = pool
+		servicePool = pool
 		traced := tracedPool{inner: pool}
 		h.dictionaries.pool = traced
 		h.glossaries.pool = traced
@@ -232,7 +233,7 @@ func main() {
 		h.automations.pool = traced
 		h.overview.pool = traced
 		h.reports.Pool = traced
-		h.publicTranslations.auth.pool = traced
+		publicAuth.pool = traced
 		h.workspace.pool = traced
 		h.pipes.pool = traced
 		h.gitlabEgress.pool = traced
@@ -351,7 +352,7 @@ func main() {
 	h.automations.membership = membershipLookup
 	h.overview.membership = membershipLookup
 	h.reports.membership = membershipLookup
-	h.publicTranslations.auth.membership = membershipLookup
+	publicAuth.membership = membershipLookup
 	h.workspace.membership = membershipLookup
 	h.pipes.membership = membershipLookup
 	h.gitlabEgress.membership = membershipLookup
@@ -359,6 +360,14 @@ func main() {
 
 	mux := http.NewServeMux()
 	registerRoutes(mux, h, verifier)
+
+	harmoniaCtx, stopHarmonia := context.WithCancel(context.Background())
+	defer stopHarmonia()
+	harmoniaGateway, err := harmoniaGatewayFromEnv(harmoniaCtx, servicePool, valkeyClient, verifier, membershipLookup)
+	if err != nil {
+		log.Fatalf("configure harmonia gateway: %v", err)
+	}
+	registerHarmoniaRoutes(mux, harmoniaGateway)
 
 	addr := ":" + port
 	// Keep request logging inside tracing. requestLogMiddleware copies the mux
@@ -395,6 +404,8 @@ func main() {
 		}
 		serverShutdownCtx, serverCancel := context.WithTimeout(shutdownCtx, serverBudget)
 		defer serverCancel()
+		// Sync sockets are hijacked, so server.Shutdown would not close them.
+		harmoniaShutdown(serverShutdownCtx, harmoniaGateway)
 		if err := server.Shutdown(serverShutdownCtx); err != nil {
 			log.Printf("graceful shutdown: %v", err)
 		}

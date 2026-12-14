@@ -557,10 +557,11 @@ describe("internal iris project-action route", () => {
       role: "member",
     });
     const other = await seedOtherTeamProject(admin.organization.id, admin.user.id);
+    // The developer created the job, so only the project scope stands in the way.
     const otherJob = await insertJob({
       organizationId: admin.organization.id,
       projectId: other.project.id,
-      createdByUserId: admin.user.id,
+      createdByUserId: developer.user.id,
     });
 
     const response = await postAction("job_action", {

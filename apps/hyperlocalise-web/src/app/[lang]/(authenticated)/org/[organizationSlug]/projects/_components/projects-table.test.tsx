@@ -130,10 +130,12 @@ describe("ProjectsTable", () => {
 
     expect(screen.getByText("Native")).toBeInTheDocument();
     expect(screen.getByText("Crowdin")).toBeInTheDocument();
-    expect(screen.getByTitle("Hyperlocalise Web")).toHaveTextContent("HW");
-    expect(screen.getByTitle("Crowdin Site")).toHaveTextContent("CS");
-    expect(screen.queryByText("H")).not.toBeInTheDocument();
-    expect(screen.queryByText("C")).not.toBeInTheDocument();
+    expect(
+      screen.getByTitle("Hyperlocalise Web").querySelector('[data-slot="project-icon-tile"]'),
+    ).not.toBeNull();
+    expect(
+      screen.getByTitle("Crowdin Site").querySelector('[data-slot="project-icon-tile"]'),
+    ).not.toBeNull();
     expect(screen.getAllByText("en → vi")).toHaveLength(2);
   });
 

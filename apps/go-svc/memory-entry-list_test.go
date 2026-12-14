@@ -316,11 +316,25 @@ func TestMemoryEntryPatchDuplicate(t *testing.T) {
 	mustMemoryEntry(t, scope, memoryID, "en-US", "fr-FR", "Hello", "Bonjour")
 	entryID := mustMemoryEntry(t, scope, memoryID, "en-US", "fr-FR", "World", "Monde")
 
-	rec := memoryRequest(api, scope, http.MethodPatch, scope.OrgPath("/translation-memories/"+memoryID+"/entries/"+entryID), `{"expectedVersion":1,"sourceText":"  hello "}`)
+	rec := memoryRequest(api, scope, http.MethodPatch, scope.OrgPath("/translation-memories/"+memoryID+"/entries/"+entryID), `{"expectedVersion":1,"sourceText":"  Hello "}`)
 	require.Equal(t, 409, rec.Code, rec.Body.String())
 	require.Contains(t, rec.Body.String(), "duplicate_memory_entry")
 
 	var version int
 	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select version from memory_entries where id=$1`, entryID).Scan(&version))
 	require.Equal(t, 1, version)
+
+	// Case is kept: "hello" is a unit of its own beside "Hello".
+	rec = memoryRequest(api, scope, http.MethodPatch, scope.OrgPath("/translation-memories/"+memoryID+"/entries/"+entryID), `{"expectedVersion":1,"sourceText":"hello"}`)
+	require.Equal(t, 200, rec.Code, rec.Body.String())
+
+	// The same source in another context is a unit of its own too.
+	contextual := mustMemoryEntry(t, scope, memoryID, "en-US", "fr-FR", "Close", "Fermer")
+	rec = memoryRequest(api, scope, http.MethodPatch, scope.OrgPath("/translation-memories/"+memoryID+"/entries/"+contextual),
+		`{"expectedVersion":1,"metadata":{"segmentKey":"dialog.close","context":"Button"}}`)
+	require.Equal(t, 200, rec.Code, rec.Body.String())
+	other := mustMemoryEntry(t, scope, memoryID, "en-US", "fr-FR", "Close", "Proche")
+	rec = memoryRequest(api, scope, http.MethodPatch, scope.OrgPath("/translation-memories/"+memoryID+"/entries/"+other),
+		`{"expectedVersion":1,"metadata":{"segmentKey":"dialog.close","context":"Button"}}`)
+	require.Equal(t, 409, rec.Code, rec.Body.String())
 }

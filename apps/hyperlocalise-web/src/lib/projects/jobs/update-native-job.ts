@@ -23,6 +23,7 @@ import {
   readJobSourceFileId,
   refuseVendorOwnerUnlessFileTask,
 } from "./job-owner";
+import { readWorkflowTaskStep } from "./person-task";
 import { listEligibleTaskOwnerIds, replaceTaskAudience } from "./task-audience";
 import { isAssignableVendorTeam } from "./team-task";
 
@@ -167,6 +168,7 @@ export async function updateNativeJob(input: {
       status: existing.status,
       afterJobId: existing.afterJobId,
       sourceFileId: readJobSourceFileId(existing.inputPayload),
+      workflowTaskStep: readWorkflowTaskStep(existing.inputPayload),
     });
 
     if (input.body.ownerTeamId !== undefined) {
@@ -181,7 +183,7 @@ export async function updateNativeJob(input: {
         return err({
           code: "team_not_assignable" as const,
           message:
-            "Only an open or waiting post-edit or proofread task on a file can be given to a vendor team, and only to one with a manager who works on jobs",
+            "Only an open translate task, or an open or waiting post-edit or proofread task, on a file can be given to a vendor team, and only to one with a manager who works on jobs",
         });
       }
       // The team becomes the task's audience, first to claim it, with no one on it yet, even

@@ -79,6 +79,12 @@ func run(ctx context.Context) error {
 	if store.glossaryImports, err = newGlossaryImportQueue(ctx); err != nil {
 		return fmt.Errorf("configure glossary import queue: %w", err)
 	}
+	if store.matches, err = newScreenshotMatchQueue(ctx); err != nil {
+		return fmt.Errorf("configure screenshot match queue: %w", err)
+	}
+	if store.matches == nil {
+		slog.Warn("screenshot matching disabled", "reason", visualContextMatchQueueURLEnv+" not configured")
+	}
 	if store.objects == nil || store.glossaryImports == nil {
 		slog.Warn("glossary imports disabled", "reason", "object storage or "+glossaryInterchangeQueueURLEnv+" not configured")
 	}
@@ -90,11 +96,16 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	requestsPerMinute, err := requestsPerMinuteFromEnv(os.Getenv(requestsPerMinuteEnv))
+	if err != nil {
+		return err
+	}
 	options := []handlerOption{
 		withReports(newPostgresReports(pool)), withAPIPool(pool), withPublicConsumers(consumerPool),
 		withPlatform(newPlatformClientFromEnv()),
 		withSourceIngestQueue(newSourceIngestQueueFromEnv()),
 		withUploadLimit(concurrentUploads),
+		withRateLimit(requestsPerMinute),
 	}
 	if blobs != nil {
 		store.fileStores = map[string]objectstore.Store{storageProviderVercelBlob: blobs}

@@ -74,7 +74,7 @@ func (api *editorCatAPI) getSegmentGroupVariants(r *http.Request, actor editorCa
         left join project_translations t on t.translation_key_id=k.id and t.target_locale=$3
             and t.organization_id=$1 and t.project_id=$2
         where k.organization_id=$1 and k.project_id=$2 and k.id=any($4::uuid[])
-        order by f.source_path, k.key, k.id`, actor.organizationID, project.ID, targetLocale, ids)
+        order by f.source_path, k.position, k.key, k.id`, actor.organizationID, project.ID, targetLocale, ids)
 	if err != nil {
 		return nil, 0, err
 	}

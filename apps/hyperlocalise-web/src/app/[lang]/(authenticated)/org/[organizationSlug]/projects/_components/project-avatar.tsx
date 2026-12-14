@@ -12,80 +12,52 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ProjectIconTile } from "@/components/project-icon/project-icon-tile";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/primitives/cn";
+import { resolveProjectIcon } from "@/lib/projects/project-icon";
 import { TmsProviderBrandMark } from "@/lib/providers/shared/tms-provider-brand-mark";
 
 import type { ProjectListRow } from "./project-list";
-
-/** Max chars shown in the avatar fallback so long names do not overflow. */
-export const PROJECT_AVATAR_KEY_MAX_LENGTH = 3;
-
-const PROJECT_AVATAR_FALLBACK = "PRJ";
-
-/** Derive a short avatar label from the project display name. */
-export function projectAvatarLabelFromName(name: string): string {
-  const trimmed = name.trim();
-  if (!trimmed) {
-    return PROJECT_AVATAR_FALLBACK;
-  }
-
-  const initials = trimmed
-    .split(/[\s/_-]+/)
-    .map((part) => part.replace(/[^A-Za-z0-9]/g, "")[0])
-    .filter(Boolean)
-    .join("")
-    .toUpperCase();
-
-  if (initials.length >= 2) {
-    return initials.slice(0, PROJECT_AVATAR_KEY_MAX_LENGTH);
-  }
-
-  const letters = trimmed
-    .toUpperCase()
-    .replace(/[^A-Z0-9]/g, "")
-    .slice(0, PROJECT_AVATAR_KEY_MAX_LENGTH);
-
-  return letters || PROJECT_AVATAR_FALLBACK;
-}
 
 export function ProjectAvatar({
   project,
   className,
   compact = false,
 }: {
-  project: Pick<ProjectListRow, "name" | "logoUrl" | "externalProviderKind" | "source">;
+  project: Pick<
+    ProjectListRow,
+    "id" | "name" | "logoUrl" | "externalProviderKind" | "source" | "icon"
+  >;
   className?: string;
   compact?: boolean;
 }) {
-  const sizeClass = compact ? "size-5 rounded-md" : "size-8 rounded-lg";
-  const avatarLabel = projectAvatarLabelFromName(project.name);
+  const icon = resolveProjectIcon(project.icon, project.id);
+  const size = compact ? "xs" : "sm";
   const showProviderMark =
     !compact && project.source === "external_tms" && Boolean(project.externalProviderKind);
 
   return (
-    <span className={cn("relative shrink-0", className)}>
-      <Avatar
-        className={cn(sizeClass, compact ? "after:rounded-md" : "after:rounded-lg")}
-        title={project.name}
-      >
-        {project.logoUrl ? (
+    <span className={cn("relative inline-flex shrink-0", className)} title={project.name}>
+      {project.logoUrl ? (
+        <Avatar
+          className={cn(
+            compact ? "size-5 rounded-md after:rounded-md" : "size-8 rounded-lg after:rounded-lg",
+          )}
+        >
           <AvatarImage
             src={project.logoUrl}
             alt=""
             referrerPolicy="no-referrer"
             className={cn("object-contain", compact ? "rounded-md" : "rounded-lg")}
           />
-        ) : null}
-        <AvatarFallback
-          className={cn(
-            "overflow-hidden bg-muted font-medium text-foreground",
-            compact ? "rounded-md text-[9px]" : "rounded-lg text-xs",
-          )}
-        >
-          {compact ? avatarLabel.slice(0, 2) : avatarLabel}
-        </AvatarFallback>
-      </Avatar>
+          <AvatarFallback className="rounded-[inherit] bg-transparent">
+            <ProjectIconTile icon={icon} size={size} />
+          </AvatarFallback>
+        </Avatar>
+      ) : (
+        <ProjectIconTile icon={icon} size={size} />
+      )}
       {showProviderMark ? (
         <span className="absolute -right-1 -bottom-1 rounded-md border border-border bg-background p-0.5 shadow-sm">
           <TmsProviderBrandMark

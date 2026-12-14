@@ -55,6 +55,11 @@ export const applyJobTemplateFieldsMessages = defineMessages({
     description:
       "Heading of the read-only list of a job template's steps on the Apply job template workflow step",
   },
+  stepTranslate: {
+    defaultMessage: "Translate",
+    id: "HXC9pTMZL6",
+    description: "A job template step that is a translate task for a person",
+  },
   stepPostEdit: {
     defaultMessage: "Post-edit",
     id: "FUBLzHzLJA",

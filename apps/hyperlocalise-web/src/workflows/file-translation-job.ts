@@ -16,6 +16,7 @@ import { getWorkflowMetadata } from "workflow";
 
 import {
   glossaryFailureFeedback,
+  glossaryTermsForTargetLocale,
   validateGlossaryTermsInTranslation,
 } from "@/lib/glossary/validate-glossary-terms-in-translation";
 import { planFilePretranslation } from "@/lib/projects/translations/plan-file-pretranslation";
@@ -818,13 +819,22 @@ async function assembleFileTranslationContextStep(input: {
     .filter((term) => sourceContainsTerm(glossarySourceText, term))
     .slice(0, 50);
   const glossaryTerms = matchedTerms.map(
-    ({ sourceTerm, targetTerm, targetLocale, description, forbidden, caseSensitive }) => ({
+    ({
       sourceTerm,
       targetTerm,
       targetLocale,
       description,
       forbidden,
       caseSensitive,
+      acceptedTargetTerms,
+    }) => ({
+      sourceTerm,
+      targetTerm,
+      targetLocale,
+      description,
+      forbidden,
+      caseSensitive,
+      ...(acceptedTargetTerms ? { acceptedTargetTerms } : {}),
     }),
   );
 
@@ -1779,9 +1789,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
         for (const [targetLocale, entries] of Object.entries(delta)) {
           const accepted: Record<string, string> = {};
           const feedback: string[] = [];
-          const terms = (context.glossaryTerms ?? []).filter(
-            (term) => term.targetLocale === targetLocale,
-          );
+          const terms = glossaryTermsForTargetLocale(context.glossaryTerms ?? [], targetLocale);
           const held = heldKeysByLocale[targetLocale];
           const heldDone: Record<string, string> = {};
           for (const [key, translatedText] of Object.entries(entries)) {
@@ -1865,6 +1873,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               targetEntries: accepted,
               approvedKeys: acceptedKeysIn(approvedKeysByLocale[targetLocale]),
               lockKeys: acceptedKeysIn(lockKeysByLocale[targetLocale]),
+              memoryKeys: acceptedKeysIn(memoryKeysByLocale[targetLocale]),
             });
             if (persisted) {
               projectAcceptedCount += Object.keys(accepted).length;

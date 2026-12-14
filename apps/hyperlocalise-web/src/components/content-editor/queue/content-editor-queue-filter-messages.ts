@@ -33,6 +33,7 @@ export const queueFilterMessageByValue: Record<ContentEditorQueueFilter, QueuePa
   origin: contentEditorQueuePanelMessages.filterOrigin,
   translated_by: contentEditorQueuePanelMessages.filterTranslatedBy,
   with_comments: contentEditorQueuePanelMessages.filterWithComments,
+  source_changed: contentEditorQueuePanelMessages.filterSourceChanged,
   has_issues: contentEditorQueuePanelMessages.filterHasIssues,
   skipped: contentEditorQueuePanelMessages.filterSkipped,
   hidden: contentEditorQueuePanelMessages.filterHidden,

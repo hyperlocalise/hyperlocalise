@@ -98,6 +98,7 @@ export function ProjectTemplateDialog({
     sourceChange: useId(),
     sourceTextEditable: useId(),
     grouping: useId(),
+    placeholderPatterns: useId(),
   };
 
   useEffect(() => {
@@ -371,6 +372,14 @@ export function ProjectTemplateDialog({
                 update({ pretranslation: { ...values.pretranslation, ...change } })
               }
             />
+
+            <ProjectTemplateQualityFields
+              values={values}
+              errors={errors}
+              disabled={isSaving}
+              placeholderPatternsId={ids.placeholderPatterns}
+              onChange={update}
+            />
           </div>
           <DialogFooter className="shrink-0 border-t border-border px-6 pt-4 pb-6">
             <Button
@@ -389,6 +398,102 @@ export function ProjectTemplateDialog({
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/**
+ * QA settings new projects copy. Custom QA checks and scoring come from saving a project as a
+ * template (or the API); here they can be reset to the project defaults.
+ */
+function ProjectTemplateQualityFields({
+  values,
+  errors,
+  disabled,
+  placeholderPatternsId,
+  onChange,
+}: {
+  values: ProjectTemplateFormValues;
+  errors: ProjectTemplateFormErrors;
+  disabled: boolean;
+  placeholderPatternsId: string;
+  onChange: (patch: Partial<ProjectTemplateFormValues>) => void;
+}) {
+  const hasCustomQa = values.qaCheckPolicy !== null || values.qaScoringPolicy !== null;
+  const enabledChecks = values.qaCheckPolicy
+    ? Object.values(values.qaCheckPolicy).filter((setting) => setting?.enabled).length
+    : 0;
+
+  return (
+    <fieldset className="grid gap-4 rounded-lg border border-border p-4">
+      <legend className="px-1 text-sm font-medium">
+        <FormattedMessage {...messages.qualityLegend} />
+      </legend>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="grid gap-1">
+          <p className="text-sm font-medium">
+            <FormattedMessage {...messages.qaPolicyLabel} />
+          </p>
+          <div
+            className="grid gap-0.5 text-xs text-muted-foreground"
+            data-testid="project-template-qa-status"
+          >
+            {values.qaCheckPolicy !== null ? (
+              <p>
+                <FormattedMessage
+                  {...messages.qaPolicyCustomChecks}
+                  values={{ checks: enabledChecks }}
+                />
+              </p>
+            ) : null}
+            {values.qaScoringPolicy !== null ? (
+              <p>
+                <FormattedMessage {...messages.qaPolicyCustomScoring} />
+              </p>
+            ) : null}
+            {hasCustomQa ? null : (
+              <p>
+                <FormattedMessage {...messages.qaPolicyDefault} />
+              </p>
+            )}
+          </div>
+        </div>
+        {hasCustomQa ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={disabled}
+            onClick={() => onChange({ qaCheckPolicy: null, qaScoringPolicy: null })}
+          >
+            <FormattedMessage {...messages.qaPolicyUseDefaults} />
+          </Button>
+        ) : null}
+      </div>
+      <Field className="gap-1.5">
+        <FieldLabel htmlFor={placeholderPatternsId}>
+          <FormattedMessage {...messages.placeholderPatternsLabel} />
+        </FieldLabel>
+        <Textarea
+          id={placeholderPatternsId}
+          value={values.placeholderPatterns}
+          disabled={disabled}
+          rows={3}
+          spellCheck={false}
+          className="font-mono text-xs"
+          placeholder="%\w+%"
+          aria-invalid={errors.placeholderPatterns ? true : undefined}
+          onChange={(event) => onChange({ placeholderPatterns: event.target.value })}
+        />
+        <FieldDescription>
+          <FormattedMessage {...messages.placeholderPatternsHint} />
+        </FieldDescription>
+        <FieldError
+          errors={
+            errors.placeholderPatterns ? [{ message: errors.placeholderPatterns }] : undefined
+          }
+        />
+      </Field>
+    </fieldset>
   );
 }
 

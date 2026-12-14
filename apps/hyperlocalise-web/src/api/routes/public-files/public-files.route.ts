@@ -115,6 +115,7 @@ export function createPublicFileRoutes(options: CreatePublicFileRoutesOptions = 
           format: asString(body.format),
           branch: asString(body.branch),
           keepApproved: asString(body.keepApproved),
+          deleteMissingKeys: asString(body.deleteMissingKeys),
         });
 
         if (!parsed.success) {
@@ -158,6 +159,7 @@ export function createPublicFileRoutes(options: CreatePublicFileRoutesOptions = 
           branch: parsed.data.branch,
           uploadSurface: "public_api",
           keepApprovedTranslations: parsed.data.keepApproved === "true",
+          deleteMissingKeys: parsed.data.deleteMissingKeys === "true",
           uploadedByApiKeyId: storedOrganizationApiKeyId(c.var.auth),
           actorUserId: c.var.auth.teamAccess.user.localUserId,
           deferAfterResponse: options.deferAfterResponse,

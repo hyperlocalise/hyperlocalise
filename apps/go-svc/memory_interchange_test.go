@@ -1,11 +1,13 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"strings"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 )
 
@@ -163,4 +165,97 @@ func TestMemoryImportAttemptStatusOnPartialParseErrors(t *testing.T) {
 	require.Equal(t, 200, rec.Code, rec.Body.String())
 	require.Contains(t, rec.Body.String(), `"status":"partially_successful"`)
 	require.Contains(t, rec.Body.String(), `"invalid_tu"`)
+}
+
+func memoryEntryReviewStatus(t *testing.T, pool interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}, memoryID, sourceText string,
+) (string, string) {
+	t.Helper()
+	var status, target string
+	require.NoError(t, pool.QueryRow(t.Context(), `select review_status, target_text from memory_entries where memory_id=$1 and source_text=$2`, memoryID, sourceText).Scan(&status, &target))
+	return status, target
+}
+
+func TestMemoryImportInlineReviewStatusAndConflictMode(t *testing.T) {
+	api, scope := memoryTestAPI(t, "admin")
+	id := scope.MustMemory(t, "", "Product TM")
+	path := scope.OrgPath("/translation-memories/" + id + "/entries/import")
+	csv := func(target string) string {
+		return `"source_locale,target_locale,source_text,target_text\nen-US,fr-FR,Hello,` + target + `"`
+	}
+
+	// A file of unknown origin is imported for review, not approved.
+	rec := memoryRequest(api, scope, "POST", path, `{"format":"csv","content":`+csv("Bonjour")+`}`)
+	require.Equal(t, 201, rec.Code, rec.Body.String())
+	status, _ := memoryEntryReviewStatus(t, scope.Pool, id, "Hello")
+	require.Equal(t, "pending", status)
+
+	// Add mode (default) keeps the existing entry.
+	_, err := scope.Pool.Exec(t.Context(), `update memory_entries set review_status='rejected' where memory_id=$1`, id)
+	require.NoError(t, err)
+	rec = memoryRequest(api, scope, "POST", path, `{"format":"csv","content":`+csv("Salut")+`}`)
+	require.Equal(t, 201, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), `"skipped":1`)
+	status, target := memoryEntryReviewStatus(t, scope.Pool, id, "Hello")
+	require.Equal(t, "rejected", status)
+	require.Equal(t, "Bonjour", target)
+
+	// Overwrite replaces the text and resets the status to the import's.
+	rec = memoryRequest(api, scope, "POST", path, `{"format":"csv","content":`+csv("Salut")+`,"conflictMode":"overwrite"}`)
+	require.Equal(t, 201, rec.Code, rec.Body.String())
+	status, target = memoryEntryReviewStatus(t, scope.Pool, id, "Hello")
+	require.Equal(t, "pending", status)
+	require.Equal(t, "Salut", target)
+
+	rec = memoryRequest(api, scope, "POST", path, `{"format":"csv","content":`+csv("Coucou")+`,"conflictMode":"overwrite","reviewStatus":"approved"}`)
+	require.Equal(t, 201, rec.Code, rec.Body.String())
+	status, target = memoryEntryReviewStatus(t, scope.Pool, id, "Hello")
+	require.Equal(t, "approved", status)
+	require.Equal(t, "Coucou", target)
+
+	for _, body := range []string{
+		`{"format":"csv","content":` + csv("x") + `,"reviewStatus":"rejected"}`,
+		`{"format":"csv","content":` + csv("x") + `,"conflictMode":"replace"}`,
+	} {
+		rec = memoryRequest(api, scope, "POST", path, body)
+		require.Equal(t, 400, rec.Code, body)
+	}
+}
+
+func TestMemoryExportDefaultsToApprovedEntries(t *testing.T) {
+	api, scope := memoryTestAPI(t, "admin")
+	id := scope.MustMemory(t, "", "Product TM")
+	mustMemoryEntry(t, scope, id, "en-US", "fr-FR", "Hello", "Bonjour")
+	draftID := mustMemoryEntry(t, scope, id, "en-US", "fr-FR", "Cart", "Panier")
+	rejectedID := mustMemoryEntry(t, scope, id, "en-US", "fr-FR", "Pay", "Payer")
+	_, err := scope.Pool.Exec(t.Context(), `update memory_entries set review_status='pending', metadata='{"context":"checkout"}'::jsonb where id=$1`, draftID)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(t.Context(), `update memory_entries set review_status='rejected' where id=$1`, rejectedID)
+	require.NoError(t, err)
+	base := scope.OrgPath("/translation-memories/" + id + "/entries/export")
+
+	rec := memoryRequest(api, scope, "GET", base+"?format=tmx", "")
+	require.Equal(t, 200, rec.Code, rec.Body.String())
+	body := rec.Body.String()
+	require.Contains(t, body, "Bonjour")
+	require.NotContains(t, body, "Panier")
+	require.NotContains(t, body, "Payer")
+	require.Contains(t, body, `creationdate="`)
+	require.Contains(t, body, `changedate="`)
+
+	rec = memoryRequest(api, scope, "GET", base+"?format=csv", "")
+	require.Equal(t, 200, rec.Code, rec.Body.String())
+	require.NotContains(t, rec.Body.String(), "Panier")
+
+	rec = memoryRequest(api, scope, "GET", base+"?format=tmx&reviewStatus=all", "")
+	require.Equal(t, 200, rec.Code, rec.Body.String())
+	body = rec.Body.String()
+	require.Contains(t, body, "Panier")
+	require.Contains(t, body, `<prop type="x-review-status">pending</prop>`)
+	require.Contains(t, body, `<prop type="x-review-status">rejected</prop>`)
+	require.Contains(t, body, `<prop type="x-context">checkout</prop>`)
+
+	rec = memoryRequest(api, scope, "GET", base+"?format=tmx&reviewStatus=draft", "")
+	require.Equal(t, 400, rec.Code, rec.Body.String())
 }

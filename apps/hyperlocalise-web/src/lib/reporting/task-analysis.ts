@@ -122,10 +122,12 @@ export async function analyseTaskStrings(
 export type PersonTaskLookup = {
   organizationId: string;
   projectId: string;
-  repositorySourceFileId: string;
+  /** The string's file; null for a string that is in no file, covered only by key tasks. */
+  repositorySourceFileId: string | null;
   /**
-   * The saved string: proofread tasks made of chosen strings that hold it cover it too, for an
-   * approval or a person's edit inside one.
+   * The saved string: tasks for people made of chosen strings that hold it cover it too: a
+   * proofread or post-edit task for an approval or a person's edit inside one, a translate task
+   * for a translation.
    */
   translationKeyId?: string;
   targetLocale: string;
@@ -168,14 +170,15 @@ export async function personTasksForString(input: PersonTaskLookup): Promise<Per
       and not (j.after_job_id is not null and j.status = 'queued')
       and (j.assignee_type is null or j.assignee_type = 'user')
       and (
-        v.repository_source_file_id = ${input.repositorySourceFileId}
+        ${input.repositorySourceFileId ? sql`v.repository_source_file_id = ${input.repositorySourceFileId}` : sql`false`}
         ${
-          // Tasks made of chosen strings for people are proofread tasks; a key job of kind
-          // translation is an AI run, never a task for people.
-          input.translationKeyId && kind === "proofread"
+          // A key job of kind translation is an AI run unless it was made a translate task for
+          // people (`create-key-job.ts`), which marks it in its metadata.
+          input.translationKeyId
             ? sql`or (d.type = 'keys' and exists (
                 select 1 from translation_job_keys k
-                where k.job_id = j.id and k.translation_key_id = ${input.translationKeyId}))`
+                where k.job_id = j.id and k.translation_key_id = ${input.translationKeyId})
+                ${kind === "translation" ? sql`and ${KEY_TRANSLATE_TASK_SQL}` : sql``})`
             : sql``
         }
       )
@@ -189,13 +192,25 @@ export async function personTasksForString(input: PersonTaskLookup): Promise<Per
   }));
 }
 
-/** A proofread task made of chosen strings, as `personTasksForString` would list it. */
-export type KeyTaskSpan = PersonTaskSpan & { projectId: string; targetLocales: string[] };
+/**
+ * A key job of kind translation that is a translate task for people, not an AI run: its stored
+ * input names the `translate` step (`keyJobInputPayload`).
+ */
+const KEY_TRANSLATE_TASK_SQL = sql`j.input_payload -> 'metadata' ->> 'workflowTaskStep' = 'translate'`;
+
+/** A task for people made of chosen strings, as `personTasksForString` would list it. */
+export type KeyTaskSpan = PersonTaskSpan & {
+  projectId: string;
+  targetLocales: string[];
+  /** Review for a proofread or post-edit task; translation for a translate task. */
+  step: ReportStep;
+};
 
 /**
- * The proofread tasks for people made of chosen strings that hold each of the strings, read in
- * one query for a batch of saves. `keyTasksAt` turns a string's list into the tasks covering one
- * save, which the caller merges with the file's tasks.
+ * The tasks for people made of chosen strings (proofread, post-edit and translate tasks) that
+ * hold each of the strings, read in one query for a batch of saves. `withKeyTasks` merges a
+ * string's list with the file's tasks for one save. As in `personTasksForString`, a task that
+ * comes after another job covers saves only from when that job ended, and none while it waits.
  */
 export async function keyTaskSpansForStrings(
   organizationId: string,
@@ -214,15 +229,22 @@ export async function keyTaskSpansForStrings(
     targetLocales: unknown;
     createdAt: Date | string;
     endedAt: Date | string | null;
+    kind: string;
   }>(sql`
-    select k.translation_key_id as "keyId", j.id, j.project_id as "projectId",
-      j.input_payload -> 'targetLocales' as "targetLocales", j.created_at as "createdAt",
+    select k.translation_key_id as "keyId", j.id, j.project_id as "projectId", j.kind,
+      j.input_payload -> 'targetLocales' as "targetLocales",
+      case when earlier.id is null or earlier.status in (${openStatuses}) then j.created_at
+        else greatest(j.created_at, coalesce(earlier.completed_at, earlier.updated_at))
+        end as "createdAt",
       case when j.status in (${openStatuses}) then null
         else coalesce(j.completed_at, j.updated_at) end as "endedAt"
     from translation_job_keys k
     join jobs j on j.id = k.job_id
     join translation_job_details d on d.job_id = j.id and d.type = 'keys'
-    where j.organization_id = ${organizationId} and j.kind = 'proofread'
+    left join jobs earlier on earlier.id = j.after_job_id
+    where j.organization_id = ${organizationId}
+      and not (j.after_job_id is not null and j.status = 'queued')
+      and (j.kind = 'proofread' or (j.kind = 'translation' and ${KEY_TRANSLATE_TASK_SQL}))
       and j.workflow_run_id is null
       and (j.assignee_type is null or j.assignee_type = 'user')
       and k.translation_key_id in (${sql.join(
@@ -240,27 +262,36 @@ export async function keyTaskSpansForStrings(
         : [],
       createdAt: new Date(row.createdAt),
       endedAt: row.endedAt === null ? null : new Date(row.endedAt),
+      step: row.kind === "proofread" ? "review" : "translation",
     });
     spans.set(row.keyId, list);
   }
   return spans;
 }
 
-/** Merges a string's tasks into the file's, for one project, language and step, newest first. */
+/**
+ * Merges a string's tasks into the file's, for one project, language and step, newest first. A
+ * task already among the file's (a key task found by the file lookup too) is listed once.
+ */
 export function withKeyTasks(
   fileTasks: PersonTaskSpan[],
   keyTasks: KeyTaskSpan[] | undefined,
   lookup: Pick<PersonTaskLookup, "projectId" | "targetLocale" | "step">,
 ): PersonTaskSpan[] {
-  if (lookup.step !== "review" || !keyTasks?.length) return fileTasks;
+  if (!keyTasks?.length) return fileTasks;
   const matching = keyTasks.filter(
     (task) =>
-      task.projectId === lookup.projectId && task.targetLocales.includes(lookup.targetLocale),
+      task.step === lookup.step &&
+      task.projectId === lookup.projectId &&
+      task.targetLocales.includes(lookup.targetLocale),
   );
   if (matching.length === 0) return fileTasks;
+  const listed = new Set(fileTasks.map((task) => task.id));
   return [
     ...fileTasks,
-    ...matching.map(({ id, createdAt, endedAt }) => ({ id, createdAt, endedAt })),
+    ...matching
+      .filter((task) => !listed.has(task.id))
+      .map(({ id, createdAt, endedAt }) => ({ id, createdAt, endedAt })),
   ].sort(
     (left, right) =>
       right.createdAt.getTime() - left.createdAt.getTime() || right.id.localeCompare(left.id),

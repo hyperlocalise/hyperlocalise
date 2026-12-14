@@ -106,10 +106,11 @@ func TestJobRoutes(t *testing.T) {
 		require.Equal(t, http.StatusForbidden, w.Code)
 
 		for err, code := range map[error]string{
-			errJobNotUpdatable:     "provider_job_not_updatable",
-			errJobOwnerNotFound:    "owner_not_found",
-			errJobOwnerUnassigable: "assignee_not_assignable",
-			errJobProjectRequired:  "project_required",
+			errJobNotUpdatable:        "provider_job_not_updatable",
+			errJobOwnerNotFound:       "owner_not_found",
+			errJobOwnerUnassigable:    "assignee_not_assignable",
+			errJobProjectRequired:     "project_required",
+			errJobManagementForbidden: "job_management_forbidden",
 		} {
 			store := &fakeResourceStore{}
 			store.jobErr = err

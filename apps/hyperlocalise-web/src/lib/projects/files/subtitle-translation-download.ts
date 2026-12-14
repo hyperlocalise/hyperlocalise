@@ -32,6 +32,8 @@ export async function loadProjectSubtitleTranslationDownload(input: {
   projectId: string;
   sourcePath: string;
   prefilled: Readonly<Record<string, string>>;
+  /** The file's branch; the default branch when left out. */
+  branchName?: string | null;
   fileStorageAdapter?: FileStorageAdapter;
 }): Promise<Result<SubtitleTranslationExport | null, ProjectSubtitleTranslationDownloadError>> {
   const kind = resolveSubtitleKind(input.sourcePath);
@@ -43,6 +45,7 @@ export async function loadProjectSubtitleTranslationDownload(input: {
     organizationId: input.organizationId,
     projectId: input.projectId,
     sourcePath: input.sourcePath,
+    branchName: input.branchName,
   });
   if (!version) {
     return err({ code: "source_content_not_found" });

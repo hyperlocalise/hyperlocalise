@@ -104,6 +104,51 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     ).toBeInTheDocument();
   });
 
+  it("uses a TM match with Alt+1 while the TM panel's sidebar is collapsed", async () => {
+    const user = userEvent.setup();
+    const match = {
+      id: "tm-shortcut",
+      sourceText: "Dashboard card showing how many reviews still need approval.",
+      targetText: "Bản dịch từ bộ nhớ dịch",
+      matchPercent: 95,
+    };
+    // The focus layout with its right sidebar, where TM docks, collapsed: the TM panel
+    // never mounts.
+    const layout = createContentEditorLayoutPreset("focus", "strings");
+    const collapseRight = (node: Record<string, unknown>): Record<string, unknown> => ({
+      ...node,
+      ...(node.tabPlacement === "right" ? { collapsed: true } : {}),
+      ...(Array.isArray(node.children)
+        ? { children: node.children.map((child) => collapseRight(child)) }
+        : {}),
+    });
+    window.localStorage.setItem(
+      contentEditorLayoutStorageKey("strings"),
+      JSON.stringify({ ...layout, root: collapseRight(layout.root as Record<string, unknown>) }),
+    );
+    renderCatWorkspace(
+      <ContentEditorWorkspaceContainer
+        initialState={createUiCatWorkspaceState()}
+        services={{
+          validateFormat: mockValidateFormat,
+          lookupSegmentConcordance: async () => ({
+            glossaryTerms: [],
+            translationMemoryMatches: [match],
+          }),
+        }}
+      />,
+    );
+    expect(await screen.findByRole("region", { name: "Editor panels" })).toBeInTheDocument();
+    await waitForTargetEditor();
+
+    // The match loads; 1–3 then use it though no TM panel is on screen.
+    await waitFor(async () => {
+      await user.keyboard("{Alt>}1{/Alt}");
+      // The editor marks up the text, so read it whole.
+      expect(document.body.textContent).toContain(match.targetText);
+    });
+  });
+
   it("lets reviewers set a character limit on native projects", async () => {
     const user = userEvent.setup();
     const onSetMaxLength = vi.fn().mockResolvedValue(undefined);

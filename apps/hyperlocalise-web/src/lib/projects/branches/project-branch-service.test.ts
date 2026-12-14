@@ -14,6 +14,7 @@ import "dotenv/config";
 
 import { randomUUID } from "node:crypto";
 
+import { and, eq } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { createAuthTestFixture } from "@/api/test-auth.fixture";
@@ -90,6 +91,50 @@ describe("ProjectBranchService", () => {
     }
     expect(created.value.fileCount).toBe(1);
     expect(created.value.keyCount).toBe(1);
+  });
+
+  it("keeps plural flags and outdated translations when a branch is created", async () => {
+    const { organization, user, project } = await seedProject();
+    const keyOn = (branchName: string) =>
+      and(
+        eq(schema.projectTranslationKeys.projectId, project.id),
+        eq(schema.projectTranslationKeys.branchName, branchName),
+        eq(schema.projectTranslationKeys.key, "greeting"),
+      );
+    const [greeting] = await db
+      .update(schema.projectTranslationKeys)
+      .set({ pluralCategory: "few", pluralTargetOnly: true })
+      .where(keyOn("main"))
+      .returning();
+    await db.insert(schema.projectTranslations).values({
+      organizationId: organization.id,
+      projectId: project.id,
+      translationKeyId: greeting!.id,
+      targetLocale: "fr-FR",
+      text: "Bonjour",
+      status: "approved",
+      sourceOutdated: true,
+    });
+
+    const created = await projectBranchService.create({
+      organizationId: organization.id,
+      projectId: project.id,
+      name: "feature/plurals",
+      createdByUserId: user.id,
+    });
+    expect(created.ok).toBe(true);
+
+    const [branchKey] = await db
+      .select()
+      .from(schema.projectTranslationKeys)
+      .where(keyOn("feature/plurals"));
+    expect(branchKey?.pluralCategory).toBe("few");
+    expect(branchKey?.pluralTargetOnly).toBe(true);
+    const [branchTranslation] = await db
+      .select({ sourceOutdated: schema.projectTranslations.sourceOutdated })
+      .from(schema.projectTranslations)
+      .where(eq(schema.projectTranslations.translationKeyId, branchKey!.id));
+    expect(branchTranslation?.sourceOutdated).toBe(true);
   });
 
   it("blocks writes to a protected branch", async () => {

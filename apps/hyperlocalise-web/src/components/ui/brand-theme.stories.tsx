@@ -59,9 +59,9 @@ export const Overview: Story = {
       <ThemeSpecimen
         theme="marketing"
         title="Launch in every market"
-        subtitle="Inter Semibold headings"
+        subtitle="Manrope Semibold headings"
       />
-      <ThemeSpecimen theme="product" title="Review queue" subtitle="Inter Semibold headings" />
+      <ThemeSpecimen theme="product" title="Review queue" subtitle="Manrope Semibold headings" />
     </div>
   ),
   play: async ({ canvas }) => {

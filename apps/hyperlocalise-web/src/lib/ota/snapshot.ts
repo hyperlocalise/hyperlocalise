@@ -10,7 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq, inArray } from "drizzle-orm";
+import { normalizeLocaleCodeMapping } from "@/lib/i18n/locale-code-mapping";
+import { and, asc, eq, inArray } from "drizzle-orm";
 
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import type {
@@ -19,10 +20,16 @@ import type {
   OtaReleaseContents,
 } from "@/lib/database/schema/ota";
 import { canonicalizeLocale } from "@/lib/i18n/locales";
+import { err, ok, type Result } from "@/lib/primitives/result/results";
 import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 
 import { exportPathFromSourcePath } from "./export-path";
-import { serializeOtaFile, toOtaPublicFormat } from "./formats";
+import {
+  findAndroidResourceNameCollisions,
+  serializeOtaFile,
+  toOtaPublicFormat,
+  type AndroidResourceNameCollision,
+} from "./formats";
 
 export type OtaSnapshotFile = {
   relativePath: string;
@@ -32,6 +39,11 @@ export type OtaSnapshotFile = {
 export type OtaReleaseSnapshot = {
   manifest: OtaManifestSnapshot;
   files: OtaSnapshotFile[];
+};
+
+export type OtaSnapshotError = {
+  code: "android_resource_name_collision";
+  collisions: Array<AndroidResourceNameCollision & { sourcePath: string }>;
 };
 
 type SnapshotFile = {
@@ -92,11 +104,29 @@ async function loadSnapshotFiles(
   });
 }
 
+/** The project's export codes by locale. */
+export async function loadOtaLanguageMapping(
+  projectId: string,
+  client: DatabaseClient,
+): Promise<Record<string, string>> {
+  const [project] = await client
+    .select({ localeCodeMapping: schema.projects.localeCodeMapping })
+    .from(schema.projects)
+    .where(eq(schema.projects.id, projectId))
+    .limit(1);
+  return normalizeLocaleCodeMapping(project?.localeCodeMapping);
+}
+
 export function buildOtaManifestSnapshot(input: {
   files: readonly SnapshotFile[];
   locales: readonly string[];
   format: OtaDistributionFormat;
   timestamp?: number;
+  /**
+   * The project's export codes by locale. The manifest maps them the other way, export code to
+   * locale, so an app that names its locale by the export code finds the right content.
+   */
+  languageMapping?: Readonly<Record<string, string>>;
 }): OtaManifestSnapshot {
   const files = input.files.map((file) => file.exportPath);
   const languages = [...input.locales];
@@ -109,7 +139,11 @@ export function buildOtaManifestSnapshot(input: {
     format: toOtaPublicFormat(input.format),
     files,
     languages,
-    language_mapping: {},
+    language_mapping: Object.fromEntries(
+      Object.entries(input.languageMapping ?? {})
+        .filter(([locale, code]) => languages.includes(locale) && code !== locale)
+        .map(([locale, code]) => [code, locale]),
+    ),
     timestamp: input.timestamp ?? unixTimestampSeconds(),
     content,
   };
@@ -140,9 +174,14 @@ export async function buildOtaReleaseSnapshot(input: {
   locales: readonly string[];
   format: OtaDistributionFormat;
   sourceLocale: string | null;
+  /**
+   * The project's `approvedTranslationsOnSourceChange`. Under `stay_approved` a source change
+   * leaves approved translations approved, so they keep shipping while flagged as outdated.
+   */
+  approvedTranslationsOnSourceChange: "stay_approved" | "needs_review";
   branchName?: string | null;
   db?: DatabaseClient;
-}): Promise<OtaReleaseSnapshot> {
+}): Promise<Result<OtaReleaseSnapshot, OtaSnapshotError>> {
   const client = input.db ?? db;
   const files = await loadSnapshotFiles(
     input.projectId,
@@ -154,6 +193,7 @@ export async function buildOtaReleaseSnapshot(input: {
     files,
     locales: input.locales,
     format: input.format,
+    languageMapping: await loadOtaLanguageMapping(input.projectId, client),
   });
 
   const fileIds = files.map((file) => file.id);
@@ -167,6 +207,7 @@ export async function buildOtaReleaseSnapshot(input: {
             sourceText: schema.projectTranslationKeys.sourceText,
             repositorySourceFileId: schema.projectTranslationKeys.repositorySourceFileId,
             isHidden: schema.projectTranslationKeys.isHidden,
+            pluralTargetOnly: schema.projectTranslationKeys.pluralTargetOnly,
           })
           .from(schema.projectTranslationKeys)
           .where(
@@ -175,9 +216,28 @@ export async function buildOtaReleaseSnapshot(input: {
               eq(schema.projectTranslationKeys.projectId, input.projectId),
               inArray(schema.projectTranslationKeys.repositorySourceFileId, fileIds),
             ),
+          )
+          // File order (keys without one by key), so an unchanged project serializes the same
+          // bytes, and the same release hash, every time.
+          .orderBy(
+            asc(schema.projectTranslationKeys.position),
+            asc(schema.projectTranslationKeys.key),
+            asc(schema.projectTranslationKeys.id),
           );
 
   const visibleKeys = keys.filter((key) => !key.isHidden);
+
+  if (input.format === "android_xml") {
+    const collisions = files.flatMap((file) =>
+      findAndroidResourceNameCollisions(
+        visibleKeys.filter((key) => key.repositorySourceFileId === file.id).map((key) => key.key),
+      ).map((collision) => ({ ...collision, sourcePath: file.sourcePath })),
+    );
+    if (collisions.length > 0) {
+      return err({ code: "android_resource_name_collision", collisions });
+    }
+  }
+
   const keyIds = visibleKeys.map((key) => key.id);
   const translations =
     keyIds.length === 0
@@ -188,6 +248,7 @@ export async function buildOtaReleaseSnapshot(input: {
             targetLocale: schema.projectTranslations.targetLocale,
             text: schema.projectTranslations.text,
             status: schema.projectTranslations.status,
+            sourceOutdated: schema.projectTranslations.sourceOutdated,
           })
           .from(schema.projectTranslations)
           .where(
@@ -196,14 +257,19 @@ export async function buildOtaReleaseSnapshot(input: {
               eq(schema.projectTranslations.projectId, input.projectId),
               inArray(schema.projectTranslations.translationKeyId, keyIds),
             ),
-          );
+          )
+          .orderBy(asc(schema.projectTranslations.id));
 
-  const translationByKeyLocale = new Map<string, { text: string; status: string }>();
+  const translationByKeyLocale = new Map<
+    string,
+    { text: string; status: string; sourceOutdated: boolean }
+  >();
   for (const translation of translations) {
     const locale = canonicalizeLocale(translation.targetLocale) ?? translation.targetLocale;
     translationByKeyLocale.set(`${translation.translationKeyId}\0${locale}`, {
       text: translation.text,
       status: translation.status,
+      sourceOutdated: translation.sourceOutdated,
     });
   }
 
@@ -215,6 +281,7 @@ export async function buildOtaReleaseSnapshot(input: {
     targetLocales: [...input.locales],
   });
 
+  const shipOutdatedApproved = input.approvedTranslationsOnSourceChange === "stay_approved";
   const snapshotFiles: OtaSnapshotFile[] = [];
   for (const locale of input.locales) {
     const canonicalLocale = canonicalizeLocale(locale) ?? locale;
@@ -230,18 +297,28 @@ export async function buildOtaReleaseSnapshot(input: {
         }
 
         if (canonicalSource && canonicalLocale === canonicalSource) {
-          const sourceText = key.sourceText.trim();
-          if (sourceText.length > 0) {
-            entries.push({ key: key.key, text: sourceText });
+          // A plural form the source file lacks holds the other form's text; the source
+          // language does not use it.
+          if (key.pluralTargetOnly) {
+            continue;
+          }
+          // Text ships as written: leading and trailing spaces and newlines are part of the copy.
+          if (key.sourceText.length > 0) {
+            entries.push({ key: key.key, text: key.sourceText });
           }
           continue;
         }
 
         const translation = translationByKeyLocale.get(`${key.id}\0${canonicalLocale}`);
-        const text = translation?.text.trim() ?? "";
-        if (translation?.status === "approved" && text.length > 0) {
-          entries.push({ key: key.key, text });
+        if (!translation || translation.status !== "approved" || translation.text.length === 0) {
+          continue;
         }
+        // Under needs_review an approved translation whose source changed since waits for a
+        // reviewer; under stay_approved the project chose to keep shipping it.
+        if (translation.sourceOutdated && !shipOutdatedApproved) {
+          continue;
+        }
+        entries.push({ key: key.key, text: translation.text });
       }
 
       snapshotFiles.push({
@@ -251,5 +328,5 @@ export async function buildOtaReleaseSnapshot(input: {
     }
   }
 
-  return { manifest, files: snapshotFiles };
+  return ok({ manifest, files: snapshotFiles });
 }

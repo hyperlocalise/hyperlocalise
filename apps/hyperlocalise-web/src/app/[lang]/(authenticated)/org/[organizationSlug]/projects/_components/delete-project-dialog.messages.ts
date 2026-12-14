@@ -32,6 +32,17 @@ export const deleteProjectDialogMessages = defineMessages({
     id: "qVzcsOoWpu",
     description: "Delete project confirmation when the project name is unavailable",
   },
+  confirmNameLabel: {
+    defaultMessage: "Type {projectName} to confirm. This cannot be undone.",
+    id: "IrciGln9HN",
+    description: "Label asking the user to type the project name to confirm deleting it",
+  },
+  confirmNameAriaLabel: {
+    defaultMessage: "Project name",
+    id: "6x7lLpOVIn",
+    description:
+      "Accessible name of the input where the user types the project name to confirm deletion",
+  },
   cancel: {
     defaultMessage: "Cancel",
     id: "qdoDJ+aaOm",

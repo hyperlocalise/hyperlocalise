@@ -666,6 +666,7 @@ function buildLiveProviderProject(input: {
     externalProjectId: input.externalProjectId,
     sourceLocale: input.sourceLocale,
     targetLocales: input.targetLocales,
+    localeCodeMapping: {},
     externalProjectUrl: input.externalProjectUrl ?? null,
     isActive: input.isActive ?? true,
     lastSyncedAt: null,
@@ -688,6 +689,8 @@ function buildLiveProviderProject(input: {
     qaCheckPolicy: DEFAULT_QA_POLICY,
     qaScoringPolicy: DEFAULT_QA_SCORING_POLICY,
     qaScanLastRunAt: null,
+    placeholderPatterns: [],
+    icon: null,
     createdAt: now,
     updatedAt: now,
   };

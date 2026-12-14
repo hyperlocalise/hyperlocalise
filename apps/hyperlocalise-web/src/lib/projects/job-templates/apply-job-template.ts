@@ -33,6 +33,8 @@ import {
   createFileTranslationJob,
   enqueueExistingFileTranslationJob,
 } from "@/lib/projects/jobs/enqueue-file-translation-job";
+import { memberCoversTaskLocales } from "@/lib/projects/jobs/task-audience";
+import { openTasksWaitingFor } from "@/lib/projects/jobs/waiting-task";
 import {
   assertOrganizationCanCreatePersonTasksInTransaction,
   checkOrganizationCanCreateJobs,
@@ -109,9 +111,9 @@ export function hashJobTemplateApply(templateId: string, body: JobTemplateApplyB
 }
 
 /**
- * Applies a job template: one chain of post-edit and proofread tasks per file and language,
- * each after the one before, with an AI translation job per file first when the template starts
- * with one. Every task is made in one transaction, so an apply makes all its tasks or none.
+ * Applies a job template: one chain of translate, post-edit and proofread tasks per file and
+ * language, each after the one before, with an AI translation job per file first when the
+ * template starts with one. A translate step is only ever a chain's first task. Every task is made in one transaction, so an apply makes all its tasks or none.
  * Nothing reads the template afterwards: the tasks are ordinary jobs.
  */
 export async function applyJobTemplate(
@@ -180,6 +182,14 @@ export async function applyJobTemplate(
   });
   if (isErr(expanded)) return expanded;
 
+  // A step names one person for every language. Where that person's project access does not
+  // cover a chain's language, its task is made without an owner instead of given to them.
+  const uncovered = await directAssigneesOutsideLocales({
+    organizationId: input.organizationId,
+    projectId: input.body.projectId,
+    chains: expanded.value.chains,
+  });
+
   // Check every task before making anything; each chain's first task comes after the job given.
   type PlannedTask = { chain: ExpandedJobTemplateChain; index: number };
   const planned: PlannedTask[] = expanded.value.chains.flatMap((chain) =>
@@ -198,6 +208,7 @@ export async function applyJobTemplate(
           chain,
           step: chain.steps[index],
           afterJobId: index === 0 ? input.body.after : undefined,
+          leaveUnassigned: isUncovered(uncovered, chain.steps[index], chain.targetLocale),
         }),
       ),
   );
@@ -320,8 +331,9 @@ export async function applyJobTemplate(
     return err(workflowTaskInsertError(error));
   }
 
-  // An AI job that cannot start is cancelled, so the tasks after it open without machine
-  // translation instead of waiting for a job nothing will run.
+  // An AI job that cannot start is cancelled and the tasks after it opened without machine
+  // translation, instead of waiting for a job nothing will run: a cancelled job opens nothing by
+  // itself (`waiting-task.ts`).
   const aiStatuses = new Map<string, string>();
   for (const jobId of aiJobIds.values()) {
     const enqueued = await enqueueExistingFileTranslationJob({
@@ -340,6 +352,12 @@ export async function applyJobTemplate(
       message: "AI translation could not start, so the tasks after it opened without it.",
     });
     aiStatuses.set(jobId, cancelled ? "cancelled" : "failed");
+    if (cancelled) {
+      await openTasksWaitingFor(db, {
+        organizationId: input.organizationId,
+        afterJobIds: [jobId],
+      });
+    }
   }
   for (const [position, task] of prepared.entries()) {
     await finishWorkflowTaskJob(task, inserted[position]);
@@ -367,6 +385,8 @@ function taskInput(input: {
   chain: ExpandedJobTemplateChain;
   step: ExpandedJobTemplateStep;
   afterJobId?: string;
+  /** Make the task with no owner although the step names one (`directAssigneesOutsideLocales`). */
+  leaveUnassigned?: boolean;
 }): CreateWorkflowTaskJobInput {
   const { step, chain } = input;
   const assignment = step.assignment;
@@ -383,7 +403,9 @@ function taskInput(input: {
     metadata: step.metadata,
     branchName: input.branch ?? null,
     differentReviewer: step.differentReviewer,
-    ...(assignment.mode === "direct" ? { assigneeWorkosUserId: assignment.workosUserId } : {}),
+    ...(assignment.mode === "direct" && !input.leaveUnassigned
+      ? { assigneeWorkosUserId: assignment.workosUserId }
+      : {}),
     ...(assignment.mode === "claim" || assignment.mode === "auto"
       ? {
           audience: {
@@ -396,6 +418,83 @@ function taskInput(input: {
         }
       : {}),
   };
+}
+
+/** Pairs of a direct step's person (WorkOS id) and a language their project access leaves out. */
+type UncoveredAssignees = Set<string>;
+
+function uncoveredKey(workosUserId: string, locale: string): string {
+  return JSON.stringify([workosUserId, locale]);
+}
+
+function isUncovered(
+  uncovered: UncoveredAssignees,
+  step: ExpandedJobTemplateStep,
+  locale: string,
+): boolean {
+  return (
+    step.assignment.mode === "direct" &&
+    uncovered.has(uncoveredKey(step.assignment.workosUserId, locale))
+  );
+}
+
+/**
+ * The direct assignees whose project access grants leave out a chain's language
+ * (`memberCoversTaskLocales`). A person who is not a member is left to the task's own check.
+ */
+async function directAssigneesOutsideLocales(input: {
+  organizationId: string;
+  projectId: string;
+  chains: ExpandedJobTemplateChain[];
+}): Promise<UncoveredAssignees> {
+  const pairs = new Map<string, { workosUserId: string; locale: string }>();
+  for (const chain of input.chains) {
+    for (const step of chain.steps) {
+      if (step.assignment.mode !== "direct") continue;
+      const { workosUserId } = step.assignment;
+      pairs.set(uncoveredKey(workosUserId, chain.targetLocale), {
+        workosUserId,
+        locale: chain.targetLocale,
+      });
+    }
+  }
+  const uncovered: UncoveredAssignees = new Set();
+  if (pairs.size === 0) return uncovered;
+  const workosUserIds = [...new Set([...pairs.values()].map((pair) => pair.workosUserId))];
+  const members = await db
+    .select({ id: schema.users.id, workosUserId: schema.users.workosUserId })
+    .from(schema.users)
+    .innerJoin(
+      schema.organizationMemberships,
+      eq(schema.organizationMemberships.userId, schema.users.id),
+    )
+    .where(
+      and(
+        inArray(schema.users.workosUserId, workosUserIds),
+        eq(schema.organizationMemberships.organizationId, input.organizationId),
+      ),
+    );
+  const localIds = new Map(members.map((member) => [member.workosUserId, member.id]));
+  const checks = await mapWithConcurrency(
+    [...pairs.entries()],
+    PREPARE_CONCURRENCY,
+    async ([key, pair]) => {
+      const userId = localIds.get(pair.workosUserId);
+      const covered =
+        !userId ||
+        (await memberCoversTaskLocales({
+          organizationId: input.organizationId,
+          projectId: input.projectId,
+          userId,
+          locales: [pair.locale],
+        }));
+      return { key, covered };
+    },
+  );
+  for (const check of checks) {
+    if (!check.covered) uncovered.add(check.key);
+  }
+  return uncovered;
 }
 
 function chainsOf(
@@ -422,7 +521,8 @@ function chainsOf(
     entry.jobs.push({
       id: prepared[position].jobId,
       stepId: chain.steps[index].stepId,
-      kind: "proofread",
+      // A translate task is a translation job; post-edit and proofread tasks are proofread jobs.
+      kind: chain.steps[index].step === "translate" ? "translation" : "proofread",
       status: status ?? "planned",
       after: prepared[position].input.afterJobId ?? null,
     });

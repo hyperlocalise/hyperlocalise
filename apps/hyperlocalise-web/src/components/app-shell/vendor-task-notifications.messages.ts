@@ -68,4 +68,9 @@ export const vendorTaskNotificationsMessages = defineMessages({
     id: "9iEPFpmIsu",
     description: "Vendor task update: the task is past its due date",
   },
+  cancelled: {
+    defaultMessage: "Cancelled: you no longer need to work on it",
+    id: "0tqFdax3jK",
+    description: "Vendor task update: the task given to them was cancelled",
+  },
 });

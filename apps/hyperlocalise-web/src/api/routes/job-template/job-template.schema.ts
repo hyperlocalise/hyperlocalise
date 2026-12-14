@@ -45,6 +45,7 @@ export function jobTemplateErrorStatus(code: string): 400 | 404 | 409 | 429 {
     case "job_template_revision_conflict":
     case "job_template_archived":
     case "idempotency_key_conflict":
+    case "strings_in_active_task":
       return 409;
     case "organization_job_budget_exceeded":
       return 429;

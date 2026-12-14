@@ -418,6 +418,7 @@ async function copyBranchContent(
           ingestError: latest.ingestError,
           ingestedAt: latest.ingestedAt,
           keepApprovedTranslations: latest.keepApprovedTranslations,
+          deleteMissingKeys: latest.deleteMissingKeys,
           uploadSurface: latest.uploadSurface,
         },
       ];
@@ -483,11 +484,14 @@ async function copyBranchContent(
         importedSourceText: key.importedSourceText,
         context: key.context,
         type: key.type,
+        pluralCategory: key.pluralCategory,
+        pluralTargetOnly: key.pluralTargetOnly,
         maxLength: key.maxLength,
         tags: key.tags,
         designUrl: key.designUrl,
         isHidden: key.isHidden,
         metadata: key.metadata,
+        branchBaseSourceText: key.sourceText,
       })),
     )
     .returning({
@@ -534,6 +538,9 @@ async function copyBranchContent(
         provenance: translation.provenance,
         origin: translation.origin,
         metadata: translation.metadata,
+        sourceOutdated: translation.sourceOutdated,
+        branchBaseText: translation.text,
+        branchBaseStatus: translation.status,
       },
     ];
   });

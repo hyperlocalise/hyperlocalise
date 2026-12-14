@@ -181,6 +181,37 @@ func TestSettingsJobTemplateValidation(t *testing.T) {
 	}
 }
 
+// A translate step goes first, in a template that does not start with AI translation. An edit
+// that changes only the head or only the steps is checked against what is saved.
+func TestSettingsJobTemplateTranslateStep(t *testing.T) {
+	testenv.Require(t)
+	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
+	api, _ := newSettingsTestAPI(scope, "admin")
+	path := scope.OrgPath("/job-templates")
+	translate := map[string]any{"id": "tr", "step": "translate", "assignment": map[string]any{"mode": "unassigned"}}
+	proofread := map[string]any{"id": "pr", "step": "proofread", "assignment": map[string]any{"mode": "unassigned"}}
+
+	rec := settingsRequest(api, scope, http.MethodPost, path, map[string]any{"name": "TP", "steps": []any{translate, proofread}})
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	id := settingsBody(t, rec)["jobTemplate"].(map[string]any)["id"].(string)
+
+	for name, body := range map[string]map[string]any{
+		"translate not first":        {"name": "PT", "steps": []any{proofread, translate}},
+		"translate after AI on save": {"name": "AT", "head": "ai_translate", "steps": []any{translate}},
+	} {
+		rec = settingsRequest(api, scope, http.MethodPost, path, body)
+		require.Equal(t, http.StatusBadRequest, rec.Code, name+": "+rec.Body.String())
+		require.Equal(t, jobTemplateStepOrderCode, settingsBody(t, rec)["error"], name)
+	}
+
+	// Only the head changes, but the saved steps start with a translate step.
+	rec = settingsRequest(api, scope, http.MethodPatch, path+"/"+id, map[string]any{"expectedRevision": 1, "head": "ai_translate"})
+	require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
+	require.Equal(t, jobTemplateStepOrderCode, settingsBody(t, rec)["error"])
+	rec = settingsRequest(api, scope, http.MethodPatch, path+"/"+id, map[string]any{"expectedRevision": 1, "head": "ai_translate", "steps": []any{proofread}})
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+}
+
 func TestSettingsJobTemplatesNeedWorkspaceUpdate(t *testing.T) {
 	testenv.Require(t)
 	scope := testenv.Seed(t, testenv.Options{Role: "translator"})
@@ -232,11 +263,66 @@ func TestSettingsWebhookEndpointLifecycle(t *testing.T) {
 
 	rec = settingsRequest(api, scope, http.MethodPost, path+"/"+id+"/rotate-secret", nil)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
-	require.Equal(t, "whsec_stub2", settingsBody(t, rec)["secret"])
+	rotated := settingsBody(t, rec)
+	require.Equal(t, "whsec_stub2", rotated["secret"])
+	require.NotNil(t, rotated["previousSecretExpiresAt"], "the old secret keeps signing for the default grace period")
+
+	// An empty body sent with Content-Type: application/json still uses the default grace period.
+	emptyReq := httptest.NewRequest(http.MethodPost, path+"/"+id+"/rotate-secret", strings.NewReader(""))
+	emptyReq.Header.Set("Content-Type", "application/json")
+	emptyReq.ContentLength = -1
+	emptyReq.AddCookie(&http.Cookie{Name: workOSSessionCookieName, Value: "session"})
+	emptyMux := http.NewServeMux()
+	api.register(emptyMux, stubSessionVerifier{claims: AuthClaims{UserID: scope.WorkOSUserID}})
+	rec = httptest.NewRecorder()
+	emptyMux.ServeHTTP(rec, emptyReq)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.NotNil(t, settingsBody(t, rec)["previousSecretExpiresAt"])
+
+	rec = settingsRequest(api, scope, http.MethodPost, path+"/"+id+"/rotate-secret", map[string]any{"gracePeriodSeconds": 0})
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Nil(t, settingsBody(t, rec)["previousSecretExpiresAt"])
+
+	rec = settingsRequest(api, scope, http.MethodPost, path+"/"+id+"/rotate-secret", map[string]any{"gracePeriodSeconds": 604801})
+	require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
+
+	// Redelivery: the endpoint is off, so a finished delivery cannot be sent again until it is on.
+	var deliveryID string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `INSERT INTO webhook_deliveries
+		(organization_id, endpoint_id, event_id, event_type, payload, status, attempt_count, completed_at)
+		VALUES ($1, $2, gen_random_uuid(), 'file.translated', '{}'::jsonb, 'failed', 8, now())
+		RETURNING id`, scope.OrganizationID, id).Scan(&deliveryID))
+	redeliver := path + "/" + id + "/deliveries/" + deliveryID + "/redeliver"
+	rec = settingsRequest(api, scope, http.MethodPost, redeliver, nil)
+	require.Equal(t, http.StatusConflict, rec.Code, rec.Body.String())
+	require.Equal(t, "webhook_endpoint_disabled", settingsBody(t, rec)["error"])
+	rec = settingsRequest(api, scope, http.MethodPatch, path+"/"+id, map[string]any{"enabled": true})
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	rec = settingsRequest(api, scope, http.MethodPost, redeliver, nil)
+	require.Equal(t, http.StatusAccepted, rec.Code, rec.Body.String())
+	delivery := settingsBody(t, rec)["webhookDelivery"].(map[string]any)
+	require.Equal(t, "pending", delivery["status"])
+	require.EqualValues(t, 0, delivery["attemptCount"])
+	rec = settingsRequest(api, scope, http.MethodPost, redeliver, nil)
+	require.Equal(t, http.StatusConflict, rec.Code, rec.Body.String())
+	require.Equal(t, "webhook_delivery_pending", settingsBody(t, rec)["error"])
+	rec = settingsRequest(api, scope, http.MethodPost, path+"/"+id+"/deliveries/not-a-uuid/redeliver", nil)
+	require.Equal(t, http.StatusNotFound, rec.Code, rec.Body.String())
+	require.Equal(t, "webhook_delivery_not_found", settingsBody(t, rec)["error"])
+	_, err := scope.Pool.Exec(t.Context(), `DELETE FROM webhook_deliveries WHERE id = $1`, deliveryID)
+	require.NoError(t, err)
 
 	rec = settingsRequest(api, scope, http.MethodGet, path+"/"+id+"/deliveries?limit=10", nil)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	require.Empty(t, settingsBody(t, rec)["webhookDeliveries"])
+
+	rec = settingsRequest(api, scope, http.MethodPost, path, map[string]any{
+		"url": "https://hooks.example.com/content", "eventTypes": []string{"file.translated", "translation.approved"},
+	})
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	contentID := settingsBody(t, rec)["webhookEndpoint"].(map[string]any)["id"].(string)
+	rec = settingsRequest(api, scope, http.MethodDelete, path+"/"+contentID, nil)
+	require.Equal(t, http.StatusNoContent, rec.Code, rec.Body.String())
 
 	rec = settingsRequest(api, scope, http.MethodGet, path, nil)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
@@ -252,10 +338,15 @@ func TestSettingsWebhookEndpointLifecycle(t *testing.T) {
 	var types []string
 	for _, event := range publisher.recorded() {
 		require.Equal(t, "webhook_endpoint", event.TargetKind)
-		require.Equal(t, id, event.TargetID)
+		if event.TargetID != id {
+			continue
+		}
 		types = append(types, event.EventType)
 	}
-	require.Equal(t, []string{"webhook_endpoint_created", "webhook_endpoint_updated", "webhook_endpoint_secret_rotated", "webhook_endpoint_deleted"}, types)
+	require.Equal(t, []string{
+		"webhook_endpoint_created", "webhook_endpoint_updated", "webhook_endpoint_secret_rotated",
+		"webhook_endpoint_secret_rotated", "webhook_endpoint_secret_rotated", "webhook_endpoint_updated", "webhook_endpoint_deleted",
+	}, types)
 	require.Equal(t, []string{"description", "enabled"}, publisher.recorded()[1].Payload["changedFields"])
 }
 

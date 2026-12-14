@@ -328,7 +328,8 @@ describe("reporting capture", () => {
           sourceTexts: ["hello world"],
         })
       ).get("hello world"),
-    ).toBe(99);
+      // Case is kept: one letter's case is one edit of eleven.
+    ).toBe(90);
     expect(
       (
         await scoreAgainstMemory({
@@ -339,6 +340,61 @@ describe("reporting capture", () => {
         })
       ).get("Hello brave world"),
     ).toBeGreaterThan(50);
+  });
+
+  it("records an exact match translated in the string's own context as in context (101)", async () => {
+    const { organization, project, user } = await projectFixture.createStoredProjectFixture();
+    const [memory] = await db
+      .insert(schema.memories)
+      .values({ organizationId: organization.id, createdByUserId: user.id, name: "Context TM" })
+      .returning();
+    await db.insert(schema.projectMemories).values({
+      organizationId: organization.id,
+      projectId: project.id,
+      memoryId: memory.id,
+    });
+    // A homograph: one source text, a unit per context.
+    for (const [segmentKey, context, targetText] of [
+      ["dialog.close", "Button that closes the dialog", "Fermer"],
+      ["distance.close", "Adjective: near", "Proche"],
+    ]) {
+      await db.insert(schema.memoryEntries).values({
+        memoryId: memory.id,
+        sourceLocale: "en-US",
+        targetLocale: "fr-FR",
+        sourceText: "Close",
+        normalizedSourceText: normalizeTranslationMemorySourceText("Close"),
+        targetText,
+        reviewStatus: "approved",
+        metadata: { segmentKey, context },
+      });
+    }
+
+    await captureAnalysis({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourceLocale: "en-US",
+      targetLocale: "fr-FR",
+      sourceEntries: { verb: "Close", adjective: "Close", footer: "Close" },
+      segmentContexts: {
+        verb: { segmentKey: "dialog.close", context: "Button that closes the dialog" },
+        adjective: { segmentKey: "distance.close", context: "Adjective: near" },
+        footer: { segmentKey: "footer.close", context: null },
+      },
+    });
+    const rows = await db
+      .select({
+        segmentId: schema.reportingAnalyses.segmentId,
+        matchScore: schema.reportingAnalyses.matchScore,
+        bucket: schema.reportingAnalyses.bucket,
+      })
+      .from(schema.reportingAnalyses)
+      .where(eq(schema.reportingAnalyses.organizationId, organization.id));
+    const byId = new Map(rows.map((row) => [row.segmentId, row]));
+    expect(byId.get("verb")).toMatchObject({ matchScore: 101, bucket: "101" });
+    // The second "Close" in the run is a repetition of the first, whatever its context.
+    expect(byId.get("adjective")).toMatchObject({ matchScore: 101, bucket: "repetition" });
+    expect(byId.get("footer")).toMatchObject({ matchScore: 100, bucket: "repetition" });
   });
 
   it("scores a string saved alone the same as one in a larger group", async () => {

@@ -8,6 +8,30 @@ description: "Use {{source}} and {{target}} placeholders in bucket file mappings
 - `{{source}}`: source locale
 - `{{target}}`: target locale
 - `{{localeDir}}`: empty for source locale output, otherwise target locale
+- `{{androidCode}}`, `{{iosCode}}`, `{{twoLetterCode}}`, `{{underscoreLocale}}`: platform-specific locale codes (see [Locale codes in paths](#locale-codes-in-paths))
+
+## Locale codes in paths
+
+`{{target}}` and `[locale]` use the locale's mapped code when `locales.mapping` in the config, or the Cloud project's locale code mapping, has one. The config's mapping wins. Otherwise they use the locale itself.
+
+```yaml
+locales:
+  source: en
+  targets: [pt-BR, zh-Hans]
+  mapping:
+    pt-BR: pt_BR
+```
+
+The other tokens are computed from the locale:
+
+| Token | `pt-BR` | `zh-Hans` | Rule |
+|---|---|---|---|
+| `{{androidCode}}` | `pt-rBR` | `b+zh+Hans` | Language alone stays as is; language plus a two-letter region becomes `lang-rREGION`; anything else becomes `b+` and the subtags joined by `+`. |
+| `{{iosCode}}` | `pt-BR` | `zh-Hans` | The locale, except `zh-CN` and `zh-SG` become `zh-Hans`, `zh-TW` becomes `zh-Hant`, and `zh-HK` and `zh-MO` become `zh-Hant-HK` and `zh-Hant-MO`. |
+| `{{twoLetterCode}}` | `pt` | `zh` | The language subtag, lower case. |
+| `{{underscoreLocale}}` | `pt_BR` | `zh_Hans` | `-` replaced by `_`. |
+
+For example, `res/values-{{androidCode}}/strings.xml` writes `res/values-pt-rBR/strings.xml`.
 
 ## Examples
 

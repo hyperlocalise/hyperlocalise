@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/authz"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 )
@@ -62,6 +63,7 @@ func newDBFixture(t *testing.T) dbFixture {
 			UserID:         uuid.NewString(),
 			OrganizationID: uuid.NewString(),
 			Role:           "admin",
+			Permissions:    authz.EffectivePermissions([]string{"files:read", "files:write"}, "admin"),
 		},
 		project: "project_" + strings.ReplaceAll(suffix[:8], "-", ""),
 	}

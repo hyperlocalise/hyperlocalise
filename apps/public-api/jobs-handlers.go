@@ -11,8 +11,11 @@ import (
 
 const vendorOwnerNotAllowedMessage = "A vendor can only be given a post-edit or proofread task on a file."
 
+const jobManagementForbiddenMessage = "Only an admin, a localization manager, or the job's creator can change or cancel this job"
+
 var jobErrorResponses = []storeErrorResponse{
 	{errJobNotFound, http.StatusNotFound, "job_not_found", "Job not found"},
+	{errJobManagementForbidden, http.StatusForbidden, "job_management_forbidden", jobManagementForbiddenMessage},
 	{errJobNotUpdatable, http.StatusConflict, "provider_job_not_updatable", "Provider-backed jobs are updated in the TMS provider"},
 	{errJobProjectRequired, http.StatusBadRequest, "project_required", "Job must belong to a project to update its owner or details"},
 	{errJobOwnerNotFound, http.StatusBadRequest, "owner_not_found", "ownerEmail must belong to a workspace member"},

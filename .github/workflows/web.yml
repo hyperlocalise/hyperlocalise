@@ -45,7 +45,7 @@ jobs:
       - name: Setup Vite+
         uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1
         with:
-          node-version: "24.23.0"
+          node-version: "24.24.0"
           working-directory: apps/hyperlocalise-web
           cache: true
           # setup-vp defaults to `vp install` at the repo root, which has no
@@ -144,7 +144,7 @@ jobs:
       - name: Setup Vite+
         uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1
         with:
-          node-version: "24.23.0"
+          node-version: "24.24.0"
           working-directory: apps/hyperlocalise-web
           cache: true
           # setup-vp defaults to `vp install` at the repo root, which has no

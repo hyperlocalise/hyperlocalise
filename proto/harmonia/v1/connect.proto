@@ -1,0 +1,60 @@
+syntax = "proto3";
+
+package harmonia.v1;
+
+import "google/protobuf/duration.proto";
+import "harmonia/v1/auth.proto";
+
+option go_package = "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1;harmoniav1";
+
+// ProtocolVersion is the version of this protocol a peer speaks. Bump it only
+// when a change cannot be expressed with new fields, such as a change in the
+// meaning of an existing field. New fields and messages do not need a bump.
+enum ProtocolVersion {
+  PROTOCOL_VERSION_UNSPECIFIED = 0;
+  PROTOCOL_VERSION_1 = 1;
+}
+
+// ClientKind names the application a client runs in.
+enum ClientKind {
+  CLIENT_KIND_UNSPECIFIED = 0;
+  // The web editor.
+  CLIENT_KIND_WEB = 1;
+  // The Iris desktop app.
+  CLIENT_KIND_IRIS = 2;
+}
+
+message ClientInfo {
+  ClientKind kind = 1;
+  // Semantic version of the client build, for example "1.42.0". The server
+  // compares it with the minimum it accepts for this kind.
+  string version = 2;
+  // Stable id for this install or browser profile. Mutation counters are
+  // scoped to it.
+  string client_id = 3;
+}
+
+// Hello opens a connection. The server answers with Welcome, or with an Error
+// and closes the connection.
+//
+// A client below the server's minimum version or protocol gets an Error with
+// ERROR_CODE_UPDATE_REQUIRED. The client must keep its unsent mutations and
+// replay them once it has been updated.
+message Hello {
+  ProtocolVersion protocol_version = 1;
+  ClientInfo client = 2;
+  // The existing session access token. It is never sent in the URL.
+  string session_token = 3;
+}
+
+message Welcome {
+  // The protocol version the server will speak on this connection.
+  ProtocolVersion protocol_version = 1;
+  // Server build, for logs and bug reports only.
+  string server_version = 2;
+  // Identifies this connection in presence and logs.
+  string connection_id = 3;
+  // How often the client should send Ping when idle.
+  google.protobuf.Duration heartbeat_interval = 4;
+  Authenticated authenticated = 5;
+}

@@ -6897,9 +6897,11 @@ function jobTemplateStepName(intl: IntlShape, step: JobTemplateStep): string {
   return (
     step.title ||
     intl.formatMessage(
-      step.step === "post_edit"
-        ? jobTemplateMessages.stepPostEdit
-        : jobTemplateMessages.stepProofread,
+      step.step === "translate"
+        ? jobTemplateMessages.stepTranslate
+        : step.step === "post_edit"
+          ? jobTemplateMessages.stepPostEdit
+          : jobTemplateMessages.stepProofread,
     )
   );
 }

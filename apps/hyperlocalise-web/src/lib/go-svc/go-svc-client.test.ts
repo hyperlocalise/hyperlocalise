@@ -143,6 +143,7 @@ describe("GoSvcClient", () => {
     await client.projectBranch.previewMerge("acme", "project-1", "feature/checkout");
     await client.projectBranch.merge("acme", "project-1", "feature/checkout", {
       strategy: "use_branch",
+      propagateRemovals: true,
     });
     await client.projectBranch.delete("acme", "project-1", "feature/checkout");
 
@@ -158,7 +159,10 @@ describe("GoSvcClient", () => {
       ["POST", `${base}/branches/feature%2Fcheckout/merge`],
       ["DELETE", `${base}/branches/feature%2Fcheckout`],
     ]);
-    expect(JSON.parse(calls[6][1].body as string)).toEqual({ strategy: "use_branch" });
+    expect(JSON.parse(calls[6][1].body as string)).toEqual({
+      strategy: "use_branch",
+      propagateRemovals: true,
+    });
   });
 
   it("lists, creates, reads, updates, and deletes native projects", async () => {
@@ -191,6 +195,8 @@ describe("GoSvcClient", () => {
         }),
       )
       .mockResolvedValueOnce(Response.json({ files: [] }))
+      .mockResolvedValueOnce(Response.json({ files: [] }))
+      .mockResolvedValueOnce(Response.json({ locales: [] }))
       .mockResolvedValueOnce(Response.json({ files: [] }));
     const client = clientWith(fetchMock);
 
@@ -202,7 +208,7 @@ describe("GoSvcClient", () => {
     });
     await client.project.get("acme", "project/1");
     await client.project.update("acme", "project/1", { name: "Docs" });
-    await client.project.delete("acme", "project/1");
+    await client.project.delete("acme", "project/1", "Docs");
     await client.project.localeProgress("acme", "project/1");
     await client.project.openJobCount("acme", "project/1");
     await client.project.contentEditorBehavior("acme", "project/1");
@@ -212,6 +218,8 @@ describe("GoSvcClient", () => {
     });
     await client.project.files("acme", "project/1", { limit: 500, search: "home" });
     await client.project.workspaceFiles("acme", { limit: 100 });
+    await client.project.localeProgress("acme", "project/1", { branch: "feature/a" });
+    await client.project.fileProgress("acme", "project/1", "fr-FR", { branch: " " });
 
     expect(fetchMock.mock.calls[0][0]).toBe(`${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/projects`);
     expect((fetchMock.mock.calls[1][1] as RequestInit).method).toBe("POST");
@@ -220,6 +228,9 @@ describe("GoSvcClient", () => {
     );
     expect((fetchMock.mock.calls[3][1] as RequestInit).method).toBe("PATCH");
     expect((fetchMock.mock.calls[4][1] as RequestInit).method).toBe("DELETE");
+    expect((fetchMock.mock.calls[4][1] as RequestInit).body).toBe(
+      JSON.stringify({ confirmName: "Docs" }),
+    );
     expect(fetchMock.mock.calls[5][0]).toBe(
       `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/projects/project%2F1/locale-progress`,
     );
@@ -238,6 +249,12 @@ describe("GoSvcClient", () => {
     );
     expect(fetchMock.mock.calls[11][0]).toBe(
       `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/workspace-files?limit=100`,
+    );
+    expect(fetchMock.mock.calls[12][0]).toBe(
+      `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/projects/project%2F1/locale-progress?branch=feature%2Fa`,
+    );
+    expect(fetchMock.mock.calls[13][0]).toBe(
+      `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/projects/project%2F1/file-progress?locale=fr-FR`,
     );
   });
 
@@ -791,6 +808,36 @@ describe("GoSvcClient", () => {
     expect(fetchMock.mock.calls[1][0]).toBe(
       `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/translation-memories/memory-1/entries/import`,
     );
+    expect((fetchMock.mock.calls[1][1] as RequestInit).method).toBe("POST");
+  });
+
+  it("sends memory import options and the export review status", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ attemptId: "attempt-1", status: "queued" }))
+      .mockResolvedValueOnce(Response.json({ attemptId: "export-1", status: "queued" }));
+    const client = clientWith(fetchMock);
+
+    await client.memory.entries.queueImport("acme", "memory-1", {
+      attemptId: "attempt-1",
+      mode: "preview",
+      reviewStatus: "approved",
+      conflictMode: "overwrite",
+    });
+    expect(JSON.parse((fetchMock.mock.calls[0][1] as RequestInit).body as string)).toEqual({
+      attemptId: "attempt-1",
+      mode: "preview",
+      reviewStatus: "approved",
+      conflictMode: "overwrite",
+    });
+
+    await client.memory.entries.createExport("acme", "memory-1", {
+      format: "tmx",
+      reviewStatus: "all",
+    });
+    const exportUrl = new URL(fetchMock.mock.calls[1][0] as string);
+    expect(exportUrl.pathname).toBe("/v1/orgs/acme/translation-memories/memory-1/entries/export");
+    expect(exportUrl.searchParams.get("reviewStatus")).toBe("all");
     expect((fetchMock.mock.calls[1][1] as RequestInit).method).toBe("POST");
   });
 

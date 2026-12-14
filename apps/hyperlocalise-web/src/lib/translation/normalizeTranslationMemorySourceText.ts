@@ -10,6 +10,23 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+/** Unicode white space and the byte-order mark (`\s`), plus U+0085, as Go's `unicode.IsSpace`. */
+const SOURCE_WHITESPACE_RUN = /[\s\u0085]+/g;
+
+/**
+ * The memory-entry source key: NFKC, every whitespace run collapsed to one space, and the ends
+ * trimmed. Case is kept, so "US" and "us" are separate memory units. Keep in step with
+ * `NormalizeSourceText` in `internal/i18n/memoryinterchange` (Go) and the SQL backfill in the
+ * memory-entry key migration.
+ */
 export function normalizeTranslationMemorySourceText(sourceText: string): string {
-  return sourceText.normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase("en-US");
+  return sourceText.normalize("NFKC").replace(SOURCE_WHITESPACE_RUN, " ").trim();
+}
+
+/**
+ * `normalizeTranslationMemorySourceText` with letters lowercased: the case-insensitive
+ * `normalized_source_text` of project string keys. Keep in step with `FoldSourceText` (Go).
+ */
+export function foldTranslationSourceText(sourceText: string): string {
+  return normalizeTranslationMemorySourceText(sourceText).toLocaleLowerCase("en-US");
 }

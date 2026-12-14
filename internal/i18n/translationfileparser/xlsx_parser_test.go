@@ -414,7 +414,7 @@ func TestStrategyParseIngestEntriesWithSourceLocaleReadsTargetColumn(t *testing.
 		t.Fatalf("parse ingest entries: %v", err)
 	}
 	want := map[string]IngestEntry{
-		"home.title": {Text: "Accueil", MaxLength: 12, Context: "Navigation label"},
+		"home.title": {Text: "Accueil", MaxLength: 12, Context: "Navigation label", Position: 1},
 	}
 	if !reflect.DeepEqual(entries, want) {
 		t.Fatalf("entries mismatch\n got: %#v\nwant: %#v", entries, want)

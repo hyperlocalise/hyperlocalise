@@ -1,0 +1,124 @@
+syntax = "proto3";
+
+package harmonia.v1;
+
+import "harmonia/v1/entities.proto";
+
+option go_package = "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1;harmoniav1";
+
+// Push sends queued mutations in the order they were made.
+message Push {
+  repeated Mutation mutations = 1;
+}
+
+// Mutation is a named intent, not a row diff. The server runs it through the
+// same business rules as the REST API.
+message Mutation {
+  // Client-generated id. Retrying a mutation with the same id is a no-op that
+  // returns the first result.
+  string mutation_id = 1;
+  // Per-client counter (ClientInfo.client_id), increasing by one per
+  // mutation.
+  uint64 counter = 2;
+  // Version of the row the user edited, or 0 for a new row.
+  int64 base_version = 3;
+  // Offline edits keep the scope they were made in, so the server can check
+  // access for each one when the queue is replayed.
+  string subscription_id = 4;
+
+  oneof intent {
+    SaveTranslation save_translation = 10;
+    SetTranslationStatus set_translation_status = 11;
+    AddComment add_comment = 12;
+    ResolveComment resolve_comment = 13;
+    LockSegment lock_segment = 14;
+    UnlockSegment unlock_segment = 15;
+  }
+}
+
+message SaveTranslation {
+  string key_id = 1;
+  string locale = 2;
+  string text = 3;
+}
+
+message SetTranslationStatus {
+  string key_id = 1;
+  string locale = 2;
+  TranslationStatus status = 3;
+}
+
+message AddComment {
+  // Client-generated id for the new comment.
+  string comment_id = 1;
+  string key_id = 2;
+  string locale = 3;
+  CommentType type = 4;
+  string text = 5;
+  // Root comment of the thread, for a reply.
+  string parent_id = 6;
+  repeated string mentioned_user_ids = 7;
+  string issue_type = 8;
+}
+
+message ResolveComment {
+  string comment_id = 1;
+  // False reopens the thread.
+  bool resolved = 2;
+}
+
+message LockSegment {
+  string key_id = 1;
+  string locale = 2;
+}
+
+message UnlockSegment {
+  string key_id = 1;
+  string locale = 2;
+}
+
+message PushResult {
+  // One result per mutation, in the order they were pushed.
+  repeated MutationResult results = 1;
+}
+
+message MutationResult {
+  string mutation_id = 1;
+  uint64 counter = 2;
+
+  oneof outcome {
+    Applied applied = 10;
+    Rejected rejected = 11;
+  }
+}
+
+// Applied means the mutation committed. Its changes also arrive in a Delta.
+message Applied {
+  // The row's version after the mutation.
+  int64 version = 1;
+}
+
+enum RejectReason {
+  REJECT_REASON_UNSPECIFIED = 0;
+  // The base version is stale and the row changed in a way that conflicts.
+  REJECT_REASON_CONFLICT = 1;
+  REJECT_REASON_PERMISSION_DENIED = 2;
+  // The segment is locked by someone else.
+  REJECT_REASON_LOCKED = 3;
+  // The status change is not allowed from the current status.
+  REJECT_REASON_INVALID_TRANSITION = 4;
+  REJECT_REASON_INVALID_ARGUMENT = 5;
+  // The row no longer exists.
+  REJECT_REASON_NOT_FOUND = 6;
+}
+
+// Rejected means the mutation did not commit. Retrying it will not help; the
+// client shows it to the user.
+message Rejected {
+  RejectReason reason = 1;
+  // English detail for logs. Not shown to users.
+  string message = 2;
+  // For REJECT_REASON_CONFLICT: the row as it is now, so the client can offer
+  // "keep mine" or "take theirs".
+  Record current = 3;
+}

@@ -32,6 +32,11 @@ func newSyncPushCmd() *cobra.Command {
 				if forceConflicts {
 					return fmt.Errorf("sync push does not support --force-conflicts")
 				}
+				if o.translations.enabled {
+					if err := validateHyperlocaliseTranslationUploadFlags(o.translations); err != nil {
+						return err
+					}
+				}
 				rt, err := newHyperlocaliseSyncRuntime(o.configPath)
 				if err != nil {
 					return fmt.Errorf("initialize sync runtime: %w", err)
@@ -43,6 +48,9 @@ func newSyncPushCmd() *cobra.Command {
 				}
 				return err
 			case syncModeTMS:
+				if err := rejectNativeOnlyFlags(cmd, "branch", "translations"); err != nil {
+					return err
+				}
 				adapter, err := newTMSAdapter(cfg)
 				if err != nil {
 					return fmt.Errorf("initialize storage adapter: %w", err)
@@ -73,6 +81,8 @@ func newSyncPushCmd() *cobra.Command {
 	addSyncCommonFlags(cmd, &o)
 	cmd.Flags().BoolVar(&forceConflicts, "force-conflicts", forceConflicts, "allow overwrite when values mismatch despite conflict policies (TMS adapters only)")
 	cmd.Flags().BoolVar(&failOnConflict, "fail-on-conflict", failOnConflict, "exit non-zero when the TMS sync report contains conflicts")
+	addHyperlocaliseBranchFlag(cmd, &o.branch)
+	addHyperlocaliseTranslationUploadFlags(cmd, &o.translations)
 
 	return cmd
 }

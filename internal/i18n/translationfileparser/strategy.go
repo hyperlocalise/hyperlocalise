@@ -286,6 +286,33 @@ func (s *Strategy) ParseIngestEntriesWithOptions(
 	sourceLocale, locale string,
 	opts ImportOptions,
 ) (map[string]IngestEntry, error) {
+	entries, err := s.parseIngestEntriesWithOptions(path, content, sourceLocale, locale, opts)
+	if err != nil || len(entries) == 0 {
+		return entries, err
+	}
+	plurals, err := PluralFormsForSource(path, content)
+	if err != nil {
+		// The entries parsed; plural forms are an annotation and the parser already
+		// read this file, so a failure here leaves them plain strings.
+		return entries, nil
+	}
+	for key, form := range plurals {
+		entry, ok := entries[key]
+		if !ok {
+			continue
+		}
+		entry.Plural = &form
+		entries[key] = entry
+	}
+	return entries, nil
+}
+
+func (s *Strategy) parseIngestEntriesWithOptions(
+	path string,
+	content []byte,
+	sourceLocale, locale string,
+	opts ImportOptions,
+) (map[string]IngestEntry, error) {
 	ext := strings.ToLower(filepath.Ext(strings.TrimSpace(path)))
 	if ext == "" {
 		return nil, fmt.Errorf("translation file parser: file %q has no extension", path)
@@ -355,6 +382,12 @@ func (s *Strategy) ParseIngestEntriesWithOptions(
 			return nil, fmt.Errorf("translation file parser: parse %q: %w", path, err)
 		}
 		return pdfIngestEntries(entries), nil
+	case ".xlf", ".xlif", ".xliff":
+		entries, err := (XLIFFParser{}).ParseIngestEntries(content)
+		if err != nil {
+			return nil, fmt.Errorf("translation file parser: parse %q: %w", path, err)
+		}
+		return entries, nil
 	case ".xcstrings":
 		parser, ok := s.parsersByExt[ext].(XCStringsParser)
 		if !ok {
@@ -380,21 +413,21 @@ func (s *Strategy) ParseIngestEntriesWithOptions(
 		if err != nil {
 			return nil, fmt.Errorf("translation file parser: parse %q: %w", path, err)
 		}
-		return entries, nil
+		return applySourcePositions(ext, content, entries), nil
 	}
 	if ext == ".jsonc" && opts.JSON.active() {
 		entries, err := (JSONCParser{}).ParseIngestEntries(content, opts.JSON)
 		if err != nil {
 			return nil, fmt.Errorf("translation file parser: parse %q: %w", path, err)
 		}
-		return entries, nil
+		return applySourcePositions(ext, content, entries), nil
 	}
 
 	values, contextByKey, err := s.parseWithContext(path, content)
 	if err != nil {
 		return nil, err
 	}
-	return applyContextByKey(IngestEntriesFromStringMap(values), contextByKey), nil
+	return applySourcePositions(ext, content, applyContextByKey(IngestEntriesFromStringMap(values), contextByKey)), nil
 }
 
 func (s *Strategy) parseWithContext(path string, content []byte) (map[string]string, map[string]string, error) {

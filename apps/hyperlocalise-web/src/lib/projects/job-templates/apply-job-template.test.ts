@@ -28,7 +28,7 @@ import { MAX_JOBS_CREATED_PER_HOUR } from "@/lib/security/organization-job-rate"
 import type { JobQueue, TranslationJobEventData } from "@/lib/workflow/types";
 
 import { applyJobTemplate } from "./apply-job-template";
-import { createJobTemplate } from "./job-templates-service";
+import { createJobTemplate, updateJobTemplate } from "./job-templates-service";
 
 vi.mock("@/lib/reporting/task-analysis-start", () => ({
   startTaskAnalysis: vi.fn(async () => undefined),
@@ -187,6 +187,118 @@ describe("applyJobTemplate", () => {
     ]);
   });
 
+  it("starts each chain with a person's translate task when the template has one", async () => {
+    const { organization, project, user, file, editor, proofreader } = await setup();
+    const created = await createJobTemplate({
+      organizationId: organization.id,
+      userId: user.id,
+      body: {
+        name: "TP",
+        description: "",
+        head: "none",
+        steps: [
+          {
+            id: "tr",
+            step: "translate",
+            assignment: { mode: "direct", workosUserId: editor.user.workosUserId },
+          },
+          {
+            id: "pr",
+            step: "proofread",
+            assignment: { mode: "direct", workosUserId: proofreader.user.workosUserId },
+          },
+        ],
+      },
+    });
+    if (!isOk(created)) throw new Error("template not created");
+
+    const result = await applyJobTemplate({
+      organizationId: organization.id,
+      templateId: created.value.id,
+      userId: user.id,
+      jobQueue,
+      body: { projectId: project.id, sourceFileIds: [file.id], targetLocales: ["fr-FR"] },
+    });
+    expect(isOk(result)).toBe(true);
+    if (!isOk(result)) return;
+    const [translate, proofread] = result.value.chains[0].jobs;
+    expect(translate).toMatchObject({
+      stepId: "tr",
+      kind: "translation",
+      status: "waiting_for_review",
+      after: null,
+    });
+    expect(proofread).toMatchObject({
+      stepId: "pr",
+      kind: "proofread",
+      status: "queued",
+      after: translate.id,
+    });
+    const [stored] = await db
+      .select({ kind: schema.jobs.kind, inputPayload: schema.jobs.inputPayload })
+      .from(schema.jobs)
+      .where(eq(schema.jobs.id, translate.id));
+    expect(stored.kind).toBe("translation");
+    expect((stored.inputPayload as { metadata: Record<string, string> }).metadata).toMatchObject({
+      workflowTaskStep: "translate",
+      title: expect.stringMatching(/^Translate: messages\.json/),
+    });
+
+    // A translate step goes first, and only without AI translation before it.
+    const misplaced = await createJobTemplate({
+      organizationId: organization.id,
+      userId: user.id,
+      body: {
+        name: "PT",
+        description: "",
+        head: "none",
+        steps: [
+          { id: "pr", step: "proofread", assignment: { mode: "unassigned" } },
+          { id: "tr", step: "translate", assignment: { mode: "unassigned" } },
+        ],
+      },
+    });
+    expect(isErr(misplaced) && misplaced.error.code).toBe("invalid_job_template_step_order");
+    const toAi = await updateJobTemplate({
+      organizationId: organization.id,
+      templateId: created.value.id,
+      userId: user.id,
+      expectedRevision: 1,
+      changes: { head: "ai_translate" },
+    });
+    expect(isErr(toAi) && toAi.error.code).toBe("invalid_job_template_step_order");
+  });
+
+  it("leaves a task without an owner when the named person's access leaves out its language", async () => {
+    const { organization, project, user, file, editor, template } = await setup();
+    await db.insert(schema.projectAccessGrants).values({
+      organizationId: organization.id,
+      projectId: project.id,
+      userId: editor.user.id,
+      locales: ["fr-FR"],
+    });
+    const result = await applyJobTemplate({
+      organizationId: organization.id,
+      templateId: template.id,
+      userId: user.id,
+      jobQueue,
+      body: {
+        projectId: project.id,
+        sourceFileIds: [file.id],
+        steps: { pr: { assignment: { mode: "unassigned" } } },
+      },
+    });
+    expect(isOk(result)).toBe(true);
+    if (!isOk(result)) return;
+    const owners = new Map(
+      (await templateJobs(template.id)).map((job) => [job.id, job.ownerUserId]),
+    );
+    const editOwner = (locale: string) =>
+      owners.get(result.value.chains.find((chain) => chain.targetLocale === locale)!.jobs[0].id);
+    expect(editOwner("fr-FR")).toBe(editor.user.id);
+    expect(editOwner("de-DE")).toBeNull();
+  });
+
   it("returns the first apply again for the same idempotency key", async () => {
     const { organization, project, user, file, template } = await setup();
     const apply = (targetLocales: string[]) =>
@@ -260,6 +372,12 @@ describe("applyJobTemplate", () => {
       status: "cancelled",
       outcomePayload: { code: "job_template_ai_translation_not_started" },
     });
+    // A cancelled job opens nothing by itself; the apply opens the post-edit task without it.
+    const [editJob] = await db
+      .select({ status: schema.jobs.status })
+      .from(schema.jobs)
+      .where(eq(schema.jobs.id, edit.id));
+    expect(editJob?.status).toBe("waiting_for_review");
 
     // A retry with the same key replays the real status, not "queued".
     const replay = await apply();
@@ -297,6 +415,66 @@ describe("applyJobTemplate", () => {
     });
     expect(isErr(missingAfter) && missingAfter.error.code).toBe("after_job_not_found");
     expect(await templateJobs(template.id)).toHaveLength(0);
+  });
+
+  it("makes nothing when a task would hold strings an unfinished task holds", async () => {
+    const { organization, project, user, file, proofreader, template } = await setup();
+    const apply = () =>
+      applyJobTemplate({
+        organizationId: organization.id,
+        templateId: template.id,
+        userId: user.id,
+        jobQueue,
+        body: {
+          projectId: project.id,
+          sourceFileIds: [file.id],
+          steps: {
+            pr: { assignment: { mode: "direct", workosUserId: proofreader.user.workosUserId } },
+          },
+        },
+      });
+    const first = await apply();
+    if (!isOk(first)) throw new Error("first apply failed");
+    const firstEdit = first.value.chains[0].jobs[0].id;
+
+    // The same file again: its post-edit tasks clash with the first apply's, so none is made.
+    const second = await apply();
+    expect(isErr(second) && second.error).toMatchObject({
+      code: "strings_in_active_task",
+      details: { jobIds: [firstEdit] },
+    });
+    expect(await templateJobs(template.id)).toHaveLength(4);
+  });
+
+  it("chains the same step twice without the second clashing with the first", async () => {
+    const { organization, project, user, file } = await setup();
+    const created = await createJobTemplate({
+      organizationId: organization.id,
+      userId: user.id,
+      body: {
+        name: "Two reads",
+        description: "",
+        head: "none",
+        steps: [
+          { id: "pr", step: "proofread", assignment: { mode: "unassigned" } },
+          {
+            id: "pr_2",
+            step: "proofread",
+            title: "Final read",
+            assignment: { mode: "unassigned" },
+          },
+        ],
+      },
+    });
+    if (!isOk(created)) throw new Error("template not created");
+    const result = await applyJobTemplate({
+      organizationId: organization.id,
+      templateId: created.value.id,
+      userId: user.id,
+      jobQueue,
+      body: { projectId: project.id, sourceFileIds: [file.id] },
+    });
+    expect(isOk(result) ? result.value.jobCount : result.error).toBe(4);
   });
 
   it("checks without making anything on a dry run, and refuses a stale revision", async () => {

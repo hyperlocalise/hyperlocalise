@@ -1,0 +1,11 @@
+# Run `make proto` to regenerate. Generated files are committed.
+version: v2
+plugins:
+  - local: ["go", "tool", "protoc-gen-go"]
+    out: proto
+    opt: paths=source_relative
+  - local: apps/hyperlocalise-web/node_modules/.bin/protoc-gen-es
+    out: apps/hyperlocalise-web/src/lib/harmonia/gen
+    opt: target=ts
+inputs:
+  - directory: proto

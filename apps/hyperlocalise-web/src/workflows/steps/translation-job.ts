@@ -577,6 +577,8 @@ export async function persistFileProjectTranslationsStep(input: {
   targetEntries: Record<string, string>;
   approvedKeys?: string[];
   lockKeys?: string[];
+  /** Keys holding the translation memory's text, saved with the `memory` origin. */
+  memoryKeys?: string[];
 }) {
   "use step";
   const { persistFileJobTranslations } =

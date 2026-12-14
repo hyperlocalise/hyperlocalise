@@ -39,13 +39,23 @@ export type ProjectBranchOption = {
   title: string | null;
 };
 
+export type ProjectBranchMergeTranslation = { locale: string; text: string; status: string };
+
 export type ProjectBranchMergeChange = {
-  kind: "added" | "changed" | "conflicted";
+  /** `removed`: the branch removed a string the target still has. */
+  kind: "added" | "changed" | "conflicted" | "removed";
   sourcePath: string | null;
   key: string;
   sourceText: string;
   targetSourceText: string | null;
-  translations: Array<{ locale: string; text: string; status: string }>;
+  /** The source text changed on the branch alone and is written. */
+  sourceChanged: boolean;
+  /** Both sides changed the source text; written only with `use_branch`. */
+  sourceConflicted: boolean;
+  /** Written: changed on the branch alone. */
+  translations: ProjectBranchMergeTranslation[];
+  /** Changed on both sides; written only with `use_branch`. */
+  conflictedTranslations: ProjectBranchMergeTranslation[];
 };
 
 /** How a merge or sync settles a string both branches changed. */
@@ -127,6 +137,8 @@ export class GoSvcProjectBranchApi {
       strategy: ProjectBranchConflictStrategy;
       targetName?: string;
       deleteAfter?: boolean;
+      /** Hide on the target the strings the branch removed. */
+      propagateRemovals?: boolean;
     },
     options: GoSvcRequestOptions = {},
   ) {

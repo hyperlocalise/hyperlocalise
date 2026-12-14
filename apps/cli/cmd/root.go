@@ -80,6 +80,7 @@ func newRootCmd(version string) *cobra.Command {
 	cmd.AddCommand(newFixCmd())            // fix subcommand
 	cmd.AddCommand(newEvalCmd())           // eval subcommands
 	cmd.AddCommand(newStatusCmd())         // status subcommand
+	cmd.AddCommand(newScreenshotsCmd())    // screenshots subcommands
 	cmd.AddCommand(newUpdateCmd())         // self-update subcommand
 	cmd.AddCommand(NewManCmd().Cmd)        // hidden manpage subcommand
 

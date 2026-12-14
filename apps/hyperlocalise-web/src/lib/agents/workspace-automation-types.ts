@@ -1281,6 +1281,10 @@ export type WorkspaceAutomationConfigValidationError =
       message: "The language file paths need {{locale}}, with ** only as a whole folder (twice at most), at most two * or {{locale}} in a name, and at most eight in all.";
     }
   | {
+      code: "content_sync_provider_not_ready";
+      message: "Content sync runs with GitHub, GitLab or Bitbucket. Use the connector in Integrations for other sources.";
+    }
+  | {
       code: "content_sync_duplicate";
       message: "This project already syncs that source folder.";
     }

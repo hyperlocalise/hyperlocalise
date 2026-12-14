@@ -143,3 +143,61 @@ func TestPlanImportActionsVariantCreate(t *testing.T) {
 		t.Fatalf("PlanImportActions() = %+v, want variant", planned)
 	}
 }
+
+func TestPlanImportActionsReportsSkippedDifferentTranslation(t *testing.T) {
+	changed := candidateImportPlan(Candidate{SourceText: "Save", TargetText: "Sauvegarder", UnitIndex: 1, Tuid: strPtr("tu-1")})
+	same := candidateImportPlan(Candidate{SourceText: "Open", TargetText: "Ouvrir", UnitIndex: 2})
+	repeated := candidateImportPlan(Candidate{SourceText: "New", TargetText: "Nouveau", UnitIndex: 3})
+	repeatedAgain := candidateImportPlan(Candidate{SourceText: "New", TargetText: "Neuf", UnitIndex: 4})
+	existingBySource := map[string]ExistingEntry{
+		SourceLookupKey("en-US", "fr-FR", "Save"): {ID: "save", TargetText: "Enregistrer"},
+		SourceLookupKey("en-US", "fr-FR", "Open"): {ID: "open", TargetText: "Ouvrir"},
+	}
+
+	planned := PlanImportActions([]Candidate{changed, same, repeated, repeatedAgain}, map[string]ExistingEntry{}, existingBySource)
+
+	wantReasons := []ImportSkipReason{IMPORT_SKIP_REASON_SOURCE_EXISTS, "", "", ""}
+	for index, item := range planned {
+		if item.SkipReason != wantReasons[index] {
+			t.Fatalf("unit %d: skip reason %q, want %q", index, item.SkipReason, wantReasons[index])
+		}
+	}
+	issues := SourceExistsIssues(planned)
+	if len(issues) != 1 {
+		t.Fatalf("issues = %d, want 1: %+v", len(issues), issues)
+	}
+	issue := issues[0]
+	if issue.Code != IMPORT_ISSUE_CODE_SOURCE_EXISTS || issue.Severity != "warning" || issue.UnitIndex == nil || *issue.UnitIndex != 1 || issue.Tuid == nil || *issue.Tuid != "tu-1" {
+		t.Fatalf("unexpected issue %+v", issue)
+	}
+}
+
+func TestPlanImportActionsOverwriteReportsNoSkippedTranslation(t *testing.T) {
+	changed := candidateImportPlan(Candidate{SourceText: "Save", TargetText: "Sauvegarder"})
+	existingBySource := map[string]ExistingEntry{
+		SourceLookupKey("en-US", "fr-FR", "Save"): {ID: "save", TargetText: "Enregistrer"},
+	}
+
+	planned := PlanImportActionsWithMode([]Candidate{changed}, map[string]ExistingEntry{}, existingBySource, IMPORT_CONFLICT_MODE_OVERWRITE)
+
+	if planned[0].Action != ImportActionUpdate || len(SourceExistsIssues(planned)) != 0 {
+		t.Fatalf("overwrite should update without warnings: %+v", planned[0])
+	}
+}
+
+func TestSourceExistsIssuesCapsWithSummary(t *testing.T) {
+	planned := make([]PlannedImport, MAX_SOURCE_EXISTS_ISSUES+3)
+	for index := range planned {
+		planned[index] = PlannedImport{Action: ImportActionSkip, SkipReason: IMPORT_SKIP_REASON_SOURCE_EXISTS, Candidate: Candidate{UnitIndex: index}}
+	}
+
+	issues := SourceExistsIssues(planned)
+
+	if len(issues) != MAX_SOURCE_EXISTS_ISSUES+1 {
+		t.Fatalf("issues = %d, want %d", len(issues), MAX_SOURCE_EXISTS_ISSUES+1)
+	}
+	summary := issues[len(issues)-1]
+	if summary.UnitIndex != nil || summary.Message[:2] != "3 " {
+		t.Fatalf("unexpected summary %+v", summary)
+	}
+}

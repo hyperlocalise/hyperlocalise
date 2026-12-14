@@ -101,6 +101,7 @@ Permission: `files:write`
 | `format` | no | |
 | `branch` | no | Native version branch name. Defaults to `main` when omitted. |
 | `keepApproved` | no | `true` keeps approved translations approved for this upload's source text changes, in a project whose **When source text changes** setting is **Needs review**. Native projects only. See [Update source content safely](/platform/guides/update-source-content#skip-the-review-for-a-small-fix). |
+| `deleteMissingKeys` | no | `true` deletes the file's strings this upload no longer has, with their translations, history and comments. By default they are hidden and come back with their translations when a later upload has them. See [Update source content safely](/platform/guides/update-source-content#delete-strings-a-file-dropped). |
 
 `201` response for a native project (resource-keyed):
 
@@ -208,7 +209,7 @@ Refusals:
 | 500 | `file_build_failed`, `upload_failed` | Try again |
 | 503 | `file_check_unavailable` | The built file could not be read back to check it. Nothing was sent; try again |
 
-To send a file once its translation is finished, listen for the job-change [webhook](/platform/developers/webhooks) on its review job (`job.status_changed` to `succeeded`), then send the file under the path it was uploaded with. A finished review job does not mean every string is approved: if some are not, the send is refused with `translations_not_approved`, and can be sent again once they are.
+To send a file once its translation is finished, listen for the `file.approved` [webhook](/platform/developers/webhooks#content-events), which is sent once every string of the file is approved in a language, then send the file under the path it was uploaded with. Listening for the review job (`job.status_changed` to `succeeded`) also works, but a finished review job does not mean every string is approved: if some are not, the send is refused with `translations_not_approved`, and can be sent again once they are.
 
 ## Jobs
 
@@ -290,7 +291,7 @@ A key job's `201` response has `"type": "keys"` and `"status": "waiting_for_revi
 
 Add `step` to a file job's `fileInput` to make a task for a person on that file instead of AI work: `post_edit` or `proofread`. It runs no AI translation and uses no AI credit. Set who does it and by when with `ownerEmail` and `dueAt`. Left without a `title`, the task is named after its step and file, for example "Post-edit: guide.docx".
 
-Add `after` with the ID of an earlier job in the same project to make the task wait for it. A waiting task has status `queued`, can't be completed, and opens (`waiting_for_review`) when the earlier job is marked done or cancelled, usually within a minute. That sends a `job.status_changed` [webhook](/platform/developers/webhooks) for the task. If the earlier job is already done or cancelled, the task starts open. What a task comes after is set when it is created and can't be changed.
+Add `after` with the ID of an earlier job in the same project to make the task wait for it. A waiting task has status `queued`, can't be completed, and opens (`waiting_for_review`) when the earlier job is marked done, usually within a minute. That sends a `job.status_changed` [webhook](/platform/developers/webhooks) for the task. If the earlier job is already done, the task starts open. If the earlier job is cancelled or fails, the task keeps waiting. What a task comes after is set when it is created and can't be changed.
 
 To set up a file's steps in one go, create the post-edit task, then the proofread task with `after` set to the first task's ID:
 
@@ -391,7 +392,7 @@ curl --fail-with-body "https://hyperlocalise.com/api/v1/jobs" \
 |---|---|---|
 | 400 | `invalid_job_payload` | Body does not match the schema, including a `dueAt` without an offset or a field the schema does not define (`details.unknownFields`) |
 | 400 | `owner_not_found` | `ownerEmail` is not a workspace member |
-| 400 | `vendor_owner_not_allowed` | `ownerEmail` is a vendor and the job is not a post-edit or proofread task on a file |
+| 400 | `vendor_owner_not_allowed` | `ownerEmail` is a vendor and the job is not a translate, post-edit or proofread task on a file |
 | 400 | `invalid_job_assignees` | `assignees` with `ownerEmail`, on a job that is not a file task with a step, or `assignment` without `assignees` |
 | 400 | `invalid_task_audience` | A `teamId` is not a team of the workspace |
 | 400 | `invalid_idempotency_key` | Empty, too long, or not printable ASCII |
@@ -399,6 +400,7 @@ curl --fail-with-body "https://hyperlocalise.com/api/v1/jobs" \
 | 400 | `no_strings_matched` | A key job's selection matches no visible string |
 | 400 | `too_many_strings` | A key job's selection matches more than 5,000 strings |
 | 409 | `project_not_native` | A key job names an external TMS project |
+| 409 | `strings_in_active_task` | A task for people would hold strings that another unfinished task of the same step and target language in the project holds. `details.jobIds` names those tasks. Finish or cancel them first |
 | 400 | `after_job_not_found` | `after` names no job in the same project |
 | 400 | `assignee_same_as_previous_review` | `ownerEmail` owns an earlier job that `differentReviewer` rules out |
 | 503 | `job_queue_unavailable` | The job was created but not enqueued. Retry with the same key |
@@ -587,7 +589,7 @@ curl --fail-with-body "https://public-api.hyperlocalise.com/v1/jobs/$JOB_ID/anal
 
 ## Job templates
 
-A [job template](/platform/translation/job-templates) is a saved chain of post-edit and proofread steps. Applying one makes a chain of tasks for each file and language, all in one call.
+A [job template](/platform/translation/job-templates) is a saved chain of translate, post-edit and proofread steps. Applying one makes a chain of tasks for each file and language, all in one call.
 
 ### List and read templates
 
@@ -693,7 +695,7 @@ Send the same `x-api-key`. These routes wrap the native workspace memory the own
 
 Permission: `memories:read`
 
-Returns TMX 1.4 bytes (`application/x-tmx+xml`). Pass `format=csv` for the Hyperlocalise row layout. Optional `sourceLocale` and `targetLocale` filter to one language pair.
+Returns TMX 1.4 bytes (`application/x-tmx+xml`). Pass `format=csv` for the Hyperlocalise row layout. Optional `sourceLocale` and `targetLocale` filter to one language pair. Only approved entries are exported unless `reviewStatus` is `pending`, `rejected`, or `all`; TMX marks entries that are not approved with an `x-review-status` prop.
 
 ```bash
 curl --fail-with-body "https://public-api.hyperlocalise.com/v1/translation-memories/$MEMORY_ID/entries/export?format=tmx" \
@@ -716,7 +718,7 @@ JSON body. Inline TMX (or CSV) is applied immediately.
 }
 ```
 
-`201` includes `imported`, `skipped`, and the import report. Units with a stable `tuid` upsert.
+`201` includes `imported`, `skipped`, and the import report. Units with a stable `tuid` upsert. Optional `reviewStatus` (`pending`, the default, or `approved`) sets the status of imported entries. Optional `conflictMode` (`add`, the default, or `overwrite`) decides whether a unit whose source the memory already has is skipped or replaces that entry.
 
 Large files can use `POST .../entries/import/uploads` to receive a signed upload URL, then `POST .../entries/import` with `attemptId` to apply. `GET .../import-attempts/{attemptId}` and `GET .../import-attempts/{attemptId}/download` read the attempt and its source file (`memories:read`).
 
@@ -865,7 +867,87 @@ Permission: `files:read`
 
 Returns the translated file bytes for that source path and target locale.
 
+`locale` must be one of the project's target locales. It is matched case-insensitively, so `pt-br` and `pt_BR` find `pt-BR`. Any other locale returns `400 locale_not_in_project` instead of a file with the source text.
+
+Every file comes back in its own format. JSON, ARB, YAML, PO, XLIFF and other string files are written into the source file, keeping its nesting and key order; strings without a translation keep their source text. A file that cannot be written that way (for example, its source file was never uploaded) returns `422 translation_file_unavailable`. Documents, images and videos return their saved translation, or `404 file_variant_not_found` when none is saved. `hl sync pull` writes the file as it comes; update the CLI, since older versions expect flat JSON for string files.
+
+Optional query parameters change what goes into the file. Booleans are `true` or `false`; anything else returns `400 invalid_translation_payload`.
+
+| Parameter | Default | Effect |
+|---|---|---|
+| `branch` | `main` | Native version branch to export (128 characters at most). An unknown branch returns `404 branch_not_found`. |
+| `approvedOnly` | `false` | Only approved translations count. Others are treated as untranslated. |
+| `skipUntranslatedStrings` | `false` | Leave untranslated strings out of the file instead of writing their source text. JSON, JSONC, and YAML only; other formats return `422 skip_untranslated_strings_unsupported`. |
+| `skipUntranslatedFiles` | `false` | Return `404 file_untranslated` instead of a file when none of its strings has a translation. |
+
+The attachment's file name uses the project's [locale code mapping](#locale-code-mapping) for the locale.
+
 To export only the segments that match Content Editor filters (CSV, TMX, XLIFF, XLSX), use **Download** in the [Content Editor](/platform/cat) queue—not this endpoint.
+
+### Build a zip of many files and languages
+
+`POST /v1/projects/{projectId}/translations/builds`
+
+Permission: `files:read`
+
+Exports many source files in many languages into one zip, in the background. Every body field is optional:
+
+```json
+{
+  "locales": ["fr", "pt-BR"],
+  "sourcePaths": ["locales/en.json"],
+  "branch": "main",
+  "approvedOnly": true,
+  "skipUntranslatedStrings": false,
+  "skipUntranslatedFiles": true,
+  "pathTemplate": "{{target}}/{{sourcePath}}"
+}
+```
+
+`locales` defaults to every target locale and `sourcePaths` to every source file on the branch. The response is `202` with a `build`. Poll `GET /v1/projects/{projectId}/translations/builds/{buildId}` until its `status` is `finished` or `failed`. The build lists its `progress`, the files it `skipped` (with a `reason`), and per-file `failures`. Then download the zip with `GET /v1/projects/{projectId}/translations/builds/{buildId}/download`. A build that is still running returns `409 build_not_finished`, and a failed one `409 build_failed`.
+
+`pathTemplate` sets each file's path in the zip. It accepts `{{sourcePath}}`, `{{sourceDir}}`, `{{sourceName}}` (the base name without its extension), `{{sourceExt}}` (the extension with its dot), and the locale tokens below. The default is `{{target}}/{{sourcePath}}`.
+
+### Locale code mapping
+
+A project's `localeCodeMapping` maps a project locale to the code exports use for it, for example `{"pt-BR": "pt_BR", "zh-Hans": "zh-CN"}`. Read it from `GET /v1/projects/{projectId}` and set it with `PATCH /v1/projects/{projectId}` (`projects:write`). The PATCH replaces the whole mapping, and `{}` clears it. It holds at most 200 entries, and each code is 1 to 64 letters, digits, `_`, `+`, `.`, or `-` (`400 invalid_locale_code_mapping` otherwise).
+
+Path tokens in build `pathTemplate`s and CLI `to` patterns are computed from the project locale:
+
+| Token | `pt-BR` | `zh-Hans` | Rule |
+|---|---|---|---|
+| `{{target}}`, `[locale]` | mapped code, else `pt-BR` | mapped code, else `zh-Hans` | The mapping's code when it has one, otherwise the locale. |
+| `{{androidCode}}` | `pt-rBR` | `b+zh+Hans` | Language alone stays as is; language plus a two-letter region becomes `lang-rREGION`; anything else becomes `b+` and the subtags joined by `+`. |
+| `{{iosCode}}` | `pt-BR` | `zh-Hans` | The locale, except `zh-CN` and `zh-SG` become `zh-Hans`, `zh-TW` becomes `zh-Hant`, and `zh-HK` and `zh-MO` become `zh-Hant-HK` and `zh-Hant-MO`. |
+| `{{twoLetterCode}}` | `pt` | `zh` | The language subtag, lower case. |
+| `{{underscoreLocale}}` | `pt_BR` | `zh_Hans` | `-` replaced by `_`. |
+
+In the CLI, `locales.mapping` in the i18n config is merged over the project's mapping.
+
+### Upload existing translations
+
+`POST /v1/projects/{projectId}/translations/imports`
+
+Permission: `files:write`
+
+Imports a translated file for one source file and one language, in the background. Send `multipart/form-data` with:
+
+- `sourcePath` (required): the project source file the translations belong to.
+- `locale` (required): one of the project's target locales.
+- `file` (required): the translated file, in the source file's format (`400 translation_file_format_mismatch` otherwise), 25 MiB or smaller (`413 file_upload_too_large`).
+- `branch`: native version branch. Omitted uses `main`.
+- `status`: `needs_review` (default) saves translations for review, `approve_changed` approves only translations that differ from the current ones, and `approved` approves them all.
+- `allowEqualToSource`: `true` imports translations identical to their source text, which are skipped by default.
+- `overwriteApproved`: `true` replaces translations that are already approved, which are kept by default.
+
+The response is `202` with an `import`. Poll `GET /v1/projects/{projectId}/translations/imports/{importId}` for its state. Other errors are `400 locale_not_in_project`, `404 source_file_not_found`, `404 branch_not_found`, `409 protected_branch`, and `409 project_not_native`.
+
+```bash
+curl --fail-with-body -X POST "https://public-api.hyperlocalise.com/v1/projects/$PROJECT_ID/translations/imports" \
+  -H "x-api-key: $HYPERLOCALISE_API_KEY" \
+  -F "sourcePath=locales/en.json" -F "locale=fr" -F "status=needs_review" \
+  -F "file=@locales/fr.json"
+```
 
 ### Download an image variant
 

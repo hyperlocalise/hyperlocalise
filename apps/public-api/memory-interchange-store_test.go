@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 	"github.com/stretchr/testify/require"
 )
 
@@ -62,4 +63,101 @@ func TestMemoryInterchangeDatabase(t *testing.T) {
 	f.exec(t, `UPDATE memories SET status = 'archived' WHERE id = $1`, memoryID)
 	_, err = f.store.importMemoryEntries(ctx, f.actor, memoryID, memoryImportInput{Format: "tmx", Content: tmx})
 	require.ErrorIs(t, err, errMemoryArchived)
+}
+
+func TestMemoryInterchangeReviewStatusAndConflictMode(t *testing.T) {
+	f := newDBFixture(t)
+	ctx := t.Context()
+	memoryID := uuid.NewString()
+	f.exec(t, `INSERT INTO memories (id, organization_id, name, source, status) VALUES ($1, $2, 'Product UI', 'native', 'active')`,
+		memoryID, f.actor.OrganizationID)
+	status := func(source string) string {
+		t.Helper()
+		var value string
+		require.NoError(t, f.pool.QueryRow(ctx, `SELECT review_status FROM memory_entries WHERE memory_id = $1 AND source_text = $2`, memoryID, source).Scan(&value))
+		return value
+	}
+	csv := "source_locale,target_locale,source_text,target_text\nen,fr,Home,Accueil\n"
+
+	// Unknown files are imported for review, not approved.
+	result, err := f.store.importMemoryEntries(ctx, f.actor, memoryID, memoryImportInput{Format: "csv", Content: csv, Options: memoryinterchange.DefaultImportOptions()})
+	require.NoError(t, err)
+	require.Equal(t, 1, result.Created, "%+v", result)
+	require.Equal(t, "pending", status("Home"))
+
+	// Exports default to approved entries only.
+	file, err := f.store.exportMemoryEntries(ctx, f.actor, memoryID, memoryExportQuery{Format: "tmx", ReviewStatus: "approved"})
+	require.NoError(t, err)
+	require.NotContains(t, string(file.Body), "Accueil")
+	file, err = f.store.exportMemoryEntries(ctx, f.actor, memoryID, memoryExportQuery{Format: "tmx"})
+	require.NoError(t, err)
+	require.Contains(t, string(file.Body), `<prop type="x-review-status">pending</prop>`)
+
+	// Add mode keeps the existing entry.
+	f.exec(t, `UPDATE memory_entries SET review_status = 'rejected' WHERE memory_id = $1`, memoryID)
+	changed := strings.Replace(csv, "Accueil", "Page d'accueil", 1)
+	result, err = f.store.importMemoryEntries(ctx, f.actor, memoryID, memoryImportInput{Format: "csv", Content: changed, Options: memoryinterchange.DefaultImportOptions()})
+	require.NoError(t, err)
+	require.Equal(t, 1, result.Skipped)
+	require.Equal(t, "rejected", status("Home"))
+
+	// Overwrite mode replaces the text and resets the rejected status.
+	result, err = f.store.importMemoryEntries(ctx, f.actor, memoryID, memoryImportInput{Format: "csv", Content: changed, Options: memoryinterchange.ImportOptions{ReviewStatus: "approved", ConflictMode: "overwrite"}})
+	require.NoError(t, err)
+	require.Equal(t, 1, result.Updated)
+	require.Equal(t, "approved", status("Home"))
+	var target string
+	require.NoError(t, f.pool.QueryRow(ctx, `SELECT target_text FROM memory_entries WHERE memory_id = $1`, memoryID).Scan(&target))
+	require.Equal(t, "Page d'accueil", target)
+}
+
+// A TMX unit's x-context is part of the entry's context_key, so the same source in two contexts
+// imports as two entries, and re-importing either one finds it instead of hitting the unique index.
+func TestMemoryInterchangeKeysUnitsByContext(t *testing.T) {
+	f := newDBFixture(t)
+	ctx := t.Context()
+	memoryID := uuid.NewString()
+	f.exec(t, `INSERT INTO memories (id, organization_id, name, source, status) VALUES ($1, $2, 'Product UI', 'native', 'active')`,
+		memoryID, f.actor.OrganizationID)
+	tmx := func(bankTarget string) string {
+		return `<?xml version="1.0" encoding="UTF-8"?><tmx version="1.4"><header srclang="en" datatype="plaintext" segtype="sentence" adminlang="en" creationtool="test" creationtoolversion="1" o-tmf="test"/><body>` +
+			`<tu><prop type="x-context">finance</prop><tuv xml:lang="en"><seg>bank</seg></tuv><tuv xml:lang="fr"><seg>` + bankTarget + `</seg></tuv></tu>` +
+			`<tu><prop type="x-context">river</prop><tuv xml:lang="en"><seg>bank</seg></tuv><tuv xml:lang="fr"><seg>rive</seg></tuv></tu>` +
+			`</body></tmx>`
+	}
+	target := func(context string) string {
+		t.Helper()
+		var value string
+		require.NoError(t, f.pool.QueryRow(ctx, `SELECT target_text FROM memory_entries WHERE memory_id = $1 AND metadata->>'context' = $2`, memoryID, context).Scan(&value))
+		return value
+	}
+
+	result, err := f.store.importMemoryEntries(ctx, f.actor, memoryID, memoryImportInput{Format: "tmx", Content: tmx("banque")})
+	require.NoError(t, err)
+	require.Equal(t, 2, result.Created, "%+v", result)
+	require.Equal(t, 0, result.Updated)
+	require.Equal(t, "banque", target("finance"))
+	require.Equal(t, "rive", target("river"))
+	var count int
+	require.NoError(t, f.pool.QueryRow(ctx, `SELECT count(*) FROM memory_entries WHERE memory_id = $1`, memoryID).Scan(&count))
+	require.Equal(t, 2, count)
+
+	result, err = f.store.importMemoryEntries(ctx, f.actor, memoryID, memoryImportInput{Format: "tmx", Content: tmx("établissement bancaire")})
+	require.NoError(t, err)
+	require.Equal(t, 0, result.Created, "%+v", result)
+	require.Equal(t, 0, result.Updated)
+	require.Equal(t, 2, result.Skipped)
+	require.Equal(t, "banque", target("finance"))
+
+	result, err = f.store.importMemoryEntries(ctx, f.actor, memoryID, memoryImportInput{
+		Format: "tmx", Content: tmx("établissement bancaire"),
+		Options: memoryinterchange.ImportOptions{ConflictMode: "overwrite"},
+	})
+	require.NoError(t, err)
+	require.Equal(t, 0, result.Created, "%+v", result)
+	require.Equal(t, 2, result.Updated)
+	require.Equal(t, "établissement bancaire", target("finance"))
+	require.Equal(t, "rive", target("river"))
+	require.NoError(t, f.pool.QueryRow(ctx, `SELECT count(*) FROM memory_entries WHERE memory_id = $1`, memoryID).Scan(&count))
+	require.Equal(t, 2, count)
 }

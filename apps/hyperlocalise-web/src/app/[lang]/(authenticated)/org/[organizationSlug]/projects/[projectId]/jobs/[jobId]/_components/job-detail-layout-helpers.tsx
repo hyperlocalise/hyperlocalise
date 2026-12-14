@@ -22,7 +22,7 @@ import { nativeJobSourceFileDisplayLabel } from "@/lib/projects/jobs/native-job-
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 import type { TmsProviderLiveJobDetail } from "@/lib/providers/jobs/tms-provider-live";
 
-import { getJobStatusMessage } from "../../../../../jobs/_components/jobs-page-view.messages";
+import { getJobDisplayStatusMessage } from "../../../../../jobs/_components/jobs-page-view.messages";
 import { toneClass } from "../../../../../_components/workspace-resource-shared";
 import {
   formatLocaleList,
@@ -60,6 +60,10 @@ export type JobDetailTaskLayoutInput = {
   status: JobDetailRecord["status"];
   title: string | null;
   updatedAt: string;
+  /** With `kind`, tell a task for people from an AI job, for its status label. */
+  assigneeType?: string | null;
+  inputPayload?: unknown;
+  ownerUserId?: string | null;
 };
 
 function statusTone(status: JobDetailRecord["status"]) {
@@ -227,7 +231,7 @@ export function jobDetailTaskProperties(
           variant="outline"
           className={cn("rounded-full", toneClass(statusTone(input.status)))}
         >
-          {intl.formatMessage(getJobStatusMessage(input.status))}
+          {intl.formatMessage(getJobDisplayStatusMessage(input))}
         </Badge>
       ),
     },
@@ -321,6 +325,9 @@ export function jobDetailTaskLayoutFromRecord(
     projectId: job.projectId,
     projectName: job.projectName,
     kind: job.kind,
+    assigneeType: job.assigneeType ?? null,
+    inputPayload: job.inputPayload,
+    ownerUserId: job.ownerUserId,
     nativeTargetLocales: getInputPayloadStringArray(job, "targetLocales"),
     sourceFilesMetric:
       job.type === "keys" && job.keyCount != null

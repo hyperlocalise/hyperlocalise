@@ -12,6 +12,9 @@
  */
 import type { RepositorySourceFileImportSettings } from "@/lib/projects/files/source-file-import-settings-schema";
 import type { PretranslationPolicy } from "@/lib/projects/pretranslation-policy";
+import type { ProjectIcon } from "@/lib/projects/project-icon";
+import type { QaCheckPolicy } from "@/lib/qa/qa-policy";
+import type { QaScoringPolicy } from "@/lib/qa/qa-scoring";
 
 export type GoSvcQueryValue = string | number | boolean | null | undefined;
 export type GoSvcQuery = Record<string, GoSvcQueryValue | readonly GoSvcQueryValue[]>;
@@ -359,6 +362,8 @@ export type MemoryProject = {
   projectId: string;
   projectName: string;
   priority: number;
+  /** Whether the project writes its approved translations and job drafts into the memory. */
+  writable: boolean;
   sourceLocale: string | null;
   targetLocales: string[];
 };
@@ -433,6 +438,32 @@ export type MemoryImportUploadSession = {
     headers: Record<string, string[]>;
     expiresAt: string;
   };
+};
+
+/** Status imported entries get. Imports default to `pending` (needs review). */
+export type MemoryImportReviewStatus = "pending" | "approved";
+
+/** What an import does when an entry with the same source exists. Defaults to `add`. */
+export type MemoryImportConflictMode = "add" | "overwrite";
+
+/** Review status an export includes. Exports default to `approved` entries only. */
+export type MemoryExportReviewStatus = "approved" | "pending" | "rejected" | "all";
+
+export type MemoryImportQueueRequest = {
+  attemptId: string;
+  mode: "preview" | "apply" | "cancel";
+  maxUnits?: number;
+  /** Applying a preview keeps the preview's value unless this is set. */
+  reviewStatus?: MemoryImportReviewStatus;
+  /** Applying a preview keeps the preview's value unless this is set. */
+  conflictMode?: MemoryImportConflictMode;
+};
+
+export type MemoryExportQuery = {
+  format?: "csv" | "tmx";
+  sourceLocale?: string;
+  targetLocale?: string;
+  reviewStatus?: MemoryExportReviewStatus;
 };
 
 export type MemoryImportQueueResponse = {
@@ -758,6 +789,11 @@ export type RenderTranslationFileRequest = {
   values: Record<string, string>;
   /** Source text of every SRX span key the file has. */
   sourceSpans: Record<string, string>;
+  /**
+   * Leave keys without a value out of the file instead of keeping their source text. go-svc
+   * answers `422 skip_untranslated_unsupported` for formats it cannot do this for.
+   */
+  skipUntranslated?: boolean;
 };
 
 /** The "request" part of an extract; the file's bytes go in their own part. */
@@ -803,6 +839,10 @@ export type ProjectRecord = {
   openJobCount: number;
   /** The job template the create-job dialog preselects. Null for none. */
   defaultJobTemplateId?: string | null;
+  /** The icon people picked. Null shows one picked from the project ID. */
+  icon?: ProjectIcon | null;
+  /** True once the project has strings, translations or source files; the source locale is fixed. */
+  sourceLocaleLocked?: boolean;
 } & GoSvcRecord;
 
 export type CreateProjectBody = {
@@ -837,6 +877,12 @@ export type ProjectTemplateRecord = {
   glossaryIds: string[];
   /** Copied to new projects; the create-job dialog preselects it. Null for none. */
   defaultJobTemplateId: string | null;
+  /** QA checks copied to new projects. Null keeps the project default. */
+  qaCheckPolicy: QaCheckPolicy | null;
+  /** QA scoring copied to new projects. Null keeps the project default. */
+  qaScoringPolicy: QaScoringPolicy | null;
+  /** Custom placeholder regular expressions copied to new projects. */
+  placeholderPatterns: string[];
   createdAt: string;
   updatedAt: string;
 };
@@ -859,6 +905,8 @@ export type UpdateProjectBody = {
   identifier?: string;
   /** An active job template of the workspace, or null to clear it. */
   defaultJobTemplateId?: string | null;
+  /** The project icon, or null to go back to the one picked from the project ID. */
+  icon?: ProjectIcon | null;
 };
 
 export type ProjectLocaleProgressCounts = {

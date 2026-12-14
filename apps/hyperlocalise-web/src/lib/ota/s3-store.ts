@@ -185,10 +185,24 @@ export function hostedOtaS3Location(): OtaS3Location | null {
   };
 }
 
-export async function invalidateOtaCloudFront(hashes: readonly string[]): Promise<void> {
+/**
+ * How a publish, rotate or revoke reached the CDN cache:
+ * - `purged`: CloudFront invalidation was created for the distribution's paths.
+ * - `failed`: the invalidation request failed; edges serve the old files until they expire.
+ * - `not_configured`: hosted CDN without `OTA_CLOUDFRONT_DISTRIBUTION_ID`, so nothing is purged.
+ * - `customer_cdn`: the files live on the workspace's own CDN, which Hyperlocalise cannot purge.
+ */
+export type OtaCachePurgeStatus = "purged" | "failed" | "not_configured" | "customer_cdn";
+
+export async function invalidateOtaCloudFront(
+  hashes: readonly string[],
+): Promise<OtaCachePurgeStatus> {
   const distributionId = env.OTA_CLOUDFRONT_DISTRIBUTION_ID?.trim();
-  if (!distributionId || hashes.length === 0) {
-    return;
+  if (!distributionId) {
+    return "not_configured";
+  }
+  if (hashes.length === 0) {
+    return "purged";
   }
 
   try {
@@ -203,9 +217,11 @@ export async function invalidateOtaCloudFront(hashes: readonly string[]): Promis
         },
       }),
     );
+    return "purged";
   } catch (error) {
     logger.error("cloudfront_invalidation_failed", {
       error: serializeErrorForLog(error),
     });
+    return "failed";
   }
 }

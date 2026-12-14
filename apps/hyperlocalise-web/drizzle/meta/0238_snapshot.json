@@ -1,5 +1,5 @@
 {
-  "id": "5c2e1373-59d1-41ea-865e-38f8f7e1d524",
+  "id": "03e28994-150c-4796-8772-3414227d238d",
   "prevId": "93d61033-11be-4f1f-b3a8-a5a4ec7e068e",
   "version": "7",
   "dialect": "postgresql",
@@ -27946,6 +27946,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "version": {
+          "name": "version",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
         }
       },
       "indexes": {
@@ -28256,6 +28263,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "version": {
+          "name": "version",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
         }
       },
       "indexes": {
@@ -28897,6 +28911,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "version": {
+          "name": "version",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
         }
       },
       "indexes": {
@@ -35296,12 +35317,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "branch_id": {
-          "name": "branch_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "name": {
           "name": "name",
           "type": "text",
@@ -35455,21 +35470,6 @@
           "method": "btree",
           "with": {}
         },
-        "idx_project_visual_context_screenshots_branch": {
-          "name": "idx_project_visual_context_screenshots_branch",
-          "columns": [
-            {
-              "expression": "branch_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "project_visual_context_screenshots_figma_frame": {
           "name": "project_visual_context_screenshots_figma_frame",
           "columns": [
@@ -35532,19 +35532,6 @@
           "tableTo": "stored_files",
           "columnsFrom": [
             "stored_file_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "project_visual_context_screenshots_branch_id_project_branches_id_fk": {
-          "name": "project_visual_context_screenshots_branch_id_project_branches_id_fk",
-          "tableFrom": "project_visual_context_screenshots",
-          "tableTo": "project_branches",
-          "columnsFrom": [
-            "branch_id"
           ],
           "columnsTo": [
             "id"
@@ -35874,6 +35861,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "version": {
+          "name": "version",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
         }
       },
       "indexes": {

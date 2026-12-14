@@ -36,6 +36,7 @@ import { Input } from "@/components/ui/input";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Spinner } from "@/components/ui/spinner";
 import type { CatBilingualImportHandler } from "@/lib/projects/content-editor/content-editor-bilingual-import";
+import type { ContentEditorFindReplaceHandlers } from "./content-editor-find-replace";
 import type { ContentEditorFilteredExportFormat } from "@/lib/projects/content-editor/content-editor-filtered-export";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import {
@@ -105,6 +106,7 @@ export function ContentEditorQueueToolbar({
   isDownloadingFilteredView = false,
   onImportBilingualFile,
   isImportingBilingualFile = false,
+  findReplace,
 }: {
   search?: string;
   onSearchChange?: (value: string) => void;
@@ -156,6 +158,7 @@ export function ContentEditorQueueToolbar({
   isDownloadingFilteredView?: boolean;
   onImportBilingualFile?: CatBilingualImportHandler;
   isImportingBilingualFile?: boolean;
+  findReplace?: ContentEditorFindReplaceHandlers;
 }) {
   const intl = useIntl();
   const [advancedOpen, setAdvancedOpen] = useState(false);
@@ -427,6 +430,7 @@ export function ContentEditorQueueToolbar({
           isDownloadingFilteredView={isDownloadingFilteredView}
           onImportBilingualFile={onImportBilingualFile}
           isImportingBilingualFile={isImportingBilingualFile}
+          findReplace={findReplace}
         />
       </div>
     </div>

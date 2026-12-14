@@ -122,7 +122,10 @@ export function createPublicApiRoutes(options: PublicApiRouteOptions) {
     )
     .route("/jobs", createPublicJobRoutes(options))
     .route("/job-templates", createPublicJobTemplateRoutes({ jobQueue: options.jobQueue }))
-    .route("/projects", createPublicTranslationRoutes())
+    .route(
+      "/projects",
+      createPublicTranslationRoutes({ fileStorageAdapter: options.fileStorageAdapter }),
+    )
     .route(
       "/projects",
       createPublicTranslationSourceRoutes({

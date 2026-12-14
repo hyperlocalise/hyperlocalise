@@ -135,7 +135,10 @@ describe("multilingual image gallery", () => {
     expect(screen.getByRole("button", { name: "Localise image for German" })).toBeDisabled();
 
     finish();
-    await waitFor(() => expect(screen.queryByRole("progressbar")).not.toBeInTheDocument());
+    // The card stays up a moment for the new image to reveal, then gives way when none arrives.
+    await waitFor(() => expect(screen.queryByRole("progressbar")).not.toBeInTheDocument(), {
+      timeout: 4_000,
+    });
   });
 
   it("keeps generation progress after the gallery remounts on the same store", async () => {
@@ -161,7 +164,10 @@ describe("multilingual image gallery", () => {
     expect(onRegenerateImage).toHaveBeenCalledTimes(1);
 
     finish();
-    await waitFor(() => expect(screen.queryByRole("progressbar")).not.toBeInTheDocument());
+    // The card stays up a moment for the new image to reveal, then gives way when none arrives.
+    await waitFor(() => expect(screen.queryByRole("progressbar")).not.toBeInTheDocument(), {
+      timeout: 4_000,
+    });
   });
 
   it("reports a failed generation on that locale's card", async () => {

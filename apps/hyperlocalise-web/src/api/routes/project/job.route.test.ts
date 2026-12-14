@@ -64,6 +64,11 @@ function postGoSvcJobAction(
   });
 }
 
+/** Ends a task, so a later task may hold its strings (one string, one person per step). */
+async function finishTask(jobId: string) {
+  await db.update(schema.jobs).set({ status: "succeeded" }).where(eq(schema.jobs.id, jobId));
+}
+
 function postKeyJobStrings(payload: {
   organizationId: string;
   projectId: string;
@@ -458,6 +463,7 @@ describe("project job create", () => {
     expect(
       (stored?.inputPayload as { metadata?: Record<string, string> } | undefined)?.metadata,
     ).not.toHaveProperty("workflowTaskStep");
+    await finishTask(byKeysBody.job.id);
 
     const byTags = await createClient.api.orgs[":organizationSlug"].projects[
       ":projectId"
@@ -575,7 +581,9 @@ describe("project job create", () => {
 
     const untranslated = await create("translation");
     expect(untranslated.status).toBe(201);
+    const untranslatedBody = (await untranslated.clone().json()) as { job: { id: string } };
     await expect(linked(untranslated)).resolves.toEqual([empty!.id, missing!.id].toSorted());
+    await finishTask(untranslatedBody.job.id);
 
     const unapproved = await create("approval");
     expect(unapproved.status).toBe(201);
@@ -835,11 +843,11 @@ describe("project job create", () => {
 
     const byKeysOnBranch = await create({ keys: ["cta.buy"], branch: "release" });
     expect(byKeysOnBranch.status).toBe(201);
-    const byKeysJob = await linkedAndPayload(
-      ((await byKeysOnBranch.json()) as { job: { id: string } }).job.id,
-    );
+    const byKeysJobId = ((await byKeysOnBranch.json()) as { job: { id: string } }).job.id;
+    const byKeysJob = await linkedAndPayload(byKeysJobId);
     expect(byKeysJob.linked).toEqual([onBranch!.id]);
     expect(byKeysJob.payload).toMatchObject({ branch: "release" });
+    await finishTask(byKeysJobId);
 
     // Picked strings name their branch, which the job records.
     const byIds = await create({ stringIds: [onBranch!.id, otherOnBranch!.id] });
@@ -937,7 +945,7 @@ describe("project job create", () => {
     const keyRows = await db
       .insert(schema.projectTranslationKeys)
       .values(
-        ["a", "b"].map((key) => ({
+        ["a", "b", "c"].map((key) => ({
           organizationId: organization.id,
           projectId: project.id,
           repositorySourceFileId: sourceFile!.id,
@@ -975,7 +983,7 @@ describe("project job create", () => {
         organizationId: organization.id,
         projectId: project.id,
         jobId,
-        stringIds: keyRows.map((row) => row.id),
+        stringIds: keyRows.slice(0, 2).map((row) => row.id),
       });
 
     const first = await add();
@@ -995,6 +1003,37 @@ describe("project job create", () => {
     const again = await add();
     await expect(again.json()).resolves.toEqual({ result: { added: 0 } });
     expect(startTaskAnalysisMock).toHaveBeenCalledTimes(1);
+
+    // A string another unfinished task of the same step and language holds is refused.
+    const other = await createClient.api.orgs[":organizationSlug"].projects[
+      ":projectId"
+    ].jobs.$post(
+      {
+        param,
+        json: {
+          type: "keys",
+          title: "Other",
+          keysInput: {
+            sourceLocale: "en-US",
+            targetLocales: ["fr-FR"],
+            stringIds: [keyRows[2]!.id],
+          },
+        },
+      },
+      { headers },
+    );
+    const otherId = ((await other.json()) as { job: { id: string } }).job.id;
+    const clash = await postKeyJobStrings({
+      organizationId: organization.id,
+      projectId: project.id,
+      jobId,
+      stringIds: [keyRows[2]!.id],
+    });
+    expect(clash.status).toBe(409);
+    await expect(clash.json()).resolves.toMatchObject({
+      error: "strings_in_active_task",
+      details: { jobIds: [otherId] },
+    });
 
     await db.update(schema.jobs).set({ status: "succeeded" }).where(eq(schema.jobs.id, jobId));
     const closed = await add();
@@ -2063,6 +2102,7 @@ describe("project job create", () => {
     });
 
     // MAX_OPEN_JOBS_PER_ORGANIZATION is 50; tasks for people take none of the open slots.
+    // They are in another language, so the new task holds none of their strings.
     await db.insert(schema.jobs).values(
       Array.from({ length: 50 }, () => ({
         id: `job_${randomUUID()}`,
@@ -2074,7 +2114,7 @@ describe("project job create", () => {
           sourceFileId: sourceFile.id,
           fileFormat: "json",
           sourceLocale: "en-US",
-          targetLocales: ["fr-FR"],
+          targetLocales: ["de-DE"],
         },
       })),
     );
@@ -2311,6 +2351,62 @@ describe("workspace job update", () => {
     expect(response.status).toBe(200);
     const body = (await response.json()) as { job: { ownerUserId: string | null } };
     expect(body.job.ownerUserId).toBeNull();
+  });
+
+  it("lets a translator change or cancel only the jobs they created", async () => {
+    const { identity, organization, project, user } =
+      await projectFixture.createStoredProjectFixture();
+    if (!project.teamId) {
+      throw new Error("expected project team");
+    }
+    const organizationSlug = identity.organization.slug ?? "missing-slug";
+    const translator = projectFixture.createWorkosIdentityForOrganization(
+      identity.organization,
+      "translator",
+    );
+    const translatorHeaders = await projectFixture.authHeadersFor(translator);
+    const translatorUserId = await projectFixture.getLocalUserId(translator.user.workosUserId);
+    await db.insert(schema.teamMemberships).values({
+      teamId: project.teamId,
+      userId: translatorUserId,
+      role: "member",
+    });
+    const [managersJob] = await insertNativeJob({
+      organizationId: organization.id,
+      projectId: project.id,
+      createdByUserId: user.id,
+      ownerUserId: translatorUserId,
+    });
+    const [ownJob] = await insertNativeJob({
+      organizationId: organization.id,
+      projectId: project.id,
+      createdByUserId: translatorUserId,
+    });
+
+    const patch = (jobId: string) =>
+      client.api.orgs[":organizationSlug"].jobs[":jobId"].$patch(
+        {
+          param: { organizationSlug, jobId },
+          json: { dueAt: "2030-01-01T00:00:00.000Z" },
+        },
+        { headers: translatorHeaders },
+      );
+    const cancel = (jobId: string) =>
+      client.api.orgs[":organizationSlug"].jobs[":jobId"].cancel.$post(
+        { query: {}, param: { organizationSlug, jobId } },
+        { headers: translatorHeaders },
+      );
+
+    expect((await patch(managersJob.id)).status).toBe(403);
+    expect((await cancel(managersJob.id)).status).toBe(403);
+    const [unchanged] = await db
+      .select({ status: schema.jobs.status, ownerUserId: schema.jobs.ownerUserId })
+      .from(schema.jobs)
+      .where(eq(schema.jobs.id, managersJob.id));
+    expect(unchanged).toEqual({ status: managersJob.status, ownerUserId: translatorUserId });
+
+    expect((await patch(ownJob.id)).status).toBe(200);
+    expect((await cancel(ownJob.id)).status).toBe(200);
   });
 
   it("rejects assignee updates for users without project access", async () => {

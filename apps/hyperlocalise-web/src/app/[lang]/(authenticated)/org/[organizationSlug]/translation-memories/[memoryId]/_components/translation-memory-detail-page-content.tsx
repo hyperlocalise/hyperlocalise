@@ -52,6 +52,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
 import { TypographyP } from "@/components/ui/typography";
 import { readApiError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
@@ -245,6 +246,24 @@ const TranslationMemoryDetailPageContentView = observer(
         await invalidateProjects();
         pageStore.clearSelectedProject();
         toast.success(intl.formatMessage(messages.projectAssigned));
+      },
+      onError: (error) => toast.error(error.message),
+    });
+
+    const setProjectWritable = useMutation({
+      mutationFn: async (input: { projectId: string; writable: boolean }) => {
+        try {
+          return await goSvcClient.memory.projects.attach(organizationSlug, memoryId, input);
+        } catch (error) {
+          throw new Error(
+            goSvcErrorMessage(error, intl.formatMessage(messages.projectWritableUpdateFailed)),
+            { cause: error },
+          );
+        }
+      },
+      onSuccess: async () => {
+        await invalidateProjects();
+        toast.success(intl.formatMessage(messages.projectWritableUpdated));
       },
       onError: (error) => toast.error(error.message),
     });
@@ -522,16 +541,39 @@ const TranslationMemoryDetailPageContentView = observer(
                   >
                     {project.projectName}
                   </OrgNavLink>
-                  {canEdit ? (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => detachProject.mutate(project.projectId)}
-                    >
-                      <FormattedMessage {...messages.removeProject} />
-                    </Button>
-                  ) : null}
+                  <div className="flex items-center gap-3">
+                    {canEdit ? (
+                      <label className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <Switch
+                          size="sm"
+                          checked={project.writable}
+                          disabled={setProjectWritable.isPending}
+                          onCheckedChange={(writable) =>
+                            setProjectWritable.mutate({ projectId: project.projectId, writable })
+                          }
+                        />
+                        <FormattedMessage {...messages.projectWritableLabel} />
+                      </label>
+                    ) : (
+                      <Badge variant="outline">
+                        <FormattedMessage
+                          {...(project.writable
+                            ? messages.projectWritableBadge
+                            : messages.projectReadOnlyBadge)}
+                        />
+                      </Badge>
+                    )}
+                    {canEdit ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => detachProject.mutate(project.projectId)}
+                      >
+                        <FormattedMessage {...messages.removeProject} />
+                      </Button>
+                    ) : null}
+                  </div>
                 </div>
               ))}
               {attachedProjectsQuery.isSuccess &&

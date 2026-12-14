@@ -83,6 +83,7 @@ func TestWorkOSSessionVerifierAcceptsAccessToken(t *testing.T) {
 	require.Equal(t, "user_native", claims.UserID)
 	require.Equal(t, "org_native", claims.OrgID)
 	require.Equal(t, "session_native", claims.SessionID)
+	require.WithinDuration(t, time.Now().Add(time.Hour), claims.ExpiresAt, 2*time.Second)
 }
 
 func TestWorkOSSessionVerifierAcceptsAccessTokenIssuerWithClientID(t *testing.T) {
@@ -275,6 +276,8 @@ func TestWorkOSSessionVerifierAcceptsImpersonationAccessToken(t *testing.T) {
 
 	claims, err := verifier.VerifyAccessToken(context.Background(), token)
 	require.NoError(t, err)
+	require.False(t, claims.ExpiresAt.IsZero())
+	claims.ExpiresAt = time.Time{}
 	require.Equal(t, AuthClaims{UserID: "user_native", OrgID: "org_native", SessionID: "session_native"}, claims)
 }
 

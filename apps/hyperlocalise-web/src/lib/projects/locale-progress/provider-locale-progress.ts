@@ -92,29 +92,14 @@ export function normalizeProviderLocaleProgress(input: {
 }): ProjectLocaleProgressRow[] {
   const readiness = input.readiness ?? {};
   const readinessMap = isLocaleReadinessMap(readiness) ? readiness : {};
-  const usedKeys = new Set<string>();
-  const rows: ProjectLocaleProgressRow[] = [];
-
-  for (const locale of input.targetLocales) {
+  // One row per configured locale. Progress the provider reports for other locales (ones removed
+  // from the project, or never targeted) is left out.
+  return [...new Set(input.targetLocales)].map((locale) => {
     const match = findLocaleProgressRecord(readinessMap, locale);
-    if (!match) {
-      rows.push(emptyLocaleProgressRow(locale));
-      continue;
-    }
-
-    usedKeys.add(match.key);
-    rows.push(normalizeProviderLocaleProgressEntry(locale, match.value));
-  }
-
-  for (const [locale, value] of Object.entries(readinessMap)) {
-    if (usedKeys.has(locale)) {
-      continue;
-    }
-
-    rows.push(normalizeProviderLocaleProgressEntry(locale, value));
-  }
-
-  return rows;
+    return match
+      ? normalizeProviderLocaleProgressEntry(locale, match.value)
+      : emptyLocaleProgressRow(locale);
+  });
 }
 
 export function normalizeProviderLocaleProgressEntry(

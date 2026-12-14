@@ -41,5 +41,6 @@ export async function loadProjectGlossaryTerms(input: {
     targetLocale: row.targetLocale,
     forbidden: row.forbidden,
     caseSensitive: row.caseSensitive,
+    ...(row.acceptedTargetTerms ? { acceptedTargetTerms: row.acceptedTargetTerms } : {}),
   }));
 }

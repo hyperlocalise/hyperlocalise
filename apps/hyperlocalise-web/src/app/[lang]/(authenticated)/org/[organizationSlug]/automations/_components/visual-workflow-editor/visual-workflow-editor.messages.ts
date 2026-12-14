@@ -3137,8 +3137,8 @@ export const visualWorkflowEditorMessages = defineMessages({
   },
   createTaskAfterJobHint: {
     defaultMessage:
-      "The job ID from an earlier Assign task or AI translate step. This task waits and opens when that job is marked done, finishes, or is cancelled. Leave empty to open the task straight away.",
-    id: "1FtlDpxkyT",
+      "The job ID from an earlier Assign task or AI translate step. This task waits and opens when that job is marked done or finishes. If that job is cancelled, this task keeps waiting. Leave empty to open the task straight away.",
+    id: "Dq8M5J+gji",
     description: "Help text for the Comes after setting of the Assign task workflow step",
   },
   taskDueAt: {
