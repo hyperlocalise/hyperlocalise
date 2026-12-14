@@ -35,6 +35,24 @@ import { useContentEditorWorkspace } from "./content-editor-workspace-context";
 import { isSegmentTargetQuerySettledWithoutData } from "./content-editor-workspace-segment-target-query-status";
 import type { ContentEditorViewId } from "./views/content-editor-view-registry";
 
+type QueueFileSegment = ProjectFileContentEditorQueueFile["segments"][number];
+
+const queueSegmentIndexes = new WeakMap<object, Map<string, QueueFileSegment>>();
+
+/** The loaded rows by id, built once per loaded list instead of a scan per lookup. */
+function queueSegmentsById(
+  contentEditorFile: ProjectFileContentEditorQueueFile | null | undefined,
+): ReadonlyMap<string, QueueFileSegment> | undefined {
+  const segments = contentEditorFile?.segments;
+  if (!segments) return undefined;
+  let index = queueSegmentIndexes.get(segments);
+  if (!index) {
+    index = new Map(segments.map((segment) => [segment.externalStringId, segment]));
+    queueSegmentIndexes.set(segments, index);
+  }
+  return index;
+}
+
 /** Views that don't read the selected string's own target and comments. */
 const MULTILINGUAL_ONLY_VIEWS: ReadonlySet<ContentEditorViewId> = new Set([
   "multilingual",
@@ -62,7 +80,7 @@ function useCatSegmentLazySync(input: {
   const hasContentEditorFile = Boolean(input.contentEditorFile);
 
   const queueSegment = segmentId
-    ? input.contentEditorFile?.segments.find((segment) => segment.externalStringId === segmentId)
+    ? queueSegmentsById(input.contentEditorFile)?.get(segmentId)
     : null;
 
   const { externalResourceId: resolvedExternalResourceId, resourceType: resolvedResourceType } =
@@ -204,12 +222,11 @@ function useCatLoadedQueueTargetsSync(input: {
 
   const targetsEnabled = input.enabled && Boolean(input.contentEditorFile) && segmentIds.length > 0;
 
+  const loadedSegments = queueSegmentsById(input.contentEditorFile);
   const targetSegments = useMemo(
     () =>
       segmentIds.map((externalStringId) => {
-        const queueSegment = input.contentEditorFile?.segments.find(
-          (segment) => segment.externalStringId === externalStringId,
-        );
+        const queueSegment = loadedSegments?.get(externalStringId);
         return {
           externalStringId,
           sourcePath: queueSegment?.sourcePath?.trim() || input.sourcePath,
@@ -218,7 +235,7 @@ function useCatLoadedQueueTargetsSync(input: {
         };
       }),
     [
-      input.contentEditorFile?.segments,
+      loadedSegments,
       input.sourcePath,
       resolvedExternalResourceId,
       resolvedResourceType,

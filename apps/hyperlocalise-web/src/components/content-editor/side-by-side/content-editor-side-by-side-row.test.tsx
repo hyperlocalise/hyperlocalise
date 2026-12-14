@@ -499,10 +499,11 @@ describe("ContentEditorSideBySideRow", () => {
     expect(screen.getByRole("button", { name: "String actions" })).toBeInTheDocument();
   });
 
-  it("shows a loading status while format checks are loading", () => {
+  it("shows a clean row's check over the editor without adding a line", () => {
     renderRow({ isFormatChecksLoading: true, formatChecks: [] });
 
-    expect(screen.getByRole("status", { name: /Checking format & QA/i })).toBeInTheDocument();
+    const status = screen.getByRole("status", { name: /Checking format & QA/i });
+    expect(status).toHaveClass("absolute");
   });
 
   it("shows a loading status instead of a stale Fix action while format checks reload", () => {
@@ -527,6 +528,7 @@ describe("ContentEditorSideBySideRow", () => {
     });
 
     expect(screen.getByRole("status", { name: /Checking format & QA/i })).toBeInTheDocument();
+    // The stale issue keeps its space but is hidden from sight and from assistive tech.
     expect(screen.queryByRole("button", { name: /^Fix$/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/Spelling:/)).not.toBeInTheDocument();
   });

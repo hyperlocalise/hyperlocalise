@@ -113,7 +113,10 @@ import {
   SIDE_BY_SIDE_TARGET_AREA_CLASS_NAME,
   sideBySideGridClassName,
 } from "./content-editor-side-by-side-grid";
-import { ContentEditorSideBySideInlineQa } from "./content-editor-side-by-side-inline-qa";
+import {
+  ContentEditorSideBySideInlineQa,
+  ContentEditorSideBySideQaChecking,
+} from "./content-editor-side-by-side-inline-qa";
 import {
   actionableFormatChecks,
   qaHighlightTokens,
@@ -123,6 +126,8 @@ import { ContentEditorSideBySideQaStatus } from "./content-editor-side-by-side-q
 
 // Comfortable only: matches the compact target editor so source and translation line up.
 // Compact rows drop the box and the footer and show plain cells between column rules.
+/** Media in a row you are not editing: one height while loading, empty or loaded. */
+const LIST_MEDIA_FRAME_CLASS_NAME = "h-40";
 const CELL_BOX_CLASS_NAME = "rounded-lg border border-border bg-background px-2.5 py-1.5";
 const CELL_FOOTER_CLASS_NAME =
   "flex min-h-7 items-center gap-2 border-t border-border/70 px-2.5 py-0.5";
@@ -134,6 +139,31 @@ const CELL_FOOTER_CLASS_NAME =
 const SEGMENT_TEXT_SLOT = "segment-text";
 /** Cell text follows the density's font size and line height. */
 const CELL_TEXT_CLASS_NAME = "text-(length:--editor-font-size) leading-(--editor-line-height)";
+
+/**
+ * Stands in for a translation still loading. It takes the height the source text
+ * takes in the same box, since a translation is usually about as long, so the row
+ * barely moves when the translation arrives.
+ */
+function TargetTextPlaceholder({
+  sourceText,
+  boxClassName,
+}: {
+  sourceText: string;
+  boxClassName?: string;
+}) {
+  return (
+    <div className={cn(boxClassName, "relative")} aria-busy="true">
+      <div
+        aria-hidden
+        className={cn(CELL_TEXT_CLASS_NAME, "invisible break-words whitespace-pre-wrap")}
+      >
+        {sourceText || " "}
+      </div>
+      <Skeleton className="absolute inset-1 rounded-md" />
+    </div>
+  );
+}
 
 function isImageEditorSegment(segment: ContentEditorSegment) {
   return segment.contentKind === "image_file" || segment.contentKind === "image_url";
@@ -323,8 +353,11 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     (!isFocused || isCompact) &&
     !isAssetSegment &&
     (isFormatChecksLoading || formatChecks.length > 0);
-  const showInlineQa =
-    isFocused && !isCompact && !isAssetSegment && (isFormatChecksLoading || qaIssues.length > 0);
+  // The QA line appears only for an issue. A clean row being checked shows its status
+  // over the editor instead, so checking after each edit does not move the rows below.
+  const showInlineQa = isFocused && !isCompact && !isAssetSegment && qaIssues.length > 0;
+  const showFloatingQaChecking =
+    isFocused && !isCompact && !isAssetSegment && isFormatChecksLoading && !showInlineQa;
   const showStringMenu =
     isFocused && (Boolean(segmentShareUrl) || showIssueSheetAction || Boolean(openActivity));
   const showLockToggle = isFocused && canEdit && Boolean(onToggleLocked);
@@ -827,7 +860,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     : (segment.sourceAssetUrl ?? segment.sourceText)
                 }
                 emptyLabel={intl.formatMessage(contentEditorEditorPanelMessages.videoSourceEmpty)}
-                className="min-h-24"
+                className={LIST_MEDIA_FRAME_CLASS_NAME}
+                fixedFrame
               />
             </button>
           ) : isImageSegment ? (
@@ -840,7 +874,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                 }
                 alt={intl.formatMessage(contentEditorEditorPanelMessages.imageSourceAlt)}
                 emptyLabel={intl.formatMessage(contentEditorEditorPanelMessages.imageSourceEmpty)}
-                className="min-h-24"
+                className={LIST_MEDIA_FRAME_CLASS_NAME}
+                fixedFrame
               />
             </button>
           ) : isCompact ? (
@@ -945,7 +980,10 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   {reviewActions}
                 </Rows>
               ) : isTargetLoading && !segment.targetText.trim() ? (
-                <Skeleton className="h-10 w-full rounded-lg" />
+                <TargetTextPlaceholder
+                  sourceText={segment.sourceText}
+                  boxClassName={CELL_BOX_CLASS_NAME}
+                />
               ) : isLockedTextTarget ? (
                 lockedTextTarget
               ) : (
@@ -984,18 +1022,23 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     />
                   ) : (
                     <Rows spacing="1.5u">
-                      <ContentEditorTargetEditor
-                        sourceText={segment.sourceText}
-                        value={segment.targetText}
-                        maxLength={segment.maxLength}
-                        messageFormat={segment.messageFormat}
-                        placeholderPatterns={segment.placeholderPatterns}
-                        compact
-                        highlightTokens={highlightTokens}
-                        highlightStatus={highlightStatus}
-                        highlightWholeTerm={highlightWholeTerm}
-                        onChange={onTargetChange}
-                      />
+                      <div className="relative">
+                        <ContentEditorTargetEditor
+                          sourceText={segment.sourceText}
+                          value={segment.targetText}
+                          maxLength={segment.maxLength}
+                          messageFormat={segment.messageFormat}
+                          placeholderPatterns={segment.placeholderPatterns}
+                          compact
+                          highlightTokens={highlightTokens}
+                          highlightStatus={highlightStatus}
+                          highlightWholeTerm={highlightWholeTerm}
+                          onChange={onTargetChange}
+                        />
+                        {showFloatingQaChecking ? (
+                          <ContentEditorSideBySideQaChecking className="pointer-events-none absolute end-1.5 top-1.5 rounded bg-background/90 px-1" />
+                        ) : null}
+                      </div>
                       {showInlineQa ? (
                         <ContentEditorSideBySideInlineQa
                           formatChecks={formatChecks}
@@ -1040,7 +1083,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
               <button type="button" className="w-full bg-transparent text-left" onClick={onFocus}>
                 {isVideoSegment ? (
                   isTargetLoading && !hasAssetTarget(segment) ? (
-                    <Skeleton className="h-24 w-full rounded-lg" />
+                    <Skeleton className={cn(LIST_MEDIA_FRAME_CLASS_NAME, "w-full rounded-lg")} />
                   ) : hasAssetTarget(segment) ? (
                     <ContentEditorVideoPreview
                       src={
@@ -1053,7 +1096,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                       emptyLabel={intl.formatMessage(
                         contentEditorEditorPanelMessages.videoTargetEmpty,
                       )}
-                      className="min-h-24"
+                      className={LIST_MEDIA_FRAME_CLASS_NAME}
+                      fixedFrame
                     />
                   ) : (
                     <Row spacing="1u" alignY="center">
@@ -1067,7 +1111,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   )
                 ) : isImageSegment ? (
                   isTargetLoading && !hasAssetTarget(segment) ? (
-                    <Skeleton className="h-24 w-full rounded-lg" />
+                    <Skeleton className={cn(LIST_MEDIA_FRAME_CLASS_NAME, "w-full rounded-lg")} />
                   ) : hasAssetTarget(segment) ? (
                     <ContentEditorImagePreview
                       src={
@@ -1081,7 +1125,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                       emptyLabel={intl.formatMessage(
                         contentEditorEditorPanelMessages.imageTargetEmpty,
                       )}
-                      className="min-h-24"
+                      className={LIST_MEDIA_FRAME_CLASS_NAME}
+                      fixedFrame
                     />
                   ) : (
                     <Row spacing="1u" alignY="center">
@@ -1094,11 +1139,9 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     </Row>
                   )
                 ) : isTargetLoading && !segment.targetText.trim() ? (
-                  <Skeleton
-                    className={cn(
-                      "w-full rounded-md",
-                      isCompact ? "h-(--editor-line-height)" : "h-10",
-                    )}
+                  <TargetTextPlaceholder
+                    sourceText={segment.sourceText}
+                    boxClassName={cellBoxClassName}
                   />
                 ) : segment.targetText.trim() ? (
                   <div className={cellBoxClassName}>

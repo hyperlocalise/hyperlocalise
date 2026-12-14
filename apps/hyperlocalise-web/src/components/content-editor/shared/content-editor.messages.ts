@@ -114,6 +114,12 @@ export const contentEditorQueuePanelMessages = defineMessages({
     id: "4mrug10+v6",
     description: "Button label to load more CAT queue segments",
   },
+  loadingMoreStrings: {
+    defaultMessage: "Loading more strings",
+    id: "2xWGGVcxgd",
+    description:
+      "Accessible status for the placeholder row at the end of the editor list while more strings can load",
+  },
   unsavedChangesAria: {
     defaultMessage: "Unsaved changes",
     id: "CHs2ugz7iN",

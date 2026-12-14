@@ -13,7 +13,6 @@
  * Version 2.0 or later.
  */
 import { useNearEndPagination } from "../project-file/content-editor-near-end-pagination";
-import { useEditorPageWindow } from "../project-file/content-editor-page-window";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useCallback, useEffect, useRef } from "react";
 import { useIntl } from "react-intl";
@@ -87,8 +86,6 @@ export function ContentEditorQueueVirtualList({
       checkForNearEnd(instance.getVirtualItems());
     },
   });
-
-  useEditorPageWindow(segments, parentRef, virtualizer);
 
   useEffect(() => {
     if (previousSelectedId.current === selectedSegmentId) return;
