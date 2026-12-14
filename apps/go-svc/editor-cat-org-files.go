@@ -49,7 +49,7 @@ func (api *editorCatAPI) postOrgEditorFile(w http.ResponseWriter, r *http.Reques
 		writeEditorCatError(w, r, "origin_guard", editorCatFailure(403, "forbidden", "Cross-origin request denied"))
 		return
 	}
-	if api.pool == nil || api.objects == nil {
+	if api.pool == nil || api.objects.ObjectStorage() == nil {
 		writeEditorCatError(w, r, "availability", editorCatFailure(503, "editor_unavailable", "Editor service unavailable"))
 		return
 	}
@@ -165,7 +165,7 @@ func (api *editorCatAPI) insertOrgEditorStoredFile(
 		storedID,
 		path.Base(filename),
 	)
-	ref, info, err := api.objects.Put(ctx, objectstore.PutInput{
+	ref, _, err := api.objects.ObjectStorage().Put(ctx, objectstore.PutInput{
 		Key:         objectKey,
 		Body:        bytes.NewReader(content),
 		Size:        int64(len(content)),
@@ -176,7 +176,7 @@ func (api *editorCatAPI) insertOrgEditorStoredFile(
 	}
 	sum := sha256.Sum256(content)
 	metaJSON, _ := json.Marshal(map[string]any{"uploadSurface": "markdown_editor"})
-	storageURL := objectstore.StorageURL(ref, info)
+	storageURL := fmt.Sprintf("object://%s/%s", ref.LocationID, ref.Key)
 	var projectValue any
 	if projectID != nil {
 		projectValue = *projectID

@@ -95,7 +95,7 @@ func run(ctx context.Context) error {
 	if store.matches == nil {
 		slog.Warn("screenshot matching disabled", "reason", visualContextMatchQueueURLEnv+" not configured")
 	}
-	if store.objects.Workers() == nil || store.glossaryImports == nil {
+	if store.objects.ObjectStorage() == nil || store.glossaryImports == nil {
 		slog.Warn("glossary imports disabled", "reason", "object storage or "+glossaryInterchangeQueueURLEnv+" not configured")
 	}
 	concurrentUploads, err := concurrentUploadsFromEnv(os.Getenv(maxConcurrentUploadsEnv))

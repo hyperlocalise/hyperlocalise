@@ -799,13 +799,14 @@ Add more locations by listing their IDs and adding their corresponding variables
 multiple locations can use the same provider. Leave both `OBJECT_STORAGE_LOCATIONS`
 and `OBJECT_STORAGE_DEFAULT_LOCATION` unset to disable object storage.
 
-**Upload provider.** Stored files can live in an object storage location or in Vercel Blob
-(`BLOB_READ_WRITE_TOKEN`, `FILE_STORAGE_ACCESS`). `STORED_FILES_DEFAULT_LOCATION` picks where new
-ones go: a location ID, or `vercel_blob`. Unset means `OBJECT_STORAGE_DEFAULT_LOCATION`, or Vercel
-Blob when no object storage is configured. Reads, links and deletes always use the provider in the
-file's `storage_provider`, so keep both configured while rows name them. Files a Lambda reads
-(glossary and memory imports, guideline documents, screenshots) and Iris state always go to
-`OBJECT_STORAGE_DEFAULT_LOCATION`. public-api reads the same variables.
+**Stored file provider.** Flows that used Vercel Blob before (project files and imports, chat and
+automation files, and files the web app creates) can store new files in object storage or in Vercel
+Blob (`BLOB_READ_WRITE_TOKEN`, `FILE_STORAGE_ACCESS`). `STORED_FILES_DEFAULT_LOCATION` picks which: a
+location ID, or `vercel_blob`. Unset means `OBJECT_STORAGE_DEFAULT_LOCATION`, or Vercel Blob when no
+object storage is configured. Reads, links and deletes always use the provider in the file's
+`storage_provider`, so keep both configured while rows name them. Every other module, and any new
+one, uses object storage only. public-api reads the same variables. See
+[the decision](../../docs/adr/2026-12-14-stored-file-providers-design.md).
 
 **Staged uploads.** `POST /v1/orgs/{organizationSlug}/uploads` signs a PUT of exactly
 `byteSize` bytes to a key under `staged/` in the upload provider. Vercel Blob only caps the size

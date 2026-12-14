@@ -77,7 +77,7 @@ func (api *editorCatAPI) syncFigmaVisualContext(w http.ResponseWriter, r *http.R
 		writeEditorCatError(w, r, "availability", editorCatFailure(503, "editor_unavailable", "Editor service unavailable"))
 		return
 	}
-	if api.objects.Workers() == nil {
+	if api.objects.ObjectStorage() == nil {
 		writeEditorCatError(w, r, "availability", editorCatFailure(503, "object_storage_unavailable", "Visual context object storage is unavailable"))
 		return
 	}
@@ -231,8 +231,8 @@ func (api *editorCatAPI) applyFigmaVisualContextSync(r *http.Request, payload fi
 		filename = "figma-frame.jpg"
 	}
 	objectKey := fmt.Sprintf("visual-context/%s/%s/%s/%s", payload.OrganizationID, payload.ProjectID, screenshotID, filename)
-	// The screenshot matching Lambda reads this object.
-	ref, _, err := api.objects.Workers().Put(ctx, objectstore.PutInput{
+	// The screenshot matching Lambda reads this, so it stays in object storage.
+	ref, _, err := api.objects.ObjectStorage().Put(ctx, objectstore.PutInput{
 		Key:         objectKey,
 		Body:        bytes.NewReader(data),
 		Size:        int64(len(data)),

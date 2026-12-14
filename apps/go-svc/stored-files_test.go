@@ -241,3 +241,22 @@ func TestStoredFileServiceCreateValidatesInput(t *testing.T) {
 func TestStoredFileKeyUsesWorkspaceScopeWithoutProject(t *testing.T) {
 	require.Equal(t, "organizations/org_1/workspace/files/file_1/a_b.txt", storedFileKey("org_1", nil, "file_1", "a/b.txt"))
 }
+
+// Modules that have always written to object storage ignore the provider chosen for stored files.
+func TestEditorFilesStayInObjectStorage(t *testing.T) {
+	pool := &scriptPool{steps: []dbStep{{op: opExec, tag: pgconn.NewCommandTag("INSERT 0 1")}}}
+	service, s3, blobs := newStoredFileTestService(t, pool)
+	objects, err := service.objects.WithDefault(storedFileProviderVercelBlob)
+	require.NoError(t, err)
+	api := &editorCatAPI{pool: pool, objects: objects}
+
+	_, url, err := api.insertOrgEditorStoredFile(t.Context(), editorCatActor{organizationID: "org_1", userID: "user_1"}, nil, "a.png", []byte("png"), "image/png")
+	require.NoError(t, err)
+	require.True(t, strings.HasPrefix(url, "object://primary/editor-uploads/org_1/"), url)
+	keys, err := s3.List(t.Context(), "editor-uploads/")
+	require.NoError(t, err)
+	require.Len(t, keys, 1)
+	keys, err = blobs.List(t.Context(), "editor-uploads/")
+	require.NoError(t, err)
+	require.Empty(t, keys)
+}

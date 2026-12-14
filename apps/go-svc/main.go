@@ -256,13 +256,14 @@ func main() {
 	if blobs == nil {
 		slog.Warn("vercel blob storage disabled", "reason", "BLOB_READ_WRITE_TOKEN not configured")
 	}
-	// files holds both providers and writes to the chosen one. h.objects reads the same locations
-	// but always writes to object storage, where the Lambdas and Iris look for their objects.
+	// files is for the stored files that used to live in Vercel Blob: it reads both providers and
+	// writes to the chosen one. Every other module uses h.objects, object storage only. See
+	// docs/adr/2026-12-14-stored-file-providers-design.md.
 	files, err := vercelblob.RegistryFromEnv(s3Objects, blobs)
 	if err != nil {
 		log.Fatalf("configure stored files: %v", err)
 	}
-	h.objects = files.Workers()
+	h.objects = files.ObjectStorage()
 	h.glossaries.objects = h.objects
 	h.memories.objects = h.objects
 	h.contentEditor.objects = files
@@ -272,7 +273,7 @@ func main() {
 	}
 	h.contentEditor.ai = h.irisGeneration
 	h.projects.storedFiles = h.storedFiles
-	h.sampleWorkspace.objects = files
+	h.sampleWorkspace.objects = h.objects
 	if h.irisGeneration != nil {
 		h.irisGeneration.objects = h.objects
 		if h.objects != nil {

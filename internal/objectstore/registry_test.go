@@ -141,20 +141,22 @@ func TestRegistryPutWrapsDriverErrors(t *testing.T) {
 	require.ErrorIs(t, err, objectstore.ErrInvalidInput)
 }
 
-func TestAddLocationKeepsTheWorkersLocation(t *testing.T) {
+func TestAddLocationKeepsObjectStorageApart(t *testing.T) {
 	s3, blob := memory.New(), memory.New()
 	base, err := objectstore.NewRegistry("s3", map[string]objectstore.Store{"s3": s3})
 	require.NoError(t, err)
 	registry, err := objectstore.AddLocation(base, "blob", blob, "blob")
 	require.NoError(t, err)
 	require.Equal(t, "blob", registry.DefaultLocationID())
-	require.Equal(t, "s3", registry.Workers().DefaultLocationID())
-	_, err = registry.Workers().Resolve("blob")
-	require.NoError(t, err)
+	require.Same(t, base, base.ObjectStorage())
+	require.Same(t, base, registry.ObjectStorage())
+	_, err = registry.ObjectStorage().Resolve("blob")
+	require.ErrorIs(t, err, objectstore.ErrUnknownLocation)
 
 	back, err := registry.WithDefault("s3")
 	require.NoError(t, err)
 	require.Equal(t, "s3", back.DefaultLocationID())
+	require.Same(t, base, back.ObjectStorage())
 	_, err = registry.WithDefault("gone")
 	require.ErrorIs(t, err, objectstore.ErrUnknownLocation)
 	_, err = objectstore.AddLocation(base, "s3", blob, "s3")
@@ -162,8 +164,8 @@ func TestAddLocationKeepsTheWorkersLocation(t *testing.T) {
 
 	alone, err := objectstore.AddLocation(nil, "blob", blob, "blob")
 	require.NoError(t, err)
-	require.Nil(t, alone.Workers())
-	require.Nil(t, (*objectstore.Registry)(nil).Workers())
+	require.Nil(t, alone.ObjectStorage())
+	require.Nil(t, (*objectstore.Registry)(nil).ObjectStorage())
 }
 
 func TestStorageURL(t *testing.T) {

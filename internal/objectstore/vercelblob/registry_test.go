@@ -18,13 +18,13 @@ func TestRegistryFromEnv(t *testing.T) {
 		name, setting string
 		objects       *objectstore.Registry
 		blobs         *Store
-		want, workers string
+		want, s3      string
 		fails         bool
 	}{
-		{name: "S3 by default", objects: objects, blobs: blobs, want: "s3-files", workers: "s3-files"},
-		{name: "Blob when chosen", setting: LocationID, objects: objects, blobs: blobs, want: LocationID, workers: "s3-files"},
-		{name: "S3 when chosen", setting: "s3-files", objects: objects, blobs: blobs, want: "s3-files", workers: "s3-files"},
-		{name: "S3 only", objects: objects, want: "s3-files", workers: "s3-files"},
+		{name: "S3 by default", objects: objects, blobs: blobs, want: "s3-files", s3: "s3-files"},
+		{name: "Blob when chosen", setting: LocationID, objects: objects, blobs: blobs, want: LocationID, s3: "s3-files"},
+		{name: "S3 when chosen", setting: "s3-files", objects: objects, blobs: blobs, want: "s3-files", s3: "s3-files"},
+		{name: "S3 only", objects: objects, want: "s3-files", s3: "s3-files"},
 		{name: "Blob only", blobs: blobs, want: LocationID},
 		{name: "nothing configured"},
 		{name: "Blob chosen without a token", setting: LocationID, objects: objects, fails: true},
@@ -40,7 +40,7 @@ func TestRegistryFromEnv(t *testing.T) {
 			}
 			require.NoError(t, err)
 			require.Equal(t, tc.want, registry.DefaultLocationID())
-			require.Equal(t, tc.workers, registry.Workers().DefaultLocationID())
+			require.Equal(t, tc.s3, registry.ObjectStorage().DefaultLocationID())
 			if tc.blobs != nil {
 				_, err = registry.Presigner(LocationID)
 				require.NoError(t, err)

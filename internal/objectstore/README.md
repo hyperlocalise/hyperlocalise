@@ -7,8 +7,9 @@ store, over the same HTTP API as `@vercel/blob` (`vercelblob.FromEnv` uses
 `BLOB_READ_WRITE_TOKEN` and `FILE_STORAGE_ACCESS`). `memory.New` provides the same contract for tests.
 
 `vercelblob.RegistryFromEnv` adds Vercel Blob to the object storage locations and picks where new
-stored files go. Write anything a queued job reads through `Registry.Workers()`: the Lambdas only
-know the object storage default.
+stored files go. Only flows that used Vercel Blob before write through it. Every other module, and
+any new one, uses `Registry.ObjectStorage()`, the object storage locations alone. See
+[the decision](../../docs/adr/2026-12-14-stored-file-providers-design.md).
 
 Persist both `Ref.LocationID` and `Ref.Key`. Resolve reads through the recorded
 location, never through the default write location. A location ID must always

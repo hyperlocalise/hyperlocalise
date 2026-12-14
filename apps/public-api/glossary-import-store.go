@@ -127,8 +127,8 @@ func requireGlossaryWrite(ctx context.Context, db queryRower, actor principal, i
 // queueGlossaryImport stores the file where go-svc's upload flow puts it and queues the same
 // run, so the glossary interchange lambda parses and applies it (TBX 2 and 3, CSV, XLSX).
 func (s *postgresStore) queueGlossaryImport(ctx context.Context, actor principal, glossaryID string, input glossaryImportInput) (glossaryImportReport, error) {
-	// The glossary Lambda reads this object.
-	objects := s.objects.Workers()
+	// The glossary Lambda reads this, so it stays in object storage.
+	objects := s.objects.ObjectStorage()
 	if objects == nil || s.glossaryImports == nil {
 		return glossaryImportReport{}, errGlossaryImportUnavailable
 	}
