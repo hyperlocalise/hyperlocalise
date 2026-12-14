@@ -1338,7 +1338,7 @@ All paths below are relative to `/v1/orgs/{organizationSlug}`:
 | GET | `/glossaries/{glossaryId}/concepts/page` | Cursor-paginated concepts |
 | GET | `/glossaries/{glossaryId}/concepts/authors` | Distinct concept/term authors |
 | GET | `/glossaries/{glossaryId}/concepts/history` | Glossary history events |
-| POST | `/glossaries/{glossaryId}/concepts/import/uploads` | Create a signed import upload |
+| POST | `/glossaries/{glossaryId}/concepts/import/uploads` | Create a signed import upload of exactly `byteSize` bytes (required, up to 25 MB) |
 | POST | `/glossaries/{glossaryId}/concepts/import` | Finalize and queue an asynchronous CSV/TBX/XLSX import |
 | GET | `/glossaries/{glossaryId}/import-reports/{reportId}/download` | Get a signed export download URL |
 | GET, PATCH, DELETE | `/glossaries/{glossaryId}/concepts/{conceptId}` | Concept CRUD |

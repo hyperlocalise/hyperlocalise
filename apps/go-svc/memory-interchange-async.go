@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strings"
 	"time"
@@ -23,6 +24,7 @@ type memoryImportUploadRequest struct {
 	Format         string  `json:"format"`
 	SourceFilename *string `json:"sourceFilename"`
 	ContentType    *string `json:"contentType"`
+	ByteSize       *int64  `json:"byteSize"`
 }
 
 type memoryInterchangeDownloadResponse struct {
@@ -32,7 +34,22 @@ type memoryInterchangeDownloadResponse struct {
 	Filename  *string   `json:"filename,omitempty"`
 }
 
+func memoryImportSizeFailure() error {
+	return memoryFailure(413, "memory_import_upload_too_large", "The memory import upload is empty or exceeds the 100 MB limit")
+}
+
 func (api *memoryAPI) createMemoryImportUploadHandler(r *http.Request, actor memoryActor, m memoryRecord) (any, int, error) {
+	return api.createMemoryImportUpload(r, actor, m, true)
+}
+
+// createPublicMemoryImportUploadHandler accepts a request without byteSize, since public API
+// clients written before the field existed do not send it. Their upload URL has no size limit;
+// the import still checks the stored size.
+func (api *memoryAPI) createPublicMemoryImportUploadHandler(r *http.Request, actor memoryActor, m memoryRecord) (any, int, error) {
+	return api.createMemoryImportUpload(r, actor, m, false)
+}
+
+func (api *memoryAPI) createMemoryImportUpload(r *http.Request, actor memoryActor, m memoryRecord, requireByteSize bool) (any, int, error) {
 	if denied, err := api.denyMemoryAction(r.Context(), actor, m, "import", true, true); denied {
 		return nil, 0, err
 	}
@@ -40,12 +57,24 @@ func (api *memoryAPI) createMemoryImportUploadHandler(r *http.Request, actor mem
 		return nil, 0, memoryFailure(503, "object_storage_unavailable", "Memory object storage is unavailable")
 	}
 	var payload memoryImportUploadRequest
-	if err := readMemoryBody(r, []string{"format", "sourceFilename", "contentType"}, &payload); err != nil {
+	if err := readMemoryBody(r, []string{"format", "sourceFilename", "contentType", "byteSize"}, &payload); err != nil {
 		return nil, 0, err
 	}
 	format := strings.ToLower(trimMemoryInput(payload.Format))
 	if format != "csv" && format != "tmx" {
 		return nil, 0, invalidMemory()
+	}
+	var byteSize int64
+	switch {
+	case payload.ByteSize != nil:
+		byteSize = *payload.ByteSize
+		if byteSize <= 0 || byteSize > MEMORY_INTERCHANGE_MAX_BYTES {
+			return nil, 0, memoryImportSizeFailure()
+		}
+	case requireByteSize:
+		return nil, 0, memoryFailure(400, "memory_import_byte_size_required", "byteSize is required")
+	default:
+		slog.WarnContext(r.Context(), "memory_import_upload_without_byte_size", "organization_id", actor.organizationID, "memory_id", m.ID)
 	}
 	attemptID := uuid.NewString()
 	location := api.objects.DefaultLocationID()
@@ -62,7 +91,7 @@ func (api *memoryAPI) createMemoryImportUploadHandler(r *http.Request, actor mem
 	if err != nil {
 		return nil, 0, err
 	}
-	signed, err := signer.PresignUpload(r.Context(), objectstore.Upload{Key: key, ContentType: contentType, IfAbsent: true}, MEMORY_INTERCHANGE_UPLOAD_TTL)
+	signed, err := signer.PresignUpload(r.Context(), objectstore.Upload{Key: key, ContentType: contentType, ContentLength: byteSize, IfAbsent: true}, MEMORY_INTERCHANGE_UPLOAD_TTL)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -140,10 +169,10 @@ func (api *memoryAPI) finalizeMemoryImport(ctx context.Context, actor memoryActo
 			return nil, 0, memoryFailure(409, "memory_import_upload_missing", "The memory import upload has not completed")
 		}
 		if info.Size <= 0 || info.Size > MEMORY_INTERCHANGE_MAX_BYTES {
-			return nil, 0, memoryFailure(413, "memory_import_upload_too_large", "The memory import upload is empty or exceeds the 100 MB limit")
+			return nil, 0, memoryImportSizeFailure()
 		}
-		// Persist the trusted object-store size so the report shows the file
-		// size. The upload path no longer sends a client-provided size.
+		// Persist the trusted object-store size, not the size the client declared, so
+		// the report shows the file size.
 		size := int32(info.Size)
 		sourceByteSize = &size
 	}

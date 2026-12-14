@@ -155,6 +155,7 @@ export function TmImportExportPanel({
           format,
           sourceFilename: file.name,
           contentType: file.type || "application/octet-stream",
+          byteSize: uploadBytes.byteLength,
         });
       } catch (error) {
         throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.importFailed)), {
