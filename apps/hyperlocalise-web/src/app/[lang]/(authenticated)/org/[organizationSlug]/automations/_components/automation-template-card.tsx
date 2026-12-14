@@ -57,7 +57,7 @@ export function AutomationTemplateCard({
       size="sm"
       className={cn(
         "flex-row items-start gap-3.5 bg-muted px-5 py-5",
-        template.activatable && "transition-colors hover:bg-subtle",
+        template.activatable && "transition-colors hover:bg-accent",
       )}
     >
       <AutomationIconTile tone="trigger" className="size-10 rounded-full">

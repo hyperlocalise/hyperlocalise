@@ -100,26 +100,26 @@ export const columnStyles: Record<ColumnKey, ColumnStyle> = {
   waiting_for_review: {
     icon: EyeIcon,
     iconWeight: "bold",
-    iconClassName: "text-amber-800",
-    accentClassName: "border-t-amber-700",
-    surfaceClassName: "bg-amber-100/70",
-    countClassName: "bg-amber-200 text-amber-900",
+    iconClassName: "text-warning",
+    accentClassName: "border-t-warning",
+    surfaceClassName: "bg-warning-muted",
+    countClassName: "bg-warning-muted text-warning",
   },
   failed: {
     icon: XCircleIcon,
     iconWeight: "fill",
-    iconClassName: "text-red-800",
-    accentClassName: "border-t-red-700",
-    surfaceClassName: "bg-red-100/70",
-    countClassName: "bg-red-200 text-red-900",
+    iconClassName: "text-destructive",
+    accentClassName: "border-t-destructive",
+    surfaceClassName: "bg-destructive-muted",
+    countClassName: "bg-destructive-muted text-destructive",
   },
   succeeded: {
     icon: CheckCircleIcon,
     iconWeight: "fill",
-    iconClassName: "text-green-800",
-    accentClassName: "border-t-green-700",
+    iconClassName: "text-success",
+    accentClassName: "border-t-success",
     surfaceClassName: "bg-muted/50",
-    countClassName: "bg-green-200 text-green-900",
+    countClassName: "bg-success-muted text-success",
   },
   cancelled: {
     icon: ProhibitIcon,
@@ -267,9 +267,9 @@ export function DueChip({ job, now }: { job: JobRow; now?: number }) {
       className={cn(
         "inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[11px] leading-none font-medium",
         isOverdue
-          ? "bg-red-100 text-red-900"
+          ? "bg-destructive-muted text-destructive"
           : isSoon
-            ? "bg-amber-100 text-amber-900"
+            ? "bg-warning-muted text-warning"
             : "text-muted-foreground",
       )}
       title={intl.formatMessage(
@@ -354,9 +354,9 @@ function JobBoardCard({
   return (
     <article
       className={cn(
-        "group/card relative rounded-lg border bg-background p-3 shadow-xs transition-[border-color,box-shadow] duration-150 hover:shadow-sm",
+        "group/card relative rounded-lg border bg-background p-3 shadow-resting transition-[border-color,box-shadow] duration-150 hover:shadow-resting",
         job.status === "failed"
-          ? "border-red-400 hover:border-red-500"
+          ? "border-destructive-border hover:border-destructive-border"
           : "border-border hover:border-gray-400",
       )}
     >
@@ -408,7 +408,10 @@ function JobBoardCard({
       </p>
 
       {failureSummary ? (
-        <p className="mt-1.5 flex items-start gap-1 text-xs text-red-900" title={failureSummary}>
+        <p
+          className="mt-1.5 flex items-start gap-1 text-xs text-destructive"
+          title={failureSummary}
+        >
           <WarningIcon className="mt-px size-3.5 shrink-0" weight="fill" />
           <span className="line-clamp-2">{failureSummary}</span>
         </p>

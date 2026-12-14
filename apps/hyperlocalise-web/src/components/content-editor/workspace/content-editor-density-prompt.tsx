@@ -120,7 +120,7 @@ function DensityThumbnail({
             )}
           >
             <span className="h-1 flex-1 rounded-full bg-muted-foreground/40" />
-            <span className="h-1 flex-1 rounded-full bg-primary/50" />
+            <span className="h-1 flex-1 rounded-full bg-primary-solid/50" />
           </div>
         ))}
       </div>

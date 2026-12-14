@@ -110,7 +110,7 @@ export const ConversationScrollButton = ({
             <Button
               aria-label={intl.formatMessage(conversationMessages.scrollToBottomAria)}
               className={cn(
-                "absolute bottom-4 start-[50%] z-10 translate-x-[-50%] rounded-full shadow-md rtl:-translate-x-[-50%]",
+                "absolute bottom-4 start-[50%] z-10 translate-x-[-50%] rounded-full shadow-floating rtl:-translate-x-[-50%]",
                 className,
               )}
               onClick={handleScrollToBottom}

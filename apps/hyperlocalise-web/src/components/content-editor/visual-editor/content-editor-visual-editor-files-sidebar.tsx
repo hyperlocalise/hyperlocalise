@@ -57,7 +57,7 @@ export function ContentEditorVisualEditorFilesSidebar({
               <dt className="text-[10px] text-muted-foreground">
                 <FormattedMessage {...contentEditorVisualEditorMessages.translatedCount} />
               </dt>
-              <dd className="mt-0.5 text-sm font-semibold text-grove-300 tabular-nums">
+              <dd className="mt-0.5 text-sm font-semibold text-success tabular-nums">
                 {progress.translated}
               </dd>
             </div>
@@ -65,7 +65,7 @@ export function ContentEditorVisualEditorFilesSidebar({
               <dt className="text-[10px] text-muted-foreground">
                 <FormattedMessage {...contentEditorVisualEditorMessages.inReviewCount} />
               </dt>
-              <dd className="mt-0.5 text-sm font-semibold text-beam-700 tabular-nums">
+              <dd className="mt-0.5 text-sm font-semibold text-warning tabular-nums">
                 {progress.inReview}
               </dd>
             </div>

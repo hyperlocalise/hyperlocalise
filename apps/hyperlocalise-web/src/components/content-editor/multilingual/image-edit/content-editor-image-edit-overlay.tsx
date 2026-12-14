@@ -81,7 +81,7 @@ const PinEditor = observer(function PinEditor({
   return (
     <div
       className={cn(
-        "absolute z-20 flex w-52 flex-col gap-1 rounded-lg border bg-popover p-1 shadow-lg",
+        "absolute z-20 flex w-52 flex-col gap-1 rounded-lg border bg-popover p-1 shadow-floating",
         besideClass(pin),
       )}
       onDragOver={(event) => event.preventDefault()}

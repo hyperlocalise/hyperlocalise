@@ -41,7 +41,7 @@ export function ContentEditorShowMoreFade({
         type="button"
         variant="outline"
         size="sm"
-        className="h-7 rounded-full bg-background px-3 text-xs shadow-xs"
+        className="h-7 rounded-full bg-background px-3 text-xs shadow-resting"
         aria-expanded={false}
         onClick={onClick}
       >

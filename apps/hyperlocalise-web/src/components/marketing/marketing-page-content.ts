@@ -54,19 +54,19 @@ export const testimonials = [
     quoteKey: "testimonial0Quote",
     nameKey: "testimonial0Name",
     companyKey: "testimonial0Company",
-    tone: "bg-[#dfe6ff] text-slate-950",
+    tone: "bg-[#dfe6ff] text-ink",
   },
   {
     quoteKey: "testimonial1Quote",
     nameKey: "testimonial1Name",
     companyKey: "testimonial1Company",
-    tone: "bg-[#f4ff1e] text-slate-950",
+    tone: "bg-[#f4ff1e] text-ink",
   },
   {
     quoteKey: "testimonial2Quote",
     nameKey: "testimonial2Name",
     companyKey: "testimonial2Company",
-    tone: "bg-[#2b87e8] text-slate-950",
+    tone: "bg-[#2b87e8] text-ink",
   },
 ] as const;
 

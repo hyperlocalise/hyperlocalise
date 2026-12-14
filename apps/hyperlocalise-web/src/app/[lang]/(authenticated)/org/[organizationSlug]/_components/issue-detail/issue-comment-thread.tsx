@@ -302,7 +302,7 @@ function IssueCommentThreadCard({
   }) => Promise<void>;
 }) {
   return (
-    <article className="overflow-hidden rounded-lg border border-border bg-card shadow-xs">
+    <article className="overflow-hidden rounded-lg border border-border bg-card shadow-resting">
       <div className="grid gap-2.5 p-3">
         <IssueCommentBody
           comment={root}

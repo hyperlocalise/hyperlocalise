@@ -380,16 +380,16 @@ function CompassPad({
       data-compass-target={name}
       data-active={active || undefined}
       className={cn(
-        "absolute rounded-md border bg-background/95 p-1 shadow-sm transition-colors",
-        active ? "border-primary ring-2 ring-primary/40" : "border-primary/40",
+        "absolute rounded-md border bg-background/95 p-1 shadow-resting transition-colors",
+        active ? "border-primary ring-2 ring-primary/40" : "border-primary-border",
       )}
       style={box}
     >
-      <div className="relative size-full rounded-sm border border-dashed border-primary/40">
+      <div className="relative size-full rounded-sm border border-dashed border-primary-border">
         <div
           className={cn(
             "absolute rounded-[2px]",
-            active ? "bg-primary" : "bg-primary/35",
+            active ? "bg-primary-solid" : "bg-primary-solid/35",
             marker === "center" && "inset-1",
             marker === "top" && "inset-x-0 top-0 h-1/2",
             marker === "bottom" && "inset-x-0 bottom-0 h-1/2",
@@ -408,8 +408,8 @@ function EdgePad({ box, active, edge }: { box: Box; active: boolean; edge: Works
       data-compass-target={`edge-${edge}`}
       data-active={active || undefined}
       className={cn(
-        "absolute rounded-full border shadow-sm transition-colors",
-        active ? "border-primary bg-primary" : "border-primary/50 bg-primary/25",
+        "absolute rounded-full border shadow-resting transition-colors",
+        active ? "border-primary bg-primary-solid" : "border-primary-border bg-primary-muted",
       )}
       style={box}
     />
@@ -496,7 +496,7 @@ export function ContentEditorWorkspaceCompass({
         <div className="absolute inset-x-0 top-2 flex justify-center px-4">
           <div
             data-compass-caption=""
-            className="max-w-full rounded-md border border-border bg-popover px-3 py-1.5 text-center text-xs text-popover-foreground shadow-md"
+            className="max-w-full rounded-md border border-border bg-popover px-3 py-1.5 text-center text-xs text-popover-foreground shadow-floating"
           >
             {place ? (
               <div className="font-medium">{formatContentEditorDropPlace(intl, place)}</div>

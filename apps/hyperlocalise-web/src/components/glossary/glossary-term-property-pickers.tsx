@@ -146,18 +146,18 @@ export const statusPickerContentClassName = "min-w-44 p-1.5";
 
 function statusClass(status: GlossaryTermStatus) {
   if (status === "preferred") {
-    return "!border-emerald-500/30 !bg-emerald-500/10 !text-emerald-700 dark:!text-emerald-300";
+    return "!border-success-border !bg-success-muted !text-success";
   }
   if (status === "admitted") {
-    return "!border-sky-500/30 !bg-sky-500/10 !text-sky-700 dark:!text-sky-300";
+    return "!border-info-border !bg-info-muted !text-info";
   }
   if (status === "draft") {
-    return "!border-amber-500/30 !bg-amber-500/10 !text-amber-700 dark:!text-amber-300";
+    return "!border-warning-border !bg-warning-muted !text-warning";
   }
   if (status === "not_recommended") {
-    return "!border-rose-500/30 !bg-rose-500/10 !text-rose-700 dark:!text-rose-300";
+    return "!border-destructive-border !bg-destructive-muted !text-destructive";
   }
-  return "!border-slate-500/30 !bg-slate-500/10 !text-slate-700 dark:!text-slate-300";
+  return "!border-gray-600/30 !bg-gray-600/10 !text-gray-800";
 }
 
 export function statusBadgeClass(status: GlossaryTermStatus) {
@@ -241,7 +241,7 @@ export function TermStatusIcon({
   if (status === "preferred") {
     return (
       <svg viewBox="0 0 16 16" fill="none" className={iconClassName} aria-hidden="true">
-        <circle cx="8" cy="8" r="7" className="fill-emerald-500" />
+        <circle cx="8" cy="8" r="7" className="fill-success" />
         <path
           d="m5 8.2 2 2 4-4"
           stroke="white"
@@ -256,8 +256,8 @@ export function TermStatusIcon({
   if (status === "admitted") {
     return (
       <svg viewBox="0 0 16 16" fill="none" className={iconClassName} aria-hidden="true">
-        <circle cx="8" cy="8" r="6" className="stroke-sky-500" strokeWidth="1.75" />
-        <circle cx="8" cy="8" r="2.25" className="fill-sky-500" />
+        <circle cx="8" cy="8" r="6" className="stroke-info" strokeWidth="1.75" />
+        <circle cx="8" cy="8" r="2.25" className="fill-info" />
       </svg>
     );
   }
@@ -265,8 +265,8 @@ export function TermStatusIcon({
   if (status === "draft") {
     return (
       <svg viewBox="0 0 16 16" fill="none" className={iconClassName} aria-hidden="true">
-        <circle cx="8" cy="8" r="6" className="stroke-amber-500" strokeWidth="1.75" />
-        <path d="M8 2a6 6 0 0 1 0 12Z" className="fill-amber-500" />
+        <circle cx="8" cy="8" r="6" className="stroke-warning" strokeWidth="1.75" />
+        <path d="M8 2a6 6 0 0 1 0 12Z" className="fill-warning" />
       </svg>
     );
   }
@@ -274,15 +274,20 @@ export function TermStatusIcon({
   if (status === "not_recommended") {
     return (
       <svg viewBox="0 0 16 16" fill="none" className={iconClassName} aria-hidden="true">
-        <circle cx="8" cy="8" r="6" className="stroke-rose-500" strokeWidth="1.75" />
-        <path d="M5.5 8h5" className="stroke-rose-500" strokeWidth="1.75" strokeLinecap="round" />
+        <circle cx="8" cy="8" r="6" className="stroke-destructive" strokeWidth="1.75" />
+        <path
+          d="M5.5 8h5"
+          className="stroke-destructive"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+        />
       </svg>
     );
   }
 
   return (
     <svg viewBox="0 0 16 16" fill="none" className={iconClassName} aria-hidden="true">
-      <circle cx="8" cy="8" r="7" className="fill-slate-500" />
+      <circle cx="8" cy="8" r="7" className="fill-gray-600" />
       <path d="m5.5 5.5 5 5m0-5-5 5" stroke="white" strokeWidth="1.75" strokeLinecap="round" />
     </svg>
   );

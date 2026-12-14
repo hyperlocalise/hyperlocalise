@@ -57,11 +57,11 @@ const SchemaDisplayContext = createContext<SchemaDisplayContextType>({
 });
 
 const methodStyles: Record<HttpMethod, string> = {
-  DELETE: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
-  GET: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
-  PATCH: "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400",
+  DELETE: "bg-destructive-muted text-destructive",
+  GET: "bg-success-muted text-success",
+  PATCH: "bg-warning-muted text-warning",
   POST: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
-  PUT: "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400",
+  PUT: "bg-warning-muted text-warning",
 };
 
 export type SchemaDisplayHeaderProps = HTMLAttributes<HTMLDivElement>;
@@ -184,10 +184,7 @@ export const SchemaDisplayParameter = ({
         </Badge>
       )}
       {required && (
-        <Badge
-          className="bg-red-100 text-red-700 text-xs dark:bg-red-900/30 dark:text-red-400"
-          variant="secondary"
-        >
+        <Badge className="bg-destructive-muted text-destructive text-xs" variant="secondary">
           <FormattedMessage {...schemaDisplayMessages.required} />
         </Badge>
       )}
@@ -265,10 +262,7 @@ export const SchemaDisplayProperty = ({
             {type}
           </Badge>
           {required && (
-            <Badge
-              className="bg-red-100 text-red-700 text-xs dark:bg-red-900/30 dark:text-red-400"
-              variant="secondary"
-            >
+            <Badge className="bg-destructive-muted text-destructive text-xs" variant="secondary">
               <FormattedMessage {...schemaDisplayMessages.required} />
             </Badge>
           )}
@@ -305,10 +299,7 @@ export const SchemaDisplayProperty = ({
           {type}
         </Badge>
         {required && (
-          <Badge
-            className="bg-red-100 text-red-700 text-xs dark:bg-red-900/30 dark:text-red-400"
-            variant="secondary"
-          >
+          <Badge className="bg-destructive-muted text-destructive text-xs" variant="secondary">
             <FormattedMessage {...schemaDisplayMessages.required} />
           </Badge>
         )}

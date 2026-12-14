@@ -154,7 +154,7 @@ export function PricingModelsBrowser({
               const JobIcon = jobIcons[option.id] ?? UnicornIcon;
               return (
                 <Toggle
-                  className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-transparent px-3 text-sm text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none data-pressed:border-primary/25 data-pressed:bg-primary/[0.07] data-pressed:text-primary"
+                  className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-transparent px-3 text-sm text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none data-pressed:border-primary/25 data-pressed:bg-primary-solid/[0.07] data-pressed:text-primary"
                   key={option.id}
                   value={option.id}
                 >
@@ -247,8 +247,8 @@ export function PricingModelsBrowser({
                     className={cn(
                       "group flex w-full flex-col gap-4 lg:h-full rounded-xl border bg-background p-4 text-left transition-[border-color,box-shadow,background-color] duration-150 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
                       isSelected
-                        ? "border-primary/50 bg-[color-mix(in_oklab,var(--primary)_4%,var(--background))] shadow-[0_0_0_1px_color-mix(in_oklab,var(--primary)_30%,transparent)]"
-                        : "border-border hover:border-foreground/20 hover:shadow-[0_6px_20px_-12px_rgba(0,0,0,0.25)]",
+                        ? "border-primary-border bg-[color-mix(in_oklab,var(--primary)_4%,var(--background))] shadow-[0_0_0_1px_color-mix(in_oklab,var(--primary)_30%,transparent)]"
+                        : "border-border hover:border-foreground/20 hover:shadow-raised",
                     )}
                     onClick={() => setPickedId(model.modelId)}
                     type="button"
@@ -316,7 +316,7 @@ function BillingBadge({ model }: { model: PricingBrowserModel }) {
     <span
       className={cn(
         "mt-auto inline-flex h-6 w-fit items-center gap-1.5 rounded-md px-2 text-xs font-medium",
-        included ? "bg-primary/10 text-primary" : "border border-border text-muted-foreground",
+        included ? "bg-primary-muted text-primary" : "border border-border text-muted-foreground",
       )}
     >
       {included ? (
@@ -394,7 +394,7 @@ function ModelDetail({
       >
         <div className="flex items-center justify-between gap-3">
           <ProviderMark name={model.providerName} providerId={model.providerId} />
-          <span className="inline-flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <span className="inline-flex size-8 items-center justify-center rounded-lg bg-primary-muted text-primary">
             <JobIcon aria-hidden className="size-4" weight="duotone" />
           </span>
         </div>

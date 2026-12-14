@@ -118,10 +118,13 @@ export function ImageCanvas({
                   }
                   className="pointer-events-auto flex h-full w-10 cursor-ew-resize touch-none items-center justify-center outline-none focus-within:ring-2 focus-within:ring-ring"
                 >
-                  <span aria-hidden className="absolute inset-y-0 w-0.5 bg-primary shadow-sm" />
                   <span
                     aria-hidden
-                    className="relative flex h-10 w-8 items-center justify-center rounded-full border border-primary bg-card text-primary shadow-sm"
+                    className="absolute inset-y-0 w-0.5 bg-primary-solid shadow-resting"
+                  />
+                  <span
+                    aria-hidden
+                    className="relative flex h-10 w-8 items-center justify-center rounded-full border border-primary bg-card text-primary shadow-resting"
                   >
                     ↔
                   </span>
@@ -143,8 +146,8 @@ export function ImageCanvas({
                 aria-pressed={selectedId === region.id}
                 onClick={() => onSelect(region.id)}
                 className={cn(
-                  "pointer-events-auto absolute border border-primary/60 bg-primary/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                  selectedId === region.id && "border-2 border-primary bg-primary/15",
+                  "pointer-events-auto absolute border border-primary/60 bg-primary-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                  selectedId === region.id && "border-2 border-primary bg-primary-muted",
                 )}
                 style={{
                   left: `${region.bounds.x * 100}%`,
@@ -153,7 +156,7 @@ export function ImageCanvas({
                   height: `${region.bounds.height * 100}%`,
                 }}
               >
-                <span className="absolute -top-5 left-0 rounded-sm bg-primary px-1 text-xs text-primary-foreground tabular-nums">
+                <span className="absolute -top-5 left-0 rounded-sm bg-primary-solid px-1 text-xs text-primary-foreground tabular-nums">
                   {index + 1}
                 </span>
               </button>

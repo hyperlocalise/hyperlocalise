@@ -129,7 +129,7 @@ function MockFloatingFooterPanel({
   closeLabel: string;
 }) {
   return (
-    <section className="absolute right-2 bottom-11 z-30 flex max-h-[min(16rem,42vh)] w-[min(24rem,calc(100%-1rem))] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-2xl shadow-black/20">
+    <section className="absolute right-2 bottom-11 z-30 flex max-h-[min(16rem,42vh)] w-[min(24rem,calc(100%-1rem))] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-floating">
       <header className="flex h-10 shrink-0 items-center gap-2 border-b border-border px-3">
         <h3 className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{title}</h3>
         <button
@@ -183,9 +183,9 @@ function MockEditorGlossaryPanel({
             <div className="flex items-start justify-between gap-2">
               <span className="text-sm font-medium text-foreground">{entry.term}</span>
               {entry.tone === "preferred" ? (
-                <CheckCircleIcon className="size-4 shrink-0 text-emerald-500" aria-hidden />
+                <CheckCircleIcon className="size-4 shrink-0 text-success" aria-hidden />
               ) : (
-                <MinusCircleIcon className="size-4 shrink-0 text-rose-500" aria-hidden />
+                <MinusCircleIcon className="size-4 shrink-0 text-destructive" aria-hidden />
               )}
             </div>
             <p className="mt-1 text-[11px] text-muted-foreground">{entry.note}</p>
@@ -235,7 +235,7 @@ function MockEditorIssuesPanel({
               <span className="font-mono text-[10px] font-medium text-muted-foreground">
                 {issue.identifier}
               </span>
-              <span className="shrink-0 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-medium text-amber-800 dark:text-amber-200">
+              <span className="shrink-0 rounded-full bg-warning-muted px-2 py-0.5 text-[10px] font-medium text-warning">
                 {issue.status}
               </span>
             </div>
@@ -336,11 +336,11 @@ function MockEditorFooter() {
             >
               <BookOpenTextIcon className="size-3.5" />
               <FormattedMessage {...appShellFooterMessages.glossaryGuidanceLabel} />
-              <span className="inline-flex items-center gap-0.5 text-xs font-medium text-emerald-500">
+              <span className="inline-flex items-center gap-0.5 text-xs font-medium text-success">
                 <CheckCircleIcon className="size-4" aria-hidden="true" />
                 <span className="tabular-nums">{MOCK_EDITOR_GLOSSARY_PREFERRED}</span>
               </span>
-              <span className="inline-flex items-center gap-0.5 text-xs font-medium text-rose-500">
+              <span className="inline-flex items-center gap-0.5 text-xs font-medium text-destructive">
                 <MinusCircleIcon className="size-4" aria-hidden="true" />
                 <span className="tabular-nums">{MOCK_EDITOR_GLOSSARY_NOT_RECOMMENDED}</span>
               </span>
@@ -356,7 +356,7 @@ function MockEditorFooter() {
             >
               <CopyIcon className="size-3.5" />
               <FormattedMessage {...appShellFooterMessages.issueGuidanceLabel} />
-              <span className="tabular-nums text-xs font-medium text-flame-900 dark:text-flame-100">
+              <span className="tabular-nums text-xs font-medium text-destructive">
                 {MOCK_EDITOR_OPEN_ISSUES}
               </span>
             </Button>

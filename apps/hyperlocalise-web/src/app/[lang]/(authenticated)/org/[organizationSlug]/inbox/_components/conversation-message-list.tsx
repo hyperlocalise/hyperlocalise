@@ -483,7 +483,7 @@ function MessageFrame({
         </Avatar>
       </MessageAvatar>
       <MessageContent className="leading-6">
-        <div className="w-fit max-w-full rounded-2xl bg-primary px-4 py-3 text-primary-foreground">
+        <div className="w-fit max-w-full rounded-2xl bg-primary-solid px-4 py-3 text-primary-foreground">
           {children}
         </div>
         <MessageFooter className="px-0">

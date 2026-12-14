@@ -58,14 +58,14 @@ const SCENE_HOLD_MS = 2500;
 function StepIcon({ status }: { status: StepStatus }) {
   if (status === "running") {
     return (
-      <span className="inline-block size-3.5 animate-spin rounded-full border border-primary/40 border-t-primary" />
+      <span className="inline-block size-3.5 animate-spin rounded-full border border-primary-border border-t-primary" />
     );
   }
   if (status === "warning") {
-    return <span className="text-[11px] leading-none text-amber-700">⚠</span>;
+    return <span className="text-[11px] leading-none text-warning">⚠</span>;
   }
   if (status === "done") {
-    return <span className="text-[11px] leading-none text-emerald-400">✓</span>;
+    return <span className="text-[11px] leading-none text-success">✓</span>;
   }
   return <span className="size-3.5 rounded-full border border-border/40" />;
 }
@@ -109,7 +109,7 @@ function TerminalPanel({ useCase, visibleSteps }: { useCase: UseCase; visibleSte
                   "text-xs leading-relaxed",
                   step.status === "done" && "text-foreground/80",
                   step.status === "running" && "text-muted-foreground",
-                  step.status === "warning" && "text-amber-700",
+                  step.status === "warning" && "text-warning",
                   step.status === "pending" && "text-muted-foreground/40",
                 )}
               >
@@ -133,7 +133,7 @@ function TerminalPanel({ useCase, visibleSteps }: { useCase: UseCase; visibleSte
         </div>
         <div className="h-0.5 w-full overflow-hidden rounded-full bg-border/40">
           <motion.div
-            className="h-full rounded-full bg-primary/60"
+            className="h-full rounded-full bg-primary-solid/60"
             initial={{ width: 0 }}
             animate={{ width: `${progress * 100}%` }}
             transition={{ duration: 0.5, ease: "easeOut" }}
@@ -308,7 +308,7 @@ export function AutomationsMockUI({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.25 }}
-            className="flex w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-background/90 shadow-lg backdrop-blur-sm"
+            className="flex w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-background/90 shadow-raised backdrop-blur-sm"
           >
             <TerminalPanel useCase={activeUseCase} visibleSteps={visibleSteps} />
           </motion.div>

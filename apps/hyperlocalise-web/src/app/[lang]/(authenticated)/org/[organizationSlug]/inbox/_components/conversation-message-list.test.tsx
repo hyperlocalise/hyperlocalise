@@ -44,7 +44,7 @@ describe("ConversationMessageList", () => {
       ),
     );
 
-    expect(markup).toContain("bg-primary");
+    expect(markup).toContain("bg-primary-solid");
     expect(markup).toContain("text-primary-foreground");
     expect(markup).toContain(messagesFixture[0].text);
   });

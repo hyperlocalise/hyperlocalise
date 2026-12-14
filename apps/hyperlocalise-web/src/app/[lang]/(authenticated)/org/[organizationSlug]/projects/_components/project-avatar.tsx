@@ -59,7 +59,7 @@ export function ProjectAvatar({
         <ProjectIconTile icon={icon} size={size} />
       )}
       {showProviderMark ? (
-        <span className="absolute -right-1 -bottom-1 rounded-md border border-border bg-background p-0.5 shadow-sm">
+        <span className="absolute -right-1 -bottom-1 rounded-md border border-border bg-background p-0.5 shadow-resting">
           <TmsProviderBrandMark
             providerKind={project.externalProviderKind}
             compact

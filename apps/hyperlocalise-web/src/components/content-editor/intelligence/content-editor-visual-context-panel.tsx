@@ -62,7 +62,7 @@ function VisualContextScreenshotPreview({
       {screenshot.markers.map((marker, index) => (
         <span
           key={`${screenshot.id}-${index}`}
-          className="pointer-events-none absolute rounded-sm border-2 border-grove-300/80 bg-grove-300/15 shadow-[0_0_0_1px_rgba(255,255,255,0.35)_inset]"
+          className="pointer-events-none absolute rounded-sm border-2 border-success-solid bg-success-solid/15 shadow-[0_0_0_1px_rgba(255,255,255,0.35)_inset]"
           style={{
             left: `${marker.left}%`,
             top: `${marker.top}%`,
@@ -185,7 +185,7 @@ export function ContentEditorVisualContextAddRow({
         disabled={isUploading}
         className={cn(
           "flex w-full items-center gap-1.5 rounded-md border border-dashed border-border px-2 py-1 text-start text-xs text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground disabled:opacity-60",
-          isOver && "border-primary bg-primary/5 text-foreground",
+          isOver && "border-primary bg-primary-muted text-foreground",
         )}
         onClick={() => inputRef.current?.click()}
         onDragOver={(event) => {

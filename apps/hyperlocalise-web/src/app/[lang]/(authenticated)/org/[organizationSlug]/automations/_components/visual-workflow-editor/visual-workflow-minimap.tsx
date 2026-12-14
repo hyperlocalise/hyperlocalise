@@ -102,7 +102,7 @@ export function VisualWorkflowMiniMap() {
         return "var(--primary)";
       }
       if (node.data.runStatus === "succeeded") {
-        return "var(--color-grove-500)";
+        return "var(--success-solid)";
       }
       return NODE_FILL;
     },

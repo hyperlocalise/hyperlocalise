@@ -178,7 +178,7 @@ export function ContentOpsMockStage({
               className={cn(
                 "shrink-0 cursor-pointer rounded-full border px-4 py-2 text-left text-sm font-medium transition-all duration-200",
                 activeTab === tab.id
-                  ? "border-primary/35 bg-primary/8 text-foreground shadow-sm"
+                  ? "border-primary-border bg-primary-muted text-foreground shadow-resting"
                   : "border-border/60 bg-background text-muted-foreground hover:border-border hover:text-foreground",
               )}
             >

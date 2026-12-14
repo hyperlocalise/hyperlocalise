@@ -222,7 +222,7 @@ function FileTreeNode({
   return (
     <label
       style={{ paddingInlineStart: 20 + depth * 12 }}
-      className={cn(ROW_CLASS, "cursor-pointer", checked && "bg-primary/5 hover:bg-primary/10")}
+      className={cn(ROW_CLASS, "cursor-pointer", checked && "bg-primary-muted hover:bg-primary/10")}
     >
       <input
         type="checkbox"
@@ -236,7 +236,7 @@ function FileTreeNode({
       <span className="min-w-0 flex-1 truncate">{node.name}</span>
       {meta?.inOpenJob ? (
         <span
-          className="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-[11px] leading-none text-amber-900"
+          className="shrink-0 rounded bg-warning-muted px-1.5 py-0.5 text-[11px] leading-none text-warning"
           title={intl.formatMessage(createJobDialogMessages.fileInOpenJobTitle)}
         >
           {intl.formatMessage(createJobDialogMessages.fileInOpenJob)}
@@ -311,7 +311,7 @@ export function CreateJobFileTree({
         <div className="flex min-w-0 items-center gap-2">
           <p className="text-xs font-medium text-muted-foreground">{filesLabel}</p>
           {selectedIds.length > 0 ? (
-            <p className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary tabular-nums">
+            <p className="rounded-full bg-primary-muted px-2 py-0.5 text-xs font-medium text-primary tabular-nums">
               {intl.formatMessage(createJobDialogMessages.filesSelectedCount, {
                 count: selectedIds.length,
               })}

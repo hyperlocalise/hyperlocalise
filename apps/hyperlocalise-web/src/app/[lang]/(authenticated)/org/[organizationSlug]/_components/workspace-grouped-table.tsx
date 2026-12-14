@@ -56,8 +56,8 @@ export type WorkspaceGroupedTableGroup<T> = {
 };
 
 const GROUP_ACCENT_CLASS: Record<WorkspaceGroupedTableAccent, string> = {
-  workspace: "bg-emerald-500",
-  provider: "bg-sky-500",
+  workspace: "bg-category-6-solid",
+  provider: "bg-category-1-solid",
 };
 
 export function WorkspaceGroupedTable<T>({

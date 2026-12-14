@@ -45,16 +45,16 @@ const SCORE_TICKS = [0, 25, 50, 75, 100] as const;
 
 function scoreBarClass(score: number) {
   const tone = leaderboardScoreTone(score);
-  if (tone === "safe") return "bg-success";
-  if (tone === "watch") return "bg-warning";
-  return "bg-destructive";
+  if (tone === "safe") return "bg-success-solid";
+  if (tone === "watch") return "bg-warning-solid";
+  return "bg-destructive-solid";
 }
 
 function scoreTextClass(score: number) {
   const tone = leaderboardScoreTone(score);
-  if (tone === "safe") return "text-grove-900 dark:text-grove-300";
-  if (tone === "watch") return "text-beam-900";
-  return "text-red-900";
+  if (tone === "safe") return "text-success";
+  if (tone === "watch") return "text-warning";
+  return "text-destructive";
 }
 
 function siteLabel(entry: LocalisationAuditLeaderboardEntry) {

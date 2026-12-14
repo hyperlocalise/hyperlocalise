@@ -318,7 +318,7 @@ export function IssueListToolbar({
                 {filterChipCount > 0 ? (
                   <span
                     aria-hidden
-                    className="absolute end-0.5 top-0.5 size-1.5 rounded-full bg-primary"
+                    className="absolute end-0.5 top-0.5 size-1.5 rounded-full bg-primary-solid"
                   />
                 ) : null}
               </DropdownMenuTrigger>

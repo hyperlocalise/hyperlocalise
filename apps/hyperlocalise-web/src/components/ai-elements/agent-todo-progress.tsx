@@ -52,7 +52,7 @@ export function getAgentTodoItems(value: unknown): AgentTodoItem[] | null {
 
 function TodoStatusIcon({ status }: { status: AgentTodoItem["status"] }) {
   if (status === "completed") {
-    return <CheckCircleIcon className="size-4 text-green-600" />;
+    return <CheckCircleIcon className="size-4 text-success" />;
   }
   if (status === "in-progress") {
     return (

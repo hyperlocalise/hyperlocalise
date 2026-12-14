@@ -130,11 +130,11 @@ export const workspaceFilterTriggerClassName =
 export function toneClass(tone: Tone) {
   switch (tone) {
     case "safe":
-      return "border-grove-700/25 bg-grove-100 text-grove-900 dark:border-grove-500/30 dark:bg-grove-100 dark:text-grove-900";
+      return "border-success-border bg-success-muted text-success";
     case "watch":
-      return "border-warning/25 bg-warning/10 text-warning-foreground dark:border-warning/30 dark:bg-warning/20 dark:text-warning-foreground";
+      return "border-warning-border bg-warning-muted text-warning";
     case "risk":
-      return "border-destructive/25 bg-destructive/10 text-destructive dark:border-destructive/30 dark:bg-destructive/20 dark:text-destructive";
+      return "border-destructive-border bg-destructive-muted text-destructive";
     default:
       return "border-blue-700/25 bg-blue-100 text-blue-1000 dark:border-blue-600/30 dark:bg-blue-100 dark:text-blue-900";
   }
@@ -227,10 +227,10 @@ export function ProgressBar({ value, tone }: { value: number; tone: Tone }) {
       <div
         className={cn(
           "h-full rounded-full",
-          tone === "safe" && "bg-grove-300",
-          tone === "watch" && "bg-bud-500",
-          tone === "risk" && "bg-flame-700",
-          tone === "info" && "bg-dew-500",
+          tone === "safe" && "bg-success-solid",
+          tone === "watch" && "bg-warning-solid",
+          tone === "risk" && "bg-destructive-solid",
+          tone === "info" && "bg-info-solid",
         )}
         style={{ width: `${value}%` }}
       />

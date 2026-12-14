@@ -26,10 +26,7 @@ export function ContentEditorSourceChangedBadge({ className }: { className?: str
     <Badge
       variant="outline"
       title={intl.formatMessage(contentEditorSourceChangedMessages.tooltip)}
-      className={cn(
-        "border-amber-500/40 font-normal text-amber-700 dark:text-amber-400",
-        className,
-      )}
+      className={cn("border-warning-border font-normal text-warning", className)}
     >
       <FormattedMessage {...contentEditorSourceChangedMessages.badge} />
     </Badge>

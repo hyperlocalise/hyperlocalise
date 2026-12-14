@@ -49,7 +49,7 @@ export function DocumentSaveStatus({
         </>
       ) : status.kind === "dirty" ? (
         <>
-          <span className="size-1.5 rounded-full bg-amber-500" aria-hidden />
+          <span className="size-1.5 rounded-full bg-warning-solid" aria-hidden />
           {intl.formatMessage(messages.statusUnsaved)}
         </>
       ) : status.kind === "saved" ? (

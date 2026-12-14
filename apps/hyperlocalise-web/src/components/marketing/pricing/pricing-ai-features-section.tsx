@@ -70,11 +70,11 @@ export function PricingAiFeaturesSection({
           return (
             <li
               key={feature.id}
-              className="group flex flex-col gap-4 bg-background p-6 transition-colors hover:bg-primary/[0.03]"
+              className="group flex flex-col gap-4 bg-background p-6 transition-colors hover:bg-primary-solid/[0.03]"
             >
               <span
                 aria-hidden
-                className="inline-flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary transition-transform duration-300 group-hover:-translate-y-0.5"
+                className="inline-flex size-10 items-center justify-center rounded-xl bg-primary-muted text-primary transition-transform duration-300 group-hover:-translate-y-0.5"
               >
                 <FeatureIcon className="size-5" weight="duotone" />
               </span>

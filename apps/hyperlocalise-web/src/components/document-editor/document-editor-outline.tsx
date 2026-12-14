@@ -178,7 +178,7 @@ export function DocumentEditorOutline({
                     active
                       ? "bg-foreground"
                       : entry.flagged
-                        ? "bg-amber-500/80"
+                        ? "bg-warning-solid/80"
                         : "bg-muted-foreground/35",
                     hoveredPos === entry.pos && !active && "bg-muted-foreground",
                   )}
@@ -190,7 +190,7 @@ export function DocumentEditorOutline({
       </ol>
       {open ? (
         <div
-          className="absolute end-full top-0 z-30 me-1 max-h-[70vh] w-64 overflow-y-auto rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-xl"
+          className="absolute end-full top-0 z-30 me-1 max-h-[70vh] w-64 overflow-y-auto rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-floating"
           role="presentation"
         >
           <ul className="flex flex-col">
@@ -214,7 +214,7 @@ export function DocumentEditorOutline({
                     <span className="min-w-0 flex-1 truncate">{entry.text}</span>
                     {entry.flagged ? (
                       <span
-                        className="size-1.5 shrink-0 rounded-full bg-amber-500"
+                        className="size-1.5 shrink-0 rounded-full bg-warning-solid"
                         title={intl.formatMessage(messages.outlineUntranslated)}
                       />
                     ) : null}

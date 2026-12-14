@@ -304,7 +304,7 @@ export function GlossaryHistoryPage({
         {(historyQuery.isPending || invalidCursor) && events.length === 0 ? (
           <HistorySkeleton />
         ) : historyQuery.isError && !invalidCursor ? (
-          <div className="grid gap-3 rounded-md border border-destructive/30 p-4">
+          <div className="grid gap-3 rounded-md border border-destructive-border p-4">
             <div>
               <TypographyP weight="medium">
                 <FormattedMessage

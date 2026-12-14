@@ -71,13 +71,13 @@ const statusMessageKeys: Record<ToolPart["state"], keyof typeof toolMessages> = 
 };
 
 const statusIcons: Record<ToolPart["state"], ReactNode> = {
-  "approval-requested": <ClockIcon className="size-4 text-yellow-600" />,
+  "approval-requested": <ClockIcon className="size-4 text-warning" />,
   "approval-responded": <CheckCircleIcon className="size-4 text-blue-600" />,
   "input-available": <AgentPulse />,
   "input-streaming": <CircleIcon className="size-4" />,
-  "output-available": <CheckCircleIcon className="size-4 text-green-600" />,
-  "output-denied": <XCircleIcon className="size-4 text-orange-600" />,
-  "output-error": <XCircleIcon className="size-4 text-red-600" />,
+  "output-available": <CheckCircleIcon className="size-4 text-success" />,
+  "output-denied": <XCircleIcon className="size-4 text-warning" />,
+  "output-error": <XCircleIcon className="size-4 text-destructive" />,
 };
 
 const INPUT_DETAIL_KEYS = [
@@ -357,7 +357,7 @@ export const ToolOutput = ({
           <span className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
             <FormattedMessage {...toolMessages.error} />
           </span>
-          <div className="overflow-x-auto rounded-md bg-destructive/10 p-3 text-destructive text-xs">
+          <div className="overflow-x-auto rounded-md bg-destructive-muted p-3 text-destructive text-xs">
             {errorText}
           </div>
         </div>

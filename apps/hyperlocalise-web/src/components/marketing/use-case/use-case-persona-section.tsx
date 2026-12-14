@@ -105,7 +105,7 @@ export function UseCasePersonaTag({ persona }: { persona: UseCasePersona }) {
 
   return (
     <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 py-1 ps-1.5 pe-3.5 text-xs font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] backdrop-blur-md">
-      <span className="flex size-6 items-center justify-center rounded-full bg-white/90 text-neutral-900">
+      <span className="flex size-6 items-center justify-center rounded-full bg-white/90 text-ink">
         <PersonaIcon aria-hidden className="size-3.5" weight="bold" />
       </span>
       <Message messageKey={definition.tagKey} />
@@ -143,8 +143,8 @@ export function UseCasePersonaSection({ page: current }: { page: UseCasePageCont
               className={cn(
                 "group/persona relative flex flex-col overflow-hidden rounded-[1.75rem] border bg-background/85 backdrop-blur-sm transition-shadow duration-300",
                 isActivePersona
-                  ? "border-foreground/15 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.28)]"
-                  : "border-border shadow-[0_1px_0_rgba(0,0,0,0.02)] hover:shadow-[0_18px_48px_-24px_rgba(0,0,0,0.25)]",
+                  ? "border-foreground/15 shadow-floating"
+                  : "border-border shadow-resting hover:shadow-floating",
               )}
             >
               <div className="relative isolate h-28 overflow-hidden">
@@ -158,7 +158,7 @@ export function UseCasePersonaSection({ page: current }: { page: UseCasePageCont
                   className="-z-20 object-cover transition-transform duration-700 ease-out group-hover/persona:scale-105 motion-reduce:transition-none"
                 />
                 <DotGrid tone="light" fade="bottom" />
-                <span className="absolute bottom-0 left-6 flex size-12 translate-y-1/2 items-center justify-center rounded-2xl border border-border bg-background text-foreground shadow-[0_10px_24px_-10px_rgba(0,0,0,0.35)]">
+                <span className="absolute bottom-0 left-6 flex size-12 translate-y-1/2 items-center justify-center rounded-2xl border border-border bg-background text-foreground shadow-raised">
                   <PersonaIcon aria-hidden className="size-5" weight="duotone" />
                 </span>
               </div>

@@ -196,7 +196,7 @@ export function QaMetricCard({
           className={cn(
             "text-xl/tight font-semibold tracking-[-0.02em] text-foreground tabular-nums",
             emphasis === "risk" && "text-destructive",
-            emphasis === "watch" && "text-warning-foreground",
+            emphasis === "watch" && "text-warning",
           )}
         >
           {value}

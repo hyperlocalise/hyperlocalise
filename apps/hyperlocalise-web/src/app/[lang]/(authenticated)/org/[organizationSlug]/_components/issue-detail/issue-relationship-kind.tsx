@@ -54,8 +54,8 @@ const KIND_ICON: Record<IssueRelationshipPresentedKind, typeof LinkIcon> = {
 // same relationship, not two unrelated icons.
 const KIND_ICON_CLASS_NAME: Record<IssueRelationshipPresentedKind, string> = {
   related: "text-muted-foreground",
-  blocks: "text-amber-500",
-  blocked_by: "text-red-500 -scale-x-100",
+  blocks: "text-warning",
+  blocked_by: "text-destructive -scale-x-100",
   duplicate_of: "text-muted-foreground",
   duplicate: "text-muted-foreground",
 };

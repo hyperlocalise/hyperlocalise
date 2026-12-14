@@ -121,7 +121,7 @@ function GalleryCard({
 }) {
   const intl = useIntl();
   return (
-    <article className="flex min-w-0 flex-col gap-3 rounded-xl border border-border/60 bg-card p-3 shadow-sm">
+    <article className="flex min-w-0 flex-col gap-3 rounded-xl border border-border/60 bg-card p-3 shadow-resting">
       <header className="flex min-h-8 items-center justify-between gap-2">
         <div className="min-w-0">
           <h3 className="truncate text-sm font-medium text-foreground">

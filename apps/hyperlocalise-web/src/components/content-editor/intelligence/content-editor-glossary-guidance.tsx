@@ -369,7 +369,7 @@ export function ContentEditorGlossaryGuidance({
       className={
         isDocked
           ? "flex h-full min-h-0 flex-col overflow-hidden bg-background"
-          : "fixed inset-x-2 bottom-[calc(var(--app-shell-plan-footer-height)+0.5rem)] z-50 flex h-[min(44rem,calc(100svh-var(--app-shell-plan-footer-height)-1rem))] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-2xl shadow-black/15 sm:inset-x-auto sm:right-3 sm:w-[38rem]"
+          : "fixed inset-x-2 bottom-[calc(var(--app-shell-plan-footer-height)+0.5rem)] z-50 flex h-[min(44rem,calc(100svh-var(--app-shell-plan-footer-height)-1rem))] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-floating sm:inset-x-auto sm:right-3 sm:w-[38rem]"
       }
       data-glossary-guidance={variant}
       aria-label={intl.formatMessage(contentEditorIntelligencePanelMessages.glossaryGuidance)}
@@ -404,7 +404,7 @@ export function ContentEditorGlossaryGuidance({
               role="presentation"
             />
           ) : matchCount > 0 ? (
-            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-beam-100 px-1.5 text-xs font-semibold tabular-nums text-beam-900 dark:bg-beam-900/40 dark:text-beam-100">
+            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-warning-muted px-1.5 text-xs font-semibold tabular-nums text-warning">
               {matchCount}
             </span>
           ) : null}

@@ -132,10 +132,10 @@ export function PricingHeroVisual({ planName, amount }: PricingHeroVisualProps) 
     >
       <CurrencyGlyphField tone="primary" className="-z-10" />
 
-      <div className="w-full max-w-xs rounded-2xl border border-border bg-background p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_16px_40px_-20px_rgba(0,0,0,0.2)] sm:p-6">
+      <div className="w-full max-w-xs rounded-2xl border border-border bg-background p-5 shadow-raised sm:p-6">
         <div className="flex items-center justify-between gap-3">
           <span className="text-sm font-semibold text-foreground">{planName}</span>
-          <span className="relative inline-flex h-6 min-w-16 items-center justify-center overflow-hidden rounded-full bg-primary/10 px-2.5 font-mono text-[0.6875rem] font-medium text-primary">
+          <span className="relative inline-flex h-6 min-w-16 items-center justify-center overflow-hidden rounded-full bg-primary-muted px-2.5 font-mono text-[0.6875rem] font-medium text-primary">
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.span
                 key={frame.locale}
@@ -174,7 +174,7 @@ export function PricingHeroVisual({ planName, amount }: PricingHeroVisualProps) 
               key={item.locale}
               className={cn(
                 "h-1 flex-1 rounded-full transition-colors duration-500",
-                itemIndex === index ? "bg-primary" : "bg-primary/15",
+                itemIndex === index ? "bg-primary-solid" : "bg-primary-muted",
               )}
             />
           ))}

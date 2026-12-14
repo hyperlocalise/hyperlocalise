@@ -321,7 +321,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
   return (
     <section
       ref={panelRef}
-      className="fixed inset-x-2 bottom-[calc(var(--app-shell-plan-footer-height)+0.5rem)] z-50 flex h-[min(44rem,calc(100svh-var(--app-shell-plan-footer-height)-1rem))] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-2xl shadow-black/15 sm:inset-x-auto sm:right-3 sm:w-[30rem]"
+      className="fixed inset-x-2 bottom-[calc(var(--app-shell-plan-footer-height)+0.5rem)] z-50 flex h-[min(44rem,calc(100svh-var(--app-shell-plan-footer-height)-1rem))] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-floating sm:inset-x-auto sm:right-3 sm:w-[30rem]"
       aria-label={tab.title}
     >
       <header className="h-12 shrink-0 border-b border-border">
@@ -368,7 +368,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
       </header>
 
       {tab.lastError ? (
-        <div className="border-b border-border bg-destructive/5">
+        <div className="border-b border-border bg-destructive-muted">
           <Box paddingX="1.5u" paddingY="1u">
             <TypographyMuted size="xsmall" tone="critical">
               {tab.lastError}

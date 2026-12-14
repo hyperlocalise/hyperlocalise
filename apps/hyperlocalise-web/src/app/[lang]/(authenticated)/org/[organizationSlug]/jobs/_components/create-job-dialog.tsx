@@ -162,7 +162,7 @@ const propertyTriggerClassName =
 
 const kindTriggerClassName = {
   translation: "text-blue-700 hover:text-blue-800",
-  proofread: "text-violet-700 hover:text-violet-800",
+  proofread: "text-purple-900 hover:text-purple-900",
 } as const;
 
 /** A picked day means "due by the end of that day" in the viewer's time zone. */
@@ -1135,7 +1135,7 @@ export function CreateJobDialog({
             {selectedOpenJobFileIds.length > 0 ? (
               <div
                 role="status"
-                className="flex items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900"
+                className="flex items-center gap-2 rounded-md border border-warning-border bg-warning-muted px-2.5 py-1.5 text-xs text-warning"
               >
                 <WarningIcon className="size-3.5 shrink-0" weight="fill" />
                 <span className="min-w-0 flex-1">
@@ -1147,7 +1147,7 @@ export function CreateJobDialog({
                   type="button"
                   variant="ghost"
                   size="xs"
-                  className="text-amber-900 hover:bg-amber-100"
+                  className="text-warning hover:bg-warning-muted"
                   disabled={createJob.isPending}
                   onClick={() =>
                     setSelectedFileIds((current) =>
@@ -1345,7 +1345,7 @@ export function CreateJobDialog({
                   disabled={createJob.isPending}
                   className={cn(
                     propertyTriggerClassName,
-                    withReviewStep && "bg-violet-50 text-violet-800 hover:bg-violet-100",
+                    withReviewStep && "bg-purple-100 text-purple-900 hover:bg-purple-200",
                   )}
                   onClick={() => setWithReviewStep((current) => !current)}
                 >
@@ -1415,7 +1415,7 @@ export function CreateJobDialog({
               aria-live="polite"
               className={cn(
                 "me-auto min-w-0 truncate text-xs text-muted-foreground tabular-nums",
-                nothingToDo && "text-amber-800",
+                nothingToDo && "text-warning",
               )}
             >
               {footerHint ??

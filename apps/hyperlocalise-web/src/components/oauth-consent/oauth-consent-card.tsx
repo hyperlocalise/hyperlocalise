@@ -70,7 +70,7 @@ export function OauthConsentCard({
   const intl = useIntl();
   return (
     <div className="flex min-h-dvh items-center justify-center px-4 py-6">
-      <div className="w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-sm">
+      <div className="w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-resting">
         <div className="mb-5 flex items-center justify-center gap-3">
           <OauthPartnerLogoMark>
             <Image

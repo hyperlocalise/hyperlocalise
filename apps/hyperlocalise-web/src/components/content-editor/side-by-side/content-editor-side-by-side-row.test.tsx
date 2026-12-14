@@ -598,8 +598,8 @@ describe("ContentEditorSideBySideRow", () => {
 
     const mark = document.querySelector("[data-qa-highlight]");
     expect(mark).toHaveTextContent("Drive");
-    expect(mark?.className).toContain("bg-warning/25");
-    expect(mark?.className).not.toContain("bg-destructive/20");
+    expect(mark?.className).toContain("bg-warning-muted");
+    expect(mark?.className).not.toContain("bg-destructive-muted");
   });
 
   it("highlights a token that follows a blank line in the target editor", async () => {
@@ -629,7 +629,7 @@ describe("ContentEditorSideBySideRow", () => {
       return highlighted as HTMLElement;
     });
     expect(mark.textContent).toBe("After");
-    expect(mark.className).toContain("bg-destructive/20");
+    expect(mark.className).toContain("bg-destructive-muted");
   });
 
   it("highlights a glossary source term only when it is a whole word", () => {

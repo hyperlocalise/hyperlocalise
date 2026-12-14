@@ -120,7 +120,7 @@ function ConvergeVisual({ entries }: { entries: AlternativeEntry[] }) {
           ))}
 
       <motion.span
-        className="absolute top-1/2 left-1/2 flex size-24 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-[1.75rem] bg-white shadow-[0_24px_60px_-16px_rgba(0,0,0,0.55)]"
+        className="absolute top-1/2 left-1/2 flex size-24 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-[1.75rem] bg-white shadow-floating"
         initial={reduceMotion ? false : { scale: 0.6, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ duration: 0.8, delay: 0.2, ease: EASE_OUT }}
@@ -252,7 +252,7 @@ export function AlternativeIndexPage({ items }: AlternativeIndexPageProps) {
                     className={cn(
                       "relative isolate flex flex-col gap-5 overflow-hidden rounded-[1.75rem] border bg-background p-6 sm:p-8",
                       index === 0
-                        ? "border-primary/25 shadow-[0_24px_60px_-32px_rgba(37,99,235,0.45)]"
+                        ? "border-primary-border shadow-[0_24px_60px_-32px_rgba(37,99,235,0.45)]"
                         : "border-border",
                     )}
                     initial={reduceMotion ? false : { opacity: 0, y: 20 }}
@@ -263,10 +263,10 @@ export function AlternativeIndexPage({ items }: AlternativeIndexPageProps) {
                     {index === 0 ? (
                       <div
                         aria-hidden
-                        className="absolute inset-x-0 top-0 -z-10 h-1 bg-gradient-to-r from-primary via-sky-400 to-violet-400"
+                        className="absolute inset-x-0 top-0 -z-10 h-1 bg-gradient-to-r from-primary via-info to-purple-600"
                       />
                     ) : null}
-                    <span className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    <span className="flex size-11 items-center justify-center rounded-xl bg-primary-muted text-primary">
                       <PathIcon aria-hidden weight="duotone" className="size-5" />
                     </span>
                     <h3 className="text-xl font-semibold tracking-[-0.025em]">

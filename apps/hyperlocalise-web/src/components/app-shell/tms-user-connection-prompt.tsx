@@ -47,7 +47,7 @@ export function TmsUserConnectionErrorPanel({
 
   return (
     <div className={className}>
-      <p className="text-sm font-medium text-flame-100">{heading}</p>
+      <p className="text-sm font-medium text-destructive">{heading}</p>
       {error instanceof Error ? (
         <p className="mt-1 text-xs text-muted-foreground">{error.message}</p>
       ) : null}

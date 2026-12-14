@@ -1,0 +1,275 @@
+# Design tokens
+
+> Status: **color is live** in `src/app/globals.css`: all six intents with their five slots,
+> the eight categories, the four elevation levels, and the palette in oklch. Tailwind's default colors are off, so only
+> the colors declared there become utilities. Typography, radius, elevation, layers and the
+> names marked _new_ are still proposed.
+
+The palette (`--ds-gray-*`, `--ds-blue-*`, `--ds-red-*`, `--ds-amber-*`, `--ds-green-*`,
+`--ds-teal-*`, `--ds-purple-*`, `--ds-pink-*`, `--ds-background-*`) stays as it is. This
+document defines the layer above it: what each token **means**, which palette step it points
+to in light and dark, and when to use it.
+
+Every palette color is a single `oklch()` value. Wide-gamut screens show the full color and
+other screens map it into sRGB, so there are no hex fallbacks.
+
+## Three tiers
+
+| Tier         | Example                                                    | Who uses it                                                         |
+| ------------ | ---------------------------------------------------------- | ------------------------------------------------------------------- |
+| 1. Palette   | `--ds-blue-700`                                            | Only token definitions, charts and illustrations. Never product UI. |
+| 2. Semantic  | `bg-card`, `text-muted-foreground`, `bg-destructive-muted` | All product UI.                                                     |
+| 3. Component | `--editor-row-py`, `--chart-band-1`                        | One component or feature, defined next to it.                       |
+
+Palette steps have fixed roles: 100–300 are fills, 400–600 are borders, 700–800 are solids
+and 900–1000 are text. Semantic tokens follow those roles.
+
+## Color rules
+
+1. Product UI uses semantic tokens only. `bg-blue-200`, `text-gray-700`, `emerald-*`,
+   `rose-*`, `zinc-*` and hex values are not allowed in `.tsx`. The exceptions are emails and
+   OG images, which can't read CSS variables, plus charts and illustrations.
+2. Tokens switch between light and dark by themselves, so don't add `dark:` color
+   overrides. If something looks wrong in dark mode, fix the token, not the component.
+3. Every background comes with its own text color: `bg-X` goes with `text-X-foreground`.
+   On a `*-muted` tint, use the intent's own color (`bg-success-muted text-success`).
+4. Use the `-muted` token for tints, not opacity like `bg-primary/10`. Opacity tints change
+   with whatever is underneath, and they don't hold contrast in dark mode.
+5. Pick a color by meaning, not by hue. A failed job is `destructive` because it failed,
+   not because it should look red.
+
+## Neutral tokens
+
+### Surfaces
+
+| Token           | Use for                                                             | Light          | Dark           |
+| --------------- | ------------------------------------------------------------------- | -------------- | -------------- |
+| `background`    | Page canvas                                                         | background-100 | background-100 |
+| `card`          | Containers raised from the page: cards, panels (= `surface-raised`) | background-100 | gray-100       |
+| `popover`       | Floating layers: menus, popovers, toasts (= `surface-floating`)     | background-100 | gray-200       |
+| `muted`         | Recessed areas: wells, table headers, code blocks, disabled fields  | background-200 | gray-100       |
+| `sidebar`       | App navigation                                                      | background-200 | gray-100       |
+| `overlay` _new_ | Backdrop behind dialogs and sheets                                  | ink at 50%     | ink at 70%     |
+
+### Text
+
+| Token               | Use for                                                | Light     | Dark      |
+| ------------------- | ------------------------------------------------------ | --------- | --------- |
+| `foreground`        | Primary text, headings, values                         | gray-1000 | gray-1000 |
+| `muted-foreground`  | Secondary text: descriptions, labels next to values    | gray-800  | gray-900  |
+| `subtle-foreground` | Tertiary text: placeholders, timestamps, disabled text | gray-700  | gray-800  |
+
+Use those three levels only. Don't make text lighter with `opacity-*` or `text-foreground/60`.
+
+### Interaction and lines
+
+| Token                                | Use for                                                             | Light                      | Dark                       |
+| ------------------------------------ | ------------------------------------------------------------------- | -------------------------- | -------------------------- |
+| `accent` / `accent-foreground`       | Hover and selected fill: list rows, menu items, ghost buttons, tabs | gray-alpha-200 / gray-1000 | gray-alpha-200 / gray-1000 |
+| `secondary` / `secondary-foreground` | Resting fill of secondary buttons and segmented controls            | gray-100 / gray-1000       | gray-100 / gray-1000       |
+| `border`                             | Dividers, card and table borders                                    | gray-alpha-400             | gray-alpha-400             |
+| `input`                              | Form field borders                                                  | gray-alpha-400             | gray-alpha-500             |
+| `ring`                               | Focus ring, and only the focus ring                                 | blue-900                   | blue-900                   |
+| `skeleton`                           | Loading placeholders                                                | gray-200                   | gray-300                   |
+
+## Intent tokens
+
+Six intents, and every one has the same five slots, so any status can be written the same
+way.
+
+| Slot          | Utility                                          | Use for                                                                                              |
+| ------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| _(base)_      | `text-success`, `border-success`, `ring-success` | Text, icons and outlines in the intent color on any neutral surface or on the intent's `-muted` tint |
+| `-solid`      | `bg-success-solid`                               | Strong fill: primary buttons, solid badges, dots, progress bars                                      |
+| `-foreground` | `text-success-foreground`                        | Text and icons on `-solid`                                                                           |
+| `-muted`      | `bg-success-muted`                               | Tinted container: alerts, soft badges, highlighted rows                                              |
+| `-border`     | `border-success-border`                          | Border of a `-muted` container                                                                       |
+
+| Intent        | Meaning                                            | base (L / D)          | -solid (L / D)        | -foreground       | -muted (L / D)        | -border (L / D)       |
+| ------------- | -------------------------------------------------- | --------------------- | --------------------- | ----------------- | --------------------- | --------------------- |
+| `primary`     | Brand action, links, selection                     | blue-700 / blue-600   | blue-700 / blue-700   | white             | blue-100 / blue-100   | blue-500 / blue-500   |
+| `info`        | In progress, queued, informational notices         | blue-700 / blue-600   | blue-700 / blue-700   | white             | blue-100 / blue-100   | blue-500 / blue-500   |
+| `destructive` | Errors, failures, deleting or irreversible actions | red-900 / red-900     | red-800 / red-800     | white             | red-100 / red-100     | red-500 / red-500     |
+| `success`     | Done, passed, connected, approved                  | green-900 / green-900 | green-900 / green-600 | white             | green-100 / green-100 | green-500 / green-500 |
+| `warning`     | Needs attention, partial, near a limit             | amber-900 / amber-900 | amber-700 / amber-700 | ink (both themes) | amber-100 / amber-100 | amber-500 / amber-500 |
+| `neutral`     | Draft, archived, skipped, not started              | gray-800 / gray-900   | gray-1000 / gray-1000 | background-100    | gray-100 / gray-200   | gray-alpha-400        |
+
+Choosing between tokens:
+
+- **Text, icons, outlines** → the base token: `text-destructive`.
+- **A filled button or solid badge** → `bg-X-solid text-X-foreground`.
+- **An alert or soft badge** → `bg-X-muted text-X border border-X-border`.
+- **Mapping a status:** completed, approved or passed → `success`; failed or rejected →
+  `destructive`; needs review or warning → `warning`; in progress, queued or info →
+  `info`; draft, skipped or archived → `neutral`. Keep one map per domain (for example
+  job status → intent) in code, not one per component.
+
+## Category tokens
+
+For things that need to look different from each other but mean no status: avatars, issue
+types, assignees, kinds of value, section icons. Same five slots as the intents.
+
+| Token        | Hue    | base | -solid   | -foreground | -muted | -border        |
+| ------------ | ------ | ---- | -------- | ----------- | ------ | -------------- |
+| `category-1` | blue   | 900  | 700      | white       | 100    | 500            |
+| `category-2` | purple | 900  | 700      | white       | 100    | 500            |
+| `category-3` | pink   | 900  | 700      | white       | 100    | 500            |
+| `category-4` | teal   | 900  | 700      | white       | 100    | 500            |
+| `category-5` | amber  | 900  | 700      | ink         | 100    | 500            |
+| `category-6` | green  | 900  | 700      | white       | 100    | 500            |
+| `category-7` | red    | 900  | 700      | white       | 100    | 500            |
+| `category-8` | gray   | 900  | gray-600 | white       | 100    | gray-alpha-400 |
+
+Steps are the same palette step in both themes; the palette itself flips. Assign categories
+in order (1, 2, 3…) and keep the assignment in one map per domain. A category never means a
+status: when the color says how something is going, use an intent.
+
+## Surfaces that ignore the theme
+
+Some surfaces must look the same in both themes, like a preview of a customer's web page or a
+terminal. Pin the palette on their root with the `light` or `dark` class, then use semantic
+tokens inside as usual: `<div className="dark bg-background text-foreground">` stays dark in
+light mode. Don't rebuild a fixed theme from hex values.
+
+## Data visualization
+
+| Token                                             | Use for                                        |
+| ------------------------------------------------- | ---------------------------------------------- |
+| `chart-1` … `chart-5`                             | Categorical series, in that order              |
+| `chart-band-1` … `chart-band-4`, `chart-band-new` | Ordered tiers in one hue (Reports match bands) |
+
+Charts may also use palette steps directly. Never reuse chart colors to mean status: use
+the intent tokens.
+
+## Brand (marketing only)
+
+`dew-*`, `ice`, `ink`, `navy`, `slate`, `steel` and `fog` are fixed brand colors that don't
+change with the theme. Marketing pages, OG images and emails may use them. Product UI may not.
+`ink` is also the fixed dark used for `warning-foreground`, `overlay`, and text on fixed light
+marketing surfaces (`bg-white text-ink`).
+
+## Typography
+
+One family (Manrope, via `font-sans`) plus `font-mono` for code and keys.
+
+| Role                       | Classes                                                  |
+| -------------------------- | -------------------------------------------------------- |
+| Page title                 | `text-2xl font-semibold`                                 |
+| Section title              | `text-lg font-semibold`                                  |
+| Card / dialog title        | `text-base font-semibold`                                |
+| Body                       | `text-sm`                                                |
+| Label, control, button     | `text-sm font-medium`                                    |
+| Meta, caption, helper text | `text-xs text-muted-foreground`                          |
+| Micro: badges, counts, kbd | `text-2xs font-medium` _new_ (11px / 16px)               |
+| Marketing display          | `text-4xl` and up, `font-semibold`, marketing pages only |
+
+- Use the `normal`, `medium` and `semibold` weights only.
+- Don't use arbitrary sizes (`text-[10px]`, `text-[0.68rem]`, `text-[13px]`). Use `text-2xs`,
+  `text-xs` or `text-sm`. The content editor's density tokens (`--editor-font-size`) are the
+  one exception.
+
+## Radius
+
+| Token          | Size | Use for                                                    |
+| -------------- | ---- | ---------------------------------------------------------- |
+| `rounded-sm`   | 4px  | Inline marks: kbd, inline code, highlights                 |
+| `rounded-md`   | 6px  | Small controls inside controls: checkbox, tags in an input |
+| `rounded-lg`   | 8px  | Controls: button, input, select trigger, dialog            |
+| `rounded-xl`   | 12px | Menu items, list items in floating layers                  |
+| `rounded-2xl`  | 16px | Containers: card, popover, menu, select content            |
+| `rounded-full` | —    | Pills, badges, avatars, dots                               |
+
+Don't use `rounded-[1.75rem]`, `rounded-[1.5rem]`, `rounded-3xl` or arbitrary radii in
+product UI. `--radius` (0.625rem) is set today but nothing reads it: either drive the scale
+above from it, or delete it.
+
+## Elevation
+
+Elevation is a background and a shadow used together. In light mode the backgrounds are all
+white and the shadow does the work. In dark mode shadows barely show, so each level up gets a
+lighter background.
+
+| Level    | Use for                                    | Background            | Shadow            | Light bg       | Dark bg                    |
+| -------- | ------------------------------------------ | --------------------- | ----------------- | -------------- | -------------------------- |
+| Floating | Popovers, menus, selects, tooltips, toasts | `bg-surface-floating` | `shadow-floating` | background-100 | gray-200                   |
+| Raised   | Dialogs, sheets, toolbars, panels          | `bg-surface-raised`   | `shadow-raised`   | background-100 | gray-100                   |
+| Page     | The page itself, cards in the flow         | `bg-surface`          | `shadow-resting`  | background-100 | background-100             |
+| Sunken   | Editor canvas, empty space behind content  | `bg-surface-sunken`   | none              | background-200 | background-100, 35% darker |
+
+- `shadow-resting` is optional: use it for cards that can be picked up or clicked as a
+  whole. Cards that only group content keep `border` and no shadow.
+- The shadcn names are aliases of these levels: `background` is `surface`, `card` is
+  `surface-raised`, `popover` is `surface-floating`. Use whichever reads better in the
+  component. The `bg-surface-*` names say how high it sits.
+- `accent` (hover and selected fill) is a translucent overlay (`gray-alpha-200`), so it shows
+  on every level.
+- Don't use `shadow-sm`, `shadow-lg`, `shadow-2xl` or arbitrary `shadow-[…rgba…]` values for
+  elevation. A raised surface uses `shadow-raised`, a floating one `shadow-floating`.
+
+## Layers (z-index) _new_
+
+| Utility     | Value | Use for                                 |
+| ----------- | ----- | --------------------------------------- |
+| `z-raised`  | 10    | Sticky table headers, overlapping cards |
+| `z-sticky`  | 20    | App shell header, sticky toolbars       |
+| `z-overlay` | 40    | Dialog and sheet backdrops              |
+| `z-popover` | 50    | Popovers, menus, dialogs, tooltips      |
+| `z-toast`   | 60    | Toasts                                  |
+
+## Motion
+
+| Token              | Value | Use for                     |
+| ------------------ | ----- | --------------------------- |
+| `--duration-exit`  | 120ms | Elements leaving            |
+| `--duration-enter` | 160ms | Elements entering           |
+| `--duration-move`  | 400ms | Layout and position changes |
+
+Honor `prefers-reduced-motion`: drop the movement and keep the opacity change.
+
+## Spacing and layout
+
+- Use Tailwind's 4px spacing scale. Don't write arbitrary `p-[13px]` or `gap-[0.35rem]`.
+- Layout tokens: `--app-shell-header-height`. Component tokens: `--editor-*` (density).
+
+## Where tokens live
+
+```
+src/styles/
+  palette.css      tier 1: --ds-* light and dark (unchanged)
+  semantic.css     tier 2: semantic variables, light and dark, mapped to palette steps
+  theme.css        @theme inline: exposes tier 2 (and brand, charts) as Tailwind utilities
+src/app/globals.css  imports, base layer, keyframes only
+<component>.css      tier 3 next to its component (document editor, toaster, upload dropzone)
+```
+
+## Migration from current names
+
+| Current                                                                | Replace with                                                   |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `bg-primary` (fill) _(done)_                                           | `bg-primary-solid`                                             |
+| `bg-primary/10`, `bg-destructive/10`, `bg-warning/10` … _(done)_       | `bg-primary-muted`, `bg-destructive-muted`, `bg-warning-muted` |
+| `bg-destructive` (fill) _(done)_                                       | `bg-destructive-solid`                                         |
+| `bg-subtle` _(done: removed from use)_                                 | `bg-accent` (same values)                                      |
+| `error`, `error-foreground` _(done: removed)_                          | `destructive`                                                  |
+| `success`, `info` fixed hex _(done)_                                   | themed `success` and `info` slots                              |
+| `bg-success`, `bg-info`, `bg-destructive` fills _(done)_               | `bg-*-solid`; tints `bg-*/5`–`/30` → `bg-*-muted`              |
+| `grove-*`, `emerald-*` in UI _(done)_                                  | `success` slots                                                |
+| `flame-*`, `rose-*`, `red-*` in UI _(done)_                            | `destructive` slots                                            |
+| `green-*` in UI _(done)_                                               | `success` slots                                                |
+| `warning` (amber-700 text), `text-warning-foreground` as text _(done)_ | `text-warning` (amber-900)                                     |
+| `beam-*`, `amber-*`, `yellow-*`, `orange-*` in UI _(done)_             | `warning` slots                                                |
+| `sky-*`, `cyan-*`, `indigo-*` in UI _(done)_                           | `info` slots                                                   |
+| `zinc-*`, `neutral-*`, `stone-*`, `slate-*` _(done)_                   | `gray-*` palette steps; next, the neutral tokens above         |
+| `violet-*`, `fuchsia-*` _(done)_                                       | `purple-*` palette steps                                       |
+| `bud-*`, `spruce-*`, `clay-*`, categorical hues _(done)_               | `category-*`                                                   |
+| `text-[10px]`, `text-[11px]`, `text-[0.68rem]` …                       | `text-2xs`                                                     |
+
+## Enforcement
+
+- _(done)_ The `@theme` block starts with `--color-*: initial;`, so only declared colors
+  become utilities. Tailwind's default colors (`emerald-*`, `rose-*`, `zinc-*`) are not
+  generated, and palette steps nobody used are no longer exposed. A class naming an undeclared
+  color renders nothing, so add the token first.
+- Load `eslint-plugin-better-tailwindcss` through `vp lint` `jsPlugins` with
+  `no-unregistered-classes` and an arbitrary-value ban for color, font size, radius and
+  shadow. Allow palette steps only under chart, illustration and marketing paths.

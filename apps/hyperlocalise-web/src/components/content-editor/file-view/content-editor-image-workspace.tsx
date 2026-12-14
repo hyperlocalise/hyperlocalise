@@ -409,7 +409,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                   onClick={() => changeView(mode)}
                   className={cn(
                     "h-6 rounded-md px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50",
-                    viewMode === mode && "bg-background text-foreground shadow-sm",
+                    viewMode === mode && "bg-background text-foreground shadow-resting",
                   )}
                 >
                   {label}
@@ -461,7 +461,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: reduceMotion ? 0 : -24 }}
                   transition={transition}
-                  className="min-w-0 border border-border/60 bg-card shadow-sm"
+                  className="min-w-0 border border-border/60 bg-card shadow-resting"
                   aria-label={intl.formatMessage(messages.sourceAlt)}
                 >
                   <h2 className="border-b px-4 py-3 text-sm font-medium">{originalLabel}</h2>
@@ -477,7 +477,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                 key="target"
                 layout={reduceMotion ? false : "position"}
                 transition={transition}
-                className="min-w-0 border border-border/60 bg-card shadow-sm"
+                className="min-w-0 border border-border/60 bg-card shadow-resting"
                 aria-label={intl.formatMessage(
                   displaySource && !showGenerationCard ? messages.sourceAlt : messages.targetAlt,
                 )}
@@ -621,7 +621,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
             </AnimatePresence>
           </div>
           <aside
-            className="min-w-0 border border-border/60 bg-card shadow-sm"
+            className="min-w-0 border border-border/60 bg-card shadow-resting"
             aria-label={intl.formatMessage(messages.layers)}
           >
             <div className="flex items-center justify-between gap-2 border-b p-4">

@@ -434,7 +434,7 @@ export function JobsPageErrorMessage({ error }: { error: unknown }) {
 
   return (
     <>
-      <TypographyP className="text-flame-100" size="small" weight="medium">
+      <TypographyP className="text-destructive" size="small" weight="medium">
         <FormattedMessage {...jobsPageViewMessages.loadErrorTitle} />
       </TypographyP>
       <TypographyP className="mt-1" size="small" tone="subtle">

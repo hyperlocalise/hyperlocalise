@@ -593,7 +593,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                           className="overflow-hidden rounded-lg border border-border"
                         >
                           <div
-                            className={`flex items-center justify-between gap-2 border-b border-border px-3 py-2 text-sm font-medium ${isSource ? "bg-emerald-500/5" : "bg-amber-500/5"}`}
+                            className={`flex items-center justify-between gap-2 border-b border-border px-3 py-2 text-sm font-medium ${isSource ? "bg-success-muted" : "bg-warning-muted"}`}
                           >
                             <span>
                               {getLocaleLabel(group.locale)}{" "}
@@ -601,7 +601,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                               {isSource ? (
                                 <Badge
                                   variant="outline"
-                                  className="ml-2 border-emerald-500/30 text-emerald-700"
+                                  className="ml-2 border-success-border text-success"
                                 >
                                   <FormattedMessage {...messages.sourceBadge} />
                                 </Badge>
@@ -879,7 +879,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                       className="overflow-hidden rounded-lg border border-border"
                     >
                       <div
-                        className={`flex items-center justify-between gap-2 border-b border-border px-3 py-2 text-sm font-medium ${isSource ? "bg-emerald-500/5" : "bg-amber-500/5"}`}
+                        className={`flex items-center justify-between gap-2 border-b border-border px-3 py-2 text-sm font-medium ${isSource ? "bg-success-muted" : "bg-warning-muted"}`}
                       >
                         <span>
                           {getLocaleLabel(group.locale)}{" "}
@@ -887,7 +887,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                           {isSource ? (
                             <Badge
                               variant="outline"
-                              className="ml-2 border-emerald-500/30 text-emerald-700"
+                              className="ml-2 border-success-border text-success"
                             >
                               <FormattedMessage {...messages.sourceBadge} />
                             </Badge>
@@ -1034,7 +1034,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                         <span
                                           className={cn(
                                             "size-2 shrink-0 rounded-full",
-                                            isTermDirty ? "bg-emerald-500" : "bg-transparent",
+                                            isTermDirty ? "bg-success-solid" : "bg-transparent",
                                           )}
                                           aria-hidden="true"
                                         />
@@ -1182,7 +1182,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                             })}
                             {store.newTermLocale === group.locale && canContribute ? (
                               <Fragment>
-                                <tr className="border-t border-emerald-500/30 bg-emerald-500/5">
+                                <tr className="border-t border-success-border bg-success-muted">
                                   <td className="px-3 py-2">
                                     <div className="flex items-center gap-2">
                                       <Textarea
@@ -1255,7 +1255,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                       <span
                                         className={cn(
                                           "size-2 shrink-0 rounded-full",
-                                          newTermIsDirty ? "bg-emerald-500" : "bg-transparent",
+                                          newTermIsDirty ? "bg-success-solid" : "bg-transparent",
                                         )}
                                         aria-hidden="true"
                                       />
@@ -1271,7 +1271,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                     </div>
                                   </td>
                                 </tr>
-                                <tr className="border-t border-emerald-500/30 bg-emerald-500/5">
+                                <tr className="border-t border-success-border bg-success-muted">
                                   <td colSpan={6} className="px-3 py-4">
                                     <div className="grid gap-4">
                                       <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(14rem,1fr)]">

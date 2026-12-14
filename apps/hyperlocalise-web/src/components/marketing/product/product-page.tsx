@@ -147,7 +147,7 @@ function ProductShowcase({ content }: ProductPageProps) {
             aria-hidden
             className="pointer-events-none absolute inset-x-[8%] -top-8 -bottom-10 rounded-lg bg-[radial-gradient(circle_at_top,rgba(96,116,9,0.16),transparent_58%),radial-gradient(circle_at_bottom_right,rgba(9,108,229,0.1),transparent_46%)] blur-3xl"
           />
-          <div className="relative grid overflow-hidden rounded-lg border border-border bg-background p-2 shadow-2xl shadow-gray-alpha-100 sm:p-3">
+          <div className="relative grid overflow-hidden rounded-lg border border-border bg-background p-2 shadow-floating sm:p-3">
             <KnowledgeMockUI />
           </div>
         </div>

@@ -442,7 +442,7 @@ export function CrowdinJobAssigneesField({
                     <span
                       className={cn(
                         "size-3.5 shrink-0 rounded-sm border border-border",
-                        checked && "bg-primary border-primary",
+                        checked && "bg-primary-solid border-primary",
                       )}
                       aria-hidden
                     />

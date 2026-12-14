@@ -178,7 +178,7 @@ export function JobsBulkActionBar({
       <div
         role="toolbar"
         aria-label={intl.formatMessage(messages.toolbarAria)}
-        className="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-xl border bg-card px-3 py-2 shadow-sm"
+        className="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-xl border bg-card px-3 py-2 shadow-resting"
       >
         <span className="text-sm font-medium tabular-nums" aria-live="polite">
           <FormattedMessage {...messages.selectedCount} values={{ count }} />

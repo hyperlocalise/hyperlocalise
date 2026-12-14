@@ -386,7 +386,7 @@ function StudioPreview() {
         <ContentOpsMockAppShell
           activeTab="editor"
           size="viewport"
-          className="rounded-t-xl rounded-b-none border-0 shadow-2xl shadow-[#172541]/20"
+          className="rounded-t-xl rounded-b-none border-0 shadow-floating"
         >
           <ContentOpsEditorPanel pauseAutoplay />
         </ContentOpsMockAppShell>
@@ -436,7 +436,7 @@ function FormatPreview({ format }: { format: FormatId }) {
             <p className="mt-2 text-sm">Un peu plus loin. Un peu plus près.</p>
           </div>
           <div className="mt-auto flex justify-between text-xs">
-            <span className="text-green-700">
+            <span className="text-success">
               ✓ <FormattedMessage {...messages.previewTimingPreserved} />
             </span>
             <span className="text-[#006bff]">
@@ -629,7 +629,7 @@ const reviewRows = [
     language: "languageFrench",
     reviewer: "Alex",
     status: "statusApproved",
-    tone: "bg-green-100 text-green-800",
+    tone: "bg-success-muted text-success",
   },
   {
     code: "DE",
@@ -643,7 +643,7 @@ const reviewRows = [
     language: "languageJapanese",
     reviewer: "Minh",
     status: "statusNeedsReview",
-    tone: "bg-amber-100 text-amber-800",
+    tone: "bg-warning-muted text-warning",
   },
 ] as const;
 

@@ -34,7 +34,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Overview: Story = {
   render: () => (
-    <Command className="max-w-md border shadow-sm">
+    <Command className="max-w-md border shadow-resting">
       <CommandInput placeholder="Search commands..." />
       <CommandList>
         <CommandEmpty>No commands found.</CommandEmpty>

@@ -70,7 +70,7 @@ function EditorIssuesOverlay() {
   return (
     <section
       aria-label={intl.formatMessage(contentOpsMockStageMessages.editorIssuesPanelTitle)}
-      className="absolute inset-x-4 bottom-4 z-20 flex max-h-[16rem] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-2xl shadow-black/15 sm:inset-x-auto sm:right-4 sm:w-[24rem]"
+      className="absolute inset-x-4 bottom-4 z-20 flex max-h-[16rem] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-floating sm:inset-x-auto sm:right-4 sm:w-[24rem]"
     >
       <header className="flex h-10 shrink-0 items-center gap-2 border-b border-border px-3">
         <h3 className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
@@ -92,7 +92,7 @@ function EditorIssuesOverlay() {
               <span className="font-mono text-[10px] font-medium text-muted-foreground">
                 {issue.identifier}
               </span>
-              <span className="shrink-0 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-medium text-amber-800 dark:text-amber-200">
+              <span className="shrink-0 rounded-full bg-warning-muted px-2 py-0.5 text-[10px] font-medium text-warning">
                 {issue.status}
               </span>
             </div>

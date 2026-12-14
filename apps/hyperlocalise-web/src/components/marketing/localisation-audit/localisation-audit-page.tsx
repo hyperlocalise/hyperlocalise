@@ -50,7 +50,7 @@ function ExampleReportCard({ copy }: { copy: LocalisationAuditPageCopy }) {
   return (
     <MeshStage meshSrc={SAGE_MESH_GRADIENT_SRC} contentClassName="p-6 sm:p-10" priority>
       <div
-        className="rounded-2xl border border-border bg-background p-5 text-foreground shadow-xl sm:p-6"
+        className="rounded-2xl border border-border bg-background p-5 text-foreground shadow-raised sm:p-6"
         aria-hidden
       >
         <div className="flex items-center justify-between gap-3">

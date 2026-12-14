@@ -76,7 +76,7 @@ function GuidelineLink({
 
 function GuidelinePanel({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-background shadow-md">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-background shadow-raised">
       {children}
     </div>
   );
@@ -139,7 +139,7 @@ function GuidelineError({
   return (
     <GuidelinePanel>
       <div className="flex flex-1 flex-col items-center justify-center gap-4 px-8 py-16 text-center">
-        <p className="text-sm text-pretty text-flame-100">
+        <p className="text-sm text-pretty text-destructive">
           <FormattedMessage {...messages.loadError} />
         </p>
         {action}
@@ -285,7 +285,7 @@ function GuidelineDocumentRow({
               </div>
             ) : null}
             {contentQuery.isError ? (
-              <p className="text-sm text-pretty text-flame-100">
+              <p className="text-sm text-pretty text-destructive">
                 <FormattedMessage {...messages.loadError} />
               </p>
             ) : null}

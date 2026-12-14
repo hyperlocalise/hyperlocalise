@@ -121,7 +121,7 @@ export function WorkspaceEmptyStateSheet({
   return (
     <div
       className={cn(
-        "empty-state-float flex w-[min(18rem,80%)] flex-col gap-2 rounded-xl bg-popover p-3 shadow-xl ring-1 ring-border",
+        "empty-state-float flex w-[min(18rem,80%)] flex-col gap-2 rounded-xl bg-popover p-3 shadow-floating ring-1 ring-border",
         className,
       )}
     >
@@ -144,7 +144,7 @@ export function WorkspaceEmptyStateRows<Row>({
 }) {
   return (
     <div className="relative flex flex-col gap-1.5">
-      <span className="empty-state-unicorn absolute inset-x-0 top-0 flex h-6 items-center justify-end rounded-md bg-primary/10">
+      <span className="empty-state-unicorn absolute inset-x-0 top-0 flex h-6 items-center justify-end rounded-md bg-primary-muted">
         <AgentPulse className="m-0 -me-10 size-8 rtl:-scale-x-100" />
       </span>
       {rows.map((row, index) => (

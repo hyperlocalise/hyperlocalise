@@ -62,7 +62,7 @@ export function ContentEditorEditorAiRecommendation({
       aria-busy={isLoading}
     >
       <div className="flex items-center gap-1.5">
-        <UnicornIcon className="size-3.5 shrink-0 text-grove-400" aria-hidden />
+        <UnicornIcon className="size-3.5 shrink-0 text-success" aria-hidden />
         <p className="text-xs font-medium text-muted-foreground">
           <FormattedMessage {...contentEditorEditorPanelMessages.aiRecommendation} />
         </p>
@@ -70,7 +70,7 @@ export function ContentEditorEditorAiRecommendation({
 
       <div className="mt-2.5">
         {error ? (
-          <p className="text-sm leading-relaxed text-flame-100">{error}</p>
+          <p className="text-sm leading-relaxed text-destructive">{error}</p>
         ) : hasSuggestion ? (
           <div className="space-y-2">
             <p className="text-sm leading-relaxed text-foreground">{intelligence.aiSuggestion}</p>
