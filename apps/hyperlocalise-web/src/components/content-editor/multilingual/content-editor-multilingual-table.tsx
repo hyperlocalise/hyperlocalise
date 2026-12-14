@@ -14,7 +14,6 @@
  */
 import type { ImageEditRequest } from "@/lib/projects/files/image-edit";
 import { useNearEndPagination } from "../project-file/content-editor-near-end-pagination";
-import { useEditorPageWindow } from "../project-file/content-editor-page-window";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { reaction } from "mobx";
 import { observer } from "mobx-react-lite";
@@ -678,7 +677,6 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
       ),
     paddingStart: HEADER_HEIGHT,
   });
-  useEditorPageWindow(segments, scrollRef, rowVirtualizer);
   useEffect(() => {
     rowVirtualizer.measure();
   }, [rowVirtualizer, estimateRowSize]);

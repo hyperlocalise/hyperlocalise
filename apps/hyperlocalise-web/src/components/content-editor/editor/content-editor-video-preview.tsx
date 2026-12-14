@@ -23,10 +23,16 @@ export function ContentEditorVideoPreview({
   src,
   className,
   emptyLabel,
+  fixedFrame = false,
 }: {
   src?: string | null;
   className?: string;
   emptyLabel?: string;
+  /**
+   * The media fits inside the height `className` gives, instead of sizing the box
+   * when it loads. Lists use it so a row does not grow as its media arrives.
+   */
+  fixedFrame?: boolean;
 }) {
   if (!src) {
     return (
@@ -47,13 +53,19 @@ export function ContentEditorVideoPreview({
   }
 
   return (
-    <div className={cn("overflow-hidden border border-border bg-muted/20", className)}>
+    <div
+      className={cn(
+        "overflow-hidden border border-border bg-muted/20",
+        fixedFrame && "flex items-center justify-center",
+        className,
+      )}
+    >
       <video
         src={src}
         controls
         playsInline
         preload="metadata"
-        className="mx-auto max-h-80 w-auto max-w-full"
+        className={cn("mx-auto w-auto max-w-full", fixedFrame ? "max-h-full" : "max-h-80")}
       />
     </div>
   );

@@ -122,7 +122,7 @@ describe("ContentEditorSideBySideVirtualList viewport range", () => {
     });
   });
 
-  it("does not keep loading while the viewport stays at the same end after a page appends", () => {
+  it("keeps loading while the viewport is still at the end after a page appends", () => {
     const onNearEnd = vi.fn();
     const firstPage = contentEditorSegmentsFixture.slice(0, 12);
     const nextPage = Array.from({ length: 12 }, (_, index) => ({
@@ -164,7 +164,13 @@ describe("ContentEditorSideBySideVirtualList viewport range", () => {
       />,
     );
 
-    expect(onNearEnd).toHaveBeenCalledTimes(1);
+    expect(onNearEnd).toHaveBeenCalledTimes(2);
+
+    // No new rows since that request: checking again does not ask twice.
+    act(() => {
+      onVirtualizerChange?.(virtualizer);
+    });
+    expect(onNearEnd).toHaveBeenCalledTimes(2);
   });
 });
 

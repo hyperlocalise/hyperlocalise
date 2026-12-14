@@ -10,7 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { computed, makeAutoObservable, reaction, type IReactionDisposer } from "mobx";
+import {
+  compareStructural,
+  computed,
+  makeAutoObservable,
+  reaction,
+  type IReactionDisposer,
+} from "mobx";
 
 import type {
   ProjectFileContentEditorComment,
@@ -900,9 +906,16 @@ export class ContentEditorWorkspaceOrchestrator {
   }
 
   private applySnapshotShell(shell: ContentEditorSnapshotShell) {
-    this.fileContext = shell.fileContext;
+    // Every queue page carries the same shell. Most of the editor reads the file
+    // context, so keep the current objects while they are equal: a new page must
+    // not re-render the toolbar, panels and every row.
+    if (!compareStructural(this.fileContext, shell.fileContext)) {
+      this.fileContext = shell.fileContext;
+    }
     this.jobTitle = shell.jobTitle;
-    this.breadcrumbs = shell.breadcrumbs;
+    if (!compareStructural(this.breadcrumbs, shell.breadcrumbs)) {
+      this.breadcrumbs = shell.breadcrumbs;
+    }
     this.primaryActionLabel = shell.primaryActionLabel;
   }
 

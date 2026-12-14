@@ -14,7 +14,7 @@
  */
 import { createContentEditorRequestScheduler } from "@/components/content-editor/shared/content-editor-request-scheduler";
 import { useNativeTargetLoader } from "./content-editor-native-target-context";
-import { CAT_CACHE_GC_TIME, installEditorCacheBudget } from "./content-editor-cache-budget";
+import { CAT_TARGET_GC_TIME, installEditorCacheBudget } from "./content-editor-cache-budget";
 import { useMemo } from "react";
 import {
   useQueries,
@@ -252,8 +252,11 @@ function contentEditorSegmentTargetQueryOptions(input: {
       Boolean(input.externalStringId) &&
       Boolean(input.targetLocale) &&
       Boolean(input.sourcePath),
-    staleTime: 30_000,
-    gcTime: CAT_CACHE_GC_TIME,
+    // A row's translation is fetched once. Scrolling it out of view and back must not
+    // refetch it: saves write the response into the cache, and imports, bulk actions
+    // and replace invalidate these keys, which refetches them.
+    staleTime: Infinity,
+    gcTime: CAT_TARGET_GC_TIME,
     queryFn: ({ signal }: { signal: AbortSignal }) =>
       input.nativeLoader
         ? input.nativeLoader(input, signal, input.priority)

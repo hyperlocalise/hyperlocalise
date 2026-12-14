@@ -5155,6 +5155,10 @@
     "defaultMessage": "Type",
     "description": "Label for the workspace files resource type filter"
   },
+  "2xWGGVcxgd": {
+    "defaultMessage": "Loading more strings",
+    "description": "Accessible status for the placeholder row at the end of the editor list while more strings can load"
+  },
   "2xXc5WfOLf": {
     "defaultMessage": "Import brand guides, glossaries, and style rules from Drive, Notion, or SharePoint.",
     "description": "localisation-quality-monitoring use case page: capabilities › items › #1 › body"

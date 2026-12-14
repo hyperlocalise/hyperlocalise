@@ -1605,3 +1605,77 @@ describe("ContentEditorWorkspaceOrchestrator file scope", () => {
     expect(store.fileContext.sourcePath).toBe("docs/intro.md");
   });
 });
+
+describe("queue pages", () => {
+  function firstPage() {
+    return createContentEditorWorkspaceState({
+      selectedSegmentId: "seg-01",
+      queueSegments: [{ id: "seg-01", index: 1, key: "first", sourceText: "First" }],
+    });
+  }
+
+  function withNextPage(previous: ReturnType<typeof firstPage>) {
+    // The mapper hands back the same objects for rows of pages already loaded.
+    return {
+      ...previous,
+      fileContext: previous.fileContext ? { ...previous.fileContext } : previous.fileContext,
+      queueSegments: [
+        ...previous.queueSegments,
+        { id: "seg-02", index: 2, key: "second", sourceText: "Second" },
+      ],
+      segmentIntelligence: {
+        ...previous.segmentIntelligence,
+        "seg-02": { glossaryTerms: [] },
+      },
+    };
+  }
+
+  it("appends a page without re-writing the rows already loaded", () => {
+    const page = firstPage();
+    const store = createCatWorkspace(page);
+    const firstRow = store.segmentMeta.get("seg-01");
+    const fileContext = store.fileContext;
+    const rowReads = vi.fn();
+    const dispose = autorun(() => rowReads(store.segmentMeta.get("seg-01")));
+    const fileContextReads = vi.fn();
+    const disposeFileContext = autorun(() => fileContextReads(store.fileContext));
+
+    store.ingestQueue(withNextPage(page));
+
+    expect(store.queueSegments.map((segment) => segment.id)).toEqual(["seg-01", "seg-02"]);
+    expect(store.segmentMeta.get("seg-01")).toBe(firstRow);
+    expect(store.fileContext).toBe(fileContext);
+    expect(rowReads).toHaveBeenCalledTimes(1);
+    expect(fileContextReads).toHaveBeenCalledTimes(1);
+    dispose();
+    disposeFileContext();
+  });
+
+  it("keeps what a loaded row learned since its page arrived", () => {
+    const page = firstPage();
+    const store = createCatWorkspace(page);
+    const firstRow = store.segmentMeta.get("seg-01");
+    if (!firstRow) throw new Error("expected the first row");
+    store.queue.upsert({ ...firstRow, targetAssetUrl: "https://example.com/target.png" });
+
+    store.ingestQueue(withNextPage(page));
+
+    expect(store.segmentMeta.get("seg-01")?.targetAssetUrl).toBe("https://example.com/target.png");
+  });
+
+  it("re-writes a row whose server data changed", () => {
+    const page = firstPage();
+    const store = createCatWorkspace(page);
+    const next = withNextPage(page);
+
+    store.ingestQueue({
+      ...next,
+      queueSegments: [
+        { ...next.queueSegments[0], sourceText: "First, edited" },
+        next.queueSegments[1],
+      ],
+    });
+
+    expect(store.segmentMeta.get("seg-01")?.sourceText).toBe("First, edited");
+  });
+});

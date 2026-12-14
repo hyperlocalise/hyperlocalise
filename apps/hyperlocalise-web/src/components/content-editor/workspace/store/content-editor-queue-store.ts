@@ -178,9 +178,13 @@ export class ContentEditorQueueStore {
   }
 
   reconcileVisibleIds(visibleIds: ReadonlySet<string>) {
-    this.checkedSegmentIds = new Set(
-      [...this.checkedSegmentIds].filter((segmentId) => visibleIds.has(segmentId)),
-    );
+    // Runs on every queue page. Every row reads the ticked set, so only touch it
+    // when a ticked row actually left the queue.
+    for (const segmentId of this.checkedSegmentIds) {
+      if (!visibleIds.has(segmentId)) {
+        this.checkedSegmentIds.delete(segmentId);
+      }
+    }
     if (this.selectedSegmentId && !visibleIds.has(this.selectedSegmentId)) {
       this.selectedSegmentId =
         this.segments.find((segment) => visibleIds.has(segment.id))?.id ?? "";

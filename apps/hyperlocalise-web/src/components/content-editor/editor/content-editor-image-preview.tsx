@@ -25,11 +25,17 @@ export function ContentEditorImagePreview({
   alt,
   className,
   emptyLabel,
+  fixedFrame = false,
 }: {
   src?: string | null;
   alt: string;
   className?: string;
   emptyLabel?: string;
+  /**
+   * The media fits inside the height `className` gives, instead of sizing the box
+   * when it loads. Lists use it so a row does not grow as its media arrives.
+   */
+  fixedFrame?: boolean;
 }) {
   if (!src) {
     return (
@@ -57,6 +63,7 @@ export function ContentEditorImagePreview({
         <div
           className={cn(
             "group relative overflow-hidden border border-border bg-muted/20",
+            fixedFrame && "flex items-center justify-center",
             className,
           )}
         >
@@ -64,7 +71,10 @@ export function ContentEditorImagePreview({
           <img
             src={src}
             alt={alt}
-            className="mx-auto max-h-80 w-auto max-w-full object-contain transition-opacity group-hover:opacity-95"
+            className={cn(
+              "mx-auto w-auto max-w-full object-contain transition-opacity group-hover:opacity-95",
+              fixedFrame ? "max-h-full" : "max-h-80",
+            )}
           />
           <div className="pointer-events-none absolute inset-0 bg-black/0 transition-colors group-hover:bg-black/5" />
         </div>

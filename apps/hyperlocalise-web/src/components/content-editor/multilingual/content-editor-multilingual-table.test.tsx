@@ -279,7 +279,7 @@ describe("multilingual table", () => {
     await waitFor(() => expect(onLoadMore).toHaveBeenCalledOnce());
   });
 
-  it("does not request another page until the user leaves the end of the list", async () => {
+  it("keeps requesting pages while the end of the list is still in view", async () => {
     const onLoadMore = vi.fn();
     const { rerender } = renderTable({ segments: segments.slice(0, 5), hasMore: true, onLoadMore });
     await waitFor(() => expect(onLoadMore).toHaveBeenCalledOnce());
@@ -294,7 +294,7 @@ describe("multilingual table", () => {
       />,
     );
 
-    expect(onLoadMore).toHaveBeenCalledOnce();
+    await waitFor(() => expect(onLoadMore).toHaveBeenCalledTimes(2));
   });
 
   it("does not request translations while the queue is pending", async () => {

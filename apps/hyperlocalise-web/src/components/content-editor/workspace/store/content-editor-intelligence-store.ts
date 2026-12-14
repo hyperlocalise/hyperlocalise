@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { makeAutoObservable } from "mobx";
+import { compareStructural, makeAutoObservable } from "mobx";
 
 import type {
   ContentEditorFormatCheck,
@@ -113,11 +113,24 @@ export class ContentEditorIntelligenceStore {
   }
 
   setFileIntelligence(intelligence: ContentEditorSegmentIntelligence) {
+    // Every queue page carries the same file intelligence. Keep the current object
+    // while it is equal, so its readers do not re-render on each page.
+    if (compareStructural(this.fileIntelligence, intelligence)) {
+      return;
+    }
     this.fileIntelligence = intelligence;
   }
 
   replaceSegments(bySegment: Record<string, ContentEditorSegmentIntelligence>) {
     this.bySegment = bySegment;
+  }
+
+  /**
+   * Makes `bySegment` hold exactly `next`, writing only the entries whose value
+   * changed. Readers of an unchanged row's intelligence do not re-render.
+   */
+  reconcileSegments(next: Record<string, ContentEditorSegmentIntelligence>) {
+    reconcileRecord(this.bySegment, next);
   }
 
   /** Checks shown for the selected segment. */
@@ -129,11 +142,15 @@ export class ContentEditorIntelligenceStore {
     this.segmentFormatChecks = segmentFormatChecks;
   }
 
+  /** Makes `segmentFormatChecks` hold exactly `next`, writing only what changed. */
+  reconcileSegmentChecks(next: Record<string, ContentEditorFormatCheck[]>) {
+    reconcileRecord(this.segmentFormatChecks, next);
+  }
+
   revealAgentContexts(segmentIds: Iterable<string>) {
-    this.revealedAgentContextSegmentIds = new Set([
-      ...this.revealedAgentContextSegmentIds,
-      ...segmentIds,
-    ]);
+    for (const segmentId of segmentIds) {
+      this.revealedAgentContextSegmentIds.add(segmentId);
+    }
   }
 
   setValidating(validating: boolean) {
@@ -275,5 +292,19 @@ export class ContentEditorIntelligenceStore {
     this.glossaryCreated = [...this.glossaryCreated, glossary];
     this.glossarySelectedId = glossary.id;
     this.glossaryCreateDialogOpen = false;
+  }
+}
+
+/** Deletes keys missing from `next` and assigns keys whose value is not the same object. */
+function reconcileRecord<T>(target: Record<string, T>, next: Record<string, T>) {
+  for (const key of Object.keys(target)) {
+    if (!Object.hasOwn(next, key)) {
+      delete target[key];
+    }
+  }
+  for (const [key, value] of Object.entries(next)) {
+    if (target[key] !== value) {
+      target[key] = value;
+    }
   }
 }

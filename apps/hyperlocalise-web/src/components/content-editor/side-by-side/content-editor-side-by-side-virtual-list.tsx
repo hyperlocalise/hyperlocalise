@@ -12,8 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useNearEndPagination } from "../project-file/content-editor-near-end-pagination";
-import { useEditorPageWindow } from "../project-file/content-editor-page-window";
+import {
+  EDITOR_LIST_PREFETCH_ROWS,
+  useNearEndPagination,
+} from "../project-file/content-editor-near-end-pagination";
+import { useIntl } from "react-intl";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { observer } from "mobx-react-lite";
 import {
@@ -29,6 +32,8 @@ import {
 import type { ContentEditorSegmentCheckHandler } from "@/components/content-editor/segment/content-editor-segment-checkbox";
 import { isContentEditorImageGenerating } from "@/components/content-editor/project-file/content-editor-image-generation-state";
 import { cn } from "@/lib/primitives/cn";
+import { Skeleton } from "@/components/ui/skeleton";
+import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import {
   sideBySideRowEstimate,
   type ContentEditorDensity,
@@ -393,7 +398,7 @@ export function ContentEditorSideBySideVirtualList({
     hasMore,
     isLoadingMore,
     itemCount: segments.length,
-    prefetchDistance: 10,
+    prefetchDistance: EDITOR_LIST_PREFETCH_ROWS,
     onNearEnd,
   });
 
@@ -433,8 +438,6 @@ export function ContentEditorSideBySideVirtualList({
       });
     },
   });
-
-  useEditorPageWindow(segments, parentRef, virtualizer);
 
   // Rows change height with density and One line per segment: drop the old
   // measurements and estimates, then measure the rows on screen again. Their resize
@@ -544,6 +547,29 @@ export function ContentEditorSideBySideVirtualList({
           );
         })}
       </div>
+      {hasMore ? (
+        <SideBySideMoreRowsPlaceholder height={sideBySideRowEstimate(density, oneLine)} />
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Sits after the last loaded row while more can load. It is always there until the
+ * last page, so a reader who scrolls faster than pages arrive sees rows on their way
+ * rather than a hard stop, and nothing appears or disappears as a fetch starts.
+ */
+function SideBySideMoreRowsPlaceholder({ height }: { height: number }) {
+  const intl = useIntl();
+  return (
+    <div
+      role="status"
+      aria-label={intl.formatMessage(contentEditorQueuePanelMessages.loadingMoreStrings)}
+      className="flex w-full gap-4 border-t border-border/60 px-4 py-3"
+      style={{ height }}
+    >
+      <Skeleton className="h-full flex-1 rounded-lg" />
+      <Skeleton className="h-full flex-1 rounded-lg" />
     </div>
   );
 }

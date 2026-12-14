@@ -153,15 +153,29 @@ export class ContentEditorQueueHydrator {
   private hasSnapshot = false;
   private queueIdentity = "";
   private initialSegmentJumpApplied = false;
+  /**
+   * The snapshot objects each row was last hydrated from. The mapper hands back the
+   * same objects for rows of pages already loaded, so a row whose snapshot object is
+   * unchanged keeps its store state as is: loading a page touches only its own rows,
+   * and local updates (a fetched image URL, concordance) are not overwritten.
+   */
+  private readonly hydratedMeta = new Map<string, ContentEditorQueueSegment>();
+  private readonly hydratedIntelligence = new Map<string, ContentEditorSegmentIntelligence>();
 
   constructor(private readonly deps: QueueHydratorDependencies) {
-    makeAutoObservable<this, "deps">(this, { deps: false }, { autoBind: true });
+    makeAutoObservable<this, "deps" | "hydratedMeta" | "hydratedIntelligence">(
+      this,
+      { deps: false, hydratedMeta: false, hydratedIntelligence: false },
+      { autoBind: true },
+    );
   }
 
   reset() {
     this.hasSnapshot = false;
     this.queueIdentity = "";
     this.initialSegmentJumpApplied = false;
+    this.hydratedMeta.clear();
+    this.hydratedIntelligence.clear();
   }
 
   /**
@@ -206,10 +220,12 @@ export class ContentEditorQueueHydrator {
       intelligence.replaceSegmentChecks({ ...next.segmentFormatChecks });
       intelligence.setSelectedChecks(next.formatChecks);
       intelligence.replaceSegments({ ...intelligence.bySegment, ...next.segmentIntelligence });
+      this.rememberHydratedSources(next);
     } else {
       this.mergeQueueMeta(next);
       this.mergeFormatChecks(currentShell, next);
       this.mergeIntelligence(currentShell, next);
+      this.rememberHydratedSources(next);
     }
 
     const currentSelectedId = queue.selectedSegmentId;
@@ -267,6 +283,8 @@ export class ContentEditorQueueHydrator {
     segmentIntelligence: ContentEditorWorkspaceState["segmentIntelligence"] = {},
   ) {
     const { queue, segments, intelligence, targets } = this.deps;
+    this.hydratedMeta.clear();
+    this.hydratedIntelligence.clear();
     queue.segmentMeta.clear();
     segments.clearSegmentData();
     targets.resetHydration();
@@ -313,7 +331,9 @@ export class ContentEditorQueueHydrator {
     const nextSegmentIds = new Set(next.queueSegments.map((meta) => meta.id));
     queue.setWindow(nextSegmentIds);
     for (const meta of next.queueSegments) {
-      queue.upsert(meta);
+      if (this.hydratedMeta.get(meta.id) !== meta || !queue.segmentMeta.has(meta.id)) {
+        queue.upsert(meta);
+      }
       const override = targets.localStatusOverrides.get(meta.id);
       if (!override) {
         continue;
@@ -339,9 +359,11 @@ export class ContentEditorQueueHydrator {
         hasSaveFailureCheck(intelligence.segmentFormatChecks[segmentId] ?? []) ||
         (targets.isSourceAttached() && segmentId === queue.selectedSegmentId);
       if (!isRetained) {
-        queue.segmentMeta.delete(segmentId);
+        queue.remove(segmentId);
         segments.evict(segmentId);
         targets.forget(segmentId);
+        this.hydratedMeta.delete(segmentId);
+        this.hydratedIntelligence.delete(segmentId);
       }
     }
   }
@@ -372,7 +394,7 @@ export class ContentEditorQueueHydrator {
       }
     }
 
-    intelligence.replaceSegmentChecks(segmentFormatChecks);
+    intelligence.reconcileSegmentChecks(segmentFormatChecks);
     intelligence.setSelectedChecks(
       currentShell.selectedSegmentId === queue.selectedSegmentId
         ? currentShell.formatChecks
@@ -390,6 +412,14 @@ export class ContentEditorQueueHydrator {
     };
 
     for (const segmentId of queue.segmentMeta.keys()) {
+      const current = intelligence.bySegment[segmentId];
+      const source = next.segmentIntelligence?.[segmentId];
+      if (current && source && this.hydratedIntelligence.get(segmentId) === source) {
+        // Same snapshot object as last time: keep the store's entry, with anything
+        // fetched for it since (concordance, agent or visual context).
+        segmentIntelligence[segmentId] = current;
+        continue;
+      }
       const merged = mergeSegmentIntelligenceOnHydrate({
         nextInitialState: next,
         currentState: currentShell,
@@ -401,6 +431,15 @@ export class ContentEditorQueueHydrator {
       }
     }
 
-    intelligence.replaceSegments(segmentIntelligence);
+    intelligence.reconcileSegments(segmentIntelligence);
+  }
+
+  private rememberHydratedSources(next: ContentEditorWorkspaceState) {
+    for (const meta of next.queueSegments) {
+      this.hydratedMeta.set(meta.id, meta);
+    }
+    for (const [segmentId, source] of Object.entries(next.segmentIntelligence ?? {})) {
+      this.hydratedIntelligence.set(segmentId, source);
+    }
   }
 }
