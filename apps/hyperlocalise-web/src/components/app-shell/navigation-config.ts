@@ -660,6 +660,19 @@ export function parseProjectRoute(pathname: string | null) {
   };
 }
 
+/** Content Editor workspaces use breadcrumbs in place of the desktop project menu. */
+export function parseContentEditorRoute(pathname: string | null) {
+  const project = parseProjectRoute(pathname);
+  if (!project) return null;
+
+  const match = stripAppLocalePrefix(pathname).match(
+    /^\/org\/[^/]+\/projects\/[^/]+\/(?:strings|files\/content-editor|jobs\/([^/]+)\/strings)\/?$/,
+  );
+  if (!match) return null;
+
+  return { ...project, jobId: match[1] ? decodePathSegment(match[1]) : null };
+}
+
 export function parseTeamRoute(pathname: string | null) {
   if (!pathname) return null;
 

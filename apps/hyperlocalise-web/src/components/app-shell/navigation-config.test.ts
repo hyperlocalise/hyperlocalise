@@ -42,6 +42,7 @@ import {
   parseDomainRoute,
   parseHyperlabRoute,
   parseProjectRoute,
+  parseContentEditorRoute,
   parseTeamRoute,
   stripAppLocalePrefix,
 } from "./navigation-config";
@@ -687,5 +688,26 @@ describe("isOrganizationSettingsPath", () => {
     expect(isOrganizationSettingsPath("/org/acme/projects/proj_1/settings")).toBe(false);
     expect(isOrganizationSettingsPath("/org/acme/members")).toBe(false);
     expect(isOrganizationSettingsPath(null)).toBe(false);
+  });
+});
+
+describe("parseContentEditorRoute", () => {
+  it.each([
+    "/org/acme/projects/proj_1/strings",
+    "/en/org/acme/projects/ext%3Acrowdin%3A123/strings/",
+    "/org/acme/projects/proj_1/files/content-editor",
+    "/org/acme/projects/proj_1/jobs/job_1/strings",
+  ])("recognizes editor workspace %s", (pathname) => {
+    expect(parseContentEditorRoute(pathname)).not.toBeNull();
+  });
+
+  it.each([
+    null,
+    "/org/acme/projects/proj_1/files",
+    "/org/acme/projects/proj_1/jobs/job_1",
+    "/org/acme/projects/strings/settings",
+    "/org/acme/projects/proj_1/strings-extra",
+  ])("does not treat %s as an editor", (pathname) => {
+    expect(parseContentEditorRoute(pathname)).toBeNull();
   });
 });

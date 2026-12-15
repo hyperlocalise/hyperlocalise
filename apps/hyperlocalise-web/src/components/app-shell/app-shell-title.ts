@@ -15,7 +15,7 @@ import type { IntlShape } from "react-intl";
 
 import { isDomainResearchSurface } from "@/lib/domains/research-prototype";
 
-import { buildDomainPath } from "./navigation-config";
+import { buildDomainPath, parseContentEditorRoute } from "./navigation-config";
 
 export type AppShellBreadcrumb = {
   label: string;
@@ -736,6 +736,21 @@ export function getAppShellBreadcrumbs(
       ...(projectNameLoading ? { isLoading: true } : {}),
     };
     const issueIdSegment = routeSegments[3];
+    const editorRoute = parseContentEditorRoute(pathname);
+    if (editorRoute) {
+      return [
+        { ...projectCrumb, href: projectHref },
+        ...(editorRoute.jobId
+          ? [
+              {
+                label: editorRoute.jobId,
+                href: `${projectHref}/jobs/${encodeURIComponent(editorRoute.jobId)}`,
+              },
+            ]
+          : []),
+        { label: formatRouteTitle(intl, "strings") },
+      ];
+    }
 
     if (projectSection && isProjectSectionKey(projectSection)) {
       const sectionHref = buildOrgPath(organizationSlug, "projects", subsection, projectSection);

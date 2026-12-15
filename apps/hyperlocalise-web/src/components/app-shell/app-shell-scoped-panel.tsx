@@ -12,6 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { usePathname } from "next/navigation";
+
+import { parseContentEditorRoute } from "./navigation-config";
 import { observer } from "mobx-react-lite";
 import { useIntl } from "react-intl";
 
@@ -28,9 +31,10 @@ export const AppShellScopedPanel = observer(function AppShellScopedPanel({
   organizationSlug: string;
 }) {
   const intl = useIntl();
+  const pathname = usePathname();
   const hasScopedNavigation = useHasScopedNavigation(organizationSlug);
 
-  if (!hasScopedNavigation) {
+  if (!hasScopedNavigation || parseContentEditorRoute(pathname)) {
     return null;
   }
 

@@ -28,6 +28,7 @@ import {
   buildGlobalNavigationGroups,
   isOrganizationSettingsPath,
   parseProjectRoute,
+  parseContentEditorRoute,
   type NavigationGroup,
 } from "./navigation-config";
 import { AppShellHeaderActions } from "./store/app-shell-header-actions";
@@ -103,8 +104,7 @@ export function AppShellClient({
     [intl, navigationGroups, organizationSlug, workspaceFeatureFlags],
   );
   const projectRoute = parseProjectRoute(pathname);
-  const isContentEditorWorkspaceRoute =
-    pathname.includes("/strings") || pathname.includes("/files/content-editor");
+  const isContentEditorWorkspaceRoute = Boolean(parseContentEditorRoute(pathname));
   const knowledgeEnabled = workspaceFeatureFlags.knowledge;
   const isOrgSettingsRoute = isOrganizationSettingsPath(pathname);
   const tmsUserConnectQuery = useTmsUserConnectCta(organizationSlug, {
