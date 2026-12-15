@@ -40,7 +40,7 @@ export function IssueDuplicateBanner({
   }
 
   return (
-    <Alert className="mb-3">
+    <Alert announce="static" className="mb-3">
       <CopyIcon />
       <AlertTitle>
         <FormattedMessage {...messages.title} />

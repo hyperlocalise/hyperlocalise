@@ -21,11 +21,7 @@ import { cn } from "@/lib/primitives/cn";
 import { apiClient } from "@/lib/api-client-instance";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
-import {
-  PageHeader,
-  WorkspacePageShell,
-  type Icon,
-} from "../../../_components/workspace-resource-shared";
+import { PageHeader, WorkspacePageShell } from "../../../_components/workspace-resource-shared";
 
 import {
   mapProjectToListRow,
@@ -97,16 +93,15 @@ export function ProjectPageShell({
 }
 
 type ProjectSectionHeaderProps = {
-  icon: Icon;
   section: string;
   actions?: ReactNode;
   meta?: ReactNode;
 };
 
-export function ProjectSectionHeader({ icon, section, actions, meta }: ProjectSectionHeaderProps) {
+export function ProjectSectionHeader({ section, actions, meta }: ProjectSectionHeaderProps) {
   return (
     <>
-      <PageHeader icon={icon} title={section} actions={actions} />
+      <PageHeader title={section} actions={actions} />
       {meta}
     </>
   );

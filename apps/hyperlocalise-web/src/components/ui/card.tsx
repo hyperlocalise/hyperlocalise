@@ -14,6 +14,12 @@ import * as React from "react";
 
 import { cn } from "@/lib/primitives/cn";
 
+import {
+  titleTypographyRoleClassName,
+  type TitleTagName,
+  type TitleTypographyRole,
+} from "./typography";
+
 function Card({
   className,
   size = "default",
@@ -45,11 +51,31 @@ function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
+type CardTitleProps = React.HTMLAttributes<HTMLElement> & {
+  /**
+   * The element to render. Pass the heading level that fits the page outline (`h2` for a card
+   * directly under the page title). Defaults to `div` for cards that are not document sections.
+   */
+  tagName?: TitleTagName;
+  /** Visual emphasis. Changing it never changes `tagName`. Defaults to `card-title`. */
+  typographyRole?: TitleTypographyRole;
+};
+
+function CardTitle({
+  className,
+  tagName: Tag = "div",
+  typographyRole = "card-title",
+  ...props
+}: CardTitleProps) {
   return (
-    <div
+    <Tag
       data-slot="card-title"
-      className={cn("text-base font-semibold text-balance text-foreground", className)}
+      data-typography-role={typographyRole}
+      className={cn(
+        titleTypographyRoleClassName(typographyRole),
+        "text-balance text-foreground",
+        className,
+      )}
       {...props}
     />
   );

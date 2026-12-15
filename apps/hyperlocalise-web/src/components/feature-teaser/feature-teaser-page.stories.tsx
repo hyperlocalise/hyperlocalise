@@ -43,7 +43,6 @@ type Story = StoryObj<typeof meta>;
 export const Automations: Story = {
   args: {
     feature: "automations",
-    scope: "workspace",
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading", { name: "Automations" })).toBeInTheDocument();
@@ -60,7 +59,6 @@ export const Automations: Story = {
 export const Guideline: Story = {
   args: {
     feature: "guideline",
-    scope: "workspace",
   },
   parameters: {
     nextjs: {
@@ -85,7 +83,6 @@ export const Guideline: Story = {
 export const Domains: Story = {
   args: {
     feature: "domains",
-    scope: "workspace",
   },
   parameters: {
     nextjs: {
@@ -109,7 +106,6 @@ export const Domains: Story = {
 export const ProjectAutomations: Story = {
   args: {
     feature: "automations",
-    scope: "project",
   },
   parameters: {
     nextjs: {
@@ -129,7 +125,6 @@ export const ProjectAutomations: Story = {
 export const ProjectGuideline: Story = {
   args: {
     feature: "guideline",
-    scope: "project",
   },
   parameters: {
     nextjs: {
@@ -151,7 +146,6 @@ export const ProjectGuideline: Story = {
 export const Hyperlab: Story = {
   args: {
     feature: "hyperlab",
-    scope: "workspace",
   },
   parameters: {
     nextjs: {
@@ -177,7 +171,6 @@ export const Hyperlab: Story = {
 export const Reports: Story = {
   args: {
     feature: "reports",
-    scope: "workspace",
   },
   parameters: {
     nextjs: {

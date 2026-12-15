@@ -45,7 +45,7 @@ async function DomainsSettingsPageLoader({
   const domainsEnabled = await getWorkspaceFeatureFlagEnabled(workspaceDomainsFlag, auth);
 
   if (!domainsEnabled) {
-    return <FeatureTeaserPage feature="domains" scope="workspace" />;
+    return <FeatureTeaserPage feature="domains" />;
   }
 
   return (

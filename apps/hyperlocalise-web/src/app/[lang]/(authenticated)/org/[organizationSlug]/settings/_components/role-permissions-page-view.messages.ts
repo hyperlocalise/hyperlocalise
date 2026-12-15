@@ -15,11 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const rolePermissionsPageViewMessages = defineMessages({
-  pageLabel: {
-    defaultMessage: "Workspace",
-    id: "qxK7wREk5o",
-    description: "Breadcrumb-style label above the role permissions page title",
-  },
   pageTitle: {
     defaultMessage: "Role permissions",
     id: "0pg6zXLFtI",

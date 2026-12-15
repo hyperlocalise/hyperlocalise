@@ -47,7 +47,7 @@ async function CreateAutomationPageLoader({
   ]);
 
   if (!automationsEnabled) {
-    return <FeatureTeaserPage feature="automations" scope="workspace" />;
+    return <FeatureTeaserPage feature="automations" />;
   }
 
   // Someone who cannot create workflows is told who can, whatever the plan.

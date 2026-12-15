@@ -54,7 +54,7 @@ async function GuidelineUploadLoader({
   );
 
   if (!knowledgeEnabled) {
-    return <FeatureTeaserPage feature="guideline" scope="workspace" />;
+    return <FeatureTeaserPage feature="guideline" />;
   }
 
   if (!hasCapability(auth.membership.role, "workspace:update")) {

@@ -32,7 +32,7 @@ async function GuidelineDocumentLoader({
   );
 
   if (!knowledgeEnabled) {
-    return <FeatureTeaserPage feature="guideline" scope="workspace" />;
+    return <FeatureTeaserPage feature="guideline" />;
   }
 
   return (

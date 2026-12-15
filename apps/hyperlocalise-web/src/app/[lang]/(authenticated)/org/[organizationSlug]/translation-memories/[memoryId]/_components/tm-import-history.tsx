@@ -156,7 +156,7 @@ export function TmImportHistory({
             ))}
           </div>
         ) : attemptsQuery.isError ? (
-          <Alert variant={isUnauthorized ? "default" : "destructive"}>
+          <Alert announce="urgent" variant={isUnauthorized ? "default" : "destructive"}>
             <AlertTitle>
               <FormattedMessage
                 {...(isUnauthorized ? messages.unauthorizedTitle : messages.errorTitle)}

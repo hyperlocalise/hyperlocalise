@@ -439,7 +439,7 @@ const HyperlabExperimentDetailConnected = observer(function HyperlabExperimentDe
             <>
               <Card className={experimentStore.detailsDirty ? "ring-foreground/40" : undefined}>
                 <CardHeader>
-                  <CardTitle>
+                  <CardTitle tagName="h2">
                     <FormattedMessage {...messages.detailsCardTitle} />
                   </CardTitle>
                 </CardHeader>
@@ -601,7 +601,7 @@ const HyperlabExperimentDetailConnected = observer(function HyperlabExperimentDe
 
               <Card className={experimentStore.rolloutDirty ? "ring-foreground/40" : undefined}>
                 <CardHeader>
-                  <CardTitle>
+                  <CardTitle tagName="h2">
                     <FormattedMessage {...messages.rolloutCardTitle} />
                   </CardTitle>
                 </CardHeader>
@@ -649,7 +649,7 @@ const HyperlabExperimentDetailConnected = observer(function HyperlabExperimentDe
               {experiment.kind === "ab" && variants.length > 0 ? (
                 <Card className={experimentStore.splitDirty ? "ring-foreground/40" : undefined}>
                   <CardHeader>
-                    <CardTitle>
+                    <CardTitle tagName="h2">
                       <FormattedMessage {...messages.variantSplitTitle} />
                     </CardTitle>
                   </CardHeader>
@@ -940,7 +940,7 @@ const HyperlabVariantCard = observer(function HyperlabVariantCard({
       <CardHeader>
         <Row spacing="1.5u" align="spaceBetween" alignY="center">
           <Row spacing="1u" alignY="center">
-            <CardTitle>
+            <CardTitle tagName="h2">
               {variant.isControl ? intl.formatMessage(messages.control) : variant.key}
             </CardTitle>
             <TypographyP size="small" tone="subtle">

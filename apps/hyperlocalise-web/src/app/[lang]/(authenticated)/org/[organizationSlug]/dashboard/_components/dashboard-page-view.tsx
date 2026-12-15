@@ -14,7 +14,7 @@
  */
 import Image from "next/image";
 import Link from "next/link";
-import { ChatCircleIcon, SquaresFourIcon } from "@phosphor-icons/react";
+import { ChatCircleIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
@@ -504,8 +504,6 @@ export function DashboardPageView({
   return (
     <WorkspacePageShell>
       <PageHeader
-        icon={SquaresFourIcon}
-        label={intl.formatMessage(dashboardPageViewMessages.pageLabel)}
         title={intl.formatMessage(dashboardPageViewMessages.pageTitle)}
         actions={
           <Button type="button" className="w-full sm:w-fit" onClick={onNewRequest}>

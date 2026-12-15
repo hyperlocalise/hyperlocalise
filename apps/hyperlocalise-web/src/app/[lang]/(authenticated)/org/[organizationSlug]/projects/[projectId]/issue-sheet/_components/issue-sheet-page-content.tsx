@@ -12,7 +12,7 @@
  */
 "use client";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { CopyIcon, PlusIcon } from "@phosphor-icons/react";
+import { PlusIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import { toast } from "sonner";
@@ -172,7 +172,6 @@ export function IssueSheetPageContent({
     <ProjectPageShell>
       <div className="space-y-6">
         <ProjectSectionHeader
-          icon={CopyIcon}
           section={intl.formatMessage(messages.sectionTitle)}
           actions={
             <div className="flex flex-wrap gap-2">

@@ -40,7 +40,7 @@ async function KnowledgePageLoader({ params }: { params: Promise<{ organizationS
   );
 
   if (!knowledgeEnabled) {
-    return <FeatureTeaserPage feature="guideline" scope="workspace" />;
+    return <FeatureTeaserPage feature="guideline" />;
   }
 
   return (

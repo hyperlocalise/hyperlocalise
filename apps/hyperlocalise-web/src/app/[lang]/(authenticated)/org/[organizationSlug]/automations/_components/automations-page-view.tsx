@@ -462,12 +462,6 @@ export function AutomationsPageView({
   return (
     <WorkspacePageShell>
       <PageHeader
-        icon={LightningIcon}
-        label={intl.formatMessage(
-          projectId
-            ? automationsPageViewMessages.pageLabelProject
-            : automationsPageViewMessages.pageLabel,
-        )}
         title={intl.formatMessage(automationsPageViewMessages.pageTitle)}
         actions={renderActionLink({
           href: createHref,

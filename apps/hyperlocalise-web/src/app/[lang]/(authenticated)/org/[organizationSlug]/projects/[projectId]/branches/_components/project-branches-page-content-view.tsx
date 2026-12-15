@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { GitBranchIcon, GitMergeIcon } from "@phosphor-icons/react";
+import { GitMergeIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import type { ProjectBranchRecord } from "@/lib/go-svc/go-svc-project-branch-api";
@@ -124,7 +124,7 @@ export function ProjectBranchesPageContentView({
 
   return (
     <ProjectPageShell>
-      <ProjectSectionHeader icon={GitBranchIcon} section={intl.formatMessage(messages.title)} />
+      <ProjectSectionHeader section={intl.formatMessage(messages.title)} />
       <TypographyP size="small" tone="subtle">
         <FormattedMessage {...messages.description} />
       </TypographyP>

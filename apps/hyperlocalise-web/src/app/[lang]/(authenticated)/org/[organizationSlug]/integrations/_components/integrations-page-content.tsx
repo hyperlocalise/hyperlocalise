@@ -16,7 +16,7 @@ import { useId, useMemo, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
-import { WarningIcon, CaretDownIcon, TrashIcon, PuzzlePieceIcon } from "@phosphor-icons/react";
+import { WarningIcon, CaretDownIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import { toast } from "sonner";
@@ -810,11 +810,7 @@ export function IntegrationsPageContent({
 
   return (
     <WorkspacePageShell className="min-w-0">
-      <PageHeader
-        icon={PuzzlePieceIcon}
-        label={intl.formatMessage(integrationsPageContentMessages.pageLabel)}
-        title={intl.formatMessage(integrationsPageContentMessages.pageTitle)}
-      />
+      <PageHeader title={intl.formatMessage(integrationsPageContentMessages.pageTitle)} />
 
       {integrationError ? (
         <Alert variant="destructive">

@@ -223,8 +223,6 @@ export function TeamsPageView({
       <WorkspacePeopleNav organizationSlug={organizationSlug} />
 
       <PageHeader
-        icon={UsersThreeIcon}
-        label={intl.formatMessage(teamsPageViewMessages.pageLabel)}
         title={intl.formatMessage(teamsPageViewMessages.pageTitle)}
         actions={
           pageState.canCreateTeam ? (

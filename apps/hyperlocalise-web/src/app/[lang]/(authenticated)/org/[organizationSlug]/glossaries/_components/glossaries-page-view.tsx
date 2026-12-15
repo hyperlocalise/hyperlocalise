@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { BookOpenTextIcon, PlusIcon } from "@phosphor-icons/react";
+import { PlusIcon } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -61,7 +61,6 @@ import type { GlossaryListRow } from "./glossary-list";
 import { GlossariesEmptyState } from "./glossaries-empty-state";
 import {
   GlossariesEmptyAction,
-  renderGlossaryTableCells,
   useGlossariesTableColumns,
   type GlossariesTableQuery,
 } from "./glossaries-table";
@@ -146,7 +145,7 @@ export function GlossariesPageView({
   onSubmitCreateGlossary: () => void;
 }) {
   const intl = useIntl();
-  const columns = useGlossariesTableColumns();
+  const columns = useGlossariesTableColumns(organizationSlug);
   const [projectPickerOpen, setProjectPickerOpen] = useState(false);
   const liveProjectSelectionRequired =
     useLiveProviderGlossaries && !useLiveCrowdinGlossaries && !selectedExternalProjectId;
@@ -178,6 +177,9 @@ export function GlossariesPageView({
     <GlossariesEmptyAction organizationSlug={organizationSlug} />
   ) : undefined;
   const hasAnyResults = nativeTotal > 0 || externalTotal > 0;
+  const groupNoResults = {
+    title: intl.formatMessage(glossariesPageViewMessages.groupNoFilterMatches),
+  };
   const queriesHaveNoResults = nativeQuery.isSuccess && externalQuery.isSuccess && !hasAnyResults;
   // Live non-Crowdin glossaries are listed per TMS project, so an empty list
   // there needs the project picker rather than the first-run explainer.
@@ -242,8 +244,6 @@ export function GlossariesPageView({
   return (
     <WorkspacePageShell className="gap-6">
       <PageHeader
-        icon={BookOpenTextIcon}
-        label={intl.formatMessage(glossariesPageViewMessages.pageLabel)}
         title={intl.formatMessage(glossariesPageViewMessages.pageTitle)}
         actions={
           allowCreateGlossaries ? (
@@ -304,7 +304,6 @@ export function GlossariesPageView({
           ariaLabel={intl.formatMessage(glossariesPageViewMessages.pageTitle)}
           columns={columns}
           getRowId={(glossary) => glossary.id}
-          renderCells={(glossary) => renderGlossaryTableCells(glossary, organizationSlug, intl)}
           groups={[
             {
               id: "hyperlocalise",
@@ -314,6 +313,8 @@ export function GlossariesPageView({
               items: nativeGlossaries,
               query: nativeQuery,
               emptyTitle: nativeEmptyTitle,
+              isFiltered: hasActiveFilters,
+              noResults: groupNoResults,
               emptyDescription: nativeEmptyDescription,
               emptyAction: allowCreateGlossaries ? (
                 <Button type="button" size="sm" onClick={() => onCreateDialogOpenChange(true)}>
@@ -328,6 +329,8 @@ export function GlossariesPageView({
             },
             ...providerGroups.map((group, index) => ({
               id: group.id,
+              isFiltered: hasActiveFilters && !liveProjectSelectionRequired,
+              noResults: groupNoResults,
               title: group.title,
               accent: "provider" as const,
               count: liveProjectSelectionRequired ? 0 : group.items.length,

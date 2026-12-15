@@ -75,11 +75,6 @@ export const teamDetailPageViewMessages = defineMessages({
     id: "wtUAi5KCmb",
     description: "Link back to the workspace teams list",
   },
-  pageLabel: {
-    defaultMessage: "Team",
-    id: "SFMLZ4RNJi",
-    description: "Eyebrow label above the team detail page title",
-  },
   pageTitleFallback: {
     defaultMessage: "Team",
     id: "gI8N/Ms4so",

@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { DatabaseIcon, PlusIcon, UploadSimpleIcon } from "@phosphor-icons/react";
+import { PlusIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import {
@@ -55,7 +55,6 @@ import type { MemoryCreateForm } from "../store/translation-memories-page-store"
 import type { MemoryListRow } from "./memory-list";
 import { providerLabel } from "./memory-list";
 import {
-  renderMemoryTableCells,
   TranslationMemoriesEmptyAction,
   useTranslationMemoriesTableColumns,
   type TranslationMemoriesTableQuery,
@@ -158,7 +157,7 @@ export function TranslationMemoriesPageView({
   onImportMemory: () => void;
 }) {
   const intl = useIntl();
-  const columns = useTranslationMemoriesTableColumns();
+  const columns = useTranslationMemoriesTableColumns(organizationSlug);
   const liveProjectSelectionRequired = useLiveProviderMemories && !selectedExternalProjectId;
   const showNativeSection = sourceFilter === "all" || sourceFilter === "native";
   const showExternalSection = sourceFilter === "all" || sourceFilter === "external_tms";
@@ -191,6 +190,9 @@ export function TranslationMemoriesPageView({
     connectedKinds: connectedProviderKinds ?? [],
   });
   const liveProviderKind = useLiveProviderMemories ? (connectedProviderKinds?.[0] ?? null) : null;
+  const groupNoResults = {
+    title: intl.formatMessage(translationMemoriesPageViewMessages.groupNoFilterMatches),
+  };
   const nativeEmptyTitle = allowCreateMemories
     ? intl.formatMessage(translationMemoriesPageViewMessages.emptyTitle)
     : intl.formatMessage(translationMemoriesPageViewMessages.nativeEmptyTitle);
@@ -203,8 +205,6 @@ export function TranslationMemoriesPageView({
   return (
     <WorkspacePageShell className="gap-6">
       <PageHeader
-        icon={DatabaseIcon}
-        label={intl.formatMessage(translationMemoriesPageViewMessages.pageLabel)}
         title={intl.formatMessage(translationMemoriesPageViewMessages.pageTitle)}
         actions={
           allowCreateMemories ? (
@@ -399,7 +399,6 @@ export function TranslationMemoriesPageView({
         ariaLabel={intl.formatMessage(translationMemoriesPageViewMessages.pageTitle)}
         columns={columns}
         getRowId={(memory) => memory.id}
-        renderCells={(memory) => renderMemoryTableCells(memory, organizationSlug, intl)}
         groups={[
           ...(showNativeSection
             ? [
@@ -411,6 +410,8 @@ export function TranslationMemoriesPageView({
                   items: nativeMemories,
                   query: nativeQuery,
                   emptyTitle: nativeEmptyTitle,
+                  isFiltered: hasActiveFilters,
+                  noResults: groupNoResults,
                   emptyDescription: nativeEmptyDescription,
                   emptyAction: allowCreateMemories ? (
                     <div className="flex flex-wrap items-center gap-2">
@@ -439,6 +440,8 @@ export function TranslationMemoriesPageView({
                 id: group.id,
                 title: group.title,
                 accent: "provider" as const,
+                isFiltered: hasActiveFilters && !liveProjectSelectionRequired,
+                noResults: groupNoResults,
                 count: liveProjectSelectionRequired ? 0 : group.items.length,
                 items: group.items,
                 query: liveProjectSelectionRequired

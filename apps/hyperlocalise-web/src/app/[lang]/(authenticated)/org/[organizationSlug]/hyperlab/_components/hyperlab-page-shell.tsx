@@ -14,8 +14,8 @@
  */
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowLeftIcon, FlaskIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { ArrowLeftIcon } from "@phosphor-icons/react";
+import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Rows } from "@/components/ui/layout/rows";
@@ -34,8 +34,6 @@ export function HyperlabPageShell({
   backHref?: string;
   children: ReactNode;
 }) {
-  const intl = useIntl();
-
   return (
     <WorkspacePageShell>
       <Rows spacing="3u">
@@ -51,9 +49,12 @@ export function HyperlabPageShell({
             <FormattedMessage {...messages.backToList} />
           </Button>
         ) : null}
+        {/*
+          List pages are named by the shell breadcrumb (HyperLab / Experiments). Detail pages
+          show the resource's own name, which the breadcrumb does not include.
+        */}
         <PageHeader
-          icon={FlaskIcon}
-          label={intl.formatMessage(messages.workspaceLabel)}
+          titleVisibility={backHref ? "visible" : "shell"}
           title={title}
           actions={actions}
         />

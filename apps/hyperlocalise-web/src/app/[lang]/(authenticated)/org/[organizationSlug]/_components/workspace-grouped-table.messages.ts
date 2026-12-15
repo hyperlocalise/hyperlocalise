@@ -45,6 +45,11 @@ export const workspaceGroupedTableMessages = defineMessages({
     id: "YeHqxQ/NY/",
     description: "Accessible label to expand a grouped workspace table section",
   },
+  missingValue: {
+    defaultMessage: "No value",
+    id: "2zLRkFegBv",
+    description: "Screen reader text for an empty cell in a grouped workspace table",
+  },
   collapseGroupAria: {
     defaultMessage: "Collapse {group}",
     id: "0L3Yw4+ww7",

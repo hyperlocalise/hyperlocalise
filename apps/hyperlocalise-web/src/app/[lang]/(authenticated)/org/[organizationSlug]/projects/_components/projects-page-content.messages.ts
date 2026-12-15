@@ -136,11 +136,6 @@ export const projectsPageContentMessages = defineMessages({
     id: "hfzLE9ZrP4",
     description: "Button linking to integrations to connect a TMS provider",
   },
-  pageLabel: {
-    defaultMessage: "Workspace",
-    id: "Pgxv//ij4N",
-    description: "Projects page header eyebrow label",
-  },
   pageTitle: {
     defaultMessage: "Projects",
     id: "WE7a6RlfNZ",
