@@ -15,6 +15,75 @@
 import { defineMessages } from "react-intl";
 
 export const apiKeysPageContentMessages = defineMessages({
+  permissionsLabel: {
+    defaultMessage: "Permissions",
+    id: "TnIYP+cqC4",
+    description: "Heading for API key scopes",
+  },
+  permissionsHelp: {
+    defaultMessage:
+      "Choose the permissions this key needs. Available permissions are limited by your role.",
+    id: "22jS+NfVfD",
+    description: "Guidance for selecting API key scopes",
+  },
+  edit: { defaultMessage: "Edit", id: "x/vkxMV/Vq", description: "Action to edit an API key" },
+  editTitle: {
+    defaultMessage: "Edit API key permissions",
+    id: "ZWR/fWAsY9",
+    description: "Title of the permission editor",
+  },
+  editDescription: {
+    defaultMessage: "Changes apply immediately to requests using this key.",
+    id: "PeGLZAAOWE",
+    description: "Explains when permission changes take effect",
+  },
+  save: {
+    defaultMessage: "Save changes",
+    id: "+G/1td2sKB",
+    description: "Submit permission changes",
+  },
+  saving: {
+    defaultMessage: "Saving...",
+    id: "jPCdUY5rUE",
+    description: "Permission update in progress",
+  },
+  updated: {
+    defaultMessage: "Permissions updated",
+    id: "zLZYhA0LiE",
+    description: "Confirmation after updating permissions",
+  },
+  updateFailed: {
+    defaultMessage: "Failed to update API key permissions",
+    id: "oCG6RAGjhn",
+    description: "Error when updating permissions fails",
+  },
+  resource: {
+    defaultMessage: "Resource",
+    id: "/ta9XWp7ot",
+    description: "Resource column in permission selector",
+  },
+  read: { defaultMessage: "Read", id: "icNctPiVts", description: "Read permission column" },
+  write: { defaultMessage: "Write", id: "ZjtUnX8kZC", description: "Write permission column" },
+  jobs: {
+    defaultMessage: "Jobs",
+    id: "KM8Z3BpQGY",
+    description: "Jobs resource in permission selector",
+  },
+  files: {
+    defaultMessage: "Files",
+    id: "5YXQu9l1CB",
+    description: "Files resource in permission selector",
+  },
+  memories: {
+    defaultMessage: "Translation memories",
+    id: "rMv6d25qGe",
+    description: "Translation memories resource in permission selector",
+  },
+  reports: {
+    defaultMessage: "Reports",
+    id: "AWOgw3sak3",
+    description: "Reports resource in permission selector",
+  },
   neverUsed: {
     defaultMessage: "Never",
     id: "RcUcWXknuU",
