@@ -55,11 +55,12 @@ export const dashboardIntegrationsIncompleteFixture: DashboardIntegrationItem[] 
   });
 
 export const dashboardProjectsFixture: ProjectListRow[] = [
-  projectOverviewFixture,
+  { ...projectOverviewFixture, icon: { type: "emoji", emoji: "🌐", color: "mint" } },
   {
     ...projectOverviewCaughtUpFixture,
     id: "project_mobile",
     name: "Mobile app strings",
+    descriptionValue: "",
     key: "mobile",
     source: "native",
     externalProviderKind: null,
@@ -310,6 +311,9 @@ export const dashboardOverviewFixture: WorkspaceOverviewSnapshot = {
   projects: dashboardProjectsFixture.slice(0, 2).map((project) => ({
     id: project.id,
     name: project.name,
+    description: project.descriptionValue,
+    icon: project.icon,
+    logoUrl: project.logoUrl,
     source: project.source,
     providerKind: project.externalProviderKind,
     domain: null,

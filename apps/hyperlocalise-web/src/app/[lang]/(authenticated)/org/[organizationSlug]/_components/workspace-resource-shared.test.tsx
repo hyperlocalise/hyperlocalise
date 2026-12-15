@@ -19,11 +19,13 @@ import { IntlProvider } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
 import { Select, SelectValue } from "@/components/ui/select";
+import { defaultProjectIcon, PROJECT_ICON_SWATCHES } from "@/lib/projects/project-icon";
 
 import {
   PageHeader,
   WorkspaceFilterField,
   WorkspaceFilterSelectTrigger,
+  WorkspaceResourceIdentity,
 } from "./workspace-resource-shared";
 
 function renderWithIntl(ui: ReactElement) {
@@ -33,6 +35,20 @@ function renderWithIntl(ui: ReactElement) {
     </IntlProvider>,
   );
 }
+
+describe("WorkspaceResourceIdentity", () => {
+  it("uses the project icon swatch assigned to the resource ID", () => {
+    const id = "glossary-42";
+    const { container } = render(
+      <WorkspaceResourceIdentity id={id} kind="glossary" name="Product terms" />,
+    );
+    const tile = container.querySelector<HTMLElement>("span[aria-hidden]")!;
+    const swatch = PROJECT_ICON_SWATCHES[defaultProjectIcon(id).color];
+
+    expect(tile.style.getPropertyValue("--project-icon-bg")).toBe(swatch.background);
+    expect(tile.style.getPropertyValue("--project-icon-bg-dark")).toBe(swatch.darkBackground);
+  });
+});
 
 describe("PageHeader", () => {
   it("keeps a screen-reader-only h1 when the shell owns the title", () => {

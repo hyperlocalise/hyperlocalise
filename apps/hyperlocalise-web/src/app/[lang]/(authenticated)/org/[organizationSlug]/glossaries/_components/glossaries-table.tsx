@@ -17,6 +17,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import type { WorkspaceGroupedTableColumn } from "../../_components/workspace-grouped-table";
+import { WorkspaceResourceIdentity } from "../../_components/workspace-resource-shared";
 import type { GlossaryListRow } from "./glossary-list";
 import { glossariesTableMessages } from "./glossaries-table.messages";
 
@@ -87,29 +88,26 @@ function GlossaryNameCell({
   glossary: GlossaryListRow;
   organizationSlug: string;
 }) {
-  const nameClassName = "font-medium text-foreground underline-offset-2 hover:underline";
+  const name = glossary.detailId ? (
+    <OrgNavLink href={`/org/${organizationSlug}/glossaries/${glossary.detailId}`} prefetch>
+      {glossary.name}
+    </OrgNavLink>
+  ) : glossary.externalUrl ? (
+    <a href={glossary.externalUrl} target="_blank" rel="noreferrer">
+      {glossary.name}
+    </a>
+  ) : (
+    glossary.name
+  );
 
-  if (glossary.detailId) {
-    return (
-      <OrgNavLink
-        href={`/org/${organizationSlug}/glossaries/${glossary.detailId}`}
-        prefetch
-        className={nameClassName}
-      >
-        {glossary.name}
-      </OrgNavLink>
-    );
-  }
-
-  if (glossary.externalUrl) {
-    return (
-      <a href={glossary.externalUrl} target="_blank" rel="noreferrer" className={nameClassName}>
-        {glossary.name}
-      </a>
-    );
-  }
-
-  return <span className="font-medium text-foreground">{glossary.name}</span>;
+  return (
+    <WorkspaceResourceIdentity
+      id={glossary.id}
+      kind="glossary"
+      name={name}
+      description={glossary.description}
+    />
+  );
 }
 
 function glossaryProjectsLabel(glossary: GlossaryListRow, intl: ReturnType<typeof useIntl>) {

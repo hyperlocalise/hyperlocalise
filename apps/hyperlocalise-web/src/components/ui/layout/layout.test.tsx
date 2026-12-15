@@ -195,12 +195,12 @@ describe("layout components", () => {
   it("supports fixed columns and responsive overrides with skipped breakpoints", () => {
     const fixed = renderToStaticMarkup(<Grid columns={3} />);
     const responsive = renderToStaticMarkup(
-      <Grid columns={{ base: 1, small: 2, large: 4 }} spacingX="3u" spacingY="4u" />,
+      <Grid columns={{ base: 1, small: 2, large: 4, extraLarge: 6 }} spacingX="3u" spacingY="4u" />,
     );
 
     expect(fixed).toContain("grid-cols-3");
-    expect(fixed).not.toMatch(/(?:sm|md|lg):grid-cols/);
-    expect(responsive).toContain("grid-cols-1 sm:grid-cols-2 lg:grid-cols-4");
+    expect(fixed).not.toMatch(/(?:sm|md|lg|xl):grid-cols/);
+    expect(responsive).toContain("grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6");
     expect(responsive).not.toContain("md:grid-cols");
     expect(responsive).toContain("gap-x-6 gap-y-8");
   });
