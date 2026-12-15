@@ -32,7 +32,7 @@ import type { ApiKeyPermission } from "@/lib/go-svc/go-svc-client.types";
 import { Input } from "@/components/ui/input";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { TypographyP } from "@/components/ui/typography";
+import { TypographyH4, TypographyP } from "@/components/ui/typography";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
@@ -236,12 +236,17 @@ export function ApiKeySettingsPageContent({ organizationSlug }: { organizationSl
   const activeKeys = apiKeys.filter((k) => !k.revokedAt);
 
   return (
-    <SettingsPageBody width="wide">
-      <Rows spacing="4u">
-        <Row spacing="2u" align="spaceBetween" alignY="start">
-          <div className="min-w-0 flex-1">
-            <SettingsPageHeader title={intl.formatMessage(apiKeysPageContentMessages.pageTitle)} />
-          </div>
+    <SettingsPageBody width="settings">
+      <Rows spacing="3u">
+        <SettingsPageHeader
+          title={intl.formatMessage(apiKeysPageContentMessages.pageTitle)}
+          description={intl.formatMessage(apiKeysPageContentMessages.pageDescription)}
+          visible
+        />
+        <Row spacing="2u" align="spaceBetween" alignY="center">
+          <TypographyH4 className="pb-0">
+            <FormattedMessage {...apiKeysPageContentMessages.activeKeysTitle} />
+          </TypographyH4>
           <Button
             type="button"
             className="shrink-0"
@@ -287,20 +292,25 @@ export function ApiKeySettingsPageContent({ organizationSlug }: { organizationSl
               </TypographyP>
             </Rows>
           ) : (
-            <SettingsAccessTokenTable
-              tokens={activeKeys}
-              canRevoke
-              editLabel={intl.formatMessage(apiKeysPageContentMessages.edit)}
-              onEdit={(token) => {
-                setEditingKey(token);
-                setEditPermissions([...token.permissions]);
-              }}
-              neverUsedLabel={intl.formatMessage(apiKeysPageContentMessages.neverUsed)}
-              revokedLabel=""
-              revokeLabel={intl.formatMessage(apiKeysPageContentMessages.revoke)}
-              onRevoke={(token) => setRevokingKeyId(token.id)}
-              revokePending={revokeKey.isPending}
-            />
+            <>
+              <SettingsAccessTokenTable
+                tokens={activeKeys}
+                canRevoke
+                editLabel={intl.formatMessage(apiKeysPageContentMessages.edit)}
+                onEdit={(token) => {
+                  setEditingKey(token);
+                  setEditPermissions([...token.permissions]);
+                }}
+                neverUsedLabel={intl.formatMessage(apiKeysPageContentMessages.neverUsed)}
+                revokedLabel=""
+                revokeLabel={intl.formatMessage(apiKeysPageContentMessages.revoke)}
+                onRevoke={(token) => setRevokingKeyId(token.id)}
+                revokePending={revokeKey.isPending}
+              />
+              <p className="mt-2 text-sm leading-5 text-muted-foreground">
+                <FormattedMessage {...apiKeysPageContentMessages.tableNote} />
+              </p>
+            </>
           )}
         </section>
       </Rows>

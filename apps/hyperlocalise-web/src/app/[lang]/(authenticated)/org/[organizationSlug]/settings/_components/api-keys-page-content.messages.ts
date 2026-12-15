@@ -124,9 +124,24 @@ export const apiKeysPageContentMessages = defineMessages({
     id: "9QLXCOIwOa",
     description: "API keys settings page heading",
   },
+  pageDescription: {
+    defaultMessage: "Manage credentials for accessing the Hyperlocalise API.",
+    id: "oyd1YGb79Q",
+    description: "Short introduction on the API keys settings page",
+  },
+  activeKeysTitle: {
+    defaultMessage: "Active keys",
+    id: "D64YFvi5Oa",
+    description: "Heading above the active API keys table",
+  },
+  tableNote: {
+    defaultMessage: "Edit a key to update its permissions. Revoke a key to remove its access.",
+    id: "rR+u/FW398",
+    description: "Hint below the active API keys table",
+  },
   createButton: {
-    defaultMessage: "Create API key",
-    id: "VH9bOCu5nr",
+    defaultMessage: "Create key",
+    id: "9SXdzrmkEv",
     description: "Button to open the create API key dialog",
   },
   sectionAriaLabel: {
