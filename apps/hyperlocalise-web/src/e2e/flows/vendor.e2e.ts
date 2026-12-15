@@ -111,13 +111,13 @@ describe("a person in a vendor team", () => {
       const url = e2eUrl(organizationPath(identity.organizationSlug, suffix));
 
       // The server itself refuses, before any script runs: its answer is a redirect, either as
-      // the response or, once the page has begun streaming, as the redirect tag Next.js writes.
+      // the response or, once the page has begun streaming, as the redirect Next.js writes in it.
       // The frame's own guard in the browser would hide a page the server still sent.
       const response = await page.request.get(url, { maxRedirects: 0 });
       const redirected =
         response.status() >= 300 && response.status() < 400
           ? (response.headers().location ?? "")
-          : (/id="__next-page-redirect"[^>]*url=([^"]+)"/.exec(await response.text())?.[1] ?? "");
+          : (/NEXT_REDIRECT;[a-z]+;([^;"]+);/.exec(await response.text())?.[1] ?? "");
       expect(redirected, suffix).toContain(`/org/${identity.organizationSlug}/my-jobs`);
 
       await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60_000 });
@@ -161,15 +161,26 @@ describe("a person in a vendor team", () => {
       .waitFor({ state: "visible", timeout: 30_000 });
     expect(await page.getByText(`Not for the vendor`).count()).toBe(0);
 
+    // The first visit offers a layout, then a tour. Both cover the strings.
+    await page
+      .getByRole("dialog", { name: "How do you like to work?" })
+      .getByRole("button", { name: "Skip", exact: true })
+      .click();
+    await page.getByRole("button", { name: "Skip tour" }).click();
+
     // Type a translation for the first string and save it as a draft.
     const translation = `Bon retour ${task.taskId.slice(-6)}`;
-    await page.getByText(task.sourceTexts[0]).first().click();
-    const target = page.getByRole("textbox", { name: "Target translation" }).first();
+    // Another string starts out open, so look for the field in this string's own row.
+    const row = page.locator("[data-segment-row]").filter({ hasText: task.sourceTexts[0] });
+    // A click on the translation opens the row.
+    await row.getByText(`MT ${task.sourceTexts[0]}`).first().click();
+    const target = row.getByRole("textbox", { name: "Target translation" });
     await target.click();
     // Replace the machine translation that is there.
     await page.keyboard.press("ControlOrMeta+a");
     await page.keyboard.type(translation);
-    await page.getByRole("button", { name: "Save draft" }).first().click();
+    await row.getByRole("button", { name: "String actions" }).click();
+    await page.getByRole("menuitem", { name: "Save draft" }).click();
     await waitFor(async () => {
       const saved = await db
         .select({ text: schema.projectTranslations.text })

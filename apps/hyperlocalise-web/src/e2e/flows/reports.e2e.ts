@@ -59,12 +59,14 @@ describe.skipIf(!reportsEnabled)("reports", () => {
       waitUntil: "domcontentloaded",
       timeout: 60_000,
     });
-    const tabs = page.getByRole("tab");
-    await tabs.first().waitFor({ state: "visible", timeout: 60_000 });
-    expect(await tabs.allTextContents()).toEqual(["Time", "Contributors"]);
+    // Their reports form one group, which shows no tabs: only the reports to choose from.
+    const views = page.getByRole("radiogroup", { name: "View" }).getByRole("radio");
+    await views.first().waitFor({ state: "visible", timeout: 60_000 });
+    expect(await views.allTextContents()).toEqual(["Time", "Contributors"]);
+    expect(await page.getByRole("tab").count()).toBe(0);
     await page.getByRole("button", { name: "Log time" }).waitFor({ state: "visible" });
 
-    await page.getByRole("tab", { name: "Contributors" }).click();
+    await views.filter({ hasText: "Contributors" }).click();
     await page.getByText("You see only your own work.").waitFor({ state: "visible" });
     expect(await page.getByText("Paid for people's work").count()).toBe(0);
   }, 240_000);
