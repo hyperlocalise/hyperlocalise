@@ -29,10 +29,7 @@ const TABLE_GRID =
 
 function TableHeaderCell({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div
-      role="columnheader"
-      className={cn("text-xs font-medium text-muted-foreground uppercase", className)}
-    >
+    <div role="columnheader" className={cn("text-xs font-medium text-muted-foreground", className)}>
       {children}
     </div>
   );
@@ -70,10 +67,10 @@ export function SettingsAccessTokenTable({
   const intl = useIntl();
 
   return (
-    <div role="table" className="min-w-0">
+    <div role="table" className="min-w-0 overflow-hidden rounded-lg border border-border">
       <div
         role="row"
-        className={cn("hidden gap-4 px-1 py-2.5 md:grid md:items-center", TABLE_GRID)}
+        className={cn("hidden gap-4 bg-muted px-3 py-2.5 md:grid md:items-center", TABLE_GRID)}
       >
         <TableHeaderCell>
           <FormattedMessage {...messages.columnName} />
@@ -87,14 +84,16 @@ export function SettingsAccessTokenTable({
         <TableHeaderCell>
           <FormattedMessage {...messages.columnLastUsed} />
         </TableHeaderCell>
-        <TableHeaderCell className="sr-only">{revokeLabel}</TableHeaderCell>
+        <TableHeaderCell>
+          <FormattedMessage {...messages.columnActions} />
+        </TableHeaderCell>
       </div>
       {tokens.map((token) => (
         <div
           key={token.id}
           role="row"
           className={cn(
-            "grid gap-3 border-t border-border px-1 py-4 md:items-center md:gap-4",
+            "grid gap-3 border-t border-border px-3 py-3 md:items-center md:gap-4",
             TABLE_GRID,
           )}
         >

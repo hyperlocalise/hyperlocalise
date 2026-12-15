@@ -87,14 +87,20 @@ export async function PreferencesSettingsPageContent() {
   const intl = getIntlShape(await getAppLocale());
 
   return (
-    <SettingsPageBody width="wide">
-      <Rows spacing="4u">
+    <SettingsPageBody width="settings">
+      <Rows spacing="3u">
         <SettingsPageHeader
           title={intl.formatMessage({
             defaultMessage: "Preferences",
             id: "7Mts/cDWel",
             description: "Preferences settings page heading",
           })}
+          description={intl.formatMessage({
+            defaultMessage: "Choose how the app looks and behaves for you.",
+            id: "hg4fwzhDy5",
+            description: "Short introduction on the preferences settings page",
+          })}
+          visible
         />
         <PreferencesForm />
       </Rows>

@@ -16,8 +16,29 @@ import type { ReactNode } from "react";
 
 import { Box } from "@/components/ui/layout/box";
 
-export function SettingsPageHeader({ title }: { title: string }) {
-  return <h1 className="sr-only">{title}</h1>;
+export function SettingsPageHeader({
+  title,
+  description,
+  visible = false,
+}: {
+  title: string;
+  description?: string;
+  visible?: boolean;
+}) {
+  if (!visible) {
+    return <h1 className="sr-only">{title}</h1>;
+  }
+
+  return (
+    <header className="flex w-full flex-col items-start gap-2">
+      <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.02em] text-foreground">
+        {title}
+      </h1>
+      {description ? (
+        <p className="text-[15px] leading-snug text-muted-foreground">{description}</p>
+      ) : null}
+    </header>
+  );
 }
 
 export function SettingsPageBody({
@@ -25,8 +46,12 @@ export function SettingsPageBody({
   width = "form",
 }: {
   children: ReactNode;
-  width?: "form" | "wide";
+  width?: "form" | "wide" | "settings";
 }) {
+  if (width === "settings") {
+    return <div className="w-full max-w-[860px]">{children}</div>;
+  }
+
   return (
     <Box width="full" maxWidth={width}>
       {children}

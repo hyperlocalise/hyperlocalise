@@ -35,6 +35,11 @@ export const settingsAccessTokenTableMessages = defineMessages({
     id: "AeU2Es47Pk",
     description: "Column header for access token last-used time",
   },
+  columnActions: {
+    defaultMessage: "Actions",
+    id: "Deowby7c3n",
+    description: "Column heading for access token actions",
+  },
   startsWithPrefix: {
     defaultMessage: "Starts with {prefix}",
     id: "UIvzDxY9Tn",
