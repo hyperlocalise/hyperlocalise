@@ -13,7 +13,7 @@
 import { MarketingFooter } from "@/components/marketing/marketing-footer";
 import { footerColumns } from "@/components/marketing/marketing-page-content";
 import { Button } from "@/components/ui/button";
-import { TypographyH1, TypographyP } from "@/components/ui/typography";
+import { Title, TypographyP } from "@/components/ui/typography";
 
 import { getContactPageCopy, supportEmailMailto } from "./contact-page-content";
 
@@ -29,7 +29,9 @@ export function ContactPage({ locale }: ContactPageProps) {
       <div className="mx-auto max-w-7xl">
         <section className="px-5 pt-16 pb-24 sm:px-8 sm:pt-20 sm:pb-28 lg:px-10">
           <div className="max-w-4xl space-y-6">
-            <TypographyH1>{copy.headline}</TypographyH1>
+            <Title tagName="h1" typographyRole="display">
+              {copy.headline}
+            </Title>
             <TypographyP className="max-w-2xl" size="large" tone="subtle">
               {copy.subcopy}
             </TypographyP>

@@ -189,16 +189,35 @@ marketing surfaces (`bg-white text-ink`).
 
 One family (Manrope, via `font-sans`) plus `font-mono` for code and keys.
 
-| Role                       | Classes                                                  |
-| -------------------------- | -------------------------------------------------------- |
-| Page title                 | `text-2xl font-semibold`                                 |
-| Section title              | `text-lg font-semibold`                                  |
-| Card / dialog title        | `text-base font-semibold`                                |
-| Body                       | `text-sm`                                                |
-| Label, control, button     | `text-sm font-medium`                                    |
-| Meta, caption, helper text | `text-xs text-muted-foreground`                          |
-| Micro: badges, counts, kbd | `text-2xs font-medium` _new_ (11px / 16px)               |
-| Marketing display          | `text-4xl` and up, `font-semibold`, marketing pages only |
+| Role                       | Classes                                                          |
+| -------------------------- | ---------------------------------------------------------------- |
+| Page title                 | `text-2xl font-semibold`                                         |
+| Section title              | `text-lg font-semibold`                                          |
+| Card / dialog title        | `text-base font-semibold`                                        |
+| Body                       | `text-sm`                                                        |
+| Label, control, button     | `text-sm font-medium`                                            |
+| Meta, caption, helper text | `text-xs text-muted-foreground`                                  |
+| Micro: badges, counts, kbd | `text-2xs font-medium` _new_ (11px / 16px)                       |
+| Marketing display          | `text-3xl md:text-6xl font-semibold` for the shared display role |
+
+Use `Title` with `tagName` for the document outline and `typographyRole` for the visual scale.
+The product roles `page-title`, `section-title`, and `card-title` use the same size across
+viewport widths. Use `card-title` for card and dialog typography. The marketing `display`
+role grows at the `md` breakpoint and balances wrapping by default.
+
+```tsx
+<Title tagName="h1" typographyRole="page-title">Dictionaries</Title>
+<Title tagName="h2" typographyRole="section-title">Words</Title>
+<Title tagName="h3" typographyRole="card-title">Project glossary</Title>
+<Title tagName="h1" typographyRole="display">Talk with the Hyperlocalise team</Title>
+```
+
+Role-based titles require an explicit `tagName`. Set either `typographyRole` or the legacy
+`size` prop. Without a role, `Title` keeps its existing size classes and infers its tag
+from size when `tagName` is omitted (`xlarge` through `xxsmall` map to `h1` through `h6`,
+with `medium` as the default). `TypographyH1` through `TypographyH4` also retain their
+existing tag and size defaults. Migrate callers individually by checking their heading
+level and replacing size overrides with the appropriate role.
 
 - Use the `normal`, `medium` and `semibold` weights only.
 - Don't use arbitrary sizes (`text-[10px]`, `text-[0.68rem]`, `text-[13px]`). Use `text-2xs`,

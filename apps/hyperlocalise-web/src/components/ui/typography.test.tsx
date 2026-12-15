@@ -63,8 +63,41 @@ describe("typography components", () => {
     expect(markup).toMatch(/^<h2 /);
     expect(markup).toContain("font-heading");
     expect(markup).toContain("text-2xl");
+    expect(markup).toContain("md:text-5xl");
     expect(markup).toContain("text-foreground");
     expect(markup).toContain("Jobs");
+  });
+
+  it.each([
+    ["page-title", "text-2xl"],
+    ["section-title", "text-lg"],
+    ["card-title", "text-base"],
+    ["display", "text-3xl"],
+  ] as const)("keeps the requested h2 with the %s role", (typographyRole, sizeClass) => {
+    const markup = renderToStaticMarkup(
+      <Title tagName="h2" typographyRole={typographyRole}>
+        Review queue
+      </Title>,
+    );
+    const classes = markup.match(/class="([^"]+)"/)?.[1].split(" ");
+
+    expect(markup).toMatch(/^<h2 .*<\/h2>$/);
+    expect(markup).toContain(`data-typography-role="${typographyRole}"`);
+    expect(markup).not.toContain("data-size=");
+    expect(classes).toContain(sizeClass);
+    expect(classes?.filter((name) => name.startsWith("md:text-"))).toEqual(
+      typographyRole === "display" ? ["md:text-6xl"] : [],
+    );
+  });
+
+  it("keeps the visual role when the element changes", () => {
+    const markup = renderToStaticMarkup(
+      <Title tagName="h3" typographyRole="page-title">
+        Review queue
+      </Title>,
+    );
+
+    expect(markup).toMatch(/^<h3 .*\btext-2xl\b.*<\/h3>$/);
   });
 
   it("renders Typography wrappers with their default element types", () => {
