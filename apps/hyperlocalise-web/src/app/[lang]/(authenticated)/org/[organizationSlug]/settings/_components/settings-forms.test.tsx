@@ -72,7 +72,8 @@ describe("Settings forms", () => {
       </IntlProvider>,
     );
 
-    expect(screen.queryByText("Email format")).not.toBeInTheDocument();
+    expect(screen.getByText("Email format")).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Email format" })).toBeDisabled();
     await userEvent.click(screen.getByRole("switch", { name: "Email notifications" }));
     expect(onEmailEnabledChange).toHaveBeenCalledWith(true, expect.anything());
   });
