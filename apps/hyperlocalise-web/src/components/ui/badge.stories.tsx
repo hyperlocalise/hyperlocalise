@@ -27,6 +27,8 @@ const badgeVariants = [
   "link",
 ] as const;
 
+import { SEMANTIC_INTENTS } from "./semantic-intent";
+
 const meta = {
   title: "UI/Badge",
   component: Badge,
@@ -75,4 +77,42 @@ export const Overview: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Synced")).toHaveAttribute("data-slot", "badge");
   },
+};
+
+export const LightIntentMatrix: Story = {
+  globals: { theme: "light" },
+  render: () => (
+    <div className="flex flex-col gap-6 bg-background p-6 text-foreground">
+      {(["solid", "muted"] as const).map((appearance) => (
+        <section key={appearance} className="flex flex-col gap-3">
+          <h2 className="text-sm font-medium">{appearance}</h2>
+          <div className="flex flex-wrap gap-3">
+            {SEMANTIC_INTENTS.map((intent) => (
+              <Badge key={intent} intent={intent} appearance={appearance}>
+                <CheckCircleIcon data-icon="inline-start" />
+                {intent}
+              </Badge>
+            ))}
+          </div>
+        </section>
+      ))}
+      <Badge intent="info" appearance="muted" render={<a href="#details" />}>
+        View sync details
+      </Badge>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    for (const intent of SEMANTIC_INTENTS) {
+      await expect(canvas.getAllByText(intent)).toHaveLength(2);
+    }
+    await expect(canvas.getByRole("link", { name: "View sync details" })).toHaveAttribute(
+      "href",
+      "#details",
+    );
+  },
+};
+
+export const DarkIntentMatrix: Story = {
+  ...LightIntentMatrix,
+  globals: { theme: "dark" },
 };

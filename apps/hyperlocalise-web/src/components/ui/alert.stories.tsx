@@ -17,6 +17,8 @@ import { expect } from "storybook/test";
 import { Button } from "./button";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "./alert";
 
+import { SEMANTIC_INTENTS } from "./semantic-intent";
+
 const meta = {
   title: "UI/Alert",
   component: Alert,
@@ -59,4 +61,38 @@ export const Overview: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Provider sync is running")).toBeInTheDocument();
   },
+};
+
+export const LightIntentMatrix: Story = {
+  globals: { theme: "light" },
+  render: () => (
+    <div className="grid max-w-5xl gap-6 bg-background p-6 text-foreground md:grid-cols-2">
+      {(["muted", "solid"] as const).map((appearance) => (
+        <section key={appearance} className="flex flex-col gap-3">
+          <h2 className="text-sm font-medium">{appearance}</h2>
+          {SEMANTIC_INTENTS.map((intent) => (
+            <Alert key={intent} intent={intent} appearance={appearance} role="note">
+              <InfoIcon />
+              <AlertTitle>{intent}</AlertTitle>
+              <AlertDescription>
+                Notice details use the matching text color. <a href="#details">View details</a>.
+              </AlertDescription>
+            </Alert>
+          ))}
+        </section>
+      ))}
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByRole("note")).toHaveLength(12);
+    await expect(canvas.queryByRole("alert")).not.toBeInTheDocument();
+    for (const intent of SEMANTIC_INTENTS) {
+      await expect(canvas.getAllByText(intent)).toHaveLength(2);
+    }
+  },
+};
+
+export const DarkIntentMatrix: Story = {
+  ...LightIntentMatrix,
+  globals: { theme: "dark" },
 };

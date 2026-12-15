@@ -93,7 +93,7 @@ export const TestResultsSummary = ({ className, children, ...props }: TestResult
     <div className={cn("flex items-center gap-3", className)} {...props}>
       {children ?? (
         <>
-          <Badge className="gap-1 bg-success-muted text-success" variant="secondary">
+          <Badge intent="success" appearance="muted">
             <CheckCircleIcon className="size-3" />
             <FormattedMessage
               {...testResultsMessages.passedCount}
@@ -101,7 +101,7 @@ export const TestResultsSummary = ({ className, children, ...props }: TestResult
             />
           </Badge>
           {summary.failed > 0 && (
-            <Badge className="gap-1 bg-destructive-muted text-destructive" variant="secondary">
+            <Badge intent="destructive" appearance="muted">
               <XCircleIcon className="size-3" />
               <FormattedMessage
                 {...testResultsMessages.failedCount}
@@ -110,7 +110,7 @@ export const TestResultsSummary = ({ className, children, ...props }: TestResult
             </Badge>
           )}
           {summary.skipped > 0 && (
-            <Badge className="gap-1 bg-warning-muted text-warning" variant="secondary">
+            <Badge intent="warning" appearance="muted">
               <CircleIcon className="size-3" />
               <FormattedMessage
                 {...testResultsMessages.skippedCount}
