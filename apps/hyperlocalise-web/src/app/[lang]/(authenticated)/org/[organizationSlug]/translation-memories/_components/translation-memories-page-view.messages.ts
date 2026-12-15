@@ -15,11 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const translationMemoriesPageViewMessages = defineMessages({
-  pageLabel: {
-    defaultMessage: "Workspace",
-    id: "jpAyQN4Z9E",
-    description: "Eyebrow label above the translation memories page title",
-  },
   pageTitle: {
     defaultMessage: "Translation Memories",
     id: "zHmiYq4Tm1",
@@ -150,6 +145,12 @@ export const translationMemoriesPageViewMessages = defineMessages({
     defaultMessage: "No translation memories match your filters. <clear>Clear filters</clear>",
     id: "NanjjZ6X+o",
     description: "Empty filter state for translation memories, with a clear-filters action",
+  },
+  groupNoFilterMatches: {
+    defaultMessage: "No translation memories in this group match your filters.",
+    id: "wtCncBTW+a",
+    description:
+      "Translation memory table group state when filters hide every memory in that group",
   },
   chooseTmsProjectTitle: {
     defaultMessage: "Choose a TMS project",

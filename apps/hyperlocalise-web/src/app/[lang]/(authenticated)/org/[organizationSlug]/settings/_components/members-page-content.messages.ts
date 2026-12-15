@@ -55,11 +55,6 @@ export const membersPageContentMessages = defineMessages({
     id: "VLSdATui0m",
     description: "Success toast after removing a workspace member",
   },
-  pageLabel: {
-    defaultMessage: "Workspace",
-    id: "xTYiHfPy3g",
-    description: "Breadcrumb-style label above the members page title",
-  },
   pageTitle: {
     defaultMessage: "Members",
     id: "2+En/9xBc0",

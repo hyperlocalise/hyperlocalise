@@ -15,7 +15,7 @@
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useEffect, useMemo, useState } from "react";
 import { observer } from "mobx-react-lite";
-import { PlusIcon, SquaresFourIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { PlusIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -429,8 +429,6 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
   return (
     <WorkspacePageShell className="min-w-0">
       <PageHeader
-        icon={SquaresFourIcon}
-        label={intl.formatMessage(projectsPageContentMessages.pageLabel)}
         title={intl.formatMessage(projectsPageContentMessages.pageTitle)}
         actions={createProjectAction}
       />

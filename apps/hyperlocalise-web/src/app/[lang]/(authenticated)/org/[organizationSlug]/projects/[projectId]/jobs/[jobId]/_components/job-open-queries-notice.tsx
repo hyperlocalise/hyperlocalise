@@ -72,7 +72,7 @@ export function JobOpenQueriesNotice({
   }
 
   return (
-    <Alert>
+    <Alert announce="static">
       <ChatCircleDotsIcon />
       <AlertTitle>
         <FormattedMessage {...messages.title} values={{ count }} />

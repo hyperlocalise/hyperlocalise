@@ -20,7 +20,6 @@ import {
   PaperPlaneRightIcon,
   PlusIcon,
   UserMinusIcon,
-  UsersThreeIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -571,8 +570,6 @@ export function MembersPageView({
       <WorkspacePeopleNav organizationSlug={organizationSlug} />
 
       <PageHeader
-        icon={UsersThreeIcon}
-        label={intl.formatMessage(membersPageContentMessages.pageLabel)}
         title={intl.formatMessage(membersPageContentMessages.pageTitle)}
         actions={
           <Columns spacing="1u" alignY="center" collapseBelow="small">

@@ -15,16 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const automationsPageViewMessages = defineMessages({
-  pageLabel: {
-    defaultMessage: "Workspace",
-    id: "22cLivfsp0",
-    description: "Automations page header eyebrow label",
-  },
-  pageLabelProject: {
-    defaultMessage: "Project",
-    id: "+WMW4vljPC",
-    description: "Project automations page header eyebrow label",
-  },
   pageTitle: {
     defaultMessage: "Automations",
     id: "hScQeR54rc",

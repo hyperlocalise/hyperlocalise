@@ -12,7 +12,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ReactNode } from "react";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -29,92 +28,126 @@ export type GlossariesTableQuery = {
   refetch?: () => void;
 };
 
-export function useGlossariesTableColumns(): WorkspaceGroupedTableColumn[] {
+export function useGlossariesTableColumns(
+  organizationSlug: string,
+): WorkspaceGroupedTableColumn<GlossaryListRow>[] {
   const intl = useIntl();
 
   return [
     {
       id: "name",
       label: intl.formatMessage(glossariesTableMessages.nameColumn),
+      primary: true,
+      cell: (glossary) => (
+        <GlossaryNameCell glossary={glossary} organizationSlug={organizationSlug} />
+      ),
     },
     {
       id: "terms",
       label: intl.formatMessage(glossariesTableMessages.termsLabel),
-      className: "w-28",
+      width: "narrow",
+      numeric: true,
+      cell: (glossary) => glossary.termCountLabel,
     },
     {
       id: "languages",
       label: intl.formatMessage(glossariesTableMessages.languagesLabel),
-      className: "w-56",
+      width: "wide",
+      cell: (glossary) => {
+        const languages = glossaryLanguagesLabel(glossary);
+        return languages ? <span title={languages}>{languages}</span> : null;
+      },
     },
     {
       id: "projects",
       label: intl.formatMessage(glossariesTableMessages.projectsColumn),
-      className: "w-48",
+      width: "medium",
+      cell: (glossary) => {
+        const projects = glossaryProjectsLabel(glossary, intl);
+        return projects ? (
+          <GlossaryProjectsCell
+            glossary={glossary}
+            projects={projects}
+            organizationSlug={organizationSlug}
+          />
+        ) : null;
+      },
     },
   ];
 }
 
-export function renderGlossaryTableCells(
-  glossary: GlossaryListRow,
-  organizationSlug: string,
-  intl: ReturnType<typeof useIntl>,
-): ReactNode[] {
-  const languages = [glossary.sourceLocaleLabel, glossary.secondaryLocaleSummary]
-    .filter(Boolean)
-    .join(", ");
-  const projects =
-    glossary.source === "native"
-      ? intl.formatMessage(glossariesTableMessages.usedInProjects, {
-          count: glossary.projectCount ?? 0,
-        })
-      : (glossary.externalProjectName ??
+function glossaryLanguagesLabel(glossary: GlossaryListRow) {
+  return [glossary.sourceLocaleLabel, glossary.secondaryLocaleSummary].filter(Boolean).join(", ");
+}
+
+function GlossaryNameCell({
+  glossary,
+  organizationSlug,
+}: {
+  glossary: GlossaryListRow;
+  organizationSlug: string;
+}) {
+  const nameClassName = "font-medium text-foreground underline-offset-2 hover:underline";
+
+  if (glossary.detailId) {
+    return (
+      <OrgNavLink
+        href={`/org/${organizationSlug}/glossaries/${glossary.detailId}`}
+        prefetch
+        className={nameClassName}
+      >
+        {glossary.name}
+      </OrgNavLink>
+    );
+  }
+
+  if (glossary.externalUrl) {
+    return (
+      <a href={glossary.externalUrl} target="_blank" rel="noreferrer" className={nameClassName}>
+        {glossary.name}
+      </a>
+    );
+  }
+
+  return <span className="font-medium text-foreground">{glossary.name}</span>;
+}
+
+function glossaryProjectsLabel(glossary: GlossaryListRow, intl: ReturnType<typeof useIntl>) {
+  return glossary.source === "native"
+    ? intl.formatMessage(glossariesTableMessages.usedInProjects, {
+        count: glossary.projectCount ?? 0,
+      })
+    : (glossary.externalProjectName ??
         (glossary.externalProjectId
           ? intl.formatMessage(glossariesTableMessages.projectId, {
               projectId: glossary.externalProjectId,
             })
-          : "—"));
-  const nameClassName = "truncate font-medium text-foreground underline-offset-2 hover:underline";
-  const name = glossary.detailId ? (
-    <OrgNavLink
-      href={`/org/${organizationSlug}/glossaries/${glossary.detailId}`}
-      prefetch
-      className={nameClassName}
-    >
-      {glossary.name}
-    </OrgNavLink>
-  ) : glossary.externalUrl ? (
-    <a href={glossary.externalUrl} target="_blank" rel="noreferrer" className={nameClassName}>
-      {glossary.name}
-    </a>
-  ) : (
-    <span className="truncate font-medium text-foreground">{glossary.name}</span>
-  );
+          : null));
+}
 
-  return [
-    name,
-    <span key="terms" className="tabular-nums">
-      {glossary.termCountLabel}
-    </span>,
-    <span key="languages" className="block truncate" title={languages}>
-      {languages || "—"}
-    </span>,
-    glossary.projectLinkId ? (
+function GlossaryProjectsCell({
+  glossary,
+  projects,
+  organizationSlug,
+}: {
+  glossary: GlossaryListRow;
+  projects: string;
+  organizationSlug: string;
+}) {
+  if (glossary.projectLinkId) {
+    return (
       <OrgNavLink
-        key="projects"
         href={`/org/${organizationSlug}/projects/${glossary.projectLinkId}`}
         prefetch
-        className="block truncate underline-offset-2 hover:text-foreground hover:underline"
+        className="underline-offset-2 hover:text-foreground hover:underline"
         title={projects}
       >
         {projects}
       </OrgNavLink>
-    ) : (
-      <span key="projects" className="block truncate" title={projects}>
-        {projects}
-      </span>
-    ),
-  ];
+    );
+  }
+
+  return <span title={projects}>{projects}</span>;
 }
 
 export function GlossariesEmptyAction({

@@ -43,7 +43,7 @@ async function ProjectKnowledgePageLoader({
   );
 
   if (!knowledgeEnabled) {
-    return <FeatureTeaserPage feature="guideline" scope="project" />;
+    return <FeatureTeaserPage feature="guideline" />;
   }
 
   return (

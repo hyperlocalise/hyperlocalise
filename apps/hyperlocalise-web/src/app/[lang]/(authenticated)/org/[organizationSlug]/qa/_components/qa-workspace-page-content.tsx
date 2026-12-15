@@ -15,7 +15,6 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { observer } from "mobx-react-lite";
-import { CheckCircleIcon } from "@phosphor-icons/react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { QaFindingsTable } from "@/components/qa/qa-findings-table";
@@ -129,7 +128,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
   ].sort();
   return (
     <WorkspacePageShell>
-      <PageHeader icon={CheckCircleIcon} title={intl.formatMessage(messages.title)} />
+      <PageHeader title={intl.formatMessage(messages.title)} />
       <p className="max-w-3xl text-sm text-muted-foreground">
         {intl.formatMessage(m.workspaceHelp)}
       </p>

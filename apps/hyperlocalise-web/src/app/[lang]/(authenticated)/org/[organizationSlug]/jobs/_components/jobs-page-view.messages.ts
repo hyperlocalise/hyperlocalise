@@ -241,11 +241,6 @@ export const jobsPageViewMessages = defineMessages({
     id: "q4g35VNiZ5",
     description: "Project page section label for the jobs view",
   },
-  workspaceLabel: {
-    defaultMessage: "Workspace",
-    id: "xSmzy2H6ua",
-    description: "Workspace page header eyebrow label for jobs",
-  },
   pageTitleJobs: {
     defaultMessage: "Jobs",
     id: "Q+H5CN9hp3",

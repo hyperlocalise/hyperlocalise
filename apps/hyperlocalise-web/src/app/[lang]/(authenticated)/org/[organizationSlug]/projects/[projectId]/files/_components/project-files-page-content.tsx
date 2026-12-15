@@ -18,7 +18,6 @@ import { observer } from "mobx-react-lite";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowsLeftRightIcon,
-  FileIcon,
   TranslateIcon,
   UploadSimpleIcon,
   WarningIcon,
@@ -986,7 +985,6 @@ export function ProjectFilesPageContentView({
   return (
     <ProjectPageShell className="gap-4">
       <ProjectSectionHeader
-        icon={FileIcon}
         section={intl.formatMessage(messages.sectionTitle)}
         actions={
           canUploadFiles ? (

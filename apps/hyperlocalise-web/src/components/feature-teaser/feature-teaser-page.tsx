@@ -32,7 +32,6 @@ import {
   featureTeaserMessages,
   featureTeaserRegistry,
   type FeatureTeaserId,
-  type FeatureTeaserScope,
 } from "./feature-teaser-registry";
 
 const teaserMockProps = {
@@ -57,16 +56,9 @@ function FeatureTeaserShowcase({ feature, aside }: { feature: FeatureTeaserId; a
   }
 }
 
-export function FeatureTeaserPage({
-  feature,
-  scope = "workspace",
-}: {
-  feature: FeatureTeaserId;
-  scope?: FeatureTeaserScope;
-}) {
+export function FeatureTeaserPage({ feature }: { feature: FeatureTeaserId }) {
   const intl = useIntl();
   const config = featureTeaserRegistry[feature];
-  const isProjectScope = scope === "project";
 
   const ctaPanel = (
     <FeatureTeaserCtaPanel
@@ -80,8 +72,6 @@ export function FeatureTeaserPage({
   return (
     <WorkspacePageShell>
       <PageHeader
-        icon={config.icon}
-        label={intl.formatMessage(isProjectScope ? config.pageLabelProject : config.pageLabel)}
         title={intl.formatMessage(config.pageTitle)}
         statusLabel={intl.formatMessage(featureTeaserMessages.previewBadge)}
       />

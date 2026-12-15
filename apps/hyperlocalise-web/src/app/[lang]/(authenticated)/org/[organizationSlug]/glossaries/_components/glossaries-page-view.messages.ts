@@ -15,11 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const glossariesPageViewMessages = defineMessages({
-  pageLabel: {
-    defaultMessage: "Workspace",
-    id: "ugpx7KUX9X",
-    description: "Eyebrow label above the glossaries page title",
-  },
   pageTitle: {
     defaultMessage: "Glossaries",
     id: "VpdqFflIZ6",
@@ -55,6 +50,11 @@ export const glossariesPageViewMessages = defineMessages({
     defaultMessage: "No glossaries match your search. <clear>Clear search</clear>",
     id: "9HdSrp2HI/",
     description: "Empty search state for glossaries, with a clear-search action",
+  },
+  groupNoFilterMatches: {
+    defaultMessage: "No glossaries in this group match your search.",
+    id: "/kH4IXLRMP",
+    description: "Glossary table group state when the search hides every glossary in that group",
   },
   nativeSectionTitle: {
     defaultMessage: "Hyperlocalise",

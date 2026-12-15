@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { PlusIcon, TextTIcon } from "@phosphor-icons/react";
+import { PlusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import {
@@ -87,8 +87,6 @@ export function DictionariesPageView({
   return (
     <WorkspacePageShell>
       <PageHeader
-        icon={TextTIcon}
-        label={intl.formatMessage(dictionariesPageViewMessages.pageLabel)}
         title={intl.formatMessage(dictionariesPageViewMessages.pageTitle)}
         statusLabel={intl.formatMessage(dictionariesPageViewMessages.dictionaryCount, {
           count: searchQuery.trim() ? dictionaries.length : (totalCount ?? dictionaries.length),

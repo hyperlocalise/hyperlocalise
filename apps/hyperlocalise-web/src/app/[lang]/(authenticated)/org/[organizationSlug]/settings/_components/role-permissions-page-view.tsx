@@ -14,7 +14,7 @@
  */
 import Link from "next/link";
 import { Fragment } from "react";
-import { ArrowLeftIcon, CheckIcon, UsersThreeIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, CheckIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -171,11 +171,7 @@ export function RolePermissionsPageView({ organizationSlug }: { organizationSlug
           <FormattedMessage {...messages.backToMembers} />
         </Button>
 
-        <PageHeader
-          icon={UsersThreeIcon}
-          label={intl.formatMessage(messages.pageLabel)}
-          title={intl.formatMessage(messages.pageTitle)}
-        />
+        <PageHeader title={intl.formatMessage(messages.pageTitle)} />
       </Rows>
 
       <Rows

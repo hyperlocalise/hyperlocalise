@@ -262,7 +262,7 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
   if (isProviderProject) {
     return (
       <ProjectPageShell>
-        <ProjectSectionHeader icon={ImagesIcon} section={intl.formatMessage(messages.title)} />
+        <ProjectSectionHeader section={intl.formatMessage(messages.title)} />
         <TypographyP size="small" tone="subtle">
           <FormattedMessage {...messages.providerUnavailable} />
         </TypographyP>
@@ -274,11 +274,7 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
 
   return (
     <ProjectPageShell>
-      <ProjectSectionHeader
-        icon={ImagesIcon}
-        section={intl.formatMessage(messages.title)}
-        actions={branchPicker}
-      />
+      <ProjectSectionHeader section={intl.formatMessage(messages.title)} actions={branchPicker} />
       <TypographyP size="small" tone="subtle">
         <FormattedMessage {...messages.description} />
       </TypographyP>

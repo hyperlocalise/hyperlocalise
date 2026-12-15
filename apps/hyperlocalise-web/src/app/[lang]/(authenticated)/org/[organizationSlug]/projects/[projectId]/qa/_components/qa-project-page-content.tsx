@@ -14,7 +14,7 @@
  */
 import { useEffect, useMemo } from "react";
 import { observer } from "mobx-react-lite";
-import { CheckCircleIcon, ClockCounterClockwiseIcon, GearIcon } from "@phosphor-icons/react";
+import { ClockCounterClockwiseIcon, GearIcon } from "@phosphor-icons/react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -251,7 +251,6 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
   return (
     <ProjectPageShell>
       <ProjectSectionHeader
-        icon={CheckCircleIcon}
         section={intl.formatMessage(messages.title)}
         actions={
           list.isSuccess ? (
@@ -315,7 +314,7 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
         />
       ) : null}
       {viewingOlderScan && report ? (
-        <Alert className="border-warning-border bg-warning-muted">
+        <Alert announce="static" className="border-warning-border bg-warning-muted">
           <ClockCounterClockwiseIcon />
           <AlertDescription className="flex flex-wrap items-center justify-between gap-3 text-foreground">
             <span>

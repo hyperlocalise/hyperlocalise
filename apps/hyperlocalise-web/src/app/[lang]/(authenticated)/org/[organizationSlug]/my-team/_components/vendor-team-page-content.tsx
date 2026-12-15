@@ -13,7 +13,7 @@
 "use client";
 
 import { type FormEvent, useId, useState } from "react";
-import { PlusIcon, TrashIcon, UsersThreeIcon } from "@phosphor-icons/react";
+import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -124,8 +124,6 @@ export function VendorTeamPageContent({ organizationSlug }: { organizationSlug: 
   return (
     <WorkspacePageShell>
       <PageHeader
-        icon={UsersThreeIcon}
-        label={intl.formatMessage(messages.pageLabel)}
         title={data?.team.name ?? intl.formatMessage(messages.pageLabel)}
         actions={
           data ? (

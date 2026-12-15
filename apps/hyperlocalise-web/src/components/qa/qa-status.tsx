@@ -235,7 +235,7 @@ export function QaNotice({
 }) {
   const intl = useIntl();
   return (
-    <Alert>
+    <Alert announce="urgent">
       <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
         <span>{message}</span>
         {onRetry ? (
@@ -301,7 +301,7 @@ function QaRunningStatus({
   const stopAction = onStop ? <StopScanButton onStop={onStop} isStopping={isStopping} /> : null;
   if (stalled && report.updatedAt) {
     return (
-      <Alert role="status" intent="warning">
+      <Alert announce="polite" intent="warning">
         <AlertTitle>{intl.formatMessage(m.stalledTitle)}</AlertTitle>
         <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
           <span className="max-w-prose text-pretty">
@@ -313,7 +313,7 @@ function QaRunningStatus({
     );
   }
   return (
-    <Alert role="status">
+    <Alert announce="polite">
       <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
         <span className="flex flex-col gap-1">
           <span>{intl.formatMessage(m.running)}</span>

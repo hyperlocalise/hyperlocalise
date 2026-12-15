@@ -15,11 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const dashboardPageViewMessages = defineMessages({
-  pageLabel: {
-    defaultMessage: "Workspace",
-    id: "mRWwmBY6N9",
-    description: "Dashboard page header eyebrow label",
-  },
   pageTitle: {
     defaultMessage: "Overview",
     id: "6xnpnIBioo",

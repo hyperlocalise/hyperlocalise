@@ -13,24 +13,10 @@
  * Version 2.0 or later.
  */
 import { defineMessages, type MessageDescriptor } from "react-intl";
-import {
-  BookmarkIcon,
-  ChartBarIcon,
-  LightningIcon,
-  FlaskIcon,
-  GlobeIcon,
-} from "@phosphor-icons/react";
-
-import type { NavigationIcon } from "@/components/app-shell/navigation-config";
 
 export type FeatureTeaserId = "automations" | "guideline" | "domains" | "hyperlab" | "reports";
 
-export type FeatureTeaserScope = "workspace" | "project";
-
 export type FeatureTeaserConfig = {
-  icon: NavigationIcon;
-  pageLabel: MessageDescriptor;
-  pageLabelProject: MessageDescriptor;
   pageTitle: MessageDescriptor;
   earlyAccessTitle: MessageDescriptor;
   earlyAccessDescription: MessageDescriptor;
@@ -79,16 +65,6 @@ export const featureTeaserMessages = defineMessages({
     description: "Email subject for Reports feature teaser contact link",
   },
 
-  automationsPageLabel: {
-    defaultMessage: "Workspace",
-    id: "SQywnBh/uh",
-    description: "Feature teaser page label for workspace automations",
-  },
-  automationsPageLabelProject: {
-    defaultMessage: "Project",
-    id: "ioiYh1dY+T",
-    description: "Feature teaser page label for project automations",
-  },
   automationsTitle: {
     defaultMessage: "Automations",
     id: "uQuuO1WuxO",
@@ -121,16 +97,6 @@ export const featureTeaserMessages = defineMessages({
     description: "Feature teaser benefit for automations",
   },
 
-  guidelinePageLabel: {
-    defaultMessage: "Workspace",
-    id: "Ez0AubJEsT",
-    description: "Feature teaser page label for workspace guideline",
-  },
-  guidelinePageLabelProject: {
-    defaultMessage: "Project",
-    id: "s0SZ6JCFMT",
-    description: "Feature teaser page label for project guideline",
-  },
   guidelineTitle: {
     defaultMessage: "Guideline",
     id: "UQT1fdMFbW",
@@ -163,16 +129,6 @@ export const featureTeaserMessages = defineMessages({
     description: "Feature teaser benefit for guideline",
   },
 
-  domainsPageLabel: {
-    defaultMessage: "Workspace",
-    id: "e39hEFri57",
-    description: "Feature teaser page label for domains",
-  },
-  domainsPageLabelProject: {
-    defaultMessage: "Workspace",
-    id: "0IVc9Jxawk",
-    description: "Feature teaser page label for domains (project scope unused)",
-  },
   domainsTitle: {
     defaultMessage: "Domains",
     id: "hSuFqgtras",
@@ -205,16 +161,6 @@ export const featureTeaserMessages = defineMessages({
     description: "Feature teaser benefit for domains",
   },
 
-  hyperlabPageLabel: {
-    defaultMessage: "Workspace",
-    id: "y4aVDPth8a",
-    description: "Feature teaser page label for Hyperlab",
-  },
-  hyperlabPageLabelProject: {
-    defaultMessage: "Workspace",
-    id: "mVLREix+gB",
-    description: "Feature teaser page label for Hyperlab when opened from a project",
-  },
   hyperlabTitle: {
     defaultMessage: "Hyperlab",
     id: "+i+mcUZPR+",
@@ -247,16 +193,6 @@ export const featureTeaserMessages = defineMessages({
     description: "Feature teaser benefit for Hyperlab",
   },
 
-  reportsPageLabel: {
-    defaultMessage: "Workspace",
-    id: "tznfLKixWB",
-    description: "Feature teaser page label for workspace reports",
-  },
-  reportsPageLabelProject: {
-    defaultMessage: "Project",
-    id: "aDWMRaDSsk",
-    description: "Feature teaser page label for project reports",
-  },
   reportsTitle: {
     defaultMessage: "Reports",
     id: "b/0QCcEDip",
@@ -292,9 +228,6 @@ export const featureTeaserMessages = defineMessages({
 
 export const featureTeaserRegistry: Record<FeatureTeaserId, FeatureTeaserConfig> = {
   automations: {
-    icon: LightningIcon,
-    pageLabel: featureTeaserMessages.automationsPageLabel,
-    pageLabelProject: featureTeaserMessages.automationsPageLabelProject,
     pageTitle: featureTeaserMessages.automationsTitle,
     earlyAccessTitle: featureTeaserMessages.automationsEarlyAccessTitle,
     earlyAccessDescription: featureTeaserMessages.automationsEarlyAccessDescription,
@@ -305,9 +238,6 @@ export const featureTeaserRegistry: Record<FeatureTeaserId, FeatureTeaserConfig>
     ],
   },
   guideline: {
-    icon: BookmarkIcon,
-    pageLabel: featureTeaserMessages.guidelinePageLabel,
-    pageLabelProject: featureTeaserMessages.guidelinePageLabelProject,
     pageTitle: featureTeaserMessages.guidelineTitle,
     earlyAccessTitle: featureTeaserMessages.guidelineEarlyAccessTitle,
     earlyAccessDescription: featureTeaserMessages.guidelineEarlyAccessDescription,
@@ -318,9 +248,6 @@ export const featureTeaserRegistry: Record<FeatureTeaserId, FeatureTeaserConfig>
     ],
   },
   domains: {
-    icon: GlobeIcon,
-    pageLabel: featureTeaserMessages.domainsPageLabel,
-    pageLabelProject: featureTeaserMessages.domainsPageLabelProject,
     pageTitle: featureTeaserMessages.domainsTitle,
     earlyAccessTitle: featureTeaserMessages.domainsEarlyAccessTitle,
     earlyAccessDescription: featureTeaserMessages.domainsEarlyAccessDescription,
@@ -331,9 +258,6 @@ export const featureTeaserRegistry: Record<FeatureTeaserId, FeatureTeaserConfig>
     ],
   },
   hyperlab: {
-    icon: FlaskIcon,
-    pageLabel: featureTeaserMessages.hyperlabPageLabel,
-    pageLabelProject: featureTeaserMessages.hyperlabPageLabelProject,
     pageTitle: featureTeaserMessages.hyperlabTitle,
     earlyAccessTitle: featureTeaserMessages.hyperlabEarlyAccessTitle,
     earlyAccessDescription: featureTeaserMessages.hyperlabEarlyAccessDescription,
@@ -344,9 +268,6 @@ export const featureTeaserRegistry: Record<FeatureTeaserId, FeatureTeaserConfig>
     ],
   },
   reports: {
-    icon: ChartBarIcon,
-    pageLabel: featureTeaserMessages.reportsPageLabel,
-    pageLabelProject: featureTeaserMessages.reportsPageLabelProject,
     pageTitle: featureTeaserMessages.reportsTitle,
     earlyAccessTitle: featureTeaserMessages.reportsEarlyAccessTitle,
     earlyAccessDescription: featureTeaserMessages.reportsEarlyAccessDescription,

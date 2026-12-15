@@ -20,7 +20,6 @@ import {
   DotsThreeCircleIcon,
   PlusIcon,
   UserMinusIcon,
-  UsersThreeIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -372,8 +371,6 @@ export function TeamDetailPageView({
         </Button>
 
         <PageHeader
-          icon={UsersThreeIcon}
-          label={intl.formatMessage(teamDetailPageViewMessages.pageLabel)}
           title={team?.name ?? intl.formatMessage(teamDetailPageViewMessages.pageTitleFallback)}
           actions={
             pageState.canManageTeams && team ? (

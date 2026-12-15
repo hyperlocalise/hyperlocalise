@@ -139,17 +139,19 @@ describe("semantic intent styling", () => {
   it("keeps announcement behavior independent of intent", () => {
     render(
       <>
-        <Alert intent="success" role="status">
+        <Alert intent="success" announce="polite">
           Polite update
         </Alert>
-        <Alert intent="destructive" role="note">
+        <Alert intent="destructive" announce="static" data-testid="static-notice">
           Static notice
         </Alert>
-        <Alert intent="info">Urgent update</Alert>
+        <Alert intent="info" announce="urgent">
+          Urgent update
+        </Alert>
       </>,
     );
     expect(screen.getByRole("status")).toHaveTextContent("Polite update");
-    expect(screen.getByRole("note")).toHaveTextContent("Static notice");
+    expect(screen.getByTestId("static-notice")).not.toHaveAttribute("role");
     expect(screen.getByRole("alert")).toHaveTextContent("Urgent update");
   });
 });

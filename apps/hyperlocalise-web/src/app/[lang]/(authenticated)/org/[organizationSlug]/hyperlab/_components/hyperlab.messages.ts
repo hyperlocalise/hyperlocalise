@@ -15,11 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const hyperlabMessages = defineMessages({
-  workspaceLabel: {
-    defaultMessage: "Hyperlab",
-    id: "YY/pZV3cX9",
-    description: "Page label above Hyperlab titles",
-  },
   overviewTitle: {
     defaultMessage: "Hyperlab",
     id: "F9TKZ7VAEV",

@@ -557,7 +557,7 @@ export function ProjectSettingsPageContent({
 
   return (
     <ProjectPageShell>
-      <ProjectSectionHeader icon={GearIcon} section="Settings" />
+      <ProjectSectionHeader section="Settings" />
 
       <div className="flex flex-col gap-6 md:flex-row md:items-start">
         <ProjectSettingsNav

@@ -14,6 +14,12 @@ import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/primitives/cn";
 
+import {
+  titleTypographyRoleClassName,
+  type TitleTagName,
+  type TitleTypographyRole,
+} from "./typography";
+
 function Empty({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -67,11 +73,27 @@ function EmptyMedia({
   );
 }
 
-function EmptyTitle({ className, ...props }: React.ComponentProps<"div">) {
+type EmptyTitleProps = React.HTMLAttributes<HTMLElement> & {
+  /**
+   * The element to render. Pass the heading level that fits the page outline when the empty
+   * state stands in for a section. Defaults to `div`.
+   */
+  tagName?: TitleTagName;
+  /** Visual emphasis. Changing it never changes `tagName`. Defaults to `section-title`. */
+  typographyRole?: TitleTypographyRole;
+};
+
+function EmptyTitle({
+  className,
+  tagName: Tag = "div",
+  typographyRole = "section-title",
+  ...props
+}: EmptyTitleProps) {
   return (
-    <div
+    <Tag
       data-slot="empty-title"
-      className={cn("text-lg font-semibold text-balance", className)}
+      data-typography-role={typographyRole}
+      className={cn(titleTypographyRoleClassName(typographyRole), "text-balance", className)}
       {...props}
     />
   );

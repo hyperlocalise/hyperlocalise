@@ -119,6 +119,11 @@ const titleRoleClasses = {
 
 export type TitleTypographyRole = keyof typeof titleRoleClasses;
 
+/** Visual classes for a title role, for named parts (card, empty-state) that own their element. */
+export function titleTypographyRoleClassName(role: TitleTypographyRole) {
+  return titleRoleClasses[role];
+}
+
 const titleSizeClasses = {
   xlarge: titleRoleClasses.display,
   large: "font-heading scroll-m-20 text-2xl font-semibold md:text-5xl",

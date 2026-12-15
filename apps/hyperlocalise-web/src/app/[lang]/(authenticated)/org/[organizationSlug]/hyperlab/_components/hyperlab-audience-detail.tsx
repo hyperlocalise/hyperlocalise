@@ -139,7 +139,7 @@ const HyperlabAudienceDetailConnected = observer(function HyperlabAudienceDetail
           {audience ? (
             <Card className={audienceStore.isDirty ? "ring-foreground/40" : undefined}>
               <CardHeader>
-                <CardTitle>
+                <CardTitle tagName="h2">
                   <FormattedMessage {...messages.audienceRulesTitle} />
                 </CardTitle>
               </CardHeader>
