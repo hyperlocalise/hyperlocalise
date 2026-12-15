@@ -54,6 +54,9 @@ type jobTransition struct {
 	// Cascade, with a cancel, also cancels every unfinished job that comes after this one, in the
 	// same transaction, so none of them opens (the web app's cancelNativeJob with cascade).
 	Cascade bool
+	// BlockedByMustFixFindings refuses the action while must-fix QA findings are open on the task's
+	// file and languages, as Mark done in the app does for everyone, managers included.
+	BlockedByMustFixFindings bool
 }
 
 // lockedJob is the state of a job a lifecycle action checks under its row lock.
@@ -67,6 +70,8 @@ type lockedJob struct {
 	CreatedBy    *string
 	// WorkflowTaskStep is the step saved in the job's input metadata, or "".
 	WorkflowTaskStep string
+	// TargetLocales are the languages saved in the job's input.
+	TargetLocales []string
 }
 
 // taskStep follows the web app's personTaskStep: the step of a task for people (translate,
@@ -97,6 +102,8 @@ var completeJobTransition = jobTransition{
 	Outcome:  map[string]string{"code": "marked_done_by_user"},
 	JobEvent: "job_marked_done",
 	Activity: "job_completed",
+
+	BlockedByMustFixFindings: true,
 	allowed: func(j lockedJob) bool {
 		return j.Status == "waiting_for_review" && j.taskStep() != ""
 	},
@@ -157,12 +164,15 @@ func (s *postgresStore) transitionJob(ctx context.Context, actor principal, jobI
 		var locked lockedJob
 		err := tx.QueryRow(ctx, `SELECT j.project_id, j.kind::text, j.status::text, j.owner_user_id::text,
 				j.assignee_type::text, x.job_id IS NOT NULL,
-				COALESCE(j.input_payload->'metadata'->>'workflowTaskStep', ''), j.created_by_user_id::text
+				COALESCE(j.input_payload->'metadata'->>'workflowTaskStep', ''), j.created_by_user_id::text,
+				COALESCE(ARRAY(SELECT jsonb_array_elements_text(CASE WHEN jsonb_typeof(j.input_payload->'targetLocales') = 'array'
+					THEN j.input_payload->'targetLocales' ELSE '[]'::jsonb END)), '{}')
 			FROM jobs j
 			LEFT JOIN external_job_details x ON x.job_id = j.id
 			WHERE `+jobAccessPredicate(actor)+` AND j.id = $3
 			FOR UPDATE OF j`, actor.OrganizationID, actor.UserID, jobID).Scan(&locked.ProjectID, &locked.Kind,
-			&locked.Status, &locked.OwnerUserID, &locked.AssigneeType, &locked.External, &locked.WorkflowTaskStep, &locked.CreatedBy)
+			&locked.Status, &locked.OwnerUserID, &locked.AssigneeType, &locked.External, &locked.WorkflowTaskStep, &locked.CreatedBy,
+			&locked.TargetLocales)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return errJobNotFound
 		}
@@ -173,6 +183,17 @@ func (s *postgresStore) transitionJob(ctx context.Context, actor principal, jobI
 		// hearing that it cannot take the action.
 		if t.RequiresJobManagement && !mayManageJob(actor, locked.CreatedBy) {
 			return errJobManagementForbidden
+		}
+		// As the web app's markTaskDone, open must-fix findings stop the task before who may
+		// finish it is checked, so a manager hears about them too.
+		if t.BlockedByMustFixFindings && !locked.External && t.allowed(locked) && locked.ProjectID != nil {
+			count, err := countOpenMustFixFindings(ctx, tx, actor.OrganizationID, jobID, *locked.ProjectID, locked.TargetLocales)
+			if err != nil {
+				return err
+			}
+			if count > 0 {
+				return mustFixFindingsError{Count: count}
+			}
 		}
 		if !mayActOnAnyJob && (locked.OwnerUserID == nil || *locked.OwnerUserID != actor.UserID) {
 			return errNotTaskAssignee

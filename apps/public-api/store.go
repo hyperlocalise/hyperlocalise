@@ -127,6 +127,8 @@ type resourceStore interface {
 	importBilingualRows(context.Context, principal, string, bilingualImportInput) (bilingualImportCounts, error)
 	listJobs(context.Context, principal, jobFilters) ([]job, int, error)
 	getJob(context.Context, principal, string) (job, error)
+	latestJob(context.Context, principal, string, string) (job, error)
+	jobAnalysis(context.Context, principal, string, string) (jobAnalysis, error)
 	updateJob(context.Context, principal, string, jobPatch) (job, error)
 	updateProject(context.Context, principal, string, projectPatch) (project, error)
 	upsertStrings(context.Context, principal, string, []stringUpsert) (stringBatchResult, error)

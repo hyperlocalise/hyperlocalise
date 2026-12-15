@@ -57,6 +57,18 @@ func (s apiServer) jobLifecycle(w http.ResponseWriter, r *http.Request, operatio
 		return
 	}
 	item, err := action(s.store, r.Context(), p, jobID)
+	var findings mustFixFindingsError
+	if errors.As(err, &findings) {
+		writeJSON(w, http.StatusConflict, struct {
+			Error   string         `json:"error"`
+			Message string         `json:"message"`
+			Details map[string]int `json:"details"`
+		}{
+			"qa_must_fix_findings", "Fix the open must-fix QA findings before completing this task",
+			map[string]int{"count": findings.Count},
+		})
+		return
+	}
 	if err != nil {
 		for _, response := range jobLifecycleErrorResponses {
 			if errors.Is(err, response.err) {
