@@ -29,13 +29,11 @@ import {
   RowsIcon,
   TagIcon,
   TextAaIcon,
-  TextTIcon,
   TranslateIcon,
   type Icon,
 } from "@phosphor-icons/react";
 
 import type { ContentEditorFileViewFamily } from "../content-editor-file-view-capabilities";
-import type { ContentEditorWorkspacePersona } from "../content-editor-workspace-persona";
 import type { ContentEditorDetailsSectionId } from "../store/content-editor-details-sections-store";
 import { contentEditorViewTitleMessages as titles } from "./content-editor-view-registry.messages";
 
@@ -62,7 +60,11 @@ export type ContentEditorViewSlot = "left" | "right" | "top" | "bottom" | "cente
 
 export type ContentEditorViewAvailabilityContext = {
   fileFamily: ContentEditorFileViewFamily;
-  persona?: ContentEditorWorkspacePersona;
+  /**
+   * Whether the open string's project lets its source text be edited, and you may. Unset
+   * where the caller can't tell, which keeps the Source text panel available.
+   */
+  canEditSourceText?: boolean;
 };
 
 /** A view module default-exports a component that takes no props and reads the stores. */
@@ -195,17 +197,8 @@ export const CONTENT_EDITOR_VIEWS = [
     icon: TextAaIcon,
     kind: "tool",
     load: () => import("./tools/content-editor-source-view"),
-    availableFor: hasEditableText,
-    singleton: true,
-    defaultSlot: "right",
-  },
-  {
-    id: "limit",
-    title: titles.limit,
-    icon: TextTIcon,
-    kind: "tool",
-    load: () => import("./tools/content-editor-limit-view"),
-    availableFor: hasEditableText,
+    // The panel only edits the source, so it shows only where that is allowed.
+    availableFor: (context) => hasEditableText(context) && context.canEditSourceText !== false,
     singleton: true,
     defaultSlot: "right",
   },

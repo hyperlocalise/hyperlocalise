@@ -59,9 +59,9 @@ export function DomainMetricCard({
     : intl.formatMessage(messages.noHistory);
   const tone =
     trend?.direction === "up"
-      ? "text-green-900"
+      ? "text-success"
       : trend?.direction === "down"
-        ? "text-red-900"
+        ? "text-destructive"
         : "text-muted-foreground";
   const icon =
     trend?.direction === "up"

@@ -32,6 +32,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Spinner } from "@/components/ui/spinner";
 import { ImageGenerationLoadingCard } from "@/components/ui/image-generation-loading-card";
+import { useImageGenerationReveal } from "@/components/ui/use-image-generation-reveal";
 import { useImageNaturalSize } from "@/components/content-editor/shared/use-image-natural-size";
 import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhausted.messages";
 import { ContentEditorImageEditActions } from "@/components/content-editor/multilingual/image-edit/content-editor-image-edit-actions";
@@ -144,7 +145,12 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
   const [endpoint, setEndpoint] = useState<string | null>(null);
   const selected = layers?.regions.find((region) => region.id === selectedId) ?? layers?.regions[0];
   const busy = props.isBusy || generating || editing || status !== "idle";
-  const showGenerationCard = generating || editing || Boolean(props.isGenerating);
+  const generationReveal = useImageGenerationReveal({
+    generating: generating || editing || Boolean(props.isGenerating),
+    src: props.targetSrc,
+    failed: failedInstructions !== null || editFailed !== null,
+  });
+  const showGenerationCard = generationReveal.showLoader;
   const sourceSize = useImageNaturalSize(props.sourceSrc);
   const transition = { duration: reduceMotion ? 0 : 0.2, ease: "easeOut" as const };
   useEffect(() => {
@@ -394,20 +400,23 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
               className="inline-flex flex-wrap items-center gap-0.5 rounded-lg border border-border/60 bg-muted/60 p-0.5"
             >
               {viewModes.map(({ mode, label, disabled }) => (
-                <button
+                <Button
                   key={mode}
                   type="button"
+                  variant="quiet"
+                  size="xs"
                   role="radio"
                   aria-checked={viewMode === mode}
                   disabled={disabled}
                   onClick={() => changeView(mode)}
                   className={cn(
-                    "h-6 rounded-md px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50",
-                    viewMode === mode && "bg-background text-foreground shadow-sm",
+                    "rounded-md",
+                    viewMode === mode &&
+                      "bg-background text-foreground shadow-resting hover:bg-background",
                   )}
                 >
                   {label}
-                </button>
+                </Button>
               ))}
             </div>
             <Button
@@ -455,7 +464,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: reduceMotion ? 0 : -24 }}
                   transition={transition}
-                  className="min-w-0 border border-border/60 bg-card shadow-sm"
+                  className="min-w-0 border border-border/60 bg-card shadow-resting"
                   aria-label={intl.formatMessage(messages.sourceAlt)}
                 >
                   <h2 className="border-b px-4 py-3 text-sm font-medium">{originalLabel}</h2>
@@ -471,7 +480,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                 key="target"
                 layout={reduceMotion ? false : "position"}
                 transition={transition}
-                className="min-w-0 border border-border/60 bg-card shadow-sm"
+                className="min-w-0 border border-border/60 bg-card shadow-resting"
                 aria-label={intl.formatMessage(
                   displaySource && !showGenerationCard ? messages.sourceAlt : messages.targetAlt,
                 )}
@@ -536,6 +545,9 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                       width={sourceSize?.width}
                       height={sourceSize?.height}
                       maxHeight="70vh"
+                      revealSrc={generationReveal.revealSrc}
+                      revealAlt={intl.formatMessage(messages.targetAlt)}
+                      onRevealComplete={generationReveal.onRevealComplete}
                     />
                   </div>
                 ) : props.isLoading ? (
@@ -612,7 +624,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
             </AnimatePresence>
           </div>
           <aside
-            className="min-w-0 border border-border/60 bg-card shadow-sm"
+            className="min-w-0 border border-border/60 bg-card shadow-resting"
             aria-label={intl.formatMessage(messages.layers)}
           >
             <div className="flex items-center justify-between gap-2 border-b p-4">

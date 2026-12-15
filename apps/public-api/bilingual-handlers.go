@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	editor_export "github.com/hyperlocalise/hyperlocalise/internal/i18n/editor-export"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 )
 
 const (
@@ -146,7 +147,7 @@ type bilingualForm struct {
 }
 
 func parseBilingualBranch(raw string) (string, bool) {
-	name := normalizeBranchName(raw)
+	name := nativejob.NormalizeBranchName(raw)
 	if name == "" {
 		return "main", true
 	}

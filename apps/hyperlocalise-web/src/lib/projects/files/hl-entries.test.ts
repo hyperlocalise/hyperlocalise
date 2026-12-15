@@ -47,6 +47,28 @@ describe("parseHlEntriesJson", () => {
   });
 });
 
+describe("file order", () => {
+  it("numbers the entries __hl_order lists and carries the place onto source entries", () => {
+    const payload = parseHlEntriesJson({
+      "md.p.10": "Tenth",
+      "md.p.2": { text: "Second", context: "intro" },
+      unlisted: "No order",
+      __hl_order: ["md.p.2", "gone", "md.p.10", 7],
+    });
+
+    expect(payload).toEqual({
+      "md.p.10": { text: "Tenth", position: 2 },
+      "md.p.2": { text: "Second", context: "intro", position: 1 },
+      unlisted: "No order",
+    });
+    expect(entriesFromHlOutput(payload)).toEqual([
+      { key: "md.p.10", text: "Tenth", context: null, type: "string", position: 2 },
+      { key: "md.p.2", text: "Second", context: "intro", type: "string", position: 1 },
+      { key: "unlisted", text: "No order", context: null, type: "string" },
+    ]);
+  });
+});
+
 describe("entriesFromHlOutput", () => {
   it("maps plain hl entries output into project source string entries", () => {
     expect(

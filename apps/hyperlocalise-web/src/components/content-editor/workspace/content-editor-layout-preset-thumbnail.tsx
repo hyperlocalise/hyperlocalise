@@ -71,7 +71,7 @@ function ThumbnailNode({ node }: { node: ContentEditorLayoutNode }) {
     <div
       className={cn(
         "flex min-h-0 min-w-0 gap-0.5 rounded-[2px]",
-        isCenter ? "bg-primary/35" : "bg-muted-foreground/20",
+        isCenter ? "bg-primary-solid/35" : "bg-muted-foreground/20",
         node.tabPlacement === "right" && "flex-row-reverse",
       )}
       style={{ flex: `${isCenter ? FILL_WEIGHT : weightOf(node)} 1 0` }}

@@ -222,7 +222,7 @@ export function JobSourceFilesPanel({
       ) : null}
 
       {isError ? (
-        <p className="mt-4 text-sm text-flame-100">
+        <p className="mt-4 text-sm text-destructive">
           {errorMessage ?? intl.formatMessage(messages.unableToLoadSourceFiles)}
         </p>
       ) : null}

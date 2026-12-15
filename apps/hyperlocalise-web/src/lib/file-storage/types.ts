@@ -11,13 +11,11 @@
  * Version 2.0 or later.
  */
 export type FileStorageProvider = "vercel_blob";
-export type FileStorageAccess = "private" | "public";
 
 export type PutStoredObjectInput = {
   key: string;
   body: Blob | Buffer | ArrayBuffer | Uint8Array | ReadableStream;
   contentType: string;
-  access?: FileStorageAccess;
 };
 
 export type PutStoredObjectResult = {
@@ -31,7 +29,6 @@ export type PutStoredObjectResult = {
 
 export type GetStoredObjectInput = {
   keyOrUrl: string;
-  access?: FileStorageAccess;
 };
 
 export type GetStoredObjectResult = {

@@ -57,7 +57,7 @@ async function NewAutomationPageLoader({
   );
 
   if (!automationsEnabled) {
-    return <FeatureTeaserPage feature="automations" scope="workspace" />;
+    return <FeatureTeaserPage feature="automations" />;
   }
 
   const [flags, assistantEnabled] = await Promise.all([

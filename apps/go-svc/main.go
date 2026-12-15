@@ -139,9 +139,9 @@ func main() {
 	h.conversations = &conversationAPI{}
 	h.automations = &automationAPI{activityLog: activityLogPublisher}
 	h.overview = &overviewAPI{}
-	h.publicTranslations = &publicTranslationsAPI{auth: newPublicAPIAuthFromEnv(nil, nil)}
-	h.publicJobs = &publicJobsAPI{auth: h.publicTranslations.auth}
-	h.publicMemory = &publicMemoryAPI{auth: h.publicTranslations.auth, memories: h.memories}
+	publicAuth := newPublicAPIAuthFromEnv(nil, nil)
+	h.publicJobs = &publicJobsAPI{auth: publicAuth}
+	h.publicMemory = &publicMemoryAPI{auth: publicAuth, memories: h.memories}
 	if autumnKey := strings.TrimSpace(os.Getenv("AUTUMN_API_KEY")); autumnKey != "" {
 		if client, err := autumn.NewClient(autumn.Config{SecretKey: autumnKey}); err != nil {
 			log.Printf("configure autumn: %v", err)
@@ -196,7 +196,7 @@ func main() {
 		}
 	}
 
-	var guidelinePool *pgxpool.Pool
+	var guidelinePool, servicePool *pgxpool.Pool
 	if databaseURL := os.Getenv("DATABASE_URL"); databaseURL != "" {
 		pool, err := openServiceDatabase(context.Background(), databaseURL)
 		if err != nil {
@@ -205,6 +205,7 @@ func main() {
 		defer pool.Close()
 		h.postgres = pool
 		guidelinePool = pool
+		servicePool = pool
 		traced := tracedPool{inner: pool}
 		h.dictionaries.pool = traced
 		h.glossaries.pool = traced
@@ -232,7 +233,7 @@ func main() {
 		h.automations.pool = traced
 		h.overview.pool = traced
 		h.reports.Pool = traced
-		h.publicTranslations.auth.pool = traced
+		publicAuth.pool = traced
 		h.workspace.pool = traced
 		h.pipes.pool = traced
 		h.gitlabEgress.pool = traced
@@ -243,24 +244,36 @@ func main() {
 	}
 
 	storageCtx, cancelStorage := context.WithTimeout(context.Background(), 15*time.Second)
-	h.objects, err = configureObjectStorage(storageCtx)
+	s3Objects, err := configureObjectStorage(storageCtx)
 	cancelStorage()
 	if err != nil {
 		log.Fatalf("configure object storage: %v", err)
 	}
+	blobs, err := vercelblob.FromEnv()
+	if err != nil {
+		log.Fatalf("configure Vercel Blob: %v", err)
+	}
+	if blobs == nil {
+		slog.Warn("vercel blob storage disabled", "reason", "BLOB_READ_WRITE_TOKEN not configured")
+	}
+	// files is for the stored files that used to live in Vercel Blob: it reads both providers and
+	// writes to the chosen one. Every other module uses h.objects, object storage only. See
+	// docs/adr/2026-12-14-stored-file-providers-design.md.
+	files, err := vercelblob.RegistryFromEnv(s3Objects, blobs)
+	if err != nil {
+		log.Fatalf("configure stored files: %v", err)
+	}
+	h.objects = files.ObjectStorage()
 	h.glossaries.objects = h.objects
 	h.memories.objects = h.objects
-	h.contentEditor.objects = h.objects
-	blobs, blobErr := vercelblob.FromEnv()
-	if blobErr != nil {
-		log.Fatalf("configure Vercel Blob: %v", blobErr)
-	}
-	if blobs != nil {
-		h.contentEditor.blobs = blobs
-	} else {
-		slog.Warn("vercel blob reads disabled", "reason", "BLOB_READ_WRITE_TOKEN not configured")
+	h.contentEditor.objects = files
+	h.projects.objects = h.objects
+	h.storedFiles = &storedFileService{objects: files}
+	if h.contentEditor.pool != nil {
+		h.storedFiles.pool = h.contentEditor.pool
 	}
 	h.contentEditor.ai = h.irisGeneration
+	h.projects.storedFiles = h.storedFiles
 	h.sampleWorkspace.objects = h.objects
 	if h.irisGeneration != nil {
 		h.irisGeneration.objects = h.objects
@@ -350,7 +363,7 @@ func main() {
 	h.automations.membership = membershipLookup
 	h.overview.membership = membershipLookup
 	h.reports.membership = membershipLookup
-	h.publicTranslations.auth.membership = membershipLookup
+	publicAuth.membership = membershipLookup
 	h.workspace.membership = membershipLookup
 	h.pipes.membership = membershipLookup
 	h.gitlabEgress.membership = membershipLookup
@@ -358,6 +371,14 @@ func main() {
 
 	mux := http.NewServeMux()
 	registerRoutes(mux, h, verifier)
+
+	harmoniaCtx, stopHarmonia := context.WithCancel(context.Background())
+	defer stopHarmonia()
+	harmoniaGateway, err := harmoniaGatewayFromEnv(harmoniaCtx, servicePool, valkeyClient, verifier, membershipLookup)
+	if err != nil {
+		log.Fatalf("configure harmonia gateway: %v", err)
+	}
+	registerHarmoniaRoutes(mux, harmoniaGateway)
 
 	addr := ":" + port
 	// Keep request logging inside tracing. requestLogMiddleware copies the mux
@@ -394,6 +415,8 @@ func main() {
 		}
 		serverShutdownCtx, serverCancel := context.WithTimeout(shutdownCtx, serverBudget)
 		defer serverCancel()
+		// Sync sockets are hijacked, so server.Shutdown would not close them.
+		harmoniaShutdown(serverShutdownCtx, harmoniaGateway)
 		if err := server.Shutdown(serverShutdownCtx); err != nil {
 			log.Printf("graceful shutdown: %v", err)
 		}

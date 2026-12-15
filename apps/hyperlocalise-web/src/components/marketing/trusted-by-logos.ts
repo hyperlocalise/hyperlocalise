@@ -46,15 +46,6 @@ export const TRUSTED_BY_LOGOS: TrustedByLogo[] = [
     className: "h-6 sm:h-7",
   },
   {
-    id: "wall-st-rank",
-    href: "https://www.wallstrank.com",
-    src: "/images/customers/wall-st-rank-logo.svg",
-    alt: heroSectionMessages.wallStRankAlt,
-    width: 3044,
-    height: 600,
-    className: "h-6 max-w-[8.5rem] sm:h-7 sm:max-w-[10rem]",
-  },
-  {
     id: "weex",
     href: "https://www.weex.com",
     src: "/images/customers/weex-logo.svg",

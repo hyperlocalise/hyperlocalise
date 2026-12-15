@@ -233,6 +233,19 @@ describe("multilingual table", () => {
     );
   });
 
+  it("tells the page which string and language a cell opened", async () => {
+    const onSelectCell = vi.fn();
+    renderTable({ onSelectCell });
+    fireEvent.click(await screen.findByRole("button", { name: "Edit message.1 in French" }));
+    await waitFor(() =>
+      expect(onSelectCell).toHaveBeenCalledWith(
+        segments[1],
+        "fr",
+        expect.objectContaining({ text: "fr:key-1" }),
+      ),
+    );
+  });
+
   it("loads new language columns on horizontal scroll without mounting the whole file", async () => {
     renderTable();
     const scroller = screen.getByRole("region", { name: "Multilingual translations" });
@@ -266,7 +279,7 @@ describe("multilingual table", () => {
     await waitFor(() => expect(onLoadMore).toHaveBeenCalledOnce());
   });
 
-  it("does not request another page until the user leaves the end of the list", async () => {
+  it("keeps requesting pages while the end of the list is still in view", async () => {
     const onLoadMore = vi.fn();
     const { rerender } = renderTable({ segments: segments.slice(0, 5), hasMore: true, onLoadMore });
     await waitFor(() => expect(onLoadMore).toHaveBeenCalledOnce());
@@ -281,7 +294,7 @@ describe("multilingual table", () => {
       />,
     );
 
-    expect(onLoadMore).toHaveBeenCalledOnce();
+    await waitFor(() => expect(onLoadMore).toHaveBeenCalledTimes(2));
   });
 
   it("does not request translations while the queue is pending", async () => {

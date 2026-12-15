@@ -31,10 +31,44 @@ export type WorkspaceGroupedTableQuery = {
   refetch?: () => void;
 };
 
-export type WorkspaceGroupedTableColumn = {
+/** Horizontal alignment shared by a column's header and its cells. */
+export type WorkspaceGroupedTableAlign = "start" | "center" | "end";
+
+/**
+ * Column width under the table's fixed layout. `fill` takes the remaining space; the
+ * others reserve a fixed share so long values cannot push neighbouring columns.
+ */
+export type WorkspaceGroupedTableWidth = "fill" | "narrow" | "compact" | "medium" | "wide";
+
+/** How a cell handles content wider than its column. */
+export type WorkspaceGroupedTableOverflow = "truncate" | "wrap";
+
+/**
+ * A column owns its heading and its cell renderer, so reordering columns moves both together.
+ * A renderer that returns `null`, `undefined`, `false` or an empty string shows the shared
+ * missing-value placeholder in that column only.
+ */
+export type WorkspaceGroupedTableColumn<T> = {
   id: string;
   label: ReactNode;
-  className?: string;
+  cell: (item: T) => ReactNode;
+  /** Defaults to `end` for numeric columns and `start` otherwise. */
+  align?: WorkspaceGroupedTableAlign;
+  /** Defaults to `fill`. */
+  width?: WorkspaceGroupedTableWidth;
+  /** Defaults to `truncate`. */
+  overflow?: WorkspaceGroupedTableOverflow;
+  /** Uses tabular figures and aligns to the end unless `align` says otherwise. */
+  numeric?: boolean;
+  /** Marks the column that names the row; it reads in the foreground color. */
+  primary?: boolean;
+};
+
+/** Content for a state row: loading, first-use empty, no results, or a recoverable error. */
+export type WorkspaceGroupedTableStateContent = {
+  title: string;
+  description?: string;
+  action?: ReactNode;
 };
 
 export type WorkspaceGroupedTableAccent = "workspace" | "provider";
@@ -48,6 +82,12 @@ export type WorkspaceGroupedTableGroup<T> = {
   emptyTitle: string;
   emptyDescription?: string;
   emptyAction?: ReactNode;
+  /**
+   * Set while search or filters narrow the list. An empty result then shows `noResults`
+   * instead of the first-use empty content.
+   */
+  isFiltered?: boolean;
+  noResults?: WorkspaceGroupedTableStateContent;
   headerActions?: ReactNode;
   accent?: WorkspaceGroupedTableAccent;
   hasMore?: boolean;
@@ -56,22 +96,48 @@ export type WorkspaceGroupedTableGroup<T> = {
 };
 
 const GROUP_ACCENT_CLASS: Record<WorkspaceGroupedTableAccent, string> = {
-  workspace: "bg-emerald-500",
-  provider: "bg-sky-500",
+  workspace: "bg-category-6-solid",
+  provider: "bg-category-1-solid",
 };
+
+const ALIGN_CLASS: Record<WorkspaceGroupedTableAlign, string> = {
+  start: "text-start",
+  center: "text-center",
+  end: "text-end",
+};
+
+const WIDTH_CLASS: Record<WorkspaceGroupedTableWidth, string | undefined> = {
+  fill: undefined,
+  narrow: "w-28",
+  compact: "w-36",
+  medium: "w-48",
+  wide: "w-56",
+};
+
+const LOADING_ROW_COUNT = 3;
+
+function columnAlign<T>(column: WorkspaceGroupedTableColumn<T>): WorkspaceGroupedTableAlign {
+  return column.align ?? (column.numeric ? "end" : "start");
+}
+
+function columnSizingClassName<T>(column: WorkspaceGroupedTableColumn<T>) {
+  return cn(WIDTH_CLASS[column.width ?? "fill"], ALIGN_CLASS[columnAlign(column)]);
+}
+
+function isMissingCellValue(value: ReactNode) {
+  return value === null || value === undefined || value === false || value === "";
+}
 
 export function WorkspaceGroupedTable<T>({
   ariaLabel,
   columns,
   groups,
   getRowId,
-  renderCells,
 }: {
   ariaLabel: string;
-  columns: readonly WorkspaceGroupedTableColumn[];
+  columns: readonly WorkspaceGroupedTableColumn<T>[];
   groups: readonly WorkspaceGroupedTableGroup<T>[];
   getRowId: (item: T) => string;
-  renderCells: (item: T) => ReactNode[];
 }) {
   const intl = useIntl();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
@@ -85,6 +151,14 @@ export function WorkspaceGroupedTable<T>({
         const hasItems = group.items.length > 0;
         const showRows = hasItems && (group.query.isSuccess || group.query.isError);
         const showEmpty = group.query.isSuccess && !hasItems;
+        const emptyContent: WorkspaceGroupedTableStateContent =
+          group.isFiltered && group.noResults
+            ? group.noResults
+            : {
+                title: group.emptyTitle,
+                description: group.emptyDescription,
+                action: group.emptyAction,
+              };
         const showLoadMore =
           group.query.isSuccess &&
           !group.query.isLoading &&
@@ -136,14 +210,21 @@ export function WorkspaceGroupedTable<T>({
 
             {isCollapsed ? null : (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[48rem] table-fixed" aria-label={tableLabel}>
+                <table
+                  className="w-full min-w-[48rem] table-fixed"
+                  aria-label={tableLabel}
+                  aria-busy={group.query.isLoading || group.isLoadingMore ? true : undefined}
+                >
                   <thead>
                     <tr className="border-t border-border/70 text-xs font-medium text-muted-foreground">
                       {columns.map((column) => (
                         <th
                           key={column.id}
                           scope="col"
-                          className={cn("px-3 py-2 text-left font-medium", column.className)}
+                          className={cn(
+                            "px-3 py-2 align-bottom font-medium break-words hyphens-auto",
+                            columnSizingClassName(column),
+                          )}
                         >
                           {column.label}
                         </th>
@@ -152,77 +233,75 @@ export function WorkspaceGroupedTable<T>({
                   </thead>
                   <tbody>
                     {group.query.isLoading
-                      ? Array.from({ length: 3 }).map((_, index) => (
-                          <tr key={`${group.id}-skeleton-${index}`}>
+                      ? Array.from({ length: LOADING_ROW_COUNT }).map((_, index) => (
+                          <tr key={`${group.id}-skeleton-${index}`} aria-hidden="true">
                             {columns.map((column) => (
-                              <td key={column.id} className={cn("px-3 py-2.5", column.className)}>
-                                <Skeleton className="h-4 w-24 max-w-full" />
+                              <td
+                                key={column.id}
+                                className={cn("px-3 py-2.5", columnSizingClassName(column))}
+                              >
+                                <Skeleton
+                                  className={cn(
+                                    "h-4 w-24 max-w-full",
+                                    columnAlign(column) === "end" && "ms-auto",
+                                    columnAlign(column) === "center" && "mx-auto",
+                                  )}
+                                />
                               </td>
                             ))}
                           </tr>
                         ))
                       : null}
                     {group.query.isError && !hasItems ? (
-                      <tr>
-                        <td colSpan={columnCount} className="px-4 py-6">
-                          <GroupedTableError
-                            error={group.query.error}
-                            onRetry={group.query.refetch}
-                          />
-                        </td>
-                      </tr>
+                      <WorkspaceGroupedTableStateRow columnCount={columnCount}>
+                        <GroupedTableError
+                          error={group.query.error}
+                          onRetry={group.query.refetch}
+                        />
+                      </WorkspaceGroupedTableStateRow>
                     ) : null}
                     {showEmpty ? (
-                      <tr>
-                        <td colSpan={columnCount} className="px-4 py-6">
-                          <TypographyP size="small" weight="medium" tone="content">
-                            {group.emptyTitle}
+                      <WorkspaceGroupedTableStateRow columnCount={columnCount}>
+                        <TypographyP size="small" weight="medium" tone="content">
+                          {emptyContent.title}
+                        </TypographyP>
+                        {emptyContent.description ? (
+                          <TypographyP
+                            className="mt-1 max-w-lg text-pretty"
+                            size="small"
+                            tone="subtle"
+                          >
+                            {emptyContent.description}
                           </TypographyP>
-                          {group.emptyDescription ? (
-                            <TypographyP
-                              className="mt-1 max-w-lg text-pretty"
-                              size="small"
-                              tone="subtle"
-                            >
-                              {group.emptyDescription}
-                            </TypographyP>
-                          ) : null}
-                          {group.emptyAction ? (
-                            <div className="mt-3">{group.emptyAction}</div>
-                          ) : null}
-                        </td>
-                      </tr>
+                        ) : null}
+                        {emptyContent.action ? (
+                          <div className="mt-3">{emptyContent.action}</div>
+                        ) : null}
+                      </WorkspaceGroupedTableStateRow>
                     ) : null}
                     {showRows
-                      ? group.items.map((item) => (
-                          <tr
-                            key={getRowId(item)}
-                            className="border-t border-border/50 hover:bg-muted/30"
-                          >
-                            {renderCells(item).map((cell, index) => (
-                              <td
-                                key={`${getRowId(item)}-${columns[index]?.id ?? index}`}
-                                className={cn(
-                                  "px-3 py-2.5 text-sm text-muted-foreground",
-                                  index === 0 && "font-medium text-foreground",
-                                  columns[index]?.className,
-                                )}
-                              >
-                                {cell}
-                              </td>
-                            ))}
-                          </tr>
-                        ))
+                      ? group.items.map((item) => {
+                          const rowId = getRowId(item);
+                          return (
+                            <tr key={rowId} className="border-t border-border/50 hover:bg-muted/30">
+                              {columns.map((column) => (
+                                <WorkspaceGroupedTableCell
+                                  key={column.id}
+                                  column={column}
+                                  value={column.cell(item)}
+                                />
+                              ))}
+                            </tr>
+                          );
+                        })
                       : null}
                     {group.query.isError && hasItems ? (
-                      <tr className="border-t border-border/50">
-                        <td colSpan={columnCount} className="px-4 py-4">
-                          <GroupedTableError
-                            error={group.query.error}
-                            onRetry={group.query.refetch}
-                          />
-                        </td>
-                      </tr>
+                      <WorkspaceGroupedTableStateRow columnCount={columnCount} compact>
+                        <GroupedTableError
+                          error={group.query.error}
+                          onRetry={group.query.refetch}
+                        />
+                      </WorkspaceGroupedTableStateRow>
                     ) : null}
                     {showLoadMore ? (
                       <tr className="border-t border-border/50">
@@ -250,6 +329,67 @@ export function WorkspaceGroupedTable<T>({
         );
       })}
     </div>
+  );
+}
+
+function WorkspaceGroupedTableCell<T>({
+  column,
+  value,
+}: {
+  column: WorkspaceGroupedTableColumn<T>;
+  value: ReactNode;
+}) {
+  const missing = isMissingCellValue(value);
+
+  return (
+    <td
+      className={cn(
+        "px-3 py-2.5 text-sm text-muted-foreground",
+        column.primary && "font-medium text-foreground",
+        column.numeric && "tabular-nums",
+        columnSizingClassName(column),
+      )}
+    >
+      <div
+        className={cn(
+          "min-w-0",
+          (column.overflow ?? "truncate") === "truncate" ? "truncate" : "break-words",
+        )}
+      >
+        {missing ? <MissingCellValue /> : value}
+      </div>
+    </td>
+  );
+}
+
+function MissingCellValue() {
+  const intl = useIntl();
+
+  return (
+    <>
+      <span aria-hidden="true">—</span>
+      <span className="sr-only">{intl.formatMessage(messages.missingValue)}</span>
+    </>
+  );
+}
+
+/** A full-width row for loading, empty, no-results or error content inside the table body. */
+export function WorkspaceGroupedTableStateRow({
+  columnCount,
+  compact = false,
+  children,
+}: {
+  columnCount: number;
+  /** Tighter padding for a row shown below existing rows. */
+  compact?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <tr className={cn(compact && "border-t border-border/50")}>
+      <td colSpan={columnCount} className={cn("px-4", compact ? "py-4" : "py-6")}>
+        {children}
+      </td>
+    </tr>
   );
 }
 

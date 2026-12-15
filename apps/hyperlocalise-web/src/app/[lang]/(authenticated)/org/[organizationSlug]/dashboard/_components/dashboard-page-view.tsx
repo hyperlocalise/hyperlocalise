@@ -14,7 +14,7 @@
  */
 import Image from "next/image";
 import Link from "next/link";
-import { ChatCircleIcon, SquaresFourIcon } from "@phosphor-icons/react";
+import { ChatCircleIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
@@ -60,23 +60,23 @@ const JOB_KIND_MESSAGES = {
 const SPARKLINE_MIN_HEIGHT_PX = 10;
 const SPARKLINE_MAX_HEIGHT_PX = 40;
 const SPARKLINE_BAR_CLASSES = [
-  "bg-dew-100",
-  "bg-dew-500",
-  "bg-dew-500",
-  "bg-primary",
-  "bg-dew-700",
-  "bg-dew-100",
-  "bg-dew-700",
+  "bg-blue-300",
+  "bg-blue-500",
+  "bg-blue-500",
+  "bg-primary-solid",
+  "bg-blue-600",
+  "bg-blue-300",
+  "bg-blue-600",
 ] as const;
 
 const STATUS_PILL_CLASSES: Record<string, string> = {
-  succeeded: "bg-green-100 text-green-900",
-  failed: "bg-red-100 text-red-900",
-  running: "bg-blue-100 text-dew-900",
-  queued: "bg-amber-100 text-amber-900",
-  waiting_for_review: "bg-amber-100 text-amber-900",
-  cancelled: "bg-amber-100 text-amber-900",
-  skipped: "bg-amber-100 text-amber-900",
+  succeeded: "bg-success-muted text-success",
+  failed: "bg-destructive-muted text-destructive",
+  running: "bg-info-muted text-info",
+  queued: "bg-warning-muted text-warning",
+  waiting_for_review: "bg-warning-muted text-warning",
+  cancelled: "bg-warning-muted text-warning",
+  skipped: "bg-warning-muted text-warning",
 };
 
 const AUTOMATION_TRIGGER_SOURCE_MESSAGES = {
@@ -504,8 +504,6 @@ export function DashboardPageView({
   return (
     <WorkspacePageShell>
       <PageHeader
-        icon={SquaresFourIcon}
-        label={intl.formatMessage(dashboardPageViewMessages.pageLabel)}
         title={intl.formatMessage(dashboardPageViewMessages.pageTitle)}
         actions={
           <Button type="button" className="w-full sm:w-fit" onClick={onNewRequest}>
@@ -663,7 +661,7 @@ function OverviewActivityRow({
       )}
     >
       {item.attention ? (
-        <span className="mt-1.5 size-2 shrink-0 rounded-full bg-red-800" aria-hidden />
+        <span className="mt-1.5 size-2 shrink-0 rounded-full bg-destructive-solid" aria-hidden />
       ) : null}
       {item.href
         ? renderLink({
@@ -721,13 +719,13 @@ function OverviewProjectRow({
             </p>
           </div>
           {project.failedCount > 0 ? (
-            <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-red-100 px-2 text-xs font-medium text-red-900">
+            <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-destructive-muted px-2 text-xs font-medium text-destructive">
               {intl.formatMessage(dashboardPageViewMessages.projectFailedCount, {
                 count: project.failedCount,
               })}
             </span>
           ) : (
-            <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-blue-100 px-2 text-xs font-medium text-dew-900">
+            <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-info-muted px-2 text-xs font-medium text-info">
               {intl.formatMessage(dashboardPageViewMessages.projectOpenCount, {
                 count: project.openCount,
               })}
@@ -765,7 +763,7 @@ function OverviewBoardRow({
         <IssuePriorityIcon
           priority={issue.priority}
           size="sm"
-          className={issue.priority === "P1" ? "bg-amber-600 text-[11px]" : "text-[11px]"}
+          className={issue.priority === "P1" ? "bg-warning-solid text-[11px]" : "text-[11px]"}
         />
         <span
           className="w-24 shrink-0 truncate font-mono text-xs leading-4 text-muted-foreground tabular-nums"

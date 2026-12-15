@@ -10,24 +10,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type {
-  ProviderAgentTranslationQueue,
-  ProviderAgentWritebackQueue,
-} from "@/lib/workflow/types";
+import type { ProviderAgentTranslationQueue } from "@/lib/workflow/types";
 
 import { ensureAiFeaturesAllowed } from "@/lib/billing/ai-features";
-import {
-  createOrReuseActivePushApprovedWriteBackAgentRun,
-  createAgentRun,
-  failAgentRun,
-} from "../agent-runs/agent-runs";
+import { createAgentRun, failAgentRun } from "../agent-runs/agent-runs";
 import { getJobProviderActionDefinition } from "@/lib/providers/jobs/job-provider-actions";
 import type { ExternalTmsProviderKind } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
 import { resolveEffectiveTmsAgentAutomationSettings } from "./tms-agent-automation-settings-store";
 
 export type TmsAgentAutomationQueues = {
   providerAgentTranslationQueue?: ProviderAgentTranslationQueue;
-  providerAgentWritebackQueue?: ProviderAgentWritebackQueue;
 };
 
 export type SyncedExternalJobContext = {
@@ -127,69 +119,6 @@ async function createAutomationAgentRun(input: {
     },
     hyperlocaliseJobId: input.hyperlocaliseJobId,
   });
-}
-
-export async function maybeEnqueueAutoWriteBackAfterProposalReview(input: {
-  organizationId: string;
-  projectId: string;
-  providerCredentialId: string | null;
-  hyperlocaliseJobId: string;
-  externalProviderKind: ExternalTmsProviderKind;
-  externalJobId: string;
-  externalTaskId: string | null;
-  queues?: TmsAgentAutomationQueues;
-}) {
-  const settings = await resolveEffectiveTmsAgentAutomationSettings({
-    organizationId: input.organizationId,
-    projectId: input.projectId,
-    providerCredentialId: input.providerCredentialId,
-  });
-
-  const writebackQueue = input.queues?.providerAgentWritebackQueue;
-  if (!settings.writeBack.autoWriteBackEnabled || !writebackQueue) {
-    return { enqueued: false };
-  }
-
-  const actionDefinition = getJobProviderActionDefinition("push_approved_changes");
-  if (!actionDefinition) {
-    return { enqueued: false };
-  }
-
-  const { run: agentRun, reused } = await createOrReuseActivePushApprovedWriteBackAgentRun({
-    organizationId: input.organizationId,
-    providerKind: input.externalProviderKind,
-    externalJobId: input.externalJobId,
-    externalTaskId: input.externalTaskId,
-    kind: actionDefinition.agentRunKind,
-    inputSnapshot: {
-      ...actionDefinition.inputSnapshot,
-      action: "push_approved_changes",
-      hyperlocaliseJobId: input.hyperlocaliseJobId,
-      projectId: input.projectId,
-      triggeredBy: "tms_automation",
-    },
-    hyperlocaliseJobId: input.hyperlocaliseJobId,
-  });
-  if (reused) {
-    return { enqueued: false, agentRunId: agentRun.id, reused: true };
-  }
-
-  const enqueued = await enqueueAgentRunOrFail({
-    organizationId: input.organizationId,
-    runId: agentRun.id,
-    queueUnavailableMessage: "agent write-back queue unavailable",
-    enqueue: () =>
-      writebackQueue.enqueue({
-        agentRunId: agentRun.id,
-        organizationId: input.organizationId,
-      }),
-  });
-
-  if (!enqueued) {
-    return { enqueued: false };
-  }
-
-  return { enqueued: true, agentRunId: agentRun.id };
 }
 
 async function enqueueAgentRunOrFail(input: {

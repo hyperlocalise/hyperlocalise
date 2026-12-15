@@ -14,7 +14,6 @@
  */
 import type { ImageEditRequest } from "@/lib/projects/files/image-edit";
 import { useNearEndPagination } from "../project-file/content-editor-near-end-pagination";
-import { useEditorPageWindow } from "../project-file/content-editor-page-window";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { reaction } from "mobx";
 import { observer } from "mobx-react-lite";
@@ -89,12 +88,12 @@ const CELL_HIGHLIGHTS = [
 ] as const satisfies readonly { value: CellHighlight; message: unknown }[];
 
 const STATUS_BAR_CLASS_NAME: Record<CellStatus, string | null> = {
-  approved: "bg-grove-700 dark:bg-grove-300",
-  needs_review: "bg-beam-700 dark:bg-warning",
+  approved: "bg-success-solid",
+  needs_review: "bg-warning-solid",
   draft: "bg-muted-foreground/40",
-  rejected: "bg-flame-700",
-  unsaved: "bg-bud-400",
-  error: "bg-destructive",
+  rejected: "bg-destructive-solid",
+  unsaved: "bg-category-3-solid",
+  error: "bg-destructive-solid",
   missing: null,
 };
 
@@ -257,6 +256,7 @@ const TranslationCell = observer(function TranslationCell({
   onActivate,
   onFinish,
   onOpenTranslation,
+  onOpenCell,
 }: {
   config: ContentEditorMultilingualConfig;
   segment: ContentEditorSegment;
@@ -270,6 +270,7 @@ const TranslationCell = observer(function TranslationCell({
   onActivate: () => void;
   onFinish: (direction?: "down" | "next" | "previous") => void;
   onOpenTranslation?: (segment: ContentEditorSegment, locale: string) => void;
+  onOpenCell?: (cell: ContentEditorMultilingualOpenCell) => void;
 }) {
   const intl = useIntl();
   const identity = config.identities?.get(segment.id);
@@ -302,6 +303,13 @@ const TranslationCell = observer(function TranslationCell({
       drafts.get(cellKey, query.data?.text ?? "");
     }
   }, [active, editable, pending, query.data, drafts, cellKey]);
+  const loadedText = query.data === undefined ? undefined : (query.data?.text ?? "");
+  useEffect(() => {
+    // Reports the open cell once its text is known, whether a click or Tab or Enter opened it.
+    if (active && editable && loadedText !== undefined) {
+      onOpenCell?.({ key: cellKey, text: loadedText });
+    }
+  }, [active, editable, loadedText, cellKey]);
   const save = () => {
     if (draft && editable && config.onSaveTranslation) {
       void draft.save((text) => config.onSaveTranslation!(segment, locale, text));
@@ -333,7 +341,7 @@ const TranslationCell = observer(function TranslationCell({
   if (active && draft && editable) {
     return (
       <div
-        className="absolute inset-x-1 top-1 z-40 min-h-[calc(100%-0.5rem)] rounded-md bg-background shadow-lg ring-2 ring-ring"
+        className="absolute inset-x-1 top-1 z-40 min-h-[calc(100%-0.5rem)] rounded-md bg-background shadow-floating ring-2 ring-ring"
         onBlur={(event) => {
           if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
           if (!cancelled.current) save();
@@ -493,11 +501,11 @@ function LocaleColumnHeader({
             className="relative h-1 w-12 overflow-hidden rounded-full bg-muted"
           >
             <div
-              className="absolute inset-y-0 start-0 rounded-full bg-grove-300"
+              className="absolute inset-y-0 start-0 rounded-full bg-success-solid"
               style={{ width: `${Math.min(100, progress.translated)}%` }}
             />
             <div
-              className="absolute inset-y-0 start-0 rounded-full bg-grove-700"
+              className="absolute inset-y-0 start-0 rounded-full bg-success-solid"
               style={{ width: `${Math.min(100, progress.approved)}%` }}
             />
           </div>
@@ -570,6 +578,9 @@ function MultilingualHelpPopover() {
   );
 }
 
+/** The cell a translator opened: its key in the drafts and its saved text. */
+export type ContentEditorMultilingualOpenCell = { key: string; text: string };
+
 export const ContentEditorMultilingualTable = observer(function ContentEditorMultilingualTable({
   config,
   segments,
@@ -583,6 +594,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
   checkedSegmentIds,
   showSelection = false,
   onToggleSegmentChecked,
+  onSelectCell,
 }: {
   config: ContentEditorMultilingualConfig;
   segments: ContentEditorSegment[];
@@ -597,6 +609,12 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
   checkedSegmentIds?: ReadonlySet<string>;
   showSelection?: boolean;
   onToggleSegmentChecked?: ContentEditorSegmentCheckHandler;
+  /** A translation cell opened for editing: its string, its column's language and the cell. */
+  onSelectCell?: (
+    segment: ContentEditorSegment,
+    locale: string,
+    cell: ContentEditorMultilingualOpenCell,
+  ) => void;
 }) {
   const intl = useIntl();
   const keyIdPrefix = useId();
@@ -659,7 +677,6 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
       ),
     paddingStart: HEADER_HEIGHT,
   });
-  useEditorPageWindow(segments, scrollRef, rowVirtualizer);
   useEffect(() => {
     rowVirtualizer.measure();
   }, [rowVirtualizer, estimateRowSize]);
@@ -944,6 +961,11 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                         highlight={highlight}
                         onActivate={() =>
                           setActiveCell({ id: segment.id, locale: columns[column.index] })
+                        }
+                        onOpenCell={
+                          onSelectCell
+                            ? (cell) => onSelectCell(segment, columns[column.index], cell)
+                            : undefined
                         }
                         onFinish={(direction) =>
                           finishEditing(row.index, columns[column.index], direction)

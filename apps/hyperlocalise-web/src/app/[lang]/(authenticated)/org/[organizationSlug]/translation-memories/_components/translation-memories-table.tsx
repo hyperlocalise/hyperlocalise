@@ -12,7 +12,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ReactNode } from "react";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -30,7 +29,7 @@ function MemoryNameCell({
   memory: MemoryListRow;
   organizationSlug: string;
 }) {
-  const className = "truncate font-medium text-foreground underline-offset-2 hover:underline";
+  const className = "font-medium text-foreground underline-offset-2 hover:underline";
 
   if (!isLiveProviderMemoryId(memory.id)) {
     return (
@@ -52,38 +51,39 @@ function MemoryNameCell({
     );
   }
 
-  return <span className="truncate font-medium text-foreground">{memory.name}</span>;
+  return <span className="font-medium text-foreground">{memory.name}</span>;
 }
 
-function MemoryProjectsCell({
-  memory,
-  organizationSlug,
-  intl,
-}: {
-  memory: MemoryListRow;
-  organizationSlug: string;
-  intl: ReturnType<typeof useIntl>;
-}) {
-  const label =
-    memory.source === "native"
-      ? (memory.projectCount ?? 0) === 0
-        ? intl.formatMessage(translationMemoriesTableMessages.noProjectsAssigned)
-        : intl.formatMessage(translationMemoriesTableMessages.usedInProjects, {
-            count: memory.projectCount ?? 0,
-          })
-      : (memory.externalProjectName ??
+function memoryProjectsLabel(memory: MemoryListRow, intl: ReturnType<typeof useIntl>) {
+  return memory.source === "native"
+    ? (memory.projectCount ?? 0) === 0
+      ? intl.formatMessage(translationMemoriesTableMessages.noProjectsAssigned)
+      : intl.formatMessage(translationMemoriesTableMessages.usedInProjects, {
+          count: memory.projectCount ?? 0,
+        })
+    : (memory.externalProjectName ??
         (memory.externalProjectId
           ? intl.formatMessage(translationMemoriesTableMessages.projectId, {
               projectId: memory.externalProjectId,
             })
-          : "—"));
+          : null));
+}
 
+function MemoryProjectsCell({
+  memory,
+  label,
+  organizationSlug,
+}: {
+  memory: MemoryListRow;
+  label: string;
+  organizationSlug: string;
+}) {
   if (memory.projectLinkId) {
     return (
       <OrgNavLink
         href={`/org/${organizationSlug}/projects/${memory.projectLinkId}`}
         prefetch
-        className="block truncate underline-offset-2 hover:text-foreground hover:underline"
+        className="underline-offset-2 hover:text-foreground hover:underline"
         title={label}
       >
         {label}
@@ -91,11 +91,7 @@ function MemoryProjectsCell({
     );
   }
 
-  return (
-    <span className="block truncate" title={label}>
-      {label}
-    </span>
-  );
+  return <span title={label}>{label}</span>;
 }
 
 export type TranslationMemoriesTableQuery = {
@@ -106,51 +102,45 @@ export type TranslationMemoriesTableQuery = {
   refetch?: () => void;
 };
 
-export function useTranslationMemoriesTableColumns(): WorkspaceGroupedTableColumn[] {
+export function useTranslationMemoriesTableColumns(
+  organizationSlug: string,
+): WorkspaceGroupedTableColumn<MemoryListRow>[] {
   const intl = useIntl();
 
   return [
     {
       id: "name",
       label: intl.formatMessage(translationMemoriesTableMessages.nameColumn),
+      primary: true,
+      cell: (memory) => <MemoryNameCell memory={memory} organizationSlug={organizationSlug} />,
     },
     {
       id: "segments",
       label: intl.formatMessage(translationMemoriesTableMessages.segmentsColumn),
-      className: "w-36",
+      width: "compact",
+      numeric: true,
+      cell: (memory) => memory.segmentCountLabel,
     },
     {
       id: "languages",
       label: intl.formatMessage(translationMemoriesTableMessages.languagesColumn),
-      className: "w-56",
+      width: "wide",
+      cell: (memory) =>
+        memory.localeSummary ? (
+          <span title={memory.localeSummary}>{memory.localeSummary}</span>
+        ) : null,
     },
     {
       id: "projects",
       label: intl.formatMessage(translationMemoriesTableMessages.projectsColumn),
-      className: "w-48",
+      width: "medium",
+      cell: (memory) => {
+        const label = memoryProjectsLabel(memory, intl);
+        return label ? (
+          <MemoryProjectsCell memory={memory} label={label} organizationSlug={organizationSlug} />
+        ) : null;
+      },
     },
-  ];
-}
-
-export function renderMemoryTableCells(
-  memory: MemoryListRow,
-  organizationSlug: string,
-  intl: ReturnType<typeof useIntl>,
-): ReactNode[] {
-  return [
-    <MemoryNameCell key="name" memory={memory} organizationSlug={organizationSlug} />,
-    <span key="segments" className="tabular-nums">
-      {memory.segmentCountLabel}
-    </span>,
-    <span key="languages" className="block truncate" title={memory.localeSummary}>
-      {memory.localeSummary || "—"}
-    </span>,
-    <MemoryProjectsCell
-      key="projects"
-      memory={memory}
-      organizationSlug={organizationSlug}
-      intl={intl}
-    />,
   ];
 }
 

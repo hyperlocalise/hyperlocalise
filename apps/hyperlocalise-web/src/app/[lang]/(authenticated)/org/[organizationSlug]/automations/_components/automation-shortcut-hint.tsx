@@ -15,6 +15,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 
+import { Button } from "@/components/ui/button";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useIsMac } from "@/hooks/use-is-mac";
@@ -81,7 +82,7 @@ export function ShortcutHintAnchor({
         >
           <KbdGroup
             aria-hidden="true"
-            className="inline-flex items-center gap-0.5 rounded-md border border-border bg-popover px-1 py-0.5 shadow-sm"
+            className="inline-flex items-center gap-0.5 rounded-md border border-border bg-popover px-1 py-0.5 shadow-resting"
           >
             {keys.map((key, index) => (
               <Kbd key={`${key}-${index}`}>{key}</Kbd>
@@ -103,13 +104,13 @@ export function AutomationShortcutAffordance({ onOpen }: { onOpen: () => void })
     <Tooltip>
       <TooltipTrigger
         render={
-          <button
-            type="button"
-            className="hidden text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline sm:inline"
+          <Button
+            variant="link"
+            className="hidden text-xs font-normal text-muted-foreground hover:text-foreground sm:inline-flex"
             onClick={onOpen}
           >
             {intl.formatMessage(messages.holdToReveal, { key })}
-          </button>
+          </Button>
         }
       />
       <TooltipContent side="bottom">
@@ -148,7 +149,7 @@ export function VisualWorkflowCanvasShortcutHints() {
       aria-label={intl.formatMessage(messages.canvasHints)}
       className="pointer-events-none absolute inset-x-0 bottom-16 z-20 flex justify-center px-3"
     >
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-full border border-border bg-popover/95 px-3 py-1.5 text-xs text-muted-foreground shadow-sm">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-full border border-border bg-popover/95 px-3 py-1.5 text-xs text-muted-foreground shadow-resting">
         {hints.map(({ shortcut, label }) => (
           <span key={shortcut} className="inline-flex items-center gap-1.5">
             <ShortcutKeys keys={getAutomationShortcutKeys(isMac, shortcut)} />

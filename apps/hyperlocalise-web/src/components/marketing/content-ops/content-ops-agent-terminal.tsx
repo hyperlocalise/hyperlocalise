@@ -54,14 +54,14 @@ const STEP_INTERVAL_MS = 900;
 function StepIcon({ status }: { status: ContentOpsStepStatus }) {
   if (status === "running") {
     return (
-      <span className="inline-block size-3.5 animate-spin rounded-full border border-primary/40 border-t-primary" />
+      <span className="inline-block size-3.5 animate-spin rounded-full border border-primary-border border-t-primary" />
     );
   }
   if (status === "warning") {
-    return <span className="text-[11px] leading-none text-amber-700">⚠</span>;
+    return <span className="text-[11px] leading-none text-warning">⚠</span>;
   }
   if (status === "done") {
-    return <span className="text-[11px] leading-none text-emerald-500">✓</span>;
+    return <span className="text-[11px] leading-none text-success">✓</span>;
   }
   return <span className="size-3.5 rounded-full border border-border/40" />;
 }
@@ -120,7 +120,7 @@ function AgentSetupPanel({ scene }: { scene: ContentOpsTerminalScene }) {
             <FormattedMessage {...automationEditorIllustrationMessages.settingsTab} />
           </p>
         </div>
-        <span className="inline-flex size-2 shrink-0 rounded-full bg-primary" aria-hidden />
+        <span className="inline-flex size-2 shrink-0 rounded-full bg-primary-solid" aria-hidden />
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
@@ -187,7 +187,7 @@ function AgentRunPanel({
         <span className="text-xs font-semibold text-foreground">
           <FormattedMessage {...contentOpsMockStageMessages.botLabel} />
         </span>
-        <span className="ms-auto rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
+        <span className="ms-auto rounded-full bg-primary-muted px-2 py-0.5 text-[10px] font-medium text-primary">
           <FormattedMessage {...contentOpsMockStageMessages.agentRunLabel} />
         </span>
       </div>
@@ -208,7 +208,7 @@ function AgentRunPanel({
                   "text-sm leading-relaxed",
                   step.status === "done" && "text-foreground/80",
                   step.status === "running" && "text-muted-foreground",
-                  step.status === "warning" && "text-amber-700",
+                  step.status === "warning" && "text-warning",
                   step.status === "pending" && "text-muted-foreground/40",
                 )}
               >
@@ -222,7 +222,7 @@ function AgentRunPanel({
       <div className="border-t border-border/30 px-4 py-3">
         <div className="h-0.5 w-full overflow-hidden rounded-full bg-border/40">
           <motion.div
-            className="h-full rounded-full bg-primary/60"
+            className="h-full rounded-full bg-primary-solid/60"
             initial={{ width: 0 }}
             animate={{ width: `${progress * 100}%` }}
             transition={{ duration: 0.5, ease: "easeOut" }}

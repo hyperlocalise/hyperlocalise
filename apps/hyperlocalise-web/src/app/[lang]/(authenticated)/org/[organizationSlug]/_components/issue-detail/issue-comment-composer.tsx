@@ -229,7 +229,7 @@ export function IssueCommentComposer({
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-xl border border-border bg-card shadow-xs",
+        "overflow-hidden rounded-xl border border-border bg-card shadow-resting",
         disabled && "opacity-60",
       )}
     >

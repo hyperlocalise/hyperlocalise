@@ -13,12 +13,14 @@ Glossaries, and Translation memories, creates native projects (optionally from a
 project template) and manages project templates, defines custom project fields and sets
 their values, manages and searches the strings, translations, screenshots, and settings of native
 projects, archives and deletes native projects, keeps custom metadata on strings, reads
-source-file import settings and a project's content sync, round-trips
-bilingual files, downloads stored source and translated files from Vercel Blob, downloads a
+source-file import settings and a project's content sync, moves and deletes source files, reads a
+project's QA settings, scans and findings, adds and deletes single glossary terms and translation
+memory entries, round-trips
+bilingual files, downloads stored source and translated files, downloads a
 source file rendered in a language (through the web app), creates jobs, updates jobs one at a time or in bulk, completes and cancels jobs, exports
 glossaries, imports and exports glossaries and translation memories, registers job-change
 webhook endpoints, and reads the Reports page's reports. It uploads source files to native
-projects itself: the bytes go to the workspace's Vercel Blob store and the stored file, version, and
+projects itself: the bytes go to object storage or Vercel Blob and the stored file, version, and
 activity rows are written here, then the web app is asked, server to server, to queue the import
 workflow that turns the file into strings. Creating an AI translation job (a string job, or a file
 job without a step) is forwarded to the web app's own `POST /api/v1/jobs` with the caller's token,
@@ -33,7 +35,9 @@ export PORT=8081
 export DATABASE_URL=postgresql://hyperlocalise:hyperlocalise@localhost:5432/hyperlocalise
 # Optional. Required to expose Queries resources for entitled workspaces.
 # export AUTUMN_API_KEY=am_sk_test_...
-# Required for file downloads and uploads. Same Vercel Blob store and access as the web app.
+# File uploads and downloads need object storage (OBJECT_STORAGE_LOCATIONS), Vercel Blob, or both;
+# the same variables go-svc reads. Uploads go to STORED_FILES_DEFAULT_LOCATION (a location ID or
+# vercel_blob), by default the object storage default. Downloads use the provider in the file's row.
 # export BLOB_READ_WRITE_TOKEN=vercel_blob_rw_...
 # export FILE_STORAGE_ACCESS=private
 # Required to create or rotate webhook endpoints, for translation downloads and AI translation
@@ -43,7 +47,8 @@ export DATABASE_URL=postgresql://hyperlocalise:hyperlocalise@localhost:5432/hype
 go run ./apps/public-api
 ```
 
-`PORT` defaults to 8081. `DATABASE_URL` is required. Creating or rotating a webhook
+`PORT` defaults to 8081. `DATABASE_URL` is required. `PUBLIC_API_REQUESTS_PER_MINUTE` sets each
+token's request budget (default 1200, `0` turns it off); each process counts on its own. Creating or rotating a webhook
 endpoint asks the web app to mint and encrypt the signing secret, so it also needs
 `WORKOS_COOKIE_PASSWORD` and `HYPERLOCALISE_WEB_INTERNAL_URL` (or
 `HYPERLOCALISE_PUBLIC_APP_URL`). The service does not hold
@@ -205,6 +210,14 @@ hands it to the glossary interchange lambda, which records `glossary_imported`
 for the token. Without both, the import endpoint returns `503`. The lambda
 bumps the glossary's `updated_at`, which go-svc includes in its cache keys, so
 the app does not serve stale glossary data after an import.
+
+Automatic screenshot matching (`POST .../screenshots/{id}/matches`) and the
+relocation run an image replacement queues use the Content Editor's pipeline: a
+`project_visual_context_match_processes` row is queued and
+`VISUAL_CONTEXT_MATCH_QUEUE_URL` hands it to the visual context match lambda.
+The service needs `sqs:SendMessage` on that queue. Without the variable, the
+match endpoint returns `503 screenshot_matching_unavailable` and replacements
+keep their markers where they were.
 
 Database-backed tests run when `DATABASE_URL` points at a migrated database
 and are skipped otherwise.

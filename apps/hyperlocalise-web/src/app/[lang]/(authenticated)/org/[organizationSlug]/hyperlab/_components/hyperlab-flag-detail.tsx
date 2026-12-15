@@ -240,7 +240,7 @@ const HyperlabFlagDetailConnected = observer(function HyperlabFlagDetailConnecte
             <>
               <Card>
                 <CardHeader>
-                  <CardTitle>
+                  <CardTitle tagName="h2">
                     <FormattedMessage {...messages.generalCardTitle} />
                   </CardTitle>
                 </CardHeader>
@@ -299,7 +299,7 @@ const HyperlabFlagDetailConnected = observer(function HyperlabFlagDetailConnecte
               </Card>
               <Card>
                 <CardHeader>
-                  <CardTitle>
+                  <CardTitle tagName="h2">
                     <FormattedMessage {...messages.assignmentsTitle} />
                   </CardTitle>
                 </CardHeader>

@@ -29,12 +29,7 @@ import {
 import { upsertExternalTmsJobRecords } from "@/lib/projects/external-tms/external-tms-sync-service";
 import type { TranslationJobEventData } from "@/lib/workflow/types";
 import { err, ok } from "@/lib/primitives/result/results";
-import {
-  AI_CREDIT_EXHAUSTED_CODE,
-  AI_CREDIT_EXHAUSTED_MESSAGE,
-  AI_FEATURES_REQUIRED_CODE,
-  AI_FEATURES_REQUIRED_MESSAGE,
-} from "@/lib/billing/ai-features";
+import { AI_FEATURES_REQUIRED_CODE, AI_FEATURES_REQUIRED_MESSAGE } from "@/lib/billing/ai-features";
 
 import { ensureTeamMembership } from "@/lib/teams/default-workspace-team";
 
@@ -42,8 +37,8 @@ import { createProjectTestFixture } from "./project.fixture";
 import { insertStoredSourceFile } from "../public-jobs/public-jobs.fixture";
 
 /**
- * Adding strings to a key job and starting an agent run are served by go-svc, which checks access
- * and asks this app to do the work through the job action bridge (`go-svc-job-actions.ts`).
+ * Cancelling jobs, and starting the workflow of work go-svc recorded, are asked for by go-svc, which
+ * checks access first, through the job action bridge (`go-svc-job-actions.ts`).
  */
 function postGoSvcJobAction(
   targetApp: { request: typeof app.request },
@@ -64,22 +59,16 @@ function postGoSvcJobAction(
   });
 }
 
-function postKeyJobStrings(payload: {
-  organizationId: string;
-  projectId: string;
-  jobId: string;
-  stringIds: string[];
-}) {
-  return postGoSvcJobAction(app, "key_job_add_strings", { ...payload, userId: randomUUID() });
+/** Ends a task, so a later task may hold its strings (one string, one person per step). */
+async function finishTask(jobId: string) {
+  await db.update(schema.jobs).set({ status: "succeeded" }).where(eq(schema.jobs.id, jobId));
 }
 
 const {
   enqueueJobCancelledActivityMock,
   enqueueJobCompletedActivityMock,
   enqueueJobCreatedActivityMock,
-  enqueueJobDeletedActivityMock,
   enqueueJobFailedActivityMock,
-  enqueueJobRetriedActivityMock,
   enqueueJobUpdatedActivityMock,
   ensureAiFeaturesAllowedMock,
   resolveApiAuthContextFromSessionMock,
@@ -87,9 +76,7 @@ const {
 } = vi.hoisted(() => ({
   enqueueJobCancelledActivityMock: vi.fn(),
   enqueueJobCompletedActivityMock: vi.fn(),
-  enqueueJobRetriedActivityMock: vi.fn(),
   enqueueJobCreatedActivityMock: vi.fn(),
-  enqueueJobDeletedActivityMock: vi.fn(),
   enqueueJobFailedActivityMock: vi.fn(),
   enqueueJobUpdatedActivityMock: vi.fn(),
   ensureAiFeaturesAllowedMock: vi.fn(),
@@ -125,9 +112,7 @@ vi.mock("@/lib/reporting/task-analysis-start", () => ({
 vi.mock("@/lib/activity-log/job-automation-events", async (importOriginal) => ({
   enqueueJobCancelledActivity: enqueueJobCancelledActivityMock,
   enqueueJobCompletedActivity: enqueueJobCompletedActivityMock,
-  enqueueJobRetriedActivity: enqueueJobRetriedActivityMock,
   enqueueJobCreatedActivity: enqueueJobCreatedActivityMock,
-  enqueueJobDeletedActivity: enqueueJobDeletedActivityMock,
   enqueueJobFailedActivity: enqueueJobFailedActivityMock,
   enqueueJobUpdatedActivity: enqueueJobUpdatedActivityMock,
   jobUpdatedFields: (
@@ -458,6 +443,7 @@ describe("project job create", () => {
     expect(
       (stored?.inputPayload as { metadata?: Record<string, string> } | undefined)?.metadata,
     ).not.toHaveProperty("workflowTaskStep");
+    await finishTask(byKeysBody.job.id);
 
     const byTags = await createClient.api.orgs[":organizationSlug"].projects[
       ":projectId"
@@ -575,7 +561,9 @@ describe("project job create", () => {
 
     const untranslated = await create("translation");
     expect(untranslated.status).toBe(201);
+    const untranslatedBody = (await untranslated.clone().json()) as { job: { id: string } };
     await expect(linked(untranslated)).resolves.toEqual([empty!.id, missing!.id].toSorted());
+    await finishTask(untranslatedBody.job.id);
 
     const unapproved = await create("approval");
     expect(unapproved.status).toBe(201);
@@ -835,11 +823,11 @@ describe("project job create", () => {
 
     const byKeysOnBranch = await create({ keys: ["cta.buy"], branch: "release" });
     expect(byKeysOnBranch.status).toBe(201);
-    const byKeysJob = await linkedAndPayload(
-      ((await byKeysOnBranch.json()) as { job: { id: string } }).job.id,
-    );
+    const byKeysJobId = ((await byKeysOnBranch.json()) as { job: { id: string } }).job.id;
+    const byKeysJob = await linkedAndPayload(byKeysJobId);
     expect(byKeysJob.linked).toEqual([onBranch!.id]);
     expect(byKeysJob.payload).toMatchObject({ branch: "release" });
+    await finishTask(byKeysJobId);
 
     // Picked strings name their branch, which the job records.
     const byIds = await create({ stringIds: [onBranch!.id, otherOnBranch!.id] });
@@ -852,16 +840,6 @@ describe("project job create", () => {
     const mixed = await create({ stringIds: [onMain!.id, onBranch!.id] });
     expect(mixed.status).toBe(400);
     await expect(mixed.json()).resolves.toMatchObject({ error: "mixed_branches" });
-
-    // Adding strings keeps to the job's branch.
-    const addMain = await postKeyJobStrings({
-      organizationId: organization.id,
-      projectId: project.id,
-      jobId: byIdsBody.job.id,
-      stringIds: [onMain!.id],
-    });
-    expect(addMain.status).toBe(400);
-    await expect(addMain.json()).resolves.toMatchObject({ error: "no_strings_matched" });
   });
 
   it("creates a key job for AI translation that is queued, charged and counted as open", async () => {
@@ -925,147 +903,6 @@ describe("project job create", () => {
       .from(schema.usageEvents)
       .where(eq(schema.usageEvents.operationKey, `job:${body.job.id}:translation_jobs`));
     expect(reserved).toHaveLength(1);
-  });
-
-  it("adds strings to an open key job once, and refuses a closed one", async () => {
-    const { identity, organization, project } = await createFixture.createStoredProjectFixture();
-    const headers = await createFixture.authHeadersFor(identity);
-    const [sourceFile] = await db
-      .insert(schema.repositorySourceFiles)
-      .values({ organizationId: organization.id, projectId: project.id, sourcePath: "en.json" })
-      .returning({ id: schema.repositorySourceFiles.id });
-    const keyRows = await db
-      .insert(schema.projectTranslationKeys)
-      .values(
-        ["a", "b"].map((key) => ({
-          organizationId: organization.id,
-          projectId: project.id,
-          repositorySourceFileId: sourceFile!.id,
-          key,
-          sourceText: key,
-          normalizedSourceText: key,
-        })),
-      )
-      .returning({ id: schema.projectTranslationKeys.id });
-    const param = {
-      organizationSlug: identity.organization.slug ?? "missing-slug",
-      projectId: project.id,
-    };
-    const created = await createClient.api.orgs[":organizationSlug"].projects[
-      ":projectId"
-    ].jobs.$post(
-      {
-        param,
-        json: {
-          type: "keys",
-          title: "Checkout",
-          keysInput: {
-            sourceLocale: "en-US",
-            targetLocales: ["fr-FR"],
-            stringIds: [keyRows[0]!.id],
-          },
-        },
-      },
-      { headers },
-    );
-    const jobId = ((await created.json()) as { job: { id: string } }).job.id;
-    startTaskAnalysisMock.mockClear();
-    const add = () =>
-      postKeyJobStrings({
-        organizationId: organization.id,
-        projectId: project.id,
-        jobId,
-        stringIds: keyRows.map((row) => row.id),
-      });
-
-    const first = await add();
-    expect(first.status).toBe(200);
-    await expect(first.json()).resolves.toEqual({ result: { added: 1 } });
-    // The added string is counted for Reports too.
-    expect(startTaskAnalysisMock).toHaveBeenCalledTimes(1);
-    expect(startTaskAnalysisMock).toHaveBeenCalledWith({
-      organizationId: organization.id,
-      projectId: project.id,
-      jobId,
-      step: "review",
-      sourceLocale: "en-US",
-      targetLocales: ["fr-FR"],
-      repositorySourceFileId: null,
-    });
-    const again = await add();
-    await expect(again.json()).resolves.toEqual({ result: { added: 0 } });
-    expect(startTaskAnalysisMock).toHaveBeenCalledTimes(1);
-
-    await db.update(schema.jobs).set({ status: "succeeded" }).where(eq(schema.jobs.id, jobId));
-    const closed = await add();
-    expect(closed.status).toBe(409);
-  });
-
-  it("refuses to add strings past the key job limit or to a job that isn't a key job", async () => {
-    const { identity, organization, project } = await createFixture.createStoredProjectFixture();
-    const headers = await createFixture.authHeadersFor(identity);
-    const rows = await db.$client.query<{ id: string }>(
-      `WITH file AS (
-         INSERT INTO repository_source_files (organization_id, project_id, source_path)
-         VALUES ($1, $2, 'en.json') RETURNING id
-       )
-       INSERT INTO project_translation_keys (organization_id, project_id, repository_source_file_id, key, source_text, normalized_source_text)
-       SELECT $1, $2, file.id, 'k.' || n, 'x', 'x' FROM file, generate_series(1, 5001) n RETURNING project_translation_keys.id`,
-      [organization.id, project.id],
-    );
-    const ids = rows.rows.map((row) => row.id);
-    const param = {
-      organizationSlug: identity.organization.slug ?? "missing-slug",
-      projectId: project.id,
-    };
-    const created = await createClient.api.orgs[":organizationSlug"].projects[
-      ":projectId"
-    ].jobs.$post(
-      {
-        param,
-        json: {
-          type: "keys",
-          title: "Big",
-          keysInput: {
-            sourceLocale: "en-US",
-            targetLocales: ["fr-FR"],
-            stringIds: ids.slice(0, 1),
-          },
-        },
-      },
-      { headers },
-    );
-    const jobId = ((await created.json()) as { job: { id: string } }).job.id;
-
-    const tooMany = await postKeyJobStrings({
-      organizationId: organization.id,
-      projectId: project.id,
-      jobId,
-      stringIds: ids.slice(1),
-    });
-    expect(tooMany.status).toBe(400);
-    await expect(tooMany.json()).resolves.toMatchObject({ error: "too_many_strings" });
-    const linked = await db
-      .select({ id: schema.translationJobKeys.translationKeyId })
-      .from(schema.translationJobKeys)
-      .where(eq(schema.translationJobKeys.jobId, jobId));
-    expect(linked).toHaveLength(1);
-
-    const [aiJob] = await insertNativeJob({
-      organizationId: organization.id,
-      projectId: project.id,
-      kind: "proofread",
-      status: "waiting_for_review",
-    });
-    await db.insert(schema.translationJobDetails).values({ jobId: aiJob!.id, type: "file" });
-    const notKeys = await postKeyJobStrings({
-      organizationId: organization.id,
-      projectId: project.id,
-      jobId: aiJob!.id,
-      stringIds: ids.slice(0, 1),
-    });
-    expect(notKeys.status).toBe(409);
-    await expect(notKeys.json()).resolves.toMatchObject({ error: "not_key_job" });
   });
 
   it("defaults file job metadata.title from filename and UTC time", async () => {
@@ -1652,406 +1489,6 @@ describe("project job create", () => {
     expect(proofreadUsage).toEqual([]);
   });
 
-  it("marks a native proofread task done once, hidden from people outside its teams", async () => {
-    const { identity, organization, project } = await createFixture.createStoredProjectFixture();
-    const headers = await createFixture.authHeadersFor(identity);
-    const organizationSlug = identity.organization.slug ?? "missing-slug";
-    const sourceFile = await insertStoredSourceFile({
-      organizationId: organization.id,
-      projectId: project.id,
-      filename: "messages.json",
-      contentType: "application/json",
-    });
-
-    const createResponse = await createClient.api.orgs[":organizationSlug"].projects[
-      ":projectId"
-    ].jobs.$post(
-      {
-        param: { organizationSlug, projectId: project.id },
-        json: {
-          type: "file",
-          title: "Proofread mark done",
-          kind: "proofread",
-          fileInput: {
-            sourceFileId: sourceFile.id,
-            fileFormat: "json",
-            sourceLocale: "en-US",
-            targetLocales: ["fr-FR"],
-          },
-        },
-      },
-      { headers },
-    );
-    expect(createResponse.status).toBe(201);
-    const created = (await createResponse.json()) as { job: { id: string; status: string } };
-
-    const markDone = () =>
-      createClient.api.orgs[":organizationSlug"].jobs[":jobId"]["mark-done"].$post(
-        { query: {}, param: { organizationSlug, jobId: created.job.id } },
-        { headers },
-      );
-
-    const translator = createFixture.createWorkosIdentityForOrganization(
-      identity.organization,
-      "translator",
-    );
-    const translatorResponse = await createClient.api.orgs[":organizationSlug"].jobs[":jobId"][
-      "mark-done"
-    ].$post(
-      { query: {}, param: { organizationSlug, jobId: created.job.id } },
-      { headers: await createFixture.authHeadersFor(translator) },
-    );
-    // A translator outside the project's teams cannot see the task at all.
-    expect(translatorResponse.status).toBe(404);
-
-    const doneResponse = await markDone();
-    expect(doneResponse.status).toBe(200);
-    const done = (await doneResponse.json()) as { job: { status: string } };
-    expect(done.job.status).toBe("succeeded");
-    const events = await db
-      .select({ type: schema.jobEvents.type })
-      .from(schema.jobEvents)
-      .where(eq(schema.jobEvents.jobId, created.job.id));
-    expect(events).toEqual([{ type: "job_marked_done" }]);
-    expect(enqueueJobCompletedActivityMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        actorKind: "user",
-        jobId: created.job.id,
-        kind: "proofread",
-        projectId: project.id,
-        status: "succeeded",
-      }),
-    );
-
-    expect((await markDone()).status).toBe(409);
-  });
-
-  it("lets a teammate translator mark done only a proofread assigned to them", async () => {
-    const { identity, organization, project } = await createFixture.createStoredProjectFixture();
-    if (!project.teamId) {
-      throw new Error("expected project team");
-    }
-    const headers = await createFixture.authHeadersFor(identity);
-    const organizationSlug = identity.organization.slug ?? "missing-slug";
-    const sourceFile = await insertStoredSourceFile({
-      organizationId: organization.id,
-      projectId: project.id,
-      filename: "messages.json",
-      contentType: "application/json",
-    });
-
-    const createResponse = await createClient.api.orgs[":organizationSlug"].projects[
-      ":projectId"
-    ].jobs.$post(
-      {
-        param: { organizationSlug, projectId: project.id },
-        json: {
-          type: "file",
-          title: "Proofread assignee mark done",
-          kind: "proofread",
-          fileInput: {
-            sourceFileId: sourceFile.id,
-            fileFormat: "json",
-            sourceLocale: "en-US",
-            targetLocales: ["fr-FR"],
-          },
-        },
-      },
-      { headers },
-    );
-    expect(createResponse.status).toBe(201);
-    const created = (await createResponse.json()) as { job: { id: string } };
-
-    const translator = createFixture.createWorkosIdentityForOrganization(
-      identity.organization,
-      "translator",
-    );
-    const translatorHeaders = await createFixture.authHeadersFor(translator);
-    const translatorAuth = globalThis.__testApiAuthContext;
-    if (!translatorAuth) {
-      throw new Error("expected translator auth context");
-    }
-
-    await db.insert(schema.teamMemberships).values({
-      teamId: project.teamId,
-      userId: translatorAuth.user.localUserId,
-      role: "member",
-    });
-
-    const markDoneAsTranslator = () =>
-      createClient.api.orgs[":organizationSlug"].jobs[":jobId"]["mark-done"].$post(
-        { query: {}, param: { organizationSlug, jobId: created.job.id } },
-        { headers: translatorHeaders },
-      );
-
-    expect((await markDoneAsTranslator()).status).toBe(403);
-
-    await db
-      .update(schema.jobs)
-      .set({ ownerUserId: translatorAuth.user.localUserId, assigneeType: "user" })
-      .where(eq(schema.jobs.id, created.job.id));
-
-    const assignedResponse = await markDoneAsTranslator();
-    expect(assignedResponse.status).toBe(200);
-    const assigned = (await assignedResponse.json()) as { job: { status: string } };
-    expect(assigned.job.status).toBe("succeeded");
-  });
-
-  it("cancels native proofread jobs stuck in waiting_for_review", async () => {
-    const { identity, organization, project } = await createFixture.createStoredProjectFixture();
-    const headers = await createFixture.authHeadersFor(identity);
-    const sourceFile = await insertStoredSourceFile({
-      organizationId: organization.id,
-      projectId: project.id,
-      filename: "messages.json",
-      contentType: "application/json",
-    });
-
-    const createResponse = await createClient.api.orgs[":organizationSlug"].projects[
-      ":projectId"
-    ].jobs.$post(
-      {
-        param: {
-          organizationSlug: identity.organization.slug ?? "missing-slug",
-          projectId: project.id,
-        },
-        json: {
-          type: "file",
-          title: "Proofread cancel",
-          kind: "proofread",
-          fileInput: {
-            sourceFileId: sourceFile.id,
-            fileFormat: "json",
-            sourceLocale: "en-US",
-            targetLocales: ["fr-FR"],
-          },
-        },
-      },
-      { headers },
-    );
-    expect(createResponse.status).toBe(201);
-    const created = (await createResponse.json()) as { job: { id: string; status: string } };
-    expect(created.job.status).toBe("waiting_for_review");
-
-    const cancelResponse = await createClient.api.orgs[":organizationSlug"].jobs[
-      ":jobId"
-    ].cancel.$post(
-      {
-        query: {},
-        param: {
-          organizationSlug: identity.organization.slug ?? "missing-slug",
-          jobId: created.job.id,
-        },
-      },
-      { headers },
-    );
-    expect(cancelResponse.status).toBe(200);
-    const cancelled = (await cancelResponse.json()) as { job: { id: string; status: string } };
-    expect(cancelled.job.status).toBe("cancelled");
-
-    const [job] = await db
-      .select({ status: schema.jobs.status })
-      .from(schema.jobs)
-      .where(eq(schema.jobs.id, created.job.id))
-      .limit(1);
-    expect(job?.status).toBe("cancelled");
-
-    const events = await db
-      .select({ type: schema.jobEvents.type, actorUserId: schema.jobEvents.actorUserId })
-      .from(schema.jobEvents)
-      .where(eq(schema.jobEvents.jobId, created.job.id));
-    expect(events).toEqual([{ type: "job_cancelled", actorUserId: expect.any(String) }]);
-  });
-
-  it("rejects mark-failed for human-assigned native jobs", async () => {
-    const { identity, organization, project } = await createFixture.createStoredProjectFixture();
-    const headers = await createFixture.authHeadersFor(identity);
-    const sourceFile = await insertStoredSourceFile({
-      organizationId: organization.id,
-      projectId: project.id,
-      filename: "messages.json",
-      contentType: "application/json",
-    });
-
-    const createResponse = await createClient.api.orgs[":organizationSlug"].projects[
-      ":projectId"
-    ].jobs.$post(
-      {
-        param: {
-          organizationSlug: identity.organization.slug ?? "missing-slug",
-          projectId: project.id,
-        },
-        json: {
-          type: "file",
-          title: "Proofread mark failed",
-          kind: "proofread",
-          fileInput: {
-            sourceFileId: sourceFile.id,
-            fileFormat: "json",
-            sourceLocale: "en-US",
-            targetLocales: ["fr-FR"],
-          },
-        },
-      },
-      { headers },
-    );
-    expect(createResponse.status).toBe(201);
-    const created = (await createResponse.json()) as { job: { id: string; status: string } };
-    expect(created.job.status).toBe("waiting_for_review");
-
-    const markFailedResponse = await createClient.api.orgs[":organizationSlug"].jobs[":jobId"][
-      "mark-failed"
-    ].$post(
-      {
-        param: {
-          organizationSlug: identity.organization.slug ?? "missing-slug",
-          jobId: created.job.id,
-        },
-      },
-      { headers },
-    );
-    expect(markFailedResponse.status).toBe(409);
-    await expect(markFailedResponse.json()).resolves.toMatchObject({
-      error: "job_action_unavailable",
-    });
-  });
-
-  it("marks agent-assigned native jobs as failed", async () => {
-    const { identity, organization, project } = await createFixture.createStoredProjectFixture();
-    const headers = await createFixture.authHeadersFor(identity);
-    const sourceFile = await insertStoredSourceFile({
-      organizationId: organization.id,
-      projectId: project.id,
-      filename: "messages.json",
-      contentType: "application/json",
-    });
-
-    const createResponse = await createClient.api.orgs[":organizationSlug"].projects[
-      ":projectId"
-    ].jobs.$post(
-      {
-        param: {
-          organizationSlug: identity.organization.slug ?? "missing-slug",
-          projectId: project.id,
-        },
-        json: {
-          type: "file",
-          title: "Agent translation",
-          kind: "translation",
-          fileInput: {
-            sourceFileId: sourceFile.id,
-            fileFormat: "json",
-            sourceLocale: "en-US",
-            targetLocales: ["fr-FR"],
-          },
-        },
-      },
-      { headers },
-    );
-    expect(createResponse.status).toBe(201);
-    const created = (await createResponse.json()) as { job: { id: string } };
-
-    await db
-      .update(schema.jobs)
-      .set({ assigneeType: "agent", ownerUserId: null })
-      .where(eq(schema.jobs.id, created.job.id));
-
-    const markFailedResponse = await createClient.api.orgs[":organizationSlug"].jobs[":jobId"][
-      "mark-failed"
-    ].$post(
-      {
-        param: {
-          organizationSlug: identity.organization.slug ?? "missing-slug",
-          jobId: created.job.id,
-        },
-      },
-      { headers },
-    );
-    expect(markFailedResponse.status).toBe(200);
-    const failed = (await markFailedResponse.json()) as { job: { id: string; status: string } };
-    expect(failed.job.status).toBe("failed");
-
-    const events = await db
-      .select({ type: schema.jobEvents.type })
-      .from(schema.jobEvents)
-      .where(eq(schema.jobEvents.jobId, created.job.id));
-    expect(events).toEqual([{ type: "job_marked_failed" }]);
-  });
-
-  it("rejects cancel and mark-failed for provider-backed waiting_for_review jobs", async () => {
-    const { identity, organization, project } = await createFixture.createStoredProjectFixture();
-    const headers = await createFixture.authHeadersFor(identity);
-
-    await upsertExternalTmsJobRecords({
-      organizationId: organization.id,
-      projectId: project.id,
-      providerKind: "crowdin",
-      externalProjectId: "crowdin-project",
-      tasks: [
-        {
-          externalJobId: "provider-review-job",
-          externalStatus: "in_review",
-          title: "Provider review task",
-          assignedUsers: [],
-        },
-      ],
-    });
-
-    const [providerJob] = await db
-      .select({ id: schema.jobs.id, status: schema.jobs.status })
-      .from(schema.jobs)
-      .innerJoin(schema.externalJobDetails, eq(schema.externalJobDetails.jobId, schema.jobs.id))
-      .where(
-        and(
-          eq(schema.jobs.organizationId, organization.id),
-          eq(schema.externalJobDetails.externalJobId, "provider-review-job"),
-        ),
-      )
-      .limit(1);
-
-    expect(providerJob?.status).toBe("waiting_for_review");
-
-    const cancelResponse = await createClient.api.orgs[":organizationSlug"].jobs[
-      ":jobId"
-    ].cancel.$post(
-      {
-        query: {},
-        param: {
-          organizationSlug: identity.organization.slug ?? "missing-slug",
-          jobId: providerJob!.id,
-        },
-      },
-      { headers },
-    );
-    expect(cancelResponse.status).toBe(409);
-    await expect(cancelResponse.json()).resolves.toMatchObject({
-      error: "job_action_unavailable",
-    });
-
-    const markFailedResponse = await createClient.api.orgs[":organizationSlug"].jobs[":jobId"][
-      "mark-failed"
-    ].$post(
-      {
-        param: {
-          organizationSlug: identity.organization.slug ?? "missing-slug",
-          jobId: providerJob!.id,
-        },
-      },
-      { headers },
-    );
-    expect(markFailedResponse.status).toBe(409);
-    await expect(markFailedResponse.json()).resolves.toMatchObject({
-      error: "job_action_unavailable",
-    });
-
-    const [unchanged] = await db
-      .select({ status: schema.jobs.status })
-      .from(schema.jobs)
-      .where(eq(schema.jobs.id, providerJob!.id))
-      .limit(1);
-    expect(unchanged?.status).toBe("waiting_for_review");
-  });
-
   it("creates a proofread job while 50 proofread jobs are open", async () => {
     const { identity, organization, project } = await createFixture.createStoredProjectFixture();
     const headers = await createFixture.authHeadersFor(identity);
@@ -2063,6 +1500,7 @@ describe("project job create", () => {
     });
 
     // MAX_OPEN_JOBS_PER_ORGANIZATION is 50; tasks for people take none of the open slots.
+    // They are in another language, so the new task holds none of their strings.
     await db.insert(schema.jobs).values(
       Array.from({ length: 50 }, () => ({
         id: `job_${randomUUID()}`,
@@ -2074,7 +1512,7 @@ describe("project job create", () => {
           sourceFileId: sourceFile.id,
           fileFormat: "json",
           sourceLocale: "en-US",
-          targetLocales: ["fr-FR"],
+          targetLocales: ["de-DE"],
         },
       })),
     );
@@ -2313,6 +1751,55 @@ describe("workspace job update", () => {
     expect(body.job.ownerUserId).toBeNull();
   });
 
+  it("lets a translator change only the jobs they created", async () => {
+    const { identity, organization, project, user } =
+      await projectFixture.createStoredProjectFixture();
+    if (!project.teamId) {
+      throw new Error("expected project team");
+    }
+    const organizationSlug = identity.organization.slug ?? "missing-slug";
+    const translator = projectFixture.createWorkosIdentityForOrganization(
+      identity.organization,
+      "translator",
+    );
+    const translatorHeaders = await projectFixture.authHeadersFor(translator);
+    const translatorUserId = await projectFixture.getLocalUserId(translator.user.workosUserId);
+    await db.insert(schema.teamMemberships).values({
+      teamId: project.teamId,
+      userId: translatorUserId,
+      role: "member",
+    });
+    const [managersJob] = await insertNativeJob({
+      organizationId: organization.id,
+      projectId: project.id,
+      createdByUserId: user.id,
+      ownerUserId: translatorUserId,
+    });
+    const [ownJob] = await insertNativeJob({
+      organizationId: organization.id,
+      projectId: project.id,
+      createdByUserId: translatorUserId,
+    });
+
+    const patch = (jobId: string) =>
+      client.api.orgs[":organizationSlug"].jobs[":jobId"].$patch(
+        {
+          param: { organizationSlug, jobId },
+          json: { dueAt: "2030-01-01T00:00:00.000Z" },
+        },
+        { headers: translatorHeaders },
+      );
+
+    expect((await patch(managersJob.id)).status).toBe(403);
+    const [unchanged] = await db
+      .select({ status: schema.jobs.status, ownerUserId: schema.jobs.ownerUserId })
+      .from(schema.jobs)
+      .where(eq(schema.jobs.id, managersJob.id));
+    expect(unchanged).toEqual({ status: managersJob.status, ownerUserId: translatorUserId });
+
+    expect((await patch(ownJob.id)).status).toBe(200);
+  });
+
   it("rejects assignee updates for users without project access", async () => {
     const { identity, organization, project } = await projectFixture.createStoredProjectFixture();
     const headers = await projectFixture.authHeadersFor(identity);
@@ -2485,211 +1972,6 @@ describe("workspace job update", () => {
   });
 });
 
-describe("workspace job agent AI gates", () => {
-  const enqueueJob = vi.fn(async (event: TranslationJobEventData) => ({
-    ids: [event.jobId],
-  }));
-  const enqueueProviderAgentTranslation = vi.fn(async () => ({
-    ids: ["agent-translation-run"],
-  }));
-  const enqueueProviderAgentQa = vi.fn(async () => ({
-    ids: ["agent-qa-run"],
-  }));
-  const agentApp = createApp({
-    jobQueue: {
-      enqueue: enqueueJob,
-    },
-    providerAgentTranslationQueue: {
-      enqueue: enqueueProviderAgentTranslation,
-    },
-    providerAgentQaQueue: {
-      enqueue: enqueueProviderAgentQa,
-    },
-  });
-  const agentClient = testClient<AppType>(agentApp);
-  const startAgentRun = async (
-    identity: { user: { workosUserId: string } },
-    organizationId: string,
-    jobId: string,
-    action: string,
-  ) =>
-    postGoSvcJobAction(agentApp, "agent_run_create", {
-      organizationId,
-      userId: await agentFixture.getLocalUserId(identity.user.workosUserId),
-      jobId,
-      action,
-    });
-  const agentFixture = createProjectTestFixture();
-
-  afterEach(async () => {
-    vi.clearAllMocks();
-    ensureAiFeaturesAllowedMock.mockResolvedValue(ok(undefined));
-    await agentFixture.cleanup();
-  });
-
-  it("rejects translate_with_agent when AI features are not allowed", async () => {
-    ensureAiFeaturesAllowedMock.mockResolvedValue(
-      err({
-        code: AI_FEATURES_REQUIRED_CODE,
-        message: AI_FEATURES_REQUIRED_MESSAGE,
-      }),
-    );
-    const { identity, organization } = await agentFixture.createStoredProjectFixture();
-    await agentFixture.authHeadersFor(identity);
-    const response = await startAgentRun(
-      identity,
-      organization.id,
-      `job_${randomUUID()}`,
-      "translate_with_agent",
-    );
-
-    expect(response.status).toBe(403);
-    await expect(response.json()).resolves.toMatchObject({
-      error: AI_FEATURES_REQUIRED_CODE,
-      message: AI_FEATURES_REQUIRED_MESSAGE,
-    });
-    expect(ensureAiFeaturesAllowedMock).toHaveBeenCalledWith({
-      organizationId: organization.id,
-    });
-    expect(enqueueProviderAgentTranslation).not.toHaveBeenCalled();
-
-    const agentRuns = await db
-      .select({ id: schema.agentRuns.id })
-      .from(schema.agentRuns)
-      .where(eq(schema.agentRuns.organizationId, organization.id));
-    expect(agentRuns).toEqual([]);
-  });
-
-  it("does not require AI features for non-translate provider agent actions", async () => {
-    ensureAiFeaturesAllowedMock.mockResolvedValue(
-      err({
-        code: AI_FEATURES_REQUIRED_CODE,
-        message: AI_FEATURES_REQUIRED_MESSAGE,
-      }),
-    );
-    const { identity, organization } = await agentFixture.createStoredProjectFixture();
-    await agentFixture.authHeadersFor(identity);
-    const response = await startAgentRun(
-      identity,
-      organization.id,
-      `job_${randomUUID()}`,
-      "review_with_agent",
-    );
-
-    expect(response.status).toBe(404);
-    await expect(response.json()).resolves.toMatchObject({
-      error: "job_not_found",
-    });
-    expect(ensureAiFeaturesAllowedMock).not.toHaveBeenCalled();
-    expect(enqueueProviderAgentQa).not.toHaveBeenCalled();
-  });
-
-  it("enqueues translate_with_agent when AI features are allowed", async () => {
-    const { identity, organization, project } = await agentFixture.createStoredProjectFixture();
-    await agentFixture.authHeadersFor(identity);
-
-    await upsertExternalTmsJobRecords({
-      organizationId: organization.id,
-      projectId: project.id,
-      providerKind: "crowdin",
-      externalProjectId: "crowdin-agent-ai-gate",
-      tasks: [
-        {
-          externalJobId: "provider-agent-translate-job",
-          externalStatus: "in_progress",
-          title: "Provider translate task",
-          assignedUsers: [],
-        },
-      ],
-    });
-
-    const [providerJob] = await db
-      .select({ id: schema.jobs.id })
-      .from(schema.jobs)
-      .innerJoin(schema.externalJobDetails, eq(schema.externalJobDetails.jobId, schema.jobs.id))
-      .where(
-        and(
-          eq(schema.jobs.organizationId, organization.id),
-          eq(schema.externalJobDetails.externalJobId, "provider-agent-translate-job"),
-        ),
-      )
-      .limit(1);
-
-    expect(providerJob).toBeDefined();
-
-    const response = await startAgentRun(
-      identity,
-      organization.id,
-      providerJob!.id,
-      "translate_with_agent",
-    );
-
-    expect(response.status).toBe(201);
-    await expect(response.json()).resolves.toMatchObject({
-      result: {
-        agentRun: {
-          kind: "translate",
-          status: "queued",
-        },
-      },
-    });
-    expect(ensureAiFeaturesAllowedMock).toHaveBeenCalledWith({
-      organizationId: organization.id,
-    });
-    expect(enqueueProviderAgentTranslation).toHaveBeenCalledTimes(1);
-  });
-
-  it("rejects retry when the AI credit is used up and leaves the job failed", async () => {
-    ensureAiFeaturesAllowedMock.mockResolvedValue(
-      err({
-        code: AI_CREDIT_EXHAUSTED_CODE,
-        message: AI_CREDIT_EXHAUSTED_MESSAGE,
-      }),
-    );
-    const { identity, organization, project, user } =
-      await agentFixture.createStoredProjectFixture();
-    const headers = await agentFixture.authHeadersFor(identity);
-
-    const [job] = await insertNativeJob({
-      organizationId: organization.id,
-      projectId: project.id,
-      createdByUserId: user.id,
-      status: "failed",
-    });
-    await db.insert(schema.translationJobDetails).values({
-      jobId: job.id,
-      type: "string",
-    });
-
-    const response = await agentClient.api.orgs[":organizationSlug"].jobs[":jobId"].retry.$post(
-      {
-        param: {
-          organizationSlug: identity.organization.slug ?? "missing-slug",
-          jobId: job.id,
-        },
-      },
-      { headers },
-    );
-
-    expect(response.status).toBe(402);
-    await expect(response.json()).resolves.toMatchObject({
-      error: AI_CREDIT_EXHAUSTED_CODE,
-      message: AI_CREDIT_EXHAUSTED_MESSAGE,
-    });
-    expect(ensureAiFeaturesAllowedMock).toHaveBeenCalledWith({
-      organizationId: organization.id,
-    });
-    expect(enqueueJob).not.toHaveBeenCalled();
-
-    const [persisted] = await db
-      .select({ status: schema.jobs.status })
-      .from(schema.jobs)
-      .where(eq(schema.jobs.id, job.id))
-      .limit(1);
-    expect(persisted?.status).toBe("failed");
-  });
-});
-
 describe("bulk cancel through the job action bridge", () => {
   // go-svc serves POST /v1/orgs/{slug}/jobs/bulk; it cancels through this app, which records the
   // cancel's events and Reports progress.
@@ -2758,18 +2040,196 @@ describe("the job action bridge", () => {
       expect(await response.json()).toEqual({ result: { ownerUserId: null } });
     }
   });
+});
 
-  it("writes back nothing for a job that is not on a TMS", async () => {
+describe("starting the workflow of work go-svc recorded", () => {
+  const enqueueJob = vi.fn(async (event: TranslationJobEventData) => ({ ids: [event.jobId] }));
+  const enqueueQa = vi.fn(async () => ({ ids: ["qa_run"] }));
+  const agentQueue = () => vi.fn(async () => ({ ids: ["agent_run"] }));
+  const enqueueAgent = {
+    translate: agentQueue(),
+    review: agentQueue(),
+    comment: agentQueue(),
+    writeBack: agentQueue(),
+  };
+  const startApp = createApp({
+    jobQueue: { enqueue: enqueueJob },
+    translationQaScanQueue: { enqueue: enqueueQa },
+    providerAgentTranslationQueue: { enqueue: enqueueAgent.translate },
+    providerAgentQaQueue: { enqueue: enqueueAgent.review },
+    providerAgentCommentQueue: { enqueue: enqueueAgent.comment },
+    providerAgentWritebackQueue: { enqueue: enqueueAgent.writeBack },
+  });
+
+  async function setUpJob(status: "queued" | "running" = "queued") {
     const { organization, project } = await projectFixture.createStoredProjectFixture();
-    const [job] = await insertNativeJob({ organizationId: organization.id, projectId: project.id });
-
-    const response = await postGoSvcJobAction(app, "agent_run_auto_write_back", {
+    const [job] = await insertNativeJob({
+      organizationId: organization.id,
+      projectId: project.id,
+      status,
+    });
+    await db.insert(schema.translationJobDetails).values({ jobId: job.id, type: "file" });
+    const payload = {
       organizationId: organization.id,
       userId: randomUUID(),
+      projectId: project.id,
+    };
+    return { organization, project, job, payload };
+  }
+
+  afterEach(() => {
+    enqueueJob.mockClear();
+    enqueueQa.mockClear();
+    for (const enqueue of Object.values(enqueueAgent)) enqueue.mockClear();
+  });
+
+  it("starts a queued translation job of the workspace", async () => {
+    const { project, job, payload } = await setUpJob();
+    const response = await postGoSvcJobAction(startApp, "translation_job_start", {
+      ...payload,
       jobId: job.id,
-      agentRunId: randomUUID(),
+      created: true,
     });
-    expect(response.status).toBe(404);
-    expect((await response.json()).error).toBe("job_not_found");
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ result: { started: true } });
+    expect(enqueueJob).toHaveBeenCalledExactlyOnceWith({
+      kind: "translation",
+      jobId: job.id,
+      projectId: project.id,
+      type: "file",
+    });
+
+    const elsewhere = await postGoSvcJobAction(startApp, "translation_job_start", {
+      ...payload,
+      organizationId: randomUUID(),
+      jobId: job.id,
+    });
+    expect(elsewhere.status).toBe(404);
+    expect(enqueueJob).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves a job that has moved on alone", async () => {
+    const { job, payload } = await setUpJob("running");
+    const response = await postGoSvcJobAction(startApp, "translation_job_start", {
+      ...payload,
+      jobId: job.id,
+    });
+    expect(await response.json()).toEqual({ result: { started: false } });
+    expect(enqueueJob).not.toHaveBeenCalled();
+  });
+
+  it("says when a job's workflow did not start", async () => {
+    const { job, payload } = await setUpJob();
+    enqueueJob.mockRejectedValueOnce(new Error("queue down"));
+    const response = await postGoSvcJobAction(startApp, "translation_job_start", {
+      ...payload,
+      jobId: job.id,
+    });
+    expect(response.status).toBe(503);
+    expect((await response.json()).error).toBe("workflow_queue_unavailable");
+  });
+
+  async function setUpAgentRun(action: string, status: "queued" | "running" = "queued") {
+    const { organization, job, payload } = await setUpJob();
+    const [run] = await db
+      .insert(schema.agentRuns)
+      .values({
+        organizationId: organization.id,
+        providerKind: "crowdin",
+        externalJobId: job.id,
+        kind: "translate",
+        status,
+        inputSnapshot: { action },
+        hyperlocaliseJobId: job.id,
+      })
+      .returning({ id: schema.agentRuns.id });
+    return { agentRunId: run!.id, organizationId: organization.id, payload };
+  }
+
+  it.each([
+    ["translate_with_agent", "translate"],
+    ["review_with_agent", "review"],
+    ["leave_provider_comment", "comment"],
+    ["push_approved_changes", "writeBack"],
+  ] as const)("starts a queued %s run on its own queue", async (action, queue) => {
+    const { agentRunId, organizationId, payload } = await setUpAgentRun(action);
+    const response = await postGoSvcJobAction(startApp, "agent_run_start", {
+      ...payload,
+      agentRunId,
+    });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ result: { started: true } });
+    for (const [name, enqueue] of Object.entries(enqueueAgent)) {
+      expect(enqueue).toHaveBeenCalledTimes(name === queue ? 1 : 0);
+    }
+    expect(enqueueAgent[queue]).toHaveBeenCalledWith({ agentRunId, organizationId });
+  });
+
+  it("leaves an agent run that is taken, or of another workspace, alone", async () => {
+    const { agentRunId, payload } = await setUpAgentRun("translate_with_agent", "running");
+    const taken = await postGoSvcJobAction(startApp, "agent_run_start", { ...payload, agentRunId });
+    expect(await taken.json()).toEqual({ result: { started: false } });
+    const elsewhere = await postGoSvcJobAction(startApp, "agent_run_start", {
+      ...payload,
+      organizationId: randomUUID(),
+      agentRunId,
+    });
+    expect(elsewhere.status).toBe(404);
+    expect(enqueueAgent.translate).not.toHaveBeenCalled();
+  });
+
+  it("says when an agent run's workflow did not start", async () => {
+    const { agentRunId, payload } = await setUpAgentRun("translate_with_agent");
+    enqueueAgent.translate.mockRejectedValueOnce(new Error("queue down"));
+    const response = await postGoSvcJobAction(startApp, "agent_run_start", {
+      ...payload,
+      agentRunId,
+    });
+    expect(response.status).toBe(503);
+    expect((await response.json()).error).toBe("workflow_queue_unavailable");
+  });
+
+  it("starts a claimed QA scan, and fails it when its workflow did not start", async () => {
+    const { organization, project, payload } = await setUpJob();
+    const leaseId = randomUUID();
+    const [run] = await db
+      .insert(schema.translationQaRuns)
+      .values({
+        organizationId: organization.id,
+        projectId: project.id,
+        trigger: "manual",
+        status: "running",
+        leaseId,
+        summary: { byCheckType: {}, bySeverity: {}, byLocale: {} },
+      })
+      .returning({ id: schema.translationQaRuns.id });
+    const start = (lease: string) =>
+      postGoSvcJobAction(startApp, "qa_scan_start", {
+        ...payload,
+        runId: run!.id,
+        leaseId: lease,
+        staleRunIds: null,
+      });
+
+    expect((await start(randomUUID())).status).toBe(409);
+    expect(enqueueQa).not.toHaveBeenCalled();
+
+    expect((await start(leaseId)).status).toBe(200);
+    expect(enqueueQa).toHaveBeenCalledExactlyOnceWith({
+      runId: run!.id,
+      organizationId: organization.id,
+      projectId: project.id,
+      leaseId,
+    });
+
+    enqueueQa.mockRejectedValueOnce(new Error("queue down"));
+    const failed = await start(leaseId);
+    expect(failed.status).toBe(503);
+    expect((await failed.json()).error).toBe("workflow_queue_unavailable");
+    const [stored] = await db
+      .select({ status: schema.translationQaRuns.status })
+      .from(schema.translationQaRuns)
+      .where(eq(schema.translationQaRuns.id, run!.id));
+    expect(stored?.status).toBe("failed");
   });
 });

@@ -52,6 +52,25 @@ describe("job provider actions", () => {
     expect(isJobProviderActionAvailable("crowdin", "leave_provider_comment")).toBe(true);
   });
 
+  // go-svc starts agent runs and keeps this as its own table (`providerJobActions` in
+  // apps/go-svc/project-org-job-agent-run-start.go). Change both when a connector changes.
+  it("offers every action on every TMS, except comments on Phrase", () => {
+    const unavailable = ["crowdin", "smartling", "phrase", "lokalise"].flatMap((provider) =>
+      getJobProviderActionAvailability(provider)
+        .filter((action) => !isJobProviderActionAvailable(provider, action.id))
+        .map((action) => `${provider}:${action.id}`),
+    );
+    expect(unavailable).toEqual(["phrase:leave_provider_comment"]);
+    expect(
+      getJobProviderActionAvailability("crowdin").map((action) => [action.id, action.agentRunKind]),
+    ).toEqual([
+      ["translate_with_agent", "translate"],
+      ["review_with_agent", "review"],
+      ["leave_provider_comment", "comment_only"],
+      ["push_approved_changes", "translate"],
+    ]);
+  });
+
   it("returns no visible actions for unknown providers", () => {
     const actions = getJobProviderActionAvailability("unknown-provider");
     expect(actions.every((action) => !action.visible)).toBe(true);

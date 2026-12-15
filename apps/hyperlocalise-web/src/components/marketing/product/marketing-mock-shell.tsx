@@ -91,7 +91,7 @@ export function MarketingMockShell({
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-xl border border-border bg-background shadow-2xl shadow-gray-alpha-100",
+        "overflow-hidden rounded-xl border border-border bg-background shadow-floating",
         className,
       )}
     >

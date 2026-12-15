@@ -391,6 +391,40 @@ describe("ContentEditorWorkspaceOrchestrator hydration", () => {
     expect(store.getSegmentView("seg-02")?.targetText).toBe("Unsaved second");
   });
 
+  it("keeps on-demand QA checks for earlier rows when the next page arrives", () => {
+    const pageOne = createContentEditorWorkspaceState({
+      selectedSegmentId: "seg-01",
+      queueSegments: [
+        { id: "seg-01", index: 1, key: "first", sourceText: "First" },
+        { id: "seg-02", index: 2, key: "second", sourceText: "Second" },
+      ],
+      segmentFormatChecks: {},
+    });
+    const store = createCatWorkspace(pageOne);
+    const qaCheck = {
+      id: "qa-placeholder",
+      label: "Placeholders",
+      status: "pass" as const,
+      message: "Placeholders match.",
+    };
+    store.setFormatChecks("seg-02", [qaCheck], false);
+
+    store.hydrateFromServerSnapshot(
+      createContentEditorWorkspaceState({
+        selectedSegmentId: "seg-01",
+        queueSegments: [
+          { id: "seg-01", index: 1, key: "first", sourceText: "First" },
+          { id: "seg-02", index: 2, key: "second", sourceText: "Second" },
+          { id: "seg-03", index: 3, key: "third", sourceText: "Third" },
+        ],
+        segmentFormatChecks: {},
+      }),
+    );
+
+    expect(store.segmentFormatChecks["seg-02"]).toEqual([qaCheck]);
+    expect(store.segmentFormatChecks["seg-03"]).toBeUndefined();
+  });
+
   it("uses the new selected segment checks when a refresh removes the previous selection", () => {
     const store = createCatWorkspace(
       createContentEditorWorkspaceState({
@@ -1211,7 +1245,7 @@ describe("ContentEditorWorkspaceOrchestrator ui state", () => {
       }),
     );
 
-    store.ui.setViewMode("side-by-side");
+    store.layout.openFamily("strings");
     store.ui.setSideBySideViewport({
       visibleSegmentIds: ["seg-01", "seg-02"],
       loadSegmentIds: ["seg-01", "seg-02", "seg-03"],
@@ -1286,7 +1320,7 @@ describe("ContentEditorWorkspaceOrchestrator ui state", () => {
       }),
     );
 
-    store.ui.setViewMode("side-by-side");
+    store.layout.openFamily("strings");
     store.ui.setSideBySideViewport({
       visibleSegmentIds: ["seg-01", "seg-02"],
       loadSegmentIds: ["seg-01", "seg-02", "seg-03"],
@@ -1314,7 +1348,7 @@ describe("ContentEditorWorkspaceOrchestrator ui state", () => {
       }),
     );
 
-    store.ui.setViewMode("side-by-side");
+    store.layout.openFamily("strings");
     store.ui.setSideBySideViewport({
       visibleSegmentIds: ["seg-01", "seg-02"],
       loadSegmentIds: ["seg-01", "seg-02"],
@@ -1341,7 +1375,7 @@ describe("ContentEditorWorkspaceOrchestrator ui state", () => {
       }),
     );
 
-    store.ui.setViewMode("side-by-side");
+    store.layout.openFamily("strings");
     store.ui.setSideBySideViewport({
       visibleSegmentIds: ["seg-01", "seg-02"],
       loadSegmentIds: ["seg-01", "seg-02"],
@@ -1546,62 +1580,6 @@ describe("ContentEditorWorkspaceOrchestrator file scope", () => {
     ]);
   });
 
-  it("captures the outgoing image segment family before clearing the queue in an All Files workspace", () => {
-    // Arrange: All Files workspace with an image segment selected.
-    const imageSegmentId = "img-01";
-    const store = createCatWorkspace(
-      createContentEditorWorkspaceState({
-        selectedSegmentId: imageSegmentId,
-        fileContext: {
-          sourcePath: "*",
-          filename: "*",
-          sourceLocale: "en-US",
-          targetLocale: "fr-FR",
-          providerKind: null,
-          canEditTranslations: true,
-          canAddComments: true,
-        },
-        segments: [
-          {
-            id: imageSegmentId,
-            index: 1,
-            key: "hero",
-            sourceText: "",
-            targetText: "",
-            sourceLocale: "en-US",
-            targetLocale: "fr-FR",
-            status: "pending",
-            sourcePath: "assets/hero.png",
-            contentKind: "image_file",
-          },
-        ],
-        queueSegments: [
-          {
-            id: imageSegmentId,
-            index: 1,
-            key: "hero",
-            sourceText: "",
-            sourcePath: "assets/hero.png",
-            contentKind: "image_file",
-          },
-        ],
-      }),
-    );
-    store.ui.setAdaptiveWorkspaceEnabled(true);
-
-    // Act: switch to a different locale — sourcePath stays "*".
-    store.prepareFileScopeChange({
-      sourcePath: "*",
-      sourceLocale: "en-US",
-      targetLocale: "de-DE",
-    });
-
-    // Assert: the outgoing image segment must have set the designer family, not
-    // text.  Without the fix selectedSegmentView would be undefined after
-    // clearing the queue and the family would always fall back to "text".
-    expect(store.ui.workspacePersona).toBe("designer");
-  });
-
   it("keeps the previous provider kind while a Crowdin markdown file is loading", () => {
     const store = createCatWorkspace(
       createContentEditorWorkspaceState({
@@ -1625,5 +1603,79 @@ describe("ContentEditorWorkspaceOrchestrator file scope", () => {
 
     expect(store.fileContext.providerKind).toBe("crowdin");
     expect(store.fileContext.sourcePath).toBe("docs/intro.md");
+  });
+});
+
+describe("queue pages", () => {
+  function firstPage() {
+    return createContentEditorWorkspaceState({
+      selectedSegmentId: "seg-01",
+      queueSegments: [{ id: "seg-01", index: 1, key: "first", sourceText: "First" }],
+    });
+  }
+
+  function withNextPage(previous: ReturnType<typeof firstPage>) {
+    // The mapper hands back the same objects for rows of pages already loaded.
+    return {
+      ...previous,
+      fileContext: previous.fileContext ? { ...previous.fileContext } : previous.fileContext,
+      queueSegments: [
+        ...previous.queueSegments,
+        { id: "seg-02", index: 2, key: "second", sourceText: "Second" },
+      ],
+      segmentIntelligence: {
+        ...previous.segmentIntelligence,
+        "seg-02": { glossaryTerms: [] },
+      },
+    };
+  }
+
+  it("appends a page without re-writing the rows already loaded", () => {
+    const page = firstPage();
+    const store = createCatWorkspace(page);
+    const firstRow = store.segmentMeta.get("seg-01");
+    const fileContext = store.fileContext;
+    const rowReads = vi.fn();
+    const dispose = autorun(() => rowReads(store.segmentMeta.get("seg-01")));
+    const fileContextReads = vi.fn();
+    const disposeFileContext = autorun(() => fileContextReads(store.fileContext));
+
+    store.ingestQueue(withNextPage(page));
+
+    expect(store.queueSegments.map((segment) => segment.id)).toEqual(["seg-01", "seg-02"]);
+    expect(store.segmentMeta.get("seg-01")).toBe(firstRow);
+    expect(store.fileContext).toBe(fileContext);
+    expect(rowReads).toHaveBeenCalledTimes(1);
+    expect(fileContextReads).toHaveBeenCalledTimes(1);
+    dispose();
+    disposeFileContext();
+  });
+
+  it("keeps what a loaded row learned since its page arrived", () => {
+    const page = firstPage();
+    const store = createCatWorkspace(page);
+    const firstRow = store.segmentMeta.get("seg-01");
+    if (!firstRow) throw new Error("expected the first row");
+    store.queue.upsert({ ...firstRow, targetAssetUrl: "https://example.com/target.png" });
+
+    store.ingestQueue(withNextPage(page));
+
+    expect(store.segmentMeta.get("seg-01")?.targetAssetUrl).toBe("https://example.com/target.png");
+  });
+
+  it("re-writes a row whose server data changed", () => {
+    const page = firstPage();
+    const store = createCatWorkspace(page);
+    const next = withNextPage(page);
+
+    store.ingestQueue({
+      ...next,
+      queueSegments: [
+        { ...next.queueSegments[0], sourceText: "First, edited" },
+        next.queueSegments[1],
+      ],
+    });
+
+    expect(store.segmentMeta.get("seg-01")?.sourceText).toBe("First, edited");
   });
 });

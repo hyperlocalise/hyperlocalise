@@ -151,7 +151,7 @@ export function PricingPlansSection({ plans, popularBadge }: PricingPlansSection
                 </TypographyH3>
               </div>
               {plan.popular ? (
-                <span className="rounded-md border border-primary/40 bg-background/70 px-2 py-0.5 text-xs font-medium text-primary">
+                <span className="rounded-md border border-primary-border bg-background/70 px-2 py-0.5 text-xs font-medium text-primary">
                   {popularBadge}
                 </span>
               ) : plan.badge ? (

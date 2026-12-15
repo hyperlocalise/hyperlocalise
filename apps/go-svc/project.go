@@ -15,6 +15,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/authz"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
+	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -31,6 +32,10 @@ type projectAPI struct {
 	activityLog activityLogPublisher
 	// tms reads live TMS projects; nil when the web app can't mint tokens.
 	tms *tmsImports
+	// storedFiles serves links to stored files. Nil until object storage is configured.
+	storedFiles *storedFileService
+	// objects deletes the screenshot images a branch merge or delete leaves behind.
+	objects *objectstore.Registry
 
 	testBeforeUpdateWrite func()
 	testBeforeLocaleLock  func()
@@ -81,6 +86,10 @@ type projectError struct {
 	status        int
 	code, message string
 	details       map[string]any
+	// workflowRejected marks a web app workflow call that definitely did not run: it was
+	// never sent, or the web app answered with a 4xx. Any other failure leaves the outcome
+	// unknown.
+	workflowRejected bool
 }
 
 func (e *projectError) Error() string { return e.code }
@@ -152,12 +161,16 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("GET "+orgRoutePrefix+"/tms/projects", bindActor(api, (*projectAPI).liveProjectsHandler))
 	route("GET "+orgRoutePrefix+"/tms/jobs", bindActor(api, (*projectAPI).liveWorkspaceJobsHandler))
 	route("GET "+project+"/files", bindActor(api, (*projectAPI).filesHandler))
+	route("GET "+orgRoutePrefix+"/files/{fileId}/download-url", bindActor(api, (*projectAPI).storedFileDownloadURLHandler))
+	route("POST "+orgRoutePrefix+"/uploads", bindActor(api, (*projectAPI).startUploadHandler))
 	routeFileUpload("POST "+project+"/files", bindActor(api, (*projectAPI).uploadFileHandler))
 	route("GET "+project+"/files/download", bindActor(api, (*projectAPI).downloadFileHandler))
 	routeFileUpload(
 		"POST "+project+"/files/translations/import",
 		bindActor(api, (*projectAPI).importTranslationsHandler),
 	)
+	route("GET "+project+"/files/translations/import/{importId}", bindActor(api, (*projectAPI).translationImportHandler))
+	routeFileUpload("POST "+project+"/files/bilingual/import", bindActor(api, (*projectAPI).bilingualImportHandler))
 	route("POST "+project+"/files/translate", bindActor(api, (*projectAPI).translateFileHandler))
 	route("GET "+project+"/files/settings", bindActor(api, (*projectAPI).fileSettingsGetHandler))
 	route("POST "+project+"/files/settings", bindActor(api, (*projectAPI).fileSettingsPatchHandler))
@@ -176,7 +189,6 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("GET "+project+"/jobs", bindActor(api, (*projectAPI).projectJobsListHandler))
 	route("POST "+project+"/jobs", bindActor(api, (*projectAPI).projectJobsCreateHandler))
 	route("POST "+project+"/jobs/{jobId}/actions", bindActor(api, (*projectAPI).nativeJobActionHandler))
-	route("POST "+project+"/issue-sheet/import", bindActor(api, (*projectAPI).importQueriesHandler))
 	route("GET "+project+"/jobs/{jobId}", bindActor(api, (*projectAPI).projectJobDetailHandler))
 	route("GET "+project+"/jobs/{jobId}/status", bindActor(api, (*projectAPI).projectJobStatusHandler))
 	route("GET "+project+"/jobs/{jobId}/files", bindActor(api, (*projectAPI).projectJobFilesHandler))
@@ -296,6 +308,7 @@ func (api *projectAPI) listHandler(r *http.Request, actor projectActor) (any, in
 			'description', p.description,
 			'translationContext', p.translation_context,
 			'defaultJobTemplateId', p.default_job_template_id,
+			'icon', p.icon,
 			'source', p.source,
 			'externalProviderKind', p.external_provider_kind,
 			'externalProjectId', p.external_project_id,
@@ -569,22 +582,6 @@ func (api *projectAPI) files(ctx context.Context, actor projectActor, projectID 
 			where j.organization_id = $2 and j.project_id = $1
 			order by d.source_file_version_id, j.created_at desc, j.id desc
 		),
-		latest_locale_jobs as (
-			select distinct on (d.source_file_version_id, locale.value)
-				d.source_file_version_id, locale.value as locale, j.status
-			from translation_job_details d
-			join jobs j on j.id = d.job_id
-			join selected s on s.version_id = d.source_file_version_id
-			cross join lateral jsonb_array_elements_text(
-				case
-					when jsonb_typeof(j.input_payload->'targetLocales') = 'array'
-					then j.input_payload->'targetLocales'
-					else '[]'::jsonb
-				end
-			) locale(value)
-			where j.organization_id = $2 and j.project_id = $1
-			order by d.source_file_version_id, locale.value, j.created_at desc, j.id desc
-		),
 		hidden_files as (
 			select k.repository_source_file_id
 			from project_translation_keys k
@@ -593,7 +590,11 @@ func (api *projectAPI) files(ctx context.Context, actor projectActor, projectID 
 				and ` + editorCatExcludeCalloutFenceSQL("k") + `
 			group by k.repository_source_file_id
 			having bool_and(k.is_hidden)
-		)
+		),
+		` + nativeFileLocaleReadinessCTEs(`
+			select s.repository_source_file_id as file_id, p.id as project_id, p.target_locales
+			from selected s
+			cross join project p`, "$2") + `
 		select exists(select 1 from project),
 			coalesce((
 				select jsonb_agg(
@@ -624,24 +625,7 @@ func (api *projectAPI) files(ctx context.Context, actor projectActor, projectID 
 					) || case
 						when jsonb_array_length(p.target_locales) = 0 then '{}'::jsonb
 						else jsonb_build_object(
-							'localeReadiness', (
-								select jsonb_object_agg(locale.value, coalesce(
-									case lj.status
-										when 'succeeded' then 'ready'
-										when 'waiting_for_review' then 'needs_review'
-										when 'failed' then 'stale'
-										when 'cancelled' then 'stale'
-										when 'queued' then 'in_progress'
-										when 'running' then 'in_progress'
-										else 'missing'
-									end,
-									'missing'
-								))
-								from jsonb_array_elements_text(p.target_locales) locale(value)
-								left join latest_locale_jobs lj
-									on lj.source_file_version_id = s.version_id
-									and lj.locale = locale.value
-							)
+							'localeReadiness', coalesce(r.locale_readiness, '{}'::jsonb)
 						)
 					end
 					order by s.source_path
@@ -649,6 +633,7 @@ func (api *projectAPI) files(ctx context.Context, actor projectActor, projectID 
 				from selected s
 				cross join project p
 				left join latest_jobs j on j.source_file_version_id = s.version_id
+				left join file_locale_readiness r on r.file_id = s.repository_source_file_id
 			), '[]'::jsonb)`
 
 	var exists bool

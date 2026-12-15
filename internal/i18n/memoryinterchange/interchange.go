@@ -8,6 +8,7 @@ import (
 	"io"
 	"strconv"
 	"strings"
+	"time"
 	"unicode"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/csvsafe"
@@ -18,7 +19,11 @@ import (
 
 const FormulaEscapePrefix = "__HYPERLOCALISE_CSV_FORMULA__"
 
-// NormalizeSourceText is the canonical memory-entry source key normalization.
+// NormalizeSourceText is the canonical memory-entry source key normalization: NFKC, every
+// whitespace run collapsed to one space, and the ends trimmed. Case is kept, so "US" and "us"
+// are separate memory units. Keep it in step with normalizeTranslationMemorySourceText in
+// apps/hyperlocalise-web/src/lib/translation/normalizeTranslationMemorySourceText.ts and the
+// SQL backfill in the web app's memory-entry key migration.
 func NormalizeSourceText(sourceText string) string {
 	if sourceText == "" {
 		return ""
@@ -43,9 +48,6 @@ func NormalizeSourceText(sourceText string) string {
 				builder.WriteByte(' ')
 				pendingSpace = false
 			}
-			if character >= 'A' && character <= 'Z' {
-				character += 'a' - 'A'
-			}
 			builder.WriteByte(character)
 			hasWritten = true
 		}
@@ -57,7 +59,7 @@ func NormalizeSourceText(sourceText string) string {
 	pendingSpace := false
 	hasWritten := false
 	for _, r := range normalized {
-		if unicode.IsSpace(r) {
+		if isSourceWhitespace(r) {
 			if hasWritten {
 				pendingSpace = true
 			}
@@ -67,10 +69,23 @@ func NormalizeSourceText(sourceText string) string {
 			builder.WriteByte(' ')
 			pendingSpace = false
 		}
-		builder.WriteRune(unicode.ToLower(r))
+		builder.WriteRune(r)
 		hasWritten = true
 	}
 	return builder.String()
+}
+
+// FoldSourceText is NormalizeSourceText with letters lowercased. Project string keys use it for
+// their case-insensitive normalized_source_text; memory entries do not. Keep it in step with
+// foldTranslationSourceText in the web app.
+func FoldSourceText(sourceText string) string {
+	return strings.Map(unicode.ToLower, NormalizeSourceText(sourceText))
+}
+
+// isSourceWhitespace reports the characters normalization collapses: Unicode white space and
+// the byte-order mark, the same set as JavaScript's \s plus U+0085.
+func isSourceWhitespace(r rune) bool {
+	return unicode.IsSpace(r) || r == '\uFEFF'
 }
 
 func isASCII(value string) bool {
@@ -99,9 +114,6 @@ func isNormalizedASCII(value string) bool {
 			}
 			inSpace = true
 		} else {
-			if character >= 'A' && character <= 'Z' {
-				return false
-			}
 			inSpace = false
 		}
 	}
@@ -118,6 +130,17 @@ type Candidate struct {
 	UnitIndex    int
 	Tuid         *string
 	IsVariant    bool
+	// ReviewStatus is the unit's review status: the x-review-status prop on import, the
+	// entry's status on export. Empty when a TMX unit has none.
+	ReviewStatus string
+	// Context is the unit's x-context (or context) prop.
+	Context string
+	// CreatedAt/ChangedAt and CreatedBy/ChangedBy are the TMX creationdate/changedate and
+	// creationid/changeid attributes. Nil or empty when the unit has none.
+	CreatedAt *time.Time
+	ChangedAt *time.Time
+	CreatedBy string
+	ChangedBy string
 }
 
 type Issue struct {
@@ -264,6 +287,85 @@ func ParseCSV(content string) ([]Candidate, []Issue) {
 	return candidates, issues
 }
 
+// tmxUnitAttributes holds the <tu> attributes ParseTMX keeps.
+type tmxUnitAttributes struct {
+	tuid      *string
+	srclang   string
+	createdAt *time.Time
+	changedAt *time.Time
+	createdBy string
+	changedBy string
+}
+
+func readTMXUnitAttributes(start xml.StartElement) tmxUnitAttributes {
+	var attrs tmxUnitAttributes
+	for _, attr := range start.Attr {
+		value := strings.TrimSpace(attr.Value)
+		switch attr.Name.Local {
+		case "tuid":
+			if attr.Value != "" {
+				tuid := attr.Value
+				attrs.tuid = &tuid
+			}
+		case "srclang":
+			if locale, ok := parseCanonicalMemoryLocale(value); ok {
+				attrs.srclang = locale
+			}
+		case "creationdate":
+			attrs.createdAt = parseTMXDate(value)
+		case "changedate":
+			attrs.changedAt = parseTMXDate(value)
+		case "creationid":
+			attrs.createdBy = value
+		case "changeid":
+			attrs.changedBy = value
+		}
+	}
+	return attrs
+}
+
+// parseTMXDate reads a TMX date (YYYYMMDDThhmmssZ). Tools also write RFC 3339, so that is
+// accepted too. Anything else is dropped.
+func parseTMXDate(value string) *time.Time {
+	if value == "" {
+		return nil
+	}
+	for _, layout := range []string{editor_export.TMX_DATE_LAYOUT, time.RFC3339} {
+		if parsed, err := time.Parse(layout, value); err == nil {
+			utc := parsed.UTC()
+			return &utc
+		}
+	}
+	return nil
+}
+
+// ParseTMXReviewStatus maps an x-review-status prop to a memory entry review status. Unknown
+// values return "" so the import's own status applies.
+func ParseTMXReviewStatus(value string) string {
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case REVIEW_STATUS_APPROVED:
+		return REVIEW_STATUS_APPROVED
+	case REVIEW_STATUS_PENDING, "needs_review", "draft":
+		return REVIEW_STATUS_PENDING
+	case REVIEW_STATUS_REJECTED:
+		return REVIEW_STATUS_REJECTED
+	default:
+		return ""
+	}
+}
+
+func isTMXContextProp(propType string) bool {
+	switch strings.ToLower(strings.TrimSpace(propType)) {
+	case editor_export.TMX_CONTEXT_PROP_TYPE, "context":
+		return true
+	default:
+		return false
+	}
+}
+
+// ParseTMX reads TMX 1.4 translation units. A <tu> srclang overrides the header srclang
+// (which may be *all*). Unit dates, authors, context and review-status props are kept on
+// each candidate.
 func ParseTMX(content string) ([]Candidate, []Issue, *string) {
 	issues := []Issue{}
 	var headerSrclang *string
@@ -293,19 +395,18 @@ func ParseTMX(content string) ([]Candidate, []Issue, *string) {
 			}
 		case "tu":
 			unitIndex++
-			var tuid *string
-			for _, attr := range start.Attr {
-				if attr.Name.Local == "tuid" && attr.Value != "" {
-					value := attr.Value
-					tuid = &value
-				}
-			}
+			unit := readTMXUnitAttributes(start)
+			tuid := unit.tuid
 			type tuv struct{ locale, text string }
 			tuvs := []tuv{}
 			depth := 1
 			var currentLocale string
 			var collecting bool
 			var segment strings.Builder
+			var propType string
+			var collectingProp bool
+			var prop strings.Builder
+			var unitContext, unitReviewStatus string
 			for depth > 0 {
 				inner, innerErr := decoder.Token()
 				if innerErr != nil {
@@ -325,7 +426,8 @@ func ParseTMX(content string) ([]Candidate, []Issue, *string) {
 						}
 					}
 					depth++
-					if value.Name.Local == "tuv" {
+					switch value.Name.Local {
+					case "tuv":
 						currentLocale = ""
 						for _, attr := range value.Attr {
 							if attr.Name.Local == "lang" {
@@ -334,20 +436,42 @@ func ParseTMX(content string) ([]Candidate, []Issue, *string) {
 								}
 							}
 						}
-					}
-					if value.Name.Local == "seg" {
+					case "seg":
 						collecting = true
 						segment.Reset()
+					case "prop":
+						if !collecting {
+							collectingProp = true
+							propType = ""
+							prop.Reset()
+							for _, attr := range value.Attr {
+								if attr.Name.Local == "type" {
+									propType = attr.Value
+								}
+							}
+						}
 					}
 				case xml.EndElement:
 					if value.Name.Local == "seg" && collecting {
 						tuvs = append(tuvs, tuv{locale: currentLocale, text: segment.String()})
 						collecting = false
 					}
+					if value.Name.Local == "prop" && collectingProp {
+						collectingProp = false
+						text := strings.TrimSpace(prop.String())
+						switch {
+						case isTMXContextProp(propType) && unitContext == "":
+							unitContext = text
+						case strings.EqualFold(strings.TrimSpace(propType), editor_export.TMX_REVIEW_STATUS_PROP_TYPE):
+							unitReviewStatus = ParseTMXReviewStatus(text)
+						}
+					}
 					depth--
 				case xml.CharData:
 					if collecting {
 						segment.Write(value)
+					} else if collectingProp {
+						prop.Write(value)
 					}
 				}
 			}
@@ -356,10 +480,14 @@ func ParseTMX(content string) ([]Candidate, []Issue, *string) {
 				issues = append(issues, Issue{Severity: "error", Code: "invalid_tu", Message: "Translation unit requires at least two tuv segments", UnitIndex: &idx, Tuid: tuid})
 				continue
 			}
+			unitSrclang := unit.srclang
+			if unitSrclang == "" && headerSrclang != nil {
+				unitSrclang = *headerSrclang
+			}
 			source := tuvs[0]
-			if headerSrclang != nil {
+			if unitSrclang != "" {
 				for _, candidate := range tuvs {
-					if strings.EqualFold(candidate.locale, *headerSrclang) {
+					if strings.EqualFold(candidate.locale, unitSrclang) {
 						source = candidate
 						break
 					}
@@ -377,7 +505,12 @@ func ParseTMX(content string) ([]Candidate, []Issue, *string) {
 					key := "tmx:" + *tuid + ":" + target.locale
 					externalKey = &key
 				}
-				candidates = append(candidates, Candidate{SourceLocale: source.locale, TargetLocale: target.locale, SourceText: source.text, TargetText: target.text, MatchScore: 100, ExternalKey: externalKey, UnitIndex: unitIndex, Tuid: tuid})
+				candidates = append(candidates, Candidate{
+					SourceLocale: source.locale, TargetLocale: target.locale, SourceText: source.text, TargetText: target.text,
+					MatchScore: 100, ExternalKey: externalKey, UnitIndex: unitIndex, Tuid: tuid,
+					ReviewStatus: unitReviewStatus, Context: unitContext,
+					CreatedAt: unit.createdAt, ChangedAt: unit.changedAt, CreatedBy: unit.createdBy, ChangedBy: unit.changedBy,
+				})
 			}
 		}
 	}
@@ -408,9 +541,30 @@ func SerializeTMX(rows []Candidate) []byte {
 		if row.ExternalKey != nil && *row.ExternalKey != "" {
 			key = *row.ExternalKey
 		}
-		exportRows = append(exportRows, editor_export.Row{Key: key, SourceLocale: row.SourceLocale, TargetLocale: row.TargetLocale, SourceText: row.SourceText, TargetText: row.TargetText})
+		exportRows = append(exportRows, editor_export.Row{
+			Key: key, SourceLocale: row.SourceLocale, TargetLocale: row.TargetLocale,
+			SourceText: row.SourceText, TargetText: row.TargetText, TMX: tmxUnitMetadata(row),
+		})
 	}
 	return editor_export.SerializeTMX(exportRows)
+}
+
+// tmxUnitMetadata is the TMX metadata written for an exported entry. Approved is the default
+// status, so only other statuses are written as a prop.
+func tmxUnitMetadata(row Candidate) *editor_export.TMXUnitMetadata {
+	meta := &editor_export.TMXUnitMetadata{
+		CreatedBy: row.CreatedBy, ChangedBy: row.ChangedBy, Context: row.Context,
+	}
+	if row.CreatedAt != nil {
+		meta.CreatedAt = *row.CreatedAt
+	}
+	if row.ChangedAt != nil {
+		meta.ChangedAt = *row.ChangedAt
+	}
+	if row.ReviewStatus != "" && row.ReviewStatus != REVIEW_STATUS_APPROVED {
+		meta.ReviewStatus = row.ReviewStatus
+	}
+	return meta
 }
 
 func escapeFormula(value string) string {

@@ -21,7 +21,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage, type IntlShape, useIntl } from "react-intl";
 import {
   CalendarBlankIcon,
   FunnelSimpleIcon,
@@ -66,9 +66,10 @@ import {
   SelectTrigger,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
-import { readApiResponseError } from "@/lib/api-error";
+import { ApiResponseError, readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { taskCreateErrorMessage } from "@/lib/projects/jobs/task-overlap-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
   formatLocaleDisplayName,
@@ -161,7 +162,7 @@ const propertyTriggerClassName =
 
 const kindTriggerClassName = {
   translation: "text-blue-700 hover:text-blue-800",
-  proofread: "text-violet-700 hover:text-violet-800",
+  proofread: "text-purple-900 hover:text-purple-900",
 } as const;
 
 /** A picked day means "due by the end of that day" in the viewer's time zone. */
@@ -178,6 +179,15 @@ const scopeNeeding = {
   untranslated: "translation",
   unapproved: "approval",
 } as const;
+
+/** A failed task create, with the clash of strings with another task in the viewer's language. */
+async function readTaskCreateError(intl: IntlShape, response: Response, fallback: string) {
+  const failure = await readApiResponseError(response, fallback);
+  return new ApiResponseError(taskCreateErrorMessage(intl, failure.code, failure.message), {
+    code: failure.code,
+    status: failure.status,
+  });
+}
 
 function isPlanFile(file: FileOption): file is FileOption & CreateJobPlanFile {
   return Boolean(file.storedFileId) && Boolean(file.fileFormat);
@@ -815,7 +825,8 @@ export function CreateJobDialog({
           { headers: { "idempotency-key": idempotencyKey } },
         );
         if (response.status !== 200 && response.status !== 201) {
-          const failure = await readApiResponseError(
+          const failure = await readTaskCreateError(
+            intl,
             response,
             intl.formatMessage(createJobDialogMessages.applyTemplateFailed),
           );
@@ -895,7 +906,8 @@ export function CreateJobDialog({
           json,
         });
         if (!response.ok) {
-          const failure = await readApiResponseError(
+          const failure = await readTaskCreateError(
+            intl,
             response,
             intl.formatMessage(createJobDialogMessages.createNativeFailed),
           );
@@ -1123,7 +1135,7 @@ export function CreateJobDialog({
             {selectedOpenJobFileIds.length > 0 ? (
               <div
                 role="status"
-                className="flex items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900"
+                className="flex items-center gap-2 rounded-md border border-warning-border bg-warning-muted px-2.5 py-1.5 text-xs text-warning"
               >
                 <WarningIcon className="size-3.5 shrink-0" weight="fill" />
                 <span className="min-w-0 flex-1">
@@ -1135,7 +1147,7 @@ export function CreateJobDialog({
                   type="button"
                   variant="ghost"
                   size="xs"
-                  className="text-amber-900 hover:bg-amber-100"
+                  className="text-warning hover:bg-warning-muted"
                   disabled={createJob.isPending}
                   onClick={() =>
                     setSelectedFileIds((current) =>
@@ -1333,7 +1345,7 @@ export function CreateJobDialog({
                   disabled={createJob.isPending}
                   className={cn(
                     propertyTriggerClassName,
-                    withReviewStep && "bg-violet-50 text-violet-800 hover:bg-violet-100",
+                    withReviewStep && "bg-purple-100 text-purple-900 hover:bg-purple-200",
                   )}
                   onClick={() => setWithReviewStep((current) => !current)}
                 >
@@ -1403,7 +1415,7 @@ export function CreateJobDialog({
               aria-live="polite"
               className={cn(
                 "me-auto min-w-0 truncate text-xs text-muted-foreground tabular-nums",
-                nothingToDo && "text-amber-800",
+                nothingToDo && "text-warning",
               )}
             >
               {footerHint ??

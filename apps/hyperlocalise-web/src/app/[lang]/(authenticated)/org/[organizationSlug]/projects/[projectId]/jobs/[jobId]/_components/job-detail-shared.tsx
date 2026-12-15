@@ -23,7 +23,7 @@ export type JobDetailErrorRenderer = (props: { error: unknown }) => ReactNode;
 
 export function defaultRenderError({ error }: Parameters<JobDetailErrorRenderer>[0]) {
   return (
-    <div className="rounded-lg border border-flame-300/20 bg-flame-300/8 p-5 text-sm text-flame-100">
+    <div className="rounded-lg border border-destructive-border bg-destructive-muted p-5 text-sm text-destructive">
       {error instanceof Error ? error.message : <FormattedMessage {...messages.unableToLoadJob} />}
     </div>
   );

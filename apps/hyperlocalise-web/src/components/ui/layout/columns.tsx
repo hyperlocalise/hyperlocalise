@@ -10,11 +10,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type * as React from "react";
+import * as React from "react";
 
 import { cn } from "@/lib/primitives/cn";
 import {
-  type LayoutDivProps,
+  type LayoutProps,
+  type LayoutBreakpoint,
   type LayoutSpace,
   alignItemsClassNames,
   gapClassNames,
@@ -26,11 +27,13 @@ import {
 export type ColumnsAlign = keyof typeof justifyContentClassNames;
 export type ColumnsAlignY = keyof typeof alignItemsClassNames;
 export type ColumnsHeight = "unset" | "full";
-export type ColumnsCollapseBelow = "small" | "medium" | "large";
+export type ColumnsCollapseBelow = LayoutBreakpoint;
 
-export type ColumnsProps = LayoutDivProps & {
+export type ColumnsProps = LayoutProps & {
   spacing: LayoutSpace;
+  /** @deprecated Use alignX. */
   align?: ColumnsAlign;
+  alignX?: ColumnsAlign;
   alignY?: ColumnsAlignY;
   height?: ColumnsHeight;
   reversed?: boolean;
@@ -54,28 +57,28 @@ const collapseBelowClassNames = {
 function Columns({
   spacing,
   align = "start",
+  alignX,
   alignY = "stretch",
   height = "unset",
   reversed = false,
   collapseBelow,
+  tagName = "div",
   ...props
 }: ColumnsProps) {
-  return (
-    <div
-      {...withoutLayoutOverrides(props)}
-      data-slot="columns"
-      className={cn(
-        "flex w-full min-w-0",
-        reversed ? "flex-row-reverse" : "flex-row",
-        gapClassNames[spacing],
-        justifyContentClassNames[align],
-        alignItemsClassNames[alignY],
-        heightClassNames[height],
-        collapseBelow ? collapseBelowClassNames[collapseBelow] : undefined,
-      )}
-      style={{ "--layout-columns-gap": spaceCssValues[spacing] } as React.CSSProperties}
-    />
-  );
+  return React.createElement(tagName, {
+    ...withoutLayoutOverrides(props),
+    "data-slot": "columns",
+    className: cn(
+      "flex w-full min-w-0",
+      reversed ? "flex-row-reverse" : "flex-row",
+      gapClassNames[spacing],
+      justifyContentClassNames[alignX ?? align],
+      alignItemsClassNames[alignY],
+      heightClassNames[height],
+      collapseBelow ? collapseBelowClassNames[collapseBelow] : undefined,
+    ),
+    style: { "--layout-columns-gap": spaceCssValues[spacing] } as React.CSSProperties,
+  });
 }
 
 export { Columns };

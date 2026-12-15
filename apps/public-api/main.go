@@ -12,7 +12,6 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/s3compat"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/vercelblob"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
@@ -73,20 +72,37 @@ func run(ctx context.Context) error {
 		return errors.New("PORT must be between 1 and 65535")
 	}
 	store := &postgresStore{pool: pool, autumn: autumn}
-	if store.objects, err = s3compat.RegistryFromEnv(ctx); err != nil {
+	s3Objects, err := s3compat.RegistryFromEnv(ctx)
+	if err != nil {
 		return fmt.Errorf("configure object storage: %w", err)
-	}
-	if store.glossaryImports, err = newGlossaryImportQueue(ctx); err != nil {
-		return fmt.Errorf("configure glossary import queue: %w", err)
-	}
-	if store.objects == nil || store.glossaryImports == nil {
-		slog.Warn("glossary imports disabled", "reason", "object storage or "+glossaryInterchangeQueueURLEnv+" not configured")
 	}
 	blobs, err := vercelblob.FromEnv()
 	if err != nil {
 		return fmt.Errorf("configure Vercel Blob: %w", err)
 	}
+	if blobs == nil {
+		slog.Warn("vercel blob storage disabled", "reason", "BLOB_READ_WRITE_TOKEN not configured")
+	}
+	if store.objects, err = vercelblob.RegistryFromEnv(s3Objects, blobs); err != nil {
+		return fmt.Errorf("configure stored files: %w", err)
+	}
+	if store.glossaryImports, err = newGlossaryImportQueue(ctx); err != nil {
+		return fmt.Errorf("configure glossary import queue: %w", err)
+	}
+	if store.matches, err = newScreenshotMatchQueue(ctx); err != nil {
+		return fmt.Errorf("configure screenshot match queue: %w", err)
+	}
+	if store.matches == nil {
+		slog.Warn("screenshot matching disabled", "reason", visualContextMatchQueueURLEnv+" not configured")
+	}
+	if store.objects.ObjectStorage() == nil || store.glossaryImports == nil {
+		slog.Warn("glossary imports disabled", "reason", "object storage or "+glossaryInterchangeQueueURLEnv+" not configured")
+	}
 	concurrentUploads, err := concurrentUploadsFromEnv(os.Getenv(maxConcurrentUploadsEnv))
+	if err != nil {
+		return err
+	}
+	requestsPerMinute, err := requestsPerMinuteFromEnv(os.Getenv(requestsPerMinuteEnv))
 	if err != nil {
 		return err
 	}
@@ -95,12 +111,7 @@ func run(ctx context.Context) error {
 		withPlatform(newPlatformClientFromEnv()),
 		withSourceIngestQueue(newSourceIngestQueueFromEnv()),
 		withUploadLimit(concurrentUploads),
-	}
-	if blobs != nil {
-		store.fileStores = map[string]objectstore.Store{storageProviderVercelBlob: blobs}
-		store.sourceBlobs = blobs
-	} else {
-		slog.Warn("file downloads and uploads disabled", "reason", "BLOB_READ_WRITE_TOKEN not configured")
+		withRateLimit(requestsPerMinute),
 	}
 	store.webhookSecrets = newWebhookSecretMinterFromEnv()
 	server := &http.Server{

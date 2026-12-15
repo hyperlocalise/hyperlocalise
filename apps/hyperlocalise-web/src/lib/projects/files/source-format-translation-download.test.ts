@@ -134,20 +134,15 @@ describe("loadProjectSourceFormatTranslationDownload", () => {
     },
   );
 
-  it("leaves JSON to the key/value JSON export, unmarked, when go-svc reports keys the file does not have", async () => {
+  it("writes the file, leaving out translations whose key the file does not have", async () => {
     mocks.selectResults = [[{ storedFileId: "stored_1" }], [{ sourceLocale: "en" }], []];
     mocks.render.mockResolvedValue({ blob: new Blob([NESTED_TARGET]), warningCount: 1 });
 
     const download = await loadProjectSourceFormatTranslationDownload(input("locales/en.json"));
 
-    // A flat JSON file is still the JSON the source is, so it is not marked as a fallback.
-    expect(download).toBeNull();
-  });
-
-  it("leaves ARB to the key/value JSON export", async () => {
-    const download = await loadProjectSourceFormatTranslationDownload(input("lib/l10n/app_en.arb"));
-
-    expect(download).toBeNull();
-    expect(mocks.loadProjectTranslationsAsPrefilledEntries).not.toHaveBeenCalled();
+    expect(download).toMatchObject({ kind: "file" });
+    expect(new TextDecoder().decode((download as { content: Uint8Array }).content)).toBe(
+      NESTED_TARGET,
+    );
   });
 });

@@ -14,6 +14,7 @@ import {
   getLatestRepositorySourceFileVersion,
   getStoredFileContent,
 } from "@/lib/file-storage/records";
+import { setHtmlDocumentLanguage } from "@/lib/projects/files/html-document-language";
 import { applyHtmlIngestTranslations } from "@/lib/projects/files/html-ingest-entries";
 import { loadProjectTranslationsAsPrefilledEntries } from "@/lib/projects/translations/project-translation-service";
 import { err, fromThrowableAsync, isErr, ok, type Result } from "@/lib/primitives/result/results";
@@ -65,6 +66,8 @@ export async function loadProjectHtmlTranslationDownload(input: {
   sourcePath: string;
   targetLocale: string;
   approvedTranslationsOnly?: boolean;
+  /** The file's branch; the default branch when left out. */
+  branchName?: string | null;
   /** Keys left as the source has them, whatever their translation. */
   omitKeys?: ReadonlySet<string>;
 }): Promise<Result<ProjectHtmlTranslationDownload | null, ProjectHtmlTranslationDownloadError>> {
@@ -79,12 +82,14 @@ export async function loadProjectHtmlTranslationDownload(input: {
     targetLocale: input.targetLocale,
     readyTranslationsOnly: true,
     approvedTranslationsOnly: input.approvedTranslationsOnly,
+    branchName: input.branchName,
   });
 
   const version = await getLatestRepositorySourceFileVersion({
     organizationId: input.organizationId,
     projectId: input.projectId,
     sourcePath: input.sourcePath,
+    branchName: input.branchName,
   });
   if (!version) {
     return err({ code: "source_content_not_found" });
@@ -109,7 +114,11 @@ export async function loadProjectHtmlTranslationDownload(input: {
           Object.entries(translations.prefilled).filter(([key]) => !input.omitKeys!.has(key)),
         )
       : translations.prefilled;
-    const content = applyHtmlIngestTranslations(template, prefilled);
+    // The page says it is in the target language, and reads right to left for one that does.
+    const content = setHtmlDocumentLanguage(
+      applyHtmlIngestTranslations(template, prefilled),
+      input.targetLocale,
+    );
     return ok({
       content: Buffer.from(content, "utf-8"),
       contentType: HTML_CONTENT_TYPE,

@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
 	"github.com/hyperlocalise/hyperlocalise/internal/sourcetext"
 	"github.com/hyperlocalise/hyperlocalise/internal/translationorigin"
 	"github.com/jackc/pgx/v5"
@@ -407,10 +408,15 @@ func rejectProtectedStrings(ctx context.Context, tx pgx.Tx, scope projectScope, 
 // loadDefaultBranchSourceFileID resolves a file path to its default-branch copy. Each version
 // branch holds its own row for the same path, so a path alone is ambiguous.
 func loadDefaultBranchSourceFileID(ctx context.Context, tx pgx.Tx, actor principal, scope projectScope, filePath string) (string, error) {
+	return loadBranchSourceFileID(ctx, tx, actor, scope, filePath, defaultBranchName)
+}
+
+// loadBranchSourceFileID resolves a file path to the named branch's copy.
+func loadBranchSourceFileID(ctx context.Context, tx pgx.Tx, actor principal, scope projectScope, filePath, branch string) (string, error) {
 	var id string
 	err := tx.QueryRow(ctx, `SELECT f.id FROM repository_source_files f
 		WHERE f.organization_id = $1 AND f.project_id = $2 AND f.source_path = $3 AND f.branch_name = $4`,
-		actor.OrganizationID, scope.ID, filePath, defaultBranchName).Scan(&id)
+		actor.OrganizationID, scope.ID, filePath, branch).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", errSourceFileNotFound
 	}
@@ -556,6 +562,11 @@ func (s *postgresStore) updateString(ctx context.Context, actor principal, proje
 		}
 		if sourceChanged && scope.SourceChangeNeedsReview && !patch.KeepApproved {
 			if err := sendApprovedTranslationsToReview(ctx, tx, actor, scope, stringID); err != nil {
+				return err
+			}
+		}
+		if sourceChanged && !patch.KeepApproved {
+			if err := markTranslationsSourceOutdated(ctx, tx, actor.OrganizationID, scope.ID, stringID); err != nil {
 				return err
 			}
 		}
@@ -735,6 +746,19 @@ func (s *postgresStore) putTranslation(ctx context.Context, actor principal, pro
 			saved, err = scanTranslation(tx.QueryRow(ctx, `SELECT `+translationColumns+translationFrom+` WHERE t.id = $1`, before.id))
 			return err
 		}
+		// Editing an approved translation, or moving it out of approved, is a review decision.
+		if before != nil && before.status == "approved" && (before.text != input.Text || input.Status != "approved") &&
+			!contains(actor.Permissions, "translations:approve") {
+			return errApprovalForbidden
+		}
+		failures, err := mustFixFailures(ctx, tx, actor.OrganizationID, scope.ID,
+			[]mustFixRow{{keyID: stringID, locale: locale, text: input.Text}})
+		if err != nil {
+			return err
+		}
+		if len(failures) > 0 {
+			return errQAMustFixFailed
+		}
 		reviewedBy, reviewedAt := reviewerForTranslationStatus(input.Status, actor.UserID, time.Now().UTC())
 		var translationID string
 		if err := tx.QueryRow(ctx, `INSERT INTO project_translations (
@@ -758,6 +782,11 @@ func (s *postgresStore) putTranslation(ctx context.Context, actor principal, pro
 		}
 		if err := recordTranslationRevision(ctx, tx, actor, translationID, before, input); err != nil {
 			return err
+		}
+		if input.Status == "approved" {
+			// An approval writes the text into the project's writable memories; a memory failure
+			// never fails the write.
+			projectmemory.WriteApprovedTranslationsBestEffort(ctx, tx, actor.OrganizationID, scope.ID, []string{translationID})
 		}
 		saved, err = scanTranslation(tx.QueryRow(ctx, `SELECT `+translationColumns+translationFrom+` WHERE t.id = $1`, translationID))
 		return err
@@ -884,13 +913,27 @@ func rejectIfStringLocked(ctx context.Context, tx pgx.Tx, actor principal, scope
 	return nil
 }
 
+// markTranslationsSourceOutdated flags a string's translations after its source text changed, so
+// reviewers can find them and approved-only exports leave them out until they are re-confirmed.
+// A database trigger clears the flag when a translation's text changes or it is approved again.
+func markTranslationsSourceOutdated(ctx context.Context, tx pgx.Tx, organizationID, projectID, stringID string) error {
+	if _, err := tx.Exec(ctx, `UPDATE project_translations SET source_outdated = true
+		WHERE organization_id = $1 AND project_id = $2 AND translation_key_id = $3
+			AND NOT source_outdated AND text <> ''`,
+		organizationID, projectID, stringID); err != nil {
+		return fmt.Errorf("mark translations outdated: %w", err)
+	}
+	return nil
+}
+
 // sendApprovedTranslationsToReview moves a string's approved translations to needs_review after
 // its source text changed, keeping their text, and records a revision for each. The caller
 // holds the key's row lock, as every translation writer does.
 func sendApprovedTranslationsToReview(ctx context.Context, tx pgx.Tx, actor principal, scope projectScope, stringID string) error {
 	_, err := moveTranslations(ctx, tx,
 		`t.organization_id = $1 AND t.project_id = $2 AND t.translation_key_id = $3 AND t.status = 'approved'`,
-		`status = 'needs_review', reviewed_by_user_id = NULL, reviewed_at = NULL`,
+		// Flagged outdated in the same write, so each translation changes once.
+		`status = 'needs_review', reviewed_by_user_id = NULL, reviewed_at = NULL, source_outdated = true`,
 		actor.OrganizationID, scope.ID, stringID, actor.UserID)
 	if err != nil {
 		return fmt.Errorf("send translations to review: %w", err)

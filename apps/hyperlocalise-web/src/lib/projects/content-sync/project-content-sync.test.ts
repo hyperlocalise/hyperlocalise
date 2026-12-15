@@ -84,6 +84,7 @@ async function createSync(input: { schedule?: "manual" | "hourly" | "daily"; now
       resourceKey: "acme/web",
       providerFolder: "locales",
       projectFolder: "github/acme/web",
+      pathTemplate: "{{locale}}.json",
     },
     schedule: input.schedule ?? "manual",
     userId: user.id,
@@ -225,6 +226,7 @@ describe("executeProjectContentSyncRun", () => {
         resourceKey: "acme/web",
         providerFolder: "locales",
         projectFolder: "github/acme/web",
+        pathTemplate: "{{locale}}.json",
       }),
       pullRequestBranchKey: `sync-${sync.id}`,
     });

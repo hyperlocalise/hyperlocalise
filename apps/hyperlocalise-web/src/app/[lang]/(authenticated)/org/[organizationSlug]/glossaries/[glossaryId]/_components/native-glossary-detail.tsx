@@ -209,7 +209,7 @@ function EnumFilterSelect({
       <SelectTrigger
         id={id}
         aria-label={label}
-        className={cn("w-full", active && "border-primary/50 bg-primary/5")}
+        className={cn("w-full", active && "border-primary-border bg-primary-muted")}
       >
         <SelectValue>
           <span className="truncate">
@@ -430,6 +430,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
         format,
         sourceFilename: file.name,
         contentType: file.type || "application/octet-stream",
+        byteSize: file.size,
       });
       const headers = new Headers();
       for (const [name, values] of Object.entries(upload.upload.headers)) {
@@ -676,8 +677,8 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
               variant="outline"
               className={
                 language.isSource
-                  ? "border-emerald-500/30 text-emerald-700"
-                  : "border-amber-500/30 text-amber-700"
+                  ? "border-success-border text-success"
+                  : "border-warning-border text-warning"
               }
             >
               {language.name} <span className="ml-1 text-[10px] opacity-70">{language.locale}</span>

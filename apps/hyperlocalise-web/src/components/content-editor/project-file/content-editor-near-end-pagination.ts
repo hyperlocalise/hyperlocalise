@@ -14,6 +14,12 @@
  */
 import { useCallback, useRef } from "react";
 
+/**
+ * How many rows before the end the next page is requested. Half the default page,
+ * so the next page is usually in before the reader gets there.
+ */
+export const EDITOR_LIST_PREFETCH_ROWS = 25;
+
 export function isNearEndOfVirtualList(input: {
   lastVisibleIndex: number | undefined;
   itemCount: number;
@@ -26,27 +32,24 @@ export function isNearEndOfVirtualList(input: {
   return input.lastVisibleIndex >= Math.max(input.itemCount - input.prefetchDistance, 0);
 }
 
+/**
+ * Whether to ask for the next page. `requestPending` is a request already made for
+ * the rows now loaded: it settles once more rows arrive or the reader leaves the end.
+ */
 export function planNearEndPageRequest(input: {
   isNearEnd: boolean;
   hasMore: boolean;
   isLoadingMore: boolean;
-  alreadyRequestedAtEnd: boolean;
+  requestPending: boolean;
 }) {
-  if (!input.isNearEnd) {
-    return { request: false, requestedAtEnd: false };
-  }
-
-  if (!input.hasMore) {
-    return { request: false, requestedAtEnd: input.alreadyRequestedAtEnd };
-  }
-
-  if (input.isLoadingMore || input.alreadyRequestedAtEnd) {
-    return { request: false, requestedAtEnd: true };
-  }
-
-  return { request: true, requestedAtEnd: true };
+  return input.isNearEnd && input.hasMore && !input.isLoadingMore && !input.requestPending;
 }
 
+/**
+ * Infinite scroll: asks for the next page while the viewport is within
+ * `prefetchDistance` rows of the end. A page that leaves the reader still near the
+ * end (a short page, a fast scroll) asks for the one after it straight away.
+ */
 export function useNearEndPagination({
   hasMore,
   isLoadingMore = false,
@@ -58,25 +61,33 @@ export function useNearEndPagination({
   isLoadingMore?: boolean;
   itemCount: number;
   prefetchDistance: number;
-  onNearEnd?: () => void;
+  /** Return `false` when no fetch started, so the next check can ask again. */
+  onNearEnd?: () => boolean | void;
 }) {
-  const requestedAtEndRef = useRef(false);
+  // The item count the last request was made at. More rows settle it. A failed
+  // fetch does not, so a page that keeps failing is not requested in a loop.
+  const requestedAtCountRef = useRef<number | null>(null);
 
   return useCallback(
     (items: Array<{ index: number }>) => {
-      const plan = planNearEndPageRequest({
-        isNearEnd: isNearEndOfVirtualList({
-          lastVisibleIndex: items.at(-1)?.index,
-          itemCount,
-          prefetchDistance,
-        }),
+      const isNearEnd = isNearEndOfVirtualList({
+        lastVisibleIndex: items.at(-1)?.index,
+        itemCount,
+        prefetchDistance,
+      });
+      if (!isNearEnd || requestedAtCountRef.current !== itemCount) {
+        requestedAtCountRef.current = null;
+      }
+      const request = planNearEndPageRequest({
+        isNearEnd,
         hasMore,
         isLoadingMore,
-        alreadyRequestedAtEnd: requestedAtEndRef.current,
+        requestPending: requestedAtCountRef.current !== null,
       });
-      requestedAtEndRef.current = plan.requestedAtEnd;
-      if (plan.request) {
-        onNearEnd?.();
+      if (!request) return;
+      requestedAtCountRef.current = itemCount;
+      if (onNearEnd?.() === false) {
+        requestedAtCountRef.current = null;
       }
     },
     [hasMore, isLoadingMore, itemCount, onNearEnd, prefetchDistance],

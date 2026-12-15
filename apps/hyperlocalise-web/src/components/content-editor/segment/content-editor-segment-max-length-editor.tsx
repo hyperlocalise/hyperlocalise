@@ -185,7 +185,7 @@ export function ContentEditorSegmentMaxLengthEditor({
             aria-label={intl.formatMessage(contentEditorIntelligencePanelMessages.maxLengthEdit)}
             onClick={() => setIsEditing(true)}
           >
-            <PencilSimpleIcon className="size-3.5 text-beam-700" />
+            <PencilSimpleIcon className="size-3.5 text-warning" />
           </Button>
         ) : null}
       </div>

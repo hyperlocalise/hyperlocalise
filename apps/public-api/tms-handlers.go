@@ -48,6 +48,8 @@ var storeErrorResponses = []storeErrorResponse{
 	{errSourceTextInvalid, http.StatusBadRequest, "invalid_source_text", "sourceText may not hold control characters U+001E or U+0000"},
 	{errSourceTextForbidden, http.StatusForbidden, "source_text_forbidden", "Only admins, localization managers and developers can change the source text of strings in files"},
 	{errTranslationTooLong, http.StatusUnprocessableEntity, "translation_too_long", "Translation exceeds the string max length"},
+	{errQAMustFixFailed, http.StatusUnprocessableEntity, "qa_must_fix_failed", "Translation fails a QA check the project requires fixing"},
+	{errApprovalForbidden, http.StatusForbidden, "forbidden", "Missing required permission: translations:approve"},
 	{errProtectedBranch, http.StatusConflict, "protected_branch", "This branch is protected"},
 	{errTooManyCustomMetadata, http.StatusBadRequest, "invalid_custom_metadata", "A string can hold at most 50 customMetadata keys"},
 }
@@ -288,7 +290,7 @@ func (s apiServer) stringTranslations(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s apiServer) stringTranslation(w http.ResponseWriter, r *http.Request) {
-	if !allowMethods(w, r, http.MethodGet, http.MethodPut) {
+	if !allowMethods(w, r, http.MethodGet, http.MethodPut, http.MethodDelete) {
 		return
 	}
 	projectID, ok := pathID(w, r, "projectId")
@@ -305,6 +307,10 @@ func (s apiServer) stringTranslation(w http.ResponseWriter, r *http.Request) {
 	}
 	if len(locale) > maxLocaleLength {
 		writeError(w, http.StatusBadRequest, "invalid_locale", "Locale is not a target locale of the project")
+		return
+	}
+	if r.Method == http.MethodDelete {
+		s.deleteStringTranslation(w, r, projectID, stringID, locale)
 		return
 	}
 	if r.Method != http.MethodPut {
@@ -346,7 +352,7 @@ func (s apiServer) stringTranslation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if body.Origin != "" && !translationorigin.Valid(body.Origin) {
-		writeError(w, http.StatusBadRequest, "invalid_body", "origin must be machine, machine_post_edited, human, or unknown")
+		writeError(w, http.StatusBadRequest, "invalid_body", "origin must be machine, machine_post_edited, memory, human, or unknown")
 		return
 	}
 	item, err := s.store.putTranslation(r.Context(), p, projectID, stringID, locale, translationWrite{Text: *body.Text, Status: body.Status, Origin: body.Origin})
@@ -457,11 +463,15 @@ func (s apiServer) glossary(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s apiServer) glossaryTerms(w http.ResponseWriter, r *http.Request) {
-	if !allowMethods(w, r, http.MethodGet) {
+	if !allowMethods(w, r, http.MethodGet, http.MethodPost) {
 		return
 	}
 	glossaryID, ok := pathID(w, r, "glossaryId")
 	if !ok {
+		return
+	}
+	if r.Method == http.MethodPost {
+		s.createGlossaryTerm(w, r, glossaryID)
 		return
 	}
 	p, ok := s.authenticateWithStore(w, r, "glossaries:read")
@@ -542,11 +552,15 @@ func (s apiServer) memory(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s apiServer) memoryEntries(w http.ResponseWriter, r *http.Request) {
-	if !allowMethods(w, r, http.MethodGet) {
+	if !allowMethods(w, r, http.MethodGet, http.MethodPost) {
 		return
 	}
 	memoryID, ok := pathID(w, r, "memoryId")
 	if !ok {
+		return
+	}
+	if r.Method == http.MethodPost {
+		s.createMemoryEntry(w, r, memoryID)
 		return
 	}
 	p, ok := s.authenticateWithStore(w, r, "translation-memories:read")

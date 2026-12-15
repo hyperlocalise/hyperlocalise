@@ -541,18 +541,24 @@ export function AiEnginePageContent({
                         )}
                         className="ps-9 pe-9"
                       />
-                      <button
+                      <Button
                         type="button"
+                        variant="quiet"
+                        size="icon-xs"
                         onClick={() => setShowApiKey(!showApiKey)}
-                        className="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
+                        className="absolute inset-y-0 right-2 my-auto"
                         aria-label={intl.formatMessage(
                           showApiKey
                             ? aiEnginePageContentMessages.hideApiKeyAriaLabel
                             : aiEnginePageContentMessages.showApiKeyAriaLabel,
                         )}
                       >
-                        {showApiKey ? <EyeSlashIcon size={16} /> : <EyeIcon size={16} />}
-                      </button>
+                        {showApiKey ? (
+                          <EyeSlashIcon className="size-4" />
+                        ) : (
+                          <EyeIcon className="size-4" />
+                        )}
+                      </Button>
                     </div>
                   </Field>
 

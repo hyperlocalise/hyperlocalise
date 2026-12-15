@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useMemo, useState, type ReactNode } from "react";
-import { LightningIcon, LockSimpleIcon } from "@phosphor-icons/react";
+import { LockSimpleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { buildAutomationsPath } from "@/components/app-shell/navigation-config";
@@ -241,15 +241,7 @@ export function AutomationsCreatePageView({
 
   return (
     <WorkspacePageShell>
-      <PageHeader
-        icon={LightningIcon}
-        label={intl.formatMessage(
-          projectId
-            ? automationsPageViewMessages.pageLabelProject
-            : automationsPageViewMessages.pageLabel,
-        )}
-        title={intl.formatMessage(messages.pageTitle)}
-      />
+      <PageHeader title={intl.formatMessage(messages.pageTitle)} />
 
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-10">
         {assistant ? (

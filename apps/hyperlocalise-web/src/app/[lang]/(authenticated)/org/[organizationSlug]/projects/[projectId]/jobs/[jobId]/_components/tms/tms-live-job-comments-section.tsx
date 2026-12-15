@@ -83,7 +83,7 @@ export function TmsLiveJobCommentsSection({
 
   if (commentsQuery.isError) {
     return (
-      <p className="text-sm text-flame-100">
+      <p className="text-sm text-destructive">
         <FormattedMessage {...messages.unableToLoadComments} />
       </p>
     );

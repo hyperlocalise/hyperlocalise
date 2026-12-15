@@ -15,7 +15,7 @@
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useEffect, useMemo, useState } from "react";
 import { observer } from "mobx-react-lite";
-import { PlusIcon, SquaresFourIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { PlusIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -112,7 +112,9 @@ function RecentProjectsStrip({
               compact
               project={
                 allProjects.find((row) => row.id === project.id) ?? {
+                  id: project.id,
                   name: project.name,
+                  icon: null,
                   logoUrl: null,
                   source: "native",
                   externalProviderKind: null,
@@ -256,9 +258,9 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
     },
   });
   const deleteProjectMutation = useMutation({
-    mutationFn: async (projectId: string) => {
+    mutationFn: async ({ projectId, confirmName }: { projectId: string; confirmName: string }) => {
       try {
-        await goSvcClient.project.delete(organizationSlug, projectId);
+        await goSvcClient.project.delete(organizationSlug, projectId, confirmName);
       } catch (error) {
         throw new Error(
           goSvcErrorMessage(
@@ -427,8 +429,6 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
   return (
     <WorkspacePageShell className="min-w-0">
       <PageHeader
-        icon={SquaresFourIcon}
-        label={intl.formatMessage(projectsPageContentMessages.pageLabel)}
         title={intl.formatMessage(projectsPageContentMessages.pageTitle)}
         actions={createProjectAction}
       />
@@ -538,13 +538,13 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
             {...projectsPageContentMessages.noSearchResults}
             values={{
               clear: (chunks) => (
-                <button
-                  type="button"
+                <Button
+                  variant="link"
                   onClick={() => pageStore.setSearchQuery("")}
                   className="text-subtle-foreground underline hover:text-foreground"
                 >
                   {chunks}
-                </button>
+                </Button>
               ),
             }}
           />

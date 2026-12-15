@@ -88,6 +88,7 @@ const eventActions = {
   translation_memory_deleted: messages.translationMemoryDeletedAction,
   translation_memory_imported: messages.translationMemoryImportedAction,
   translation_memory_exported: messages.translationMemoryExportedAction,
+  translation_memory_entries_deleted: messages.translationMemoryEntriesDeletedAction,
   translation_memory_project_attached: messages.translationMemoryProjectAttachedAction,
   translation_memory_project_detached: messages.translationMemoryProjectDetachedAction,
   translation_memory_action_rejected: messages.translationMemoryActionRejectedAction,
@@ -188,48 +189,48 @@ type ActivityVisual = {
 
 function activityVisual(eventType: ImplementedActivityEventType): ActivityVisual {
   if (eventType.startsWith("member_")) {
-    return { icon: UsersThreeIcon, className: "bg-info/10 text-info" };
+    return { icon: UsersThreeIcon, className: "bg-info-muted text-info" };
   }
   if (eventType.startsWith("workspace_")) {
-    return { icon: BuildingOfficeIcon, className: "bg-primary/10 text-primary" };
+    return { icon: BuildingOfficeIcon, className: "bg-primary-muted text-primary" };
   }
   if (
     eventType.startsWith("personal_access_token_") ||
     eventType.startsWith("organization_api_key_")
   ) {
-    return { icon: KeyIcon, className: "bg-warning/10 text-warning" };
+    return { icon: KeyIcon, className: "bg-warning-muted text-warning" };
   }
   if (eventType.startsWith("integration_")) {
-    return { icon: PuzzlePieceIcon, className: "bg-success/10 text-success" };
+    return { icon: PuzzlePieceIcon, className: "bg-success-muted text-success" };
   }
   if (eventType.startsWith("project_")) {
-    return { icon: FoldersIcon, className: "bg-primary/10 text-primary" };
+    return { icon: FoldersIcon, className: "bg-primary-muted text-primary" };
   }
   if (eventType.startsWith("glossary_")) {
-    return { icon: BookOpenTextIcon, className: "bg-warning/10 text-warning" };
+    return { icon: BookOpenTextIcon, className: "bg-warning-muted text-warning" };
   }
   if (eventType.startsWith("automation_")) {
-    return { icon: PuzzlePieceIcon, className: "bg-success/10 text-success" };
+    return { icon: PuzzlePieceIcon, className: "bg-success-muted text-success" };
   }
   if (eventType.startsWith("visual_workflow_")) {
-    return { icon: GitBranchIcon, className: "bg-primary/10 text-primary" };
+    return { icon: GitBranchIcon, className: "bg-primary-muted text-primary" };
   }
   if (eventType.startsWith("query_")) {
-    return { icon: ChatCircleIcon, className: "bg-info/10 text-info" };
+    return { icon: ChatCircleIcon, className: "bg-info-muted text-info" };
   }
   if (eventType.startsWith("file_")) {
-    return { icon: FileIcon, className: "bg-primary/10 text-primary" };
+    return { icon: FileIcon, className: "bg-primary-muted text-primary" };
   }
   if (eventType.startsWith("string_segment_")) {
-    return { icon: TextTIcon, className: "bg-warning/10 text-warning" };
+    return { icon: TextTIcon, className: "bg-warning-muted text-warning" };
   }
   if (eventType.startsWith("dictionary_")) {
-    return { icon: BookOpenTextIcon, className: "bg-warning/10 text-warning" };
+    return { icon: BookOpenTextIcon, className: "bg-warning-muted text-warning" };
   }
   if (eventType.startsWith("linked_domain_")) {
-    return { icon: GlobeIcon, className: "bg-success/10 text-success" };
+    return { icon: GlobeIcon, className: "bg-success-muted text-success" };
   }
-  return { icon: DatabaseIcon, className: "bg-info/10 text-info" };
+  return { icon: DatabaseIcon, className: "bg-info-muted text-info" };
 }
 
 function relativeTime(

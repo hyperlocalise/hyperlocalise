@@ -28,6 +28,7 @@ import {
 } from "@/lib/agents/workspace-automation-web-chat-constants";
 import { cn } from "@/lib/primitives/cn";
 
+import { uploadWebChatImages } from "./upload-web-chat-images";
 import { webChatPageMessages } from "./web-chat-page.messages";
 
 type WebChatMessage = {
@@ -102,19 +103,18 @@ export function WebChatPage({
 
   const sendMutation = useMutation({
     mutationFn: async (input: { text: string; files: File[] }) => {
-      const formData = new FormData();
-      if (input.text) {
-        formData.set("text", input.text);
-      }
-      for (const file of input.files) {
-        formData.append("files", file);
-      }
+      const uploadIds = await uploadWebChatImages({
+        organizationSlug,
+        automationId,
+        files: input.files,
+      });
 
       const response = await fetch(
         `/api/public/web-chat/${encodeURIComponent(organizationSlug)}/${encodeURIComponent(automationId)}/messages`,
         {
           method: "POST",
-          body: formData,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: input.text, uploadIds }),
         },
       );
       if (!response.ok) {
@@ -192,7 +192,7 @@ export function WebChatPage({
     };
   }, [pendingPreviews]);
 
-  async function handleSubmit() {
+  function handleSubmit() {
     const text = draft.trim();
     if ((!text && pendingFiles.length === 0) || sendMutation.isPending || !available) {
       return;
@@ -200,7 +200,7 @@ export function WebChatPage({
     const files = pendingFiles;
     setDraft("");
     setPendingFiles([]);
-    await sendMutation.mutateAsync({ text, files });
+    sendMutation.mutate({ text, files });
   }
 
   return (
@@ -243,7 +243,7 @@ export function WebChatPage({
                 className={cn(
                   "max-w-[85%] rounded-2xl px-4 py-3 text-sm",
                   message.senderType === "user"
-                    ? "self-end bg-primary text-primary-foreground"
+                    ? "self-end bg-primary-solid text-primary-foreground"
                     : "self-start bg-muted text-foreground",
                 )}
               >
@@ -278,7 +278,7 @@ export function WebChatPage({
             className="sticky bottom-0 flex flex-col gap-3 border-t border-border bg-background pt-4 pb-2"
             onSubmit={(event) => {
               event.preventDefault();
-              void handleSubmit();
+              handleSubmit();
             }}
           >
             {pendingPreviews.length > 0 ? (
@@ -346,7 +346,7 @@ export function WebChatPage({
                 onKeyDown={(event) => {
                   if (event.key === "Enter" && !event.shiftKey) {
                     event.preventDefault();
-                    void handleSubmit();
+                    handleSubmit();
                   }
                 }}
               />

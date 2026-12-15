@@ -277,8 +277,8 @@ function LocaleRow({ locale, runActive }: { locale: JobActivityLocale; runActive
           aria-label={locale.locale}
           className={cn(
             "[&_[data-slot=progress-track]]:h-1.5",
-            locale.status === "completed" && "[&_[data-slot=progress-indicator]]:bg-success",
-            locale.status === "failed" && "[&_[data-slot=progress-indicator]]:bg-destructive",
+            locale.status === "completed" && "[&_[data-slot=progress-indicator]]:bg-success-solid",
+            locale.status === "failed" && "[&_[data-slot=progress-indicator]]:bg-destructive-solid",
           )}
         />
       )}

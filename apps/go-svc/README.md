@@ -1,6 +1,6 @@
 # go-svc
 
-Go backend service that runs beside the Next.js app on Vercel. It owns spellcheck dictionary CRUD, native glossary and translation-memory CRUD, project issue-sheet (core + social), org activity-log reads, workspace billing (Autumn snapshot, checkout, portal, invoices, resource-usage) and session account (`/v1/me`), native job list/detail/status reads, native CAT editor APIs, personal API key management, database-backed public translation download and job reads, and powers CAT segment validation (format, length, and Hunspell spelling checks) and Domains lifecycle management and research through DataForSEO (`internal/dataforseo`). Google Search Console calls `internal/gsc`. Autumn entitlement checks and usage tracking live in `internal/autumn`.
+Go backend service that runs beside the Next.js app on Vercel. It owns spellcheck dictionary CRUD, native glossary and translation-memory CRUD, project issue-sheet (core + social), org activity-log reads, workspace billing (Autumn snapshot, checkout, portal, invoices, resource-usage) and session account (`/v1/me`), native job list/detail/status reads, native CAT editor APIs, personal API key management, database-backed public job reads, and powers CAT segment validation (format, length, and Hunspell spelling checks) and Domains lifecycle management and research through DataForSEO (`internal/dataforseo`). Google Search Console calls `internal/gsc`. Autumn entitlement checks and usage tracking live in `internal/autumn`.
 
 Public browser routes are served at `https://api.hyperlocalise.com/v1/...` from `GoSvcClient` callers (Bearer token, CORS). The Next.js server calls `/v1/...` or `/ofrep/...` at the same origin via `GO_SVC_URL` (typically `https://api.hyperlocalise.com` in production).
 
@@ -31,8 +31,8 @@ These must match the web app's WorkOS configuration. Without them, valid session
 | `WORKOS_API_HOSTNAME` | `api.workos.com` | WorkOS API host used for session refresh and JWKS (`/sso/jwks/{client_id}`). Point at the WorkOS emulator in local e2e. |
 | `WORKOS_API_HTTPS` | `true` | Set `false` for the local emulator. |
 | `WORKOS_API_PORT` | _(unset)_ | Optional port for a non-default WorkOS API host. |
-| `DATABASE_URL` | _(unset)_ | Postgres URL shared with the web app. Required for dictionary, glossary, translation-memory, team, member, issue-sheet, public translation download, public job read, and Hyperlab OFREP evaluate routes. |
-| `WORKOS_AUTHKIT_DOMAIN` | _(unset)_ | AuthKit domain without a scheme (for example `your-app.authkit.app`). Sets the Agent Registration JWT issuer (`https://{domain}`) and JWKS (`https://{domain}/.well-known/jwks.json`) for the public translation download and job reads. When unset, agent bearer tokens are rejected with 401; `X-API-Key` tokens still work. |
+| `DATABASE_URL` | _(unset)_ | Postgres URL shared with the web app. Required for dictionary, glossary, translation-memory, team, member, issue-sheet, public job read, and Hyperlab OFREP evaluate routes. |
+| `WORKOS_AUTHKIT_DOMAIN` | _(unset)_ | AuthKit domain without a scheme (for example `your-app.authkit.app`). Sets the Agent Registration JWT issuer (`https://{domain}`) and JWKS (`https://{domain}/.well-known/jwks.json`) for public job reads. When unset, agent bearer tokens are rejected with 401; `X-API-Key` tokens still work. |
 | `HYPERLOCALISE_PUBLIC_APP_URL` | _(unset)_ | Public web app URL (for example `https://hyperlocalise.com`). Its origin adds `{origin}/api/v1` and `{origin}/mcp` to the accepted Agent Registration JWT audiences (alongside `WORKOS_CLIENT_ID`) and is used in the `WWW-Authenticate` resource-metadata URL. When unset, the challenge falls back to the request origin. `internal/tmsauth` uses it to mint TMS tokens when `HYPERLOCALISE_WEB_INTERNAL_URL` is unset. |
 | `HYPERLOCALISE_WEB_INTERNAL_URL` | `HYPERLOCALISE_PUBLIC_APP_URL` | Web app origin for `POST /api/internal/tms/access-token`. go-svc sends `X-Go-Svc-Research-Token` (HMAC of `go-svc-research` keyed by `WORKOS_COOKIE_PASSWORD`) and receives a short-lived TMS header. |
 | `VALKEY_ENDPOINT` | _(unset)_ | Valkey hostname. When set without `VALKEY_URL`, go-svc builds a URL from this endpoint, `VALKEY_PORT`, and `VALKEY_TLS`. |
@@ -363,7 +363,7 @@ Optional:
 ACTIVITY_LOG_QUEUE_URL='https://sqs.us-east-1.amazonaws.com/.../activity-log'
 # Enables asynchronous glossary import/export publishing and checks the queue in /health.
 GLOSSARY_INTERCHANGE_QUEUE_URL='https://sqs.us-east-1.amazonaws.com/.../glossary-interchange'
-# Accept Agent Registration JWTs on the public translation download.
+# Accept Agent Registration JWTs on public job reads.
 WORKOS_AUTHKIT_DOMAIN='your-app.authkit.app'
 HYPERLOCALISE_PUBLIC_APP_URL='http://localhost:3000'
 HYPERLOCALISE_WEB_INTERNAL_URL='http://localhost:3000'  # TMS token mint
@@ -436,7 +436,6 @@ For tracing, the ECS task definition sets `DD_TRACE_AGENT_URL`, `DD_TRACE_ENABLE
 |--------|------|------|-------------|
 | `GET` | `/health` | No | Liveness probe with activity-log queue, Valkey, and PostgreSQL connectivity status and round-trip times |
 | `POST` | `/v1/validate/segment` | WorkOS session cookie or Bearer access token | Validate a CAT segment (format, length, spelling) |
-| `GET` | `/v1/projects/{projectId}/translations/download` | `X-API-Key` personal access token or Agent Registration Bearer JWT, plus `files:read` | Download one source file's translations for a locale as JSON |
 | `GET` | `/v1/jobs/latest` | `X-API-Key` personal access token or Agent Registration Bearer JWT, plus `jobs:read` | Latest succeeded file translation job for a project source path |
 | `GET` | `/v1/jobs/{jobId}` | `X-API-Key` personal access token or Agent Registration Bearer JWT, plus `jobs:read` | One job with its stored output file metadata |
 | `GET` | `/v1/jobs/{jobId}/status` | `X-API-Key` personal access token or Agent Registration Bearer JWT, plus `jobs:read` | One job's kind and lifecycle status |
@@ -507,41 +506,9 @@ for these source locales.
 
 ## Public translation download
 
-`GET /v1/projects/{projectId}/translations/download?sourcePath=...&locale=...`
-builds and downloads a source file's translations from PostgreSQL.
-
-**Authentication.** Supply either a personal access token in `X-API-Key` or a
-WorkOS Agent Registration bearer JWT. The token must include `files:read`, and
-access is limited by the owner's current organization role and team membership.
-Unknown, revoked, and ownerless personal access tokens return the same 401
-response. Membership is verified through WorkOS; lookup failures return 503.
-
-**Response.** The project must be accessible to the authenticated user:
-workspace-wide for `admin` and `localization_manager`, otherwise through team
-membership. Projects without a team are treated as belonging to the default
-team.
-
-Every source key is included. Missing, rejected, and blank translations fall
-back to the source text, as does visible `needs_review` text that repeats a
-multi-word source. There is no key limit.
-
-The response is formatted as two-space-indented JSON with a trailing newline
-and served as `application/json; charset=utf-8` with an attachment filename
-derived from the source path and locale. All source formats are returned with a
-JSON body while retaining their original file extension.
-
-| Status | `error` | When |
-|--------|---------|------|
-| 400 | `invalid_translation_payload` | `sourcePath` or `locale` is missing, invalid, too long, or repeated |
-| 404 | `project_not_found` | Project id is invalid or the project is not accessible |
-| 404 | `source_file_not_found` | No source file exists at the requested path |
-| 404 | `translations_not_found` | The source file has no translation keys |
-| 501 | `not_implemented` | Lottie or Excel translation download is not supported |
-| 503 | `workos_membership_lookup_failed` | WorkOS membership could not be verified |
-
-Lottie sources (`.lottie`, or `.json` containing only Lottie text keys) are not
-supported because native download does not use Blob storage. Responses include
-`Cache-Control: no-store`.
+go-svc does not serve `GET /v1/projects/{projectId}/translations/download`. The public API
+(`apps/public-api`, `https://public-api.hyperlocalise.com`) forwards it to the web app, which
+writes each file in its own format.
 
 ## Public job reads
 
@@ -595,10 +562,10 @@ Session-authenticated job reads under `/v1/orgs/{organizationSlug}/...` (also `/
 | GET | `/jobs/{jobId}/files` | Live Crowdin or Smartling job files |
 | GET | `/jobs/{jobId}/comments` | Live Crowdin task comments |
 | GET | `/jobs/{jobId}/events` | List a native job's progress events, oldest first (newest 500) |
-| POST | `/jobs/{jobId}/retry` | Re-queue a failed native translation job (Iris desktop; web parity) |
-| POST | `/jobs/{jobId}/cancel` | Cancel an open native job |
+| POST | `/jobs/{jobId}/retry` | Re-queue a queued or failed native translation job and have the web app start its workflow |
+| POST | `/jobs/{jobId}/cancel` | Cancel an open native job; `cascade=true` also cancels the unfinished jobs after it |
 | POST | `/jobs/{jobId}/mark-failed` | Mark an agent job failed |
-| POST | `/jobs/{jobId}/mark-done` | Finish an open task job (vendors may call when assignee) |
+| POST | `/jobs/{jobId}/mark-done` | Finish an open task. Stops on must-fix QA findings, and on open queries unless `acknowledgeOpenQueries=true`. Vendors may finish a task they own |
 
 **Access:** Admins and localization managers can read all organization jobs. Other roles are restricted to accessible project teams, with unassigned projects belonging to the default team. `relationship=assigned` allows organization-wide discovery of assigned jobs.
 
@@ -831,6 +798,30 @@ and incomplete configurations fail at startup.
 Add more locations by listing their IDs and adding their corresponding variables;
 multiple locations can use the same provider. Leave both `OBJECT_STORAGE_LOCATIONS`
 and `OBJECT_STORAGE_DEFAULT_LOCATION` unset to disable object storage.
+
+**Stored file provider.** Flows that used Vercel Blob before (project files and imports, chat and
+automation files, and files the web app creates) can store new files in object storage or in Vercel
+Blob (`BLOB_READ_WRITE_TOKEN`, `FILE_STORAGE_ACCESS`). A request that creates a file picks with
+`storageProvider`: `s3` or `vercel_blob`. The web app sends `s3`, so its uploads need object storage
+configured. For a request that names none, `STORED_FILES_DEFAULT_LOCATION` picks: a location ID, or
+`vercel_blob`. Unset means `OBJECT_STORAGE_DEFAULT_LOCATION`, or Vercel Blob when no
+object storage is configured. Reads, links and deletes always use the provider in the file's
+`storage_provider`, so keep both configured while rows name them. Every other module, and any new
+one, uses object storage only. public-api reads the same variables. See
+[the decision](../../docs/adr/2026-12-14-stored-file-providers-design.md).
+
+**Staged uploads.** `POST /v1/orgs/{organizationSlug}/uploads` signs a PUT of exactly
+`byteSize` bytes to a key under `staged/` in the upload provider. Vercel Blob only caps the size
+while uploading; the claim rejects any other size. go-svc moves the file out
+when a feature claims it, and does not delete files that are never claimed. Every bucket used
+as the default location needs a lifecycle rule that expires objects with the prefix `staged/`
+after 1 day. An upload can be claimed for 2 hours, so the rule does not remove one still in
+use. This repository does not create the rule: add it in S3 or R2 before the bucket takes
+uploads. Vercel Blob has no such rule, so unclaimed files stay there until they are deleted.
+
+Public web chat visitors are not signed in, so the web app checks them and starts their uploads
+through `POST /internal/uploads` (service token, `web_chat_image` only). The `uploadId` names the
+visitor, and `POST /internal/uploads/claim` must name the same one.
 
 The default controls new uploads through `PUT /v1/storage/object`. Reads, deletes,
 and signed requests use the recorded `locationId`. Bundle publishers select their
@@ -1371,7 +1362,7 @@ All paths below are relative to `/v1/orgs/{organizationSlug}`:
 | GET | `/glossaries/{glossaryId}/concepts/page` | Cursor-paginated concepts |
 | GET | `/glossaries/{glossaryId}/concepts/authors` | Distinct concept/term authors |
 | GET | `/glossaries/{glossaryId}/concepts/history` | Glossary history events |
-| POST | `/glossaries/{glossaryId}/concepts/import/uploads` | Create a signed import upload |
+| POST | `/glossaries/{glossaryId}/concepts/import/uploads` | Create a signed import upload of exactly `byteSize` bytes (required, up to 25 MB) |
 | POST | `/glossaries/{glossaryId}/concepts/import` | Finalize and queue an asynchronous CSV/TBX/XLSX import |
 | GET | `/glossaries/{glossaryId}/import-reports/{reportId}/download` | Get a signed export download URL |
 | GET, PATCH, DELETE | `/glossaries/{glossaryId}/concepts/{conceptId}` | Concept CRUD |

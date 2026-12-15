@@ -106,14 +106,12 @@ export type ContentEditorReviewWorkspace = Pick<
   | "setSelectedSegmentId"
   | "setTargetText"
   | "shellState"
+  | "showsGrid"
   | "toggleSegmentChecked"
 > & {
   readonly ui: Pick<
     ContentEditorWorkspaceOrchestrator["ui"],
-    | "isSideBySideView"
-    | "visibleSideBySideSegmentIds"
-    | "explainingGuidelineCheckId"
-    | "setExplainingGuidelineCheckId"
+    "visibleSideBySideSegmentIds" | "explainingGuidelineCheckId" | "setExplainingGuidelineCheckId"
   >;
 };
 
@@ -129,6 +127,8 @@ export class ContentEditorReviewController {
   private guidelineExplainAbortController: AbortController | null = null;
   private segmentValidationControllers = new Map<string, AbortController>();
   private lastVisibleCheckFingerprint = new Map<string, string>();
+  /** Rows whose checks were committed, so a later wipe (row evicted and back) re-runs them. */
+  private committedCheckSegmentIds = new Set<string>();
 
   constructor(
     private readonly workspace: ContentEditorReviewWorkspace,
@@ -160,6 +160,7 @@ export class ContentEditorReviewController {
     }
 
     this.lastVisibleCheckFingerprint.clear();
+    this.committedCheckSegmentIds.clear();
     const selectedId = this.workspace.selectedSegmentId;
     if (selectedId) {
       const selected = this.workspace.getSegmentView(selectedId);
@@ -169,7 +170,7 @@ export class ContentEditorReviewController {
       }
     }
 
-    if (!this.workspace.ui.isSideBySideView) {
+    if (!this.workspace.showsGrid) {
       return;
     }
 
@@ -212,8 +213,8 @@ export class ContentEditorReviewController {
     this.visibleSegmentsDisposer?.();
     this.visibleSegmentsDisposer = reaction(
       () => {
-        if (!this.workspace.ui.isSideBySideView || !this.canRunChecks) {
-          return [] as Array<{ id: string; fingerprint: string }>;
+        if (!this.workspace.showsGrid || !this.canRunChecks) {
+          return [] as Array<{ id: string; fingerprint: string; checksDropped: boolean }>;
         }
 
         return this.workspace.ui.visibleSideBySideSegmentIds.flatMap((segmentId) => {
@@ -224,15 +225,29 @@ export class ContentEditorReviewController {
           if (!segment || !this.shouldRunVisibleSideBySideChecks(segment)) {
             return [];
           }
-          return [{ id: segmentId, fingerprint: `${segmentId}:${segment.targetText}` }];
+          return [
+            {
+              id: segmentId,
+              fingerprint: `${segmentId}:${segment.targetText}`,
+              // Re-run when committed results were dropped (the row left the queue and came
+              // back). A run that failed never committed, so it does not retry in a loop.
+              checksDropped:
+                this.committedCheckSegmentIds.has(segmentId) &&
+                this.workspace.segmentFormatChecks[segmentId] === undefined,
+            },
+          ];
         });
       },
       (segments) => {
         for (const entry of segments) {
-          if (this.lastVisibleCheckFingerprint.get(entry.id) === entry.fingerprint) {
+          if (
+            !entry.checksDropped &&
+            this.lastVisibleCheckFingerprint.get(entry.id) === entry.fingerprint
+          ) {
             continue;
           }
           this.lastVisibleCheckFingerprint.set(entry.id, entry.fingerprint);
+          this.committedCheckSegmentIds.delete(entry.id);
           const segment = this.workspace.getSegmentView(entry.id);
           if (segment) {
             void this.runChecks(segment, segment.targetText, undefined, { quiet: true });
@@ -247,6 +262,7 @@ export class ContentEditorReviewController {
     this.disposed = true;
     this.abortPendingValidation();
     this.lastVisibleCheckFingerprint.clear();
+    this.committedCheckSegmentIds.clear();
     this.workspace.clearFormatCheckLoading();
     this.selectedSegmentDisposer?.();
     this.selectedSegmentDisposer = undefined;
@@ -257,6 +273,7 @@ export class ContentEditorReviewController {
   invalidateFileScope() {
     this.abortPendingValidation();
     this.lastVisibleCheckFingerprint.clear();
+    this.committedCheckSegmentIds.clear();
     this.workspace.clearFormatCheckLoading();
   }
 
@@ -468,6 +485,7 @@ export class ContentEditorReviewController {
   }
 
   private commitFormatChecks(segmentId: string, checks: ContentEditorFormatCheck[]) {
+    this.committedCheckSegmentIds.add(segmentId);
     const current = this.workspace.segmentFormatChecks[segmentId] ?? [];
     this.workspace.setFormatChecks(
       segmentId,
@@ -808,7 +826,7 @@ export class ContentEditorReviewController {
     }
   }
 
-  async resolveComment(segmentId: string, commentId: string) {
+  async resolveComment(segmentId: string, commentId: string, options?: { targetLocale?: string }) {
     const resolveComment = this.ports.review?.onResolveComment;
     if (!resolveComment) {
       return;
@@ -816,7 +834,9 @@ export class ContentEditorReviewController {
     const fileScopeGeneration = this.workspace.fileScopeGeneration;
     this.workspace.beginCommentResolve(commentId);
     try {
-      await resolveComment(segmentId, commentId);
+      await (options?.targetLocale
+        ? resolveComment(segmentId, commentId, options)
+        : resolveComment(segmentId, commentId));
     } catch (error) {
       if (!this.isCurrentFileScope(fileScopeGeneration)) {
         return;

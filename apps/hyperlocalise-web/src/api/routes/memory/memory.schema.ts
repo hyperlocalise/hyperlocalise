@@ -169,6 +169,7 @@ export const listMemoryImportAttemptsQuerySchema = z.object({
 export const attachMemoryProjectBodySchema = z.object({
   projectId: projectIdSchema,
   priority: z.number().int().min(0).max(10_000).optional().default(0),
+  writable: z.boolean().optional(),
 });
 
 export const memoryRecordSchema = z.object({
@@ -294,6 +295,8 @@ export const memoryProjectRecordSchema = z.object({
   projectId: z.string(),
   projectName: z.string(),
   priority: z.number().int(),
+  /** Whether the project writes its approved translations and job drafts into the memory. */
+  writable: z.boolean(),
   sourceLocale: z.string().nullable(),
   targetLocales: z.array(z.string()),
 });

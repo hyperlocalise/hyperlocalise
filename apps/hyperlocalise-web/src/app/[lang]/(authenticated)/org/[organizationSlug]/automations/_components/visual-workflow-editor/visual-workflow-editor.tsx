@@ -1472,7 +1472,7 @@ export function VisualWorkflowEditor({
                             type="button"
                             variant="outline"
                             size="icon"
-                            className="bg-background shadow-xs"
+                            className="bg-background shadow-resting"
                             aria-label={intl.formatMessage(messages.testSettings)}
                             title={intl.formatMessage(messages.testSettings)}
                           />

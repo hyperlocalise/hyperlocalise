@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -36,7 +38,9 @@ type sourceFileFilters struct {
 	Offset int
 }
 
-const sourceFileColumns = `f.id, f.source_path, f.branch_name, f.message_format, f.placeholder_patterns,
+// sourceFileColumns reads the file's effective placeholder patterns: its own, or the project's.
+var sourceFileColumns = `f.id, f.source_path, f.branch_name, f.message_format, ` +
+	segmentvalidate.EffectivePlaceholderPatternsSQL("f.placeholder_patterns", "f.project_id") + `,
 	f.segmentation_settings, f.import_settings, f.created_at, f.updated_at`
 
 func scanSourceFile(row rowScanner) (projectSourceFile, error) {
@@ -79,11 +83,14 @@ func (s *postgresStore) listSourceFiles(ctx context.Context, actor principal, pr
 }
 
 func (s *postgresStore) getSourceFile(ctx context.Context, actor principal, projectID, fileID string) (projectSourceFile, error) {
+	if _, err := uuid.Parse(fileID); err != nil {
+		return projectSourceFile{}, errProjectSourceFileNotFound
+	}
 	if _, err := loadProjectScope(ctx, s.pool, actor, projectID); err != nil {
 		return projectSourceFile{}, err
 	}
 	item, err := scanSourceFile(s.pool.QueryRow(ctx, `SELECT `+sourceFileColumns+` FROM repository_source_files f
-		WHERE f.organization_id = $1 AND f.project_id = $2 AND f.id::text = $3`, actor.OrganizationID, projectID, fileID))
+		WHERE f.organization_id = $1 AND f.project_id = $2 AND f.id = $3`, actor.OrganizationID, projectID, fileID))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return projectSourceFile{}, errProjectSourceFileNotFound
 	}

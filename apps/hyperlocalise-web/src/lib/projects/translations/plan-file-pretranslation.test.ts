@@ -70,6 +70,15 @@ describe("planFilePretranslation", () => {
     expect(plan.lockKeys.sort()).toEqual(["exact", "retry"]);
   });
 
+  it("confirms in-context (101) matches as well as exact ones, and never a 99% match", () => {
+    const plan = planFilePretranslation({
+      ...base,
+      tmScores: { exact: 101, fuzzy: 99, saved: 100, retry: 100 },
+      policy: { ...DEFAULT_PRETRANSLATION_POLICY, confirmExactMatches: true },
+    });
+    expect(plan.approvedKeys.sort()).toEqual(["exact", "retry"]);
+  });
+
   it("does not lock without confirming", () => {
     const plan = planFilePretranslation({
       ...base,

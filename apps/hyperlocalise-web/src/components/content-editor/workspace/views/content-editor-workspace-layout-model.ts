@@ -99,7 +99,6 @@ export const CONTENT_EDITOR_LAYOUT_RIGHT_SIDEBAR_VIEWS = [
   "visual",
   "source",
   "agent",
-  "limit",
   "glossary",
   "unicode",
   "activity",
@@ -684,4 +683,34 @@ export function toggleContentEditorLayoutCenterMaximized(
     return rest;
   }
   return { ...rest, maximizedTabsetId: CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID };
+}
+
+/**
+ * The string editor (Focus) beside the file preview is for working from the preview: it
+ * opens while the preview is the centre's tab and tucks away while the grid is, where the
+ * grid already edits strings in place. Only a Focus panel of its own, beside a centre
+ * that holds the preview, follows the centre; anything else is left as it is.
+ */
+export function syncContentEditorEditorWithPreview(
+  model: ContentEditorLayoutModel,
+): ContentEditorLayoutModel {
+  const editor = findLayoutViewTabset(model, "segment");
+  const preview = findLayoutViewTabset(model, "file-preview");
+  if (
+    !editor ||
+    !preview ||
+    editor.id === preview.id ||
+    !editor.collapsible ||
+    editor.tabs.length !== 1
+  ) {
+    return model;
+  }
+  const collapsed =
+    preview.collapsed === true || (preview.selectedId ?? preview.tabs[0]?.id) !== "file-preview";
+  if (Boolean(editor.collapsed) === collapsed) {
+    return model;
+  }
+  return replaceLayoutTabsets(model, (candidate) =>
+    candidate.id === editor.id ? { ...candidate, collapsed } : candidate,
+  );
 }

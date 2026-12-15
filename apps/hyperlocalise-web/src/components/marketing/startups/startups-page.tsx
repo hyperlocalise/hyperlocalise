@@ -81,7 +81,7 @@ export function StartupsPage({ locale }: StartupsPageProps) {
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Button
               size="lg"
-              className="bg-white text-neutral-950 hover:bg-white/90"
+              className="bg-white text-ink hover:bg-white/90"
               nativeButton={false}
               render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
             >
@@ -123,7 +123,7 @@ export function StartupsPage({ locale }: StartupsPageProps) {
                 return (
                   <li
                     key={benefit.id}
-                    className="relative isolate min-h-[18rem] overflow-hidden rounded-[1.5rem] shadow-[0_20px_48px_rgba(0,0,0,0.16)] sm:min-h-[20rem] sm:rounded-[1.75rem]"
+                    className="relative isolate min-h-[18rem] overflow-hidden rounded-[1.5rem] shadow-floating sm:min-h-[20rem] sm:rounded-[1.75rem]"
                   >
                     <Image
                       src={meshSrc}

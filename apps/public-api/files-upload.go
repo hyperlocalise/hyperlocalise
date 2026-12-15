@@ -14,6 +14,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 )
 
 // POST /v1/files uploads a source file to a native project. This service stores it and records
@@ -41,7 +43,7 @@ const (
 // this route refuses; they are accepted so a request that worked there works here.
 var uploadFieldLimits = map[string]int{
 	"projectId": 512, "sourcePath": 2048, "branch": 256, "sourceHash": 256, "commitSha": 256,
-	"workflowRunId": 256, "keepApproved": 5, "sourceLocale": 32, "format": 64,
+	"workflowRunId": 256, "keepApproved": 5, "deleteMissingKeys": 5, "sourceLocale": 32, "format": 64,
 }
 
 var (
@@ -172,6 +174,13 @@ func readSourceUpload(r *http.Request) (sourceUpload, error) {
 	default:
 		return sourceUpload{}, errUploadInvalid
 	}
+	switch fields["deleteMissingKeys"] {
+	case "", "false":
+	case "true":
+		upload.DeleteMissingKeys = true
+	default:
+		return sourceUpload{}, errUploadInvalid
+	}
 	if upload.ProjectID == "" || len(upload.ProjectID) > 128 || upload.SourcePath == "" || len(upload.Content) == 0 {
 		return sourceUpload{}, errUploadInvalid
 	}
@@ -224,6 +233,14 @@ func (s apiServer) fileUpload(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	var idempotencyKey string
+	if keys := r.Header.Values("Idempotency-Key"); len(keys) > 0 {
+		if len(keys) != 1 || !validIdempotencyKey(keys[0]) {
+			writeError(w, http.StatusBadRequest, "invalid_idempotency_key", "Idempotency-Key must be 1 to 255 printable ASCII characters")
+			return
+		}
+		idempotencyKey = keys[0]
+	}
 	release, ok := s.uploads.acquire(w, r, p.OrganizationID)
 	if !ok {
 		return
@@ -256,13 +273,19 @@ func (s apiServer) fileUpload(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_file_payload", "Send projectId, sourcePath, and one non-empty file")
 		return
 	}
-	if _, supported := fileJobFormatOf(upload.SourcePath); !supported {
+	if _, supported := nativejob.FileFormatOf(upload.SourcePath); !supported {
 		writeError(w, http.StatusBadRequest, "unsupported_file", "Unsupported source file format")
 		return
+	}
+	if idempotencyKey != "" {
+		upload.Idempotency = &uploadIdempotency{Key: idempotencyKey, RequestHash: uploadRequestHash(upload)}
 	}
 
 	uploaded, err := s.store.uploadSourceFile(r.Context(), p, upload)
 	switch {
+	case errors.Is(err, errIdempotencyKeyReused):
+		writeError(w, http.StatusUnprocessableEntity, "idempotency_key_reused", "Idempotency-Key was already used with a different upload")
+		return
 	case errors.Is(err, errProjectNotFound):
 		writeError(w, http.StatusNotFound, "project_not_found", "Project not found")
 		return
@@ -276,6 +299,12 @@ func (s apiServer) fileUpload(w http.ResponseWriter, r *http.Request) {
 		writeBranchStoreError(w, err, "upload source file")
 		return
 	}
+	if uploaded.Replayed {
+		// The first request queued the import; the web app's sweep queues a lost one again.
+		w.Header().Set("Idempotent-Replayed", "true")
+		writeUploadedSourceFile(w, http.StatusOK, uploaded)
+		return
+	}
 	// The upload is recorded either way. As in the web app, a failed queue is logged and the
 	// response stays 201; uploading the file again queues its import again.
 	queueCtx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), sourceIngestTimeout)
@@ -283,7 +312,11 @@ func (s apiServer) fileUpload(w http.ResponseWriter, r *http.Request) {
 	if err := s.ingest.queue(queueCtx, p, upload.ProjectID, uploaded.SourceFileVersionID); err != nil {
 		slog.Warn("queue source file import failed", "error", err, "sourceFileVersionId", uploaded.SourceFileVersionID)
 	}
-	writeJSON(w, http.StatusCreated, struct {
+	writeUploadedSourceFile(w, http.StatusCreated, uploaded)
+}
+
+func writeUploadedSourceFile(w http.ResponseWriter, status int, uploaded uploadedSourceFile) {
+	writeJSON(w, status, struct {
 		File struct {
 			uploadedSourceFile
 			Destination string `json:"destination"`

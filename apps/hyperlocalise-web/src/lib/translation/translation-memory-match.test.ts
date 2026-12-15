@@ -53,7 +53,7 @@ describe("normalizeProviderTranslationMemoryMatch", () => {
     });
   });
 
-  it("clamps match scores to 0-100", () => {
+  it("clamps match scores to 0-101, 101 being an in-context match", () => {
     const match = normalizeProviderTranslationMemoryMatch({
       sourceText: "A",
       targetText: "B",
@@ -65,7 +65,7 @@ describe("normalizeProviderTranslationMemoryMatch", () => {
       memoryName: "TM",
     });
 
-    expect(match.matchScore).toBe(100);
+    expect(match.matchScore).toBe(101);
   });
 });
 

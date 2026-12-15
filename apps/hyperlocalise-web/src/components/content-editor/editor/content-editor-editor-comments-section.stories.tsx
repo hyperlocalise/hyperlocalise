@@ -274,8 +274,8 @@ export const IssueSheetCtaHiddenOnCommentTab: Story = {
     const canvas = within(canvasElement);
 
     await expect(canvas.getByRole("tab", { name: "Comment" })).toHaveAttribute(
-      "data-state",
-      "active",
+      "aria-selected",
+      "true",
     );
     await expect(canvas.queryByRole("button", { name: "Manage queries" })).not.toBeInTheDocument();
   },

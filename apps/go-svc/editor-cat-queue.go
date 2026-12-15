@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -12,6 +13,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/sourcetext"
@@ -92,6 +94,8 @@ type editorCatQueueFile struct {
 	PlaceholderPatterns []string `json:"placeholderPatterns,omitempty"`
 	TargetLocale        string   `json:"targetLocale"`
 	CanEditTranslations bool     `json:"canEditTranslations"`
+	// CanApproveTranslations is false for someone who may edit but not approve.
+	CanApproveTranslations bool `json:"canApproveTranslations"`
 	// The project's QA check policy, sent only to a person here through a task, who cannot read
 	// the project's QA settings: their saves are checked against the same rules as everyone's.
 	QaChecks                  map[string]qaCheckSetting  `json:"qaChecks,omitempty"`
@@ -151,7 +155,7 @@ func parseEditorCatQueueQuery(values url.Values) (editorCatQueueQuery, error) {
 		queueFilter = "all"
 	}
 	switch queueFilter {
-	case "all", "untranslated", "needs_review", "reviewed", "has_issues", "hidden", "not_hidden", "qa_issues", "machine_translated", "origin", "translated_by", "with_comments":
+	case "all", "untranslated", "needs_review", "reviewed", "has_issues", "hidden", "not_hidden", "qa_issues", "machine_translated", "origin", "translated_by", "with_comments", "source_changed":
 	default:
 		return editorCatQueueQuery{}, editorCatFailure(400, "invalid_project_payload", "Invalid CAT query")
 	}
@@ -324,7 +328,7 @@ func (api *editorCatAPI) loadTextFileQueue(r *http.Request, actor editorCatActor
 	keys = api.rewriteHashedHTMLQueueKeys(r, actor, project, query.sourcePath, keys)
 	var messageFormat string
 	var placeholderPatterns []string
-	if err := api.pool.QueryRow(r.Context(), `select message_format, placeholder_patterns from repository_source_files where id=$1`, sourceFileID).Scan(&messageFormat, &placeholderPatterns); err != nil {
+	if err := api.pool.QueryRow(r.Context(), `select message_format, `+segmentvalidate.EffectivePlaceholderPatternsSQL("placeholder_patterns", "project_id")+` from repository_source_files where id=$1`, sourceFileID).Scan(&messageFormat, &placeholderPatterns); err != nil {
 		return editorCatQueueFile{}, err
 	}
 	pagination := editorCatPagination{
@@ -335,16 +339,17 @@ func (api *editorCatAPI) loadTextFileQueue(r *http.Request, actor editorCatActor
 		HasMore:       query.offset+len(keys) < total,
 	}
 	return editorCatQueueFile{
-		SourcePath:          query.sourcePath,
-		Filename:            filenameFromSourcePath(query.sourcePath),
-		Provider:            nil,
-		MessageFormat:       messageFormat,
-		PlaceholderPatterns: placeholderPatterns,
-		TargetLocale:        query.targetLocale,
-		CanEditTranslations: actor.canEditLocale(query.targetLocale),
-		Truncated:           pagination.HasMore,
-		Segments:            keys,
-		Pagination:          &pagination,
+		SourcePath:             query.sourcePath,
+		Filename:               filenameFromSourcePath(query.sourcePath),
+		Provider:               nil,
+		MessageFormat:          messageFormat,
+		PlaceholderPatterns:    placeholderPatterns,
+		TargetLocale:           query.targetLocale,
+		CanEditTranslations:    actor.canEditLocale(query.targetLocale),
+		CanApproveTranslations: actor.canEditLocale(query.targetLocale) && actor.canApproveLocale(query.targetLocale),
+		Truncated:              pagination.HasMore,
+		Segments:               keys,
+		Pagination:             &pagination,
 	}, nil
 }
 
@@ -361,14 +366,15 @@ func (api *editorCatAPI) loadAllFilesQueue(r *http.Request, actor editorCatActor
 		HasMore:       query.offset+len(keys) < total,
 	}
 	return editorCatQueueFile{
-		SourcePath:          "*",
-		Filename:            "All Files",
-		Provider:            nil,
-		TargetLocale:        query.targetLocale,
-		CanEditTranslations: actor.canEditLocale(query.targetLocale),
-		Truncated:           pagination.HasMore,
-		Segments:            keys,
-		Pagination:          &pagination,
+		SourcePath:             "*",
+		Filename:               "All Files",
+		Provider:               nil,
+		TargetLocale:           query.targetLocale,
+		CanEditTranslations:    actor.canEditLocale(query.targetLocale),
+		CanApproveTranslations: actor.canEditLocale(query.targetLocale) && actor.canApproveLocale(query.targetLocale),
+		Truncated:              pagination.HasMore,
+		Segments:               keys,
+		Pagination:             &pagination,
 	}, nil
 }
 
@@ -436,13 +442,14 @@ func (api *editorCatAPI) loadWholeFileQueue(r *http.Request, actor editorCatActo
 		segments = append(segments, segment)
 	}
 	return editorCatQueueFile{
-		SourcePath:          query.sourcePath,
-		Filename:            filenameFromSourcePath(query.sourcePath),
-		Provider:            nil,
-		TargetLocale:        query.targetLocale,
-		CanEditTranslations: actor.canEditLocale(query.targetLocale),
-		Truncated:           false,
-		Segments:            segments,
+		SourcePath:             query.sourcePath,
+		Filename:               filenameFromSourcePath(query.sourcePath),
+		Provider:               nil,
+		TargetLocale:           query.targetLocale,
+		CanEditTranslations:    actor.canEditLocale(query.targetLocale),
+		CanApproveTranslations: actor.canEditLocale(query.targetLocale) && actor.canApproveLocale(query.targetLocale),
+		Truncated:              false,
+		Segments:               segments,
 	}, nil
 }
 
@@ -603,7 +610,19 @@ func escapeEditorCatIlike(value string) string {
 	return editorCatIlikeReplacer.Replace(value)
 }
 
-func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceFileID *string, includeSourcePath bool) ([]editorCatSegment, int, error) {
+// editorCatQueueScope is the SQL a queue reads its keys with, before sorting and paging. The
+// key table is aliased k; join adds the source file as f when the queue spans files.
+type editorCatQueueScope struct {
+	join string
+	// where and args select the queue's keys: its file scope, search and filters.
+	where string
+	args  []any
+	// scopeWhere and scopeArgs select the file scope alone, without search or filters.
+	scopeWhere string
+	scopeArgs  []any
+}
+
+func editorCatQueueScopeSQL(actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceFileID *string, includeSourcePath bool) editorCatQueueScope {
 	args := []any{actor.organizationID, project.ID}
 	where := `k.organization_id=$1 and k.project_id=$2 and ` + editorCatExcludeCalloutFenceSQL("k")
 	if sourceFileID == nil {
@@ -625,6 +644,10 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 	// because a grouped save writes every occurrence in that scope.
 	scopeWhere := where
 	scopeArgs := append([]any(nil), args...)
+	// A plural form ingest added for other locales, such as few for Polish, is not this
+	// locale's string.
+	args = append(args, query.targetLocale)
+	where += ` and ` + pluralFormAppliesSQL("k", "$"+strconv.Itoa(len(args))+"::text")
 	if query.search != "" {
 		args = append(args, "%"+escapeEditorCatIlike(query.search)+"%")
 		searchN := strconv.Itoa(len(args))
@@ -667,6 +690,12 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 	if includeSourcePath {
 		join = ` inner join repository_source_files f on f.id = k.repository_source_file_id`
 	}
+	return editorCatQueueScope{join: join, where: where, args: countArgs, scopeWhere: scopeWhere, scopeArgs: scopeArgs}
+}
+
+func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceFileID *string, includeSourcePath bool) ([]editorCatSegment, int, error) {
+	scope := editorCatQueueScopeSQL(actor, project, query, sourceFileID, includeSourcePath)
+	join, where, countArgs, scopeWhere, scopeArgs := scope.join, scope.where, scope.args, scope.scopeWhere, scope.scopeArgs
 	identity := editorCatGroupIdentitySQL("k")
 	countExpr := `count(*)`
 	if query.grouped {
@@ -677,9 +706,10 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 	if err != nil {
 		return nil, 0, err
 	}
-	order := `k.key, k.id`
+	// Keys read in the file's order; keys whose format reports none (null sorts last) by key.
+	order := `k.position, k.key, k.id`
 	if includeSourcePath {
-		order = `f.source_path, k.key, k.id`
+		order = `f.source_path, k.position, k.key, k.id`
 	}
 	listArgs := append([]any(nil), countArgs...)
 	if query.queueSort == "untranslated_first" {
@@ -706,7 +736,7 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
             where sl.organization_id = k.organization_id and sl.project_id = k.project_id
                 and sl.external_string_id = k.id::text)), k.tags, k.design_url, k.inline_tags`
 	if includeSourcePath {
-		selectCols += `, f.source_path, f.message_format, f.placeholder_patterns`
+		selectCols += `, f.source_path, f.message_format, ` + segmentvalidate.EffectivePlaceholderPatternsSQL("f.placeholder_patterns", "k.project_id")
 	}
 	limitN := strconv.Itoa(len(listArgs) - 1)
 	offsetN := strconv.Itoa(len(listArgs))
@@ -718,7 +748,7 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
         limit $` + limitN + ` offset $` + offsetN
 	if includeSourcePath && query.queueSort != "untranslated_first" {
 		// The files come first in path order (the offset 0 keeps that subquery apart), and each
-		// file's keys are read in key order through its index, so a page stops once it has its
+		// file's keys are read in file order through its index, so a page stops once it has its
 		// rows instead of sorting every key on the branch.
 		listSQL = `
         select ` + selectCols + `
@@ -733,7 +763,7 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
             select k.*
             from project_translation_keys k
             where k.repository_source_file_id = f.id and ` + where + `
-            order by k.key, k.id
+            order by k.position, k.key, k.id
         ) k
         order by ` + order + `
         limit $` + limitN + ` offset $` + offsetN
@@ -1187,55 +1217,40 @@ func (api *editorCatAPI) loadLatestHTMLSourceBytes(
 	project editorCatProject,
 	sourcePath string,
 ) []byte {
-	var downloadURL, storageURL *string
 	sourceFileID, sourceErr := api.sourceFileID(r, actor, project, sourcePath)
 	if sourceErr != nil {
 		return nil
 	}
+	record := storedFileRecord{OrganizationID: actor.organizationID}
 	err := api.pool.QueryRow(r.Context(), `
-        select f.download_url, f.storage_url
+        select f.id, f.storage_provider, f.storage_key
         from repository_source_file_versions v
         join stored_files f on f.id = v.stored_file_id
         where v.organization_id=$1 and v.project_id=$2 and v.repository_source_file_id=$3
         order by v.created_at desc, v.id desc
-        limit 1`, actor.organizationID, project.ID, sourceFileID).Scan(&downloadURL, &storageURL)
+        limit 1`, actor.organizationID, project.ID, sourceFileID).Scan(&record.ID, &record.StorageProvider, &record.StorageKey)
 	if err != nil {
 		return nil
 	}
-	candidates := make([]string, 0, 2)
-	if downloadURL != nil {
-		candidates = append(candidates, *downloadURL)
-	}
-	if storageURL != nil {
-		candidates = append(candidates, *storageURL)
-	}
-	client := &http.Client{Timeout: 5 * time.Second}
-	for _, raw := range candidates {
-		if !isTrustedStoredFileURL(raw) {
-			continue
-		}
-		req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, raw, nil)
-		if err != nil {
-			continue
-		}
-		resp, err := client.Do(req)
-		if err != nil {
-			continue
-		}
-		body, readErr := io.ReadAll(io.LimitReader(resp.Body, editorCatBodyLimit))
-		_ = resp.Body.Close()
-		if readErr != nil || resp.StatusCode >= 400 || len(body) == 0 {
-			continue
-		}
-		return body
-	}
-	return nil
+	return api.readStoredFileForQueue(r.Context(), record)
 }
 
-func isTrustedStoredFileURL(raw string) bool {
-	parsed, err := url.Parse(raw)
-	if err != nil || parsed.Scheme != "https" || parsed.Host == "" {
-		return false
+// editorCatStoredFileReadTimeout bounds the optional source read a queue request makes.
+const editorCatStoredFileReadTimeout = 5 * time.Second
+
+// readStoredFileForQueue reads a source file from the store its row names. The queue still
+// answers without the file's bytes, so a missing or slow file gives nil, not an error.
+func (api *editorCatAPI) readStoredFileForQueue(ctx context.Context, record storedFileRecord) []byte {
+	ctx, cancel := context.WithTimeout(ctx, editorCatStoredFileReadTimeout)
+	defer cancel()
+	body, _, err := api.storedFiles().Open(ctx, record)
+	if err != nil {
+		return nil
 	}
-	return storageKeyPrefixPattern.MatchString(parsed.Path) || storageKeyPrefixPattern.MatchString(raw)
+	defer func() { _ = body.Close() }()
+	content, err := io.ReadAll(io.LimitReader(body, editorCatBodyLimit))
+	if err != nil || len(content) == 0 {
+		return nil
+	}
+	return content
 }

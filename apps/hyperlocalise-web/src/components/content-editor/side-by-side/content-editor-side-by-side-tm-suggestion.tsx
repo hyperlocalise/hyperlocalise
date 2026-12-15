@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ContentEditorTmNeedsReviewBadge } from "@/components/content-editor/intelligence/content-editor-tm-needs-review-badge";
 import { CheckIcon, DatabaseIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -49,7 +50,7 @@ export function ContentEditorSideBySideTmSuggestion({
     >
       <Columns spacing="0.5u" alignY="start">
         <Column width="content">
-          <DatabaseIcon className="mt-0.5 size-3.5 text-grove-900" aria-hidden />
+          <DatabaseIcon className="mt-0.5 size-3.5 text-success" aria-hidden />
         </Column>
         <Column width="content">
           <ContentEditorTmMatchPercent
@@ -57,6 +58,11 @@ export function ContentEditorSideBySideTmSuggestion({
             className="px-1.5 text-[10px]"
           />
         </Column>
+        {match.needsReview ? (
+          <Column width="content">
+            <ContentEditorTmNeedsReviewBadge className="h-4 px-1.5 text-[10px]" />
+          </Column>
+        ) : null}
         <Column width="fluid">
           <Text size="xsmall" wrapStyle="pretty" lineClamp={2}>
             {formatInternalMarkupForDisplay(match.targetText)}

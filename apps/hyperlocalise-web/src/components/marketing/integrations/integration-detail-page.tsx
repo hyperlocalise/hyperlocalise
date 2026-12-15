@@ -91,10 +91,10 @@ const MESH_BY_CATEGORY: Record<IntegrationCategory, { hero: string; accent: stri
 
 /** Capability card icons, assigned by position so every catalog entry gets a varied grid. */
 const CAPABILITY_ICONS: { icon: Icon; tone: string }[] = [
-  { icon: SquaresFourIcon, tone: "bg-sky-500/10 text-sky-700 dark:text-sky-300" },
-  { icon: ArrowsClockwiseIcon, tone: "bg-violet-500/10 text-violet-700 dark:text-violet-300" },
-  { icon: SparkleIcon, tone: "bg-amber-500/12 text-amber-700 dark:text-amber-300" },
-  { icon: ShieldCheckIcon, tone: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" },
+  { icon: SquaresFourIcon, tone: "bg-info-muted text-info" },
+  { icon: ArrowsClockwiseIcon, tone: "bg-purple-700/10 text-purple-900" },
+  { icon: SparkleIcon, tone: "bg-warning-muted text-warning" },
+  { icon: ShieldCheckIcon, tone: "bg-success-muted text-success" },
 ];
 
 function formatStepLabel(index: number) {
@@ -130,7 +130,7 @@ function HyperlocaliseMark({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "flex size-8 shrink-0 items-center justify-center rounded-lg bg-violet-500/10",
+        "flex size-8 shrink-0 items-center justify-center rounded-lg bg-purple-700/10",
         className,
       )}
     >
@@ -184,20 +184,16 @@ function WorkflowCard({
                 className={cn(
                   "flex flex-1 flex-col gap-3 rounded-xl border p-3.5",
                   isLast
-                    ? "border-emerald-500/25 bg-emerald-500/[0.06]"
+                    ? "border-success-border bg-success-solid/[0.06]"
                     : isFirst
                       ? "border-border bg-background"
-                      : "border-violet-500/20 bg-violet-500/[0.05]",
+                      : "border-purple-700/20 bg-purple-700/[0.05]",
                 )}
               >
                 <div className="flex items-center justify-between gap-2">
                   {isFirst || isLast ? logo : <HyperlocaliseMark />}
                   {isLast ? (
-                    <CheckIcon
-                      aria-hidden
-                      weight="bold"
-                      className="size-4 text-emerald-600 dark:text-emerald-400"
-                    />
+                    <CheckIcon aria-hidden weight="bold" className="size-4 text-success" />
                   ) : null}
                 </div>
                 <div className="flex flex-col gap-1">

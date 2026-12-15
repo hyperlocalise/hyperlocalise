@@ -16,9 +16,6 @@ import {
   getIssueSheetImportContentByteLength,
   inferIssueSheetImportColumnType,
   issueSheetImportContentExceedsByteLimit,
-  issueSheetImportHasTitleMapping,
-  normalizeIssueSheetImportIssueType,
-  normalizeIssueSheetImportStatus,
   parseIssueSheetImportCsv,
   slugifyIssueSheetColumnKey,
   suggestIssueSheetImportMappings,
@@ -52,30 +49,9 @@ Update glossary term,Done,P2,S24,2`;
     ]);
   });
 
-  it("normalizes status and issue type values", () => {
-    expect(normalizeIssueSheetImportStatus("In Progress")).toEqual({ status: "in_progress" });
-    expect(normalizeIssueSheetImportStatus("weird")).toEqual({
-      error: "Unknown status: weird",
-    });
-    expect(normalizeIssueSheetImportIssueType("QA")).toEqual({
-      issueType: "qa_failure",
-    });
-    expect(normalizeIssueSheetImportIssueType("misc")).toEqual({
-      issueType: "general_question",
-      warning: 'Unknown issue type "misc", defaulted to general question',
-    });
-  });
-
   it("infers long text columns from large values", () => {
     const longValue = "x".repeat(250);
     expect(inferIssueSheetImportColumnType(["short", longValue])).toBe("long_text");
-  });
-
-  it("requires a title mapping before import", () => {
-    expect(
-      issueSheetImportHasTitleMapping([{ kind: "system", field: "description" }, { kind: "skip" }]),
-    ).toBe(false);
-    expect(issueSheetImportHasTitleMapping([{ kind: "system", field: "title" }])).toBe(true);
   });
 
   it("slugifies column labels into valid keys", () => {

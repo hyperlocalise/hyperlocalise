@@ -78,6 +78,9 @@ func writeXLIFFTransUnits(doc *strings.Builder, rows []Row, startIndex int) {
 		if row.Origin == "machine" && row.TargetText != "" {
 			// Machine text no person has changed: CAT tools show it as an MT suggestion.
 			doc.WriteString("\" state-qualifier=\"mt-suggestion")
+		} else if row.Origin == "memory" && row.TargetText != "" {
+			// Text filled from the translation memory that no person has changed.
+			doc.WriteString("\" state-qualifier=\"leveraged-tm")
 		}
 		doc.WriteString("\">")
 		doc.WriteString(escapeXMLInline(row.TargetText, row.InlineTags))

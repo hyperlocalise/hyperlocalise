@@ -136,7 +136,7 @@ export function CompanyPage({ locale }: CompanyPageProps) {
               {founders.map((founder) => (
                 <li
                   key={founder.id}
-                  className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm"
+                  className="overflow-hidden rounded-2xl border border-border bg-card shadow-resting"
                 >
                   <div className="relative aspect-[4/5] overflow-hidden bg-foreground text-background">
                     <div className="absolute inset-x-0 top-0 z-10 px-6 pt-8 text-center">

@@ -26,6 +26,11 @@ import type {
   WorkspaceFilesQuery,
 } from "./go-svc-client.types";
 import type { ProjectFileProgressRecord } from "@/api/routes/project/project.schema";
+import type {
+  TranslationFileImportRecord,
+  TranslationImportProtections,
+  TranslationImportStatus,
+} from "@/lib/projects/files/translation-file-import-state-schema";
 import { orgPath, type GoSvcRequest } from "./go-svc-request";
 
 export class GoSvcProjectApi {
@@ -65,17 +70,29 @@ export class GoSvcProjectApi {
     );
   }
 
-  delete(organizationSlug: string, projectId: string, options: GoSvcRequestOptions = {}) {
+  /** Hard-deletes a project. `confirmName` must match the project name (trimmed). */
+  delete(
+    organizationSlug: string,
+    projectId: string,
+    confirmName: string,
+    options: GoSvcRequestOptions = {},
+  ) {
     return this.request.empty(orgPath(organizationSlug, "projects", projectId), {
       method: "DELETE",
+      body: { confirmName },
       ...options,
     });
   }
 
-  localeProgress(organizationSlug: string, projectId: string, options: GoSvcRequestOptions = {}) {
+  /** Progress per target locale on one branch; the default branch when `branch` is omitted. */
+  localeProgress(
+    organizationSlug: string,
+    projectId: string,
+    { branch, ...options }: GoSvcRequestOptions & { branch?: string | null } = {},
+  ) {
     return this.request.json<{ locales: ProjectLocaleProgressRow[] }>(
       orgPath(organizationSlug, "projects", projectId, "locale-progress"),
-      options,
+      { query: { branch: branch?.trim() || undefined }, ...options },
     );
   }
 
@@ -126,6 +143,85 @@ export class GoSvcProjectApi {
     );
   }
 
+  /** Records a source file uploaded with `storedFile.startUpload`, as a new version. */
+  uploadFile(
+    organizationSlug: string,
+    projectId: string,
+    body: {
+      uploadId: string;
+      sourcePath: string;
+      branch?: string | null;
+      keepApproved?: boolean;
+      /** Delete the keys the file no longer has, instead of hiding them. */
+      deleteMissingKeys?: boolean;
+      workflowRunId?: string | null;
+      uploadSurface?: "files_page";
+    },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{
+      sourcePath: string;
+      fileId: string;
+      file: { id: string; sourceFileVersionId: string; filename: string };
+    }>(orgPath(organizationSlug, "projects", projectId, "files"), {
+      method: "POST",
+      body,
+      ...options,
+    });
+  }
+
+  /** Queues the import of a translated file uploaded with `storedFile.startUpload`. */
+  importTranslations(
+    organizationSlug: string,
+    projectId: string,
+    body: {
+      uploadId: string;
+      sourcePath: string;
+      locale: string;
+      status: TranslationImportStatus;
+      branch?: string | null;
+      uploadSurface?: "files_page_translation_import";
+    } & Partial<TranslationImportProtections>,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ import: { id: string } }>(
+      orgPath(organizationSlug, "projects", projectId, "files", "translations", "import"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** Where one translation import stands. */
+  translationImport(
+    organizationSlug: string,
+    projectId: string,
+    importId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ import: TranslationFileImportRecord }>(
+      orgPath(organizationSlug, "projects", projectId, "files", "translations", "import", importId),
+      options,
+    );
+  }
+
+  /** Imports a Content Editor bilingual export uploaded with `storedFile.startUpload`. */
+  importBilingual<TResult>(
+    organizationSlug: string,
+    projectId: string,
+    body: {
+      uploadId: string;
+      sourcePath: string;
+      locale: string;
+      status?: TranslationImportStatus;
+      branch?: string | null;
+    } & Partial<TranslationImportProtections>,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ import: TResult }>(
+      orgPath(organizationSlug, "projects", projectId, "files", "bilingual", "import"),
+      { method: "POST", body, ...options },
+    );
+  }
+
   files(
     organizationSlug: string,
     projectId: string,
@@ -138,15 +234,16 @@ export class GoSvcProjectApi {
     );
   }
 
+  /** Per-file progress for one locale on one branch; the default branch when `branch` is omitted. */
   fileProgress(
     organizationSlug: string,
     projectId: string,
     locale: string,
-    options: GoSvcRequestOptions = {},
+    { branch, ...options }: GoSvcRequestOptions & { branch?: string | null } = {},
   ) {
     return this.request.json<{ files: ProjectFileProgressRecord[] }>(
       orgPath(organizationSlug, "projects", projectId, "file-progress"),
-      { query: { locale }, ...options },
+      { query: { locale, branch: branch?.trim() || undefined }, ...options },
     );
   }
 

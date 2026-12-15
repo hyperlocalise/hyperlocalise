@@ -49,6 +49,11 @@ import {
   type TaskAudienceEntryInput,
   type TaskAudienceRole,
 } from "./task-audience";
+import {
+  refuseTaskSharingStrings,
+  StringsInActiveTaskFailure,
+  type STRINGS_IN_ACTIVE_TASK_CODE,
+} from "./task-overlap";
 import { statusForTaskAfter } from "./waiting-task";
 
 export type CreateWorkflowTaskJobInput = {
@@ -63,15 +68,14 @@ export type CreateWorkflowTaskJobInput = {
   /** With no title: what goes before the file's title, instead of the step's name. */
   titlePrefix?: string;
   dueAt?: Date;
-  /** The job this task comes after: the task waits until that job is marked done or cancelled. */
+  /** The job this task comes after: the task waits until that job is marked done. */
   afterJobId?: string;
   metadata?: Record<string, string>;
   branchName?: string | null;
   /**
    * Instead of one assignee, people and teams the task is for (`task-audience.ts`). With `claim`
    * the first of them to claim it owns it; with `auto` the platform gives it to one of them when
-   * it opens (`auto-assign-task.ts`). For a translate task only people who can work in the
-   * project qualify.
+   * it opens (`auto-assign-task.ts`).
    */
   audience?: {
     mode: "claim" | "auto";
@@ -107,8 +111,10 @@ export type CreateWorkflowTaskJobError = {
     | "assignee_same_as_previous_review"
     | "after_job_not_found"
     | "task_job_create_failed"
+    | typeof STRINGS_IN_ACTIVE_TASK_CODE
     | (string & {});
   message: string;
+  details?: Record<string, unknown>;
 };
 
 const STEP_TITLE_PREFIX: Record<VisualTaskStep, string> = {
@@ -260,11 +266,12 @@ export async function prepareWorkflowTaskJob(
         message: "The assignee must be a member of this organization.",
       });
     }
-    // A translate task is not one a vendor can open or finish (`job-owner.ts`).
+    // Every task made here is on a file, so a vendor may own it, a translate task included
+    // (`job-owner.ts`).
     const vendorAllowed = await refuseVendorOwnerUnlessFileTask({
       organizationId: input.organizationId,
       ownerUserId: owner.id,
-      fileTask: input.step !== "translate",
+      fileTask: true,
     });
     if (isErr(vendorAllowed)) {
       return err(vendorAllowed.error);
@@ -389,6 +396,12 @@ export async function insertPreparedWorkflowTask(
     type: "file",
     sourceFileVersionId: sourceFileVersion?.id ?? null,
   });
+  // One unfinished task per string, step and language (`task-overlap.ts`).
+  await refuseTaskSharingStrings(tx, {
+    organizationId: input.organizationId,
+    projectId: input.projectId,
+    jobId,
+  });
   if (audience) {
     await replaceTaskAudience(tx, {
       organizationId: input.organizationId,
@@ -409,6 +422,9 @@ export function workflowTaskInsertError(error: unknown): CreateWorkflowTaskJobEr
       code: "after_job_not_found",
       message: "The task to come after was not found in this project.",
     };
+  }
+  if (error instanceof StringsInActiveTaskFailure) {
+    return error.toError();
   }
   return { code: "task_job_create_failed", message: "Unable to create the task." };
 }

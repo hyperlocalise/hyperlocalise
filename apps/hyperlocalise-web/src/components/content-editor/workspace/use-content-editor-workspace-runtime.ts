@@ -66,7 +66,7 @@ export interface UseCatWorkspaceRuntimeInput {
   canLookupFreshContext?: boolean;
   /** When true, Next at the loaded-page boundary should fetch more queue rows. */
   hasMoreQueue?: boolean;
-  onLoadMoreQueue?: () => void;
+  onLoadMoreQueue?: () => boolean | void;
   /** Saves layouts to the signed-in account; without it they stay in this browser. */
   layoutServer?: ContentEditorLayoutServer | null;
 }
@@ -301,8 +301,8 @@ export function useContentEditorWorkspaceRuntime({
           }
         : {}),
       onAddComment: (segmentId, input) => reviewController.addComment(segmentId, input),
-      onResolveComment: (segmentId, commentId) =>
-        reviewController.resolveComment(segmentId, commentId),
+      onResolveComment: (segmentId, commentId, options) =>
+        reviewController.resolveComment(segmentId, commentId, options),
       onAskQuestion: async (segmentId: string, options?: { forceRefresh?: boolean }) => {
         await onAskQuestion?.(segmentId, options);
         const receivedFreshContext = await intelligenceController.askQuestion(segmentId, options);

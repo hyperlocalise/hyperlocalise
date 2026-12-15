@@ -107,12 +107,11 @@ describe("findBestMemoryMatches", () => {
   it("scores texts the memory holds as whole-memory matching does, without matching", async () => {
     const texts = [
       "Save changes",
-      "save changes",
-      "  SAVE   changes ",
+      "  Save   changes ",
       "Delete file",
-      "delete\nfile",
+      "Delete\nfile",
       "Ｆｕｌｌ  width\tText ",
-      "full width text",
+      "Full width Text",
     ];
 
     const best = await findBestMemoryMatches(scope, texts);
@@ -120,6 +119,14 @@ describe("findBestMemoryMatches", () => {
     expect(entryRows).not.toHaveBeenCalled();
     const index = new MemoryMatchIndex(sources);
     for (const text of texts) expect(best.get(text)).toEqual(index.bestMatch(text));
+  });
+
+  it("matches text that differs from an entry in case against the whole memory", async () => {
+    const best = await findBestMemoryMatches(scope, ["save changes"]);
+
+    expect(entryRows).toHaveBeenCalled();
+    // One letter's case is one edit of twelve.
+    expect(best.get("save changes")).toEqual({ score: 91, normalizedText: "Save changes" });
   });
 
   it("does not trust a row whose text normalizes differently", async () => {
@@ -140,14 +147,18 @@ describe("findBestMemoryMatches", () => {
     const best = await findBestMemoryMatches(scope, [long]);
 
     expect(entryRows).toHaveBeenCalled();
-    expect(best.get(long)).toEqual({ score: 100, normalizedText: long.trim().toLowerCase() });
+    expect(best.get(long)).toEqual({ score: 100, normalizedText: long.trim() });
   });
 
   it("asks the Lambda only for texts the memory does not hold", async () => {
     envOverrides.MEMORY_MATCH_LAMBDA_FUNCTION = FUNCTION_NAME;
     invokeLambda.mockResolvedValue(ok([{ score: 0, normalizedText: null }]));
 
-    const best = await findBestMemoryMatches(scope, ["save changes", "Unrelated", "save changes"]);
+    const best = await findBestMemoryMatches(scope, [
+      "Save  changes",
+      "Unrelated",
+      "Save  changes",
+    ]);
 
     expect(invokeLambda).toHaveBeenCalledTimes(1);
     expect(invokeLambda).toHaveBeenCalledWith(
@@ -156,18 +167,18 @@ describe("findBestMemoryMatches", () => {
       { signal: expect.any(AbortSignal) },
     );
     expect(entryRows).not.toHaveBeenCalled();
-    expect(best.get("save changes")).toEqual({ score: 99, normalizedText: "save changes" });
+    expect(best.get("Save  changes")).toEqual({ score: 99, normalizedText: "Save changes" });
     expect(best.get("Unrelated")).toEqual({ score: 0, normalizedText: null });
   });
 
   it("skips the Lambda when the memory holds every text", async () => {
     envOverrides.MEMORY_MATCH_LAMBDA_FUNCTION = FUNCTION_NAME;
 
-    const best = await findBestMemoryMatches(scope, ["Save changes", "delete file"]);
+    const best = await findBestMemoryMatches(scope, ["Save changes", "Delete  file"]);
 
     expect(invokeLambda).not.toHaveBeenCalled();
-    expect(best.get("Save changes")).toEqual({ score: 100, normalizedText: "save changes" });
-    expect(best.get("delete file")).toEqual({ score: 99, normalizedText: "delete file" });
+    expect(best.get("Save changes")).toEqual({ score: 100, normalizedText: "Save changes" });
+    expect(best.get("Delete  file")).toEqual({ score: 99, normalizedText: "Delete file" });
   });
 
   it("falls back to matching in process when the Lambda cannot be reached", async () => {

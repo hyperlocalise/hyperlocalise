@@ -63,7 +63,7 @@ func TestLoadConcordance(t *testing.T) {
 	require.EqualError(t, err, "db")
 
 	api.pool = &scriptPool{steps: []dbStep{
-		{op: opQuery, table: [][]any{{"term-1", "hello", "bonjour", true}}},
+		{op: opQuery, table: [][]any{{"term-1", "hello", "bonjour", true, false}}},
 		{op: opQuery, err: errors.New("db")},
 	}}
 	_, _, err = api.loadConcordance(catReq(http.MethodPost, "/", `{"sourceLocale":"en","targetLocale":"fr","sourceText":"hello"}`), actor, native)

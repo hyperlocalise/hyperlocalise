@@ -29,7 +29,7 @@ describe("ContactPage", () => {
 
     expect(
       screen.getByRole("heading", { level: 1, name: "Talk with the Hyperlocalise team" }),
-    ).toBeInTheDocument();
+    ).toHaveAttribute("data-typography-role", "display");
     expect(
       screen.getByText(
         "Questions about localisation, pricing, or your account? Email us and we will reply within one business day.",

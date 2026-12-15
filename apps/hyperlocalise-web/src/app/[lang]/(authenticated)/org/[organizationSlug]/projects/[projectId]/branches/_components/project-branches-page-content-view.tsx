@@ -12,10 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { GitBranchIcon, GitMergeIcon } from "@phosphor-icons/react";
+import { GitMergeIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import type { ProjectBranchApiRecord } from "@/api/routes/project/project-branches.schema";
+import type { ProjectBranchRecord } from "@/lib/go-svc/go-svc-project-branch-api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -44,6 +44,7 @@ export type ProjectBranchMergePreviewCounts = {
   added: number;
   changed: number;
   conflicted: number;
+  removed: number;
 };
 
 export function ProjectBranchesPageContentView({
@@ -63,6 +64,9 @@ export function ProjectBranchesPageContentView({
   isCreating,
   onProtectChange,
   onSync,
+  syncBranch,
+  onCloseSync,
+  onConfirmSync,
   isSyncing,
   onDelete,
   isDeleting,
@@ -75,13 +79,15 @@ export function ProjectBranchesPageContentView({
   isMerging,
   isMergePreviewLoading,
   previewCounts,
+  propagateRemovals,
+  onPropagateRemovalsChange,
 }: {
   canManage: boolean;
   isProviderProject: boolean;
   isLoading: boolean;
   isError: boolean;
   errorMessage?: string;
-  branches: ProjectBranchApiRecord[];
+  branches: ProjectBranchRecord[];
   name: string;
   title: string;
   baseBranchName: string;
@@ -91,26 +97,34 @@ export function ProjectBranchesPageContentView({
   onCreate: () => void;
   isCreating: boolean;
   onProtectChange: (input: { name: string; isProtected: boolean }) => void;
+  /** Opens the sync confirmation for a branch. */
   onSync: (branchName: string) => void;
+  /** The branch whose sync is being confirmed. */
+  syncBranch: string | null;
+  onCloseSync: () => void;
+  onConfirmSync: () => void;
   isSyncing: boolean;
   onDelete: (branchName: string) => void;
   isDeleting: boolean;
-  mergeBranch: ProjectBranchApiRecord | null;
+  mergeBranch: ProjectBranchRecord | null;
   mergeStrategy: "use_branch" | "use_base";
   onMergeStrategyChange: (value: "use_branch" | "use_base") => void;
-  onOpenMerge: (branch: ProjectBranchApiRecord) => void;
+  onOpenMerge: (branch: ProjectBranchRecord) => void;
   onCloseMerge: () => void;
   onConfirmMerge: () => void;
   isMerging: boolean;
   isMergePreviewLoading: boolean;
   previewCounts: ProjectBranchMergePreviewCounts;
+  /** Hide on the parent the strings this branch removed. */
+  propagateRemovals: boolean;
+  onPropagateRemovalsChange: (value: boolean) => void;
 }) {
   const intl = useIntl();
   const activeBranches = branches.filter((branch) => branch.status === "active");
 
   return (
     <ProjectPageShell>
-      <ProjectSectionHeader icon={GitBranchIcon} section={intl.formatMessage(messages.title)} />
+      <ProjectSectionHeader section={intl.formatMessage(messages.title)} />
       <TypographyP size="small" tone="subtle">
         <FormattedMessage {...messages.description} />
       </TypographyP>
@@ -299,8 +313,23 @@ export function ProjectBranchesPageContentView({
               <FormattedMessage {...messages.mergeChanged} values={previewCounts} />
               {" · "}
               <FormattedMessage {...messages.mergeConflicted} values={previewCounts} />
+              {previewCounts.removed > 0 ? (
+                <>
+                  {" · "}
+                  <FormattedMessage {...messages.mergeRemoved} values={previewCounts} />
+                </>
+              ) : null}
             </TypographyP>
           )}
+          <TypographyP size="small" tone="subtle">
+            <FormattedMessage {...messages.mergeKeepsNewerWork} />
+          </TypographyP>
+          {previewCounts.removed > 0 ? (
+            <label className="flex items-center gap-2 text-sm">
+              <Switch checked={propagateRemovals} onCheckedChange={onPropagateRemovalsChange} />
+              <FormattedMessage {...messages.mergePropagateRemovals} />
+            </label>
+          ) : null}
           <Select
             value={mergeStrategy}
             onValueChange={(value) => {
@@ -332,6 +361,27 @@ export function ProjectBranchesPageContentView({
             >
               <GitMergeIcon data-icon="inline-start" />
               <FormattedMessage {...messages.confirmMerge} />
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(syncBranch)} onOpenChange={(open) => !open && onCloseSync()}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              <FormattedMessage {...messages.syncTitle} values={{ name: syncBranch ?? "" }} />
+            </DialogTitle>
+          </DialogHeader>
+          <TypographyP size="small">
+            <FormattedMessage {...messages.syncDescription} />
+          </TypographyP>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onCloseSync}>
+              <FormattedMessage {...messages.cancel} />
+            </Button>
+            <Button type="button" onClick={onConfirmSync} disabled={isSyncing}>
+              <FormattedMessage {...messages.confirmSync} />
             </Button>
           </DialogFooter>
         </DialogContent>

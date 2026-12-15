@@ -38,7 +38,7 @@ async function HyperlabLayoutLoader({
   const enabled = await getWorkspaceFeatureFlagEnabled(workspaceHyperlabFlag, auth);
 
   if (!enabled) {
-    return <FeatureTeaserPage feature="hyperlab" scope="workspace" />;
+    return <FeatureTeaserPage feature="hyperlab" />;
   }
 
   return children;

@@ -21,6 +21,7 @@ import type { TranslationOriginWriter } from "./translation-origin-rule";
  */
 export function translationOriginOnConflict(writer: TranslationOriginWriter): SQL {
   if (writer === "machine") return sql`'machine'::project_translation_origin`;
+  if (writer === "memory") return sql`'memory'::project_translation_origin`;
   const changed = writer === "import" ? sql`'unknown'` : sql`'human'`;
   const overMachine = writer === "import" ? sql`'unknown'` : sql`'machine_post_edited'`;
   return sql`(case

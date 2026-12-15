@@ -89,6 +89,7 @@ export const V1_ACTIVITY_EVENT_TYPES = [
   "translation_memory_deleted",
   "translation_memory_imported",
   "translation_memory_exported",
+  "translation_memory_entries_deleted",
   "translation_memory_project_attached",
   "translation_memory_project_detached",
   "translation_memory_action_rejected",
@@ -462,6 +463,11 @@ export type ActivityPayloadByEventType = {
   translation_memory_deleted: SafeResourcePayload;
   translation_memory_imported: ImportExportPayload;
   translation_memory_exported: ImportExportPayload;
+  translation_memory_entries_deleted: {
+    resourceId: string;
+    itemCount: number;
+    projectId?: string;
+  };
   translation_memory_project_attached: AttachmentPayload;
   translation_memory_project_detached: AttachmentPayload;
   translation_memory_action_rejected: {
@@ -519,7 +525,7 @@ export type ActivityPayloadByEventType = {
     status: "succeeded";
     taskStep?: ActivityTaskStep;
   };
-  /** A task that waited for an earlier job opened, because that job was marked done or cancelled. */
+  /** A task that waited for an earlier job opened, because that job was marked done. */
   job_opened: {
     afterJobId: string;
     jobId: string;
@@ -639,12 +645,23 @@ export type ActivityPayloadByEventType = {
     targetLocale: string;
   };
   string_segment_translation_updated: StringSegmentActivityPayload & {
+    /** The translation's sync version after the write (native strings). */
+    afterVersion?: number;
+    /** The translation's sync version before the write; absent when the write created it. */
+    beforeVersion?: number;
+    /**
+     * `afterVersion` / `beforeVersion` as strings (`"missing"` when the write created it). Events
+     * written before HL-1097 hold the row's xmin here, which no longer compares to anything.
+     */
     afterRevision?: string;
     beforeRevision?: string;
     beforeStatus?: string;
     groupId?: string;
     nextStatus?: string;
     operationId?: string;
+    /** How many strings the grouped save or replace changed. */
+    operationMemberCount?: number;
+    /** @deprecated Events written before HL-1206 list every member here; newer ones set `operationMemberCount`. */
     operationMemberIds?: string[];
     /** Failing checks the server found on save, plus those the editor reported. */
     qaFailedCount?: number;
@@ -775,6 +792,7 @@ export type ActivityTargetKindByEventType = {
   translation_memory_deleted: "translation_memory";
   translation_memory_imported: "translation_memory";
   translation_memory_exported: "translation_memory";
+  translation_memory_entries_deleted: "translation_memory";
   translation_memory_project_attached: "project";
   translation_memory_project_detached: "project";
   translation_memory_action_rejected: "translation_memory";

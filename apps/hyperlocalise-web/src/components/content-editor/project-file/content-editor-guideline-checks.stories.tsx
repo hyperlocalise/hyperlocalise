@@ -14,6 +14,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { ContentEditorWorkspaceContainer } from "@/components/content-editor/workspace/content-editor-workspace-container";
+import { markContentEditorFirstRunSeen } from "@/components/content-editor/workspace/store/content-editor-guidance-store.fixture";
 import {
   contentEditorSegmentsFixture,
   createContentEditorWorkspaceState,
@@ -46,6 +47,8 @@ const LIMIT_MESSAGE = "Guideline check limit reached. This translation was not c
 const meta = {
   title: "CAT/Guideline check",
   component: ContentEditorWorkspaceContainer,
+  // The first-run card is a modal; these stories are about the editor behind it.
+  beforeEach: () => markContentEditorFirstRunSeen(),
   parameters: {
     layout: "fullscreen",
     docs: {
@@ -122,7 +125,7 @@ function editorState(input: {
     });
 
   return {
-    initialViewMode: "side-by-side",
+    layoutPreset: "sidebars",
     initialState: createContentEditorWorkspaceState({
       segments,
       selectedSegmentId: SEGMENT_ID,
@@ -363,14 +366,28 @@ export const ClassifierNeedsExplain: Story = {
     await waitFor(() => expect(canvas.getByText(GUIDELINE_LABEL)).toBeInTheDocument(), {
       timeout: 4_000,
     });
-    await expect(canvas.getByText(CLASSIFIER_MESSAGE)).toBeInTheDocument();
+    // The finding's message shows in QA checks, docked beside the grid.
+    await userEvent.click(canvas.getByRole("tab", { name: /^QA checks\b/ }));
+    const message = await canvas.findByText(CLASSIFIER_MESSAGE);
+    await expect(message).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Fix" })).not.toBeInTheDocument();
     await new Promise((resolve) => setTimeout(resolve, EDITOR_GUIDELINE_CHECK_DEBOUNCE_MS));
-    await userEvent.click(canvas.getByRole("button", { name: "Explain" }));
-    await waitFor(() => expect(canvas.getByText(EXPLAINED_MESSAGE)).toBeInTheDocument(), {
-      timeout: 4_000,
-    });
-    await expect(canvas.getByRole("button", { name: "Fix" })).toBeInTheDocument();
+    // QA checks offers Explain too; use the one on the grid row, beside the translation.
+    const qaPanel = message.closest<HTMLElement>('[role="tabpanel"]');
+    const rowExplain = canvas
+      .getAllByRole("button", { name: "Explain" })
+      .find((button) => !qaPanel?.contains(button));
+    await expect(rowExplain).toBeDefined();
+    await userEvent.click(rowExplain!);
+    await waitFor(
+      // QA checks shows the message with its suggestion after it.
+      () =>
+        expect(
+          canvas.getAllByText((text) => text.startsWith(EXPLAINED_MESSAGE)).length,
+        ).toBeGreaterThan(0),
+      { timeout: 4_000 },
+    );
+    await expect(canvas.getAllByRole("button", { name: "Fix" }).length).toBeGreaterThan(0);
   },
 };
 
@@ -431,8 +448,9 @@ export const BesideFormatFailure: Story = {
     await expect(canvas.getByText("Missing placeholders")).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Fix" })).not.toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "+1 more" }));
+    // "+1 more" opens QA checks, docked beside the grid, on the rest of the findings.
     await expect(
-      canvas.getByText(`${READER_MESSAGE} Suggestion: ${READER_SUGGESTION}`),
+      await canvas.findByText(`${READER_MESSAGE} Suggestion: ${READER_SUGGESTION}`),
     ).toBeInTheDocument();
     await expect(canvas.getByRole("textbox", { name: "Target translation" })).toBeEnabled();
   },

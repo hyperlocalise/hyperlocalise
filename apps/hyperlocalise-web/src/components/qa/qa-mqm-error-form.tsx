@@ -87,7 +87,7 @@ export function mqmSeverityLabel(severity: MqmSeverity, intl: IntlShape) {
 /** Text colour of an MQM severity, matching the findings list's error and warning colours. */
 export function mqmSeverityTextClass(severity: MqmSeverity) {
   if (severity === "critical" || severity === "major") return "text-destructive";
-  if (severity === "minor") return "text-warning-foreground";
+  if (severity === "minor") return "text-warning";
   return "text-muted-foreground";
 }
 
@@ -219,7 +219,7 @@ export function QaMqmSelectableText({
       {span ? (
         <>
           {text.slice(0, span.spanStart)}
-          <mark className="rounded-sm bg-destructive/15 text-foreground underline decoration-destructive decoration-wavy underline-offset-4">
+          <mark className="rounded-sm bg-destructive-muted text-foreground underline decoration-destructive decoration-wavy underline-offset-4">
             {text.slice(span.spanStart, span.spanEnd)}
           </mark>
           {text.slice(span.spanEnd)}
@@ -335,14 +335,16 @@ export function QaMqmErrorForm({
                     text: targetText.slice(span.spanStart, span.spanEnd),
                   })}
                 </span>
-                <button
+                <Button
                   type="button"
-                  className="rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                  variant="quiet"
+                  size="icon-xs"
+                  className="size-4 rounded-sm"
                   aria-label={intl.formatMessage(m.clearSelection)}
                   onClick={() => marked.clear()}
                 >
                   <XIcon aria-hidden className="size-3" />
-                </button>
+                </Button>
               </span>
             ) : (
               <span className="rounded-md bg-muted px-1.5 py-0.5">

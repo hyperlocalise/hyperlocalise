@@ -13,7 +13,6 @@
  * Version 2.0 or later.
  */
 import type { ReactNode } from "react";
-import { CopyIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { IssueGroupedList } from "../../_components/issue-grouped-list";
@@ -95,12 +94,7 @@ export function IssuesPageView({
 
   return (
     <WorkspacePageShell>
-      <PageHeader
-        icon={CopyIcon}
-        label="Workspace"
-        title={intl.formatMessage(issuesPageViewMessages.pageTitle)}
-        actions={actions}
-      >
+      <PageHeader title={intl.formatMessage(issuesPageViewMessages.pageTitle)} actions={actions}>
         {filterBar}
       </PageHeader>
 

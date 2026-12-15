@@ -666,6 +666,7 @@ function buildLiveProviderProject(input: {
     externalProjectId: input.externalProjectId,
     sourceLocale: input.sourceLocale,
     targetLocales: input.targetLocales,
+    localeCodeMapping: {},
     externalProjectUrl: input.externalProjectUrl ?? null,
     isActive: input.isActive ?? true,
     lastSyncedAt: null,
@@ -688,6 +689,8 @@ function buildLiveProviderProject(input: {
     qaCheckPolicy: DEFAULT_QA_POLICY,
     qaScoringPolicy: DEFAULT_QA_SCORING_POLICY,
     qaScanLastRunAt: null,
+    placeholderPatterns: [],
+    icon: null,
     createdAt: now,
     updatedAt: now,
   };
@@ -2139,73 +2142,6 @@ export async function listTmsProviderLiveJobsForProject(
       task,
     }),
   );
-}
-
-export type TmsProviderLiveProjectBranch = {
-  name: string;
-  title: string | null;
-};
-
-export async function listTmsProviderLiveProjectBranches(
-  organizationId: string,
-  externalProjectId: string,
-  options?: { actorUserId?: string | null },
-): Promise<TmsProviderLiveProjectBranch[]> {
-  const context = await loadActiveTmsProviderContext(organizationId, {
-    actorUserId: options?.actorUserId,
-  });
-
-  if (context.providerKind === "crowdin") {
-    const projectId = Number(externalProjectId);
-    if (!Number.isFinite(projectId) || projectId <= 0) {
-      return [];
-    }
-
-    const client = new CrowdinApiClient({
-      token: context.secretMaterial,
-      baseUrl: context.credential.baseUrl ?? undefined,
-    });
-
-    try {
-      const branches = await client.listBranches(projectId);
-      return branches.map((branch) => ({
-        name: branch.name,
-        title: branch.title ?? null,
-      }));
-    } catch (error) {
-      if (error instanceof CrowdinApiError && error.status === 401) {
-        throw new TmsProviderLiveError("crowdin_auth_invalid", "Crowdin credentials are invalid.");
-      }
-      throw error;
-    }
-  }
-
-  if (context.providerKind === "phrase") {
-    if (!externalProjectId.trim()) {
-      return [];
-    }
-
-    const client = new PhraseApiClient({
-      token: context.secretMaterial,
-      region: context.credential.region,
-      baseUrl: context.credential.baseUrl,
-    });
-
-    try {
-      const branches = await client.listBranches(externalProjectId);
-      return branches.map((branch) => ({
-        name: branch.name,
-        title: null,
-      }));
-    } catch (error) {
-      if (error instanceof PhraseApiError && error.status === 401) {
-        throw new TmsProviderLiveError("phrase_auth_invalid", "Phrase credentials are invalid.");
-      }
-      throw error;
-    }
-  }
-
-  return [];
 }
 
 export async function listTmsProviderLiveFilesForProject(

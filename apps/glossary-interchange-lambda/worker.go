@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/activitylog"
 	"github.com/hyperlocalise/hyperlocalise/internal/csvsafe"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/glossaryexport"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -172,7 +173,8 @@ func safeFailureMessage(err error) string {
 
 func runExport(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Registry, runID, format string, options []byte) error {
 	var glossaryID, organizationID string
-	if err := pool.QueryRow(ctx, `select glossary_id, organization_id from glossary_import_runs where id=$1`, runID).Scan(&glossaryID, &organizationID); err != nil {
+	var glossary exportGlossary
+	if err := pool.QueryRow(ctx, `select r.glossary_id, r.organization_id, coalesce(g.name,''), coalesce(g.source_locale,'') from glossary_import_runs r join glossaries g on g.id=r.glossary_id where r.id=$1`, runID).Scan(&glossaryID, &organizationID, &glossary.Name, &glossary.SourceLocale); err != nil {
 		return err
 	}
 	concepts, err := loadConcepts(ctx, pool, glossaryID)
@@ -190,7 +192,7 @@ func runExport(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Reg
 		}
 	}
 	concepts = filterExportConcepts(concepts, exportOptions)
-	body, contentType, ext, err := encodeDocument(format, concepts)
+	body, contentType, ext, err := encodeDocument(format, glossary, concepts)
 	if err != nil {
 		return err
 	}
@@ -345,7 +347,7 @@ func runImport(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Reg
 		if err != nil {
 			return err
 		}
-		backup, contentType, ext, err := encodeDocument("tbx", currentConcepts)
+		backup, contentType, ext, err := encodeReplaceBackup(currentConcepts)
 		if err != nil {
 			return err
 		}
@@ -703,7 +705,12 @@ func conceptMergeUpdate(conceptID string, c interchangeConcept) (string, []any) 
 	return fmt.Sprintf("update glossary_concepts set %s where id=$1", strings.Join(sets, ",")), args
 }
 
-func encodeDocument(format string, concepts []interchangeConcept) ([]byte, string, string, error) {
+// exportGlossary names the glossary an export belongs to. The TBX header uses it.
+type exportGlossary struct {
+	Name, SourceLocale string
+}
+
+func encodeDocument(format string, glossary exportGlossary, concepts []interchangeConcept) ([]byte, string, string, error) {
 	switch format {
 	case "csv":
 		var b bytes.Buffer
@@ -766,11 +773,55 @@ func encodeDocument(format string, concepts []interchangeConcept) ([]byte, strin
 		}
 		return b.Bytes(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx", nil
 	default:
-		return encodeTBX(concepts)
+		return encodeTBX(glossary, concepts)
 	}
 }
 
-func encodeTBX(concepts []interchangeConcept) ([]byte, string, string, error) {
+// encodeTBX writes the async export with the same TBX-Basic writer as the synchronous export
+// (glossaryexport.SerializeTBX), so both downloads are the same valid TBX-Basic document.
+func encodeTBX(glossary exportGlossary, concepts []interchangeConcept) ([]byte, string, string, error) {
+	body, err := glossaryexport.SerializeTBX(glossary.SourceLocale, glossary.Name, toGlossaryExportConcepts(concepts))
+	return body, "application/xml; charset=utf-8", "tbx", err
+}
+
+// toGlossaryExportConcepts converts loaded concepts for the shared writer. Terms keep their
+// load order (locale, then term), so each concept's langSec order is stable.
+func toGlossaryExportConcepts(concepts []interchangeConcept) []glossaryexport.Concept {
+	out := make([]glossaryexport.Concept, 0, len(concepts))
+	for _, c := range concepts {
+		concept := glossaryexport.Concept{
+			ID: c.ID, PrimaryTerm: c.PrimaryTerm, Subject: c.Subject, Definition: c.Definition,
+			Translatable: c.Translatable, Note: c.Note, URL: optionalExportString(c.URL),
+			Figure: optionalExportString(c.Figure), CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt,
+			Terms: make([]glossaryexport.Term, 0, len(c.Terms)),
+		}
+		for _, t := range c.Terms {
+			concept.Terms = append(concept.Terms, glossaryexport.Term{
+				ID: t.ID, ConceptID: c.ID, Locale: t.Locale, Term: t.Term, Description: t.Description,
+				Note: t.Note, PartOfSpeech: t.PartOfSpeech, Gender: optionalExportString(t.Gender),
+				TermType: optionalExportString(t.TermType), URL: optionalExportString(t.URL),
+				Lemma: optionalExportString(t.Lemma), Status: t.Status, CaseSensitive: t.CaseSensitive,
+				Forbidden: t.Forbidden, Provenance: t.Provenance, ReviewStatus: t.ReviewStatus,
+				CreatedAt: t.CreatedAt, UpdatedAt: t.UpdatedAt,
+			})
+		}
+		out = append(out, concept)
+	}
+	return out
+}
+
+func optionalExportString(value string) *string {
+	if value == "" {
+		return nil
+	}
+	return &value
+}
+
+// encodeReplaceBackup writes the snapshot taken before a replace import deletes the glossary.
+// It keeps every concept and term field (decodeTBX reads them back), which TBX-Basic cannot
+// carry, so it is a Hyperlocalise backup rather than an interchange export. Locale order
+// follows the loaded term order so the bytes are stable.
+func encodeReplaceBackup(concepts []interchangeConcept) ([]byte, string, string, error) {
 	type descrip struct {
 		Type string `xml:"type,attr"`
 		Text string `xml:",chardata"`
@@ -796,11 +847,15 @@ func encodeTBX(concepts []interchangeConcept) ([]byte, string, string, error) {
 	for _, c := range concepts {
 		e := entry{ID: "c-" + c.ID, Descrips: []descrip{{Type: "primaryTerm", Text: c.PrimaryTerm}, {Type: "subject", Text: c.Subject}, {Type: "definition", Text: c.Definition}, {Type: "note", Text: c.Note}, {Type: "translatable", Text: fmt.Sprintf("%t", c.Translatable)}, {Type: "url", Text: c.URL}, {Type: "figure", Text: c.Figure}, {Type: "createdByUserId", Text: c.CreatedByUserID}}}
 		by := map[string][]term{}
+		locales := []string{}
 		for _, t := range c.Terms {
+			if _, ok := by[t.Locale]; !ok {
+				locales = append(locales, t.Locale)
+			}
 			by[t.Locale] = append(by[t.Locale], term{ID: "t-" + t.ID, Text: t.Term, Descrips: []descrip{{Type: "description", Text: t.Description}, {Type: "note", Text: t.Note}, {Type: "partOfSpeech", Text: t.PartOfSpeech}, {Type: "gender", Text: t.Gender}, {Type: "termType", Text: t.TermType}, {Type: "url", Text: t.URL}, {Type: "lemma", Text: t.Lemma}, {Type: "status", Text: t.Status}, {Type: "caseSensitive", Text: fmt.Sprintf("%t", t.CaseSensitive)}, {Type: "forbidden", Text: fmt.Sprintf("%t", t.Forbidden)}, {Type: "provenance", Text: t.Provenance}, {Type: "reviewStatus", Text: t.ReviewStatus}, {Type: "createdByUserId", Text: t.CreatedByUserID}}})
 		}
-		for l, ts := range by {
-			e.Langs = append(e.Langs, lang{Locale: l, Terms: ts})
+		for _, l := range locales {
+			e.Langs = append(e.Langs, lang{Locale: l, Terms: by[l]})
 		}
 		root.Entries = append(root.Entries, e)
 	}

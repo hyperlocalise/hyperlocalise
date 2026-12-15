@@ -274,7 +274,7 @@ export function ProjectFileDetailPanelView({
   if (error) {
     return (
       <div className="flex h-full min-h-48 flex-col justify-center gap-2 px-6 py-10">
-        <TypographyP className="text-flame-100" size="small">
+        <TypographyP className="text-destructive" size="small">
           {error instanceof Error ? error.message : intl.formatMessage(messages.loadDetailsFailed)}
         </TypographyP>
       </div>

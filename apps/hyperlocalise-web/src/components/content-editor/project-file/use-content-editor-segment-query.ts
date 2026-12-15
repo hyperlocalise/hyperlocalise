@@ -16,13 +16,7 @@ import type { ContentEditorProjectSource } from "@/components/content-editor/sha
 import { canUseGoSvcCat } from "@/components/content-editor/shared/content-editor-native-project";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { isCatDeferredToApp } from "@/lib/go-svc/go-svc-error";
-import {
-  CAT_CACHE_GC_TIME,
-  CAT_QUEUE_MAX_PAGES,
-  CAT_QUEUE_CACHE_BYTES,
-  retainedBytes,
-  installEditorCacheBudget,
-} from "./content-editor-cache-budget";
+import { CAT_QUEUE_GC_TIME, installEditorCacheBudget } from "./content-editor-cache-budget";
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -280,15 +274,9 @@ export function useContentEditorSegmentQuery(input: {
         ? sourceFileIngestPollIntervalMs
         : false;
     },
-    gcTime: CAT_CACHE_GC_TIME,
-    maxPages:
-      input.goSvcClient && useGoSvcCat && !providerFallback.current.has(input.projectId)
-        ? CAT_QUEUE_MAX_PAGES
-        : undefined,
-    getPreviousPageParam: (firstPage) =>
-      firstPage.provider || !firstPage.pagination?.offset
-        ? undefined
-        : { offset: Math.max(0, firstPage.pagination.offset - limit) },
+    // Infinite scroll keeps every page it has loaded: scrolling back up never
+    // refetches. No maxPages and no backward paging.
+    gcTime: CAT_QUEUE_GC_TIME,
     initialPageParam: { offset: 0 },
     getNextPageParam: (lastPage) => {
       const pagePagination = lastPage.pagination;
@@ -360,30 +348,6 @@ export function useContentEditorSegmentQuery(input: {
     },
   });
 
-  const fetchDirection = useRef<"next" | "previous">("next");
-  useEffect(() => {
-    const data = contentEditorQuery.data;
-    if (!input.goSvcClient || !data || data.pages[0]?.provider || data.pages.length <= 1) return;
-    if (retainedBytes(data.pages) <= CAT_QUEUE_CACHE_BYTES) return;
-    queryClient.setQueryData<
-      InfiniteData<ProjectFileContentEditorQueuePage, ProjectFileContentEditorQueuePageParam>
-    >(baseQueryKey, (current) => {
-      if (!current) return current;
-      const pages = [...current.pages];
-      const pageParams = [...current.pageParams];
-      while (pages.length > 1 && retainedBytes(pages) > CAT_QUEUE_CACHE_BYTES) {
-        if (fetchDirection.current === "next") {
-          pages.shift();
-          pageParams.shift();
-        } else {
-          pages.pop();
-          pageParams.pop();
-        }
-      }
-      return { pages, pageParams };
-    });
-  }, [contentEditorQuery.data, input.goSvcClient, queryClient, baseQueryKey]);
-
   const contentEditorFile = useMemo(
     () => mergeContentEditorQueuePages(contentEditorQuery.data?.pages ?? []),
     [contentEditorQuery.data?.pages],
@@ -398,21 +362,21 @@ export function useContentEditorSegmentQuery(input: {
 
   const pagination: ContentEditorFilePagination | null = contentEditorFile?.pagination ?? null;
 
-  const loadNextPage = useCallback(() => {
-    if (!contentEditorQuery.hasNextPage || contentEditorQuery.isFetching || isSearchPending) {
-      return;
+  // Paging waits only for another page fetch. A background refetch (ingest polling,
+  // invalidation) re-reads every loaded page one after another, so waiting on
+  // `isFetching` left the reader stuck at the end of the list. fetchNextPage
+  // cancels that refetch instead.
+  const isFetchingPage = contentEditorQuery.isFetchingNextPage;
+
+  /** Returns whether a fetch started, so callers can retry a request that was skipped. */
+  const loadNextPage = useCallback((): boolean => {
+    if (!contentEditorQuery.hasNextPage || isFetchingPage || isSearchPending) {
+      return false;
     }
 
-    fetchDirection.current = "next";
-    void contentEditorQuery.fetchNextPage();
-  }, [contentEditorQuery, isSearchPending]);
-
-  const loadPreviousPage = useCallback(() => {
-    if (!contentEditorQuery.hasPreviousPage || contentEditorQuery.isFetching || isSearchPending)
-      return;
-    fetchDirection.current = "previous";
-    void contentEditorQuery.fetchPreviousPage();
-  }, [contentEditorQuery, isSearchPending]);
+    void contentEditorQuery.fetchNextPage({ cancelRefetch: true });
+    return true;
+  }, [contentEditorQuery, isFetchingPage, isSearchPending]);
 
   const invalidateQueue = useCallback(async () => {
     await queryClient.invalidateQueries({ queryKey: baseQueryKey });
@@ -492,10 +456,7 @@ export function useContentEditorSegmentQuery(input: {
     isSearchPending,
     pagination,
     loadNextPage,
-    loadPreviousPage,
-    hasPreviousPage: contentEditorQuery.hasPreviousPage,
-    isFetchingPage:
-      contentEditorQuery.isFetchingNextPage || contentEditorQuery.isFetchingPreviousPage,
+    isFetchingPage,
     invalidateQueue,
     invalidateQueueAfterSave,
     queryKey,

@@ -18,6 +18,7 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -34,9 +35,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import { Textarea } from "@/components/ui/textarea";
+import {
+  PlaceholderPatternsField,
+  readPlaceholderPatternsText,
+} from "@/components/placeholder-patterns/placeholder-patterns-field";
 import { ApiResponseError, readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
 import {
@@ -45,12 +48,8 @@ import {
   normalizeMessageFormat,
 } from "@/lib/i18n/message-format";
 import {
-  extractCustomPlaceholderSpans,
-  MAX_PLACEHOLDER_PATTERN_LENGTH,
   MAX_PLACEHOLDER_PATTERNS,
   normalizePlaceholderPatterns,
-  type PlaceholderPatternError,
-  validatePlaceholderPattern,
 } from "@/lib/i18n/placeholder-patterns";
 
 import { projectFileMessageFormatDialogMessages as messages } from "./project-file-message-format-dialog.messages";
@@ -68,25 +67,19 @@ const FORMAT_HINTS: Record<MessageFormat, MessageDescriptor> = {
   i18next: messages.formatI18nextHint,
 };
 
-const PATTERN_ERROR_MESSAGES: Record<PlaceholderPatternError, MessageDescriptor> = {
-  empty: messages.patternErrorInvalid,
-  too_long: messages.patternErrorTooLong,
-  invalid: messages.patternErrorInvalid,
-  unsupported_syntax: messages.patternErrorUnsupported,
-  matches_empty: messages.patternErrorMatchesEmpty,
-};
-
 type PlaceholderSettings = {
   messageFormat: MessageFormat;
+  /** The patterns the file uses: its own, or the project's. */
   placeholderPatterns: string[];
+  usesProjectPlaceholderPatterns: boolean;
+  projectPlaceholderPatterns: string[];
 };
 
-function patternLines(text: string) {
-  return text
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => line !== "");
-}
+type PlaceholderSettingsUpdate = {
+  messageFormat: MessageFormat;
+  /** The file's own patterns; null uses the project's. */
+  placeholderPatterns: string[] | null;
+};
 
 function messageFormatApi() {
   return apiClient.api.orgs[":organizationSlug"].projects[":projectId"].files["message-format"];
@@ -111,9 +104,8 @@ export function ProjectFileMessageFormatDialog({
   const queryClient = useQueryClient();
   const [selected, setSelected] = useState<MessageFormat | null>(null);
   const [patternsDraft, setPatternsDraft] = useState<string | null>(null);
-  const [sampleText, setSampleText] = useState("");
-  const patternsFieldId = useId();
-  const sampleFieldId = useId();
+  const [usesProjectDraft, setUsesProjectDraft] = useState<boolean | null>(null);
+  const useProjectFieldId = useId();
   const queryKey = ["project-file-message-format", organizationSlug, projectId, sourcePath, branch];
 
   const settingsQuery = useQuery({
@@ -133,6 +125,8 @@ export function ProjectFileMessageFormatDialog({
         return {
           messageFormat: normalizeMessageFormat(body.messageFormat),
           placeholderPatterns: normalizePlaceholderPatterns(body.placeholderPatterns),
+          usesProjectPlaceholderPatterns: body.usesProjectPlaceholderPatterns === true,
+          projectPlaceholderPatterns: normalizePlaceholderPatterns(body.projectPlaceholderPatterns),
         } satisfies PlaceholderSettings;
       } catch (error) {
         if (error instanceof ApiResponseError) {
@@ -144,32 +138,24 @@ export function ProjectFileMessageFormatDialog({
   });
 
   const messageFormat = selected ?? settingsQuery.data?.messageFormat ?? null;
-  const patternsText = patternsDraft ?? settingsQuery.data?.placeholderPatterns.join("\n") ?? "";
-  const placeholderPatterns = useMemo(() => patternLines(patternsText), [patternsText]);
-  const patternErrors = useMemo(
-    () =>
-      placeholderPatterns.flatMap((pattern, index) => {
-        const error = validatePlaceholderPattern(pattern);
-        return error ? [{ line: index + 1, error }] : [];
-      }),
-    [placeholderPatterns],
+  const usesProjectPatterns =
+    usesProjectDraft ?? settingsQuery.data?.usesProjectPlaceholderPatterns ?? false;
+  const projectPatternsText = settingsQuery.data?.projectPlaceholderPatterns.join("\n") ?? "";
+  const patternsText = usesProjectPatterns
+    ? projectPatternsText
+    : (patternsDraft ?? settingsQuery.data?.placeholderPatterns.join("\n") ?? "");
+  const patternsDraftState = useMemo(
+    () => readPlaceholderPatternsText(patternsText),
+    [patternsText],
   );
-  const tooManyPatterns = placeholderPatterns.length > MAX_PLACEHOLDER_PATTERNS;
-  const patternsInvalid = patternErrors.length > 0 || tooManyPatterns;
-  const sampleMatches = useMemo(
-    () =>
-      patternsInvalid || !sampleText
-        ? []
-        : extractCustomPlaceholderSpans(sampleText, placeholderPatterns),
-    [patternsInvalid, placeholderPatterns, sampleText],
-  );
+  const patternsInvalid = !usesProjectPatterns && patternsDraftState.invalid;
   const loadErrorMessage =
     settingsQuery.error instanceof Error
       ? settingsQuery.error.message
       : intl.formatMessage(messages.loadFailed);
 
   const saveMutation = useMutation({
-    mutationFn: async (value: PlaceholderSettings) => {
+    mutationFn: async (value: PlaceholderSettingsUpdate) => {
       const response = await messageFormatApi().$patch({
         param: { organizationSlug, projectId },
         json: {
@@ -244,78 +230,44 @@ export function ProjectFileMessageFormatDialog({
               <FormattedMessage {...FORMAT_HINTS[messageFormat]} />
             </p>
 
-            <Label htmlFor={patternsFieldId} className="mt-4">
-              <FormattedMessage {...messages.patternsLabel} />
-            </Label>
-            <Textarea
-              id={patternsFieldId}
-              value={patternsText}
-              onChange={(event) => setPatternsDraft(event.target.value)}
-              placeholder={intl.formatMessage(messages.patternsPlaceholder)}
-              aria-invalid={patternsInvalid || undefined}
-              aria-describedby={`${patternsFieldId}-hint`}
-              className="max-h-48 font-mono text-sm"
-              spellCheck={false}
-              autoCapitalize="off"
-              autoCorrect="off"
-              rows={3}
-            />
-            <p id={`${patternsFieldId}-hint`} className="text-sm text-muted-foreground">
-              <FormattedMessage
-                {...messages.patternsHint}
-                values={{ max: MAX_PLACEHOLDER_PATTERNS }}
+            <div className="mt-4 flex items-center gap-2">
+              <Checkbox
+                id={useProjectFieldId}
+                checked={usesProjectPatterns}
+                onCheckedChange={(checked) => {
+                  const next = checked === true;
+                  if (!next && patternsDraft === null && settingsQuery.data) {
+                    // Start the file's own list from what it uses now.
+                    setPatternsDraft(settingsQuery.data.placeholderPatterns.join("\n"));
+                  }
+                  setUsesProjectDraft(next);
+                }}
               />
-            </p>
-            {patternsInvalid ? (
-              <ul className="flex flex-col gap-1 text-sm text-destructive" role="alert">
-                {tooManyPatterns ? (
-                  <li>
-                    <FormattedMessage
-                      {...messages.patternErrorTooMany}
-                      values={{ max: MAX_PLACEHOLDER_PATTERNS }}
-                    />
-                  </li>
-                ) : null}
-                {patternErrors.map(({ line, error }) => (
-                  <li key={line}>
-                    <FormattedMessage
-                      {...PATTERN_ERROR_MESSAGES[error]}
-                      values={{ line, max: MAX_PLACEHOLDER_PATTERN_LENGTH }}
-                    />
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-
-            {placeholderPatterns.length > 0 && !patternsInvalid ? (
-              <>
-                <Label htmlFor={sampleFieldId} className="mt-2">
-                  <FormattedMessage {...messages.sampleLabel} />
-                </Label>
-                <Input
-                  id={sampleFieldId}
-                  value={sampleText}
-                  onChange={(event) => setSampleText(event.target.value)}
-                  placeholder={intl.formatMessage(messages.samplePlaceholder)}
-                  spellCheck={false}
-                />
-                {sampleText ? (
-                  <p className="text-sm text-muted-foreground" aria-live="polite">
-                    {sampleMatches.length > 0 ? (
-                      <FormattedMessage
-                        {...messages.sampleMatches}
-                        values={{
-                          count: sampleMatches.length,
-                          matches: sampleMatches.map((match) => match.literal).join(", "),
-                        }}
-                      />
-                    ) : (
-                      <FormattedMessage {...messages.sampleNoMatches} />
-                    )}
-                  </p>
-                ) : null}
-              </>
-            ) : null}
+              <Label htmlFor={useProjectFieldId} className="font-normal">
+                <FormattedMessage {...messages.useProjectPatterns} />
+              </Label>
+            </div>
+            <PlaceholderPatternsField
+              className="mt-2 flex flex-col gap-2"
+              label={<FormattedMessage {...messages.patternsLabel} />}
+              hint={
+                usesProjectPatterns ? (
+                  projectPatternsText === "" ? (
+                    <FormattedMessage {...messages.projectPatternsEmptyHint} />
+                  ) : (
+                    <FormattedMessage {...messages.projectPatternsHint} />
+                  )
+                ) : (
+                  <FormattedMessage
+                    {...messages.patternsHint}
+                    values={{ max: MAX_PLACEHOLDER_PATTERNS }}
+                  />
+                )
+              }
+              text={patternsText}
+              readOnly={usesProjectPatterns}
+              onTextChange={setPatternsDraft}
+            />
           </div>
         )}
 
@@ -344,7 +296,10 @@ export function ProjectFileMessageFormatDialog({
               disabled={messageFormat === null || patternsInvalid || saveMutation.isPending}
               onClick={() => {
                 if (messageFormat) {
-                  saveMutation.mutate({ messageFormat, placeholderPatterns });
+                  saveMutation.mutate({
+                    messageFormat,
+                    placeholderPatterns: usesProjectPatterns ? null : patternsDraftState.patterns,
+                  });
                 }
               }}
             >

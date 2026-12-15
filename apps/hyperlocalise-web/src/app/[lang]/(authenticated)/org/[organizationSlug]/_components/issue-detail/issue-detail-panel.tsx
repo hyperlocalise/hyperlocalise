@@ -800,7 +800,7 @@ const IssueDetailPanelView = observer(
 
               <div className={cn("flex flex-col gap-1", !sidebarOpen && "lg:hidden")}>
                 {columnsQuery.isError ? (
-                  <div className="mb-3 space-y-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
+                  <div className="mb-3 space-y-2 rounded-lg border border-destructive-border bg-destructive-muted p-3">
                     <TypographyP size="xsmall" tone="critical">
                       <FormattedMessage {...messages.loadColumnsError} />
                     </TypographyP>

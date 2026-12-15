@@ -86,4 +86,35 @@ describe("normalizeProviderLocaleProgress", () => {
       },
     ]);
   });
+
+  it("lists only configured locales and never borrows a sibling region's progress", () => {
+    const rows = normalizeProviderLocaleProgress({
+      targetLocales: ["pt-BR"],
+      readiness: {
+        "pt-PT": {
+          translationProgress: 90,
+          approvalProgress: 50,
+          words: { total: 10, translated: 9, approved: 5 },
+          phrases: { total: 4, translated: 3, approved: 2 },
+        },
+        "it-IT": {
+          translationProgress: 100,
+          approvalProgress: 100,
+          words: { total: 10, translated: 10, approved: 10 },
+          phrases: { total: 4, translated: 4, approved: 4 },
+        },
+      },
+    });
+
+    expect(rows).toEqual([
+      {
+        locale: "pt-BR",
+        translationProgress: 0,
+        approvalProgress: 0,
+        words: { total: 0, translated: 0, approved: 0 },
+        phrases: { total: 0, translated: 0, approved: 0 },
+        lastActivityAt: null,
+      },
+    ]);
+  });
 });

@@ -15,9 +15,10 @@ import { describe, expect, it } from "vite-plus/test";
 import { CONTENT_EDITOR_DETAILS_SECTION_ORDER } from "@/components/content-editor/workspace/store/content-editor-details-sections-store";
 
 import {
-  CONTENT_EDITOR_COMFORTABLE_LAYOUT,
+  CONTENT_EDITOR_COMPACT_LAYOUT,
   CONTENT_EDITOR_DETAILS_VIEW_IDS,
-  CONTENT_EDITOR_SIDE_BY_SIDE_LAYOUT,
+  CONTENT_EDITOR_FILE_LAYOUT,
+  CONTENT_EDITOR_FILES_LAYOUT,
 } from "./content-editor-view-layouts";
 import { CONTENT_EDITOR_BUNDLED_VIEWS } from "./content-editor-view-outlet";
 import { CONTENT_EDITOR_VIEWS, getContentEditorView } from "./content-editor-view-registry";
@@ -60,32 +61,40 @@ describe("content editor view registry", () => {
     }
   });
 
-  it("describes today's layouts with registered views", () => {
+  it("describes the fixed panes with registered views", () => {
     const panes = [
-      ...Object.values(CONTENT_EDITOR_COMFORTABLE_LAYOUT.panes),
-      ...Object.values(CONTENT_EDITOR_SIDE_BY_SIDE_LAYOUT.panes),
+      ...Object.values(CONTENT_EDITOR_COMPACT_LAYOUT.panes),
+      ...Object.values(CONTENT_EDITOR_FILE_LAYOUT.panes),
+      ...Object.values(CONTENT_EDITOR_FILES_LAYOUT.panes),
     ];
     for (const ids of panes) {
       for (const id of ids) {
         expect(getContentEditorView(id).id).toBe(id);
       }
     }
-    expect(CONTENT_EDITOR_COMFORTABLE_LAYOUT.panes.intelligence).toEqual(
+    expect(CONTENT_EDITOR_COMPACT_LAYOUT.panes.intelligence).toEqual(
       CONTENT_EDITOR_DETAILS_VIEW_IDS,
     );
   });
 
   it("marks text-only tools unavailable for images and videos", () => {
     for (const fileFamily of ["image", "video"] as const) {
-      expect(getContentEditorView("limit").availableFor({ fileFamily })).toBe(false);
       expect(getContentEditorView("source").availableFor({ fileFamily })).toBe(false);
       expect(getContentEditorView("glossary").availableFor({ fileFamily })).toBe(false);
       expect(getContentEditorView("unicode").availableFor({ fileFamily })).toBe(false);
       expect(getContentEditorView("tm").availableFor({ fileFamily })).toBe(true);
       expect(getContentEditorView("activity").availableFor({ fileFamily })).toBe(true);
     }
-    expect(getContentEditorView("limit").availableFor({ fileFamily: "text" })).toBe(true);
     expect(getContentEditorView("glossary").availableFor({ fileFamily: "text" })).toBe(true);
     expect(getContentEditorView("unicode").availableFor({ fileFamily: "text" })).toBe(true);
+  });
+
+  it("offers Source text only where the source can be edited", () => {
+    const source = getContentEditorView("source");
+
+    expect(source.availableFor({ fileFamily: "text", canEditSourceText: true })).toBe(true);
+    expect(source.availableFor({ fileFamily: "text", canEditSourceText: false })).toBe(false);
+    // Before a string loads nothing is known, so nothing is hidden yet.
+    expect(source.availableFor({ fileFamily: "text" })).toBe(true);
   });
 });

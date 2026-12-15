@@ -58,7 +58,7 @@ export function GenerateAiSuggestionButton({
           {isLoading ? (
             <Spinner className="size-4" />
           ) : (
-            <UnicornIcon className="size-4 text-grove-900" aria-hidden />
+            <UnicornIcon className="size-4 text-success" aria-hidden />
           )}
         </TooltipTrigger>
         <TooltipContent>{label}</TooltipContent>
@@ -206,7 +206,7 @@ export function ContentEditorSideBySideAiSuggestion({
     <div className="rounded-lg bg-muted/50 px-2.5 py-2" aria-busy={isLoading}>
       <Columns spacing="0.5u" alignY="start">
         <Column width="content">
-          <UnicornIcon className="mt-0.5 size-3.5 text-grove-900" aria-hidden />
+          <UnicornIcon className="mt-0.5 size-3.5 text-success" aria-hidden />
         </Column>
         <Column width="fluid">
           <Text size="xsmall" wrapStyle="pretty" lineClamp={2}>

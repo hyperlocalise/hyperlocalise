@@ -405,7 +405,7 @@ func (api *editorCatAPI) replaceVideoVariantBytes(
 	contentType, filename string,
 	force bool,
 ) (any, int, error) {
-	if api.objects == nil {
+	if api.objects.ObjectStorage() == nil {
 		return nil, 0, editorCatFailure(503, "object_storage_unavailable", "Object storage is unavailable")
 	}
 	status, _, boundFileID, err := api.editorCatVideoVariantState(r, actor, project, sourcePath, targetLocale)
@@ -553,7 +553,7 @@ func (api *editorCatAPI) replaceImageVariantBytes(
 	contentType, filename string,
 	force bool,
 ) (any, int, error) {
-	if api.objects == nil {
+	if api.objects.ObjectStorage() == nil {
 		return nil, 0, editorCatFailure(503, "object_storage_unavailable", "Object storage is unavailable")
 	}
 	status, _, boundFileID, err := api.editorCatImageVariantState(r, actor, project, sourcePath, targetLocale)
@@ -589,7 +589,7 @@ func (api *editorCatAPI) replaceImageUrlTranslationBytes(
 	contentType, filename string,
 	force bool,
 ) (any, int, error) {
-	if api.objects == nil {
+	if api.objects.ObjectStorage() == nil {
 		return nil, 0, editorCatFailure(503, "object_storage_unavailable", "Object storage is unavailable")
 	}
 	var metadata []byte
@@ -1019,7 +1019,7 @@ func (api *editorCatAPI) insertEditorCatStoredOutput(
 	contentType string,
 	metadata map[string]any,
 ) (string, string, error) {
-	if api.objects == nil {
+	if api.objects.ObjectStorage() == nil {
 		return "", "", editorCatFailure(503, "object_storage_unavailable", "Object storage is unavailable")
 	}
 	if contentType == "" {
@@ -1029,9 +1029,9 @@ func (api *editorCatAPI) insertEditorCatStoredOutput(
 		filename = "image.png"
 	}
 	storedID := "file_" + uuid.NewString()
-	location := api.objects.DefaultLocationID()
+	location := api.objects.ObjectStorage().DefaultLocationID()
 	objectKey := fmt.Sprintf("editor-cat-images/%s/%s/%s/%s", actor.organizationID, project.ID, storedID, path.Base(filename))
-	ref, _, err := api.objects.Put(r.Context(), objectstore.PutInput{
+	ref, _, err := api.objects.ObjectStorage().Put(r.Context(), objectstore.PutInput{
 		Key:         objectKey,
 		Body:        bytes.NewReader(content),
 		Size:        int64(len(content)),

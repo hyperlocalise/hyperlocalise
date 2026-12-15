@@ -61,24 +61,24 @@ export function getCompareMesh(slug?: string) {
 export const SUPPORT_STYLES = {
   yes: {
     Icon: CheckCircleIcon,
-    chip: "bg-emerald-500/12 text-emerald-700 ring-emerald-500/30 dark:text-emerald-300",
-    icon: "text-emerald-600 dark:text-emerald-400",
-    bar: "bg-emerald-500",
-    cell: "bg-emerald-500/[0.06]",
+    chip: "bg-success-muted text-success ring-success/30",
+    icon: "text-success",
+    bar: "bg-success-solid",
+    cell: "bg-success-solid/[0.06]",
   },
   partial: {
     Icon: CircleHalfIcon,
-    chip: "bg-amber-500/14 text-amber-800 ring-amber-500/35 dark:text-amber-300",
-    icon: "text-amber-500 dark:text-amber-400",
-    bar: "bg-amber-400",
-    cell: "bg-amber-500/[0.07]",
+    chip: "bg-warning-muted text-warning ring-warning/35",
+    icon: "text-warning",
+    bar: "bg-warning-muted",
+    cell: "bg-warning-muted",
   },
   no: {
     Icon: XCircleIcon,
-    chip: "bg-rose-500/10 text-rose-700 ring-rose-500/30 dark:text-rose-300",
-    icon: "text-rose-500 dark:text-rose-400",
-    bar: "bg-rose-400",
-    cell: "bg-rose-500/[0.05]",
+    chip: "bg-destructive-muted text-destructive ring-destructive/30",
+    icon: "text-destructive",
+    bar: "bg-destructive-solid",
+    cell: "bg-destructive-solid/[0.05]",
   },
 } as const satisfies Record<CompareSupport, unknown>;
 
@@ -284,7 +284,7 @@ export function MeshPanel({
   return (
     <div
       className={cn(
-        "relative isolate overflow-hidden rounded-[1.75rem] text-white shadow-[0_32px_80px_-28px_rgba(0,0,0,0.5)] sm:rounded-[2.25rem]",
+        "relative isolate overflow-hidden rounded-[1.75rem] text-white shadow-floating sm:rounded-[2.25rem]",
         className,
       )}
     >

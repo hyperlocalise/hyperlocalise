@@ -13,7 +13,7 @@
 import { and, desc, eq, inArray, lte, sql } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
-import { getFileStorageAdapter } from "@/lib/file-storage/get-file-storage-adapter";
+import { getStoredFileStore } from "@/lib/file-storage/stored-file-store";
 import { createLogger } from "@/lib/log";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 
@@ -57,6 +57,8 @@ export const loadQeVisualContext: QeLoadVisualContext = async (input) => {
       markerTop: bindings.markerTop,
       markerWidth: bindings.markerWidth,
       markerHeight: bindings.markerHeight,
+      storedFileId: schema.storedFiles.id,
+      storedFileOrganizationId: schema.storedFiles.organizationId,
       storageKey: schema.storedFiles.storageKey,
     })
     .from(bindings)
@@ -83,11 +85,15 @@ export const loadQeVisualContext: QeLoadVisualContext = async (input) => {
   }
 
   const images = new Map<string, Uint8Array>();
-  const storage = getFileStorageAdapter();
+  const storage = getStoredFileStore();
   await mapWithConcurrency([...wanted.values()], QE_VISUAL_DOWNLOAD_CONCURRENCY, async (row) => {
     if (input.signal?.aborted) return;
     try {
-      const stored = await storage.get({ keyOrUrl: row.storageKey });
+      const stored = await storage.read({
+        id: row.storedFileId,
+        organizationId: row.storedFileOrganizationId,
+        storageKey: row.storageKey,
+      });
       if (!stored) return;
       const bytes = new Uint8Array(await new Response(stored.body).arrayBuffer());
       if (bytes.byteLength > QE_VISUAL_MAX_IMAGE_BYTES) return;

@@ -15,13 +15,11 @@ import (
 )
 
 // Stored files are the web app's uploads and job outputs. Their bytes live with the provider
-// stored_files.storage_provider names (Vercel Blob today) at storage_key.
+// stored_files.storage_provider names at storage_key: "vercel_blob" or an object
+// storage location.
 
-const (
-	storageProviderVercelBlob = "vercel_blob"
-	// fileDownloadWriteTimeout replaces the server's write timeout for one download.
-	fileDownloadWriteTimeout = 10 * time.Minute
-)
+// fileDownloadWriteTimeout replaces the server's write timeout for one download.
+const fileDownloadWriteTimeout = 10 * time.Minute
 
 var (
 	errStoredFileNotFound     = fmt.Errorf("%w: stored file", errResourceNotFound)
@@ -34,6 +32,18 @@ type storedFileDownload struct {
 	ContentType string
 	Size        int64
 	Body        io.ReadCloser
+}
+
+// storedFileStore returns the store that holds the bytes of a row with this storage_provider.
+func (s *postgresStore) storedFileStore(provider string) (objectstore.Store, error) {
+	if s.objects == nil {
+		return nil, errFileStorageUnavailable
+	}
+	store, err := s.objects.Resolve(provider)
+	if errors.Is(err, objectstore.ErrUnknownLocation) {
+		return nil, fmt.Errorf("%w: %s", errFileStorageUnavailable, provider)
+	}
+	return store, err
 }
 
 // openStoredFile follows the platform's GET /api/v1/files/{fileId}/download: a file of a project
@@ -63,9 +73,9 @@ func (s *postgresStore) openStoredFile(ctx context.Context, actor principal, fil
 	} else if !isWorkspaceOperator(actor) && createdBy != nil && *createdBy != actor.UserID {
 		return storedFileDownload{}, errStoredFileNotFound
 	}
-	store := s.fileStores[provider]
-	if store == nil {
-		return storedFileDownload{}, errFileStorageUnavailable
+	store, err := s.storedFileStore(provider)
+	if err != nil {
+		return storedFileDownload{}, err
 	}
 	body, info, err := store.Get(ctx, key)
 	if errors.Is(err, objectstore.ErrNotFound) {

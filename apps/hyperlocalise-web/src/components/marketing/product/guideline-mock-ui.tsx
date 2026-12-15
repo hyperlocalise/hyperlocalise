@@ -64,7 +64,7 @@ export function StyleGuidePanel({ activeRuleIndex }: { activeRuleIndex: number }
   const activeRule = rules[activeRuleIndex] ?? rules[0]!;
 
   return (
-    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-background/90 shadow-lg backdrop-blur-sm">
+    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-background/90 shadow-raised backdrop-blur-sm">
       <div className="border-b border-border/50 px-4 py-3">
         <div className="text-sm font-semibold text-foreground">
           <FormattedMessage {...guidelineMockMessages.styleGuidePanelTitle} />
@@ -88,7 +88,7 @@ export function StyleGuidePanel({ activeRuleIndex }: { activeRuleIndex: number }
               className={cn(
                 "rounded-full border px-3 py-1 text-[11px] leading-relaxed",
                 index === activeRuleIndex
-                  ? "border-primary/40 bg-primary/10 font-medium text-foreground"
+                  ? "border-primary-border bg-primary-muted font-medium text-foreground"
                   : "border-border/70 bg-background text-muted-foreground",
               )}
             >
@@ -102,7 +102,7 @@ export function StyleGuidePanel({ activeRuleIndex }: { activeRuleIndex: number }
             <span className="text-[10px] font-semibold tracking-wide uppercase text-muted-foreground">
               <FormattedMessage {...guidelineMockMessages.styleDraftPreviewLabel} />
             </span>
-            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
+            <span className="rounded-full bg-primary-muted px-2 py-0.5 text-[10px] font-medium text-primary">
               <FormattedMessage {...guidelineMockMessages.styleAppliedBadge} />
             </span>
           </div>
@@ -129,7 +129,7 @@ export function StyleGuidePanel({ activeRuleIndex }: { activeRuleIndex: number }
                 </span>
               </div>
 
-              <div className="rounded-lg border border-primary/25 bg-primary/5 px-3 py-2.5">
+              <div className="rounded-lg border border-primary-border bg-primary-muted px-3 py-2.5">
                 <div className="mb-1 text-[10px] font-medium uppercase tracking-wide text-primary/80">
                   <FormattedMessage {...guidelineMockMessages.styleAfterLabel} />
                 </div>
@@ -174,7 +174,7 @@ export function MarketKnowledgePanel({ activeMarketIndex }: { activeMarketIndex:
   const activeMarket = markets[activeMarketIndex] ?? markets[0]!;
 
   return (
-    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-background/90 shadow-lg backdrop-blur-sm">
+    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-background/90 shadow-raised backdrop-blur-sm">
       <div className="border-b border-border/50 px-4 py-3">
         <div className="text-sm font-semibold text-foreground">
           <FormattedMessage {...guidelineMockMessages.marketPanelTitle} />
@@ -192,7 +192,7 @@ export function MarketKnowledgePanel({ activeMarketIndex }: { activeMarketIndex:
               className={cn(
                 "flex-1 rounded-lg border px-3 py-2 text-center transition-colors",
                 index === activeMarketIndex
-                  ? "border-primary/40 bg-primary/10"
+                  ? "border-primary-border bg-primary-muted"
                   : "border-border/60 bg-background/80 opacity-60",
               )}
             >
@@ -220,16 +220,14 @@ export function MarketKnowledgePanel({ activeMarketIndex }: { activeMarketIndex:
               />
             </div>
 
-            <div className="rounded-lg border border-grove-500/35 bg-grove-100 px-3 py-2.5 dark:border-grove-300/20 dark:bg-grove-300/10">
-              <div className="mb-1 text-[10px] font-semibold tracking-wide uppercase text-grove-900 dark:text-grove-300">
+            <div className="rounded-lg border border-success-border bg-success-muted px-3 py-2.5">
+              <div className="mb-1 text-[10px] font-semibold tracking-wide uppercase text-success">
                 <FormattedMessage {...guidelineMockMessages.marketDoLabel} />
               </div>
-              <p className="text-sm leading-relaxed text-grove-900 dark:text-grove-300">
-                {activeMarket.do}
-              </p>
+              <p className="text-sm leading-relaxed text-success">{activeMarket.do}</p>
             </div>
 
-            <div className="rounded-lg border border-destructive/25 bg-destructive/10 px-3 py-2.5 dark:border-destructive/30 dark:bg-destructive/20">
+            <div className="rounded-lg border border-destructive-border bg-destructive-muted px-3 py-2.5">
               <div className="mb-1 text-[10px] font-semibold tracking-wide uppercase text-destructive">
                 <FormattedMessage {...guidelineMockMessages.marketDontLabel} />
               </div>
@@ -257,7 +255,7 @@ export function CompliancePanel({ checkedCount }: { checkedCount: number }) {
   const isReady = checkedCount >= items.length;
 
   return (
-    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-background/90 shadow-lg backdrop-blur-sm">
+    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-background/90 shadow-raised backdrop-blur-sm">
       <div className="flex items-start justify-between gap-3 border-b border-border/50 px-4 py-3">
         <div>
           <div className="text-sm font-semibold text-foreground">
@@ -268,11 +266,11 @@ export function CompliancePanel({ checkedCount }: { checkedCount: number }) {
           </div>
         </div>
         {isReady ? (
-          <span className="rounded-full bg-grove-100 px-2.5 py-1 text-[10px] font-medium text-grove-900">
+          <span className="rounded-full bg-success-muted px-2.5 py-1 text-[10px] font-medium text-success">
             <FormattedMessage {...guidelineMockMessages.complianceReadyLabel} />
           </span>
         ) : (
-          <span className="rounded-full border border-destructive/25 bg-destructive/10 px-2.5 py-1 text-[10px] font-medium text-destructive dark:border-destructive/30 dark:bg-destructive/20">
+          <span className="rounded-full border border-destructive-border bg-destructive-muted px-2.5 py-1 text-[10px] font-medium text-destructive">
             <FormattedMessage {...guidelineMockMessages.complianceBlockedLabel} />
           </span>
         )}
@@ -290,7 +288,7 @@ export function CompliancePanel({ checkedCount }: { checkedCount: number }) {
           </div>
           <div className="h-1.5 overflow-hidden rounded-full bg-border/50">
             <motion.div
-              className="h-full rounded-full bg-primary/70"
+              className="h-full rounded-full bg-primary-solid/70"
               initial={false}
               animate={{ width: `${progress * 100}%` }}
               transition={{ duration: 0.35, ease: "easeOut" }}
@@ -310,7 +308,7 @@ export function CompliancePanel({ checkedCount }: { checkedCount: number }) {
                 className={cn(
                   "flex items-start gap-3 rounded-lg border px-3 py-2.5",
                   isPending
-                    ? "border-primary/30 bg-primary/5"
+                    ? "border-primary-border bg-primary-muted"
                     : isChecked
                       ? "border-border/40 bg-background"
                       : "border-transparent bg-muted/20",
@@ -320,9 +318,9 @@ export function CompliancePanel({ checkedCount }: { checkedCount: number }) {
                   className={cn(
                     "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full text-[10px]",
                     isChecked
-                      ? "bg-grove-300 text-grove-900"
+                      ? "bg-success-solid text-success"
                       : isPending
-                        ? "border border-primary/50 text-primary"
+                        ? "border border-primary-border text-primary"
                         : "border border-border/60",
                   )}
                 >

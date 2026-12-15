@@ -262,6 +262,40 @@ func (p POFileParser) ParseWithContext(content []byte) (map[string]string, map[s
 func parsePOCatalog(content []byte) (map[string]string, map[string]string, error) {
 	out := make(map[string]string, poOutputMapCapacity(content))
 	var contexts map[string]string
+	err := walkPOCatalog(content, func(entry poBuiltEntry, meta poHeaderMeta) {
+		addPOCatalogEntry(out, &contexts, entry, meta)
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	return out, contexts, nil
+}
+
+// poPluralForms returns the plural form of each key that parsePOCatalog reads from a
+// msgid_plural message.
+func poPluralForms(content []byte) (map[string]PluralForm, error) {
+	out := map[string]PluralForm{}
+	err := walkPOCatalog(content, func(entry poBuiltEntry, meta poHeaderMeta) {
+		if entry.msgid == "" || !entry.isPlural {
+			return
+		}
+		base := poMessageKey(entry.msgctxt, entry.msgid)
+		categories := poCategoriesForCatalog(meta.language, meta.pluralForms, len(entry.forms))
+		count := poPluralSlotCount(len(entry.forms), categories)
+		for i := 0; i < count; i++ {
+			category := poCategoryAt(categories, i)
+			if !isPluralCategory(category) {
+				continue
+			}
+			out[poPluralFormKey(base, category)] = PluralForm{Base: base + poKeySeparator, Category: category}
+		}
+	})
+	return out, err
+}
+
+// walkPOCatalog calls visit for each message after the header, with the header's
+// plural metadata.
+func walkPOCatalog(content []byte, visit func(entry poBuiltEntry, meta poHeaderMeta)) error {
 	var meta poHeaderMeta
 	var state poWalkState
 	state.activeForm = -1
@@ -274,7 +308,7 @@ func parsePOCatalog(content []byte) (map[string]string, map[string]string, error
 					meta.read(entry.forms[0])
 				}
 			} else {
-				addPOCatalogEntry(out, &contexts, entry, meta)
+				visit(entry, meta)
 			}
 		}
 		state.reset()
@@ -292,7 +326,7 @@ func parsePOCatalog(content []byte) (map[string]string, map[string]string, error
 		}
 		line := strings.TrimSpace(raw)
 		if err := consumePOLine(lineNumber, line, &state, flush); err != nil {
-			return nil, nil, err
+			return err
 		}
 		if idx < 0 {
 			break
@@ -301,7 +335,7 @@ func parsePOCatalog(content []byte) (map[string]string, map[string]string, error
 		lineNumber++
 	}
 	flush()
-	return out, contexts, nil
+	return nil
 }
 
 func consumePOLine(lineNumber int, line string, state *poWalkState, flush func()) error {

@@ -358,7 +358,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                     data-state={complete ? "complete" : active ? "current" : "upcoming"}
                     className={cn(
                       "flex items-center gap-2 border-b-2 pb-2 text-xs font-medium transition-colors",
-                      complete && "border-primary/50 text-primary",
+                      complete && "border-primary-border text-primary",
                       active && "border-primary text-foreground",
                       !active && !complete && "border-border text-muted-foreground",
                     )}
@@ -366,8 +366,8 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                     <span
                       className={cn(
                         "flex size-7 shrink-0 items-center justify-center rounded-full border text-[11px] font-semibold",
-                        complete && "border-primary bg-primary text-primary-foreground",
-                        active && "border-primary bg-primary/10 text-primary",
+                        complete && "border-primary bg-primary-solid text-primary-foreground",
+                        active && "border-primary bg-primary-muted text-primary",
                         !active && !complete && "border-border bg-muted/40 text-muted-foreground",
                       )}
                     >
@@ -617,9 +617,9 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                             selected
                               ? "border-border bg-muted text-foreground"
                               : "border-border bg-background",
-                            tier === "strong" && "border-l-emerald-500 dark:border-l-emerald-400",
-                            tier === "emerging" && "border-l-amber-500 dark:border-l-amber-400",
-                            tier === "discovery" && "border-l-slate-300 dark:border-l-slate-600",
+                            tier === "strong" && "border-l-success",
+                            tier === "emerging" && "border-l-warning",
+                            tier === "discovery" && "border-l-gray-300",
                           )}
                         >
                           <Checkbox

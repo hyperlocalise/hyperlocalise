@@ -93,8 +93,8 @@ function listItemClassName(isSelected: boolean, isUnread = false) {
     "grid w-full grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-md px-2 py-2.5 text-left transition-colors",
     isSelected
       ? "bg-accent text-foreground"
-      : "text-foreground hover:bg-subtle hover:text-foreground",
-    isUnread && !isSelected && "bg-subtle",
+      : "text-foreground hover:bg-accent hover:text-foreground",
+    isUnread && !isSelected && "bg-accent",
   );
 }
 
@@ -109,7 +109,7 @@ function InboxListItemAvatar({
     <div className="relative shrink-0">
       <Avatar className="bg-muted">{children}</Avatar>
       <span
-        className="absolute -end-0.5 -bottom-0.5 z-10 flex size-[18px] items-center justify-center rounded-full bg-card shadow-sm ring-2 ring-background"
+        className="absolute -end-0.5 -bottom-0.5 z-10 flex size-[18px] items-center justify-center rounded-full bg-card shadow-resting ring-2 ring-background"
         aria-label={visual.typeIconLabel}
       >
         {createElement(visual.typeIcon, {
@@ -216,7 +216,7 @@ function ConversationThreadMessage({
         </Avatar>
       </MessageAvatar>
       <MessageContent className="leading-6">
-        <div className="w-fit max-w-full rounded-2xl bg-primary px-4 py-3 text-primary-foreground">
+        <div className="w-fit max-w-full rounded-2xl bg-primary-solid px-4 py-3 text-primary-foreground">
           {children}
         </div>
         <MessageFooter className="px-0">

@@ -182,7 +182,9 @@ export function JobTemplateDialog({
       ? intl.formatMessage(messages.stepsRequired)
       : errors.steps === "too_many"
         ? intl.formatMessage(messages.stepsTooMany)
-        : null;
+        : errors.steps === "translate_order"
+          ? intl.formatMessage(messages.stepsTranslateOrder)
+          : null;
 
   return (
     <Dialog
@@ -213,7 +215,7 @@ export function JobTemplateDialog({
             {conflict ? (
               <div
                 role="alert"
-                className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+                className="flex items-start gap-2 rounded-md border border-warning-border bg-warning-muted px-3 py-2 text-sm text-warning"
               >
                 <WarningIcon className="mt-0.5 size-4 shrink-0" weight="fill" />
                 <FormattedMessage {...messages.conflict} />
@@ -234,7 +236,7 @@ export function JobTemplateDialog({
                       disabled={isSaving}
                       className={cn(
                         "grid gap-0.5 rounded-lg border border-border px-3 py-2 text-start text-sm transition-colors hover:bg-muted/60",
-                        preset === choice.value && "border-primary bg-primary/5",
+                        preset === choice.value && "border-primary bg-primary-muted",
                       )}
                       onClick={() => {
                         setPreset(choice.value);
@@ -316,6 +318,7 @@ export function JobTemplateDialog({
                     step={step}
                     index={index}
                     count={values.steps.length}
+                    startWithAi={values.startWithAi}
                     disabled={disabled}
                     readOnly={readOnly}
                     errors={errors.stepErrors?.[step.key]}
@@ -389,6 +392,7 @@ function JobTemplateStepEditor({
   step,
   index,
   count,
+  startWithAi,
   disabled,
   readOnly,
   errors,
@@ -400,6 +404,8 @@ function JobTemplateStepEditor({
   step: JobTemplateStepDraft;
   index: number;
   count: number;
+  /** A translate step is offered only first, in a template that does not start with AI. */
+  startWithAi: boolean;
   disabled: boolean;
   readOnly: boolean;
   errors?: {
@@ -422,7 +428,13 @@ function JobTemplateStepEditor({
     reviewer: useId(),
   };
   const position = index + 1;
+  // A person translating from scratch can only be the first step, with no AI before it. A step
+  // already set to translate keeps the option so it shows; saving then says what to change.
+  const offerTranslate = (index === 0 && !startWithAi) || step.step === "translate";
   const kindItems = [
+    ...(offerTranslate
+      ? [{ value: "translate", label: intl.formatMessage(messages.stepKindTranslate) }]
+      : []),
     { value: "post_edit", label: intl.formatMessage(messages.stepKindPostEdit) },
     { value: "proofread", label: intl.formatMessage(messages.stepKindProofread) },
   ];
@@ -487,7 +499,9 @@ function JobTemplateStepEditor({
             items={kindItems}
             disabled={disabled}
             onValueChange={(value) => {
-              if (value === "post_edit" || value === "proofread") onChange({ step: value });
+              if (value === "translate" || value === "post_edit" || value === "proofread") {
+                onChange({ step: value });
+              }
             }}
           >
             <SelectTrigger id={ids.kind} className="w-full">

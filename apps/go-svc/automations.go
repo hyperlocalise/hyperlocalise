@@ -53,6 +53,8 @@ type automationError struct {
 	status        int
 	code, message string
 	details       map[string]any
+	// workflowRejected: the web app definitely did not run the workflow action.
+	workflowRejected bool
 }
 
 func (e *automationError) Error() string { return e.code }

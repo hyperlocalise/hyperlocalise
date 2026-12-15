@@ -204,8 +204,6 @@ export function JobContentEditorPageContent({
   initialQueueFilterQualifier,
   initialQueueAdvanced,
   contentEditorAllFilesEnabled = false,
-  adaptiveWorkspaceEnabled = false,
-  dockingWorkspaceEnabled = false,
   canWriteDictionaries = false,
   canManageAutomations = false,
 }: {
@@ -223,8 +221,6 @@ export function JobContentEditorPageContent({
   initialQueueFilterQualifier?: string;
   initialQueueAdvanced?: ContentEditorAdvancedQueueFilter;
   contentEditorAllFilesEnabled?: boolean;
-  adaptiveWorkspaceEnabled?: boolean;
-  dockingWorkspaceEnabled?: boolean;
   canWriteDictionaries?: boolean;
   canManageAutomations?: boolean;
 }) {
@@ -624,7 +620,7 @@ export function JobContentEditorPageContent({
       return (
         <ProjectPageShell>
           <div className="rounded-lg border border-border bg-card p-5">
-            <TypographyP className="text-flame-100" size="small">
+            <TypographyP className="text-destructive" size="small">
               {defaultFileQuery.error instanceof Error
                 ? defaultFileQuery.error.message
                 : intl.formatMessage(jobCatPageContentMessages.unableToLoadTaskFiles)}
@@ -703,7 +699,7 @@ export function JobContentEditorPageContent({
       return (
         <ProjectPageShell>
           <div className="rounded-lg border border-border bg-card p-5">
-            <TypographyP className="text-flame-100" size="small">
+            <TypographyP className="text-destructive" size="small">
               <FormattedMessage {...jobCatPageContentMessages.projectMissingSourceLocale} />
             </TypographyP>
           </div>
@@ -821,8 +817,6 @@ export function JobContentEditorPageContent({
           className="min-h-0 flex-1"
           pageNavigationGuardRef={pageNavigationGuardRef}
           canWriteDictionaries={canWriteDictionaries}
-          adaptiveWorkspaceEnabled={adaptiveWorkspaceEnabled}
-          dockingWorkspaceEnabled={dockingWorkspaceEnabled}
         />
       </ContentEditorPageRoot>
     );
@@ -845,7 +839,7 @@ export function JobContentEditorPageContent({
     return (
       <ProjectPageShell>
         <div className="rounded-lg border border-border bg-card p-5">
-          <TypographyP className="text-flame-100" size="small">
+          <TypographyP className="text-destructive" size="small">
             {projectQuery.error instanceof Error
               ? projectQuery.error.message
               : targetFileQuery.error instanceof Error
@@ -901,7 +895,7 @@ export function JobContentEditorPageContent({
     return (
       <ProjectPageShell>
         <div className="rounded-lg border border-border bg-card p-5">
-          <TypographyP className="text-flame-100" size="small">
+          <TypographyP className="text-destructive" size="small">
             <FormattedMessage {...jobCatPageContentMessages.projectMissingSourceLocale} />
           </TypographyP>
         </div>
@@ -989,8 +983,6 @@ export function JobContentEditorPageContent({
           className="min-h-0 flex-1"
           pageNavigationGuardRef={pageNavigationGuardRef}
           canWriteDictionaries={canWriteDictionaries}
-          adaptiveWorkspaceEnabled={adaptiveWorkspaceEnabled}
-          dockingWorkspaceEnabled={dockingWorkspaceEnabled}
         />
       </ContentEditorPageRoot>
     );
@@ -1117,8 +1109,6 @@ export function JobContentEditorPageContent({
         className="min-h-0 flex-1"
         pageNavigationGuardRef={pageNavigationGuardRef}
         canWriteDictionaries={canWriteDictionaries}
-        adaptiveWorkspaceEnabled={adaptiveWorkspaceEnabled}
-        dockingWorkspaceEnabled={dockingWorkspaceEnabled}
       />
     </ContentEditorPageRoot>
   );

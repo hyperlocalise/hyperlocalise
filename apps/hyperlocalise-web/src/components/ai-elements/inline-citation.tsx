@@ -14,6 +14,7 @@
  */
 import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import type { CarouselApi } from "@/components/ui/carousel";
 import { Carousel, CarouselContent, CarouselItem } from "@/components/ui/carousel";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
@@ -184,7 +185,7 @@ export const InlineCitationCarouselIndex = ({
   );
 };
 
-export type InlineCitationCarouselPrevProps = ComponentProps<"button">;
+export type InlineCitationCarouselPrevProps = ComponentProps<typeof Button>;
 
 export const InlineCitationCarouselPrev = ({
   className,
@@ -200,19 +201,20 @@ export const InlineCitationCarouselPrev = ({
   }, [api]);
 
   return (
-    <button
+    <Button
+      variant="quiet"
+      size="icon-xs"
       aria-label={intl.formatMessage(inlineCitationMessages.previousAria)}
-      className={cn("shrink-0", className)}
+      className={className}
       onClick={handleClick}
-      type="button"
       {...props}
     >
-      <ArrowLeftIcon className="size-4 text-muted-foreground" />
-    </button>
+      <ArrowLeftIcon className="size-4" />
+    </Button>
   );
 };
 
-export type InlineCitationCarouselNextProps = ComponentProps<"button">;
+export type InlineCitationCarouselNextProps = ComponentProps<typeof Button>;
 
 export const InlineCitationCarouselNext = ({
   className,
@@ -228,15 +230,16 @@ export const InlineCitationCarouselNext = ({
   }, [api]);
 
   return (
-    <button
+    <Button
+      variant="quiet"
+      size="icon-xs"
       aria-label={intl.formatMessage(inlineCitationMessages.nextAria)}
-      className={cn("shrink-0", className)}
+      className={className}
       onClick={handleClick}
-      type="button"
       {...props}
     >
-      <ArrowRightIcon className="size-4 text-muted-foreground" />
-    </button>
+      <ArrowRightIcon className="size-4" />
+    </Button>
   );
 };
 

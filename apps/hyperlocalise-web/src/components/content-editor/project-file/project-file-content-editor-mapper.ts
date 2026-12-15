@@ -274,6 +274,9 @@ function fileContextFor(
     targetLocale: contentEditorFile.targetLocale,
     providerKind,
     canEditTranslations: contentEditorFile.canEditTranslations,
+    ...(contentEditorFile.canApproveTranslations === false
+      ? { canApproveTranslations: false }
+      : {}),
     canAddComments: Boolean(contentEditorFile.canEditTranslations),
     truncated: contentEditorFile.truncated,
     teamGlossaries: contentEditorFile.teamGlossaries ?? [],
@@ -298,19 +301,13 @@ function fileContextFor(
   };
 }
 
-export function projectFileCatToWorkspaceState(
-  contentEditorFile: ContentEditorFile,
-  sourceLocale: string,
-  intl: ContentEditorFormatMessageIntl,
-): ContentEditorWorkspaceState {
-  const fileContext = fileContextFor(contentEditorFile, sourceLocale);
-  const segmentOffset = contentEditorFile.pagination?.offset ?? 0;
-  const visibleFileSegments = contentEditorFile.segments.filter(
-    (segment) => !isMarkdownCalloutFenceEntry(segment.key, segment.sourceText),
-  );
-  const segments: ContentEditorQueueSegment[] = visibleFileSegments.map((segment, index) => ({
+function queueSegmentFor(
+  segment: ContentEditorFile["segments"][number],
+  index: number,
+): ContentEditorQueueSegment {
+  return {
     id: segment.externalStringId,
-    index: segmentOffset + index + 1,
+    index,
     key: segment.key,
     sourceText: segment.sourceText,
     ...(segment.contentKind ? { contentKind: segment.contentKind } : {}),
@@ -337,7 +334,67 @@ export function projectFileCatToWorkspaceState(
     ...(segment.groupStatus ? { groupStatus: segment.groupStatus } : {}),
     ...(segment.divergentLocales?.length ? { divergentLocales: segment.divergentLocales } : {}),
     ...(segment.repetitionCount ? { repetitionCount: segment.repetitionCount } : {}),
-  }));
+  };
+}
+
+type MappedSegment = {
+  signature: string;
+  queueSegment: ContentEditorQueueSegment;
+  intelligence: ContentEditorSegmentIntelligence;
+};
+
+/**
+ * Rows already mapped, keyed by the page's own segment object. Loading another page
+ * keeps the earlier pages' objects, so their rows keep the same queue and intelligence
+ * objects too: the store sees nothing changed and does not re-render them.
+ */
+const mappedSegmentsByIntl = new WeakMap<object, WeakMap<object, MappedSegment>>();
+
+function mapSegment(
+  contentEditorFile: ContentEditorFile,
+  segment: ContentEditorFile["segments"][number],
+  index: number,
+  intl: ContentEditorFormatMessageIntl,
+): MappedSegment {
+  const signature = [
+    index,
+    contentEditorFile.targetLocale,
+    contentEditorFile.sourcePath,
+    contentEditorFile.provider?.kind ?? "",
+    contentEditorFile.provider?.format ?? "",
+  ].join("\0");
+  let mappedSegments = mappedSegmentsByIntl.get(intl);
+  if (!mappedSegments) {
+    mappedSegments = new WeakMap();
+    mappedSegmentsByIntl.set(intl, mappedSegments);
+  }
+  const cached = mappedSegments.get(segment);
+  if (cached?.signature === signature) {
+    return cached;
+  }
+  const mapped = {
+    signature,
+    queueSegment: queueSegmentFor(segment, index),
+    intelligence: segmentIntelligenceFor(contentEditorFile, segment, intl),
+  };
+  mappedSegments.set(segment, mapped);
+  return mapped;
+}
+
+export function projectFileCatToWorkspaceState(
+  contentEditorFile: ContentEditorFile,
+  sourceLocale: string,
+  intl: ContentEditorFormatMessageIntl,
+): ContentEditorWorkspaceState {
+  const fileContext = fileContextFor(contentEditorFile, sourceLocale);
+  const segmentOffset = contentEditorFile.pagination?.offset ?? 0;
+  const visibleFileSegments = contentEditorFile.segments.filter(
+    (segment) => !isMarkdownCalloutFenceEntry(segment.key, segment.sourceText),
+  );
+  const mapped = visibleFileSegments.map((segment, index) =>
+    mapSegment(contentEditorFile, segment, segmentOffset + index + 1, intl),
+  );
+  const segments = mapped.map((row) => row.queueSegment);
 
   return {
     fileContext,
@@ -347,10 +404,7 @@ export function projectFileCatToWorkspaceState(
     segmentFormatChecks: {},
     intelligence: intelligenceFor(contentEditorFile, intl),
     segmentIntelligence: Object.fromEntries(
-      visibleFileSegments.map((segment) => [
-        segment.externalStringId,
-        segmentIntelligenceFor(contentEditorFile, segment, intl),
-      ]),
+      mapped.map((row) => [row.queueSegment.id, row.intelligence]),
     ),
     breadcrumbs: [
       contentEditorFile.provider?.kind ?? "native",

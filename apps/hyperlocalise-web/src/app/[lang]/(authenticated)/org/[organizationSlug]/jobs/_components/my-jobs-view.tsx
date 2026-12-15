@@ -44,7 +44,7 @@ import {
   type JobsErrorRenderer,
   type JobsLinkRenderer,
 } from "./jobs-page-view";
-import { getJobStatusMessage, jobsPageViewMessages } from "./jobs-page-view.messages";
+import { getJobDisplayStatusMessage, jobsPageViewMessages } from "./jobs-page-view.messages";
 import { buildJobDetailHref, getDueUrgency, isKanbanStatus, jobDueDate } from "./jobs-view-helpers";
 import {
   buildMyJobsSections,
@@ -81,16 +81,16 @@ type SectionStyle = {
 const sectionStyles: Record<MyJobsIntent, SectionStyle> = {
   attention: {
     icon: WarningCircleIcon,
-    iconClassName: "text-amber-700",
-    borderClassName: "border-amber-300",
-    headerClassName: "bg-amber-50 hover:bg-amber-100/70",
-    countClassName: "bg-amber-200 text-amber-900",
+    iconClassName: "text-warning",
+    borderClassName: "border-warning-border",
+    headerClassName: "bg-warning-muted hover:bg-warning-muted",
+    countClassName: "bg-warning-muted text-warning",
   },
   in_progress: {
     icon: CircleHalfIcon,
     iconClassName: "text-blue-700",
     borderClassName: "border-blue-200",
-    headerClassName: "bg-blue-50/60 hover:bg-blue-50",
+    headerClassName: "bg-blue-100/60 hover:bg-blue-100",
     countClassName: "bg-blue-100 text-blue-900",
   },
   stale: {
@@ -102,17 +102,17 @@ const sectionStyles: Record<MyJobsIntent, SectionStyle> = {
   },
   completed: {
     icon: CheckCircleIcon,
-    iconClassName: "text-green-700",
+    iconClassName: "text-success",
     borderClassName: "border-border",
-    headerClassName: "hover:bg-green-50/60",
-    countClassName: "bg-green-100 text-green-900",
+    headerClassName: "hover:bg-success-muted",
+    countClassName: "bg-success-muted text-success",
   },
 };
 
 /** A colored edge on the rows that need someone, so they stand out inside their section. */
 function rowAccentClassName(job: JobRow) {
-  if (job.status === "failed") return "border-s-red-600";
-  if (job.status === "waiting_for_review") return "border-s-amber-500";
+  if (job.status === "failed") return "border-s-destructive";
+  if (job.status === "waiting_for_review") return "border-s-warning";
   return "border-s-transparent";
 }
 
@@ -133,7 +133,7 @@ function JobStatusIcon({ job }: { job: JobRow }) {
   const intl = useIntl();
   const style = columnStyles[statusKey(job)];
   const label = isKanbanStatus(job.status)
-    ? intl.formatMessage(getJobStatusMessage(job.status))
+    ? intl.formatMessage(getJobDisplayStatusMessage(job))
     : job.status;
 
   return createElement(style.icon, {
@@ -154,7 +154,7 @@ function JobStatusText({ job }: { job: JobRow }) {
         columnStyles[job.status].countClassName,
       )}
     >
-      {intl.formatMessage(getJobStatusMessage(job.status))}
+      {intl.formatMessage(getJobDisplayStatusMessage(job))}
     </span>
   );
 }
@@ -199,9 +199,9 @@ function JobTime({ job, now }: { job: JobRow; now: number }) {
       className={cn(
         "hidden min-w-[5.5rem] shrink-0 text-end text-xs tabular-nums sm:block",
         urgency === "overdue"
-          ? "font-medium text-red-700"
+          ? "font-medium text-destructive"
           : urgency === "soon"
-            ? "font-medium text-amber-800"
+            ? "font-medium text-warning"
             : "text-muted-foreground",
       )}
       dateTime={value}
@@ -635,7 +635,7 @@ function TabLabel({
           variant="secondary"
           className={cn(
             "ms-1.5 rounded-full px-1.5 tabular-nums",
-            needsAttention && "bg-amber-200 text-amber-900",
+            needsAttention && "bg-warning-muted text-warning",
           )}
           aria-label={intl.formatMessage(messages.activeCountAria, { count: activeCount })}
         >

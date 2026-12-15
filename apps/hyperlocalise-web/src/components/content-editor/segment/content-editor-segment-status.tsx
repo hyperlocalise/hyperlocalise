@@ -20,7 +20,7 @@ import { cn } from "@/lib/primitives/cn";
 import { contentEditorSegmentStatusMessages } from "@/components/content-editor/shared/content-editor.messages";
 import type { ContentEditorSegmentStatus } from "@/components/content-editor/shared/types";
 
-function getSegmentStatusMessage(status: ContentEditorSegmentStatus): MessageDescriptor {
+export function getSegmentStatusMessage(status: ContentEditorSegmentStatus): MessageDescriptor {
   switch (status) {
     case "reviewed":
       return contentEditorSegmentStatusMessages.reviewed;
@@ -35,11 +35,11 @@ function getSegmentStatusMessage(status: ContentEditorSegmentStatus): MessageDes
 
 function queueStatusDotClassName(status: ContentEditorSegmentStatus) {
   if (status === "reviewed") {
-    return "size-2.5 rounded-full bg-grove-300";
+    return "size-2.5 rounded-full bg-success-solid";
   }
 
   if (status === "needs_review") {
-    return "size-2.5 rounded-full bg-beam-700";
+    return "size-2.5 rounded-full bg-warning-solid";
   }
 
   return "size-2.5 rounded-full border border-input";
@@ -48,9 +48,9 @@ function queueStatusDotClassName(status: ContentEditorSegmentStatus) {
 function segmentStatusPillClassName(status: ContentEditorSegmentStatus) {
   switch (status) {
     case "reviewed":
-      return "bg-grove-100 text-grove-900 dark:bg-grove-500/15 dark:text-grove-300";
+      return "bg-success-muted text-success";
     case "needs_review":
-      return "bg-beam-100 text-beam-900 dark:bg-warning/20 dark:text-warning-foreground";
+      return "bg-warning-muted text-warning";
     default:
       return "bg-muted text-muted-foreground";
   }
@@ -59,9 +59,9 @@ function segmentStatusPillClassName(status: ContentEditorSegmentStatus) {
 function segmentStatusPillDotClassName(status: ContentEditorSegmentStatus) {
   switch (status) {
     case "reviewed":
-      return "bg-grove-700 dark:bg-grove-300";
+      return "bg-success-solid";
     case "needs_review":
-      return "bg-beam-700 dark:bg-warning";
+      return "bg-warning-solid";
     default:
       return "border border-muted-foreground/60 bg-transparent";
   }
@@ -71,9 +71,9 @@ function segmentStatusPillDotClassName(status: ContentEditorSegmentStatus) {
 export function segmentStatusStripeClassName(status: ContentEditorSegmentStatus) {
   switch (status) {
     case "reviewed":
-      return "bg-grove-700 dark:bg-grove-300";
+      return "bg-success-solid";
     case "needs_review":
-      return "bg-beam-700 dark:bg-warning";
+      return "bg-warning-solid";
     case "skipped":
       return "bg-muted-foreground/40";
     default:

@@ -20,7 +20,9 @@ import type {
   MemoryEntryPage,
   MemoryEntryReviewSummary,
   MemoryExportJob,
+  MemoryExportQuery,
   MemoryImportCancelResponse,
+  MemoryImportQueueRequest,
   MemoryImportQueueResponse,
   MemoryImportUploadSession,
   MemoryInterchangeAttempt,
@@ -104,7 +106,8 @@ export class GoSvcMemoryProjectsApi {
   attach(
     organizationSlug: string,
     memoryId: string,
-    body: { projectId: string; priority?: number },
+    /** `writable` omitted keeps an existing attachment's setting; a new one is read-only. */
+    body: { projectId: string; priority?: number; writable?: boolean },
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<{ projects: MemoryProject[] }>(
@@ -245,7 +248,13 @@ export class GoSvcMemoryEntriesApi {
   createImportUpload(
     organizationSlug: string,
     memoryId: string,
-    body: { format: "csv" | "tmx"; sourceFilename?: string; contentType?: string },
+    body: {
+      format: "csv" | "tmx";
+      sourceFilename?: string;
+      contentType?: string;
+      /** Exact size of the upload; the signed PUT accepts nothing else. */
+      byteSize: number;
+    },
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<MemoryImportUploadSession>(
@@ -257,7 +266,7 @@ export class GoSvcMemoryEntriesApi {
   queueImport(
     organizationSlug: string,
     memoryId: string,
-    body: { attemptId: string; mode: "preview" | "apply" | "cancel"; maxUnits?: number },
+    body: MemoryImportQueueRequest,
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<MemoryImportQueueResponse>(
@@ -281,11 +290,7 @@ export class GoSvcMemoryEntriesApi {
   export(
     organizationSlug: string,
     memoryId: string,
-    query: {
-      format?: "csv" | "tmx";
-      sourceLocale?: string;
-      targetLocale?: string;
-    } = {},
+    query: MemoryExportQuery = {},
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.download(
@@ -297,11 +302,7 @@ export class GoSvcMemoryEntriesApi {
   createExport(
     organizationSlug: string,
     memoryId: string,
-    query: {
-      format?: "csv" | "tmx";
-      sourceLocale?: string;
-      targetLocale?: string;
-    } = {},
+    query: MemoryExportQuery = {},
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<MemoryExportJob>(

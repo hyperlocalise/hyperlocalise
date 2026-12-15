@@ -15,6 +15,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 
 import { isJobMutationAllowed } from "@/api/auth/capability-guards";
+import { jobManagementWhere } from "@/lib/projects/jobs/job-management-access";
 import { hasCapability } from "@/api/auth/policy";
 import {
   buildAccessibleJobsWhere,
@@ -521,13 +522,25 @@ export function registerProjectManagerMcpTools(server: McpServer, apiAuth: ApiAu
       }
 
       const accessWhere = await buildAccessibleJobsWhere(apiAuth);
+      const manageWhere = and(
+        accessWhere,
+        jobManagementWhere({
+          role: apiAuth.membership.role,
+          userId: apiAuth.user.localUserId,
+        }),
+      )!;
       const body = {
         ...(title !== undefined ? { title } : {}),
         ...(description !== undefined ? { description } : {}),
         ...(ownerWorkosUserId !== undefined ? { ownerWorkosUserId } : {}),
         ...(dueAt !== undefined ? { dueAt } : {}),
       };
-      const result = await updateNativeJob({ organizationId, jobId, body, accessWhere });
+      const result = await updateNativeJob({
+        organizationId,
+        jobId,
+        body,
+        accessWhere: manageWhere,
+      });
 
       if (isErr(result)) {
         if (result.error.code === "job_not_found") {
@@ -574,7 +587,13 @@ export function registerProjectManagerMcpTools(server: McpServer, apiAuth: ApiAu
         organizationId,
         jobId,
         actorUserId: apiAuth.user.localUserId,
-        accessWhere: await buildAccessibleJobsWhere(apiAuth),
+        accessWhere: and(
+          await buildAccessibleJobsWhere(apiAuth),
+          jobManagementWhere({
+            role: apiAuth.membership.role,
+            userId: apiAuth.user.localUserId,
+          }),
+        ),
       });
 
       if (isErr(result)) {

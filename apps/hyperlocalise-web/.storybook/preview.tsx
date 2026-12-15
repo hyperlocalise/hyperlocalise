@@ -1,5 +1,5 @@
 import type { Preview } from "@storybook/nextjs-vite";
-import { Geist_Mono, Inter } from "next/font/google";
+import { Geist_Mono, Manrope } from "next/font/google";
 import { setupWorker } from "msw/browser";
 import { mswLoader } from "msw-storybook-addon/csf3";
 import "@pierre/trees/web-components";
@@ -7,7 +7,6 @@ import "@pierre/trees/web-components";
 import "../src/app/globals.css";
 import { QueryProvider } from "../src/components/query-provider";
 import { ThemeProvider } from "../src/components/theme-provider";
-import { BrandThemeProvider } from "../src/components/ui/brand-theme";
 import { Toaster } from "../src/components/ui/sonner";
 import { TooltipProvider } from "../src/components/ui/tooltip";
 import { SUPPORTED_APP_LOCALES } from "../src/lib/app-i18n/locales";
@@ -15,7 +14,7 @@ import { cn } from "../src/lib/primitives/cn";
 import { mswHandlers } from "./msw-handlers";
 import { StorybookDecorator, type StorybookTheme } from "./storybook-decorator";
 
-const inter = Inter({
+const manrope = Manrope({
   subsets: ["latin", "latin-ext", "vietnamese"],
   variable: "--font-sans",
 });
@@ -52,23 +51,10 @@ const preview: Preview = {
         dynamicTitle: true,
       },
     },
-    brandTheme: {
-      description: "Heading weight for marketing vs product",
-      toolbar: {
-        title: "Brand",
-        icon: "paragraph",
-        items: [
-          { value: "marketing", title: "Marketing" },
-          { value: "product", title: "Product" },
-        ],
-        dynamicTitle: true,
-      },
-    },
   },
   initialGlobals: {
     locale: "en",
     theme: "light",
-    brandTheme: "product",
   },
   decorators: [
     (Story, { globals }) => (
@@ -84,12 +70,8 @@ const preview: Preview = {
             theme={(globals.theme as StorybookTheme | undefined) ?? "light"}
           >
             <TooltipProvider>
-              <div className={cn("font-sans antialiased", geistMono.variable, inter.variable)}>
-                <BrandThemeProvider
-                  theme={globals.brandTheme === "marketing" ? "marketing" : "product"}
-                >
-                  <Story />
-                </BrandThemeProvider>
+              <div className={cn("font-sans antialiased", geistMono.variable, manrope.variable)}>
+                <Story />
               </div>
               <Toaster />
             </TooltipProvider>
@@ -121,7 +103,7 @@ const preview: Preview = {
       "font-sans",
       "antialiased",
       geistMono.variable,
-      inter.variable,
+      manrope.variable,
     );
   },
 };

@@ -15,12 +15,20 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
+import { DEFAULT_QA_SCORING_POLICY } from "@/lib/qa/qa-scoring";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { ProjectTemplateDialog } from "./project-template-dialog";
-import { createEmptyProjectTemplateForm } from "./project-template-form";
+import {
+  createEmptyProjectTemplateForm,
+  type ProjectTemplateFormValues,
+} from "./project-template-form";
 
-function renderDialog(onSubmit: (values: unknown) => void, defaultJobTemplateId: string | null) {
+function renderDialog(
+  onSubmit: (values: unknown) => void,
+  defaultJobTemplateId: string | null,
+  overrides: Partial<ProjectTemplateFormValues> = {},
+) {
   render(
     <IntlProvider locale="en" messages={{}}>
       <ProjectTemplateDialog
@@ -32,6 +40,7 @@ function renderDialog(onSubmit: (values: unknown) => void, defaultJobTemplateId:
           sourceLocale: "en-US",
           targetLocales: ["fr-FR"],
           defaultJobTemplateId,
+          ...overrides,
         }}
         teams={[]}
         memories={[]}
@@ -81,6 +90,37 @@ describe("ProjectTemplateDialog", () => {
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(
         expect.objectContaining({ defaultJobTemplateId: null }),
+      ),
+    );
+  });
+
+  it("shows custom QA settings and resets them to the defaults", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    renderDialog(onSubmit, null, {
+      qaCheckPolicy: {
+        length: { enabled: true, severity: "error" },
+        spelling: { enabled: false, severity: "warning" },
+      } as unknown as ProjectTemplateFormValues["qaCheckPolicy"],
+      qaScoringPolicy: { ...DEFAULT_QA_SCORING_POLICY, enabled: true, passThreshold: 90 },
+      placeholderPatterns: "%\\w+%",
+    });
+
+    const status = await screen.findByTestId("project-template-qa-status");
+    expect(status).toHaveTextContent("with 1 check turned on");
+    expect(status).toHaveTextContent("quality scoring settings");
+
+    await user.click(screen.getByRole("button", { name: "Use default QA checks" }));
+    expect(status).toHaveTextContent("New projects start with the default QA checks");
+    await user.click(screen.getByRole("button", { name: /Save/ }));
+
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          qaCheckPolicy: null,
+          qaScoringPolicy: null,
+          placeholderPatterns: "%\\w+%",
+        }),
       ),
     );
   });

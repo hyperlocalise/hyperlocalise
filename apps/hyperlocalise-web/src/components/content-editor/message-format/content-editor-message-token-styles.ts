@@ -21,19 +21,19 @@ export type ContentEditorMessageTokenVisualKind =
 export function contentEditorMessageTokenToneClass(kind: ContentEditorMessageTokenVisualKind) {
   switch (kind) {
     case "icu":
-      return "border-bud-500/25 bg-bud-500/10 text-bud-900 dark:text-bud-300";
+      return "border-category-3-border bg-category-3-muted text-category-3";
     case "placeholder":
-      return "border-dew-500/25 bg-dew-500/10 text-dew-900 dark:text-dew-100";
+      return "border-category-1-border bg-category-1-muted text-category-1";
     case "pound":
-      return "border-grove-500/25 bg-grove-500/10 text-grove-900 dark:text-grove-300";
+      return "border-success-border bg-success-muted text-success";
     case "tag":
       return "border-border bg-skeleton text-foreground";
     case "markup":
-      return "border-flame-500/25 bg-flame-500/10 text-flame-900 dark:text-flame-200";
+      return "border-destructive-border bg-destructive-muted text-destructive";
     case "error":
-      return "rounded-md bg-flame-700/20 text-flame-900 dark:text-flame-100";
+      return "rounded-md bg-destructive-muted text-destructive";
   }
 }
 
 export const contentEditorMessageTokenMissingClass =
-  "border-bud-500/40 bg-bud-500/10 text-bud-900 dark:text-bud-300";
+  "border-category-3-border bg-category-3-muted text-category-3";

@@ -59,7 +59,7 @@ func TestPublicMemoryTMXExport(t *testing.T) {
 func TestPublicMemoryTMXImport(t *testing.T) {
 	f := newPublicMemoryFixture(t, "admin", []string{"memories:read", "memories:write"})
 	id := f.scope.MustMemory(t, "", "Product TM")
-	payload, err := json.Marshal(map[string]string{"format": "tmx", "content": sampleMemoryTMX(2)})
+	payload, err := json.Marshal(map[string]string{"format": "tmx", "content": sampleMemoryTMX(2), "reviewStatus": "approved"})
 	require.NoError(t, err)
 
 	rec := f.do(t, http.MethodPost, "/v1/translation-memories/"+id+"/entries/import", string(payload))
@@ -70,6 +70,24 @@ func TestPublicMemoryTMXImport(t *testing.T) {
 	require.Equal(t, http.StatusOK, export.Code, export.Body.String())
 	require.Contains(t, export.Body.String(), "Hello 0")
 	require.Contains(t, export.Body.String(), "Bonjour 1")
+}
+
+func TestPublicMemoryTMXImportDefaultsToReview(t *testing.T) {
+	f := newPublicMemoryFixture(t, "admin", []string{"memories:read", "memories:write"})
+	id := f.scope.MustMemory(t, "", "Product TM")
+	payload, err := json.Marshal(map[string]string{"format": "tmx", "content": sampleMemoryTMX(1)})
+	require.NoError(t, err)
+	rec := f.do(t, http.MethodPost, "/v1/translation-memories/"+id+"/entries/import", string(payload))
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+
+	// Imported entries wait for review, so the default (approved-only) export leaves them out.
+	export := f.do(t, http.MethodGet, "/v1/translation-memories/"+id+"/entries/export?format=tmx", "")
+	require.Equal(t, http.StatusOK, export.Code, export.Body.String())
+	require.NotContains(t, export.Body.String(), "Hello 0")
+	export = f.do(t, http.MethodGet, "/v1/translation-memories/"+id+"/entries/export?format=tmx&reviewStatus=pending", "")
+	require.Equal(t, http.StatusOK, export.Code, export.Body.String())
+	require.Contains(t, export.Body.String(), "Hello 0")
+	require.Contains(t, export.Body.String(), `<prop type="x-review-status">pending</prop>`)
 }
 
 func TestPublicMemoryTMXAuth(t *testing.T) {

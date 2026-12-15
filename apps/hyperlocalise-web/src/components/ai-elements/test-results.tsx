@@ -93,10 +93,7 @@ export const TestResultsSummary = ({ className, children, ...props }: TestResult
     <div className={cn("flex items-center gap-3", className)} {...props}>
       {children ?? (
         <>
-          <Badge
-            className="gap-1 bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
-            variant="secondary"
-          >
+          <Badge intent="success" appearance="muted">
             <CheckCircleIcon className="size-3" />
             <FormattedMessage
               {...testResultsMessages.passedCount}
@@ -104,10 +101,7 @@ export const TestResultsSummary = ({ className, children, ...props }: TestResult
             />
           </Badge>
           {summary.failed > 0 && (
-            <Badge
-              className="gap-1 bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
-              variant="secondary"
-            >
+            <Badge intent="destructive" appearance="muted">
               <XCircleIcon className="size-3" />
               <FormattedMessage
                 {...testResultsMessages.failedCount}
@@ -116,10 +110,7 @@ export const TestResultsSummary = ({ className, children, ...props }: TestResult
             </Badge>
           )}
           {summary.skipped > 0 && (
-            <Badge
-              className="gap-1 bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400"
-              variant="secondary"
-            >
+            <Badge intent="warning" appearance="muted">
               <CircleIcon className="size-3" />
               <FormattedMessage
                 {...testResultsMessages.skippedCount}
@@ -180,8 +171,14 @@ export const TestResultsProgress = ({
       {children ?? (
         <>
           <div className="flex h-2 overflow-hidden rounded-full bg-muted">
-            <div className="bg-green-500 transition-all" style={{ width: `${passedPercent}%` }} />
-            <div className="bg-red-500 transition-all" style={{ width: `${failedPercent}%` }} />
+            <div
+              className="bg-success-solid transition-all"
+              style={{ width: `${passedPercent}%` }}
+            />
+            <div
+              className="bg-destructive-solid transition-all"
+              style={{ width: `${failedPercent}%` }}
+            />
           </div>
           <div className="flex justify-between text-muted-foreground text-xs">
             <span>
@@ -217,10 +214,10 @@ const TestSuiteContext = createContext<TestSuiteContextType>({
 });
 
 const statusStyles: Record<TestStatus, string> = {
-  failed: "text-red-600 dark:text-red-400",
-  passed: "text-green-600 dark:text-green-400",
+  failed: "text-destructive",
+  passed: "text-success",
   running: "text-blue-600 dark:text-blue-400",
-  skipped: "text-yellow-600 dark:text-yellow-400",
+  skipped: "text-warning",
 };
 
 const statusIcons: Record<TestStatus, React.ReactNode> = {
@@ -289,17 +286,17 @@ export const TestSuiteStats = ({
     {children ?? (
       <>
         {passed > 0 && (
-          <span className="text-green-600 dark:text-green-400">
+          <span className="text-success">
             <FormattedMessage {...testResultsMessages.passedCount} values={{ count: passed }} />
           </span>
         )}
         {failed > 0 && (
-          <span className="text-red-600 dark:text-red-400">
+          <span className="text-destructive">
             <FormattedMessage {...testResultsMessages.failedCount} values={{ count: failed }} />
           </span>
         )}
         {skipped > 0 && (
-          <span className="text-yellow-600 dark:text-yellow-400">
+          <span className="text-warning">
             <FormattedMessage {...testResultsMessages.skippedCount} values={{ count: skipped }} />
           </span>
         )}
@@ -400,7 +397,7 @@ export const Test = ({ name, status, duration, className, children, ...props }: 
 export type TestErrorProps = HTMLAttributes<HTMLDivElement>;
 
 export const TestError = ({ className, children, ...props }: TestErrorProps) => (
-  <div className={cn("mt-2 rounded-md bg-red-50 p-3 dark:bg-red-900/20", className)} {...props}>
+  <div className={cn("mt-2 rounded-md bg-destructive-muted p-3", className)} {...props}>
     {children}
   </div>
 );
@@ -408,10 +405,7 @@ export const TestError = ({ className, children, ...props }: TestErrorProps) => 
 export type TestErrorMessageProps = HTMLAttributes<HTMLParagraphElement>;
 
 export const TestErrorMessage = ({ className, children, ...props }: TestErrorMessageProps) => (
-  <TypographyP
-    className={cn("font-medium text-red-700 text-sm dark:text-red-400", className)}
-    {...props}
-  >
+  <TypographyP className={cn("font-medium text-destructive text-sm", className)} {...props}>
     {children}
   </TypographyP>
 );
@@ -420,7 +414,7 @@ export type TestErrorStackProps = HTMLAttributes<HTMLPreElement>;
 
 export const TestErrorStack = ({ className, children, ...props }: TestErrorStackProps) => (
   <pre
-    className={cn("mt-2 overflow-auto font-mono text-red-600 text-xs dark:text-red-400", className)}
+    className={cn("mt-2 overflow-auto font-mono text-destructive text-xs", className)}
     {...props}
   >
     {children}

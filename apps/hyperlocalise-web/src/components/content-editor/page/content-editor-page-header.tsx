@@ -15,7 +15,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { observer } from "mobx-react-lite";
-import { SidebarIcon, SidebarSimpleIcon } from "@phosphor-icons/react";
+import { SidebarIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
 import {
@@ -30,7 +30,6 @@ import {
   type ContentEditorShortcutId,
 } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
 import { ContentEditorQueueToolbarHost } from "@/components/content-editor/queue/content-editor-queue-toolbar-host";
-import { ContentEditorLayoutMenu } from "@/components/content-editor/workspace/content-editor-layout-menu";
 import { useContentEditorWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { contentEditorWorkspaceViewMessages } from "@/components/content-editor/workspace/content-editor-workspace.messages";
 import { Button } from "@/components/ui/button";
@@ -56,13 +55,10 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
   const workspace = useContentEditorWorkspace();
   const page = workspace.page;
   const ui = workspace.ui;
-  const isFileViewOrDesigner =
-    ui.adaptiveWorkspaceEnabled && (ui.isFileView || ui.isDesignerPersona);
   const showFilePicker = page.files.length > 0 || page.allFiles;
-  // The queue toolbar's "…" menu owns the activity log outside file view.
-  const showChromeShortcuts = ui.isFileView;
-  // Side-by-side and comfortable views have a Details panel on the right.
-  const hasDetailsPanel = ui.viewMode === "side-by-side" || ui.viewMode === "comfortable";
+  // The queue toolbar's "…" menu owns the activity log, except while only the file
+  // preview is on screen, which hides the queue toolbar.
+  const showChromeShortcuts = workspace.showsFileViewOnly;
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-3 py-2 sm:px-4 lg:px-6">
       <div className="flex min-w-0 shrink-0 items-center gap-2">
@@ -99,7 +95,7 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
         </nav>
 
         {showFilePicker ? (
-          <div className={isFileViewOrDesigner ? "inline-flex" : "lg:hidden"}>
+          <div className="lg:hidden">
             <ContentEditorFileTreePicker
               files={resolveVisibleContentEditorFiles(
                 page.files,
@@ -146,25 +142,6 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
       <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2">
         {headerTrailing}
         <ContentEditorQueueToolbarHost />
-        {/* The dockable workspace's panels are arranged from the Layout menu. */}
-        {workspace.layout.hostMounted ? (
-          <ContentEditorLayoutMenu className="hidden lg:inline-flex" />
-        ) : null}
-        {hasDetailsPanel ? (
-          <ContentEditorPanelToggle
-            className="hidden lg:inline-flex"
-            pressed={!ui.detailsPanelCollapsed}
-            label={intl.formatMessage(
-              ui.detailsPanelCollapsed
-                ? contentEditorWorkspaceViewMessages.showDetailsPanel
-                : contentEditorWorkspaceViewMessages.hideDetailsPanel,
-            )}
-            shortcut="toggleDetailsPanel"
-            isMac={isMac}
-            icon={<SidebarSimpleIcon className="size-4 -scale-x-100 text-foreground" />}
-            onToggle={() => ui.toggleDetailsPanel()}
-          />
-        ) : null}
       </div>
     </div>
   );

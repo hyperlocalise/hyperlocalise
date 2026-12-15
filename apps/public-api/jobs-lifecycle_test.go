@@ -5,8 +5,10 @@ import (
 	"encoding/json"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 	"github.com/stretchr/testify/require"
 )
 
@@ -79,6 +81,7 @@ func TestJobLifecycleRoutes(t *testing.T) {
 		{errJobNotFound, http.StatusNotFound, "job_not_found"},
 		{errJobActionUnavailable, http.StatusConflict, "job_action_unavailable"},
 		{errNotTaskAssignee, http.StatusForbidden, "not_task_assignee"},
+		{errJobManagementForbidden, http.StatusForbidden, "job_management_forbidden"},
 		{errTaskAlreadyClaimed, http.StatusConflict, "task_already_claimed"},
 		{errNotInTaskAudience, http.StatusForbidden, "not_in_task_audience"},
 	} {
@@ -90,6 +93,15 @@ func TestJobLifecycleRoutes(t *testing.T) {
 			require.Contains(t, w.Body.String(), `"error":"`+tc.code+`"`)
 		})
 	}
+
+	t.Run("open must-fix findings stop completion", func(t *testing.T) {
+		store := &fakeResourceStore{}
+		store.lifecycleErr = mustFixFindingsError{Count: 3}
+		w := sendResource(t, resourcePrincipal(jobWriteScopes...), store, http.MethodPost, "/v1/jobs/job_1/complete", "")
+		require.Equal(t, http.StatusConflict, w.Code)
+		require.JSONEq(t, `{"error":"qa_must_fix_findings",
+			"message":"Fix the open must-fix QA findings before completing this task","details":{"count":3}}`, w.Body.String())
+	})
 }
 
 func TestJobLifecycleDatabase(t *testing.T) {
@@ -263,7 +275,7 @@ func TestJobLifecycleDatabase(t *testing.T) {
 		require.Equal(t, "succeeded", status)
 	})
 
-	t.Run("plain cancel leaves the jobs after it waiting, to open", func(t *testing.T) {
+	t.Run("plain cancel leaves the jobs after it waiting, and a new task after it waits too", func(t *testing.T) {
 		machine := insertJob(t, "translation", "running", `{}`, nil)
 		edit := insertJob(t, "proofread", "queued", `{"workflowTaskStep":"edit"}`, nil)
 		f.exec(t, `UPDATE jobs SET after_job_id = $2 WHERE id = $1`, edit, machine)
@@ -286,8 +298,45 @@ func TestJobLifecycleDatabase(t *testing.T) {
 		// The action only logs a failed capture, so its SQL is checked here.
 		jobID := insertJob(t, "proofread", "succeeded", `{}`, nil)
 		for _, status := range []string{"succeeded", "cancelled", "waiting_for_review"} {
-			require.NoError(t, captureJobStatus(ctx, f.pool, f.actor.OrganizationID, jobID, status), status)
+			require.NoError(t, nativejob.CaptureStatus(ctx, f.pool, f.actor.OrganizationID, jobID, status), status)
 		}
+	})
+
+	t.Run("only managers and the creator reassign, re-date or cancel a job", func(t *testing.T) {
+		// Non-operators reach the job through the default team, joined in an earlier subtest.
+		dueAt := time.Date(2027, 1, 15, 0, 0, 0, 0, time.UTC)
+		redate := jobPatch{DueAt: optionalTime{Set: true, Value: &dueAt}}
+		for _, role := range []string{"translator", "reviewer", "developer"} {
+			actor := f.actor
+			actor.Role = role
+			jobID := insertJob(t, "translation", "queued", `{}`, nil)
+			_, err := f.store.updateJob(ctx, actor, jobID, redate)
+			require.ErrorIs(t, err, errJobManagementForbidden, role)
+			_, err = f.store.bulkUpdateJobs(ctx, actor, []string{jobID}, redate)
+			require.ErrorIs(t, err, errJobManagementForbidden, role)
+			_, err = f.store.cancelJob(ctx, actor, jobID)
+			require.ErrorIs(t, err, errJobManagementForbidden, role)
+			_, err = f.store.cancelJobWithLater(ctx, actor, jobID)
+			require.ErrorIs(t, err, errJobManagementForbidden, role)
+			var status string
+			require.NoError(t, f.pool.QueryRow(ctx, `SELECT status::text FROM jobs WHERE id = $1`, jobID).Scan(&status))
+			require.Equal(t, "queued", status, role)
+
+			// The job's creator manages it whatever their role.
+			f.exec(t, `UPDATE jobs SET created_by_user_id = $2 WHERE id = $1`, jobID, actor.UserID)
+			_, err = f.store.updateJob(ctx, actor, jobID, redate)
+			require.NoError(t, err, role)
+			_, err = f.store.cancelJob(ctx, actor, jobID)
+			require.NoError(t, err, role)
+		}
+
+		manager := f.actor
+		manager.Role = "localization_manager"
+		jobID := insertJob(t, "translation", "queued", `{}`, nil)
+		_, err := f.store.updateJob(ctx, manager, jobID, redate)
+		require.NoError(t, err)
+		_, err = f.store.cancelJob(ctx, manager, jobID)
+		require.NoError(t, err)
 	})
 
 	t.Run("members without project access see no job", func(t *testing.T) {

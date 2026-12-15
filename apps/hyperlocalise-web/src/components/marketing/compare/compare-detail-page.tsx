@@ -71,14 +71,14 @@ type CompareDetailPageProps = {
 
 type CompareDetailCopy = ReturnType<typeof getCompareDetailCopy>;
 
-const CARD_SHADOW = "shadow-[0_24px_60px_-32px_rgba(0,0,0,0.35)]";
+const CARD_SHADOW = "shadow-floating";
 const BRAND_CARD_SHADOW = "shadow-[0_24px_60px_-32px_rgba(37,99,235,0.45)]";
 
 function BrandTopBar() {
   return (
     <div
       aria-hidden
-      className="absolute inset-x-0 top-0 -z-10 h-1 bg-gradient-to-r from-primary via-sky-400 to-violet-400"
+      className="absolute inset-x-0 top-0 -z-10 h-1 bg-gradient-to-r from-primary via-info to-purple-600"
     />
   );
 }
@@ -95,7 +95,7 @@ function MeshIconTile({
   return (
     <span
       className={cn(
-        "relative isolate flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl text-white shadow-[0_8px_20px_-8px_rgba(0,0,0,0.4)]",
+        "relative isolate flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl text-white shadow-raised",
         className,
       )}
     >
@@ -133,7 +133,7 @@ function CoverageScorecard({ page, copy }: { page: ComparePage; copy: CompareDet
         aria-hidden
         className="pointer-events-none absolute -inset-6 -z-10 rounded-[2.5rem] bg-white/10 blur-2xl"
       />
-      <div className="overflow-hidden rounded-[1.75rem] border border-white/20 bg-background/95 p-5 text-foreground shadow-[0_40px_100px_-40px_rgba(0,0,0,0.6)] backdrop-blur-xl sm:p-7">
+      <div className="overflow-hidden rounded-[1.75rem] border border-white/20 bg-background/95 p-5 text-foreground shadow-floating backdrop-blur-xl sm:p-7">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <p className="text-sm font-semibold">{copy.atAGlanceHeading}</p>
           <p className="text-xs text-muted-foreground">{copy.capabilityCount}</p>
@@ -148,7 +148,7 @@ function CoverageScorecard({ page, copy }: { page: ComparePage; copy: CompareDet
                 className={cn(
                   "relative isolate flex flex-col gap-3 overflow-hidden rounded-2xl border p-4",
                   product.highlight
-                    ? cn("border-primary/30 bg-primary/[0.04]", BRAND_CARD_SHADOW)
+                    ? cn("border-primary-border bg-primary-solid/[0.04]", BRAND_CARD_SHADOW)
                     : "border-border bg-muted/40",
                 )}
               >
@@ -312,7 +312,7 @@ function ShortAnswerSection({ page, copy }: { page: ComparePage; copy: CompareDe
       <div className="flex flex-col gap-4">
         <div
           className={cn(
-            "relative isolate flex flex-col gap-4 overflow-hidden rounded-[1.75rem] border border-primary/25 bg-background p-6 sm:p-7",
+            "relative isolate flex flex-col gap-4 overflow-hidden rounded-[1.75rem] border border-primary-border bg-background p-6 sm:p-7",
             BRAND_CARD_SHADOW,
           )}
         >
@@ -390,7 +390,7 @@ function PillarCard({
           <div className="grid w-full shrink-0 grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 rounded-2xl border border-border bg-muted/30 p-4 text-sm lg:w-72">
             <IntegrationLogoMark logoSrc={brandLogomarkSrc} name={COMPARE_BRAND_NAME} size="sm" />
             <SupportBar supports={pillar.rows.map(() => "yes" as const)} />
-            <span className="font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
+            <span className="font-semibold tabular-nums text-success">
               {pillar.rows.length}/{pillar.rows.length}
             </span>
             <IntegrationLogoMark logoSrc={page.logoSrc} name={page.competitorName} size="sm" />
@@ -399,10 +399,10 @@ function PillarCard({
               className={cn(
                 "font-semibold tabular-nums",
                 competitorCounts.yes === competitorCounts.total
-                  ? "text-emerald-700 dark:text-emerald-300"
+                  ? "text-success"
                   : competitorCounts.yes === 0
-                    ? "text-rose-700 dark:text-rose-300"
-                    : "text-amber-700 dark:text-amber-300",
+                    ? "text-destructive"
+                    : "text-warning",
               )}
             >
               {competitorCounts.yes}/{competitorCounts.total}
@@ -422,7 +422,7 @@ function PillarCard({
               {pillar.competitorDiscussion}
             </p>
           </div>
-          <div className="relative isolate flex flex-col gap-3 overflow-hidden rounded-2xl border border-primary/25 bg-primary/[0.03] p-5 sm:p-6">
+          <div className="relative isolate flex flex-col gap-3 overflow-hidden rounded-2xl border border-primary-border bg-primary-solid/[0.03] p-5 sm:p-6">
             <BrandTopBar />
             <div className="flex items-center gap-2.5">
               <IntegrationLogoMark logoSrc={brandLogomarkSrc} name={COMPARE_BRAND_NAME} size="sm" />
@@ -443,7 +443,7 @@ function PillarCard({
               >
                 {copy.capabilityColumn}
               </th>
-              <th className="w-[38%] bg-primary/[0.07] px-5 py-4 text-start" scope="col">
+              <th className="w-[38%] bg-primary-solid/[0.07] px-5 py-4 text-start" scope="col">
                 <span className="flex items-center gap-2 text-sm font-semibold text-primary">
                   <IntegrationLogoMark
                     logoSrc={brandLogomarkSrc}
@@ -474,7 +474,7 @@ function PillarCard({
                 >
                   {row.label}
                 </th>
-                <td className="bg-primary/[0.035] px-5 py-5">
+                <td className="bg-primary-solid/[0.035] px-5 py-5">
                   <div className="flex flex-col gap-2">
                     <SupportChip label={copy.supportLabels.yes} support="yes" />
                     <span className="leading-6 text-foreground">{row.hyperlocalise}</span>
@@ -500,8 +500,8 @@ function PillarCard({
         </table>
       </div>
 
-      <div className="relative isolate flex gap-4 overflow-hidden border-t border-primary/20 bg-primary/[0.06] px-6 py-5 sm:px-8 lg:px-10">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+      <div className="relative isolate flex gap-4 overflow-hidden border-t border-primary-border bg-primary-solid/[0.06] px-6 py-5 sm:px-8 lg:px-10">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-solid text-primary-foreground">
           <LightbulbIcon aria-hidden className="size-4" weight="fill" />
         </span>
         <p className="text-[0.95rem] leading-7">
@@ -527,7 +527,7 @@ function StrengthsSection({ page, copy }: { page: ComparePage; copy: CompareDeta
       </div>
       <div
         className={cn(
-          "relative isolate flex flex-col gap-6 overflow-hidden rounded-[1.75rem] border border-primary/25 bg-background p-6 sm:p-8",
+          "relative isolate flex flex-col gap-6 overflow-hidden rounded-[1.75rem] border border-primary-border bg-background p-6 sm:p-8",
           BRAND_CARD_SHADOW,
         )}
       >
@@ -551,7 +551,7 @@ function TitledItems({ items, icon }: { items: CompareTitledText[]; icon: "check
       {items.map((item) => (
         <li key={item.title} className="flex gap-3">
           {icon === "check" ? (
-            <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">
+            <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-success-solid text-white">
               <CheckIcon aria-hidden className="size-3.5" weight="bold" />
             </span>
           ) : (
@@ -583,7 +583,7 @@ function CardGrid({
       {items.map((item) => (
         <li
           key={item.title}
-          className="group relative isolate flex flex-col gap-4 overflow-hidden rounded-[1.5rem] border border-border bg-background p-6 transition-shadow duration-300 hover:shadow-[0_24px_60px_-32px_rgba(0,0,0,0.35)]"
+          className="group relative isolate flex flex-col gap-4 overflow-hidden rounded-[1.5rem] border border-border bg-background p-6 transition-shadow duration-300 hover:shadow-floating"
         >
           <DotGrid
             className="opacity-0 transition-opacity duration-500 group-hover:opacity-100"
@@ -612,7 +612,7 @@ function TogetherSection({
   return (
     <div className="grid gap-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
       <div className="flex flex-col gap-6 lg:sticky lg:top-28 lg:self-start">
-        <div className="flex w-fit items-center gap-3 rounded-2xl border border-border bg-background p-2 pe-4 shadow-sm">
+        <div className="flex w-fit items-center gap-3 rounded-2xl border border-border bg-background p-2 pe-4 shadow-resting">
           <IntegrationLogoMark logoSrc={brandLogomarkSrc} name={COMPARE_BRAND_NAME} size="md" />
           <PlusIcon aria-hidden className="size-4 text-muted-foreground" weight="bold" />
           <IntegrationLogoMark logoSrc={page.logoSrc} name={page.competitorName} size="md" />
@@ -633,7 +633,7 @@ function TogetherSection({
           <li key={step.title} className="relative">
             <span
               aria-hidden
-              className="absolute -start-10 top-5 flex size-8 items-center justify-center rounded-full border-4 border-background bg-primary text-xs font-semibold text-primary-foreground tabular-nums"
+              className="absolute -start-10 top-5 flex size-8 items-center justify-center rounded-full border-4 border-background bg-primary-solid text-xs font-semibold text-primary-foreground tabular-nums"
             >
               {index + 1}
             </span>
@@ -670,7 +670,7 @@ function ChooseSection({
           <ul className="flex flex-col gap-4">
             {page.chooseHyperlocalise.map((item) => (
               <li key={item} className="flex gap-3 text-[0.95rem] leading-7 font-medium">
-                <span className="mt-1 flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-400 text-emerald-950">
+                <span className="mt-1 flex size-5 shrink-0 items-center justify-center rounded-full bg-success-solid text-success">
                   <CheckIcon aria-hidden className="size-3" weight="bold" />
                 </span>
                 {item}
@@ -705,7 +705,7 @@ function VerdictSection({ page, copy }: { page: ComparePage; copy: CompareDetail
   const [lead, ...rest] = page.verdict;
   return (
     <div className="mx-auto flex max-w-4xl flex-col items-center gap-6 text-center">
-      <span className="flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+      <span className="flex size-12 items-center justify-center rounded-full bg-primary-muted text-primary">
         <ScalesIcon aria-hidden className="size-6" weight="duotone" />
       </span>
       <p className={COMPARE_EYEBROW_CLASS}>{copy.verdictHeading}</p>
@@ -736,11 +736,11 @@ function FaqSection({ page, copy }: { page: ComparePage; copy: CompareDetailCopy
         {page.faqs.map((item) => (
           <details
             key={item.question}
-            className="group rounded-2xl border border-border bg-background px-5 transition-shadow open:shadow-[0_16px_40px_-24px_rgba(0,0,0,0.35)] sm:px-6"
+            className="group rounded-2xl border border-border bg-background px-5 transition-shadow open:shadow-floating sm:px-6"
           >
             <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-base font-semibold tracking-[-0.01em] text-foreground marker:content-none [&::-webkit-details-marker]:hidden">
               {item.question}
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors group-open:bg-primary group-open:text-primary-foreground">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors group-open:bg-primary-solid group-open:text-primary-foreground">
                 <CaretDownIcon
                   aria-hidden
                   className="size-4 transition-transform group-open:rotate-180"
@@ -772,7 +772,7 @@ function RelatedSection({
           return (
             <li key={related.slug}>
               <Link
-                className="group flex h-full flex-col gap-4 rounded-[1.5rem] border border-border bg-background p-5 transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-[0_24px_60px_-32px_rgba(0,0,0,0.35)]"
+                className="group flex h-full flex-col gap-4 rounded-[1.5rem] border border-border bg-background p-5 transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-floating"
                 href={rewriteAppLocalePath(`/compare/${related.slug}`, locale)}
               >
                 <div className="flex items-center gap-2">
@@ -848,7 +848,7 @@ export function CompareDetailPage({ page, locale }: CompareDetailPageProps) {
             ))}
           </div>
           <Link
-            className="inline-flex w-fit items-center gap-1.5 self-center rounded-full border border-border bg-background px-4 py-2 text-sm font-semibold shadow-sm transition-colors hover:bg-muted"
+            className="inline-flex w-fit items-center gap-1.5 self-center rounded-full border border-border bg-background px-4 py-2 text-sm font-semibold shadow-resting transition-colors hover:bg-muted"
             href={rewriteAppLocalePath("/iris", locale)}
           >
             {copy.irisLink}

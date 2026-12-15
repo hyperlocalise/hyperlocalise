@@ -23,7 +23,7 @@ import { getAccessibleProjectForApiKey } from "@/api/auth/api-key-access";
 import { publicApiAuthMiddleware } from "@/api/auth/workos-agent";
 import { canAccessStoredFile } from "@/api/auth/team-access";
 import { db, schema } from "@/lib/database/client";
-import { getFileStorageAdapter } from "@/lib/file-storage/get-file-storage-adapter";
+import { getStoredFileStore } from "@/lib/file-storage/stored-file-store";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
 import {
   uploadSourceFile,
@@ -47,8 +47,12 @@ import {
   unsupportedFileResponse,
 } from "./public-files.shared";
 
+/**
+ * A form field's text; an empty field counts as missing. The CLI always sends `commitSha` and
+ * `workflowRunId`, and both are empty outside GitHub Actions.
+ */
 function asString(value: unknown) {
-  return typeof value === "string" ? value : undefined;
+  return typeof value === "string" && value.trim() ? value : undefined;
 }
 
 function asFile(value: unknown) {
@@ -115,6 +119,7 @@ export function createPublicFileRoutes(options: CreatePublicFileRoutesOptions = 
           format: asString(body.format),
           branch: asString(body.branch),
           keepApproved: asString(body.keepApproved),
+          deleteMissingKeys: asString(body.deleteMissingKeys),
         });
 
         if (!parsed.success) {
@@ -158,6 +163,7 @@ export function createPublicFileRoutes(options: CreatePublicFileRoutesOptions = 
           branch: parsed.data.branch,
           uploadSurface: "public_api",
           keepApprovedTranslations: parsed.data.keepApproved === "true",
+          deleteMissingKeys: parsed.data.deleteMissingKeys === "true",
           uploadedByApiKeyId: storedOrganizationApiKeyId(c.var.auth),
           actorUserId: c.var.auth.teamAccess.user.localUserId,
           deferAfterResponse: options.deferAfterResponse,
@@ -215,8 +221,7 @@ export function createPublicFileRoutes(options: CreatePublicFileRoutesOptions = 
         return fileNotFoundResponse(c);
       }
 
-      const adapter = options.fileStorageAdapter ?? getFileStorageAdapter();
-      const storedObject = await adapter.get({ keyOrUrl: file.storageKey });
+      const storedObject = await getStoredFileStore(options.fileStorageAdapter).read(file);
 
       if (!storedObject) {
         return fileNotFoundResponse(c);

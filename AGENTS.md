@@ -6,6 +6,7 @@
 - For web-related work, also check [`apps/hyperlocalise-web/AGENTS.md`](apps/hyperlocalise-web/AGENTS.md).
 - Mailchimp connects with **OAuth only** (WorkOS Pipes slug `mailchimp`); the web app calls Marketing API 3.0 over REST (`fetch`), not the TypeScript SDK. See [`docs/platform/connections/mailchimp.mdx`](docs/platform/connections/mailchimp.mdx) and [Mailchimp developer docs](https://mailchimp.com/developer/llms.txt).
 - Bitbucket Cloud connects through **WorkOS Pipes** (slug `bitbucket`) as one **organization-owned** connection per workspace: an admin signs in once, and syncs get a token with `connectionOwner: "organization"` on behalf of the member who established it (`establishedByUserId`; WorkOS clears it when that member leaves). The web app calls Bitbucket REST 2.0 over `fetch` from [`apps/hyperlocalise-web/src/lib/bitbucket/client.ts`](apps/hyperlocalise-web/src/lib/bitbucket/client.ts), and project content sync shares GitLab's pipeline. See [`docs/adr/2026-11-28-bitbucket-content-sync-design.md`](docs/adr/2026-11-28-bitbucket-content-sync-design.md). Chat repository context and the `use_bitbucket_repository` automation tool clone from the fixed host `https://bitbucket.org/<workspace>/<repo>.git` with username `x-token-auth` and that token ([`src/lib/bitbucket/bitbucket-repository-sandbox.ts`](apps/hyperlocalise-web/src/lib/bitbucket/bitbucket-repository-sandbox.ts)).
+- The Harmonia sync protocol is defined in [`proto/harmonia/v1`](proto/harmonia/v1) and generated for Go and TypeScript. After editing a `.proto` file, run `make proto` and `make proto-check`, and commit the generated files. Never hand-copy sync types. See [`docs/contributing/protobuf.mdx`](docs/contributing/protobuf.mdx).
 - Linear connects with **OAuth only** (WorkOS Pipes slug `linear`); the web app calls the Linear GraphQL API (`https://api.linear.app/graphql`) over `fetch` from [`apps/hyperlocalise-web/src/lib/linear/client.ts`](apps/hyperlocalise-web/src/lib/linear/client.ts), not the `@linear/sdk` package. See [`docs/platform/connections/linear.mdx`](docs/platform/connections/linear.mdx).
 
 ## Commit Messages
@@ -21,12 +22,14 @@ If we change Go code:
 
 - Run `make fmt`.
 - Run `make lint`.
-- Run `make test`.
+- Run `go test` for the packages you changed, for example `go test ./apps/go-svc/internal/synclog/ ./apps/public-api/`.
 
 In apps/hyperlocalise-web, if we change these folders:
 
-- Run `vp test`
+- Run `vp test <paths>` for the test files and folders you changed or that cover your change.
 - Run `vp check --fix`
+
+Do not run the full test suites (`make test`, `go test ./...`, a bare `vp test`) or a build (`vp run build`, `next build`) locally. They are slow, and CI runs them. Run them only when the user asks.
 
 Do not finalize work until all commands complete successfully.
 
@@ -112,7 +115,7 @@ Install `vp` via `curl -fsSL https://vite.plus | bash`, then run `vp env setup` 
 
 ### CLI (Go)
 
-- Standard commands per `AGENTS.md`: `make bootstrap`, `make fmt`, `make lint`, `make test`.
+- Standard commands per `AGENTS.md`: `make bootstrap`, `make fmt`, `make lint`, and `go test` on the packages you changed (`make test` only when asked).
 - Run the CLI with `go run ./apps/cli <command>`.
 
 ## Code Style & Conventions

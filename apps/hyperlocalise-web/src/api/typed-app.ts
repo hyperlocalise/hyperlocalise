@@ -50,10 +50,12 @@ import { workosWebhookRoutes } from "./routes/workos-webhook/workos-webhook.rout
 import { createGithubRepositoryAutomationDispatchRoutes } from "./routes/cron/github-repository-automation-dispatch.route";
 import { createSandboxCleanupRoutes } from "./routes/cron/sandbox-cleanup.route";
 import { createSnapshotCleanupRoutes } from "./routes/cron/snapshot-cleanup.route";
+import { createSyncChangesRetentionRoutes } from "./routes/cron/sync-changes-retention.route";
 import { createIssueNotificationDigestRoutes } from "./routes/cron/issue-notification-digest.route";
 import { createReportingCaptureRoutes } from "./routes/cron/reporting-capture.route";
 import { createTranslationQaScanRoutes } from "./routes/cron/translation-qa-scan.route";
 import { createGuidelineIngestSweepRoutes } from "./routes/cron/guideline-ingest-sweep.route";
+import { createSourceIngestSweepRoutes } from "./routes/cron/source-ingest-sweep.route";
 import { createJobChangeEventsCronRoutes } from "./routes/cron/job-change-events.route";
 import { createProjectContentSyncCronRoutes } from "./routes/cron/project-content-sync.route";
 
@@ -145,9 +147,11 @@ function createInternalRoutes(options: CreateAppOptions = {}) {
     )
     .route("/cron/sandbox-cleanup", createSandboxCleanupRoutes())
     .route("/cron/snapshot-cleanup", createSnapshotCleanupRoutes())
+    .route("/cron/sync-changes-retention", createSyncChangesRetentionRoutes())
     .route("/cron/issue-notification-digest", createIssueNotificationDigestRoutes())
     .route("/cron/reporting-capture", createReportingCaptureRoutes())
     .route("/cron/guideline-ingest-sweep", createGuidelineIngestSweepRoutes())
+    .route("/cron/source-ingest-sweep", createSourceIngestSweepRoutes())
     .route("/cron/job-change-events", createJobChangeEventsCronRoutes())
     .route(
       "/cron/translation-qa-scan",

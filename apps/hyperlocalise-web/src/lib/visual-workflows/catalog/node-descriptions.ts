@@ -63,7 +63,7 @@ export const VISUAL_NODE_DESCRIPTIONS: Record<
   "action.create_task": {
     title: "Assign task",
     purpose:
-      "Give a person a translate, post-edit, or proofread task on a source file, with an optional due date or a number of hours until it is due, for MTPE and TEP steps. A post-edit or proofread task can come after an AI translate job or an earlier task: it is made at once, waits, and opens by itself when that job finishes, is marked done or is cancelled.",
+      "Give a person a translate, post-edit, or proofread task on a source file, with an optional due date or a number of hours until it is due, for MTPE and TEP steps. A post-edit or proofread task can come after an AI translate job or an earlier task: it is made at once, waits, and opens by itself when that job finishes or is marked done. If that job is cancelled, the task keeps waiting until a manager cancels it too.",
   },
   "action.apply_job_template": {
     title: "Apply job template",

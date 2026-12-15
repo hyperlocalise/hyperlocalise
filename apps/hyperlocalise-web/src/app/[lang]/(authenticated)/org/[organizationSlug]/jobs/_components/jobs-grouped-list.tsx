@@ -36,7 +36,11 @@ import {
   type JobRow,
   type JobsLinkRenderer,
 } from "./jobs-page-view";
-import { getJobStatusMessage, jobsPageViewMessages } from "./jobs-page-view.messages";
+import {
+  getJobDisplayStatusMessage,
+  getJobStatusMessage,
+  jobsPageViewMessages,
+} from "./jobs-page-view.messages";
 import {
   buildJobDetailHref,
   isKanbanStatus,
@@ -221,7 +225,7 @@ function JobListItemTitle({ job }: { job: JobRow }) {
       </span>
       {failureSummary ? (
         <span
-          className="mt-0.5 flex min-w-0 items-center gap-1 text-xs font-normal text-red-900"
+          className="mt-0.5 flex min-w-0 items-center gap-1 text-xs font-normal text-destructive"
           title={failureSummary}
         >
           <WarningIcon aria-hidden className="size-3.5 shrink-0" weight="fill" />
@@ -258,7 +262,7 @@ function JobListRow({
   const isSelected = selection?.isSelected(job.id) ?? false;
   const statusStyle = columnStyles[isKanbanStatus(job.status) ? job.status : "other"];
   const statusLabel = isKanbanStatus(job.status)
-    ? intl.formatMessage(getJobStatusMessage(job.status))
+    ? intl.formatMessage(getJobDisplayStatusMessage(job))
     : intl.formatMessage(messages.otherGroup);
 
   return (

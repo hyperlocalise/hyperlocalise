@@ -49,6 +49,14 @@ When the parent branch changes, open **Branches**, choose the child branch, and 
 
 Merge copies added and changed keys into the parent. Deleted keys are not removed from the parent in the current release. After a successful merge, the branch is marked **Merged**.
 
+## Screenshots on a branch
+
+Screenshots you upload while a branch is selected belong to that branch. A branch's **Screenshots** page and the Content Editor show the branch's own screenshots first, then `main`'s. `main` shows only its own. Automatic matching on a branch screenshot only looks at that branch's strings.
+
+When you merge, the branch's screenshots move to the branch you merge into, and their markers move to the same strings there. If that branch already has a screenshot with the same name, the merged image replaces it: the screenshot keeps its markers, the branch's markers win for strings both mark, and the others are flagged as missing from the new image until you move them or match again.
+
+Deleting a branch deletes its own screenshots.
+
 ## Protect a branch
 
 Turn on **Protect** on a branch to block new uploads and other writes to that branch's files. Use it on `main` when releases should only land through merge from a working branch.
@@ -57,7 +65,7 @@ Turn on **Protect** on a branch to block new uploads and other writes to that br
 
 ## Delete a branch
 
-You can delete a branch that is not the default and has no active child branches. Deleting removes branch metadata and branch-scoped content. You cannot delete `main`.
+You can delete a branch that is not the default and has no active child branches. Deleting removes branch metadata and branch-scoped content, including the branch's screenshots. You cannot delete `main`.
 
 ## CDN and API
 

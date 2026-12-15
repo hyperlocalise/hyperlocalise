@@ -29,6 +29,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Button } from "@/components/ui/button";
 
 import { DOCUMENT_BLOCK_TYPES } from "./document-editor-block-types";
 import { documentEditorMessages as messages } from "./document-editor.messages";
@@ -180,8 +181,7 @@ export function DocumentEditorBlockHandle({
     setHovered(null);
   };
 
-  const buttonClass =
-    "flex h-6 w-5 items-center justify-center rounded-md text-muted-foreground/70 transition-colors hover:bg-muted hover:text-foreground";
+  const buttonClass = "w-5 text-muted-foreground/70";
 
   return (
     <div
@@ -190,8 +190,9 @@ export function DocumentEditorBlockHandle({
       className="absolute left-0 z-10 flex items-center gap-0.5 transition-[top] duration-75"
       style={{ top: hovered.top }}
     >
-      <button
-        type="button"
+      <Button
+        variant="quiet"
+        size="icon-xs"
         className={buttonClass}
         aria-label={intl.formatMessage(messages.addBlock)}
         title={intl.formatMessage(messages.addBlock)}
@@ -199,10 +200,11 @@ export function DocumentEditorBlockHandle({
         onClick={addBelow}
       >
         <PlusIcon className="size-3.5" />
-      </button>
+      </Button>
       <div className="relative">
-        <button
-          type="button"
+        <Button
+          variant="quiet"
+          size="icon-xs"
           draggable
           className={`${buttonClass} cursor-grab active:cursor-grabbing`}
           aria-label={intl.formatMessage(messages.blockMenu)}
@@ -214,7 +216,7 @@ export function DocumentEditorBlockHandle({
           onClick={() => setMenuOpen(true)}
         >
           <DotsSixVerticalIcon className="size-4" weight="bold" />
-        </button>
+        </Button>
         <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
           <DropdownMenuTrigger
             render={<span aria-hidden className="pointer-events-none absolute inset-0" />}

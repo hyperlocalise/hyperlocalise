@@ -33,6 +33,31 @@ import {
 
 import { useContentEditorWorkspace } from "./content-editor-workspace-context";
 import { isSegmentTargetQuerySettledWithoutData } from "./content-editor-workspace-segment-target-query-status";
+import type { ContentEditorViewId } from "./views/content-editor-view-registry";
+
+type QueueFileSegment = ProjectFileContentEditorQueueFile["segments"][number];
+
+const queueSegmentIndexes = new WeakMap<object, Map<string, QueueFileSegment>>();
+
+/** The loaded rows by id, built once per loaded list instead of a scan per lookup. */
+function queueSegmentsById(
+  contentEditorFile: ProjectFileContentEditorQueueFile | null | undefined,
+): ReadonlyMap<string, QueueFileSegment> | undefined {
+  const segments = contentEditorFile?.segments;
+  if (!segments) return undefined;
+  let index = queueSegmentIndexes.get(segments);
+  if (!index) {
+    index = new Map(segments.map((segment) => [segment.externalStringId, segment]));
+    queueSegmentIndexes.set(segments, index);
+  }
+  return index;
+}
+
+/** Views that don't read the selected string's own target and comments. */
+const MULTILINGUAL_ONLY_VIEWS: ReadonlySet<ContentEditorViewId> = new Set([
+  "multilingual",
+  "files",
+]);
 
 function useCatSegmentLazySync(input: {
   organizationSlug: string;
@@ -55,7 +80,7 @@ function useCatSegmentLazySync(input: {
   const hasContentEditorFile = Boolean(input.contentEditorFile);
 
   const queueSegment = segmentId
-    ? input.contentEditorFile?.segments.find((segment) => segment.externalStringId === segmentId)
+    ? queueSegmentsById(input.contentEditorFile)?.get(segmentId)
     : null;
 
   const { externalResourceId: resolvedExternalResourceId, resourceType: resolvedResourceType } =
@@ -197,12 +222,11 @@ function useCatLoadedQueueTargetsSync(input: {
 
   const targetsEnabled = input.enabled && Boolean(input.contentEditorFile) && segmentIds.length > 0;
 
+  const loadedSegments = queueSegmentsById(input.contentEditorFile);
   const targetSegments = useMemo(
     () =>
       segmentIds.map((externalStringId) => {
-        const queueSegment = input.contentEditorFile?.segments.find(
-          (segment) => segment.externalStringId === externalStringId,
-        );
+        const queueSegment = loadedSegments?.get(externalStringId);
         return {
           externalStringId,
           sourcePath: queueSegment?.sourcePath?.trim() || input.sourcePath,
@@ -211,7 +235,7 @@ function useCatLoadedQueueTargetsSync(input: {
         };
       }),
     [
-      input.contentEditorFile?.segments,
+      loadedSegments,
       input.sourcePath,
       resolvedExternalResourceId,
       resolvedResourceType,
@@ -355,7 +379,12 @@ export const ContentEditorWorkspaceLazySegmentSync = observer(
       retainedSegmentIdentityRef,
     ]);
     const selectedSegmentId = store.selectedSegmentId;
-    const isSideBySideView = store.ui.isSideBySideView;
+    const isSideBySideView = store.showsGrid;
+    // The all-languages grid loads its own translations: skip the per-string sync while
+    // nothing else on screen reads the selected string.
+    const multilingualOnly =
+      store.showsMultilingual &&
+      store.layout.visibleViews.every((view) => MULTILINGUAL_ONLY_VIEWS.has(view));
     const loadSideBySideSegmentIds = store.ui.loadSideBySideSegmentIds;
 
     const adjacentSegmentIds = useMemo(() => {
@@ -376,7 +405,7 @@ export const ContentEditorWorkspaceLazySegmentSync = observer(
       externalResourceId,
       resourceType,
       contentEditorFile,
-      enabled: enabled && store.ui.viewMode !== "multilingual",
+      enabled: enabled && !multilingualOnly,
       segmentIds: isSideBySideView ? loadSideBySideSegmentIds : adjacentSegmentIds,
     });
 
@@ -388,7 +417,7 @@ export const ContentEditorWorkspaceLazySegmentSync = observer(
       externalResourceId,
       resourceType,
       contentEditorFile,
-      enabled: enabled && store.ui.viewMode !== "multilingual",
+      enabled: enabled && !multilingualOnly,
       segmentId: selectedSegmentId || null,
       syncComments: true,
       syncTargetLoading: true,

@@ -195,7 +195,7 @@ export function ProjectScreenshotsMatchDialog({
                 key={option.value}
                 className={cn(
                   "flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm",
-                  kind === option.value ? "border-primary bg-primary/5" : "border-border",
+                  kind === option.value ? "border-primary bg-primary-muted" : "border-border",
                 )}
               >
                 <input

@@ -35,9 +35,10 @@ import { openFileTaskWhere } from "./open-file-task";
  * task. The owner may release it back to the audience. With `auto`, the platform picks one
  * eligible person when the task opens (`auto-assign-task.ts`).
  *
- * Who is eligible follows who may be named owner today (`job-owner.ts`): a post-edit or proofread
- * task's owner reaches it through the task whatever team its project is in, so the audience is
- * the grant; a translate task's owner works through the project, so they must be able to open it.
+ * Who is eligible follows who may be named owner today (`job-owner.ts`): the owner of a task on a
+ * file (translate, post-edit or proofread) reaches it through the task whatever team its project
+ * is in, so the audience is the grant; the owner of a task on chosen strings works through the
+ * project, so they must be able to open it.
  *
  * The Go service keeps the same rule in `eligibleTaskOwnerSQL` in apps/go-svc/task-audience.go.
  * Keep them in step.
@@ -66,10 +67,19 @@ const ALL_PROJECT_ROLES = organizationMembershipRoleEnum.enumValues.filter((role
   hasCapability(role, "teams:write"),
 );
 
-/** A translate task for a person (the outer row `job`): its owner works through project access. */
+/** A translate task for a person (the outer row `job`). */
 function translateTaskSql(job: SQL): SQL {
   return sql`(${job}.kind = 'translation'
     and coalesce(${job}.input_payload -> 'metadata' ->> 'workflowTaskStep', '') = 'translate')`;
+}
+
+/**
+ * A translate task that names no file (the outer row `job`): its owner cannot reach it through
+ * the task (`task-access.ts`) and works through project access. A translate task on a file is
+ * reached through the task, as a post-edit or proofread task is.
+ */
+function translateTaskWithoutFileSql(job: SQL): SQL {
+  return sql`(${translateTaskSql(job)} and coalesce(${job}.input_payload ->> 'sourceFileId', '') = '')`;
 }
 
 /**
@@ -90,10 +100,12 @@ function stringsTaskSql(job: SQL): SQL {
  * - an active member whose role works on jobs;
  * - not left out of the task, and not the owner of an earlier task when the task asks for a
  *   different reviewer (`different-reviewer.ts`);
- * - for a translate task or a task on chosen strings, someone who can work in its project (a role that sees every project,
- *   the project's team, or a project access grant that lets them edit) and not a vendor: a translate task is worked on through the project.
- *   A post-edit or proofread task's owner reaches it through the task itself (`task-access.ts`),
- *   as a named owner does.
+ * - able to work in every language of the task (`coversTaskLocalesSql`);
+ * - for a task on chosen strings (or a translate task with no file), someone who can work in its
+ *   project (a role that sees every project, the project's team, or a project access grant that
+ *   lets them edit) and not a vendor: such a task is worked on through the project. The owner of
+ *   a translate, post-edit or proofread task on a file reaches it through the task itself
+ *   (`task-access.ts`), as a named owner does.
  */
 function eligibilitySql(input: { job: SQL; user: SQL }): SQL {
   const { job, user } = input;
@@ -109,13 +121,70 @@ function eligibilitySql(input: { job: SQL; user: SQL }): SQL {
     and tam.workos_membership_id not like ${`${REPLACING_WORKOS_MEMBERSHIP_ID_PREFIX}%`}
     and not (${user} = any(${job}.excluded_user_ids))
     and not ${excludedAsEarlierOwnerSql({ job, user })}
-    and (not (${translateTaskSql(job)} or ${stringsTaskSql(job)}) or (
+    and ${coversTaskLocalesSql({ job, user, role: sql`tam.role` })}
+    and (not (${translateTaskWithoutFileSql(job)} or ${stringsTaskSql(job)}) or (
       not exists (
         select 1 from team_memberships tvm join teams tvt on tvt.id = tvm.team_id
         where tvm.user_id = ${user} and tvt.organization_id = ${job}.organization_id and tvt.is_vendor
       )
       and ${worksInProjectSql({ project: sql`${job}.project_id`, user, role: sql`tam.role` })}
     ))`;
+}
+
+/**
+ * Whether the person (with workspace role `role`) may work in every target language of the task
+ * (the outer row `job`, `input_payload.targetLocales`): they see the whole project (a role that
+ * sees every project, or the project's team), no project access grant names them, or one of their
+ * grants covers every language, by an empty list or by naming each. Languages compare
+ * case-insensitively, with `_` as `-`. Someone shared a project only for French is not given its
+ * German task. The Go service keeps the same rule in `CoversTaskLocalesSQLFor`
+ * (internal/taskaudience/taskaudience.go).
+ */
+export function coversTaskLocalesSql(input: { job: SQL; user: SQL; role: SQL }): SQL {
+  const { job, user, role } = input;
+  const grantOf = sql`tlg.project_id = ${job}.project_id and (tlg.user_id = ${user} or exists (
+    select 1 from team_memberships tlgm where tlgm.team_id = tlg.team_id and tlgm.user_id = ${user}
+  ))`;
+  return sql`(${role} = any(${roleArray(ALL_PROJECT_ROLES)}) or exists (
+    select 1 from projects tlp join team_memberships tlpm on tlpm.team_id = tlp.team_id
+    where tlp.id = ${job}.project_id and tlpm.user_id = ${user}
+  ) or not exists (
+    select 1 from project_access_grants tlg where ${grantOf}
+  ) or exists (
+    select 1 from project_access_grants tlg
+    where ${grantOf}
+      and (cardinality(tlg.locales) = 0 or not exists (
+        select 1 from jsonb_array_elements_text(case
+          when jsonb_typeof(${job}.input_payload -> 'targetLocales') = 'array'
+          then ${job}.input_payload -> 'targetLocales' else '[]'::jsonb end) tlt(locale)
+        where not exists (
+          select 1 from unnest(tlg.locales) tll(locale)
+          where lower(replace(tll.locale, '_', '-')) = lower(replace(tlt.locale, '_', '-'))
+        )
+      ))
+  ))`;
+}
+
+/**
+ * Whether a workspace member may work in every one of these languages of the project
+ * (`coversTaskLocalesSql`), for someone named on a task rather than picked from an audience. True
+ * when they are not a member, so the caller's own member check gives the error.
+ */
+export async function memberCoversTaskLocales(input: {
+  organizationId: string;
+  projectId: string;
+  userId: string;
+  locales: readonly string[];
+  database?: DatabaseClient;
+}): Promise<boolean> {
+  const payload = JSON.stringify({ targetLocales: input.locales });
+  const rows = await (input.database ?? db).execute<{ ok: boolean }>(sql`
+    select ${coversTaskLocalesSql({ job: sql`j`, user: sql`m.user_id`, role: sql`m.role` })} as ok
+    from organization_memberships m,
+      (select ${input.projectId}::text as project_id, ${payload}::jsonb as input_payload) j
+    where m.organization_id = ${input.organizationId} and m.user_id = ${input.userId}
+    limit 1`);
+  return rows.rows[0]?.ok ?? true;
 }
 
 /**
@@ -423,63 +492,6 @@ export async function setTaskAudience(input: {
     const { canHaveAudience: _canHaveAudience, ...task } = job;
     return ok({ ...task, entries });
   });
-}
-
-export type TaskAudienceSummary = {
-  mode: "direct" | "claim" | "auto";
-  entries: Array<{
-    kind: "user" | "team";
-    id: string;
-    name: string;
-    roles: TaskAudienceRole[] | null;
-  }>;
-};
-
-/** The audience of each task, with names, for its page and the job list. */
-export async function describeTaskAudiences(input: {
-  organizationId: string;
-  jobIds: string[];
-  database?: DatabaseClient;
-}): Promise<Map<string, TaskAudienceSummary["entries"]>> {
-  const out = new Map<string, TaskAudienceSummary["entries"]>();
-  if (input.jobIds.length === 0) {
-    return out;
-  }
-  const rows = await (input.database ?? db)
-    .select({
-      jobId: schema.jobAudienceEntries.jobId,
-      kind: schema.jobAudienceEntries.kind,
-      userId: schema.jobAudienceEntries.userId,
-      teamId: schema.jobAudienceEntries.teamId,
-      roles: schema.jobAudienceEntries.roles,
-      userName: sql<
-        string | null
-      >`coalesce(nullif(trim(concat_ws(' ', ${schema.users.firstName}, ${schema.users.lastName})), ''), ${schema.users.email})`,
-      teamName: schema.teams.name,
-    })
-    .from(schema.jobAudienceEntries)
-    .leftJoin(schema.users, eq(schema.users.id, schema.jobAudienceEntries.userId))
-    .leftJoin(schema.teams, eq(schema.teams.id, schema.jobAudienceEntries.teamId))
-    .where(
-      and(
-        eq(schema.jobAudienceEntries.organizationId, input.organizationId),
-        inArray(schema.jobAudienceEntries.jobId, input.jobIds),
-      ),
-    )
-    .orderBy(schema.jobAudienceEntries.kind, schema.jobAudienceEntries.createdAt);
-  for (const row of rows) {
-    const id = row.kind === "user" ? row.userId : row.teamId;
-    if (!id) continue;
-    const list = out.get(row.jobId) ?? [];
-    list.push({
-      kind: row.kind,
-      id,
-      name: (row.kind === "user" ? row.userName : row.teamName) ?? "",
-      roles: row.roles,
-    });
-    out.set(row.jobId, list);
-  }
-  return out;
 }
 
 type ClaimedTask = {

@@ -47,7 +47,7 @@ async function ProjectAutomationDetailPageLoader({
   );
 
   if (!automationsEnabled) {
-    return <FeatureTeaserPage feature="automations" scope="project" />;
+    return <FeatureTeaserPage feature="automations" />;
   }
 
   const [flags, assistantEnabled] = await Promise.all([

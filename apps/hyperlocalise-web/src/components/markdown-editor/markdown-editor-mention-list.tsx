@@ -171,7 +171,7 @@ export const MarkdownMentionList = forwardRef<MarkdownMentionListHandle, Markdow
 
     return (
       <div
-        className="max-h-80 w-80 overflow-y-auto rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-lg"
+        className="max-h-80 w-80 overflow-y-auto rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-floating"
         role="listbox"
         data-markdown-mention-menu=""
       >

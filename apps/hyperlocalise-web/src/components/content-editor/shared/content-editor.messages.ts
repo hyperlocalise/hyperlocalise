@@ -114,6 +114,12 @@ export const contentEditorQueuePanelMessages = defineMessages({
     id: "4mrug10+v6",
     description: "Button label to load more CAT queue segments",
   },
+  loadingMoreStrings: {
+    defaultMessage: "Loading more strings",
+    id: "2xWGGVcxgd",
+    description:
+      "Accessible status for the placeholder row at the end of the editor list while more strings can load",
+  },
   unsavedChangesAria: {
     defaultMessage: "Unsaved changes",
     id: "CHs2ugz7iN",
@@ -190,6 +196,12 @@ export const contentEditorQueuePanelMessages = defineMessages({
     id: "BlfMJIRMLW",
     description:
       "CAT queue filter: narrows strings to those whose current translation a chosen workspace member, the AI agent, or a job wrote",
+  },
+  filterSourceChanged: {
+    defaultMessage: "Source changed",
+    id: "KMpfocoJBP",
+    description:
+      "CAT queue filter option for translations whose source text changed after they were written or approved",
   },
   filterWithComments: {
     defaultMessage: "With comments",
@@ -371,6 +383,21 @@ export const contentEditorHiddenStringMessages = defineMessages({
     defaultMessage: "Hidden",
     id: "/d/gbp0E4g",
     description: "Badge shown when a TMS source string is hidden from translators",
+  },
+});
+
+export const contentEditorSourceChangedMessages = defineMessages({
+  badge: {
+    defaultMessage: "Source changed",
+    id: "L7+Dj9jnqz",
+    description:
+      "Badge on a CAT segment whose source text changed after its translation was written or approved",
+  },
+  tooltip: {
+    defaultMessage:
+      "The source text changed after this translation was written. Check it, then save or approve it again.",
+    id: "YaLYVZm1d5",
+    description: "Tooltip on the CAT segment badge for a translation whose source text changed",
   },
 });
 
@@ -1356,6 +1383,12 @@ export const contentEditorEditorPanelMessages = defineMessages({
     id: "uvpc5HKX9c",
     description: "Compact action to request an AI translation suggestion in side-by-side review",
   },
+  useAiSuggestion: {
+    defaultMessage: "Use AI suggestion",
+    id: "CGYIg0J4PD",
+    description:
+      "Menu item on a content editor string that puts the generated AI suggestion into the translation",
+  },
   generatingAiSuggestion: {
     defaultMessage: "Generating…",
     id: "8DoP8wQIRZ",
@@ -1716,11 +1749,6 @@ export const contentEditorWorkspaceViewModeMessages = defineMessages({
     id: "TEw3QR5zHs",
     description: "Accessible label for the Content Editor view mode switcher",
   },
-  comfortableView: {
-    defaultMessage: "Comfortable",
-    id: "z+yNDK6TMM",
-    description: "CAT workspace view mode with queue, editor, and intelligence panels",
-  },
   sideBySideView: {
     defaultMessage: "Side by side",
     id: "EkIRMNMq59",
@@ -1738,6 +1766,12 @@ export const contentEditorSideBySidePanelMessages = defineMessages({
     defaultMessage: "No translation yet",
     id: "2JTdlEzKQS",
     description: "Placeholder shown in a locked side-by-side row that has no translation",
+  },
+  segmentNumberColumn: {
+    defaultMessage: "Segment number",
+    id: "LuhXF4FQ5O",
+    description:
+      "Screen reader name of the # column heading, which shows each segment's number in side-by-side CAT view",
   },
   statusColumn: {
     defaultMessage: "Status",
@@ -1769,31 +1803,6 @@ export const contentEditorSideBySidePanelMessages = defineMessages({
     id: "c7wP+cCtlF",
     description: "Pager button that focuses the next string in side-by-side CAT view",
   },
-  detailsTab: {
-    defaultMessage: "Details",
-    id: "4c8dlgeG1h",
-    description: "Tab in the CAT details panel showing the focused string",
-  },
-  qaChecksTab: {
-    defaultMessage: "QA checks",
-    id: "OwqU6nfgnC",
-    description: "Tab in the CAT details panel listing format and QA checks",
-  },
-  commentsTab: {
-    defaultMessage: "Comments",
-    id: "eHtPlX55/J",
-    description: "Tab in the CAT details panel listing comments on the focused string",
-  },
-  activityTab: {
-    defaultMessage: "Activity",
-    id: "yppbhxn60H",
-    description: "Tab in the CAT details panel listing activity on the focused string",
-  },
-  detailsTabsLabel: {
-    defaultMessage: "String details sections",
-    id: "IkLXA6UrR5",
-    description: "Accessible label for the vertical tab rail in the CAT details panel",
-  },
   keyField: {
     defaultMessage: "Key",
     id: "5ug+haPHOx",
@@ -1819,6 +1828,17 @@ export const contentEditorSideBySidePanelMessages = defineMessages({
     id: "Zrl4duXBNI",
     description: "Label for the translated text of a string in the CAT details panel",
   },
+  panelLocaleNote: {
+    defaultMessage: "Showing {language}",
+    id: "Z3n9AzmQIr",
+    description:
+      "Line at the top of a CAT editor tool panel when it shows the language of the cell clicked in the all-languages table, not the file's language",
+  },
+  noTmMatches: {
+    defaultMessage: "No translation memory matches for this string.",
+    id: "Xduo9ENAfV",
+    description: "Empty state for the TM tab in the CAT editor when the string has no matches",
+  },
   noQaChecks: {
     defaultMessage: "No QA checks for this string.",
     id: "qN0wGv1fCg",
@@ -1833,11 +1853,6 @@ export const contentEditorSideBySidePanelMessages = defineMessages({
     defaultMessage: "Translation intelligence",
     id: "8Tp9Y/Dgx2",
     description: "Heading for the bottom intelligence panel in side-by-side CAT view",
-  },
-  emptyIntelligence: {
-    defaultMessage: "Focus or hover a string to see translation intelligence.",
-    id: "8x7A3iYxrD",
-    description: "Empty state when no segment is focused in side-by-side CAT view",
   },
   segmentPosition: {
     defaultMessage: "{position} / {total}",

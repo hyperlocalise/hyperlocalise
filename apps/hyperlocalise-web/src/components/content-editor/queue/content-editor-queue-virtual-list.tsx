@@ -13,7 +13,6 @@
  * Version 2.0 or later.
  */
 import { useNearEndPagination } from "../project-file/content-editor-near-end-pagination";
-import { useEditorPageWindow } from "../project-file/content-editor-page-window";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useCallback, useEffect, useRef } from "react";
 import { useIntl } from "react-intl";
@@ -62,7 +61,7 @@ export function ContentEditorQueueVirtualList({
   onSelectSegment: (segmentId: string) => void;
   hasMore?: boolean;
   isLoadingMore?: boolean;
-  onNearEnd?: () => void;
+  onNearEnd?: () => boolean | void;
   density?: ContentEditorDensity;
   className?: string;
 }) {
@@ -87,8 +86,6 @@ export function ContentEditorQueueVirtualList({
       checkForNearEnd(instance.getVirtualItems());
     },
   });
-
-  useEditorPageWindow(segments, parentRef, virtualizer);
 
   useEffect(() => {
     if (previousSelectedId.current === selectedSegmentId) return;
@@ -145,7 +142,7 @@ export function ContentEditorQueueVirtualList({
                   className={cn(
                     "flex min-h-(--editor-item-min-h) w-full items-start gap-2 rounded-lg px-2 py-(--editor-item-py) transition-colors",
                     selected
-                      ? "bg-grove-500/10 ring-1 ring-inset ring-grove-400/25"
+                      ? "bg-success-muted ring-1 ring-inset ring-success/25"
                       : "hover:bg-muted",
                   )}
                 >
@@ -204,7 +201,7 @@ export function ContentEditorQueueVirtualList({
                     <div className="mt-1 flex shrink-0 flex-col items-center gap-1">
                       {isDirty ? (
                         <span
-                          className="size-2 rounded-full bg-bud-400"
+                          className="size-2 rounded-full bg-category-3-solid"
                           aria-label={intl.formatMessage(
                             contentEditorQueuePanelMessages.unsavedChangesAria,
                           )}

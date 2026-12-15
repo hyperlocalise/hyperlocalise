@@ -120,7 +120,7 @@ export function UpdateAnnouncer({
   return (
     <aside
       aria-labelledby={titleId}
-      className="fixed end-4 top-[calc(var(--app-shell-header-height)+0.5rem)] z-40 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-3xl bg-popover text-popover-foreground shadow-2xl ring-1 ring-border animate-in duration-300 fade-in-0 slide-in-from-top-2 motion-reduce:animate-none sm:end-6 lg:end-8"
+      className="fixed end-4 top-[calc(var(--app-shell-header-height)+0.5rem)] z-40 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-3xl bg-popover text-popover-foreground shadow-floating ring-1 ring-border animate-in duration-300 fade-in-0 slide-in-from-top-2 motion-reduce:animate-none sm:end-6 lg:end-8"
     >
       <div className="relative p-2 pb-0">
         <div className="relative aspect-[16/9] overflow-hidden rounded-2xl bg-muted">

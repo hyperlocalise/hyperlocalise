@@ -20,7 +20,6 @@ import {
   DotsThreeCircleIcon,
   PlusIcon,
   UserMinusIcon,
-  UsersThreeIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -372,8 +371,6 @@ export function TeamDetailPageView({
         </Button>
 
         <PageHeader
-          icon={UsersThreeIcon}
-          label={intl.formatMessage(teamDetailPageViewMessages.pageLabel)}
           title={team?.name ?? intl.formatMessage(teamDetailPageViewMessages.pageTitleFallback)}
           actions={
             pageState.canManageTeams && team ? (
@@ -437,7 +434,7 @@ export function TeamDetailPageView({
           </TypographyP>
         ) : error ? (
           <div className="py-8">
-            <TypographyP className="text-flame-100" size="small" weight="medium">
+            <TypographyP className="text-destructive" size="small" weight="medium">
               <FormattedMessage {...teamDetailPageViewMessages.loadFailed} />
             </TypographyP>
             <TypographyP className="mt-1" size="xsmall" tone="subtle">

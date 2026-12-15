@@ -44,23 +44,23 @@ type PricingComparisonMatrixProps = {
 const sectionIcons: Record<string, { icon: Icon; className: string }> = {
   workspace: {
     icon: StackIcon,
-    className: "bg-primary/10 text-primary",
+    className: "bg-primary-muted text-primary",
   },
   usage: {
     icon: GaugeIcon,
-    className: "bg-primary/10 text-primary",
+    className: "bg-primary-muted text-primary",
   },
   guidelines: {
     icon: BookOpenTextIcon,
-    className: "bg-primary/10 text-primary",
+    className: "bg-primary-muted text-primary",
   },
   "queries-automation": {
     icon: LightningIcon,
-    className: "bg-primary/10 text-primary",
+    className: "bg-primary-muted text-primary",
   },
   enterprise: {
     icon: ShieldIcon,
-    className: "bg-primary/10 text-primary",
+    className: "bg-primary-muted text-primary",
   },
 };
 
@@ -78,7 +78,7 @@ function MatrixCellValue({
       <span
         role="img"
         aria-label={includedAriaLabel}
-        className="inline-flex size-5 items-center justify-center rounded-full bg-primary/10 text-primary"
+        className="inline-flex size-5 items-center justify-center rounded-full bg-primary-muted text-primary"
       >
         <CheckIcon className="size-3" weight="bold" aria-hidden />
       </span>
@@ -134,7 +134,7 @@ export function PricingComparisonMatrix({
                   key={planId}
                   className={cn(
                     "min-w-0 rounded-t-xl px-2 pt-5 pb-4 text-center",
-                    plan.popular && "border-t-2 border-primary bg-primary/[0.05]",
+                    plan.popular && "border-t-2 border-primary bg-primary-solid/[0.05]",
                   )}
                 >
                   <p
@@ -202,7 +202,7 @@ export function PricingComparisonMatrix({
                             key={planId}
                             className={cn(
                               "flex items-center justify-center py-4 text-center",
-                              planById[planId].popular && "bg-primary/[0.05]",
+                              planById[planId].popular && "bg-primary-solid/[0.05]",
                             )}
                           >
                             <MatrixCellValue

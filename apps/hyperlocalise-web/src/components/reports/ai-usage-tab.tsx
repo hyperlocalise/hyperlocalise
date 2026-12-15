@@ -17,6 +17,7 @@ import { Fragment } from "react";
 import Link from "next/link";
 import { useIntl } from "react-intl";
 
+import { Button } from "@/components/ui/button";
 import { buildPlanUsageHref } from "@/lib/billing/plan-usage";
 import { AI_USAGE_DIMENSIONS, type AiUsageDimension } from "@/lib/reporting/ai-usage-origins";
 import { describeChange } from "@/lib/reporting/report-period";
@@ -222,14 +223,15 @@ function AiFilterChips({
                       label: isNamedFilter(dimension) ? names[dimension] : null,
                     }),
             })}
-            <button
-              type="button"
-              className="rounded-sm text-muted-foreground hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+            <Button
+              variant="quiet"
+              size="icon-xs"
+              className="size-4 rounded-sm"
               aria-label={intl.formatMessage(messages.removeFilter, { dimension: label })}
               onClick={() => onChange({ aiFilters: rest })}
             >
               <XIcon aria-hidden className="size-3.5" />
-            </button>
+            </Button>
           </li>
         );
       })}

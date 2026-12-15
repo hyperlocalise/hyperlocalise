@@ -1,5 +1,5 @@
 export const CONTENT_OPS_MOCK_SHELL_SURFACE_CLASSNAME =
-  "w-full overflow-hidden rounded-2xl border border-border bg-background shadow-2xl shadow-[0_24px_64px_rgba(0,0,0,0.28)]";
+  "w-full overflow-hidden rounded-2xl border border-border bg-background shadow-floating shadow-floating";
 
 export const CONTENT_OPS_MOCK_SHELL_DEFAULT_HEIGHT_CLASSNAME = "h-[min(42rem,78svh)] min-h-136";
 

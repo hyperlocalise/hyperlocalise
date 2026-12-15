@@ -10,23 +10,19 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { excludedOwnerSql } from "./different-reviewer";
 import { and, eq, exists, inArray, isNotNull, ne, sql, type SQL } from "drizzle-orm";
 
 import { hasCapability } from "@/api/auth/policy";
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import { organizationMembershipRoleEnum } from "@/lib/database/schema/enums";
 import { excludeReplacingWorkosMembershipSql } from "@/lib/workos/constants";
-import { updateJobs } from "@/lib/job-change-events/job-writes";
-import { err, ok, type Result } from "@/lib/primitives/result/results";
 
-import { canOwnFileTaskOutsideTeam } from "./job-owner";
 import { openFileTaskWhere } from "./open-file-task";
 
 /**
- * Tasks given to a vendor team. An open or waiting post-edit or proofread task on a file can be
- * given to a vendor team instead of a person: the team is then the task's audience, first to claim
- * it (`task-audience.ts`), so anyone in the team who works on jobs can claim it. The team's
+ * Tasks given to a vendor team. An open translate task, or an open or waiting post-edit or
+ * proofread task, on a file can be given to a vendor team instead of a person: the team is then
+ * the task's audience, first to claim it (`task-audience.ts`), so anyone in the team who works on jobs can claim it. The team's
  * managers (team role Manager) also see every such task of the team, its page included, and hand
  * each one to a person in the team or back to the team. They work on it only once they own it.
  *
@@ -119,126 +115,4 @@ export async function isAssignableVendorTeam(input: {
     )
     .limit(1);
   return Boolean(team);
-}
-
-export type HandOutTeamTaskError =
-  | { code: "job_not_found" }
-  | { code: "assignee_not_assignable"; message: string }
-  | { code: "assignee_same_as_previous_review"; message: string };
-
-/**
- * A team manager hands a task of their team to a person in the team, whose role must work on
- * jobs, or back to the team (`ownerUserId` null). The task stays the team's either way.
- * `changed` is false when the task was already where it was handed, and nothing is written.
- */
-export async function handOutTeamTask(input: {
-  organizationId: string;
-  jobId: string;
-  managerUserId: string;
-  ownerUserId: string | null;
-  database?: DatabaseClient;
-}): Promise<
-  Result<
-    { id: string; projectId: string | null; ownerUserId: string | null; changed: boolean },
-    HandOutTeamTaskError
-  >
-> {
-  return (input.database ?? db).transaction(async (tx) => {
-    const [job] = await tx
-      .select({
-        id: schema.jobs.id,
-        projectId: schema.jobs.projectId,
-        ownerUserId: schema.jobs.ownerUserId,
-        teamId: sql<string | null>`(${managedTeamEntriesSql({
-          organizationId: input.organizationId,
-          userId: input.managerUserId,
-        })} order by mte.position limit 1)`,
-      })
-      .from(schema.jobs)
-      .where(
-        and(
-          eq(schema.jobs.id, input.jobId),
-          managedTeamTaskWhere({
-            organizationId: input.organizationId,
-            userId: input.managerUserId,
-          }),
-        ),
-      )
-      .limit(1)
-      .for("update", { of: schema.jobs });
-    if (!job?.teamId) {
-      return err({ code: "job_not_found" as const });
-    }
-    if (job.ownerUserId === input.ownerUserId) {
-      return ok({
-        id: job.id,
-        projectId: job.projectId,
-        ownerUserId: job.ownerUserId,
-        changed: false,
-      });
-    }
-
-    if (input.ownerUserId !== null) {
-      const [inTeam] = await tx
-        .select({ id: schema.teamMemberships.id })
-        .from(schema.teamMemberships)
-        .where(
-          and(
-            eq(schema.teamMemberships.teamId, job.teamId),
-            eq(schema.teamMemberships.userId, input.ownerUserId),
-          ),
-        )
-        .limit(1);
-      const assignable =
-        Boolean(inTeam) &&
-        (await canOwnFileTaskOutsideTeam({
-          organizationId: input.organizationId,
-          userId: input.ownerUserId,
-          database: tx,
-        }));
-      if (!assignable) {
-        return err({
-          code: "assignee_not_assignable" as const,
-          message: "A team task can only be handed to a person in the team who works on jobs",
-        });
-      }
-      // Nor to someone left out of it, or who did an earlier step it asks a different reviewer for.
-      const [excluded] = await tx
-        .select({ id: schema.jobs.id })
-        .from(schema.jobs)
-        .where(
-          and(
-            eq(schema.jobs.id, input.jobId),
-            excludedOwnerSql({ job: sql`"jobs"`, user: sql`${input.ownerUserId}::uuid` }),
-          ),
-        )
-        .limit(1);
-      if (excluded) {
-        return err({
-          code: "assignee_same_as_previous_review" as const,
-          message:
-            "This person is left out of the task or worked on an earlier step. Choose someone else.",
-        });
-      }
-    }
-
-    const [updated] = await updateJobs(tx, {
-      actorUserId: input.managerUserId,
-      set: {
-        ownerUserId: input.ownerUserId,
-        assigneeType: input.ownerUserId ? "user" : null,
-        updatedAt: new Date(),
-      },
-      where: and(
-        eq(schema.jobs.id, input.jobId),
-        eq(schema.jobs.organizationId, input.organizationId),
-      ),
-      returning: {
-        id: schema.jobs.id,
-        projectId: schema.jobs.projectId,
-        ownerUserId: schema.jobs.ownerUserId,
-      },
-    });
-    return updated ? ok({ ...updated, changed: true }) : err({ code: "job_not_found" as const });
-  });
 }

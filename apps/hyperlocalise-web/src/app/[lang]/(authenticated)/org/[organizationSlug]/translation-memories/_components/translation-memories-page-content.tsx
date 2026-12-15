@@ -355,6 +355,7 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
           format,
           sourceFilename: file.name,
           contentType: file.type || "application/octet-stream",
+          byteSize: importUploadBytes.byteLength,
         });
       } catch (error) {
         throw new CreateMemoryImportError(

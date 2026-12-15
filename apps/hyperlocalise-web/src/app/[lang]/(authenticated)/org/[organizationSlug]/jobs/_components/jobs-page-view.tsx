@@ -14,7 +14,7 @@
  */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
-import { KanbanIcon, ListIcon, CrosshairIcon, TranslateIcon } from "@phosphor-icons/react";
+import { KanbanIcon, ListIcon, TranslateIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -434,7 +434,7 @@ export function JobsPageErrorMessage({ error }: { error: unknown }) {
 
   return (
     <>
-      <TypographyP className="text-flame-100" size="small" weight="medium">
+      <TypographyP className="text-destructive" size="small" weight="medium">
         <FormattedMessage {...jobsPageViewMessages.loadErrorTitle} />
       </TypographyP>
       <TypographyP className="mt-1" size="small" tone="subtle">
@@ -931,7 +931,6 @@ export const JobsPageView = observer(function JobsPageView({
     return (
       <ProjectPageShell>
         <ProjectSectionHeader
-          icon={CrosshairIcon}
           section={intl.formatMessage(jobsPageViewMessages.projectSectionLabel)}
           actions={headerActions}
         />
@@ -943,8 +942,6 @@ export const JobsPageView = observer(function JobsPageView({
   return (
     <WorkspacePageShell>
       <PageHeader
-        icon={CrosshairIcon}
-        label={intl.formatMessage(jobsPageViewMessages.workspaceLabel)}
         title={
           isPersonalWork
             ? intl.formatMessage(jobsPageViewMessages.pageTitleMyJobs)

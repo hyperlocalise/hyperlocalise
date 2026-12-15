@@ -280,10 +280,14 @@ func TestEditorCatGroupedSaveUpdatesEveryOccurrenceInScope(t *testing.T) {
 	var operations int
 	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(distinct payload->>'operationId') from organization_activity_events where payload->>'projectId'=$1 and event_type='string_segment_translation_updated'`, scope.ProjectID).Scan(&operations))
 	require.Equal(t, 1, operations)
+	var counted, listed int
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) filter (where payload->>'operationMemberCount'='2'), count(*) filter (where payload ? 'operationMemberIds') from organization_activity_events where payload->>'projectId'=$1 and event_type='string_segment_translation_updated'`, scope.ProjectID).Scan(&counted, &listed))
+	require.Equal(t, 2, counted)
+	require.Zero(t, listed)
 }
 
 func TestEditorCatGroupVariantsListDivergentTranslationsAndSaveOneVariant(t *testing.T) {
-	api, scope := editorCatTestAPI(t, "translator")
+	api, scope := editorCatTestAPI(t, "reviewer")
 	file := mustEditorCatSourceFile(t, scope, "a.json")
 	first := mustEditorCatKey(t, scope, file, "member.a", "Member")
 	second := mustEditorCatKey(t, scope, file, "member.b", "Member")
@@ -403,6 +407,30 @@ func TestEditorCatGroupedSaveHonorsFilePlaceholderPatterns(t *testing.T) {
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from project_translations where translation_key_id=$1 and text='Bonjour [[name]]'`, keyID).Scan(&saved))
 	require.Equal(t, 1, saved)
+}
+
+func TestEditorCatUsesProjectPlaceholderPatternsUntilFileSetsItsOwn(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	file := mustEditorCatSourceFile(t, scope, "a.json")
+	keyID := mustEditorCatKey(t, scope, file, "token.arg", "Hello [[name]]")
+	_, err := scope.Pool.Exec(t.Context(), `update projects set placeholder_patterns=$2::jsonb where id=$1`, scope.ProjectID, `["\\[\\[\\w+\\]\\]"]`)
+	require.NoError(t, err)
+
+	queue := readGroupedCatQueue(t, api, scope, "sourcePath=a.json")
+	require.Equal(t, []string{`\[\[\w+\]\]`}, queue.PlaceholderPatterns)
+
+	dropped := `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"` + keyID + `","text":"Bonjour","group":{"sourcePath":"a.json","occurrenceIds":["` + keyID + `"]}}`
+	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"), dropped)
+	require.Equal(t, http.StatusUnprocessableEntity, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), "[[name]]")
+
+	// An empty list of the file's own turns the project's patterns off for that file.
+	_, err = scope.Pool.Exec(t.Context(), `update repository_source_files set placeholder_patterns='[]'::jsonb where id=$1`, file)
+	require.NoError(t, err)
+	queue = readGroupedCatQueue(t, api, scope, "sourcePath=a.json")
+	require.Empty(t, queue.PlaceholderPatterns)
+	rec = editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"), dropped)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 }
 
 func TestEditorCatGroupedSaveValidatesEachOccurrenceMaxLength(t *testing.T) {
@@ -658,7 +686,7 @@ func TestEditorCatSaveFindsVersionBranchKeysWithoutBranchQuery(t *testing.T) {
 }
 
 func TestEditorCatHideUpdatesVersionBranchKeysWithoutBranchQuery(t *testing.T) {
-	api, scope := editorCatTestAPI(t, "translator")
+	api, scope := editorCatTestAPI(t, "localization_manager")
 	mustEditorCatSourceFile(t, scope, "a.json")
 	featureFile := mustEditorCatSourceFileOnBranch(t, scope, "a.json", "feature-checkout")
 	featureKey := mustEditorCatBranchKey(t, scope, featureFile, "feature-checkout", "hello", "Hello")
@@ -686,4 +714,21 @@ func TestEditorCatGroupedSaveDropsKeysThatLeftTheGroup(t *testing.T) {
 	require.Equal(t, 1, count)
 	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from project_translations where translation_key_id=$1`, second).Scan(&count))
 	require.Zero(t, count)
+}
+
+func TestEditorCatGroupedSaveSkipsApprovedOccurrencesForTranslators(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	file := mustEditorCatSourceFile(t, scope, "a.json")
+	first := mustEditorCatKey(t, scope, file, "member.a", "Member")
+	approved := mustEditorCatKey(t, scope, file, "member.b", "Member")
+	mustEditorCatTranslation(t, scope, approved, "fr", "Adhérent", "approved")
+
+	body := `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"` + first + `","text":"Membre","group":{"sourcePath":"a.json"}}`
+	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"), body)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+
+	var text, status string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select text, status::text from project_translations where translation_key_id=$1 and target_locale='fr'`, approved).Scan(&text, &status))
+	require.Equal(t, "Adhérent", text)
+	require.Equal(t, "approved", status)
 }

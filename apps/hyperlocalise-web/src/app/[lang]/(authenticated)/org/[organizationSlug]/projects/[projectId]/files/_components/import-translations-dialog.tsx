@@ -41,11 +41,15 @@ import {
   matchSourcePathForTranslationFile,
   type BilingualFileFormat,
 } from "@/lib/projects/files/bilingual-file-inspection";
+import { TranslationImportProtectionOptions } from "@/components/translation-import/translation-import-protection-options";
 import { TranslationImportStatusToggle } from "@/components/translation-import/translation-import-status-toggle";
 import {
+  defaultTranslationImportProtections,
   defaultTranslationImportStatus,
+  type TranslationImportProtections,
   type TranslationImportStatus,
 } from "@/lib/projects/files/translation-file-import-state-schema";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { startTranslationImport } from "@/lib/projects/files/translation-import-client";
 import { cn } from "@/lib/primitives/cn";
 import { getSupportedFileTranslationAccept } from "@/lib/translation/file-formats";
@@ -110,6 +114,8 @@ type ImportTranslationsDialogProps = {
   branch?: string | null;
   /** Imports already started elsewhere (an upload); the dialog opens on their results. */
   initialImports?: readonly StartedTranslationImport[];
+  /** Whether the person may approve on import. Otherwise rows always wait for review. */
+  canApprove?: boolean;
 };
 
 function basename(path: string) {
@@ -140,12 +146,17 @@ export function ImportTranslationsDialog({
   sourceLocale = null,
   branch,
   initialImports,
+  canApprove = true,
 }: ImportTranslationsDialogProps) {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const { client: goSvcClient } = useGoSvcClient();
   const inputRef = useRef<HTMLInputElement>(null);
   const [rows, setRows] = useState<ImportFileRow[]>([]);
   const [status, setStatus] = useState<TranslationImportStatus>(defaultTranslationImportStatus);
+  const [protections, setProtections] = useState<TranslationImportProtections>(
+    defaultTranslationImportProtections,
+  );
   const [imports, setImports] = useState<readonly StartedTranslationImport[]>([]);
   const [isStarting, setIsStarting] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
@@ -156,6 +167,7 @@ export function ImportTranslationsDialog({
     if (!open) return;
     setRows([]);
     setStatus(defaultTranslationImportStatus);
+    setProtections(defaultTranslationImportProtections);
     setImports(initialImports ?? []);
     setIsStarting(false);
     setIsDragOver(false);
@@ -198,6 +210,7 @@ export function ImportTranslationsDialog({
         .filter((row) => row.record?.state.status !== "failed")
         .map((row) => row.started);
       watchTranslationImportsInBackground({
+        client: goSvcClient,
         organizationSlug,
         projectId,
         imports: unfinished,
@@ -302,13 +315,14 @@ export function ImportTranslationsDialog({
       const sourcePath = row.sourcePath as string;
       const locale = row.locale as string;
       try {
-        const { id } = await startTranslationImport({
+        const { id } = await startTranslationImport(goSvcClient, {
           organizationSlug,
           projectId,
           file: row.file,
           sourcePath,
           locale,
-          status,
+          status: canApprove ? status : defaultTranslationImportStatus,
+          protections,
           branch,
           fallbackMessage: intl.formatMessage(messages.importFailed),
         });
@@ -416,7 +430,7 @@ export function ImportTranslationsDialog({
                   onDrop={onDrop}
                   className={cn(
                     "flex items-center justify-center gap-2 rounded-md border border-dashed border-border px-4 py-4 text-sm text-muted-foreground transition-colors",
-                    isDragOver && "border-primary bg-primary/5 text-foreground",
+                    isDragOver && "border-primary bg-primary-muted text-foreground",
                   )}
                 >
                   <UploadSimpleIcon className="size-4" aria-hidden="true" />
@@ -427,13 +441,14 @@ export function ImportTranslationsDialog({
                       {...messages.dropzone}
                       values={{
                         choose: (chunks) => (
-                          <button
+                          <Button
                             type="button"
-                            className="text-primary underline-offset-2 hover:underline"
+                            variant="link"
+                            className="underline-offset-2"
                             onClick={() => inputRef.current?.click()}
                           >
                             {chunks}
-                          </button>
+                          </Button>
                         ),
                       }}
                     />
@@ -461,6 +476,12 @@ export function ImportTranslationsDialog({
                 <TranslationImportStatusToggle
                   value={status}
                   onChange={setStatus}
+                  disabled={isStarting}
+                  canApprove={canApprove}
+                />
+                <TranslationImportProtectionOptions
+                  value={protections}
+                  onChange={setProtections}
                   disabled={isStarting}
                 />
 
@@ -578,7 +599,7 @@ function ImportFileRowItem({
             size="sm"
             className={cn(
               "w-full min-w-0",
-              row.localeFromFile && "border-primary/40 bg-primary/5 text-primary",
+              row.localeFromFile && "border-primary-border bg-primary-muted text-primary",
             )}
             aria-label={intl.formatMessage(messages.targetLocaleLabel)}
           >
@@ -615,7 +636,7 @@ function ImportFileRowItem({
           />
         </p>
       ) : localeMissingFromProject && !row.locale ? (
-        <p className="flex items-center gap-1.5 text-xs text-warning-foreground">
+        <p className="flex items-center gap-1.5 text-xs text-warning">
           <WarningIcon className="size-3.5 shrink-0" aria-hidden="true" />
           <FormattedMessage
             {...messages.localeNotInProject}

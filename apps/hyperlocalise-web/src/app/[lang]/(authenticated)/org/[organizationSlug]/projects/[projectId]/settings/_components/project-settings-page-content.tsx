@@ -53,6 +53,7 @@ import {
   type ProjectSettingsSection,
 } from "../../../_components/project-form";
 import { useUnsavedChangesLeaveGuard } from "../../../../_components/unsaved-changes-leave-guard";
+import { ProjectAvatar } from "../../../_components/project-avatar";
 import type { ProjectListRow } from "../../../_components/project-list";
 import {
   ProjectSourceLocalePicker,
@@ -64,12 +65,14 @@ import {
   translationProjectQueryKey,
   useProjectPageQuery,
 } from "../../_components/project-page-shell";
+import { ProjectIconSetting } from "./project-icon-setting";
 import { ProjectIssueTemplatesPanel } from "./project-issue-templates-panel";
 import { ProjectCdnDistributionsPanel } from "./project-cdn-distributions-panel";
 import { ProjectNativeConnectCliPanel } from "./project-native-connect-cli-panel";
 import { ProjectIssueColumnsSettings } from "./project-issue-columns-settings";
 import { ProjectContentEditorBehaviorSettings } from "./project-content-editor-behavior-settings";
 import { ProjectPretranslationSettings } from "./project-pretranslation-settings";
+import { ProjectPlaceholderPatternsSettings } from "./project-placeholder-patterns-settings";
 import { ProjectContentSyncPanel } from "./project-content-sync-panel";
 import { ProjectDefaultJobTemplateSettings } from "./project-default-job-template-settings";
 import { ProjectRepositoriesPanel } from "./project-repositories-panel";
@@ -77,6 +80,8 @@ import { ProjectSettingsNav, type ProjectSettingsNavItemId } from "./project-set
 import { projectSettingsPageContentMessages } from "./project-settings-page-content.messages";
 import { ProjectPeoplePanel } from "./project-people-panel";
 import { ProjectSettingsSectionHeading } from "./project-settings-section-heading";
+import { removedTargetLocales } from "./project-target-locale-removal";
+import { ProjectTargetLocaleRemovalDialog } from "./project-target-locale-removal-dialog";
 
 const SECTION_SEARCH_PARAM = "section";
 
@@ -282,6 +287,8 @@ export function ProjectSettingsPageContent({
   const [issueTemplatesDirty, setIssueTemplatesDirty] = useState(false);
   const [syncDirty, setSyncDirty] = useState(false);
   const [repositoriesDirty, setRepositoriesDirty] = useState(false);
+  // Target locales a pending locales save would remove, awaiting confirmation.
+  const [pendingLocaleRemoval, setPendingLocaleRemoval] = useState<string[]>([]);
   const valuesRef = useRef(values);
   const baselineRef = useRef(baseline);
   const pendingSectionsRef = useRef(pendingSections);
@@ -448,8 +455,23 @@ export function ProjectSettingsPageContent({
         return;
       }
 
+      if (section === "locales") {
+        const removed = removedTargetLocales(baseline.targetLocales, values.targetLocales);
+        if (removed.length > 0) {
+          setPendingLocaleRemoval(removed);
+          return;
+        }
+      }
+
       void saveSection(section, values);
     };
+  }
+
+  function confirmLocaleRemoval() {
+    setPendingLocaleRemoval([]);
+    if (values && !pendingSectionsRef.current.has("locales")) {
+      void saveSection("locales", values);
+    }
   }
 
   const identifierOnly = !metadataEditable;
@@ -488,7 +510,7 @@ export function ProjectSettingsPageContent({
   if (projectQuery.isError || !project) {
     return (
       <ProjectPageShell>
-        <TypographyP className="text-flame-100" size="small">
+        <TypographyP className="text-destructive" size="small">
           <FormattedMessage {...projectSettingsPageContentMessages.loadError} />
         </TypographyP>
       </ProjectPageShell>
@@ -535,7 +557,7 @@ export function ProjectSettingsPageContent({
 
   return (
     <ProjectPageShell>
-      <ProjectSectionHeader icon={GearIcon} section="Settings" />
+      <ProjectSectionHeader section="Settings" />
 
       <div className="flex flex-col gap-6 md:flex-row md:items-start">
         <ProjectSettingsNav
@@ -573,13 +595,20 @@ export function ProjectSettingsPageContent({
                     <FieldLabel htmlFor="project-name">
                       <FormattedMessage {...projectSettingsPageContentMessages.nameLabel} />
                     </FieldLabel>
-                    <Input
-                      id="project-name"
-                      value={values.name}
-                      disabled={isSavingSection("general") || !metadataEditable}
-                      onChange={(event) => updateField("name", event.target.value)}
-                      aria-invalid={Boolean(errors.name)}
-                    />
+                    <div className="flex items-center gap-2">
+                      {metadataEditable ? (
+                        <ProjectIconSetting organizationSlug={organizationSlug} project={project} />
+                      ) : (
+                        <ProjectAvatar project={project} />
+                      )}
+                      <Input
+                        id="project-name"
+                        value={values.name}
+                        disabled={isSavingSection("general") || !metadataEditable}
+                        onChange={(event) => updateField("name", event.target.value)}
+                        aria-invalid={Boolean(errors.name)}
+                      />
+                    </div>
                     <FieldError errors={errors.name ? [{ message: errors.name }] : undefined} />
                   </Field>
                   <Field className="gap-1.5">
@@ -723,8 +752,15 @@ export function ProjectSettingsPageContent({
                     <ProjectSourceLocalePicker
                       value={values.sourceLocale}
                       onChange={(sourceLocale) => updateField("sourceLocale", sourceLocale)}
-                      disabled={isSavingSection("locales")}
+                      disabled={isSavingSection("locales") || project.sourceLocaleLocked === true}
                       error={errors.sourceLocale}
+                      description={
+                        project.sourceLocaleLocked ? (
+                          <FormattedMessage
+                            {...projectSettingsPageContentMessages.sourceLocaleLockedDescription}
+                          />
+                        ) : undefined
+                      }
                     />
                     <ProjectTargetLocalesPicker
                       value={values.targetLocales}
@@ -732,6 +768,11 @@ export function ProjectSettingsPageContent({
                       onChange={(targetLocales) => updateField("targetLocales", targetLocales)}
                       disabled={isSavingSection("locales")}
                       error={errors.targetLocales}
+                    />
+                    <ProjectTargetLocaleRemovalDialog
+                      removedLocales={pendingLocaleRemoval}
+                      onCancel={() => setPendingLocaleRemoval([])}
+                      onConfirm={confirmLocaleRemoval}
                     />
                     <ProjectSettingsSectionSave
                       isSaving={isSavingSection("locales")}
@@ -785,6 +826,13 @@ export function ProjectSettingsPageContent({
                 projectId={projectId}
                 canManage={canManageCatBehavior}
               />
+              {metadataEditable ? (
+                <ProjectPlaceholderPatternsSettings
+                  organizationSlug={organizationSlug}
+                  projectId={projectId}
+                  canManage={canManageCatBehavior}
+                />
+              ) : null}
             </div>
           ) : null}
 

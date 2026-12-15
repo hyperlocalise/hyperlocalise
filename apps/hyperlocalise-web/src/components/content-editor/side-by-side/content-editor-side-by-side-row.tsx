@@ -13,15 +13,20 @@
  * Version 2.0 or later.
  */
 import {
+  CheckIcon,
   CopyIcon,
   EraserIcon,
   ImageIcon,
   FloppyDiskIcon,
   LockIcon,
+  LockOpenIcon,
   TranslateIcon,
   VideoIcon,
 } from "@phosphor-icons/react";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
+import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { observer } from "mobx-react-lite";
+import { toast } from "sonner";
 import { useMemo, useState, type ReactNode } from "react";
 import { useHotkeys } from "react-hotkeys-hook";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -33,9 +38,11 @@ import {
 } from "../groups/content-editor-group-variants";
 import { ContentEditorOccurrenceBadge } from "../groups/content-editor-occurrence-badge";
 import { contentEditorRepeatCount } from "@/components/content-editor/groups/content-editor-repeat-count";
+import { groupMessages } from "../groups/content-editor-groups.messages";
 import { useHasGroupTranslationVariants } from "../groups/use-content-editor-group-variants";
 
 import { Button } from "@/components/ui/button";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -66,10 +73,11 @@ import {
 import { analyzeCatMessageFormat } from "@/components/content-editor/message-format/content-editor-message-format";
 import { ContentEditorHiddenStringBadge } from "@/components/content-editor/segment/content-editor-hidden-string-badge";
 import { ContentEditorLockedStringBadge } from "@/components/content-editor/segment/content-editor-locked-string-badge";
+import { ContentEditorSourceChangedBadge } from "@/components/content-editor/segment/content-editor-source-changed-badge";
 import {
+  getSegmentStatusMessage,
   QueueStatusDot,
   SegmentStatusBadge,
-  segmentStatusStripeClassName,
   shouldShowSegmentStatusBadge,
 } from "@/components/content-editor/segment/content-editor-segment-status";
 import {
@@ -82,6 +90,7 @@ import { ContentEditorSegmentActionsMenu } from "@/components/content-editor/seg
 import { ContentEditorSegmentLockToggle } from "@/components/content-editor/segment/content-editor-segment-lock-toggle";
 import {
   contentEditorEditorPanelMessages,
+  contentEditorHiddenStringMessages,
   contentEditorLockedStringMessages,
   contentEditorSideBySidePanelMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
@@ -98,13 +107,16 @@ import { ContentEditorSideBySideTmSuggestion } from "./content-editor-side-by-si
 import { bestInlineTmMatch } from "@/components/content-editor/intelligence/tm-match-quality";
 import {
   SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME,
-  SIDE_BY_SIDE_GRID_CLASS_NAME,
-  SIDE_BY_SIDE_SELECTION_GRID_CLASS_NAME,
+  SIDE_BY_SIDE_INDEX_AREA_CLASS_NAME,
   SIDE_BY_SIDE_SOURCE_AREA_CLASS_NAME,
   SIDE_BY_SIDE_STATUS_AREA_CLASS_NAME,
   SIDE_BY_SIDE_TARGET_AREA_CLASS_NAME,
+  sideBySideGridClassName,
 } from "./content-editor-side-by-side-grid";
-import { ContentEditorSideBySideInlineQa } from "./content-editor-side-by-side-inline-qa";
+import {
+  ContentEditorSideBySideInlineQa,
+  ContentEditorSideBySideQaChecking,
+} from "./content-editor-side-by-side-inline-qa";
 import {
   actionableFormatChecks,
   qaHighlightTokens,
@@ -114,6 +126,8 @@ import { ContentEditorSideBySideQaStatus } from "./content-editor-side-by-side-q
 
 // Comfortable only: matches the compact target editor so source and translation line up.
 // Compact rows drop the box and the footer and show plain cells between column rules.
+/** Media in a row you are not editing: one height while loading, empty or loaded. */
+const LIST_MEDIA_FRAME_CLASS_NAME = "h-40";
 const CELL_BOX_CLASS_NAME = "rounded-lg border border-border bg-background px-2.5 py-1.5";
 const CELL_FOOTER_CLASS_NAME =
   "flex min-h-7 items-center gap-2 border-t border-border/70 px-2.5 py-0.5";
@@ -125,6 +139,31 @@ const CELL_FOOTER_CLASS_NAME =
 const SEGMENT_TEXT_SLOT = "segment-text";
 /** Cell text follows the density's font size and line height. */
 const CELL_TEXT_CLASS_NAME = "text-(length:--editor-font-size) leading-(--editor-line-height)";
+
+/**
+ * Stands in for a translation still loading. It takes the height the source text
+ * takes in the same box, since a translation is usually about as long, so the row
+ * barely moves when the translation arrives.
+ */
+function TargetTextPlaceholder({
+  sourceText,
+  boxClassName,
+}: {
+  sourceText: string;
+  boxClassName?: string;
+}) {
+  return (
+    <div className={cn(boxClassName, "relative")} aria-busy="true">
+      <div
+        aria-hidden
+        className={cn(CELL_TEXT_CLASS_NAME, "invisible break-words whitespace-pre-wrap")}
+      >
+        {sourceText || " "}
+      </div>
+      <Skeleton className="absolute inset-1 rounded-md" />
+    </div>
+  );
+}
 
 function isImageEditorSegment(segment: ContentEditorSegment) {
   return segment.contentKind === "image_file" || segment.contentKind === "image_url";
@@ -180,6 +219,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   checkedSegmentIds,
   onCheckedChange,
   density = "comfortable",
+  showSegmentNumber = false,
 }: {
   segment: ContentEditorSegment;
   isFocused: boolean;
@@ -223,10 +263,13 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   onCheckedChange?: (checked: boolean, extendRange: boolean) => void;
   /** Compact flattens the cells, narrows the status column and floats the row toolbar. */
   density?: ContentEditorDensity;
+  /** Shows the # column with the segment's number (wide panes only). */
+  showSegmentNumber?: boolean;
 }) {
   const intl = useIntl();
   const isMac = useIsMac();
   const upgradeHref = useAiFeaturesUpgradeHref();
+  const workspace = useOptionalCatWorkspace();
   const openActivity = useSegmentActivityOpener();
   const [isPointerHovered, setIsPointerHovered] = useState(false);
   const resolvedPrimaryActionLabel =
@@ -307,9 +350,14 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   );
   const highlightStatus = firstQaIssue?.status === "fail" ? "fail" : "warn";
   const showCollapsedQaStatus =
-    !isFocused && !isAssetSegment && (isFormatChecksLoading || formatChecks.length > 0);
-  const showInlineQa =
-    isFocused && !isAssetSegment && (isFormatChecksLoading || qaIssues.length > 0);
+    (!isFocused || isCompact) &&
+    !isAssetSegment &&
+    (isFormatChecksLoading || formatChecks.length > 0);
+  // The QA line appears only for an issue. A clean row being checked shows its status
+  // over the editor instead, so checking after each edit does not move the rows below.
+  const showInlineQa = isFocused && !isCompact && !isAssetSegment && qaIssues.length > 0;
+  const showFloatingQaChecking =
+    isFocused && !isCompact && !isAssetSegment && isFormatChecksLoading && !showInlineQa;
   const showStringMenu =
     isFocused && (Boolean(segmentShareUrl) || showIssueSheetAction || Boolean(openActivity));
   const showLockToggle = isFocused && canEdit && Boolean(onToggleLocked);
@@ -328,6 +376,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       {hasTranslationVariants ? <ContentEditorDifferentTranslationsBadge /> : null}
       {segment.isHidden ? <ContentEditorHiddenStringBadge /> : null}
       {segment.isLocked ? <ContentEditorLockedStringBadge /> : null}
+      {segment.sourceOutdated ? <ContentEditorSourceChangedBadge /> : null}
     </Box>
   );
   const statusCell = isCompact ? (
@@ -338,7 +387,18 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         >
           <QueueStatusDot status={segment.status} />
         </TooltipTrigger>
-        <TooltipContent>{statusBadges}</TooltipContent>
+        {/* Plain text: a dark tooltip around coloured pills reads as noise. */}
+        <TooltipContent>
+          {[
+            isTargetLoading ? null : getSegmentStatusMessage(segment.status),
+            hasTranslationVariants ? groupMessages.differentTranslations : null,
+            segment.isHidden ? contentEditorHiddenStringMessages.hidden : null,
+            segment.isLocked ? contentEditorLockedStringMessages.locked : null,
+          ]
+            .filter((message) => message !== null)
+            .map((message) => intl.formatMessage(message))
+            .join(" · ")}
+        </TooltipContent>
       </Tooltip>
     </TooltipProvider>
   ) : (
@@ -520,54 +580,177 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       />
     ) : null;
   const renderTargetToolbar = (trigger: ReactNode) => {
-    // Compact rows carry the actions in the floating row toolbar; only the AI trigger stays.
-    if (isCompact) {
-      return trigger ? <div className="flex justify-end">{trigger}</div> : null;
-    }
     if (!trigger && !showActionBar) {
       return null;
     }
 
     return (
-      <div className="flex flex-wrap items-center gap-1.5">
-        {primaryActions}
-        <div className="ms-auto flex items-center gap-0.5">
-          {trigger}
-          {toolbarLockToggle}
-          {secondaryActions}
+      <TooltipProvider>
+        <div
+          data-slot="target-toolbar"
+          className={cn("flex flex-wrap items-center", isCompact ? "gap-1" : "gap-1.5")}
+        >
+          {primaryActions}
+          <div className="ms-auto flex items-center gap-0.5">
+            {trigger}
+            {toolbarLockToggle}
+            {secondaryActions}
+          </div>
         </div>
-      </div>
+      </TooltipProvider>
     );
   };
   const reviewActions = renderTargetToolbar(null);
-  const rowToolbarSecondaryActions = isLockedTextTarget ? null : secondaryActions;
-  const hasRowToolbar =
-    isCompact &&
-    (Boolean(copyClearButtons) ||
-      (isFocused && Boolean(primaryActions || toolbarLockToggle || rowToolbarSecondaryActions)));
-  // One toolbar per Compact row, floated over the top end of the translation cell so the
-  // row keeps its height. The focused row makes room for it above the editor.
+  // Rows you are not editing show copy and clear on hover, floated over the end of the
+  // translation cell so the row keeps its height.
+  const hasRowToolbar = isCompact && !isFocused && Boolean(copyClearButtons);
   const rowToolbar = hasRowToolbar ? (
     <TooltipProvider>
       <div
         data-slot="row-toolbar"
-        className={cn(
-          "absolute end-0 top-0 z-10 flex items-center gap-0.5 rounded-md border border-border bg-background shadow-xs transition-opacity",
-          !isFocused &&
-            "pointer-events-none opacity-0 group-focus-within/row:pointer-events-auto group-focus-within/row:opacity-100 group-hover/row:pointer-events-auto group-hover/row:opacity-100",
-        )}
+        className="pointer-events-none absolute end-0 top-0 z-10 flex items-center gap-0.5 rounded-md border border-border bg-background opacity-0 shadow-resting transition-opacity group-focus-within/row:pointer-events-auto group-focus-within/row:opacity-100 group-hover/row:pointer-events-auto group-hover/row:opacity-100"
       >
-        {isFocused ? (
-          <>
-            {primaryActions}
-            {toolbarLockToggle}
-            {rowToolbarSecondaryActions}
-          </>
-        ) : null}
         {copyClearButtons}
       </div>
     </TooltipProvider>
   ) : null;
+  // Compact edits in the cell: Approve and a menu sit at the end of the row, and the rest of
+  // the string's edits move into that menu, so the row you are on keeps its height.
+  // Compact rows offer the AI suggestion from the ⋯ menu: generate it, then use it.
+  const aiSuggestionText = intelligence?.aiSuggestion?.trim() ?? "";
+  const compactAiItem =
+    isCompact && showAiSuggestion && onUseAiSuggestion && !upgradeHref ? (
+      isAiSuggestionLoading ? (
+        <DropdownMenuItem disabled>
+          <Spinner className="size-4" />
+          <FormattedMessage {...contentEditorEditorPanelMessages.generatingAiSuggestion} />
+        </DropdownMenuItem>
+      ) : aiSuggestionText ? (
+        <DropdownMenuItem disabled={isTargetLoading} onClick={onUseAiSuggestion}>
+          <UnicornIcon className="size-4 text-success" aria-hidden />
+          <FormattedMessage {...contentEditorEditorPanelMessages.useAiSuggestion} />
+        </DropdownMenuItem>
+      ) : onGenerateAiRecommendation ? (
+        <DropdownMenuItem onClick={onGenerateAiRecommendation}>
+          <UnicornIcon className="size-4 text-success" aria-hidden />
+          <FormattedMessage {...contentEditorEditorPanelMessages.generateAiSuggestion} />
+        </DropdownMenuItem>
+      ) : null
+    ) : null;
+  const toggleLockedFromMenu = async () => {
+    if (!onToggleLocked) {
+      return;
+    }
+    const wasLocked = Boolean(segment.isLocked);
+    try {
+      await onToggleLocked();
+    } catch {
+      toast.error(
+        intl.formatMessage(
+          wasLocked
+            ? contentEditorLockedStringMessages.unlockFailed
+            : contentEditorLockedStringMessages.lockFailed,
+        ),
+      );
+    }
+  };
+  const compactMenuItems = (
+    <>
+      {showCopyClearActions ? (
+        <>
+          <DropdownMenuItem
+            disabled={isTargetLoading}
+            onClick={() => onTargetChange(segment.sourceText)}
+          >
+            <CopyIcon className="size-4" aria-hidden />
+            {copySourceLabel}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            disabled={isTargetLoading || segment.targetText.length === 0}
+            onClick={() => onTargetChange("")}
+          >
+            <EraserIcon className="size-4" aria-hidden />
+            {clearTargetLabel}
+          </DropdownMenuItem>
+        </>
+      ) : null}
+      {showReviewActions && onSaveDraft ? (
+        <DropdownMenuItem disabled={!canTriggerReview} onClick={onSaveDraft}>
+          <FloppyDiskIcon className="size-4" aria-hidden />
+          <FormattedMessage {...contentEditorEditorPanelMessages.draftAction} />
+        </DropdownMenuItem>
+      ) : null}
+      {compactAiItem}
+      {showToolbarLockToggle && onToggleLocked ? (
+        <DropdownMenuItem disabled={isActionBlocked} onClick={() => void toggleLockedFromMenu()}>
+          {segment.isLocked ? (
+            <LockOpenIcon className="size-4" aria-hidden />
+          ) : (
+            <LockIcon className="size-4" aria-hidden />
+          )}
+          <FormattedMessage
+            {...(segment.isLocked
+              ? contentEditorLockedStringMessages.unlock
+              : contentEditorLockedStringMessages.lock)}
+          />
+        </DropdownMenuItem>
+      ) : null}
+    </>
+  );
+  const hasCompactMenuItems =
+    showCopyClearActions ||
+    (showReviewActions && Boolean(onSaveDraft)) ||
+    showToolbarLockToggle ||
+    Boolean(compactAiItem);
+  const compactEditActions = (
+    <TooltipProvider>
+      <div
+        data-slot="cell-actions"
+        className="flex h-(--editor-line-height) shrink-0 items-center gap-0.5"
+      >
+        {showReviewActions && onApprove ? (
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="default"
+                  size="icon-xs"
+                  className="size-5"
+                  onClick={onApprove}
+                  disabled={!canTriggerApprove}
+                  aria-label={resolvedPrimaryActionLabel}
+                />
+              }
+            >
+              {isApproving ? (
+                <Spinner className="size-3 text-primary-foreground" />
+              ) : (
+                <CheckIcon className="size-3" weight="bold" aria-hidden />
+              )}
+            </TooltipTrigger>
+            <TooltipContent>
+              {resolvedPrimaryActionLabel}
+              <ContentEditorEditorShortcutKbd shortcut="approve" isMac={isMac} />
+            </TooltipContent>
+          </Tooltip>
+        ) : null}
+        <ContentEditorSegmentActionsMenu
+          className="size-5"
+          segmentShareUrl={segmentShareUrl}
+          onAddToIssueSheet={showIssueSheetAction ? onAddToIssueSheet : undefined}
+          isAddToIssueSheetDisabled={isActionBlocked}
+          activity={{
+            segmentId: segment.id,
+            sourcePath: segment.sourcePath,
+            targetLocale: segment.targetLocale,
+            label: segment.key,
+          }}
+          leadingItems={hasCompactMenuItems ? compactMenuItems : undefined}
+        />
+      </div>
+    </TooltipProvider>
+  );
   const lockedTextTarget = (
     <Rows spacing="1.5u">
       <div className={cn(cellBoxClassName, !isCompact && "bg-muted/40")}>
@@ -608,9 +791,13 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   return (
     <div
       className={cn(
-        onCheckedChange ? SIDE_BY_SIDE_SELECTION_GRID_CLASS_NAME : SIDE_BY_SIDE_GRID_CLASS_NAME,
+        sideBySideGridClassName({
+          compact: isCompact,
+          selection: Boolean(onCheckedChange),
+          index: showSegmentNumber,
+        }),
         "group/row relative gap-y-(--editor-row-gap) border-b border-border px-(--editor-cell-px) py-(--editor-row-py) transition-colors",
-        isFocused ? "bg-primary/5" : isActive && "bg-muted/40",
+        isFocused ? "bg-primary-muted" : isActive && "bg-muted/40",
         // The line box follows the row's own line height, so Compact sets it here too.
         isCompact && CELL_TEXT_CLASS_NAME,
       )}
@@ -623,21 +810,26 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     >
       {onCheckedChange ? (
         <ContentEditorSegmentCheckbox
-          className={SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME}
+          className={cn(SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME, "h-(--editor-line-height)")}
           segmentId={segment.id}
           segmentKey={segment.key}
           checkedSegmentIds={checkedSegmentIds}
           onCheckedChange={onCheckedChange}
         />
       ) : null}
-      {isCompact ? (
-        <span
-          aria-hidden
+      {showSegmentNumber ? (
+        <div
           className={cn(
-            "absolute inset-y-0 start-0 w-[3px]",
-            segmentStatusStripeClassName(segment.status),
+            SIDE_BY_SIDE_INDEX_AREA_CLASS_NAME,
+            "truncate text-end font-mono text-muted-foreground tabular-nums",
+            // Comfortable lines the number up with the first line inside the bordered cell.
+            isCompact ? "h-(--editor-line-height)" : "pt-[calc(0.375rem+1px)]",
+            CELL_TEXT_CLASS_NAME,
           )}
-        />
+          data-slot="segment-number"
+        >
+          {segment.index}
+        </div>
       ) : null}
       <div className={SIDE_BY_SIDE_STATUS_AREA_CLASS_NAME}>{statusCell}</div>
 
@@ -668,7 +860,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     : (segment.sourceAssetUrl ?? segment.sourceText)
                 }
                 emptyLabel={intl.formatMessage(contentEditorEditorPanelMessages.videoSourceEmpty)}
-                className="min-h-24"
+                className={LIST_MEDIA_FRAME_CLASS_NAME}
+                fixedFrame
               />
             </button>
           ) : isImageSegment ? (
@@ -681,25 +874,28 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                 }
                 alt={intl.formatMessage(contentEditorEditorPanelMessages.imageSourceAlt)}
                 emptyLabel={intl.formatMessage(contentEditorEditorPanelMessages.imageSourceEmpty)}
-                className="min-h-24"
+                className={LIST_MEDIA_FRAME_CLASS_NAME}
+                fixedFrame
               />
             </button>
           ) : isCompact ? (
-            <div className="flex items-start gap-1.5" title={segment.key}>
-              <Text
-                size="small"
-                wrapStyle="pretty"
-                className={cn(CELL_TEXT_CLASS_NAME, "min-w-0 flex-1")}
-                data-slot={SEGMENT_TEXT_SLOT}
-              >
-                <ContentEditorMessagePreview
-                  message={segment.sourceText}
-                  placeholderPatterns={segment.placeholderPatterns}
-                  companionMessage={segment.targetText}
-                />
-              </Text>
-              {occurrenceBadge}
-            </div>
+            <>
+              <div className="flex items-start gap-1.5" title={segment.key}>
+                <Text
+                  size="small"
+                  wrapStyle="pretty"
+                  className={cn(CELL_TEXT_CLASS_NAME, "min-w-0 flex-1")}
+                  data-slot={SEGMENT_TEXT_SLOT}
+                >
+                  <ContentEditorMessagePreview
+                    message={segment.sourceText}
+                    placeholderPatterns={segment.placeholderPatterns}
+                    companionMessage={segment.targetText}
+                  />
+                </Text>
+                {occurrenceBadge}
+              </div>
+            </>
           ) : (
             <div className="overflow-hidden rounded-lg border border-border bg-background">
               <div className="px-2.5 py-1.5">
@@ -753,7 +949,6 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           SIDE_BY_SIDE_TARGET_AREA_CLASS_NAME,
           "relative",
           isCompact && "border-s border-border/70 ps-(--editor-cell-px)",
-          isCompact && isFocused && hasRowToolbar && "pt-7",
         )}
       >
         <div className="flex items-start gap-2">
@@ -785,7 +980,10 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   {reviewActions}
                 </Rows>
               ) : isTargetLoading && !segment.targetText.trim() ? (
-                <Skeleton className="h-10 w-full rounded-lg" />
+                <TargetTextPlaceholder
+                  sourceText={segment.sourceText}
+                  boxClassName={CELL_BOX_CLASS_NAME}
+                />
               ) : isLockedTextTarget ? (
                 lockedTextTarget
               ) : (
@@ -803,63 +1001,89 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                         }
                       : undefined
                   }
-                  actions={secondaryActions}
+                  // Compact rows already end in the string menu; a second ⋯ would repeat it.
+                  actions={isCompact ? undefined : secondaryActions}
+                  compact={isCompact}
                 >
-                  <Rows spacing="1.5u">
+                  {isCompact ? (
+                    // Edits in the cell. QA opens from the row's status mark and the AI
+                    // suggestion from the ⋯ menu, so the row stays one string tall.
                     <ContentEditorTargetEditor
                       sourceText={segment.sourceText}
                       value={segment.targetText}
                       maxLength={segment.maxLength}
                       messageFormat={segment.messageFormat}
                       placeholderPatterns={segment.placeholderPatterns}
-                      compact
+                      bare
                       highlightTokens={highlightTokens}
                       highlightStatus={highlightStatus}
                       highlightWholeTerm={highlightWholeTerm}
                       onChange={onTargetChange}
                     />
-                    {showInlineQa ? (
-                      <ContentEditorSideBySideInlineQa
-                        formatChecks={formatChecks}
-                        isLoading={isFormatChecksLoading}
-                        targetText={segment.targetText}
-                        onFix={onTargetChange}
-                        explainingCheckId={explainingGuidelineCheckId}
-                        onExplain={onExplainGuideline}
-                      />
-                    ) : null}
-                    {sourceMessageAnalysis ? (
-                      <ContentEditorIcuStructureSummary blocks={sourceMessageAnalysis.icuBlocks} />
-                    ) : null}
-                    {bestTmMatch && onUseTmMatch ? (
-                      <ContentEditorSideBySideTmSuggestion
-                        key={`${segment.id}:${bestTmMatch.id}`}
-                        match={bestTmMatch}
-                        onUse={() => onUseTmMatch(bestTmMatch)}
-                      />
-                    ) : null}
-                    {showAiSuggestion && intelligence && onUseAiSuggestion ? (
-                      <ContentEditorSideBySideAiSuggestion
-                        key={segment.id}
-                        intelligence={intelligence}
-                        isLoading={isAiSuggestionLoading}
-                        error={aiRecommendationError}
-                        aiCreditExhausted={aiRecommendationCreditExhausted}
-                        onUseAiSuggestion={onUseAiSuggestion}
-                        onGenerateAiRecommendation={onGenerateAiRecommendation}
-                        renderToolbar={renderTargetToolbar}
-                      />
-                    ) : (
-                      renderTargetToolbar(null)
-                    )}
-                  </Rows>
+                  ) : (
+                    <Rows spacing="1.5u">
+                      <div className="relative">
+                        <ContentEditorTargetEditor
+                          sourceText={segment.sourceText}
+                          value={segment.targetText}
+                          maxLength={segment.maxLength}
+                          messageFormat={segment.messageFormat}
+                          placeholderPatterns={segment.placeholderPatterns}
+                          compact
+                          highlightTokens={highlightTokens}
+                          highlightStatus={highlightStatus}
+                          highlightWholeTerm={highlightWholeTerm}
+                          onChange={onTargetChange}
+                        />
+                        {showFloatingQaChecking ? (
+                          <ContentEditorSideBySideQaChecking className="pointer-events-none absolute end-1.5 top-1.5 rounded bg-background/90 px-1" />
+                        ) : null}
+                      </div>
+                      {showInlineQa ? (
+                        <ContentEditorSideBySideInlineQa
+                          formatChecks={formatChecks}
+                          isLoading={isFormatChecksLoading}
+                          targetText={segment.targetText}
+                          onFix={onTargetChange}
+                          explainingCheckId={explainingGuidelineCheckId}
+                          onExplain={onExplainGuideline}
+                        />
+                      ) : null}
+                      {sourceMessageAnalysis ? (
+                        <ContentEditorIcuStructureSummary
+                          blocks={sourceMessageAnalysis.icuBlocks}
+                        />
+                      ) : null}
+                      {bestTmMatch && onUseTmMatch ? (
+                        <ContentEditorSideBySideTmSuggestion
+                          key={`${segment.id}:${bestTmMatch.id}`}
+                          match={bestTmMatch}
+                          onUse={() => onUseTmMatch(bestTmMatch)}
+                        />
+                      ) : null}
+                      {showAiSuggestion && intelligence && onUseAiSuggestion ? (
+                        <ContentEditorSideBySideAiSuggestion
+                          key={segment.id}
+                          intelligence={intelligence}
+                          isLoading={isAiSuggestionLoading}
+                          error={aiRecommendationError}
+                          aiCreditExhausted={aiRecommendationCreditExhausted}
+                          onUseAiSuggestion={onUseAiSuggestion}
+                          onGenerateAiRecommendation={onGenerateAiRecommendation}
+                          renderToolbar={renderTargetToolbar}
+                        />
+                      ) : (
+                        renderTargetToolbar(null)
+                      )}
+                    </Rows>
+                  )}
                 </ContentEditorGroupVariantsGate>
               )
             ) : (
               <button type="button" className="w-full bg-transparent text-left" onClick={onFocus}>
                 {isVideoSegment ? (
                   isTargetLoading && !hasAssetTarget(segment) ? (
-                    <Skeleton className="h-24 w-full rounded-lg" />
+                    <Skeleton className={cn(LIST_MEDIA_FRAME_CLASS_NAME, "w-full rounded-lg")} />
                   ) : hasAssetTarget(segment) ? (
                     <ContentEditorVideoPreview
                       src={
@@ -872,7 +1096,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                       emptyLabel={intl.formatMessage(
                         contentEditorEditorPanelMessages.videoTargetEmpty,
                       )}
-                      className="min-h-24"
+                      className={LIST_MEDIA_FRAME_CLASS_NAME}
+                      fixedFrame
                     />
                   ) : (
                     <Row spacing="1u" alignY="center">
@@ -886,7 +1111,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   )
                 ) : isImageSegment ? (
                   isTargetLoading && !hasAssetTarget(segment) ? (
-                    <Skeleton className="h-24 w-full rounded-lg" />
+                    <Skeleton className={cn(LIST_MEDIA_FRAME_CLASS_NAME, "w-full rounded-lg")} />
                   ) : hasAssetTarget(segment) ? (
                     <ContentEditorImagePreview
                       src={
@@ -900,7 +1125,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                       emptyLabel={intl.formatMessage(
                         contentEditorEditorPanelMessages.imageTargetEmpty,
                       )}
-                      className="min-h-24"
+                      className={LIST_MEDIA_FRAME_CLASS_NAME}
+                      fixedFrame
                     />
                   ) : (
                     <Row spacing="1u" alignY="center">
@@ -913,11 +1139,9 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     </Row>
                   )
                 ) : isTargetLoading && !segment.targetText.trim() ? (
-                  <Skeleton
-                    className={cn(
-                      "w-full rounded-md",
-                      isCompact ? "h-(--editor-line-height)" : "h-10",
-                    )}
+                  <TargetTextPlaceholder
+                    sourceText={segment.sourceText}
+                    boxClassName={cellBoxClassName}
                   />
                 ) : segment.targetText.trim() ? (
                   <div className={cellBoxClassName}>
@@ -955,19 +1179,31 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             )}
           </div>
           {showCollapsedQaStatus ? (
-            <div className={cn("shrink-0", !isCompact && "pt-2")}>
+            // Compact centres the 24px mark on the first text line, like the row's other marks.
+            <div
+              className={cn(
+                "shrink-0",
+                isCompact ? "flex h-(--editor-line-height) items-center" : "pt-2",
+              )}
+            >
               <ContentEditorSideBySideQaStatus
                 formatChecks={formatChecks}
                 isLoading={isFormatChecksLoading}
-                onActivate={onFocus}
+                onActivate={() => {
+                  onFocus();
+                  workspace?.ui.openDetailsTab("qa");
+                }}
               />
             </div>
           ) : null}
+          {isCompact && isFocused && canEdit && !isAssetSegment && !isLockedTextTarget
+            ? compactEditActions
+            : null}
         </div>
         {rowToolbar}
         {isDirty ? (
           <span
-            className="absolute right-1 bottom-1 size-1.5 rounded-full bg-bud-400"
+            className="absolute right-1 bottom-1 size-1.5 rounded-full bg-category-3-solid"
             aria-hidden
           />
         ) : null}

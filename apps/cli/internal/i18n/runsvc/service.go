@@ -546,7 +546,7 @@ func (s *Service) planTasks(cfg *config.I18NConfig, onlyBucket, onlyGroup string
 					if len(filteredSourceOriginals) > 0 && !sourcePathMatchesAnyFilter(s.projectRoot, filteredSourceOriginals, sourcePath) {
 						continue
 					}
-					if shouldIgnoreSourcePath(sourcePath, s.projectRoot, cfg.Locales.Targets) {
+					if shouldIgnoreSourcePath(sourcePath, s.projectRoot, pathresolver.LocaleDirNames(cfg.Locales.Targets, cfg.Locales.Mapping)) {
 						continue
 					}
 					if len(filteredSourceOriginals) > 0 {
@@ -572,7 +572,7 @@ func (s *Service) planTasks(cfg *config.I18NConfig, onlyBucket, onlyGroup string
 							tasks = slices.Grow(tasks, len(targets))
 						}
 						for _, target := range targets {
-							resolvedTargetPattern := pathresolver.ResolveTargetPath(file.To, cfg.Locales.Source, target)
+							resolvedTargetPattern := pathresolver.ResolveTargetPathMapped(file.To, cfg.Locales.Source, target, cfg.Locales.Mapping)
 							targetPath, err := s.resolveProjectTargetPath(sourcePattern, resolvedTargetPattern, sourcePath)
 							if err != nil {
 								return nil, nil, fmt.Errorf("planning tasks: resolve target path for source %q: %w", sourcePath, err)
@@ -674,7 +674,7 @@ func (s *Service) planTasks(cfg *config.I18NConfig, onlyBucket, onlyGroup string
 					}
 
 					for _, target := range targets {
-						resolvedTargetPattern := pathresolver.ResolveTargetPath(file.To, cfg.Locales.Source, target)
+						resolvedTargetPattern := pathresolver.ResolveTargetPathMapped(file.To, cfg.Locales.Source, target, cfg.Locales.Mapping)
 						targetPath, err := s.resolveProjectTargetPath(sourcePattern, resolvedTargetPattern, sourcePath)
 						if err != nil {
 							return nil, nil, fmt.Errorf("planning tasks: resolve target path for source %q: %w", sourcePath, err)

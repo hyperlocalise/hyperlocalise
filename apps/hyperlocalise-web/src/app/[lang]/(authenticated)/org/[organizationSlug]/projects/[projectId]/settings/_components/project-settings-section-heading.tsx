@@ -22,10 +22,10 @@ import type { Icon } from "../../../../_components/workspace-resource-shared";
 import { createElement } from "react";
 
 export const projectSettingsSectionTones = {
-  dew: "bg-dew-100 text-dew-900",
-  grove: "bg-grove-100 text-grove-900",
-  spruce: "bg-spruce-100 text-spruce-900",
-  beam: "bg-beam-100 text-beam-900",
+  dew: "bg-category-1-muted text-category-1",
+  grove: "bg-category-6-muted text-category-6",
+  spruce: "bg-category-4-muted text-category-4",
+  beam: "bg-category-5-muted text-category-5",
 } as const;
 
 export type ProjectSettingsSectionTone = keyof typeof projectSettingsSectionTones;

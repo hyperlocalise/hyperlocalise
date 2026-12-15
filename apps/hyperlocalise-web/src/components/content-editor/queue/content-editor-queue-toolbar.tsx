@@ -12,18 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import {
-  CaretDownIcon,
-  ListChecksIcon,
-  FunnelIcon,
-  MagnifyingGlassIcon,
-} from "@phosphor-icons/react";
+import { ListChecksIcon, FunnelIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { useHotkeys } from "react-hotkeys-hook";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Button } from "@/components/ui/button";
+import { Button, ButtonChevron } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -36,6 +31,7 @@ import { Input } from "@/components/ui/input";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Spinner } from "@/components/ui/spinner";
 import type { CatBilingualImportHandler } from "@/lib/projects/content-editor/content-editor-bilingual-import";
+import type { ContentEditorFindReplaceHandlers } from "./content-editor-find-replace";
 import type { ContentEditorFilteredExportFormat } from "@/lib/projects/content-editor/content-editor-filtered-export";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import {
@@ -105,7 +101,7 @@ export function ContentEditorQueueToolbar({
   isDownloadingFilteredView = false,
   onImportBilingualFile,
   isImportingBilingualFile = false,
-  adaptiveWorkspaceEnabled = false,
+  findReplace,
 }: {
   search?: string;
   onSearchChange?: (value: string) => void;
@@ -157,8 +153,7 @@ export function ContentEditorQueueToolbar({
   isDownloadingFilteredView?: boolean;
   onImportBilingualFile?: CatBilingualImportHandler;
   isImportingBilingualFile?: boolean;
-  /** When true, the View menu offers the adaptive workspace persona switch. Off by default. */
-  adaptiveWorkspaceEnabled?: boolean;
+  findReplace?: ContentEditorFindReplaceHandlers;
 }) {
   const intl = useIntl();
   const [advancedOpen, setAdvancedOpen] = useState(false);
@@ -342,7 +337,7 @@ export function ContentEditorQueueToolbar({
                       size="sm"
                       className={cn(
                         "h-8 shrink-0 gap-1.5 font-normal",
-                        hasActiveFilter && "border-grove-400/40",
+                        hasActiveFilter && "border-success-border",
                       )}
                       aria-label={intl.formatMessage(
                         contentEditorQueuePanelMessages.filterQueueAria,
@@ -420,7 +415,6 @@ export function ContentEditorQueueToolbar({
           </Button>
         ) : null}
         <ContentEditorViewMenu
-          showPersona={adaptiveWorkspaceEnabled}
           queueSort={queueSort}
           onQueueSortChange={onQueueSortChange}
           availableQueueSorts={availableQueueSorts}
@@ -431,6 +425,7 @@ export function ContentEditorQueueToolbar({
           isDownloadingFilteredView={isDownloadingFilteredView}
           onImportBilingualFile={onImportBilingualFile}
           isImportingBilingualFile={isImportingBilingualFile}
+          findReplace={findReplace}
         />
       </div>
     </div>
@@ -514,13 +509,7 @@ function ContentEditorBulkBar({
       </span>
       {selectAllButton}
       {onBulkApprove ? (
-        <Button
-          type="button"
-          size="sm"
-          className="h-7 text-xs"
-          onClick={onBulkApprove}
-          disabled={!canMutate}
-        >
+        <Button type="button" size="compact" onClick={onBulkApprove} disabled={!canMutate}>
           <FormattedMessage
             {...(language ? messages.bulkApproveInLanguage : messages.bulkApprove)}
             values={{ language }}
@@ -531,8 +520,7 @@ function ContentEditorBulkBar({
         <Button
           type="button"
           variant="outline"
-          size="sm"
-          className="h-7 text-xs"
+          size="compact"
           onClick={onBulkSkip}
           disabled={!canMutate}
         >
@@ -546,14 +534,14 @@ function ContentEditorBulkBar({
               <Button
                 type="button"
                 variant="ghost"
-                size="sm"
-                className="h-7 gap-1 text-xs font-normal"
+                size="compact"
+                className="font-normal"
                 disabled={isBulkActionPending}
               />
             }
           >
             <FormattedMessage {...contentEditorBulkBarMessages.more} />
-            <CaretDownIcon className="size-3" aria-hidden />
+            <ButtonChevron />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-48">
             {moreActions.length > 0 ? (
@@ -585,8 +573,8 @@ function ContentEditorBulkBar({
       <Button
         type="button"
         variant="ghost"
-        size="sm"
-        className="ms-auto h-7 text-xs"
+        size="compact"
+        className="ms-auto"
         onClick={onDone}
         disabled={isBulkActionPending}
       >

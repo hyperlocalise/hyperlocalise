@@ -141,8 +141,7 @@ export function getStatusLabel(status: Conversation["status"], intl: IntlShape) 
 }
 
 export const statusStyles: Record<Conversation["status"], string> = {
-  active:
-    "border-grove-500/35 bg-grove-100 text-grove-900 dark:border-grove-300/20 dark:bg-grove-300/10 dark:text-grove-300",
+  active: "border-success-border bg-success-muted text-success",
   archived: "border-border bg-muted text-muted-foreground",
 };
 

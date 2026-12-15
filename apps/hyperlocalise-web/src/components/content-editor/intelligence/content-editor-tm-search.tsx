@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ContentEditorTmNeedsReviewBadge } from "@/components/content-editor/intelligence/content-editor-tm-needs-review-badge";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { CheckIcon, CopyIcon, MagnifyingGlassIcon, PlusIcon } from "@phosphor-icons/react";
@@ -89,7 +90,7 @@ export function highlightPhrase(text: string, phrase: string): ReactNode {
   }
   return parts.map((part, index) =>
     index % 2 === 1 ? (
-      <mark key={index} className="rounded-sm bg-beam-100 px-0.5 text-foreground">
+      <mark key={index} className="rounded-sm bg-warning-muted px-0.5 text-foreground">
         {part}
       </mark>
     ) : (
@@ -248,6 +249,7 @@ function SearchResults({
             onInsert={onInsert}
             meta={
               <>
+                {entry.needsReview ? <ContentEditorTmNeedsReviewBadge className="mb-1" /> : null}
                 <p className="truncate">
                   {entry.memoryName ? `${entry.memoryName} · ` : null}
                   <span className="font-mono">
@@ -336,6 +338,21 @@ function countResults(results: ContentEditorTmSearchResults): number {
 
 export type ContentEditorTmSearchRequest = { query: string; nonce: number };
 
+/**
+ * A panel's own search: TM shows translation memory and strings already translated in the
+ * project, Glossary shows glossary terms. Without it the search shows everything, with filters.
+ */
+export type ContentEditorTmSearchPanel = "tm" | "glossary";
+
+function panelResults(
+  results: ContentEditorTmSearchResults,
+  panel: ContentEditorTmSearchPanel,
+): ContentEditorTmSearchResults {
+  return panel === "tm"
+    ? { ...results, glossaryTerms: [] }
+    : { translationMemoryEntries: [], translatedStrings: [], glossaryTerms: results.glossaryTerms };
+}
+
 const FILTER_LABELS = {
   all: messages.filterAll,
   context: messages.filterContext,
@@ -349,6 +366,7 @@ function ContentEditorTmSearchForm({
   onRequestHandled,
   onInsert,
   action,
+  panel,
 }: {
   tmSearch: ContentEditorTmSearch;
   /** A request newer than the last one handled; the panel may mount because of it. */
@@ -357,6 +375,7 @@ function ContentEditorTmSearchForm({
   onInsert?: (text: string) => void;
   /** Shown beside the filter, such as Find context. */
   action?: ReactNode;
+  panel?: ContentEditorTmSearchPanel;
 }) {
   const intl = useIntl();
   const isMac = useIsMac();
@@ -415,7 +434,20 @@ function ContentEditorTmSearchForm({
   }, [request]);
 
   const visibleResults =
-    state.status === "done" ? filterSearchResults(state.results, filter) : null;
+    state.status === "done"
+      ? panel
+        ? panelResults(state.results, panel)
+        : filterSearchResults(state.results, filter)
+      : null;
+  const placeholder =
+    panel === "glossary"
+      ? intl.formatMessage(messages.glossaryInputPlaceholder)
+      : intl.formatMessage(
+          panel === "tm" ? messages.tmInputPlaceholder : messages.inputPlaceholder,
+          {
+            shortcut: getCatShortcutLabel(isMac, "findContext"),
+          },
+        );
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -434,9 +466,7 @@ function ContentEditorTmSearchForm({
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder={intl.formatMessage(messages.inputPlaceholder, {
-              shortcut: getCatShortcutLabel(isMac, "findContext"),
-            })}
+            placeholder={placeholder}
             aria-label={intl.formatMessage(messages.inputLabel)}
             data-content-editor-tm-search="true"
             maxLength={500}
@@ -447,26 +477,28 @@ function ContentEditorTmSearchForm({
             </InputGroupButton>
           </InputGroupAddon>
         </InputGroup>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <ToggleGroup<ContentEditorDetailsSearchFilter>
-            size="xs"
-            value={[filter]}
-            onValueChange={(value) => {
-              const next = value[0];
-              if (next) {
-                setFilter(next);
-              }
-            }}
-            aria-label={intl.formatMessage(messages.scopeLabel)}
-          >
-            {SEARCH_FILTERS.map((value) => (
-              <ToggleGroupItem key={value} value={value}>
-                <FormattedMessage {...FILTER_LABELS[value]} />
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-          {action}
-        </div>
+        {panel ? null : (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <ToggleGroup<ContentEditorDetailsSearchFilter>
+              size="xs"
+              value={[filter]}
+              onValueChange={(value) => {
+                const next = value[0];
+                if (next) {
+                  setFilter(next);
+                }
+              }}
+              aria-label={intl.formatMessage(messages.scopeLabel)}
+            >
+              {SEARCH_FILTERS.map((value) => (
+                <ToggleGroupItem key={value} value={value}>
+                  <FormattedMessage {...FILTER_LABELS[value]} />
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+            {action}
+          </div>
+        )}
       </form>
 
       {state.status === "loading" ? (
@@ -504,9 +536,11 @@ function ContentEditorTmSearchForm({
 export const ContentEditorTmSearchBody = observer(function ContentEditorTmSearchBody({
   onInsert,
   action,
+  panel,
 }: {
   onInsert?: (text: string) => void;
   action?: ReactNode;
+  panel?: ContentEditorTmSearchPanel;
 }) {
   const tmSearch = useContentEditorTmSearch();
   const ui = useOptionalCatWorkspace()?.ui;
@@ -517,10 +551,15 @@ export const ContentEditorTmSearchBody = observer(function ContentEditorTmSearch
   return (
     <ContentEditorTmSearchForm
       tmSearch={tmSearch}
-      request={ui && request && request.nonce > ui.tmSearchHandledNonce ? request : null}
+      request={
+        panel !== "glossary" && ui && request && request.nonce > ui.tmSearchHandledNonce
+          ? request
+          : null
+      }
       onRequestHandled={ui ? (nonce) => ui.markTmSearchRequestHandled(nonce) : undefined}
       onInsert={onInsert}
       action={action}
+      panel={panel}
     />
   );
 });

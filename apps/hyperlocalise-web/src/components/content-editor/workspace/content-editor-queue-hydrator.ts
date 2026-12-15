@@ -23,7 +23,6 @@ import type {
   ContentEditorWorkspaceState,
 } from "@/components/content-editor/shared/types";
 
-import { resolveCatFileViewCapabilities } from "./content-editor-file-view-capabilities";
 import type { ContentEditorIntelligenceStore } from "./store/content-editor-intelligence-store";
 import type { ContentEditorQueueStore } from "./store/content-editor-queue-store";
 import { ContentEditorSegmentDraft } from "./store/content-editor-segment-draft";
@@ -154,15 +153,29 @@ export class ContentEditorQueueHydrator {
   private hasSnapshot = false;
   private queueIdentity = "";
   private initialSegmentJumpApplied = false;
+  /**
+   * The snapshot objects each row was last hydrated from. The mapper hands back the
+   * same objects for rows of pages already loaded, so a row whose snapshot object is
+   * unchanged keeps its store state as is: loading a page touches only its own rows,
+   * and local updates (a fetched image URL, concordance) are not overwritten.
+   */
+  private readonly hydratedMeta = new Map<string, ContentEditorQueueSegment>();
+  private readonly hydratedIntelligence = new Map<string, ContentEditorSegmentIntelligence>();
 
   constructor(private readonly deps: QueueHydratorDependencies) {
-    makeAutoObservable<this, "deps">(this, { deps: false }, { autoBind: true });
+    makeAutoObservable<this, "deps" | "hydratedMeta" | "hydratedIntelligence">(
+      this,
+      { deps: false, hydratedMeta: false, hydratedIntelligence: false },
+      { autoBind: true },
+    );
   }
 
   reset() {
     this.hasSnapshot = false;
     this.queueIdentity = "";
     this.initialSegmentJumpApplied = false;
+    this.hydratedMeta.clear();
+    this.hydratedIntelligence.clear();
   }
 
   /**
@@ -196,7 +209,6 @@ export class ContentEditorQueueHydrator {
       breadcrumbs: next.breadcrumbs,
       primaryActionLabel: next.primaryActionLabel,
     });
-    ui.applyFileFamily(this.resolveInitialFamily(next, nextFileContext, initialSegmentKeyOrId));
     intelligence.setFileIntelligence(next.intelligence);
 
     if (isFirstSnapshot) {
@@ -208,10 +220,12 @@ export class ContentEditorQueueHydrator {
       intelligence.replaceSegmentChecks({ ...next.segmentFormatChecks });
       intelligence.setSelectedChecks(next.formatChecks);
       intelligence.replaceSegments({ ...intelligence.bySegment, ...next.segmentIntelligence });
+      this.rememberHydratedSources(next);
     } else {
       this.mergeQueueMeta(next);
       this.mergeFormatChecks(currentShell, next);
       this.mergeIntelligence(currentShell, next);
+      this.rememberHydratedSources(next);
     }
 
     const currentSelectedId = queue.selectedSegmentId;
@@ -264,42 +278,13 @@ export class ContentEditorQueueHydrator {
     ui.setTranslationViewLoading(false);
   }
 
-  private resolveInitialFamily(
-    next: ContentEditorWorkspaceState,
-    fileContext: ContentEditorFileContext,
-    initialSegmentKeyOrId: string | null | undefined,
-  ) {
-    // Seed the persona for the incoming file's content family so auto-detection and
-    // per-family localStorage preferences apply immediately.
-    if (fileContext.sourcePath !== "*") {
-      return resolveCatFileViewCapabilities({
-        sourcePath: fileContext.sourcePath,
-        providerKind: fileContext.providerKind,
-      }).family;
-    }
-
-    const matches = (segment: { id: string; key?: string }) =>
-      segment.id === initialSegmentKeyOrId || segment.key === initialSegmentKeyOrId;
-    const initialSegment =
-      (initialSegmentKeyOrId
-        ? (next.segments?.find(matches) ?? next.queueSegments?.find(matches))
-        : undefined) ??
-      next.segments?.[0] ??
-      next.queueSegments?.[0];
-    return resolveCatFileViewCapabilities({
-      sourcePath:
-        initialSegment?.sourcePath ??
-        (initialSegment as { filePath?: string } | undefined)?.filePath,
-      contentKind: initialSegment?.contentKind,
-      providerKind: fileContext.providerKind,
-    }).family;
-  }
-
   private applySnapshotQueueMeta(
     queueSegments: ContentEditorQueueSegment[],
     segmentIntelligence: ContentEditorWorkspaceState["segmentIntelligence"] = {},
   ) {
     const { queue, segments, intelligence, targets } = this.deps;
+    this.hydratedMeta.clear();
+    this.hydratedIntelligence.clear();
     queue.segmentMeta.clear();
     segments.clearSegmentData();
     targets.resetHydration();
@@ -346,7 +331,9 @@ export class ContentEditorQueueHydrator {
     const nextSegmentIds = new Set(next.queueSegments.map((meta) => meta.id));
     queue.setWindow(nextSegmentIds);
     for (const meta of next.queueSegments) {
-      queue.upsert(meta);
+      if (this.hydratedMeta.get(meta.id) !== meta || !queue.segmentMeta.has(meta.id)) {
+        queue.upsert(meta);
+      }
       const override = targets.localStatusOverrides.get(meta.id);
       if (!override) {
         continue;
@@ -372,9 +359,11 @@ export class ContentEditorQueueHydrator {
         hasSaveFailureCheck(intelligence.segmentFormatChecks[segmentId] ?? []) ||
         (targets.isSourceAttached() && segmentId === queue.selectedSegmentId);
       if (!isRetained) {
-        queue.segmentMeta.delete(segmentId);
+        queue.remove(segmentId);
         segments.evict(segmentId);
         targets.forget(segmentId);
+        this.hydratedMeta.delete(segmentId);
+        this.hydratedIntelligence.delete(segmentId);
       }
     }
   }
@@ -388,17 +377,24 @@ export class ContentEditorQueueHydrator {
       ...next.segmentFormatChecks,
     };
 
+    // Snapshots rarely carry checks: QA runs on the client per row. A later page must not
+    // wipe the results already shown for earlier rows, so keep them unless the server sent
+    // checks for a clean row. Dirty rows and failed saves always keep their local checks.
     for (const segmentId of queue.segmentMeta.keys()) {
       const currentChecks = currentShell.segmentFormatChecks?.[segmentId];
-      if (
-        currentChecks &&
-        (segments.drafts.get(segmentId)?.isDirty || hasSaveFailureCheck(currentChecks))
-      ) {
+      if (!currentChecks) {
+        continue;
+      }
+      const keepLocal =
+        segments.drafts.get(segmentId)?.isDirty ||
+        hasSaveFailureCheck(currentChecks) ||
+        !Object.hasOwn(segmentFormatChecks, segmentId);
+      if (keepLocal) {
         segmentFormatChecks[segmentId] = currentChecks;
       }
     }
 
-    intelligence.replaceSegmentChecks(segmentFormatChecks);
+    intelligence.reconcileSegmentChecks(segmentFormatChecks);
     intelligence.setSelectedChecks(
       currentShell.selectedSegmentId === queue.selectedSegmentId
         ? currentShell.formatChecks
@@ -416,6 +412,14 @@ export class ContentEditorQueueHydrator {
     };
 
     for (const segmentId of queue.segmentMeta.keys()) {
+      const current = intelligence.bySegment[segmentId];
+      const source = next.segmentIntelligence?.[segmentId];
+      if (current && source && this.hydratedIntelligence.get(segmentId) === source) {
+        // Same snapshot object as last time: keep the store's entry, with anything
+        // fetched for it since (concordance, agent or visual context).
+        segmentIntelligence[segmentId] = current;
+        continue;
+      }
       const merged = mergeSegmentIntelligenceOnHydrate({
         nextInitialState: next,
         currentState: currentShell,
@@ -427,6 +431,15 @@ export class ContentEditorQueueHydrator {
       }
     }
 
-    intelligence.replaceSegments(segmentIntelligence);
+    intelligence.reconcileSegments(segmentIntelligence);
+  }
+
+  private rememberHydratedSources(next: ContentEditorWorkspaceState) {
+    for (const meta of next.queueSegments) {
+      this.hydratedMeta.set(meta.id, meta);
+    }
+    for (const [segmentId, source] of Object.entries(next.segmentIntelligence ?? {})) {
+      this.hydratedIntelligence.set(segmentId, source);
+    }
   }
 }

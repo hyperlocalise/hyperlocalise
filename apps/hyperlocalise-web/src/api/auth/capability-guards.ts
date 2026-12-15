@@ -70,6 +70,11 @@ export function isReviewApproveAllowed(role: OrganizationMembershipRole): boolea
   return hasCapability(role, "reviews:approve");
 }
 
+/** Translation memories are shared across projects, so changing or deleting entries is for managers. */
+export function isMemoryWriteAllowed(role: OrganizationMembershipRole): boolean {
+  return hasCapability(role, "memories:write");
+}
+
 /**
  * Whether this role may make a job confirm or lock exact memory matches. The same people who may
  * change the project's pre-translation settings in go-svc (`canManageContentEditorBehavior`).

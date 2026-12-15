@@ -325,6 +325,19 @@ function publishErrorResponse(c: JsonContext, error: OtaPublishError) {
         error.code,
         "Could not write the CDN snapshot. Check the destination bucket and try again.",
       );
+    case "android_resource_name_collision": {
+      const listed = error.collisions
+        .slice(0, 5)
+        .map((collision) => `${collision.keys.join(", ")} (${collision.sourcePath})`)
+        .join("; ");
+      const more = error.collisions.length > 5 ? ` and ${error.collisions.length - 5} more` : "";
+      return conflictResponse(
+        c,
+        error.code,
+        `These keys would share one Android resource name: ${listed}${more}. Rename them or release as JSON.`,
+        { collisions: error.collisions },
+      );
+    }
     default:
       return writerErrorResponse(c, error);
   }
@@ -519,7 +532,11 @@ export function createOtaDistributionRoutes() {
         targetKind: "ota_distribution",
       });
       return c.json(
-        { release: published.value.release, manifestUrl: published.value.manifestUrl },
+        {
+          release: published.value.release,
+          manifestUrl: published.value.manifestUrl,
+          cachePurge: published.value.cachePurge,
+        },
         201,
       );
     })
@@ -563,6 +580,7 @@ export function createOtaDistributionRoutes() {
             await extrasFor(rotated.value.distribution),
           ),
           previousHash: rotated.value.previousHash,
+          cachePurge: rotated.value.cachePurge,
         },
         200,
       );
@@ -602,7 +620,11 @@ export function createOtaDistributionRoutes() {
       });
       return c.json(
         {
-          distribution: toView(revoked.value, await extrasFor(revoked.value)),
+          distribution: toView(
+            revoked.value.distribution,
+            await extrasFor(revoked.value.distribution),
+          ),
+          cachePurge: revoked.value.cachePurge,
         },
         200,
       );

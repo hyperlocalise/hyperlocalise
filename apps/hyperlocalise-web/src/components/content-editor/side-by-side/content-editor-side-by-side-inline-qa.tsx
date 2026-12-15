@@ -54,26 +54,9 @@ export function ContentEditorSideBySideInlineQa({
   explainingCheckId?: string | null;
   onExplain?: (check: ContentEditorFormatCheck) => void;
 }) {
-  const intl = useIntl();
   const workspace = useOptionalCatWorkspace();
   const issues = actionableFormatChecks(formatChecks);
   const firstIssue = issues[0];
-
-  if (isLoading) {
-    return (
-      <Row
-        spacing="0.5u"
-        alignY="center"
-        role="status"
-        aria-label={intl.formatMessage(contentEditorSideBySidePanelMessages.formatCheckLoading)}
-      >
-        <Spinner className="size-3" />
-        <Text size="xsmall" tone="subtle">
-          <FormattedMessage {...contentEditorSideBySidePanelMessages.formatCheckLoading} />
-        </Text>
-      </Row>
-    );
-  }
 
   if (!firstIssue) {
     return null;
@@ -140,37 +123,71 @@ export function ContentEditorSideBySideInlineQa({
       </Row>
     ) : null;
 
+  const issue = (
+    <div className="flex items-start gap-2">
+      <ContentEditorFormatCheckStatusIcon
+        status={presented.status}
+        className="mt-0.5 size-3.5 shrink-0"
+      />
+      <div className="min-w-0 flex-1 space-y-0.5">
+        <Text
+          size="xsmall"
+          weight="medium"
+          lineClamp={1}
+          className={formatCheckStatusClass(presented.status)}
+        >
+          {presented.label}
+        </Text>
+        <Text size="xsmall" wrapStyle="pretty" lineClamp={2} className="text-foreground/85">
+          {presented.message}
+          {presented.suggestion ? (
+            <>
+              {" · "}
+              <FormattedMessage
+                {...contentEditorSideBySidePanelMessages.qaIssueSuggested}
+                values={{ suggestion: presented.suggestion }}
+              />
+            </>
+          ) : null}
+        </Text>
+      </div>
+      {actions ? <div className="-my-0.5 shrink-0">{actions}</div> : null}
+    </div>
+  );
+
+  if (isLoading) {
+    // Re-checking keeps the box exactly as tall as the issue it replaces, so the rows
+    // below do not move on every check. The stale issue and its Fix are hidden.
+    return (
+      <div className="relative rounded-md bg-muted/50 px-2.5 py-2">
+        <div className="invisible" aria-hidden inert>
+          {issue}
+        </div>
+        <ContentEditorSideBySideQaChecking className="absolute inset-0 px-2.5" />
+      </div>
+    );
+  }
+
   return (
     <div className={cn("rounded-md px-2.5 py-2", formatCheckRowBackgroundClass(presented.status))}>
-      <div className="flex items-start gap-2">
-        <ContentEditorFormatCheckStatusIcon
-          status={presented.status}
-          className="mt-0.5 size-3.5 shrink-0"
-        />
-        <div className="min-w-0 flex-1 space-y-0.5">
-          <Text
-            size="xsmall"
-            weight="medium"
-            lineClamp={1}
-            className={formatCheckStatusClass(presented.status)}
-          >
-            {presented.label}
-          </Text>
-          <Text size="xsmall" wrapStyle="pretty" lineClamp={2} className="text-foreground/85">
-            {presented.message}
-            {presented.suggestion ? (
-              <>
-                {" · "}
-                <FormattedMessage
-                  {...contentEditorSideBySidePanelMessages.qaIssueSuggested}
-                  values={{ suggestion: presented.suggestion }}
-                />
-              </>
-            ) : null}
-          </Text>
-        </div>
-        {actions ? <div className="-my-0.5 shrink-0">{actions}</div> : null}
-      </div>
+      {issue}
+    </div>
+  );
+}
+
+/** "Checking format & QA" status. Positioned by the caller so it never adds a line. */
+export function ContentEditorSideBySideQaChecking({ className }: { className?: string }) {
+  const intl = useIntl();
+  return (
+    <div
+      role="status"
+      aria-label={intl.formatMessage(contentEditorSideBySidePanelMessages.formatCheckLoading)}
+      className={cn("flex items-center gap-1", className)}
+    >
+      <Spinner className="size-3" />
+      <Text size="xsmall" tone="subtle">
+        <FormattedMessage {...contentEditorSideBySidePanelMessages.formatCheckLoading} />
+      </Text>
     </div>
   );
 }

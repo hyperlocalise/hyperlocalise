@@ -13,7 +13,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-import { BrandThemeProvider } from "@/components/ui/brand-theme";
 import { getAuthenticatedLayoutMetadata } from "@/lib/seo/authenticated-page-metadata";
 
 type AuthenticatedLayoutProps = {
@@ -27,5 +26,5 @@ export async function generateMetadata({ params }: AuthenticatedLayoutProps): Pr
 }
 
 export default function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
-  return <BrandThemeProvider theme="product">{children}</BrandThemeProvider>;
+  return children;
 }

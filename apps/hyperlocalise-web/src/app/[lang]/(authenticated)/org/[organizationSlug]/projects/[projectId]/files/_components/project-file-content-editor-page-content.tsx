@@ -143,8 +143,6 @@ function ProjectFileContentEditorPageContentInner({
   canWriteDictionaries = false,
   canReviewQaFindings = false,
   canManageAutomations = false,
-  adaptiveWorkspaceEnabled = false,
-  dockingWorkspaceEnabled = false,
 }: {
   organizationSlug: string;
   projectId: string;
@@ -166,8 +164,6 @@ function ProjectFileContentEditorPageContentInner({
   /** Whether the role may review QA findings and mark MQM errors. */
   canReviewQaFindings?: boolean;
   canManageAutomations?: boolean;
-  adaptiveWorkspaceEnabled?: boolean;
-  dockingWorkspaceEnabled?: boolean;
 }) {
   const intl = useIntl();
   const router = useRouter();
@@ -358,7 +354,7 @@ function ProjectFileContentEditorPageContentInner({
     return (
       <ProjectPageShell>
         <div className="rounded-lg border border-border bg-card p-5">
-          <TypographyP className="text-flame-100" size="small">
+          <TypographyP className="text-destructive" size="small">
             {projectQuery.error instanceof Error
               ? projectQuery.error.message
               : filesQuery.error instanceof Error
@@ -485,7 +481,7 @@ function ProjectFileContentEditorPageContentInner({
     return (
       <ProjectPageShell>
         <div className="rounded-lg border border-border bg-card p-5">
-          <TypographyP className="text-flame-100" size="small">
+          <TypographyP className="text-destructive" size="small">
             <FormattedMessage {...messages.missingSourceLocale} />
           </TypographyP>
         </div>
@@ -827,7 +823,11 @@ function ProjectFileContentEditorPageContentInner({
         </>
       }
     >
-      <ContentEditorFileProgressSync organizationSlug={organizationSlug} projectId={projectId} />
+      <ContentEditorFileProgressSync
+        organizationSlug={organizationSlug}
+        projectId={projectId}
+        branch={branch}
+      />
       <ProjectFileContentEditorWorkspace
         organizationSlug={organizationSlug}
         projectId={projectId}
@@ -855,8 +855,6 @@ function ProjectFileContentEditorPageContentInner({
         pageNavigationGuardRef={pageNavigationGuardRef}
         canWriteDictionaries={canWriteDictionaries}
         canReviewQaFindings={canReviewQaFindings}
-        adaptiveWorkspaceEnabled={adaptiveWorkspaceEnabled}
-        dockingWorkspaceEnabled={dockingWorkspaceEnabled}
       />
     </ContentEditorPageRoot>
   );

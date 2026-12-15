@@ -15,7 +15,7 @@ import path from "node:path";
 import { and, eq } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
-import { getFileStorageAdapter } from "@/lib/file-storage/get-file-storage-adapter";
+import { getStoredFileStore } from "@/lib/file-storage/stored-file-store";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
 import { inferSupportedVideoTranslationFileFormat } from "@/lib/translation/file-formats";
 
@@ -81,6 +81,8 @@ export async function loadProjectFileVariant(
 
   const [file] = await db
     .select({
+      id: schema.storedFiles.id,
+      organizationId: schema.storedFiles.organizationId,
       storageKey: schema.storedFiles.storageKey,
       contentType: schema.storedFiles.contentType,
       filename: schema.storedFiles.filename,
@@ -97,8 +99,7 @@ export async function loadProjectFileVariant(
     return null;
   }
 
-  const adapter = input.fileStorageAdapter ?? getFileStorageAdapter();
-  const storedObject = await adapter.get({ keyOrUrl: file.storageKey });
+  const storedObject = await getStoredFileStore(input.fileStorageAdapter).read(file);
   if (!storedObject) {
     return null;
   }

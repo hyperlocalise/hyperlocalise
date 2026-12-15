@@ -37,11 +37,8 @@ async function buildStoryDocx(paragraphs: string[]) {
       },
     ],
   });
-  const buffer = await Packer.toBuffer(document);
-  return buffer.buffer.slice(
-    buffer.byteOffset,
-    buffer.byteOffset + buffer.byteLength,
-  ) as ArrayBuffer;
+  // Stories run in the browser, where the Node `Buffer` output isn't available.
+  return Packer.toArrayBuffer(document);
 }
 
 function buildStoryXlsx(rows: string[][]) {

@@ -15,12 +15,8 @@ export const WEB_CHAT_VISITOR_COOKIE_NAME = "hl_web_chat_visitor";
 export const WEB_CHAT_HISTORY_LIMIT = 40;
 export const WEB_CHAT_MAX_IMAGE_FILES = 4;
 export const WEB_CHAT_MAX_IMAGE_BYTES = 10 * 1024 * 1024;
-/** Multipart framing + text-field headroom beyond the per-file byte cap. */
-export const WEB_CHAT_IMAGE_UPLOAD_MULTIPART_OVERHEAD_BYTES = 64 * 1024;
-/** Request body limit must cover every attached image plus multipart framing. */
-export const WEB_CHAT_MAX_IMAGE_REQUEST_BYTES =
-  WEB_CHAT_MAX_IMAGE_FILES * WEB_CHAT_MAX_IMAGE_BYTES +
-  WEB_CHAT_IMAGE_UPLOAD_MULTIPART_OVERHEAD_BYTES;
+/** Messages carry text and uploadIds; images go straight to storage. */
+export const WEB_CHAT_MAX_MESSAGE_REQUEST_BYTES = 1024 * 1024;
 export const WEB_CHAT_IMAGE_CONTENT_TYPES = new Set([
   "image/png",
   "image/jpeg",

@@ -1,0 +1,24 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "harmonia",
+    srcs = glob(["*.go"], exclude = ["*_test.go"]),
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/harmonia",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//proto/harmonia/v1:harmonia",
+        "@com_github_masterminds_semver_v3//:semver",
+        "@org_golang_google_protobuf//encoding/protojson",
+        "@org_golang_google_protobuf//proto",
+    ],
+)
+
+go_test(
+    name = "harmonia_test",
+    srcs = glob(["*_test.go"]),
+    embed = [":harmonia"],
+    deps = [
+        "//proto/harmonia/v1:harmonia",
+        "@org_golang_google_protobuf//proto",
+    ],
+)

@@ -14,6 +14,7 @@ import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/primitives/cn";
+import { semanticIntentClasses, type SemanticIntentProps } from "./semantic-intent";
 
 const alertVariants = cva(
   "group/alert relative grid w-full gap-0.5 rounded-lg border px-4 py-3 text-start text-sm has-data-[slot=alert-action]:relative has-data-[slot=alert-action]:pe-18 has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2.5 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current *:[svg:not([class*='size-'])]:size-4",
@@ -31,16 +32,61 @@ const alertVariants = cva(
   },
 );
 
-function Alert({
-  className,
-  variant,
-  ...props
-}: React.ComponentProps<"div"> & VariantProps<typeof alertVariants>) {
+/**
+ * How assistive technology hears an Alert, independent of how it looks (`intent`, `variant`).
+ *
+ * - `static`: guidance that is part of the page, such as a banner explaining the current view.
+ *   No live role; screen readers read it in document order.
+ * - `polite`: progress and advisory updates (`role="status"`). Announced when the user is idle.
+ *   Keep the Alert mounted and change its children so each update is announced.
+ * - `urgent`: errors and time-sensitive problems that need attention now (`role="alert"`).
+ *   Announced immediately, interrupting speech. Mount it when the problem happens.
+ *
+ * Omitting `announce` keeps the legacy `urgent` behavior so existing errors still interrupt.
+ * New Alerts should always pass `announce`.
+ */
+export type AlertAnnounce = "static" | "polite" | "urgent";
+
+const ALERT_ANNOUNCE_ROLE = {
+  static: undefined,
+  polite: "status",
+  urgent: "alert",
+} as const satisfies Record<AlertAnnounce, string | undefined>;
+
+/** Legacy default: Alerts without `announce` behave as urgent until every consumer opts in. */
+const DEFAULT_ALERT_ANNOUNCE: AlertAnnounce = "urgent";
+
+type AlertProps = Omit<React.ComponentProps<"div">, "role"> &
+  VariantProps<typeof alertVariants> &
+  SemanticIntentProps & {
+    /** Announcement behavior; see {@link AlertAnnounce}. Visual intent never changes it. */
+    announce?: AlertAnnounce;
+    /**
+     * @deprecated Pass `announce` instead. Still honored for roles outside the three
+     * behaviors (such as `note` in visual galleries).
+     */
+    role?: React.AriaRole;
+  };
+
+function Alert({ className, variant, intent, appearance, announce, role, ...props }: AlertProps) {
+  const resolvedAnnounce = announce ?? DEFAULT_ALERT_ANNOUNCE;
+  const semantic = intent !== undefined || appearance !== undefined;
+  const resolvedIntent = semantic ? (intent ?? "neutral") : undefined;
+  const resolvedAppearance = semantic ? (appearance ?? "muted") : undefined;
   return (
     <div
       data-slot="alert"
-      role="alert"
-      className={cn(alertVariants({ variant }), className)}
+      data-intent={resolvedIntent}
+      data-appearance={resolvedAppearance}
+      data-announce={role === undefined ? resolvedAnnounce : undefined}
+      role={role ?? ALERT_ANNOUNCE_ROLE[resolvedAnnounce]}
+      className={cn(
+        alertVariants({ variant: semantic ? null : variant }),
+        resolvedIntent &&
+          resolvedAppearance &&
+          semanticIntentClasses(resolvedIntent, resolvedAppearance),
+        className,
+      )}
       {...props}
     />
   );
@@ -51,7 +97,7 @@ function AlertTitle({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="alert-title"
       className={cn(
-        "font-semibold group-has-[>svg]/alert:col-start-2 [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground",
+        "font-semibold group-has-[>svg]/alert:col-start-2 [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground group-data-[intent]/alert:[&_a]:hover:text-inherit",
         className,
       )}
       {...props}
@@ -64,7 +110,7 @@ function AlertDescription({ className, ...props }: React.ComponentProps<"div">) 
     <div
       data-slot="alert-description"
       className={cn(
-        "text-sm text-balance text-muted-foreground md:text-pretty [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground [&_p:not(:last-child)]:mb-4",
+        "text-sm text-balance text-muted-foreground group-data-[intent]/alert:text-inherit md:text-pretty [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground group-data-[intent]/alert:[&_a]:hover:text-inherit [&_p:not(:last-child)]:mb-4",
         className,
       )}
       {...props}

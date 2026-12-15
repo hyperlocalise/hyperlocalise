@@ -57,7 +57,7 @@ describe("getNotificationListItemVisual", () => {
       "QA errors",
     );
     expect(getNotificationListItemVisual("qa_errors_increased", intl).badgeClassName).toBe(
-      "text-amber-900 dark:text-amber-700",
+      "text-warning",
     );
     expect(getNotificationListItemVisual("qa_scan_failed", intl).typeIconLabel).toBe(
       "QA scan failed",

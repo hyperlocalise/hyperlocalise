@@ -122,7 +122,10 @@ export function createPublicApiRoutes(options: PublicApiRouteOptions) {
     )
     .route("/jobs", createPublicJobRoutes(options))
     .route("/job-templates", createPublicJobTemplateRoutes({ jobQueue: options.jobQueue }))
-    .route("/projects", createPublicTranslationRoutes())
+    .route(
+      "/projects",
+      createPublicTranslationRoutes({ fileStorageAdapter: options.fileStorageAdapter }),
+    )
     .route(
       "/projects",
       createPublicTranslationSourceRoutes({
@@ -165,7 +168,7 @@ export function createOrgKnowledgeRoutes(
 export function createOrgProjectsRoutes(options: OrgScopedRouteOptions) {
   return new Hono()
     .route("/projects", createProjectRoutes(options))
-    .route("/jobs", createWorkspaceJobRoutes({ jobQueue: options.jobQueue }))
+    .route("/jobs", createWorkspaceJobRoutes())
     .route("/files", createFileRoutes({ fileStorageAdapter: options.fileStorageAdapter }))
     .route("/automations/assistant", createAutomationAssistantRoutes())
     .route(

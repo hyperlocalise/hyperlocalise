@@ -173,7 +173,7 @@ func (s *JSONStore) ApplyPull(_ context.Context, plan syncsvc.ApplyPullPlan) (sy
 }
 
 func (s *JSONStore) localePath(locale string) (string, error) {
-	resolved := pathresolver.ResolveTargetPath(s.localePattern, s.cfg.Locales.Source, locale)
+	resolved := pathresolver.ResolveTargetPathMapped(s.localePattern, s.cfg.Locales.Source, locale, s.cfg.Locales.Mapping)
 	trimmed := strings.TrimSpace(resolved)
 	if trimmed == "" {
 		return "", fmt.Errorf("locale path is empty")

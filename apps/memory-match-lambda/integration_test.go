@@ -86,7 +86,7 @@ func TestHandleMatchesScopeInSlices(t *testing.T) {
 	f.entry(t, memoryID, "fr-FR", "Pending entry text", "pending")
 
 	texts := []string{
-		"Save changes", "save changes", "Delete files", "Yas", "Exact elsewhere", "Other memory text",
+		"Save changes", "Save  changes", "Delete files", "Yas", "Exact elsewhere", "Other memory text",
 		"Pending entry text", "Something entirely different", "Save changes", "<b>Bold</b> & co!",
 	}
 	request := memoryMatchRequest{
@@ -103,7 +103,7 @@ func TestHandleMatchesScopeInSlices(t *testing.T) {
 			require.Equal(t, whole.BestScore(text), response.Matches[i].Score, "slice %d, %q", sliceEntries, text)
 		}
 		require.Equal(t, 100, response.Matches[0].Score)
-		require.Equal(t, "save changes", *response.Matches[0].NormalizedText)
+		require.Equal(t, "Save changes", *response.Matches[0].NormalizedText)
 		require.Equal(t, 99, response.Matches[1].Score)
 		require.Less(t, response.Matches[4].Score, 100)
 		require.Less(t, response.Matches[5].Score, 100)

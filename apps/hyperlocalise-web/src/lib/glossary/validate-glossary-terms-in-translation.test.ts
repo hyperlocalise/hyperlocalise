@@ -13,11 +13,108 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  glossaryTermsForTargetLocale,
   validateGlossaryForTranslationUnits,
   validateGlossaryTermsInTranslation,
 } from "./validate-glossary-terms-in-translation";
 
+describe("glossaryTermsForTargetLocale", () => {
+  it("falls back from the region to the language", () => {
+    const terms = [
+      { targetLocale: "fr", targetTerm: "a" },
+      { targetLocale: "de-DE", targetTerm: "b" },
+    ];
+    expect(glossaryTermsForTargetLocale(terms, "fr-FR")).toEqual([terms[0]]);
+    expect(glossaryTermsForTargetLocale(terms, "de_de")).toEqual([terms[1]]);
+    expect(glossaryTermsForTargetLocale(terms, "es-ES")).toEqual([]);
+  });
+
+  it("prefers exact-locale terms over language terms", () => {
+    const terms = [
+      { targetLocale: "fr", targetTerm: "a" },
+      { targetLocale: "fr-CA", targetTerm: "b" },
+    ];
+    expect(glossaryTermsForTargetLocale(terms, "fr-CA")).toEqual([terms[1]]);
+  });
+});
+
 describe("validateGlossaryTermsInTranslation", () => {
+  it("matches target terms exactly, without the source-side English variants", () => {
+    const failures = validateGlossaryTermsInTranslation({
+      sourceText: "Go shopping for marketing tools.",
+      translatedText: "Besuchen Sie unseren Shop für Mark-Werkzeuge.",
+      terms: [
+        { sourceTerm: "shopping", targetTerm: "Shopping", targetLocale: "de-DE", forbidden: true },
+        {
+          sourceTerm: "marketing",
+          targetTerm: "Marketing",
+          targetLocale: "de-DE",
+          forbidden: false,
+        },
+      ],
+    });
+
+    expect(failures).toEqual([
+      {
+        sourceTerm: "marketing",
+        targetTerm: "Marketing",
+        forbidden: false,
+        reason: "missing_preferred_term",
+      },
+    ]);
+  });
+
+  it("matches terms on word boundaries, not inside other words", () => {
+    const failures = validateGlossaryTermsInTranslation({
+      sourceText: "Start the import.",
+      translatedText: "Démarrez l'import.",
+      terms: [
+        { sourceTerm: "art", targetTerm: "art", targetLocale: "fr-FR", forbidden: false },
+        { sourceTerm: "import", targetTerm: "port", targetLocale: "fr-FR", forbidden: true },
+      ],
+    });
+
+    expect(failures).toEqual([]);
+  });
+
+  it("finds terms in scripts written without spaces", () => {
+    const failures = validateGlossaryTermsInTranslation({
+      sourceText: "Book now",
+      translatedText: "今すぐ予約する",
+      terms: [{ sourceTerm: "book", targetTerm: "予約", targetLocale: "ja-JP", forbidden: false }],
+    });
+
+    expect(failures).toEqual([]);
+  });
+
+  it("does not match a term inside a word with combining marks", () => {
+    const failures = validateGlossaryTermsInTranslation({
+      sourceText: "Hindi",
+      translatedText: "हिंदी",
+      terms: [{ sourceTerm: "Hindi", targetTerm: "हि", targetLocale: "hi-IN", forbidden: true }],
+    });
+
+    expect(failures).toEqual([]);
+  });
+
+  it("accepts an admitted term in place of the preferred term", () => {
+    const failures = validateGlossaryTermsInTranslation({
+      sourceText: "Open your account.",
+      translatedText: "Öffnen Sie Ihren Account.",
+      terms: [
+        {
+          sourceTerm: "account",
+          targetTerm: "Konto",
+          targetLocale: "de-DE",
+          forbidden: false,
+          acceptedTargetTerms: ["Account"],
+        },
+      ],
+    });
+
+    expect(failures).toEqual([]);
+  });
+
   it("includes approved preferred terms only when source term appears", () => {
     const failures = validateGlossaryTermsInTranslation({
       sourceText: "Welcome to Hyperlocalise.",

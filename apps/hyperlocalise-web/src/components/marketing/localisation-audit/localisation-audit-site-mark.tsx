@@ -17,11 +17,11 @@ import { useState } from "react";
 import { cn } from "@/lib/primitives/cn";
 
 const MARK_TONES = [
-  "bg-grove-100 text-grove-900",
-  "bg-spruce-100 text-spruce-900",
-  "bg-clay-100 text-clay-900",
-  "bg-beam-100 text-beam-900",
-  "bg-dew-100 text-dew-900",
+  "bg-category-6-muted text-category-6",
+  "bg-category-4-muted text-category-4",
+  "bg-category-8-muted text-category-8",
+  "bg-category-5-muted text-category-5",
+  "bg-category-1-muted text-category-1",
 ] as const;
 
 type LocalisationAuditSiteMarkProps = {

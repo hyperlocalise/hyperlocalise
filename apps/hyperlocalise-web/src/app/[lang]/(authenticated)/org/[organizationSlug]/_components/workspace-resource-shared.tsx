@@ -18,7 +18,7 @@ import { useIntl } from "react-intl";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { TypographyP } from "@/components/ui/typography";
+import { Title, TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 
 import { workspaceResourceSharedMessages as messages } from "./workspace-resource-shared.messages";
@@ -130,58 +130,167 @@ export const workspaceFilterTriggerClassName =
 export function toneClass(tone: Tone) {
   switch (tone) {
     case "safe":
-      return "border-grove-700/25 bg-grove-100 text-grove-900 dark:border-grove-500/30 dark:bg-grove-100 dark:text-grove-900";
+      return "border-success-border bg-success-muted text-success";
     case "watch":
-      return "border-warning/25 bg-warning/10 text-warning-foreground dark:border-warning/30 dark:bg-warning/20 dark:text-warning-foreground";
+      return "border-warning-border bg-warning-muted text-warning";
     case "risk":
-      return "border-destructive/25 bg-destructive/10 text-destructive dark:border-destructive/30 dark:bg-destructive/20 dark:text-destructive";
+      return "border-destructive-border bg-destructive-muted text-destructive";
     default:
       return "border-blue-700/25 bg-blue-100 text-blue-1000 dark:border-blue-600/30 dark:bg-blue-100 dark:text-blue-900";
   }
 }
 
-export function PageHeader({
-  title,
-  statusLabel,
-  actions,
-  children,
-}: {
-  icon: Icon;
-  label?: string;
+/**
+ * Who shows the page's title.
+ *
+ * - `shell`: the app shell breadcrumb already names the page (Projects, Glossaries, …). The
+ *   header keeps a screen-reader-only `h1` so the document still has one.
+ * - `visible`: the shell does not name what is on screen (a HyperLab experiment, a team), so
+ *   the header shows the `h1`, with an optional decorative icon and description.
+ */
+export type PageHeaderTitleVisibility = "shell" | "visible";
+
+type PageHeaderBaseProps = {
   title: string;
+  /** A short state label shown before the actions, such as "Read only". */
   statusLabel?: string;
+  /** Page-level actions. The primary action goes last so it sits at the end of the row. */
   actions?: ReactNode;
+  /** Toolbar content, such as search and filters, shown at the start of the controls row. */
   children?: ReactNode;
-}) {
-  const hasToolbar = Boolean(children || statusLabel || actions);
+};
+
+type ShellTitlePageHeaderProps = PageHeaderBaseProps & {
+  titleVisibility?: "shell";
+  icon?: never;
+  description?: never;
+};
+
+type VisibleTitlePageHeaderProps = PageHeaderBaseProps & {
+  titleVisibility: "visible";
+  /** Decorative; hidden from assistive technology so it never joins the title's name. */
+  icon?: Icon;
+  description?: ReactNode;
+};
+
+export type PageHeaderProps = ShellTitlePageHeaderProps | VisibleTitlePageHeaderProps;
+
+export function PageHeader(props: PageHeaderProps) {
+  const { title, statusLabel, actions, children } = props;
+  const visible = props.titleVisibility === "visible";
+  const hasControls = Boolean(children || statusLabel || actions);
+
+  if (!visible) {
+    return (
+      <>
+        <PageHeaderTitle visibility="shell">{title}</PageHeaderTitle>
+        {hasControls ? (
+          <div
+            data-slot="page-header"
+            className={cn(
+              "flex flex-col gap-3 sm:flex-row sm:items-center",
+              children ? "sm:justify-between" : "sm:justify-end",
+            )}
+          >
+            {children ? <div className="min-w-0 flex-1">{children}</div> : null}
+            <PageHeaderActions statusLabel={statusLabel}>{actions}</PageHeaderActions>
+          </div>
+        ) : null}
+      </>
+    );
+  }
 
   return (
-    <>
-      <h1 className="sr-only">{title}</h1>
-      {hasToolbar ? (
-        <div
-          className={cn(
-            "flex flex-col gap-3 sm:flex-row sm:items-center",
-            children ? "sm:justify-between" : "sm:justify-end",
-          )}
-        >
-          {children ? <div className="min-w-0 flex-1">{children}</div> : null}
-          {statusLabel || actions ? (
-            <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
-              {statusLabel ? (
-                <Badge
-                  variant="outline"
-                  className="h-8 w-fit rounded-lg border-border bg-muted text-subtle-foreground"
-                >
-                  {statusLabel}
-                </Badge>
-              ) : null}
-              {actions}
-            </div>
-          ) : null}
+    <header data-slot="page-header" className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex min-w-0 flex-1 items-start gap-2">
+          {props.icon
+            ? createElement(props.icon, {
+                "aria-hidden": true,
+                className: "mt-1 size-5 shrink-0 text-muted-foreground",
+              })
+            : null}
+          <div className="flex min-w-0 flex-col gap-1">
+            <PageHeaderTitle visibility="visible">{title}</PageHeaderTitle>
+            {props.description ? (
+              <PageHeaderDescription>{props.description}</PageHeaderDescription>
+            ) : null}
+          </div>
         </div>
-      ) : null}
-    </>
+        <PageHeaderActions statusLabel={statusLabel}>{actions}</PageHeaderActions>
+      </div>
+      {children ? <div className="min-w-0">{children}</div> : null}
+    </header>
+  );
+}
+
+/** The page's single `h1`. Shell-owned titles stay in the accessibility tree only. */
+export function PageHeaderTitle({
+  visibility,
+  children,
+}: {
+  visibility: PageHeaderTitleVisibility;
+  children: ReactNode;
+}) {
+  return (
+    <Title
+      tagName="h1"
+      typographyRole="page-title"
+      data-slot="page-header-title"
+      wrapStyle="balance"
+      className={cn(visibility === "shell" ? "sr-only" : "break-words")}
+    >
+      {children}
+    </Title>
+  );
+}
+
+export function PageHeaderDescription({ children }: { children: ReactNode }) {
+  return (
+    <TypographyP
+      data-slot="page-header-description"
+      size="small"
+      tone="subtle"
+      wrapStyle="pretty"
+      className="max-w-prose"
+    >
+      {children}
+    </TypographyP>
+  );
+}
+
+export function PageHeaderStatus({ children }: { children: ReactNode }) {
+  return (
+    <Badge
+      data-slot="page-header-status"
+      variant="outline"
+      className="h-8 w-fit rounded-lg border-border bg-muted text-subtle-foreground"
+    >
+      {children}
+    </Badge>
+  );
+}
+
+/** Status first, then actions; the primary action should be the last child. */
+export function PageHeaderActions({
+  statusLabel,
+  children,
+}: {
+  statusLabel?: string;
+  children?: ReactNode;
+}) {
+  if (!statusLabel && !children) {
+    return null;
+  }
+
+  return (
+    <div
+      data-slot="page-header-actions"
+      className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end"
+    >
+      {statusLabel ? <PageHeaderStatus>{statusLabel}</PageHeaderStatus> : null}
+      {children}
+    </div>
   );
 }
 
@@ -227,10 +336,10 @@ export function ProgressBar({ value, tone }: { value: number; tone: Tone }) {
       <div
         className={cn(
           "h-full rounded-full",
-          tone === "safe" && "bg-grove-300",
-          tone === "watch" && "bg-bud-500",
-          tone === "risk" && "bg-flame-700",
-          tone === "info" && "bg-dew-500",
+          tone === "safe" && "bg-success-solid",
+          tone === "watch" && "bg-warning-solid",
+          tone === "risk" && "bg-destructive-solid",
+          tone === "info" && "bg-info-solid",
         )}
         style={{ width: `${value}%` }}
       />

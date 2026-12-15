@@ -289,9 +289,12 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
         ) : null}
         {Array.from(operations.entries()).map(([key, entries]) => {
           const event = entries[0];
-          const count = Array.isArray(event.payload.operationMemberIds)
-            ? event.payload.operationMemberIds.length
-            : entries.length;
+          const count =
+            typeof event.payload.operationMemberCount === "number"
+              ? event.payload.operationMemberCount
+              : Array.isArray(event.payload.operationMemberIds)
+                ? event.payload.operationMemberIds.length
+                : entries.length;
           return (
             <article key={key} className="border-b py-3">
               <p className="flex flex-wrap items-center gap-2 font-medium">
@@ -401,8 +404,9 @@ function ActivityTranslationPreview({ scope, entry }: { scope: Scope; entry: Act
     typeof entry.payload.targetLocale === "string"
       ? entry.payload.targetLocale
       : scope.targetLocale;
-  const savedRevision =
-    typeof entry.payload.afterRevision === "string" ? entry.payload.afterRevision : undefined;
+  // Events before HL-1097 carry only afterRevision, an xmin token that no current version matches.
+  const savedVersion =
+    typeof entry.payload.afterVersion === "number" ? entry.payload.afterVersion : undefined;
   if (!segmentId || !sourcePath || !targetLocale) {
     return null;
   }
@@ -424,7 +428,7 @@ function ActivityTranslationPreview({ scope, entry }: { scope: Scope; entry: Act
           segmentId={segmentId}
           sourcePath={sourcePath}
           targetLocale={targetLocale}
-          savedRevision={savedRevision}
+          savedVersion={savedVersion}
         />
       ) : null}
     </details>
@@ -436,13 +440,13 @@ function ActivityTranslationText({
   segmentId,
   sourcePath,
   targetLocale,
-  savedRevision,
+  savedVersion,
 }: {
   scope: Scope;
   segmentId: string;
   sourcePath: string;
   targetLocale: string;
-  savedRevision?: string;
+  savedVersion?: number;
 }) {
   const intl = useIntl();
   const target = useQuery({
@@ -489,11 +493,9 @@ function ActivityTranslationText({
     );
   }
   const text = target.data?.text ?? "";
-  const currentRevision = target.data?.revision;
+  const currentVersion = target.data?.version;
   const unchangedSinceEvent =
-    savedRevision != null &&
-    currentRevision != null &&
-    String(savedRevision) === String(currentRevision);
+    savedVersion != null && currentVersion != null && savedVersion === currentVersion;
   return (
     <div className="mt-2 rounded-md bg-muted p-3">
       <p className="text-xs text-muted-foreground">

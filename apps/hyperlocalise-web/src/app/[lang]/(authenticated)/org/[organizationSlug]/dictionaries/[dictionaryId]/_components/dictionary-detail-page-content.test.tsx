@@ -131,6 +131,19 @@ describe("DictionaryDetailPageContent", () => {
     apiMocks.remove.mockResolvedValue(undefined);
   });
 
+  it("gives the dictionary and word list an explicit heading outline", async () => {
+    renderDetailPage();
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Brand names" })).toHaveAttribute(
+      "data-typography-role",
+      "page-title",
+    );
+    expect(screen.getByRole("heading", { level: 2, name: "Accepted words" })).toHaveAttribute(
+      "data-typography-role",
+      "section-title",
+    );
+  });
+
   it("loads later dictionary words when Load more is clicked", async () => {
     const user = userEvent.setup();
     apiMocks.getWords.mockImplementation(async (args: { query?: { offset?: string } }) => {

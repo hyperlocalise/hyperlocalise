@@ -6,33 +6,25 @@ package memorymatch
 
 import (
 	"strings"
-	"sync"
+	"unicode"
 	"unicode/utf8"
 
-	"golang.org/x/text/cases"
-	"golang.org/x/text/language"
 	"golang.org/x/text/unicode/norm"
 )
 
-// lowerCasers keeps one lower-caser per goroutine in use: a Caser holds state between calls.
-var lowerCasers = sync.Pool{New: func() any {
-	caser := cases.Lower(language.Und)
-	return &caser
-}}
-
-// NormalizeSourceText is normalizeTranslationMemorySourceText: NFKC, trimmed, each run of
-// whitespace as one space, lower case (full Unicode mapping, final sigma included).
+// NormalizeSourceText is normalizeTranslationMemorySourceText: NFKC, each run of whitespace
+// as one space, trimmed. Case is kept, so "US" and "us" are different texts.
 func NormalizeSourceText(text string) string {
 	if normalized, ok := normalizeASCII(text); ok {
 		return normalized
 	}
 	text = norm.NFKC.String(text)
-	text = strings.TrimFunc(text, isJSSpace)
+	text = strings.TrimFunc(text, isSourceSpace)
 	var builder strings.Builder
 	builder.Grow(len(text))
 	inSpace := false
 	for _, r := range text {
-		if isJSSpace(r) {
+		if isSourceSpace(r) {
 			if !inSpace {
 				builder.WriteByte(' ')
 			}
@@ -42,14 +34,11 @@ func NormalizeSourceText(text string) string {
 		inSpace = false
 		builder.WriteRune(r)
 	}
-	caser := lowerCasers.Get().(*cases.Caser)
-	defer lowerCasers.Put(caser)
-	caser.Reset()
-	return caser.String(builder.String())
+	return builder.String()
 }
 
-// normalizeASCII normalizes text that is all ASCII, which NFKC and full case mapping leave as
-// plain ASCII rules: it reports false for any other text.
+// normalizeASCII normalizes text that is all ASCII, which NFKC leaves unchanged: it
+// reports false for any other text.
 func normalizeASCII(text string) (string, bool) {
 	start, end := 0, len(text)
 	for i := 0; i < len(text); i++ {
@@ -67,7 +56,7 @@ func normalizeASCII(text string) (string, bool) {
 	changed := false
 	for i := 0; i < len(text); i++ {
 		c := text[i]
-		if (c >= 'A' && c <= 'Z') || (isASCIISpace(c) && (c != ' ' || (i+1 < len(text) && isASCIISpace(text[i+1])))) {
+		if isASCIISpace(c) && (c != ' ' || (i+1 < len(text) && isASCIISpace(text[i+1]))) {
 			changed = true
 			break
 		}
@@ -87,9 +76,6 @@ func normalizeASCII(text string) (string, bool) {
 			continue
 		}
 		inSpace = false
-		if c >= 'A' && c <= 'Z' {
-			c += 'a' - 'A'
-		}
 		buffer = append(buffer, c)
 	}
 	return string(buffer), true
@@ -99,20 +85,10 @@ func isASCIISpace(c byte) bool {
 	return c == ' ' || (c >= '\t' && c <= '\r')
 }
 
-// isJSSpace is JavaScript's \s and String.prototype.trim set: WhiteSpace and LineTerminator.
-// Go's unicode.IsSpace differs (it has U+0085 and lacks U+FEFF).
-func isJSSpace(r rune) bool {
-	switch {
-	case r == ' ' || (r >= '\t' && r <= '\r'):
-		return true
-	case r < 0x80:
-		return false
-	}
-	switch r {
-	case 0x00A0, 0x1680, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000, 0xFEFF:
-		return true
-	}
-	return r >= 0x2000 && r <= 0x200A
+// isSourceSpace is the web app's SOURCE_WHITESPACE_RUN set: JavaScript's \s plus U+0085, which is
+// Go's unicode.IsSpace plus the byte-order mark.
+func isSourceSpace(r rune) bool {
+	return unicode.IsSpace(r) || r == '\uFEFF'
 }
 
 // lessUTF16 is JavaScript's string < : it compares UTF-16 code units, which orders a character

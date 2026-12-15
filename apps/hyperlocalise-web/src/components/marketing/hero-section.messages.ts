@@ -52,11 +52,6 @@ export const heroSectionMessages = defineMessages({
     id: "DRxt7oXd6u",
     description: "Alt text for the Tourfinder logo in the hero trusted-by strip",
   },
-  wallStRankAlt: {
-    defaultMessage: "Wall St. Rank",
-    id: "j6HO+OwVD0",
-    description: "Alt text for the Wall St. Rank logo in the hero trusted-by strip",
-  },
   weexAlt: {
     defaultMessage: "WEEX",
     id: "aukb2GB1UB",

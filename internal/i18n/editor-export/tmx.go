@@ -6,16 +6,78 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"time"
 )
 
-const tmxSourcePathPropType = "x-source-path"
+const (
+	tmxSourcePathPropType = "x-source-path"
+	// TMX_CONTEXT_PROP_TYPE is the prop that carries a unit's context.
+	TMX_CONTEXT_PROP_TYPE = "x-context"
+	// TMX_REVIEW_STATUS_PROP_TYPE is the prop that carries a unit's review status.
+	TMX_REVIEW_STATUS_PROP_TYPE = "x-review-status"
+	// TMX_ALL_SOURCE_LANGUAGES is the TMX 1.4 header srclang for documents whose units use
+	// more than one source language. Each <tu> then names its own srclang.
+	TMX_ALL_SOURCE_LANGUAGES = "*all*"
+	// TMX_DATE_LAYOUT is the TMX 1.4 date format (ISO 8601 basic, UTC).
+	TMX_DATE_LAYOUT        = "20060102T150405Z"
+	tmxDefaultSourceLocale = "en"
+)
 
-// SerializeTMX writes a TMX 1.4 document for the given rows.
-func SerializeTMX(rows []Row) []byte {
-	sourceLocale := "en"
-	if len(rows) > 0 && rows[0].SourceLocale != "" {
-		sourceLocale = rows[0].SourceLocale
+// tmxHeaderSourceLocale returns the srclang every row shares, or *all* when rows differ.
+func tmxHeaderSourceLocale(rows []Row) string {
+	sourceLocale := ""
+	for _, row := range rows {
+		if row.SourceLocale == "" {
+			continue
+		}
+		if sourceLocale == "" {
+			sourceLocale = row.SourceLocale
+			continue
+		}
+		if row.SourceLocale != sourceLocale {
+			return TMX_ALL_SOURCE_LANGUAGES
+		}
 	}
+	if sourceLocale == "" {
+		return tmxDefaultSourceLocale
+	}
+	return sourceLocale
+}
+
+func writeTMXAttr(doc *strings.Builder, name, value string) {
+	if value == "" {
+		return
+	}
+	doc.WriteString(" ")
+	doc.WriteString(name)
+	doc.WriteString("=\"")
+	doc.WriteString(escapeXML(value))
+	doc.WriteString("\"")
+}
+
+func writeTMXProp(doc *strings.Builder, propType, value string) {
+	if value == "" {
+		return
+	}
+	doc.WriteString("    <prop type=\"")
+	doc.WriteString(propType)
+	doc.WriteString("\">")
+	doc.WriteString(escapeXML(value))
+	doc.WriteString("</prop>\n")
+}
+
+func formatTMXDate(value time.Time) string {
+	if value.IsZero() {
+		return ""
+	}
+	return value.UTC().Format(TMX_DATE_LAYOUT)
+}
+
+// SerializeTMX writes a TMX 1.4 document for the given rows. The header srclang is the
+// rows' shared source locale; when rows differ it is *all* and each <tu> names its srclang.
+func SerializeTMX(rows []Row) []byte {
+	sourceLocale := tmxHeaderSourceLocale(rows)
+	perUnitSourceLocale := sourceLocale == TMX_ALL_SOURCE_LANGUAGES
 
 	var doc strings.Builder
 	doc.Grow(XMLDocumentOverheadBytes + len(rows)*XMLTranslationUnitBytes)
@@ -32,13 +94,21 @@ func SerializeTMX(rows []Row) []byte {
 		tuid := escapeXML(row.Key)
 		doc.WriteString("  <tu tuid=\"")
 		doc.WriteString(tuid)
-		doc.WriteString("\">\n")
-		if row.SourcePath != "" {
-			doc.WriteString("    <prop type=\"")
-			doc.WriteString(tmxSourcePathPropType)
-			doc.WriteString("\">")
-			doc.WriteString(escapeXML(row.SourcePath))
-			doc.WriteString("</prop>\n")
+		doc.WriteString("\"")
+		if perUnitSourceLocale {
+			writeTMXAttr(&doc, "srclang", row.SourceLocale)
+		}
+		if meta := row.TMX; meta != nil {
+			writeTMXAttr(&doc, "creationdate", formatTMXDate(meta.CreatedAt))
+			writeTMXAttr(&doc, "creationid", meta.CreatedBy)
+			writeTMXAttr(&doc, "changedate", formatTMXDate(meta.ChangedAt))
+			writeTMXAttr(&doc, "changeid", meta.ChangedBy)
+		}
+		doc.WriteString(">\n")
+		writeTMXProp(&doc, tmxSourcePathPropType, row.SourcePath)
+		if meta := row.TMX; meta != nil {
+			writeTMXProp(&doc, TMX_CONTEXT_PROP_TYPE, meta.Context)
+			writeTMXProp(&doc, TMX_REVIEW_STATUS_PROP_TYPE, meta.ReviewStatus)
 		}
 		doc.WriteString("    <tuv xml:lang=\"")
 		doc.WriteString(escapeXML(row.SourceLocale))
@@ -59,10 +129,12 @@ func SerializeTMX(rows []Row) []byte {
 }
 
 type tmxParseState struct {
-	sourceLang  string
-	current     Row
-	hasTU       bool
-	pendingLang string
+	sourceLang string
+	// unitSourceLang is the current <tu>'s srclang, which overrides the header's.
+	unitSourceLang string
+	current        Row
+	hasTU          bool
+	pendingLang    string
 }
 
 func (state *tmxParseState) flush(rows *[]Row) {
@@ -79,7 +151,14 @@ func (state *tmxParseState) flush(rows *[]Row) {
 }
 
 func (state *tmxParseState) assignSeg(text, lang string) {
-	if state.current.SourceText == "" && (lang == "" || state.sourceLang == "" || strings.EqualFold(lang, state.sourceLang)) {
+	sourceLang := state.sourceLang
+	if state.unitSourceLang != "" {
+		sourceLang = state.unitSourceLang
+	}
+	if sourceLang == TMX_ALL_SOURCE_LANGUAGES {
+		sourceLang = ""
+	}
+	if state.current.SourceText == "" && (lang == "" || sourceLang == "" || strings.EqualFold(lang, sourceLang)) {
 		state.current.SourceText = text
 		if lang != "" {
 			state.current.SourceLocale = lang
@@ -116,6 +195,7 @@ func ParseTMX(body []byte) ([]Row, error) {
 				state.flush(&rows)
 				state.hasTU = true
 				state.current = Row{Key: xmlAttr(t, "tuid")}
+				state.unitSourceLang = xmlAttr(t, "srclang")
 			case "prop":
 				inner, innerErr := readXMLElementInner(decoder)
 				if innerErr != nil {

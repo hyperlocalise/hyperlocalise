@@ -91,7 +91,7 @@ export function MarkdownEditorBubbleMenu({
     >
       <div
         data-markdown-bubble-menu=""
-        className="flex items-center gap-0.5 rounded-lg border border-border bg-popover p-1 shadow-md"
+        className="flex items-center gap-0.5 rounded-lg border border-border bg-popover p-1 shadow-floating"
       >
         {selectionAi ? (
           <MarkdownSelectionAi

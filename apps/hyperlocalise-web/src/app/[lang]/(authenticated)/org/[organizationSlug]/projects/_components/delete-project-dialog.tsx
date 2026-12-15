@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { TrashIcon } from "@phosphor-icons/react";
+import { useId, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Spinner } from "@/components/ui/spinner";
@@ -26,9 +27,17 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 import { deleteProjectDialogMessages } from "./delete-project-dialog.messages";
 import type { ProjectListRow } from "./project-list";
+
+/** True when the typed text matches the project name, ignoring surrounding whitespace. */
+export function projectDeleteConfirmationMatches(typedName: string, projectName: string): boolean {
+  const typed = typedName.trim();
+  return typed !== "" && typed === projectName.trim();
+}
 
 export function DeleteProjectDialog({
   project,
@@ -39,12 +48,37 @@ export function DeleteProjectDialog({
   project: ProjectListRow | null;
   isDeleting: boolean;
   onOpenChange: (open: boolean) => void;
-  onDelete: (projectId: string) => void;
+  onDelete: (input: { projectId: string; confirmName: string }) => void;
 }) {
-  const intl = useIntl();
-
   return (
     <AlertDialog open={project !== null} onOpenChange={onOpenChange}>
+      {/* Keyed by project so the typed name resets whenever another project is chosen. */}
+      <DeleteProjectDialogBody
+        key={project?.id ?? "none"}
+        project={project}
+        isDeleting={isDeleting}
+        onDelete={onDelete}
+      />
+    </AlertDialog>
+  );
+}
+
+function DeleteProjectDialogBody({
+  project,
+  isDeleting,
+  onDelete,
+}: {
+  project: ProjectListRow | null;
+  isDeleting: boolean;
+  onDelete: (input: { projectId: string; confirmName: string }) => void;
+}) {
+  const intl = useIntl();
+  const inputId = useId();
+  const [typedName, setTypedName] = useState("");
+  const confirmed = project !== null && projectDeleteConfirmationMatches(typedName, project.name);
+
+  return (
+    <>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>
@@ -58,16 +92,43 @@ export function DeleteProjectDialog({
               : intl.formatMessage(deleteProjectDialogMessages.descriptionWithoutName)}
           </AlertDialogDescription>
         </AlertDialogHeader>
+        {project ? (
+          <form
+            className="flex flex-col gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (confirmed && !isDeleting) {
+                onDelete({ projectId: project.id, confirmName: typedName });
+              }
+            }}
+          >
+            <Label htmlFor={inputId}>
+              {intl.formatMessage(deleteProjectDialogMessages.confirmNameLabel, {
+                projectName: project.name,
+              })}
+            </Label>
+            <Input
+              id={inputId}
+              autoComplete="off"
+              spellCheck={false}
+              value={typedName}
+              disabled={isDeleting}
+              placeholder={project.name}
+              aria-label={intl.formatMessage(deleteProjectDialogMessages.confirmNameAriaLabel)}
+              onChange={(event) => setTypedName(event.target.value)}
+            />
+          </form>
+        ) : null}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isDeleting}>
             <FormattedMessage {...deleteProjectDialogMessages.cancel} />
           </AlertDialogCancel>
           <Button
             variant="destructive"
-            disabled={isDeleting || !project}
+            disabled={isDeleting || !confirmed}
             onClick={() => {
-              if (project) {
-                onDelete(project.id);
+              if (project && confirmed) {
+                onDelete({ projectId: project.id, confirmName: typedName });
               }
             }}
           >
@@ -80,6 +141,6 @@ export function DeleteProjectDialog({
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
-    </AlertDialog>
+    </>
   );
 }

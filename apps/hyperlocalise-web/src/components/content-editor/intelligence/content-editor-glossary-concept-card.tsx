@@ -50,12 +50,13 @@ function termStatus(term: ContentEditorGlossaryConceptTerm, intl: ReturnType<typ
     ContentEditorGlossaryTermStatus,
     (typeof contentEditorIntelligencePanelMessages)[keyof typeof contentEditorIntelligencePanelMessages]
   >;
+  // Light text for dark mode only: on a light panel the 300 shades fall far below 4.5:1.
   const classNames = {
-    preferred: "border-emerald-500/30 text-emerald-300",
-    admitted: "border-sky-500/30 text-sky-300",
-    draft: "border-amber-500/30 text-amber-300",
-    not_recommended: "border-rose-500/30 text-rose-300",
-    obsolete: "border-slate-500/30 text-slate-300",
+    preferred: "border-success-border text-success",
+    admitted: "border-info-border text-info",
+    draft: "border-warning-border text-warning",
+    not_recommended: "border-destructive-border text-destructive",
+    obsolete: "border-gray-600/30 text-gray-700",
   } satisfies Record<ContentEditorGlossaryTermStatus, string>;
   return { status, label: intl.formatMessage(labels[status]), className: classNames[status] };
 }
@@ -64,7 +65,7 @@ function TermStatusIcon({ status }: { status: ContentEditorGlossaryTermStatus })
   if (status === "preferred") {
     return (
       <svg viewBox="0 0 16 16" fill="none" className="size-3.5 shrink-0" aria-hidden="true">
-        <circle cx="8" cy="8" r="7" className="fill-emerald-500" />
+        <circle cx="8" cy="8" r="7" className="fill-success" />
         <path
           d="m5 8.2 2 2 4-4"
           stroke="white"
@@ -78,30 +79,35 @@ function TermStatusIcon({ status }: { status: ContentEditorGlossaryTermStatus })
   if (status === "admitted") {
     return (
       <svg viewBox="0 0 16 16" fill="none" className="size-3.5 shrink-0" aria-hidden="true">
-        <circle cx="8" cy="8" r="6" className="stroke-sky-500" strokeWidth="1.75" />
-        <circle cx="8" cy="8" r="2.25" className="fill-sky-500" />
+        <circle cx="8" cy="8" r="6" className="stroke-info" strokeWidth="1.75" />
+        <circle cx="8" cy="8" r="2.25" className="fill-info" />
       </svg>
     );
   }
   if (status === "draft") {
     return (
       <svg viewBox="0 0 16 16" fill="none" className="size-3.5 shrink-0" aria-hidden="true">
-        <circle cx="8" cy="8" r="6" className="stroke-amber-500" strokeWidth="1.75" />
-        <path d="M8 2a6 6 0 0 1 0 12Z" className="fill-amber-500" />
+        <circle cx="8" cy="8" r="6" className="stroke-warning" strokeWidth="1.75" />
+        <path d="M8 2a6 6 0 0 1 0 12Z" className="fill-warning" />
       </svg>
     );
   }
   if (status === "not_recommended") {
     return (
       <svg viewBox="0 0 16 16" fill="none" className="size-3.5 shrink-0" aria-hidden="true">
-        <circle cx="8" cy="8" r="6" className="stroke-rose-500" strokeWidth="1.75" />
-        <path d="M5.5 8h5" className="stroke-rose-500" strokeWidth="1.75" strokeLinecap="round" />
+        <circle cx="8" cy="8" r="6" className="stroke-destructive" strokeWidth="1.75" />
+        <path
+          d="M5.5 8h5"
+          className="stroke-destructive"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+        />
       </svg>
     );
   }
   return (
     <svg viewBox="0 0 16 16" fill="none" className="size-3.5 shrink-0" aria-hidden="true">
-      <circle cx="8" cy="8" r="7" className="fill-slate-500" />
+      <circle cx="8" cy="8" r="7" className="fill-gray-600" />
       <path d="m5.5 5.5 5 5m0-5-5 5" stroke="white" strokeWidth="1.75" strokeLinecap="round" />
     </svg>
   );
@@ -109,7 +115,7 @@ function TermStatusIcon({ status }: { status: ContentEditorGlossaryTermStatus })
 
 function UntranslatableBadge({ intl }: { intl: ReturnType<typeof useIntl> }) {
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-500/30 px-1.5 py-0.5 text-xs font-medium text-slate-300">
+    <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-gray-600/30 px-1.5 py-0.5 text-xs font-medium text-gray-700">
       {intl.formatMessage(contentEditorIntelligencePanelMessages.glossaryUntranslatable)}
     </span>
   );

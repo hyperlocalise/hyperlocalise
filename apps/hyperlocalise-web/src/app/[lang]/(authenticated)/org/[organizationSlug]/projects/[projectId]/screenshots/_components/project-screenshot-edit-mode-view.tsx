@@ -311,7 +311,7 @@ function EditModeSidePanel({
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         {draft && canManage ? (
-          <div className="flex items-center justify-between gap-2 border-b bg-sky-500/10 px-4 py-2 text-sm">
+          <div className="flex items-center justify-between gap-2 border-b bg-info-muted px-4 py-2 text-sm">
             <span className="font-medium">
               <FormattedMessage {...messages.draftTitle} />
             </span>
@@ -398,7 +398,7 @@ function BindingRow({
       data-binding-id={binding.id}
       className={cn(
         "flex items-start gap-2 rounded-md border p-2",
-        isSelected && "border-primary bg-primary/5",
+        isSelected && "border-primary bg-primary-muted",
         isAuto && !isSelected && "border-dashed",
       )}
     >

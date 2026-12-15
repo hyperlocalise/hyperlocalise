@@ -66,6 +66,7 @@ import { DotGrid } from "@/components/marketing/use-case/use-case-backdrops";
 import { UseCaseMockVisualView } from "@/components/marketing/use-case/use-case-mock-kit";
 import { DEFAULT_APP_LOCALE, normalizeAppLocale } from "@/lib/app-i18n/locales";
 import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
 
 import type { AlternativeEntry } from "./alternative-content";
@@ -162,7 +163,7 @@ export function CompetitorLogo({
   return (
     <span
       className={cn(
-        "flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white shadow-[0_6px_16px_-8px_rgba(0,0,0,0.4)] ring-1 ring-black/5",
+        "flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white shadow-raised ring-1 ring-black/5",
         className,
       )}
     >
@@ -271,7 +272,7 @@ export function AlternativeReasonsSection({ story }: { story: AlternativeStory }
         {story.reasons.items.map((reason, index) => (
           <motion.li
             key={index}
-            className="group relative isolate flex flex-col gap-4 overflow-hidden rounded-[1.75rem] border border-border bg-background p-6 transition-[box-shadow,transform] duration-500 hover:-translate-y-1 hover:shadow-[0_28px_60px_-34px_rgba(0,0,0,0.4)] sm:p-8"
+            className="group relative isolate flex flex-col gap-4 overflow-hidden rounded-[1.75rem] border border-border bg-background p-6 transition-[box-shadow,transform] duration-500 hover:-translate-y-1 hover:shadow-floating sm:p-8"
             initial={reduceMotion ? false : { opacity: 0, y: 24 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.35 }}
@@ -283,7 +284,7 @@ export function AlternativeReasonsSection({ story }: { story: AlternativeStory }
             />
             <span
               aria-hidden
-              className="font-heading bg-gradient-to-br from-primary via-sky-400 to-violet-400 bg-clip-text text-5xl leading-none tracking-[-0.04em] text-transparent tabular-nums"
+              className="font-heading bg-gradient-to-br from-primary via-info to-purple-600 bg-clip-text text-5xl leading-none tracking-[-0.04em] text-transparent tabular-nums"
             >
               {String(index + 1).padStart(2, "0")}
             </span>
@@ -337,7 +338,7 @@ export function AlternativeShiftSection({
                 viewport={{ once: true, amount: 0.6 }}
                 transition={{ duration: 0.5, delay: index * 0.08, ease: EASE_OUT }}
               >
-                <span className="mt-1 flex size-5 shrink-0 items-center justify-center rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-300">
+                <span className="mt-1 flex size-5 shrink-0 items-center justify-center rounded-full bg-destructive-muted text-destructive">
                   <XIcon aria-hidden weight="bold" className="size-3" />
                 </span>
                 <FormattedMessage {...item} />
@@ -348,15 +349,15 @@ export function AlternativeShiftSection({
 
         <span
           aria-hidden
-          className="absolute top-1/2 left-1/2 z-10 hidden size-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background text-primary shadow-[0_12px_30px_-12px_rgba(0,0,0,0.35)] lg:flex"
+          className="absolute top-1/2 left-1/2 z-10 hidden size-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background text-primary shadow-raised lg:flex"
         >
           <ArrowRightIcon weight="bold" className="size-5" />
         </span>
 
-        <div className="relative isolate flex flex-col gap-5 overflow-hidden rounded-[1.75rem] border border-primary/20 bg-background p-6 shadow-[0_24px_60px_-32px_rgba(37,99,235,0.45)] sm:p-8">
+        <div className="relative isolate flex flex-col gap-5 overflow-hidden rounded-[1.75rem] border border-primary-border bg-background p-6 shadow-[0_24px_60px_-32px_rgba(37,99,235,0.45)] sm:p-8">
           <div
             aria-hidden
-            className="absolute inset-x-0 top-0 -z-10 h-1 bg-gradient-to-r from-primary via-sky-400 to-violet-400"
+            className="absolute inset-x-0 top-0 -z-10 h-1 bg-gradient-to-r from-primary via-info to-purple-600"
           />
           <DotGrid fade="radial" className="opacity-60" />
           <p className="flex items-center gap-2 text-sm font-semibold text-primary">
@@ -386,7 +387,7 @@ export function AlternativeShiftSection({
                 viewport={{ once: true, amount: 0.6 }}
                 transition={{ duration: 0.5, delay: 0.2 + index * 0.08, ease: EASE_OUT }}
               >
-                <span className="mt-1 flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                <span className="mt-1 flex size-5 shrink-0 items-center justify-center rounded-full bg-primary-solid text-primary-foreground">
                   <CheckIcon aria-hidden weight="bold" className="size-3" />
                 </span>
                 <FormattedMessage {...item} />
@@ -404,8 +405,8 @@ export function AlternativeShiftSection({
 /* -------------------------------------------------------------------------- */
 
 const SUPPORT_STYLES: Record<AlternativeSupport, { icon: Icon; className: string }> = {
-  yes: { icon: CheckIcon, className: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300" },
-  partial: { icon: MinusIcon, className: "bg-amber-500/14 text-amber-700 dark:text-amber-300" },
+  yes: { icon: CheckIcon, className: "bg-success-muted text-success" },
+  partial: { icon: MinusIcon, className: "bg-warning-muted text-warning" },
   no: { icon: XIcon, className: "bg-muted text-muted-foreground" },
 };
 
@@ -481,7 +482,7 @@ export function AlternativeComparisonSection({
               </th>
               <th
                 scope="col"
-                className="bg-primary/[0.06] px-4 py-4 text-start text-primary sm:px-6"
+                className="bg-primary-solid/[0.06] px-4 py-4 text-start text-primary sm:px-6"
               >
                 Hyperlocalise
               </th>
@@ -512,7 +513,7 @@ export function AlternativeComparisonSection({
                     <FormattedMessage {...row.competitor} />
                   </span>
                 </td>
-                <td className="bg-primary/[0.06] px-4 py-4 align-top font-medium sm:px-6">
+                <td className="bg-primary-solid/[0.06] px-4 py-4 align-top font-medium sm:px-6">
                   <span className="mb-1.5 block text-xs font-semibold text-transparent select-none sm:hidden">
                     <FormattedMessage {...row.label} />
                   </span>
@@ -574,18 +575,19 @@ export function AlternativeMigrationSection({
           body={<FormattedMessage {...story.migration.body} />}
         />
         {reduceMotion ? null : (
-          <button
-            type="button"
+          <Button
+            variant="pill"
+            size="icon-lg"
             onClick={() => setPlaying((value) => !value)}
             aria-label={intl.formatMessage(playing ? shared.migrationPause : shared.migrationPlay)}
-            className="flex size-10 shrink-0 items-center justify-center self-start rounded-full border border-border bg-background text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:self-end"
+            className="self-start text-foreground lg:self-end"
           >
             {playing ? (
               <PauseIcon aria-hidden weight="fill" className="size-4" />
             ) : (
               <PlayIcon aria-hidden weight="fill" className="size-4" />
             )}
-          </button>
+          </Button>
         )}
       </div>
 
@@ -610,7 +612,7 @@ export function AlternativeMigrationSection({
                   className={cn(
                     "group relative flex w-full gap-4 overflow-hidden rounded-2xl border p-4 text-start transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:p-5",
                     isActive
-                      ? "border-border bg-background shadow-[0_16px_40px_-24px_rgba(0,0,0,0.35)]"
+                      ? "border-border bg-background shadow-floating"
                       : "border-transparent hover:bg-muted/60",
                   )}
                 >
@@ -618,7 +620,7 @@ export function AlternativeMigrationSection({
                     className={cn(
                       "flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums transition-colors",
                       isActive
-                        ? "bg-primary text-primary-foreground"
+                        ? "bg-primary-solid text-primary-foreground"
                         : "bg-muted text-muted-foreground",
                     )}
                   >
@@ -640,7 +642,7 @@ export function AlternativeMigrationSection({
                       >
                         <FormattedMessage {...step.title} />
                       </span>
-                      <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[0.6875rem] font-semibold text-primary tabular-nums">
+                      <span className="rounded-full bg-primary-muted px-2 py-0.5 text-[0.6875rem] font-semibold text-primary tabular-nums">
                         <FormattedMessage {...step.duration} />
                       </span>
                     </span>
@@ -659,7 +661,7 @@ export function AlternativeMigrationSection({
                     <motion.span
                       key={`progress-${active}`}
                       aria-hidden
-                      className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-primary"
+                      className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-primary-solid"
                       initial={{ scaleX: 0 }}
                       animate={{ scaleX: 1 }}
                       transition={{ duration: MIGRATION_STEP_MS / 1000, ease: "linear" }}
@@ -731,7 +733,7 @@ export function AlternativeKeepGainSection({
               viewport={{ once: true, amount: 0.8 }}
               transition={{ duration: 0.5, delay: index * 0.07, ease: EASE_OUT }}
             >
-              <span className="relative flex size-6 shrink-0 items-center justify-center rounded-full bg-emerald-500/12 text-emerald-600 dark:text-emerald-300">
+              <span className="relative flex size-6 shrink-0 items-center justify-center rounded-full bg-success-muted text-success">
                 <svg aria-hidden viewBox="0 0 16 16" className="size-3.5" fill="none">
                   <motion.path
                     d="M3.5 8.5 6.5 11.5 12.5 4.5"
@@ -767,7 +769,7 @@ export function AlternativeKeepGainSection({
             return (
               <motion.li
                 key={index}
-                className="group relative isolate flex flex-col gap-4 overflow-hidden rounded-[1.5rem] border border-border bg-background p-6 transition-shadow duration-300 hover:shadow-[0_24px_60px_-32px_rgba(0,0,0,0.35)]"
+                className="group relative isolate flex flex-col gap-4 overflow-hidden rounded-[1.5rem] border border-border bg-background p-6 transition-shadow duration-300 hover:shadow-floating"
                 initial={reduceMotion ? false : { opacity: 0, y: 16 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.4 }}
@@ -777,7 +779,7 @@ export function AlternativeKeepGainSection({
                   fade="radial"
                   className="opacity-0 transition-opacity duration-500 group-hover:opacity-100"
                 />
-                <span className="relative isolate flex size-11 items-center justify-center overflow-hidden rounded-xl text-white shadow-[0_8px_20px_-8px_rgba(0,0,0,0.4)] transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-3">
+                <span className="relative isolate flex size-11 items-center justify-center overflow-hidden rounded-xl text-white shadow-raised transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-3">
                   <Image
                     src={mesh.hero}
                     alt=""
@@ -863,7 +865,7 @@ export function AlternativePricingSection({
         </motion.div>
 
         <motion.div
-          className="relative isolate flex flex-col gap-6 overflow-hidden rounded-[1.75rem] border border-primary/25 bg-background p-6 shadow-[0_24px_60px_-32px_rgba(37,99,235,0.45)] sm:p-8"
+          className="relative isolate flex flex-col gap-6 overflow-hidden rounded-[1.75rem] border border-primary-border bg-background p-6 shadow-[0_24px_60px_-32px_rgba(37,99,235,0.45)] sm:p-8"
           initial={reduceMotion ? false : { opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.4 }}
@@ -871,7 +873,7 @@ export function AlternativePricingSection({
         >
           <div
             aria-hidden
-            className="absolute inset-x-0 top-0 -z-10 h-1 bg-gradient-to-r from-primary via-sky-400 to-violet-400"
+            className="absolute inset-x-0 top-0 -z-10 h-1 bg-gradient-to-r from-primary via-info to-purple-600"
           />
           <DotGrid fade="radial" className="opacity-50" />
           <p className="flex items-center gap-2.5 text-base font-semibold">
@@ -897,7 +899,7 @@ export function AlternativePricingSection({
             {hyperlocaliseChips.map((chip, index) => (
               <li
                 key={index}
-                className="flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary"
+                className="flex items-center gap-1.5 rounded-full bg-primary-muted px-3 py-1 text-xs font-semibold text-primary"
               >
                 <CheckIcon aria-hidden weight="bold" className="size-3" />
                 <FormattedMessage {...chip} />
@@ -952,7 +954,7 @@ export function AlternativeTimelineSection({ story }: { story: AlternativeStory 
         <span aria-hidden className="absolute inset-y-3 start-[0.6875rem] w-px bg-border" />
         <motion.span
           aria-hidden
-          className="absolute inset-y-3 start-[0.6875rem] w-px origin-top bg-gradient-to-b from-primary via-sky-400 to-violet-400"
+          className="absolute inset-y-3 start-[0.6875rem] w-px origin-top bg-gradient-to-b from-primary via-info to-purple-600"
           style={{ scaleY: reduceMotion ? 1 : fill }}
         />
         {story.timeline.events.map((event, index) => (
@@ -966,10 +968,10 @@ export function AlternativeTimelineSection({ story }: { story: AlternativeStory 
           >
             <span
               aria-hidden
-              className="absolute -start-8 top-5 flex size-[1.375rem] items-center justify-center rounded-full border-4 border-background bg-primary"
+              className="absolute -start-8 top-5 flex size-[1.375rem] items-center justify-center rounded-full border-4 border-background bg-primary-solid"
             />
             <div className="flex flex-col gap-2 rounded-2xl border border-border bg-background p-5 sm:p-6">
-              <span className="w-fit rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary tabular-nums">
+              <span className="w-fit rounded-full bg-primary-muted px-2.5 py-0.5 text-xs font-semibold text-primary tabular-nums">
                 <FormattedMessage {...event.time} />
               </span>
               <h3 className="text-lg font-semibold tracking-[-0.02em]">
@@ -1015,7 +1017,7 @@ export function AlternativeCard({
     >
       <Link
         href={localePath(`/alternatives/${entry.slug}`, intl.locale)}
-        className="group relative isolate flex h-full flex-col gap-5 overflow-hidden rounded-[1.75rem] border border-border bg-background p-6 transition-[box-shadow,transform,border-color] duration-500 hover:-translate-y-1 hover:border-transparent hover:shadow-[0_32px_70px_-36px_rgba(0,0,0,0.5)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:p-7"
+        className="group relative isolate flex h-full flex-col gap-5 overflow-hidden rounded-[1.75rem] border border-border bg-background p-6 transition-[box-shadow,transform,border-color] duration-500 hover:-translate-y-1 hover:border-transparent hover:shadow-floating focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:p-7"
       >
         <span
           aria-hidden
@@ -1097,7 +1099,7 @@ export function AlternativeCtaSection({
   body: ReactNode;
 }) {
   return (
-    <section className="relative isolate overflow-hidden rounded-[1.75rem] px-6 py-20 text-center text-white shadow-[0_32px_80px_-28px_rgba(0,0,0,0.5)] sm:rounded-[2.25rem] sm:px-10 sm:py-24">
+    <section className="relative isolate overflow-hidden rounded-[1.75rem] px-6 py-20 text-center text-white shadow-floating sm:rounded-[2.25rem] sm:px-10 sm:py-24">
       <SectionMeshBackground src={meshSrc} />
       <div aria-hidden className="absolute inset-0 -z-10 bg-black/35" />
       <DotGrid tone="light" fade="radial" />
@@ -1152,7 +1154,7 @@ export function AlternativeShortAnswerSection({
       title: <FormattedMessage {...shared.chooseHyperlocaliseTitle} />,
       items: [shared.switchIf0, shared.switchIf1, shared.switchIf2],
       icon: (
-        <span className="flex size-8 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+        <span className="flex size-8 items-center justify-center rounded-xl bg-primary-solid text-primary-foreground">
           <ChartLineUpIcon aria-hidden weight="bold" className="size-4" />
         </span>
       ),
@@ -1189,7 +1191,7 @@ export function AlternativeShortAnswerSection({
             className={cn(
               "flex flex-col gap-5 rounded-[1.75rem] border p-6 sm:p-8",
               column.highlight
-                ? "border-primary/25 bg-primary/[0.04]"
+                ? "border-primary-border bg-primary-solid/[0.04]"
                 : "border-border bg-background",
             )}
             initial={reduceMotion ? false : { opacity: 0, y: 20 }}
@@ -1208,7 +1210,7 @@ export function AlternativeShortAnswerSection({
                     className={cn(
                       "mt-1 flex size-5 shrink-0 items-center justify-center rounded-full",
                       column.highlight
-                        ? "bg-primary text-primary-foreground"
+                        ? "bg-primary-solid text-primary-foreground"
                         : "bg-muted text-muted-foreground",
                     )}
                   >
@@ -1465,7 +1467,7 @@ function MigrationOffer({ entry }: { entry: AlternativeEntry }) {
           <ul className="flex flex-col gap-3">
             {points.map((point, index) => (
               <li key={index} className="flex items-center gap-3 text-sm font-medium">
-                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-solid text-primary-foreground">
                   <CheckIcon aria-hidden weight="bold" className="size-3.5" />
                 </span>
                 <FormattedMessage {...point} />
@@ -1549,7 +1551,7 @@ function PricingWorkedExample({
           </ul>
         </div>
         <div className="flex flex-col items-start lg:items-end">
-          <span className="font-heading bg-gradient-to-br from-primary via-sky-400 to-violet-400 bg-clip-text text-5xl leading-none tracking-[-0.04em] text-transparent sm:text-6xl">
+          <span className="font-heading bg-gradient-to-br from-primary via-info to-purple-600 bg-clip-text text-5xl leading-none tracking-[-0.04em] text-transparent sm:text-6xl">
             <CountUp to={WORKED_EXAMPLE_MONTHLY_WORDS} />
           </span>
           <span className="mt-1 text-xs font-medium text-muted-foreground">
@@ -1568,7 +1570,7 @@ function PricingWorkedExample({
             <FormattedMessage {...story.pricing.example} />
           </p>
         </div>
-        <div className="flex flex-col gap-3 rounded-2xl bg-primary/[0.06] p-5 ring-1 ring-primary/20 sm:p-6">
+        <div className="flex flex-col gap-3 rounded-2xl bg-primary-solid/[0.06] p-5 ring-1 ring-primary/20 sm:p-6">
           <p className="text-sm font-semibold text-primary">
             <FormattedMessage {...shared.pricingHyperlocaliseLabel} />
           </p>

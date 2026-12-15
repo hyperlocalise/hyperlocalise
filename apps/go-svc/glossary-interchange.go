@@ -21,6 +21,7 @@ type glossaryImportUploadRequest struct {
 	Format         string  `json:"format"`
 	SourceFilename *string `json:"sourceFilename"`
 	ContentType    *string `json:"contentType"`
+	ByteSize       *int64  `json:"byteSize"`
 }
 
 type glossaryImportFinalizeRequest struct {
@@ -49,6 +50,10 @@ func normalizeGlossaryInterchangeFormat(format string) (string, error) {
 	}
 }
 
+func glossaryImportSizeFailure() error {
+	return glossaryFailure(413, "glossary_import_upload_too_large", "The glossary import upload is empty or exceeds the 25 MB limit")
+}
+
 func (api *glossaryAPI) createGlossaryImportUploadHandler(r *http.Request, actor glossaryActor, g glossaryRecord) (any, int, error) {
 	if err := api.requireConceptWrite(r.Context(), actor, g); err != nil {
 		return nil, 0, err
@@ -57,12 +62,18 @@ func (api *glossaryAPI) createGlossaryImportUploadHandler(r *http.Request, actor
 		return nil, 0, glossaryFailure(503, "object_storage_unavailable", "Glossary object storage is unavailable")
 	}
 	var payload glossaryImportUploadRequest
-	if err := readGlossaryBody(r, []string{"format", "sourceFilename", "contentType"}, &payload); err != nil {
+	if err := readGlossaryBody(r, []string{"format", "sourceFilename", "contentType", "byteSize"}, &payload); err != nil {
 		return nil, 0, err
 	}
 	format, err := normalizeGlossaryInterchangeFormat(payload.Format)
 	if err != nil {
 		return nil, 0, err
+	}
+	if payload.ByteSize == nil {
+		return nil, 0, glossaryFailure(400, "glossary_import_byte_size_required", "byteSize is required")
+	}
+	if *payload.ByteSize <= 0 || *payload.ByteSize > glossaryInterchangeMaxBytes {
+		return nil, 0, glossaryImportSizeFailure()
 	}
 	runID := uuid.NewString()
 	location := api.objects.DefaultLocationID()
@@ -75,7 +86,7 @@ func (api *glossaryAPI) createGlossaryImportUploadHandler(r *http.Request, actor
 	if payload.ContentType != nil && strings.TrimSpace(*payload.ContentType) != "" {
 		contentType = strings.TrimSpace(*payload.ContentType)
 	}
-	signed, err := signer.PresignUpload(r.Context(), objectstore.Upload{Key: key, ContentType: contentType, IfAbsent: true}, glossaryInterchangeUploadTTL)
+	signed, err := signer.PresignUpload(r.Context(), objectstore.Upload{Key: key, ContentType: contentType, ContentLength: *payload.ByteSize, IfAbsent: true}, glossaryInterchangeUploadTTL)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -140,7 +151,7 @@ func (api *glossaryAPI) importGlossaryConceptsAsync(r *http.Request, actor gloss
 		return nil, 0, glossaryFailure(409, "glossary_import_upload_missing", "The glossary import upload has not completed")
 	}
 	if info.Size <= 0 || info.Size > glossaryInterchangeMaxBytes {
-		return nil, 0, glossaryFailure(413, "glossary_import_upload_too_large", "The glossary import upload is empty or exceeds the 25 MB limit")
+		return nil, 0, glossaryImportSizeFailure()
 	}
 	updated, err := api.pool.Exec(r.Context(), `update glossary_import_runs set mode=$2, options=$3::jsonb, status='queued' where id=$1 and status='upload_pending'`, payload.ReportID, mode, options)
 	if err != nil {

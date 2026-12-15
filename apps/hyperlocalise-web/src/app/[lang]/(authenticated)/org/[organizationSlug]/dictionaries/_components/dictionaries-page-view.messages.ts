@@ -15,11 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const dictionariesPageViewMessages = defineMessages({
-  pageLabel: {
-    defaultMessage: "Workspace",
-    id: "3rnrMtcabi",
-    description: "Eyebrow label above the dictionaries page title",
-  },
   pageTitle: {
     defaultMessage: "Dictionaries",
     id: "iM7becse+M",

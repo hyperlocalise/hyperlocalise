@@ -66,9 +66,9 @@ function ProjectFilesPanelFallback({
   return (
     <div className={cn("flex min-h-48 flex-col justify-center gap-3 p-4", className)} role="alert">
       <div className="flex items-start gap-2">
-        <WarningCircleIcon className="mt-0.5 size-4 shrink-0 text-flame-100" aria-hidden />
+        <WarningCircleIcon className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
         <div className="space-y-1">
-          <TypographyP className="text-flame-100" size="small" weight="medium">
+          <TypographyP className="text-destructive" size="small" weight="medium">
             {scope === "tree" ? (
               <FormattedMessage {...messages.treeFailed} />
             ) : (

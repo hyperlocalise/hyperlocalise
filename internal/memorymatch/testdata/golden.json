@@ -2,31 +2,31 @@
  "normalize": [
   {
    "input": "Plain text",
-   "expected": "plain text"
+   "expected": "Plain text"
   },
   {
    "input": "  Leading and trailing  ",
-   "expected": "leading and trailing"
+   "expected": "Leading and trailing"
   },
   {
    "input": "Many\t\t\nkinds \r\n of　space",
-   "expected": "many kinds of space"
+   "expected": "Many kinds of space"
   },
   {
    "input": "ＦＵＬＬＷＩＤＴＨ",
-   "expected": "fullwidth"
+   "expected": "FULLWIDTH"
   },
   {
    "input": "ΟΔΥΣΣΕΥΣ ΣΑΣ Σ",
-   "expected": "οδυσσευς σας σ"
+   "expected": "ΟΔΥΣΣΕΥΣ ΣΑΣ Σ"
   },
   {
    "input": "İI",
-   "expected": "i̇i"
+   "expected": "İI"
   },
   {
    "input": "ẞ Straße",
-   "expected": "ß straße"
+   "expected": "ẞ Straße"
   },
   {
    "input": "ﬁ ﬂ ㎏ ①",
@@ -38,7 +38,7 @@
   },
   {
    "input": "nel",
-   "expected": "nel"
+   "expected": "nel"
   },
   {
    "input": "​zero width",
@@ -50,15 +50,15 @@
   },
   {
    "input": "😀 Emoji",
-   "expected": "😀 emoji"
+   "expected": "😀 Emoji"
   },
   {
    "input": "Ǆ ǅ ǆ",
-   "expected": "dž dž dž"
+   "expected": "DŽ Dž dž"
   },
   {
    "input": "ΆΈΉ",
-   "expected": "άέή"
+   "expected": "ΆΈΉ"
   },
   {
    "input": "",
@@ -76,7 +76,7 @@
    "left": "Save changes",
    "right": "save changes",
    "sourceSimilarity": 91,
-   "memoryMatchScore": 99
+   "memoryMatchScore": 91
   },
   {
    "left": "Save changes",
@@ -118,7 +118,7 @@
    "left": "ＡＢＣ",
    "right": "abc",
    "sourceSimilarity": 0,
-   "memoryMatchScore": 99
+   "memoryMatchScore": 0
   }
  ],
  "groups": [
@@ -142,132 +142,132 @@
      "text": "Save changes",
      "index": {
       "score": 100,
-      "normalizedText": "save changes"
+      "normalizedText": "Save changes"
      },
      "scan": {
       "score": 100,
-      "normalizedText": "save changes"
+      "normalizedText": "Save changes"
      }
     },
     {
      "text": "save changes",
      "index": {
-      "score": 99,
-      "normalizedText": "save changes"
+      "score": 91,
+      "normalizedText": "Save changes"
      },
      "scan": {
-      "score": 99,
-      "normalizedText": "save changes"
+      "score": 91,
+      "normalizedText": "Save changes"
      }
     },
     {
      "text": " Save changes ",
      "index": {
       "score": 99,
-      "normalizedText": "save changes"
+      "normalizedText": "Save changes"
      },
      "scan": {
       "score": 99,
-      "normalizedText": "save changes"
+      "normalizedText": "Save changes"
      }
     },
     {
      "text": "Save your changes",
      "index": {
       "score": 99,
-      "normalizedText": "save your changes"
+      "normalizedText": "Save your changes"
      },
      "scan": {
       "score": 99,
-      "normalizedText": "save your changes"
+      "normalizedText": "Save your changes"
      }
     },
     {
      "text": "Saved changes",
      "index": {
       "score": 92,
-      "normalizedText": "save changes"
+      "normalizedText": "Save changes"
      },
      "scan": {
       "score": 92,
-      "normalizedText": "save changes"
+      "normalizedText": "Save changes"
      }
     },
     {
      "text": "Delete files",
      "index": {
       "score": 91,
-      "normalizedText": "delete file"
+      "normalizedText": "Delete file"
      },
      "scan": {
       "score": 91,
-      "normalizedText": "delete file"
+      "normalizedText": "Delete file"
      }
     },
     {
      "text": "Your changes were saved",
      "index": {
       "score": 95,
-      "normalizedText": "your changes were saved."
+      "normalizedText": "Your changes were saved."
      },
      "scan": {
       "score": 95,
-      "normalizedText": "your changes were saved."
+      "normalizedText": "Your changes were saved."
      }
     },
     {
      "text": "Could not load project. Try again later.",
      "index": {
       "score": 90,
-      "normalizedText": "could not load the project. try again later."
+      "normalizedText": "Could not load the project. Try again later."
      },
      "scan": {
       "score": 90,
-      "normalizedText": "could not load the project. try again later."
+      "normalizedText": "Could not load the project. Try again later."
      }
     },
     {
      "text": "Yas",
      "index": {
       "score": 66,
-      "normalizedText": "yes"
+      "normalizedText": "Yes"
      },
      "scan": {
       "score": 66,
-      "normalizedText": "yes"
+      "normalizedText": "Yes"
      }
     },
     {
      "text": "Ye",
      "index": {
       "score": 66,
-      "normalizedText": "yes"
+      "normalizedText": "Yes"
      },
      "scan": {
       "score": 66,
-      "normalizedText": "yes"
+      "normalizedText": "Yes"
      }
     },
     {
      "text": "no",
      "index": {
-      "score": 99,
-      "normalizedText": "no"
+      "score": 50,
+      "normalizedText": "No"
      },
      "scan": {
-      "score": 99,
-      "normalizedText": "no"
+      "score": 50,
+      "normalizedText": "No"
      }
     },
     {
      "text": "ok",
      "index": {
-      "score": 99,
-      "normalizedText": "ok"
+      "score": 0,
+      "normalizedText": null
      },
      "scan": {
-      "score": 99,
-      "normalizedText": "ok"
+      "score": 0,
+      "normalizedText": null
      }
     },
     {
@@ -318,11 +318,11 @@
      "text": "Something entirely different",
      "index": {
       "score": 25,
-      "normalizedText": "your changes were saved."
+      "normalizedText": "Your changes were saved."
      },
      "scan": {
       "score": 25,
-      "normalizedText": "your changes were saved."
+      "normalizedText": "Your changes were saved."
      }
     }
    ]
@@ -346,78 +346,78 @@
     {
      "text": "abc def",
      "index": {
-      "score": 99,
-      "normalizedText": "abc def"
+      "score": 57,
+      "normalizedText": "ABC def"
      },
      "scan": {
-      "score": 99,
-      "normalizedText": "abc def"
+      "score": 57,
+      "normalizedText": "ABC def"
      }
     },
     {
      "text": "ΟΔΥΣΣΕΥΣ",
      "index": {
       "score": 100,
-      "normalizedText": "οδυσσευς"
+      "normalizedText": "ΟΔΥΣΣΕΥΣ"
      },
      "scan": {
       "score": 100,
-      "normalizedText": "οδυσσευς"
+      "normalizedText": "ΟΔΥΣΣΕΥΣ"
      }
     },
     {
      "text": "οδυσσευς",
      "index": {
-      "score": 99,
-      "normalizedText": "οδυσσευς"
+      "score": 0,
+      "normalizedText": null
      },
      "scan": {
-      "score": 99,
-      "normalizedText": "οδυσσευς"
+      "score": 0,
+      "normalizedText": null
      }
     },
     {
      "text": "istanbul",
      "index": {
-      "score": 88,
-      "normalizedText": "i̇stanbul"
+      "score": 87,
+      "normalizedText": "İstanbul"
      },
      "scan": {
-      "score": 88,
-      "normalizedText": "i̇stanbul"
+      "score": 87,
+      "normalizedText": "İstanbul"
      }
     },
     {
      "text": "i̇stanbul",
      "index": {
-      "score": 99,
-      "normalizedText": "i̇stanbul"
+      "score": 77,
+      "normalizedText": "İstanbul"
      },
      "scan": {
-      "score": 99,
-      "normalizedText": "i̇stanbul"
+      "score": 77,
+      "normalizedText": "İstanbul"
      }
     },
     {
      "text": "STRASSE",
      "index": {
-      "score": 71,
-      "normalizedText": "straße"
+      "score": 14,
+      "normalizedText": "Straße"
      },
      "scan": {
-      "score": 71,
-      "normalizedText": "straße"
+      "score": 14,
+      "normalizedText": "Straße"
      }
     },
     {
      "text": "straße",
      "index": {
-      "score": 99,
-      "normalizedText": "straße"
+      "score": 83,
+      "normalizedText": "Straße"
      },
      "scan": {
-      "score": 99,
-      "normalizedText": "straße"
+      "score": 83,
+      "normalizedText": "Straße"
      }
     },
     {
@@ -478,34 +478,34 @@
     {
      "text": "nel inside",
      "index": {
-      "score": 90,
-      "normalizedText": "nelinside"
+      "score": 99,
+      "normalizedText": "nel inside"
      },
      "scan": {
-      "score": 90,
-      "normalizedText": "nelinside"
+      "score": 99,
+      "normalizedText": "nel inside"
      }
     },
     {
      "text": "xii chapter",
      "index": {
-      "score": 99,
-      "normalizedText": "xii chapter"
+      "score": 72,
+      "normalizedText": "XII chapter"
      },
      "scan": {
-      "score": 99,
-      "normalizedText": "xii chapter"
+      "score": 72,
+      "normalizedText": "XII chapter"
      }
     },
     {
      "text": "ǆemal",
      "index": {
-      "score": 99,
-      "normalizedText": "džemal"
+      "score": 66,
+      "normalizedText": "DŽemal"
      },
      "scan": {
-      "score": 99,
-      "normalizedText": "džemal"
+      "score": 66,
+      "normalizedText": "DŽemal"
      }
     }
    ]
@@ -549,11 +549,11 @@
      "text": "xy",
      "index": {
       "score": 50,
-      "normalizedText": "x😀"
+      "normalizedText": "x"
      },
      "scan": {
       "score": 50,
-      "normalizedText": "x😀"
+      "normalizedText": "x"
      }
     },
     {
@@ -911,77 +911,77 @@
      "text": "Item 1000",
      "index": {
       "score": 88,
-      "normalizedText": "item 000"
+      "normalizedText": "Item 000"
      },
      "scan": {
       "score": 88,
-      "normalizedText": "item 000"
+      "normalizedText": "Item 000"
      }
     },
     {
      "text": "Item 05",
      "index": {
       "score": 87,
-      "normalizedText": "item 045"
+      "normalizedText": "Item 045"
      },
      "scan": {
       "score": 87,
-      "normalizedText": "item 045"
+      "normalizedText": "Item 045"
      }
     },
     {
      "text": "item 123",
      "index": {
-      "score": 99,
-      "normalizedText": "item 123"
+      "score": 87,
+      "normalizedText": "Item 123"
      },
      "scan": {
-      "score": 99,
-      "normalizedText": "item 123"
+      "score": 87,
+      "normalizedText": "Item 123"
      }
     },
     {
      "text": "Item",
      "index": {
       "score": 50,
-      "normalizedText": "item 061"
+      "normalizedText": "Item 061"
      },
      "scan": {
       "score": 50,
-      "normalizedText": "item 061"
+      "normalizedText": "Item 061"
      }
     },
     {
      "text": "Item 3",
      "index": {
       "score": 75,
-      "normalizedText": "item 036"
+      "normalizedText": "Item 036"
      },
      "scan": {
       "score": 75,
-      "normalizedText": "item 036"
+      "normalizedText": "Item 036"
      }
     },
     {
      "text": "Item 299x",
      "index": {
       "score": 88,
-      "normalizedText": "item 299"
+      "normalizedText": "Item 299"
      },
      "scan": {
       "score": 88,
-      "normalizedText": "item 299"
+      "normalizedText": "Item 299"
      }
     },
     {
      "text": "Itme 100",
      "index": {
       "score": 75,
-      "normalizedText": "item 100"
+      "normalizedText": "Item 100"
      },
      "scan": {
       "score": 75,
-      "normalizedText": "item 100"
+      "normalizedText": "Item 100"
      }
     }
    ]
@@ -1007,22 +1007,22 @@
      "text": "Yas",
      "index": {
       "score": 66,
-      "normalizedText": "ya"
+      "normalizedText": "Ya"
      },
      "scan": {
       "score": 66,
-      "normalizedText": "ya"
+      "normalizedText": "Ya"
      }
     },
     {
      "text": "Y",
      "index": {
       "score": 50,
-      "normalizedText": "ya"
+      "normalizedText": "Ya"
      },
      "scan": {
       "score": 50,
-      "normalizedText": "ya"
+      "normalizedText": "Ya"
      }
     },
     {
@@ -1040,33 +1040,33 @@
      "text": "esy",
      "index": {
       "score": 33,
-      "normalizedText": "yes"
+      "normalizedText": "Yes"
      },
      "scan": {
       "score": 33,
-      "normalizedText": "yes"
+      "normalizedText": "Yes"
      }
     },
     {
      "text": "No!",
      "index": {
       "score": 66,
-      "normalizedText": "no"
+      "normalizedText": "No"
      },
      "scan": {
       "score": 66,
-      "normalizedText": "no"
+      "normalizedText": "No"
      }
     },
     {
      "text": "n",
      "index": {
-      "score": 99,
-      "normalizedText": "n"
+      "score": 0,
+      "normalizedText": null
      },
      "scan": {
-      "score": 99,
-      "normalizedText": "n"
+      "score": 0,
+      "normalizedText": null
      }
     },
     {
@@ -1106,22 +1106,22 @@
      "text": "Yesss",
      "index": {
       "score": 60,
-      "normalizedText": "yes"
+      "normalizedText": "Yes"
      },
      "scan": {
       "score": 60,
-      "normalizedText": "yes"
+      "normalizedText": "Yes"
      }
     },
     {
      "text": "Ye s",
      "index": {
       "score": 75,
-      "normalizedText": "yes"
+      "normalizedText": "Yes"
      },
      "scan": {
       "score": 75,
-      "normalizedText": "yes"
+      "normalizedText": "Yes"
      }
     }
    ]
@@ -1534,23 +1534,23 @@
     {
      "text": "delete memory translation Upload later rEview billing invite is billing",
      "index": {
-      "score": 99,
-      "normalizedText": "delete memory translation upload later review billing invite is billing"
+      "score": 98,
+      "normalizedText": "delete memory translation Upload later review billing invite is billing"
      },
      "scan": {
-      "score": 99,
-      "normalizedText": "delete memory translation upload later review billing invite is billing"
+      "score": 98,
+      "normalizedText": "delete memory translation Upload later review billing invite is billing"
      }
     },
     {
      "text": "is cancel cancel Upload download  changes and translation update",
      "index": {
       "score": 99,
-      "normalizedText": "is cancel cancel upload download changes and translation update"
+      "normalizedText": "is cancel cancel Upload download changes and translation update"
      },
      "scan": {
       "score": 99,
-      "normalizedText": "is cancel cancel upload download changes and translation update"
+      "normalizedText": "is cancel cancel Upload download changes and translation update"
      }
     },
     {
@@ -1567,22 +1567,22 @@
     {
      "text": "plan project save languaGe language memory translation of doWnload",
      "index": {
-      "score": 99,
+      "score": 96,
       "normalizedText": "plan project save language language memory translation of download"
      },
      "scan": {
-      "score": 99,
+      "score": 96,
       "normalizedText": "plan project save language language memory translation of download"
      }
     },
     {
      "text": "member again approve try changes of plAn",
      "index": {
-      "score": 99,
+      "score": 97,
       "normalizedText": "member again approve try changes of plan"
      },
      "scan": {
-      "score": 99,
+      "score": 97,
       "normalizedText": "member again approve try changes of plan"
      }
     },
@@ -1601,22 +1601,22 @@
      "text": "lnguage project were Upload could delete wee translation to",
      "index": {
       "score": 96,
-      "normalizedText": "language project were upload could delete were translation to"
+      "normalizedText": "language project were Upload could delete were translation to"
      },
      "scan": {
       "score": 96,
-      "normalizedText": "language project were upload could delete were translation to"
+      "normalizedText": "language project were Upload could delete were translation to"
      }
     },
     {
      "text": "😀mmber the cancel try savE Upload could not language",
      "index": {
-      "score": 96,
-      "normalizedText": "member the cancel try save upload could not language"
+      "score": 94,
+      "normalizedText": "member the cancel try save Upload could not language"
      },
      "scan": {
-      "score": 96,
-      "normalizedText": "member the cancel try save upload could not language"
+      "score": 94,
+      "normalizedText": "member the cancel try save Upload could not language"
      }
     },
     {
@@ -1645,21 +1645,21 @@
      "text": " cncl a Upload",
      "index": {
       "score": 86,
-      "normalizedText": "cancel a upload"
+      "normalizedText": "cancel a Upload"
      },
      "scan": {
       "score": 86,
-      "normalizedText": "cancel a upload"
+      "normalizedText": "cancel a Upload"
      }
     },
     {
      "text": "language ccouN la nguage",
      "index": {
-      "score": 88,
+      "score": 84,
       "normalizedText": "language account language"
      },
      "scan": {
-      "score": 88,
+      "score": 84,
       "normalizedText": "language account language"
      }
     },
@@ -1689,11 +1689,11 @@
      "text": "approve ope Upload a Seettings file is",
      "index": {
       "score": 94,
-      "normalizedText": "approve open upload a settings file is"
+      "normalizedText": "approve open Upload a Settings file is"
      },
      "scan": {
       "score": 94,
-      "normalizedText": "approve open upload a settings file is"
+      "normalizedText": "approve open Upload a Settings file is"
      }
     },
     {
@@ -1710,33 +1710,33 @@
     {
      "text": "Uploa dOwnlad",
      "index": {
-      "score": 86,
-      "normalizedText": "upload download"
+      "score": 80,
+      "normalizedText": "Upload download"
      },
      "scan": {
-      "score": 86,
-      "normalizedText": "upload download"
+      "score": 80,
+      "normalizedText": "Upload download"
      }
     },
     {
      "text": "project your Again céancel thE mmber new",
      "index": {
-      "score": 95,
+      "score": 90,
       "normalizedText": "project your again cancel the member new"
      },
      "scan": {
-      "score": 95,
+      "score": 90,
       "normalizedText": "project your again cancel the member new"
      }
     },
     {
      "text": "DOwnloadé save is",
      "index": {
-      "score": 94,
+      "score": 82,
       "normalizedText": "download save is"
      },
      "scan": {
-      "score": 94,
+      "score": 82,
       "normalizedText": "download save is"
      }
     },
@@ -1776,55 +1776,55 @@
     {
      "text": "filE could Update éUploaD changes",
      "index": {
-      "score": 96,
-      "normalizedText": "file could update upload changes"
+      "score": 87,
+      "normalizedText": "file could update Upload changes"
      },
      "scan": {
-      "score": 96,
-      "normalizedText": "file could update upload changes"
+      "score": 87,
+      "normalizedText": "file could update Upload changes"
      }
     },
     {
      "text": "a lOaded changes changes new be saved memberUpload saved try",
      "index": {
-      "score": 98,
-      "normalizedText": "a loaded changes changes new be saved member upload saved try"
+      "score": 96,
+      "normalizedText": "a loaded changes changes new be saved member Upload saved try"
      },
      "scan": {
-      "score": 98,
-      "normalizedText": "a loaded changes changes new be saved member upload saved try"
+      "score": 96,
+      "normalizedText": "a loaded changes changes new be saved member Upload saved try"
      }
     },
     {
      "text": "file laterSettings Translation language download plan language open",
      "index": {
-      "score": 98,
-      "normalizedText": "file later settings translation language download plan language open"
+      "score": 97,
+      "normalizedText": "file later Settings translation language download plan language open"
      },
      "scan": {
-      "score": 98,
-      "normalizedText": "file later settings translation language download plan language open"
+      "score": 97,
+      "normalizedText": "file later Settings translation language download plan language open"
      }
     },
     {
      "text": "open account And changes later be a the account the",
      "index": {
-      "score": 99,
+      "score": 98,
       "normalizedText": "open account and changes later be a the account the"
      },
      "scan": {
-      "score": 99,
+      "score": 98,
       "normalizedText": "open account and changes later be a the account the"
      }
     },
     {
      "text": "la ter and language opeN",
      "index": {
-      "score": 95,
+      "score": 91,
       "normalizedText": "later and language open"
      },
      "scan": {
-      "score": 95,
+      "score": 91,
       "normalizedText": "later and language open"
      }
     },
@@ -1854,21 +1854,21 @@
      "text": "member the cancel try save Upload could not laénguage",
      "index": {
       "score": 98,
-      "normalizedText": "member the cancel try save upload could not language"
+      "normalizedText": "member the cancel try save Upload could not language"
      },
      "scan": {
       "score": 98,
-      "normalizedText": "member the cancel try save upload could not language"
+      "normalizedText": "member the cancel try save Upload could not language"
      }
     },
     {
      "text": "member download delete review were changEs",
      "index": {
-      "score": 99,
+      "score": 97,
       "normalizedText": "member download delete review were changes"
      },
      "scan": {
-      "score": 99,
+      "score": 97,
       "normalizedText": "member download delete review were changes"
      }
     },
@@ -1897,12 +1897,12 @@
     {
      "text": "open plan blling team transélation were download again Upload changes tRAnslation",
      "index": {
-      "score": 97,
-      "normalizedText": "open plan billing team translation were download again upload changes translation"
+      "score": 95,
+      "normalizedText": "open plan billing team translation were download again Upload changes translation"
      },
      "scan": {
-      "score": 97,
-      "normalizedText": "open plan billing team translation were download again upload changes translation"
+      "score": 95,
+      "normalizedText": "open plan billing team translation were download again Upload changes translation"
      }
     },
     {
@@ -1919,44 +1919,44 @@
     {
      "text": "again DeleTe",
      "index": {
-      "score": 99,
+      "score": 83,
       "normalizedText": "again delete"
      },
      "scan": {
-      "score": 99,
+      "score": 83,
       "normalizedText": "again delete"
      }
     },
     {
      "text": "the team Upload roJect translation changs review",
      "index": {
-      "score": 96,
-      "normalizedText": "the team upload project translation changes review"
+      "score": 94,
+      "normalizedText": "the team Upload project translation changes review"
      },
      "scan": {
-      "score": 96,
-      "normalizedText": "the team upload project translation changes review"
+      "score": 94,
+      "normalizedText": "the team Upload project translation changes review"
      }
     },
     {
      "text": "team download eBillingx update not thee",
      "index": {
-      "score": 92,
+      "score": 89,
       "normalizedText": "team download billing update not the"
      },
      "scan": {
-      "score": 92,
+      "score": 89,
       "normalizedText": "team download billing update not the"
      }
     },
     {
      "text": "revew cancel delete leadeD",
      "index": {
-      "score": 92,
+      "score": 88,
       "normalizedText": "review cancel delete loaded"
      },
      "scan": {
-      "score": 92,
+      "score": 88,
       "normalizedText": "review cancel delete loaded"
      }
     },
@@ -1975,65 +1975,65 @@
      "text": "and 😀team xplan be Upload team translation review billing invite",
      "index": {
       "score": 96,
-      "normalizedText": "and team plan be upload team translation review billing invite"
+      "normalizedText": "and team plan be Upload team translation review billing invite"
      },
      "scan": {
       "score": 96,
-      "normalizedText": "and team plan be upload team translation review billing invite"
+      "normalizedText": "and team plan be Upload team translation review billing invite"
      }
     },
     {
      "text": "of Upladfile review team bE",
      "index": {
-      "score": 93,
-      "normalizedText": "of upload file review team be"
+      "score": 89,
+      "normalizedText": "of Upload file review team be"
      },
      "scan": {
-      "score": 93,
-      "normalizedText": "of upload file review team be"
+      "score": 89,
+      "normalizedText": "of Upload file review team be"
      }
     },
     {
      "text": "langage account lanGuage",
      "index": {
-      "score": 96,
+      "score": 92,
       "normalizedText": "language account language"
      },
      "scan": {
-      "score": 96,
+      "score": 92,
       "normalizedText": "language account language"
      }
     },
     {
      "text": "changes the Sttins could is loaded savee File",
      "index": {
-      "score": 93,
-      "normalizedText": "changes the settings could is loaded save file"
+      "score": 91,
+      "normalizedText": "changes the Settings could is loaded save file"
      },
      "scan": {
-      "score": 93,
-      "normalizedText": "changes the settings could is loaded save file"
+      "score": 91,
+      "normalizedText": "changes the Settings could is loaded save file"
      }
     },
     {
      "text": "Setxtings download a to Upload invite of",
      "index": {
       "score": 97,
-      "normalizedText": "settings download a to upload invite of"
+      "normalizedText": "Settings download a to Upload invite of"
      },
      "scan": {
       "score": 97,
-      "normalizedText": "settings download a to upload invite of"
+      "normalizedText": "Settings download a to Upload invite of"
      }
     },
     {
      "text": "were  not translaTion",
      "index": {
-      "score": 99,
+      "score": 95,
       "normalizedText": "were not translation"
      },
      "scan": {
-      "score": 99,
+      "score": 95,
       "normalizedText": "were not translation"
      }
     },
@@ -2051,12 +2051,12 @@
     {
      "text": "loAded Upload review team could",
      "index": {
-      "score": 99,
-      "normalizedText": "loaded upload review team could"
+      "score": 96,
+      "normalizedText": "loaded Upload review team could"
      },
      "scan": {
-      "score": 99,
-      "normalizedText": "loaded upload review team could"
+      "score": 96,
+      "normalizedText": "loaded Upload review team could"
      }
     },
     {
@@ -2095,22 +2095,22 @@
     {
      "text": "of ownLOad",
      "index": {
-      "score": 90,
+      "score": 72,
       "normalizedText": "of download"
      },
      "scan": {
-      "score": 90,
+      "score": 72,
       "normalizedText": "of download"
      }
     },
     {
      "text": "cancel Ap pove not",
      "index": {
-      "score": 88,
+      "score": 83,
       "normalizedText": "cancel approve not"
      },
      "scan": {
-      "score": 88,
+      "score": 83,
       "normalizedText": "cancel approve not"
      }
     },
@@ -2128,22 +2128,22 @@
     {
      "text": "Upload of a Settngs tO your language savdbe",
      "index": {
-      "score": 93,
-      "normalizedText": "upload of a settings to your language saved be"
+      "score": 91,
+      "normalizedText": "Upload of a Settings to your language saved be"
      },
      "scan": {
-      "score": 93,
-      "normalizedText": "upload of a settings to your language saved be"
+      "score": 91,
+      "normalizedText": "Upload of a Settings to your language saved be"
      }
     },
     {
      "text": "save reviEw update",
      "index": {
-      "score": 99,
+      "score": 94,
       "normalizedText": "save review update"
      },
      "scan": {
-      "score": 99,
+      "score": 94,
       "normalizedText": "save review update"
      }
     },
@@ -2162,32 +2162,32 @@
      "text": "yourtryé try Upload",
      "index": {
       "score": 89,
-      "normalizedText": "your try try upload"
+      "normalizedText": "your try try Upload"
      },
      "scan": {
       "score": 89,
-      "normalizedText": "your try try upload"
+      "normalizedText": "your try try Upload"
      }
     },
     {
      "text": "the werex Saved😀 wee try loaded a save",
      "index": {
-      "score": 92,
+      "score": 89,
       "normalizedText": "the were saved were try loaded a save"
      },
      "scan": {
-      "score": 92,
+      "score": 89,
       "normalizedText": "the were saved were try loaded a save"
      }
     },
     {
      "text": "update dElee delete review translation",
      "index": {
-      "score": 97,
+      "score": 94,
       "normalizedText": "update delete delete review translation"
      },
      "scan": {
-      "score": 97,
+      "score": 94,
       "normalizedText": "update delete delete review translation"
      }
     },
@@ -2195,11 +2195,11 @@
      "text": "member member translation",
      "index": {
       "score": 60,
-      "normalizedText": "be were settings translation"
+      "normalizedText": "be were Settings translation"
      },
      "scan": {
       "score": 60,
-      "normalizedText": "be were settings translation"
+      "normalizedText": "be were Settings translation"
      }
     },
     {
@@ -2250,11 +2250,11 @@
      "text": "your account new billing Settings again translation not is",
      "index": {
       "score": 43,
-      "normalizedText": "the account upload cancel plan a translation"
+      "normalizedText": "the account Upload cancel plan a translation"
      },
      "scan": {
       "score": 43,
-      "normalizedText": "the account upload cancel plan a translation"
+      "normalizedText": "the account Upload cancel plan a translation"
      }
     },
     {
@@ -2272,11 +2272,11 @@
      "text": "and invite your changes language",
      "index": {
       "score": 46,
-      "normalizedText": "invite not new changes settings"
+      "normalizedText": "invite not new changes Settings"
      },
      "scan": {
       "score": 46,
-      "normalizedText": "invite not new changes settings"
+      "normalizedText": "invite not new changes Settings"
      }
     },
     {
@@ -2360,11 +2360,11 @@
      "text": "again invite translation review Upload open the loaded",
      "index": {
       "score": 50,
-      "normalizedText": "invite were translation saved upload member language"
+      "normalizedText": "invite were translation saved Upload member language"
      },
      "scan": {
       "score": 50,
-      "normalizedText": "invite were translation saved upload member language"
+      "normalizedText": "invite were translation saved Upload member language"
      }
     },
     {
@@ -2425,12 +2425,12 @@
     {
      "text": "changes a account file project language is changes invite new",
      "index": {
-      "score": 47,
-      "normalizedText": "the team upload project translation changes review"
+      "score": 45,
+      "normalizedText": "the team Upload project translation changes review"
      },
      "scan": {
-      "score": 47,
-      "normalizedText": "the team upload project translation changes review"
+      "score": 45,
+      "normalizedText": "the team Upload project translation changes review"
      }
     },
     {
@@ -2481,22 +2481,22 @@
      "text": "Upload open file",
      "index": {
       "score": 50,
-      "normalizedText": "upload download"
+      "normalizedText": "Upload download"
      },
      "scan": {
       "score": 50,
-      "normalizedText": "upload download"
+      "normalizedText": "Upload download"
      }
     },
     {
      "text": "project try account account memory your changes download",
      "index": {
       "score": 55,
-      "normalizedText": "saved not upload account the be changes download"
+      "normalizedText": "saved not Upload account the be changes download"
      },
      "scan": {
       "score": 55,
-      "normalizedText": "saved not upload account the be changes download"
+      "normalizedText": "saved not Upload account the be changes download"
      }
     },
     {
@@ -2525,11 +2525,11 @@
      "text": "review to Upload delete invite changes were",
      "index": {
       "score": 100,
-      "normalizedText": "review to upload delete invite changes were"
+      "normalizedText": "review to Upload delete invite changes were"
      },
      "scan": {
       "score": 100,
-      "normalizedText": "review to upload delete invite changes were"
+      "normalizedText": "review to Upload delete invite changes were"
      }
     },
     {
@@ -2547,11 +2547,11 @@
      "text": "Upload of a Settings to your language saved be",
      "index": {
       "score": 100,
-      "normalizedText": "upload of a settings to your language saved be"
+      "normalizedText": "Upload of a Settings to your language saved be"
      },
      "scan": {
       "score": 100,
-      "normalizedText": "upload of a settings to your language saved be"
+      "normalizedText": "Upload of a Settings to your language saved be"
      }
     },
     {
@@ -2591,11 +2591,11 @@
      "text": "Upload download",
      "index": {
       "score": 100,
-      "normalizedText": "upload download"
+      "normalizedText": "Upload download"
      },
      "scan": {
       "score": 100,
-      "normalizedText": "upload download"
+      "normalizedText": "Upload download"
      }
     },
     {
@@ -2613,22 +2613,22 @@
      "text": "update Upload save try",
      "index": {
       "score": 100,
-      "normalizedText": "update upload save try"
+      "normalizedText": "update Upload save try"
      },
      "scan": {
       "score": 100,
-      "normalizedText": "update upload save try"
+      "normalizedText": "update Upload save try"
      }
     },
     {
      "text": "translation to be open language again be account were Settings",
      "index": {
       "score": 100,
-      "normalizedText": "translation to be open language again be account were settings"
+      "normalizedText": "translation to be open language again be account were Settings"
      },
      "scan": {
       "score": 100,
-      "normalizedText": "translation to be open language again be account were settings"
+      "normalizedText": "translation to be open language again be account were Settings"
      }
     },
     {

@@ -12,26 +12,13 @@
  */
 import { computedStruct, makeAutoObservable, observableRef } from "mobx";
 
-import type { ContentEditorFileViewFamily } from "../content-editor-file-view-capabilities";
-import {
-  readCatDetailsPanelCollapsed,
-  readCatFilesPanelCollapsed,
-} from "../content-editor-workspace-panel-state";
-import {
-  readCatWorkspacePersona,
-  type ContentEditorWorkspacePersona,
-} from "../content-editor-workspace-persona";
-import {
-  CAT_WORKSPACE_VIEW_MODE_STORAGE_KEY,
-  isCatWorkspaceViewMode,
-} from "../content-editor-workspace-view-mode";
+import { readCatFilesPanelCollapsed } from "../content-editor-workspace-panel-state";
 import {
   describeContentEditorLayoutChange,
   type ContentEditorLayoutChangeSummary,
 } from "../views/content-editor-layout-change-summary";
 import {
   contentEditorLayoutDefaultPreset,
-  contentEditorLayoutPresetFromLegacyChoice,
   createContentEditorLayoutPreset,
   type ContentEditorLayoutPresetId,
 } from "../views/content-editor-layout-presets";
@@ -42,6 +29,7 @@ import {
 } from "../views/content-editor-view-registry";
 import {
   collapseContentEditorLayoutView,
+  syncContentEditorEditorWithPreview,
   collectLayoutViewIds,
   contentEditorLayoutHiddenStorageKey,
   contentEditorLayoutStorageKey,
@@ -76,16 +64,15 @@ export type ContentEditorLayoutChange = {
 export type ContentEditorLayoutStoreDeps = {
   /** Reads the raw saved layout for a family; anything it returns is normalized. */
   readSavedLayout: (family: ContentEditorLayoutFamily) => unknown;
-  /**
-   * Which sidebars a family's first layout starts collapsed, from the files and Details
-   * panels' collapsed state in the layout before the dockable workspace.
-   */
+  /** Which sidebars a family's first layout starts collapsed, from the files panel's state. */
   readInitialCollapsedSidebars?: () => ContentEditorLayoutCollapsedSidebars;
-  /** The starting layout for a family with no saved layout, from the old view mode and personas. */
-  readInitialPreset?: (family: ContentEditorLayoutFamily) => ContentEditorLayoutPresetId | null;
   /** The panels hidden when the family's layout was saved; anything it returns is filtered. */
   readHiddenViews?: (family: ContentEditorLayoutFamily) => unknown;
   readLocked?: () => boolean;
+  /** The starting layout of a family with no saved layout; its default preset when unset. */
+  initialPreset?: ContentEditorLayoutPresetId;
+  /** False keeps the layout out of this browser's saved layouts. Defaults to true. */
+  persistent?: boolean;
 };
 
 /** Changes the layout makes on its own when locked; selecting, collapsing and resizing still work. */
@@ -140,7 +127,7 @@ export function readSavedContentEditorLayout(family: ContentEditorLayoutFamily):
 }
 
 export function readInitialContentEditorCollapsedSidebars(): ContentEditorLayoutCollapsedSidebars {
-  return { left: readCatFilesPanelCollapsed(), right: readCatDetailsPanelCollapsed() };
+  return { left: readCatFilesPanelCollapsed() };
 }
 
 function readLocalStorage(key: string): string | null {
@@ -167,42 +154,19 @@ export function readSavedContentEditorLayoutLocked(): boolean {
   return readLocalStorage(CONTENT_EDITOR_LAYOUT_LOCKED_STORAGE_KEY) === "true";
 }
 
-/** The file families each layout family is made of, for reading their old personas. */
-const LAYOUT_FILE_FAMILIES: Record<
-  ContentEditorLayoutFamily,
-  readonly ContentEditorFileViewFamily[]
-> = {
-  strings: ["text", "office-segments", "pdf-segments"],
-  visual: ["image", "video", "office", "document"],
-};
-
-/**
- * Maps the view mode and personas saved before the dockable workspace to a first preset.
- * Only a view mode someone chose counts, not the default it fell back to.
- */
-export function readInitialContentEditorLayoutPreset(
-  family: ContentEditorLayoutFamily,
-): ContentEditorLayoutPresetId {
-  const storedViewMode = readLocalStorage(CAT_WORKSPACE_VIEW_MODE_STORAGE_KEY);
-  const fileFamilies = LAYOUT_FILE_FAMILIES[family];
-  const personas: Partial<Record<ContentEditorFileViewFamily, ContentEditorWorkspacePersona>> = {};
-  for (const fileFamily of fileFamilies) {
-    const persona = readCatWorkspacePersona(fileFamily);
-    if (persona) personas[fileFamily] = persona;
-  }
-  return contentEditorLayoutPresetFromLegacyChoice(family, fileFamilies, {
-    viewMode: isCatWorkspaceViewMode(storedViewMode) ? storedViewMode : null,
-    personas,
-  });
-}
-
 const DEFAULT_DEPS: ContentEditorLayoutStoreDeps = {
   readSavedLayout: readSavedContentEditorLayout,
   readInitialCollapsedSidebars: readInitialContentEditorCollapsedSidebars,
-  readInitialPreset: readInitialContentEditorLayoutPreset,
   readHiddenViews: readSavedContentEditorHiddenViews,
   readLocked: readSavedContentEditorLayoutLocked,
 };
+
+/** A layout that always opens on `preset` and isn't saved, for demos and stories. */
+export function fixedContentEditorLayoutDeps(
+  preset: ContentEditorLayoutPresetId,
+): ContentEditorLayoutStoreDeps {
+  return { readSavedLayout: () => null, initialPreset: preset, persistent: false };
+}
 
 export function parseHiddenViews(value: unknown): ContentEditorViewId[] {
   return Array.isArray(value) ? value.filter(isContentEditorViewId) : [];
@@ -240,6 +204,8 @@ export class ContentEditorLayoutStore {
   hostMounted = false;
   /** Dragging and closing panels is turned off; the Layout menu still works. */
   locked = false;
+  /** Changes are saved to this browser and the account; false for demos and stories. */
+  readonly persistent: boolean;
   /** The latest change worth a toast, with the undo entry that reverts it. */
   lastChange: ContentEditorLayoutLastChange | null = null;
   /** Bumped each time the lock blocks a drag or close, for the "Unlock" toast. */
@@ -258,6 +224,7 @@ export class ContentEditorLayoutStore {
   constructor(deps: ContentEditorLayoutStoreDeps = DEFAULT_DEPS) {
     this.deps = deps;
     this.locked = deps.readLocked?.() ?? false;
+    this.persistent = deps.persistent ?? true;
     makeAutoObservable<
       this,
       | "undoStack"
@@ -302,6 +269,11 @@ export class ContentEditorLayoutStore {
       }
     }
     return views;
+  }
+
+  /** The preset a family opens on when nothing is saved: the fixed one, or its default. */
+  startingPresetFor(family: ContentEditorLayoutFamily) {
+    return this.deps.initialPreset ?? contentEditorLayoutDefaultPreset(family);
   }
 
   isVisible(id: ContentEditorViewId) {
@@ -369,10 +341,8 @@ export class ContentEditorLayoutStore {
     this.family = family;
     const saved = this.deps.readSavedLayout(family);
     if (saved === null || saved === undefined) {
-      const preset =
-        this.deps.readInitialPreset?.(family) ?? contentEditorLayoutDefaultPreset(family);
       this.model = createContentEditorLayoutPreset(
-        preset,
+        this.startingPresetFor(family),
         family,
         this.deps.readInitialCollapsedSidebars?.(),
       );
@@ -442,6 +412,8 @@ export class ContentEditorLayoutStore {
     this.pendingSummary = null;
     this.pendingUndoable = true;
     this.revision += 1;
+    // Follows the centre's tab, so it's no change of its own: nothing to undo or announce.
+    this.requestChange(syncContentEditorEditorWithPreview, null, { undoable: false });
   }
 
   /**

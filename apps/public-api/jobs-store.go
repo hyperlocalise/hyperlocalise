@@ -335,20 +335,25 @@ func applyJobPatch(ctx context.Context, tx pgx.Tx, actor principal, jobID string
 	var beforeDetails jobDetails
 	var fileTask bool
 	var assignmentMode string
+	var createdBy *string
 	err := tx.QueryRow(ctx, `SELECT j.project_id, j.kind::text, x.job_id IS NOT NULL,
 			`+jobFileTaskSQL+`, j.assignment_mode::text,
 			j.owner_user_id::text, j.assignee_type::text,
-			j.due_at, j.input_payload->'metadata'->>'title', j.input_payload->'metadata'->>'description'
+			j.due_at, j.input_payload->'metadata'->>'title', j.input_payload->'metadata'->>'description',
+			j.created_by_user_id::text
 		FROM jobs j
 		LEFT JOIN external_job_details x ON x.job_id = j.id
 		WHERE `+jobAccessPredicate(actor)+` AND j.id = $3
 		FOR UPDATE OF j`, actor.OrganizationID, actor.UserID, jobID).Scan(&projectID, &kind, &external, &fileTask, &assignmentMode, &before.OwnerUserID, &before.AssigneeType,
-		&beforeDetails.DueAt, &beforeDetails.Title, &beforeDetails.Description)
+		&beforeDetails.DueAt, &beforeDetails.Title, &beforeDetails.Description, &createdBy)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return job{}, errJobNotFound
 	}
 	if err != nil {
 		return job{}, fmt.Errorf("lock job: %w", err)
+	}
+	if !mayManageJob(actor, createdBy) {
+		return job{}, errJobManagementForbidden
 	}
 	if external {
 		return job{}, errJobNotUpdatable
@@ -433,7 +438,7 @@ func applyJobPatch(ctx context.Context, tx pgx.Tx, actor principal, jobID string
 		changes = append(changes, "job.details_changed")
 	}
 	for _, changeType := range changes {
-		if err := insertJobChangeEvent(ctx, tx, changeType, actor.OrganizationID, jobID, projectID, kind, status, status, after.AssigneeType); err != nil {
+		if err := insertJobChangeEvent(ctx, tx, changeType, actor.OrganizationID, jobID, projectID, kind, status, status, after.AssigneeType, actor.UserID); err != nil {
 			return job{}, err
 		}
 	}
@@ -491,25 +496,31 @@ func sameString(a, b *string) bool {
 
 // insertJobChangeEvent records the change in the job change outbox in the update's transaction,
 // as the web app's updateJobs does, so outbound webhooks and Job changed workflows hear about it.
-func insertJobChangeEvent(ctx context.Context, tx pgx.Tx, changeType, organizationID, jobID string, projectID *string, kind, fromStatus, toStatus string, assigneeType *string) error {
+// The actor is the person making the change, as the web app's updateJobs records it, so they are
+// not notified about their own action; "" records none.
+func insertJobChangeEvent(ctx context.Context, tx pgx.Tx, changeType, organizationID, jobID string, projectID *string, kind, fromStatus, toStatus string, assigneeType *string, actorUserID string) error {
+	var actor *string
+	if actorUserID != "" {
+		actor = &actorUserID
+	}
 	if _, err := tx.Exec(ctx, `INSERT INTO job_change_events
-			(organization_id, job_id, project_id, kind, type, from_status, to_status, assignee_type)
-		VALUES ($1, $2, $3, $4::job_kind, $7, $5::job_status, $8::job_status, $6::job_assignee_type)`,
-		organizationID, jobID, projectID, kind, fromStatus, assigneeType, changeType, toStatus); err != nil {
+			(organization_id, job_id, project_id, kind, type, from_status, to_status, assignee_type, actor_user_id)
+		VALUES ($1, $2, $3, $4::job_kind, $7, $5::job_status, $8::job_status, $6::job_assignee_type, $9::uuid)`,
+		organizationID, jobID, projectID, kind, fromStatus, assigneeType, changeType, toStatus, actor); err != nil {
 		return fmt.Errorf("record job change event: %w", err)
 	}
 	return nil
 }
 
-// jobFileTaskSQL says whether a job is an open or waiting post-edit or proofread task on one
-// file. Both are stored as proofread jobs; a job mirrored from a provider (joined as x) is not
-// one.
-const jobFileTaskSQL = `(j.kind = 'proofread' AND x.job_id IS NULL AND COALESCE(j.input_payload->>'sourceFileId', '') <> ''
-			AND (j.status = 'waiting_for_review' OR (j.status = 'queued' AND j.after_job_id IS NOT NULL)))`
+// jobFileTaskSQL says whether a job is an open translate task, or an open or waiting post-edit
+// or proofread task, on one file (taskaudience.FileTaskStepSQL); a job mirrored from a provider
+// (joined as x) is not one.
+var jobFileTaskSQL = `(` + taskaudience.FileTaskStepSQL(true) + ` AND x.job_id IS NULL
+			AND COALESCE(j.input_payload->>'sourceFileId', '') <> '')`
 
 // assignableJobOwner follows updateNativeJob and job-owner.ts in the web app: the owner is a
-// workspace member by email whose membership is active. An open or waiting post-edit or
-// proofread task on a file can go to a vendor, and to any member whose role works on jobs,
+// workspace member by email whose membership is active. An open translate task, or an open or
+// waiting post-edit or proofread task, on a file can go to a vendor, and to any member whose role works on jobs,
 // whatever team the project is in, because its owner reaches it through the task itself.
 // Anyone who can open the project can be given any job, as before, and no other job is ever
 // given to a vendor, who could not open or finish it.

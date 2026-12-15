@@ -56,14 +56,14 @@ export function MarketingMockUseCaseSelector({
               className={cn(
                 "flex cursor-pointer items-start gap-3 rounded-sm border px-4 py-3.5 text-left transition-all duration-200",
                 useCase.id === activeId
-                  ? "border-primary/30 bg-primary/6"
+                  ? "border-primary-border bg-primary-muted"
                   : "border-transparent hover:border-border/60 hover:bg-muted/30",
               )}
             >
               <div
                 className={cn(
                   "mt-1 w-0.5 self-stretch rounded-full transition-all duration-200",
-                  useCase.id === activeId ? "bg-primary" : "bg-transparent",
+                  useCase.id === activeId ? "bg-primary-solid" : "bg-transparent",
                 )}
               />
               <div className="min-w-0">

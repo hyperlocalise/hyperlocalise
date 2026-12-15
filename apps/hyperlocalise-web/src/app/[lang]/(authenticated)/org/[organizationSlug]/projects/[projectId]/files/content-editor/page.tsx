@@ -12,11 +12,7 @@
  */
 import { hasCapability, isWorkspaceOperatorRole } from "@/api/auth/policy";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
-import {
-  isReleaseCatAdaptiveWorkspaceEnabled,
-  isReleaseCatDockingWorkspaceEnabled,
-  isReleaseContentEditorAllFilesEnabled,
-} from "@/lib/flags/release-flags";
+import { isReleaseContentEditorAllFilesEnabled } from "@/lib/flags/release-flags";
 import {
   parseCatWorkspaceQueueAdvancedParam,
   parseCatWorkspaceQueueFilterParam,
@@ -85,12 +81,9 @@ async function ProjectFileContentEditorPageLoader({
   const parsedSearchParams = parseProjectFileContentEditorSearchParams(rawSearchParams);
   const auth = await requireAppAuthContext({ organizationSlug });
   const target = await resolveProjectResourceTarget(auth, projectId);
-  const [contentEditorAllFilesEnabled, adaptiveWorkspaceEnabled, dockingWorkspaceEnabled] =
-    await Promise.all([
-      isReleaseContentEditorAllFilesEnabled(contentEditorAllFilesProviderKindFromTarget(target)),
-      isReleaseCatAdaptiveWorkspaceEnabled(auth),
-      isReleaseCatDockingWorkspaceEnabled(auth),
-    ]);
+  const contentEditorAllFilesEnabled = await isReleaseContentEditorAllFilesEnabled(
+    contentEditorAllFilesProviderKindFromTarget(target),
+  );
 
   return (
     <ProjectFileContentEditorPageContent
@@ -99,8 +92,6 @@ async function ProjectFileContentEditorPageLoader({
       sourcePath={parsedSearchParams.sourcePath}
       allFiles={contentEditorAllFilesEnabled ? parsedSearchParams.allFiles : false}
       contentEditorAllFilesEnabled={contentEditorAllFilesEnabled}
-      adaptiveWorkspaceEnabled={adaptiveWorkspaceEnabled}
-      dockingWorkspaceEnabled={dockingWorkspaceEnabled}
       highlightLocale={parsedSearchParams.highlightLocale}
       initialSegmentKey={parsedSearchParams.initialSegmentKey}
       initialQueueFilter={parseCatWorkspaceQueueFilterParam(rawSearchParams.queueFilter) ?? "all"}

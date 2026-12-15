@@ -65,11 +65,6 @@ export const teamsPageViewMessages = defineMessages({
     id: "inv55FPnya",
     description: "Menu item to open the delete team confirmation",
   },
-  pageLabel: {
-    defaultMessage: "Workspace",
-    id: "9Sp/POP1Pn",
-    description: "Eyebrow label above the teams page title",
-  },
   pageTitle: {
     defaultMessage: "Teams",
     id: "sGkYArMEbA",

@@ -626,17 +626,19 @@ export function GitLabServerConnectionPanel({
                   onChange={(event) => setAccessToken(event.target.value)}
                   className="pe-9"
                 />
-                <button
+                <Button
                   type="button"
+                  variant="quiet"
+                  size="icon-xs"
                   onClick={() => setShowToken((current) => !current)}
                   disabled={busy}
-                  className="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
+                  className="absolute inset-y-0 right-1.5 my-auto"
                   aria-label={intl.formatMessage(
                     showToken ? messages.hideToken : messages.showToken,
                   )}
                 >
-                  {showToken ? <EyeSlashIcon size={16} /> : <EyeIcon size={16} />}
-                </button>
+                  {showToken ? <EyeSlashIcon className="size-4" /> : <EyeIcon className="size-4" />}
+                </Button>
               </div>
               {host ? (
                 <p className="text-xs text-muted-foreground">

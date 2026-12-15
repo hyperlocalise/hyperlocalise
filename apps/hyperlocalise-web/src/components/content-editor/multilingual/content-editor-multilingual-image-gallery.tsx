@@ -39,6 +39,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ImageGenerationLoadingCard } from "@/components/ui/image-generation-loading-card";
+import { useImageGenerationReveal } from "@/components/ui/use-image-generation-reveal";
 import { ImageLightbox } from "@/components/ui/image-lightbox/image-lightbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useContentEditorSegmentTarget } from "@/components/content-editor/project-file/use-content-editor-segment-target";
@@ -46,7 +47,6 @@ import { ContentEditorSegmentKeyMeta } from "@/components/content-editor/segment
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 import { useImageNaturalSize } from "@/components/content-editor/shared/use-image-natural-size";
 import { isCatImageFileSegment } from "@/components/content-editor/workspace/content-editor-file-view-capabilities";
-import { ContentEditorWorkspaceViewSwitcherConnected } from "@/components/content-editor/workspace/content-editor-workspace-view-switcher-connected";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 
 import type { ContentEditorImageGenerationStore } from "./content-editor-image-generation-store";
@@ -121,7 +121,7 @@ function GalleryCard({
 }) {
   const intl = useIntl();
   return (
-    <article className="flex min-w-0 flex-col gap-3 rounded-xl border border-border/60 bg-card p-3 shadow-sm">
+    <article className="flex min-w-0 flex-col gap-3 rounded-xl border border-border/60 bg-card p-3 shadow-resting">
       <header className="flex min-h-8 items-center justify-between gap-2">
         <div className="min-w-0">
           <h3 className="truncate text-sm font-medium text-foreground">
@@ -184,6 +184,11 @@ const LocaleImageCard = observer(function LocaleImageCard({
     target?.targetAssetUrl ?? (target && HTTP_URL_PATTERN.test(target.text) ? target.text : null);
   const language = formatLocaleDisplayName(intl, locale);
   const isGenerating = generation?.isRunning === true;
+  const generationReveal = useImageGenerationReveal({
+    generating: isGenerating,
+    src: targetSrc,
+    failed: generation?.status === "failed",
+  });
   const isApproved = Boolean(target?.isApproved);
   const drawingTool = editStore.toolFor(segment.id, locale);
 
@@ -205,12 +210,15 @@ const LocaleImageCard = observer(function LocaleImageCard({
   };
 
   let body: ReactNode;
-  if (isGenerating) {
+  if (generationReveal.showLoader) {
     body = (
       <ImageGenerationLoadingCard
         width={sourceSize?.width}
         height={sourceSize?.height}
-        startedAt={generation.startedAt}
+        startedAt={generation?.startedAt}
+        revealSrc={generationReveal.revealSrc}
+        revealAlt={intl.formatMessage(messages.imageAlt, { language })}
+        onRevealComplete={generationReveal.onRevealComplete}
         className="rounded-lg"
       />
     );
@@ -568,7 +576,6 @@ export const ContentEditorMultilingualImageGallery = observer(
                 </DropdownMenuGroup>
               </DropdownMenuContent>
             </DropdownMenu>
-            <ContentEditorWorkspaceViewSwitcherConnected size="sm" variant="outline" />
           </div>
         </div>
         <div

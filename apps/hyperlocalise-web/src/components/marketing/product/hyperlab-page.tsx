@@ -101,7 +101,7 @@ function HyperlabPreview() {
         <HyperlabMockUI
           priority
           showMesh={false}
-          className="rounded-t-xl rounded-b-none border-0 shadow-2xl shadow-[#172541]/20"
+          className="rounded-t-xl rounded-b-none border-0 shadow-floating"
         />
       </MeshStage>
     </div>
@@ -129,16 +129,13 @@ function SolutionPreview({
         <SectionMeshBackground src={ROSE_MESH_GRADIENT_SRC} className="opacity-75" />
         <div className="relative flex flex-wrap gap-2">
           {([25, 50, 75] as const).map((value) => (
-            <button
+            <Button
               key={value}
-              type="button"
+              variant="outline"
+              size="lg"
+              data-active={rolloutPercent === value || undefined}
               onClick={() => onRolloutChange(value)}
-              className={cn(
-                "min-h-11 rounded-md border px-3 text-sm",
-                rolloutPercent === value
-                  ? "border-primary bg-primary/10 text-primary"
-                  : "border-border bg-background/80 text-muted-foreground hover:text-foreground",
-              )}
+              className="min-h-11 bg-background/80 px-3 font-normal text-muted-foreground"
             >
               <FormattedMessage
                 {...(value === 25
@@ -147,7 +144,7 @@ function SolutionPreview({
                     ? messages.rollout50
                     : messages.rollout75)}
               />
-            </button>
+            </Button>
           ))}
         </div>
         <div className="relative">
@@ -314,7 +311,7 @@ function CompareSection() {
                   <p className="mt-5 font-heading text-2xl leading-tight">
                     <FormattedMessage {...messages[headline]} />
                   </p>
-                  <span className="mt-6 inline-flex rounded-md bg-primary px-3 py-1.5 text-xs text-primary-foreground">
+                  <span className="mt-6 inline-flex rounded-md bg-primary-solid px-3 py-1.5 text-xs text-primary-foreground">
                     <FormattedMessage {...messages[cta]} />
                   </span>
                 </button>
@@ -342,30 +339,28 @@ function AudienceSection() {
                 <FormattedMessage {...messages.audienceVisitor} />
               </b>
               <div className="flex gap-2">
-                <button
-                  type="button"
+                <Button
+                  variant={visitor === "everyone" ? "default" : "ghost"}
+                  size="xs"
                   onClick={() => setVisitor("everyone")}
                   className={cn(
-                    "rounded-full px-3 py-1 text-xs",
-                    visitor === "everyone"
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-background text-muted-foreground",
+                    "rounded-full px-3 font-normal",
+                    visitor !== "everyone" && "bg-background text-muted-foreground",
                   )}
                 >
                   <FormattedMessage {...messages.audienceEveryone} />
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button
+                  variant={visitor === "pro" ? "default" : "ghost"}
+                  size="xs"
                   onClick={() => setVisitor("pro")}
                   className={cn(
-                    "rounded-full px-3 py-1 text-xs",
-                    visitor === "pro"
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-background text-muted-foreground",
+                    "rounded-full px-3 font-normal",
+                    visitor !== "pro" && "bg-background text-muted-foreground",
                   )}
                 >
                   <FormattedMessage {...messages.audienceProFrance} />
-                </button>
+                </Button>
               </div>
             </div>
             <div className="p-6 sm:p-8">
@@ -381,7 +376,7 @@ function AudienceSection() {
                   {...(seesTreatment ? messages.compareHeadlineB : messages.compareHeadlineA)}
                 />
               </p>
-              <span className="mt-6 inline-flex rounded-md bg-primary px-3 py-1.5 text-xs text-primary-foreground">
+              <span className="mt-6 inline-flex rounded-md bg-primary-solid px-3 py-1.5 text-xs text-primary-foreground">
                 <FormattedMessage
                   {...(seesTreatment ? messages.compareCtaB : messages.compareCtaA)}
                 />

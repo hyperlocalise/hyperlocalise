@@ -21,25 +21,22 @@ describe("contentEditorMessageTokenToneClass", () => {
   it("uses readable foreground tokens for ICU highlights in both themes", () => {
     const classes = contentEditorMessageTokenToneClass("icu").split(" ");
 
-    expect(classes).toContain("text-bud-900");
-    expect(classes).toContain("dark:text-bud-300");
-    expect(classes).not.toContain("text-bud-100");
+    expect(classes).toContain("bg-category-3-muted");
+    expect(classes).toContain("text-category-3");
   });
 
   it("uses readable foreground tokens for placeholder highlights in both themes", () => {
     const classes = contentEditorMessageTokenToneClass("placeholder").split(" ");
 
-    expect(classes).toContain("text-dew-900");
-    expect(classes).toContain("dark:text-dew-100");
-    expect(classes).not.toContain("text-dew-100");
+    expect(classes).toContain("bg-category-1-muted");
+    expect(classes).toContain("text-category-1");
   });
 
   it("uses readable foreground tokens for pound highlights in both themes", () => {
     const classes = contentEditorMessageTokenToneClass("pound").split(" ");
 
-    expect(classes).toContain("text-grove-900");
-    expect(classes).toContain("dark:text-grove-300");
-    expect(classes).not.toContain("text-grove-100");
+    expect(classes).toContain("bg-success-muted");
+    expect(classes).toContain("text-success");
   });
 
   it("styles tag highlights with semantic border and foreground tokens", () => {
@@ -50,14 +47,12 @@ describe("contentEditorMessageTokenToneClass", () => {
     expect(classes).toContain("text-foreground");
   });
 
-  it("styles error highlights with rounded corners and theme-aware flame tokens", () => {
+  it("styles error highlights with rounded corners and destructive tokens", () => {
     const classes = contentEditorMessageTokenToneClass("error").split(" ");
 
     expect(classes).toContain("rounded-md");
-    expect(classes).toContain("bg-flame-700/20");
-    expect(classes).toContain("text-flame-900");
-    expect(classes).toContain("dark:text-flame-100");
-    expect(classes).not.toContain("text-flame-100");
+    expect(classes).toContain("bg-destructive-muted");
+    expect(classes).toContain("text-destructive");
   });
 });
 
@@ -65,8 +60,7 @@ describe("contentEditorMessageTokenMissingClass", () => {
   it("uses readable foreground tokens for missing ICU tokens", () => {
     const classes = contentEditorMessageTokenMissingClass.split(" ");
 
-    expect(classes).toContain("text-bud-900");
-    expect(classes).toContain("dark:text-bud-300");
-    expect(classes).not.toContain("text-bud-100");
+    expect(classes).toContain("border-category-3-border");
+    expect(classes).toContain("text-category-3");
   });
 });

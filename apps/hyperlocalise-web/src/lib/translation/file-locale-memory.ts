@@ -227,6 +227,10 @@ async function prepareLocale(
   input: PrepareFileLocaleMemoryInput,
 ): Promise<{ prefilled: Record<string, string>; scoresByKey: Record<string, number> }> {
   const scope = { sourceLocale: input.sourceLocale, targetLocale: input.targetLocale };
+  // A file job's memory units are keyed by the string key they were translated under.
+  const segmentContexts = Object.fromEntries(
+    Object.keys(input.sourceEntries).map((key) => [key, { segmentKey: key }]),
+  );
   const sourceTexts = [...new Set(Object.values(input.sourceEntries))];
   let attachedIds: string[] = [];
   let matches: Map<string, MemoryMatch> | null = null;
@@ -280,6 +284,7 @@ async function prepareLocale(
       sourceLocale: input.sourceLocale,
       targetLocale: input.targetLocale,
       sourceEntries: input.sourceEntries,
+      segmentContexts,
     },
     // Matching again would fail the same way.
     { memoryCache, withoutMemory: matchingUnavailable },
@@ -305,6 +310,7 @@ async function prepareLocale(
     sourceLocale: input.sourceLocale,
     targetLocale: input.targetLocale,
     sourceEntries: input.sourceEntries,
+    sourceContexts: segmentContexts,
     memoryThreshold: input.memoryThreshold,
     fuzzyMatches,
     signal,

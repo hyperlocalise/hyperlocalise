@@ -131,7 +131,7 @@ function QaFailureStatus({
       className={
         stopped
           ? "flex flex-col gap-4 rounded-lg border border-border bg-muted/30 p-4 sm:p-5"
-          : "flex flex-col gap-4 rounded-lg border border-destructive/30 bg-destructive/5 p-4 sm:p-5"
+          : "flex flex-col gap-4 rounded-lg border border-destructive-border bg-destructive-muted p-4 sm:p-5"
       }
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -235,7 +235,7 @@ export function QaNotice({
 }) {
   const intl = useIntl();
   return (
-    <Alert>
+    <Alert announce="urgent">
       <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
         <span>{message}</span>
         {onRetry ? (
@@ -301,9 +301,9 @@ function QaRunningStatus({
   const stopAction = onStop ? <StopScanButton onStop={onStop} isStopping={isStopping} /> : null;
   if (stalled && report.updatedAt) {
     return (
-      <Alert role="status" className="border-warning/40 bg-warning/10">
+      <Alert announce="polite" intent="warning">
         <AlertTitle>{intl.formatMessage(m.stalledTitle)}</AlertTitle>
-        <AlertDescription className="flex flex-wrap items-center justify-between gap-3 text-foreground">
+        <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
           <span className="max-w-prose text-pretty">
             {intl.formatMessage(m.stalledBody, { time: relativeTime(report.updatedAt, now) })}
           </span>
@@ -313,7 +313,7 @@ function QaRunningStatus({
     );
   }
   return (
-    <Alert role="status">
+    <Alert announce="polite">
       <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
         <span className="flex flex-col gap-1">
           <span>{intl.formatMessage(m.running)}</span>

@@ -68,7 +68,7 @@ export const ChatDockTabBar = observer(function ChatDockTabBar({
               >
                 {tab.isStreaming ? (
                   <span
-                    className="size-1.5 shrink-0 animate-pulse rounded-full bg-grove-500"
+                    className="size-1.5 shrink-0 animate-pulse rounded-full bg-success-solid"
                     aria-label={intl.formatMessage(chatDockMessages.streaming)}
                   />
                 ) : null}

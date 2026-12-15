@@ -51,7 +51,7 @@ jobs:
       - name: Lint
         uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
-          version: v2.15.0
+          version: v2.16.0
           args: ./...
 
   action-self-test:
@@ -112,7 +112,7 @@ jobs:
       - name: Install Hyperlocalise
         uses: ./install
         with:
-          version: 1.17.0
+          version: 1.19.1
 
       - name: Dry-run sync push
         run: hl sync push --dry-run
@@ -144,6 +144,10 @@ jobs:
       # that the BUILD files still compile the test target.
       - name: Bazel build test target
         run: bazel build --config=ci //apps/cli/cmd:cmd_test
+
+      # Generates Go from proto/ with Bazel's own protoc, independent of the committed .pb.go files.
+      - name: Bazel Harmonia protocol
+        run: bazel test --config=ci //proto/... //internal/harmonia/...
 
   go-test:
     name: Go Test/Build
@@ -185,7 +189,7 @@ jobs:
       - name: Setup Vite+
         uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1
         with:
-          node-version: "24.23.0"
+          node-version: "24.24.0"
           working-directory: apps/hyperlocalise-web
           cache: true
           run-install: false

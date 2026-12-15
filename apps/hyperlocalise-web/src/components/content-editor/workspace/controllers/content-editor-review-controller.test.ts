@@ -206,7 +206,7 @@ describe("ContentEditorReviewController", () => {
           },
         ],
       });
-      workspace.ui.setViewMode("side-by-side");
+      workspace.layout.openFamily("strings");
       workspace.ui.setSideBySideViewport({
         visibleSegmentIds: ["seg-01", "seg-02", "seg-03"],
         loadSegmentIds: ["seg-01", "seg-02", "seg-03"],
@@ -241,7 +241,7 @@ describe("ContentEditorReviewController", () => {
           segments: [],
         }),
       );
-      workspace.ui.setViewMode("side-by-side");
+      workspace.layout.openFamily("strings");
       workspace.ui.setSideBySideViewport({
         visibleSegmentIds: ["seg-01", "seg-02"],
         loadSegmentIds: ["seg-01", "seg-02"],
@@ -275,6 +275,81 @@ describe("ContentEditorReviewController", () => {
           .map((call) => (call[0] as { id: string }).id)
           .toSorted((left, right) => left.localeCompare(right)),
       ).toEqual(["seg-01", "seg-02"]);
+      controller.dispose();
+    });
+    it("re-runs checks for a visible row whose results were dropped by a page change", async () => {
+      const validateFormat = vi
+        .fn()
+        .mockResolvedValue([
+          { id: "qa-check", label: "QA", status: "pass", message: "Looks fine." },
+        ]);
+      const workspace = createTestWorkspace({ selectedSegmentId: "seg-02" });
+      workspace.layout.openFamily("strings");
+      workspace.ui.setSideBySideViewport({
+        visibleSegmentIds: ["seg-01", "seg-03"],
+        loadSegmentIds: ["seg-01", "seg-03"],
+      });
+      const { controller } = createController(workspace, { services: { validateFormat } });
+      await vi.waitFor(() => expect(workspace.segmentFormatChecks["seg-03"]).toBeDefined());
+      const seg03Runs = () =>
+        validateFormat.mock.calls.filter((call) => (call[0] as { id: string }).id === "seg-03")
+          .length;
+      expect(seg03Runs()).toBe(1);
+
+      // seg-03 leaves the queue window, then comes back with the same text.
+      const queueSegment = (id: string, index: number) => ({
+        id,
+        index,
+        key: id,
+        sourceText: id,
+      });
+      workspace.hydrateFromServerSnapshot(
+        createContentEditorWorkspaceState({
+          selectedSegmentId: "seg-02",
+          queueSegments: [queueSegment("seg-01", 1), queueSegment("seg-02", 2)],
+          segmentFormatChecks: {},
+        }),
+      );
+      expect(workspace.segmentFormatChecks["seg-03"]).toBeUndefined();
+      workspace.hydrateFromServerSnapshot(
+        createContentEditorWorkspaceState({
+          selectedSegmentId: "seg-02",
+          queueSegments: [
+            queueSegment("seg-01", 1),
+            queueSegment("seg-02", 2),
+            queueSegment("seg-03", 3),
+          ],
+          segmentFormatChecks: {},
+        }),
+      );
+      workspace.applySegmentTarget("seg-03", {
+        text: "Troisième",
+        externalTranslationId: "translation-3",
+        isApproved: false,
+      });
+
+      await vi.waitFor(() => expect(seg03Runs()).toBe(2));
+      await vi.waitFor(() => expect(workspace.segmentFormatChecks["seg-03"]).toBeDefined());
+      controller.dispose();
+    });
+
+    it("does not retry a visible row in a loop when a run commits no checks", async () => {
+      const abortError = Object.assign(new Error("aborted"), { name: "AbortError" });
+      const validateFormat = vi.fn().mockRejectedValue(abortError);
+      const workspace = createTestWorkspace({ selectedSegmentId: "seg-02" });
+      workspace.layout.openFamily("strings");
+      workspace.ui.setSideBySideViewport({
+        visibleSegmentIds: ["seg-03"],
+        loadSegmentIds: ["seg-03"],
+      });
+      const { controller } = createController(workspace, { services: { validateFormat } });
+
+      const seg03Runs = () =>
+        validateFormat.mock.calls.filter((call) => (call[0] as { id: string }).id === "seg-03")
+          .length;
+      await vi.waitFor(() => expect(seg03Runs()).toBe(1));
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(seg03Runs()).toBe(1);
       controller.dispose();
     });
   });

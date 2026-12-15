@@ -137,7 +137,7 @@ function DomainsPreview() {
         <DomainsMockUI
           priority
           showMesh={false}
-          className="rounded-t-xl rounded-b-none border-0 shadow-2xl shadow-[#172541]/20"
+          className="rounded-t-xl rounded-b-none border-0 shadow-floating"
         />
       </MeshStage>
     </div>
@@ -303,7 +303,7 @@ function LiveSiteSection() {
                       "mt-5 text-pretty text-sm leading-7 text-muted-foreground",
                       highlightOnPage &&
                         issue === "hreflang" &&
-                        "rounded-md bg-destructive/10 p-3 text-destructive",
+                        "rounded-md bg-destructive-muted p-3 text-destructive",
                     )}
                   >
                     {highlightOnPage && issue === "hreflang" ? (
@@ -315,7 +315,7 @@ function LiveSiteSection() {
                     )}
                   </p>
                   {highlightOnPage && issue === "faq" ? (
-                    <p className="mt-5 rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+                    <p className="mt-5 rounded-md bg-destructive-muted p-3 text-sm text-destructive">
                       <FormattedMessage {...messages.highlightFaq} />
                     </p>
                   ) : null}
@@ -348,7 +348,7 @@ function LiveSiteSection() {
                       className={cn(
                         "w-full rounded-md px-3 py-2 text-left text-xs leading-5",
                         issue === item.id
-                          ? "border border-destructive/25 bg-destructive/10 text-destructive"
+                          ? "border border-destructive-border bg-destructive-muted text-destructive"
                           : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
                       )}
                     >
@@ -385,19 +385,15 @@ function SearchSnippetSection() {
           </p>
           <div className="mt-6 flex flex-wrap gap-2">
             {previewLanguages.map((item) => (
-              <button
+              <Button
                 key={item.id}
-                type="button"
+                variant={market === item.id ? "default" : "secondary"}
+                size="xs"
                 onClick={() => setMarket(item.id)}
-                className={cn(
-                  "rounded-full px-3 py-1 text-xs",
-                  market === item.id
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted text-muted-foreground",
-                )}
+                className={cn("rounded-full px-3", market !== item.id && "text-muted-foreground")}
               >
                 <FormattedMessage {...messages[item.name]} />
-              </button>
+              </Button>
             ))}
           </div>
         </div>

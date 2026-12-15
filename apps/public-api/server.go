@@ -34,6 +34,8 @@ type apiServer struct {
 	ingest sourceIngestQueue
 	// uploads bounds the upload routes that read whole bodies into memory.
 	uploads *uploadLimiter
+	// rateLimits is each token's request budget; nil turns it off.
+	rateLimits *rateLimiter
 }
 
 // handlerOption sets a dependency only some routes need.
@@ -116,8 +118,14 @@ func newHandlerWithOutbound(auth authenticator, store resourceStore, outbound ou
 	mux.HandleFunc("/v1/projects/{projectId}/translations/approve", s.projectTranslationsApprove)
 	mux.HandleFunc("/v1/projects/{projectId}/translations/send-to-review", s.projectTranslationsSendToReview)
 	mux.HandleFunc("/v1/projects/{projectId}/screenshots", s.projectScreenshots)
+	mux.HandleFunc("/v1/projects/{projectId}/screenshots/coverage", s.projectScreenshotCoverage)
 	mux.HandleFunc("/v1/projects/{projectId}/screenshots/{screenshotId}", s.projectScreenshot)
+	mux.HandleFunc("/v1/projects/{projectId}/screenshots/{screenshotId}/matches", s.projectScreenshotMatches)
+	mux.HandleFunc("/v1/projects/{projectId}/screenshots/{screenshotId}/matches/{matchId}", s.projectScreenshotMatch)
+	mux.HandleFunc("/v1/projects/{projectId}/screenshots/{screenshotId}/markers/{markerId}/accept", s.projectScreenshotMarkerAccept)
 	mux.HandleFunc("/v1/projects/{projectId}/screenshots/{screenshotId}/finalize", s.projectScreenshotFinalize)
+	mux.HandleFunc("/v1/projects/{projectId}/screenshots/{screenshotId}/replacement", s.projectScreenshotReplacement)
+	mux.HandleFunc("/v1/projects/{projectId}/screenshots/{screenshotId}/replacement/{replacementId}/finalize", s.projectScreenshotReplacementFinalize)
 	mux.HandleFunc("/v1/projects/{projectId}/screenshots/{screenshotId}/markers", s.projectScreenshotMarkers)
 	mux.HandleFunc("/v1/projects/{projectId}/screenshots/{screenshotId}/markers/{markerId}", s.projectScreenshotMarker)
 	mux.HandleFunc("/v1/projects/{projectId}/figma-attachments", s.projectFigmaAttachments)
@@ -131,17 +139,22 @@ func newHandlerWithOutbound(auth authenticator, store resourceStore, outbound ou
 	mux.HandleFunc("/v1/glossaries", s.glossaries)
 	mux.HandleFunc("/v1/glossaries/{glossaryId}", s.glossary)
 	mux.HandleFunc("/v1/glossaries/{glossaryId}/terms", s.glossaryTerms)
+	mux.HandleFunc("/v1/glossaries/{glossaryId}/terms/{termId}", s.glossaryTerm)
 	mux.HandleFunc("/v1/glossaries/{glossaryId}/export", s.glossaryExport)
 	mux.HandleFunc("/v1/glossaries/{glossaryId}/import", s.glossaryImport)
 	mux.HandleFunc("/v1/glossaries/{glossaryId}/import-reports/{reportId}", s.glossaryImportReport)
 	mux.HandleFunc("/v1/translation-memories", s.memories)
 	mux.HandleFunc("/v1/translation-memories/{memoryId}", s.memory)
 	mux.HandleFunc("/v1/translation-memories/{memoryId}/entries", s.memoryEntries)
+	mux.HandleFunc("/v1/translation-memories/{memoryId}/entries/{entryId}", s.memoryEntry)
 	mux.HandleFunc("/v1/translation-memories/{memoryId}/export", s.memoryExport)
 	mux.HandleFunc("/v1/translation-memories/{memoryId}/import", s.memoryImport)
 	mux.HandleFunc("/v1/jobs", s.jobs)
 	mux.HandleFunc("/v1/jobs/bulk-update", s.jobsBulkUpdate)
+	mux.HandleFunc("/v1/jobs/latest", s.jobLatest)
 	mux.HandleFunc("/v1/jobs/{jobId}", s.job)
+	mux.HandleFunc("/v1/jobs/{jobId}/status", s.jobStatusRead)
+	mux.HandleFunc("/v1/jobs/{jobId}/analysis", s.jobAnalysisRead)
 	mux.HandleFunc("/v1/jobs/{jobId}/strings", s.jobStrings)
 	mux.HandleFunc("/v1/jobs/{jobId}/locales", s.jobLocales)
 	mux.HandleFunc("/v1/jobs/{jobId}/locales/{locale}", s.jobLocale)
@@ -153,15 +166,25 @@ func newHandlerWithOutbound(auth authenticator, store resourceStore, outbound ou
 	mux.HandleFunc("/v1/projects/{projectId}/source-files", s.projectSourceFiles)
 	mux.HandleFunc("/v1/projects/{projectId}/source-files/{fileId}", s.projectSourceFile)
 	mux.HandleFunc("/v1/projects/{projectId}/content-sync", s.projectContentSyncRoute)
+	mux.HandleFunc("/v1/projects/{projectId}/qa/settings", s.projectQASettings)
+	mux.HandleFunc("/v1/projects/{projectId}/qa/runs", s.projectQARuns)
+	mux.HandleFunc("/v1/projects/{projectId}/qa/runs/{runId}", s.projectQARun)
+	mux.HandleFunc("/v1/projects/{projectId}/qa/findings", s.projectQAFindings)
 	mux.HandleFunc("/v1/string-metadata-keys", s.stringMetadataKeys)
 	mux.HandleFunc("/v1/files", s.fileUpload)
 	mux.HandleFunc("/v1/files/{fileId}/download", s.fileDownload)
 	mux.HandleFunc("/v1/projects/{projectId}/translations/download", s.translationsDownload)
+	mux.HandleFunc("/v1/projects/{projectId}/translations/builds", s.translationBuilds)
+	mux.HandleFunc("/v1/projects/{projectId}/translations/builds/{buildId}", s.translationBuild)
+	mux.HandleFunc("/v1/projects/{projectId}/translations/builds/{buildId}/download", s.translationBuildDownload)
+	mux.HandleFunc("/v1/projects/{projectId}/translations/imports", s.translationImports)
+	mux.HandleFunc("/v1/projects/{projectId}/translations/imports/{importId}", s.translationImport)
 	mux.HandleFunc("/v1/reports/{report}", s.report)
 	mux.HandleFunc("/v1/webhook-endpoints", s.webhookEndpoints)
 	mux.HandleFunc("/v1/webhook-endpoints/{endpointId}", s.webhookEndpoint)
 	mux.HandleFunc("/v1/webhook-endpoints/{endpointId}/rotate-secret", s.rotateWebhookSecret)
 	mux.HandleFunc("/v1/webhook-endpoints/{endpointId}/deliveries", s.webhookDeliveries)
+	mux.HandleFunc("/v1/webhook-endpoints/{endpointId}/deliveries/{deliveryId}/redeliver", s.redeliverWebhookDelivery)
 	mux.HandleFunc("/v1/project-templates", s.projectTemplates)
 	mux.HandleFunc("/v1/project-templates/{templateId}", s.projectTemplate)
 	mux.HandleFunc("/v1/custom-fields", s.customFields)
@@ -350,6 +373,7 @@ func (s apiServer) authenticate(w http.ResponseWriter, r *http.Request, permissi
 		// Database and WorkOS outages keep this API's single retryable answer.
 		slog.Warn("authentication unavailable", "error", err)
 		writeError(w, http.StatusServiceUnavailable, "authentication_unavailable", "Authentication is temporarily unavailable")
+	case !s.rateLimits.admit(w, rateLimitKey(p)):
 	case permission != "" && !contains(p.Permissions, permission):
 		writeError(w, http.StatusForbidden, "forbidden", "Missing required permission: "+permission)
 	default:

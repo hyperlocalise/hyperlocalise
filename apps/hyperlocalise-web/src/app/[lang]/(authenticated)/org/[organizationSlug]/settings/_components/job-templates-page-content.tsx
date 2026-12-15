@@ -263,7 +263,9 @@ export function JobTemplatesPageContent({
                             intl.formatMessage(
                               step.step === "proofread"
                                 ? messages.stepProofread
-                                : messages.stepPostEdit,
+                                : step.step === "translate"
+                                  ? messages.stepTranslate
+                                  : messages.stepPostEdit,
                             )}
                         </span>
                       </li>

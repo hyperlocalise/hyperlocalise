@@ -20,6 +20,7 @@ var irisDesktopGoSvcRoutes = []struct {
 	{"POST", "/files/translations/import"},
 	{"GET", "/files/download"},
 	{"POST", "/files/detail/cat/recommendation"},
+	{"POST", "/tm-best-matches"},
 	{"GET", "/projects/{projectId}/assets/{fileId}"},
 	{"POST", "/validate/segment"},
 	{"POST", "/editor-export/filtered/serialize"},

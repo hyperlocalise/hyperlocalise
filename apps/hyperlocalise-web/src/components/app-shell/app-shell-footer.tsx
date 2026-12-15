@@ -200,7 +200,7 @@ export function AppShellFooter({
                         {glossaryGuidanceStatus.matchCount > 0 ? (
                           <span
                             data-glossary-guidance-match-count
-                            className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-beam-100 px-1.5 text-xs font-semibold tabular-nums text-beam-900 dark:bg-beam-900/40 dark:text-beam-100"
+                            className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-warning-muted px-1.5 text-xs font-semibold tabular-nums text-warning"
                           >
                             <span aria-hidden="true">{glossaryGuidanceStatus.matchCount}</span>
                             <span className="sr-only">
@@ -214,7 +214,7 @@ export function AppShellFooter({
                         {glossaryGuidanceStatus.notRecommendedCount > 0 ? (
                           <span
                             data-glossary-guidance-not-recommended-count
-                            className="inline-flex h-5 items-center gap-0.5 rounded-full bg-rose-500/10 pe-1.5 ps-1 text-xs font-semibold tabular-nums text-rose-600 dark:text-rose-300"
+                            className="inline-flex h-5 items-center gap-0.5 rounded-full bg-destructive-muted pe-1.5 ps-1 text-xs font-semibold tabular-nums text-destructive"
                           >
                             <MinusCircleIcon className="size-3.5" aria-hidden="true" />
                             <span aria-hidden="true">
@@ -249,7 +249,7 @@ export function AppShellFooter({
                     <CopyIcon data-icon="inline-start" />
                     <FormattedMessage {...appShellFooterMessages.issueGuidanceLabel} />
                     {issueGuidanceStatus.openIssueCount > 0 ? (
-                      <span className="tabular-nums text-xs font-medium text-flame-900 dark:text-flame-100">
+                      <span className="tabular-nums text-xs font-medium text-destructive">
                         {issueGuidanceStatus.openIssueCount}
                       </span>
                     ) : null}

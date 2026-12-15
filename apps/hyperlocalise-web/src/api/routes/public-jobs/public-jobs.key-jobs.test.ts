@@ -269,6 +269,45 @@ describe("public key jobs", () => {
     expect(jobs).toEqual([]);
   });
 
+  it("refuses strings an unfinished task of the same step and language holds", async () => {
+    const { apiKey, project } = await createPublicApiFixture();
+    await insertKey(project, "a");
+    await insertKey(project, "b");
+    const headers = { "x-api-key": apiKey };
+    const first = await client.api.v1.jobs.$post(
+      { json: keyJob(project.id, { keys: ["a"] }) },
+      { headers },
+    );
+    expect(first.status).toBe(201);
+    const firstBody = (await first.json()) as { job: { id: string } };
+
+    const clash = await client.api.v1.jobs.$post(
+      { json: keyJob(project.id, { keys: ["a", "b"] }) },
+      { headers },
+    );
+    expect(clash.status).toBe(409);
+    expect(await clash.json()).toMatchObject({
+      error: "strings_in_active_task",
+      details: { jobIds: [firstBody.job.id] },
+    });
+
+    // Other strings are fine, and so are the same strings once the first task is done.
+    const other = await client.api.v1.jobs.$post(
+      { json: keyJob(project.id, { keys: ["b"] }) },
+      { headers },
+    );
+    expect(other.status).toBe(201);
+    await db
+      .update(schema.jobs)
+      .set({ status: "succeeded" })
+      .where(eq(schema.jobs.id, firstBody.job.id));
+    const again = await client.api.v1.jobs.$post(
+      { json: keyJob(project.id, { keys: ["a"] }) },
+      { headers },
+    );
+    expect(again.status).toBe(201);
+  });
+
   it("replays a key job when the same Idempotency-Key comes with the keys in another order", async () => {
     const { apiKey, project } = await createPublicApiFixture();
     await insertKey(project, "a");

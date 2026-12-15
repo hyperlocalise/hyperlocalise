@@ -35,7 +35,7 @@ export function ProjectOverviewMeshStage({
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-2xl border border-border shadow-sm",
+        "relative overflow-hidden rounded-2xl border border-border shadow-resting",
         className,
       )}
     >

@@ -23,7 +23,15 @@ describe("prospective translation accounting", () => {
     expect(countSourceWords("", "en")).toBe(0);
     expect(countSourceWords("!!!", "en")).toBe(0);
     expect(countSourceWords("日本語の翻訳", "ja")).toBeGreaterThan(0);
-    expect(countSourceWords("{unclosed", "en")).toBeNull();
+    // A string that is not an ICU message is counted as plain text, never left without a count.
+    expect(countSourceWords("{unclosed", "en")).toBe(1);
+    expect(countSourceWords("Type { to open a block for {name}", "en")).toBe(6);
+    // Only markup tags are removed: a literal comparison is text.
+    expect(countSourceWords("if a < b > c then", "en")).toBe(5);
+    expect(countSourceWords('<x id="1"/>Open <!-- note --> the <a href="#">link</a>', "en")).toBe(
+      3,
+    );
+    expect(countSourceWords("Hello world", "not a locale")).toBe(2);
   });
   it.each([
     [100, "100"],
@@ -38,7 +46,8 @@ describe("prospective translation accounting", () => {
     [49, "new"],
     [0, "new"],
     [null, "unavailable"],
-    [101, "unavailable"],
+    [101, "101"],
+    [102, "unavailable"],
   ] as const)("classifies %s", (score, expected) => expect(matchBucket(score)).toBe(expected));
   it("counts characters as a reader sees them, with and without spaces", () => {
     expect(countSourceCharacters("Hello world", "en")).toEqual({
@@ -62,7 +71,7 @@ describe("prospective translation accounting", () => {
       countSourceCharacters("{count, plural, one {One file} other {Many files}}", "en"),
     ).toEqual({ withoutSpaces: 16, withSpaces: 19 });
     expect(countSourceCharacters("", "en")).toEqual({ withoutSpaces: 0, withSpaces: 0 });
-    expect(countSourceCharacters("{unclosed", "en")).toBeNull();
+    expect(countSourceCharacters("{unclosed", "en")).toEqual({ withoutSpaces: 9, withSpaces: 9 });
   });
 
   it("gives repetitions precedence and never invents unavailable matches", () => {
@@ -78,6 +87,10 @@ describe("prospective translation accounting", () => {
     expect(paidPercent({ new: 50 }, "new")).toBe(50);
     expect(paidPercent({ "100": 0 }, "unavailable")).toBe(100);
     expect(paidPercent(null, "new")).toBe(100);
+    // An in-context match is paid as a 100% match unless the line prices it.
+    expect(paidPercent({ "100": 10 }, "101")).toBe(10);
+    expect(paidPercent({ "100": 10, "101": 0 }, "101")).toBe(0);
+    expect(paidPercent(null, "101")).toBe(100);
   });
   it("rejects invalid date ranges", () => {
     expect(
