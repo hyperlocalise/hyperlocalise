@@ -14,11 +14,25 @@
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import {
+  ArticleIcon,
+  ClockIcon,
+  CubeIcon,
+  CreditCardIcon,
+  FlaskIcon,
+  FolderIcon,
+  GlobeIcon,
+  KeyIcon,
+  PlugIcon,
+  ShareNetworkIcon,
+  SlidersHorizontalIcon,
+  SparkleIcon,
+  UserIcon,
+  UsersIcon,
+} from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import type { OrganizationCapability } from "@/api/auth/policy";
-import { Box } from "@/components/ui/layout/box";
-import { Rows } from "@/components/ui/layout/rows";
 import { cn } from "@/lib/primitives/cn";
 
 import {
@@ -32,14 +46,29 @@ import {
 import { settingsNavMessages as messages } from "./settings-nav.messages";
 
 const groupMessages = {
+  personal: messages.personalGroup,
   workspace: messages.workspaceGroup,
-  "members-teams": messages.membersTeamsGroup,
-  "integrations-ai": messages.integrationsAiGroup,
-  apps: messages.appsGroup,
-  billing: messages.billingGroup,
-  you: messages.youGroup,
+  "integrations-features": messages.integrationsFeaturesGroup,
   developer: messages.developerGroup,
 } as const satisfies Record<SettingsNavGroupId, typeof messages.workspaceGroup>;
+
+const itemIcons = {
+  account: UserIcon,
+  preferences: SlidersHorizontalIcon,
+  general: ClockIcon,
+  members: UsersIcon,
+  "project-templates": FolderIcon,
+  "job-templates": ArticleIcon,
+  billing: CreditCardIcon,
+  "activity-logs": ClockIcon,
+  integrations: PlugIcon,
+  "ai-engine": SparkleIcon,
+  domains: GlobeIcon,
+  hyperlab: FlaskIcon,
+  "api-keys": KeyIcon,
+  webhooks: ShareNetworkIcon,
+  cdn: CubeIcon,
+} satisfies Record<SettingsNavItemId, typeof UserIcon>;
 
 const itemMessages = {
   general: messages.general,
@@ -74,41 +103,39 @@ export function SettingsNav({
   return (
     <nav
       aria-label={intl.formatMessage(messages.navAriaLabel)}
-      className="w-full border-b border-border md:h-full md:w-[13.75rem] md:overflow-y-auto md:border-r md:border-b-0"
+      className="w-full border-b border-border bg-sidebar md:h-full md:w-[14.5rem] md:shrink-0 md:overflow-y-auto md:border-r md:border-b-0"
     >
-      <Box paddingTop="3u" paddingBottom="4u" paddingStart="2u" paddingEnd="1.5u">
-        <Rows spacing="3u">
-          {visibleGroups.map((group) => (
-            <Rows key={group.id} spacing="0.5u">
-              <Box paddingStart="1.5u">
-                <span className="text-xs font-medium tracking-wider text-subtle-foreground uppercase">
-                  <FormattedMessage {...groupMessages[group.id]} />
-                </span>
-              </Box>
-              {group.items.map((item) => {
-                const href = buildSettingsItemHref(organizationSlug, item.href);
-                const isActive = item.id === activeItem;
+      <div className="flex flex-col gap-5 px-2 pt-4 pb-6">
+        {visibleGroups.map((group) => (
+          <div key={group.id} className="flex flex-col gap-0.5">
+            <span className="px-2.5 pb-1 text-sm font-medium text-sidebar-muted-foreground">
+              <FormattedMessage {...groupMessages[group.id]} />
+            </span>
+            {group.items.map((item) => {
+              const href = buildSettingsItemHref(organizationSlug, item.href);
+              const isActive = item.id === activeItem;
+              const Icon = itemIcons[item.id];
 
-                return (
-                  <Link
-                    key={item.id}
-                    href={href}
-                    aria-current={isActive ? "page" : undefined}
-                    className={cn(
-                      "flex h-8 items-center rounded-md px-2.5 text-sm",
-                      isActive
-                        ? "bg-secondary font-semibold text-foreground"
-                        : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                    )}
-                  >
-                    <FormattedMessage {...itemMessages[item.id]} />
-                  </Link>
-                );
-              })}
-            </Rows>
-          ))}
-        </Rows>
-      </Box>
+              return (
+                <Link
+                  key={item.id}
+                  href={href}
+                  aria-current={isActive ? "page" : undefined}
+                  className={cn(
+                    "flex min-h-9 items-center gap-3 rounded-lg px-2.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    isActive
+                      ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground"
+                      : "text-sidebar-foreground hover:bg-sidebar-accent",
+                  )}
+                >
+                  <Icon className="size-5 shrink-0" aria-hidden="true" />
+                  <FormattedMessage {...itemMessages[item.id]} />
+                </Link>
+              );
+            })}
+          </div>
+        ))}
+      </div>
     </nav>
   );
 }
