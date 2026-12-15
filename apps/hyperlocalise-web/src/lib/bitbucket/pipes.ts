@@ -10,16 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import {
-  createPipesAuthorizeUrl,
-  deletePipesConnectedAccount,
-  getPipesOrganizationAccount,
-  loadPipesAccessToken,
-} from "@/lib/pipes/accounts";
+import { getPipesOrganizationAccount, loadPipesAccessToken } from "@/lib/pipes/accounts";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 
 import { BITBUCKET_PIPES_SLUG } from "./constants";
-import type { BitbucketAccess, BitbucketApiError, BitbucketConnectionStatus } from "./types";
+import type { BitbucketAccess, BitbucketApiError } from "./types";
 
 const BITBUCKET_UNAVAILABLE: BitbucketApiError = {
   code: "bitbucket_unavailable",
@@ -41,27 +36,6 @@ const BITBUCKET_CONNECTOR_LEFT: BitbucketApiError = {
   message:
     "The admin who connected Bitbucket has left this workspace. An admin needs to connect Bitbucket again in Integrations.",
 };
-
-/** The workspace's one shared Bitbucket connection. */
-export async function getBitbucketConnectionStatus(input: {
-  localOrganizationId: string;
-  workosOrganizationId?: string | null;
-}): Promise<Result<BitbucketConnectionStatus, BitbucketApiError>> {
-  const account = await getPipesOrganizationAccount({
-    provider: BITBUCKET_PIPES_SLUG,
-    localOrganizationId: input.localOrganizationId,
-    workosOrganizationId: input.workosOrganizationId,
-  });
-  if (isErr(account)) {
-    return err(BITBUCKET_UNAVAILABLE);
-  }
-  return ok({
-    connected: account.value.connected,
-    needsReconnect: account.value.needsReauthorization,
-    connectorLeft: account.value.establisherLeft,
-    accountName: account.value.accountName,
-  });
-}
 
 /**
  * A token for the workspace's Bitbucket connection, for runs with nobody signed in. WorkOS issues
@@ -125,37 +99,4 @@ export async function resolveBitbucketCredentialOwner(input: {
     return null;
   }
   return `bitbucket-connection:${establishedByWorkosUserId}`;
-}
-
-/** Where an admin signs in to connect Bitbucket for the whole workspace. */
-export async function createBitbucketAuthorizeUrl(input: {
-  localOrganizationId: string;
-  workosUserId: string;
-  returnTo?: string;
-}): Promise<Result<{ url: string }, BitbucketApiError>> {
-  const result = await createPipesAuthorizeUrl({
-    provider: BITBUCKET_PIPES_SLUG,
-    localOrganizationId: input.localOrganizationId,
-    workosUserId: input.workosUserId,
-    connectionOwner: "organization",
-    ...(input.returnTo ? { returnTo: input.returnTo } : {}),
-  });
-  return isErr(result) ? err(BITBUCKET_UNAVAILABLE) : result;
-}
-
-/** Removes the workspace's Bitbucket connection; already gone counts as done. */
-export async function disconnectBitbucket(input: {
-  localOrganizationId: string;
-  workosUserId: string;
-}): Promise<Result<void, BitbucketApiError>> {
-  const result = await deletePipesConnectedAccount({
-    provider: BITBUCKET_PIPES_SLUG,
-    localOrganizationId: input.localOrganizationId,
-    workosUserId: input.workosUserId,
-    connectionOwner: "organization",
-  });
-  if (isErr(result) && result.error.code !== "pipes_not_connected") {
-    return err(BITBUCKET_UNAVAILABLE);
-  }
-  return ok(undefined);
 }

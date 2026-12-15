@@ -28,6 +28,10 @@ type IntegrationsSlackAgentFixture = typeof integrationsSlackAgentFixture;
 
 type IntegrationsEmailAgentFixture = typeof integrationsEmailAgentFixture;
 
+function disconnectedPipe(provider: string | readonly string[] | undefined) {
+  return { provider, connected: false, needsReauthorization: false, apiKeyLast4: null };
+}
+
 function createIntegrationsGetHandlers({
   providerCredential = integrationsProviderCredentialFixture,
   providerCredentials = providerCredential ? [providerCredential] : [],
@@ -71,7 +75,7 @@ function createIntegrationsGetHandlers({
       HttpResponse.json({ repositories: githubRepositories }),
     ),
     http.get("/api/orgs/:organizationSlug/agent-slack", () => HttpResponse.json({ slackAgent })),
-    http.get("/api/orgs/:organizationSlug/agent-email", () => HttpResponse.json({ emailAgent })),
+    http.get("*/v1/orgs/:organizationSlug/agent-email", () => HttpResponse.json({ emailAgent })),
     http.get("/api/orgs/:organizationSlug/contentful-connections", () =>
       HttpResponse.json({ contentfulConnections }),
     ),
@@ -92,7 +96,7 @@ function createIntegrationsGetHandlers({
     http.get("/api/orgs/:organizationSlug/canva-connections", () =>
       HttpResponse.json({ canvaConnections: [] }),
     ),
-    http.get("/api/orgs/:organizationSlug/figma-connections", () =>
+    http.get("*/v1/orgs/:organizationSlug/figma-connections", () =>
       HttpResponse.json({ figmaConnections: [] }),
     ),
     http.get("/api/orgs/:organizationSlug/semrush-connections", () =>
@@ -107,22 +111,23 @@ function createIntegrationsGetHandlers({
     http.get("/api/orgs/:organizationSlug/ahrefs-connections", () =>
       HttpResponse.json({ ahrefsConnections: [] }),
     ),
-    http.get("/api/orgs/:organizationSlug/braze", () => HttpResponse.json({ braze: null })),
-    http.put("/api/orgs/:organizationSlug/braze", async ({ request }) => {
-      const body = (await request.json()) as { restEndpoint?: string };
-      return HttpResponse.json({ braze: { restEndpoint: body.restEndpoint ?? "iad-03" } });
-    }),
-    http.delete("/api/orgs/:organizationSlug/braze", () => new HttpResponse(null, { status: 204 })),
-    http.get("/api/orgs/:organizationSlug/customer-io", () =>
-      HttpResponse.json({ customerIo: null }),
+    http.get("*/v1/orgs/:organizationSlug/pipes/:provider/settings", ({ params }) =>
+      HttpResponse.json({ settings: null, pipe: disconnectedPipe(params.provider) }),
     ),
-    http.put("/api/orgs/:organizationSlug/customer-io", async ({ request }) => {
-      const body = (await request.json()) as { region?: string };
-      return HttpResponse.json({ customerIo: { region: body.region ?? "us" } });
-    }),
-    http.delete(
-      "/api/orgs/:organizationSlug/customer-io",
-      () => new HttpResponse(null, { status: 204 }),
+    http.put(
+      "*/v1/orgs/:organizationSlug/pipes/:provider/settings",
+      async ({ params, request }) => {
+        const { secret, ...settings } = (await request.json()) as {
+          secret?: string;
+          restEndpoint?: string;
+          region?: string;
+        };
+        const apiKeyLast4 = secret?.slice(-4) ?? "abcd";
+        return HttpResponse.json({
+          settings: { ...settings, apiKeyLast4 },
+          pipe: { ...disconnectedPipe(params.provider), connected: true, apiKeyLast4 },
+        });
+      },
     ),
     http.get("/api/orgs/:organizationSlug/gitlab/connection", () =>
       HttpResponse.json({ gitlabConnection: null }),
@@ -224,7 +229,7 @@ export const integrationsLoadingMswHandlers = [
       },
     });
   }),
-  http.get("/api/orgs/:organizationSlug/agent-email", async () => {
+  http.get("*/v1/orgs/:organizationSlug/agent-email", async () => {
     await delay("infinite");
     return HttpResponse.json({
       emailAgent: {
@@ -245,7 +250,7 @@ export const integrationsLoadingMswHandlers = [
     await delay("infinite");
     return HttpResponse.json({ canvaConnections: [] });
   }),
-  http.get("/api/orgs/:organizationSlug/figma-connections", async () => {
+  http.get("*/v1/orgs/:organizationSlug/figma-connections", async () => {
     await delay("infinite");
     return HttpResponse.json({ figmaConnections: [] });
   }),
@@ -273,9 +278,9 @@ export const integrationsLoadingMswHandlers = [
     await delay("infinite");
     return HttpResponse.json({ ahrefsConnections: [] });
   }),
-  http.get("/api/orgs/:organizationSlug/braze", async () => {
+  http.get("*/v1/orgs/:organizationSlug/pipes/:provider/settings", async ({ params }) => {
     await delay("infinite");
-    return HttpResponse.json({ braze: null });
+    return HttpResponse.json({ settings: null, pipe: disconnectedPipe(params.provider) });
   }),
   http.get("*/v1/orgs/:organizationSlug/pipes/:provider", async () => {
     await delay("infinite");

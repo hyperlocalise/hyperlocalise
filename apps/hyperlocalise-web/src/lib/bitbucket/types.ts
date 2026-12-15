@@ -40,14 +40,3 @@ export type BitbucketPullRequest = {
   sourceRepositoryFullName: string | null;
   destinationBranch: string | null;
 };
-
-/** The workspace's shared Bitbucket connection, as Integrations shows it. */
-export type BitbucketConnectionStatus = {
-  connected: boolean;
-  /** Bitbucket must be connected again: the sign-in lapsed, or the admin who connected it left. */
-  needsReconnect: boolean;
-  /** The admin who connected it has left the workspace. */
-  connectorLeft: boolean;
-  /** The Bitbucket account's name, when given. */
-  accountName: string | null;
-};

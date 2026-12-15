@@ -40,6 +40,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
 import { readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import {
   chatRepositorySelectionKey,
@@ -96,6 +97,7 @@ export function ProjectRepositoriesPanel({
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const { client: goSvcClient, loading: accessTokenLoading } = useGoSvcClient();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [draft, setDraft] = useState<DraftRepository[] | null>(null);
 
@@ -114,7 +116,9 @@ export function ProjectRepositoriesPanel({
 
   const connectedRepositoriesQuery = useQuery({
     queryKey: ["chat-repositories", organizationSlug],
-    queryFn: () => listConnectedRepositories(apiClient, organizationSlug),
+    // Without the token Bitbucket would be left out, and the shorter list cached.
+    enabled: !accessTokenLoading,
+    queryFn: () => listConnectedRepositories(apiClient, goSvcClient.devTools, organizationSlug),
   });
 
   const saved = useMemo<DraftRepository[]>(() => {

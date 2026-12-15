@@ -41,11 +41,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
-import { apiClient } from "@/lib/api-client-instance";
 import type {
   WorkspaceAutomationFieldErrors,
   WorkspaceAutomationFormState,
 } from "@/lib/agents/workspace-automation-view-model";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { canonicalizeLocale } from "@/lib/i18n/locales";
 import type { SanityExistingTranslationPolicy } from "@/lib/sanity/existing-translation-policy";
@@ -61,12 +61,7 @@ import {
 } from "@/lib/sanity/locale-catalog";
 import { cn } from "@/lib/primitives/cn";
 import { pickSanitySourceLocale, resolveSanityLocaleKey } from "@/lib/sanity/sanity-locale";
-import type {
-  SanityDocumentTypeSummary,
-  SanityLocaleCatalogEntry,
-  SanityLocaleSource,
-  SanityManageProject,
-} from "@/lib/sanity/types";
+import type { SanityDocumentTypeSummary, SanityLocaleSource } from "@/lib/sanity/types";
 
 const DEFAULT_SANITY_LOCALE_CATALOG = {
   documentType: "locale",
@@ -194,20 +189,19 @@ export function WorkspaceAutomationSanitySettings({
   onChange: (next: WorkspaceAutomationFormState) => void;
 }) {
   const intl = useIntl();
+  const { client, loading: sessionLoading } = useGoSvcClient();
   const [localeCatalogOpen, setLocaleCatalogOpen] = useState(false);
+
+  const canLoad = form.sanityEnabled && sanityConnected;
+  const canLoadDatasets = canLoad && Boolean(form.sanityProjectId);
+  const canLoadDataset = canLoadDatasets && Boolean(form.sanityDataset);
 
   const projectsQuery = useQuery({
     queryKey: ["sanity-projects", organizationSlug],
-    enabled: form.sanityEnabled && sanityConnected,
-    queryFn: async () => {
-      const response = await apiClient.api.orgs[":organizationSlug"].sanity.projects.$get({
-        param: { organizationSlug },
-      });
-      if (!response.ok) {
-        throw new Error("Failed to load Sanity projects");
-      }
-      const body = await response.json();
-      return (body.projects ?? []) as SanityManageProject[];
+    enabled: canLoad && !sessionLoading,
+    queryFn: async ({ signal }) => {
+      const body = await client.cms.listSanityProjects(organizationSlug, { signal });
+      return body.projects;
     },
   });
 
@@ -235,18 +229,12 @@ export function WorkspaceAutomationSanitySettings({
 
   const datasetsQuery = useQuery({
     queryKey: ["sanity-datasets", organizationSlug, form.sanityProjectId],
-    enabled: form.sanityEnabled && sanityConnected && Boolean(form.sanityProjectId),
-    queryFn: async () => {
-      const response = await apiClient.api.orgs[":organizationSlug"].sanity.projects[
-        ":projectId"
-      ].datasets.$get({
-        param: { organizationSlug, projectId: form.sanityProjectId },
+    enabled: canLoadDatasets && !sessionLoading,
+    queryFn: async ({ signal }) => {
+      const body = await client.cms.listSanityDatasets(organizationSlug, form.sanityProjectId, {
+        signal,
       });
-      if (!response.ok) {
-        throw new Error("Failed to load Sanity datasets");
-      }
-      const body = await response.json();
-      return (body.datasets ?? []) as Array<{ name: string }>;
+      return body.datasets;
     },
   });
 
@@ -257,26 +245,15 @@ export function WorkspaceAutomationSanitySettings({
       form.sanityProjectId,
       form.sanityDataset,
     ],
-    enabled:
-      form.sanityEnabled &&
-      sanityConnected &&
-      Boolean(form.sanityProjectId) &&
-      Boolean(form.sanityDataset),
-    queryFn: async () => {
-      const typesResponse = await apiClient.api.orgs[":organizationSlug"].sanity.projects[
-        ":projectId"
-      ].datasets[":dataset"].types.$get({
-        param: {
-          organizationSlug,
-          projectId: form.sanityProjectId,
-          dataset: form.sanityDataset,
-        },
-      });
-      if (!typesResponse.ok) {
-        throw new Error("Failed to load Sanity schema types");
-      }
-      const body = await typesResponse.json();
-      return (body.typeNames ?? []) as string[];
+    enabled: canLoadDataset && !sessionLoading,
+    queryFn: async ({ signal }) => {
+      const body = await client.cms.listSanityTypeNames(
+        organizationSlug,
+        form.sanityProjectId,
+        form.sanityDataset,
+        { signal },
+      );
+      return body.typeNames;
     },
   });
 
@@ -287,46 +264,26 @@ export function WorkspaceAutomationSanitySettings({
       form.sanityProjectId,
       form.sanityDataset,
     ],
-    enabled:
-      form.sanityEnabled &&
-      sanityConnected &&
-      Boolean(form.sanityProjectId) &&
-      Boolean(form.sanityDataset),
-    queryFn: async () => {
-      const typesResponse = await apiClient.api.orgs[":organizationSlug"].sanity.projects[
-        ":projectId"
-      ].datasets[":dataset"].types.$get({
-        param: {
-          organizationSlug,
-          projectId: form.sanityProjectId,
-          dataset: form.sanityDataset,
-        },
-      });
-      if (!typesResponse.ok) {
-        throw new Error("Failed to load Sanity document types");
-      }
-      const typeNames = ((await typesResponse.json()).typeNames ?? []) as string[];
+    enabled: canLoadDataset && !sessionLoading,
+    queryFn: async ({ signal }) => {
+      const { typeNames } = await client.cms.listSanityTypeNames(
+        organizationSlug,
+        form.sanityProjectId,
+        form.sanityDataset,
+        { signal },
+      );
       if (typeNames.length === 0) {
         return [] as SanityDocumentTypeSummary[];
       }
 
-      const detectedResponse = await apiClient.api.orgs[":organizationSlug"].sanity.projects[
-        ":projectId"
-      ].datasets[":dataset"]["document-types"].$get({
-        param: {
-          organizationSlug,
-          projectId: form.sanityProjectId,
-          dataset: form.sanityDataset,
-        },
-        query: {
-          typeNames: typeNames.join(","),
-        },
-      });
-      if (!detectedResponse.ok) {
-        throw new Error("Failed to inspect Sanity document types");
-      }
-      const body = await detectedResponse.json();
-      const types = ((body.types ?? []) as SanityDocumentTypeSummary[]).map((type) => ({
+      const body = await client.cms.listSanityDocumentTypes(
+        organizationSlug,
+        form.sanityProjectId,
+        form.sanityDataset,
+        { typeNames },
+        { signal },
+      );
+      const types = body.types.map((type) => ({
         ...type,
         title: type.title || sanityDocumentTypeTitle(type.name),
       }));
@@ -352,32 +309,15 @@ export function WorkspaceAutomationSanitySettings({
       localeCatalogQuery.tagField,
       localeCatalogQuery.titleField,
     ],
-    enabled:
-      form.sanityEnabled &&
-      sanityConnected &&
-      Boolean(form.sanityProjectId) &&
-      Boolean(form.sanityDataset),
-    queryFn: async () => {
-      const response = await apiClient.api.orgs[":organizationSlug"].sanity.projects[
-        ":projectId"
-      ].datasets[":dataset"].locales.$get({
-        param: {
-          organizationSlug,
-          projectId: form.sanityProjectId,
-          dataset: form.sanityDataset,
-        },
-        query: localeCatalogQuery,
-      });
-      if (!response.ok) {
-        throw new Error("Failed to load Sanity locales");
-      }
-      const body = await response.json();
-      return {
-        locales: (body.locales ?? []) as SanityLocaleCatalogEntry[],
-        languages: (body.languages ?? []) as string[],
-        source: (body.source === "catalog" ? "catalog" : "none") as SanityLocaleSource,
-      };
-    },
+    enabled: canLoadDataset && !sessionLoading,
+    queryFn: ({ signal }) =>
+      client.cms.listSanityLocales(
+        organizationSlug,
+        form.sanityProjectId,
+        form.sanityDataset,
+        localeCatalogQuery,
+        { signal },
+      ),
   });
 
   const documentTypesQuery = useQuery({
@@ -392,37 +332,20 @@ export function WorkspaceAutomationSanitySettings({
       localeCatalogQuery.tagField,
       localeCatalogQuery.titleField,
     ],
-    enabled:
-      form.sanityEnabled &&
-      sanityConnected &&
-      Boolean(form.sanityProjectId) &&
-      Boolean(form.sanityDataset) &&
-      form.sanityDocumentTypes.length > 0,
-    queryFn: async () => {
-      const response = await apiClient.api.orgs[":organizationSlug"].sanity.projects[
-        ":projectId"
-      ].datasets[":dataset"]["document-types"].$get({
-        param: {
-          organizationSlug,
-          projectId: form.sanityProjectId,
-          dataset: form.sanityDataset,
-        },
-        query: {
-          typeNames: form.sanityDocumentTypes.join(","),
+    enabled: canLoadDataset && form.sanityDocumentTypes.length > 0 && !sessionLoading,
+    queryFn: async ({ signal }) => {
+      const body = await client.cms.listSanityDocumentTypes(
+        organizationSlug,
+        form.sanityProjectId,
+        form.sanityDataset,
+        {
+          typeNames: form.sanityDocumentTypes,
           sourceLocale: form.sanitySourceLocale.trim() || undefined,
           ...localeCatalogQuery,
         },
-      });
-      if (!response.ok) {
-        throw new Error("Failed to inspect Sanity document types");
-      }
-      const body = await response.json();
-      return {
-        types: (body.types ?? []) as SanityDocumentTypeSummary[],
-        languages: (body.languages ?? []) as string[],
-        localeSource: (body.localeSource ?? "none") as SanityLocaleSource,
-        unsupportedSourceTypes: (body.unsupportedSourceTypes ?? []) as string[],
-      };
+        { signal },
+      );
+      return { ...body, unsupportedSourceTypes: body.unsupportedSourceTypes ?? [] };
     },
   });
 
@@ -664,7 +587,7 @@ export function WorkspaceAutomationSanitySettings({
     <div className="space-y-4 rounded-lg border border-border p-4">
       <div className="space-y-2">
         <Label htmlFor="sanity-project">Sanity project</Label>
-        {projectsQuery.isLoading ? (
+        {canLoad && projectsQuery.isPending ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Spinner />
             Loading projects…
@@ -712,7 +635,7 @@ export function WorkspaceAutomationSanitySettings({
 
       <div className="space-y-2">
         <Label htmlFor="sanity-dataset">Dataset</Label>
-        {datasetsQuery.isLoading ? (
+        {canLoadDatasets && datasetsQuery.isPending ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Spinner />
             Loading datasets…
@@ -758,7 +681,7 @@ export function WorkspaceAutomationSanitySettings({
         <Label htmlFor="sanity-document-types">Document types</Label>
         {!form.sanityDataset ? (
           <p className="text-sm text-muted-foreground">Select a dataset first.</p>
-        ) : translatableDocumentTypesQuery.isLoading ? (
+        ) : canLoadDataset && translatableDocumentTypesQuery.isPending ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Spinner />
             Loading translatable document types…

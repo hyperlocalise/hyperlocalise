@@ -21,7 +21,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { createApiClient } from "@/lib/api-client";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
   CUSTOMER_IO_PIPES_SLUG,
@@ -38,8 +38,6 @@ import { CollapsibleIntegrationRow } from "./integration-row";
 import { pipesConnectionPanelMessages } from "./pipes-connection-panel.messages";
 import { usePipesStatus } from "./pipes-connection-panel";
 
-const api = createApiClient();
-
 export function CustomerIoConnectionPanel({
   organizationSlug,
   disabled,
@@ -51,7 +49,7 @@ export function CustomerIoConnectionPanel({
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
-  const { client: goSvcClient } = useGoSvcClient();
+  const { client: goSvcClient, loading: goSvcLoading } = useGoSvcClient();
   const apiKeyFieldId = useId();
   const regionFieldId = useId();
   const [expanded, setExpanded] = useState(false);
@@ -71,25 +69,15 @@ export function CustomerIoConnectionPanel({
 
   const settingsQuery = useQuery({
     queryKey: ["customer-io", organizationSlug],
-    enabled: expanded && isConnected,
-    queryFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"]["customer-io"].$get({
-        param: { organizationSlug },
-      });
-      if (!response.ok) {
-        throw new Error(intl.formatMessage(customerIoConnectionPanelMessages.loadFailed));
-      }
-      const body = await response.json();
-      const region =
-        "customerIo" in body &&
-        body.customerIo &&
-        typeof body.customerIo === "object" &&
-        "region" in body.customerIo &&
-        typeof body.customerIo.region === "string" &&
-        isCustomerIoRegion(body.customerIo.region)
-          ? body.customerIo.region
-          : null;
-      return { region };
+    enabled: expanded && isConnected && !goSvcLoading,
+    queryFn: async ({ signal }) => {
+      const { settings } = await goSvcClient.marketing
+        .settings(organizationSlug, CUSTOMER_IO_PIPES_SLUG, { signal })
+        .catch(() => {
+          throw new Error(intl.formatMessage(customerIoConnectionPanelMessages.loadFailed));
+        });
+      const region = settings?.region;
+      return { region: region && isCustomerIoRegion(region) ? region : null };
     },
   });
 
@@ -133,19 +121,15 @@ export function CustomerIoConnectionPanel({
   });
 
   const saveConnection = useMutation({
-    mutationFn: async (payload: { region: CustomerIoRegion; apiKey?: string }) => {
-      const response = await api.api.orgs[":organizationSlug"]["customer-io"].$put({
-        param: { organizationSlug },
-        json: payload,
-      });
-      if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as {
-          message?: unknown;
-        } | null;
+    mutationFn: async (payload: { region: CustomerIoRegion; secret?: string }) => {
+      try {
+        await goSvcClient.marketing.saveSettings(organizationSlug, CUSTOMER_IO_PIPES_SLUG, payload);
+      } catch (error) {
         throw new Error(
-          typeof body?.message === "string" && body.message.trim()
-            ? body.message
-            : intl.formatMessage(customerIoConnectionPanelMessages.saveFailed),
+          goSvcErrorMessage(
+            error,
+            intl.formatMessage(customerIoConnectionPanelMessages.saveFailed),
+          ),
         );
       }
     },
@@ -176,6 +160,7 @@ export function CustomerIoConnectionPanel({
   const canSave =
     userCanManage &&
     selectedRegion != null &&
+    !goSvcLoading &&
     !saveConnection.isPending &&
     (trimmedApiKey.length > 0 || (isConnected && selectedRegion !== savedRegion));
 
@@ -307,7 +292,7 @@ export function CustomerIoConnectionPanel({
                 }
                 saveConnection.mutate({
                   region: selectedRegion,
-                  ...(trimmedApiKey ? { apiKey: trimmedApiKey } : {}),
+                  ...(trimmedApiKey ? { secret: trimmedApiKey } : {}),
                 });
               }}
             >

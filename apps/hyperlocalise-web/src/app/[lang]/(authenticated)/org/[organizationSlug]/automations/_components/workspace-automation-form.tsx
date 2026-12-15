@@ -4318,7 +4318,7 @@ export function WorkspaceAutomationEditor({
   const [shownSuggestionKeys, setShownSuggestionKeys] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
-  const { client: goSvcClient } = useGoSvcClient();
+  const { client: goSvcClient, loading: accessTokenLoading } = useGoSvcClient();
 
   const projectsQuery = useQuery({
     queryKey: ["projects", organizationSlug],
@@ -4421,29 +4421,19 @@ export function WorkspaceAutomationEditor({
 
   const webflowConnectionsQuery = useQuery({
     queryKey: ["webflow-connections", organizationSlug],
+    enabled: !accessTokenLoading,
     queryFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"]["webflow-connections"].$get({
-        param: { organizationSlug },
-      });
-      if (!response.ok) {
-        throw new Error("Failed to load Webflow connections");
-      }
-      const body = await response.json();
-      return body.webflowConnections as WebflowConnectionSummary[];
+      const body = await goSvcClient.cms.listWebflowConnections(organizationSlug);
+      return body.webflowConnections;
     },
   });
 
   const storyblokConnectionsQuery = useQuery({
     queryKey: ["storyblok-connections", organizationSlug],
+    enabled: !accessTokenLoading,
     queryFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"]["storyblok-connections"].$get({
-        param: { organizationSlug },
-      });
-      if (!response.ok) {
-        throw new Error("Failed to load Storyblok connections");
-      }
-      const body = await response.json();
-      return body.storyblokConnections as StoryblokConnectionSummary[];
+      const body = await goSvcClient.cms.listStoryblokConnections(organizationSlug);
+      return body.storyblokConnections;
     },
   });
 
@@ -4638,14 +4628,9 @@ export function WorkspaceAutomationEditor({
 
   const bitbucketRepositoriesQuery = useQuery({
     queryKey: ["bitbucket-repositories", organizationSlug],
+    enabled: !accessTokenLoading,
     queryFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"].bitbucket.repositories.$get({
-        param: { organizationSlug },
-      });
-      if (!response.ok) {
-        throw new Error("Failed to load Bitbucket repositories");
-      }
-      return await response.json();
+      return goSvcClient.devTools.listBitbucketRepositories(organizationSlug);
     },
   });
 

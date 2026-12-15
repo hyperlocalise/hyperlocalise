@@ -35,15 +35,8 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { createApiClient } from "@/lib/api-client";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { TypographyP } from "@/components/ui/typography";
-
-const api = createApiClient();
-
-type EmailAgentState = {
-  enabled: boolean;
-  inboundEmailAddress: string | null;
-};
 
 type EmailIntegrationRowProps = {
   organizationSlug: string;
@@ -52,40 +45,22 @@ type EmailIntegrationRowProps = {
 };
 
 function useEmailAgentState(organizationSlug: string) {
+  const { client: goSvcClient, loading } = useGoSvcClient();
+
   return useQuery({
     queryKey: ["email-agent", organizationSlug],
-    queryFn: async () => {
-      const res = await api.api.orgs[":organizationSlug"]["agent-email"].$get({
-        param: { organizationSlug },
-      });
-
-      if (!res.ok) {
-        throw new Error("Failed to load email agent settings");
-      }
-
-      const data = await res.json();
-      return data.emailAgent as EmailAgentState;
-    },
+    enabled: !loading,
+    queryFn: async () => (await goSvcClient.devTools.getEmailAgent(organizationSlug)).emailAgent,
   });
 }
 
 function useUpdateEmailAgentState(organizationSlug: string) {
   const queryClient = useQueryClient();
+  const { client: goSvcClient } = useGoSvcClient();
 
   return useMutation({
-    mutationFn: async (enabled: boolean) => {
-      const res = await api.api.orgs[":organizationSlug"]["agent-email"].$patch({
-        param: { organizationSlug },
-        json: { enabled },
-      });
-
-      if (!res.ok) {
-        throw new Error("Failed to update email agent settings");
-      }
-
-      const data = await res.json();
-      return data.emailAgent as EmailAgentState;
-    },
+    mutationFn: async (enabled: boolean) =>
+      (await goSvcClient.devTools.updateEmailAgent(organizationSlug, { enabled })).emailAgent,
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["email-agent", organizationSlug] });
     },
@@ -99,7 +74,7 @@ export function EmailIntegrationRow({
 }: EmailIntegrationRowProps) {
   const intl = useIntl();
   const [expanded, setExpanded] = useState(false);
-  const { data: emailAgent, isLoading, isError } = useEmailAgentState(organizationSlug);
+  const { data: emailAgent, isPending: isLoading, isError } = useEmailAgentState(organizationSlug);
   const updateEmailAgentState = useUpdateEmailAgentState(organizationSlug);
 
   const emailAddress = useMemo(() => emailAgent?.inboundEmailAddress ?? "", [emailAgent]);

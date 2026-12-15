@@ -12,6 +12,7 @@
  */
 import type { createApiClient } from "@/lib/api-client";
 import { readApiResponseError } from "@/lib/api-error";
+import type { GoSvcDevToolsApi } from "@/lib/go-svc/go-svc-dev-tools-api";
 
 import {
   toChatRepositoryFromBitbucket,
@@ -22,12 +23,15 @@ import {
 
 type ApiClient = ReturnType<typeof createApiClient>;
 
+export type BitbucketRepositoryReads = Pick<GoSvcDevToolsApi, "listBitbucketRepositories">;
+
 /**
  * Every repository the workspace can use, across GitHub (enabled, unarchived), GitLab and
  * Bitbucket. A provider that fails to load is left out; all three failing is an error.
  */
 export async function listConnectedRepositories(
   client: ApiClient,
+  bitbucket: BitbucketRepositoryReads,
   organizationSlug: string,
 ): Promise<ChatRepository[]> {
   const githubRequest = client.api.orgs[":organizationSlug"]["github-installation"][
@@ -39,20 +43,16 @@ export async function listConnectedRepositories(
   const gitlabRequest = client.api.orgs[":organizationSlug"].gitlab.projects.$get({
     param: { organizationSlug },
   });
-  const bitbucketRequest = client.api.orgs[":organizationSlug"].bitbucket.repositories.$get({
-    param: { organizationSlug },
-  });
-  const [githubResponse, gitlabResponse, bitbucketResponse] = await Promise.all([
+  const bitbucketRequest = bitbucket
+    .listBitbucketRepositories(organizationSlug)
+    .catch(() => null);
+  const [githubResponse, gitlabResponse, bitbucketRepositories] = await Promise.all([
     githubRequest,
     gitlabRequest,
     bitbucketRequest,
   ]);
 
-  if (
-    githubResponse.status !== 200 &&
-    gitlabResponse.status !== 200 &&
-    bitbucketResponse.status !== 200
-  ) {
+  if (githubResponse.status !== 200 && gitlabResponse.status !== 200 && !bitbucketRepositories) {
     throw await readApiResponseError(githubResponse, "Failed to load repositories");
   }
 
@@ -71,9 +71,8 @@ export async function listConnectedRepositories(
       ...body.projects.filter((project) => !project.archived).map(toChatRepositoryFromGitlab),
     );
   }
-  if (bitbucketResponse.status === 200) {
-    const body = await bitbucketResponse.json();
-    repositories.push(...body.repositories.map(toChatRepositoryFromBitbucket));
+  if (bitbucketRepositories) {
+    repositories.push(...bitbucketRepositories.repositories.map(toChatRepositoryFromBitbucket));
   }
 
   return repositories;

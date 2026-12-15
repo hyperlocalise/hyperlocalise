@@ -179,7 +179,7 @@ func main() {
 		h.knowledgeMemories.autumn = autumnClientChecker{client: h.autumn}
 	}
 	h.reports = newReportingAPI()
-	h.pipes = &pipesAPI{activityLog: activityLogPublisher}
+	h.pipes = &pipesAPI{activityLog: activityLogPublisher, autumn: h.autumn, analytics: newGAProductUsageTrackerFromEnv()}
 	h.gitlabEgress = &gitlabEgressAPI{}
 	logGitLabGitAvailability()
 	h.workspaceIntegrations = &workspaceIntegrationsAPI{}

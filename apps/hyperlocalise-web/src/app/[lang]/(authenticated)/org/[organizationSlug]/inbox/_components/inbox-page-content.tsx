@@ -87,7 +87,9 @@ export function InboxPageContent({
     [goSvcClient, injectedNotificationsApi],
   );
   const inboxApi = useMemo(
-    () => injectedInboxApi ?? createInboxApi(apiClient, goSvcClient.conversation),
+    () =>
+      injectedInboxApi ??
+      createInboxApi(apiClient, goSvcClient.conversation, goSvcClient.devTools),
     [goSvcClient, injectedInboxApi],
   );
 

@@ -17,9 +17,11 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import type { PipesConnectionStatus } from "@/lib/pipes/types";
 
 import { BrazeConnectionPanel } from "./braze-connection-panel";
+import { brazeConnectionPanelMessages } from "./braze-connection-panel.messages";
 
 const mocks = vi.hoisted(() => ({
   status: {
@@ -29,8 +31,9 @@ const mocks = vi.hoisted(() => ({
   } as PipesConnectionStatus,
   isLoading: false,
   isError: false,
-  brazeGet: vi.fn(),
-  brazePut: vi.fn(),
+  tokenLoading: false,
+  settings: vi.fn(),
+  saveSettings: vi.fn(),
   disconnectDelete: vi.fn(),
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
@@ -57,23 +60,12 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
       pipes: {
         disconnect: (...args: unknown[]) => mocks.disconnectDelete(...args),
       },
-    },
-    loading: false,
-  }),
-}));
-
-vi.mock("@/lib/api-client", () => ({
-  createApiClient: () => ({
-    api: {
-      orgs: {
-        ":organizationSlug": {
-          braze: {
-            $get: (...args: unknown[]) => mocks.brazeGet(...args),
-            $put: (...args: unknown[]) => mocks.brazePut(...args),
-          },
-        },
+      marketing: {
+        settings: (...args: unknown[]) => mocks.settings(...args),
+        saveSettings: (...args: unknown[]) => mocks.saveSettings(...args),
       },
     },
+    loading: mocks.tokenLoading,
   }),
 }));
 
@@ -99,19 +91,16 @@ describe("BrazeConnectionPanel", () => {
     };
     mocks.isLoading = false;
     mocks.isError = false;
-    mocks.brazeGet.mockReset();
-    mocks.brazePut.mockReset();
+    mocks.tokenLoading = false;
+    mocks.settings.mockReset();
+    mocks.saveSettings.mockReset();
     mocks.disconnectDelete.mockReset();
     mocks.toastSuccess.mockReset();
     mocks.toastError.mockReset();
-    mocks.brazeGet.mockResolvedValue({
-      ok: true,
-      json: async () => ({ braze: { restEndpoint: "iad-03" } }),
+    mocks.settings.mockResolvedValue({
+      settings: { restEndpoint: "iad-03", apiKeyLast4: "abcd" },
     });
-    mocks.brazePut.mockResolvedValue({
-      ok: true,
-      json: async () => ({ braze: { restEndpoint: "iad-03" } }),
-    });
+    mocks.saveSettings.mockResolvedValue({});
   });
 
   it("expands Connect into an inline API key and cluster form", async () => {
@@ -162,7 +151,7 @@ describe("BrazeConnectionPanel", () => {
 
     expect(await screen.findByText("Token ending in abcd")).toBeInTheDocument();
     await waitFor(() => {
-      expect(mocks.brazeGet).toHaveBeenCalled();
+      expect(mocks.settings).toHaveBeenCalled();
     });
     expect(await screen.findByRole("button", { name: "REST cluster" })).toHaveTextContent(
       "US-03 · https://rest.iad-03.braze.com",
@@ -174,9 +163,9 @@ describe("BrazeConnectionPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
-      expect(mocks.brazePut).toHaveBeenCalledWith({
-        param: { organizationSlug: "acme" },
-        json: { restEndpoint: "iad-03", apiKey: "braze-rest-key" },
+      expect(mocks.saveSettings).toHaveBeenCalledWith("acme", "braze", {
+        restEndpoint: "iad-03",
+        secret: "braze-rest-key",
       });
     });
     await waitFor(() => {
@@ -216,21 +205,18 @@ describe("BrazeConnectionPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
-      expect(mocks.brazePut).toHaveBeenCalledWith({
-        param: { organizationSlug: "acme" },
-        json: { restEndpoint: "fra-02" },
-      });
+      expect(mocks.saveSettings).toHaveBeenCalledWith("acme", "braze", { restEndpoint: "fra-02" });
     });
   });
 
   it("surfaces a Braze validation error from save", async () => {
-    mocks.brazePut.mockResolvedValue({
-      ok: false,
-      json: async () => ({
-        error: "braze_credentials_invalid",
+    mocks.saveSettings.mockRejectedValue(
+      new GoSvcClientError({
+        code: "braze_credentials_invalid",
         message: "Braze rejected this API key for that REST cluster. Check both and try again.",
+        status: 400,
       }),
-    });
+    );
     renderPanel();
     fireEvent.click(screen.getByRole("button", { name: "Connect" }));
     fireEvent.change(await screen.findByLabelText("API key"), {
@@ -248,14 +234,14 @@ describe("BrazeConnectionPanel", () => {
   });
 
   it("surfaces a missing Braze permission from save", async () => {
-    mocks.brazePut.mockResolvedValue({
-      ok: false,
-      json: async () => ({
-        error: "braze_permission_missing",
+    mocks.saveSettings.mockRejectedValue(
+      new GoSvcClientError({
+        code: "braze_permission_missing",
         message:
           "This API key is missing Braze permissions: content_blocks.list. Add them in Settings → APIs and Identifiers, then save again.",
+        status: 400,
       }),
-    });
+    );
     renderPanel();
     fireEvent.click(screen.getByRole("button", { name: "Connect" }));
     fireEvent.change(await screen.findByLabelText("API key"), {
@@ -291,6 +277,59 @@ describe("BrazeConnectionPanel", () => {
     await waitFor(() => {
       expect(mocks.toastSuccess).toHaveBeenCalledWith("Braze disconnected.");
     });
+  });
+
+  it("shows its own message when go-svc cannot be reached", async () => {
+    mocks.status = { connected: true, needsReauthorization: false, apiKeyLast4: "abcd" };
+    mocks.saveSettings.mockRejectedValue(
+      new GoSvcClientError({ code: "network_error", message: "Unable to reach go-svc" }),
+    );
+    renderPanel();
+    fireEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "REST cluster" })).toHaveTextContent("US-03");
+    });
+    fireEvent.change(screen.getByLabelText("API key"), { target: { value: "key" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(mocks.toastError).toHaveBeenCalledWith(
+        brazeConnectionPanelMessages.saveFailed.defaultMessage,
+      );
+    });
+  });
+
+  it("leaves the cluster empty when settings fail to load", async () => {
+    mocks.status = { connected: true, needsReauthorization: false, apiKeyLast4: "abcd" };
+    mocks.settings.mockRejectedValue(new Error("down"));
+    renderPanel();
+    fireEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await waitFor(() => {
+      expect(mocks.settings).toHaveBeenCalledTimes(1);
+    });
+    expect(screen.getByRole("button", { name: "REST cluster" })).not.toHaveTextContent("US-03");
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+  });
+
+  it("waits for the status and the access token", () => {
+    mocks.isLoading = true;
+    const { unmount } = renderPanel();
+    expect(screen.queryByRole("button", { name: "Connect" })).not.toBeInTheDocument();
+    unmount();
+
+    mocks.isLoading = false;
+    mocks.tokenLoading = true;
+    mocks.status = { connected: true, needsReauthorization: false, apiKeyLast4: "abcd" };
+    renderPanel();
+    fireEvent.click(screen.getByRole("button", { name: "Manage" }));
+    expect(mocks.settings).not.toHaveBeenCalled();
+  });
+
+  it("says when the status cannot be loaded", () => {
+    mocks.isError = true;
+    renderPanel();
+    expect(
+      screen.getByText(brazeConnectionPanelMessages.loadErrorDescription.defaultMessage),
+    ).toBeInTheDocument();
   });
 
   it("keeps disconnected rows collapsed for read-only users", () => {

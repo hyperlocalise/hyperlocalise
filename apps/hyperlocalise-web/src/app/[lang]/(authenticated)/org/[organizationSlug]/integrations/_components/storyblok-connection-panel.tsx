@@ -30,21 +30,21 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { createApiClient } from "@/lib/api-client";
+import { cmsErrorMessage } from "@/lib/go-svc/go-svc-cms-api";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { resolveWorkspaceIntegrationSummary } from "@/lib/integrations/workspace-integrations";
 import {
   STORYBLOK_PIPES_SLUG,
   STORYBLOK_REGIONS,
   type StoryblokRegion,
 } from "@/lib/storyblok/constants";
-import type { StoryblokConnectionSummary, StoryblokDiscoveryResult } from "@/lib/storyblok/types";
+import type { StoryblokDiscoveryResult } from "@/lib/storyblok/types";
 
 import { IntegrationLogo } from "./integration-logo";
 import { SimpleBrandIcon } from "./simple-brand-icon";
 import { CollapsibleIntegrationRow } from "./integration-row";
 import { storyblokConnectionPanelMessages as messages } from "./storyblok-connection-panel.messages";
-
-const api = createApiClient();
 
 const REGION_LABELS: Record<StoryblokRegion, MessageDescriptor> = {
   eu: messages.regionEu,
@@ -54,30 +54,19 @@ const REGION_LABELS: Record<StoryblokRegion, MessageDescriptor> = {
   cn: messages.regionCn,
 };
 
-async function readErrorMessage(res: Response, fallback: string): Promise<string> {
-  const body: unknown = await res.json().catch(() => null);
-  if (body && typeof body === "object") {
-    const message = (body as Record<string, unknown>).message;
-    if (typeof message === "string" && message.trim()) {
-      return message;
-    }
-  }
-  return fallback;
-}
-
 export function useStoryblokConnections(organizationSlug: string) {
   const intl = useIntl();
+  const { client, loading } = useGoSvcClient();
   return useQuery({
     queryKey: ["storyblok-connections", organizationSlug],
-    queryFn: async () => {
-      const res = await api.api.orgs[":organizationSlug"]["storyblok-connections"].$get({
-        param: { organizationSlug },
-      });
-      if (!res.ok) {
+    enabled: !loading,
+    queryFn: async ({ signal }) => {
+      try {
+        const body = await client.cms.listStoryblokConnections(organizationSlug, { signal });
+        return body.storyblokConnections;
+      } catch {
         throw new Error(intl.formatMessage(messages.fetchConnectionsFailed));
       }
-      const data = await res.json();
-      return data.storyblokConnections as StoryblokConnectionSummary[];
     },
   });
 }
@@ -93,6 +82,7 @@ export function StoryblokConnectionPanel({
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const { client, loading: sessionLoading } = useGoSvcClient();
   const displayNameId = useId();
   const accessTokenId = useId();
   const [expanded, setExpanded] = useState(false);
@@ -127,20 +117,17 @@ export function StoryblokConnectionPanel({
   const discoverMutation = useMutation({
     mutationFn: async (input: { spaceId?: string }) => {
       const trimmedToken = accessToken.trim();
-      const res = await api.api.orgs[":organizationSlug"]["storyblok-connections"].discover.$post({
-        param: { organizationSlug },
-        json: {
+      try {
+        const body = await client.cms.discoverStoryblok(organizationSlug, {
           region,
           accessToken: trimmedToken || undefined,
           connectionId: trimmedToken ? undefined : connection?.id,
           spaceId: input.spaceId?.trim() || undefined,
-        },
-      });
-      if (!res.ok) {
-        throw new Error(await readErrorMessage(res, intl.formatMessage(messages.discoverFailed)));
+        });
+        return body.storyblokDiscovery;
+      } catch (error) {
+        throw new Error(cmsErrorMessage(error, intl.formatMessage(messages.discoverFailed)));
       }
-      const body = await res.json();
-      return body.storyblokDiscovery as StoryblokDiscoveryResult;
     },
     onSuccess: (result) => {
       setDiscovery(result);
@@ -174,32 +161,29 @@ export function StoryblokConnectionPanel({
         folderSlugs,
       };
 
-      const res = connection
-        ? await api.api.orgs[":organizationSlug"]["storyblok-connections"][":connectionId"].$patch({
-            param: { organizationSlug, connectionId: connection.id },
-            json: { ...fields, ...(token ? { accessToken: token } : {}) },
-          })
-        : await api.api.orgs[":organizationSlug"]["storyblok-connections"].$post({
-            param: { organizationSlug },
-            json: { ...fields, accessToken: token, enabled: true },
+      try {
+        if (connection) {
+          await client.cms.updateStoryblokConnection(organizationSlug, connection.id, {
+            ...fields,
+            ...(token ? { accessToken: token } : {}),
           });
-      if (!res.ok) {
-        const body: unknown = await res
-          .clone()
-          .json()
-          .catch(() => null);
-        if (
-          body &&
-          typeof body === "object" &&
-          (body as Record<string, unknown>).error === "workspace_resource_limit_reached"
-        ) {
-          throw new Error(
-            await readErrorMessage(res, intl.formatMessage(messages.saveLimitReached)),
-          );
+        } else {
+          await client.cms.createStoryblokConnection(organizationSlug, {
+            ...fields,
+            accessToken: token,
+            enabled: true,
+          });
         }
-        throw new Error(await readErrorMessage(res, intl.formatMessage(messages.saveFailed)));
+      } catch (error) {
+        const limitReached =
+          error instanceof GoSvcClientError && error.code === "workspace_resource_limit_reached";
+        throw new Error(
+          cmsErrorMessage(
+            error,
+            intl.formatMessage(limitReached ? messages.saveLimitReached : messages.saveFailed),
+          ),
+        );
       }
-      return res.json();
     },
     onSuccess: async () => {
       setAccessToken("");
@@ -218,12 +202,9 @@ export function StoryblokConnectionPanel({
       if (!connection) {
         return;
       }
-      const res = await api.api.orgs[":organizationSlug"]["storyblok-connections"][
-        ":connectionId"
-      ].$delete({
-        param: { organizationSlug, connectionId: connection.id },
-      });
-      if (!res.ok) {
+      try {
+        await client.cms.deleteStoryblokConnection(organizationSlug, connection.id);
+      } catch {
         throw new Error(intl.formatMessage(messages.deleteFailed));
       }
     },
@@ -266,7 +247,7 @@ export function StoryblokConnectionPanel({
       userIsAdmin={!disabled}
       expanded={expanded}
       onExpandedChange={setExpanded}
-      isLoading={connectionsQuery.isLoading}
+      isLoading={connectionsQuery.isPending}
       isLast={isLast}
     >
       <div className="flex flex-col gap-4 p-4 pt-0">
@@ -363,7 +344,7 @@ export function StoryblokConnectionPanel({
           <Button
             type="button"
             variant="secondary"
-            disabled={disabled || discoverMutation.isPending}
+            disabled={disabled || sessionLoading || discoverMutation.isPending}
             onClick={() => discoverMutation.mutate({ spaceId })}
           >
             <FormattedMessage {...messages.loadSpaces} />
@@ -468,7 +449,7 @@ export function StoryblokConnectionPanel({
           {canSave ? (
             <Button
               type="button"
-              disabled={disabled || saveMutation.isPending}
+              disabled={disabled || sessionLoading || saveMutation.isPending}
               onClick={() => saveMutation.mutate()}
             >
               <FloppyDiskIcon />
@@ -479,7 +460,7 @@ export function StoryblokConnectionPanel({
             <Button
               type="button"
               variant="outline"
-              disabled={disabled || deleteMutation.isPending}
+              disabled={disabled || sessionLoading || deleteMutation.isPending}
               onClick={() => deleteMutation.mutate()}
             >
               <FormattedMessage {...messages.disconnect} />

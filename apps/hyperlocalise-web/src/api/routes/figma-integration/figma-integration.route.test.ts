@@ -79,7 +79,7 @@ import { createApp } from "@/api/app";
 import type { AppType } from "@/api/typed-app";
 import { createApiKeyTestFixture } from "@/api/routes/api-key/api-key.fixture";
 import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
-import { createFigmaConnection } from "@/lib/figma/connections";
+import { createFigmaConnection, updateFigmaConnection } from "@/lib/figma/connections";
 import { db, schema } from "@/lib/database/client";
 import { env } from "@/lib/env";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
@@ -827,10 +827,9 @@ describe("figmaIntegrationRoutes", () => {
 
   it("rejects disabled connections", async () => {
     const identity = apiKeyFixture.createWorkosIdentityWithRole("admin");
-    const headers = await apiKeyFixture.authHeadersFor(identity);
+    await apiKeyFixture.authHeadersFor(identity);
     const auth = globalThis.__testApiAuthContext!;
     const organizationId = auth.organization.localOrganizationId;
-    const organizationSlug = identity.organization.slug ?? "missing-slug";
 
     const { apiKey } = await apiKeyFixture.createOwnedApiKey(identity, {
       name: "Figma disabled key",
@@ -844,16 +843,12 @@ describe("figmaIntegrationRoutes", () => {
       apiKeyId: apiKey.id,
     });
 
-    const disableResponse = await client.api.orgs[":organizationSlug"]["figma-connections"][
-      ":connectionId"
-    ].$patch(
-      {
-        param: { organizationSlug, connectionId: created.connection.id },
-        json: { enabled: false },
-      },
-      { headers },
-    );
-    expect(disableResponse.status).toBe(200);
+    await updateFigmaConnection({
+      organizationId,
+      userId: auth.user.localUserId,
+      connectionId: created.connection.id,
+      enabled: false,
+    });
 
     const response = await client.api.integrations.figma.session.$get(undefined, {
       headers: {

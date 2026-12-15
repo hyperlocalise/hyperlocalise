@@ -135,7 +135,7 @@ export const automationEditorMswHandlers = [
       ],
     }),
   ),
-  http.get("/api/orgs/:organizationSlug/bitbucket/repositories", () =>
+  http.get("*/v1/orgs/:organizationSlug/bitbucket/repositories", () =>
     HttpResponse.json({
       connected: true,
       repositories: [
@@ -216,7 +216,7 @@ export const automationEditorDisconnectedMswHandlers = [
   http.get("/api/orgs/:organizationSlug/gitlab/projects", () =>
     HttpResponse.json({ projects: [] }),
   ),
-  http.get("/api/orgs/:organizationSlug/bitbucket/repositories", () =>
+  http.get("*/v1/orgs/:organizationSlug/bitbucket/repositories", () =>
     HttpResponse.json({ connected: false, repositories: [] }),
   ),
   http.get("*/v1/orgs/:organizationSlug/pipes/:provider", ({ params }) =>

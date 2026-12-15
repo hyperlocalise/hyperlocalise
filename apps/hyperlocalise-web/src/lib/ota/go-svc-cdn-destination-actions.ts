@@ -13,7 +13,7 @@
 import {
   createCdnDestinationBodySchema,
   updateCdnDestinationBodySchema,
-} from "@/api/routes/cdn-destination/cdn-destination.schema";
+} from "./cdn-destination-schema";
 import {
   changedFieldNames,
   enqueueConfigurationActivity,

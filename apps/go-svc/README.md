@@ -993,7 +993,7 @@ Counts are calculated from PostgreSQL:
 - `seats`: all `organization_memberships` rows, including pending invitations.
 - `projects`: projects where `is_active = true`.
 - `automations`: non-archived `workspace_automations`, including paused automations.
-- `integrations`: TMS provider credentials, GitHub installations, enabled Contentful connections, and enabled connectors.
+- `integrations`: TMS provider credentials, GitHub installations, enabled Contentful and Webflow connections, and enabled connectors. Storyblok connections are not counted.
 
 ### Sync
 
@@ -1025,6 +1025,31 @@ Cross-origin browser mutations are rejected with `403 forbidden`.
 go test ./apps/go-svc -run 'BillingResourceUsage|WorkspaceResourceSync'
 go test ./apps/go-svc/internal/autumn -run HTTPStatus
 ```
+
+## Integrations
+
+Settings, connections and content pickers for connected providers, under
+`/v1/orgs/{organizationSlug}`. Credentials stay in WorkOS Pipes: go-svc asks for one per request
+and never stores or logs it. Reads need `integrations:read` and writes `integrations:write`,
+except where the table says otherwise.
+
+| Path | Operation |
+|------|-----------|
+| `/pipes`, `/pipes/{provider}` | Status, availability, sign-in URL, API key, disconnect |
+| `/pipes/{braze,customer-io,iterable,loops}/settings` | Read and save settings. A save tests the key with the provider first and stores nothing when the test fails |
+| `/pipes/google-drive/...` | Shared drives, folder contents, and the folders a workspace imports from |
+| `/braze`, `/customer-io`, `/iterable`, `/hubspot`, `/mailchimp` | Content pickers |
+| `/webflow-connections`, `/storyblok-connections` | Connections, site or space discovery, validation |
+| `/sanity`, `/intercom` | Sanity token and content pickers, Intercom help centers |
+| `/bitbucket` | The workspace's one shared connection and its repositories. The token is issued on behalf of the admin who connected it |
+| `/linear` | Teams, and issues from QA findings. Needs `reviews:approve` |
+| `/figma-connections`, `/agent-email` | Writes need `provider_credentials:write` |
+
+Enabling a Webflow connection checks the plan's `integrations` limit under the same advisory lock
+as the web app (`integration-limits.go`). Without `AUTUMN_API_KEY` the limit is 2.
+
+Integrations that encrypt credentials with `PROVIDER_CREDENTIALS_MASTER_KEY` (Contentful, Semrush,
+Zernio, MCP servers, GitLab, Canva, AI providers) stay in the web app.
 
 ## Reports
 

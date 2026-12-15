@@ -36,12 +36,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
-import { apiClient } from "@/lib/api-client-instance";
 import type {
   WorkspaceAutomationFieldErrors,
   WorkspaceAutomationFormState,
 } from "@/lib/agents/workspace-automation-view-model";
 import type { BrazeExistingTranslationPolicy } from "@/lib/braze/existing-translation-policy";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 
 const BRAZE_EXISTING_TRANSLATION_POLICY_LABELS: Record<BrazeExistingTranslationPolicy, string> = {
@@ -90,27 +90,19 @@ export function WorkspaceAutomationBrazeSettings({
   const intl = useIntl();
   const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
   const [blockPickerOpen, setBlockPickerOpen] = useState(false);
+  const { client: goSvcClient, loading: goSvcLoading } = useGoSvcClient();
+  const libraryEnabled = form.brazeEnabled && brazeConnected;
   const libraryQuery = useQuery({
     queryKey: ["braze-library", organizationSlug, form.projectId],
-    enabled: form.brazeEnabled && brazeConnected,
-    queryFn: async () => {
-      const response = await apiClient.api.orgs[":organizationSlug"].braze.library.$get({
-        param: { organizationSlug },
-        query: form.projectId ? { projectId: form.projectId } : {},
-      });
-      if (!response.ok) {
-        throw new Error("Failed to load Braze library");
-      }
-      const body = await response.json();
-      if (!("templates" in body) || !Array.isArray(body.templates)) {
-        throw new Error("Failed to load Braze library");
-      }
-      return {
-        templates: body.templates as LibraryItem[],
-        contentBlocks: ("contentBlocks" in body ? body.contentBlocks : []) as LibraryItem[],
-      };
-    },
+    enabled: libraryEnabled && !goSvcLoading,
+    queryFn: ({ signal }) =>
+      goSvcClient.marketing.brazeLibrary(
+        organizationSlug,
+        form.projectId ? { projectId: form.projectId } : {},
+        { signal },
+      ),
   });
+  const libraryLoading = libraryQuery.isLoading || (libraryEnabled && goSvcLoading);
 
   const templates = useMemo(() => {
     const loaded = libraryQuery.data?.templates ?? [];
@@ -179,7 +171,7 @@ export function WorkspaceAutomationBrazeSettings({
         open={templatePickerOpen}
         onOpenChange={setTemplatePickerOpen}
         connected={brazeConnected}
-        loading={libraryQuery.isLoading}
+        loading={libraryLoading}
         error={libraryQuery.isError}
         items={templates}
         selectedIds={form.brazeTemplateIds}
@@ -197,7 +189,7 @@ export function WorkspaceAutomationBrazeSettings({
         open={blockPickerOpen}
         onOpenChange={setBlockPickerOpen}
         connected={brazeConnected}
-        loading={libraryQuery.isLoading}
+        loading={libraryLoading}
         error={libraryQuery.isError}
         items={contentBlocks}
         selectedIds={form.brazeContentBlockIds}

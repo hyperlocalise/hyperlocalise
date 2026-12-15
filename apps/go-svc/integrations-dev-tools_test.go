@@ -1,0 +1,603 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/stretchr/testify/require"
+	"github.com/workos/workos-go/v10"
+)
+
+type devToolsCall struct {
+	method, url, auth, body string
+}
+
+// devToolsProvider answers provider requests in a test and keeps what was sent.
+type devToolsProvider struct {
+	mu     sync.Mutex
+	calls  []devToolsCall
+	answer func(call devToolsCall) (int, string, error)
+}
+
+func (p *devToolsProvider) Do(req *http.Request) (*http.Response, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	call := devToolsCall{method: req.Method, url: req.URL.String(), auth: req.Header.Get("Authorization")}
+	if req.Body != nil {
+		raw, _ := io.ReadAll(req.Body)
+		call.body = string(raw)
+	}
+	p.calls = append(p.calls, call)
+	status, body, err := p.answer(call)
+	if err != nil {
+		return nil, err
+	}
+	return &http.Response{StatusCode: status, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(body)), Request: req}, nil
+}
+
+func devToolsAnswer(status int, body string) *devToolsProvider {
+	return &devToolsProvider{answer: func(devToolsCall) (int, string, error) { return status, body, nil }}
+}
+
+func devToolsActor() pipesActor {
+	return pipesActor{userID: "user-1", organizationID: "org-1", workosOrganizationID: "org_workos", role: "admin", workosUserID: "user_me"}
+}
+
+func devToolsJSON(t *testing.T, value any) string {
+	t.Helper()
+	raw, err := json.Marshal(value)
+	require.NoError(t, err)
+	return string(raw)
+}
+
+func devToolsRequest(method, body string) *http.Request {
+	r := httptest.NewRequest(method, "/v1/orgs/acme/x", strings.NewReader(body))
+	r.SetPathValue("organizationSlug", "acme")
+	return r
+}
+
+func bitbucketAccount(state workos.ConnectedAccountState, establishedBy, reason, name string) map[string]*workos.ConnectedAccount {
+	account := &workos.ConnectedAccount{State: state}
+	if establishedBy != "" {
+		account.EstablishedByUserID = &establishedBy
+	}
+	if reason != "" {
+		account.StateReason = &reason
+	}
+	if name != "" {
+		account.AccountDisplayName = &name
+	}
+	return map[string]*workos.ConnectedAccount{"bitbucket": account}
+}
+
+func TestBitbucketConnection(t *testing.T) {
+	tests := map[string]struct {
+		accounts map[string]*workos.ConnectedAccount
+		want     string
+	}{
+		"none":      {nil, `{"connected":false,"needsReconnect":false,"connectorLeft":false,"accountName":null}`},
+		"connected": {bitbucketAccount(workos.ConnectedAccountStateConnected, "user_admin", "", " Acme "), `{"connected":true,"needsReconnect":false,"connectorLeft":false,"accountName":"Acme"}`},
+		"no known connector": {
+			bitbucketAccount(workos.ConnectedAccountStateConnected, "", "", ""),
+			`{"connected":false,"needsReconnect":false,"connectorLeft":false,"accountName":null}`,
+		},
+		"lapsed": {
+			bitbucketAccount(workos.ConnectedAccountStateNeedsReauthorization, "user_admin", "", ""),
+			`{"connected":false,"needsReconnect":true,"connectorLeft":false,"accountName":null}`,
+		},
+		"connector left": {
+			bitbucketAccount(workos.ConnectedAccountStateNeedsReauthorization, "", pipesEstablisherLeft, ""),
+			`{"connected":false,"needsReconnect":true,"connectorLeft":true,"accountName":null}`,
+		},
+	}
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			api := &pipesAPI{accounts: &stubPipesAccounts{orgAccounts: test.accounts}}
+			value, status, err := api.getBitbucketConnection(devToolsRequest(http.MethodGet, ""), devToolsActor())
+			require.NoError(t, err)
+			require.Equal(t, http.StatusOK, status)
+			require.JSONEq(t, `{"bitbucketConnection":`+test.want+`}`, devToolsJSON(t, value))
+		})
+	}
+
+	_, _, err := (&pipesAPI{}).getBitbucketConnection(devToolsRequest(http.MethodGet, ""), devToolsActor())
+	requirePipesFailure(t, err, http.StatusServiceUnavailable, "bitbucket_unavailable")
+}
+
+func TestBitbucketAuthorizeURL(t *testing.T) {
+	t.Setenv("HYPERLOCALISE_PUBLIC_APP_URL", "https://app.test")
+	accounts := &stubPipesAccounts{authorizeURL: "https://workos.test/authorize"}
+	value, status, err := (&pipesAPI{accounts: accounts}).getBitbucketAuthorizeURL(devToolsRequest(http.MethodGet, ""), devToolsActor())
+	require.NoError(t, err)
+	require.Equal(t, http.StatusOK, status)
+	require.JSONEq(t, `{"url":"https://workos.test/authorize"}`, devToolsJSON(t, value))
+	params := accounts.authorizeParams[0]
+	require.Equal(t, workos.CreateDataIntegrationOwnershipOrganization, *params.ConnectionOwner)
+	require.Equal(t, "user_me", params.UserID)
+	require.Equal(t, "https://app.test/org/acme/integrations?pipesCallback=bitbucket", *params.ReturnTo)
+
+	for _, api := range []*pipesAPI{{}, {accounts: &stubPipesAccounts{}}} {
+		_, _, err := api.getBitbucketAuthorizeURL(devToolsRequest(http.MethodGet, ""), devToolsActor())
+		requirePipesFailure(t, err, http.StatusServiceUnavailable, "bitbucket_unavailable")
+	}
+}
+
+func TestDeleteBitbucketConnection(t *testing.T) {
+	accounts := &stubPipesAccounts{orgAccounts: bitbucketAccount(workos.ConnectedAccountStateConnected, "user_admin", "", "")}
+	api := &pipesAPI{accounts: accounts}
+	// The second call finds nothing to remove, which counts as done.
+	for range 2 {
+		_, status, err := api.deleteBitbucketConnection(devToolsRequest(http.MethodDelete, ""), devToolsActor())
+		require.NoError(t, err)
+		require.Equal(t, http.StatusNoContent, status)
+		require.Empty(t, accounts.orgAccounts)
+	}
+	_, _, err := (&pipesAPI{}).deleteBitbucketConnection(devToolsRequest(http.MethodDelete, ""), devToolsActor())
+	requirePipesFailure(t, err, http.StatusServiceUnavailable, "bitbucket_unavailable")
+}
+
+func TestListBitbucketRepositories(t *testing.T) {
+	connected := bitbucketAccount(workos.ConnectedAccountStateConnected, "user_admin", "", "")
+
+	t.Run("reads pages with the token of who connected it", func(t *testing.T) {
+		accounts := &stubPipesAccounts{orgAccounts: connected}
+		provider := &devToolsProvider{answer: func(call devToolsCall) (int, string, error) {
+			if strings.Contains(call.url, "page=2") {
+				return 200, `{"values":[{"uuid":"{b}","full_name":"acme/docs"},{"uuid":"","full_name":"acme/skipped"}]}`, nil
+			}
+			return 200, `{"next":"https://api.bitbucket.org/2.0/repositories?page=2","values":[{"uuid":"{a}","full_name":"acme/web","mainbranch":{"name":"main"}}]}`, nil
+		}}
+		value, status, err := (&pipesAPI{accounts: accounts, providerHTTP: provider}).listBitbucketRepositories(devToolsRequest(http.MethodGet, ""), devToolsActor())
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, status)
+		require.JSONEq(t, `{"connected":true,"repositories":[
+            {"uuid":"{a}","fullName":"acme/web","mainBranch":"main"},
+            {"uuid":"{b}","fullName":"acme/docs","mainBranch":null}]}`, devToolsJSON(t, value))
+		require.Len(t, provider.calls, 2)
+		require.Equal(t, "Bearer drive-token", provider.calls[0].auth)
+		first, err := url.Parse(provider.calls[0].url)
+		require.NoError(t, err)
+		require.Equal(t, "member", first.Query().Get("role"))
+		require.Equal(t, "-updated_on", first.Query().Get("sort"))
+		require.Equal(t, "user_admin", accounts.tokenParams[0].UserID)
+		require.Equal(t, workos.CreateDataIntegrationOwnershipOrganization, *accounts.tokenParams[0].ConnectionOwner)
+	})
+
+	t.Run("stops after three pages", func(t *testing.T) {
+		provider := devToolsAnswer(200, `{"next":"https://api.bitbucket.org/2.0/repositories?page=9","values":[]}`)
+		_, _, err := (&pipesAPI{accounts: &stubPipesAccounts{orgAccounts: connected}, providerHTTP: provider}).listBitbucketRepositories(devToolsRequest(http.MethodGet, ""), devToolsActor())
+		require.NoError(t, err)
+		require.Len(t, provider.calls, 3)
+	})
+
+	inactive := false
+	notInstalled := &workos.DataIntegrationAccessTokenResponse{Active: &inactive}
+	for name, accounts := range map[string]*stubPipesAccounts{
+		"not connected": {},
+		"lapsed":        {orgAccounts: bitbucketAccount(workos.ConnectedAccountStateNeedsReauthorization, "user_admin", "", "")},
+		"no token":      {orgAccounts: connected, accessToken: notInstalled},
+	} {
+		t.Run(name, func(t *testing.T) {
+			value, _, err := (&pipesAPI{accounts: accounts}).listBitbucketRepositories(devToolsRequest(http.MethodGet, ""), devToolsActor())
+			require.NoError(t, err)
+			require.JSONEq(t, `{"connected":false,"repositories":[]}`, devToolsJSON(t, value))
+		})
+	}
+
+	for name, provider := range map[string]*devToolsProvider{
+		"refused":      devToolsAnswer(500, `{}`),
+		"not json":     devToolsAnswer(200, `<html>`),
+		"foreign link": devToolsAnswer(200, `{"next":"https://evil.test/steal","values":[]}`),
+		"unreachable":  {answer: func(devToolsCall) (int, string, error) { return 0, "", errors.New("dial") }},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, _, err := (&pipesAPI{accounts: &stubPipesAccounts{orgAccounts: connected}, providerHTTP: provider}).listBitbucketRepositories(devToolsRequest(http.MethodGet, ""), devToolsActor())
+			requirePipesFailure(t, err, http.StatusServiceUnavailable, "bitbucket_unavailable")
+			require.Len(t, provider.calls, 1)
+		})
+	}
+
+	t.Run("sign-in service down", func(t *testing.T) {
+		accounts := &stubPipesAccounts{orgAccounts: connected, accessTokenErr: errors.New("down")}
+		_, _, err := (&pipesAPI{accounts: accounts}).listBitbucketRepositories(devToolsRequest(http.MethodGet, ""), devToolsActor())
+		requirePipesFailure(t, err, http.StatusServiceUnavailable, "bitbucket_unavailable")
+	})
+}
+
+func TestListLinearTeams(t *testing.T) {
+	provider := &devToolsProvider{answer: func(call devToolsCall) (int, string, error) {
+		if strings.Contains(call.body, `"after":"cursor"`) {
+			return 200, `{"data":{"teams":{"nodes":[{"id":"t2","key":"OPS","name":"Ops"}],"pageInfo":{"hasNextPage":false,"endCursor":null}}}}`, nil
+		}
+		return 200, `{"data":{"teams":{"nodes":[{"id":"t1","key":"ENG","name":"Engineering"}],"pageInfo":{"hasNextPage":true,"endCursor":"cursor"}}}}`, nil
+	}}
+	value, status, err := (&pipesAPI{accounts: &stubPipesAccounts{}, providerHTTP: provider}).listLinearTeams(devToolsRequest(http.MethodGet, ""), devToolsActor())
+	require.NoError(t, err)
+	require.Equal(t, http.StatusOK, status)
+	require.JSONEq(t, `{"teams":[{"id":"t1","key":"ENG","name":"Engineering"},{"id":"t2","key":"OPS","name":"Ops"}]}`, devToolsJSON(t, value))
+	require.Equal(t, linearGraphQLURL, provider.calls[0].url)
+	require.Equal(t, "Bearer drive-token", provider.calls[0].auth)
+}
+
+func TestLinearErrors(t *testing.T) {
+	tests := map[string]struct {
+		provider *devToolsProvider
+		status   int
+		code     string
+	}{
+		"unauthorized":     {devToolsAnswer(401, ``), 400, "linear_credentials_invalid"},
+		"forbidden":        {devToolsAnswer(403, ``), 400, "linear_credentials_invalid"},
+		"rate limited":     {devToolsAnswer(429, ``), 429, "linear_rate_limited"},
+		"server error":     {devToolsAnswer(500, `oops`), 503, "linear_request_failed"},
+		"empty":            {devToolsAnswer(200, `{}`), 503, "linear_request_failed"},
+		"graphql auth":     {devToolsAnswer(200, `{"errors":[{"message":"No","extensions":{"code":"AUTHENTICATION_ERROR"}}]}`), 400, "linear_credentials_invalid"},
+		"graphql limit":    {devToolsAnswer(400, `{"errors":[{"message":"Slow","extensions":{"code":"RATELIMITED"}}]}`), 429, "linear_rate_limited"},
+		"graphql rejected": {devToolsAnswer(200, `{"errors":[{"message":"Bad"}]}`), 503, "linear_request_failed"},
+		"unreachable":      {&devToolsProvider{answer: func(devToolsCall) (int, string, error) { return 0, "", errors.New("dial") }}, 503, "linear_request_failed"},
+	}
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			_, _, err := (&pipesAPI{accounts: &stubPipesAccounts{}, providerHTTP: test.provider}).listLinearTeams(devToolsRequest(http.MethodGet, ""), devToolsActor())
+			requirePipesFailure(t, err, test.status, test.code)
+		})
+	}
+}
+
+func TestLinearTokenErrors(t *testing.T) {
+	inactive := false
+	reauthorize := workos.DataIntegrationAccessTokenResponseErrorNeedsReauthorization
+	tests := map[string]struct {
+		api    *pipesAPI
+		status int
+		code   string
+	}{
+		"not set up":      {&pipesAPI{}, 503, "linear_pipes_unavailable"},
+		"not connected":   {&pipesAPI{accounts: &stubPipesAccounts{accessToken: &workos.DataIntegrationAccessTokenResponse{Active: &inactive}}}, 400, "linear_not_connected"},
+		"needs reconnect": {&pipesAPI{accounts: &stubPipesAccounts{accessToken: &workos.DataIntegrationAccessTokenResponse{Active: &inactive, Error: &reauthorize}}}, 400, "linear_pipes_needs_reauthorization"},
+	}
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			_, _, err := test.api.listLinearTeams(devToolsRequest(http.MethodGet, ""), devToolsActor())
+			requirePipesFailure(t, err, test.status, test.code)
+		})
+	}
+}
+
+func TestLinearQaFindingIssuePayload(t *testing.T) {
+	id := "00000000-0000-4000-8000-000000000001"
+	for name, body := range map[string]string{
+		"empty":         ``,
+		"no team":       `{"teamId":" ","findingIds":["` + id + `"]}`,
+		"long team":     `{"teamId":"` + strings.Repeat("a", 129) + `","findingIds":["` + id + `"]}`,
+		"no findings":   `{"teamId":"t1","findingIds":[]}`,
+		"bad finding":   `{"teamId":"t1","findingIds":["nope"]}`,
+		"many findings": `{"teamId":"t1","findingIds":["` + strings.Repeat(id+`","`, 25) + id + `"]}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, _, err := (&pipesAPI{}).createLinearQaFindingIssues(devToolsRequest(http.MethodPost, body), devToolsActor())
+			requirePipesFailure(t, err, http.StatusBadRequest, "invalid_linear_issue_payload")
+		})
+	}
+}
+
+func TestCreateLinearIssue(t *testing.T) {
+	provider := devToolsAnswer(200, `{"data":{"issueCreate":{"success":true,"issue":{"identifier":"ENG-1","url":"https://linear.app/i/ENG-1"}}}}`)
+	issue, err := (&pipesAPI{providerHTTP: provider}).createLinearIssue(context.Background(), "token", "finding", linearIssueInput{TeamID: "t1", Title: "T"})
+	require.NoError(t, err)
+	require.Equal(t, &linearCreatedIssue{FindingID: "finding", Identifier: "ENG-1", URL: "https://linear.app/i/ENG-1"}, issue)
+	require.NotContains(t, provider.calls[0].body, "priority")
+
+	_, err = (&pipesAPI{providerHTTP: devToolsAnswer(200, `{"data":{"issueCreate":{"success":false,"issue":null}}}`)}).createLinearIssue(context.Background(), "token", "finding", linearIssueInput{})
+	requirePipesFailure(t, err, http.StatusServiceUnavailable, "linear_request_failed")
+}
+
+func TestBuildLinearQaFindingIssue(t *testing.T) {
+	path := "src/en.json"
+	issue := buildLinearQaFindingIssue(linearQaFinding{
+		projectName: "Web", key: "checkout.pay", targetLocale: "fr", checkType: "placeholder_mismatch", severity: "error",
+		message: "A placeholder is missing.", sourceText: "Pay {amount}", targetText: "Payer ``` now", sourcePath: &path,
+	}, "https://app.test/org/acme/projects/p/qa")
+	require.Equal(t, "Placeholder mismatch in fr: checkout.pay", issue.Title)
+	require.Equal(t, 2, issue.Priority)
+	require.Equal(t, strings.Join([]string{
+		"A placeholder is missing.", "", "**Project:** Web", "**String:** `src/en.json` · `checkout.pay`",
+		"**Language:** fr", "**Severity:** error", "", "**Source**", "```\nPay {amount}\n```", "",
+		"**Translation**", "```\nPayer ʼʼʼ now\n```", "", "[Open QA in Hyperlocalise](https://app.test/org/acme/projects/p/qa)",
+	}, "\n"), issue.Description)
+
+	plain := buildLinearQaFindingIssue(linearQaFinding{checkType: "length", severity: "warning", key: strings.Repeat("k", 300)}, "")
+	require.Equal(t, 3, plain.Priority)
+	require.Equal(t, linearIssueTitleMax, utf16Length(plain.Title))
+	require.NotContains(t, plain.Description, "Open QA")
+	require.Zero(t, buildLinearQaFindingIssue(linearQaFinding{severity: "info"}, "").Priority)
+}
+
+func TestTruncateLinearText(t *testing.T) {
+	require.Equal(t, "abc", truncateLinearText("abc", 3))
+	require.Equal(t, "ab…", truncateLinearText("abcd", 3))
+	// An emoji is two UTF-16 units and is never cut in half.
+	require.Equal(t, "a…", truncateLinearText("a😀bc", 3))
+}
+
+func TestLinearQaPageURL(t *testing.T) {
+	t.Setenv("HYPERLOCALISE_PUBLIC_APP_URL", "https://app.test/")
+	require.Equal(t, "https://app.test/org/acme/projects/a%2Fb/qa", linearQaPageURL("acme", "a/b"))
+	t.Setenv("HYPERLOCALISE_PUBLIC_APP_URL", "")
+	require.Empty(t, linearQaPageURL("acme", "p"))
+}
+
+func TestFigmaConnectionPayload(t *testing.T) {
+	key := "00000000-0000-4000-8000-000000000001"
+	for name, test := range map[string]struct {
+		body   string
+		create bool
+		valid  bool
+	}{
+		"create":          {`{"displayName":" Figma ","apiKeyId":"` + key + `"}`, true, true},
+		"create no key":   {`{"displayName":"Figma"}`, true, false},
+		"create no name":  {`{"apiKeyId":"` + key + `"}`, true, false},
+		"blank name":      {`{"displayName":"  "}`, false, false},
+		"long name":       {`{"displayName":"` + strings.Repeat("a", 257) + `"}`, false, false},
+		"bad key":         {`{"apiKeyId":"nope"}`, false, false},
+		"update nothing":  {`{}`, false, true},
+		"update enabled":  {`{"enabled":false}`, false, true},
+		"not json":        {`{`, false, false},
+		"trailing values": {`{}{}`, false, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var body figmaConnectionBody
+			err := body.read(devToolsRequest(http.MethodPost, test.body), test.create)
+			if test.valid {
+				require.NoError(t, err)
+				return
+			}
+			requirePipesFailure(t, err, http.StatusBadRequest, "invalid_figma_connection_payload")
+		})
+	}
+	var body figmaConnectionBody
+	require.NoError(t, body.read(devToolsRequest(http.MethodPost, `{"displayName":" Figma ","apiKeyId":"`+key+`"}`), true))
+	require.Equal(t, "Figma", *body.DisplayName)
+}
+
+func TestNewFigmaConnectionToken(t *testing.T) {
+	token, hash, err := newFigmaConnectionToken()
+	require.NoError(t, err)
+	require.Regexp(t, `^hl_figma_[A-Za-z0-9_-]{43}$`, token)
+	require.Len(t, hash, 64)
+	other, _, err := newFigmaConnectionToken()
+	require.NoError(t, err)
+	require.NotEqual(t, token, other)
+}
+
+func TestFigmaRoutesRejectBadIDs(t *testing.T) {
+	api := &pipesAPI{}
+	for _, handler := range []func(*http.Request, pipesActor) (any, int, error){
+		api.getFigmaConnection, api.updateFigmaConnection, api.deleteFigmaConnection, api.regenerateFigmaConnectionToken,
+	} {
+		r := devToolsRequest(http.MethodPost, `{}`)
+		r.SetPathValue("connectionId", "nope")
+		_, _, err := handler(r, devToolsActor())
+		requirePipesFailure(t, err, http.StatusNotFound, "figma_connection_not_found")
+	}
+}
+
+func TestEmailAgentAlias(t *testing.T) {
+	for slug, want := range map[string]string{
+		"Acme Inc.":             "acme-inc",
+		"":                      "org",
+		"***":                   "org",
+		strings.Repeat("a", 40): strings.Repeat("a", 24),
+	} {
+		alias, err := newEmailAgentAlias(slug)
+		require.NoError(t, err)
+		require.Regexp(t, `^`+want+`-[0-9a-f]{32}$`, alias)
+		require.False(t, weakEmailAgentAlias.MatchString(alias))
+	}
+	require.True(t, weakEmailAgentAlias.MatchString("acme-ABCDEF"))
+}
+
+func TestEmailAgentView(t *testing.T) {
+	require.JSONEq(t, `{"emailAgent":{"enabled":true,"inboundEmailAddress":"acme-1@inbox.hyperlocalise.com"}}`,
+		devToolsJSON(t, emailAgentConnector{enabled: true, alias: "acme-1"}.view()))
+	require.JSONEq(t, `{"emailAgent":{"enabled":false,"inboundEmailAddress":null}}`,
+		devToolsJSON(t, emailAgentConnector{alias: "acme-1"}.view()))
+}
+
+func TestEmailAgentPayload(t *testing.T) {
+	for _, body := range []string{``, `{}`, `{"enabled":"yes"}`} {
+		_, _, err := (&pipesAPI{}).updateEmailAgent(devToolsRequest(http.MethodPatch, body), devToolsActor())
+		requirePipesFailure(t, err, http.StatusBadRequest, "invalid_email_agent_payload")
+	}
+}
+
+// The tests below use the database and run in CI.
+
+func devToolsHandler(scope *testenv.Scope, role string, accounts pipesAccounts, provider integrationHTTP) (*handler, *recordingIntegrationAnalytics) {
+	h := pipesHandler(scope, role, accounts)
+	h.pipes.providerHTTP = provider
+	analytics := &recordingIntegrationAnalytics{}
+	h.pipes.analytics = analytics
+	return h, analytics
+}
+
+type recordingIntegrationAnalytics struct{ events []map[string]string }
+
+func (a *recordingIntegrationAnalytics) Track(_ context.Context, _ string, params map[string]string) {
+	a.events = append(a.events, params)
+}
+
+func TestDevToolsPermissions(t *testing.T) {
+	scope := testenv.Seed(t, testenv.Options{Role: "developer"})
+	id := "00000000-0000-4000-8000-000000000001"
+	h, _ := devToolsHandler(scope, "developer", &stubPipesAccounts{}, nil)
+	for _, route := range []struct{ method, path string }{
+		{http.MethodDelete, "/bitbucket/connection"},
+		{http.MethodGet, "/bitbucket/connection/authorize-url"},
+		{http.MethodPost, "/figma-connections"},
+		{http.MethodPatch, "/figma-connections/" + id},
+		{http.MethodDelete, "/figma-connections/" + id},
+		{http.MethodPost, "/figma-connections/" + id + "/regenerate-token"},
+		{http.MethodPatch, "/agent-email"},
+	} {
+		requirePipesError(t, pipesRequest(t, h, scope, route.method, scope.OrgPath(route.path), `{}`), http.StatusForbidden, "forbidden")
+	}
+	require.Equal(t, http.StatusOK, pipesRequest(t, h, scope, http.MethodGet, scope.OrgPath("/figma-connections"), "").Code)
+
+	translator, _ := devToolsHandler(scope, "translator", &stubPipesAccounts{}, nil)
+	for _, path := range []string{"/bitbucket/connection", "/bitbucket/repositories", "/linear/teams", "/figma-connections", "/agent-email"} {
+		requirePipesError(t, pipesRequest(t, translator, scope, http.MethodGet, scope.OrgPath(path), ""), http.StatusForbidden, "forbidden")
+	}
+}
+
+func seedFigmaAPIKey(t *testing.T, scope *testenv.Scope, permissions string) string {
+	t.Helper()
+	var id string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+        insert into organization_api_keys (organization_id, name, key_hash, key_prefix, permissions, created_by_user_id)
+        values ($1, 'Figma', gen_random_uuid()::text, 'hl_test', $2::jsonb, $3) returning id`,
+		scope.OrganizationID, permissions, scope.UserID).Scan(&id))
+	return id
+}
+
+func TestFigmaConnectionLifecycle(t *testing.T) {
+	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
+	h, analytics := devToolsHandler(scope, "admin", &stubPipesAccounts{}, nil)
+	base := scope.OrgPath("/figma-connections")
+	key := seedFigmaAPIKey(t, scope, `["files:read","files:write","jobs:read","jobs:write"]`)
+	weakKey := seedFigmaAPIKey(t, scope, `["files:read"]`)
+
+	requirePipesError(t, pipesRequest(t, h, scope, http.MethodPost, base, `{"displayName":"Figma","apiKeyId":"00000000-0000-4000-8000-000000000009"}`), 404, "figma_api_key_not_found")
+	requirePipesError(t, pipesRequest(t, h, scope, http.MethodPost, base, `{"displayName":"Figma","apiKeyId":"`+weakKey+`"}`), 400, "figma_api_key_missing_permissions")
+
+	type secret struct {
+		FigmaConnection figmaConnection `json:"figmaConnection"`
+		ConnectionToken string          `json:"connectionToken"`
+	}
+	rec := pipesRequest(t, h, scope, http.MethodPost, base, `{"displayName":"Figma","apiKeyId":"`+key+`"}`)
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	var created secret
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &created))
+	require.True(t, created.FigmaConnection.Enabled)
+	require.Equal(t, created.ConnectionToken[:figmaTokenPrefixLength], created.FigmaConnection.ConnectionTokenPrefix)
+	require.Equal(t, []map[string]string{{"status": "created", "source": "figma"}}, analytics.events)
+
+	one := base + "/" + created.FigmaConnection.ID
+	rec = pipesRequest(t, h, scope, http.MethodPatch, one, `{"enabled":false}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var updated secret
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &updated))
+	require.False(t, updated.FigmaConnection.Enabled)
+	require.Equal(t, "Figma", updated.FigmaConnection.DisplayName)
+
+	rec = pipesRequest(t, h, scope, http.MethodPost, one+"/regenerate-token", "")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var rotated secret
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &rotated))
+	require.NotEqual(t, created.ConnectionToken, rotated.ConnectionToken)
+
+	require.Equal(t, http.StatusOK, pipesRequest(t, h, scope, http.MethodGet, one, "").Code)
+	require.Equal(t, http.StatusNoContent, pipesRequest(t, h, scope, http.MethodDelete, one, "").Code)
+	for _, method := range []string{http.MethodGet, http.MethodPatch, http.MethodDelete} {
+		requirePipesError(t, pipesRequest(t, h, scope, method, one, `{}`), 404, "figma_connection_not_found")
+	}
+}
+
+func TestEmailAgentLifecycle(t *testing.T) {
+	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
+	h, analytics := devToolsHandler(scope, "admin", nil, nil)
+	path := scope.OrgPath("/agent-email")
+	read := func(rec *httptest.ResponseRecorder) (bool, string) {
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body struct {
+			EmailAgent struct {
+				Enabled bool    `json:"enabled"`
+				Address *string `json:"inboundEmailAddress"`
+			} `json:"emailAgent"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		if body.EmailAgent.Address == nil {
+			return body.EmailAgent.Enabled, ""
+		}
+		return body.EmailAgent.Enabled, *body.EmailAgent.Address
+	}
+
+	enabled, address := read(pipesRequest(t, h, scope, http.MethodGet, path, ""))
+	require.False(t, enabled)
+	require.Empty(t, address)
+	requirePipesError(t, pipesRequest(t, h, scope, http.MethodPatch, path, `{"enabled":false}`), 404, "organization_not_found")
+
+	enabled, address = read(pipesRequest(t, h, scope, http.MethodPatch, path, `{"enabled":true}`))
+	require.True(t, enabled)
+	require.Regexp(t, `-[0-9a-f]{32}@inbox\.hyperlocalise\.com$`, address)
+
+	enabled, hidden := read(pipesRequest(t, h, scope, http.MethodPatch, path, `{"enabled":false}`))
+	require.False(t, enabled)
+	require.Empty(t, hidden)
+	_, again := read(pipesRequest(t, h, scope, http.MethodPatch, path, `{"enabled":true}`))
+	require.Equal(t, address, again)
+	_, _ = read(pipesRequest(t, h, scope, http.MethodPatch, path, `{"enabled":true}`))
+	require.Len(t, analytics.events, 2)
+
+	_, err := scope.Pool.Exec(t.Context(), `update connectors set config='{"inboundEmailAlias":"acme-abcdef"}' where organization_id=$1 and kind='email'`, scope.OrganizationID)
+	require.NoError(t, err)
+	enabled, replaced := read(pipesRequest(t, h, scope, http.MethodGet, path, ""))
+	require.True(t, enabled)
+	require.Regexp(t, `-[0-9a-f]{32}@inbox\.hyperlocalise\.com$`, replaced)
+}
+
+func TestLinearQaFindingIssues(t *testing.T) {
+	scope := testenv.Seed(t, testenv.Options{Role: "reviewer", WithProject: true})
+	var runID string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+        insert into translation_qa_runs (organization_id, project_id, trigger, summary) values ($1, $2, 'manual', '{}') returning id`,
+		scope.OrganizationID, scope.ProjectID).Scan(&runID))
+	finding := func(key, status string) string {
+		var id string
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+            insert into translation_qa_findings (run_id, organization_id, project_id, key, target_locale, check_type,
+                severity, category, status, message, source_text, target_text)
+            values ($1, $2, $3, $4, 'fr', 'length', 'warning', 'style', $5, 'Too long', 'Pay', 'Payer') returning id`,
+			runID, scope.OrganizationID, scope.ProjectID, key, status).Scan(&id))
+		return id
+	}
+	good, bad, ignored := finding("good", "open"), finding("bad", "open"), finding("ignored", "ignored")
+	provider := &devToolsProvider{answer: func(call devToolsCall) (int, string, error) {
+		if strings.Contains(call.body, "fr: bad") {
+			return 429, ``, nil
+		}
+		return 200, `{"data":{"issueCreate":{"success":true,"issue":{"identifier":"ENG-1","url":"https://linear.app/i/ENG-1"}}}}`, nil
+	}}
+	path := scope.OrgPath("/linear/qa-finding-issues")
+	send := func(role string, ids ...string) *httptest.ResponseRecorder {
+		h, _ := devToolsHandler(scope, role, &stubPipesAccounts{}, provider)
+		return pipesRequest(t, h, scope, http.MethodPost, path, devToolsJSON(t, map[string]any{"teamId": "t1", "findingIds": ids}))
+	}
+
+	rec := send("admin", good, bad, ignored)
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	require.JSONEq(t, `{"issues":[{"findingId":"`+good+`","identifier":"ENG-1","url":"https://linear.app/i/ENG-1"}],"failedCount":1,"skippedCount":1}`, rec.Body.String())
+	requirePipesError(t, send("admin", bad), http.StatusTooManyRequests, "linear_rate_limited")
+	requirePipesError(t, send("admin", ignored), http.StatusBadRequest, "linear_findings_unavailable")
+	// A reviewer outside the project's team cannot reach its findings.
+	requirePipesError(t, send("reviewer", good), http.StatusBadRequest, "linear_findings_unavailable")
+}
+
+func TestIntegrationLimit(t *testing.T) {
+	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
+	api := &pipesAPI{pool: scope.Pool}
+	actor := pipesActor{userID: scope.UserID, organizationID: scope.OrganizationID, role: "admin"}
+	require.NoError(t, api.allowIntegration(t.Context(), scope.Pool, actor.organizationID, 1))
+	err := api.allowIntegration(t.Context(), scope.Pool, actor.organizationID, 2)
+	requirePipesFailure(t, err, http.StatusConflict, "workspace_resource_limit_reached")
+	_, err = countWorkspaceResourceUsage(t.Context(), scope.Pool, scope.OrganizationID)
+	require.NoError(t, err)
+}

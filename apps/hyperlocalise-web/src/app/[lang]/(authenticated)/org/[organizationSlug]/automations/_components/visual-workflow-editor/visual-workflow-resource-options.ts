@@ -263,21 +263,13 @@ export function useVisualWorkflowResourceOptions(organizationSlug?: string) {
   // Runs use the workspace's one shared Bitbucket connection.
   const bitbucketQuery = useQuery({
     queryKey: ["bitbucket", organizationSlug, "repositories"],
-    enabled,
+    enabled: enabled && !accessTokenLoading,
     queryFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"].bitbucket.repositories.$get({
-        param: { organizationSlug: organizationSlug! },
-      });
-      if (!response.ok) {
-        return { connected: true, repositories: [] as VisualWorkflowBitbucketRepositoryOption[] };
+      try {
+        return await goSvcClient.devTools.listBitbucketRepositories(organizationSlug!);
+      } catch {
+        return { connected: true, repositories: [] };
       }
-      const body = await response.json();
-      return {
-        connected: "connected" in body ? body.connected : false,
-        repositories: ("repositories" in body
-          ? body.repositories
-          : []) as VisualWorkflowBitbucketRepositoryOption[],
-      };
     },
   });
 

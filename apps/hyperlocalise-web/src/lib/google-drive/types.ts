@@ -29,8 +29,3 @@ export type GoogleDriveFileSummary = {
   parents: string[];
   driveId: string | null;
 };
-
-export type GoogleDriveSharedDriveSummary = {
-  id: string;
-  name: string;
-};

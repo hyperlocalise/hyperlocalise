@@ -31,11 +31,16 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
-import { apiClient } from "@/lib/api-client-instance";
 import type { WorkspaceAutomationFormState } from "@/lib/agents/workspace-automation-view-model";
+import type {
+  CustomerIoResourceKind,
+  CustomerIoResourceList,
+  MarketingLibraryItem,
+} from "@/lib/go-svc/go-svc-marketing-api";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { cn } from "@/lib/primitives/cn";
 
-export type CustomerIoTreeResourceKind = "broadcast" | "campaign" | "newsletter" | "transactional";
+export type CustomerIoTreeResourceKind = CustomerIoResourceKind;
 
 export type CustomerIoTreeSelection = Record<CustomerIoTreeResourceKind, string[]>;
 
@@ -44,49 +49,41 @@ export type CustomerIoTreeActionSelection = Record<
   Record<string, string[]>
 >;
 
-type LibraryItem = { id: string; name: string };
-type ActionItem = { id: string; name: string; type: string; language: string };
-
 const TREE_ICON_CLASS = "size-4 shrink-0";
 
 const GROUPS: Array<{
   kind: CustomerIoTreeResourceKind;
   label: string;
-  endpoint: "broadcasts" | "campaigns" | "newsletters" | "transactional";
-  responseKey: string;
+  endpoint: CustomerIoResourceList;
   icon: typeof FolderIcon;
 }> = [
   {
     kind: "broadcast",
     label: "Broadcasts",
     endpoint: "broadcasts",
-    responseKey: "broadcasts",
     icon: MegaphoneIcon,
   },
   {
     kind: "campaign",
     label: "Campaigns",
     endpoint: "campaigns",
-    responseKey: "campaigns",
     icon: RocketIcon,
   },
   {
     kind: "newsletter",
     label: "Newsletters",
     endpoint: "newsletters",
-    responseKey: "newsletters",
     icon: NewspaperIcon,
   },
   {
     kind: "transactional",
     label: "Transactional",
     endpoint: "transactional",
-    responseKey: "transactionalMessages",
     icon: ReceiptIcon,
   },
 ];
 
-function withExtras(loaded: LibraryItem[], selectedIds: string[]): LibraryItem[] {
+function withExtras(loaded: MarketingLibraryItem[], selectedIds: string[]): MarketingLibraryItem[] {
   const byId = new Set(loaded.map((item) => item.id));
   return [...loaded, ...selectedIds.filter((id) => !byId.has(id)).map((id) => ({ id, name: id }))];
 }
@@ -216,27 +213,21 @@ function CustomerIoTreeActions({
   disabled: boolean;
   onToggle: (actionId: string, visibleActionIds: string[]) => void;
 }) {
+  const { client: goSvcClient, loading: goSvcLoading } = useGoSvcClient();
   const actionsQuery = useQuery({
     queryKey: ["customer-io-actions", organizationSlug, kind, resourceId],
-    queryFn: async () => {
-      const response = await apiClient.api.orgs[":organizationSlug"]["customer-io"].actions.$get({
-        param: { organizationSlug },
-        query: { kind, id: resourceId },
-      });
-      if (!response.ok) {
-        throw new Error("Failed to load message actions.");
-      }
-      const body = await response.json();
-      if (!("actions" in body) || !Array.isArray(body.actions)) {
-        throw new Error("Failed to load message actions.");
-      }
-      return (body.actions as ActionItem[]).filter(
-        (item) => typeof item.id === "string" && typeof item.type === "string",
+    enabled: !goSvcLoading,
+    queryFn: async ({ signal }) => {
+      const { actions } = await goSvcClient.marketing.customerIoActions(
+        organizationSlug,
+        { kind, id: resourceId },
+        { signal },
       );
+      return actions;
     },
   });
 
-  if (actionsQuery.isLoading) {
+  if (actionsQuery.isLoading || goSvcLoading) {
     return (
       <div className="flex items-center gap-2 py-1 pl-12 text-sm text-muted-foreground">
         <Spinner className="size-4" />
@@ -256,9 +247,7 @@ function CustomerIoTreeActions({
   const actions = actionsQuery.data ?? [];
   // Only default-language actions are selectable: import/push skip translated
   // variants, so showing them as tickable rows would be misleading.
-  const sourceActions = actions.filter(
-    (action) => typeof action.language !== "string" || action.language.trim() === "",
-  );
+  const sourceActions = actions.filter((action) => action.language.trim() === "");
   const hiddenTranslations = actions.length - sourceActions.length;
   if (sourceActions.length === 0) {
     return (
@@ -327,37 +316,18 @@ function CustomerIoTreeGroup({
 }) {
   const [expandedGroups, setExpandedGroups] = useState(false);
   const [expandedResources, setExpandedResources] = useState<Set<string>>(new Set());
+  const { client: goSvcClient, loading: goSvcLoading } = useGoSvcClient();
   const libraryQuery = useQuery({
     queryKey: [`customer-io-${group.endpoint}`, organizationSlug],
-    enabled,
-    queryFn: async () => {
-      const response = await apiClient.api.orgs[":organizationSlug"]["customer-io"][
-        group.endpoint
-      ].$get({
-        param: { organizationSlug },
-        query: {},
-      });
-      if (!response.ok) {
-        throw new Error(`Failed to load ${group.label}.`);
-      }
-      const body = await response.json();
-      const items = (body as Record<string, unknown>)[group.responseKey];
-      if (!Array.isArray(items)) {
-        throw new Error(`Failed to load ${group.label}.`);
-      }
-      return (items as Array<{ id?: unknown; name?: unknown }>).flatMap((item) => {
-        const id =
-          typeof item.id === "number"
-            ? String(item.id)
-            : typeof item.id === "string"
-              ? item.id
-              : "";
-        if (!id) {
-          return [];
-        }
-        const rawName = typeof item.name === "string" ? item.name.trim() : "";
-        return [{ id, name: rawName || id }];
-      });
+    enabled: enabled && !goSvcLoading,
+    queryFn: async ({ signal }): Promise<MarketingLibraryItem[]> => {
+      const lists = await goSvcClient.marketing.customerIoResources(
+        organizationSlug,
+        group.endpoint,
+        { signal },
+      );
+      // Each list comes alone, under its own key.
+      return Object.values(lists).flat();
     },
   });
 
@@ -389,7 +359,7 @@ function CustomerIoTreeGroup({
       </div>
       {expandedGroups ? (
         <div className="pl-4">
-          {libraryQuery.isLoading ? (
+          {libraryQuery.isLoading || (enabled && goSvcLoading) ? (
             <Skeleton className="ml-8 h-6 rounded" />
           ) : libraryQuery.isError ? (
             <TypographyP size="small" tone="subtle" className="py-1 pl-8">

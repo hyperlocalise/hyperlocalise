@@ -30,53 +30,31 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { createApiClient } from "@/lib/api-client";
+import { cmsErrorMessage } from "@/lib/go-svc/go-svc-cms-api";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { resolveWorkspaceIntegrationSummary } from "@/lib/integrations/workspace-integrations";
 import { WEBFLOW_PIPES_SLUG } from "@/lib/webflow/constants";
+import type { WebflowDiscoveryResult } from "@/lib/webflow/types";
 
 import { IntegrationLogo } from "./integration-logo";
 import { SimpleBrandIcon } from "./simple-brand-icon";
 import { CollapsibleIntegrationRow } from "./integration-row";
 import { webflowConnectionPanelMessages } from "./webflow-connection-panel.messages";
 
-const api = createApiClient();
-
-export type WebflowConnectionSummary = {
-  id: string;
-  displayName: string;
-  siteId: string;
-  collectionIds: string[];
-  validationStatus: string;
-  validationMessage: string | null;
-  maskedTokenSuffix: string | null;
-};
-
-type WebflowDiscovery = {
-  sites: Array<{ id: string; displayName: string }>;
-  site: {
-    id: string;
-    displayName: string;
-    locales: {
-      primary: { tag: string; cmsLocaleId: string };
-      secondary: Array<{ tag: string; cmsLocaleId: string; enabled: boolean }>;
-    };
-  } | null;
-  collections: Array<{ id: string; displayName: string; slug: string }>;
-};
-
 export function useWebflowConnections(organizationSlug: string) {
   const intl = useIntl();
+  const { client, loading } = useGoSvcClient();
   return useQuery({
     queryKey: ["webflow-connections", organizationSlug],
-    queryFn: async () => {
-      const res = await api.api.orgs[":organizationSlug"]["webflow-connections"].$get({
-        param: { organizationSlug },
-      });
-      if (!res.ok) {
+    enabled: !loading,
+    queryFn: async ({ signal }) => {
+      try {
+        const body = await client.cms.listWebflowConnections(organizationSlug, { signal });
+        return body.webflowConnections;
+      } catch {
         throw new Error(intl.formatMessage(webflowConnectionPanelMessages.fetchConnectionsFailed));
       }
-      const data = await res.json();
-      return data.webflowConnections as WebflowConnectionSummary[];
     },
   });
 }
@@ -92,6 +70,7 @@ export function WebflowConnectionPanel({
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const { client, loading: sessionLoading } = useGoSvcClient();
   const displayNameId = useId();
   const siteTokenId = useId();
   const [expanded, setExpanded] = useState(false);
@@ -100,7 +79,7 @@ export function WebflowConnectionPanel({
   const [showSiteToken, setShowSiteToken] = useState(false);
   const [siteId, setSiteId] = useState("");
   const [collectionIds, setCollectionIds] = useState<string[]>([]);
-  const [discovery, setDiscovery] = useState<WebflowDiscovery | null>(null);
+  const [discovery, setDiscovery] = useState<WebflowDiscoveryResult | null>(null);
 
   const summary = useMemo(
     () => resolveWorkspaceIntegrationSummary(intl, WEBFLOW_PIPES_SLUG),
@@ -124,19 +103,16 @@ export function WebflowConnectionPanel({
   const discoverMutation = useMutation({
     mutationFn: async () => {
       const trimmedToken = siteToken.trim();
-      const res = await api.api.orgs[":organizationSlug"]["webflow-connections"].discover.$post({
-        param: { organizationSlug },
-        json: {
+      try {
+        const body = await client.cms.discoverWebflow(organizationSlug, {
           siteToken: trimmedToken || undefined,
           connectionId: trimmedToken ? undefined : connection?.id,
           siteId: siteId.trim() || undefined,
-        },
-      });
-      if (!res.ok) {
+        });
+        return body.webflowDiscovery;
+      } catch {
         throw new Error(intl.formatMessage(webflowConnectionPanelMessages.discoverFailed));
       }
-      const body = await res.json();
-      return body.webflowDiscovery as WebflowDiscovery;
     },
     onSuccess: (result) => {
       setDiscovery(result);
@@ -155,18 +131,13 @@ export function WebflowConnectionPanel({
     },
   });
 
-  const readSaveError = async (res: Response): Promise<never> => {
-    const body: unknown = await res.json().catch(() => null);
-    const record =
-      typeof body === "object" && body !== null ? (body as Record<string, unknown>) : null;
-    if (record?.error === "workspace_resource_limit_reached") {
-      throw new Error(
-        typeof record.message === "string" && record.message.length > 0
-          ? record.message
-          : intl.formatMessage(webflowConnectionPanelMessages.saveLimitReached),
+  const saveError = (error: unknown): Error => {
+    if (error instanceof GoSvcClientError && error.code === "workspace_resource_limit_reached") {
+      return new Error(
+        cmsErrorMessage(error, intl.formatMessage(webflowConnectionPanelMessages.saveLimitReached)),
       );
     }
-    throw new Error(intl.formatMessage(webflowConnectionPanelMessages.saveFailed));
+    return new Error(intl.formatMessage(webflowConnectionPanelMessages.saveFailed));
   };
 
   const saveMutation = useMutation({
@@ -179,39 +150,27 @@ export function WebflowConnectionPanel({
         throw new Error("Choose a site");
       }
 
-      const payload = {
+      const fields = {
         displayName: displayName.trim() || "Webflow",
         siteId: siteId.trim(),
         collectionIds,
-        siteToken: token,
       };
-
-      if (connection) {
-        const res = await api.api.orgs[":organizationSlug"]["webflow-connections"][
-          ":connectionId"
-        ].$patch({
-          param: { organizationSlug, connectionId: connection.id },
-          json: {
-            displayName: payload.displayName,
-            siteId: payload.siteId,
-            collectionIds: payload.collectionIds,
+      try {
+        if (connection) {
+          await client.cms.updateWebflowConnection(organizationSlug, connection.id, {
+            ...fields,
             ...(token ? { siteToken: token } : {}),
-          },
-        });
-        if (!res.ok) {
-          return readSaveError(res);
+          });
+        } else {
+          await client.cms.createWebflowConnection(organizationSlug, {
+            ...fields,
+            siteToken: token,
+            enabled: true,
+          });
         }
-        return res.json();
+      } catch (error) {
+        throw saveError(error);
       }
-
-      const res = await api.api.orgs[":organizationSlug"]["webflow-connections"].$post({
-        param: { organizationSlug },
-        json: { ...payload, siteToken: token, enabled: true },
-      });
-      if (!res.ok) {
-        return readSaveError(res);
-      }
-      return res.json();
     },
     onSuccess: async () => {
       setSiteToken("");
@@ -228,12 +187,9 @@ export function WebflowConnectionPanel({
       if (!connection) {
         return;
       }
-      const res = await api.api.orgs[":organizationSlug"]["webflow-connections"][
-        ":connectionId"
-      ].$delete({
-        param: { organizationSlug, connectionId: connection.id },
-      });
-      if (!res.ok) {
+      try {
+        await client.cms.deleteWebflowConnection(organizationSlug, connection.id);
+      } catch {
         throw new Error(intl.formatMessage(webflowConnectionPanelMessages.deleteFailed));
       }
     },
@@ -272,7 +228,7 @@ export function WebflowConnectionPanel({
       userIsAdmin={!disabled}
       expanded={expanded}
       onExpandedChange={setExpanded}
-      isLoading={connectionsQuery.isLoading}
+      isLoading={connectionsQuery.isPending}
       isLast={isLast}
     >
       <div className="flex flex-col gap-4 p-4 pt-0">
@@ -331,7 +287,7 @@ export function WebflowConnectionPanel({
           <Button
             type="button"
             variant="secondary"
-            disabled={disabled || discoverMutation.isPending}
+            disabled={disabled || sessionLoading || discoverMutation.isPending}
             onClick={() => discoverMutation.mutate()}
           >
             <FormattedMessage {...webflowConnectionPanelMessages.testDiscover} />
@@ -412,7 +368,7 @@ export function WebflowConnectionPanel({
           {canSave ? (
             <Button
               type="button"
-              disabled={disabled || saveMutation.isPending}
+              disabled={disabled || sessionLoading || saveMutation.isPending}
               onClick={() => saveMutation.mutate()}
             >
               <FloppyDiskIcon />
@@ -423,7 +379,7 @@ export function WebflowConnectionPanel({
             <Button
               type="button"
               variant="outline"
-              disabled={disabled || deleteMutation.isPending}
+              disabled={disabled || sessionLoading || deleteMutation.isPending}
               onClick={() => deleteMutation.mutate()}
             >
               <FormattedMessage {...webflowConnectionPanelMessages.disconnect} />

@@ -41,9 +41,14 @@ vi.mock("next/link", () => ({
   default: ({ children }: { children: ReactNode }) => children,
 }));
 
-vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
-  useGoSvcClient: () => ({ client: null, loading: true }),
-}));
+vi.mock("@/lib/go-svc/use-go-svc-client", async () => {
+  const { GoSvcClient } = await import("@/lib/go-svc/go-svc-client");
+  const client = new GoSvcClient({
+    baseUrl: "http://go-svc.test",
+    getAccessToken: async () => "token",
+  });
+  return { useGoSvcClient: () => ({ client, loading: false }) };
+});
 
 const server = setupServer(
   ...automationEditorMswHandlers,

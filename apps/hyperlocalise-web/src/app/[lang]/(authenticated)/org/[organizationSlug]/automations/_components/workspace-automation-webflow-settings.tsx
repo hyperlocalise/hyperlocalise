@@ -27,17 +27,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
-import { apiClient } from "@/lib/api-client-instance";
 import type {
   WorkspaceAutomationFieldErrors,
   WorkspaceAutomationFormState,
 } from "@/lib/agents/workspace-automation-view-model";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
-import type {
-  WebflowConnectionSummary,
-  WebflowDiscoveryResult,
-  WebflowLocale,
-} from "@/lib/webflow/types";
+import type { WebflowConnectionSummary, WebflowLocale } from "@/lib/webflow/types";
 import { resolveWebflowLocaleKey } from "@/lib/webflow/webflow-locale";
 
 const WEBFLOW_EXISTING_TRANSLATION_POLICY_LABELS = {
@@ -82,28 +78,27 @@ export function WorkspaceAutomationWebflowSettings({
   onChange: (next: WorkspaceAutomationFormState) => void;
 }) {
   const intl = useIntl();
+  const { client, loading: sessionLoading } = useGoSvcClient();
   const selectedConnection = connections.find(
     (connection) => connection.id === form.webflowConnectionId,
   );
 
+  const canDiscover =
+    form.webflowEnabled && webflowConnected && Boolean(form.webflowConnectionId);
   const discoverQuery = useQuery({
     queryKey: ["webflow-discover", organizationSlug, form.webflowConnectionId],
-    enabled: form.webflowEnabled && webflowConnected && Boolean(form.webflowConnectionId),
-    queryFn: async () => {
-      const response = await apiClient.api.orgs[":organizationSlug"][
-        "webflow-connections"
-      ].discover.$post({
-        param: { organizationSlug },
-        json: { connectionId: form.webflowConnectionId },
-      });
-      if (!response.ok) {
-        throw new Error("Failed to discover Webflow site");
-      }
-      const body = await response.json();
-      return body.webflowDiscovery as WebflowDiscoveryResult;
+    enabled: canDiscover && !sessionLoading,
+    queryFn: async ({ signal }) => {
+      const body = await client.cms.discoverWebflow(
+        organizationSlug,
+        { connectionId: form.webflowConnectionId },
+        { signal },
+      );
+      return body.webflowDiscovery;
     },
   });
 
+  const isDiscovering = canDiscover && discoverQuery.isPending;
   const discovery = discoverQuery.data ?? null;
   const collections = discovery?.collections ?? [];
   const primaryTag = discovery?.locales?.primary.tag ?? null;
@@ -245,7 +240,7 @@ export function WorkspaceAutomationWebflowSettings({
         <Label>Collections</Label>
         {!form.webflowConnectionId ? (
           <p className="text-sm text-muted-foreground">Select a connection first.</p>
-        ) : discoverQuery.isLoading ? (
+        ) : isDiscovering ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Spinner />
             Loading collections…
@@ -289,7 +284,7 @@ export function WorkspaceAutomationWebflowSettings({
         <Label htmlFor="webflow-source-locale">Webflow source locale</Label>
         {!form.webflowConnectionId ? (
           <p className="text-sm text-muted-foreground">Select a connection first.</p>
-        ) : discoverQuery.isLoading ? (
+        ) : isDiscovering ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Spinner />
             Loading site locales…

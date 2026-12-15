@@ -44,11 +44,11 @@ import {
 import { TypographyP } from "@/components/ui/typography";
 import { apiClient } from "@/lib/api-client-instance";
 import { CONTENT_CHANGE_EVENT_TYPES } from "@/lib/content-change-events/content-change-events-contract";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import type { WebhookEndpoint } from "@/lib/go-svc/go-svc-settings-api";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { JOB_CHANGE_EVENT_TYPES } from "@/lib/job-change-events/job-change-events-contract";
-import type {
-  WebhookDeliverySummary,
-  WebhookEndpointSummary,
-} from "@/lib/outbound-webhooks/webhook-endpoints";
+import type { WebhookDeliverySummary } from "@/lib/outbound-webhooks/webhook-endpoints";
 import type { WebhookEventType } from "@/lib/outbound-webhooks/webhook-event-types";
 
 import { SettingsPageBody, SettingsPageHeader } from "./settings-page-chrome";
@@ -108,10 +108,6 @@ const DELIVERY_STATUS_LABELS: Record<WebhookDeliverySummary["status"], MessageDe
   failed: messages.deliveryFailed,
 };
 
-function endpointsApi() {
-  return apiClient.api.orgs[":organizationSlug"]["webhook-endpoints"];
-}
-
 export function WebhooksSettingsPageContent({ organizationSlug }: { organizationSlug: string }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -119,8 +115,9 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
   const [revealedSecret, setRevealedSecret] = useState<RevealedSecret | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const api = endpointsApi();
-  const param = { organizationSlug };
+  const { client, loading: sessionLoading } = useGoSvcClient();
+  const showActionError = (error: Error) =>
+    toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.actionFailed)));
 
   const projectsQuery = useWebhookProjects(organizationSlug);
   const projectNameById = new Map(
@@ -129,37 +126,27 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
 
   const endpointsQuery = useQuery({
     queryKey: endpointsQueryKey(organizationSlug),
-    queryFn: async () => {
-      const response = await api.$get({ param });
-      if (!response.ok) {
-        throw new Error(intl.formatMessage(messages.loadFailed));
-      }
-      return (await response.json()).webhookEndpoints as WebhookEndpointSummary[];
-    },
+    enabled: !sessionLoading,
+    queryFn: ({ signal }) => client.settings.listWebhookEndpoints(organizationSlug, { signal }),
   });
 
   const invalidate = () =>
     queryClient.invalidateQueries({ queryKey: endpointsQueryKey(organizationSlug) });
 
   const toggleEndpoint = useMutation({
-    mutationFn: async (input: { endpointId: string; enabled: boolean }) => {
-      const response = await api[":endpointId"].$patch({
-        param: { ...param, endpointId: input.endpointId },
-        json: { enabled: input.enabled },
-      });
-      if (!response.ok) {
-        throw new Error(intl.formatMessage(messages.actionFailed));
-      }
-    },
+    mutationFn: (input: { endpointId: string; enabled: boolean }) =>
+      client.settings.updateWebhookEndpoint(organizationSlug, input.endpointId, {
+        enabled: input.enabled,
+      }),
     onSuccess: invalidate,
-    onError: (error) => toast.error(error.message),
+    onError: showActionError,
   });
 
   const sendTest = useMutation({
     mutationFn: async (endpointId: string) => {
-      const response = await api[":endpointId"].test.$post({
-        param: { ...param, endpointId },
-      });
+      const response = await apiClient.api.orgs[":organizationSlug"]["webhook-endpoints"][
+        ":endpointId"
+      ].test.$post({ param: { organizationSlug, endpointId } });
       if (!response.ok) {
         throw new Error(intl.formatMessage(messages.actionFailed));
       }
@@ -183,37 +170,25 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
   });
 
   const rotateSecret = useMutation({
-    mutationFn: async (endpointId: string) => {
-      // No grace period given: the old secret keeps signing for the default day.
-      const response = await api[":endpointId"]["rotate-secret"].$post({
-        param: { ...param, endpointId },
-        json: {},
-      });
-      if (!response.ok) {
-        throw new Error(intl.formatMessage(messages.actionFailed));
-      }
-      return await response.json();
-    },
+    // No grace period given: the old secret keeps signing for the default day.
+    mutationFn: (endpointId: string) =>
+      client.settings.rotateWebhookSecret(organizationSlug, endpointId),
     onSuccess: async (rotated) => {
       setRevealedSecret(rotated);
       await invalidate();
     },
-    onError: (error) => toast.error(error.message),
+    onError: showActionError,
   });
 
   const deleteEndpoint = useMutation({
-    mutationFn: async (endpointId: string) => {
-      const response = await api[":endpointId"].$delete({ param: { ...param, endpointId } });
-      if (!response.ok) {
-        throw new Error(intl.formatMessage(messages.actionFailed));
-      }
-    },
+    mutationFn: (endpointId: string) =>
+      client.settings.deleteWebhookEndpoint(organizationSlug, endpointId),
     onSuccess: async () => {
       setDeletingId(null);
       toast.success(intl.formatMessage(messages.deleted));
       await invalidate();
     },
-    onError: (error) => toast.error(error.message),
+    onError: showActionError,
   });
 
   const endpoints = endpointsQuery.data ?? [];
@@ -235,7 +210,7 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
         </Row>
 
         <section aria-label={intl.formatMessage(messages.sectionAriaLabel)}>
-          {endpointsQuery.isLoading ? (
+          {endpointsQuery.isPending ? (
             <TypographyP size="small" tone="subtle">
               <FormattedMessage {...messages.loading} />
             </TypographyP>
@@ -415,7 +390,7 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
   );
 }
 
-function EndpointStatusBadge({ endpoint }: { endpoint: WebhookEndpointSummary }) {
+function EndpointStatusBadge({ endpoint }: { endpoint: WebhookEndpoint }) {
   if (endpoint.enabled) {
     return (
       <Badge variant="success">
@@ -443,39 +418,36 @@ function EndpointDeliveries({
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const { client, loading: sessionLoading } = useGoSvcClient();
   const redeliver = useMutation({
-    mutationFn: async (deliveryId: string) => {
-      const response = await endpointsApi()[":endpointId"].deliveries[
-        ":deliveryId"
-      ].redeliver.$post({ param: { organizationSlug, endpointId, deliveryId } });
-      if (!response.ok) {
-        throw new Error(intl.formatMessage(messages.actionFailed));
-      }
-    },
+    mutationFn: (deliveryId: string) =>
+      client.settings.redeliverWebhookDelivery(organizationSlug, endpointId, deliveryId),
     onSuccess: async () => {
       toast.success(intl.formatMessage(messages.redeliverQueued));
       await queryClient.invalidateQueries({
         queryKey: deliveriesQueryKey(organizationSlug, endpointId),
       });
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) =>
+      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.actionFailed))),
   });
   const deliveriesQuery = useQuery({
     queryKey: deliveriesQueryKey(organizationSlug, endpointId),
-    queryFn: async () => {
-      const response = await endpointsApi()[":endpointId"].deliveries.$get({
-        param: { organizationSlug, endpointId },
-      });
-      if (!response.ok) {
-        throw new Error(intl.formatMessage(messages.actionFailed));
-      }
-      return (await response.json()).webhookDeliveries as WebhookDeliverySummary[];
-    },
+    enabled: !sessionLoading,
+    queryFn: ({ signal }) =>
+      client.settings.listWebhookDeliveries(organizationSlug, endpointId, { signal }),
   });
 
   const deliveries = deliveriesQuery.data ?? [];
-  if (deliveriesQuery.isLoading) {
+  if (deliveriesQuery.isPending) {
     return null;
+  }
+  if (deliveriesQuery.isError) {
+    return (
+      <TypographyP size="small" tone="critical">
+        <FormattedMessage {...messages.actionFailed} />
+      </TypographyP>
+    );
   }
   if (deliveries.length === 0) {
     return (
@@ -546,6 +518,7 @@ function CreateEndpointDialog({
   onCreated: (secret: string) => Promise<void>;
 }) {
   const intl = useIntl();
+  const { client } = useGoSvcClient();
   const [url, setUrl] = useState("");
   const [description, setDescription] = useState("");
   const [projectId, setProjectId] = useState(ALL_PROJECTS_VALUE);
@@ -563,27 +536,19 @@ function CreateEndpointDialog({
   };
 
   const createEndpoint = useMutation({
-    mutationFn: async () => {
-      const response = await endpointsApi().$post({
-        param: { organizationSlug },
-        json: {
-          url: url.trim(),
-          description: description.trim() || null,
-          eventTypes,
-          projectId: projectId === ALL_PROJECTS_VALUE ? null : projectId,
-        },
-      });
-      if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as { message?: string } | null;
-        throw new Error(body?.message ?? intl.formatMessage(messages.actionFailed));
-      }
-      return (await response.json()).secret;
-    },
-    onSuccess: async (secret) => {
+    mutationFn: () =>
+      client.settings.createWebhookEndpoint(organizationSlug, {
+        url: url.trim(),
+        description: description.trim() || null,
+        eventTypes,
+        projectId: projectId === ALL_PROJECTS_VALUE ? null : projectId,
+      }),
+    onSuccess: async ({ secret }) => {
       reset();
       await onCreated(secret);
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) =>
+      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.actionFailed))),
   });
 
   function handleSubmit(event: React.SyntheticEvent) {

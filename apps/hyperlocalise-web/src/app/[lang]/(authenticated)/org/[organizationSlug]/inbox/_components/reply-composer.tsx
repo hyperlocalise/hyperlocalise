@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import type { FileUIPart } from "ai";
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import {
   FileArrowDownIcon,
   PaperPlaneTiltIcon,
@@ -72,7 +72,6 @@ import {
 import type { ChatTurnControls, QueuedChatMessageView } from "./chat-turn-controls";
 import { replyComposerMessages } from "./reply-composer.messages";
 
-const inboxApi = createInboxApi(apiClient);
 
 function dataUrlToFile(dataUrl: string, filename: string, mediaType?: string): File {
   const arr = dataUrl.split(",");
@@ -454,7 +453,7 @@ type ReplyComposerProps = Omit<
 
 export const ReplyComposer = memo(function ReplyComposer({
   organizationSlug,
-  inboxApi: injectedInboxApi = inboxApi,
+  inboxApi: injectedInboxApi,
   draft,
   draftProjectId,
   draftRepositoryKey,
@@ -462,10 +461,18 @@ export const ReplyComposer = memo(function ReplyComposer({
   onDraftRepositoryChange,
   ...viewProps
 }: ReplyComposerProps) {
-  const { client: goSvcClient } = useGoSvcClient();
+  const { client: goSvcClient, loading: accessTokenLoading } = useGoSvcClient();
+  const inboxApi = useMemo(
+    () =>
+      injectedInboxApi ??
+      createInboxApi(apiClient, goSvcClient.conversation, goSvcClient.devTools),
+    [goSvcClient, injectedInboxApi],
+  );
   const repositoriesQuery = useQuery({
     queryKey: ["chat-repositories", organizationSlug],
-    queryFn: () => injectedInboxApi.listChatRepositories(organizationSlug),
+    // Without the token Bitbucket would be left out, and the shorter list cached.
+    enabled: !accessTokenLoading,
+    queryFn: () => inboxApi.listChatRepositories(organizationSlug),
   });
   const nativeProjectsQuery = useQuery({
     queryKey: ["chat-composer-projects", organizationSlug, "native"],

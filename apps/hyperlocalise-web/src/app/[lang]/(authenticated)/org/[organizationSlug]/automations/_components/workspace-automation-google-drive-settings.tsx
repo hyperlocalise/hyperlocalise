@@ -34,12 +34,11 @@ import {
   type GoogleDriveTreeToggleChange,
 } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/google-drive-folder-tree";
 import { googleDriveFolderManagementMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/google-drive-folder-management.messages";
-import type { GoogleDriveConnectedFolder } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/google-drive-folder-management";
-import { createApiClient } from "@/lib/api-client";
 import type {
   WorkspaceAutomationFieldErrors,
   WorkspaceAutomationFormState,
 } from "@/lib/agents/workspace-automation-view-model";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
   GOOGLE_DRIVE_TRANSLATION_OUTPUTS,
   resolveGoogleDriveTranslationOutput,
@@ -47,8 +46,6 @@ import {
 } from "@/lib/google-drive/translation-filename";
 
 import { workspaceAutomationGoogleDriveSettingsMessages as messages } from "./workspace-automation-google-drive-settings.messages";
-
-const api = createApiClient();
 
 const TRANSLATION_OUTPUT_EXAMPLE: Record<GoogleDriveTranslationOutput, string> = {
   prefix: "[vi-VN] overview.docx",
@@ -79,18 +76,11 @@ export function WorkspaceAutomationGoogleDriveSettings({
   fieldErrors: WorkspaceAutomationFieldErrors;
 }) {
   const intl = useIntl();
+  const { client, loading: sessionLoading } = useGoSvcClient();
   const foldersQuery = useQuery({
     queryKey: ["google-drive-folders", organizationSlug],
-    queryFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"]["google-drive"].folders.$get({
-        param: { organizationSlug },
-      });
-      if (!response.ok) {
-        throw new Error("Failed to load Google Drive folders");
-      }
-      const body = await response.json();
-      return body.folders as GoogleDriveConnectedFolder[];
-    },
+    enabled: !sessionLoading,
+    queryFn: ({ signal }) => client.googleDrive.listFolders(organizationSlug, { signal }),
   });
 
   const folders = foldersQuery.data ?? [];
@@ -148,8 +138,12 @@ export function WorkspaceAutomationGoogleDriveSettings({
           {fieldErrors.googleDrive}
         </TypographyP>
       ) : null}
-      {foldersQuery.isLoading ? (
+      {foldersQuery.isPending ? (
         <Skeleton className="h-40 rounded-lg" />
+      ) : foldersQuery.isError ? (
+        <TypographyP size="small" tone="critical">
+          <FormattedMessage {...googleDriveFolderManagementMessages.browseFailed} />
+        </TypographyP>
       ) : folders.length === 0 ? (
         <TypographyP size="small" tone="subtle">
           <FormattedMessage {...googleDriveFolderManagementMessages.emptyFolders} />

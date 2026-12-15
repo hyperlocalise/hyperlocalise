@@ -34,77 +34,42 @@ import { Input } from "@/components/ui/input";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { TypographyP } from "@/components/ui/typography";
-import { apiClient } from "@/lib/api-client-instance";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import type { CdnDestinationCreateInput } from "@/lib/go-svc/go-svc-settings-api";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { cdnDestinationsPageContentMessages as messages } from "./cdn-destinations-page-content.messages";
 import { SettingsPageBody, SettingsPageHeader } from "./settings-page-chrome";
-
-type CdnDestinationView = {
-  id: string;
-  name: string;
-  bucket: string;
-  region: string;
-  endpoint: string | null;
-  publicBaseUrl: string;
-  usePathStyle: boolean;
-  maskedSecretSuffix: string;
-  validationStatus: string;
-  validationMessage: string | null;
-};
-
-function destinationsApi() {
-  return apiClient.api.orgs[":organizationSlug"]["cdn-destinations"];
-}
 
 function queryKey(organizationSlug: string) {
   return ["cdn-destinations", organizationSlug];
 }
 
-async function readError(response: Response, fallback: string) {
-  const body = await response.json().catch(() => null);
-  if (body && typeof body === "object" && "message" in body && typeof body.message === "string") {
-    return body.message;
-  }
-  return fallback;
-}
-
 export function CdnDestinationsPageContent({ organizationSlug }: { organizationSlug: string }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const { client, loading: sessionLoading } = useGoSvcClient();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
-  const api = destinationsApi();
-  const param = { organizationSlug };
 
   const listQuery = useQuery({
     queryKey: queryKey(organizationSlug),
-    queryFn: async () => {
-      const response = await api.$get({ param });
-      if (!response.ok) {
-        throw new Error(intl.formatMessage(messages.loadFailed));
-      }
-      const body = (await response.json()) as { destinations?: CdnDestinationView[] };
-      return body.destinations ?? [];
-    },
+    enabled: !sessionLoading,
+    queryFn: ({ signal }) => client.settings.listCdnDestinations(organizationSlug, { signal }),
   });
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: queryKey(organizationSlug) });
 
   const deleteDestination = useMutation({
-    mutationFn: async (destinationId: string) => {
-      const response = await api[":destinationId"].$delete({
-        param: { ...param, destinationId },
-      });
-      if (!response.ok) {
-        throw new Error(await readError(response, intl.formatMessage(messages.actionFailed)));
-      }
-    },
+    mutationFn: (destinationId: string) =>
+      client.settings.deleteCdnDestination(organizationSlug, destinationId),
     onSuccess: async () => {
       setDeletingId(null);
       toast.success(intl.formatMessage(messages.deleted));
       await invalidate();
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) =>
+      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.actionFailed))),
   });
 
   const destinations = listQuery.data ?? [];
@@ -126,7 +91,7 @@ export function CdnDestinationsPageContent({ organizationSlug }: { organizationS
         </Row>
 
         <section aria-label={intl.formatMessage(messages.sectionAriaLabel)}>
-          {listQuery.isLoading ? (
+          {listQuery.isPending ? (
             <TypographyP size="small" tone="subtle">
               <FormattedMessage {...messages.loading} />
             </TypographyP>
@@ -184,10 +149,7 @@ export function CdnDestinationsPageContent({ organizationSlug }: { organizationS
         open={isCreateOpen}
         onOpenChange={setIsCreateOpen}
         onSubmit={async (payload) => {
-          const response = await api.$post({ param, json: payload });
-          if (!response.ok) {
-            throw new Error(await readError(response, intl.formatMessage(messages.actionFailed)));
-          }
+          await client.settings.createCdnDestination(organizationSlug, payload);
           toast.success(intl.formatMessage(messages.created));
           setIsCreateOpen(false);
           await invalidate();
@@ -231,16 +193,7 @@ function CreateDestinationDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (payload: {
-    name: string;
-    bucket: string;
-    region: string;
-    endpoint?: string | null;
-    publicBaseUrl: string;
-    usePathStyle: boolean;
-    accessKeyId: string;
-    secretAccessKey: string;
-  }) => Promise<void>;
+  onSubmit: (payload: CdnDestinationCreateInput) => Promise<void>;
 }) {
   const intl = useIntl();
   const [name, setName] = useState("");
@@ -275,9 +228,7 @@ function CreateDestinationDialog({
       setAccessKeyId("");
       setSecretAccessKey("");
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : intl.formatMessage(messages.actionFailed),
-      );
+      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.actionFailed)));
     } finally {
       setIsSubmitting(false);
     }

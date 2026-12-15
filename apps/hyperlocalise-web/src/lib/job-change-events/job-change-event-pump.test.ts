@@ -24,12 +24,11 @@ import {
   deliverDueWebhooks,
   type WebhookSender,
 } from "@/lib/outbound-webhooks/webhook-deliveries";
+import { sendWebhookTestEvent } from "@/lib/outbound-webhooks/webhook-endpoints";
 import {
-  createWebhookEndpoint,
-  sendWebhookTestEvent,
-  updateWebhookEndpoint,
-} from "@/lib/outbound-webhooks/webhook-endpoints";
-import { verifyWebhookSignature } from "@/lib/outbound-webhooks/webhook-signing";
+  mintWebhookSigningSecret,
+  verifyWebhookSignature,
+} from "@/lib/outbound-webhooks/webhook-signing";
 import { isErr } from "@/lib/primitives/result/results";
 import { openWaitingTasks } from "@/lib/projects/jobs/waiting-task";
 
@@ -82,16 +81,20 @@ async function createEndpoint(
   organizationId: string,
   eventTypes: ("job.created" | "job.status_changed")[] = [],
 ) {
-  const result = await createWebhookEndpoint({
-    organizationId,
-    userId: null,
-    url: "https://hooks.example.com/hyperlocalise",
-    eventTypes,
-  });
-  if (isErr(result)) {
-    throw new Error(result.error.code);
+  const minted = mintWebhookSigningSecret();
+  if (isErr(minted)) {
+    throw new Error(minted.error.code);
   }
-  return result.value;
+  const [endpoint] = await db
+    .insert(schema.webhookEndpoints)
+    .values({
+      organizationId,
+      url: "https://hooks.example.com/hyperlocalise",
+      eventTypes,
+      secret: minted.value.encrypted,
+    })
+    .returning();
+  return { endpoint: endpoint!, secret: minted.value.secret };
 }
 
 type SentRequest = Parameters<WebhookSender>[0];
@@ -363,17 +366,6 @@ describe("deliverDueWebhooks", () => {
     // A disabled endpoint gets no new deliveries.
     await insertJob(organizationId);
     expect((await dispatchJobChangeEvents({ organizationId })).webhookDeliveries).toBe(0);
-
-    // Enabling it again resets the failure count.
-    const enabled = await updateWebhookEndpoint({
-      organizationId,
-      endpointId: endpoint.id,
-      enabled: true,
-    });
-    expect(isErr(enabled) ? null : enabled.value).toMatchObject({
-      enabled: true,
-      consecutiveFailures: 0,
-    });
   });
 });
 
@@ -488,22 +480,5 @@ describe("sendWebhookTestEvent", () => {
       .where(and(eq(schema.webhookEndpoints.id, endpoint.id)));
     expect(row?.consecutiveFailures).toBe(0);
     expect((await deliverDueWebhooks({ organizationId })).attempted).toBe(0);
-  });
-
-  it("rejects non-HTTPS and private URLs", async () => {
-    const organizationId = await insertOrganization();
-    for (const url of [
-      "http://hooks.example.com",
-      "https://127.0.0.1/hook",
-      "https://localhost/x",
-    ]) {
-      const result = await createWebhookEndpoint({
-        organizationId,
-        userId: null,
-        url,
-        eventTypes: [],
-      });
-      expect(isErr(result) ? result.error.code : "ok").toBe("webhook_url_invalid");
-    }
   });
 });

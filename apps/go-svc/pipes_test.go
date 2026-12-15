@@ -16,15 +16,20 @@ import (
 )
 
 type stubPipesAccounts struct {
-	accounts       map[string]*workos.ConnectedAccount
-	availability   map[string]*workos.DataIntegration
-	methods        map[string][]workos.ConnectedAccountAuthMethod
-	authorizeURL   string
-	deleted        []string
-	updated        []string
-	updateState    workos.ConnectedAccountState
-	accessToken    *workos.DataIntegrationAccessTokenResponse
-	accessTokenErr error
+	accounts        map[string]*workos.ConnectedAccount
+	availability    map[string]*workos.DataIntegration
+	methods         map[string][]workos.ConnectedAccountAuthMethod
+	authorizeURL    string
+	deleted         []string
+	updated         []string
+	updateState     workos.ConnectedAccountState
+	accessToken     *workos.DataIntegrationAccessTokenResponse
+	accessTokenErr  error
+	apiKeys         map[string]string
+	orgAccounts     map[string]*workos.ConnectedAccount
+	vendedFor       []string
+	tokenParams     []*workos.PipesGetAccessTokenParams
+	authorizeParams []*workos.PipesAuthorizeDataIntegrationParams
 }
 
 func (s *stubPipesAccounts) GetUserConnectedAccount(_ context.Context, _, slug string, _ *workos.PipesGetUserConnectedAccountParams) (*workos.ConnectedAccount, error) {
@@ -41,7 +46,8 @@ func (s *stubPipesAccounts) DeleteUserConnectedAccount(_ context.Context, _, slu
 	return nil
 }
 
-func (s *stubPipesAccounts) AuthorizeDataIntegration(_ context.Context, _ string, _ *workos.PipesAuthorizeDataIntegrationParams) (*workos.DataIntegrationAuthorizeURLResponse, error) {
+func (s *stubPipesAccounts) AuthorizeDataIntegration(_ context.Context, _ string, params *workos.PipesAuthorizeDataIntegrationParams) (*workos.DataIntegrationAuthorizeURLResponse, error) {
+	s.authorizeParams = append(s.authorizeParams, params)
 	return &workos.DataIntegrationAuthorizeURLResponse{URL: s.authorizeURL}, nil
 }
 
@@ -76,7 +82,8 @@ func (s *stubPipesAccounts) UpdateDataIntegrationAPIKey(_ context.Context, slug 
 	return account, nil
 }
 
-func (s *stubPipesAccounts) GetAccessToken(_ context.Context, _ string, _ *workos.PipesGetAccessTokenParams) (*workos.DataIntegrationAccessTokenResponse, error) {
+func (s *stubPipesAccounts) GetAccessToken(_ context.Context, _ string, params *workos.PipesGetAccessTokenParams) (*workos.DataIntegrationAccessTokenResponse, error) {
+	s.tokenParams = append(s.tokenParams, params)
 	if s.accessTokenErr != nil {
 		return nil, s.accessTokenErr
 	}
@@ -90,6 +97,31 @@ func (s *stubPipesAccounts) GetAccessToken(_ context.Context, _ string, _ *worko
 			AccessToken: "drive-token",
 		},
 	}, nil
+}
+
+func (s *stubPipesAccounts) CreateDataIntegrationCredential(_ context.Context, slug string, params *workos.PipesCreateDataIntegrationCredentialParams) (*workos.DataIntegrationCredentialsResponse, error) {
+	s.vendedFor = append(s.vendedFor, params.UserID)
+	key, ok := s.apiKeys[slug]
+	if !ok {
+		return nil, &workos.APIError{StatusCode: http.StatusNotFound, Code: "not_found"}
+	}
+	return &workos.DataIntegrationCredentialsResponse{Credential: &workos.DataIntegrationVendedCredential{Value: key}}, nil
+}
+
+func (s *stubPipesAccounts) GetOrganizationConnectedAccount(_ context.Context, _, slug string) (*workos.ConnectedAccount, error) {
+	account, ok := s.orgAccounts[slug]
+	if !ok {
+		return nil, &workos.APIError{StatusCode: http.StatusNotFound, Code: "not_found"}
+	}
+	return account, nil
+}
+
+func (s *stubPipesAccounts) DeleteOrganizationConnectedAccount(_ context.Context, _, slug string) error {
+	if _, ok := s.orgAccounts[slug]; !ok {
+		return &workos.APIError{StatusCode: http.StatusNotFound, Code: "not_found"}
+	}
+	delete(s.orgAccounts, slug)
+	return nil
 }
 
 type stubDriveHTTP struct {
@@ -265,6 +297,7 @@ func TestPipesAPIKeyAndBrazeSettings(t *testing.T) {
 		},
 	}
 	h := pipesHandler(scope, "admin", accounts)
+	h.pipes.providerHTTP = marketingStatus(http.StatusOK)
 
 	rec := pipesRequest(t, h, scope, http.MethodPut, scope.OrgPath("/pipes/resend"), `{"secret":"re_live"}`)
 	require.Equal(t, http.StatusOK, rec.Code)
@@ -439,7 +472,7 @@ func TestPipesCustomerIoInvalidRegion(t *testing.T) {
 	}
 	h := pipesHandler(scope, "admin", accounts)
 	rec := pipesRequest(t, h, scope, http.MethodPut, scope.OrgPath("/pipes/customer-io/settings"), `{"secret":"cio-key","region":"ap"}`)
-	requirePipesError(t, rec, http.StatusBadRequest, "invalid_pipes_region")
+	requirePipesError(t, rec, http.StatusBadRequest, "invalid_customer_io_region")
 }
 
 func TestPipesUnknownSettings(t *testing.T) {
@@ -457,6 +490,7 @@ func TestPipesDisconnectClearsBrazeSettings(t *testing.T) {
 		methods:      map[string][]workos.ConnectedAccountAuthMethod{"braze": {workos.ConnectedAccountAuthMethodAPIKey}},
 	}
 	h := pipesHandler(scope, "admin", accounts)
+	h.pipes.providerHTTP = marketingStatus(http.StatusOK)
 	rec := pipesRequest(t, h, scope, http.MethodPut, scope.OrgPath("/pipes/braze/settings"), `{"secret":"braze-key","restEndpoint":"iad-03"}`)
 	require.Equal(t, http.StatusOK, rec.Code)
 
