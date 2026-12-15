@@ -15,8 +15,6 @@
 import type { ReactNode } from "react";
 
 import { Box } from "@/components/ui/layout/box";
-import { Rows } from "@/components/ui/layout/rows";
-import { TypographyP } from "@/components/ui/typography";
 
 export function SettingsPageHeader({ title }: { title: string }) {
   return <h1 className="sr-only">{title}</h1>;
@@ -33,25 +31,6 @@ export function SettingsPageBody({
     <Box width="full" maxWidth={width}>
       {children}
     </Box>
-  );
-}
-
-export function SettingsSectionHeader({
-  title,
-  description,
-}: {
-  title: string;
-  description: string;
-}) {
-  return (
-    <Rows spacing="0.5u">
-      <TypographyP className="leading-tight" size="small" weight="medium" tone="content">
-        {title}
-      </TypographyP>
-      <TypographyP className="leading-tight" wrapStyle="pretty" size="small" tone="subtle">
-        {description}
-      </TypographyP>
-    </Rows>
   );
 }
 

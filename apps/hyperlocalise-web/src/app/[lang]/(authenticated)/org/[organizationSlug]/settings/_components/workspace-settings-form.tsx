@@ -19,7 +19,8 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { SettingsItem } from "@/components/settings/settings-item";
+import { SettingsSection } from "@/components/settings/settings-section";
 import { Input } from "@/components/ui/input";
 import { Rows } from "@/components/ui/layout/rows";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -86,48 +87,44 @@ export function WorkspaceSettingsForm({
         }
       }}
     >
-      <FieldGroup>
-        <Rows spacing="3u">
-          <Field>
-            <FieldLabel
-              htmlFor="workspace-name"
-              className="text-xs font-medium text-muted-foreground"
-            >
-              <FormattedMessage {...workspaceSettingsFormMessages.organizationNameLabel} />
-            </FieldLabel>
+      <Rows spacing="3u">
+        <SettingsSection title={intl.formatMessage(workspaceSettingsFormMessages.sectionTitle)}>
+          <SettingsItem
+            label={intl.formatMessage(workspaceSettingsFormMessages.organizationNameLabel)}
+            htmlFor="workspace-name"
+          >
             <Input
               id="workspace-name"
               value={name}
               readOnly={!canUpdateWorkspace}
               onChange={(event) => setName(event.target.value)}
-              className="h-10"
+              className="h-10 w-40 sm:w-56"
             />
-          </Field>
-          <Field>
-            <FieldLabel
-              htmlFor="workspace-slug"
-              className="text-xs font-medium text-muted-foreground"
-            >
-              <FormattedMessage {...workspaceSettingsFormMessages.workspaceSlugLabel} />
-            </FieldLabel>
+          </SettingsItem>
+          <SettingsItem
+            label={intl.formatMessage(workspaceSettingsFormMessages.workspaceSlugLabel)}
+            description={intl.formatMessage(workspaceSettingsFormMessages.slugHelp)}
+            htmlFor="workspace-slug"
+          >
             <Input
               id="workspace-slug"
               value={slug}
               readOnly={!canUpdateWorkspace}
               onChange={(event) => setSlug(event.target.value)}
-              className="h-10"
+              className="h-10 w-40 sm:w-56"
             />
-            <FieldDescription className="text-xs text-subtle-foreground">
-              <FormattedMessage {...workspaceSettingsFormMessages.slugHelp} />
-            </FieldDescription>
-          </Field>
-          {canUpdateWorkspace ? (
-            <Button type="submit" disabled={!hasChanges || updateWorkspace.isPending}>
-              <FormattedMessage {...workspaceSettingsFormMessages.save} />
-            </Button>
-          ) : null}
-        </Rows>
-      </FieldGroup>
+          </SettingsItem>
+        </SettingsSection>
+        {canUpdateWorkspace ? (
+          <Button
+            className="self-end"
+            type="submit"
+            disabled={!hasChanges || updateWorkspace.isPending}
+          >
+            <FormattedMessage {...workspaceSettingsFormMessages.save} />
+          </Button>
+        ) : null}
+      </Rows>
     </form>
   );
 }

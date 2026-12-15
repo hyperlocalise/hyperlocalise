@@ -36,6 +36,7 @@ import {
 } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import { WorkspaceListHeader, workspaceListViewMessages } from "@/components/workspace-list-header";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
@@ -45,7 +46,6 @@ import { TmsLiveProjectPicker } from "../../_components/tms-live-project-picker"
 import { groupByTmsProvider } from "../../_components/tms-resource-groups";
 import { WorkspaceGroupedTable } from "../../_components/workspace-grouped-table";
 import {
-  PageHeader,
   WorkspaceFilterField,
   WorkspacePageShell,
   WorkspaceFilterSelectTrigger,
@@ -141,6 +141,7 @@ export function GlossariesPageView({
   const intl = useIntl();
   const columns = useGlossariesTableColumns(organizationSlug);
   const [projectPickerOpen, setProjectPickerOpen] = useState(false);
+  const [listView, setListView] = useState("all");
   const liveProjectSelectionRequired =
     useLiveProviderGlossaries && !useLiveCrowdinGlossaries && !selectedExternalProjectId;
   const selectableProjects = useMemo(
@@ -238,7 +239,7 @@ export function GlossariesPageView({
   ) : null;
   return (
     <WorkspacePageShell className="gap-6">
-      <PageHeader
+      <WorkspaceListHeader
         title={intl.formatMessage(glossariesPageViewMessages.pageTitle)}
         actions={
           allowCreateGlossaries ? (
@@ -253,27 +254,27 @@ export function GlossariesPageView({
             </Button>
           ) : null
         }
-      >
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end sm:gap-2">
-          <WorkspaceFilterField
-            label={intl.formatMessage(glossariesPageViewMessages.searchLabel)}
-            className="w-full sm:max-w-xs"
-            renderControl={(controlProps) => (
-              <Input
-                {...controlProps}
-                placeholder={intl.formatMessage(glossariesPageViewMessages.searchPlaceholder)}
-                value={searchQuery}
-                onChange={(event) => onSearchQueryChange(event.target.value)}
-              />
-            )}
-          />
-          {activeFilterCount > 0 ? (
+        views={[
+          { value: "all", label: intl.formatMessage(workspaceListViewMessages.all) },
+          { value: "native", label: intl.formatMessage(workspaceListViewMessages.workspace) },
+          { value: "external", label: intl.formatMessage(workspaceListViewMessages.external) },
+        ]}
+        selectedView={listView}
+        onViewChange={setListView}
+        search={{
+          value: searchQuery,
+          onChange: onSearchQueryChange,
+          placeholder: intl.formatMessage(glossariesPageViewMessages.searchPlaceholder),
+        }}
+        activeFilterCount={activeFilterCount}
+        filters={
+          activeFilterCount > 0 ? (
             <Button type="button" variant="ghost" size="sm" onClick={onClearFilters}>
               <FormattedMessage {...glossariesPageViewMessages.clearFilters} />
             </Button>
-          ) : null}
-        </div>
-      </PageHeader>
+          ) : undefined
+        }
+      />
 
       {queriesHaveNoResults && hasActiveFilters ? (
         <div className="text-sm text-muted-foreground">
@@ -366,7 +367,11 @@ export function GlossariesPageView({
               isLoadingMore: externalIsLoadingMore,
               onLoadMore: onExternalLoadMore,
             })),
-          ]}
+          ].filter(
+            (group) =>
+              listView === "all" ||
+              (listView === "native" ? group.id === "hyperlocalise" : group.id !== "hyperlocalise"),
+          )}
         />
       )}
 

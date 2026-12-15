@@ -192,16 +192,16 @@ describe("GuidelineDocumentsSection", () => {
     expect(await screen.findByText("French style guide")).toBeTruthy();
     const table = screen.getByRole("table", { name: "Guidelines" });
     expect(within(table).getAllByRole("row")).toHaveLength(4);
-    expect(screen.getByText("Ready")).toBeTruthy();
+    expect(within(table).getByText("Ready")).toBeTruthy();
     expect(screen.getByText("French (France)")).toBeTruthy();
     expect(screen.getByText("Japanese (Japan)")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Mobile app" })).toHaveAttribute(
       "href",
       "/org/acme/projects/project_1",
     );
-    expect(screen.getByText("Failed")).toBeTruthy();
+    expect(within(table).getByText("Failed")).toBeTruthy();
     expect(screen.getByText("Still indexing")).toBeTruthy();
-    expect(screen.getAllByText("Processing")).toHaveLength(1);
+    expect(within(table).getAllByText("Processing")).toHaveLength(1);
     expect(screen.getByText("All locales")).toBeTruthy();
     expect(screen.getByText("No readable text was found in this file.")).toBeTruthy();
     expect(mocks.listDocuments).toHaveBeenCalledWith("acme", "project_1", expect.anything());
@@ -209,7 +209,8 @@ describe("GuidelineDocumentsSection", () => {
       "href",
       "/org/acme/projects/project_1/knowledge/doc-1",
     );
-    const search = screen.getByRole("textbox", { name: "Search" });
+    await user.click(screen.getByRole("button", { name: "Search" }));
+    const search = screen.getByRole("searchbox", { name: "Search" });
     await user.type(search, "scanned");
     expect(within(table).getAllByRole("row")).toHaveLength(2);
     expect(within(table).getByRole("link", { name: "Scanned glossary" })).toBeInTheDocument();

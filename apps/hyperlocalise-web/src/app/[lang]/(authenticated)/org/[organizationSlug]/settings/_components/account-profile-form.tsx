@@ -14,19 +14,16 @@
  */
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { FormattedMessage, useIntl } from "react-intl";
+import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import { Field, FieldLabel } from "@/components/ui/field";
+import { SettingsItem } from "@/components/settings/settings-item";
+import { SettingsSection } from "@/components/settings/settings-section";
 import { Input } from "@/components/ui/input";
-import { Column } from "@/components/ui/layout/column";
-import { Columns } from "@/components/ui/layout/columns";
-import { Rows } from "@/components/ui/layout/rows";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { accountProfileFormMessages as messages } from "./account-profile-form.messages";
-import { SettingsSectionHeader } from "./settings-page-chrome";
 
 export function AccountProfileForm({
   email,
@@ -77,55 +74,35 @@ export function AccountProfileForm({
   }
 
   return (
-    <Rows spacing="3u">
-      <SettingsSectionHeader
-        title={intl.formatMessage(messages.sectionTitle)}
-        description={intl.formatMessage(messages.sectionDescription)}
-      />
-      <Columns spacing="2u" collapseBelow="small">
-        <Column width="1/2">
-          <Field>
-            <FieldLabel
-              htmlFor="account-first-name"
-              className="text-xs font-medium text-muted-foreground"
-            >
-              <FormattedMessage {...messages.firstName} />
-            </FieldLabel>
-            <Input
-              id="account-first-name"
-              value={first}
-              disabled={saveMutation.isPending}
-              onChange={(event) => setFirst(event.target.value)}
-              onBlur={() => persist(first, last)}
-              autoComplete="given-name"
-            />
-          </Field>
-        </Column>
-        <Column width="1/2">
-          <Field>
-            <FieldLabel
-              htmlFor="account-last-name"
-              className="text-xs font-medium text-muted-foreground"
-            >
-              <FormattedMessage {...messages.lastName} />
-            </FieldLabel>
-            <Input
-              id="account-last-name"
-              value={last}
-              disabled={saveMutation.isPending}
-              onChange={(event) => setLast(event.target.value)}
-              onBlur={() => persist(first, last)}
-              autoComplete="family-name"
-            />
-          </Field>
-        </Column>
-      </Columns>
-      <Field>
-        <FieldLabel htmlFor="account-email" className="text-xs font-medium text-muted-foreground">
-          <FormattedMessage {...messages.email} />
-        </FieldLabel>
-        <Input id="account-email" readOnly value={email} className="h-10 bg-muted" />
-      </Field>
-    </Rows>
+    <SettingsSection
+      title={intl.formatMessage(messages.sectionTitle)}
+      description={intl.formatMessage(messages.sectionDescription)}
+    >
+      <SettingsItem label={intl.formatMessage(messages.firstName)} htmlFor="account-first-name">
+        <Input
+          id="account-first-name"
+          value={first}
+          disabled={saveMutation.isPending}
+          onChange={(event) => setFirst(event.target.value)}
+          onBlur={() => persist(first, last)}
+          autoComplete="given-name"
+          className="w-40 sm:w-56"
+        />
+      </SettingsItem>
+      <SettingsItem label={intl.formatMessage(messages.lastName)} htmlFor="account-last-name">
+        <Input
+          id="account-last-name"
+          value={last}
+          disabled={saveMutation.isPending}
+          onChange={(event) => setLast(event.target.value)}
+          onBlur={() => persist(first, last)}
+          autoComplete="family-name"
+          className="w-40 sm:w-56"
+        />
+      </SettingsItem>
+      <SettingsItem label={intl.formatMessage(messages.email)} htmlFor="account-email">
+        <Input id="account-email" readOnly value={email} className="h-10 w-40 bg-muted sm:w-56" />
+      </SettingsItem>
+    </SettingsSection>
   );
 }

@@ -14,24 +14,15 @@
  */
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
-import { Box } from "@/components/ui/layout/box";
-import { Column } from "@/components/ui/layout/column";
-import { Columns } from "@/components/ui/layout/columns";
-import { Rows } from "@/components/ui/layout/rows";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { SettingsItem } from "@/components/settings/settings-item";
+import { SettingsSection } from "@/components/settings/settings-section";
+import { SettingsSelectTrigger } from "@/components/settings/settings-select-trigger";
+import { Select, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { TypographyP } from "@/components/ui/typography";
 import type { UserNotificationEmailFormat } from "@/lib/database/schema/issue-sheet";
 
 import { notificationPreferencesFormMessages as messages } from "./notification-preferences-form.messages";
-import { SettingsSectionHeader } from "./settings-page-chrome";
 
 export type NotificationPreferencesFormValues = {
   emailEnabled: boolean;
@@ -61,44 +52,29 @@ export function NotificationPreferencesForm({
   const controlsDisabled = disabled || isSaving;
 
   return (
-    <Rows spacing="3u">
-      <SettingsSectionHeader
-        title={intl.formatMessage(messages.sectionTitle)}
-        description={intl.formatMessage(messages.sectionDescription)}
-      />
-
-      <Box paddingX="2u" paddingY="1.5u" border="standard" borderRadius="large">
-        <Columns spacing="2u" align="spaceBetween" alignY="center">
-          <Column width="fluid">
-            <Rows spacing="0.5u">
-              <FieldLabel htmlFor="notification-email-enabled" className="text-sm font-medium">
-                <FormattedMessage {...messages.emailEnabledLabel} />
-              </FieldLabel>
-              <TypographyP className="leading-tight" size="small" tone="subtle">
-                <FormattedMessage {...messages.emailEnabledDescription} />
-              </TypographyP>
-            </Rows>
-          </Column>
-          <Column width="content">
-            <Switch
-              id="notification-email-enabled"
-              checked={values.emailEnabled}
-              disabled={controlsDisabled}
-              onCheckedChange={onEmailEnabledChange}
-              aria-label={intl.formatMessage(messages.emailEnabledLabel)}
-            />
-          </Column>
-        </Columns>
-      </Box>
+    <SettingsSection
+      title={intl.formatMessage(messages.sectionTitle)}
+      description={intl.formatMessage(messages.sectionDescription)}
+    >
+      <SettingsItem
+        label={intl.formatMessage(messages.emailEnabledLabel)}
+        description={intl.formatMessage(messages.emailEnabledDescription)}
+        htmlFor="notification-email-enabled"
+      >
+        <Switch
+          id="notification-email-enabled"
+          checked={values.emailEnabled}
+          disabled={controlsDisabled}
+          onCheckedChange={onEmailEnabledChange}
+        />
+      </SettingsItem>
 
       {values.emailEnabled ? (
-        <Field>
-          <FieldLabel htmlFor="notification-email-format" className="text-sm font-medium">
-            <FormattedMessage {...messages.emailFormatLabel} />
-          </FieldLabel>
-          <FieldDescription>
-            <FormattedMessage {...messages.emailFormatDescription} />
-          </FieldDescription>
+        <SettingsItem
+          label={intl.formatMessage(messages.emailFormatLabel)}
+          description={intl.formatMessage(messages.emailFormatDescription)}
+          htmlFor="notification-email-format"
+        >
           <Select
             value={values.emailFormat}
             items={[
@@ -107,15 +83,14 @@ export function NotificationPreferencesForm({
             ]}
             disabled={controlsDisabled}
             onValueChange={(value) => {
-              if (value == null) {
-                return;
+              if (value != null) {
+                onEmailFormatChange(value === "immediate" ? "immediate" : "digest");
               }
-              onEmailFormatChange(value === "immediate" ? "immediate" : "digest");
             }}
           >
-            <SelectTrigger id="notification-email-format" className="w-[280px]">
+            <SettingsSelectTrigger id="notification-email-format">
               <SelectValue />
-            </SelectTrigger>
+            </SettingsSelectTrigger>
             <SelectContent>
               <SelectItem value="digest" label={intl.formatMessage(messages.formatDigest)}>
                 <FormattedMessage {...messages.formatDigest} />
@@ -125,40 +100,29 @@ export function NotificationPreferencesForm({
               </SelectItem>
             </SelectContent>
           </Select>
-        </Field>
+        </SettingsItem>
       ) : null}
 
       {onAvailableTasksChange ? (
-        <Box paddingX="2u" paddingY="1.5u" border="standard" borderRadius="large">
-          <Columns spacing="2u" align="spaceBetween" alignY="center">
-            <Column width="fluid">
-              <Rows spacing="0.5u">
-                <FieldLabel htmlFor="notification-available-tasks" className="text-sm font-medium">
-                  <FormattedMessage {...messages.availableTasksLabel} />
-                </FieldLabel>
-                <TypographyP className="leading-tight" size="small" tone="subtle">
-                  <FormattedMessage {...messages.availableTasksDescription} />
-                </TypographyP>
-              </Rows>
-            </Column>
-            <Column width="content">
-              <Switch
-                id="notification-available-tasks"
-                checked={values.availableTasks !== false}
-                disabled={controlsDisabled}
-                onCheckedChange={onAvailableTasksChange}
-                aria-label={intl.formatMessage(messages.availableTasksLabel)}
-              />
-            </Column>
-          </Columns>
-        </Box>
+        <SettingsItem
+          label={intl.formatMessage(messages.availableTasksLabel)}
+          description={intl.formatMessage(messages.availableTasksDescription)}
+          htmlFor="notification-available-tasks"
+        >
+          <Switch
+            id="notification-available-tasks"
+            checked={values.availableTasks !== false}
+            disabled={controlsDisabled}
+            onCheckedChange={onAvailableTasksChange}
+          />
+        </SettingsItem>
       ) : null}
 
       {isSaving ? (
-        <TypographyP size="small" tone="subtle">
+        <TypographyP size="small" tone="subtle" className="py-2">
           <FormattedMessage {...messages.saving} />
         </TypographyP>
       ) : null}
-    </Rows>
+    </SettingsSection>
   );
 }
