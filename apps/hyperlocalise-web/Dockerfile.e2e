@@ -30,9 +30,8 @@ RUN set -eux; \
     hl version
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
-# Next.js reads the mounted .env itself. NEXT_PUBLIC_* values are inlined, and a changed secret does
-# not invalidate this layer: rebuild with --no-cache after editing one in .env.
-RUN --mount=type=secret,id=web_env,target=/app/.env,required=true \
+# NEXT_PUBLIC_* values are inlined here. e2e.env holds no real keys.
+RUN set -a; . ./e2e/e2e.env; set +a; \
     E2E_IMAGE_BUILD=true NODE_ENV=production NODE_OPTIONS=--max-old-space-size=8192 npm run build
 ENV NODE_ENV=production
 EXPOSE 3000

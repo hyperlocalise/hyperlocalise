@@ -50,7 +50,7 @@ storage_env="$database_env"',
 guideline_env="$storage_env"',
   "TURBOPUFFER_ARN": "'"$turbopuffer_arn"'",
   "TURBOPUFFER_KEY": "API_KEY",
-  "TURBOPUFFER_REGION": "'"$TURBOPUFFER_REGION"'",
+  "TURBOPUFFER_REGION": "'"${TURBOPUFFER_REGION:-}"'",
   "TURBOPUFFER_GUIDELINES_PREFIX": "'"$TURBOPUFFER_GUIDELINES_PREFIX"'"'
 
 # create_queue <name> <attributes as JSON>: prints the queue's ARN.

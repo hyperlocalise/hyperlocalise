@@ -103,21 +103,20 @@ See [`docs/adr/2026-08-04-workos-emulator-e2e-auth-design.md`](../../docs/adr/20
 
 1. Start Postgres and migrate (`vp run db:migrate`).
 2. Start the emulator: `vp run e2e:emulator` (pinned binary under `.cache/`, seed in [`e2e/workos-emulate.config.yaml`](e2e/workos-emulate.config.yaml)).
-3. Copy [`.env.e2e.example`](.env.e2e.example) to `.env.e2e`. Keep regular `.env` on placeholder WorkOS keys for `vp test` — do not put `sk_test_default` / `WORKOS_API_HOSTNAME` in `.env` or unit tests will treat the emulator as a live WorkOS and revoke fixture memberships.
-4. Serve the app with the e2e env, for example `set -a && source .env.e2e && set +a && vp run dev` (or the same with `vp run build && vp run start`).
+3. Copy [`.env.e2e.example`](.env.e2e.example) to `.env.e2e` and uncomment the lines for running outside Docker. The other settings come from [`e2e/e2e.env`](e2e/e2e.env). Keep regular `.env` on placeholder WorkOS keys for `vp test` — do not put `sk_test_default` / `WORKOS_API_HOSTNAME` in `.env` or unit tests will treat the emulator as a live WorkOS and revoke fixture memberships.
+4. Serve the app with the e2e env, for example `set -a && source e2e/e2e.env && source .env.e2e && set +a && vp run dev` (or the same with `vp run build && vp run start`).
 5. Install Chromium once: `vp run e2e:install`.
-6. Run `vp run test:e2e` (loads `.env` then overrides with `.env.e2e`). Set `E2E_BASE_URL` when the app is not at `http://localhost:3000`.
+6. Run `vp run test:e2e` (reads `e2e/e2e.env` and the optional `.env.e2e`, never `.env`). Set `E2E_BASE_URL` when the app is not at `http://localhost:3000`.
 
 ### Production-mode stack in Docker
 
-[`docker-compose.e2e.yml`](../../docker-compose.e2e.yml) builds and runs the web app (`next start`) and go-svc with the WorkOS emulator, [Floci](https://floci.io) as local AWS, Valkey and a migrated in-memory Postgres, each in its own container. Stop anything that uses ports 3000, 4100, 4566 or the go-svc port first.
+[`docker-compose.e2e.yml`](../../docker-compose.e2e.yml) builds and runs the web app (`next start`) and go-svc with the WorkOS emulator, [Floci](https://floci.io) as local AWS, Valkey and a migrated in-memory Postgres, each in its own container. Stop anything that uses ports 3000, 4100, 4566, 8080 or 55432 first.
 
-The web app reads `apps/hyperlocalise-web/.env`, and go-svc reads `apps/go-svc/.env`. The compose file fixes only the database, Valkey, WorkOS emulator, AWS and container-to-container settings, so the stack never uses the development database, a real WorkOS environment or a real AWS account. Everything else comes from those files, including the go-svc `PORT` (which `NEXT_PUBLIC_API_BASE_URL` must match), the cookie password, and real keys such as Autumn, OpenAI, Turbopuffer and Vercel Blob, so a flow can reach those services. In a worktree without `.env` files, set `E2E_WEB_ENV_FILE` and `E2E_GO_SVC_ENV_FILE` to absolute paths, and put the same paths in `COMPOSE_ENV_FILES`.
+Both the stack and the tests read [`e2e/e2e.env`](e2e/e2e.env), which holds only fake and local values, so nothing needs setting up and no app's `.env` is used. The compose file fixes the database, Valkey, WorkOS emulator, AWS and container-to-container settings. For flows that need a real Autumn, OpenAI, Turbopuffer or Vercel Blob key, copy [`.env.e2e.example`](.env.e2e.example) to `.env.e2e` and set only the keys. Do not set `DATABASE_URL` there when you test the Docker stack: the tests would use that database and the app another.
 
-1. From the repository root, build and start the stack. Build one image at a time: together they run an 8 GB Docker VM out of memory, and the build ends with `rpc error: ... EOF`. After changing a `NEXT_PUBLIC_*` value, build `web` with `--no-cache`.
+1. From the repository root, build and start the stack. Build one image at a time: together they run an 8 GB Docker VM out of memory, and the build ends with `rpc error: ... EOF`. Rebuild `web` after changing a `NEXT_PUBLIC_*` value in `e2e/e2e.env`; one in `.env.e2e` does not reach the image.
 
    ```bash
-   export COMPOSE_ENV_FILES=apps/hyperlocalise-web/.env,apps/go-svc/.env
    docker compose -f docker-compose.e2e.yml build go-svc
    docker compose -f docker-compose.e2e.yml build workers
    docker compose -f docker-compose.e2e.yml build web
@@ -126,14 +125,7 @@ The web app reads `apps/hyperlocalise-web/.env`, and go-svc reads `apps/go-svc/.
 
    To try it by hand, open `http://localhost:3000/auth/sign-in` and enter `dev@hyperlocalise.local` (no password). It is the admin of the seeded "Local Workspace". Restarting Postgres empties the database, so run `down` and then `up` rather than restarting one container.
 
-2. From this folder, run `vp run e2e:install` once, then the tests. These variables win over `.env`, and they must be set: without them the tests write to your development database. A `.env.e2e` file wins over both, so move it away first.
-
-   ```bash
-   DATABASE_URL=postgresql://hyperlocalise:hyperlocalise@localhost:55432/hyperlocalise \
-   WORKOS_API_KEY=sk_test_default \
-   WORKOS_API_HOSTNAME=localhost WORKOS_API_HTTPS=false WORKOS_API_PORT=4100 \
-   vp run test:e2e
-   ```
+2. From this folder, run `vp run e2e:install` once, then `vp run test:e2e`.
 
 3. `docker compose -p hyperlocalise-e2e down` removes the stack and its data.
 
@@ -153,7 +145,7 @@ Vercel Sandbox is replaced by Vercel's official mock, [`@vercel/sandbox-mock`](h
 
 The same build variable skips the type check and limits Next.js to two build workers, so the image builds in an 8 GB Docker VM. Stop the stack before you rebuild `web`: the build can otherwise run the VM out of memory and kill the running containers. CI runs the type check.
 
-The web app ignores `LOCAL_AUTUMN_FEATURES_ENABLED` when `NODE_ENV=production`. Unless the Autumn key in `.env` grants the feature to new workspaces, Queries (`/issues` and project issue sheets) redirects to the dashboard and flows that open it fail.
+The web app ignores `LOCAL_AUTUMN_FEATURES_ENABLED` when `NODE_ENV=production`. Unless an Autumn key in `.env.e2e` grants the feature to new workspaces, Queries (`/issues` and project issue sheets) redirects to the dashboard and flows that open it fail.
 
 Helpers in [`src/e2e/fixtures/browser.ts`](src/e2e/fixtures/browser.ts) provision identities in the emulator, drive the interactive login page, and clean up WorkOS + local rows by exact id afterwards. Vitest Browser Mode is not used (it cannot `page.goto` external origins).
 
@@ -425,7 +417,7 @@ For GitHub Actions, consider using [`voidzero-dev/setup-vp`](https://github.com/
 ## Learned Workspace Facts
 
 - Base UI `DropdownMenuItem` handlers use `onClick`, not Radix-style `onSelect`; menu actions silently no-op if `onSelect` is used.
-- Browser E2E loads `.env` then overrides with `.env.e2e` (WorkOS emulator). Placeholder `AUTUMN_API_KEY` from `.env.e2e.example` causes project creation to fail with 503; seed test data via DB in E2E fixtures instead of UI project create when billing is not configured.
+- Browser E2E loads `e2e/e2e.env` and the optional `.env.e2e`, never `.env`. The placeholder `AUTUMN_API_KEY` in `e2e/e2e.env` causes project creation to fail with 503; seed test data via DB in E2E fixtures instead of UI project create when billing is not configured.
 - When `vp` is unavailable in agent shells, run E2E with `vp run test:e2e` after fixing PATH, or invoke vitest through the project's `vite-plus` dependency with `--config vite.e2e.config.ts`.
 - Reports reads and writes are in go-svc; do not re-add them to Hono. The web app only records the work, refreshes the daily summary and keeps the MCP `get_report` tool's input checks.
 - Reports: any write to `reporting_analyses` or `reporting_activity` must mark its days for the daily summary in the same transaction (`markSummaryDays`), or the Reports page silently goes stale. See [`docs/adr/2026-10-23-reports-rework-design.md`](../../docs/adr/2026-10-23-reports-rework-design.md).

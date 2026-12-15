@@ -10,5 +10,5 @@ artifacts
 coverage
 storybook-static
 *.tsbuildinfo
-# Never copy local credentials into the image. The build mounts .env as a secret.
+# Never copy local credentials into the image.
 .env*
