@@ -64,20 +64,25 @@ export function FileViewWorkspaceContent({
   children: ReactNode;
 }) {
   return (
-    <div
-      className={
-        layout === "single"
-          ? "mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col"
-          : "mx-auto flex min-h-0 w-full max-w-[96rem] flex-1 flex-col"
-      }
+    <Box
+      display="flex"
+      flexDirection="column"
+      flexSize="fill"
+      width="full"
+      maxWidth={layout === "single" ? "article" : "workspace"}
+      centered
     >
       {children}
-    </div>
+    </Box>
   );
 }
 
 export function FileViewPaneColumn({ children }: { children: ReactNode }) {
-  return <div className="flex h-full min-h-0 flex-1 flex-col">{children}</div>;
+  return (
+    <Box display="flex" flexDirection="column" flexSize="fill" height="full">
+      {children}
+    </Box>
+  );
 }
 
 export function FileViewPane({
@@ -90,10 +95,10 @@ export function FileViewPane({
   children: ReactNode;
 }) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2">
+    <Box display="flex" flexDirection="column" flexSize="fill" spacing="1u">
       <FileViewPaneLabel>{title}</FileViewPaneLabel>
       <FileViewPage toolbar={toolbar}>{children}</FileViewPage>
-    </div>
+    </Box>
   );
 }
 
@@ -107,7 +112,16 @@ function FileViewPaneLabel({ children }: { children: ReactNode }) {
 
 export function FileViewPage({ toolbar, children }: { toolbar?: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-resting">
+    <Box
+      display="flex"
+      flexDirection="column"
+      flexSize="fill"
+      overflow="hidden"
+      background="surface"
+      border="standard"
+      borderRadius="large"
+      shadow="resting"
+    >
       {toolbar ? (
         <div className="shrink-0 border-b border-border/60 bg-muted/20 px-3 py-1.5">
           <Row spacing="1u" alignY="center">
@@ -115,8 +129,10 @@ export function FileViewPage({ toolbar, children }: { toolbar?: ReactNode; child
           </Row>
         </div>
       ) : null}
-      <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
-    </div>
+      <Box flexSize="fill" overflow="scrollY">
+        {children}
+      </Box>
+    </Box>
   );
 }
 

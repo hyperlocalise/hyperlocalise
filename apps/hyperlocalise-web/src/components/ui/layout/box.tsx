@@ -59,6 +59,24 @@ const heightClassNames = {
   full: "h-full",
 } as const;
 
+const maxWidthClassNames = {
+  form: "max-w-xl",
+  article: "max-w-3xl",
+  wide: "max-w-5xl",
+  page: "max-w-7xl",
+  workspace: "max-w-[96rem]",
+} as const;
+
+const flexSizeClassNames = {
+  fill: "min-h-0 min-w-0 flex-1",
+  fixed: "shrink-0",
+} as const;
+
+const overflowClassNames = {
+  hidden: "overflow-hidden",
+  scrollY: "overflow-y-auto",
+} as const;
+
 const backgroundClassNames = {
   canvas: "bg-background",
   surface: "bg-card",
@@ -108,7 +126,10 @@ export type BoxProps = LayoutProps & {
   spacing?: LayoutSpace;
   alignX?: BoxJustifyContent;
   alignY?: BoxAlignItems;
-  maxWidth?: "page" | "article";
+  maxWidth?: keyof typeof maxWidthClassNames;
+  /** Fill remaining space and allow shrinking, or keep the intrinsic size. */
+  flexSize?: keyof typeof flexSizeClassNames;
+  overflow?: keyof typeof overflowClassNames;
   centered?: boolean;
   minHeight?: "screen";
   textColor?: "foreground";
@@ -117,6 +138,7 @@ export type BoxProps = LayoutProps & {
   background?: BoxBackground;
   border?: BoxBorder;
   borderRadius?: BoxBorderRadius;
+  shadow?: "resting";
 };
 
 function Box({
@@ -137,6 +159,8 @@ function Box({
   alignX,
   alignY,
   maxWidth,
+  flexSize,
+  overflow,
   centered,
   minHeight,
   textColor,
@@ -145,6 +169,7 @@ function Box({
   background,
   border,
   borderRadius,
+  shadow,
   tagName = "div",
   ...props
 }: BoxProps) {
@@ -157,7 +182,9 @@ function Box({
     "data-slot": "box",
     className: cn(
       display ? displayClassNames[display] : undefined,
-      maxWidth === "page" ? "max-w-7xl" : maxWidth === "article" ? "max-w-3xl" : undefined,
+      maxWidth && maxWidthClassNames[maxWidth],
+      flexSize && flexSizeClassNames[flexSize],
+      overflow && overflowClassNames[overflow],
       centered ? "mx-auto" : undefined,
       minHeight === "screen" ? "min-h-screen" : undefined,
       textColor === "foreground" ? "text-foreground" : undefined,
@@ -179,6 +206,7 @@ function Box({
       background ? backgroundClassNames[background] : undefined,
       border ? borderClassNames[border] : undefined,
       borderRadius ? borderRadiusClassNames[borderRadius] : undefined,
+      shadow === "resting" && "shadow-resting",
     ),
   });
 }

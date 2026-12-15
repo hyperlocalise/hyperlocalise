@@ -17,7 +17,7 @@ import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog
 
 import { cn } from "@/lib/primitives/cn";
 import { Button } from "@/components/ui/button";
-import { usePopoutPortalContainer } from "@/components/ui/popout-document";
+import { ModalPortalContext, usePopoutPortalContainer } from "@/components/ui/popout-document";
 
 function AlertDialog({ ...props }: AlertDialogPrimitive.Root.Props) {
   return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />;
@@ -27,14 +27,24 @@ function AlertDialogTrigger({ ...props }: AlertDialogPrimitive.Trigger.Props) {
   return <AlertDialogPrimitive.Trigger data-slot="alert-dialog-trigger" {...props} />;
 }
 
-function AlertDialogPortal({ container, ...props }: AlertDialogPrimitive.Portal.Props) {
+function AlertDialogPortal({
+  container,
+  children,
+  className,
+  ...props
+}: AlertDialogPrimitive.Portal.Props) {
   const popoutContainer = usePopoutPortalContainer();
   return (
     <AlertDialogPrimitive.Portal
       data-slot="alert-dialog-portal"
-      container={container ?? popoutContainer}
+      container={container === undefined ? popoutContainer : container}
+      className={(state) =>
+        cn("relative z-modal", typeof className === "function" ? className(state) : className)
+      }
       {...props}
-    />
+    >
+      <ModalPortalContext value>{children}</ModalPortalContext>
+    </AlertDialogPrimitive.Portal>
   );
 }
 
@@ -43,7 +53,7 @@ function AlertDialogOverlay({ className, ...props }: AlertDialogPrimitive.Backdr
     <AlertDialogPrimitive.Backdrop
       data-slot="alert-dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-50 bg-black/50 duration-100 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 dark:bg-black/80",
+        "fixed inset-0 isolate z-overlay bg-overlay transition-opacity duration-enter ease-out data-ending-style:opacity-0 data-ending-style:duration-exit data-starting-style:opacity-0 supports-backdrop-filter:backdrop-blur-xs",
         className,
       )}
       {...props}
@@ -53,19 +63,21 @@ function AlertDialogOverlay({ className, ...props }: AlertDialogPrimitive.Backdr
 
 function AlertDialogContent({
   className,
+  portalContainer,
   size = "default",
   ...props
 }: AlertDialogPrimitive.Popup.Props & {
+  portalContainer?: AlertDialogPrimitive.Portal.Props["container"];
   size?: "default" | "sm";
 }) {
   return (
-    <AlertDialogPortal>
+    <AlertDialogPortal container={portalContainer}>
       <AlertDialogOverlay />
       <AlertDialogPrimitive.Popup
         data-slot="alert-dialog-content"
         data-size={size}
         className={cn(
-          "group/alert-dialog-content fixed top-1/2 start-1/2 z-50 grid w-full -translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2 gap-6 rounded-lg bg-surface-raised p-6 text-popover-foreground shadow-raised ring-1 ring-border duration-100 outline-none data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-md data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          "group/alert-dialog-content fixed top-1/2 start-1/2 z-dialog grid w-full -translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2 gap-6 rounded-lg bg-surface-raised p-6 text-popover-foreground shadow-raised ring-1 ring-border transition-[opacity,scale] duration-enter ease-out data-ending-style:duration-exit motion-reduce:transition-opacity outline-none data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-md data-starting-style:opacity-0 data-ending-style:opacity-0 motion-safe:data-starting-style:scale-95 motion-safe:data-ending-style:scale-95",
           className,
         )}
         {...props}

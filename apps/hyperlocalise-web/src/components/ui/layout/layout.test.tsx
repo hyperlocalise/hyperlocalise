@@ -108,7 +108,14 @@ describe("layout components", () => {
     const markup = renderToStaticMarkup(
       React.createElement(
         Box,
-        { padding: "2u", background: "muted", borderRadius: "standard" },
+        {
+          padding: "2u",
+          background: "muted",
+          borderRadius: "standard",
+          maxWidth: "workspace",
+          flexSize: "fill",
+          overflow: "scrollY",
+        },
         "Panel",
       ),
     );
@@ -117,6 +124,11 @@ describe("layout components", () => {
     expect(markup).toContain("p-4");
     expect(markup).toContain("bg-muted");
     expect(markup).toContain("rounded-md");
+    expect(markup).toContain("max-w-[96rem]");
+    expect(markup).toContain("min-h-0");
+    expect(markup).toContain("min-w-0");
+    expect(markup).toContain("flex-1");
+    expect(markup).toContain("overflow-y-auto");
     expect(markup).toContain("Panel");
   });
 
@@ -136,22 +148,47 @@ describe("layout components", () => {
     expect(markup).not.toContain("color: red");
   });
 
-  it("sizes Column fractions from Columns spacing", () => {
+  it.each([
+    { spacing: "0", multiplier: 0 },
+    { spacing: "0.5u", multiplier: 1 },
+    { spacing: "1u", multiplier: 2 },
+    { spacing: "1.5u", multiplier: 3 },
+    { spacing: "2u", multiplier: 4 },
+    { spacing: "3u", multiplier: 6 },
+    { spacing: "4u", multiplier: 8 },
+    { spacing: "6u", multiplier: 12 },
+    { spacing: "8u", multiplier: 16 },
+    { spacing: "12u", multiplier: 24 },
+  ] as const)("uses Tailwind spacing for $spacing", ({ spacing, multiplier }) => {
+    const markup = renderToStaticMarkup(<Columns spacing={spacing} />);
+
+    expect(markup).toContain("gap-(--layout-columns-gap)");
+    expect(markup).toContain(`--layout-columns-gap:calc(var(--spacing) * ${multiplier})`);
+  });
+
+  it.each([
+    { spacing: "0", widths: ["1/2", "1/2"], percentages: [50, 50], offsets: [0.5, 0.5] },
+    {
+      spacing: "2u",
+      widths: ["1/3", "2/3"],
+      percentages: [(1 / 3) * 100, (2 / 3) * 100],
+      offsets: [1 - 1 / 3, 1 - 2 / 3],
+    },
+  ] as const)("uses the rendered gap in fractional sizing with $spacing spacing", (testCase) => {
     const markup = renderToStaticMarkup(
-      React.createElement(
-        Columns,
-        { spacing: "2u" },
-        React.createElement(Column, { width: "1/3" }, "Narrow"),
-        React.createElement(Column, { width: "2/3" }, "Wide"),
-      ),
+      <Columns spacing={testCase.spacing}>
+        <Column width={testCase.widths[0]}>First</Column>
+        <Column width={testCase.widths[1]}>Second</Column>
+      </Columns>,
     );
 
-    expect(markup).toContain('data-slot="columns"');
-    expect(markup).toContain("--layout-columns-gap:1rem");
-    expect(markup).toContain('data-width="1/3"');
-    expect(markup).toContain('data-width="2/3"');
-    expect(markup).toContain("--layout-column-basis:calc(33.333");
-    expect(markup).toContain("--layout-column-basis:calc(66.666");
+    expect(markup.match(/--layout-column-basis:[^"]+/g)).toEqual(
+      testCase.percentages.map(
+        (percent, index) =>
+          `--layout-column-basis:calc(${percent}% - var(--layout-columns-gap) * ${testCase.offsets[index]})`,
+      ),
+    );
+    expect(markup).toContain("basis-(--layout-column-basis)");
     expect(markup).not.toContain('style="flex-basis:');
   });
 
