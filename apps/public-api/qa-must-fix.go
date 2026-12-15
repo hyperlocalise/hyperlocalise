@@ -2,11 +2,13 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/qaenforce"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
+	"github.com/hyperlocalise/hyperlocalise/internal/qapolicy"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -100,4 +102,77 @@ func mustFixFailures(ctx context.Context, tx pgx.Tx, organizationID, projectID s
 		}
 	}
 	return failures, nil
+}
+
+// mustFixFindingsError refuses to complete a task while must-fix QA findings are open on it.
+type mustFixFindingsError struct {
+	Count int
+}
+
+func (e mustFixFindingsError) Error() string {
+	return fmt.Sprintf("%d open must-fix QA findings", e.Count)
+}
+
+// taskFileJoinSQL joins a job (aliased j) to the file it was made for, as sf: the version saved on
+// the job, or else the newest version of its stored source file on its branch. It is go-svc's
+// taskFileJoinSQL (vendor-access.go); keep them in step.
+const taskFileJoinSQL = `JOIN translation_job_details tjd ON tjd.job_id = j.id
+	JOIN repository_source_file_versions tv ON tv.id = COALESCE(tjd.source_file_version_id, (
+			SELECT fv.id
+			FROM repository_source_file_versions fv
+			JOIN repository_source_files ff ON ff.id = fv.repository_source_file_id
+			WHERE fv.organization_id = j.organization_id AND fv.project_id = j.project_id
+				AND fv.stored_file_id = j.input_payload->>'sourceFileId'
+				AND ff.branch_name = COALESCE(NULLIF(j.input_payload->>'branch', ''), 'main')
+			ORDER BY fv.created_at DESC, fv.id DESC
+			LIMIT 1))
+		AND tv.organization_id = j.organization_id AND tv.project_id = j.project_id
+	JOIN repository_source_files sf ON sf.id = tv.repository_source_file_id`
+
+// countOpenMustFixFindings counts the open findings from must-fix QA checks on a task's file and
+// languages, as go-svc's countOpenMustFixFindings and the web app's qa-completion-gate.ts do. A
+// finding counts only while its source and translation still read as the scan saw them, and each
+// string, language and check counts once. A task with no file has none.
+func countOpenMustFixFindings(ctx context.Context, tx pgx.Tx, organizationID, jobID, projectID string, targetLocales []string) (int, error) {
+	var raw []byte
+	if err := tx.QueryRow(ctx, `SELECT qa_check_policy FROM projects WHERE id = $1 AND organization_id = $2`,
+		projectID, organizationID).Scan(&raw); err != nil {
+		return 0, fmt.Errorf("read QA check policy: %w", err)
+	}
+	policy := map[string]qapolicy.CheckSetting{}
+	if len(raw) > 0 {
+		if err := json.Unmarshal(raw, &policy); err != nil {
+			return 0, fmt.Errorf("decode QA check policy: %w", err)
+		}
+	}
+	var checks, locales []string
+	for check, setting := range policy {
+		for _, locale := range targetLocales {
+			if setting.MustFix(locale) {
+				checks = append(checks, check)
+				locales = append(locales, locale)
+			}
+		}
+	}
+	if len(checks) == 0 {
+		return 0, nil
+	}
+	var count int
+	if err := tx.QueryRow(ctx, `SELECT count(*) FROM (
+			SELECT DISTINCT f.translation_key_id, f.target_locale, f.check_type
+			FROM jobs j
+			`+taskFileJoinSQL+`
+			JOIN project_translation_keys k ON k.repository_source_file_id = sf.id
+			JOIN translation_qa_findings f ON f.translation_key_id = k.id
+				AND f.organization_id = j.organization_id AND f.project_id = j.project_id AND f.status = 'open'
+			JOIN unnest($3::text[], $4::text[]) AS blocking(check_type, locale)
+				ON blocking.check_type = f.check_type AND blocking.locale = f.target_locale
+			JOIN project_translations t ON t.translation_key_id = f.translation_key_id
+				AND t.target_locale = f.target_locale
+			WHERE j.id = $1 AND j.organization_id = $2
+				AND k.source_text = f.source_text AND t.text = f.target_text
+		) findings`, jobID, organizationID, checks, locales).Scan(&count); err != nil {
+		return 0, fmt.Errorf("count must-fix findings: %w", err)
+	}
+	return count, nil
 }
