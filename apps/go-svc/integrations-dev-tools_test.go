@@ -601,3 +601,20 @@ func TestIntegrationLimit(t *testing.T) {
 	_, err = countWorkspaceResourceUsage(t.Context(), scope.Pool, scope.OrganizationID)
 	require.NoError(t, err)
 }
+
+// A vendor reaches only their own tasks, so the integration routes refuse one whatever their role.
+func TestIntegrationRoutesRefuseVendors(t *testing.T) {
+	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
+	h, _ := devToolsHandler(scope, "admin", &stubPipesAccounts{}, nil)
+	require.Equal(t, http.StatusOK, pipesRequest(t, h, scope, http.MethodGet, scope.OrgPath("/figma-connections"), "").Code)
+
+	mustVendorTeam(t, scope, scope.UserID)
+	for _, path := range []string{
+		"/pipes/google-drive/folders", "/pipes/braze/settings", "/braze/library", "/webflow-connections",
+		"/sanity/projects", "/intercom/help-centers", "/bitbucket/connection", "/linear/teams",
+		"/figma-connections", "/agent-email",
+	} {
+		rec := pipesRequest(t, h, scope, http.MethodGet, scope.OrgPath(path), "")
+		require.Equal(t, http.StatusForbidden, rec.Code, path+": "+rec.Body.String())
+	}
+}
