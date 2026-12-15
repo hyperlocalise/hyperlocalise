@@ -10,9 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import * as React from "react";
+
 import { cn } from "@/lib/primitives/cn";
 import {
-  type LayoutDivProps,
+  type LayoutProps,
   type LayoutSpace,
   alignItemsClassNames,
   gapClassNames,
@@ -21,19 +23,19 @@ import {
 
 export type RowsAlign = "start" | "center" | "end" | "stretch";
 
-export type RowsProps = LayoutDivProps & {
+export type RowsProps = LayoutProps & {
   spacing: LayoutSpace;
+  /** @deprecated Use alignX. */
   align?: RowsAlign;
+  alignX?: RowsAlign;
 };
 
-function Rows({ spacing, align = "stretch", ...props }: RowsProps) {
-  return (
-    <div
-      {...withoutLayoutOverrides(props)}
-      data-slot="rows"
-      className={cn("flex flex-col", gapClassNames[spacing], alignItemsClassNames[align])}
-    />
-  );
+function Rows({ spacing, align = "stretch", alignX, tagName = "div", ...props }: RowsProps) {
+  return React.createElement(tagName, {
+    ...withoutLayoutOverrides(props),
+    "data-slot": "rows",
+    className: cn("flex flex-col", gapClassNames[spacing], alignItemsClassNames[alignX ?? align]),
+  });
 }
 
 export { Rows };

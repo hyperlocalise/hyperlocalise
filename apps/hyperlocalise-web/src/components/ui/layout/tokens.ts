@@ -12,6 +12,22 @@
  */
 import type * as React from "react";
 
+/** Semantic containers supported by layout primitives; div remains the default. */
+export type LayoutTagName =
+  | "div"
+  | "main"
+  | "article"
+  | "section"
+  | "nav"
+  | "aside"
+  | "header"
+  | "footer";
+
+export type LayoutProps = {
+  [Tag in LayoutTagName]: Omit<React.ComponentPropsWithRef<Tag>, "className" | "style"> &
+    (Tag extends "div" ? { tagName?: Tag } : { tagName: Tag });
+}[LayoutTagName];
+
 export type LayoutDivProps = Omit<React.ComponentProps<"div">, "className" | "style">;
 
 export function withoutLayoutOverrides<T extends object>(props: T): T {
