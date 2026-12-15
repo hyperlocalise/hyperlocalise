@@ -86,17 +86,30 @@ services:
     # picker with extra submit buttons, which breaks completeEmulatorLogin in src/e2e/fixtures/browser.ts.
     image: ghcr.io/workos/emulate:0.6.0
     init: true
-    # Replaces the image's default arguments, so --host is repeated here. The seed config is
-    # detected in /app.
-    command: ["--host", "0.0.0.0", "--interactive"]
-    volumes:
-      - ./apps/hyperlocalise-web/e2e/workos-emulate.config.yaml:/app/workos-emulate.config.yaml:ro
-      - ./apps/hyperlocalise-web/e2e/workos-emulate-signing-key:/app/workos-emulate-signing-key:ro
-    environment:
-      WORKOS_EMULATE_SIGNING_KEY: /app/workos-emulate-signing-key
-      WORKOS_EMULATE_KID: hyperlocalise_e2e
+    # The same options as apps/hyperlocalise-web/scripts/start-workos-emulator.sh, plus --issuer.
+    command:
+      - --host=0.0.0.0
+      - --port=4100
+      - --interactive
+      - --seed=/app/workos-emulate.config.yaml
+      - --signing-key=/app/workos-emulate-signing-key
+      - --kid=hyperlocalise_e2e
       # The `iss` of its tokens. go-svc requires it to equal the WorkOS URL it calls.
-      WORKOS_EMULATE_ISSUER: http://workos-emulator:4100
+      - --issuer=http://workos-emulator:4100
+    # Without create_host_path: false, Docker replaces a missing file with an empty folder.
+    volumes:
+      - type: bind
+        source: ./apps/hyperlocalise-web/e2e/workos-emulate.config.yaml
+        target: /app/workos-emulate.config.yaml
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./apps/hyperlocalise-web/e2e/workos-emulate-signing-key
+        target: /app/workos-emulate-signing-key
+        read_only: true
+        bind:
+          create_host_path: false
     ports:
       - "127.0.0.1:4100:4100"
     healthcheck:
