@@ -26,8 +26,9 @@ import {
 } from "@/components/ui/layout/tokens";
 
 export type GridColumns = 1 | 2 | 3 | 4 | 5 | 6;
+type GridBreakpoint = LayoutBreakpoint | "extraLarge";
 export type ResponsiveGridColumns = { base: GridColumns } & Partial<
-  Record<LayoutBreakpoint, GridColumns>
+  Record<GridBreakpoint, GridColumns>
 >;
 export type GridAlign = keyof typeof justifyItemsClassNames;
 export type GridAlignY = "stretch" | "start" | "center" | "end";
@@ -75,7 +76,15 @@ const responsiveColumnsClassNames = {
     5: "lg:grid-cols-5",
     6: "lg:grid-cols-6",
   },
-} as const satisfies Record<LayoutBreakpoint, Record<GridColumns, string>>;
+  extraLarge: {
+    1: "xl:grid-cols-1",
+    2: "xl:grid-cols-2",
+    3: "xl:grid-cols-3",
+    4: "xl:grid-cols-4",
+    5: "xl:grid-cols-5",
+    6: "xl:grid-cols-6",
+  },
+} as const satisfies Record<GridBreakpoint, Record<GridColumns, string>>;
 
 function getColumnClasses(columns: GridProps["columns"]) {
   if (typeof columns === "number") {
@@ -87,6 +96,7 @@ function getColumnClasses(columns: GridProps["columns"]) {
     columns.small && responsiveColumnsClassNames.small[columns.small],
     columns.medium && responsiveColumnsClassNames.medium[columns.medium],
     columns.large && responsiveColumnsClassNames.large[columns.large],
+    columns.extraLarge && responsiveColumnsClassNames.extraLarge[columns.extraLarge],
   ];
 }
 

@@ -20,20 +20,20 @@ export const dictionariesTableMessages = defineMessages({
     id: "7GK/dF2FBE",
     description: "Accessible label for the dictionaries list section",
   },
-  loading: {
-    defaultMessage: "Loading dictionaries…",
-    id: "fLQRsd7VZi",
-    description: "Loading state for the dictionaries list",
+  nameColumn: {
+    defaultMessage: "Name",
+    id: "RZ7PIq5/ck",
+    description: "Dictionary name column",
   },
-  loadFailed: {
-    defaultMessage: "Dictionaries failed to load.",
-    id: "usgRKcSksP",
-    description: "Error state title for the dictionaries list",
+  wordsColumn: {
+    defaultMessage: "Words",
+    id: "NkZLUWAgpm",
+    description: "Dictionary word count column",
   },
-  wordCount: {
-    defaultMessage: "{count, plural, one {# word} other {# words}}",
-    id: "PDmh4fb8z6",
-    description: "Word count shown on a dictionary list row",
+  statusColumn: {
+    defaultMessage: "Status",
+    id: "+RyGd7ZcjZ",
+    description: "Dictionary status column",
   },
   statusActive: {
     defaultMessage: "Active",

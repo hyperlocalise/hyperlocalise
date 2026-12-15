@@ -13,14 +13,15 @@
  * Version 2.0 or later.
  */
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import { TextTIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import { TypographyP } from "@/components/ui/typography";
-
-import { toneClass } from "../../_components/workspace-resource-shared";
+import {
+  WorkspaceGroupedTable,
+  type WorkspaceGroupedTableColumn,
+  type WorkspaceGroupedTableQuery,
+} from "../../_components/workspace-grouped-table";
+import { WorkspaceResourceIdentity } from "../../_components/workspace-resource-shared";
 import type { DictionaryListRow } from "./dictionary-list";
 import { dictionariesTableMessages } from "./dictionaries-table.messages";
 
@@ -35,115 +36,100 @@ function statusLabel(status: DictionaryListRow["status"], intl: ReturnType<typeo
   }
 }
 
-function DictionaryRow({
-  dictionary,
-  organizationSlug,
-}: {
-  dictionary: DictionaryListRow;
-  organizationSlug: string;
-}) {
-  const intl = useIntl();
-  const tone =
-    dictionary.status === "active" ? "safe" : dictionary.status === "draft" ? "watch" : "info";
-
-  return (
-    <div className="grid gap-3 px-5 py-4 md:grid-cols-[1.6fr_0.8fr_0.8fr] md:items-center">
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <TextTIcon className="size-4 shrink-0 text-muted-foreground" />
-          <OrgNavLink
-            href={`/org/${organizationSlug}/dictionaries/${dictionary.id}`}
-            prefetch
-            className="truncate text-sm font-medium text-foreground underline-offset-2 hover:underline"
-          >
-            {dictionary.name}
-          </OrgNavLink>
-        </div>
-        {dictionary.description ? (
-          <TypographyP className="mt-1" size="xsmall" tone="subtle">
-            {dictionary.description}
-          </TypographyP>
-        ) : null}
-      </div>
-      <TypographyP size="xsmall" tone="subtle">
-        <FormattedMessage
-          {...dictionariesTableMessages.wordCount}
-          values={{ count: dictionary.wordCount }}
-        />
-      </TypographyP>
-      <Badge variant="outline" className={toneClass(tone)}>
-        {statusLabel(dictionary.status, intl)}
-      </Badge>
-    </div>
-  );
-}
-
 export function DictionariesTable({
   organizationSlug,
   dictionaries,
-  isLoading,
-  isError,
-  isSuccess,
-  error,
+  query,
   emptyTitle,
   emptyDescription,
+  noResultsTitle,
+  count,
+  hasMore,
+  isLoadingMore,
+  onLoadMore,
 }: {
   organizationSlug: string;
   dictionaries: DictionaryListRow[];
-  isLoading: boolean;
-  isError: boolean;
-  isSuccess: boolean;
-  error: Error | null;
+  query: WorkspaceGroupedTableQuery;
   emptyTitle: string;
   emptyDescription: string;
+  noResultsTitle?: string;
+  count: number;
+  hasMore?: boolean;
+  isLoadingMore?: boolean;
+  onLoadMore?: () => void;
 }) {
   const intl = useIntl();
+  const title = intl.formatMessage(dictionariesTableMessages.sectionLabel);
+  const columns: WorkspaceGroupedTableColumn<DictionaryListRow>[] = [
+    {
+      id: "name",
+      label: intl.formatMessage(dictionariesTableMessages.nameColumn),
+      primary: true,
+      cell: (dictionary) => (
+        <WorkspaceResourceIdentity
+          id={dictionary.id}
+          kind="dictionary"
+          name={
+            <OrgNavLink href={`/org/${organizationSlug}/dictionaries/${dictionary.id}`} prefetch>
+              {dictionary.name}
+            </OrgNavLink>
+          }
+          description={dictionary.description}
+        />
+      ),
+    },
+    {
+      id: "words",
+      label: intl.formatMessage(dictionariesTableMessages.wordsColumn),
+      numeric: true,
+      width: "narrow",
+      cell: (dictionary) => intl.formatNumber(dictionary.wordCount),
+    },
+    {
+      id: "status",
+      label: intl.formatMessage(dictionariesTableMessages.statusColumn),
+      width: "narrow",
+      cell: (dictionary) => (
+        <Badge
+          intent={
+            dictionary.status === "active"
+              ? "success"
+              : dictionary.status === "draft"
+                ? "warning"
+                : "neutral"
+          }
+          appearance="muted"
+        >
+          {statusLabel(dictionary.status, intl)}
+        </Badge>
+      ),
+    },
+  ];
 
   return (
-    <section
-      aria-label={intl.formatMessage(dictionariesTableMessages.sectionLabel)}
-      className="min-w-0"
-    >
-      {isLoading ? (
-        <TypographyP className="py-8" size="small" tone="subtle">
-          <FormattedMessage {...dictionariesTableMessages.loading} />
-        </TypographyP>
-      ) : null}
-
-      {isError ? (
-        <div className="py-8">
-          <TypographyP className="text-destructive" size="small" weight="medium">
-            <FormattedMessage {...dictionariesTableMessages.loadFailed} />
-          </TypographyP>
-          {error?.message ? (
-            <TypographyP className="mt-1" size="xsmall" tone="subtle">
-              {error.message}
-            </TypographyP>
-          ) : null}
-        </div>
-      ) : null}
-
-      {isSuccess && dictionaries.length === 0 ? (
-        <div className="space-y-3 py-10">
-          <TypographyP size="small" weight="medium" tone="content">
-            {emptyTitle}
-          </TypographyP>
-          <TypographyP className="max-w-xl leading-6" size="small" tone="subtle">
-            {emptyDescription}
-          </TypographyP>
-        </div>
-      ) : null}
-
-      {isSuccess && dictionaries.length > 0 ? (
-        <div className="overflow-hidden rounded-lg border border-border">
-          {dictionaries.map((dictionary, index) => (
-            <div key={dictionary.id}>
-              <DictionaryRow dictionary={dictionary} organizationSlug={organizationSlug} />
-              {index < dictionaries.length - 1 ? <Separator className="bg-skeleton" /> : null}
-            </div>
-          ))}
-        </div>
-      ) : null}
-    </section>
+    <WorkspaceGroupedTable
+      ariaLabel={title}
+      columns={columns}
+      getRowId={(dictionary) => dictionary.id}
+      showGroupHeaders={false}
+      compact
+      groups={[
+        {
+          id: "dictionaries",
+          title,
+          count,
+          items: dictionaries,
+          query,
+          emptyTitle,
+          emptyDescription,
+          isFiltered: Boolean(noResultsTitle),
+          noResults: noResultsTitle ? { title: noResultsTitle } : undefined,
+          hasMore,
+          isLoadingMore,
+          onLoadMore,
+        },
+      ]}
+    />
   );
 }

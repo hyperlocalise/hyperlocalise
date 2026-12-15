@@ -15,7 +15,7 @@
 import { useId, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileTextIcon, PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
+import { PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
@@ -35,23 +35,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemGroup,
-  ItemTitle,
-} from "@/components/ui/item";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Input } from "@/components/ui/input";
+import { Row } from "@/components/ui/layout/row";
 import { Switch } from "@/components/ui/switch";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import {
@@ -61,6 +46,15 @@ import {
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
+import {
+  WorkspaceGroupedTable,
+  type WorkspaceGroupedTableColumn,
+} from "../../_components/workspace-grouped-table";
+import {
+  WorkspaceFilterField,
+  WorkspaceResourceIdentity,
+} from "../../_components/workspace-resource-shared";
+import { KnowledgePageHeader } from "./knowledge-page-view";
 import { guidelineDocumentAssignmentsQueryKey } from "./guideline-document-assignments";
 import { guidelineDocumentsSectionMessages as messages } from "./guideline-documents-section.messages";
 import {
@@ -170,23 +164,18 @@ function errorMessage(code: string | null): MessageDescriptor {
 }
 
 function StatusBadge({ status }: { status: GuidelineDocument["status"] }) {
-  if (status === "ready") {
-    return (
-      <Badge variant="outline">
-        <FormattedMessage {...messages.ready} />
-      </Badge>
-    );
-  }
-  if (status === "failed") {
-    return (
-      <Badge variant="destructive">
-        <FormattedMessage {...messages.failed} />
-      </Badge>
-    );
-  }
+  const message =
+    status === "ready"
+      ? messages.ready
+      : status === "failed"
+        ? messages.failed
+        : messages.processing;
   return (
-    <Badge variant="secondary">
-      <FormattedMessage {...messages.processing} />
+    <Badge
+      intent={status === "ready" ? "success" : status === "failed" ? "destructive" : "info"}
+      appearance="muted"
+    >
+      <FormattedMessage {...message} />
     </Badge>
   );
 }
@@ -235,13 +224,11 @@ export function useGuidelineDocumentUpload(organizationSlug: string, projectId?:
   });
 }
 
-function GuidelineDocumentRow({
+function GuidelineDocumentActions({
   client,
   organizationSlug,
   projectId,
   document,
-  linkedProjects,
-  canUpdate,
   showProjectUnassign,
   onEdit,
 }: {
@@ -249,9 +236,6 @@ function GuidelineDocumentRow({
   organizationSlug: string;
   projectId?: string;
   document: GuidelineDocument;
-  /** Null when the document applies to every project; otherwise linked projects. */
-  linkedProjects: GuidelineLinkedProject[] | null;
-  canUpdate: boolean;
   showProjectUnassign: boolean;
   onEdit: (document: GuidelineDocument) => void;
 }) {
@@ -296,181 +280,81 @@ function GuidelineDocumentRow({
   const mandatory = updateMandatory.isPending
     ? (updateMandatory.variables ?? document.mandatory)
     : document.mandatory;
-  const detailHref = projectId
-    ? buildProjectPath(organizationSlug, projectId, `knowledge/${encodeURIComponent(document.id)}`)
-    : buildOrganizationPath(organizationSlug, `knowledge/${encodeURIComponent(document.id)}`);
+  if (showProjectUnassign) {
+    return (
+      <Row spacing="0.5u" alignX="end">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          disabled={unassignFromProject.isPending}
+          onClick={() => unassignFromProject.mutate()}
+        >
+          <FormattedMessage {...messages.unassignFromProject} />
+        </Button>
+      </Row>
+    );
+  }
 
   return (
-    <Item render={<li />} variant="outline" size="sm">
-      <ItemContent className="min-w-0">
-        <ItemTitle className="flex flex-wrap items-center gap-2">
-          <Link href={detailHref} className="truncate hover:underline">
-            {document.title}
-          </Link>
-          <StatusBadge status={guidelineDocumentDisplayStatus(document)} />
-        </ItemTitle>
-        <ItemDescription className="flex flex-wrap gap-x-2">
-          <span className="truncate">{document.filename}</span>
-          <span aria-hidden="true">·</span>
-          <LocaleNameList
-            locales={guidelineDocumentLocales(document)}
-            empty={<FormattedMessage {...messages.allLocales} />}
-          />
-          <span aria-hidden="true">·</span>
-          <span className="truncate">
-            <GuidelineLinkedProjects
-              organizationSlug={organizationSlug}
-              linkedProjects={linkedProjects}
+    <Row spacing="0.5u" alignX="end" alignY="center" wrap="wrap">
+      <label htmlFor={switchId} className="flex items-center gap-2 text-xs text-muted-foreground">
+        <Switch
+          id={switchId}
+          size="sm"
+          checked={mandatory}
+          disabled={updateMandatory.isPending || document.status === "failed"}
+          onCheckedChange={(checked) => updateMandatory.mutate(checked)}
+        />
+        <FormattedMessage {...messages.alwaysApply} />
+      </label>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        aria-label={intl.formatMessage(messages.edit)}
+        onClick={() => onEdit(document)}
+      >
+        <PencilSimpleIcon />
+      </Button>
+      <AlertDialog>
+        <AlertDialogTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={intl.formatMessage(messages.delete)}
+              disabled={remove.isPending}
             />
-          </span>
-          {document.status === "ready" && document.indexed ? (
-            <>
-              <span aria-hidden="true">·</span>
-              <FormattedMessage
-                {...messages.characters}
-                values={{ count: document.characterCount }}
-              />
-            </>
-          ) : null}
-        </ItemDescription>
-        {document.status === "failed" ? (
-          <p className="text-xs text-destructive">
-            <FormattedMessage {...errorMessage(document.errorCode)} />
-          </p>
-        ) : null}
-        {document.status === "ready" && document.indexed && document.truncated ? (
-          <p className="text-xs text-muted-foreground">
-            <FormattedMessage {...messages.truncated} />
-          </p>
-        ) : null}
-      </ItemContent>
-      {showProjectUnassign ? (
-        <ItemActions>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={unassignFromProject.isPending}
-            onClick={() => unassignFromProject.mutate()}
-          >
-            <FormattedMessage {...messages.unassignFromProject} />
-          </Button>
-        </ItemActions>
-      ) : canUpdate ? (
-        <ItemActions>
-          <label
-            htmlFor={switchId}
-            className="flex items-center gap-2 text-xs text-muted-foreground"
-          >
-            <Switch
-              id={switchId}
-              size="sm"
-              checked={mandatory}
-              disabled={updateMandatory.isPending || document.status === "failed"}
-              onCheckedChange={(checked) => updateMandatory.mutate(checked)}
-            />
-            <FormattedMessage {...messages.alwaysApply} />
-          </label>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label={intl.formatMessage(messages.edit)}
-            onClick={() => onEdit(document)}
-          >
-            <PencilSimpleIcon />
-          </Button>
-          <AlertDialog>
-            <AlertDialogTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={intl.formatMessage(messages.delete)}
-                  disabled={remove.isPending}
-                />
-              }
+          }
+        >
+          <TrashIcon />
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              <FormattedMessage {...messages.deleteTitle} />
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              <FormattedMessage {...messages.deleteBody} values={{ title: document.title }} />
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>
+              <FormattedMessage {...messages.cancel} />
+            </AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={() => remove.mutate()}
+              disabled={remove.isPending}
             >
-              <TrashIcon />
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>
-                  <FormattedMessage {...messages.deleteTitle} />
-                </AlertDialogTitle>
-                <AlertDialogDescription>
-                  <FormattedMessage {...messages.deleteBody} values={{ title: document.title }} />
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>
-                  <FormattedMessage {...messages.cancel} />
-                </AlertDialogCancel>
-                <AlertDialogAction
-                  variant="destructive"
-                  onClick={() => remove.mutate()}
-                  disabled={remove.isPending}
-                >
-                  <TrashIcon data-icon="inline-start" />
-                  <FormattedMessage {...messages.delete} />
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        </ItemActions>
-      ) : null}
-    </Item>
-  );
-}
-
-function GuidelineDocumentsEmpty({
-  projectScoped,
-  showAssignCta,
-  createGuidelineHref,
-}: {
-  projectScoped: boolean;
-  /** Org has guidelines that can be assigned to this project (empty project list). */
-  showAssignCta?: boolean;
-  createGuidelineHref?: string;
-}) {
-  const title = showAssignCta
-    ? messages.emptyProjectAssignableTitle
-    : projectScoped
-      ? messages.emptyProjectTitle
-      : messages.emptyTitle;
-  const description = showAssignCta
-    ? messages.emptyProjectAssignableDescription
-    : projectScoped
-      ? messages.emptyProjectDescription
-      : messages.emptyDescription;
-
-  return (
-    <Empty className="border border-dashed border-border">
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <FileTextIcon />
-        </EmptyMedia>
-        <EmptyTitle>
-          <FormattedMessage {...title} />
-        </EmptyTitle>
-        <EmptyDescription>
-          <FormattedMessage {...description} />
-        </EmptyDescription>
-      </EmptyHeader>
-      {!showAssignCta && createGuidelineHref ? (
-        <EmptyContent>
-          <Button
-            type="button"
-            nativeButton={false}
-            size="sm"
-            render={<Link href={createGuidelineHref} />}
-          >
-            <PlusIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.createGuideline} />
-          </Button>
-        </EmptyContent>
-      ) : null}
-    </Empty>
+              <TrashIcon data-icon="inline-start" />
+              <FormattedMessage {...messages.delete} />
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </Row>
   );
 }
 
@@ -513,6 +397,8 @@ export function GuidelineDocumentsSection({
   createGuidelineHref?: string;
 }) {
   const { client, loading } = useGoSvcClient();
+  const intl = useIntl();
+  const [search, setSearch] = useState("");
   const [editingDocument, setEditingDocument] = useState<GuidelineDocument | null>(null);
   const query = useQuery({
     queryKey: guidelineDocumentsQueryKey(organizationSlug, projectId),
@@ -550,30 +436,10 @@ export function GuidelineDocumentsSection({
   const projectListFailed =
     projectId != null && (assignmentsQuery.isError || orgDocumentsQuery.isError);
 
-  if (loading || query.isPending || waitingForProjectAssignments || waitingForOrgDocuments) {
-    return <Skeleton className="h-16 w-full" />;
-  }
-  if (query.isError || projectListFailed) {
-    return (
-      <div className="flex items-center justify-between gap-3 rounded-xl border border-border px-4 py-3 text-sm text-muted-foreground">
-        <FormattedMessage {...messages.loadFailed} />
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => {
-            void query.refetch();
-            if (projectId) {
-              void assignmentsQuery.refetch();
-              void orgDocumentsQuery.refetch();
-            }
-          }}
-        >
-          <FormattedMessage {...messages.retry} />
-        </Button>
-      </div>
-    );
-  }
+  const isLoading =
+    loading || query.isPending || waitingForProjectAssignments || waitingForOrgDocuments;
+  const isError = query.isError || projectListFailed;
+  const isSuccess = query.isSuccess && !isLoading && !isError;
   const assignedIdsByDocument = new Map(
     (assignmentsQuery.data?.assignments ?? []).map((entry) => [entry.documentId, entry.projectIds]),
   );
@@ -591,9 +457,9 @@ export function GuidelineDocumentsSection({
   };
   const visibleDocuments =
     projectId == null
-      ? query.data
+      ? (query.data ?? [])
       : filterProjectVisibleGuidelineDocuments(
-          query.data,
+          query.data ?? [],
           projectId,
           assignedIdsByDocument,
           assignmentsReady,
@@ -615,64 +481,190 @@ export function GuidelineDocumentsSection({
     assignableToProjectCount > 0,
   );
 
-  if (projectId == null && visibleDocuments.length === 0 && createGuidelineHref) {
-    return <GuidelinesEmptyState uploadHref={createGuidelineHref} />;
+  const showFirstRun =
+    isSuccess && projectId == null && visibleDocuments.length === 0 && createGuidelineHref;
+  const searchText = search.trim().toLocaleLowerCase(intl.locale);
+  const items = visibleDocuments.filter((document) =>
+    [document.title, document.filename].some((value) =>
+      value.toLocaleLowerCase(intl.locale).includes(searchText),
+    ),
+  );
+  const title = intl.formatMessage(messages.title);
+  const columns: WorkspaceGroupedTableColumn<GuidelineDocument>[] = [
+    {
+      id: "name",
+      label: intl.formatMessage(messages.nameColumn),
+      primary: true,
+      cell: (document) => {
+        const path = `knowledge/${encodeURIComponent(document.id)}`;
+        const href = projectId
+          ? buildProjectPath(organizationSlug, projectId, path)
+          : buildOrganizationPath(organizationSlug, path);
+        return (
+          <WorkspaceResourceIdentity
+            id={document.id}
+            kind="guideline"
+            name={<Link href={href}>{document.title}</Link>}
+            description={document.filename}
+          >
+            {document.status === "failed" ? (
+              <p className="text-xs font-normal whitespace-normal text-destructive">
+                <FormattedMessage {...errorMessage(document.errorCode)} />
+              </p>
+            ) : null}
+            {document.status === "ready" && document.indexed ? (
+              <p className="text-xs font-normal whitespace-normal text-muted-foreground">
+                <FormattedMessage
+                  {...messages.characters}
+                  values={{ count: document.characterCount }}
+                />
+                {document.truncated ? (
+                  <>
+                    {" "}
+                    · <FormattedMessage {...messages.truncated} />
+                  </>
+                ) : null}
+              </p>
+            ) : null}
+          </WorkspaceResourceIdentity>
+        );
+      },
+    },
+    {
+      id: "locales",
+      label: intl.formatMessage(messages.localesColumn),
+      width: "compact",
+      overflow: "wrap",
+      cell: (document) => (
+        <LocaleNameList
+          locales={guidelineDocumentLocales(document)}
+          empty={<FormattedMessage {...messages.allLocales} />}
+        />
+      ),
+    },
+    {
+      id: "projects",
+      label: intl.formatMessage(messages.projectsColumn),
+      width: "compact",
+      overflow: "wrap",
+      cell: (document) => (
+        <GuidelineLinkedProjects
+          organizationSlug={organizationSlug}
+          linkedProjects={linkedProjectsFor(document)}
+        />
+      ),
+    },
+    {
+      id: "status",
+      label: intl.formatMessage(messages.statusColumn),
+      width: "narrow",
+      cell: (document) => <StatusBadge status={guidelineDocumentDisplayStatus(document)} />,
+    },
+  ];
+  if (canUpdate || canAssignGuideline) {
+    columns.push({
+      id: "actions",
+      label: intl.formatMessage(messages.actionsColumn),
+      width: "medium",
+      align: "end",
+      overflow: "wrap",
+      cell: (document) => {
+        const showProjectUnassign = Boolean(
+          canAssignGuideline &&
+          projectId &&
+          assignedIdsByDocument.get(document.id)?.includes(projectId) &&
+          !document.isGlobal &&
+          document.projectId == null,
+        );
+        return canUpdate || showProjectUnassign ? (
+          <GuidelineDocumentActions
+            client={client}
+            organizationSlug={organizationSlug}
+            projectId={projectId}
+            document={document}
+            showProjectUnassign={showProjectUnassign}
+            onEdit={setEditingDocument}
+          />
+        ) : null;
+      },
+    });
   }
 
   return (
-    <section className="space-y-3">
-      <div className="space-y-1">
-        <h2 className="text-base font-medium text-foreground">
-          <FormattedMessage {...messages.title} />
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          <FormattedMessage {...messages.description} />
-        </p>
-      </div>
-      {visibleDocuments.length === 0 ? (
-        <div className="flex flex-col gap-4">
-          <GuidelineDocumentsEmpty
-            projectScoped={projectScoped}
-            showAssignCta={showAssignEmpty}
-            createGuidelineHref={createGuidelineHref}
-          />
-          {showAssignEmpty ? (
-            <ProjectGuidelineAssign
-              organizationSlug={organizationSlug}
-              projectId={projectId!}
-              enabled
-              placement="inline"
-            />
-          ) : null}
-        </div>
-      ) : (
-        <ItemGroup className="gap-2">
-          {visibleDocuments.map((document) => {
-            const assignedToProject =
-              projectId != null &&
-              (assignedIdsByDocument.get(document.id) ?? []).includes(projectId);
-            const showProjectUnassign = Boolean(
-              canAssignGuideline &&
-              projectId &&
-              assignedToProject &&
-              !(document.isGlobal ?? false) &&
-              document.projectId == null,
-            );
-            return (
-              <GuidelineDocumentRow
-                key={document.id}
-                client={client}
-                organizationSlug={organizationSlug}
-                projectId={projectId}
-                document={document}
-                linkedProjects={linkedProjectsFor(document)}
-                canUpdate={canUpdate}
-                showProjectUnassign={showProjectUnassign}
-                onEdit={setEditingDocument}
+    <section className="space-y-6">
+      <KnowledgePageHeader addSourcesHref={createGuidelineHref}>
+        {showFirstRun ? null : (
+          <WorkspaceFilterField
+            className="w-full sm:max-w-xs"
+            label={intl.formatMessage(messages.searchLabel)}
+            renderControl={(controlProps) => (
+              <Input
+                {...controlProps}
+                placeholder={intl.formatMessage(messages.searchPlaceholder)}
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
               />
-            );
-          })}
-        </ItemGroup>
+            )}
+          />
+        )}
+      </KnowledgePageHeader>
+      {showFirstRun ? (
+        <GuidelinesEmptyState uploadHref={showFirstRun} />
+      ) : (
+        <WorkspaceGroupedTable
+          ariaLabel={title}
+          columns={columns}
+          getRowId={(document) => document.id}
+          showGroupHeaders={false}
+          groups={[
+            {
+              id: "guidelines",
+              title,
+              count: visibleDocuments.length,
+              items: isSuccess ? items : [],
+              query: {
+                isLoading,
+                isError,
+                isSuccess,
+                error:
+                  query.error ??
+                  (projectListFailed ? (assignmentsQuery.error ?? orgDocumentsQuery.error) : null),
+                refetch: () => {
+                  void query.refetch();
+                  if (projectId) {
+                    void assignmentsQuery.refetch();
+                    void orgDocumentsQuery.refetch();
+                  }
+                },
+              },
+              emptyTitle: intl.formatMessage(
+                showAssignEmpty
+                  ? messages.emptyProjectAssignableTitle
+                  : projectScoped
+                    ? messages.emptyProjectTitle
+                    : messages.emptyTitle,
+              ),
+              emptyDescription: intl.formatMessage(
+                showAssignEmpty
+                  ? messages.emptyProjectAssignableDescription
+                  : projectScoped
+                    ? messages.emptyProjectDescription
+                    : messages.emptyDescription,
+              ),
+              isFiltered: Boolean(searchText),
+              noResults: { title: intl.formatMessage(messages.noResults) },
+              emptyAction:
+                showAssignEmpty && projectId ? (
+                  <ProjectGuidelineAssign
+                    organizationSlug={organizationSlug}
+                    projectId={projectId}
+                    enabled
+                    placement="inline"
+                  />
+                ) : null,
+            },
+          ]}
+        />
       )}
       {canUpdate ? (
         <GuidelineTextDocumentDialog
@@ -685,7 +677,7 @@ export function GuidelineDocumentsSection({
           document={editingDocument}
         />
       ) : null}
-      {projectId && visibleDocuments.length > 0 ? (
+      {projectId && isSuccess && visibleDocuments.length > 0 ? (
         <ProjectGuidelineAssign
           organizationSlug={organizationSlug}
           projectId={projectId}

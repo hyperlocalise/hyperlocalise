@@ -20,10 +20,45 @@ export const guidelineDocumentsSectionMessages = defineMessages({
     id: "H7CL9Uh45J",
     description: "Heading for the guideline documents list on org and project pages",
   },
-  description: {
-    defaultMessage: "Hyperlocalise reads these files and uses them for guideline checks.",
-    id: "tIgpOrubbi",
-    description: "Explanation shown above the guideline documents list",
+  nameColumn: {
+    defaultMessage: "Name",
+    id: "82zhKAB5IG",
+    description: "Guideline document title column",
+  },
+  localesColumn: {
+    defaultMessage: "Locales",
+    id: "kHVxDF1zoc",
+    description: "Guideline document locales column",
+  },
+  projectsColumn: {
+    defaultMessage: "Linked projects",
+    id: "Tt5IwM9yLU",
+    description: "Guideline linked projects column",
+  },
+  statusColumn: {
+    defaultMessage: "Status",
+    id: "R2qUYhn38m",
+    description: "Guideline indexing status column",
+  },
+  actionsColumn: {
+    defaultMessage: "Actions",
+    id: "b0Xd22aRIL",
+    description: "Guideline document actions column",
+  },
+  searchLabel: {
+    defaultMessage: "Search",
+    id: "VWt/y7sNMy",
+    description: "Label for the guideline search field",
+  },
+  searchPlaceholder: {
+    defaultMessage: "Search guidelines…",
+    id: "8W6rl0KC0i",
+    description: "Placeholder for searching guidelines by title or filename",
+  },
+  noResults: {
+    defaultMessage: "No guidelines match your search",
+    id: "RE7FFeBXeh",
+    description: "Empty result after searching guidelines",
   },
   emptyTitle: {
     defaultMessage: "No guidelines yet",
@@ -57,21 +92,6 @@ export const guidelineDocumentsSectionMessages = defineMessages({
       "This project does not have any guidelines yet. Assign an existing organization guideline below.",
     id: "V/6qeF00b1",
     description: "Description when assignable org guidelines exist for an empty project list",
-  },
-  createGuideline: {
-    defaultMessage: "Create Guideline",
-    id: "XpRK5J9MH0",
-    description: "Button linking to the guideline upload page from the empty list state",
-  },
-  loadFailed: {
-    defaultMessage: "Unable to load guidelines.",
-    id: "hwJu0VxLVi",
-    description: "Error shown when guideline documents fail to load",
-  },
-  retry: {
-    defaultMessage: "Retry",
-    id: "szdFzT+Ubh",
-    description: "Button to retry loading guideline documents",
   },
   processing: {
     defaultMessage: "Processing",
