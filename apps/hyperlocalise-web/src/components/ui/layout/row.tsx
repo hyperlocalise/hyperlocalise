@@ -10,9 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import * as React from "react";
+
 import { cn } from "@/lib/primitives/cn";
 import {
-  type LayoutDivProps,
+  type LayoutProps,
   type LayoutSpace,
   alignItemsClassNames,
   gapClassNames,
@@ -23,25 +25,40 @@ import {
 export type RowAlign = keyof typeof justifyContentClassNames;
 export type RowAlignY = keyof typeof alignItemsClassNames;
 
-export type RowProps = LayoutDivProps & {
+export type RowProps = LayoutProps & {
   spacing: LayoutSpace;
+  /** @deprecated Use alignX. */
   align?: RowAlign;
+  alignX?: RowAlign;
+  wrap?: "nowrap" | "wrap";
+  width?: "full" | "content";
   alignY?: RowAlignY;
 };
 
-function Row({ spacing, align = "start", alignY = "stretch", ...props }: RowProps) {
-  return (
-    <div
-      {...withoutLayoutOverrides(props)}
-      data-slot="row"
-      className={cn(
-        "flex w-full min-w-0",
-        gapClassNames[spacing],
-        justifyContentClassNames[align],
-        alignItemsClassNames[alignY],
-      )}
-    />
-  );
+function Row({
+  spacing,
+  align = "start",
+  alignX,
+  alignY = "stretch",
+  wrap = "nowrap",
+  width = "full",
+  tagName = "div",
+  ...props
+}: RowProps) {
+  return React.createElement(tagName, {
+    ...withoutLayoutOverrides(props),
+    "data-slot": "row",
+    className: cn(
+      "flex min-w-0 max-w-full",
+      width === "full" ? "w-full" : "w-fit",
+      wrap === "wrap"
+        ? "flex-wrap [&>*]:min-w-0 [&>*]:max-w-full [&>*]:whitespace-normal [&>*]:[overflow-wrap:anywhere]"
+        : "flex-nowrap",
+      gapClassNames[spacing],
+      justifyContentClassNames[alignX ?? align],
+      alignItemsClassNames[alignY],
+    ),
+  });
 }
 
 export { Row };

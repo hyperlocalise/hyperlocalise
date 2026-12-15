@@ -49,7 +49,7 @@ export const Overview: Story = {
         <Cell>Rows stack vertically</Cell>
         <Cell>with token spacing</Cell>
       </Rows>
-      <Row spacing="1u" align="spaceBetween" alignY="center">
+      <Row spacing="1u" alignX="spaceBetween" alignY="center">
         <Cell>Row is horizontal</Cell>
         <Cell>spaceBetween</Cell>
       </Row>
@@ -121,6 +121,45 @@ export const GridSpacing: Story = {
         <Cell>X 3u / Y 1u</Cell>
       </Grid>
     </Rows>
+  ),
+};
+
+/** Resize the viewport to see long labels wrap with the same token gaps. */
+export const WrappingGroups: Story = {
+  render: () => (
+    <Rows spacing="3u" alignX="start">
+      <Row spacing="1u" wrap="wrap" width="content" alignX="start" alignY="center">
+        <Cell>Inhaltsverwaltung und Übersetzungsautomatisierung</Cell>
+        <Cell>Demnächst verfügbar</Cell>
+        <Cell>Gestion de contenu et automatisation des traductions</Cell>
+      </Row>
+      <Row spacing="2u" width="content" alignX="center" alignY="center">
+        <Cell>Content width</Cell>
+        <Cell>Group</Cell>
+      </Row>
+      <Box display="flex" spacing="1u" alignX="start" alignY="center">
+        Box uses the same spacing, alignX, and alignY vocabulary.
+      </Box>
+    </Rows>
+  ),
+};
+
+export const SemanticContainers: Story = {
+  render: () => (
+    <Box
+      tagName="main"
+      aria-labelledby="layout-page-title"
+      padding="3u"
+      centered
+      maxWidth="article"
+    >
+      <Rows tagName="article" aria-labelledby="layout-page-title" spacing="2u">
+        <h1 id="layout-page-title">Semantic layout containers</h1>
+        <Box tagName="section" aria-label="Article content">
+          Native tags retain layout tokens.
+        </Box>
+      </Rows>
+    </Box>
   ),
 };
 

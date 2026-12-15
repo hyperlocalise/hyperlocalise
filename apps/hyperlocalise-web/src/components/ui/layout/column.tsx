@@ -10,10 +10,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import * as React from "react";
+
 import { cn } from "@/lib/primitives/cn";
 import {
   COLUMNS_GAP_CUSTOM_PROPERTY,
-  type LayoutDivProps,
+  type LayoutProps,
   alignSelfClassNames,
   withoutLayoutOverrides,
 } from "@/components/ui/layout/tokens";
@@ -51,7 +53,7 @@ export type ColumnWidth =
 
 export type ColumnAlignY = keyof typeof alignSelfClassNames;
 
-export type ColumnProps = LayoutDivProps & {
+export type ColumnProps = LayoutProps & {
   width?: ColumnWidth;
   alignY?: ColumnAlignY;
 };
@@ -77,21 +79,21 @@ function fractionalFlexBasis(width: ColumnWidth): string | undefined {
   return `calc(${fraction * 100}% - var(${COLUMNS_GAP_CUSTOM_PROPERTY}) * ${1 - fraction})`;
 }
 
-function Column({ width = "fluid", alignY = "stretch", ...props }: ColumnProps) {
+function Column({ width = "fluid", alignY = "stretch", tagName = "div", ...props }: ColumnProps) {
   const flexBasis = fractionalFlexBasis(width);
 
-  return (
-    <div
-      {...withoutLayoutOverrides(props)}
-      data-slot="column"
-      data-width={width}
-      className={cn(
-        isNamedWidth(width) ? namedWidthClassNames[width] : "min-w-0 shrink-0 grow-0",
-        alignSelfClassNames[alignY],
-      )}
-      style={flexBasis ? { flexBasis } : undefined}
-    />
-  );
+  return React.createElement(tagName, {
+    ...withoutLayoutOverrides(props),
+    "data-slot": "column",
+    "data-width": width,
+    className: cn(
+      isNamedWidth(width)
+        ? namedWidthClassNames[width]
+        : "min-w-0 shrink-0 grow-0 basis-(--layout-column-basis)",
+      alignSelfClassNames[alignY],
+    ),
+    style: flexBasis ? ({ "--layout-column-basis": flexBasis } as React.CSSProperties) : undefined,
+  });
 }
 
 export { Column };

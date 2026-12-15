@@ -50,7 +50,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { TypographyH1, TypographyP } from "@/components/ui/typography";
+import { Title, TypographyP } from "@/components/ui/typography";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
@@ -456,9 +456,9 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
           ) : null}
         </div>
         {dictionary ? (
-          <TypographyH1 className="text-3xl md:text-4xl" weight="bold">
+          <Title tagName="h1" typographyRole="page-title">
             {dictionary.name}
-          </TypographyH1>
+          </Title>
         ) : dictionaryQuery.isLoading ? (
           <Skeleton className="h-10 w-64" />
         ) : null}
@@ -498,9 +498,9 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
       <section className="grid gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-baseline gap-2">
-            <TypographyP size="small" weight="medium" tone="content">
+            <Title tagName="h2" typographyRole="section-title" tone="content">
               <FormattedMessage {...dictionaryDetailMessages.wordsTitle} />
-            </TypographyP>
+            </Title>
             {wordsQuery.isSuccess ? (
               <TypographyP size="xsmall" tone="subtle">
                 {intl.formatMessage(dictionaryDetailMessages.localeWordCount, {

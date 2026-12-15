@@ -45,10 +45,17 @@ export function BlogPostPage({ post, lang, htmlContent, relatedPosts }: BlogPost
 
   return (
     <Box background="canvas" width="full">
-      <main className="mx-auto min-h-screen w-full min-w-0 max-w-7xl text-foreground">
+      <Box
+        tagName="main"
+        centered
+        minHeight="screen"
+        width="full"
+        maxWidth="page"
+        textColor="foreground"
+      >
         <Rows spacing="0">
           <Box paddingX="3u" paddingTop="6u" paddingBottom="8u">
-            <article className="mx-auto w-full min-w-0 max-w-3xl">
+            <Box tagName="article" centered width="full" maxWidth="article">
               <Rows spacing="4u">
                 <Rows spacing="2u" align="center">
                   <TypographyH1 className="text-center text-3xl sm:text-4xl lg:text-5xl">
@@ -79,7 +86,7 @@ export function BlogPostPage({ post, lang, htmlContent, relatedPosts }: BlogPost
                   dangerouslySetInnerHTML={{ __html: htmlContent }}
                 />
               </Rows>
-            </article>
+            </Box>
           </Box>
 
           {relatedPosts.length > 0 ? (
@@ -108,7 +115,7 @@ export function BlogPostPage({ post, lang, htmlContent, relatedPosts }: BlogPost
             <MarketingFooter columns={footerColumns} />
           </Box>
         </Rows>
-      </main>
+      </Box>
     </Box>
   );
 }

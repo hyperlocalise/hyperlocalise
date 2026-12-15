@@ -93,6 +93,15 @@ func TestJobLifecycleRoutes(t *testing.T) {
 			require.Contains(t, w.Body.String(), `"error":"`+tc.code+`"`)
 		})
 	}
+
+	t.Run("open must-fix findings stop completion", func(t *testing.T) {
+		store := &fakeResourceStore{}
+		store.lifecycleErr = mustFixFindingsError{Count: 3}
+		w := sendResource(t, resourcePrincipal(jobWriteScopes...), store, http.MethodPost, "/v1/jobs/job_1/complete", "")
+		require.Equal(t, http.StatusConflict, w.Code)
+		require.JSONEq(t, `{"error":"qa_must_fix_findings",
+			"message":"Fix the open must-fix QA findings before completing this task","details":{"count":3}}`, w.Body.String())
+	})
 }
 
 func TestJobLifecycleDatabase(t *testing.T) {

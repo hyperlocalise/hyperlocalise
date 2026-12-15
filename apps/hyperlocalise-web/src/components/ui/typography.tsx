@@ -81,12 +81,25 @@ interface TypographyHeadingBlobOptions {
   className?: string;
 }
 
-export type TitleProps = SharedTypographyProps & {
-  floatingBlob?: boolean | TypographyHeadingBlobOptions;
+type LegacyTitleVariant = {
+  typographyRole?: never;
   size?: TitleTypographySize;
   tagName?: TitleTagName;
+};
+
+type TitleRoleVariant = {
+  typographyRole: TitleTypographyRole;
+  size?: never;
+  tagName: TitleTagName;
+};
+
+type TitleBaseProps = SharedTypographyProps & {
+  floatingBlob?: boolean | TypographyHeadingBlobOptions;
   weight?: TypographyWeight;
 };
+
+export type TitleProps = TitleBaseProps & (LegacyTitleVariant | TitleRoleVariant);
+type TypographyHeadingProps = TitleBaseProps & LegacyTitleVariant;
 
 const textSizeClasses = {
   xxlarge: "font-sans text-2xl leading-8",
@@ -97,8 +110,17 @@ const textSizeClasses = {
   xsmall: "font-sans text-xs",
 } as const satisfies Record<TextTypographySize, string>;
 
+const titleRoleClasses = {
+  "page-title": "scroll-m-20 font-sans text-2xl font-semibold",
+  "section-title": "scroll-m-20 font-sans text-lg font-semibold",
+  "card-title": "scroll-m-20 font-sans text-base font-semibold",
+  display: "font-heading scroll-m-20 text-3xl tracking-[-0.04em] font-semibold md:text-6xl",
+} as const;
+
+export type TitleTypographyRole = keyof typeof titleRoleClasses;
+
 const titleSizeClasses = {
-  xlarge: "font-heading scroll-m-20 text-3xl tracking-[-0.04em] font-semibold md:text-6xl",
+  xlarge: titleRoleClasses.display,
   large: "font-heading scroll-m-20 text-2xl font-semibold md:text-5xl",
   medium: "scroll-m-20 font-sans text-xl font-semibold tracking-wide md:text-3xl",
   small: "scroll-m-20 font-sans text-lg font-semibold tracking-wide",
@@ -278,23 +300,29 @@ function Title({
   className,
   floatingBlob,
   lineClamp,
-  size = "medium",
+  size,
   style,
   tagName,
   tone,
+  typographyRole,
   weight,
   wrapStyle,
   ...props
 }: TitleProps) {
-  const Tag = tagName ?? defaultTitleTagName(size);
-  const resolvedWrapStyle = wrapStyle ?? (size === "xlarge" ? "balance" : undefined);
+  const legacySize = size ?? "medium";
+  const Tag = tagName ?? defaultTitleTagName(legacySize);
+  const resolvedWrapStyle =
+    wrapStyle ?? (typographyRole === "display" || size === "xlarge" ? "balance" : undefined);
 
   return (
     <Tag
       data-slot="title"
-      data-size={size}
+      data-size={typographyRole === undefined ? legacySize : undefined}
+      data-typography-role={typographyRole}
       className={cn(
-        titleSizeClasses[size],
+        typographyRole === undefined
+          ? titleSizeClasses[legacySize]
+          : titleRoleClasses[typographyRole],
         weight ? weightClasses[weight] : undefined,
         typographyUtilityClasses({
           alignment,
@@ -313,21 +341,26 @@ function Title({
   );
 }
 
-function TypographyH1({ size = "xlarge", tagName = "h1", ...props }: TitleProps) {
+function TypographyH1({ size = "xlarge", tagName = "h1", ...props }: TypographyHeadingProps) {
   return <Title size={size} tagName={tagName} {...props} />;
 }
 
-function TypographyH2({ className, size = "large", tagName = "h2", ...props }: TitleProps) {
+function TypographyH2({
+  className,
+  size = "large",
+  tagName = "h2",
+  ...props
+}: TypographyHeadingProps) {
   return (
     <Title size={size} tagName={tagName} className={cn("pb-2 first:mt-0", className)} {...props} />
   );
 }
 
-function TypographyH3({ size = "medium", tagName = "h3", ...props }: TitleProps) {
+function TypographyH3({ size = "medium", tagName = "h3", ...props }: TypographyHeadingProps) {
   return <Title size={size} tagName={tagName} {...props} />;
 }
 
-function TypographyH4({ size = "small", tagName = "h4", ...props }: TitleProps) {
+function TypographyH4({ size = "small", tagName = "h4", ...props }: TypographyHeadingProps) {
   return <Title size={size} tagName={tagName} {...props} />;
 }
 
