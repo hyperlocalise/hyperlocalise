@@ -47,13 +47,18 @@ git -C "$IRIS_REPO" grep -n 'job_not_found' origin/main -- apps packages
 | `apps/desktop/renderer/demo/handlers/` | Mock responses for demo mode |
 | `apps/desktop/renderer/lib/hyperlocalise.ts` | Links to web app pages |
 
+Then open the page that calls the client method and read what it does with the result. Matching routes and field names is not enough. `GET /pipes/google-drive/children` once started returning files as well as folders, with the same fields. Iris offers every item as a folder to open, so files would have shown up as folders.
+
 ## 3. Decide whether the change is safe
+
+For a handler you rewrote, compare the old and new code (`git show <base>:<file>`), not only the route list: what it returns, what it refuses, and its defaults.
 
 | Change | Effect on installed copies |
 | --- | --- |
 | New route, new optional request field, new response field | Safe |
 | Removed or renamed route, method, or path segment | Breaks |
 | Removed or renamed response field, or one that can now be null | Breaks where the schema or page needs it |
+| List returns more or different kinds of items, or a new default filter or order | Can break with every field unchanged: Iris may treat all items alike |
 | New enum value in a response | Breaks where the schema uses `z.enum`: the whole response is rejected as `invalid_response` |
 | New required request field, or stricter validation | Breaks: old copies do not send it |
 | Changed error `code` or HTTP status | Breaks where Iris compares `error.code` or `error.status` |
@@ -64,7 +69,7 @@ git -C "$IRIS_REPO" grep -n 'job_not_found' origin/main -- apps packages
 
 When Iris uses what you are changing, keep the old behaviour working:
 
-1. Add the new route or field next to the old one.
+1. Add the new route or field next to the old one. For new behaviour on the same route, add an optional parameter and leave the default as it was.
 2. Change Iris to use the new one, in its own PR.
 3. Remove the old one only when the user confirms that installed copies have moved on. Do not decide this from Iris `main` alone.
 
