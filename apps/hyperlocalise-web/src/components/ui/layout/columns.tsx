@@ -14,6 +14,7 @@ import type * as React from "react";
 
 import { cn } from "@/lib/primitives/cn";
 import {
+  type LayoutBreakpoint,
   type LayoutDivProps,
   type LayoutSpace,
   alignItemsClassNames,
@@ -26,7 +27,7 @@ import {
 export type ColumnsAlign = keyof typeof justifyContentClassNames;
 export type ColumnsAlignY = keyof typeof alignItemsClassNames;
 export type ColumnsHeight = "unset" | "full";
-export type ColumnsCollapseBelow = "small" | "medium" | "large";
+export type ColumnsCollapseBelow = LayoutBreakpoint;
 
 export type ColumnsProps = LayoutDivProps & {
   spacing: LayoutSpace;

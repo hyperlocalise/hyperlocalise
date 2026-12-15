@@ -40,6 +40,7 @@ export const layoutSpaces = [
 ] as const;
 
 export type LayoutSpace = (typeof layoutSpaces)[number];
+export type LayoutBreakpoint = "small" | "medium" | "large";
 
 export const COLUMNS_GAP_CUSTOM_PROPERTY = "--layout-columns-gap";
 
