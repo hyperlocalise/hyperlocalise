@@ -93,8 +93,10 @@ func (file googleDriveFile) sizeBytes() *int64 {
 
 type googleDriveChildrenQuery struct {
 	folderID, driveID, pageToken string
-	showTranslations             bool
-	depth                        int
+	// includeFiles is off unless asked for: the Iris desktop app shows every item as a folder.
+	includeFiles     bool
+	showTranslations bool
+	depth            int
 }
 
 type googleDriveFileMeta struct {
@@ -152,10 +154,16 @@ func parseGoogleDriveChildrenQuery(values url.Values) (googleDriveChildrenQuery,
 	if query.driveID == "root" {
 		query.driveID = ""
 	}
-	if values.Has("showTranslations") {
-		switch values.Get("showTranslations") {
+	for name, target := range map[string]*bool{
+		"includeFiles":     &query.includeFiles,
+		"showTranslations": &query.showTranslations,
+	} {
+		if !values.Has(name) {
+			continue
+		}
+		switch values.Get(name) {
 		case "true":
-			query.showTranslations = true
+			*target = true
 		case "false":
 		default:
 			return query, invalid
@@ -423,8 +431,12 @@ func (api *pipesAPI) googleListSharedDrives(ctx context.Context, token string) (
 }
 
 func (api *pipesAPI) googleListFolderChildren(ctx context.Context, token string, query googleDriveChildrenQuery) ([]googleDriveFile, *string, error) {
+	q := fmt.Sprintf("'%s' in parents and trashed=false", escapeGoogleDriveQuery(query.folderID))
+	if !query.includeFiles {
+		q += fmt.Sprintf(" and mimeType='%s'", googleDriveFolderMIME)
+	}
 	values := url.Values{
-		"q":                         {fmt.Sprintf("'%s' in parents and trashed=false", escapeGoogleDriveQuery(query.folderID))},
+		"q":                         {q},
 		"fields":                    {"nextPageToken,files(id,name,mimeType,size,modifiedTime)"},
 		"pageSize":                  {strconv.Itoa(googleDriveBrowsePageSize)},
 		"supportsAllDrives":         {"true"},

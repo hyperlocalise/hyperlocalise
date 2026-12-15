@@ -44,6 +44,8 @@ export type GoogleDriveChildrenPage = {
 export type GoogleDriveChildrenQuery = {
   folderId: string;
   driveId?: string;
+  /** Lists files as well as folders. Only folders are listed without it. */
+  includeFiles?: boolean;
   showTranslations?: boolean;
   /** How deep the listed items sit below the drive root, 0 to 10. */
   depth?: number;

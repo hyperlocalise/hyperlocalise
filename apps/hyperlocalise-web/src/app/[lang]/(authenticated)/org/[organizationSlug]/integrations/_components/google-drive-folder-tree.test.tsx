@@ -89,6 +89,7 @@ describe("GoogleDriveFolderTree", () => {
     expect(mocks.listChildren).toHaveBeenCalledWith("acme", {
       folderId: "drive-marketing",
       driveId: "drive-marketing",
+      includeFiles: true,
       showTranslations: false,
       depth: 1,
       pageToken: undefined,

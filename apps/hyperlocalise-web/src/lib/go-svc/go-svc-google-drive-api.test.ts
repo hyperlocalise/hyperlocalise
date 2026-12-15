@@ -46,13 +46,14 @@ describe("go-svc google drive api", () => {
       api.listChildren("acme", {
         folderId: "folder 1",
         driveId: "drive-1",
+        includeFiles: true,
         showTranslations: false,
         depth: 0,
         pageToken: "next",
       }),
     ).resolves.toEqual(page);
     expect(fetch).toHaveBeenCalledWith(
-      `${BASE}/children?folderId=folder+1&driveId=drive-1&showTranslations=false&depth=0&pageToken=next`,
+      `${BASE}/children?folderId=folder+1&driveId=drive-1&includeFiles=true&showTranslations=false&depth=0&pageToken=next`,
       expect.objectContaining({ method: "GET" }),
     );
   });

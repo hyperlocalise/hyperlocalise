@@ -381,6 +381,7 @@ export function GoogleDriveFolderTree({
           client.googleDrive.listChildren(organizationSlug, {
             folderId: node.id,
             driveId: node.driveId ?? undefined,
+            includeFiles: true,
             showTranslations: showTranslations === true,
             depth: node.depth + 1,
             pageToken,

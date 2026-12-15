@@ -145,10 +145,10 @@ func TestParseDriveLocaleTagRejectsMalformedTags(t *testing.T) {
 
 func TestParseGoogleDriveChildrenQuery(t *testing.T) {
 	query, err := parseGoogleDriveChildrenQuery(url.Values{
-		"folderId": {" folder "}, "driveId": {"root"}, "showTranslations": {"true"}, "depth": {"10"}, "pageToken": {" next "},
+		"folderId": {" folder "}, "driveId": {"root"}, "includeFiles": {"true"}, "showTranslations": {"true"}, "depth": {"10"}, "pageToken": {" next "},
 	})
 	require.NoError(t, err)
-	require.Equal(t, googleDriveChildrenQuery{folderID: "folder", pageToken: "next", showTranslations: true, depth: 10}, query)
+	require.Equal(t, googleDriveChildrenQuery{folderID: "folder", pageToken: "next", includeFiles: true, showTranslations: true, depth: 10}, query)
 
 	query, err = parseGoogleDriveChildrenQuery(url.Values{"folderId": {"root"}, "driveId": {"drive-1"}})
 	require.NoError(t, err)
@@ -157,6 +157,7 @@ func TestParseGoogleDriveChildrenQuery(t *testing.T) {
 	for _, values := range []url.Values{
 		{},
 		{"folderId": {"  "}},
+		{"folderId": {"root"}, "includeFiles": {"yes"}},
 		{"folderId": {"root"}, "showTranslations": {"yes"}},
 		{"folderId": {"root"}, "showTranslations": {""}},
 		{"folderId": {"root"}, "depth": {"-1"}},
@@ -191,7 +192,7 @@ func TestListGoogleDriveChildren(t *testing.T) {
 		return http.StatusOK, files
 	})}
 
-	value, status, err := api.listGoogleDriveChildren(driveRequest(http.MethodGet, "/?folderId=o%27folder&driveId=drive-9&depth=2&pageToken=page-1", ""), driveTestActor)
+	value, status, err := api.listGoogleDriveChildren(driveRequest(http.MethodGet, "/?folderId=o%27folder&driveId=drive-9&includeFiles=true&depth=2&pageToken=page-1", ""), driveTestActor)
 	require.NoError(t, err)
 	require.Equal(t, http.StatusOK, status)
 	require.JSONEq(t, `{
@@ -212,13 +213,27 @@ func TestListGoogleDriveChildren(t *testing.T) {
 	require.Equal(t, "page-1", sent.Get("pageToken"))
 	require.Equal(t, "true", sent.Get("includeItemsFromAllDrives"))
 
-	value, _, err = api.listGoogleDriveChildren(driveRequest(http.MethodGet, "/?folderId=root&driveId=root&showTranslations=true", ""), driveTestActor)
+	value, _, err = api.listGoogleDriveChildren(driveRequest(http.MethodGet, "/?folderId=root&driveId=root&includeFiles=true&showTranslations=true", ""), driveTestActor)
 	require.NoError(t, err)
 	items := value.(map[string]any)["items"].([]googleDriveChild)
 	require.Len(t, items, 4)
 	require.Equal(t, googleDriveClassification{Status: "supported", IngestFormat: "docx"}, items[1].Classification)
 	require.Equal(t, "user", sent.Get("corpora"))
 	require.False(t, sent.Has("driveId"))
+}
+
+// The Iris desktop app sends no includeFiles and offers every item as a folder to open or add.
+func TestListGoogleDriveChildrenListsOnlyFoldersByDefault(t *testing.T) {
+	for _, query := range []string{"folderId=root", "folderId=root&includeFiles=false"} {
+		var sent url.Values
+		api := &pipesAPI{accounts: &stubPipesAccounts{}, driveHTTP: driveHTTPFunc(func(req *http.Request) (int, string) {
+			sent = req.URL.Query()
+			return http.StatusOK, `{"files":[]}`
+		})}
+		_, _, err := api.listGoogleDriveChildren(driveRequest(http.MethodGet, "/?"+query, ""), driveTestActor)
+		require.NoError(t, err)
+		require.Equal(t, `'root' in parents and trashed=false and mimeType='application/vnd.google-apps.folder'`, sent.Get("q"))
+	}
 }
 
 func TestListGoogleDriveChildrenFailures(t *testing.T) {
