@@ -98,6 +98,53 @@ export const TitleSizes: Story = {
   ),
 };
 
+export const TitleRoles: Story = {
+  parameters: {
+    viewport: {
+      options: {
+        narrow: { name: "Narrow", styles: { width: "375px", height: "720px" } },
+        wide: { name: "Wide", styles: { width: "1280px", height: "800px" } },
+      },
+    },
+  },
+  globals: { viewport: { value: "wide", isRotated: false } },
+  render: () => (
+    <Rows spacing="4u">
+      <div>
+        <Title tagName="h1" typographyRole="page-title">
+          Localization dashboard
+        </Title>
+        <Title tagName="h2" typographyRole="section-title">
+          Review queue
+        </Title>
+        <Title tagName="h3" typographyRole="card-title">
+          Glossary updates
+        </Title>
+      </div>
+      <Title tagName="h2" typographyRole="display">
+        Ship globally
+      </Title>
+    </Rows>
+  ),
+  play: async ({ canvas }) => {
+    const pageTitle = canvas.getByRole("heading", { name: "Localization dashboard", level: 1 });
+    const sectionTitle = canvas.getByRole("heading", { name: "Review queue", level: 2 });
+    const cardTitle = canvas.getByRole("heading", { name: "Glossary updates", level: 3 });
+    const displayTitle = canvas.getByRole("heading", { name: "Ship globally", level: 2 });
+    const wide = window.matchMedia("(min-width: 48rem)").matches;
+
+    await expect(pageTitle).toHaveStyle({ fontSize: "24px" });
+    await expect(sectionTitle).toHaveStyle({ fontSize: "18px" });
+    await expect(cardTitle).toHaveStyle({ fontSize: "16px" });
+    await expect(displayTitle).toHaveStyle({ fontSize: wide ? "60px" : "30px" });
+  },
+};
+
+export const TitleRolesNarrow: Story = {
+  ...TitleRoles,
+  globals: { viewport: { value: "narrow", isRotated: false } },
+};
+
 export const Tones: Story = {
   render: () => (
     <Rows spacing="1u">
