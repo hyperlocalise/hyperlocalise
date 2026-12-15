@@ -85,11 +85,6 @@ export const dashboardPageViewMessages = defineMessages({
     id: "f01aYrKnGZ",
     description: "Activity subtitle for an automation run on the overview",
   },
-  nativeProjectSource: {
-    defaultMessage: "Native",
-    id: "JNJTudsDqz",
-    description: "Project source label when the project is a native Hyperlocalise project",
-  },
   activityLabel: {
     defaultMessage: "Activity",
     id: "2Z3HVQXs5m",
@@ -149,11 +144,6 @@ export const dashboardPageViewMessages = defineMessages({
     defaultMessage: "No automation runs yet.",
     id: "yF+d/IbGFc",
     description: "Empty state when there are no automation runs",
-  },
-  openAction: {
-    defaultMessage: "Open",
-    id: "Wm5TT1di5J",
-    description: "Link to open a failed activity item",
   },
   projectOpenCount: {
     defaultMessage: "{count} open",

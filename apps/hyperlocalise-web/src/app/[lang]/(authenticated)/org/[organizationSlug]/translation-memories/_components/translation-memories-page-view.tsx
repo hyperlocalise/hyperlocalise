@@ -231,149 +231,150 @@ export function TranslationMemoriesPageView({
             </div>
           ) : null
         }
-      />
-
-      {hasActiveFilters || (filtersReady && (hasMemories || projects.length > 0)) ? (
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:gap-2">
-          <WorkspaceFilterField
-            label={intl.formatMessage(translationMemoriesPageViewMessages.searchLabel)}
-            className="w-full sm:max-w-xs"
-          >
-            <Input
-              placeholder={intl.formatMessage(
-                translationMemoriesPageViewMessages.searchPlaceholder,
+      >
+        {hasActiveFilters || (filtersReady && (hasMemories || projects.length > 0)) ? (
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:gap-2">
+            <WorkspaceFilterField
+              label={intl.formatMessage(translationMemoriesPageViewMessages.searchLabel)}
+              className="w-full sm:max-w-xs"
+              renderControl={(controlProps) => (
+                <Input
+                  {...controlProps}
+                  placeholder={intl.formatMessage(
+                    translationMemoriesPageViewMessages.searchPlaceholder,
+                  )}
+                  value={searchQuery}
+                  onChange={(event) => onSearchQueryChange(event.target.value)}
+                />
               )}
-              value={searchQuery}
-              onChange={(event) => onSearchQueryChange(event.target.value)}
-              className="w-full"
             />
-          </WorkspaceFilterField>
-          <WorkspaceFilterField
-            label={intl.formatMessage(translationMemoriesPageViewMessages.sourceLabel)}
-            className="w-full sm:w-40"
-          >
-            <Select
-              value={sourceFilter}
-              onValueChange={(value) => {
-                onSourceFilterChange(value ?? "all");
-                if (value === "native") {
-                  onProviderFilterChange("all");
-                  onSyncFilterChange("all");
-                }
-              }}
-            >
-              <SelectTrigger className={workspaceFilterTriggerClassName}>
-                <SelectValue>
-                  {sourceFilterLabels[sourceFilter as keyof typeof sourceFilterLabels] ??
-                    sourceFilter}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all" label={sourceFilterLabels.all}>
-                  {sourceFilterLabels.all}
-                </SelectItem>
-                <SelectItem value="native" label={sourceFilterLabels.native}>
-                  {sourceFilterLabels.native}
-                </SelectItem>
-                <SelectItem value="external_tms" label={sourceFilterLabels.external_tms}>
-                  {sourceFilterLabels.external_tms}
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </WorkspaceFilterField>
-          {!useLiveProviderMemories && projects.length > 0 ? (
             <WorkspaceFilterField
-              label={intl.formatMessage(translationMemoriesPageViewMessages.projectLabel)}
-              className="w-full sm:w-52"
-            >
-              <Select
-                value={projectFilter}
-                onValueChange={(value) => onProjectFilterChange(value ?? "all")}
-              >
-                <SelectTrigger className={workspaceFilterTriggerClassName}>
-                  <SelectValue>{selectedProjectName}</SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all" label={allProjectsLabel}>
-                    {allProjectsLabel}
-                  </SelectItem>
-                  {projects.map((project) => (
-                    <SelectItem key={project.id} value={project.id} label={project.name}>
-                      {project.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </WorkspaceFilterField>
-          ) : null}
-          {hasExternalMemories && sourceFilter !== "native" ? (
-            <WorkspaceFilterField
-              label={intl.formatMessage(translationMemoriesPageViewMessages.providerLabel)}
+              label={intl.formatMessage(translationMemoriesPageViewMessages.sourceLabel)}
               className="w-full sm:w-40"
             >
               <Select
-                value={providerFilter}
-                onValueChange={(value) => onProviderFilterChange(value ?? "all")}
+                value={sourceFilter}
+                onValueChange={(value) => {
+                  onSourceFilterChange(value ?? "all");
+                  if (value === "native") {
+                    onProviderFilterChange("all");
+                    onSyncFilterChange("all");
+                  }
+                }}
               >
                 <SelectTrigger className={workspaceFilterTriggerClassName}>
                   <SelectValue>
-                    {providerFilter === "all" ? allProvidersLabel : providerLabel(providerFilter)}
+                    {sourceFilterLabels[sourceFilter as keyof typeof sourceFilterLabels] ??
+                      sourceFilter}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all" label={allProvidersLabel}>
-                    {allProvidersLabel}
+                  <SelectItem value="all" label={sourceFilterLabels.all}>
+                    {sourceFilterLabels.all}
                   </SelectItem>
-                  {providerKinds.map((kind) => (
-                    <SelectItem key={kind} value={kind} label={providerLabel(kind)}>
-                      {providerLabel(kind)}
+                  <SelectItem value="native" label={sourceFilterLabels.native}>
+                    {sourceFilterLabels.native}
+                  </SelectItem>
+                  <SelectItem value="external_tms" label={sourceFilterLabels.external_tms}>
+                    {sourceFilterLabels.external_tms}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </WorkspaceFilterField>
+            {!useLiveProviderMemories && projects.length > 0 ? (
+              <WorkspaceFilterField
+                label={intl.formatMessage(translationMemoriesPageViewMessages.projectLabel)}
+                className="w-full sm:w-52"
+              >
+                <Select
+                  value={projectFilter}
+                  onValueChange={(value) => onProjectFilterChange(value ?? "all")}
+                >
+                  <SelectTrigger className={workspaceFilterTriggerClassName}>
+                    <SelectValue>{selectedProjectName}</SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all" label={allProjectsLabel}>
+                      {allProjectsLabel}
                     </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </WorkspaceFilterField>
-          ) : null}
-          {hasExternalMemories && sourceFilter !== "native" && !useLiveProviderMemories ? (
-            <WorkspaceFilterField
-              label={intl.formatMessage(translationMemoriesPageViewMessages.syncLabel)}
-              className="w-full sm:w-40"
-            >
-              <Select
-                value={syncFilter}
-                onValueChange={(value) => onSyncFilterChange(value ?? "all")}
+                    {projects.map((project) => (
+                      <SelectItem key={project.id} value={project.id} label={project.name}>
+                        {project.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </WorkspaceFilterField>
+            ) : null}
+            {hasExternalMemories && sourceFilter !== "native" ? (
+              <WorkspaceFilterField
+                label={intl.formatMessage(translationMemoriesPageViewMessages.providerLabel)}
+                className="w-full sm:w-40"
               >
-                <SelectTrigger className={workspaceFilterTriggerClassName}>
-                  <SelectValue>
-                    {syncFilterLabels[syncFilter as keyof typeof syncFilterLabels] ?? syncFilter}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all" label={syncFilterLabels.all}>
-                    {syncFilterLabels.all}
-                  </SelectItem>
-                  <SelectItem value="synced" label={syncFilterLabels.synced}>
-                    {syncFilterLabels.synced}
-                  </SelectItem>
-                  <SelectItem value="stale" label={syncFilterLabels.stale}>
-                    {syncFilterLabels.stale}
-                  </SelectItem>
-                  <SelectItem value="syncing" label={syncFilterLabels.syncing}>
-                    {syncFilterLabels.syncing}
-                  </SelectItem>
-                  <SelectItem value="error" label={syncFilterLabels.error}>
-                    {syncFilterLabels.error}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </WorkspaceFilterField>
-          ) : null}
-          {hasActiveFilters ? (
-            <Button type="button" variant="ghost" size="sm" onClick={onClearFilters}>
-              <FormattedMessage {...translationMemoriesPageViewMessages.clearFilters} />
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
+                <Select
+                  value={providerFilter}
+                  onValueChange={(value) => onProviderFilterChange(value ?? "all")}
+                >
+                  <SelectTrigger className={workspaceFilterTriggerClassName}>
+                    <SelectValue>
+                      {providerFilter === "all" ? allProvidersLabel : providerLabel(providerFilter)}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all" label={allProvidersLabel}>
+                      {allProvidersLabel}
+                    </SelectItem>
+                    {providerKinds.map((kind) => (
+                      <SelectItem key={kind} value={kind} label={providerLabel(kind)}>
+                        {providerLabel(kind)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </WorkspaceFilterField>
+            ) : null}
+            {hasExternalMemories && sourceFilter !== "native" && !useLiveProviderMemories ? (
+              <WorkspaceFilterField
+                label={intl.formatMessage(translationMemoriesPageViewMessages.syncLabel)}
+                className="w-full sm:w-40"
+              >
+                <Select
+                  value={syncFilter}
+                  onValueChange={(value) => onSyncFilterChange(value ?? "all")}
+                >
+                  <SelectTrigger className={workspaceFilterTriggerClassName}>
+                    <SelectValue>
+                      {syncFilterLabels[syncFilter as keyof typeof syncFilterLabels] ?? syncFilter}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all" label={syncFilterLabels.all}>
+                      {syncFilterLabels.all}
+                    </SelectItem>
+                    <SelectItem value="synced" label={syncFilterLabels.synced}>
+                      {syncFilterLabels.synced}
+                    </SelectItem>
+                    <SelectItem value="stale" label={syncFilterLabels.stale}>
+                      {syncFilterLabels.stale}
+                    </SelectItem>
+                    <SelectItem value="syncing" label={syncFilterLabels.syncing}>
+                      {syncFilterLabels.syncing}
+                    </SelectItem>
+                    <SelectItem value="error" label={syncFilterLabels.error}>
+                      {syncFilterLabels.error}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </WorkspaceFilterField>
+            ) : null}
+            {hasActiveFilters ? (
+              <Button type="button" variant="ghost" size="sm" onClick={onClearFilters}>
+                <FormattedMessage {...translationMemoriesPageViewMessages.clearFilters} />
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+      </PageHeader>
 
       {showNoFilterMatches ? (
         <div className="text-sm text-muted-foreground">
@@ -405,7 +406,7 @@ export function TranslationMemoriesPageView({
                 {
                   id: "hyperlocalise",
                   title: nativeSectionTitle,
-                  accent: "workspace" as const,
+                  providerKind: "native",
                   count: nativeTotal,
                   items: nativeMemories,
                   query: nativeQuery,
@@ -439,7 +440,7 @@ export function TranslationMemoriesPageView({
             ? providerGroups.map((group, index) => ({
                 id: group.id,
                 title: group.title,
-                accent: "provider" as const,
+                providerKind: group.id,
                 isFiltered: hasActiveFilters && !liveProjectSelectionRequired,
                 noResults: groupNoResults,
                 count: liveProjectSelectionRequired ? 0 : group.items.length,

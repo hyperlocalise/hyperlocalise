@@ -13,31 +13,41 @@
  * Version 2.0 or later.
  */
 import Link from "next/link";
-import { FormattedMessage } from "react-intl";
+import type { ReactNode } from "react";
+import { FormattedMessage, useIntl } from "react-intl";
 import { PlusIcon } from "@phosphor-icons/react";
 
 import { Button } from "@/components/ui/button";
 
+import { PageHeader } from "../../_components/workspace-resource-shared";
 import { knowledgePageViewMessages } from "./knowledge-page-view.messages";
 
-export function KnowledgePageHeader({ addSourcesHref }: { addSourcesHref?: string }) {
+export function KnowledgePageHeader({
+  addSourcesHref,
+  children,
+}: {
+  addSourcesHref?: string;
+  children?: ReactNode;
+}) {
+  const intl = useIntl();
   return (
-    <header className="flex flex-wrap items-center justify-end gap-2">
-      <h1 className="sr-only">
-        <FormattedMessage {...knowledgePageViewMessages.title} />
-      </h1>
-      {addSourcesHref ? (
-        <Button
-          type="button"
-          nativeButton={false}
-          variant="outline"
-          size="sm"
-          render={<Link href={addSourcesHref} />}
-        >
-          <PlusIcon data-icon="inline-start" />
-          <FormattedMessage {...knowledgePageViewMessages.addSources} />
-        </Button>
-      ) : null}
-    </header>
+    <PageHeader
+      title={intl.formatMessage(knowledgePageViewMessages.title)}
+      actions={
+        addSourcesHref ? (
+          <Button
+            nativeButton={false}
+            size="sm"
+            className="w-full sm:w-fit"
+            render={<Link href={addSourcesHref} />}
+          >
+            <PlusIcon data-icon="inline-start" />
+            <FormattedMessage {...knowledgePageViewMessages.addSources} />
+          </Button>
+        ) : null
+      }
+    >
+      {children}
+    </PageHeader>
   );
 }

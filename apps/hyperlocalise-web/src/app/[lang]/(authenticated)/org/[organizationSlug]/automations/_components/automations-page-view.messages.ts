@@ -100,8 +100,8 @@ export const automationsPageViewMessages = defineMessages({
   },
   filterStatusLabel: {
     defaultMessage: "Status",
-    id: "9U7m22JnTL",
-    description: "Accessible label of the status filter tabs on the automations list",
+    id: "EZJA2vCIbx",
+    description: "Accessible label of the status filter on the automations list",
   },
   filterCount: {
     defaultMessage: "{label} {count}",

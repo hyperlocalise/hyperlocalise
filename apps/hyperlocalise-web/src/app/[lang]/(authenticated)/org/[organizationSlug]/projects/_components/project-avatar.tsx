@@ -25,10 +25,9 @@ export function ProjectAvatar({
   className,
   compact = false,
 }: {
-  project: Pick<
-    ProjectListRow,
-    "id" | "name" | "logoUrl" | "externalProviderKind" | "source" | "icon"
-  >;
+  project: Pick<ProjectListRow, "id" | "name" | "logoUrl" | "source" | "icon"> & {
+    externalProviderKind: string | null;
+  };
   className?: string;
   compact?: boolean;
 }) {

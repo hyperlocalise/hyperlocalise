@@ -124,9 +124,12 @@ describe("DictionariesPageContent", () => {
     await waitFor(() => {
       expect(screen.getByText("Brand names")).toBeInTheDocument();
     });
+    const table = screen.getByRole("table", { name: "Dictionaries" });
+    expect(within(table).getByRole("columnheader", { name: "Words" })).toBeInTheDocument();
+    expect(within(table).getByRole("columnheader", { name: "Status" })).toBeInTheDocument();
     expect(screen.queryByText("Product terms")).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Load more" }));
+    await user.click(within(table).getByRole("button", { name: "Load more" }));
 
     await waitFor(() => {
       expect(screen.getByText("Product terms")).toBeInTheDocument();

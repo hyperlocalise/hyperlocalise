@@ -56,6 +56,8 @@ type overviewActivityItem struct {
 type overviewProjectItem struct {
 	ID             string                 `json:"id"`
 	Name           string                 `json:"name"`
+	Description    *string                `json:"description"`
+	Icon           json.RawMessage        `json:"icon"`
 	Source         string                 `json:"source"`
 	ProviderKind   *string                `json:"providerKind"`
 	Domain         *string                `json:"domain"`

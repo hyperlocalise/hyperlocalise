@@ -22,6 +22,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { AppShellStoreProvider } from "@/components/app-shell/store/app-shell-store-context";
 import { takeAutomationAssistantHandoff } from "@/lib/automation-assistant/handoff";
+import { defaultProjectIcon, PROJECT_ICON_SWATCHES } from "@/lib/projects/project-icon";
 
 import { createAutomationSummary, createVisualWorkflowSummary } from "./automations.fixture";
 import { AutomationsPageContent } from "./automations-page-content";
@@ -184,7 +185,8 @@ describe("AutomationsPageContent", () => {
   });
 
   it("lists agents and workflows together for someone who can open workflows", async () => {
-    mocks.listAutomations.mockResolvedValue([createAutomationSummary()]);
+    const agent = createAutomationSummary();
+    mocks.listAutomations.mockResolvedValue([agent]);
     mocks.listVisualWorkflows.mockResolvedValue([createVisualWorkflowSummary()]);
     renderPage({ canOpenVisualWorkflows: true });
 
@@ -196,7 +198,11 @@ describe("AutomationsPageContent", () => {
     expect(within(workflowRow).getByText("Manual → 2 steps")).toBeTruthy();
     const agentRow = screen.getByRole("link", { name: /Validate localisation on push/ });
     expect(within(agentRow).getByText("Agent")).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "Draft 1" })).toBeTruthy();
+    const iconTile = agentRow.querySelector<HTMLElement>('[data-slot="automation-icon-tile"]');
+    expect(iconTile?.style.getPropertyValue("--project-icon-bg")).toBe(
+      PROJECT_ICON_SWATCHES[defaultProjectIcon(agent.id).color].background,
+    );
+    expect(screen.getByRole("button", { name: "Draft 1" })).toBeTruthy();
   });
 
   it("does not ask for workflows without access to them", async () => {
@@ -206,7 +212,7 @@ describe("AutomationsPageContent", () => {
 
     expect(mocks.listVisualWorkflows).not.toHaveBeenCalled();
     expect(screen.queryByRole("combobox", { name: "Type" })).toBeNull();
-    expect(screen.queryByRole("tab", { name: /Draft/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Draft/ })).toBeNull();
   });
 
   it("opens on workflows alone when the address asks for them", async () => {
@@ -227,7 +233,11 @@ describe("AutomationsPageContent", () => {
     renderPage();
     await listLoaded();
 
-    await user.click(screen.getByRole("tab", { name: "Paused 1" }));
+    const paused = screen.getByRole("button", { name: "Paused 1" });
+    await user.click(paused);
+    expect(paused).toHaveAttribute("aria-pressed", "true");
+    await user.click(paused);
+    expect(paused).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText("Weekly sync")).toBeTruthy();
     expect(screen.queryByText("Validate localisation on push")).toBeNull();
 

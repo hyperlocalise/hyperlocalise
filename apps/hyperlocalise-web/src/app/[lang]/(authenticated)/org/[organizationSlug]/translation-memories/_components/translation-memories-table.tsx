@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { isLiveProviderMemoryId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
 import type { WorkspaceGroupedTableColumn } from "../../_components/workspace-grouped-table";
+import { WorkspaceResourceIdentity } from "../../_components/workspace-resource-shared";
 import type { MemoryListRow } from "./memory-list";
 import { translationMemoriesTableMessages } from "./translation-memories-table.messages";
 
@@ -29,29 +30,26 @@ function MemoryNameCell({
   memory: MemoryListRow;
   organizationSlug: string;
 }) {
-  const className = "font-medium text-foreground underline-offset-2 hover:underline";
+  const name = !isLiveProviderMemoryId(memory.id) ? (
+    <OrgNavLink href={`/org/${organizationSlug}/translation-memories/${memory.id}`} prefetch>
+      {memory.name}
+    </OrgNavLink>
+  ) : memory.externalUrl ? (
+    <a href={memory.externalUrl} target="_blank" rel="noreferrer">
+      {memory.name}
+    </a>
+  ) : (
+    memory.name
+  );
 
-  if (!isLiveProviderMemoryId(memory.id)) {
-    return (
-      <OrgNavLink
-        href={`/org/${organizationSlug}/translation-memories/${memory.id}`}
-        prefetch
-        className={className}
-      >
-        {memory.name}
-      </OrgNavLink>
-    );
-  }
-
-  if (memory.externalUrl) {
-    return (
-      <a href={memory.externalUrl} target="_blank" rel="noreferrer" className={className}>
-        {memory.name}
-      </a>
-    );
-  }
-
-  return <span className="font-medium text-foreground">{memory.name}</span>;
+  return (
+    <WorkspaceResourceIdentity
+      id={memory.id}
+      kind="memory"
+      name={name}
+      description={memory.description}
+    />
+  );
 }
 
 function memoryProjectsLabel(memory: MemoryListRow, intl: ReturnType<typeof useIntl>) {

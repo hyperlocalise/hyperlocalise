@@ -254,13 +254,18 @@ export function GlossariesPageView({
           ) : null
         }
       >
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2">
-          <Input
-            aria-label={intl.formatMessage(glossariesPageViewMessages.searchLabel)}
-            placeholder={intl.formatMessage(glossariesPageViewMessages.searchPlaceholder)}
-            value={searchQuery}
-            onChange={(e) => onSearchQueryChange(e.target.value)}
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end sm:gap-2">
+          <WorkspaceFilterField
+            label={intl.formatMessage(glossariesPageViewMessages.searchLabel)}
             className="w-full sm:max-w-xs"
+            renderControl={(controlProps) => (
+              <Input
+                {...controlProps}
+                placeholder={intl.formatMessage(glossariesPageViewMessages.searchPlaceholder)}
+                value={searchQuery}
+                onChange={(event) => onSearchQueryChange(event.target.value)}
+              />
+            )}
           />
           {activeFilterCount > 0 ? (
             <Button type="button" variant="ghost" size="sm" onClick={onClearFilters}>
@@ -303,7 +308,7 @@ export function GlossariesPageView({
             {
               id: "hyperlocalise",
               title: nativeSectionTitle,
-              accent: "workspace",
+              providerKind: "native",
               count: nativeTotal,
               items: nativeGlossaries,
               query: nativeQuery,
@@ -327,7 +332,7 @@ export function GlossariesPageView({
               isFiltered: hasActiveFilters && !liveProjectSelectionRequired,
               noResults: groupNoResults,
               title: group.title,
-              accent: "provider" as const,
+              providerKind: group.id,
               count: liveProjectSelectionRequired ? 0 : group.items.length,
               items: group.items,
               query: liveProjectSelectionRequired

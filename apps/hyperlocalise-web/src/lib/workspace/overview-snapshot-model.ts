@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { nativeJobSourceFileDisplayLabel } from "@/lib/projects/jobs/native-job-source-file-display";
+import { parseProjectIcon, type ProjectIcon } from "@/lib/projects/project-icon";
 
 export const OVERVIEW_LOOKBACK_DAYS = 7;
 export const OVERVIEW_ACTIVITY_LIMIT = 4;
@@ -53,6 +54,9 @@ export type OverviewActivityItem = {
 export type OverviewProjectItem = {
   id: string;
   name: string;
+  description?: string | null;
+  icon?: ProjectIcon | null;
+  logoUrl?: string | null;
   source: "native" | "external_tms";
   providerKind: string | null;
   domain: string | null;
@@ -281,6 +285,9 @@ export function mergeOverviewProjectSources<T extends { id: string }>(input: {
 export type OverviewLiveProjectSource = {
   id: string;
   name: string;
+  description?: string | null;
+  icon?: unknown;
+  logoUrl?: string | null;
   source?: "native" | "external_tms";
   externalProviderKind?: string | null;
   sourceLocale?: string | null;
@@ -296,6 +303,9 @@ export function overviewProjectFromLiveSource(
   return {
     id: project.id,
     name: project.name,
+    description: project.description ?? extras?.description ?? null,
+    icon: extras?.icon ?? parseProjectIcon(project.icon),
+    logoUrl: project.logoUrl ?? extras?.logoUrl ?? null,
     source: "external_tms",
     providerKind: project.externalProviderKind ?? extras?.providerKind ?? null,
     domain: extras?.domain ?? null,

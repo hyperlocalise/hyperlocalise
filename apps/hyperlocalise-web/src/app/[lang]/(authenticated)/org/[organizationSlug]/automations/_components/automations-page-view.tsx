@@ -45,7 +45,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { TypographyP } from "@/components/ui/typography";
 import {
   isContentSyncAutomation,
@@ -213,8 +213,8 @@ function AutomationRowTriggerIcon({ item }: { item: AutomationListItem }) {
   }
 
   return (
-    <AutomationIconTile tone="trigger">
-      <TriggerIcon className="size-4" />
+    <AutomationIconTile colorSeed={item.id}>
+      <TriggerIcon aria-hidden className="size-4" />
     </AutomationIconTile>
   );
 }
@@ -572,35 +572,30 @@ export function AutomationsPageView({
       ) : (
         <section className="flex flex-col gap-3">
           {isLoading || error ? null : (
-            <Tabs
-              value={filters.status}
-              onValueChange={(value) =>
-                setFilters((current) => ({
-                  ...current,
-                  status: value as AutomationListFilters["status"],
-                }))
-              }
-            >
-              <TabsList
+            <div className="-m-1 overflow-x-auto p-1">
+              <ToggleGroup<AutomationListFilters["status"]>
+                value={[filters.status]}
+                size="sm"
                 aria-label={intl.formatMessage(automationsPageViewMessages.filterStatusLabel)}
+                onValueChange={([status]) => {
+                  if (status) {
+                    setFilters((current) => ({ ...current, status }));
+                  }
+                }}
               >
                 {statusFilters.map((status) => (
-                  <TabsTrigger key={status} value={status}>
+                  <ToggleGroupItem<AutomationListFilters["status"]> key={status} value={status}>
                     <FormattedMessage
                       {...automationsPageViewMessages.filterCount}
                       values={{
                         label: intl.formatMessage(STATUS_FILTER_MESSAGES[status]),
-                        count: (
-                          <span className="text-muted-foreground tabular-nums">
-                            {counts[status]}
-                          </span>
-                        ),
+                        count: <span className="tabular-nums opacity-80">{counts[status]}</span>,
                       }}
                     />
-                  </TabsTrigger>
+                  </ToggleGroupItem>
                 ))}
-              </TabsList>
-            </Tabs>
+              </ToggleGroup>
+            </div>
           )}
           <div className="rounded-xl border border-border">
             <div

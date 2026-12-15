@@ -94,6 +94,32 @@ function cellTexts(rowName: string) {
 }
 
 describe("WorkspaceGroupedTable", () => {
+  it("shows brand marks for native and provider groups", () => {
+    renderTable(
+      [nameColumn],
+      [
+        group({ id: "hyperlocalise", title: "Hyperlocalise", providerKind: "native" }),
+        group({ id: "phrase", title: "Phrase", providerKind: "phrase" }),
+        group({ id: "unknown", title: "TMS", providerKind: "unknown" }),
+      ],
+    );
+
+    const nativeHeader = screen.getByRole("button", { name: /Hyperlocalise/ });
+    const providerHeader = screen.getByRole("button", { name: /Phrase/ });
+    const unknownHeader = screen.getByRole("button", { name: /TMS/ });
+
+    expect(nativeHeader.querySelector('img[src*="logomark-light-mode.svg"]')).toHaveAttribute(
+      "alt",
+      "",
+    );
+    expect(nativeHeader.querySelector('img[src*="logomark-dark-mode.svg"]')).toHaveAttribute(
+      "alt",
+      "",
+    );
+    expect(providerHeader.querySelector('img[src*="phrase.png"]')).toHaveAttribute("alt", "");
+    expect(unknownHeader.querySelector("img")).toBeNull();
+  });
+
   it("names the table and scopes each header to its column", () => {
     renderTable([nameColumn, countColumn, languagesColumn]);
 
