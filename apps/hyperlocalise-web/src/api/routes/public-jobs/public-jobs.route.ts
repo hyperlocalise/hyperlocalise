@@ -29,22 +29,13 @@ import {
 } from "@/api/auth/api-key";
 import { publicApiAuthMiddleware } from "@/api/auth/workos-agent";
 import type { ApiAuthContext } from "@/api/auth/workos";
+import { isPretranslationApprovalOverrideAllowed } from "@/api/auth/capability-guards";
 import {
-  isJobMutationAllowed,
-  isPretranslationApprovalOverrideAllowed,
-} from "@/api/auth/capability-guards";
-import { hasCapability } from "@/api/auth/policy";
-import {
-  buildAccessibleJobsWhere,
   getAccessibleProjectIds,
   hasOrganizationWideProjectAccess,
 } from "@/api/auth/team-access";
-import {
-  badRequestResponse,
-  conflictResponse,
-  forbiddenResponse,
-  notFoundResponse,
-} from "@/api/response.schema";
+import { badRequestResponse, conflictResponse } from "@/api/response.schema";
+import { forwardPublicRequestToGoSvc } from "@/api/go-svc-public-forward";
 import { invalidPublicBodyResponse } from "@/api/unknown-fields";
 import { rejectIfAiFeaturesUnavailable } from "@/api/billing/ai-features-response";
 import { db, schema } from "@/lib/database/client";
@@ -68,29 +59,24 @@ import {
   ensureRepositorySourceFileVersionForStoredFile,
   getStoredFileForJobScope,
 } from "@/lib/file-storage/records";
-import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { isErr } from "@/lib/primitives/result/results";
-import { autoAssignTask, releaseTaskAndReassign } from "@/lib/projects/jobs/auto-assign-task";
+import { autoAssignTask } from "@/lib/projects/jobs/auto-assign-task";
 import { refuseVendorOwnerUnlessFileTask } from "@/lib/projects/jobs/job-owner";
 import {
-  claimTask,
   replaceTaskAudience,
   type TaskAudienceEntryInput,
   validateTaskAudience,
 } from "@/lib/projects/jobs/task-audience";
-import { markTaskDone } from "@/lib/projects/jobs/mark-task-done";
 import { taskStepOfJob } from "@/lib/projects/jobs/person-task";
 import {
   refuseTaskSharingStrings,
   StringsInActiveTaskFailure,
 } from "@/lib/projects/jobs/task-overlap";
 import { statusForTaskAfter } from "@/lib/projects/jobs/waiting-task";
-import { restartTaskAnalysis } from "@/lib/reporting/task-analysis-restart";
 import { startTaskAnalysis } from "@/lib/reporting/task-analysis-start";
 import {
   enqueueJobCreatedActivity,
   enqueueJobFailedActivity,
-  enqueueTaskClaimActivity,
   taskAssignmentSummary,
 } from "@/lib/activity-log/job-automation-events";
 import {
@@ -107,7 +93,6 @@ import {
 import {
   createPublicJobBodySchema,
   hashPublicJobRequest,
-  jobIdParamsSchema,
   publicJobIdempotencyKeySchema,
   type CreatePublicJobBody,
   type PublicTaskAssignee,
@@ -871,194 +856,18 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
         return c.json({ job: { id: job.id, type: payload.type, status: "queued" } }, 201);
       },
     )
-    .post(
-      "/:jobId/complete",
-      requireApiKeyPermission("jobs:write"),
-      validator("param", (value, c) => {
-        const parsed = jobIdParamsSchema.safeParse(value);
-        return parsed.success ? parsed.data : notFoundResponse(c, "job_not_found", "Job not found");
-      }),
-      async (c) => {
-        const teamAccess = c.var.auth.teamAccess;
-        const role = teamAccess.organization.membership.role;
-        if (!isJobMutationAllowed(role)) {
-          return forbiddenResponse(c);
-        }
-        // The same rules as Mark done in the app: reviewers and managers finish any task for
-        // people, anyone else only a task assigned to them.
-        const done = await markTaskDone({
-          organizationId: c.var.auth.organization.localOrganizationId,
-          jobId: c.req.valid("param").jobId,
-          actorUserId: teamAccess.user.localUserId,
-          actorMayFinishAnyTask: hasCapability(role, "reviews:approve"),
-          accessWhere: await buildAccessibleJobsWhere(teamAccess),
-          activityActor: publicApiActivityActor(c.var.auth),
-          // API clients finish tasks as before; open queries are for people in the app to see.
-          acknowledgeOpenQueries: true,
-        });
-        if (isErr(done)) {
-          switch (done.error.code) {
-            case "job_not_found":
-              return notFoundResponse(c, "job_not_found", "Job not found");
-            case "open_queries":
-              return conflictResponse(c, "open_queries", "Open queries remain on this task", {
-                count: done.error.count,
-              });
-            case "not_task_assignee":
-              return forbiddenResponse(c);
-            case "job_action_unavailable":
-              return conflictResponse(
-                c,
-                "job_action_unavailable",
-                "Only an open task for people can be completed",
-              );
-            case "qa_must_fix_findings":
-              return conflictResponse(
-                c,
-                "qa_must_fix_findings",
-                "Fix the open must-fix QA findings before completing this task",
-                { count: done.error.count },
-              );
-            default:
-              return assertNever(done.error);
-          }
-        }
-        return c.json({ job: { id: done.value.id, status: "succeeded" } }, 200);
-      },
+    // Claim, complete, release and analyse again are served by go-svc (HL-920), with the same
+    // rules as the app. This host hands them over so existing clients keep working.
+    .post("/:jobId/complete", requireApiKeyPermission("jobs:write"), (c) =>
+      forwardPublicRequestToGoSvc(c, `/v1/jobs/${encodeURIComponent(c.req.param("jobId"))}/complete`),
     )
-    .post(
-      "/:jobId/claim",
-      requireApiKeyPermission("jobs:write"),
-      validator("param", (value, c) => {
-        const parsed = jobIdParamsSchema.safeParse(value);
-        return parsed.success ? parsed.data : notFoundResponse(c, "job_not_found", "Job not found");
-      }),
-      async (c) => {
-        // The key's owner claims the task, with the same rules as Claim in the app.
-        const teamAccess = c.var.auth.teamAccess;
-        if (!isJobMutationAllowed(teamAccess.organization.membership.role)) {
-          return forbiddenResponse(c);
-        }
-        const organizationId = c.var.auth.organization.localOrganizationId;
-        const result = await claimTask({
-          organizationId,
-          jobId: c.req.valid("param").jobId,
-          userId: teamAccess.user.localUserId,
-        });
-        if (isErr(result)) {
-          switch (result.error.code) {
-            case "job_not_found":
-              return notFoundResponse(c, "job_not_found", "Job not found");
-            case "job_action_unavailable":
-              return conflictResponse(c, "job_action_unavailable", "This task cannot be claimed");
-            case "task_already_claimed":
-              return conflictResponse(c, "task_already_claimed", "Someone else claimed this task");
-            case "not_in_task_audience":
-              return forbiddenResponse(
-                c,
-                "not_in_task_audience",
-                "You are not one of the people this task was given to",
-              );
-            default:
-              return assertNever(result.error);
-          }
-        }
-        await enqueueTaskClaimActivity({
-          ...publicApiActivityActor(c.var.auth),
-          action: "claimed",
-          jobId: result.value.id,
-          kind: result.value.kind,
-          organizationId,
-          projectId: result.value.projectId,
-          taskStep: taskStepOfJob({ ...result.value, assigneeType: "user" }),
-        });
-        return c.json({ job: { id: result.value.id, claimed: true } }, 200);
-      },
+    .post("/:jobId/claim", requireApiKeyPermission("jobs:write"), (c) =>
+      forwardPublicRequestToGoSvc(c, `/v1/jobs/${encodeURIComponent(c.req.param("jobId"))}/claim`),
     )
-    .post(
-      "/:jobId/release",
-      requireApiKeyPermission("jobs:write"),
-      validator("param", (value, c) => {
-        const parsed = jobIdParamsSchema.safeParse(value);
-        return parsed.success ? parsed.data : notFoundResponse(c, "job_not_found", "Job not found");
-      }),
-      async (c) => {
-        // The key's owner gives back a task they hold, as Give back does in the app.
-        const teamAccess = c.var.auth.teamAccess;
-        if (!isJobMutationAllowed(teamAccess.organization.membership.role)) {
-          return forbiddenResponse(c);
-        }
-        const organizationId = c.var.auth.organization.localOrganizationId;
-        const result = await releaseTaskAndReassign({
-          organizationId,
-          jobId: c.req.valid("param").jobId,
-          userId: teamAccess.user.localUserId,
-        });
-        if (isErr(result)) {
-          switch (result.error.code) {
-            case "job_not_found":
-              return notFoundResponse(c, "job_not_found", "Job not found");
-            case "job_action_unavailable":
-              return conflictResponse(c, "job_action_unavailable", "This task cannot be released");
-            default:
-              return assertNever(result.error);
-          }
-        }
-        await enqueueTaskClaimActivity({
-          ...publicApiActivityActor(c.var.auth),
-          action: "released",
-          jobId: result.value.id,
-          kind: result.value.kind,
-          organizationId,
-          projectId: result.value.projectId,
-          taskStep: taskStepOfJob({ ...result.value, assigneeType: "user" }),
-        });
-        return c.json(
-          { job: { id: result.value.id, claimed: result.value.nextOwnerUserId !== null } },
-          200,
-        );
-      },
+    .post("/:jobId/release", requireApiKeyPermission("jobs:write"), (c) =>
+      forwardPublicRequestToGoSvc(c, `/v1/jobs/${encodeURIComponent(c.req.param("jobId"))}/release`),
     )
-    .post(
-      "/:jobId/analysis",
-      requireApiKeyPermission("jobs:write"),
-      validator("param", (value, c) => {
-        const parsed = jobIdParamsSchema.safeParse(value);
-        return parsed.success ? parsed.data : notFoundResponse(c, "job_not_found", "Job not found");
-      }),
-      async (c) => {
-        const teamAccess = c.var.auth.teamAccess;
-        if (!isJobMutationAllowed(teamAccess.organization.membership.role)) {
-          return forbiddenResponse(c);
-        }
-        // Analyses a task for people again, as when it was created. The result is read from
-        // GET /v1/jobs/{jobId}/analysis on the public API service once its step is done.
-        const restarted = await restartTaskAnalysis({
-          organizationId: c.var.auth.organization.localOrganizationId,
-          jobId: c.req.valid("param").jobId,
-          accessWhere: await buildAccessibleJobsWhere(teamAccess),
-        });
-        if (isErr(restarted)) {
-          switch (restarted.error.code) {
-            case "job_not_found":
-              return notFoundResponse(c, "job_not_found", "Job not found");
-            case "not_a_task":
-              return conflictResponse(
-                c,
-                "job_action_unavailable",
-                "Only a task for people on a file or chosen strings can be analysed on request",
-              );
-            case "analysis_in_progress":
-              return conflictResponse(
-                c,
-                "analysis_in_progress",
-                "This task's analysis is still running",
-              );
-            default:
-              return assertNever(restarted.error);
-          }
-        }
-        return c.json({ analysis: restarted.value }, 202);
-      },
+    .post("/:jobId/analysis", requireApiKeyPermission("jobs:write"), (c) =>
+      forwardPublicRequestToGoSvc(c, `/v1/jobs/${encodeURIComponent(c.req.param("jobId"))}/analysis`),
     );
 }

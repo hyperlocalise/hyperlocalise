@@ -47,6 +47,18 @@ type projectActor struct {
 	// vendor is set for a person in a vendor team, who reaches only their own tasks
 	// (vendor-access.go). Only the routes opened to vendors see it set.
 	vendor bool
+	// credentialID and credentialKind (api_key or agent) are set when the actor is a personal
+	// access token or registered agent acting for its owner through the public API, so the
+	// activity log names the credential as the web app's publicApiActivityActor does.
+	credentialID, credentialKind string
+}
+
+// activityActor is who the activity log names for the actor's own actions.
+func (a projectActor) activityActor() (kind, credentialID string) {
+	if a.credentialID != "" {
+		return a.credentialKind, a.credentialID
+	}
+	return "user", ""
 }
 
 func (a projectActor) isVendor() bool {

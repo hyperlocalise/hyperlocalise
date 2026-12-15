@@ -1,0 +1,105 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { Hono } from "hono";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
+const envMock = vi.hoisted(() => ({ GO_SVC_URL: "https://go-svc.test" as string | undefined }));
+vi.mock("@/lib/env", () => ({ env: envMock }));
+
+import { forwardPublicRequestToGoSvc } from "./go-svc-public-forward";
+
+const app = new Hono()
+  .post("/api/v1/jobs/:jobId/claim", (c) =>
+    forwardPublicRequestToGoSvc(c, `/v1/jobs/${encodeURIComponent(c.req.param("jobId"))}/claim`),
+  )
+  .get("/api/v1/projects/:projectId/files/download", (c) =>
+    forwardPublicRequestToGoSvc(c, `/v1/projects/${c.req.param("projectId")}/files/download`),
+  );
+
+describe("forwardPublicRequestToGoSvc", () => {
+  const fetchMock = vi.fn<typeof fetch>();
+
+  beforeEach(() => {
+    envMock.GO_SVC_URL = "https://go-svc.test";
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  afterEach(() => {
+    fetchMock.mockReset();
+    vi.unstubAllGlobals();
+  });
+
+  it("sends the caller's credential and body to go-svc and answers with its response", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ job: { id: "job_1", claimed: true } }), {
+        status: 200,
+        headers: { "content-type": "application/json", "cache-control": "no-store", "x-other": "1" },
+      }),
+    );
+
+    const response = await app.request("/api/v1/jobs/job_1/claim", {
+      method: "POST",
+      headers: { "x-api-key": "hl_key", cookie: "wos-session=secret", "content-type": "application/json" },
+      body: "{}",
+    });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ job: { id: "job_1", claimed: true } });
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("x-other")).toBeNull();
+
+    const [target, init] = fetchMock.mock.calls[0]!;
+    expect(String(target)).toBe("https://go-svc.test/v1/jobs/job_1/claim");
+    const headers = new Headers(init?.headers);
+    expect(headers.get("x-api-key")).toBe("hl_key");
+    expect(headers.get("cookie")).toBeNull();
+    expect(init?.method).toBe("POST");
+    expect(init?.redirect).toBe("manual");
+  });
+
+  it("keeps the query and passes error answers through", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ error: "file_variant_not_found" }), {
+        status: 404,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+
+    const response = await app.request(
+      "/api/v1/projects/proj_1/files/download?sourcePath=a.png&locale=fr",
+      { headers: { authorization: "Bearer agent" } },
+    );
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ error: "file_variant_not_found" });
+    const [target, init] = fetchMock.mock.calls[0]!;
+    expect(String(target)).toBe(
+      "https://go-svc.test/v1/projects/proj_1/files/download?sourcePath=a.png&locale=fr",
+    );
+    expect(init?.body).toBeUndefined();
+    expect(new Headers(init?.headers).get("authorization")).toBe("Bearer agent");
+  });
+
+  it("answers 503 when go-svc is not configured or does not answer", async () => {
+    envMock.GO_SVC_URL = undefined;
+    let response = await app.request("/api/v1/jobs/job_1/claim", { method: "POST" });
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ error: "public_api_unavailable" });
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    envMock.GO_SVC_URL = "https://go-svc.test";
+    fetchMock.mockRejectedValue(new TypeError("fetch failed"));
+    response = await app.request("/api/v1/jobs/job_1/claim", { method: "POST" });
+    expect(response.status).toBe(503);
+  });
+});
