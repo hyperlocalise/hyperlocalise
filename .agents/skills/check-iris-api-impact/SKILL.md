@@ -75,16 +75,26 @@ When Iris uses what you are changing, keep the old behaviour working:
 
 ## 4. Keep the route lists in step
 
-Two hand-written lists name routes Iris depends on:
+Both repositories keep the full list of routes Iris calls, one `METHOD /path` a line with `{}` for each parameter:
 
-* here: `irisDesktopGoSvcRoutes` in `apps/go-svc/iris_desktop_routes_test.go`
-* in Iris: `IRIS_GO_SVC_ROUTE_MANIFEST` in `$CLIENT/go-svc-iris-route-manifest.ts`
+* here: `apps/go-svc/testdata/iris-desktop-routes.txt`
+* in Iris: `IRIS_GO_SVC_ROUTE_MANIFEST` in `$CLIENT/go-svc-iris-route-manifest.ts`. A test there compares it with the calls the client makes.
 
-When Iris starts calling a route, add it to both. Neither list is complete, so a route missing from them may still be in use: always do the search in step 2. The Go test only checks that the path text appears somewhere in the go-svc source, so a pass does not prove that the method, path, or response is right.
+`TestIrisDesktopGoSvcRoutesRegistered` asks go-svc's router for each route, so it fails when one is removed, renamed, or changes method:
 
 ```sh
 go test ./apps/go-svc -run TestIrisDesktopGoSvcRoutesRegistered
 ```
+
+If it fails, put the route back. Remove a line only when no installed copy of Iris calls that route.
+
+The lists are copied by hand, so check for routes Iris added since. Lines starting with `>` are missing here:
+
+```sh
+diff apps/go-svc/testdata/iris-desktop-routes.txt <(git -C "$IRIS_REPO" show "origin/main:$CLIENT/go-svc-iris-route-manifest.ts" | sed -n '/MANIFEST = \[/,/^\]/s/^  "\(.*\)",$/\1/p')
+```
+
+The test covers methods and paths only. It says nothing about fields, errors, permissions, or what a list contains, so steps 2 and 3 still apply when it passes.
 
 ## 5. Report it in the PR
 
