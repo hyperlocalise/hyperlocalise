@@ -110,15 +110,16 @@ See [`docs/adr/2026-08-04-workos-emulator-e2e-auth-design.md`](../../docs/adr/20
 
 ### Production-mode stack in Docker
 
-[`docker-compose.e2e.yml`](../../docker-compose.e2e.yml) builds and runs the web app (`next start`) and go-svc with the WorkOS emulator, Valkey and a migrated in-memory Postgres, each in its own container. Stop anything that uses ports 3000, 4100 or the go-svc port first.
+[`docker-compose.e2e.yml`](../../docker-compose.e2e.yml) builds and runs the web app (`next start`) and go-svc with the WorkOS emulator, [Floci](https://floci.io) as local AWS, Valkey and a migrated in-memory Postgres, each in its own container. Stop anything that uses ports 3000, 4100, 4566 or the go-svc port first.
 
-The web app reads `apps/hyperlocalise-web/.env`, and go-svc reads `apps/go-svc/.env`. The compose file fixes only the database, Valkey, WorkOS emulator and container-to-container URLs, so the stack never uses the development database or a real WorkOS environment. Everything else comes from those files, including the go-svc `PORT` (which `NEXT_PUBLIC_API_BASE_URL` must match), the cookie password, and real keys such as Autumn, OpenAI and Vercel Blob, so a flow can reach those services. In a worktree without `.env` files, set `E2E_WEB_ENV_FILE` and `E2E_GO_SVC_ENV_FILE` to absolute paths, and put the same paths in `COMPOSE_ENV_FILES`.
+The web app reads `apps/hyperlocalise-web/.env`, and go-svc reads `apps/go-svc/.env`. The compose file fixes only the database, Valkey, WorkOS emulator, AWS and container-to-container settings, so the stack never uses the development database, a real WorkOS environment or a real AWS account. Everything else comes from those files, including the go-svc `PORT` (which `NEXT_PUBLIC_API_BASE_URL` must match), the cookie password, and real keys such as Autumn, OpenAI, Turbopuffer and Vercel Blob, so a flow can reach those services. In a worktree without `.env` files, set `E2E_WEB_ENV_FILE` and `E2E_GO_SVC_ENV_FILE` to absolute paths, and put the same paths in `COMPOSE_ENV_FILES`.
 
 1. From the repository root, build and start the stack. Build one image at a time: together they run an 8 GB Docker VM out of memory, and the build ends with `rpc error: ... EOF`. After changing a `NEXT_PUBLIC_*` value, build `web` with `--no-cache`.
 
    ```bash
    export COMPOSE_ENV_FILES=apps/hyperlocalise-web/.env,apps/go-svc/.env
    docker compose -f docker-compose.e2e.yml build go-svc
+   docker compose -f docker-compose.e2e.yml build workers
    docker compose -f docker-compose.e2e.yml build web
    docker compose -f docker-compose.e2e.yml up --detach --wait
    ```
@@ -135,6 +136,14 @@ The web app reads `apps/hyperlocalise-web/.env`, and go-svc reads `apps/go-svc/.
    ```
 
 3. `docker compose -p hyperlocalise-e2e down` removes the stack and its data.
+
+Floci provides S3, SQS, Secrets Manager and Lambda. [`docker/floci-e2e/setup-aws.py`](../../docker/floci-e2e/setup-aws.py) creates one bucket, and a queue, dead-letter queue and function for each worker in `apps/*-lambda`. To add a worker, add it there and to the `Dockerfile` next to it, then pass its queue URL to the sender in the compose file.
+
+- After changing a worker, run `build workers`, then `down` and `up`.
+- Files and queued messages are kept in memory. Restarting `floci` alone erases them while the database still lists the files, so run `down` and `up` instead.
+- Worker logs are in `docker logs hyperlocalise-e2e-floci-1`, prefixed with `[lambda:<name>]`.
+- Floci starts each function in its own container, so it mounts the Docker socket. Anyone who can call Floci controls Docker on your machine: keep port 4566 on loopback.
+- Textract returns placeholder text, so screenshot matching runs but finds nothing useful.
 
 The web app ignores `LOCAL_AUTUMN_FEATURES_ENABLED` when `NODE_ENV=production`. Unless the Autumn key in `.env` grants the feature to new workspaces, Queries (`/issues` and project issue sheets) redirects to the dashboard and flows that open it fail.
 

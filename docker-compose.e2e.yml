@@ -1,10 +1,12 @@
-# Production-mode stack for browser e2e: web app (`next start`), go-svc, the WorkOS
-# emulator, Postgres and Valkey. Playwright runs on the host and drives http://localhost:3000.
+# Production-mode stack for browser e2e: web app (`next start`), go-svc, the WorkOS emulator,
+# Postgres, Valkey and Floci (local AWS: S3, SQS and the worker Lambdas). Playwright runs on the
+# host and drives http://localhost:3000.
 # Build one image at a time: together they run an 8 GB Docker VM out of memory.
 # Steps: apps/hyperlocalise-web/AGENTS.md, "Browser E2E".
 #
 #   export COMPOSE_ENV_FILES=apps/hyperlocalise-web/.env,apps/go-svc/.env
 #   docker compose -f docker-compose.e2e.yml build go-svc
+#   docker compose -f docker-compose.e2e.yml build workers
 #   docker compose -f docker-compose.e2e.yml build web
 #   docker compose -f docker-compose.e2e.yml up --detach --wait
 #   docker compose -p hyperlocalise-e2e down
@@ -20,8 +22,17 @@ name: hyperlocalise-e2e
 # at other files when a worktree has none.
 #
 # Only these values are fixed. They are addresses inside this stack, and they keep it off the
-# development database and the real WorkOS environment. The emulator accepts no other API key.
+# development database, the real WorkOS environment and the real AWS account. The WorkOS emulator
+# accepts no other API key, and Floci no other AWS credentials.
+x-aws-env: &aws-env
+  AWS_ENDPOINT_URL: http://floci:4566
+  AWS_REGION: us-east-1
+  AWS_ACCESS_KEY_ID: test
+  AWS_SECRET_ACCESS_KEY: test
+  AWS_SESSION_TOKEN: ""
+
 x-stack-env: &stack-env
+  <<: *aws-env
   DATABASE_URL: postgresql://hyperlocalise:hyperlocalise@postgres:5432/hyperlocalise
   WORKOS_API_KEY: sk_test_default
   WORKOS_API_HTTPS: "false"
@@ -34,6 +45,8 @@ x-app: &app
   init: true
   depends_on:
     workos-emulator:
+      condition: service_healthy
+    floci:
       condition: service_healthy
     valkey:
       condition: service_healthy
@@ -96,6 +109,62 @@ services:
       timeout: 5s
       retries: 30
 
+  # Compiles the worker Lambdas and hands them to floci through a volume, then exits.
+  workers:
+    build:
+      context: .
+      dockerfile: docker/floci-e2e/Dockerfile
+    volumes:
+      - workers:/out
+
+  # Local AWS: https://floci.io. docker/floci-e2e/setup-aws.py creates the bucket, queues, secrets
+  # and functions at every start, and state is kept in memory.
+  floci:
+    # Official image. The -compat variant includes Python and boto3, which setup-aws.py needs.
+    image: floci/floci:2.7.0-compat
+    depends_on:
+      workers:
+        condition: service_completed_successfully
+    environment:
+      # Goes into queue URLs and into the AWS_ENDPOINT_URL of the functions.
+      FLOCI_HOSTNAME: floci
+      # Off by default. Without it a broken presigned URL would still work here.
+      FLOCI_AUTH_VALIDATE_SIGNATURES: "true"
+      FLOCI_INIT_HOOKS_TIMEOUT_SECONDS: "180"
+      FLOCI_STORAGE_MODE: memory
+      E2E_BUCKET: hyperlocalise-e2e
+      E2E_WEB_ORIGIN: http://localhost:3000
+      E2E_DATABASE_URL: postgresql://hyperlocalise:hyperlocalise@postgres:5432/hyperlocalise
+      TURBOPUFFER_API_KEY: ${TURBOPUFFER_API_KEY:-}
+      TURBOPUFFER_REGION: ${TURBOPUFFER_REGION:-}
+      TURBOPUFFER_GUIDELINES_PREFIX: hyperlocalise-e2e
+    volumes:
+      - ./docker/floci-e2e/setup-aws.py:/etc/floci/init/ready.d/setup-aws.py:ro
+      - workers:/opt/workers:ro
+      # Functions run in their own containers. This gives Floci, and anyone who can call it, full
+      # control of Docker on this machine, so its port stays on loopback.
+      - /var/run/docker.sock:/var/run/docker.sock
+    # The image declares a volume here, which would carry state over to the next container.
+    tmpfs:
+      - /app/data
+    ports:
+      - "127.0.0.1:4566:4566"
+    networks:
+      default:
+        aliases:
+          # Presigned URLs are signed for one host name, so the browser and go-svc must use the
+          # same one. Browsers resolve *.localhost to this machine. Floci takes any other name in
+          # front of .localhost for a bucket.
+          - s3.localhost
+    healthcheck:
+      # The image's own check passes after 5 seconds even when setup-aws.py is still running.
+      test: ["CMD-SHELL", "curl -fsS http://localhost:4566/_floci/init | grep -q '\"ready\":true'"]
+      interval: 2s
+      timeout: 5s
+      retries: 90
+    # Time to remove the function containers.
+    stop_grace_period: 30s
+
   migrate:
     # The web image, built once by the web service.
     image: hyperlocalise-e2e-web
@@ -135,6 +204,23 @@ services:
       PORT: ${PORT:-8080}
       VALKEY_URL: redis://valkey:6379
       WORKOS_API_HOSTNAME: workos-emulator
+      AWS_ENDPOINT_URL_S3: http://s3.localhost:4566
+      OBJECT_STORAGE_LOCATIONS: s3-files
+      OBJECT_STORAGE_DEFAULT_LOCATION: s3-files
+      OBJECT_STORAGE_S3_FILES_PROVIDER: s3
+      OBJECT_STORAGE_S3_FILES_BUCKET: hyperlocalise-e2e
+      OBJECT_STORAGE_S3_FILES_REGION: us-east-1
+      OBJECT_STORAGE_S3_FILES_ENDPOINT: ""
+      OBJECT_STORAGE_S3_FILES_ACCESS_KEY_ID: ""
+      OBJECT_STORAGE_S3_FILES_SECRET_ACCESS_KEY: ""
+      OBJECT_STORAGE_S3_FILES_USE_PATH_STYLE: "true"
+      ACTIVITY_LOG_QUEUE_URL: http://floci:4566/000000000000/activity-log
+      GLOSSARY_INTERCHANGE_QUEUE_URL: http://floci:4566/000000000000/glossary-interchange
+      GUIDELINE_INGEST_SQS_QUEUE_URL: http://floci:4566/000000000000/guideline-ingest
+      MEMORY_INTERCHANGE_QUEUE_URL: http://floci:4566/000000000000/memory-interchange
+      VISUAL_CONTEXT_MATCH_QUEUE_URL: http://floci:4566/000000000000/visual-context-match
+      # Turbopuffer is the real service, so keep its test data apart.
+      TURBOPUFFER_GUIDELINES_PREFIX: hyperlocalise-e2e
     # PORT comes from apps/go-svc/.env.
     ports:
       - "127.0.0.1:${PORT:-8080}:${PORT:-8080}"
@@ -156,6 +242,7 @@ services:
       WORKOS_API_HOSTNAME: localhost
       # Server-side calls. The browser uses NEXT_PUBLIC_API_BASE_URL from .env.
       GO_SVC_URL: http://go-svc:${PORT:-8080}
+      ACTIVITY_LOG_SQS_QUEUE_URL: http://floci:4566/000000000000/activity-log
     command:
       - sh
       - -c
@@ -180,6 +267,9 @@ services:
       timeout: 10s
       retries: 12
       start_period: 60s
+
+volumes:
+  workers:
 
 secrets:
   # Read by `next build` only, so credentials never land in an image layer.
