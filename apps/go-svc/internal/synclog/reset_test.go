@@ -125,6 +125,11 @@ func TestRetentionPrunesOldRowsAndRecordsTheHorizon(t *testing.T) {
 		WHERE project_id = $1 RETURNING txid::text::bigint`, f.ProjectID).Scan(&oldHorizon))
 	f.exec(t, `UPDATE project_translations SET text = 'new' WHERE project_id = $1 AND target_locale = 'fr'`, f.ProjectID)
 
+	// Other integration packages use the same database. A later snapshot can make
+	// more transactions eligible even after the last prune has finished.
+	var scopeCutoff string
+	require.NoError(t, f.Pool.QueryRow(ctx, `SELECT pg_snapshot_xmin(pg_current_snapshot())::text`).Scan(&scopeCutoff))
+
 	var pruned int
 	total := 0
 	for {
@@ -146,6 +151,6 @@ func TestRetentionPrunesOldRowsAndRecordsTheHorizon(t *testing.T) {
 
 	var leftover int
 	require.NoError(t, f.Pool.QueryRow(ctx, `SELECT count(*) FROM sync_changes_tx_scopes
-		WHERE txid < pg_snapshot_xmin(pg_current_snapshot())`).Scan(&leftover))
-	require.Zero(t, leftover, "bookkeeping of finished transactions is cleared")
+		WHERE project_id = $1 AND txid < $2::text::xid8`, f.ProjectID, scopeCutoff).Scan(&leftover))
+	require.Zero(t, leftover, "bookkeeping eligible before pruning is cleared")
 }
