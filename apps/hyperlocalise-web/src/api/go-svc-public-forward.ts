@@ -53,10 +53,7 @@ const FORWARDED_RESPONSE_HEADERS = [
 export async function forwardPublicRequestToGoSvc(c: Context, goSvcPath: string) {
   const baseUrl = env.GO_SVC_URL;
   if (!baseUrl) {
-    return c.json(
-      { error: "public_api_unavailable", message: "Public API is unavailable" },
-      503,
-    );
+    return c.json({ error: "public_api_unavailable", message: "Public API is unavailable" }, 503);
   }
   const incoming = c.req.raw;
   const target = new URL(goSvcPath, baseUrl);
@@ -82,10 +79,7 @@ export async function forwardPublicRequestToGoSvc(c: Context, goSvcPath: string)
       ...(hasBody ? { duplex: "half" } : {}),
     } as RequestInit);
   } catch {
-    return c.json(
-      { error: "public_api_unavailable", message: "Public API is unavailable" },
-      503,
-    );
+    return c.json({ error: "public_api_unavailable", message: "Public API is unavailable" }, 503);
   }
 
   const answer = new Headers();

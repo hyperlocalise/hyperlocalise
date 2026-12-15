@@ -43,13 +43,21 @@ describe("forwardPublicRequestToGoSvc", () => {
     fetchMock.mockResolvedValue(
       new Response(JSON.stringify({ job: { id: "job_1", claimed: true } }), {
         status: 200,
-        headers: { "content-type": "application/json", "cache-control": "no-store", "x-other": "1" },
+        headers: {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "x-other": "1",
+        },
       }),
     );
 
     const response = await app.request("/api/v1/jobs/job_1/claim", {
       method: "POST",
-      headers: { "x-api-key": "hl_key", cookie: "wos-session=secret", "content-type": "application/json" },
+      headers: {
+        "x-api-key": "hl_key",
+        cookie: "wos-session=secret",
+        "content-type": "application/json",
+      },
       body: "{}",
     });
 
@@ -59,7 +67,7 @@ describe("forwardPublicRequestToGoSvc", () => {
     expect(response.headers.get("x-other")).toBeNull();
 
     const [target, init] = fetchMock.mock.calls[0]!;
-    expect(String(target)).toBe("https://go-svc.test/v1/jobs/job_1/claim");
+    expect((target as URL).href).toBe("https://go-svc.test/v1/jobs/job_1/claim");
     const headers = new Headers(init?.headers);
     expect(headers.get("x-api-key")).toBe("hl_key");
     expect(headers.get("cookie")).toBeNull();
@@ -83,7 +91,7 @@ describe("forwardPublicRequestToGoSvc", () => {
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual({ error: "file_variant_not_found" });
     const [target, init] = fetchMock.mock.calls[0]!;
-    expect(String(target)).toBe(
+    expect((target as URL).href).toBe(
       "https://go-svc.test/v1/projects/proj_1/files/download?sourcePath=a.png&locale=fr",
     );
     expect(init?.body).toBeUndefined();
