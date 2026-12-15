@@ -225,6 +225,27 @@ describe("requireAppAuthContext", () => {
     expect(redirectMock).toHaveBeenCalledWith("/org/new-slug/dashboard?error=oauth_callback");
   });
 
+  it("redirects from a stale slug when a page cannot set the cookie", async () => {
+    const { StaleOrganizationSlugError } = await import("@/api/auth/workos-session");
+
+    withAuthMock.mockResolvedValue({
+      user: { id: "user_123", email: "person@example.com" },
+      organizationId: null,
+    });
+    setStoredActiveOrganizationSlugMock.mockRejectedValueOnce(
+      new Error("Cookies can only be modified in a Server Action or Route Handler"),
+    );
+    resolveApiAuthContextFromSessionMock.mockRejectedValue(
+      new StaleOrganizationSlugError("other-workspace", "my-workspace"),
+    );
+
+    const { requireAppAuthContext } = await import("./app-auth");
+
+    await expect(requireAppAuthContext({ organizationSlug: "other-workspace" })).rejects.toThrow(
+      "redirect:/org/my-workspace/dashboard",
+    );
+  });
+
   it("sends a vendor to My jobs when the workspace slug changed", async () => {
     const session = {
       user: { id: "user_123", email: "person@example.com" },
