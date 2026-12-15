@@ -52,10 +52,7 @@ export function NotificationPreferencesForm({
   const controlsDisabled = disabled || isSaving;
 
   return (
-    <SettingsSection
-      title={intl.formatMessage(messages.sectionTitle)}
-      description={intl.formatMessage(messages.sectionDescription)}
-    >
+    <SettingsSection title={intl.formatMessage(messages.sectionTitle)}>
       <SettingsItem
         label={intl.formatMessage(messages.emailEnabledLabel)}
         description={intl.formatMessage(messages.emailEnabledDescription)}
@@ -69,39 +66,37 @@ export function NotificationPreferencesForm({
         />
       </SettingsItem>
 
-      {values.emailEnabled ? (
-        <SettingsItem
-          label={intl.formatMessage(messages.emailFormatLabel)}
-          description={intl.formatMessage(messages.emailFormatDescription)}
-          htmlFor="notification-email-format"
+      <SettingsItem
+        label={intl.formatMessage(messages.emailFormatLabel)}
+        description={intl.formatMessage(messages.emailFormatDescription)}
+        htmlFor="notification-email-format"
+      >
+        <Select
+          value={values.emailFormat}
+          items={[
+            { value: "digest", label: intl.formatMessage(messages.formatDigest) },
+            { value: "immediate", label: intl.formatMessage(messages.formatImmediate) },
+          ]}
+          disabled={controlsDisabled || !values.emailEnabled}
+          onValueChange={(value) => {
+            if (value != null) {
+              onEmailFormatChange(value === "immediate" ? "immediate" : "digest");
+            }
+          }}
         >
-          <Select
-            value={values.emailFormat}
-            items={[
-              { value: "digest", label: intl.formatMessage(messages.formatDigest) },
-              { value: "immediate", label: intl.formatMessage(messages.formatImmediate) },
-            ]}
-            disabled={controlsDisabled}
-            onValueChange={(value) => {
-              if (value != null) {
-                onEmailFormatChange(value === "immediate" ? "immediate" : "digest");
-              }
-            }}
-          >
-            <SettingsSelectTrigger id="notification-email-format">
-              <SelectValue />
-            </SettingsSelectTrigger>
-            <SelectContent>
-              <SelectItem value="digest" label={intl.formatMessage(messages.formatDigest)}>
-                <FormattedMessage {...messages.formatDigest} />
-              </SelectItem>
-              <SelectItem value="immediate" label={intl.formatMessage(messages.formatImmediate)}>
-                <FormattedMessage {...messages.formatImmediate} />
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </SettingsItem>
-      ) : null}
+          <SettingsSelectTrigger id="notification-email-format">
+            <SelectValue />
+          </SettingsSelectTrigger>
+          <SelectContent>
+            <SelectItem value="digest" label={intl.formatMessage(messages.formatDigest)}>
+              <FormattedMessage {...messages.formatDigest} />
+            </SelectItem>
+            <SelectItem value="immediate" label={intl.formatMessage(messages.formatImmediate)}>
+              <FormattedMessage {...messages.formatImmediate} />
+            </SelectItem>
+          </SelectContent>
+        </Select>
+      </SettingsItem>
 
       {onAvailableTasksChange ? (
         <SettingsItem
