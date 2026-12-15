@@ -622,7 +622,10 @@ function NavigationGroupItems({
                 isActive={!item.disabled && isActive}
                 disabled={item.disabled}
                 tooltip={tooltip}
-                className={navigationButtonClass(!item.disabled && isActive)}
+                className={cn(
+                  navigationButtonClass(!item.disabled && isActive),
+                  dynamicBadge && "pe-7",
+                )}
               >
                 {createElement(item.icon, {
                   className: cn(
@@ -639,7 +642,12 @@ function NavigationGroupItems({
                 ) : null}
               </SidebarMenuButton>
               {dynamicBadge ? (
-                <SidebarMenuBadge className={inboxUnreadBadgeClassName}>
+                <SidebarMenuBadge
+                  className={cn(
+                    inboxUnreadBadgeClassName,
+                    "group-data-[collapsible=icon]:-end-1 group-data-[collapsible=icon]:top-0! group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:h-4 group-data-[collapsible=icon]:min-w-4 group-data-[collapsible=icon]:px-0.5",
+                  )}
+                >
                   {qaErrorsLabel ? (
                     <>
                       <span aria-hidden>{dynamicBadge}</span>
