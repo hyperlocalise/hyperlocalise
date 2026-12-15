@@ -60,19 +60,6 @@ export type LayoutBreakpoint = "small" | "medium" | "large";
 
 export const COLUMNS_GAP_CUSTOM_PROPERTY = "--layout-columns-gap";
 
-export const spaceCssValues = {
-  "0": "0px",
-  "0.5u": "0.25rem",
-  "1u": "0.5rem",
-  "1.5u": "0.75rem",
-  "2u": "1rem",
-  "3u": "1.5rem",
-  "4u": "2rem",
-  "6u": "3rem",
-  "8u": "4rem",
-  "12u": "6rem",
-} as const satisfies Record<LayoutSpace, string>;
-
 export const gapClassNames = {
   "0": "gap-0",
   "0.5u": "gap-1",

@@ -21,7 +21,12 @@ import { createContext, useContext } from "react";
  */
 export const PopoutDocumentContext = createContext<Document | null>(null);
 
+// Base UI already nests its portals inside the nearest modal portal.
+export const ModalPortalContext = createContext(false);
+
 /** Where portals should attach: the popout's body inside a popout, else the default. */
 export function usePopoutPortalContainer(): HTMLElement | undefined {
-  return useContext(PopoutDocumentContext)?.body ?? undefined;
+  const document = useContext(PopoutDocumentContext);
+  const insideModal = useContext(ModalPortalContext);
+  return insideModal ? undefined : document?.body;
 }

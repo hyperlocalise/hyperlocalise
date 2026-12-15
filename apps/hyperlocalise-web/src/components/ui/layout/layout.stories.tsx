@@ -174,3 +174,66 @@ export const ResponsiveColumns: Story = {
     </Grid>
   ),
 };
+
+export const ScrollablePane: Story = {
+  render: () => (
+    <div className="flex h-80 flex-col">
+      <Box
+        display="flex"
+        flexDirection="column"
+        flexSize="fill"
+        overflow="hidden"
+        centered
+        width="full"
+        maxWidth="form"
+        background="surface"
+        border="standard"
+        borderRadius="large"
+      >
+        <Box tagName="header" flexSize="fixed" background="muted" padding="2u">
+          Source strings
+        </Box>
+        <Box flexSize="fill" overflow="scrollY" padding="2u">
+          <Rows spacing="1u">
+            {Array.from({ length: 18 }, (_, index) => (
+              <Cell key={index}>{`Source string ${index + 1}`}</Cell>
+            ))}
+          </Rows>
+        </Box>
+      </Box>
+    </div>
+  ),
+};
+
+export const FractionalSpacing: Story = {
+  render: () => (
+    <Rows spacing="2u">
+      <Columns spacing="0">
+        <Column width="1/2">
+          <Cell>One half</Cell>
+        </Column>
+        <Column width="1/2">
+          <Cell>One half</Cell>
+        </Column>
+      </Columns>
+      <Columns spacing="1.5u">
+        <Column width="1/3">
+          <Cell>One third</Cell>
+        </Column>
+        <Column width="2/3">
+          <Cell>Two thirds</Cell>
+        </Column>
+      </Columns>
+      <div className="[--spacing:0.5rem]">
+        <Columns spacing="1.5u">
+          <Column width="1/3">
+            <Cell>One third</Cell>
+          </Column>
+          <Column width="2/3">
+            <Cell>Two thirds</Cell>
+          </Column>
+        </Columns>
+      </div>
+    </Rows>
+  ),
+};

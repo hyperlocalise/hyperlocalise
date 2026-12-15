@@ -42,14 +42,14 @@ and 900–1000 are text. Semantic tokens follow those roles.
 
 ### Surfaces
 
-| Token           | Use for                                                             | Light          | Dark           |
-| --------------- | ------------------------------------------------------------------- | -------------- | -------------- |
-| `background`    | Page canvas                                                         | background-100 | background-100 |
-| `card`          | Containers raised from the page: cards, panels (= `surface-raised`) | background-100 | gray-100       |
-| `popover`       | Floating layers: menus, popovers, toasts (= `surface-floating`)     | background-100 | gray-200       |
-| `muted`         | Recessed areas: wells, table headers, code blocks, disabled fields  | background-200 | gray-100       |
-| `sidebar`       | App navigation                                                      | background-200 | gray-100       |
-| `overlay` _new_ | Backdrop behind dialogs and sheets                                  | ink at 50%     | ink at 70%     |
+| Token        | Use for                                                             | Light          | Dark           |
+| ------------ | ------------------------------------------------------------------- | -------------- | -------------- |
+| `background` | Page canvas                                                         | background-100 | background-100 |
+| `card`       | Containers raised from the page: cards, panels (= `surface-raised`) | background-100 | gray-100       |
+| `popover`    | Floating layers: menus, popovers, toasts (= `surface-floating`)     | background-100 | gray-200       |
+| `muted`      | Recessed areas: wells, table headers, code blocks, disabled fields  | background-200 | gray-100       |
+| `sidebar`    | App navigation                                                      | background-200 | gray-100       |
+| `overlay`    | Backdrop behind dialogs and sheets                                  | ink at 50%     | ink at 70%     |
 
 ### Text
 
@@ -262,15 +262,20 @@ lighter background.
 - Don't use `shadow-sm`, `shadow-lg`, `shadow-2xl` or arbitrary `shadow-[…rgba…]` values for
   elevation. A raised surface uses `shadow-raised`, a floating one `shadow-floating`.
 
-## Layers (z-index) _new_
+## Overlay layers
 
 | Utility     | Value | Use for                                 |
 | ----------- | ----- | --------------------------------------- |
-| `z-raised`  | 10    | Sticky table headers, overlapping cards |
-| `z-sticky`  | 20    | App shell header, sticky toolbars       |
-| `z-overlay` | 40    | Dialog and sheet backdrops              |
-| `z-popover` | 50    | Popovers, menus, dialogs, tooltips      |
-| `z-toast`   | 60    | Toasts                                  |
+| `z-overlay` | 40    | Backdrop inside a modal portal          |
+| `z-dialog`  | 45    | Panel inside a modal portal             |
+| `z-popover` | 50    | Floating Select and Popover positioners |
+| `z-modal`   | 55    | Modal portal stacking context           |
+| `z-toast`   | 60    | Toast viewport                          |
+
+Each modal portal keeps its backdrop, panel, and nested floating content together. A nested
+modal portal stacks above its parent panel and floating content. Use `bg-overlay` for the
+backdrop. When a surface pins its theme, pass a container inside that surface to the modal
+so the backdrop and panel inherit the pinned palette.
 
 ## Motion
 
@@ -280,7 +285,7 @@ lighter background.
 | `--duration-enter` | 160ms | Elements entering           |
 | `--duration-move`  | 400ms | Layout and position changes |
 
-Honor `prefers-reduced-motion`: drop the movement and keep the opacity change.
+Use `duration-enter` and `duration-exit` for overlay entry and exit. With reduced motion, keep the opacity change and drop movement.
 
 ## Spacing and layout
 

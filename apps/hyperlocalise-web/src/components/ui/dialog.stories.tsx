@@ -10,9 +10,18 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useRef } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "./alert-dialog";
 import { Button } from "./button";
 import {
   Dialog,
@@ -23,6 +32,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "./dialog";
+import { Popover, PopoverContent, PopoverTrigger } from "./popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select";
 
 const meta = {
   title: "UI/Dialog",
@@ -51,5 +62,48 @@ export const Overview: Story = {
   ),
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Create localization job")).toBeInTheDocument();
+  },
+};
+
+export const NestedOverlays: Story = {
+  render: function NestedOverlaysStory() {
+    const portalContainer = useRef<HTMLDivElement>(null);
+
+    return (
+      <div className="dark" ref={portalContainer}>
+        <Dialog>
+          <DialogTrigger render={<Button />}>Open theme-pinned dialog</DialogTrigger>
+          <DialogContent portalContainer={portalContainer}>
+            <DialogHeader>
+              <DialogTitle>Review translations</DialogTitle>
+              <DialogDescription>Choose a locale before publishing.</DialogDescription>
+            </DialogHeader>
+            <Select defaultValue="de">
+              <SelectTrigger aria-label="Locale">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="de">German</SelectItem>
+                <SelectItem value="nl">Dutch</SelectItem>
+              </SelectContent>
+            </Select>
+            <Popover>
+              <PopoverTrigger render={<Button variant="outline" />}>Review status</PopoverTrigger>
+              <PopoverContent>All strings have been reviewed.</PopoverContent>
+            </Popover>
+            <AlertDialog>
+              <AlertDialogTrigger render={<Button />}>Publish</AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogTitle>Publish translations?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Reviewed strings will become available.
+                </AlertDialogDescription>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+              </AlertDialogContent>
+            </AlertDialog>
+          </DialogContent>
+        </Dialog>
+      </div>
+    );
   },
 };

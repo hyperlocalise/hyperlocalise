@@ -589,7 +589,7 @@ export function ImageLightbox({
         <DialogOverlay className="bg-black/85 dark:bg-black/90" />
         <DialogPrimitive.Popup
           data-slot="dialog-content"
-          className="fixed inset-0 z-50 flex flex-col outline-none data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0"
+          className="fixed inset-0 z-dialog flex flex-col outline-none transition-opacity duration-enter data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-exit"
         >
           <div className="flex items-center justify-between gap-3 border-b border-white/10 bg-black/60 px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-white">
             <DialogPrimitive.Title className="min-w-0 flex-1 truncate text-sm font-medium">
