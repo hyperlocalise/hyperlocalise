@@ -104,6 +104,43 @@ Choosing between tokens:
   `info`; draft, skipped or archived → `neutral`. Keep one map per domain (for example
   job status → intent) in code, not one per component.
 
+## Badge and Alert intents
+
+`Badge` and `Alert` share the typed `SemanticIntent` vocabulary in
+`src/components/ui/semantic-intent.ts`: `primary`, `info`, `destructive`, `success`,
+`warning`, and `neutral`. Both support `appearance="solid" | "muted"`.
+
+```tsx
+<Badge intent="success">Approved</Badge>
+<Badge intent="warning" appearance="muted">Needs review</Badge>
+<Alert intent="info" role="status">
+    <AlertTitle>Sync is running</AlertTitle>
+    <AlertDescription>New strings will appear when it completes.</AlertDescription>
+</Alert>
+```
+
+- Supplying either `intent` or `appearance` opts into semantic styling. Those props
+  take precedence over legacy `variant`; the variant's colors and treatment are ignored.
+- In this API, Badge defaults to `intent="primary" appearance="solid"`; Alert defaults
+  to `intent="neutral" appearance="muted"`. Choosing an intent alone uses the component's
+  default appearance. Choosing an appearance alone uses its default intent, even if a
+  legacy variant is also supplied.
+- Solid uses `bg-X-solid text-X-foreground` with a matching solid border. Muted uses
+  `bg-X-muted text-X border-X-border`. Alert titles, descriptions, icons, and links
+  inherit the intent's text color. Layout overrides still go in `className`.
+- With neither new prop, existing `variant` calls and defaults retain their appearance.
+  This includes Badge's solid `success` and muted `warning`/`destructive`, and Alert's
+  card surface for both `default` and `destructive`. Nonsemantic Badge variants such as
+  `outline`, `secondary`, `ghost`, and `link` remain available.
+- Intent never determines announcement urgency. Alert retains `role="alert"` for
+  compatibility; callers should explicitly choose `role="status"` for polite live
+  updates or `role="note"` for static notices. Badge adds no live region or role.
+  The `render` prop still supports linked badges with the existing focus/invalid states.
+
+Storybook's **UI/Badge** and **UI/Alert** light and dark intent matrices show all six
+intents in both appearances. Keep status-to-intent mappings in their domain rather than
+putting domain states into the shared components.
+
 ## Category tokens
 
 For things that need to look different from each other but mean no status: avatars, issue

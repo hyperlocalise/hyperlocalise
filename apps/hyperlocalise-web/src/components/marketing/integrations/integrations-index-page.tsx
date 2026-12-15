@@ -29,8 +29,7 @@ import { MarketingFooter } from "@/components/marketing/marketing-footer";
 import { footerColumns } from "@/components/marketing/marketing-page-content";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
-import { Column } from "@/components/ui/layout/column";
-import { Columns } from "@/components/ui/layout/columns";
+import { Grid } from "@/components/ui/layout/grid";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Separator } from "@/components/ui/separator";
@@ -42,18 +41,6 @@ type IntegrationsIndexPageProps = {
   lang: string;
   categoryLabels: { id: IntegrationCategory; label: string }[];
 };
-
-function groupIntegrationsIntoTriples(
-  integrations: MarketingIntegration[],
-): MarketingIntegration[][] {
-  const rows: MarketingIntegration[][] = [];
-
-  for (let index = 0; index < integrations.length; index += 3) {
-    rows.push(integrations.slice(index, index + 3));
-  }
-
-  return rows;
-}
 
 /** Category filter pill; the chosen category is filled with the foreground colour. */
 const INTEGRATION_FILTER_PILL_CLASS =
@@ -81,8 +68,6 @@ export function IntegrationsIndexPage({
       return matchesCategory && haystack.includes(deferredQuery);
     });
   }, [activeCategory, deferredQuery, integrations]);
-
-  const rows = groupIntegrationsIntoTriples(filteredIntegrations);
 
   return (
     <Box background="canvas" width="full">
@@ -134,22 +119,21 @@ export function IntegrationsIndexPage({
 
           <Box paddingX="3u" paddingBottom="8u">
             {filteredIntegrations.length > 0 ? (
-              <Rows spacing="4u">
-                {rows.map((rowIntegrations, rowIndex) => (
-                  <Columns key={rowIndex} collapseBelow="medium" spacing="3u">
-                    {rowIntegrations.map((integration) => (
-                      <Column key={integration.slug} width="1/3">
-                        <IntegrationCard
-                          categoryLabel={getCategoryLabelForIntegration(lang, integration.category)}
-                          comingSoonLabel={copy.comingSoon}
-                          integration={integration}
-                          lang={lang}
-                        />
-                      </Column>
-                    ))}
-                  </Columns>
-                ))}
-              </Rows>
+              // Below medium, keep 3u between cards and 4u after every third card.
+              <div className="max-md:[&>[data-slot=grid]]:gap-y-6">
+                <Grid columns={{ base: 1, medium: 3 }} spacingX="3u" spacingY="4u">
+                  {filteredIntegrations.map((integration) => (
+                    <div key={integration.slug} className="max-md:nth-[3n+4]:pt-2">
+                      <IntegrationCard
+                        categoryLabel={getCategoryLabelForIntegration(lang, integration.category)}
+                        comingSoonLabel={copy.comingSoon}
+                        integration={integration}
+                        lang={lang}
+                      />
+                    </div>
+                  ))}
+                </Grid>
+              </div>
             ) : (
               <TypographyMuted alignment="center" size="medium">
                 {copy.emptyState}
