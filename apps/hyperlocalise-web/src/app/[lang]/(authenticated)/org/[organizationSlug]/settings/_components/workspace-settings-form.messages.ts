@@ -15,6 +15,11 @@
 import { defineMessages } from "react-intl";
 
 export const workspaceSettingsFormMessages = defineMessages({
+  sectionTitle: {
+    defaultMessage: "Workspace",
+    id: "w0d8E8IaHl",
+    description: "Heading for workspace identity settings",
+  },
   updateFailed: {
     defaultMessage: "Failed to update workspace",
     id: "94S5baAyIV",

@@ -98,7 +98,7 @@ describe("TranslationMemoriesPageView", () => {
     );
   });
 
-  it("keeps source filters visible when opened on Provider with no matches", () => {
+  it("keeps the Provider view selected when there are no matches", () => {
     renderPage({
       sourceFilter: "external_tms",
       hasActiveFilters: true,
@@ -106,7 +106,11 @@ describe("TranslationMemoriesPageView", () => {
       nativeQuery: { isLoading: false, isError: false, isSuccess: false, error: null },
     });
 
-    expect(screen.getByText("Source")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Provider" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "Filters" })).toBeInTheDocument();
     expect(
       screen.getByText((content) =>
         content.includes("No translation memories match your filters."),

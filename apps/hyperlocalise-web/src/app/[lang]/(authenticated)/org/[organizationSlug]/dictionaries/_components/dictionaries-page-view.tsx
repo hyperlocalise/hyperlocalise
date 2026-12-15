@@ -26,13 +26,10 @@ import {
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { WorkspaceListHeader } from "@/components/workspace-list-header";
 import { Textarea } from "@/components/ui/textarea";
 
-import {
-  PageHeader,
-  WorkspaceFilterField,
-  WorkspacePageShell,
-} from "../../_components/workspace-resource-shared";
+import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
 import type { DictionaryCreateForm } from "../store/dictionaries-page-store";
 import type { DictionaryListRow } from "./dictionary-list";
 import { DictionariesEmptyState } from "./dictionaries-empty-state";
@@ -92,7 +89,7 @@ export function DictionariesPageView({
 
   return (
     <WorkspacePageShell className="gap-6">
-      <PageHeader
+      <WorkspaceListHeader
         title={intl.formatMessage(dictionariesPageViewMessages.pageTitle)}
         statusLabel={intl.formatMessage(dictionariesPageViewMessages.dictionaryCount, {
           count: searchQuery.trim() ? dictionaries.length : (totalCount ?? dictionaries.length),
@@ -110,20 +107,16 @@ export function DictionariesPageView({
             </Button>
           ) : null
         }
-      >
-        <WorkspaceFilterField
-          label={intl.formatMessage(dictionariesPageViewMessages.searchLabel)}
-          className="w-full sm:max-w-xs"
-          renderControl={(controlProps) => (
-            <Input
-              {...controlProps}
-              placeholder={intl.formatMessage(dictionariesPageViewMessages.searchPlaceholder)}
-              value={searchQuery}
-              onChange={(event) => onSearchQueryChange(event.target.value)}
-            />
-          )}
-        />
-      </PageHeader>
+        views={[
+          { value: "all", label: intl.formatMessage(dictionariesPageViewMessages.pageTitle) },
+        ]}
+        selectedView="all"
+        search={{
+          value: searchQuery,
+          onChange: onSearchQueryChange,
+          placeholder: intl.formatMessage(dictionariesPageViewMessages.searchPlaceholder),
+        }}
+      />
 
       {showFirstRunExplainer ? (
         <DictionariesEmptyState onCreate={() => onCreateDialogOpenChange(true)} />

@@ -21,23 +21,42 @@ import {
 } from "./settings-nav-config";
 
 describe("settings nav config", () => {
+  it("groups all destinations in sidebar order", () => {
+    const visible = filterVisibleSettingsNavGroups(settingsNavGroups, [
+      "projects:read",
+      "billing:read",
+      "activity_logs:read",
+      "integrations:read",
+      "experiments:read",
+      "api_keys:read",
+    ]);
+
+    expect(visible.map(({ id, items }) => [id, items.map((item) => item.id)])).toEqual([
+      ["personal", ["account", "preferences"]],
+      [
+        "workspace",
+        ["general", "members", "project-templates", "job-templates", "billing", "activity-logs"],
+      ],
+      ["integrations-features", ["integrations", "ai-engine", "domains", "hyperlab"]],
+      ["developer", ["api-keys", "webhooks", "cdn"]],
+    ]);
+  });
+
   it("shows open items without extra capabilities", () => {
     const visible = filterVisibleSettingsNavGroups(settingsNavGroups, []);
 
     expect(visible.map((group) => group.id)).toEqual([
+      "personal",
       "workspace",
-      "members-teams",
-      "integrations-ai",
-      "apps",
-      "you",
+      "integrations-features",
     ]);
     expect(visible.flatMap((group) => group.items.map((item) => item.id))).toEqual([
+      "account",
+      "preferences",
       "general",
       "members",
       "ai-engine",
       "domains",
-      "account",
-      "preferences",
     ]);
   });
 
@@ -51,18 +70,18 @@ describe("settings nav config", () => {
     ]);
 
     expect(visible.flatMap((group) => group.items.map((item) => item.id))).toEqual([
+      "account",
+      "preferences",
       "general",
-      "activity-logs",
       "members",
+      "billing",
+      "activity-logs",
       "integrations",
       "ai-engine",
       "domains",
       "hyperlab",
-      "billing",
       "api-keys",
       "webhooks",
-      "account",
-      "preferences",
     ]);
   });
 
