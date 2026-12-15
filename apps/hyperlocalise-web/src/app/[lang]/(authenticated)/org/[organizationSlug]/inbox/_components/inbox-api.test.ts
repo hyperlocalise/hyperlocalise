@@ -267,7 +267,9 @@ describe("createInboxApi Bitbucket repositories", () => {
     listGitlabProjectsGet.mockResolvedValue(jsonResponse({ error: "unavailable" }, 503));
     listBitbucketRepositories.mockRejectedValue(new Error("bitbucket_unavailable"));
 
-    await expect(createInboxApi(client, undefined, bitbucketReads).listChatRepositories("acme")).rejects.toThrow();
+    await expect(
+      createInboxApi(client, undefined, bitbucketReads).listChatRepositories("acme"),
+    ).rejects.toThrow();
   });
 
   it("sends the Bitbucket provider with a selected repository", async () => {

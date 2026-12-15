@@ -101,11 +101,15 @@ describe("WorkspaceAutomationBrazeSettings", () => {
       { signal: expect.any(AbortSignal) },
     );
     expect(picker).toHaveTextContent("All email templates");
-    expect(screen.getByLabelText("Content Blocks (optional)")).toHaveTextContent("All Content Blocks");
+    expect(screen.getByLabelText("Content Blocks (optional)")).toHaveTextContent(
+      "All Content Blocks",
+    );
 
     fireEvent.click(picker);
     fireEvent.click(await screen.findByRole("option", { name: "Goodbye" }));
-    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ brazeTemplateIds: ["a-2"] }));
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ brazeTemplateIds: ["a-2"] }),
+    );
     await waitFor(() => {
       expect(picker).toHaveTextContent("Goodbye");
     });
@@ -117,7 +121,9 @@ describe("WorkspaceAutomationBrazeSettings", () => {
 
   it("keeps selected items the list no longer has", async () => {
     renderSettings({ form: { brazeTemplateIds: ["a-1", "gone"], brazeContentBlockIds: ["b-1"] } });
-    expect(await screen.findByLabelText("Email templates (optional)")).toHaveTextContent("Welcome, gone");
+    expect(await screen.findByLabelText("Email templates (optional)")).toHaveTextContent(
+      "Welcome, gone",
+    );
     expect(screen.getByLabelText("Content Blocks (optional)")).toHaveTextContent("Footer");
   });
 

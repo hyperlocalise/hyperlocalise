@@ -31,7 +31,7 @@ func TestRequireSettingsCapability(t *testing.T) {
 		return nil, http.StatusNoContent, nil
 	}
 	_, _, err := requireSettingsCapability(webhookWriteCapability, handler)(nil, organizationActor{role: "translator"})
-	requireSettingsFailure(t, err, http.StatusForbidden, "forbidden")
+	_ = requireSettingsFailure(t, err, http.StatusForbidden, "forbidden")
 	require.False(t, ran)
 	_, _, err = requireSettingsCapability(webhookWriteCapability, handler)(nil, organizationActor{role: "admin"})
 	require.NoError(t, err)
@@ -56,7 +56,7 @@ func TestMapWebhookError(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.code, func(t *testing.T) {
-			requireSettingsFailure(t, mapWebhookError(tt.err), tt.status, tt.code)
+			_ = requireSettingsFailure(t, mapWebhookError(tt.err), tt.status, tt.code)
 		})
 	}
 	other := errors.New("db down")
@@ -89,11 +89,11 @@ func TestParseCreateWebhookEndpoint(t *testing.T) {
 	} {
 		t.Run(label, func(t *testing.T) {
 			_, err := parseCreateWebhookEndpoint(body)
-			requireSettingsFailure(t, err, http.StatusBadRequest, webhookInvalidPayloadCode)
+			_ = requireSettingsFailure(t, err, http.StatusBadRequest, webhookInvalidPayloadCode)
 		})
 	}
 	_, err = parseCreateWebhookEndpoint(createWebhookEndpointBody{URL: text("http://hooks.example.com/in")})
-	requireSettingsFailure(t, err, http.StatusBadRequest, "webhook_url_invalid")
+	_ = requireSettingsFailure(t, err, http.StatusBadRequest, "webhook_url_invalid")
 }
 
 func TestParseUpdateWebhookEndpoint(t *testing.T) {
@@ -113,7 +113,7 @@ func TestParseUpdateWebhookEndpoint(t *testing.T) {
 		`{}`, `{"url":null}`, `{"url":""}`, `{"eventTypes":null}`, `{"eventTypes":["nope"]}`, `{"enabled":null}`, `{"projectId":""}`,
 	} {
 		_, _, err := parse(raw)
-		requireSettingsFailure(t, err, http.StatusBadRequest, webhookInvalidPayloadCode)
+		_ = requireSettingsFailure(t, err, http.StatusBadRequest, webhookInvalidPayloadCode)
 	}
 }
 
@@ -133,7 +133,7 @@ func TestParseWebhookRotateBody(t *testing.T) {
 	}
 	for _, raw := range []string{"{", `{"gracePeriodSeconds":-1}`, `{"gracePeriodSeconds":604801}`, `{"gracePeriodSeconds":1.5}`} {
 		_, err := parse(raw)
-		requireSettingsFailure(t, err, http.StatusBadRequest, "invalid_webhook_rotation_payload")
+		_ = requireSettingsFailure(t, err, http.StatusBadRequest, "invalid_webhook_rotation_payload")
 	}
 }
 
@@ -151,13 +151,13 @@ func TestWebhookHandlersRejectBadInputBeforeTheDatabase(t *testing.T) {
 	} {
 		t.Run(label, func(t *testing.T) {
 			_, _, err := fn(request("nope", "nope", "/"), organizationActor{})
-			requireSettingsFailure(t, err, http.StatusNotFound, "webhook_endpoint_not_found")
+			_ = requireSettingsFailure(t, err, http.StatusNotFound, "webhook_endpoint_not_found")
 		})
 	}
 	_, _, err := api.redeliverWebhookDelivery(request(uuid.NewString(), "nope", "/"), organizationActor{})
-	requireSettingsFailure(t, err, http.StatusNotFound, "webhook_delivery_not_found")
+	_ = requireSettingsFailure(t, err, http.StatusNotFound, "webhook_delivery_not_found")
 	_, _, err = api.listWebhookDeliveries(request(uuid.NewString(), "", "/?limit=0"), organizationActor{})
-	requireSettingsFailure(t, err, http.StatusBadRequest, "invalid_query")
+	_ = requireSettingsFailure(t, err, http.StatusBadRequest, "invalid_query")
 }
 
 func TestCDNDestinationWorkflow(t *testing.T) {
@@ -188,12 +188,12 @@ func TestCDNDestinationWorkflow(t *testing.T) {
 	require.Equal(t, id, sent["destinationId"])
 
 	_, _, err = api.createCDNDestination(request("", `{`), actor)
-	requireSettingsFailure(t, err, http.StatusBadRequest, "invalid_cdn_destination_payload")
+	_ = requireSettingsFailure(t, err, http.StatusBadRequest, "invalid_cdn_destination_payload")
 	_, _, err = api.updateCDNDestination(request(id, `{} {}`), actor)
-	requireSettingsFailure(t, err, http.StatusBadRequest, "invalid_cdn_destination_payload")
+	_ = requireSettingsFailure(t, err, http.StatusBadRequest, "invalid_cdn_destination_payload")
 	for _, fn := range []settingsHandler{api.updateCDNDestination, api.deleteCDNDestination} {
 		_, _, err = fn(request("nope", `{}`), actor)
-		requireSettingsFailure(t, err, http.StatusNotFound, "destination_not_found")
+		_ = requireSettingsFailure(t, err, http.StatusNotFound, "destination_not_found")
 	}
 
 	details := map[string]any{"issues": []any{"x"}}

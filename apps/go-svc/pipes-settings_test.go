@@ -8,10 +8,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
 	"github.com/stretchr/testify/require"
 	"github.com/workos/workos-go/v10"
-
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
 )
 
 func pipesSettingsRequest(method, provider, body string) *http.Request {
@@ -26,17 +25,25 @@ var marketingSettingsCases = []struct {
 	keyRequiredCode, keyRequiredReason string
 	table                              string
 }{
-	{"braze", `"restEndpoint":"iad-03"`, "restEndpoint", "iad-03",
+	{
+		"braze", `"restEndpoint":"iad-03"`, "restEndpoint", "iad-03",
 		"invalid_braze_endpoint", "Choose a Braze REST cluster from the allowlisted instances.",
-		"braze_api_key_required", "Paste a Braze REST API key to connect.", "braze_connection_settings"},
-	{"customer-io", `"region":"eu"`, "region", "eu",
+		"braze_api_key_required", "Paste a Braze REST API key to connect.", "braze_connection_settings",
+	},
+	{
+		"customer-io", `"region":"eu"`, "region", "eu",
 		"invalid_customer_io_region", "Choose a Customer.io region (US or EU).",
-		"customer_io_api_key_required", "Paste a Customer.io App API key to connect.", "customer_io_connection_settings"},
-	{"iterable", `"region":"us"`, "region", "us",
+		"customer_io_api_key_required", "Paste a Customer.io App API key to connect.", "customer_io_connection_settings",
+	},
+	{
+		"iterable", `"region":"us"`, "region", "us",
 		"invalid_iterable_region", "Choose an Iterable data center (US or EU).",
-		"iterable_api_key_required", "Paste an Iterable server-side API key to connect.", "iterable_connection_settings"},
-	{"loops", `"region":""`, "", "", "", "",
-		"loops_api_key_required", "Paste a Loops API key to connect.", ""},
+		"iterable_api_key_required", "Paste an Iterable server-side API key to connect.", "iterable_connection_settings",
+	},
+	{
+		"loops", `"region":""`, "", "", "", "",
+		"loops_api_key_required", "Paste a Loops API key to connect.", "",
+	},
 }
 
 func TestPutSettings(t *testing.T) {

@@ -99,9 +99,7 @@ export const NotConnected: Story = {
 export const Empty: Story = {
   parameters: {
     msw: {
-      handlers: [
-        http.get(LIST_URL, () => HttpResponse.json({ campaigns: [], canvases: [] })),
-      ],
+      handlers: [http.get(LIST_URL, () => HttpResponse.json({ campaigns: [], canvases: [] }))],
     },
   },
 };

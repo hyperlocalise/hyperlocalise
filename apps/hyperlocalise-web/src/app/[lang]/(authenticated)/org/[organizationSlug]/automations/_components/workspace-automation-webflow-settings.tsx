@@ -83,8 +83,7 @@ export function WorkspaceAutomationWebflowSettings({
     (connection) => connection.id === form.webflowConnectionId,
   );
 
-  const canDiscover =
-    form.webflowEnabled && webflowConnected && Boolean(form.webflowConnectionId);
+  const canDiscover = form.webflowEnabled && webflowConnected && Boolean(form.webflowConnectionId);
   const discoverQuery = useQuery({
     queryKey: ["webflow-discover", organizationSlug, form.webflowConnectionId],
     enabled: canDiscover && !sessionLoading,

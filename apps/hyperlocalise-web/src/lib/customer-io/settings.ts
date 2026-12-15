@@ -23,11 +23,6 @@ const REGION_MISSING: CustomerIoSettingsError = {
   message: "Save a Customer.io region in Integrations before using it.",
 };
 
-const REGION_INVALID: CustomerIoSettingsError = {
-  code: "customer_io_region_invalid",
-  message: "Choose a Customer.io region (US or EU).",
-};
-
 function settingsWhere(input: { localOrganizationId: string; workosUserId: string }) {
   return and(
     eq(schema.customerIoConnectionSettings.organizationId, input.localOrganizationId),
@@ -61,41 +56,4 @@ export async function loadCustomerIoRegion(input: {
     return err(REGION_MISSING);
   }
   return ok(settings.region);
-}
-
-export async function upsertCustomerIoConnectionSettings(input: {
-  localOrganizationId: string;
-  workosUserId: string;
-  region: string;
-}): Promise<Result<CustomerIoConnectionSettings, CustomerIoSettingsError>> {
-  if (!isCustomerIoRegion(input.region)) {
-    return err(REGION_INVALID);
-  }
-
-  await db
-    .insert(schema.customerIoConnectionSettings)
-    .values({
-      organizationId: input.localOrganizationId,
-      workosUserId: input.workosUserId,
-      region: input.region,
-    })
-    .onConflictDoUpdate({
-      target: [
-        schema.customerIoConnectionSettings.organizationId,
-        schema.customerIoConnectionSettings.workosUserId,
-      ],
-      set: {
-        region: input.region,
-        updatedAt: new Date(),
-      },
-    });
-
-  return ok({ region: input.region });
-}
-
-export async function deleteCustomerIoConnectionSettings(input: {
-  localOrganizationId: string;
-  workosUserId: string;
-}): Promise<void> {
-  await db.delete(schema.customerIoConnectionSettings).where(settingsWhere(input));
 }

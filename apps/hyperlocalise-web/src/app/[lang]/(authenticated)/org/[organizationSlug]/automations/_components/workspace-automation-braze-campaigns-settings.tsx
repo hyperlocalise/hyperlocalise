@@ -95,8 +95,7 @@ export function WorkspaceAutomationBrazeCampaignsSettings({
   const libraryQuery = useQuery({
     queryKey: ["braze-campaigns", organizationSlug],
     enabled: libraryEnabled && !goSvcLoading,
-    queryFn: ({ signal }) =>
-      goSvcClient.marketing.brazeCampaigns(organizationSlug, { signal }),
+    queryFn: ({ signal }) => goSvcClient.marketing.brazeCampaigns(organizationSlug, { signal }),
   });
   const libraryLoading = libraryQuery.isLoading || (libraryEnabled && goSvcLoading);
 

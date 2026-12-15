@@ -39,7 +39,10 @@ vi.mock("sonner", () => ({
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
-  useGoSvcClient: () => ({ client: { devTools: mocks, apiKey: { list: mocks.listApiKeys } }, loading: mocks.tokenLoading }),
+  useGoSvcClient: () => ({
+    client: { devTools: mocks, apiKey: { list: mocks.listApiKeys } },
+    loading: mocks.tokenLoading,
+  }),
 }));
 
 function renderWithProviders(ui: ReactNode) {

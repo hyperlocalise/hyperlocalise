@@ -89,15 +89,15 @@ describe("LoopsConnectionPanel", () => {
     mocks.status = undefined;
     mocks.statusError = true;
     renderPanel();
-    expect(
-      screen.getByText("Unable to load the Loops connection right now."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Unable to load the Loops connection right now.")).toBeInTheDocument();
   });
 
   it("connects with a key", async () => {
     renderPanel();
     fireEvent.click(screen.getByRole("button", { name: "Connect" }));
-    expect(await screen.findByText("Paste a Loops API key from Settings → API to connect.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Paste a Loops API key from Settings → API to connect."),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
 
     fireEvent.change(screen.getByLabelText("API key"), { target: { value: " new-key " } });

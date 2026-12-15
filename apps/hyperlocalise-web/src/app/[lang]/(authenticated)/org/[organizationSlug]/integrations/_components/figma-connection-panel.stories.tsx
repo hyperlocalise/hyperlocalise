@@ -18,7 +18,6 @@ import { FigmaConnectionPanel } from "./figma-connection-panel";
 import { integrationsOrganizationSlug } from "./integrations.fixture";
 import type { FigmaConnectionSummary } from "@/lib/figma/types";
 
-
 const connection: FigmaConnectionSummary = {
   id: "conn_1",
   organizationId: "org_1",
@@ -83,7 +82,9 @@ export const Disconnected: Story = {
   parameters: { msw: { handlers: figmaHandlers() } },
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Connect" }));
-    await expect(await canvas.findByText("Choose a workspace API key with files and jobs read/write access.")).toBeVisible();
+    await expect(
+      await canvas.findByText("Choose a workspace API key with files and jobs read/write access."),
+    ).toBeVisible();
   },
 };
 
@@ -91,7 +92,9 @@ export const NoEligibleKey: Story = {
   parameters: { msw: { handlers: figmaHandlers({ hasKey: false }) } },
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Connect" }));
-    await expect(await canvas.findByText("Create an API key with files and jobs permissions first.")).toBeVisible();
+    await expect(
+      await canvas.findByText("Create an API key with files and jobs permissions first."),
+    ).toBeVisible();
   },
 };
 
@@ -112,18 +115,26 @@ export const ReadOnly: Story = {
 };
 
 export const Loading: Story = {
-  parameters: { msw: { handlers: [
+  parameters: {
+    msw: {
+      handlers: [
         http.get("*/v1/orgs/:organizationSlug/figma-connections", async () => {
           await delay("infinite");
           return HttpResponse.json({});
         }),
-      ] } },
+      ],
+    },
+  },
 };
 
 export const LoadFailed: Story = {
-  parameters: { msw: { handlers: [
+  parameters: {
+    msw: {
+      handlers: [
         http.get("*/v1/orgs/:organizationSlug/figma-connections", () =>
           HttpResponse.json({ error: "internal_error", message: "Down" }, { status: 500 }),
         ),
-      ] } },
+      ],
+    },
+  },
 };

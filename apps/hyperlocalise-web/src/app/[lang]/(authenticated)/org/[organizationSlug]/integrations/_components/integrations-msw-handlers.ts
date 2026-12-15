@@ -19,7 +19,6 @@ import {
   integrationsExternalTmsCredentialsFixture,
   integrationsGitHubInstallationFixture,
   integrationsGitHubRepositoriesFixture,
-  integrationsIntercomConnectionsFixture,
   integrationsProviderCredentialFixture,
   integrationsSlackAgentFixture,
 } from "./integrations.fixture";
@@ -42,7 +41,6 @@ function createIntegrationsGetHandlers({
   slackAgent = integrationsSlackAgentFixture,
   emailAgent = integrationsEmailAgentFixture,
   contentfulConnections = integrationsContentfulConnectionsFixture,
-  intercomConnections = integrationsIntercomConnectionsFixture,
 }: {
   providerCredential?: typeof integrationsProviderCredentialFixture | null;
   providerCredentials?: (typeof integrationsProviderCredentialFixture)[];
@@ -53,7 +51,6 @@ function createIntegrationsGetHandlers({
   slackAgent?: IntegrationsSlackAgentFixture;
   emailAgent?: IntegrationsEmailAgentFixture;
   contentfulConnections?: typeof integrationsContentfulConnectionsFixture;
-  intercomConnections?: typeof integrationsIntercomConnectionsFixture;
 } = {}) {
   return [
     http.get("/api/orgs/:organizationSlug/provider-credential", () =>
@@ -79,13 +76,16 @@ function createIntegrationsGetHandlers({
     http.get("/api/orgs/:organizationSlug/contentful-connections", () =>
       HttpResponse.json({ contentfulConnections }),
     ),
-    http.get("/api/orgs/:organizationSlug/webflow-connections", () =>
+    http.get("*/v1/orgs/:organizationSlug/webflow-connections", () =>
       HttpResponse.json({ webflowConnections: [] }),
     ),
-    http.get("/api/orgs/:organizationSlug/intercom-connections", () =>
-      HttpResponse.json({ intercomConnections }),
+    http.get("*/v1/orgs/:organizationSlug/storyblok-connections", () =>
+      HttpResponse.json({ storyblokConnections: [] }),
     ),
-    http.get("/api/orgs/:organizationSlug/intercom/help-centers", () =>
+    http.get("*/v1/orgs/:organizationSlug/sanity/projects", () =>
+      HttpResponse.json({ projects: [] }),
+    ),
+    http.get("*/v1/orgs/:organizationSlug/intercom/help-centers", () =>
       HttpResponse.json({
         restEndpoint: "us",
         helpCenters: [
@@ -107,9 +107,6 @@ function createIntegrationsGetHandlers({
     ),
     http.get("/api/orgs/:organizationSlug/gitlab/projects", () =>
       HttpResponse.json({ projects: [] }),
-    ),
-    http.get("/api/orgs/:organizationSlug/ahrefs-connections", () =>
-      HttpResponse.json({ ahrefsConnections: [] }),
     ),
     http.get("*/v1/orgs/:organizationSlug/pipes/:provider/settings", ({ params }) =>
       HttpResponse.json({ settings: null, pipe: disconnectedPipe(params.provider) }),
@@ -179,7 +176,6 @@ export const integrationsDisconnectedMswHandlers = createIntegrationsGetHandlers
     inboundEmailAddress: null,
   },
   contentfulConnections: [],
-  intercomConnections: [],
 });
 
 export const integrationsManagedProviderMswHandlers = createIntegrationsGetHandlers({
@@ -242,9 +238,13 @@ export const integrationsLoadingMswHandlers = [
     await delay("infinite");
     return HttpResponse.json({ contentfulConnections: [] });
   }),
-  http.get("/api/orgs/:organizationSlug/intercom-connections", async () => {
+  http.get("*/v1/orgs/:organizationSlug/webflow-connections", async () => {
     await delay("infinite");
-    return HttpResponse.json({ intercomConnections: [] });
+    return HttpResponse.json({ webflowConnections: [] });
+  }),
+  http.get("*/v1/orgs/:organizationSlug/storyblok-connections", async () => {
+    await delay("infinite");
+    return HttpResponse.json({ storyblokConnections: [] });
   }),
   http.get("/api/orgs/:organizationSlug/canva-connections", async () => {
     await delay("infinite");
@@ -273,10 +273,6 @@ export const integrationsLoadingMswHandlers = [
   http.get("/api/orgs/:organizationSlug/gitlab/connections", async () => {
     await delay("infinite");
     return HttpResponse.json({ gitlabConnections: [] });
-  }),
-  http.get("/api/orgs/:organizationSlug/ahrefs-connections", async () => {
-    await delay("infinite");
-    return HttpResponse.json({ ahrefsConnections: [] });
   }),
   http.get("*/v1/orgs/:organizationSlug/pipes/:provider/settings", async ({ params }) => {
     await delay("infinite");

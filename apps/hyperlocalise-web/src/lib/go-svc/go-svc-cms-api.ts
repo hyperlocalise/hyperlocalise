@@ -344,13 +344,5 @@ function sanityDatasetPath(
   dataset: string,
   resource: string,
 ): string {
-  return orgPath(
-    organizationSlug,
-    "sanity",
-    "projects",
-    projectId,
-    "datasets",
-    dataset,
-    resource,
-  );
+  return orgPath(organizationSlug, "sanity", "projects", projectId, "datasets", dataset, resource);
 }

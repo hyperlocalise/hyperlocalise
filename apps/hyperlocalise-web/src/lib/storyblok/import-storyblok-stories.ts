@@ -27,9 +27,8 @@ import {
 import { nextWebflowImportWatermark } from "@/lib/webflow/import-webflow-items";
 import { createTranslationJobEventQueue } from "@/lib/workflow/queues";
 
-import type { StoryblokManagementClient } from "./client";
+import { isStoryblokTranslationExportUnavailable, type StoryblokManagementClient } from "./client";
 import { STORYBLOK_IMPORT_CONCURRENCY } from "./constants";
-import { isStoryblokTranslationExportUnavailable } from "./discover-storyblok-space";
 import {
   buildStoryblokStorySourcePath,
   existingStoryblokTranslations,

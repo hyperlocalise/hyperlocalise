@@ -18,7 +18,6 @@ import { BitbucketConnectionPanel } from "./bitbucket-connection-panel";
 import { integrationsOrganizationSlug } from "./integrations.fixture";
 import type { BitbucketConnection } from "@/lib/go-svc/go-svc-dev-tools-api";
 
-
 function bitbucketHandlers(connection: Partial<BitbucketConnection>) {
   return [
     http.get("*/v1/orgs/:organizationSlug/bitbucket/connection", () =>
@@ -65,7 +64,9 @@ export const Disconnected: Story = {
 export const Connected: Story = {
   parameters: { msw: { handlers: bitbucketHandlers({ connected: true, accountName: "Acme" }) } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Connected for the whole workspace as Acme.")).toBeVisible();
+    await expect(
+      await canvas.findByText("Connected for the whole workspace as Acme."),
+    ).toBeVisible();
     await userEvent.click(await canvas.findByRole("button", { name: "Manage" }));
     await expect(await canvas.findByRole("button", { name: "Disconnect" })).toBeVisible();
   },
@@ -74,14 +75,24 @@ export const Connected: Story = {
 export const NeedsReconnect: Story = {
   parameters: { msw: { handlers: bitbucketHandlers({ needsReconnect: true }) } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Bitbucket needs to be connected again before project syncs can run.")).toBeVisible();
+    await expect(
+      await canvas.findByText(
+        "Bitbucket needs to be connected again before project syncs can run.",
+      ),
+    ).toBeVisible();
   },
 };
 
 export const ConnectorLeft: Story = {
-  parameters: { msw: { handlers: bitbucketHandlers({ needsReconnect: true, connectorLeft: true }) } },
+  parameters: {
+    msw: { handlers: bitbucketHandlers({ needsReconnect: true, connectorLeft: true }) },
+  },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("The admin who connected Bitbucket has left this workspace. Connect it again so project syncs keep running.")).toBeVisible();
+    await expect(
+      await canvas.findByText(
+        "The admin who connected Bitbucket has left this workspace. Connect it again so project syncs keep running.",
+      ),
+    ).toBeVisible();
   },
 };
 
@@ -94,18 +105,26 @@ export const ReadOnly: Story = {
 };
 
 export const Loading: Story = {
-  parameters: { msw: { handlers: [
+  parameters: {
+    msw: {
+      handlers: [
         http.get("*/v1/orgs/:organizationSlug/bitbucket/connection", async () => {
           await delay("infinite");
           return HttpResponse.json({});
         }),
-      ] } },
+      ],
+    },
+  },
 };
 
 export const LoadFailed: Story = {
-  parameters: { msw: { handlers: [
+  parameters: {
+    msw: {
+      handlers: [
         http.get("*/v1/orgs/:organizationSlug/bitbucket/connection", () =>
           HttpResponse.json({ error: "internal_error", message: "Down" }, { status: 500 }),
         ),
-      ] } },
+      ],
+    },
+  },
 };

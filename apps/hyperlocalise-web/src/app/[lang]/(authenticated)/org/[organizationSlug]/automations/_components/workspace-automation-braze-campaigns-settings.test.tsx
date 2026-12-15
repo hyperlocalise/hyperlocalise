@@ -101,7 +101,9 @@ describe("WorkspaceAutomationBrazeCampaignsSettings", () => {
 
     fireEvent.click(picker);
     fireEvent.click(await screen.findByRole("option", { name: "Goodbye" }));
-    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ brazeCampaignIds: ["a-2"] }));
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ brazeCampaignIds: ["a-2"] }),
+    );
     await waitFor(() => {
       expect(picker).toHaveTextContent("Goodbye");
     });

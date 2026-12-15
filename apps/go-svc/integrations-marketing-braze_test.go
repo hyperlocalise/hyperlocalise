@@ -9,10 +9,9 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
 	"github.com/stretchr/testify/require"
 	"github.com/workos/workos-go/v10"
-
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
 )
 
 func TestPingBraze(t *testing.T) {

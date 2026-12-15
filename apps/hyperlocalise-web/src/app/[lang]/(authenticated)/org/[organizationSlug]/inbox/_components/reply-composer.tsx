@@ -72,7 +72,6 @@ import {
 import type { ChatTurnControls, QueuedChatMessageView } from "./chat-turn-controls";
 import { replyComposerMessages } from "./reply-composer.messages";
 
-
 function dataUrlToFile(dataUrl: string, filename: string, mediaType?: string): File {
   const arr = dataUrl.split(",");
   if (arr.length < 2) {
@@ -464,8 +463,7 @@ export const ReplyComposer = memo(function ReplyComposer({
   const { client: goSvcClient, loading: accessTokenLoading } = useGoSvcClient();
   const inboxApi = useMemo(
     () =>
-      injectedInboxApi ??
-      createInboxApi(apiClient, goSvcClient.conversation, goSvcClient.devTools),
+      injectedInboxApi ?? createInboxApi(apiClient, goSvcClient.conversation, goSvcClient.devTools),
     [goSvcClient, injectedInboxApi],
   );
   const repositoriesQuery = useQuery({

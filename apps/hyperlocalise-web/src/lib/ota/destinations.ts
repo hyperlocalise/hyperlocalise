@@ -27,8 +27,6 @@ import { probeS3Location, type OtaS3Credentials, type OtaS3Location } from "./s3
 
 const logger = createLogger("ota-destinations");
 
-type CdnDestinationProbe = (location: OtaS3Location) => Promise<void>;
-
 const DESTINATION_NAME_MAX_LENGTH = 120;
 const AWS_BUCKET_PATTERN = /^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/;
 const AWS_REGION_PATTERN = /^[a-z0-9][a-z0-9-]{1,31}$/;

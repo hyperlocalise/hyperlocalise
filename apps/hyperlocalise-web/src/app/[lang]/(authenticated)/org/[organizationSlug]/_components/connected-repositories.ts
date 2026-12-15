@@ -43,9 +43,7 @@ export async function listConnectedRepositories(
   const gitlabRequest = client.api.orgs[":organizationSlug"].gitlab.projects.$get({
     param: { organizationSlug },
   });
-  const bitbucketRequest = bitbucket
-    .listBitbucketRepositories(organizationSlug)
-    .catch(() => null);
+  const bitbucketRequest = bitbucket.listBitbucketRepositories(organizationSlug).catch(() => null);
   const [githubResponse, gitlabResponse, bitbucketRepositories] = await Promise.all([
     githubRequest,
     gitlabRequest,

@@ -102,7 +102,11 @@ describe("IterableConnectionPanel", () => {
   it("connects with a key and region", async () => {
     renderPanel();
     fireEvent.click(screen.getByRole("button", { name: "Connect" }));
-    expect(await screen.findByText("Paste a Iterable App API key and choose the region for that workspace.")).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        "Paste a Iterable App API key and choose the region for that workspace.",
+      ),
+    ).toBeInTheDocument();
     expect(mocks.settings).not.toHaveBeenCalled();
 
     fireEvent.change(screen.getByLabelText("API key"), { target: { value: " new-key " } });
@@ -127,7 +131,7 @@ describe("IterableConnectionPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Manage" }));
     expect(await screen.findByText("Token ending in abcd")).toBeInTheDocument();
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: /^EU/ })).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByText(/^EU ·/)).toHaveAttribute("aria-pressed", "true");
     });
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
 
@@ -146,7 +150,7 @@ describe("IterableConnectionPanel", () => {
     await waitFor(() => {
       expect(mocks.settings).toHaveBeenCalledTimes(1);
     });
-    expect(screen.getByRole("button", { name: /^EU/ })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByText(/^EU ·/)).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
   });
 

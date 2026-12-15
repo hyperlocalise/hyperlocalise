@@ -45,7 +45,10 @@ const emptyLibrary = {
 };
 
 function MailchimpResourceTreeStory(props: Partial<TreeProps>) {
-  const [selection, setSelection] = useState<TreeProps["selection"]>({ campaign: ["campaign-1"], template: [] });
+  const [selection, setSelection] = useState<TreeProps["selection"]>({
+    campaign: ["campaign-1"],
+    template: [],
+  });
   return (
     <div className="max-w-xl p-6">
       <MailchimpResourceTree

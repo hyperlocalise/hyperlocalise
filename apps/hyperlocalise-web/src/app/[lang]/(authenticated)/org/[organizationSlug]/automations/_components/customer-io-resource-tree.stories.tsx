@@ -102,7 +102,7 @@ function CustomerIoResourceTreeStory({
 }
 
 const meta = {
-  title: "App/Automations/Customerio content",
+  title: "App/Automations/Customer.io content",
   component: CustomerIoResourceTreeStory,
   parameters: {
     layout: "fullscreen",

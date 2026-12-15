@@ -85,7 +85,9 @@ export const Connected: Story = {
 export const WithSelection: Story = {
   args: { form: { brazeTemplateIds: ["a-1"], brazeContentBlockIds: ["b-1"] } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByLabelText("Email templates (optional)")).toHaveTextContent("Welcome");
+    await expect(await canvas.findByLabelText("Email templates (optional)")).toHaveTextContent(
+      "Welcome",
+    );
   },
 };
 
@@ -99,9 +101,7 @@ export const NotConnected: Story = {
 export const Empty: Story = {
   parameters: {
     msw: {
-      handlers: [
-        http.get(LIST_URL, () => HttpResponse.json({ templates: [], contentBlocks: [] })),
-      ],
+      handlers: [http.get(LIST_URL, () => HttpResponse.json({ templates: [], contentBlocks: [] }))],
     },
   },
 };

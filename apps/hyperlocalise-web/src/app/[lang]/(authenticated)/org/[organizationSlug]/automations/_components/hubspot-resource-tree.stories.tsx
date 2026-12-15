@@ -46,13 +46,13 @@ const emptyLibrary = {
 
 function HubspotResourceTreeStory(props: Partial<TreeProps>) {
   const [selection, setSelection] = useState<TreeProps["selection"]>({
-  email: ["email-1"],
-  form: [],
-  blog: ["gone"],
-  "landing-page": [],
-  "website-page": [],
-  "message-template": [],
-});
+    email: ["email-1"],
+    form: [],
+    blog: ["gone"],
+    "landing-page": [],
+    "website-page": [],
+    "message-template": [],
+  });
   return (
     <div className="max-w-xl p-6">
       <HubspotResourceTree

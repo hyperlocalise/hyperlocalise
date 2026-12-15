@@ -204,7 +204,10 @@ export function FigmaConnectionPanel({
         );
       } catch (error) {
         throw new Error(
-          goSvcErrorMessage(error, intl.formatMessage(figmaConnectionPanelMessages.regenerateFailed)),
+          goSvcErrorMessage(
+            error,
+            intl.formatMessage(figmaConnectionPanelMessages.regenerateFailed),
+          ),
           { cause: error },
         );
       }

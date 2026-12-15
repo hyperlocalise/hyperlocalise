@@ -23,11 +23,6 @@ const REGION_MISSING: IterableSettingsError = {
   message: "Save an Iterable data center in Integrations before using it.",
 };
 
-const REGION_INVALID: IterableSettingsError = {
-  code: "iterable_region_invalid",
-  message: "Choose an Iterable data center (US or EU).",
-};
-
 function settingsWhere(input: { localOrganizationId: string; workosUserId: string }) {
   return and(
     eq(schema.iterableConnectionSettings.organizationId, input.localOrganizationId),
@@ -61,41 +56,4 @@ export async function loadIterableRegion(input: {
     return err(REGION_MISSING);
   }
   return ok(settings.region);
-}
-
-export async function upsertIterableConnectionSettings(input: {
-  localOrganizationId: string;
-  workosUserId: string;
-  region: string;
-}): Promise<Result<IterableConnectionSettings, IterableSettingsError>> {
-  if (!isIterableRegion(input.region)) {
-    return err(REGION_INVALID);
-  }
-
-  await db
-    .insert(schema.iterableConnectionSettings)
-    .values({
-      organizationId: input.localOrganizationId,
-      workosUserId: input.workosUserId,
-      region: input.region,
-    })
-    .onConflictDoUpdate({
-      target: [
-        schema.iterableConnectionSettings.organizationId,
-        schema.iterableConnectionSettings.workosUserId,
-      ],
-      set: {
-        region: input.region,
-        updatedAt: new Date(),
-      },
-    });
-
-  return ok({ region: input.region });
-}
-
-export async function deleteIterableConnectionSettings(input: {
-  localOrganizationId: string;
-  workosUserId: string;
-}): Promise<void> {
-  await db.delete(schema.iterableConnectionSettings).where(settingsWhere(input));
 }

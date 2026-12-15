@@ -44,7 +44,8 @@ vi.mock("next/link", () => ({
 vi.mock("@/lib/go-svc/use-go-svc-client", async () => {
   const { GoSvcClient } = await import("@/lib/go-svc/go-svc-client");
   const client = new GoSvcClient({
-    baseUrl: "http://go-svc.test",
+    // Same origin as the page, so happy-dom sends no preflight request.
+    baseUrl: window.location.origin,
     getAccessToken: async () => "token",
   });
   return { useGoSvcClient: () => ({ client, loading: false }) };

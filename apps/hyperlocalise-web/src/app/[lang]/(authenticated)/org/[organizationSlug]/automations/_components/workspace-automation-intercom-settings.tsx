@@ -138,9 +138,10 @@ export function WorkspaceAutomationIntercomSettings({
     },
   });
 
+  const canLoadCollections = canLoad && Boolean(form.intercomHelpCenterId);
   const collectionsQuery = useQuery({
     queryKey: ["intercom-collections", organizationSlug, form.intercomHelpCenterId],
-    enabled: canLoad && Boolean(form.intercomHelpCenterId) && !goSvcLoading,
+    enabled: canLoadCollections && !goSvcLoading,
     queryFn: async ({ signal }) => {
       const body = await goSvcClient.cms.listIntercomCollections(
         organizationSlug,
@@ -402,7 +403,7 @@ export function WorkspaceAutomationIntercomSettings({
         <Label htmlFor="intercom-collections">Collections (optional)</Label>
         {!form.intercomHelpCenterId ? (
           <p className="text-sm text-muted-foreground">Select a help center first.</p>
-        ) : collectionsQuery.isLoading ? (
+        ) : canLoadCollections && collectionsQuery.isPending ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Spinner />
             Loading collections…

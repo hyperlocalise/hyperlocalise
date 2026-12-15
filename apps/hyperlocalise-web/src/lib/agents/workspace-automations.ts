@@ -1640,11 +1640,7 @@ export async function validateWorkspaceAutomationIntegrations(input: {
           message: "Reconnect Iterable in Integrations, then try again.",
         });
       }
-      if (
-        status.error.code === "iterable_not_connected" ||
-        status.error.code === "iterable_pipes_provider_missing" ||
-        status.error.code === "iterable_api_key_required"
-      ) {
+      if (status.error.code === "iterable_not_connected") {
         return err({
           code: "iterable_not_connected",
           message: "Connect Iterable in Integrations before using it.",

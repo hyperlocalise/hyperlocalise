@@ -72,9 +72,7 @@ export function QaSendToLinearMenu({
         const body = await goSvcClient.devTools.listLinearTeams(organizationSlug);
         return { kind: "ready", teams: body.teams };
       } catch (error) {
-        return isNotConnectedCode(errorCode(error))
-          ? { kind: "not_connected" }
-          : { kind: "error" };
+        return isNotConnectedCode(errorCode(error)) ? { kind: "not_connected" } : { kind: "error" };
       }
     },
   });

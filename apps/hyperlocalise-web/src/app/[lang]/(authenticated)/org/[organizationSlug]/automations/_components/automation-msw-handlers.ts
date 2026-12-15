@@ -107,14 +107,6 @@ export const automationEditorMswHandlers = [
     }
     return HttpResponse.json({ channel });
   }),
-  http.get("/api/orgs/:organizationSlug/agent-email", () =>
-    HttpResponse.json({
-      emailAgent: {
-        enabled: true,
-        inboundEmailAddress: "automation@inbound.hyperlocalise.test",
-      },
-    }),
-  ),
   http.get("/api/orgs/:organizationSlug/contentful-connections", () =>
     HttpResponse.json({ contentfulConnections: automationEditorContentfulConnectionsFixture }),
   ),
@@ -157,10 +149,10 @@ export const automationEditorMswHandlers = [
       },
     }),
   ),
-  http.get("/api/orgs/:organizationSlug/intercom/help-centers", () =>
+  http.get("*/v1/orgs/:organizationSlug/intercom/help-centers", () =>
     HttpResponse.json({ restEndpoint: "us", helpCenters: intercomHelpCenterSummariesFixture }),
   ),
-  http.get("/api/orgs/:organizationSlug/intercom/help-centers/:helpCenterId/collections", () =>
+  http.get("*/v1/orgs/:organizationSlug/intercom/help-centers/:helpCenterId/collections", () =>
     HttpResponse.json({ collections: intercomCollectionSummariesFixture }),
   ),
 ];
@@ -196,19 +188,14 @@ export const automationEditorDisconnectedMswHandlers = [
   http.get("/api/orgs/:organizationSlug/agent-slack/channels/verify", () =>
     HttpResponse.json({ error: "slack_not_connected" }, { status: 404 }),
   ),
-  http.get("/api/orgs/:organizationSlug/agent-email", () =>
-    HttpResponse.json({
-      emailAgent: {
-        enabled: false,
-        inboundEmailAddress: null,
-      },
-    }),
-  ),
   http.get("/api/orgs/:organizationSlug/contentful-connections", () =>
     HttpResponse.json({ contentfulConnections: [] }),
   ),
-  http.get("/api/orgs/:organizationSlug/webflow-connections", () =>
+  http.get("*/v1/orgs/:organizationSlug/webflow-connections", () =>
     HttpResponse.json({ webflowConnections: [] }),
+  ),
+  http.get("*/v1/orgs/:organizationSlug/storyblok-connections", () =>
+    HttpResponse.json({ storyblokConnections: [] }),
   ),
   http.get("/api/orgs/:organizationSlug/gitlab/connection", () =>
     HttpResponse.json({ gitlabConnection: null }),
@@ -229,10 +216,10 @@ export const automationEditorDisconnectedMswHandlers = [
       },
     }),
   ),
-  http.get("/api/orgs/:organizationSlug/intercom/help-centers", () =>
+  http.get("*/v1/orgs/:organizationSlug/intercom/help-centers", () =>
     HttpResponse.json({ restEndpoint: "us", helpCenters: [] }),
   ),
-  http.get("/api/orgs/:organizationSlug/intercom/help-centers/:helpCenterId/collections", () =>
+  http.get("*/v1/orgs/:organizationSlug/intercom/help-centers/:helpCenterId/collections", () =>
     HttpResponse.json({ collections: [] }),
   ),
 ];

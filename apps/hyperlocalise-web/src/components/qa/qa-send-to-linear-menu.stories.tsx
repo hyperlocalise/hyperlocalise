@@ -55,10 +55,14 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Teams: Story = {
-  parameters: { msw: { handlers: teamsHandlers([
+  parameters: {
+    msw: {
+      handlers: teamsHandlers([
         { id: "t1", key: "ENG", name: "Engineering" },
         { id: "t2", key: "LOC", name: "Localization" },
-      ]) } },
+      ]),
+    },
+  },
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Send to Linear" }));
     await expect(await screen.findByText("Engineering")).toBeVisible();
@@ -77,7 +81,9 @@ export const NotConnected: Story = {
   parameters: { msw: { handlers: teamsErrorHandlers("linear_not_connected", 400) } },
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Send to Linear" }));
-    await expect(await screen.findByText("Connect Linear in Integrations to send findings there.")).toBeVisible();
+    await expect(
+      await screen.findByText("Connect Linear in Integrations to send findings there."),
+    ).toBeVisible();
   },
 };
 
@@ -90,12 +96,16 @@ export const LoadFailed: Story = {
 };
 
 export const Loading: Story = {
-  parameters: { msw: { handlers: [
+  parameters: {
+    msw: {
+      handlers: [
         http.get("*/v1/orgs/:organizationSlug/linear/teams", async () => {
           await delay("infinite");
           return HttpResponse.json({});
         }),
-      ] } },
+      ],
+    },
+  },
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Send to Linear" }));
     await expect(await screen.findByText("Loading teams…")).toBeVisible();

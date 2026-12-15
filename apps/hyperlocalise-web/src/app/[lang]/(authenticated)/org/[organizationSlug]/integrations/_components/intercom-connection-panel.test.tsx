@@ -29,6 +29,7 @@ const mocks = vi.hoisted(() => ({
   } as PipesConnectionStatus,
   isLoading: false,
   isError: false,
+  tokenLoading: false,
   authorizeGet: vi.fn(),
   disconnectDelete: vi.fn(),
   helpCentersGet: vi.fn(),
@@ -58,24 +59,11 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
         authorizeUrl: (...args: unknown[]) => mocks.authorizeGet(...args),
         disconnect: (...args: unknown[]) => mocks.disconnectDelete(...args),
       },
-    },
-    loading: false,
-  }),
-}));
-
-vi.mock("@/lib/api-client", () => ({
-  createApiClient: () => ({
-    api: {
-      orgs: {
-        ":organizationSlug": {
-          intercom: {
-            "help-centers": {
-              $get: (...args: unknown[]) => mocks.helpCentersGet(...args),
-            },
-          },
-        },
+      cms: {
+        listIntercomHelpCenters: (...args: unknown[]) => mocks.helpCentersGet(...args),
       },
     },
+    loading: mocks.tokenLoading,
   }),
 }));
 
@@ -102,22 +90,15 @@ describe("IntercomConnectionPanel", () => {
     };
     mocks.isLoading = false;
     mocks.isError = false;
+    mocks.tokenLoading = false;
     mocks.authorizeGet.mockReset();
     mocks.disconnectDelete.mockReset();
     mocks.helpCentersGet.mockReset();
     mocks.helpCentersGet.mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        restEndpoint: "us",
-        helpCenters: [
-          {
-            id: "123",
-            displayName: "Customer Support",
-            defaultLocale: "en",
-            locales: ["en"],
-          },
-        ],
-      }),
+      restEndpoint: "us",
+      helpCenters: [
+        { id: "123", displayName: "Customer Support", defaultLocale: "en", locales: ["en"] },
+      ],
     });
     mocks.toastSuccess.mockReset();
     mocks.toastError.mockReset();
@@ -186,6 +167,37 @@ describe("IntercomConnectionPanel", () => {
     await waitFor(() => {
       expect(mocks.toastSuccess).toHaveBeenCalledWith("Intercom disconnected.");
     });
+  });
+
+  it("says when the workspace has no Help Centers", async () => {
+    mocks.status = { connected: true, needsReauthorization: false, apiKeyLast4: null };
+    mocks.helpCentersGet.mockResolvedValue({ restEndpoint: "eu", helpCenters: [] });
+    renderPanel();
+    fireEvent.click(screen.getByRole("button", { name: "Manage" }));
+    expect(
+      await screen.findByText("No Help Centers were found on this workspace."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Region · Europe")).toBeInTheDocument();
+  });
+
+  it("waits for the session before it loads Help Centers", () => {
+    mocks.status = { connected: true, needsReauthorization: false, apiKeyLast4: null };
+    mocks.tokenLoading = true;
+    renderPanel();
+    fireEvent.click(screen.getByRole("button", { name: "Manage" }));
+    expect(screen.getByText("Connected")).toBeInTheDocument();
+    expect(mocks.helpCentersGet).not.toHaveBeenCalled();
+  });
+
+  it("does not claim there are no Help Centers when they fail to load", async () => {
+    mocks.status = { connected: true, needsReauthorization: false, apiKeyLast4: null };
+    mocks.helpCentersGet.mockRejectedValue(new Error("boom"));
+    renderPanel();
+    fireEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await waitFor(() => expect(mocks.helpCentersGet).toHaveBeenCalled());
+    expect(
+      screen.queryByText("No Help Centers were found on this workspace."),
+    ).not.toBeInTheDocument();
   });
 
   it("keeps disconnected rows collapsed for read-only users", () => {

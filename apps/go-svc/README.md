@@ -1045,8 +1045,9 @@ except where the table says otherwise.
 | `/linear` | Teams, and issues from QA findings. Needs `reviews:approve` |
 | `/figma-connections`, `/agent-email` | Writes need `provider_credentials:write` |
 
-Enabling a Webflow connection checks the plan's `integrations` limit under the same advisory lock
-as the web app (`integration-limits.go`). Without `AUTUMN_API_KEY` the limit is 2.
+Enabling a Webflow or Storyblok connection checks the plan's `integrations` limit under the same
+advisory lock as the web app (`integration-limits.go`). Without `AUTUMN_API_KEY` the limit is 2.
+Webflow connections count towards the limit; Storyblok connections do not.
 
 Integrations that encrypt credentials with `PROVIDER_CREDENTIALS_MASTER_KEY` (Contentful, Semrush,
 Zernio, MCP servers, GitLab, Canva, AI providers) stay in the web app.

@@ -44,7 +44,7 @@ function pipeHandlers({
 }
 
 const meta = {
-  title: "App/Integrations/Customerio",
+  title: "App/Integrations/Customer.io",
   component: CustomerIoConnectionPanel,
   args: {
     organizationSlug: integrationsOrganizationSlug,
@@ -63,7 +63,11 @@ export const Disconnected: Story = {
   parameters: { msw: { handlers: pipeHandlers() } },
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Connect" }));
-    await expect(await canvas.findByText("Paste a Customer.io App API key and choose the region for that workspace.")).toBeVisible();
+    await expect(
+      await canvas.findByText(
+        "Paste a Customer.io App API key and choose the region for that workspace.",
+      ),
+    ).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled();
   },
 };
@@ -74,10 +78,7 @@ export const Connected: Story = {
     await userEvent.click(await canvas.findByRole("button", { name: "Manage" }));
     await expect(await canvas.findByText("Token ending in wxyz")).toBeVisible();
     await waitFor(async () => {
-      await expect(canvas.getByRole("button", { name: /^EU/ })).toHaveAttribute(
-        "aria-pressed",
-        "true",
-      );
+      await expect(canvas.getByText(/^EU ·/)).toHaveAttribute("aria-pressed", "true");
     });
   },
 };

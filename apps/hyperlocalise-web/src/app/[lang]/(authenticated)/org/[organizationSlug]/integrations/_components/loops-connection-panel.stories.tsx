@@ -63,7 +63,9 @@ export const Disconnected: Story = {
   parameters: { msw: { handlers: pipeHandlers() } },
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Connect" }));
-    await expect(await canvas.findByText("Paste a Loops API key from Settings → API to connect.")).toBeVisible();
+    await expect(
+      await canvas.findByText("Paste a Loops API key from Settings → API to connect."),
+    ).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled();
   },
 };

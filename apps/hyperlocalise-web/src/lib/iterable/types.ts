@@ -23,18 +23,11 @@ export type IterableConnectionSettings = {
 export type IterablePipesError =
   | { code: "iterable_pipes_unavailable"; message: string }
   | { code: "iterable_not_connected"; message: string }
-  | { code: "iterable_pipes_needs_reauthorization"; message: string }
-  | { code: "iterable_pipes_provider_missing"; message: string }
-  | { code: "iterable_api_key_required"; message: string };
+  | { code: "iterable_pipes_needs_reauthorization"; message: string };
 
 export type IterableSettingsError =
   | IterablePipesError
-  | { code: "iterable_region_missing"; message: string }
-  | { code: "iterable_region_invalid"; message: string }
-  | { code: "iterable_credentials_invalid"; message: string }
-  | { code: "iterable_region_unreachable"; message: string }
-  | { code: "iterable_temporarily_unavailable"; message: string }
-  | { code: "iterable_permission_missing"; message: string };
+  | { code: "iterable_region_missing"; message: string };
 
 export type IterableEditorKind = "wysiwyg" | "side_by_side" | "drag_and_drop";
 

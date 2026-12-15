@@ -105,7 +105,9 @@ describe("WorkspaceAutomationIterableSettings", () => {
 
     fireEvent.click(picker);
     fireEvent.click(await screen.findByRole("option", { name: "Goodbye" }));
-    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ iterableTemplateIds: ["a-2"] }));
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ iterableTemplateIds: ["a-2"] }),
+    );
     await waitFor(() => {
       expect(picker).toHaveTextContent("Goodbye");
     });

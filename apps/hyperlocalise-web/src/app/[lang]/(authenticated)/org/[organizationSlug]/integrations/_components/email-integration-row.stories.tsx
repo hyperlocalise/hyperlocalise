@@ -17,7 +17,6 @@ import { expect, userEvent } from "storybook/test";
 import { EmailIntegrationRow } from "./email-integration-row";
 import { integrationsOrganizationSlug } from "./integrations.fixture";
 
-
 const inboundEmailAddress = "acme-0123456789abcdef@inbox.hyperlocalise.com";
 
 function emailAgentHandlers(initiallyEnabled: boolean) {
@@ -77,18 +76,26 @@ export const ReadOnly: Story = {
 };
 
 export const Loading: Story = {
-  parameters: { msw: { handlers: [
+  parameters: {
+    msw: {
+      handlers: [
         http.get("*/v1/orgs/:organizationSlug/agent-email", async () => {
           await delay("infinite");
           return HttpResponse.json({});
         }),
-      ] } },
+      ],
+    },
+  },
 };
 
 export const LoadFailed: Story = {
-  parameters: { msw: { handlers: [
+  parameters: {
+    msw: {
+      handlers: [
         http.get("*/v1/orgs/:organizationSlug/agent-email", () =>
           HttpResponse.json({ error: "internal_error", message: "Down" }, { status: 500 }),
         ),
-      ] } },
+      ],
+    },
+  },
 };

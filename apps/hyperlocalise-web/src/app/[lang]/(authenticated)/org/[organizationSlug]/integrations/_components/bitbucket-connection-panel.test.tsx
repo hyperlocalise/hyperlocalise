@@ -150,7 +150,11 @@ describe("BitbucketConnectionPanel", () => {
   });
 
   it.each([
-    [true, "toastSuccess", "Bitbucket disconnected. Project syncs that use it stop until it is connected again."],
+    [
+      true,
+      "toastSuccess",
+      "Bitbucket disconnected. Project syncs that use it stop until it is connected again.",
+    ],
     [false, "toastError", "Bitbucket couldn't be disconnected. Try again."],
   ] as const)("reports a disconnect (worked: %s)", async (worked, toast, text) => {
     if (worked) {
