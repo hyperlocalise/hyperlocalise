@@ -22,13 +22,12 @@ describe("dashboard", () => {
     await loginAsAdmin(page);
 
     await page.getByRole("heading", { name: "Overview" }).waitFor({ state: "visible" });
+    // Both lists come from go-svc, and are empty in a new workspace.
     await page
-      .locator('[data-slot="card-title"]')
-      .filter({ hasText: "My jobs" })
-      .waitFor({ state: "visible" });
+      .getByText("No recent activity yet.")
+      .waitFor({ state: "visible", timeout: 30_000 });
     await page
-      .locator('[data-slot="card-title"]')
-      .filter({ hasText: "Recent projects" })
-      .waitFor({ state: "visible" });
+      .getByText("No projects yet. Create a project to get started.")
+      .waitFor({ state: "visible", timeout: 30_000 });
   });
 });

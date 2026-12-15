@@ -16,8 +16,8 @@ import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginWithRole, useE2eBrowser, waitForSettledPage } from "../fixtures/browser";
 
 /**
- * Reports reads from go-svc. Run these against an environment with go-svc reachable at
- * NEXT_PUBLIC_API_BASE_URL: `E2E_REPORTS_ENABLED=1 vp run test:e2e`.
+ * Reports reads from go-svc, which must be reachable at NEXT_PUBLIC_API_BASE_URL. `e2e/e2e.env`
+ * turns these on; set E2E_REPORTS_ENABLED=0 to skip them when go-svc is not running.
  */
 const reportsEnabled = process.env.E2E_REPORTS_ENABLED === "1";
 

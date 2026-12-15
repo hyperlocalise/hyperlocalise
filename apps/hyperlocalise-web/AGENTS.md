@@ -145,7 +145,7 @@ Vercel Sandbox is replaced by Vercel's official mock, [`@vercel/sandbox-mock`](h
 
 The same build variable skips the type check and limits Next.js to two build workers, so the image builds in an 8 GB Docker VM. Stop the stack before you rebuild `web`: the build can otherwise run the VM out of memory and kill the running containers. CI runs the type check.
 
-The web app ignores `LOCAL_AUTUMN_FEATURES_ENABLED` when `NODE_ENV=production`. Unless an Autumn key in `.env.e2e` grants the feature to new workspaces, Queries (`/issues` and project issue sheets) redirects to the dashboard and flows that open it fail.
+Billing has no key. go-svc then uses its local limits, such as one project per workspace. Do not add a placeholder `AUTUMN_API_KEY`: go-svc would call Autumn with it and refuse to create projects. The web app normally ignores `LOCAL_AUTUMN_FEATURES_ENABLED` when `NODE_ENV=production`, so the same build variable aliases its plan check to [`src/e2e/billing/autumn-boolean-feature-access.ts`](src/e2e/billing/autumn-boolean-feature-access.ts), which opens Queries, Guideline and Automations. go-svc reads the variable for Queries only: the Guideline page opens but cannot load or save documents.
 
 Helpers in [`src/e2e/fixtures/browser.ts`](src/e2e/fixtures/browser.ts) provision identities in the emulator, drive the interactive login page, and clean up WorkOS + local rows by exact id afterwards. Vitest Browser Mode is not used (it cannot `page.goto` external origins).
 
@@ -417,7 +417,7 @@ For GitHub Actions, consider using [`voidzero-dev/setup-vp`](https://github.com/
 ## Learned Workspace Facts
 
 - Base UI `DropdownMenuItem` handlers use `onClick`, not Radix-style `onSelect`; menu actions silently no-op if `onSelect` is used.
-- Browser E2E loads `e2e/e2e.env` and the optional `.env.e2e`, never `.env`. The placeholder `AUTUMN_API_KEY` in `e2e/e2e.env` causes project creation to fail with 503; seed test data via DB in E2E fixtures instead of UI project create when billing is not configured.
+- Browser E2E loads `e2e/e2e.env` and the optional `.env.e2e`, never `.env`. It sets no `AUTUMN_API_KEY`, because a fake one makes project creation fail with 503. Without a key go-svc allows one project per workspace, so seed more through the database.
 - When `vp` is unavailable in agent shells, run E2E with `vp run test:e2e` after fixing PATH, or invoke vitest through the project's `vite-plus` dependency with `--config vite.e2e.config.ts`.
 - Reports reads and writes are in go-svc; do not re-add them to Hono. The web app only records the work, refreshes the daily summary and keeps the MCP `get_report` tool's input checks.
 - Reports: any write to `reporting_analyses` or `reporting_activity` must mark its days for the daily summary in the same transaction (`markSummaryDays`), or the Reports page silently goes stale. See [`docs/adr/2026-10-23-reports-rework-design.md`](../../docs/adr/2026-10-23-reports-rework-design.md).
