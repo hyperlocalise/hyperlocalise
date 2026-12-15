@@ -108,6 +108,36 @@ See [`docs/adr/2026-08-04-workos-emulator-e2e-auth-design.md`](../../docs/adr/20
 5. Install Chromium once: `vp run e2e:install`.
 6. Run `vp run test:e2e` (loads `.env` then overrides with `.env.e2e`). Set `E2E_BASE_URL` when the app is not at `http://localhost:3000`.
 
+### Production-mode stack in Docker
+
+[`docker-compose.e2e.yml`](../../docker-compose.e2e.yml) builds and runs the web app (`next start`) and go-svc with the WorkOS emulator, Valkey and a migrated in-memory Postgres, each in its own container. Stop anything that uses ports 3000, 4100 or the go-svc port first.
+
+The web app reads `apps/hyperlocalise-web/.env`, and go-svc reads `apps/go-svc/.env`. The compose file fixes only the database, Valkey, WorkOS emulator and container-to-container URLs, so the stack never uses the development database or a real WorkOS environment. Everything else comes from those files, including the go-svc `PORT` (which `NEXT_PUBLIC_API_BASE_URL` must match), the cookie password, and real keys such as Autumn, OpenAI and Vercel Blob, so a flow can reach those services. In a worktree without `.env` files, set `E2E_WEB_ENV_FILE` and `E2E_GO_SVC_ENV_FILE` to absolute paths, and put the same paths in `COMPOSE_ENV_FILES`.
+
+1. From the repository root, build and start the stack. Build one image at a time: together they run an 8 GB Docker VM out of memory, and the build ends with `rpc error: ... EOF`. After changing a `NEXT_PUBLIC_*` value, build `web` with `--no-cache`.
+
+   ```bash
+   export COMPOSE_ENV_FILES=apps/hyperlocalise-web/.env,apps/go-svc/.env
+   docker compose -f docker-compose.e2e.yml build go-svc
+   docker compose -f docker-compose.e2e.yml build web
+   docker compose -f docker-compose.e2e.yml up --detach --wait
+   ```
+
+   To try it by hand, open `http://localhost:3000/auth/sign-in` and enter `dev@hyperlocalise.local` (no password). It is the admin of the seeded "Local Workspace". Restarting Postgres empties the database, so run `down` and then `up` rather than restarting one container.
+
+2. From this folder, run `vp run e2e:install` once, then the tests. These variables win over `.env`, and they must be set: without them the tests write to your development database. A `.env.e2e` file wins over both, so move it away first.
+
+   ```bash
+   DATABASE_URL=postgresql://hyperlocalise:hyperlocalise@localhost:55432/hyperlocalise \
+   WORKOS_API_KEY=sk_test_default \
+   WORKOS_API_HOSTNAME=localhost WORKOS_API_HTTPS=false WORKOS_API_PORT=4100 \
+   vp run test:e2e
+   ```
+
+3. `docker compose -p hyperlocalise-e2e down` removes the stack and its data.
+
+The web app ignores `LOCAL_AUTUMN_FEATURES_ENABLED` when `NODE_ENV=production`. Unless the Autumn key in `.env` grants the feature to new workspaces, Queries (`/issues` and project issue sheets) redirects to the dashboard and flows that open it fail.
+
 Helpers in [`src/e2e/fixtures/browser.ts`](src/e2e/fixtures/browser.ts) provision identities in the emulator, drive the interactive login page, and clean up WorkOS + local rows by exact id afterwards. Vitest Browser Mode is not used (it cannot `page.goto` external origins).
 
 <!-- END:hono-agent-rules -->

@@ -1,0 +1,187 @@
+# Production-mode stack for browser e2e: web app (`next start`), go-svc, the WorkOS
+# emulator, Postgres and Valkey. Playwright runs on the host and drives http://localhost:3000.
+# Build one image at a time: together they run an 8 GB Docker VM out of memory.
+# Steps: apps/hyperlocalise-web/AGENTS.md, "Browser E2E".
+#
+#   export COMPOSE_ENV_FILES=apps/hyperlocalise-web/.env,apps/go-svc/.env
+#   docker compose -f docker-compose.e2e.yml build go-svc
+#   docker compose -f docker-compose.e2e.yml build web
+#   docker compose -f docker-compose.e2e.yml up --detach --wait
+#   docker compose -p hyperlocalise-e2e down
+#
+# Every service is its own container and reaches the others by service name. The one exception is
+# web -> workos-emulator: the web app accepts only a loopback WorkOS host when NODE_ENV=production,
+# and it sends the browser to that same address. So web forwards its own localhost:4100 to the
+# emulator, and the emulator publishes 4100 on the host for the browser.
+name: hyperlocalise-e2e
+
+# Settings come from each app's existing .env file: COMPOSE_ENV_FILES fills the ${...} references here,
+# and env_file passes the rest to the containers. Point E2E_WEB_ENV_FILE and E2E_GO_SVC_ENV_FILE
+# at other files when a worktree has none.
+#
+# Only these values are fixed. They are addresses inside this stack, and they keep it off the
+# development database and the real WorkOS environment. The emulator accepts no other API key.
+x-stack-env: &stack-env
+  DATABASE_URL: postgresql://hyperlocalise:hyperlocalise@postgres:5432/hyperlocalise
+  WORKOS_API_KEY: sk_test_default
+  WORKOS_API_HTTPS: "false"
+  WORKOS_API_PORT: "4100"
+  HYPERLOCALISE_PUBLIC_APP_URL: ${HYPERLOCALISE_PUBLIC_APP_URL:?set COMPOSE_ENV_FILES, see the top of docker-compose.e2e.yml}
+  HYPERLOCALISE_WEB_INTERNAL_URL: http://web:3000
+  DD_TRACE_ENABLED: "false"
+
+x-app: &app
+  init: true
+  depends_on:
+    workos-emulator:
+      condition: service_healthy
+    valkey:
+      condition: service_healthy
+    seed:
+      condition: service_completed_successfully
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: hyperlocalise
+      POSTGRES_USER: hyperlocalise
+      POSTGRES_PASSWORD: hyperlocalise
+    # Not 5432, so the e2e database never collides with the development one.
+    ports:
+      - "127.0.0.1:55432:5432"
+    healthcheck:
+      # Over TCP: the init-time server listens only on the socket, so this waits for the real one.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U hyperlocalise -d hyperlocalise"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    # In memory: every stack starts from an empty, freshly migrated database.
+    tmpfs:
+      - /var/lib/postgresql
+
+  valkey:
+    image: valkey/valkey:9
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  workos-emulator:
+    # Official image: https://workos.com/docs/cli/emulate. From 0.9.0 the login page has an account
+    # picker with extra submit buttons, which breaks completeEmulatorLogin in src/e2e/fixtures/browser.ts.
+    image: ghcr.io/workos/emulate:0.6.0
+    init: true
+    # Replaces the image's default arguments, so --host is repeated here. The seed config is
+    # detected in /app.
+    command: ["--host", "0.0.0.0", "--interactive"]
+    volumes:
+      - ./apps/hyperlocalise-web/e2e/workos-emulate.config.yaml:/app/workos-emulate.config.yaml:ro
+      - ./apps/hyperlocalise-web/e2e/workos-emulate-signing-key:/app/workos-emulate-signing-key:ro
+    environment:
+      WORKOS_EMULATE_SIGNING_KEY: /app/workos-emulate-signing-key
+      WORKOS_EMULATE_KID: hyperlocalise_e2e
+      # The `iss` of its tokens. go-svc requires it to equal the WorkOS URL it calls.
+      WORKOS_EMULATE_ISSUER: http://workos-emulator:4100
+    ports:
+      - "127.0.0.1:4100:4100"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://localhost:4100/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  migrate:
+    # The web image, built once by the web service.
+    image: hyperlocalise-e2e-web
+    pull_policy: never
+    command: ["npm", "run", "db:migrate"]
+    environment:
+      DATABASE_URL: postgresql://hyperlocalise:hyperlocalise@postgres:5432/hyperlocalise
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Creates the workspace that dev@hyperlocalise.local signs in to. The emulator has the same user
+  # and organization in e2e/workos-emulate.config.yaml.
+  seed:
+    image: hyperlocalise-e2e-web
+    pull_policy: never
+    command: ["npm", "run", "db:seed"]
+    # The script only writes to a localhost database, so it joins the Postgres container's network.
+    network_mode: service:postgres
+    environment:
+      DATABASE_URL: postgresql://hyperlocalise:hyperlocalise@localhost:5432/hyperlocalise
+    # Mounted, so editing the seed does not need a new image.
+    volumes:
+      - ./apps/hyperlocalise-web/scripts/seed-local-db.ts:/app/scripts/seed-local-db.ts:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  go-svc:
+    <<: *app
+    build:
+      context: .
+      dockerfile: apps/go-svc/Dockerfile.ecs
+    env_file: ${E2E_GO_SVC_ENV_FILE:-apps/go-svc/.env}
+    environment:
+      <<: *stack-env
+      PORT: ${PORT:-8080}
+      VALKEY_URL: redis://valkey:6379
+      WORKOS_API_HOSTNAME: workos-emulator
+    # PORT comes from apps/go-svc/.env.
+    ports:
+      - "127.0.0.1:${PORT:-8080}:${PORT:-8080}"
+
+  web:
+    <<: *app
+    image: hyperlocalise-e2e-web
+    build:
+      context: apps/hyperlocalise-web
+      dockerfile: Dockerfile.e2e
+      secrets:
+        - web_env
+    env_file: ${E2E_WEB_ENV_FILE:-apps/hyperlocalise-web/.env}
+    environment:
+      <<: *stack-env
+      # A development value in .env would otherwise replace the one in the image.
+      NODE_ENV: production
+      PORT: "3000"
+      WORKOS_API_HOSTNAME: localhost
+      # Server-side calls. The browser uses NEXT_PUBLIC_API_BASE_URL from .env.
+      GO_SVC_URL: http://go-svc:${PORT:-8080}
+    command:
+      - sh
+      - -c
+      - >-
+        socat TCP-LISTEN:4100,bind=127.0.0.1,fork,reuseaddr TCP:workos-emulator:4100 &
+        exec node_modules/.bin/next start
+    ports:
+      - "127.0.0.1:3000:3000"
+    healthcheck:
+      # The go-svc image is distroless and cannot probe itself, so this covers web, go-svc and the
+      # emulator forwarder, and `up --wait` returns when the stack is usable.
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          Promise.all(['http://localhost:3000/api/health', 'http://go-svc:${PORT:-8080}/health',
+          'http://localhost:4100/health'].map((url) => fetch(url)
+          .then((r) => { if (!r.ok) throw new Error(url + ' returned ' + r.status); })))
+          .then(() => process.exit(0), (error) => { console.error(error); process.exit(1); })
+      interval: 5s
+      timeout: 10s
+      retries: 12
+      start_period: 60s
+
+secrets:
+  # Read by `next build` only, so credentials never land in an image layer.
+  web_env:
+    file: ${E2E_WEB_ENV_FILE:-apps/hyperlocalise-web/.env}

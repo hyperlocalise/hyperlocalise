@@ -1,0 +1,26 @@
+# syntax=docker/dockerfile:1
+# Web image for docker-compose.e2e.yml at the repository root. Production deploys on Vercel and does
+# not use this file. Build context: apps/hyperlocalise-web.
+
+# Next.js production build. It keeps dev dependencies because the migrate service runs
+# drizzle-kit from this same image.
+# Keep the Node.js version in sync with .nvmrc.
+FROM node:24.24.0-bookworm-slim
+# docker-compose.e2e.yml uses socat to forward localhost:4100 to the emulator container.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates socat \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN npm install --global "$(node -p "require('./package.json').packageManager")"
+RUN --mount=type=cache,target=/pnpm-store \
+    pnpm install --frozen-lockfile --store-dir /pnpm-store
+COPY . .
+ENV NEXT_TELEMETRY_DISABLED=1
+# Next.js reads the mounted .env itself. NEXT_PUBLIC_* values are inlined, and a changed secret does
+# not invalidate this layer: rebuild with --no-cache after editing one in .env.
+RUN --mount=type=secret,id=web_env,target=/app/.env,required=true \
+    NODE_ENV=production NODE_OPTIONS=--max-old-space-size=8192 npm run build
+ENV NODE_ENV=production
+EXPOSE 3000
+CMD ["node_modules/.bin/next", "start"]
