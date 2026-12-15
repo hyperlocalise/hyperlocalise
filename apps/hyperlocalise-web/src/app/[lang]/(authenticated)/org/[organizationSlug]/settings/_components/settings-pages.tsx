@@ -14,6 +14,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { getIntlShape } from "@/lib/app-i18n/intl";
 import { getAppLocale } from "@/lib/app-i18n/server-locale";
 
+import { GeneralSettingsView } from "./general-settings-view";
 import { AccountProfileForm } from "./account-profile-form";
 import { NotificationPreferencesSection } from "./notification-preferences-section";
 import { PreferencesForm } from "./preferences-form";
@@ -39,25 +40,20 @@ export async function GeneralSettingsPageContent({
   organizationName,
   organizationSlug,
 }: GeneralSettingsPageProps) {
-  const intl = getIntlShape(await getAppLocale());
-
   return (
     <SettingsPageBody width="form">
-      <Rows spacing="4u">
-        <SettingsPageHeader
-          title={intl.formatMessage({
-            defaultMessage: "General",
-            id: "MtaQi7PiPN",
-            description: "Workspace general settings page heading",
-          })}
-        />
-        <WorkspaceSettingsForm
-          canUpdateWorkspace={canUpdateWorkspace}
-          organizationName={organizationName}
-          organizationSlug={organizationSlug}
-        />
-        {canUpdateWorkspace ? <SampleWorkspaceSection organizationSlug={organizationSlug} /> : null}
-      </Rows>
+      <GeneralSettingsView
+        workspace={
+          <WorkspaceSettingsForm
+            canUpdateWorkspace={canUpdateWorkspace}
+            organizationName={organizationName}
+            organizationSlug={organizationSlug}
+          />
+        }
+        sampleData={
+          canUpdateWorkspace ? <SampleWorkspaceSection organizationSlug={organizationSlug} /> : null
+        }
+      />
     </SettingsPageBody>
   );
 }
