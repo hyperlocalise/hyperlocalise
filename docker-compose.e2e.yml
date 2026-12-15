@@ -117,10 +117,10 @@ services:
     volumes:
       - workers:/out
 
-  # Local AWS: https://floci.io. docker/floci-e2e/setup-aws.py creates the bucket, queues, secrets
+  # Local AWS: https://floci.io. docker/floci-e2e/setup-aws.sh creates the bucket, queues, secrets
   # and functions at every start, and state is kept in memory.
   floci:
-    # Official image. The -compat variant includes Python and boto3, which setup-aws.py needs.
+    # Official image. The -compat variant includes the AWS CLI, which setup-aws.sh needs.
     image: floci/floci:2.7.0-compat
     depends_on:
       workers:
@@ -139,7 +139,7 @@ services:
       TURBOPUFFER_REGION: ${TURBOPUFFER_REGION:-}
       TURBOPUFFER_GUIDELINES_PREFIX: hyperlocalise-e2e
     volumes:
-      - ./docker/floci-e2e/setup-aws.py:/etc/floci/init/ready.d/setup-aws.py:ro
+      - ./docker/floci-e2e/setup-aws.sh:/etc/floci/init/ready.d/setup-aws.sh:ro
       - workers:/opt/workers:ro
       # Functions run in their own containers. This gives Floci, and anyone who can call it, full
       # control of Docker on this machine, so its port stays on loopback.
@@ -157,7 +157,7 @@ services:
           # front of .localhost for a bucket.
           - s3.localhost
     healthcheck:
-      # The image's own check passes after 5 seconds even when setup-aws.py is still running.
+      # The image's own check passes after 5 seconds even when setup-aws.sh is still running.
       test: ["CMD-SHELL", "curl -fsS http://localhost:4566/_floci/init | grep -q '\"ready\":true'"]
       interval: 2s
       timeout: 5s

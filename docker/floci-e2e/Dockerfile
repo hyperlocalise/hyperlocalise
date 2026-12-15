@@ -1,10 +1,13 @@
 # syntax=docker/dockerfile:1
-# Compiles the SQS worker Lambdas for docker-compose.e2e.yml and copies them to the volume at /out,
-# where setup-aws.py picks them up. Build context is the repository root.
+# Packages the SQS worker Lambdas for docker-compose.e2e.yml and copies them to the volume at /out,
+# where setup-aws.sh picks them up. Build context is the repository root.
 
 ARG GO_IMAGE=golang:1.27.5-bookworm
 
 FROM ${GO_IMAGE} AS workers
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends zip \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /repo
 COPY go.mod go.sum ./
 COPY third_party ./third_party
@@ -19,9 +22,11 @@ COPY apps/visual-context-match-lambda ./apps/visual-context-match-lambda
 # Built for the host's architecture: Floci runs functions in containers of that architecture.
 RUN --mount=type=cache,target=/root/.cache/go-build \
     set -eux; \
+    mkdir /workers; \
     for dir in apps/*-lambda; do \
         worker="$(basename "${dir}" -lambda)"; \
-        CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o "/workers/${worker}/bootstrap" "./${dir}"; \
+        CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o "/build/${worker}/bootstrap" "./${dir}"; \
+        zip -j "/workers/${worker}.zip" "/build/${worker}/bootstrap"; \
     done
 
 FROM busybox:1.37

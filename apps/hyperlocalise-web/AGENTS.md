@@ -137,7 +137,7 @@ The web app reads `apps/hyperlocalise-web/.env`, and go-svc reads `apps/go-svc/.
 
 3. `docker compose -p hyperlocalise-e2e down` removes the stack and its data.
 
-Floci provides S3, SQS, Secrets Manager and Lambda. [`docker/floci-e2e/setup-aws.py`](../../docker/floci-e2e/setup-aws.py) creates one bucket, and a queue, dead-letter queue and function for each worker in `apps/*-lambda`. To add a worker, add it there and to the `Dockerfile` next to it, then pass its queue URL to the sender in the compose file.
+Floci provides S3, SQS, Secrets Manager and Lambda. [`docker/floci-e2e/setup-aws.sh`](../../docker/floci-e2e/setup-aws.sh) creates one bucket, and a queue, dead-letter queue and function for each worker in `apps/*-lambda`. To add a worker, add it there and to the `Dockerfile` next to it, then pass its queue URL to the sender in the compose file.
 
 - After changing a worker, run `build workers`, then `down` and `up`.
 - Files and queued messages are kept in memory. Restarting `floci` alone erases them while the database still lists the files, so run `down` and `up` instead.
