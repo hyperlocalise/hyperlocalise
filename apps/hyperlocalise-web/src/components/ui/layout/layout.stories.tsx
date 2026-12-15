@@ -123,3 +123,15 @@ export const GridSpacing: Story = {
     </Rows>
   ),
 };
+
+export const ResponsiveColumns: Story = {
+  render: () => (
+    <Grid columns={{ base: 1, small: 2, medium: 3, large: 4 }} spacing="1u">
+      <Cell>Grid 1</Cell>
+      <Cell>Grid 2</Cell>
+      <Cell>Grid 3</Cell>
+      <Cell>Grid 4</Cell>
+      <Cell>Grid 5</Cell>
+    </Grid>
+  ),
+};

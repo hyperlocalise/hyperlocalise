@@ -12,6 +12,7 @@
  */
 import { cn } from "@/lib/primitives/cn";
 import {
+  type LayoutBreakpoint,
   type LayoutDivProps,
   type LayoutSpace,
   alignItemsClassNames,
@@ -23,11 +24,14 @@ import {
 } from "@/components/ui/layout/tokens";
 
 export type GridColumns = 1 | 2 | 3 | 4 | 5 | 6;
+export type ResponsiveGridColumns = { base: GridColumns } & Partial<
+  Record<LayoutBreakpoint, GridColumns>
+>;
 export type GridAlign = keyof typeof justifyItemsClassNames;
 export type GridAlignY = "stretch" | "start" | "center" | "end";
 
 export type GridProps = LayoutDivProps & {
-  columns: GridColumns;
+  columns: GridColumns | ResponsiveGridColumns;
   spacing?: LayoutSpace;
   spacingX?: LayoutSpace;
   spacingY?: LayoutSpace;
@@ -44,6 +48,46 @@ const columnsClassNames = {
   6: "grid-cols-6",
 } as const;
 
+const responsiveColumnsClassNames = {
+  small: {
+    1: "sm:grid-cols-1",
+    2: "sm:grid-cols-2",
+    3: "sm:grid-cols-3",
+    4: "sm:grid-cols-4",
+    5: "sm:grid-cols-5",
+    6: "sm:grid-cols-6",
+  },
+  medium: {
+    1: "md:grid-cols-1",
+    2: "md:grid-cols-2",
+    3: "md:grid-cols-3",
+    4: "md:grid-cols-4",
+    5: "md:grid-cols-5",
+    6: "md:grid-cols-6",
+  },
+  large: {
+    1: "lg:grid-cols-1",
+    2: "lg:grid-cols-2",
+    3: "lg:grid-cols-3",
+    4: "lg:grid-cols-4",
+    5: "lg:grid-cols-5",
+    6: "lg:grid-cols-6",
+  },
+} as const satisfies Record<LayoutBreakpoint, Record<GridColumns, string>>;
+
+function getColumnClasses(columns: GridProps["columns"]) {
+  if (typeof columns === "number") {
+    return columnsClassNames[columns];
+  }
+
+  return [
+    columnsClassNames[columns.base],
+    columns.small && responsiveColumnsClassNames.small[columns.small],
+    columns.medium && responsiveColumnsClassNames.medium[columns.medium],
+    columns.large && responsiveColumnsClassNames.large[columns.large],
+  ];
+}
+
 function Grid({
   columns,
   spacing,
@@ -59,7 +103,7 @@ function Grid({
       data-slot="grid"
       className={cn(
         "grid w-full min-w-0",
-        columnsClassNames[columns],
+        getColumnClasses(columns),
         spacing ? gapClassNames[spacing] : undefined,
         spacingX ? gapXClassNames[spacingX] : undefined,
         spacingY ? gapYClassNames[spacingY] : undefined,
