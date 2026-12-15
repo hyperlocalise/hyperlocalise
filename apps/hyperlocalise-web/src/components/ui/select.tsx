@@ -15,6 +15,7 @@
 import * as React from "react";
 import { Select as SelectPrimitive } from "@base-ui/react/select";
 
+import { CONTROL_SIZES, type FieldControlSize } from "@/components/ui/control-size";
 import { cn } from "@/lib/primitives/cn";
 import { CaretUpDownIcon, CheckIcon, CaretUpIcon, CaretDownIcon } from "@phosphor-icons/react";
 import { usePopoutPortalContainer } from "@/components/ui/popout-document";
@@ -48,24 +49,28 @@ function SelectTrigger({
   children,
   ...props
 }: SelectPrimitive.Trigger.Props & {
-  size?: "sm" | "default";
+  size?: FieldControlSize;
   showIcon?: boolean;
 }) {
+  const sizing = CONTROL_SIZES[size];
   return (
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
       data-size={size}
       className={cn(
-        "flex w-fit items-center justify-between gap-1.5 rounded-lg border border-input bg-input/30 px-3 py-2 text-sm whitespace-nowrap transition-colors outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-[3px] aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-9 data-[size=sm]:h-8 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "flex w-fit items-center justify-between rounded-lg border border-input bg-input/30 py-2 text-sm whitespace-nowrap transition-colors outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-[3px] aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+        sizing.height,
+        sizing.padding,
+        sizing.icon,
+        size === "sm" ? CONTROL_SIZES.default.gap : sizing.gap,
+        size === "compact" && "py-1 text-xs *:data-[slot=select-value]:gap-1",
         className,
       )}
       {...props}
     >
       {children}
       {showIcon ? (
-        <SelectPrimitive.Icon
-          render={<CaretUpDownIcon className="pointer-events-none size-4 text-muted-foreground" />}
-        />
+        <SelectPrimitive.Icon render={<CaretUpDownIcon className="text-muted-foreground" />} />
       ) : null}
     </SelectPrimitive.Trigger>
   );
