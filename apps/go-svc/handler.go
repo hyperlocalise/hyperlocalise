@@ -93,6 +93,8 @@ type handler struct {
 	automations           *automationAPI
 	overview              *overviewAPI
 	publicJobs            *publicJobsAPI
+	publicJobWrites       *publicJobWritesAPI
+	publicFiles           *publicFilesAPI
 	publicMemory          *publicMemoryAPI
 	workspace             *workspaceAPI
 	reports               *reportingAPI
@@ -194,6 +196,12 @@ func registerRoutes(mux *http.ServeMux, h *handler, verifier SessionVerifier) {
 	}
 	if h.publicJobs != nil {
 		h.publicJobs.register(mux)
+	}
+	if h.publicJobWrites != nil {
+		h.publicJobWrites.register(mux)
+	}
+	if h.publicFiles != nil {
+		h.publicFiles.register(mux)
 	}
 	if h.publicMemory != nil {
 		h.publicMemory.register(mux)

@@ -85,14 +85,16 @@ func (api *projectAPI) publishJobActivity(ctx context.Context, actor projectActo
 	for key, value := range extra {
 		payload[key] = value
 	}
+	actorKind, credentialID := actor.activityActor()
 	api.publishActivity(ctx, activityLogEventInput{
-		ActorKind:      "user",
-		ActorUserID:    actor.userID,
-		EventType:      eventType,
-		OrganizationID: actor.organizationID,
-		Payload:        payload,
-		TargetID:       jobID,
-		TargetKind:     "job",
+		ActorCredentialID: credentialID,
+		ActorKind:         actorKind,
+		ActorUserID:       actor.userID,
+		EventType:         eventType,
+		OrganizationID:    actor.organizationID,
+		Payload:           payload,
+		TargetID:          jobID,
+		TargetKind:        "job",
 	})
 }
 

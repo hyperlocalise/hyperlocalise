@@ -113,30 +113,15 @@ export function createAuthRoutes() {
 
 export function createPublicApiRoutes(options: PublicApiRouteOptions) {
   return new Hono()
-    .route(
-      "/files",
-      createPublicFileRoutes({
-        deferAfterResponse: options.deferAfterResponse,
-        fileStorageAdapter: options.fileStorageAdapter,
-      }),
-    )
+    .route("/files", createPublicFileRoutes())
     .route("/jobs", createPublicJobRoutes(options))
     .route("/job-templates", createPublicJobTemplateRoutes({ jobQueue: options.jobQueue }))
     .route(
       "/projects",
       createPublicTranslationRoutes({ fileStorageAdapter: options.fileStorageAdapter }),
     )
-    .route(
-      "/projects",
-      createPublicTranslationSourceRoutes({
-        deferAfterResponse: options.deferAfterResponse,
-        fileStorageAdapter: options.fileStorageAdapter,
-      }),
-    )
-    .route(
-      "/projects",
-      createPublicImageRoutes({ fileStorageAdapter: options.fileStorageAdapter }),
-    );
+    .route("/projects", createPublicTranslationSourceRoutes())
+    .route("/projects", createPublicImageRoutes());
 }
 
 export function createOrgInboxRoutes(options: OrgScopedRouteOptions) {

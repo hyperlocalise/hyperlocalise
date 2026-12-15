@@ -137,10 +137,7 @@ export function createApp(options: CreateAppOptions = {}): Hono<EvlogVariables> 
     )
     .route("/v1", createPublicApiRoutes({ ...options, jobQueue }))
     .route("/ota", createPublicOtaRoutes())
-    .route(
-      "/public/media",
-      createPublicMediaRoutes({ fileStorageAdapter: options.fileStorageAdapter }),
-    )
+    .route("/public/media", createPublicMediaRoutes())
     .route(
       "/public/web-chat",
       createWebChatRoutes({ fileStorageAdapter: options.fileStorageAdapter }),

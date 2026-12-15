@@ -141,6 +141,8 @@ func main() {
 	h.overview = &overviewAPI{}
 	publicAuth := newPublicAPIAuthFromEnv(nil, nil)
 	h.publicJobs = &publicJobsAPI{auth: publicAuth}
+	h.publicJobWrites = &publicJobWritesAPI{auth: publicAuth, projects: h.projects}
+	h.publicFiles = &publicFilesAPI{auth: publicAuth, projects: h.projects}
 	h.publicMemory = &publicMemoryAPI{auth: publicAuth, memories: h.memories}
 	if autumnKey := strings.TrimSpace(os.Getenv("AUTUMN_API_KEY")); autumnKey != "" {
 		if client, err := autumn.NewClient(autumn.Config{SecretKey: autumnKey}); err != nil {
