@@ -63,8 +63,10 @@ func (s apiServer) jobLifecycle(w http.ResponseWriter, r *http.Request, operatio
 			Error   string         `json:"error"`
 			Message string         `json:"message"`
 			Details map[string]int `json:"details"`
-		}{"qa_must_fix_findings", "Fix the open must-fix QA findings before completing this task",
-			map[string]int{"count": findings.Count}})
+		}{
+			"qa_must_fix_findings", "Fix the open must-fix QA findings before completing this task",
+			map[string]int{"count": findings.Count},
+		})
 		return
 	}
 	if err != nil {
