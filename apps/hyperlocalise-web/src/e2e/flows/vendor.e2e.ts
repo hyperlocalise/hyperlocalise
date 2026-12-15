@@ -37,6 +37,15 @@ async function loginAsVendor(page: ReturnType<typeof getE2ePage>) {
   return identity;
 }
 
+/** Where the server's own answer for a page redirects to, or "" when it sends the page. */
+async function serverRedirect(page: ReturnType<typeof getE2ePage>, url: string) {
+  const response = await page.request.get(url, { maxRedirects: 0 });
+  if (response.status() >= 300 && response.status() < 400) {
+    return response.headers().location ?? "";
+  }
+  return /NEXT_REDIRECT;[a-z]+;([^;"]+);/.exec(await response.text())?.[1] ?? "";
+}
+
 /** Retries a check until it passes, for a save that lands a moment after the click. */
 async function waitFor(check: () => Promise<void>, timeoutMs = 15_000) {
   const deadline = Date.now() + timeoutMs;
@@ -113,11 +122,11 @@ describe("a person in a vendor team", () => {
       // The server itself refuses, before any script runs: its answer is a redirect, either as
       // the response or, once the page has begun streaming, as the redirect Next.js writes in it.
       // The frame's own guard in the browser would hide a page the server still sent.
-      const response = await page.request.get(url, { maxRedirects: 0 });
-      const redirected =
-        response.status() >= 300 && response.status() < 400
-          ? (response.headers().location ?? "")
-          : (/NEXT_REDIRECT;[a-z]+;([^;"]+);/.exec(await response.text())?.[1] ?? "");
+      let redirected = await serverRedirect(page, url);
+      // /chat first forwards to the page that replaced it, then to that page in a language.
+      for (let hop = 0; hop < 2 && redirected && !redirected.endsWith("/my-jobs"); hop += 1) {
+        redirected = await serverRedirect(page, e2eUrl(redirected));
+      }
       expect(redirected, suffix).toContain(`/org/${identity.organizationSlug}/my-jobs`);
 
       await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60_000 });
