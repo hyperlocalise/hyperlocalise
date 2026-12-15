@@ -54,6 +54,8 @@ export function SettingsAccessTokenTable({
   revokeLabel,
   onRevoke,
   revokePending,
+  onEdit,
+  editLabel,
 }: {
   tokens: readonly AccessTokenSummary[];
   canRevoke: boolean;
@@ -62,6 +64,8 @@ export function SettingsAccessTokenTable({
   revokeLabel: string;
   onRevoke: (token: AccessTokenSummary) => void;
   revokePending: boolean;
+  onEdit?: (token: AccessTokenSummary) => void;
+  editLabel?: string;
 }) {
   const intl = useIntl();
 
@@ -143,7 +147,12 @@ export function SettingsAccessTokenTable({
               </TypographyP>
             </div>
           </div>
-          <div role="cell" className="flex items-center justify-end">
+          <div role="cell" className="flex items-center justify-end gap-1">
+            {onEdit && !token.revokedAt ? (
+              <Button variant="ghost" size="sm" onClick={() => onEdit(token)}>
+                {editLabel}
+              </Button>
+            ) : null}
             {canRevoke && !token.revokedAt ? (
               <Button
                 variant="ghost"

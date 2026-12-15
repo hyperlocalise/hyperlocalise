@@ -13,14 +13,15 @@
 // @vitest-environment happy-dom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { IntlProvider } from "react-intl";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import type { AccessTokenSummary } from "./access-token-lifecycle";
 
-const { listMock } = vi.hoisted(() => ({
+const { listMock, updateMock } = vi.hoisted(() => ({
+  updateMock: vi.fn(),
   listMock: vi.fn(),
 }));
 
@@ -37,6 +38,7 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
       apiKey: {
         list: (...args: unknown[]) => listMock(...args),
         create: vi.fn(),
+        update: (...args: unknown[]) => updateMock(...args),
         revoke: vi.fn(),
       },
     },
@@ -88,6 +90,25 @@ afterEach(() => {
 });
 
 describe("ApiKeySettingsPageContent", () => {
+  it("saves changed permissions for an existing key", async () => {
+    listMock.mockResolvedValue({
+      apiKeys: [createKey()],
+      grantablePermissions: ["jobs:read", "jobs:write", "files:read", "files:write"],
+    });
+    updateMock.mockResolvedValue(undefined);
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "files:write" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() =>
+      expect(updateMock).toHaveBeenCalledWith("acme", "key_1", [
+        "jobs:read",
+        "jobs:write",
+        "files:read",
+      ]),
+    );
+  });
+
   it("shows last-used state for organization API keys", async () => {
     listMock.mockResolvedValue({
       apiKeys: [
