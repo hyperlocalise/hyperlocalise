@@ -163,7 +163,7 @@ func newDecideTestProvider(t *testing.T, capture *decideCapture, reply string) *
 func TestIrisGatewayProviderDecide(t *testing.T) {
 	var capture decideCapture
 	provider := newDecideTestProvider(t, &capture, `{
-		"model": "google/gemini-decision-1",
+		"model": "google/gemini-decision-2",
 		"answers": {
 			"wording": {"type": "boolean", "probability": 0.92},
 			"role": {"type": "choice", "choice": "cta", "probabilities": {"headline": 0.2, "cta": 0.8}},
@@ -185,7 +185,7 @@ func TestIrisGatewayProviderDecide(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, outputs, 1)
 	require.Equal(t, "decision.json", outputs[0].Filename)
-	require.Equal(t, []irisTokenUsage{{Model: "google/gemini-decision-1", InputTokens: 560, OutputTokens: 12}}, outputs[0].Usage)
+	require.Equal(t, []irisTokenUsage{{Model: "google/gemini-decision-2", InputTokens: 560, OutputTokens: 12}}, outputs[0].Usage)
 
 	var output irisDecideOutput
 	require.NoError(t, json.Unmarshal(outputs[0].Bytes, &output))

@@ -71,8 +71,8 @@ func TestGoogleClientSendsNativeDecisionRequest(t *testing.T) {
 	if gotKey != "gemini_test_key" || gotAuth != "" {
 		t.Errorf("auth headers: x-goog-api-key=%q Authorization=%q", gotKey, gotAuth)
 	}
-	if gotBody.Model != "gemini-decision-1" {
-		t.Errorf("model = %q, want gemini-decision-1", gotBody.Model)
+	if gotBody.Model != "gemini-decision-2" {
+		t.Errorf("model = %q, want gemini-decision-2", gotBody.Model)
 	}
 	if len(gotBody.Input) != 3 {
 		t.Fatalf("input parts = %d", len(gotBody.Input))
