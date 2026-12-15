@@ -36,24 +36,24 @@ function readFont(fileName: string) {
 
 /**
  * Satori resolves one face per family name + weight, so each loaded file must
- * embed every glyph we need for that face. These TTFs are Google Fonts downloads
+ * embed every glyph we need for that face. These static TTFs are derived from Google Fonts
  * with Latin, Latin-ext, and Vietnamese coverage baked in.
  *
- * Manrope has no CJK glyphs. Simplified Chinese OG images keep Noto Serif SC as a
+ * Google Sans Flex has no CJK glyphs. Simplified Chinese OG images keep Noto Serif SC as a
  * coverage face so Satori does not tofu.
  */
-const manropeRegularFontPromise = readFont("manrope-400-vietnamese-complete.ttf").then(
-  (data): MarketingOgFont => ({
-    name: "Manrope",
-    data,
-    weight: 400,
-    style: "normal",
-  }),
-);
+const googleSansFlexRegularFontPromise = readFont(
+  "google-sans-flex-400-vietnamese-complete.ttf",
+).then((data): MarketingOgFont => ({
+  name: "Google Sans Flex",
+  data,
+  weight: 400,
+  style: "normal",
+}));
 
-const manropeBoldFontPromise = readFont("manrope-700-vietnamese-complete.ttf").then(
+const googleSansFlexBoldFontPromise = readFont("google-sans-flex-700-vietnamese-complete.ttf").then(
   (data): MarketingOgFont => ({
-    name: "Manrope",
+    name: "Google Sans Flex",
     data,
     weight: 700,
     style: "normal",
@@ -71,27 +71,27 @@ const notoSerifScFontPromise = readFont("noto-serif-sc-chinese-simplified-700-no
 
 /**
  * Load OG fonts for a marketing locale.
- * Manrope Bold for headings and Manrope Regular for body. zh-CN still loads
+ * Google Sans Flex Bold for headings and Google Sans Flex Regular for body. zh-CN still loads
  * Noto Serif SC so CJK glyphs render in Satori.
  */
 export async function loadMarketingOgFonts(locale: AppLocale): Promise<MarketingOgFonts> {
   const [headingFont, bodyFont] = await Promise.all([
-    manropeBoldFontPromise,
-    manropeRegularFontPromise,
+    googleSansFlexBoldFontPromise,
+    googleSansFlexRegularFontPromise,
   ]);
 
   if (locale === "zh-CN") {
     const cjkFont = await notoSerifScFontPromise;
     return {
       headingFontFamily: "Noto Serif SC",
-      bodyFontFamily: "Noto Serif SC, Manrope",
+      bodyFontFamily: "Noto Serif SC, Google Sans Flex",
       fonts: [cjkFont, headingFont, bodyFont],
     };
   }
 
   return {
-    headingFontFamily: "Manrope",
-    bodyFontFamily: "Manrope",
+    headingFontFamily: "Google Sans Flex",
+    bodyFontFamily: "Google Sans Flex",
     fonts: [headingFont, bodyFont],
   };
 }

@@ -1,5 +1,5 @@
 import type { Preview } from "@storybook/nextjs-vite";
-import { Geist_Mono, Manrope } from "next/font/google";
+import { Google_Sans_Code, Google_Sans_Flex } from "next/font/google";
 import { setupWorker } from "msw/browser";
 import { mswLoader } from "msw-storybook-addon/csf3";
 import "@pierre/trees/web-components";
@@ -14,13 +14,13 @@ import { cn } from "../src/lib/primitives/cn";
 import { mswHandlers } from "./msw-handlers";
 import { StorybookDecorator, type StorybookTheme } from "./storybook-decorator";
 
-const manrope = Manrope({
+const googleSansFlex = Google_Sans_Flex({
   subsets: ["latin", "latin-ext", "vietnamese"],
   variable: "--font-sans",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const googleSansCode = Google_Sans_Code({
+  variable: "--font-google-sans-code",
   subsets: ["latin"],
 });
 
@@ -70,7 +70,13 @@ const preview: Preview = {
             theme={(globals.theme as StorybookTheme | undefined) ?? "light"}
           >
             <TooltipProvider>
-              <div className={cn("font-sans antialiased", geistMono.variable, manrope.variable)}>
+              <div
+                className={cn(
+                  "font-sans antialiased",
+                  googleSansCode.variable,
+                  googleSansFlex.variable,
+                )}
+              >
                 <Story />
               </div>
               <Toaster />
@@ -102,8 +108,8 @@ const preview: Preview = {
     document.documentElement.classList.add(
       "font-sans",
       "antialiased",
-      geistMono.variable,
-      manrope.variable,
+      googleSansCode.variable,
+      googleSansFlex.variable,
     );
   },
 };
