@@ -10,9 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import * as React from "react";
+
 import { cn } from "@/lib/primitives/cn";
 import {
-  type LayoutDivProps,
+  type LayoutProps,
   type LayoutSpace,
   gapClassNames,
   paddingBottomClassNames,
@@ -86,7 +88,7 @@ export type BoxBackground = keyof typeof backgroundClassNames;
 export type BoxBorder = keyof typeof borderClassNames;
 export type BoxBorderRadius = keyof typeof borderRadiusClassNames;
 
-export type BoxProps = LayoutDivProps & {
+export type BoxProps = LayoutProps & {
   padding?: LayoutSpace;
   paddingX?: LayoutSpace;
   paddingY?: LayoutSpace;
@@ -97,9 +99,19 @@ export type BoxProps = LayoutDivProps & {
   display?: BoxDisplay;
   flexDirection?: BoxFlexDirection;
   flexWrap?: BoxFlexWrap;
+  /** @deprecated Use alignY. */
   alignItems?: BoxAlignItems;
+  /** @deprecated Use alignX. */
   justifyContent?: BoxJustifyContent;
+  /** @deprecated Use spacing. */
   gap?: LayoutSpace;
+  spacing?: LayoutSpace;
+  alignX?: BoxJustifyContent;
+  alignY?: BoxAlignItems;
+  maxWidth?: "page" | "article";
+  centered?: boolean;
+  minHeight?: "screen";
+  textColor?: "foreground";
   width?: BoxSize;
   height?: BoxSize;
   background?: BoxBackground;
@@ -121,39 +133,54 @@ function Box({
   alignItems,
   justifyContent,
   gap,
+  spacing,
+  alignX,
+  alignY,
+  maxWidth,
+  centered,
+  minHeight,
+  textColor,
   width,
   height,
   background,
   border,
   borderRadius,
+  tagName = "div",
   ...props
 }: BoxProps) {
-  return (
-    <div
-      {...withoutLayoutOverrides(props)}
-      data-slot="box"
-      className={cn(
-        display ? displayClassNames[display] : undefined,
-        flexDirection ? flexDirectionClassNames[flexDirection] : undefined,
-        flexWrap ? flexWrapClassNames[flexWrap] : undefined,
-        alignItems ? alignItemsClassNames[alignItems] : undefined,
-        justifyContent ? justifyContentClassNames[justifyContent] : undefined,
-        gap ? gapClassNames[gap] : undefined,
-        padding ? paddingClassNames[padding] : undefined,
-        paddingX ? paddingXClassNames[paddingX] : undefined,
-        paddingY ? paddingYClassNames[paddingY] : undefined,
-        paddingTop ? paddingTopClassNames[paddingTop] : undefined,
-        paddingBottom ? paddingBottomClassNames[paddingBottom] : undefined,
-        paddingStart ? paddingStartClassNames[paddingStart] : undefined,
-        paddingEnd ? paddingEndClassNames[paddingEnd] : undefined,
-        width ? widthClassNames[width] : undefined,
-        height ? heightClassNames[height] : undefined,
-        background ? backgroundClassNames[background] : undefined,
-        border ? borderClassNames[border] : undefined,
-        borderRadius ? borderRadiusClassNames[borderRadius] : undefined,
-      )}
-    />
-  );
+  const horizontalAlignment = alignX ?? justifyContent;
+  const verticalAlignment = alignY ?? alignItems;
+  const resolvedSpacing = spacing ?? gap;
+
+  return React.createElement(tagName, {
+    ...withoutLayoutOverrides(props),
+    "data-slot": "box",
+    className: cn(
+      display ? displayClassNames[display] : undefined,
+      maxWidth === "page" ? "max-w-7xl" : maxWidth === "article" ? "max-w-3xl" : undefined,
+      centered ? "mx-auto" : undefined,
+      minHeight === "screen" ? "min-h-screen" : undefined,
+      textColor === "foreground" ? "text-foreground" : undefined,
+      maxWidth ? "min-w-0" : undefined,
+      flexDirection ? flexDirectionClassNames[flexDirection] : undefined,
+      flexWrap ? flexWrapClassNames[flexWrap] : undefined,
+      verticalAlignment ? alignItemsClassNames[verticalAlignment] : undefined,
+      horizontalAlignment ? justifyContentClassNames[horizontalAlignment] : undefined,
+      resolvedSpacing ? gapClassNames[resolvedSpacing] : undefined,
+      padding ? paddingClassNames[padding] : undefined,
+      paddingX ? paddingXClassNames[paddingX] : undefined,
+      paddingY ? paddingYClassNames[paddingY] : undefined,
+      paddingTop ? paddingTopClassNames[paddingTop] : undefined,
+      paddingBottom ? paddingBottomClassNames[paddingBottom] : undefined,
+      paddingStart ? paddingStartClassNames[paddingStart] : undefined,
+      paddingEnd ? paddingEndClassNames[paddingEnd] : undefined,
+      width ? widthClassNames[width] : undefined,
+      height ? heightClassNames[height] : undefined,
+      background ? backgroundClassNames[background] : undefined,
+      border ? borderClassNames[border] : undefined,
+      borderRadius ? borderRadiusClassNames[borderRadius] : undefined,
+    ),
+  });
 }
 
 export { Box };

@@ -10,9 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import * as React from "react";
+
 import { cn } from "@/lib/primitives/cn";
 import {
-  type LayoutDivProps,
+  type LayoutProps,
   type LayoutSpace,
   alignItemsClassNames,
   gapClassNames,
@@ -26,7 +28,7 @@ export type GridColumns = 1 | 2 | 3 | 4 | 5 | 6;
 export type GridAlign = keyof typeof justifyItemsClassNames;
 export type GridAlignY = "stretch" | "start" | "center" | "end";
 
-export type GridProps = LayoutDivProps & {
+export type GridProps = LayoutProps & {
   columns: GridColumns;
   spacing?: LayoutSpace;
   spacingX?: LayoutSpace;
@@ -51,23 +53,22 @@ function Grid({
   spacingY,
   alignX = "stretch",
   alignY = "stretch",
+  tagName = "div",
   ...props
 }: GridProps) {
-  return (
-    <div
-      {...withoutLayoutOverrides(props)}
-      data-slot="grid"
-      className={cn(
-        "grid w-full min-w-0",
-        columnsClassNames[columns],
-        spacing ? gapClassNames[spacing] : undefined,
-        spacingX ? gapXClassNames[spacingX] : undefined,
-        spacingY ? gapYClassNames[spacingY] : undefined,
-        justifyItemsClassNames[alignX],
-        alignItemsClassNames[alignY],
-      )}
-    />
-  );
+  return React.createElement(tagName, {
+    ...withoutLayoutOverrides(props),
+    "data-slot": "grid",
+    className: cn(
+      "grid w-full min-w-0",
+      columnsClassNames[columns],
+      spacing ? gapClassNames[spacing] : undefined,
+      spacingX ? gapXClassNames[spacingX] : undefined,
+      spacingY ? gapYClassNames[spacingY] : undefined,
+      justifyItemsClassNames[alignX],
+      alignItemsClassNames[alignY],
+    ),
+  });
 }
 
 export { Grid };

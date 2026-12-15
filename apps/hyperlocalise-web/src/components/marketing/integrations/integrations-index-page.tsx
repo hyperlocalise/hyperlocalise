@@ -31,6 +31,7 @@ import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
+import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
@@ -105,12 +106,12 @@ export function IntegrationsIndexPage({
                 />
               </div>
 
-              <div className="flex flex-wrap gap-2">
+              <Row spacing="1u" wrap="wrap" width="content" alignX="start" alignY="center">
                 <Button
                   variant="pill"
                   size="sm"
                   aria-pressed={activeCategory === "all"}
-                  className={INTEGRATION_FILTER_PILL_CLASS}
+                  className={`${INTEGRATION_FILTER_PILL_CLASS} h-auto min-h-8`}
                   onClick={() => setActiveCategory("all")}
                 >
                   {copy.filterAll}
@@ -121,13 +122,13 @@ export function IntegrationsIndexPage({
                     variant="pill"
                     size="sm"
                     aria-pressed={activeCategory === category.id}
-                    className={INTEGRATION_FILTER_PILL_CLASS}
+                    className={`${INTEGRATION_FILTER_PILL_CLASS} h-auto min-h-8`}
                     onClick={() => setActiveCategory(category.id)}
                   >
                     {category.label}
                   </Button>
                 ))}
-              </div>
+              </Row>
             </Rows>
           </Box>
 
