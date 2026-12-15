@@ -16,19 +16,12 @@ import { useMemo, type CSSProperties, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { useIntl } from "react-intl";
 
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarHeader,
-  SidebarInset,
-  SidebarProvider,
-  SidebarRail,
-  SidebarTrigger,
-} from "@/components/ui/sidebar";
+import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { cn } from "@/lib/primitives/cn";
 import { annotateNavigationByWorkspaceFlags } from "@/lib/flags/workspace-flag-navigation";
 import { AppShellBreadcrumb } from "./app-shell-breadcrumb";
-import { AppShellNavigation } from "./app-shell-navigation";
+import { AppShellRail } from "./app-shell-rail";
+import { AppShellScopedPanel } from "./app-shell-scoped-panel";
 import { TmsUserConnectButton } from "./tms-user-connect-button";
 import { TmsUserOAuthErrorToast } from "./tms-user-oauth-error-toast";
 import {
@@ -140,91 +133,91 @@ export function AppShellClient({
       >
         <TmsUserOAuthErrorToast />
         <SidebarProvider
-          defaultOpen
+          defaultOpen={false}
           style={
             {
-              "--app-shell-content-height":
-                "calc(100svh - var(--app-shell-header-height) - var(--app-shell-footer-height))",
-              "--app-shell-plan-footer-height": "calc(3rem + env(safe-area-inset-bottom))",
+              "--app-shell-header-height": "2.75rem",
+              "--app-shell-plan-footer-height": "calc(2.25rem + env(safe-area-inset-bottom))",
               "--app-shell-footer-height":
                 "calc(var(--app-shell-plan-footer-height) + var(--app-shell-dock-height, 0px))",
+              // The raised panel sits 6px below the header and above the footer, with a 1px border.
+              "--app-shell-content-height":
+                "calc(100svh - var(--app-shell-header-height) - var(--app-shell-footer-height) - 0.75rem - 2px)",
               "--sidebar-width": "15rem",
+              "--sidebar-width-icon": "4rem",
             } as CSSProperties
           }
-          className="min-h-svh bg-background text-foreground"
+          className="h-svh max-h-svh flex-col overflow-hidden bg-sidebar text-foreground"
         >
           <SidebarStoreBridge />
-          <Sidebar
-            variant="sidebar"
-            collapsible="icon"
-            style={{ viewTransitionName: "app-shell-sidebar" }}
+          <header
+            className="flex h-(--app-shell-header-height) shrink-0 items-center pe-4"
+            style={{ viewTransitionName: "app-shell-header" }}
           >
-            <SidebarHeader className="h-(--app-shell-header-height) shrink-0 justify-center border-b border-sidebar-border px-2 py-0 group-data-[collapsible=icon]:items-center">
+            <div className="flex h-full w-16 shrink-0 items-center justify-center">
               <OrganizationSwitcher
                 activeOrganization={activeOrganization}
                 organizations={organizations}
                 showMembersLink={showMembersLink}
                 canInviteMembers={canInviteMembers}
+                variant="header"
               />
-            </SidebarHeader>
+            </div>
+            <div className="flex h-full min-w-0 flex-1 items-center gap-3 px-3">
+              <SidebarTrigger className="size-8" />
+              <Separator
+                orientation="vertical"
+                className="data-vertical:h-4 data-vertical:self-auto"
+              />
+              <AppShellBreadcrumb organizationSlug={organizationSlug} />
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <AppShellHeaderActions />
+              {resolvedTmsUserConnectCta.showConnectCta && organizationSlug ? (
+                <TmsUserConnectButton
+                  organizationSlug={organizationSlug}
+                  providerKind={resolvedTmsUserConnectCta.providerKind}
+                  providerDisplayName={resolvedTmsUserConnectCta.providerDisplayName}
+                  connectMethod={resolvedTmsUserConnectCta.connectMethod}
+                />
+              ) : null}
+              <NavUser
+                organizationSlug={activeOrganization.slug ?? ""}
+                showApiKeysLink={showApiKeysLink}
+                showBillingLink={showBillingLink}
+                showMembersLink={showMembersLink}
+                user={{
+                  name: user.name,
+                  email: user.email,
+                  avatar: user.avatarUrl ?? "",
+                }}
+              />
+            </div>
+          </header>
 
-            <SidebarContent className="gap-0 px-2 pt-2 pb-[var(--app-shell-footer-height)]">
-              <AppShellNavigation organizationSlug={organizationSlug} />
-            </SidebarContent>
+          <div className="flex min-h-0 flex-1 pb-(--app-shell-footer-height)">
+            <AppShellRail
+              activeOrganization={activeOrganization}
+              organizations={organizations}
+              organizationSlug={organizationSlug}
+              showMembersLink={showMembersLink}
+              canInviteMembers={canInviteMembers}
+            />
 
-            <SidebarRail />
-          </Sidebar>
-
-          <SidebarInset className="h-svh max-h-svh min-h-0 overflow-hidden bg-background pb-[var(--app-shell-footer-height)]">
-            <div
-              className="sticky top-0 z-20 shrink-0 border-b border-border bg-background/96 backdrop-blur"
-              style={{ viewTransitionName: "app-shell-header" }}
-            >
-              <div className="flex h-(--app-shell-header-height) items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-                <div className="flex min-w-0 items-center gap-3">
-                  <SidebarTrigger className="-ms-1" />
-                  <Separator
-                    orientation="vertical"
-                    className="me-2 data-vertical:h-4 data-vertical:self-auto"
-                  />
-                  <AppShellBreadcrumb organizationSlug={organizationSlug} />
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <AppShellHeaderActions />
-                  {resolvedTmsUserConnectCta.showConnectCta && organizationSlug ? (
-                    <TmsUserConnectButton
-                      organizationSlug={organizationSlug}
-                      providerKind={resolvedTmsUserConnectCta.providerKind}
-                      providerDisplayName={resolvedTmsUserConnectCta.providerDisplayName}
-                      connectMethod={resolvedTmsUserConnectCta.connectMethod}
-                    />
-                  ) : null}
-                  <NavUser
-                    organizationSlug={activeOrganization.slug ?? ""}
-                    showApiKeysLink={showApiKeysLink}
-                    showBillingLink={showBillingLink}
-                    showMembersLink={showMembersLink}
-                    user={{
-                      name: user.name,
-                      email: user.email,
-                      avatar: user.avatarUrl ?? "",
-                    }}
-                  />
-                </div>
+            <SidebarInset className="mx-2 my-1.5 min-h-0 min-w-0 flex-row overflow-hidden rounded-2xl border border-border bg-surface-raised shadow-raised md:ms-0 md:me-3">
+              <AppShellScopedPanel organizationSlug={organizationSlug} />
+              <div
+                className={cn(
+                  "flex min-h-0 min-w-0 flex-1 flex-col",
+                  isOrgSettingsRoute
+                    ? "overflow-hidden"
+                    : "overflow-y-auto px-4 py-4 sm:px-6 lg:px-8",
+                )}
+              >
+                {children}
               </div>
-            </div>
-
-            <div
-              className={cn(
-                "flex min-h-0 flex-1 flex-col",
-                isOrgSettingsRoute
-                  ? "overflow-hidden"
-                  : "overflow-y-auto px-4 py-4 sm:px-6 lg:px-8",
-              )}
-            >
-              {children}
-            </div>
-          </SidebarInset>
+            </SidebarInset>
+          </div>
 
           <UpdateAnnouncer organizationSlug={organizationSlug} userId={user.id} />
 

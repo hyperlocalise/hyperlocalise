@@ -31,7 +31,7 @@ import {
   ChatDockPanelHost,
 } from "@/components/app-shell/chat-dock/chat-dock";
 import { ChatDockErrorBoundary } from "@/components/app-shell/chat-dock/chat-dock-error-boundary";
-import { PlanUsageFooterControl } from "@/components/billing/plan-usage-summary";
+import { AiCreditFooterControl } from "@/components/billing/plan-usage-summary";
 import {
   getCatGlossaryGuidanceServerSnapshot,
   getCatGlossaryGuidanceStatus,
@@ -45,7 +45,6 @@ import {
   subscribeCatIssueGuidance,
 } from "@/components/content-editor/issues/content-editor-issue-guidance-event";
 import { Button } from "@/components/ui/button";
-import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
 import { Row } from "@/components/ui/layout/row";
@@ -131,7 +130,7 @@ export function AppShellFooter({
 
   return (
     <footer
-      className="fixed inset-x-0 bottom-0 z-40 flex flex-col border-t border-border bg-background"
+      className="fixed inset-x-0 bottom-0 z-40 flex flex-col bg-sidebar"
       style={{ viewTransitionName: "app-shell-footer" }}
     >
       {showChatDock ? <ChatDockBridge organizationSlug={organizationSlug} /> : null}
@@ -142,19 +141,20 @@ export function AppShellFooter({
       ) : null}
 
       <div className="h-(--app-shell-plan-footer-height) shrink-0">
-        <Box paddingX="1u" display="flex" alignItems="center" height="full" width="full">
+        <div className="flex h-full w-full items-center ps-4 pe-3">
           <Columns spacing="1u" alignY="center" align={showPlan ? "spaceBetween" : "end"}>
             {showPlan ? (
               <Column width="content">
-                <PlanUsageFooterControl organizationSlug={organizationSlug} />
+                <AiCreditFooterControl organizationSlug={organizationSlug} />
               </Column>
             ) : null}
             <Column width="content">
-              <Row spacing="1u" alignY="center">
+              <Row spacing="0.5u" alignY="center">
                 {canShowGuideline && projectId ? (
                   <Button
                     type="button"
                     variant="ghost"
+                    size="compact"
                     onClick={() => {
                       setGuidelineMounted(true);
                       setGuidelineOpen(true);
@@ -169,6 +169,7 @@ export function AppShellFooter({
                   <Button
                     type="button"
                     variant="ghost"
+                    size="compact"
                     onClick={() => {
                       setStyleGuideMounted(true);
                       setStyleGuideOpen(true);
@@ -183,6 +184,7 @@ export function AppShellFooter({
                   <Button
                     type="button"
                     variant="ghost"
+                    size="compact"
                     onClick={requestCatGlossaryGuidance}
                     aria-busy={glossaryGuidanceStatus.isLoading}
                   >
@@ -236,6 +238,7 @@ export function AppShellFooter({
                   <Button
                     type="button"
                     variant="ghost"
+                    size="compact"
                     onClick={requestCatIssueGuidance}
                     aria-label={intl.formatMessage(
                       issueGuidanceStatus.openIssueCount > 0
@@ -260,6 +263,8 @@ export function AppShellFooter({
                 ) : null}
                 <Button
                   variant="ghost"
+                  size="compact"
+                  className="text-muted-foreground"
                   render={<a href={`mailto:${SUPPORT_EMAIL}`} />}
                   aria-label={intl.formatMessage(appShellFooterMessages.emailSupportAriaLabel)}
                 >
@@ -269,7 +274,7 @@ export function AppShellFooter({
               </Row>
             </Column>
           </Columns>
-        </Box>
+        </div>
       </div>
       {canShowGuideline && projectId && guidelineMounted ? (
         <ContentEditorGuidelineSheet
