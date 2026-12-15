@@ -20,11 +20,35 @@ export const accountProfileFormMessages = defineMessages({
     id: "dwrrquikgT",
     description: "Section heading for the signed-in user profile on account settings",
   },
-  sectionDescription: {
-    defaultMessage:
-      "Your name is stored on your Hyperlocalise account. Email comes from your sign-in account.",
-    id: "nen31+8GMz",
-    description: "Helper text under the profile section on account settings",
+  editField: {
+    defaultMessage: "Edit {label}",
+    id: "T3TNO8W8D4",
+    description: "Accessible label for editing a profile field",
+  },
+  cancel: {
+    defaultMessage: "Cancel",
+    id: "hZLHh9XzDt",
+    description: "Cancel editing a profile field",
+  },
+  save: {
+    defaultMessage: "Save",
+    id: "yXcy17fDy0",
+    description: "Save a profile field",
+  },
+  firstNameDescription: {
+    defaultMessage: "Your given name in the workspace.",
+    id: "1QHl/AyXPM",
+    description: "Description for first name on account settings",
+  },
+  lastNameDescription: {
+    defaultMessage: "Your family name in the workspace.",
+    id: "Y2dwhWMErY",
+    description: "Description for last name on account settings",
+  },
+  emailDescription: {
+    defaultMessage: "The email associated with your account.",
+    id: "HW2HE0pZHe",
+    description: "Description for email on account settings",
   },
   firstName: {
     defaultMessage: "First name",

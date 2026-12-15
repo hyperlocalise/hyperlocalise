@@ -72,14 +72,23 @@ export async function AccountSettingsPageContent({
 
   return (
     <SettingsPageBody width="form">
-      <Rows spacing="8u">
-        <SettingsPageHeader
-          title={intl.formatMessage({
-            defaultMessage: "Account",
-            id: "LRlVY40lAz",
-            description: "Account settings page heading",
-          })}
-        />
+      <Rows spacing="4u">
+        <header className="flex flex-col gap-2">
+          <h1 className="text-[28px] leading-9 font-semibold text-foreground">
+            {intl.formatMessage({
+              defaultMessage: "Account",
+              id: "LRlVY40lAz",
+              description: "Account settings page heading",
+            })}
+          </h1>
+          <p className="text-[15px] leading-[22px] text-muted-foreground">
+            {intl.formatMessage({
+              defaultMessage: "Manage your profile and account notifications.",
+              id: "j71kJkkovr",
+              description: "Account settings page description",
+            })}
+          </p>
+        </header>
         <AccountProfileForm email={userEmail} firstName={firstName} lastName={lastName} />
         <NotificationPreferencesSection organizationSlug={organizationSlug} />
       </Rows>
