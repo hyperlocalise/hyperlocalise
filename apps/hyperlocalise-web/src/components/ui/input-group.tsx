@@ -17,16 +17,23 @@ import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/primitives/cn";
 import { Button } from "@/components/ui/button";
+import { CONTROL_ICONS, CONTROL_SIZES, type FieldControlSize } from "@/components/ui/control-size";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
-function InputGroup({ className, ...props }: React.ComponentProps<"div">) {
+function InputGroup({
+  className,
+  size = "default",
+  ...props
+}: React.ComponentProps<"div"> & { size?: FieldControlSize }) {
   return (
     <div
       data-slot="input-group"
+      data-size={size}
       role="group"
       className={cn(
-        "group/input-group relative flex h-9 w-full min-w-0 items-center rounded-lg border border-input bg-input/30 transition-colors outline-none in-data-[slot=combobox-content]:focus-within:border-inherit in-data-[slot=combobox-content]:focus-within:ring-0 has-data-[align=block-end]:rounded-2xl has-data-[align=block-start]:rounded-2xl has-[[data-slot=input-group-control]:focus-visible]:border-ring has-[[data-slot=input-group-control]:focus-visible]:ring-[3px] has-[[data-slot=input-group-control]:focus-visible]:ring-ring/50 has-[[data-slot][aria-invalid=true]]:border-destructive has-[[data-slot][aria-invalid=true]]:ring-[3px] has-[[data-slot][aria-invalid=true]]:ring-destructive/20 has-[textarea]:rounded-xl has-[>[data-align=block-end]]:h-auto has-[>[data-align=block-end]]:flex-col has-[>[data-align=block-start]]:h-auto has-[>[data-align=block-start]]:flex-col has-[>textarea]:h-auto dark:has-[[data-slot][aria-invalid=true]]:ring-destructive/40 has-[>[data-align=block-end]]:[&>input]:pt-3 has-[>[data-align=block-start]]:[&>input]:pb-3 has-[>[data-align=inline-end]]:[&>input]:pe-1.5 has-[>[data-align=inline-start]]:[&>input]:ps-1.5",
+        "group/input-group relative flex w-full min-w-0 items-center rounded-lg border border-input bg-input/30 transition-colors outline-none in-data-[slot=combobox-content]:focus-within:border-inherit in-data-[slot=combobox-content]:focus-within:ring-0 has-data-[align=block-end]:rounded-2xl has-data-[align=block-start]:rounded-2xl has-[[data-slot=input-group-control]:focus-visible]:border-ring has-[[data-slot=input-group-control]:focus-visible]:ring-[3px] has-[[data-slot=input-group-control]:focus-visible]:ring-ring/50 has-[[data-slot][aria-invalid=true]]:border-destructive has-[[data-slot][aria-invalid=true]]:ring-[3px] has-[[data-slot][aria-invalid=true]]:ring-destructive/20 has-[textarea]:rounded-xl has-[>[data-align=block-end]]:h-auto has-[>[data-align=block-end]]:flex-col has-[>[data-align=block-start]]:h-auto has-[>[data-align=block-start]]:flex-col has-[>textarea]:h-auto dark:has-[[data-slot][aria-invalid=true]]:ring-destructive/40 has-[>[data-align=block-end]]:[&>input]:pt-3 has-[>[data-align=block-start]]:[&>input]:pb-3 has-[>[data-align=inline-end]]:[&>input]:pe-1.5 has-[>[data-align=inline-start]]:[&>input]:ps-1.5",
+        CONTROL_SIZES[size].height,
         className,
       )}
       {...props}
@@ -75,19 +82,29 @@ function InputGroupAddon({
   );
 }
 
-const inputGroupButtonVariants = cva("flex items-center gap-2 rounded-lg text-sm shadow-none", {
-  variants: {
-    size: {
-      xs: "h-6 gap-1 px-1.5 [&>svg:not([class*='size-'])]:size-3.5",
-      sm: "",
-      "icon-xs": "size-6 p-0 has-[>svg]:p-0",
-      "icon-sm": "size-8 p-0 has-[>svg]:p-0",
-    },
+// The addon sizes predate Button's size menu. In particular, addon sm
+// has always used Button's 36px height and an icon-xs addon has a 16px glyph.
+const INPUT_GROUP_BUTTON_SIZES = {
+  xs: {
+    buttonSize: "default",
+    className: cn(
+      CONTROL_SIZES.xs.height,
+      CONTROL_SIZES.xs.gap,
+      "px-1.5 [&>svg:not([class*='size-'])]:size-3.5",
+    ),
   },
-  defaultVariants: {
-    size: "xs",
+  sm: { buttonSize: "default", className: "gap-2" },
+  compact: { buttonSize: "compact", className: "" },
+  "icon-xs": {
+    buttonSize: "icon-xs",
+    className: cn(CONTROL_SIZES.xs.square, CONTROL_ICONS.default, "p-0 has-[>svg]:p-0"),
   },
-});
+  "icon-compact": { buttonSize: "icon-compact", className: "" },
+  "icon-sm": {
+    buttonSize: "icon-sm",
+    className: cn(CONTROL_SIZES.sm.square, "p-0 has-[>svg]:p-0"),
+  },
+} as const;
 
 function InputGroupButton({
   className,
@@ -95,16 +112,18 @@ function InputGroupButton({
   variant = "ghost",
   size = "xs",
   ...props
-}: Omit<React.ComponentProps<typeof Button>, "size" | "type"> &
-  VariantProps<typeof inputGroupButtonVariants> & {
-    type?: "button" | "submit" | "reset";
-  }) {
+}: Omit<React.ComponentProps<typeof Button>, "size" | "type"> & {
+  size?: keyof typeof INPUT_GROUP_BUTTON_SIZES | null;
+  type?: "button" | "submit" | "reset";
+}) {
+  const sizing = INPUT_GROUP_BUTTON_SIZES[size ?? "sm"];
   return (
     <Button
       type={type}
       data-size={size}
       variant={variant}
-      className={cn(inputGroupButtonVariants({ size }), className)}
+      size={sizing.buttonSize}
+      className={cn("flex rounded-lg shadow-none", sizing.className, className)}
       {...props}
     />
   );
@@ -122,7 +141,7 @@ function InputGroupText({ className, ...props }: React.ComponentProps<"span">) {
   );
 }
 
-function InputGroupInput({ className, ...props }: React.ComponentProps<"input">) {
+function InputGroupInput({ className, ...props }: React.ComponentProps<typeof Input>) {
   return (
     <Input
       data-slot="input-group-control"

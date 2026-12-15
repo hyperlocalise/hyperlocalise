@@ -17,10 +17,17 @@ import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import { cva, type VariantProps } from "class-variance-authority";
 
+import { CONTROL_ICONS, CONTROL_SIZES } from "@/components/ui/control-size";
 import { cn } from "@/lib/primitives/cn";
 
+function buttonSize(size: keyof typeof CONTROL_SIZES, classes: string) {
+  const { height, gap, padding, icon } = CONTROL_SIZES[size];
+  return cn(height, gap, padding, icon, classes);
+}
+
 const buttonVariants = cva(
-  "group/button relative inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button relative inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 " +
+    CONTROL_ICONS.default,
   {
     variants: {
       variant: {
@@ -42,19 +49,25 @@ const buttonVariants = cva(
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
-        default:
-          "h-9 gap-1.5 px-3 has-data-[icon=inline-end]:pe-2.5 has-data-[icon=inline-start]:ps-2.5",
-        xs: "h-6 gap-1 px-2.5 text-xs has-data-[icon=inline-end]:pe-2 has-data-[icon=inline-start]:ps-2 [&_svg:not([class*='size-'])]:size-3",
-        // 28px, for dense surfaces such as the content editor.
-        compact:
-          "h-7 gap-1 px-2.5 text-xs has-data-[icon=inline-end]:pe-2 has-data-[icon=inline-start]:ps-2 [&_svg:not([class*='size-'])]:size-3.5",
-        sm: "h-8 gap-1 px-3 has-data-[icon=inline-end]:pe-2 has-data-[icon=inline-start]:ps-2",
-        lg: "h-10 gap-1.5 px-4 has-data-[icon=inline-end]:pe-3 has-data-[icon=inline-start]:ps-3",
-        icon: "size-9",
-        "icon-xs": "size-6 [&_svg:not([class*='size-'])]:size-3",
-        "icon-compact": "size-7",
-        "icon-sm": "size-8",
-        "icon-lg": "size-10",
+        default: buttonSize(
+          "default",
+          "has-data-[icon=inline-end]:pe-2.5 has-data-[icon=inline-start]:ps-2.5",
+        ),
+        xs: buttonSize(
+          "xs",
+          "text-xs has-data-[icon=inline-end]:pe-2 has-data-[icon=inline-start]:ps-2",
+        ),
+        compact: buttonSize(
+          "compact",
+          "text-xs has-data-[icon=inline-end]:pe-2 has-data-[icon=inline-start]:ps-2",
+        ),
+        sm: buttonSize("sm", "has-data-[icon=inline-end]:pe-2 has-data-[icon=inline-start]:ps-2"),
+        lg: buttonSize("lg", "has-data-[icon=inline-end]:pe-3 has-data-[icon=inline-start]:ps-3"),
+        icon: CONTROL_SIZES.default.square,
+        "icon-xs": cn(CONTROL_SIZES.xs.square, CONTROL_SIZES.xs.icon),
+        "icon-compact": CONTROL_SIZES.compact.square,
+        "icon-sm": CONTROL_SIZES.sm.square,
+        "icon-lg": CONTROL_SIZES.lg.square,
       },
     },
     compoundVariants: [
