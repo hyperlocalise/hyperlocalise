@@ -204,7 +204,7 @@ func TestPublicJobComplete(t *testing.T) {
 		require.JSONEq(t, `{"job":{"id":"`+task+`","status":"succeeded"}}`, rec.Body.String())
 	})
 
-	t.Run("answers forbidden for someone else's task and job_action_unavailable for a finished one", func(t *testing.T) {
+	t.Run("refuses someone else's task", func(t *testing.T) {
 		f := newClaimFixture(t)
 		api := &publicJobWritesAPI{auth: &publicAPIAuth{}, projects: f.jobs}
 		principal := publicPrincipalOf(f.scope, "translator")
@@ -213,9 +213,15 @@ func TestPublicJobComplete(t *testing.T) {
 		rec := publicJobWrite(api, complete, principal, someoneElses)
 		require.NotEqual(t, http.StatusOK, rec.Code, rec.Body.String())
 
+	})
+
+	t.Run("answers job_action_unavailable for a finished task", func(t *testing.T) {
+		// An admin sees every job: a translator is shown only their open tasks, so 404.
+		f := newTaskFixture(t, "admin")
+		api := &publicJobWritesAPI{auth: &publicAPIAuth{}, projects: f.jobs}
 		me := f.scope.UserID
 		finished := f.mustTask(t, taskSeed{owner: &me, status: "succeeded"})
-		rec = publicJobWrite(api, complete, principal, finished)
+		rec := publicJobWrite(api, complete, publicPrincipalOf(f.scope, "admin"), finished)
 		requireJobError(t, rec, http.StatusConflict, "job_action_unavailable")
 		require.Equal(t, "Only an open task for people can be completed", decodePublicJobWrite(t, rec)["message"])
 	})
