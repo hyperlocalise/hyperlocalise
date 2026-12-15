@@ -58,7 +58,7 @@ Selecting `--check icu_shape_mismatch` runs ICU checks only; it does not include
 - `--qa-policy`: path to a versioned Cloud QA policy JSON file. Overrides [`qa.policy_file`](/cli/configuration/i18n-config#qa-policy). Cannot be combined with `--check` or `--exclude-check`
 - `--ai`: also run [AI checks](#ai-checks) on each translated key with a decision model. Needs `GEMINI_API_KEY` or `AI_GATEWAY_API_KEY`
 - `--ai-provider`: with `--ai`, the decision provider: `auto` (default), `gemini` or `gateway`. Overrides `qa.ai.provider`
-- `--ai-model`: with `--ai`, the decision model: `google/gemini-decision-1` (default) or `typesafe-ai/jev` (gateway only). Overrides `qa.ai.model`
+- `--ai-model`: with `--ai`, the decision model: `google/gemini-decision-2` (default), `google/gemini-decision-1`, or `typesafe-ai/jev` (gateway only). Overrides `qa.ai.model`
 - `--ai-check`: with `--ai`, the AI checks to run (repeatable or comma-separated). Overrides `qa.ai.checks`
 
 ## Cloud QA policy
@@ -132,7 +132,7 @@ Thresholds, severity and the checks to run are set under
 qa:
   ai:
     provider: auto
-    model: google/gemini-decision-1
+    model: google/gemini-decision-2
     severity: warning
     checks: [mistranslation, omission, wrong_term, untranslated, tone_mismatch, quality]
     thresholds:

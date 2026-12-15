@@ -2694,10 +2694,10 @@ describe("quality estimation", () => {
     // Text-only and visual segments go in separate calls, so text stays on the cheaper model.
     const calls = decide.mock.calls.map(([call]) => call);
     expect(calls.map((call) => call.model).sort()).toEqual([
-      "google/gemini-decision-1",
+      "google/gemini-decision-2",
       "typesafe-ai/jev",
     ]);
-    const visualCall = calls.find((call) => call.model === "google/gemini-decision-1")!;
+    const visualCall = calls.find((call) => call.model === "google/gemini-decision-2")!;
     expect(visualCall.state).toContainEqual(
       expect.objectContaining({ type: "file", mediaType: "image/png" }),
     );

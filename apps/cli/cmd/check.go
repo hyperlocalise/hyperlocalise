@@ -334,7 +334,7 @@ func newCheckLikeCmd(use, short string, fixDefault bool) *cobra.Command {
 	cmd.Flags().StringVar(&o.qaPolicyFile, "qa-policy", "", "versioned cloud QA policy snapshot (overrides qa.policy_file)")
 	cmd.Flags().BoolVar(&o.ai, "ai", false, "also run decision-model checks per key (mistranslation, omission, wrong_term, untranslated, tone_mismatch, quality); needs GEMINI_API_KEY or AI_GATEWAY_API_KEY")
 	cmd.Flags().StringVar(&o.aiProvider, "ai-provider", "", "with --ai, decision provider: auto (default), gemini or gateway (overrides qa.ai.provider)")
-	cmd.Flags().StringVar(&o.aiModel, "ai-model", "", "with --ai, decision model: google/gemini-decision-1 (default) or typesafe-ai/jev (overrides qa.ai.model)")
+	cmd.Flags().StringVar(&o.aiModel, "ai-model", "", "with --ai, decision model: google/gemini-decision-2 (default) or typesafe-ai/jev (overrides qa.ai.model)")
 	cmd.Flags().StringSliceVar(&o.aiChecks, "ai-check", nil, "with --ai, AI check(s) to run (overrides qa.ai.checks)")
 
 	return cmd

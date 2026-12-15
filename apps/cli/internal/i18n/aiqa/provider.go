@@ -41,7 +41,7 @@ type Decider interface {
 type ProviderConfig struct {
 	// Provider is auto (default), gemini or gateway.
 	Provider string
-	// Model is a decision model ID. Defaults to google/gemini-decision-1.
+	// Model is a decision model ID. Defaults to google/gemini-decision-2.
 	Model string
 }
 
@@ -53,14 +53,16 @@ type Resolved struct {
 }
 
 // NormalizeModel returns the AI Gateway model ID for a configured model.
-// A bare gemini-decision-1 or jev is expanded to its Gateway ID.
+// A bare gemini-decision-1, gemini-decision-2 or jev is expanded to its Gateway ID.
 func NormalizeModel(model string) string {
 	model = strings.TrimSpace(model)
 	switch strings.ToLower(model) {
 	case "":
 		return DefaultModel
 	case "gemini-decision-1":
-		return aisdk.GeminiDecisionModelID
+		return aisdk.GeminiDecision1ModelID
+	case "gemini-decision-2":
+		return aisdk.GeminiDecision2ModelID
 	case "jev":
 		return aisdk.JevModelID
 	default:
@@ -137,7 +139,7 @@ func NewDecider(cfg ProviderConfig) (Resolved, error) {
 }
 
 // maxStateBytes bounds one call's shared state. Jev takes 32k tokens of
-// state; Gemini Decision 1 takes 262k tokens. Both budgets leave room for
+// state; Gemini Decision 1 and 2 take 262k tokens. Both budgets leave room for
 // the questions, which also count as input.
 func maxStateBytes(model string) int {
 	if strings.HasPrefix(NormalizeModel(model), "google/") {
@@ -150,7 +152,7 @@ func maxStateBytes(model string) int {
 // no output tokens.
 func pricePerMillionInputTokens(model string) float64 {
 	switch NormalizeModel(model) {
-	case aisdk.GeminiDecisionModelID:
+	case aisdk.GeminiDecision1ModelID, aisdk.GeminiDecision2ModelID:
 		return 0.10
 	case aisdk.JevModelID:
 		return 0.042
