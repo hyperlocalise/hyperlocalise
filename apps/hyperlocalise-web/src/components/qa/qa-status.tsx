@@ -301,9 +301,9 @@ function QaRunningStatus({
   const stopAction = onStop ? <StopScanButton onStop={onStop} isStopping={isStopping} /> : null;
   if (stalled && report.updatedAt) {
     return (
-      <Alert role="status" className="border-warning-border bg-warning-muted">
+      <Alert role="status" intent="warning">
         <AlertTitle>{intl.formatMessage(m.stalledTitle)}</AlertTitle>
-        <AlertDescription className="flex flex-wrap items-center justify-between gap-3 text-foreground">
+        <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
           <span className="max-w-prose text-pretty">
             {intl.formatMessage(m.stalledBody, { time: relativeTime(report.updatedAt, now) })}
           </span>
