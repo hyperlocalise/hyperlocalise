@@ -145,6 +145,14 @@ Floci provides S3, SQS, Secrets Manager and Lambda. [`docker/floci-e2e/setup-aws
 - Floci starts each function in its own container, so it mounts the Docker socket. Anyone who can call Floci controls Docker on your machine: keep port 4566 on loopback.
 - Textract returns placeholder text, so screenshot matching runs but finds nothing useful.
 
+Vercel Sandbox is replaced by Vercel's official mock, [`@vercel/sandbox-mock`](https://github.com/vercel/sandbox/tree/main/packages/vercel-sandbox-mock), so the stack needs no Vercel login. `Dockerfile.e2e` sets `E2E_IMAGE_BUILD=true` for the build, and `next.config.ts` then aliases `@vercel/sandbox` to [`src/e2e/sandbox/vercel-sandbox.ts`](src/e2e/sandbox/vercel-sandbox.ts). No other build uses it.
+
+- `hl` is real: the image has the CLI release pinned in `sandbox-cli-version.ts`, so uploaded files are parsed as in production.
+- Other commands run in a simulated shell without network access. Flows that clone a repository, download an attachment or open a browser in the sandbox do not work. Add a command hook in that file when a flow needs one.
+- Sandboxes are kept in the web container's memory, and a restart ends them.
+
+The same build variable skips the type check and limits Next.js to two build workers, so the image builds in an 8 GB Docker VM. Stop the stack before you rebuild `web`: the build can otherwise run the VM out of memory and kill the running containers. CI runs the type check.
+
 The web app ignores `LOCAL_AUTUMN_FEATURES_ENABLED` when `NODE_ENV=production`. Unless the Autumn key in `.env` grants the feature to new workspaces, Queries (`/issues` and project issue sheets) redirects to the dashboard and flows that open it fail.
 
 Helpers in [`src/e2e/fixtures/browser.ts`](src/e2e/fixtures/browser.ts) provision identities in the emulator, drive the interactive login page, and clean up WorkOS + local rows by exact id afterwards. Vitest Browser Mode is not used (it cannot `page.goto` external origins).

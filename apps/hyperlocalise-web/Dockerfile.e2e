@@ -8,19 +8,32 @@
 FROM node:24.24.0-bookworm-slim
 # docker-compose.e2e.yml uses socat to forward localhost:4100 to the emulator container.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates socat \
+    && apt-get install -y --no-install-recommends ca-certificates curl socat \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN npm install --global "$(node -p "require('./package.json').packageManager")"
 RUN --mount=type=cache,target=/pnpm-store \
     pnpm install --frozen-lockfile --store-dir /pnpm-store
+# The CLI release that production installs in its sandboxes. src/e2e/sandbox runs it here.
+COPY src/lib/translation/sandbox-cli-version.ts /tmp/sandbox-cli-version.ts
+RUN set -eux; \
+    version="$(sed -n 's/^export const sandboxHyperlocaliseReleaseVersion = "\(.*\)";$/\1/p' /tmp/sandbox-cli-version.ts)"; \
+    archive="hyperlocalise_${version}_linux_$(dpkg --print-architecture).tar.gz"; \
+    url="https://github.com/hyperlocalise/hyperlocalise/releases/download/v${version}"; \
+    cd /tmp; \
+    curl -fsSLO "${url}/${archive}"; \
+    curl -fsSL "${url}/checksums.txt" | grep " ${archive}\$" | sha256sum -c -; \
+    tar -xzf "${archive}" hyperlocalise; \
+    install -m 0755 hyperlocalise /usr/local/bin/hl; \
+    rm -f "${archive}" hyperlocalise; \
+    hl version
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 # Next.js reads the mounted .env itself. NEXT_PUBLIC_* values are inlined, and a changed secret does
 # not invalidate this layer: rebuild with --no-cache after editing one in .env.
 RUN --mount=type=secret,id=web_env,target=/app/.env,required=true \
-    NODE_ENV=production NODE_OPTIONS=--max-old-space-size=8192 npm run build
+    E2E_IMAGE_BUILD=true NODE_ENV=production NODE_OPTIONS=--max-old-space-size=8192 npm run build
 ENV NODE_ENV=production
 EXPOSE 3000
 CMD ["node_modules/.bin/next", "start"]
