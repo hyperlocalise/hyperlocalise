@@ -79,9 +79,8 @@ export const Overview: Story = {
   },
 };
 
-export const LightIntentMatrix: Story = {
-  globals: { theme: "light" },
-  render: () => (
+function BadgeIntentMatrix() {
+  return (
     <div className="flex flex-col gap-6 bg-background p-6 text-foreground">
       {(["solid", "muted"] as const).map((appearance) => (
         <section key={appearance} className="flex flex-col gap-3">
@@ -100,7 +99,12 @@ export const LightIntentMatrix: Story = {
         View sync details
       </Badge>
     </div>
-  ),
+  );
+}
+
+export const LightIntentMatrix: Story = {
+  globals: { theme: "light" },
+  render: () => <BadgeIntentMatrix />,
   play: async ({ canvas }) => {
     for (const intent of SEMANTIC_INTENTS) {
       await expect(canvas.getAllByText(intent)).toHaveLength(2);
@@ -115,4 +119,17 @@ export const LightIntentMatrix: Story = {
 export const DarkIntentMatrix: Story = {
   ...LightIntentMatrix,
   globals: { theme: "dark" },
+};
+
+export const ThemeComparison: Story = {
+  render: () => (
+    <div className="grid gap-4 lg:grid-cols-2">
+      {(["light", "dark"] as const).map((theme) => (
+        <section key={theme} className={`${theme} rounded-lg bg-background text-foreground`}>
+          <h2 className="px-6 pt-6 text-base font-medium capitalize">{theme}</h2>
+          <BadgeIntentMatrix />
+        </section>
+      ))}
+    </div>
+  ),
 };

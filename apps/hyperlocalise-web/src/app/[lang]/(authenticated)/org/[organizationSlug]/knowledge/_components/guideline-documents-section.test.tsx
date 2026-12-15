@@ -189,6 +189,10 @@ describe("GuidelineDocumentsSection", () => {
     });
 
     expect(await screen.findByText("French style guide")).toBeTruthy();
+    const list = screen.getByRole("list");
+    expect(list.tagName).toBe("UL");
+    expect(Array.from(list.children)).toEqual(screen.getAllByRole("listitem"));
+    expect(list.children).toHaveLength(3);
     expect(screen.getByText("Ready")).toBeTruthy();
     expect(screen.getByText("French (France)")).toBeTruthy();
     expect(screen.getByText("Japanese (Japan)")).toBeTruthy();

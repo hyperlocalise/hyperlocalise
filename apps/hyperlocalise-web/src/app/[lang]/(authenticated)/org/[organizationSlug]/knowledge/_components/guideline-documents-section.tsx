@@ -301,7 +301,7 @@ function GuidelineDocumentRow({
     : buildOrganizationPath(organizationSlug, `knowledge/${encodeURIComponent(document.id)}`);
 
   return (
-    <Item variant="outline" size="sm">
+    <Item render={<li />} variant="outline" size="sm">
       <ItemContent className="min-w-0">
         <ItemTitle className="flex flex-wrap items-center gap-2">
           <Link href={detailHref} className="truncate hover:underline">

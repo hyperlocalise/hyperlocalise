@@ -48,7 +48,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CollapsibleTrigger } from "@/components/ui/collapsible";
-import { ItemGroup } from "@/components/ui/item";
+import { ItemStack } from "@/components/ui/item";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -152,7 +152,7 @@ function IntegrationCategorySection({
       <IntegrationCategoryLabel>
         <FormattedMessage {...INTEGRATION_CATEGORY_MESSAGES[categoryId]} />
       </IntegrationCategoryLabel>
-      <ItemGroup>{children}</ItemGroup>
+      <ItemStack>{children}</ItemStack>
     </Rows>
   );
 }

@@ -90,9 +90,14 @@ way.
 | `primary`     | Brand action, links, selection                     | blue-700 / blue-600   | blue-700 / blue-700   | white             | blue-100 / blue-100   | blue-500 / blue-500   |
 | `info`        | In progress, queued, informational notices         | blue-700 / blue-600   | blue-700 / blue-700   | white             | blue-100 / blue-100   | blue-500 / blue-500   |
 | `destructive` | Errors, failures, deleting or irreversible actions | red-900 / red-900     | red-800 / red-800     | white             | red-100 / red-100     | red-500 / red-500     |
-| `success`     | Done, passed, connected, approved                  | green-900 / green-900 | green-900 / green-600 | white             | green-100 / green-100 | green-500 / green-500 |
+| `success`     | Done, passed, connected, approved                  | green-900 / green-900 | green-900 / green-500 | white             | green-100 / green-100 | green-500 / green-500 |
 | `warning`     | Needs attention, partial, near a limit             | amber-900 / amber-900 | amber-700 / amber-700 | ink (both themes) | amber-100 / amber-100 | amber-500 / amber-500 |
 | `neutral`     | Draft, archived, skipped, not started              | gray-800 / gray-900   | gray-1000 / gray-1000 | background-100    | gray-100 / gray-200   | gray-alpha-400        |
+
+The dark success solid uses green-500 with white text for 7.11:1 contrast in sRGB,
+up from 3.94:1 with green-600. The contrast test checks both appearances for each intent
+in both themes against the 4.5:1 normal-text minimum. All other pairs passed with
+their existing mappings.
 
 Choosing between tokens:
 

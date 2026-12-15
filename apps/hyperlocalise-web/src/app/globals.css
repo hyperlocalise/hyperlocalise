@@ -579,7 +579,7 @@ html {
   --destructive-muted: var(--ds-red-100);
   --destructive-border: var(--ds-red-500);
   --success: var(--ds-green-900);
-  --success-solid: var(--ds-green-600);
+  --success-solid: var(--ds-green-500);
   --success-foreground: oklch(100% 0 0);
   --success-muted: var(--ds-green-100);
   --success-border: var(--ds-green-500);

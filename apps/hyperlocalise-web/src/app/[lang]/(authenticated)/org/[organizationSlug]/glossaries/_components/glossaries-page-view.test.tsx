@@ -13,11 +13,13 @@
 // @vitest-environment happy-dom
 
 import type { ReactElement, ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { createEmptyGlossaryFormFixture } from "./glossaries.fixture";
+import { tmsLiveProjectsQueryKey } from "../../_hooks/use-tms-live-projects";
+import { createEmptyGlossaryFormFixture, createGlossaryListRow } from "./glossaries.fixture";
 import { GlossariesPageView } from "./glossaries-page-view";
 
 vi.mock("next/navigation", () => ({
@@ -74,10 +76,37 @@ function renderPage(overrides: Partial<Parameters<typeof GlossariesPageView>[0]>
     </IntlProvider>
   );
 
-  return render(ui);
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { staleTime: Infinity, gcTime: Infinity } },
+  });
+  queryClient.setQueryData(tmsLiveProjectsQueryKey("acme"), []);
+  return render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>);
 }
 
 describe("GlossariesPageView", () => {
+  it.each([
+    ["createdAt desc,name", "Newest first"],
+    ["name asc", "Name A–Z"],
+  ] as const)("keeps the Sort name when the order is %s", (crowdinOrderBy, valueLabel) => {
+    renderPage({
+      hasConnectedProvider: true,
+      useLiveProviderGlossaries: true,
+      useLiveCrowdinGlossaries: true,
+      connectedProviderKinds: ["crowdin"],
+      externalGlossaries: [
+        createGlossaryListRow({
+          source: "external_tms",
+          externalProviderKind: "crowdin",
+          isLiveApi: true,
+        }),
+      ],
+      externalTotal: 1,
+      crowdinOrderBy,
+    });
+
+    expect(screen.getByRole("combobox", { name: "Sort" })).toHaveTextContent(valueLabel);
+  });
+
   it("explains glossaries with create and Integrations actions when the workspace has none", () => {
     const onCreateDialogOpenChange = vi.fn();
     renderPage({ onCreateDialogOpenChange });
