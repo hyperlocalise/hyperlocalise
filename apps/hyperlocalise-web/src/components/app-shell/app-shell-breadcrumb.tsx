@@ -84,12 +84,17 @@ function isProjectBreadcrumbCrumb(
   organizationSlug: string,
   projectId: string,
 ) {
-  if (index !== 1 || breadcrumbs.length < 2) {
+  if (breadcrumbs.length < 2) {
     return false;
   }
 
   const projectHref = buildProjectPath(organizationSlug, projectId);
-  return sameBreadcrumbHref(crumb.href, projectHref) || crumb.href === undefined;
+  return (
+    sameBreadcrumbHref(crumb.href, projectHref) ||
+    (index === 1 &&
+      crumb.href === undefined &&
+      breadcrumbs[0]?.href === buildOrganizationPath(organizationSlug, "projects"))
+  );
 }
 
 function isTeamBreadcrumbCrumb(

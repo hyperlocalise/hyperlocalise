@@ -502,3 +502,24 @@ describe("getAppShellBreadcrumbs", () => {
     ]);
   });
 });
+
+describe("Content Editor breadcrumbs", () => {
+  it.each(["strings", "files/content-editor"])("uses the project and editor for %s", (section) => {
+    expect(
+      getAppShellBreadcrumbs(`/en/org/acme/projects/proj_1/${section}`, intl, {
+        projectName: "Marketing Site",
+      }),
+    ).toEqual([
+      { label: "Marketing Site", href: "/org/acme/projects/proj_1" },
+      { label: "Content Editor" },
+    ]);
+  });
+
+  it("links the job context when editing a job", () => {
+    expect(getAppShellBreadcrumbs("/org/acme/projects/proj_1/jobs/job%201/strings", intl)).toEqual([
+      { label: "proj_1", href: "/org/acme/projects/proj_1" },
+      { label: "job 1", href: "/org/acme/projects/proj_1/jobs/job%201" },
+      { label: "Content Editor" },
+    ]);
+  });
+});
