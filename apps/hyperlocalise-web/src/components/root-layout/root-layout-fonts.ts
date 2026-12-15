@@ -10,20 +10,20 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Geist_Mono, Manrope } from "next/font/google";
+import { Google_Sans_Code, Google_Sans_Flex } from "next/font/google";
 
 import { cn } from "@/lib/primitives/cn";
 
-export const manrope = Manrope({
+const googleSansFlex = Google_Sans_Flex({
   subsets: ["latin", "latin-ext", "vietnamese"],
   variable: "--font-sans",
 });
 
-export const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const googleSansCode = Google_Sans_Code({
+  variable: "--font-google-sans-code",
   subsets: ["latin"],
 });
 
 export function rootHtmlClassName() {
-  return cn("antialiased", "font-sans", geistMono.variable, manrope.variable);
+  return cn("antialiased", "font-sans", googleSansCode.variable, googleSansFlex.variable);
 }
