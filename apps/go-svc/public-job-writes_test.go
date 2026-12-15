@@ -212,7 +212,6 @@ func TestPublicJobComplete(t *testing.T) {
 		someoneElses := f.mustTask(t, taskSeed{owner: &f.other})
 		rec := publicJobWrite(api, complete, principal, someoneElses)
 		require.NotEqual(t, http.StatusOK, rec.Code, rec.Body.String())
-
 	})
 
 	t.Run("answers job_action_unavailable for a finished task", func(t *testing.T) {

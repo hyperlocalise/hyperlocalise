@@ -31,6 +31,10 @@ import {
   importBilingualFile,
   loadProjectImportStoredFile,
 } from "@/lib/projects/files/project-file-imports";
+import {
+  publicTranslationAsSourceFailure,
+  uploadPublicSourceFileToProvider,
+} from "@/lib/projects/files/public-file-actions";
 import { enqueueSourceFileIngestAfterUpload } from "@/lib/projects/files/source-file-ingest";
 import {
   defaultTranslationImportStatus,
@@ -168,6 +172,11 @@ export async function runIrisProjectAction(
   const projectId = asString(payload.projectId);
   if (!organizationId || !userId || !projectId) {
     return fail(400, "invalid_request_body", "organization, user, and project are required");
+  }
+
+  // A project of another TMS: go-svc checked the credential and the project, and stored the file.
+  if (action === "tms_source_upload") {
+    return uploadPublicSourceFileToProvider({ organizationId, userId, projectId, payload });
   }
 
   switch (action) {
@@ -452,7 +461,24 @@ async function buildTranslation(
     replaceVersionId:
       typeof payload.replaceVersionId === "string" ? payload.replaceVersionId : undefined,
   });
-  if (isErr(built)) return fail(400, built.error.code, "Could not send the translation as source");
+  if (isErr(built)) {
+    // The public route answers each refusal with its own status and what the destination holds.
+    if (payload.publicErrors === true) {
+      return publicTranslationAsSourceFailure({
+        organizationId,
+        sourceProject: source,
+        destinationProjectId: destination.project.id,
+        locale: asString(payload.locale),
+        sourcePath: asString(payload.sourcePath),
+        error: built.error,
+        visibleProject: async (projectId) => {
+          const visible = await loadAccessibleNativeProject(organizationId, userId, projectId);
+          return visible ? { id: visible.project.id, name: visible.project.name } : null;
+        },
+      });
+    }
+    return fail(400, built.error.code, "Could not send the translation as source");
+  }
   const { file, destinationPath, importSettings, translationSource } = built.value;
   const storedFile = await createStoredFile({
     organizationId,
@@ -475,5 +501,6 @@ async function buildTranslation(
     repositorySourceFileId: built.value.repositorySourceFileId,
     destinationPath,
     importSettings: importSettings ?? null,
+    stringCount: built.value.stringCount,
   });
 }
