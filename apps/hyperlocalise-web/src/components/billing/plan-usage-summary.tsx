@@ -14,31 +14,25 @@
  */
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { CreditCardIcon } from "@phosphor-icons/react";
+import { ArrowUpRightIcon, CaretUpIcon } from "@phosphor-icons/react";
 import { useCustomer, useListPlans } from "autumn-js/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { Progress } from "@/components/ui/progress";
-import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
 import {
   buildAvailablePlansHref,
   buildPlanUsageHref,
-  hasPlanUsageMeter,
+  resolveAiCreditMeter,
   resolvePlanUsageSummary,
+  type AiCreditMeter,
+  type AiCreditMeterTone,
   type ResolvedPlanUsageSummary,
 } from "@/lib/billing/plan-usage";
+import { cn } from "@/lib/primitives/cn";
 
 import { planUsageSummaryMessages } from "./plan-usage-summary.messages";
 
@@ -103,10 +97,59 @@ export function PlanUsageSummaryContent({ summary }: { summary: ResolvedPlanUsag
   );
 }
 
-export function PlanUsageFooterControl({ organizationSlug }: { organizationSlug: string }) {
+function formatCreditUsd(intl: IntlShape, value: number) {
+  return intl.formatNumber(value, {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+const meterToneClassName = {
+  default: "bg-primary",
+  warning: "bg-warning",
+  critical: "bg-destructive",
+} as const satisfies Record<AiCreditMeterTone, string>;
+
+const meterTextToneClassName = {
+  default: "text-muted-foreground",
+  warning: "text-warning",
+  critical: "text-destructive",
+} as const satisfies Record<AiCreditMeterTone, string>;
+
+/** A thin bar for how much of the AI credit allowance is used. */
+export function AiCreditMeterBar({
+  meter,
+  className,
+}: {
+  meter: AiCreditMeter;
+  className?: string;
+}) {
+  if (meter.percent === null) {
+    return null;
+  }
+
+  return (
+    <span
+      aria-hidden
+      className={cn("flex h-1 shrink-0 overflow-hidden rounded-full bg-skeleton", className)}
+    >
+      <span
+        className={cn("h-full", meterToneClassName[meter.tone])}
+        style={{ width: `${meter.percent}%` }}
+      />
+    </span>
+  );
+}
+
+/**
+ * The AI credit trigger in the app footer: a small meter with the credit used against the
+ * allowance. It opens a quick view of this cycle's credit with a link to billing.
+ */
+export function AiCreditFooterControl({ organizationSlug }: { organizationSlug: string }) {
   const intl = useIntl();
   const [open, setOpen] = useState(false);
-  const closeDialog = () => setOpen(false);
   const { data: customer, isLoading: customerLoading, error: customerError } = useCustomer();
   const { data: plans, isLoading: plansLoading, error: plansError } = useListPlans();
 
@@ -119,82 +162,183 @@ export function PlanUsageFooterControl({ organizationSlug }: { organizationSlug:
       }),
     [customer?.balances, customer?.subscriptions, plans],
   );
+  const meter = useMemo(() => resolveAiCreditMeter(customer?.balances), [customer?.balances]);
 
   const isLoading = customerLoading || plansLoading;
   const hasError = Boolean(customerError || plansError);
-  const hasActivePlan = Boolean(summary.activePlanName || hasPlanUsageMeter(summary));
-  const planName = isLoading
-    ? intl.formatMessage(planUsageSummaryMessages.loadingPlan)
-    : (summary.activePlanName ?? intl.formatMessage(planUsageSummaryMessages.chooseAPlan));
 
-  const dialogTitle = isLoading ? (
-    <FormattedMessage {...planUsageSummaryMessages.loadingWorkspacePlanTitle} />
-  ) : hasActivePlan ? (
-    <FormattedMessage
-      {...planUsageSummaryMessages.activeWorkspacePlanTitle}
-      values={{
-        planName:
-          summary.activePlanName ??
-          intl.formatMessage(planUsageSummaryMessages.currentPlanFallback),
-      }}
-    />
-  ) : (
-    <FormattedMessage {...planUsageSummaryMessages.chooseWorkspacePlanTitle} />
-  );
+  const triggerValue = isLoading
+    ? null
+    : hasError
+      ? intl.formatMessage(planUsageSummaryMessages.creditUnavailable)
+      : !meter
+        ? (summary.activePlanName ?? intl.formatMessage(planUsageSummaryMessages.chooseAPlan))
+        : meter.unlimited
+          ? intl.formatMessage(planUsageSummaryMessages.unlimited)
+          : intl.formatMessage(planUsageSummaryMessages.creditUsedOfGranted, {
+              used: formatCreditUsd(intl, meter.usage),
+              granted: formatCreditUsd(intl, meter.granted),
+            });
+  const tone = meter && !hasError ? meter.tone : "default";
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
         render={
           <Button
-            variant="outline"
-            aria-label={intl.formatMessage(planUsageSummaryMessages.openPlanUsageAriaLabel, {
-              planName,
+            variant="secondary"
+            size="compact"
+            className="gap-2.25 px-2"
+            aria-label={intl.formatMessage(planUsageSummaryMessages.openAiCreditAriaLabel, {
+              usage: triggerValue ?? intl.formatMessage(planUsageSummaryMessages.loadingPlan),
             })}
           >
-            <CreditCardIcon data-icon="inline-start" />
-            <span className="max-w-40 truncate">{planName}</span>
+            <span className="font-semibold text-foreground">
+              <FormattedMessage {...planUsageSummaryMessages.aiCreditLabel} />
+            </span>
+            {isLoading ? (
+              <Skeleton className="h-1 w-14" />
+            ) : meter && !hasError ? (
+              <AiCreditMeterBar meter={meter} className="w-14" />
+            ) : null}
+            {triggerValue ? (
+              <span
+                className={cn(
+                  "max-w-40 truncate font-medium tabular-nums",
+                  meterTextToneClassName[tone],
+                )}
+              >
+                {triggerValue}
+              </span>
+            ) : null}
+            <CaretUpIcon aria-hidden className="size-3 text-muted-foreground" />
           </Button>
         }
       />
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <div className="flex size-9 items-center justify-center rounded-full bg-muted text-foreground">
-            <CreditCardIcon className="size-5" />
-          </div>
-          <DialogTitle>{dialogTitle}</DialogTitle>
-          <DialogDescription>
-            <FormattedMessage {...planUsageSummaryMessages.dialogDescription} />
-          </DialogDescription>
-        </DialogHeader>
+      <PopoverContent side="top" align="start" sideOffset={8} className="w-93 gap-3">
+        <AiCreditQuickView
+          organizationSlug={organizationSlug}
+          isLoading={isLoading}
+          hasError={hasError}
+          meter={meter}
+          planName={summary.activePlanName}
+          onNavigate={() => setOpen(false)}
+        />
+      </PopoverContent>
+    </Popover>
+  );
+}
 
-        <Separator />
+function AiCreditQuickView({
+  organizationSlug,
+  isLoading,
+  hasError,
+  meter,
+  planName,
+  onNavigate,
+}: {
+  organizationSlug: string;
+  isLoading: boolean;
+  hasError: boolean;
+  meter: AiCreditMeter | null;
+  planName: string | null;
+  onNavigate: () => void;
+}) {
+  const intl = useIntl();
 
-        {isLoading ? <PlanUsageSummarySkeleton /> : null}
-        {hasError ? (
-          <TypographyP size="small" tone="critical">
-            <FormattedMessage {...planUsageSummaryMessages.loadError} />
-          </TypographyP>
+  return (
+    <>
+      <div className="flex items-center justify-between gap-3">
+        <PopoverTitle className="text-[0.9375rem] leading-5 font-semibold">
+          <FormattedMessage {...planUsageSummaryMessages.creditThisCycle} />
+        </PopoverTitle>
+        {planName ? (
+          <span className="truncate text-xs font-medium text-muted-foreground">{planName}</span>
         ) : null}
-        {!isLoading && !hasError ? <PlanUsageSummaryContent summary={summary} /> : null}
+      </div>
 
-        <DialogFooter>
-          <Button
-            variant="ghost"
-            render={<Link href={buildAvailablePlansHref(organizationSlug)} />}
-            onClick={closeDialog}
-          >
-            <FormattedMessage {...planUsageSummaryMessages.seeAllPlans} />
-          </Button>
-          <Button
-            render={<Link href={buildPlanUsageHref(organizationSlug)} />}
-            onClick={closeDialog}
-          >
-            <CreditCardIcon data-icon="inline-start" />
-            <FormattedMessage {...planUsageSummaryMessages.openBilling} />
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      {isLoading ? <PlanUsageSummarySkeleton /> : null}
+      {!isLoading && hasError ? (
+        <TypographyP size="small" tone="critical">
+          <FormattedMessage {...planUsageSummaryMessages.loadError} />
+        </TypographyP>
+      ) : null}
+      {!isLoading && !hasError && !meter ? (
+        <TypographyP size="small" tone="subtle">
+          <FormattedMessage {...planUsageSummaryMessages.noCreditAllowance} />
+        </TypographyP>
+      ) : null}
+      {!isLoading && !hasError && meter ? (
+        <>
+          <div className="flex flex-col gap-1.5">
+            <p className="text-base leading-6 font-semibold text-foreground tabular-nums">
+              {meter.unlimited ? (
+                <FormattedMessage
+                  {...planUsageSummaryMessages.creditUsedUnlimited}
+                  values={{ used: formatCreditUsd(intl, meter.usage) }}
+                />
+              ) : (
+                <FormattedMessage
+                  {...planUsageSummaryMessages.creditUsedOfGrantedLong}
+                  values={{
+                    used: formatCreditUsd(intl, meter.usage),
+                    granted: formatCreditUsd(intl, meter.granted),
+                  }}
+                />
+              )}
+            </p>
+            <AiCreditMeterBar meter={meter} className="h-1.5 w-full bg-secondary" />
+          </div>
+          <div className="flex justify-between gap-3 text-xs leading-none">
+            {meter.unlimited ? (
+              <span />
+            ) : (
+              <span
+                className={cn(
+                  "font-medium tabular-nums",
+                  meterTextToneClassName[meter.tone],
+                  meter.tone === "default" && "text-foreground",
+                )}
+              >
+                <FormattedMessage
+                  {...planUsageSummaryMessages.creditRemaining}
+                  values={{ remaining: formatCreditUsd(intl, meter.remaining) }}
+                />
+              </span>
+            )}
+            {meter.resetAt ? (
+              <span className="text-muted-foreground">
+                <FormattedMessage
+                  {...planUsageSummaryMessages.creditResets}
+                  values={{
+                    date: intl.formatDate(new Date(meter.resetAt), {
+                      month: "short",
+                      day: "numeric",
+                    }),
+                  }}
+                />
+              </span>
+            ) : null}
+          </div>
+        </>
+      ) : null}
+
+      <Link
+        href={
+          !isLoading && !hasError && !meter && !planName
+            ? buildAvailablePlansHref(organizationSlug)
+            : buildPlanUsageHref(organizationSlug)
+        }
+        onClick={onNavigate}
+        className="flex items-center justify-between gap-2 border-t border-border pt-2.5 text-[0.8125rem] leading-5 font-semibold text-primary outline-hidden hover:underline focus-visible:underline"
+      >
+        {!isLoading && !hasError && !meter && !planName ? (
+          <FormattedMessage {...planUsageSummaryMessages.seeAllPlans} />
+        ) : (
+          <FormattedMessage {...planUsageSummaryMessages.openBilling} />
+        )}
+        <ArrowUpRightIcon aria-hidden className="size-3.5" />
+      </Link>
+    </>
   );
 }

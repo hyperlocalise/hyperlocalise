@@ -206,7 +206,8 @@ export const ChatDockFooterControls = observer(function ChatDockFooterControls({
       <AiFeatureAction organizationSlug={organizationSlug} variant="ghost">
         <Button
           type="button"
-          variant="ghost"
+          variant="secondary"
+          size="compact"
           aria-label={intl.formatMessage(chatDockMessages.newChat)}
           onClick={() => chatDock.openNewTab()}
         >

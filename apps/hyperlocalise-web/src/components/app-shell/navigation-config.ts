@@ -847,10 +847,6 @@ export function isNavigationItemActive(
     return false;
   }
 
-  if (itemPathname.endsWith("/projects") || itemPathname.endsWith("/domains")) {
-    return normalizedPathname === itemPathname;
-  }
-
   if (normalizedPathname.startsWith(`${itemPathname}/`)) {
     return true;
   }

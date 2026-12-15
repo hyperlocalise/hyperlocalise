@@ -95,9 +95,9 @@ export function SettingsNav({
                     href={href}
                     aria-current={isActive ? "page" : undefined}
                     className={cn(
-                      "flex h-8 items-center rounded-lg px-2.5 text-sm",
+                      "flex h-8 items-center rounded-md px-2.5 text-sm",
                       isActive
-                        ? "bg-secondary font-medium text-foreground"
+                        ? "bg-secondary font-semibold text-foreground"
                         : "text-muted-foreground hover:bg-muted hover:text-foreground",
                     )}
                   >

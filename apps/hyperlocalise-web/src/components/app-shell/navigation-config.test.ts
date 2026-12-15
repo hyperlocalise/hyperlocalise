@@ -127,6 +127,19 @@ describe("navigation-config", () => {
   });
 });
 
+describe("workspace rail navigation", () => {
+  it("keeps Projects and Domains active inside a project or domain", () => {
+    expect(isNavigationItemActive("/org/acme/projects", "/org/acme/projects")).toBe(true);
+    expect(isNavigationItemActive("/en/org/acme/projects/proj_1/files", "/org/acme/projects")).toBe(
+      true,
+    );
+    expect(isNavigationItemActive("/org/acme/domains/dom_1/keywords", "/org/acme/domains")).toBe(
+      true,
+    );
+    expect(isNavigationItemActive("/org/acme/project-templates", "/org/acme/projects")).toBe(false);
+  });
+});
+
 describe("workspace people navigation", () => {
   it("marks teams active for team detail routes", () => {
     const teamsHref = "/org/acme/teams";
@@ -593,22 +606,6 @@ describe("isNavigationItemActive", () => {
 
   it("ignores the hash fragment on the item href", () => {
     expect(isNavigationItemActive("/org/acme/settings", "/org/acme/settings#profile")).toBe(true);
-  });
-
-  it("keeps the projects list inactive on project detail routes", () => {
-    expect(isNavigationItemActive("/org/acme/projects", "/org/acme/projects")).toBe(true);
-    expect(isNavigationItemActive("/org/acme/projects/proj_1", "/org/acme/projects")).toBe(false);
-    expect(isNavigationItemActive("/org/acme/projects/proj_1/files", "/org/acme/projects")).toBe(
-      false,
-    );
-  });
-
-  it("keeps the domains list inactive on domain detail routes", () => {
-    expect(isNavigationItemActive("/org/acme/domains", "/org/acme/domains")).toBe(true);
-    expect(isNavigationItemActive("/org/acme/domains/ld_1", "/org/acme/domains")).toBe(false);
-    expect(isNavigationItemActive("/org/acme/domains/ld_1/keywords", "/org/acme/domains")).toBe(
-      false,
-    );
   });
 
   it("keeps domain overview active state exact", () => {

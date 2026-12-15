@@ -1,0 +1,134 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import Link from "next/link";
+import { ArrowUpRightIcon } from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
+import { FormattedMessage, useIntl } from "react-intl";
+
+import { aiGroupLabel } from "@/components/reports/ai-usage-labels";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+
+import { billingSettingsContentMessages as messages } from "./billing-settings-content.messages";
+import { BillingCard, BillingCardHeader, formatBillingUsd } from "./billing-card";
+
+/** At most this many product areas are listed; the rest stay in the AI usage report. */
+const MAX_AREAS = 4;
+
+/** A day as the reports API takes it, in the viewer's time zone. */
+export function toReportDay(timestamp: number) {
+  const date = new Date(timestamp);
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+/** Splits this cycle's AI credit by product area, from the AI usage report. */
+export function BillingAiUsageCard({
+  organizationSlug,
+  cycleStart,
+}: {
+  organizationSlug: string;
+  cycleStart: number | null;
+}) {
+  const intl = useIntl();
+  const { client, loading: goSvcLoading } = useGoSvcClient();
+  const from = cycleStart ? toReportDay(cycleStart) : null;
+  const to = toReportDay(Date.now());
+  const usageQuery = useQuery({
+    queryKey: ["billing-ai-usage", organizationSlug, from, to],
+    enabled: !goSvcLoading && from !== null,
+    retry: false,
+    queryFn: ({ signal }) =>
+      client.reports.aiUsage(
+        organizationSlug,
+        { from: from ?? to, to, groupBy: "area", rankBy: "charge" },
+        { signal },
+      ),
+  });
+
+  const total = Number(usageQuery.data?.totals.chargeUsd ?? 0);
+  const rows = (usageQuery.data?.rows ?? [])
+    .map((row) => ({
+      key: row.key ?? "none",
+      label: aiGroupLabel(intl, "area", row),
+      charge: Number(row.chargeUsd),
+    }))
+    .filter((row) => row.charge > 0)
+    .sort((left, right) => right.charge - left.charge)
+    .slice(0, MAX_AREAS);
+  const reportHref = `/org/${organizationSlug}/reports?tab=ai`;
+
+  return (
+    <BillingCard className="min-w-0 flex-1 gap-2.5">
+      <BillingCardHeader
+        title={<FormattedMessage {...messages.aiCreditByFeature} />}
+        action={
+          <Link
+            href={reportHref}
+            className="inline-flex items-center gap-1 text-[0.8125rem] leading-5 font-semibold text-primary hover:underline"
+          >
+            <FormattedMessage {...messages.viewAiUsage} />
+            <ArrowUpRightIcon aria-hidden className="size-3.5" />
+          </Link>
+        }
+      />
+      <p className="text-xs leading-none text-muted-foreground">
+        <FormattedMessage {...messages.aiCreditByFeatureDescription} />
+      </p>
+
+      {usageQuery.isLoading ? (
+        <div className="flex flex-col gap-3 border-t border-border pt-3">
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-4/5" />
+          <Skeleton className="h-4 w-3/5" />
+        </div>
+      ) : usageQuery.isError || from === null ? (
+        <p className="border-t border-border pt-3 text-[0.8125rem] leading-5 text-muted-foreground">
+          <FormattedMessage {...messages.aiCreditByFeatureUnavailable} />
+        </p>
+      ) : rows.length === 0 ? (
+        <p className="border-t border-border pt-3 text-[0.8125rem] leading-5 text-muted-foreground">
+          <FormattedMessage {...messages.aiCreditByFeatureEmpty} />
+        </p>
+      ) : (
+        <ul className="flex flex-col">
+          {rows.map((row) => {
+            const share = total > 0 ? Math.min(100, (row.charge / total) * 100) : 0;
+            return (
+              <li
+                key={row.key}
+                className="flex h-8.5 items-center gap-3 border-t border-border text-[0.8125rem] leading-5"
+              >
+                <span className="w-37 shrink-0 truncate font-medium text-foreground">
+                  {row.label}
+                </span>
+                <span
+                  aria-hidden
+                  className="flex h-1 min-w-0 flex-1 overflow-hidden rounded-xs bg-secondary"
+                >
+                  <span className="h-full bg-dew-700" style={{ width: `${share}%` }} />
+                </span>
+                <span className="w-16.5 shrink-0 text-end font-semibold text-foreground tabular-nums">
+                  {formatBillingUsd(intl, row.charge)}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </BillingCard>
+  );
+}

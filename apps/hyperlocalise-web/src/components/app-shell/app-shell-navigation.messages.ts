@@ -15,6 +15,12 @@
 import { defineMessages } from "react-intl";
 
 export const appShellNavigationMessages = defineMessages({
+  scopedNavigationAriaLabel: {
+    defaultMessage: "Section navigation",
+    id: "DbIxOXyX+Z",
+    description:
+      "Accessible name for the project, domain or Hyperlab menu shown beside the page content",
+  },
   allProjects: {
     defaultMessage: "All projects",
     id: "SUXI1fXBfn",
