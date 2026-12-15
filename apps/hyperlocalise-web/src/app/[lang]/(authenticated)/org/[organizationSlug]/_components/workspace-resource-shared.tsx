@@ -17,12 +17,14 @@ import { useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { SelectTrigger } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Title, TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 
 import { workspaceResourceSharedMessages as messages } from "./workspace-resource-shared.messages";
-import { createElement } from "react";
+import { createElement, useId } from "react";
 import { type Icon } from "@phosphor-icons/react";
 
 export type { Icon };
@@ -107,25 +109,65 @@ export function WorkspaceResourceEmpty({
 export const workspaceResourceRowClassName =
   "grid gap-2 px-4 py-3 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_7rem_8rem] md:items-center";
 
+type WorkspaceFilterControlProps = {
+  id: string;
+  "aria-labelledby": string;
+};
+
+type WorkspaceFilterFieldProps = {
+  label: string;
+  className?: string;
+} & (
+  | { children: ReactNode; renderControl?: never; controlId?: never; labelId?: never }
+  | {
+      children?: never;
+      renderControl: (controlProps: WorkspaceFilterControlProps) => ReactNode;
+      controlId?: string;
+      labelId?: string;
+    }
+);
+
 export function WorkspaceFilterField({
   label,
   className,
   children,
-}: {
-  label: string;
-  className?: string;
-  children: ReactNode;
-}) {
+  renderControl,
+  controlId,
+  labelId,
+}: WorkspaceFilterFieldProps) {
+  const id = useId();
+  const fieldControlId = controlId ?? `${id}-control`;
+  const fieldLabelId = labelId ?? `${id}-label`;
+  const labelClassName = "text-xs font-medium text-muted-foreground";
+
   return (
-    <div className={cn("grid min-w-0 gap-1.5", className)}>
-      <span className="text-xs font-medium text-muted-foreground">{label}</span>
-      {children}
-    </div>
+    <Field className={cn("grid min-w-0 gap-1.5", className)}>
+      {renderControl ? (
+        <>
+          <FieldLabel id={fieldLabelId} htmlFor={fieldControlId} className={labelClassName}>
+            {label}
+          </FieldLabel>
+          {renderControl({ id: fieldControlId, "aria-labelledby": fieldLabelId })}
+        </>
+      ) : (
+        <>
+          <span className={labelClassName}>{label}</span>
+          {children}
+        </>
+      )}
+    </Field>
   );
 }
 
 export const workspaceFilterTriggerClassName =
   "h-9 min-h-9 w-full border-border bg-transparent px-3 text-sm data-[size=default]:h-9";
+
+export function WorkspaceFilterSelectTrigger({
+  className,
+  ...props
+}: ComponentProps<typeof SelectTrigger>) {
+  return <SelectTrigger className={cn(workspaceFilterTriggerClassName, className)} {...props} />;
+}
 
 export function toneClass(tone: Tone) {
   switch (tone) {

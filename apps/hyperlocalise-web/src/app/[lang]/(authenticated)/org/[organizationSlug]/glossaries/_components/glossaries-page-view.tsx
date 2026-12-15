@@ -34,13 +34,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Spinner } from "@/components/ui/spinner";
@@ -54,7 +48,7 @@ import {
   PageHeader,
   WorkspaceFilterField,
   WorkspacePageShell,
-  workspaceFilterTriggerClassName,
+  WorkspaceFilterSelectTrigger,
 } from "../../_components/workspace-resource-shared";
 import type { GlossaryCreateForm } from "../store/glossaries-page-store";
 import type { GlossaryListRow } from "./glossary-list";
@@ -200,44 +194,45 @@ export function GlossariesPageView({
         <WorkspaceFilterField
           label={intl.formatMessage(glossariesPageViewMessages.sortLabel)}
           className="w-full sm:w-44"
-        >
-          <Select
-            value={crowdinOrderBy}
-            onValueChange={(value) => {
-              if (value) onCrowdinOrderByChange(value);
-            }}
-          >
-            <SelectTrigger className={workspaceFilterTriggerClassName}>
-              <SelectValue>
-                {crowdinOrderBy === "name asc"
-                  ? intl.formatMessage(glossariesPageViewMessages.sortNameAsc)
-                  : crowdinOrderBy === "name desc"
-                    ? intl.formatMessage(glossariesPageViewMessages.sortNameDesc)
-                    : intl.formatMessage(glossariesPageViewMessages.sortNewest)}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem
-                value="createdAt desc,name"
-                label={intl.formatMessage(glossariesPageViewMessages.sortNewest)}
-              >
-                <FormattedMessage {...glossariesPageViewMessages.sortNewest} />
-              </SelectItem>
-              <SelectItem
-                value="name asc"
-                label={intl.formatMessage(glossariesPageViewMessages.sortNameAsc)}
-              >
-                <FormattedMessage {...glossariesPageViewMessages.sortNameAsc} />
-              </SelectItem>
-              <SelectItem
-                value="name desc"
-                label={intl.formatMessage(glossariesPageViewMessages.sortNameDesc)}
-              >
-                <FormattedMessage {...glossariesPageViewMessages.sortNameDesc} />
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </WorkspaceFilterField>
+          renderControl={(controlProps) => (
+            <Select
+              value={crowdinOrderBy}
+              onValueChange={(value) => {
+                if (value) onCrowdinOrderByChange(value);
+              }}
+            >
+              <WorkspaceFilterSelectTrigger {...controlProps}>
+                <SelectValue>
+                  {crowdinOrderBy === "name asc"
+                    ? intl.formatMessage(glossariesPageViewMessages.sortNameAsc)
+                    : crowdinOrderBy === "name desc"
+                      ? intl.formatMessage(glossariesPageViewMessages.sortNameDesc)
+                      : intl.formatMessage(glossariesPageViewMessages.sortNewest)}
+                </SelectValue>
+              </WorkspaceFilterSelectTrigger>
+              <SelectContent>
+                <SelectItem
+                  value="createdAt desc,name"
+                  label={intl.formatMessage(glossariesPageViewMessages.sortNewest)}
+                >
+                  <FormattedMessage {...glossariesPageViewMessages.sortNewest} />
+                </SelectItem>
+                <SelectItem
+                  value="name asc"
+                  label={intl.formatMessage(glossariesPageViewMessages.sortNameAsc)}
+                >
+                  <FormattedMessage {...glossariesPageViewMessages.sortNameAsc} />
+                </SelectItem>
+                <SelectItem
+                  value="name desc"
+                  label={intl.formatMessage(glossariesPageViewMessages.sortNameDesc)}
+                >
+                  <FormattedMessage {...glossariesPageViewMessages.sortNameDesc} />
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          )}
+        />
       ) : null}
     </div>
   ) : null;

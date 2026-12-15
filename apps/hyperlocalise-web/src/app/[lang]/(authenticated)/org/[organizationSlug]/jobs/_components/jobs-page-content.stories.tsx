@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, within } from "storybook/test";
 
 import { JobsPageView, type JobRow } from "./jobs-page-view";
 
@@ -112,13 +112,26 @@ export const WorkspaceJobs: Story = {
     isTmsLoading: false,
     now: fixedNow,
   },
-  play: async ({ canvas, canvasElement }) => {
+  play: async ({ canvas, canvasElement, userEvent }) => {
     await expect(canvas.getByRole("heading", { name: "Jobs" })).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Filter" })).toBeInTheDocument();
     await expect(canvas.getByText("Translate marketing homepage")).toBeInTheDocument();
     await expect(canvas.getByText("Running")).toBeInTheDocument();
     await expect(canvas.getByText("Waiting for review")).toBeInTheDocument();
     await expect(canvasElement.querySelector("table")).toBeNull();
+
+    const filter = canvas.getByRole("button", { name: "Filter" });
+    await userEvent.click(filter);
+    const body = within(canvasElement.ownerDocument.body);
+    const status = await body.findByRole("combobox", { name: "Status" });
+    await expect(status).toHaveTextContent("All status");
+    status.focus();
+    await userEvent.keyboard("{ArrowDown}");
+    await userEvent.click(await body.findByRole("option", { name: "Running" }));
+    await expect(body.getByRole("combobox", { name: "Status" })).toHaveTextContent("Running");
+    await expect(status).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    await expect(filter).toHaveFocus();
   },
 };
 
