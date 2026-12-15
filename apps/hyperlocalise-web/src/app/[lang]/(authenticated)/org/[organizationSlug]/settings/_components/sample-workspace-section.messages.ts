@@ -15,6 +15,16 @@
 import { defineMessages } from "react-intl";
 
 export const sampleWorkspaceSectionMessages = defineMessages({
+  rowLabel: {
+    defaultMessage: "Sample workspace data",
+    id: "sfTPILu2JC",
+    description: "Label for loading sample workspace data",
+  },
+  rowDescription: {
+    defaultMessage: "Explore with a fictional brand, projects and source files.",
+    id: "WPaf1Sqmcf",
+    description: "Description of the sample workspace setting",
+  },
   title: {
     defaultMessage: "Sample data",
     id: "OvonIo9cAp",
