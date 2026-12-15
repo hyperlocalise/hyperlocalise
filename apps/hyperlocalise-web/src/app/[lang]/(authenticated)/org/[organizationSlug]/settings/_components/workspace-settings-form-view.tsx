@@ -57,7 +57,7 @@ export function WorkspaceSettingsFormView({
       key: "name" as const,
       label: intl.formatMessage(workspaceSettingsFormMessages.organizationNameLabel),
       description: intl.formatMessage({
-        id: "settings.general.nameDescription",
+        id: "cgb3kq7rpd",
         defaultMessage: "The name shown across your workspace.",
         description: "Workspace name setting description",
       }),
@@ -94,7 +94,7 @@ export function WorkspaceSettingsFormView({
                     size="icon-sm"
                     aria-label={intl.formatMessage(
                       {
-                        id: "settings.general.editField",
+                        id: "vgeW4uf/pR",
                         defaultMessage: "Edit {label}",
                         description: "Edit workspace setting",
                       },
@@ -121,7 +121,7 @@ export function WorkspaceSettingsFormView({
               />
               <Button type="button" variant="outline" onClick={onCancel} disabled={isPending}>
                 <FormattedMessage
-                  id="settings.general.cancel"
+                  id="8YbOmORems"
                   defaultMessage="Cancel"
                   description="Cancel editing a workspace setting"
                 />

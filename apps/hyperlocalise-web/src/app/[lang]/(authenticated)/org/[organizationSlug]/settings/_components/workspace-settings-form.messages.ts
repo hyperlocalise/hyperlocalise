@@ -17,7 +17,7 @@ import { defineMessages } from "react-intl";
 export const workspaceSettingsFormMessages = defineMessages({
   sectionTitle: {
     defaultMessage: "Workspace details",
-    id: "settings.general.workspaceDetails",
+    id: "OtOw1I4Iqo",
     description: "Heading for workspace identity settings",
   },
   updateFailed: {
@@ -32,7 +32,7 @@ export const workspaceSettingsFormMessages = defineMessages({
   },
   organizationNameLabel: {
     defaultMessage: "Workspace name",
-    id: "settings.general.workspaceName",
+    id: "IYi13Bdgav",
     description: "Label for the organization name field on account settings",
   },
   workspaceSlugLabel: {
@@ -47,7 +47,7 @@ export const workspaceSettingsFormMessages = defineMessages({
   },
   slugHelp: {
     defaultMessage: "Used in workspace URLs and invite links.",
-    id: "settings.general.slugHelp",
+    id: "LW6FMzkTSa",
     description: "Helper text under the workspace slug field",
   },
 });
