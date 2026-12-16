@@ -27,6 +27,7 @@ import { DEFAULT_WORKSPACE_TEAM_SLUG } from "@/lib/teams/default-workspace-team-
 import { membersPageContentMessages } from "./members-page-content.messages";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { LeaveWorkspaceDialog } from "./leave-workspace-dialog";
+import { MemberProjectAccessSheet } from "./member-project-access-sheet";
 import { MembersPageView } from "./members-page-view";
 import {
   resolveMembersPageState,
@@ -96,6 +97,14 @@ export function MembersPageContent({
     enabled: showLastActive && canInvite,
     staleTime: 60_000,
   });
+  // Project counts for people who manage members; one member's projects open in a sheet.
+  const projectAccessQuery = useQuery({
+    queryKey: [...membersQueryKey(organizationSlug), "project-access"],
+    queryFn: async () => (await goSvcClient.member.projectAccess(organizationSlug)).projectAccess,
+    enabled: canInvite,
+    staleTime: 60_000,
+  });
+  const [projectAccessMember, setProjectAccessMember] = useState<MembersListMember | null>(null);
   const inviteTeams = teamsQuery.data ?? [];
   const defaultInviteTeamId = resolveDefaultTeamId(inviteTeams);
   const inviteRequiresTeam = !hasCapability(inviteRole, "teams:write");
@@ -246,6 +255,19 @@ export function MembersPageContent({
               }
             : null
         }
+        projectAccess={
+          canInvite
+            ? {
+                status: projectAccessQuery.isError
+                  ? "error"
+                  : projectAccessQuery.data
+                    ? "loaded"
+                    : "loading",
+                byWorkosUserId: projectAccessQuery.data ?? {},
+                onOpen: setProjectAccessMember,
+              }
+            : null
+        }
         isLoading={membersQuery.isLoading}
         loadError={
           membersQuery.isError
@@ -283,6 +305,13 @@ export function MembersPageContent({
         onEditingMemberChange={setEditingMember}
         onUpdateRole={(input) => updateRole.mutate(input)}
         onLeaveWorkspace={() => setIsLeaveOpen(true)}
+      />
+      <MemberProjectAccessSheet
+        organizationSlug={organizationSlug}
+        member={projectAccessMember}
+        onOpenChange={(open) => {
+          if (!open) setProjectAccessMember(null);
+        }}
       />
       <LeaveWorkspaceDialog
         open={isLeaveOpen}

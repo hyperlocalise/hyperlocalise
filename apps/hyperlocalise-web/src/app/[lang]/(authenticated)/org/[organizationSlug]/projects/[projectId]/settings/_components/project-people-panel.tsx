@@ -28,6 +28,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -51,12 +52,20 @@ import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import type {
+  ProjectAccessPerson,
   ProjectGrant,
   ProjectGrantList,
   ProjectGrantRole,
 } from "@/lib/go-svc/go-svc-project-grant-api";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { cn } from "@/lib/primitives/cn";
+import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
+
+import {
+  ProjectAccessLanguages,
+  ProjectAccessPathList,
+} from "../../../../_components/project-access-path";
 
 import { projectPeoplePanelMessages as messages } from "./project-people-panel.messages";
 import { ProjectSettingsSectionHeading } from "./project-settings-section-heading";
@@ -90,6 +99,17 @@ export function projectGrantsQueryKey(organizationSlug: string, projectId: strin
   return ["project-access-grants", organizationSlug, projectId] as const;
 }
 
+export function projectAccessPeopleQueryKey(organizationSlug: string, projectId: string) {
+  return ["project-access-people", organizationSlug, projectId] as const;
+}
+
+function accessPersonName(person: ProjectAccessPerson): string {
+  const fullName = [person.firstName, person.lastName]
+    .filter((part): part is string => Boolean(part?.trim()))
+    .join(" ");
+  return fullName || person.email;
+}
+
 export function grantPrincipalName(grant: ProjectGrant): string {
   if (grant.principal.kind === "team") {
     return grant.principal.teamName;
@@ -117,7 +137,9 @@ export function ProjectPeoplePanel({
   const { client, loading } = useGoSvcClient();
   const [dialogGrant, setDialogGrant] = useState<ProjectGrant | "new" | null>(null);
   const [removingGrant, setRemovingGrant] = useState<ProjectGrant | null>(null);
+  const [isEditingOwningTeamLocales, setIsEditingOwningTeamLocales] = useState(false);
   const queryKey = projectGrantsQueryKey(organizationSlug, projectId);
+  const accessPeopleQueryKey = projectAccessPeopleQueryKey(organizationSlug, projectId);
 
   const grantsQuery = useQuery({
     queryKey,
@@ -134,6 +156,22 @@ export function ProjectPeoplePanel({
     },
   });
 
+  // Everyone who can see the project: read once the caller is known to manage sharing.
+  const accessPeopleQuery = useQuery({
+    queryKey: accessPeopleQueryKey,
+    enabled: !loading && grantsQuery.isSuccess,
+    queryFn: async () => {
+      try {
+        return (await client.projectGrant.accessPeople(organizationSlug, projectId)).people;
+      } catch (error) {
+        throw new Error(
+          goSvcErrorMessage(error, intl.formatMessage(messages.accessPeopleLoadFailed)),
+          { cause: error },
+        );
+      }
+    },
+  });
+
   const teamsQuery = useQuery({
     queryKey: ["workspace-teams", organizationSlug, "project-people"],
     enabled: !loading && dialogGrant === "new",
@@ -144,6 +182,28 @@ export function ProjectPeoplePanel({
     queryKey: ["team-member-directory", organizationSlug, "project-people"],
     enabled: !loading && dialogGrant === "new",
     queryFn: async () => (await client.team.memberDirectory(organizationSlug)).members,
+  });
+
+  async function invalidateAccess() {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey }),
+      queryClient.invalidateQueries({ queryKey: accessPeopleQueryKey }),
+    ]);
+  }
+
+  const saveOwningTeamLocales = useMutation({
+    mutationFn: (locales: string[]) =>
+      client.projectGrant.updateOwningTeamLocales(organizationSlug, projectId, locales),
+    onSuccess: async () => {
+      setIsEditingOwningTeamLocales(false);
+      await invalidateAccess();
+      toast.success(intl.formatMessage(messages.owningTeamLanguagesSaved));
+    },
+    onError: (error) => {
+      toast.error(
+        goSvcErrorMessage(error, intl.formatMessage(messages.owningTeamLanguagesSaveFailed)),
+      );
+    },
   });
 
   const saveGrant = useMutation({
@@ -164,7 +224,7 @@ export function ProjectPeoplePanel({
     },
     onSuccess: async () => {
       setDialogGrant(null);
-      await queryClient.invalidateQueries({ queryKey });
+      await invalidateAccess();
       toast.success(intl.formatMessage(messages.saved));
     },
     onError: (error) => {
@@ -177,7 +237,7 @@ export function ProjectPeoplePanel({
       client.projectGrant.delete(organizationSlug, projectId, grant.id),
     onSuccess: async () => {
       setRemovingGrant(null);
-      await queryClient.invalidateQueries({ queryKey });
+      await invalidateAccess();
       toast.success(intl.formatMessage(messages.removed));
     },
     onError: (error) => {
@@ -209,169 +269,391 @@ export function ProjectPeoplePanel({
   }, [data, directoryQuery.data]);
 
   return (
+    <div className="grid gap-4">
+      <section className="grid gap-4 rounded-lg border border-border bg-muted p-4">
+        <ProjectSettingsSectionHeading
+          icon={UsersThreeIcon}
+          tone="grove"
+          title={<FormattedMessage {...messages.title} />}
+          description={<FormattedMessage {...messages.description} />}
+          actions={
+            data ? (
+              <Button type="button" size="sm" onClick={() => setDialogGrant("new")}>
+                <PlusIcon />
+                <FormattedMessage {...messages.share} />
+              </Button>
+            ) : undefined
+          }
+        />
+
+        {grantsQuery.isPending ? (
+          <div className="flex justify-center py-6">
+            <Spinner />
+          </div>
+        ) : cannotManage ? (
+          <p className="text-sm text-muted-foreground">
+            <FormattedMessage {...messages.notManager} />
+          </p>
+        ) : grantsQuery.isError ? (
+          <p className="text-sm text-destructive">{grantsQuery.error.message}</p>
+        ) : data ? (
+          <>
+            {data.owningTeam ? (
+              <div className="grid gap-1">
+                <span className="text-xs font-medium text-muted-foreground">
+                  <FormattedMessage {...messages.owningTeamLabel} />
+                </span>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Link
+                    href={`/org/${organizationSlug}/settings/teams/${data.owningTeam.id}`}
+                    className="flex w-fit items-center gap-2 text-sm font-medium hover:underline"
+                  >
+                    <UsersThreeIcon className="size-4" />
+                    {data.owningTeam.name}
+                  </Link>
+                  <div
+                    role="group"
+                    aria-label={intl.formatMessage(messages.owningTeamLanguagesLabel)}
+                    className="ms-auto flex flex-wrap items-center gap-1 text-xs text-muted-foreground"
+                  >
+                    <GrantLocales locales={data.owningTeamLocales} intl={intl} />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setIsEditingOwningTeamLocales(true)}
+                    >
+                      <PencilSimpleIcon />
+                      <FormattedMessage {...messages.changeLanguages} />
+                    </Button>
+                  </div>
+                </div>
+                <span className="text-xs text-muted-foreground">
+                  <FormattedMessage {...messages.owningTeamHint} />
+                </span>
+              </div>
+            ) : null}
+
+            <div className="grid gap-2">
+              <span className="text-xs font-medium text-muted-foreground">
+                <FormattedMessage {...messages.sharedWithLabel} />
+              </span>
+              {data.grants.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  <FormattedMessage {...messages.empty} />
+                </p>
+              ) : (
+                <ul className="divide-y divide-border rounded-lg border border-border bg-background">
+                  {data.grants.map((grant) => (
+                    <li key={grant.id} className="flex flex-wrap items-center gap-3 px-3 py-2">
+                      <div className="grid min-w-0 flex-1 gap-1">
+                        <div className="flex items-center gap-2">
+                          <span className="truncate text-sm font-medium">
+                            {grantPrincipalName(grant)}
+                          </span>
+                          <Badge variant="outline">
+                            <FormattedMessage
+                              {...(grant.principal.kind === "team"
+                                ? messages.teamBadge
+                                : messages.personBadge)}
+                            />
+                          </Badge>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                          <span>{intl.formatMessage(ROLE_LABELS[grant.role])}</span>
+                          <span aria-hidden>·</span>
+                          <GrantLocales locales={grant.locales} intl={intl} />
+                        </div>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setDialogGrant(grant)}
+                      >
+                        <PencilSimpleIcon />
+                        <FormattedMessage {...messages.edit} />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setRemovingGrant(grant)}
+                      >
+                        <TrashIcon />
+                        <FormattedMessage {...messages.remove} />
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </>
+        ) : null}
+
+        {data?.owningTeam && isEditingOwningTeamLocales ? (
+          <OwningTeamLanguagesDialog
+            teamName={data.owningTeam.name}
+            targetLocales={data.targetLocales}
+            initialLocales={data.owningTeamLocales}
+            isSaving={saveOwningTeamLocales.isPending}
+            onOpenChange={(open) => {
+              if (!open) setIsEditingOwningTeamLocales(false);
+            }}
+            onSubmit={(locales) => saveOwningTeamLocales.mutate(locales)}
+          />
+        ) : null}
+
+        {data && dialogGrant ? (
+          <ProjectGrantDialog
+            key={dialogGrant === "new" ? "new" : dialogGrant.id}
+            grant={dialogGrant === "new" ? null : dialogGrant}
+            targetLocales={data.targetLocales}
+            teams={shareableTeams.map((team) => ({ id: team.id, label: team.name }))}
+            people={shareablePeople.map((member) => ({
+              id: member.workosUserId,
+              label: member.email,
+            }))}
+            isSaving={saveGrant.isPending}
+            onOpenChange={(open) => {
+              if (!open) setDialogGrant(null);
+            }}
+            onSubmit={(input) =>
+              saveGrant.mutate({
+                ...input,
+                grantId: dialogGrant === "new" ? undefined : dialogGrant.id,
+              })
+            }
+          />
+        ) : null}
+
+        <AlertDialog
+          open={removingGrant !== null}
+          onOpenChange={(open) => {
+            if (!open && !removeGrant.isPending) setRemovingGrant(null);
+          }}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                <FormattedMessage {...messages.removeTitle} />
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                <FormattedMessage
+                  {...messages.removeDescription}
+                  values={{ name: removingGrant ? grantPrincipalName(removingGrant) : "" }}
+                />
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={removeGrant.isPending}>
+                <FormattedMessage {...messages.cancel} />
+              </AlertDialogCancel>
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={removeGrant.isPending}
+                onClick={() => {
+                  if (removingGrant) removeGrant.mutate(removingGrant);
+                }}
+              >
+                {removeGrant.isPending ? <Spinner /> : null}
+                <FormattedMessage {...messages.remove} />
+              </Button>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </section>
+      {data ? (
+        <ProjectAccessPeopleSection
+          people={accessPeopleQuery.data}
+          isPending={accessPeopleQuery.isPending}
+          error={accessPeopleQuery.isError ? accessPeopleQuery.error.message : null}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+/** Everyone who can see the project, and how: role, owning team, or a share. */
+export function ProjectAccessPeopleSection({
+  people,
+  isPending,
+  error,
+}: {
+  people: ProjectAccessPerson[] | undefined;
+  isPending: boolean;
+  error: string | null;
+}) {
+  return (
     <section className="grid gap-4 rounded-lg border border-border bg-muted p-4">
       <ProjectSettingsSectionHeading
         icon={UsersThreeIcon}
         tone="grove"
-        title={<FormattedMessage {...messages.title} />}
-        description={<FormattedMessage {...messages.description} />}
+        title={<FormattedMessage {...messages.everyoneTitle} />}
+        description={<FormattedMessage {...messages.everyoneDescription} />}
         actions={
-          data ? (
-            <Button type="button" size="sm" onClick={() => setDialogGrant("new")}>
-              <PlusIcon />
-              <FormattedMessage {...messages.share} />
-            </Button>
+          people ? (
+            <Badge variant="secondary">
+              <FormattedMessage {...messages.everyoneCount} values={{ count: people.length }} />
+            </Badge>
           ) : undefined
         }
       />
-
-      {grantsQuery.isPending ? (
+      {isPending ? (
         <div className="flex justify-center py-6">
           <Spinner />
         </div>
-      ) : cannotManage ? (
-        <p className="text-sm text-muted-foreground">
-          <FormattedMessage {...messages.notManager} />
-        </p>
-      ) : grantsQuery.isError ? (
-        <p className="text-sm text-destructive">{grantsQuery.error.message}</p>
-      ) : data ? (
-        <>
-          {data.owningTeam ? (
-            <div className="grid gap-1">
-              <span className="text-xs font-medium text-muted-foreground">
-                <FormattedMessage {...messages.owningTeamLabel} />
-              </span>
-              <Link
-                href={`/org/${organizationSlug}/settings/teams/${data.owningTeam.id}`}
-                className="flex w-fit items-center gap-2 text-sm font-medium hover:underline"
-              >
-                <UsersThreeIcon className="size-4" />
-                {data.owningTeam.name}
-              </Link>
-              <span className="text-xs text-muted-foreground">
-                <FormattedMessage {...messages.owningTeamHint} />
-              </span>
+      ) : error || !people ? (
+        <p className="text-sm text-destructive">{error}</p>
+      ) : (
+        <div
+          role="table"
+          className="overflow-hidden rounded-[10px] border border-border bg-background"
+        >
+          <div
+            role="row"
+            className="hidden gap-3 bg-muted px-3.5 py-2.5 text-xs text-muted-foreground md:grid md:grid-cols-[minmax(0,1fr)_200px_140px]"
+          >
+            <div role="columnheader">
+              <FormattedMessage {...messages.columnPerson} />
             </div>
-          ) : null}
-
-          <div className="grid gap-2">
-            <span className="text-xs font-medium text-muted-foreground">
-              <FormattedMessage {...messages.sharedWithLabel} />
-            </span>
-            {data.grants.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                <FormattedMessage {...messages.empty} />
-              </p>
-            ) : (
-              <ul className="divide-y divide-border rounded-lg border border-border bg-background">
-                {data.grants.map((grant) => (
-                  <li key={grant.id} className="flex flex-wrap items-center gap-3 px-3 py-2">
-                    <div className="grid min-w-0 flex-1 gap-1">
-                      <div className="flex items-center gap-2">
-                        <span className="truncate text-sm font-medium">
-                          {grantPrincipalName(grant)}
-                        </span>
-                        <Badge variant="outline">
-                          <FormattedMessage
-                            {...(grant.principal.kind === "team"
-                              ? messages.teamBadge
-                              : messages.personBadge)}
-                          />
-                        </Badge>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
-                        <span>{intl.formatMessage(ROLE_LABELS[grant.role])}</span>
-                        <span aria-hidden>·</span>
-                        <GrantLocales locales={grant.locales} intl={intl} />
-                      </div>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setDialogGrant(grant)}
-                    >
-                      <PencilSimpleIcon />
-                      <FormattedMessage {...messages.edit} />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setRemovingGrant(grant)}
-                    >
-                      <TrashIcon />
-                      <FormattedMessage {...messages.remove} />
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <div role="columnheader">
+              <FormattedMessage {...messages.columnAccessThrough} />
+            </div>
+            <div role="columnheader">
+              <FormattedMessage {...messages.columnLanguages} />
+            </div>
           </div>
-        </>
-      ) : null}
+          {people.map((person) => (
+            <div
+              key={person.workosUserId}
+              role="row"
+              className="grid gap-1 border-t border-border px-3.5 py-3 max-md:nth-2:border-t-0 md:grid-cols-[minmax(0,1fr)_200px_140px] md:items-center md:gap-3"
+            >
+              <div role="cell" className="flex min-w-0 items-center gap-2.5">
+                <Avatar className="size-7 shrink-0 rounded-full border-0">
+                  {person.avatarUrl ? (
+                    <AvatarImage src={person.avatarUrl} alt={accessPersonName(person)} />
+                  ) : null}
+                  <AvatarFallback
+                    className={cn(
+                      "rounded-full text-[11px] font-semibold",
+                      identityTintClass(person.workosUserId),
+                    )}
+                  >
+                    {identityInitials(accessPersonName(person))}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <span className="truncate text-sm font-medium">{accessPersonName(person)}</span>
+                  {accessPersonName(person) !== person.email ? (
+                    <span className="truncate text-xs text-muted-foreground">{person.email}</span>
+                  ) : null}
+                </div>
+              </div>
+              <div role="cell" className="min-w-0 text-[13px] leading-4">
+                <ProjectAccessPathList paths={person.access} />
+              </div>
+              <div role="cell" className="min-w-0 text-[13px] leading-4">
+                <ProjectAccessLanguages paths={person.access} />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
 
-      {data && dialogGrant ? (
-        <ProjectGrantDialog
-          key={dialogGrant === "new" ? "new" : dialogGrant.id}
-          grant={dialogGrant === "new" ? null : dialogGrant}
-          targetLocales={data.targetLocales}
-          teams={shareableTeams.map((team) => ({ id: team.id, label: team.name }))}
-          people={shareablePeople.map((member) => ({
-            id: member.workosUserId,
-            label: member.email,
-          }))}
-          isSaving={saveGrant.isPending}
-          onOpenChange={(open) => {
-            if (!open) setDialogGrant(null);
-          }}
-          onSubmit={(input) =>
-            saveGrant.mutate({
-              ...input,
-              grantId: dialogGrant === "new" ? undefined : dialogGrant.id,
-            })
-          }
-        />
-      ) : null}
+function OwningTeamLanguagesDialog({
+  teamName,
+  targetLocales,
+  initialLocales,
+  isSaving,
+  onOpenChange,
+  onSubmit,
+}: {
+  teamName: string;
+  targetLocales: string[];
+  initialLocales: string[];
+  isSaving: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSubmit: (locales: string[]) => void;
+}) {
+  const intl = useIntl();
+  const [locales, setLocales] = useState<string[]>(initialLocales);
 
-      <AlertDialog
-        open={removingGrant !== null}
-        onOpenChange={(open) => {
-          if (!open && !removeGrant.isPending) setRemovingGrant(null);
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.removeTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    onSubmit(locales);
+  }
+
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open && isSaving) return;
+        onOpenChange(open);
+      }}
+    >
+      <DialogContent className="border-border bg-background text-foreground sm:max-w-md">
+        <form onSubmit={handleSubmit} className="grid gap-4">
+          <DialogHeader>
+            <DialogTitle>
+              <FormattedMessage {...messages.owningTeamLanguagesTitle} />
+            </DialogTitle>
+            <DialogDescription>
               <FormattedMessage
-                {...messages.removeDescription}
-                values={{ name: removingGrant ? grantPrincipalName(removingGrant) : "" }}
+                {...messages.owningTeamLanguagesDescription}
+                values={{ team: teamName }}
               />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={removeGrant.isPending}>
-              <FormattedMessage {...messages.cancel} />
-            </AlertDialogCancel>
+            </DialogDescription>
+          </DialogHeader>
+          <Field>
+            <FieldLabel>
+              <FormattedMessage {...messages.languagesLabel} />
+            </FieldLabel>
+            <div className="grid max-h-48 grid-cols-2 gap-2 overflow-y-auto">
+              {targetLocales.map((locale) => (
+                <label key={locale} className="flex items-center gap-2 text-sm">
+                  <Checkbox
+                    checked={locales.includes(locale)}
+                    disabled={isSaving}
+                    onCheckedChange={(checked) =>
+                      setLocales((current) =>
+                        checked === true
+                          ? [...new Set([...current, locale])]
+                          : current.filter((item) => item !== locale),
+                      )
+                    }
+                  />
+                  <span className="font-mono">{locale}</span>
+                </label>
+              ))}
+            </div>
+            <FieldDescription>
+              {locales.length === 0 ? intl.formatMessage(messages.allLanguages) : null}{" "}
+              {intl.formatMessage(messages.languagesHint)}
+            </FieldDescription>
+          </Field>
+          <DialogFooter>
             <Button
               type="button"
-              variant="destructive"
-              disabled={removeGrant.isPending}
-              onClick={() => {
-                if (removingGrant) removeGrant.mutate(removingGrant);
-              }}
+              variant="outline"
+              disabled={isSaving}
+              onClick={() => onOpenChange(false)}
             >
-              {removeGrant.isPending ? <Spinner /> : null}
-              <FormattedMessage {...messages.remove} />
+              <FormattedMessage {...messages.cancel} />
             </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </section>
+            <Button type="submit" disabled={isSaving}>
+              {isSaving ? <Spinner /> : null}
+              <FormattedMessage {...messages.save} />
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 
