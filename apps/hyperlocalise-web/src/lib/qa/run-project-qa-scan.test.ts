@@ -1815,7 +1815,9 @@ describe("scoped QA scans", () => {
         .from(schema.translationQaFindings)
         .where(eq(schema.translationQaFindings.runId, previousRunId));
       return {
-        checked: checked.map((row) => row.translationKeyId).toSorted((a, b) => a.localeCompare(b)),
+        checked: checked
+          .map((row) => row.translationKeyId ?? "")
+          .toSorted((a, b) => a.localeCompare(b)),
         completed,
         earlier: Object.fromEntries(earlier.map((row) => [row.translationKeyId, row.status])),
       };
