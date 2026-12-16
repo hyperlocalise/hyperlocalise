@@ -273,6 +273,39 @@ function contentEditorSegmentTargetQueryOptions(input: {
   };
 }
 
+export type ContentEditorSegmentTargetQueryOptionsInput = {
+  organizationSlug: string;
+  projectId: string;
+  sourcePath: string;
+  externalResourceId?: string | null;
+  resourceType?: "file" | "key";
+  targetLocale: string;
+  externalStringId: string;
+  enabled?: boolean;
+  priority?: boolean;
+};
+
+export type ContentEditorSegmentTargetQueryOptions = ReturnType<
+  typeof contentEditorSegmentTargetQueryOptions
+>;
+
+/**
+ * Builds segment target query options outside React, for adapters that observe the query
+ * cache directly. Same options as {@link useContentEditorSegmentTarget}.
+ */
+export function useContentEditorSegmentTargetQueryOptionsFactory() {
+  const intl = useIntl();
+  const { client: goSvcClient } = useGoSvcClient();
+  const nativeLoader = useNativeTargetLoader();
+  installEditorCacheBudget(useQueryClient());
+
+  return useMemo(
+    () => (input: ContentEditorSegmentTargetQueryOptionsInput) =>
+      contentEditorSegmentTargetQueryOptions({ ...input, intl, nativeLoader, goSvcClient }),
+    [goSvcClient, intl, nativeLoader],
+  );
+}
+
 export function useContentEditorSegmentTarget(input: {
   organizationSlug: string;
   projectId: string;

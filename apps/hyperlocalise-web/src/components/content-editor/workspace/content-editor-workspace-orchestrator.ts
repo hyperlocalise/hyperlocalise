@@ -52,6 +52,7 @@ import {
 } from "./content-editor-queue-hydrator";
 import { ContentEditorBulkActionStore } from "./store/content-editor-bulk-action-store";
 import { ContentEditorIntelligenceStore } from "./store/content-editor-intelligence-store";
+import { ContentEditorSegmentQueryController } from "./controllers/content-editor-segment-query-controller";
 import { ContentEditorQueueStore } from "./store/content-editor-queue-store";
 import type { ContentEditorSegmentDraft } from "./store/content-editor-segment-draft";
 import { ContentEditorSegmentStore } from "./store/content-editor-segment-store";
@@ -166,6 +167,11 @@ export class ContentEditorWorkspaceOrchestrator {
     intelligence: this.intelligenceState,
   });
   readonly ui: ContentEditorWorkspaceUiStore;
+  /**
+   * Applies the selected segment's target and comment queries, and its neighbours', to the
+   * stores. The lazy segment sync gives it ports; see {@link ContentEditorSegmentQueryController}.
+   */
+  readonly segmentQueries: ContentEditorSegmentQueryController;
   private readonly hydrator: ContentEditorQueueHydrator;
   private readonly fileScopedStores: readonly FileScopedStore[];
 
@@ -192,6 +198,7 @@ export class ContentEditorWorkspaceOrchestrator {
       options?.layoutPreset ? fixedContentEditorLayoutDeps(options.layoutPreset) : undefined,
     );
     this.ui = new ContentEditorWorkspaceUiStore({ layout: this.layout });
+    this.segmentQueries = new ContentEditorSegmentQueryController(this);
     this.queue.filter = options?.initialQueueFilter ?? "all";
     this.queue.sort = options?.initialQueueSort ?? "file_order";
     this.queue.search = options?.initialSearch ?? "";
@@ -219,6 +226,7 @@ export class ContentEditorWorkspaceOrchestrator {
       this,
       {
         hydrator: false,
+        segmentQueries: false,
         fileScopedStores: false,
         controllers: false,
         queueViewCache: false,
@@ -273,6 +281,7 @@ export class ContentEditorWorkspaceOrchestrator {
     for (const controller of this.controllers) {
       controller.dispose();
     }
+    this.segmentQueries.dispose();
     this.imageGenerations.dispose();
   }
 
@@ -819,6 +828,7 @@ export class ContentEditorWorkspaceOrchestrator {
     for (const controller of this.controllers) {
       controller.invalidateFileScope?.();
     }
+    this.segmentQueries.invalidateFileScope();
   }
 
   isFileScopeCurrent(generation: number) {
