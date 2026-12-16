@@ -6,8 +6,8 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
-	"log/slog"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -17,6 +17,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 )
 
 // Job creation follows the platform's POST /api/v1/jobs: the same body, checks, and stored rows.
@@ -153,6 +154,24 @@ type createdJobResult struct {
 	ID     string `json:"id"`
 	Type   string `json:"type"`
 	Status string `json:"status"`
+}
+
+// tooManyTargetLocalesMessage names the limit, so a refused request says why.
+func tooManyTargetLocalesMessage(got int) string {
+	return fmt.Sprintf("A job can have at most %d target languages (got %d)", maxJobTargetLocales, got)
+}
+
+// targetLocaleCount is how many target locales the body's input asks for.
+func (b jobCreateBody) targetLocaleCount() int {
+	switch {
+	case b.StringInput != nil:
+		return len(b.StringInput.TargetLocales)
+	case b.FileInput != nil:
+		return len(b.FileInput.TargetLocales)
+	case b.KeysInput != nil:
+		return len(b.KeysInput.TargetLocales)
+	}
+	return 0
 }
 
 func trimLocales(values []string) ([]string, bool) {
@@ -523,6 +542,10 @@ func (s apiServer) createJob(w http.ResponseWriter, r *http.Request) {
 	}
 	input, valid := body.check()
 	if !valid {
+		if count := body.targetLocaleCount(); count > maxJobTargetLocales {
+			writeError(w, http.StatusBadRequest, "invalid_job_payload", tooManyTargetLocalesMessage(count))
+			return
+		}
 		writeError(w, http.StatusBadRequest, "invalid_job_payload", "Invalid job payload")
 		return
 	}
@@ -573,11 +596,13 @@ var jobCreateHeaders = []string{"Content-Type", "Idempotent-Replayed", "Retry-Af
 // queues it to start.
 func (s apiServer) createTranslationJob(w http.ResponseWriter, r *http.Request, body []byte, idempotencyKey string) {
 	if s.platform == nil {
+		logRequestFailure(w, "platform_request_failed", "configure", errPlatformNotConfigured)
 		writeError(w, http.StatusServiceUnavailable, "job_queue_unavailable", "AI translation jobs are temporarily unavailable")
 		return
 	}
 	req, err := s.platform.newRequest(r, http.MethodPost, jobCreatePath, bytes.NewReader(body))
 	if err != nil {
+		logRequestFailure(w, "platform_request_failed", "build", platformError(err))
 		writeError(w, http.StatusServiceUnavailable, "job_queue_unavailable", "AI translation jobs are temporarily unavailable")
 		return
 	}
@@ -591,12 +616,13 @@ func (s apiServer) createTranslationJob(w http.ResponseWriter, r *http.Request, 
 	extendWriteDeadline(w, platformRequestTimeout+writeTimeout)
 	resp, err := s.platform.http.Do(req)
 	if err != nil {
-		slog.Warn("create translation job request failed", "error", err)
+		logRequestFailure(w, "platform_request_failed", "send", platformError(err))
 		writeError(w, http.StatusServiceUnavailable, "job_queue_unavailable", "AI translation jobs are temporarily unavailable")
 		return
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if !platformAnswered(resp) {
+		logPlatformNotAnswered(w, resp)
 		writeError(w, http.StatusServiceUnavailable, "job_queue_unavailable", "AI translation jobs are temporarily unavailable")
 		return
 	}
@@ -628,6 +654,7 @@ func writeJobCreateError(w http.ResponseWriter, err error) {
 	var clash nativejob.StringsInActiveTaskError
 	switch {
 	case errors.As(err, &clash):
+		servicelog.NoteCode(w, nativejob.StringsInActiveTaskCode)
 		writeJSON(w, http.StatusConflict, struct {
 			Error   string              `json:"error"`
 			Message string              `json:"message"`
@@ -643,6 +670,7 @@ func writeJobCreateError(w http.ResponseWriter, err error) {
 	case errors.As(err, &localeErr):
 		writeError(w, http.StatusBadRequest, localeErr.Code, localeErr.Message)
 	case errors.As(err, &mismatch):
+		servicelog.NoteCode(w, "source_file_format_mismatch")
 		writeJSON(w, http.StatusBadRequest, struct {
 			Error   string            `json:"error"`
 			Message string            `json:"message"`

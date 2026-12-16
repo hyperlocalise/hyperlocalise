@@ -15,7 +15,7 @@
 import { useId, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
+import { PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
@@ -35,7 +35,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { WorkspaceListHeader, workspaceListViewMessages } from "@/components/workspace-list-header";
 import { Row } from "@/components/ui/layout/row";
 import { Switch } from "@/components/ui/switch";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -50,11 +50,8 @@ import {
   WorkspaceGroupedTable,
   type WorkspaceGroupedTableColumn,
 } from "../../_components/workspace-grouped-table";
-import {
-  WorkspaceFilterField,
-  WorkspaceResourceIdentity,
-} from "../../_components/workspace-resource-shared";
-import { KnowledgePageHeader } from "./knowledge-page-view";
+import { WorkspaceResourceIdentity } from "../../_components/workspace-resource-shared";
+import { knowledgePageViewMessages } from "./knowledge-page-view.messages";
 import { guidelineDocumentAssignmentsQueryKey } from "./guideline-document-assignments";
 import { guidelineDocumentsSectionMessages as messages } from "./guideline-documents-section.messages";
 import {
@@ -399,6 +396,7 @@ export function GuidelineDocumentsSection({
   const { client, loading } = useGoSvcClient();
   const intl = useIntl();
   const [search, setSearch] = useState("");
+  const [listView, setListView] = useState("all");
   const [editingDocument, setEditingDocument] = useState<GuidelineDocument | null>(null);
   const query = useQuery({
     queryKey: guidelineDocumentsQueryKey(organizationSlug, projectId),
@@ -484,10 +482,12 @@ export function GuidelineDocumentsSection({
   const showFirstRun =
     isSuccess && projectId == null && visibleDocuments.length === 0 && createGuidelineHref;
   const searchText = search.trim().toLocaleLowerCase(intl.locale);
-  const items = visibleDocuments.filter((document) =>
-    [document.title, document.filename].some((value) =>
-      value.toLocaleLowerCase(intl.locale).includes(searchText),
-    ),
+  const items = visibleDocuments.filter(
+    (document) =>
+      (listView === "all" || guidelineDocumentDisplayStatus(document) === listView) &&
+      [document.title, document.filename].some((value) =>
+        value.toLocaleLowerCase(intl.locale).includes(searchText),
+      ),
   );
   const title = intl.formatMessage(messages.title);
   const columns: WorkspaceGroupedTableColumn<GuidelineDocument>[] = [
@@ -592,22 +592,34 @@ export function GuidelineDocumentsSection({
 
   return (
     <section className="space-y-6">
-      <KnowledgePageHeader addSourcesHref={createGuidelineHref}>
-        {showFirstRun ? null : (
-          <WorkspaceFilterField
-            className="w-full sm:max-w-xs"
-            label={intl.formatMessage(messages.searchLabel)}
-            renderControl={(controlProps) => (
-              <Input
-                {...controlProps}
-                placeholder={intl.formatMessage(messages.searchPlaceholder)}
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-              />
-            )}
-          />
-        )}
-      </KnowledgePageHeader>
+      <WorkspaceListHeader
+        title={title}
+        views={[
+          { value: "all", label: intl.formatMessage(workspaceListViewMessages.all) },
+          { value: "ready", label: intl.formatMessage(messages.ready) },
+          { value: "processing", label: intl.formatMessage(messages.processing) },
+          { value: "failed", label: intl.formatMessage(messages.failed) },
+        ]}
+        selectedView={listView}
+        onViewChange={setListView}
+        search={
+          showFirstRun
+            ? undefined
+            : {
+                value: search,
+                onChange: setSearch,
+                placeholder: intl.formatMessage(messages.searchPlaceholder),
+              }
+        }
+        actions={
+          createGuidelineHref ? (
+            <Button nativeButton={false} size="sm" render={<Link href={createGuidelineHref} />}>
+              <PlusIcon data-icon="inline-start" />
+              <FormattedMessage {...knowledgePageViewMessages.addSources} />
+            </Button>
+          ) : undefined
+        }
+      />
       {showFirstRun ? (
         <GuidelinesEmptyState uploadHref={showFirstRun} />
       ) : (

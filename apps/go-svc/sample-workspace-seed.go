@@ -16,6 +16,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
+	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -90,7 +91,7 @@ func (api *sampleWorkspaceAPI) seedSampleWorkspace(ctx context.Context, actor or
 		for _, file := range project.spec.files {
 			if err := api.seedSampleFile(ctx, actor, project.id, project.spec, file); err != nil {
 				slog.ErrorContext(ctx, "sample_workspace_seed_failed", "error", err)
-				_, _ = api.removeSampleWorkspace(ctx, actor.organizationID)
+				_, _ = api.removeSampleWorkspace(ctx, actor)
 				return sampleWorkspaceSeedResult{}, err
 			}
 			fileCount++
@@ -98,7 +99,7 @@ func (api *sampleWorkspaceAPI) seedSampleWorkspace(ctx context.Context, actor or
 		}
 		if err := api.seedSampleComments(ctx, actor, project.id, project.spec); err != nil {
 			slog.ErrorContext(ctx, "sample_workspace_seed_failed", "error", err)
-			_, _ = api.removeSampleWorkspace(ctx, actor.organizationID)
+			_, _ = api.removeSampleWorkspace(ctx, actor)
 			return sampleWorkspaceSeedResult{}, err
 		}
 	}
@@ -379,6 +380,9 @@ func (api *sampleWorkspaceAPI) seedSampleFile(
 			api.deleteSampleObject(ctx, storageProvider, storageKey)
 		}
 	}()
+	if err := synctag.Tag(ctx, tx, synctag.UserOrSystem(actor.userID)); err != nil {
+		return err
+	}
 
 	if _, err := tx.Exec(ctx, `
 		insert into stored_files (
@@ -508,21 +512,23 @@ func (api *sampleWorkspaceAPI) seedSampleComments(ctx context.Context, actor org
 	if err := rows.Err(); err != nil {
 		return err
 	}
-	for _, comment := range spec.comments {
-		keyID := keyIDs[comment.key]
-		if keyID == "" {
-			continue
+	return synctag.InTx(ctx, api.pool, synctag.UserOrSystem(actor.userID), func(tx pgx.Tx) error {
+		for _, comment := range spec.comments {
+			keyID := keyIDs[comment.key]
+			if keyID == "" {
+				continue
+			}
+			if _, err := tx.Exec(ctx, `
+				insert into project_translation_comments (
+					organization_id, project_id, translation_key_id, target_locale, type, text, author_user_id
+				) values ($1,$2,$3,$4,'comment',$5,$6)`,
+				actor.organizationID, projectID, keyID, comment.locale, comment.text, actor.userID,
+			); err != nil {
+				return err
+			}
 		}
-		if _, err := api.pool.Exec(ctx, `
-			insert into project_translation_comments (
-				organization_id, project_id, translation_key_id, target_locale, type, text, author_user_id
-			) values ($1,$2,$3,$4,'comment',$5,$6)`,
-			actor.organizationID, projectID, keyID, comment.locale, comment.text, actor.userID,
-		); err != nil {
-			return err
-		}
-	}
-	return nil
+		return nil
+	})
 }
 
 func readSampleMarker(metadata []byte) sampleWorkspaceMarker {
@@ -556,7 +562,8 @@ func uniqueIDs(lists ...[]string) []string {
 	return ids
 }
 
-func (api *sampleWorkspaceAPI) removeSampleWorkspace(ctx context.Context, organizationID string) (int, error) {
+func (api *sampleWorkspaceAPI) removeSampleWorkspace(ctx context.Context, actor organizationActor) (int, error) {
+	organizationID := actor.organizationID
 	projects, err := api.listSampleProjects(ctx, organizationID)
 	if err != nil {
 		return 0, err
@@ -607,6 +614,10 @@ func (api *sampleWorkspaceAPI) removeSampleWorkspace(ctx context.Context, organi
 		return 0, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	// Deleting the projects cascades to their keys, translations and comments.
+	if err := synctag.Tag(ctx, tx, synctag.UserOrSystem(actor.userID)); err != nil {
+		return 0, err
+	}
 
 	if err := deleteByIDs(ctx, tx, `delete from projects where organization_id=$1 and id = any($2)`, organizationID, projectIDs); err != nil {
 		return 0, err

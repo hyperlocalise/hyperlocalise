@@ -22,16 +22,44 @@ import {
   PLAYWRIGHT_CORE_TRACE_ROUTE,
 } from "./src/lib/localisation-audit/playwright-trace";
 
+// Set only by Dockerfile.e2e. Replaces Vercel Sandbox with Vercel's in-memory mock, keeps test
+// IDs, and skips the type check, which CI runs.
+const isE2eImage = process.env.E2E_IMAGE_BUILD === "true";
+
 const nextConfig: NextConfig = {
   /* config options here */
   reactCompiler: true,
+  compiler: {
+    // Only the e2e tests need test IDs in a Next.js build.
+    reactRemoveProperties: isE2eImage ? false : { properties: ["^data-testid$"] },
+  },
   // Keep the tracer and the dependencies whose load hooks provide the spans we
   // rely on as native Node.js modules. playwright-core stays external so
   // coreBundle.js keeps its package __dirname and can read browsers.json.
-  serverExternalPackages: ["dd-trace", "pg", "posthog-node", "undici", "playwright-core"],
+  serverExternalPackages: [
+    "dd-trace",
+    "pg",
+    "posthog-node",
+    "undici",
+    "playwright-core",
+    // Keeps its sandboxes in module state, so every route must share one copy.
+    ...(isE2eImage ? ["@vercel/sandbox-mock"] : []),
+  ],
+  ...(isE2eImage
+    ? {
+        turbopack: {
+          resolveAlias: {
+            "@vercel/sandbox": "./src/e2e/sandbox/vercel-sandbox.ts",
+          },
+        },
+        // Limits the memory the image build uses.
+        experimental: { cpus: 2 },
+      }
+    : {}),
   typescript: {
     // Exclude tests and typed-app.ts so next build does not instantiate AppType (TS2589).
     tsconfigPath: "tsconfig.build.json",
+    ignoreBuildErrors: isE2eImage,
   },
   // PostHog ingest paths end with a slash; skip the Next.js trailing-slash
   // redirect so `/ingest` rewrites reach PostHog instead of bouncing first.

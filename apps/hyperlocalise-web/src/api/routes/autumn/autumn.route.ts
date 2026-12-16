@@ -20,6 +20,7 @@ import { hasCapability } from "@/api/auth/policy";
 import { createWorkosAuthMiddleware, type AuthVariables } from "@/api/auth/workos";
 import {
   AUTUMN_API_PATH_PREFIX,
+  getAutumnApiUrl,
   getAutumnSecretKey,
   ORGANIZATION_SLUG_HEADER,
 } from "@/lib/billing/autumn-config";
@@ -95,6 +96,7 @@ export function createAutumnRoutes() {
       "*",
       autumnHandler({
         secretKey,
+        autumnURL: getAutumnApiUrl(),
         pathPrefix: AUTUMN_API_PATH_PREFIX,
         identify: (c) => c.get("autumnCustomerIdentity"),
       }),

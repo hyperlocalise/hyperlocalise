@@ -28,10 +28,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
+import type { ApiKeyPermission } from "@/lib/go-svc/go-svc-client.types";
 import { Input } from "@/components/ui/input";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { TypographyP } from "@/components/ui/typography";
+import { TypographyH4, TypographyP } from "@/components/ui/typography";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
@@ -42,11 +43,78 @@ import { SettingsPageBody, SettingsPageHeader } from "./settings-page-chrome";
 
 const apiKeysQueryKey = (organizationSlug: string) => ["api-keys", organizationSlug];
 
+const scopeRows = [
+  { label: "jobs", read: "jobs:read", write: "jobs:write" },
+  { label: "files", read: "files:read", write: "files:write" },
+  { label: "memories", read: "memories:read", write: "memories:write" },
+  { label: "reports", read: "reports:read", write: null },
+] as const;
+
+function PermissionSelector({
+  value,
+  available,
+  onChange,
+}: {
+  value: string[];
+  available: string[];
+  onChange: (value: string[]) => void;
+}) {
+  const intl = useIntl();
+  function toggle(scope: string) {
+    onChange(value.includes(scope) ? value.filter((item) => item !== scope) : [...value, scope]);
+  }
+  return (
+    <fieldset className="grid gap-2">
+      <legend className="mb-2 text-sm font-medium">
+        <FormattedMessage {...apiKeysPageContentMessages.permissionsLabel} />
+      </legend>
+      <p className="text-sm text-muted-foreground">
+        <FormattedMessage {...apiKeysPageContentMessages.permissionsHelp} />
+      </p>
+      <div className="overflow-hidden rounded-lg border border-border">
+        <div className="grid grid-cols-[1fr_4rem_4rem] bg-muted px-3 py-2 text-xs font-medium text-muted-foreground">
+          <FormattedMessage {...apiKeysPageContentMessages.resource} />
+          <FormattedMessage {...apiKeysPageContentMessages.read} />
+          <FormattedMessage {...apiKeysPageContentMessages.write} />
+        </div>
+        {scopeRows.map((row) => (
+          <div
+            key={row.label}
+            className="grid grid-cols-[1fr_4rem_4rem] items-center border-t border-border px-3 py-2.5 text-sm"
+          >
+            <span>{intl.formatMessage(apiKeysPageContentMessages[row.label])}</span>
+            {[row.read, row.write].map((scope, index) =>
+              scope ? (
+                <input
+                  key={scope}
+                  type="checkbox"
+                  className="size-4 accent-primary"
+                  aria-label={scope}
+                  checked={value.includes(scope)}
+                  disabled={!available.includes(scope) && !value.includes(scope)}
+                  onChange={() => toggle(scope)}
+                />
+              ) : (
+                <span key={index} className="text-muted-foreground">
+                  —
+                </span>
+              ),
+            )}
+          </div>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 export function ApiKeySettingsPageContent({ organizationSlug }: { organizationSlug: string }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [permissions, setPermissions] = useState<string[]>([]);
+  const [editingKey, setEditingKey] = useState<AccessTokenSummary | null>(null);
+  const [editPermissions, setEditPermissions] = useState<string[]>([]);
   const [newKeyName, setNewKeyName] = useState("");
   const [createdKey, setCreatedKey] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -57,7 +125,7 @@ export function ApiKeySettingsPageContent({ organizationSlug }: { organizationSl
     queryFn: async () => {
       try {
         const body = await goSvcClient.apiKey.list(organizationSlug);
-        return (body.apiKeys ?? []) as AccessTokenSummary[];
+        return body;
       } catch (error) {
         throw new Error(
           goSvcErrorMessage(error, intl.formatMessage(apiKeysPageContentMessages.loadFailed)),
@@ -70,7 +138,10 @@ export function ApiKeySettingsPageContent({ organizationSlug }: { organizationSl
   const createKey = useMutation({
     mutationFn: async (name: string) => {
       try {
-        return await goSvcClient.apiKey.create(organizationSlug, { name });
+        return await goSvcClient.apiKey.create(organizationSlug, {
+          name,
+          permissions: permissions as ApiKeyPermission[],
+        });
       } catch (error) {
         throw new Error(
           goSvcErrorMessage(error, intl.formatMessage(apiKeysPageContentMessages.createFailed)),
@@ -86,6 +157,30 @@ export function ApiKeySettingsPageContent({ organizationSlug }: { organizationSl
     onError: (error) => {
       toast.error(error.message);
     },
+  });
+
+  const updateKey = useMutation({
+    mutationFn: async () => {
+      if (!editingKey) return;
+      try {
+        await goSvcClient.apiKey.update(
+          organizationSlug,
+          editingKey.id,
+          editPermissions as ApiKeyPermission[],
+        );
+      } catch (error) {
+        throw new Error(
+          goSvcErrorMessage(error, intl.formatMessage(apiKeysPageContentMessages.updateFailed)),
+          { cause: error },
+        );
+      }
+    },
+    onSuccess: async () => {
+      setEditingKey(null);
+      await queryClient.invalidateQueries({ queryKey: apiKeysQueryKey(organizationSlug) });
+      toast.success(intl.formatMessage(apiKeysPageContentMessages.updated));
+    },
+    onError: (error) => toast.error(error.message),
   });
 
   const revokeKey = useMutation({
@@ -133,22 +228,32 @@ export function ApiKeySettingsPageContent({ organizationSlug }: { organizationSl
     setCreatedKey(null);
     setCopied(false);
     setNewKeyName("");
+    setPermissions([]);
   }
 
-  const apiKeys = apiKeysQuery.data ?? [];
+  const apiKeys = apiKeysQuery.data?.apiKeys ?? [];
+  const available = apiKeysQuery.data?.grantablePermissions ?? [];
   const activeKeys = apiKeys.filter((k) => !k.revokedAt);
 
   return (
-    <SettingsPageBody width="wide">
-      <Rows spacing="4u">
-        <Row spacing="2u" align="spaceBetween" alignY="start">
-          <div className="min-w-0 flex-1">
-            <SettingsPageHeader title={intl.formatMessage(apiKeysPageContentMessages.pageTitle)} />
-          </div>
+    <SettingsPageBody width="settings" data-testid="page-api-keys">
+      <Rows spacing="3u">
+        <SettingsPageHeader
+          title={intl.formatMessage(apiKeysPageContentMessages.pageTitle)}
+          description={intl.formatMessage(apiKeysPageContentMessages.pageDescription)}
+          visible
+        />
+        <Row spacing="2u" align="spaceBetween" alignY="center">
+          <TypographyH4 className="pb-0">
+            <FormattedMessage {...apiKeysPageContentMessages.activeKeysTitle} />
+          </TypographyH4>
           <Button
             type="button"
             className="shrink-0"
-            onClick={() => setIsCreateOpen(true)}
+            onClick={() => {
+              setPermissions([...available]);
+              setIsCreateOpen(true);
+            }}
             disabled={createKey.isPending}
           >
             <PlusIcon data-icon="inline-start" />
@@ -187,15 +292,25 @@ export function ApiKeySettingsPageContent({ organizationSlug }: { organizationSl
               </TypographyP>
             </Rows>
           ) : (
-            <SettingsAccessTokenTable
-              tokens={activeKeys}
-              canRevoke
-              neverUsedLabel={intl.formatMessage(apiKeysPageContentMessages.neverUsed)}
-              revokedLabel=""
-              revokeLabel={intl.formatMessage(apiKeysPageContentMessages.revoke)}
-              onRevoke={(token) => setRevokingKeyId(token.id)}
-              revokePending={revokeKey.isPending}
-            />
+            <>
+              <SettingsAccessTokenTable
+                tokens={activeKeys}
+                canRevoke
+                editLabel={intl.formatMessage(apiKeysPageContentMessages.edit)}
+                onEdit={(token) => {
+                  setEditingKey(token);
+                  setEditPermissions([...token.permissions]);
+                }}
+                neverUsedLabel={intl.formatMessage(apiKeysPageContentMessages.neverUsed)}
+                revokedLabel=""
+                revokeLabel={intl.formatMessage(apiKeysPageContentMessages.revoke)}
+                onRevoke={(token) => setRevokingKeyId(token.id)}
+                revokePending={revokeKey.isPending}
+              />
+              <p className="mt-2 text-sm leading-5 text-muted-foreground">
+                <FormattedMessage {...apiKeysPageContentMessages.tableNote} />
+              </p>
+            </>
           )}
         </section>
       </Rows>
@@ -263,6 +378,11 @@ export function ApiKeySettingsPageContent({ organizationSlug }: { organizationSl
                   placeholder={intl.formatMessage(apiKeysPageContentMessages.keyNamePlaceholder)}
                 />
               </Field>
+              <PermissionSelector
+                value={permissions}
+                available={available}
+                onChange={setPermissions}
+              />
             </form>
           )}
 
@@ -285,7 +405,7 @@ export function ApiKeySettingsPageContent({ organizationSlug }: { organizationSl
                 <Button
                   type="button"
                   onClick={handleCreateSubmit}
-                  disabled={!newKeyName.trim() || createKey.isPending}
+                  disabled={!newKeyName.trim() || permissions.length === 0 || createKey.isPending}
                   className="w-full sm:w-fit"
                 >
                   <PlusIcon data-icon="inline-start" />
@@ -297,6 +417,41 @@ export function ApiKeySettingsPageContent({ organizationSlug }: { organizationSl
                 </Button>
               </>
             )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={editingKey !== null} onOpenChange={(open) => !open && setEditingKey(null)}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>
+              <FormattedMessage {...apiKeysPageContentMessages.editTitle} />
+            </DialogTitle>
+            <DialogDescription>
+              <FormattedMessage {...apiKeysPageContentMessages.editDescription} />
+            </DialogDescription>
+          </DialogHeader>
+          <p className="text-sm font-medium">{editingKey?.name}</p>
+          <PermissionSelector
+            value={editPermissions}
+            available={available}
+            onChange={setEditPermissions}
+          />
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setEditingKey(null)}
+              disabled={updateKey.isPending}
+            >
+              <FormattedMessage {...apiKeysPageContentMessages.cancel} />
+            </Button>
+            <Button onClick={() => updateKey.mutate()} disabled={updateKey.isPending}>
+              <FormattedMessage
+                {...(updateKey.isPending
+                  ? apiKeysPageContentMessages.saving
+                  : apiKeysPageContentMessages.save)}
+              />
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -145,7 +145,7 @@ export function ReportsPage({
   };
 
   return (
-    <div className="flex w-full flex-col gap-6">
+    <div className="flex w-full flex-col gap-6" data-testid="page-reports">
       <h1 className="sr-only">{intl.formatMessage(messages.title)}</h1>
       {settings.isError ? <ReportLoadFailed kept retry={settings.refetch} /> : null}
       <Tabs

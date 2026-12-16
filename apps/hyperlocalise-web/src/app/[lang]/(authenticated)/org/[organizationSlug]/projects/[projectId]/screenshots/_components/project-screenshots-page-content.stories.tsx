@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import {
   projectScreenshotFilesFixture,
@@ -160,7 +160,11 @@ export const Uploading: Story = {
     await expect(canvas.getByText("1 of 4 uploaded")).toBeInTheDocument();
     await expect(canvas.getByText(/1 failed/)).toBeInTheDocument();
     await expect(canvas.getByText("Not a PNG, JPEG or WebP image")).toBeInTheDocument();
-    await expect(canvas.getByText(/Strings in locales\/en\/checkout\.json/)).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Upload screenshots" }));
+    const dialog = await within(document.body).findByRole("dialog", { name: "Upload screenshots" });
+    await expect(
+      within(dialog).getByText(/Strings in locales\/en\/checkout\.json/),
+    ).toBeInTheDocument();
   },
 };
 
@@ -190,5 +194,30 @@ export const ProviderProject: Story = {
     await expect(
       canvas.getByText("Screenshots are only available in Hyperlocalise projects."),
     ).toBeInTheDocument();
+  },
+};
+
+export const UploadWithMatchScope: Story = {
+  args: { matchAfterUpload: true, branch: "release" },
+  play: async ({ canvas, args }) => {
+    const body = within(document.body);
+    await userEvent.click(canvas.getByRole("button", { name: "Upload screenshots" }));
+    const upload = await body.findByRole("dialog", { name: "Upload screenshots" });
+    await waitFor(() => expect(within(upload).getByText("release")).toBeVisible());
+
+    await userEvent.click(within(upload).getByRole("button", { name: "Change" }));
+    const scope = await body.findByRole("dialog", { name: "Match strings after upload" });
+    await userEvent.click(within(scope).getByRole("radio", { name: "Strings I pick" }));
+    await userEvent.click(await within(scope).findByRole("checkbox", { name: "checkout.title" }));
+    await userEvent.click(within(scope).getByRole("button", { name: "Use these strings" }));
+    await expect(args.onMatchAfterUploadScopeChange).toHaveBeenCalledWith({
+      kind: "keys",
+      keys: [{ id: "key-1", key: "checkout.title", sourceText: "Checkout" }],
+    });
+
+    const returned = await body.findByRole("dialog", { name: "Upload screenshots" });
+    const file = new File(["example"], "checkout.png", { type: "image/png" });
+    await userEvent.upload(within(returned).getByLabelText("Upload screenshots"), file);
+    await expect(args.onUploadFiles).toHaveBeenCalledWith([file]);
   },
 };

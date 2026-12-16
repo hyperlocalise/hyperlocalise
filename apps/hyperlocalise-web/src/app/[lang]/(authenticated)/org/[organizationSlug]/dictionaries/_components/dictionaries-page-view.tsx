@@ -26,13 +26,10 @@ import {
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { WorkspaceListHeader } from "@/components/workspace-list-header";
 import { Textarea } from "@/components/ui/textarea";
 
-import {
-  PageHeader,
-  WorkspaceFilterField,
-  WorkspacePageShell,
-} from "../../_components/workspace-resource-shared";
+import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
 import type { DictionaryCreateForm } from "../store/dictionaries-page-store";
 import type { DictionaryListRow } from "./dictionary-list";
 import { DictionariesEmptyState } from "./dictionaries-empty-state";
@@ -91,14 +88,20 @@ export function DictionariesPageView({
     canWriteDictionaries && isSuccess && dictionaries.length === 0 && !searchQuery.trim();
 
   return (
-    <WorkspacePageShell className="gap-6">
-      <PageHeader
+    <WorkspacePageShell data-testid="page-dictionaries">
+      <WorkspaceListHeader
         title={intl.formatMessage(dictionariesPageViewMessages.pageTitle)}
-        statusLabel={intl.formatMessage(dictionariesPageViewMessages.dictionaryCount, {
-          count: searchQuery.trim() ? dictionaries.length : (totalCount ?? dictionaries.length),
-        })}
+        statusLabel={
+          isError
+            ? undefined
+            : intl.formatMessage(dictionariesPageViewMessages.dictionaryCount, {
+                count: searchQuery.trim()
+                  ? dictionaries.length
+                  : (totalCount ?? dictionaries.length),
+              })
+        }
         actions={
-          canWriteDictionaries ? (
+          canWriteDictionaries && !showFirstRunExplainer ? (
             <Button
               type="button"
               size="sm"
@@ -110,20 +113,16 @@ export function DictionariesPageView({
             </Button>
           ) : null
         }
-      >
-        <WorkspaceFilterField
-          label={intl.formatMessage(dictionariesPageViewMessages.searchLabel)}
-          className="w-full sm:max-w-xs"
-          renderControl={(controlProps) => (
-            <Input
-              {...controlProps}
-              placeholder={intl.formatMessage(dictionariesPageViewMessages.searchPlaceholder)}
-              value={searchQuery}
-              onChange={(event) => onSearchQueryChange(event.target.value)}
-            />
-          )}
-        />
-      </PageHeader>
+        views={[
+          { value: "all", label: intl.formatMessage(dictionariesPageViewMessages.pageTitle) },
+        ]}
+        selectedView="all"
+        search={{
+          value: searchQuery,
+          onChange: onSearchQueryChange,
+          placeholder: intl.formatMessage(dictionariesPageViewMessages.searchPlaceholder),
+        }}
+      />
 
       {showFirstRunExplainer ? (
         <DictionariesEmptyState onCreate={() => onCreateDialogOpenChange(true)} />
@@ -134,9 +133,12 @@ export function DictionariesPageView({
           query={{ isLoading, isError, isSuccess, error, refetch: onRetry }}
           emptyTitle={intl.formatMessage(dictionariesPageViewMessages.emptyTitle)}
           emptyDescription={intl.formatMessage(dictionariesPageViewMessages.emptyDescription)}
-          noResultsTitle={
+          noResults={
             searchQuery.trim()
-              ? intl.formatMessage(dictionariesPageViewMessages.noFilterMatches)
+              ? {
+                  title: intl.formatMessage(dictionariesPageViewMessages.noFilterMatches),
+                  description: intl.formatMessage(dictionariesPageViewMessages.noResultsHelp),
+                }
               : undefined
           }
           count={totalCount ?? dictionaries.length}

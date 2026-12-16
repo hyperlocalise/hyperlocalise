@@ -22,7 +22,7 @@
     "@types/node": "24.19.5",
     "concurrently": "^10.0.6",
     "jsdom": "^31.0.0",
-    "tsx": "4.23.15",
+    "tsx": "4.23.16",
     "typescript": "5.9.3",
     "vite-plugin-singlefile": "^2.3.4",
     "vite-plus": "catalog:"

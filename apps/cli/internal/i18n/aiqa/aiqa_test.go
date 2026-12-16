@@ -212,7 +212,7 @@ func TestScoreRubricFromRecordedGoogleResponse(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ScoreRubric: %v", err)
 	}
-	if body["model"] != "gemini-decision-1" {
+	if body["model"] != "gemini-decision-2" {
 		t.Errorf("model = %v", body["model"])
 	}
 	if questions, _ := body["questions"].(map[string]any); len(questions) != 5 {
@@ -262,6 +262,28 @@ func TestScoreRubricReweightsRefusedDimensions(t *testing.T) {
 	}
 	if _, err := ScoreRubric(context.Background(), refusingDecider{refuse: all}, "", RubricInput{Candidate: "x"}); err == nil {
 		t.Error("expected an error when every dimension is refused")
+	}
+}
+
+func TestNormalizeModel(t *testing.T) {
+	cases := map[string]string{
+		"":                         "google/gemini-decision-2",
+		"gemini-decision-2":        "google/gemini-decision-2",
+		"google/gemini-decision-2": "google/gemini-decision-2",
+		"gemini-decision-1":        "google/gemini-decision-1",
+		"google/gemini-decision-1": "google/gemini-decision-1",
+		" GEMINI-DECISION-1 ":      "google/gemini-decision-1",
+		"jev":                      "typesafe-ai/jev",
+	}
+	for model, want := range cases {
+		t.Run(model, func(t *testing.T) {
+			if got := NormalizeModel(model); got != want {
+				t.Fatalf("NormalizeModel(%q) = %q, want %q", model, got, want)
+			}
+			if strings.HasPrefix(want, "google/") && EstimateCostUSD(model, 1_000_000) != 0.10 {
+				t.Fatalf("unexpected cost for %q", model)
+			}
+		})
 	}
 }
 

@@ -111,7 +111,12 @@ async function resolveAppAuthContext(
         redirect("/auth/select-organization");
       }
 
-      await setStoredActiveOrganizationSlug(error.currentSlug);
+      try {
+        await setStoredActiveOrganizationSlug(error.currentSlug);
+      } catch {
+        // Next.js throws when a cookie is set while a page renders. The redirect names the
+        // workspace, so it works without the cookie.
+      }
       redirect(
         `${workspaceHomePath(error.currentSlug, error.inVendorTeam)}${options.staleOrganizationRedirectSearch ?? ""}`,
       );

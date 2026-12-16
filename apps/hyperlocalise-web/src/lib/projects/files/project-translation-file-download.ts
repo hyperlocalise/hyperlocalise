@@ -21,14 +21,26 @@ import {
   normalizeLocaleCodeMapping,
   type LocaleCodeMapping,
 } from "@/lib/i18n/locale-code-mapping";
-import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
+import { err, isErr, isOk, ok, type Result } from "@/lib/primitives/result/results";
 import { resolvedProjectBranchName } from "@/lib/projects/branches/project-branch-name";
-import { fileVariantDownloadName, loadProjectFileVariant } from "./file-variant-download";
+import {
+  documentStringsChangedSince,
+  documentStringsCoverDocument,
+} from "./document-strings-changed";
+import {
+  fileVariantDownloadName,
+  loadProjectFileVariant,
+  type ProjectFileVariantDownload,
+} from "./file-variant-download";
 import {
   htmlTranslationDownloadFailure,
   loadProjectHtmlTranslationDownload,
 } from "./html-translation-download";
 import { loadProjectLottieTranslationDownload } from "./lottie-translation-download";
+import {
+  loadProjectMarkupTranslationDownload,
+  markupTranslationDownloadFailure,
+} from "./markup-translation-download";
 import {
   loadProjectOfficeTranslationDownload,
   officeTranslationDownloadFailure,
@@ -141,6 +153,70 @@ async function hasTranslatedStrings(input: {
     approvedTranslationsOnly: input.approvedOnly,
   });
   return translations.translatedKeyCount > 0;
+}
+
+type DocumentFromStrings = Result<
+  { content: Uint8Array<ArrayBuffer>; contentType: string },
+  ProjectTranslationFileDownloadError
+>;
+
+/**
+ * A document written from its current strings: HTML, Markdown, MDX, AsciiDoc or plain text.
+ * Null when the format has no writer or the file has no keyed strings.
+ */
+async function writeDocumentFromStrings(input: {
+  organizationId: string;
+  projectId: string;
+  sourcePath: string;
+  targetLocale: string;
+  branchName: string;
+  approvedTranslationsOnly: boolean;
+}): Promise<DocumentFromStrings | null> {
+  const exportFailed = (failure: { code: string; message: string }): DocumentFromStrings =>
+    err({ code: "export_failed", errorCode: failure.code, message: failure.message });
+
+  switch (inferSupportedTranslationFileFormat(input.sourcePath)) {
+    case "html": {
+      const html = await loadProjectHtmlTranslationDownload(input);
+      if (isErr(html)) {
+        return html.error.code === "source_content_not_found"
+          ? err({ code: "source_file_not_found" })
+          : exportFailed(htmlTranslationDownloadFailure());
+      }
+      return html.value
+        ? ok({ content: new Uint8Array(html.value.content), contentType: html.value.contentType })
+        : null;
+    }
+    case "markdown":
+    case "mdx":
+    case "asciidoc": {
+      const markup = await loadProjectMarkupTranslationDownload(input);
+      if (isErr(markup)) {
+        return markup.error.code === "source_content_not_found"
+          ? err({ code: "source_file_not_found" })
+          : exportFailed(markupTranslationDownloadFailure());
+      }
+      return markup.value
+        ? ok({
+            content: new Uint8Array(markup.value.content),
+            contentType: markup.value.contentType,
+          })
+        : null;
+    }
+    case "txt": {
+      const txt = await loadProjectTxtTranslationDownload(input);
+      if (isErr(txt)) {
+        return txt.error.code === "source_content_not_found"
+          ? err({ code: "source_file_not_found" })
+          : exportFailed(txtTranslationDownloadFailure());
+      }
+      return txt.value
+        ? ok({ content: new Uint8Array(txt.value.content), contentType: txt.value.contentType })
+        : null;
+    }
+    default:
+      return null;
+  }
 }
 
 /**
@@ -281,52 +357,54 @@ export async function loadProjectTranslationFileDownload(
 
   if (isWholeFile) {
     // Images, video, documents and text files are translated as whole files: the download
-    // is the file saved for the locale, or a page written from its strings.
+    // is the file saved for the locale, or a page written from its strings. A document's
+    // strings win once one of them changed after the file was saved (an edit, approval or
+    // bilingual import after the job) and they translate the whole document; an upload or
+    // regeneration saved later wins over them, and so does a saved file the strings only
+    // partly translate (a regenerated or imported document, whose strings were not all written).
     const fileVariant = await loadFileVariant();
-    if (fileVariant) {
-      return file(
-        fileVariant.body,
-        fileVariant.contentType,
+    const variantDownload = (variant: ProjectFileVariantDownload) =>
+      file(
+        variant.body,
+        variant.contentType,
         fileVariantDownloadName({
           sourcePath: input.sourcePath,
           locale: localeCode,
-          storedFilename: fileVariant.storedFilename,
+          storedFilename: variant.storedFilename,
         }),
         { sandbox: true },
       );
+    if (
+      fileVariant &&
+      !(
+        (await documentStringsChangedSince({
+          ...scope,
+          repositorySourceFileId: sourceFile.id,
+          targetLocale: input.locale,
+          since: fileVariant.savedAt,
+        })) &&
+        (await documentStringsCoverDocument({
+          ...scope,
+          repositorySourceFileId: sourceFile.id,
+          targetLocale: input.locale,
+          approvedTranslationsOnly: approvedOnly,
+        }))
+      )
+    ) {
+      return variantDownload(fileVariant);
     }
 
-    const htmlDownload = await loadProjectHtmlTranslationDownload(stringOptions);
-    if (isErr(htmlDownload)) {
-      if (htmlDownload.error.code === "source_content_not_found") {
-        return err({ code: "source_file_not_found" });
-      }
-      const failure = htmlTranslationDownloadFailure();
-      return err({
-        code: "export_failed",
-        errorCode: failure.code,
-        message: failure.message,
-      });
+    const written = await writeDocumentFromStrings(stringOptions);
+    if (written && isOk(written)) {
+      await fileVariant?.body.cancel().catch(() => undefined);
+      return file(written.value.content, written.value.contentType);
     }
-    if (htmlDownload.value) {
-      return file(new Uint8Array(htmlDownload.value.content), htmlDownload.value.contentType);
+    // The saved file is still a translation of the document, if an older one.
+    if (fileVariant) {
+      return variantDownload(fileVariant);
     }
-    if (inferSupportedTranslationFileFormat(input.sourcePath) === "txt") {
-      const txtDownload = await loadProjectTxtTranslationDownload(stringOptions);
-      if (isErr(txtDownload)) {
-        if (txtDownload.error.code === "source_content_not_found") {
-          return err({ code: "source_file_not_found" });
-        }
-        const failure = txtTranslationDownloadFailure();
-        return err({
-          code: "export_failed",
-          errorCode: failure.code,
-          message: failure.message,
-        });
-      }
-      if (txtDownload.value) {
-        return file(new Uint8Array(txtDownload.value.content), txtDownload.value.contentType);
-      }
+    if (written && isErr(written)) {
+      return err(written.error);
     }
     return err({ code: "file_variant_not_found" });
   }

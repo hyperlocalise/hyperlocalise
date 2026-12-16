@@ -5,7 +5,7 @@
 // questions plus one shared state to AI Gateway's /decision-model endpoint.
 // State is sent as ordered parts: text, JSON, and inline files (images are
 // supported by Gateway today). The default model is TypeSafe AI's Jev
-// (typesafe-ai/jev); Google's Gemini Decision 1 is GeminiDecisionModelID.
+// (typesafe-ai/jev); Google's default Gemini Decision 2 is GeminiDecisionModelID.
 //
 // Decisions are not available on the OpenAI-compatible /v1 chat endpoints.
 // The default base URL is https://ai-gateway.vercel.sh/v4/ai.

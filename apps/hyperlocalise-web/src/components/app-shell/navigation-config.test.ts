@@ -42,6 +42,7 @@ import {
   parseDomainRoute,
   parseHyperlabRoute,
   parseProjectRoute,
+  parseContentEditorRoute,
   parseTeamRoute,
   stripAppLocalePrefix,
 } from "./navigation-config";
@@ -124,6 +125,19 @@ describe("navigation-config", () => {
         projectId,
       }),
     ).toBe(false);
+  });
+});
+
+describe("workspace rail navigation", () => {
+  it("keeps Projects and Domains active inside a project or domain", () => {
+    expect(isNavigationItemActive("/org/acme/projects", "/org/acme/projects")).toBe(true);
+    expect(isNavigationItemActive("/en/org/acme/projects/proj_1/files", "/org/acme/projects")).toBe(
+      true,
+    );
+    expect(isNavigationItemActive("/org/acme/domains/dom_1/keywords", "/org/acme/domains")).toBe(
+      true,
+    );
+    expect(isNavigationItemActive("/org/acme/project-templates", "/org/acme/projects")).toBe(false);
   });
 });
 
@@ -382,16 +396,16 @@ describe("parseProjectRoute", () => {
 describe("parseTeamRoute", () => {
   it("returns null for empty and non-team routes", () => {
     expect(parseTeamRoute(null)).toBeNull();
-    expect(parseTeamRoute("/org/acme/teams")).toBeNull();
+    expect(parseTeamRoute("/org/acme/settings/teams")).toBeNull();
     expect(parseTeamRoute("/org/acme/projects/proj_1")).toBeNull();
   });
 
   it("parses team detail routes", () => {
-    expect(parseTeamRoute("/org/acme/teams/team_1")).toEqual({
+    expect(parseTeamRoute("/org/acme/settings/teams/team_1")).toEqual({
       organizationSlug: "acme",
       teamId: "team_1",
     });
-    expect(parseTeamRoute("/en/org/acme/teams/team_1")).toEqual({
+    expect(parseTeamRoute("/en/org/acme/settings/teams/team_1")).toEqual({
       organizationSlug: "acme",
       teamId: "team_1",
     });
@@ -463,7 +477,7 @@ describe("parseHyperlabRoute", () => {
 
 describe("buildTeamPath", () => {
   it("encodes team ids in the path", () => {
-    expect(buildTeamPath("acme", "team_1")).toBe("/org/acme/teams/team_1");
+    expect(buildTeamPath("acme", "team_1")).toBe("/org/acme/settings/teams/team_1");
   });
 });
 
@@ -595,22 +609,6 @@ describe("isNavigationItemActive", () => {
     expect(isNavigationItemActive("/org/acme/settings", "/org/acme/settings#profile")).toBe(true);
   });
 
-  it("keeps the projects list inactive on project detail routes", () => {
-    expect(isNavigationItemActive("/org/acme/projects", "/org/acme/projects")).toBe(true);
-    expect(isNavigationItemActive("/org/acme/projects/proj_1", "/org/acme/projects")).toBe(false);
-    expect(isNavigationItemActive("/org/acme/projects/proj_1/files", "/org/acme/projects")).toBe(
-      false,
-    );
-  });
-
-  it("keeps the domains list inactive on domain detail routes", () => {
-    expect(isNavigationItemActive("/org/acme/domains", "/org/acme/domains")).toBe(true);
-    expect(isNavigationItemActive("/org/acme/domains/ld_1", "/org/acme/domains")).toBe(false);
-    expect(isNavigationItemActive("/org/acme/domains/ld_1/keywords", "/org/acme/domains")).toBe(
-      false,
-    );
-  });
-
   it("keeps domain overview active state exact", () => {
     const overviewHref = buildDomainPath("acme", "ld_1");
     const keywordsHref = buildDomainPath("acme", "ld_1", "keywords");
@@ -690,5 +688,26 @@ describe("isOrganizationSettingsPath", () => {
     expect(isOrganizationSettingsPath("/org/acme/projects/proj_1/settings")).toBe(false);
     expect(isOrganizationSettingsPath("/org/acme/members")).toBe(false);
     expect(isOrganizationSettingsPath(null)).toBe(false);
+  });
+});
+
+describe("parseContentEditorRoute", () => {
+  it.each([
+    "/org/acme/projects/proj_1/strings",
+    "/en/org/acme/projects/ext%3Acrowdin%3A123/strings/",
+    "/org/acme/projects/proj_1/files/content-editor",
+    "/org/acme/projects/proj_1/jobs/job_1/strings",
+  ])("recognizes editor workspace %s", (pathname) => {
+    expect(parseContentEditorRoute(pathname)).not.toBeNull();
+  });
+
+  it.each([
+    null,
+    "/org/acme/projects/proj_1/files",
+    "/org/acme/projects/proj_1/jobs/job_1",
+    "/org/acme/projects/strings/settings",
+    "/org/acme/projects/proj_1/strings-extra",
+  ])("does not treat %s as an editor", (pathname) => {
+    expect(parseContentEditorRoute(pathname)).toBeNull();
   });
 });

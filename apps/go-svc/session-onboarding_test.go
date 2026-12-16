@@ -139,6 +139,38 @@ func TestSessionOnboardingCreateOrganization(t *testing.T) {
 		require.Contains(t, list.Body.String(), "Nimbus Studio")
 	})
 
+	t.Run("records where the workspace was created from", func(t *testing.T) {
+		scope := testenv.Seed(t, testenv.Options{Role: "admin"})
+		analytics := &recordingMemberAnalytics{}
+		for _, tc := range []struct{ body, source string }{
+			{`{"name":"Fernway","source":"onboarding"}`, "onboarding"},
+			{`{"name":"Fernway Two"}`, workspaceCreatedSourceDesktop},
+		} {
+			workos := &fakeOnboardingWorkos{user: workosSessionUser{Email: scope.WorkOSUserID + "@example.com"}}
+			api := &sessionOnboardingAPI{pool: scope.Pool, workos: workos, analytics: analytics}
+			rec := onboardingRequest(api, http.MethodPost, "/v1/organizations", tc.body, AuthClaims{UserID: scope.WorkOSUserID})
+			require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+			t.Cleanup(func() {
+				_, _ = scope.Pool.Exec(context.Background(), `delete from organizations where workos_organization_id=$1`, workos.createdOrgs[0])
+			})
+		}
+		require.Equal(t, []productUsageEvent{
+			{name: productUsageWorkspaceCreatedEvent, properties: map[string]string{"status": "created", "source": "onboarding"}},
+			{name: productUsageWorkspaceCreatedEvent, properties: map[string]string{"status": "created", "source": workspaceCreatedSourceDesktop}},
+		}, analytics.snapshot())
+	})
+
+	t.Run("rejects an unknown source before creating anything", func(t *testing.T) {
+		scope := testenv.Seed(t, testenv.Options{Role: "admin"})
+		workos := &fakeOnboardingWorkos{}
+		analytics := &recordingMemberAnalytics{}
+		api := &sessionOnboardingAPI{pool: scope.Pool, workos: workos, analytics: analytics}
+		rec := onboardingRequest(api, http.MethodPost, "/v1/organizations", `{"name":"Fernway","source":"ads"}`, AuthClaims{UserID: scope.WorkOSUserID})
+		require.Equal(t, http.StatusBadRequest, rec.Code)
+		require.Empty(t, workos.createdOrgs)
+		require.Empty(t, analytics.snapshot())
+	})
+
 	t.Run("rejects a short or reserved name", func(t *testing.T) {
 		scope := testenv.Seed(t, testenv.Options{Role: "admin"})
 		workos := &fakeOnboardingWorkos{}

@@ -30,17 +30,30 @@ export type AttachedSpellcheckDictionary = {
   priority: number;
 };
 
+export type AddSpellcheckWordOptions = {
+  /** Defaults to the project's first active dictionary. */
+  dictionaryId?: string;
+  /** Also add the word to every other locale the dictionary has words in. */
+  allLocales?: boolean;
+};
+
 export type SpellcheckDictionaryContextValue = {
   acceptedWords: string[];
+  /** The project's active dictionaries, in priority order. */
+  dictionaries: AttachedSpellcheckDictionary[];
   defaultDictionaryId: string | null;
+  /** The locale words are added to. */
+  locale: string;
   canAddWords: boolean;
-  addWord: (word: string) => Promise<void>;
+  addWord: (word: string, options?: AddSpellcheckWordOptions) => Promise<void>;
   isAdding: boolean;
 };
 
 const SpellcheckDictionaryContext = createContext<SpellcheckDictionaryContextValue>({
   acceptedWords: [],
+  dictionaries: [],
   defaultDictionaryId: null,
+  locale: "",
   canAddWords: false,
   addWord: async () => undefined,
   isAdding: false,
@@ -108,24 +121,39 @@ export function useProjectSpellcheckDictionary(input: {
     },
   });
 
-  const defaultDictionary = useMemo(() => {
-    const attached = (attachmentsQuery.data ?? []).filter(
-      (dictionary) => dictionary.status === "active",
-    );
-    return attached[0] ?? null;
-  }, [attachmentsQuery.data]);
+  const activeDictionaries = useMemo(
+    () =>
+      (attachmentsQuery.data ?? [])
+        .filter((dictionary) => dictionary.status === "active")
+        .toSorted((a, b) => a.priority - b.priority),
+    [attachmentsQuery.data],
+  );
+  const defaultDictionary = activeDictionaries[0] ?? null;
 
   const addMutation = useMutation({
-    mutationFn: async (word: string) => {
-      if (!defaultDictionary) {
+    mutationFn: async ({ word, options }: { word: string; options: AddSpellcheckWordOptions }) => {
+      const target =
+        activeDictionaries.find((dictionary) => dictionary.id === options.dictionaryId) ??
+        defaultDictionary;
+      if (!target) {
         throw new Error(intl.formatMessage(spellcheckDictionaryContextMessages.noDictionary));
       }
+      const param = { organizationSlug: input.organizationSlug, dictionaryId: target.id };
 
       try {
-        await dictionaryClient.addWord({
-          param: { organizationSlug: input.organizationSlug, dictionaryId: defaultDictionary.id },
-          json: { locale: trimmedLocale, word },
-        });
+        await dictionaryClient.addWord({ param, json: { locale: trimmedLocale, word } });
+        if (options.allLocales) {
+          const { dictionary } = await dictionaryClient.get({ param });
+          const others = (dictionary.localeCounts ?? [])
+            .map((entry) => entry.locale)
+            .filter((locale) => locale !== trimmedLocale);
+          for (const locale of others) {
+            await dictionaryClient.importWords({
+              param,
+              json: { locale, content: word, origin: "paste" },
+            });
+          }
+        }
       } catch (error) {
         throw new Error(
           goSvcErrorMessage(
@@ -135,7 +163,7 @@ export function useProjectSpellcheckDictionary(input: {
           { cause: error },
         );
       }
-      return { word, dictionaryName: defaultDictionary.name };
+      return { word, dictionaryName: target.name };
     },
     onSuccess: async (result) => {
       toast.success(
@@ -156,8 +184,8 @@ export function useProjectSpellcheckDictionary(input: {
   });
 
   const addWord = useCallback(
-    async (word: string) => {
-      await addMutation.mutateAsync(word);
+    async (word: string, options: AddSpellcheckWordOptions = {}) => {
+      await addMutation.mutateAsync({ word, options });
     },
     [addMutation],
   );
@@ -165,17 +193,21 @@ export function useProjectSpellcheckDictionary(input: {
   return useMemo(
     () => ({
       acceptedWords: resolvedQuery.data?.words ?? [],
+      dictionaries: activeDictionaries,
       defaultDictionaryId: defaultDictionary?.id ?? null,
+      locale: trimmedLocale,
       canAddWords: Boolean(input.canWriteDictionaries && defaultDictionary),
       addWord,
       isAdding: addMutation.isPending,
     }),
     [
+      activeDictionaries,
       addMutation.isPending,
       addWord,
       defaultDictionary,
       input.canWriteDictionaries,
       resolvedQuery.data?.words,
+      trimmedLocale,
     ],
   );
 }

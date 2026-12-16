@@ -16,7 +16,7 @@ import { e2eUrl, organizationPath } from "../constants";
 import {
   getE2ePage,
   loginAsIdentity,
-  openPageWithHeading,
+  openPage,
   provisionWorkspaceIdentity,
   useE2eBrowser,
   waitForSettledPage,
@@ -45,6 +45,12 @@ describe("workspace isolation", () => {
     ];
     for (const path of otherPaths) {
       await page.goto(e2eUrl(path), { waitUntil: "domcontentloaded", timeout: 60_000 });
+      if (path.includes(`/org/${other.organizationSlug}`)) {
+        await page.waitForURL(
+          (url) => url.pathname.endsWith(`/org/${identity.organizationSlug}/dashboard`),
+          { timeout: 30_000 },
+        );
+      }
       await waitForSettledPage(page);
       const body = await page.locator("body").innerText();
       expect(body).not.toContain(other.organizationName);
@@ -62,8 +68,7 @@ describe("workspace isolation", () => {
 
     await page.goto(e2eUrl("/auth/select-organization"), { waitUntil: "domcontentloaded" });
     await page
-      .locator('[data-slot="card-title"]')
-      .filter({ hasText: "Choose a workspace" })
+      .getByTestId("page-select-organization")
       .waitFor({ state: "visible", timeout: 30_000 });
     const workspaceLink = (slug: string) =>
       page.locator(`a[href^="/auth/select-organization/${slug}?"]`);
@@ -74,7 +79,7 @@ describe("workspace isolation", () => {
       (url) => url.pathname.includes(`/org/${second.organizationSlug}/dashboard`),
       { timeout: 60_000 },
     );
-    await page.getByRole("heading", { name: "Overview" }).waitFor({ state: "visible" });
+    await page.getByTestId("page-dashboard").waitFor({ state: "visible" });
 
     await page.goto(e2eUrl(organizationPath(second.organizationSlug, "/settings/api-keys")), {
       waitUntil: "domcontentloaded",
@@ -82,10 +87,10 @@ describe("workspace isolation", () => {
     });
     await page.waitForURL((url) => url.pathname === "/auth/access-denied", { timeout: 30_000 });
 
-    await openPageWithHeading(
+    await openPage(
       page,
       organizationPath(identity.organizationSlug, "/settings/api-keys"),
-      "API keys",
+      "page-api-keys",
     );
   }, 240_000);
 });

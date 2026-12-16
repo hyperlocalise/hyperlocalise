@@ -177,8 +177,11 @@ export const ConceptList: Story = {
     await expect(
       await canvas.findByRole("heading", { name: "Product terminology" }),
     ).toBeInTheDocument();
-    await expect(canvas.getByText("Org")).toBeInTheDocument();
     await expect(canvas.getByRole("link", { name: "Glossaries" })).toBeInTheDocument();
+    await expect(canvas.getByRole("link", { name: "Activity" })).toHaveAttribute(
+      "href",
+      `/org/acme/glossaries/${glossaryId}/history`,
+    );
     await expect(canvas.getByText("Used in")).toBeInTheDocument();
     await expect(canvas.getByRole("link", { name: "Marketing site" })).toHaveAttribute(
       "href",
@@ -205,7 +208,7 @@ export const ConceptList: Story = {
       await canvas.findByRole("heading", { name: "Updated terminology" }),
     ).toBeInTheDocument();
     await expect(await canvas.findByText("Agency")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Add concept" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Add term" })).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: /^Filters/ }));
     const filtersDialog = await canvas.findByRole("dialog", { name: "Filter concepts" });
     await expect(within(filtersDialog).getByLabelText("Languages")).toHaveTextContent(
@@ -272,13 +275,13 @@ export const TeamManagerConceptList: Story = {
     await expect(
       await canvas.findByRole("heading", { name: "Product team terms" }),
     ).toBeInTheDocument();
-    await expect(canvas.getByText("Product")).toBeInTheDocument();
+    await expect(canvas.getByText(/· Product ·/)).toBeInTheDocument();
     await expect(canvas.queryByRole("combobox", { name: "Control" })).not.toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Assign project" })).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "More actions" }));
     await expect(canvas.getByRole("menuitem", { name: "Delete glossary" })).toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
-    await expect(canvas.getByRole("button", { name: "Add concept" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Add term" })).toBeInTheDocument();
   },
 };
 
@@ -291,13 +294,13 @@ export const TeamTranslatorConceptList: Story = {
     await expect(
       await canvas.findByRole("heading", { name: "Product team terms" }),
     ).toBeInTheDocument();
-    await expect(canvas.getByText("Product")).toBeInTheDocument();
+    await expect(canvas.getByText(/· Product ·/)).toBeInTheDocument();
     await expect(canvas.queryByRole("combobox", { name: "Control" })).not.toBeInTheDocument();
     await expect(
       canvas.queryByRole("textbox", { name: "Edit glossary name" }),
     ).not.toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Assign project" })).not.toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Add concept" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Add term" })).toBeInTheDocument();
   },
 };
 
@@ -310,12 +313,13 @@ export const OrgTranslatorReadOnly: Story = {
     await expect(
       await canvas.findByRole("heading", { name: "Product terminology" }),
     ).toBeInTheDocument();
-    await expect(canvas.getByText("Org")).toBeInTheDocument();
+    await expect(canvas.getByText("View only.")).toBeInTheDocument();
     await expect(canvas.queryByRole("combobox", { name: "Control" })).not.toBeInTheDocument();
     await expect(
       canvas.queryByRole("textbox", { name: "Edit glossary name" }),
     ).not.toBeInTheDocument();
-    await expect(canvas.queryByRole("button", { name: "Add concept" })).not.toBeInTheDocument();
+    await expect(canvas.queryByRole("button", { name: "Add term" })).not.toBeInTheDocument();
+    await expect(canvas.queryByRole("checkbox", { name: /^Select/ })).not.toBeInTheDocument();
   },
 };
 
@@ -355,13 +359,13 @@ export const ConceptDetail: Story = {
     await expect(localeDialog.querySelector('[class*="max-h-"]')).toBeTruthy();
     await expect(canvas.getByRole("button", { name: /French/ })).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: /French/ }));
-    await expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled();
+    await expect(canvas.getByRole("button", { name: "Save changes" })).toBeDisabled();
 
     const termInput = canvas.getByDisplayValue("Đại lý");
     const termRow = termInput.closest("tr");
     await expect(termRow?.querySelector(".bg-success-solid")).toBeNull();
     await userEvent.type(termInput, " updated");
-    await expect(canvas.getByRole("button", { name: "Save" })).toBeEnabled();
+    await expect(canvas.getByRole("button", { name: "Save changes" })).toBeEnabled();
     await waitFor(() => {
       void expect(termRow?.querySelector(".bg-success-solid")).toBeTruthy();
     });
@@ -376,9 +380,9 @@ export const ConceptDetail: Story = {
     await userEvent.click(within(deleteDialog).getByRole("button", { name: "Delete term" }));
     await expect(canvas.queryByDisplayValue("Đại lý updated")).not.toBeInTheDocument();
     await expect(onTermDelete).not.toHaveBeenCalled();
-    await expect(canvas.getByRole("button", { name: "Save" })).toBeEnabled();
+    await expect(canvas.getByRole("button", { name: "Save changes" })).toBeEnabled();
     await expect(onConceptUpdate).not.toHaveBeenCalled();
-    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Save changes" }));
     await waitFor(() => {
       void expect(onConceptUpdate).toHaveBeenCalledWith(["term-en-1"]);
     });
@@ -397,7 +401,7 @@ export const ConceptCreationWithTerms: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("heading", { name: "Add concept" })).toBeInTheDocument();
+    await expect(canvas.getByRole("heading", { name: "Add term" })).toBeInTheDocument();
     const primaryTermInput = canvas.getByRole("textbox", { name: "Primary term" });
     const sourceTermInput = canvas.getAllByPlaceholderText("Term")[0]!;
     await userEvent.type(sourceTermInput, "Checkout");
@@ -408,6 +412,108 @@ export const ConceptCreationWithTerms: Story = {
     await userEvent.click(canvas.getByRole("button", { name: /French/ }));
     await expect(canvas.getByText("French")).toBeInTheDocument();
     await expect(canvas.getByPlaceholderText("Term")).toBeInTheDocument();
+  },
+};
+
+function statusTerm(
+  concept: string,
+  id: string,
+  locale: string,
+  term: string,
+  status: GlossaryConceptRecord["terms"][number]["status"],
+  forbidden = false,
+): GlossaryConceptRecord["terms"][number] {
+  return {
+    ...conceptFixture.terms[0]!,
+    id,
+    conceptId: concept,
+    locale,
+    term,
+    isPrimary: false,
+    status,
+    forbidden,
+  };
+}
+
+function statusConcept(
+  id: string,
+  primaryTerm: string,
+  terms: GlossaryConceptRecord["terms"],
+): GlossaryConceptRecord {
+  return { ...conceptFixture, id, primaryTerm, terms };
+}
+
+const multilingualGlossaryFixture: GlossaryRecord = {
+  ...glossaryFixture,
+  description: "Core product vocabulary",
+  localeCoverage: ["en-US", "fr-FR", "de-DE", "es-ES", "ja-JP"],
+  languages: [
+    { locale: "en-US", name: "English (US)", isSource: true },
+    { locale: "fr-FR", name: "French (France)", isSource: false },
+    { locale: "de-DE", name: "German (Germany)", isSource: false },
+    { locale: "es-ES", name: "Spanish (Spain)", isSource: false },
+    { locale: "ja-JP", name: "Japanese (Japan)", isSource: false },
+  ],
+};
+
+const termStatusConceptsFixture = [
+  statusConcept("concept-sign-in", "Sign in", [
+    statusTerm("concept-sign-in", "si-en", "en-US", "Sign in", "preferred"),
+    statusTerm("concept-sign-in", "si-en-2", "en-US", "Login", "not_recommended", true),
+    statusTerm("concept-sign-in", "si-fr", "fr-FR", "Se connecter", "preferred"),
+    statusTerm("concept-sign-in", "si-de", "de-DE", "Anmelden", "preferred"),
+    statusTerm("concept-sign-in", "si-es", "es-ES", "Iniciar sesión", "preferred"),
+  ]),
+  statusConcept("concept-cart", "Shopping cart", [
+    statusTerm("concept-cart", "sc-en", "en-US", "Shopping cart", "preferred"),
+    statusTerm("concept-cart", "sc-fr", "fr-FR", "Panier", "preferred"),
+    statusTerm("concept-cart", "sc-de", "de-DE", "Warenkorb", "preferred"),
+    statusTerm("concept-cart", "sc-de-2", "de-DE", "Einkaufswagen", "obsolete"),
+  ]),
+  statusConcept("concept-billing", "Billing settings", [
+    statusTerm("concept-billing", "bs-en", "en-US", "Billing settings", "preferred"),
+    statusTerm("concept-billing", "bs-fr", "fr-FR", "Paramètres de facturation", "preferred"),
+    statusTerm("concept-billing", "bs-fr-2", "fr-FR", "Réglages de facturation", "admitted"),
+  ]),
+];
+
+export const TermStatuses: Story = {
+  parameters: {
+    msw: {
+      handlers: createGlossaryDetailMswHandlers({
+        glossary: multilingualGlossaryFixture,
+        concepts: termStatusConceptsFixture,
+        attachedProjects: attachedProjectsFixture,
+        projects: assignableProjectsFixture,
+      }),
+    },
+    nextjs: {
+      appDirectory: true,
+      navigation: { pathname: `/org/acme/glossaries/${glossaryId}` },
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText("Se connecter")).toBeInTheDocument();
+    await expect(canvas.getByRole("columnheader", { name: "French (France)" })).toBeInTheDocument();
+    await expect(
+      canvas.queryByRole("columnheader", { name: "Japanese (Japan)" }),
+    ).not.toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Languages (3 of 4)" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: /^Forbidden\s*1$/ })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: /^Deprecated\s*1$/ })).toBeInTheDocument();
+    await expect(canvas.getAllByText("Missing").length).toBeGreaterThan(0);
+
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Select Sign in" }));
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Select Shopping cart" }));
+    const toolbar = canvas.getByRole("toolbar", { name: "2 selected" });
+    await userEvent.click(within(toolbar).getByRole("button", { name: "Delete" }));
+    const dialog = await within(document.body).findByRole("alertdialog", {
+      name: "Delete 2 concepts?",
+    });
+    await expect(within(dialog).getByText("Shopping cart")).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete 2 concepts" }));
+    await waitFor(() => expect(canvas.queryByText("Se connecter")).not.toBeInTheDocument());
+    await expect(canvas.getByText("Paramètres de facturation")).toBeInTheDocument();
   },
 };
 

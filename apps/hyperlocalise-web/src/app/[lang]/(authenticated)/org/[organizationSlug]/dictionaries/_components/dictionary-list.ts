@@ -19,6 +19,10 @@ export type ApiDictionary = {
   wordCount: number;
   createdAt: string;
   updatedAt: string;
+  /** Locales with words, most words first. */
+  locales?: string[];
+  /** Projects using the dictionary that the viewer can see. */
+  projects?: { projectId: string; projectName: string }[];
 };
 
 export type DictionaryListRow = ApiDictionary;

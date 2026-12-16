@@ -102,10 +102,21 @@ export function roundAverage(value: number | null) {
   return value == null ? null : Math.round(value * 10) / 10;
 }
 
+/** Limits the scanned keys to the scope's file, files and strings; `undefined` when it has none. */
 export function scopedKeyFilter(scope: TranslationQaScanScope | undefined) {
-  return scope?.repositorySourceFileId
-    ? eq(schema.projectTranslationKeys.repositorySourceFileId, scope.repositorySourceFileId)
-    : undefined;
+  const keys = schema.projectTranslationKeys;
+  const conditions = [
+    scope?.repositorySourceFileId
+      ? eq(keys.repositorySourceFileId, scope.repositorySourceFileId)
+      : undefined,
+    scope?.repositorySourceFileIds
+      ? sql`${keys.repositorySourceFileId} = any(${sql.param(scope.repositorySourceFileIds)}::uuid[])`
+      : undefined,
+    scope?.translationKeyIds
+      ? sql`${keys.id} = any(${sql.param(scope.translationKeyIds)}::uuid[])`
+      : undefined,
+  ].filter((condition) => condition !== undefined);
+  return conditions.length > 0 ? and(...conditions) : undefined;
 }
 
 /**
@@ -125,6 +136,15 @@ export function scopedFindingFilter(scope: TranslationQaScanScope | undefined) {
   if (scope?.repositorySourceFileId) {
     conditions.push(sql`old.translation_key_id in (select k.id from project_translation_keys k
         where k.repository_source_file_id = ${scope.repositorySourceFileId})`);
+  }
+  if (scope?.repositorySourceFileIds) {
+    conditions.push(sql`old.translation_key_id in (select k.id from project_translation_keys k
+        where k.repository_source_file_id = any(${sql.param(scope.repositorySourceFileIds)}::uuid[]))`);
+  }
+  if (scope?.translationKeyIds) {
+    conditions.push(
+      sql`old.translation_key_id = any(${sql.param(scope.translationKeyIds)}::uuid[])`,
+    );
   }
   return sql.join(conditions, sql` and `);
 }

@@ -12,11 +12,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useMemo } from "react";
-import { DesktopIcon, MoonIcon, SunIcon } from "@phosphor-icons/react";
+import { useMemo, useState } from "react";
+import { CaretDownIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { LocalePicker } from "@/components/locale-toggle/locale-picker";
+import { LocaleDialog } from "@/components/locale-toggle/locale-dialog";
+import { buildLocalePickerEntries } from "@/components/locale-toggle/locale-regions";
+import { SettingsItem } from "@/components/settings/settings-item";
+import { SettingsSection } from "@/components/settings/settings-section";
+import { SettingsSelectTrigger } from "@/components/settings/settings-select-trigger";
 import { themeToggleMessages } from "@/components/theme-toggle/theme-toggle.messages";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,38 +31,18 @@ import {
   ComboboxItem,
   ComboboxList,
 } from "@/components/ui/combobox";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
-import { Box } from "@/components/ui/layout/box";
-import { Column } from "@/components/ui/layout/column";
-import { Columns } from "@/components/ui/layout/columns";
 import { Rows } from "@/components/ui/layout/rows";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { TypographyP } from "@/components/ui/typography";
 import { useUserPreferences } from "@/components/user-preferences/user-preferences-provider";
-import type { AppLocale } from "@/lib/app-i18n/locales";
 import {
   formatAutomationTimeZoneLabel,
   listAutomationTimeZones,
 } from "@/lib/agents/automation-time-zones";
-import type { UserAppearanceTheme, UserHourCycle } from "@/lib/database/schema/user-preferences";
 import { isUserEditorDensity } from "@/lib/user-preferences/user-preferences";
-import { cn } from "@/lib/primitives/cn";
 
 import { preferencesFormMessages as messages } from "./preferences-form.messages";
-import { SettingsSectionHeader } from "./settings-page-chrome";
-
-const THEME_OPTIONS = [
-  { value: "light", icon: SunIcon, label: themeToggleMessages.light },
-  { value: "dark", icon: MoonIcon, label: themeToggleMessages.dark },
-  { value: "system", icon: DesktopIcon, label: themeToggleMessages.system },
-] as const;
 
 type TimezoneOption = {
   id: string;
@@ -83,6 +67,12 @@ function timezoneOffsetLabel(timezone: string, locale: string) {
 export function PreferencesForm() {
   const intl = useIntl();
   const { isLoading, isSaving, preferences, update } = useUserPreferences();
+  const [languageOpen, setLanguageOpen] = useState(false);
+  const language = useMemo(
+    () =>
+      buildLocalePickerEntries(intl.locale).find((entry) => entry.locale === preferences.locale),
+    [intl.locale, preferences.locale],
+  );
   const timezoneItems = useMemo<TimezoneOption[]>(() => {
     return listAutomationTimeZones(preferences.timezone).map((timezone) => {
       const name = formatAutomationTimeZoneLabel(timezone);
@@ -111,66 +101,113 @@ export function PreferencesForm() {
     );
   }
 
+  const themes = [
+    { value: "system", label: intl.formatMessage(themeToggleMessages.system) },
+    { value: "light", label: intl.formatMessage(themeToggleMessages.light) },
+    { value: "dark", label: intl.formatMessage(themeToggleMessages.dark) },
+  ];
+
   return (
     <Rows spacing="8u">
-      <Rows spacing="3u">
-        <SettingsSectionHeader
-          title={intl.formatMessage(messages.appearanceTitle)}
-          description={intl.formatMessage(messages.appearanceDescription)}
-        />
-        <Box paddingX="1u" paddingY="1u" border="standard" borderRadius="large">
-          <div
-            role="radiogroup"
-            aria-label={intl.formatMessage(themeToggleMessages.colorThemeAria)}
-            className="grid grid-cols-3 gap-1"
+      <SettingsSection title={intl.formatMessage(messages.appearanceTitle)}>
+        <SettingsItem
+          label={intl.formatMessage(messages.themeLabel)}
+          description={intl.formatMessage(messages.themeHelp)}
+        >
+          <Select
+            value={preferences.theme}
+            items={themes}
+            disabled={isSaving}
+            onValueChange={(value) => {
+              if (value === "system" || value === "light" || value === "dark") {
+                void update({ theme: value });
+              }
+            }}
           >
-            {THEME_OPTIONS.map(({ value, icon: Icon, label }) => {
-              const checked = preferences.theme === value;
-              return (
-                <Button
-                  key={value}
-                  type="button"
-                  variant={checked ? "secondary" : "ghost"}
-                  role="radio"
-                  aria-checked={checked}
-                  disabled={isSaving}
-                  className={cn("h-10 justify-center gap-2", checked && "shadow-resting")}
-                  onClick={() => {
-                    void update({ theme: value as UserAppearanceTheme });
-                  }}
-                >
-                  <Icon className="size-4" />
-                  <FormattedMessage {...label} />
-                </Button>
-              );
-            })}
-          </div>
-        </Box>
-      </Rows>
+            <SettingsSelectTrigger aria-label={intl.formatMessage(messages.themeLabel)}>
+              <SelectValue />
+            </SettingsSelectTrigger>
+            <SelectContent>
+              {themes.map(({ value, label }) => (
+                <SelectItem key={value} value={value} label={label}>
+                  {label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </SettingsItem>
+        <SettingsItem
+          label={intl.formatMessage(messages.densityLabel)}
+          description={intl.formatMessage(messages.densityHelp)}
+        >
+          <Select
+            value={preferences.editorDensity}
+            items={[
+              { value: "comfortable", label: intl.formatMessage(messages.rowSizeComfortable) },
+              { value: "compact", label: intl.formatMessage(messages.rowSizeCompact) },
+            ]}
+            disabled={isSaving}
+            onValueChange={(value) => {
+              if (isUserEditorDensity(value)) {
+                void update({ editorDensity: value });
+              }
+            }}
+          >
+            <SettingsSelectTrigger aria-label={intl.formatMessage(messages.densityLabel)}>
+              <SelectValue />
+            </SettingsSelectTrigger>
+            <SelectContent>
+              <SelectItem
+                value="comfortable"
+                label={intl.formatMessage(messages.rowSizeComfortable)}
+              >
+                <FormattedMessage {...messages.rowSizeComfortable} />
+              </SelectItem>
+              <SelectItem value="compact" label={intl.formatMessage(messages.rowSizeCompact)}>
+                <FormattedMessage {...messages.rowSizeCompact} />
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        </SettingsItem>
+        <SettingsItem
+          label={intl.formatMessage(messages.oneLineLabel)}
+          description={intl.formatMessage(messages.oneLineDescription)}
+          htmlFor="preferences-editor-one-line"
+        >
+          <Switch
+            id="preferences-editor-one-line"
+            checked={preferences.editorOneLine}
+            disabled={isSaving}
+            onCheckedChange={(checked) => {
+              void update({ editorOneLine: checked });
+            }}
+          />
+        </SettingsItem>
+      </SettingsSection>
 
-      <Rows spacing="3u">
-        <SettingsSectionHeader
-          title={intl.formatMessage(messages.languageTitle)}
-          description={intl.formatMessage(messages.languageDescription)}
-        />
-        <LocalePicker
-          activeLocale={preferences.locale}
-          disabled={isSaving}
-          onSelect={(locale: AppLocale) => {
-            void update({ locale });
-          }}
-        />
-      </Rows>
-
-      <Rows spacing="3u">
-        <SettingsSectionHeader
-          title={intl.formatMessage(messages.timezoneTitle)}
-          description={intl.formatMessage(messages.timezoneDescription)}
-        />
-        <Field>
-          <FieldLabel className="sr-only">
-            <FormattedMessage {...messages.timezoneLabel} />
-          </FieldLabel>
+      <SettingsSection title={intl.formatMessage(messages.languageAndTime)}>
+        <SettingsItem
+          label={intl.formatMessage(messages.languageTitle)}
+          description={intl.formatMessage(messages.languageHelp)}
+        >
+          <Button
+            type="button"
+            variant="quiet"
+            className="gap-2 px-1"
+            disabled={isSaving}
+            aria-label={intl.formatMessage(messages.languageTitle)}
+            aria-haspopup="dialog"
+            onClick={() => setLanguageOpen(true)}
+          >
+            {language?.nativeLanguage ?? preferences.locale}
+            <CaretDownIcon className="size-4" aria-hidden="true" />
+          </Button>
+          <LocaleDialog open={languageOpen} onOpenChange={setLanguageOpen} />
+        </SettingsItem>
+        <SettingsItem
+          label={intl.formatMessage(messages.timezoneTitle)}
+          description={intl.formatMessage(messages.timezoneHelp)}
+        >
           <Combobox
             items={timezoneItems}
             value={selectedTimezone}
@@ -179,14 +216,18 @@ export function PreferencesForm() {
                 void update({ timezone: next.id });
               }
             }}
-            itemToStringLabel={(item) => item.searchValue}
+            itemToStringLabel={(item) => item.label}
+            filter={(item, query) =>
+              item.searchValue.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
+            }
             isItemEqualToValue={(item, value) => item.id === value.id}
             disabled={isSaving}
           >
             <ComboboxInput
-              showTrigger
+              className="w-48 border-transparent bg-transparent shadow-none"
               placeholder={intl.formatMessage(messages.timezoneSearch)}
               aria-label={intl.formatMessage(messages.timezoneLabel)}
+              disabled={isSaving}
             />
             <ComboboxContent>
               <ComboboxEmpty>
@@ -201,21 +242,11 @@ export function PreferencesForm() {
               </ComboboxList>
             </ComboboxContent>
           </Combobox>
-        </Field>
-      </Rows>
-
-      <Rows spacing="3u">
-        <SettingsSectionHeader
-          title={intl.formatMessage(messages.clockTitle)}
-          description={intl.formatMessage(messages.clockDescription)}
-        />
-        <Field>
-          <FieldLabel htmlFor="preferences-hour-cycle">
-            <FormattedMessage {...messages.clockLabel} />
-          </FieldLabel>
-          <FieldDescription>
-            <FormattedMessage {...messages.preview} values={{ sample: preview }} />
-          </FieldDescription>
+        </SettingsItem>
+        <SettingsItem
+          label={intl.formatMessage(messages.clockLabel)}
+          description={`${intl.formatMessage(messages.clockDescription)} ${intl.formatMessage(messages.preview, { sample: preview })}`}
+        >
           <Select
             value={preferences.hourCycle}
             items={[
@@ -225,13 +256,13 @@ export function PreferencesForm() {
             disabled={isSaving}
             onValueChange={(value) => {
               if (value === "h12" || value === "h23") {
-                void update({ hourCycle: value as UserHourCycle });
+                void update({ hourCycle: value });
               }
             }}
           >
-            <SelectTrigger id="preferences-hour-cycle" className="w-[280px]">
+            <SettingsSelectTrigger aria-label={intl.formatMessage(messages.clockLabel)}>
               <SelectValue />
-            </SelectTrigger>
+            </SettingsSelectTrigger>
             <SelectContent>
               <SelectItem value="h12" label={intl.formatMessage(messages.clock12)}>
                 <FormattedMessage {...messages.clock12} />
@@ -241,76 +272,8 @@ export function PreferencesForm() {
               </SelectItem>
             </SelectContent>
           </Select>
-        </Field>
-      </Rows>
-
-      <Rows spacing="3u">
-        <SettingsSectionHeader
-          title={intl.formatMessage(messages.editorTitle)}
-          description={intl.formatMessage(messages.editorDescription)}
-        />
-        <Field>
-          <FieldLabel htmlFor="preferences-editor-density">
-            <FormattedMessage {...messages.rowSizeLabel} />
-          </FieldLabel>
-          <FieldDescription>
-            <FormattedMessage {...messages.rowSizeDescription} />
-          </FieldDescription>
-          <Select
-            value={preferences.editorDensity}
-            items={[
-              { value: "comfortable", label: intl.formatMessage(messages.rowSizeComfortable) },
-              { value: "compact", label: intl.formatMessage(messages.rowSizeCompact) },
-            ]}
-            disabled={isSaving}
-            onValueChange={(value) => {
-              if (isUserEditorDensity(value)) {
-                void update({ editorDensity: value });
-              }
-            }}
-          >
-            <SelectTrigger id="preferences-editor-density" className="w-[280px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem
-                value="comfortable"
-                label={intl.formatMessage(messages.rowSizeComfortable)}
-              >
-                <FormattedMessage {...messages.rowSizeComfortable} />
-              </SelectItem>
-              <SelectItem value="compact" label={intl.formatMessage(messages.rowSizeCompact)}>
-                <FormattedMessage {...messages.rowSizeCompact} />
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </Field>
-        <Box paddingX="2u" paddingY="1.5u" border="standard" borderRadius="large">
-          <Columns spacing="2u" align="spaceBetween" alignY="center">
-            <Column width="fluid">
-              <Rows spacing="0.5u">
-                <FieldLabel htmlFor="preferences-editor-one-line" className="text-sm font-medium">
-                  <FormattedMessage {...messages.oneLineLabel} />
-                </FieldLabel>
-                <TypographyP className="leading-tight" size="small" tone="subtle">
-                  <FormattedMessage {...messages.oneLineDescription} />
-                </TypographyP>
-              </Rows>
-            </Column>
-            <Column width="content">
-              <Switch
-                id="preferences-editor-one-line"
-                checked={preferences.editorOneLine}
-                disabled={isSaving}
-                onCheckedChange={(checked) => {
-                  void update({ editorOneLine: checked });
-                }}
-                aria-label={intl.formatMessage(messages.oneLineLabel)}
-              />
-            </Column>
-          </Columns>
-        </Box>
-      </Rows>
+        </SettingsItem>
+      </SettingsSection>
 
       {isSaving ? (
         <TypographyP size="small" tone="subtle">

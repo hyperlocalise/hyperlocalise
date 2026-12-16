@@ -421,6 +421,91 @@ describe("glossaryRoutes", () => {
     expect(body.concepts[0]?.primaryTerm).toBe("Paged term");
   });
 
+  it("returns each concept's terms and filters and counts by term usage status", async () => {
+    const { identity, glossary } = await fixture.createStoredGlossaryFixture();
+    const headers = await fixture.authHeadersFor(identity);
+    const organizationSlug = identity.organization.slug ?? "missing-slug";
+
+    const [signIn, cart] = await db
+      .insert(schema.glossaryConcepts)
+      .values([
+        { glossaryId: glossary.id, primaryTerm: "Sign in", translatable: true },
+        { glossaryId: glossary.id, primaryTerm: "Shopping cart", translatable: true },
+      ])
+      .returning();
+    const term = (
+      conceptId: string,
+      locale: string,
+      text: string,
+      status: string,
+      forbidden = false,
+    ) => ({
+      glossaryId: glossary.id,
+      conceptId,
+      locale,
+      term: text,
+      sourceTerm: text,
+      targetTerm: text,
+      status,
+      forbidden,
+    });
+    await db
+      .insert(schema.glossaryTerms)
+      .values([
+        term(signIn!.id, "en-US", "Sign in", "preferred"),
+        term(signIn!.id, "en-US", "Login", "not_recommended", true),
+        term(signIn!.id, "fr-FR", "Se connecter", "preferred"),
+        term(cart!.id, "en-US", "Shopping cart", "preferred"),
+        term(cart!.id, "de-DE", "Einkaufswagen", "obsolete"),
+      ]);
+
+    const page = async (usageStatus?: "forbidden" | "deprecated") => {
+      const response = await client.api.orgs[":organizationSlug"].glossaries[
+        ":glossaryId"
+      ].concepts.page.$get(
+        {
+          param: { organizationSlug, glossaryId: glossary.id },
+          query: {
+            limit: "20",
+            sort: "primary_term",
+            sortDir: "asc",
+            includeArchived: "false",
+            ...(usageStatus ? { usageStatus } : {}),
+          },
+        },
+        { headers },
+      );
+      expect(response.status).toBe(200);
+      return (await response.json()) as {
+        concepts: Array<{ primaryTerm: string; terms: Array<{ term: string; locale: string }> }>;
+        usageStatusCounts: Record<string, number>;
+      };
+    };
+
+    const all = await page();
+    expect(all.concepts.map((concept) => concept.primaryTerm)).toEqual([
+      "Shopping cart",
+      "Sign in",
+    ]);
+    expect(all.concepts[1]?.terms.map((value) => value.term).sort()).toEqual([
+      "Login",
+      "Se connecter",
+      "Sign in",
+    ]);
+    expect(all.usageStatusCounts).toEqual({
+      preferred: 2,
+      admitted: 0,
+      deprecated: 1,
+      forbidden: 1,
+    });
+
+    const forbidden = await page("forbidden");
+    expect(forbidden.concepts.map((concept) => concept.primaryTerm)).toEqual(["Sign in"]);
+    // A forbidden term counts as forbidden only, not as deprecated too.
+    const deprecated = await page("deprecated");
+    expect(deprecated.concepts.map((concept) => concept.primaryTerm)).toEqual(["Shopping cart"]);
+  });
+
   it("rolls back concept and term updates when a later term upsert fails", async () => {
     const identity = fixture.createWorkosIdentityWithRole("admin");
     const headers = await fixture.authHeadersFor(identity);

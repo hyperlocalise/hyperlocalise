@@ -1,0 +1,388 @@
+# Production-mode stack for browser e2e: web app (`next start`), go-svc, public-api, the WorkOS
+# emulator, AI, Autumn and Vercel Blob mocks, Postgres, Valkey and Floci (local AWS: S3, SQS and the worker Lambdas).
+# Playwright runs on the host and drives http://localhost:3000.
+# Build one image at a time, with the stack stopped.
+# Guide: docs/contributing/e2e-testing.mdx.
+#
+#   docker compose -f docker-compose.e2e.yml build ai-mock
+#   docker compose -f docker-compose.e2e.yml build autumn-mock
+#   docker compose -f docker-compose.e2e.yml build blob-mock
+#   docker compose -f docker-compose.e2e.yml build go-svc
+#   docker compose -f docker-compose.e2e.yml build public-api
+#   docker compose -f docker-compose.e2e.yml build workers
+#   docker compose -f docker-compose.e2e.yml build web
+#   docker compose -f docker-compose.e2e.yml up --detach --wait
+#   docker compose -p hyperlocalise-e2e down
+#
+# Every service is its own container and reaches the others by service name. The exceptions are
+# web -> ai-mock, explained at web, and web -> workos-emulator: the web app accepts only a loopback
+# WorkOS host when NODE_ENV=production, and it sends the browser to that same address. So web
+# forwards its own localhost:4100 to the emulator, and the emulator publishes 4100 on the host for
+# the browser.
+name: hyperlocalise-e2e
+
+# Settings come from apps/hyperlocalise-web/e2e/e2e.env, which holds only fake and local values. Real
+# keys are optional and go in apps/hyperlocalise-web/.env.e2e. No service reads an app's .env.
+#
+# The values below win over both files. They are addresses inside this stack, and they keep it off the
+# development database, the real WorkOS environment and the real AWS account. The WorkOS emulator
+# accepts no other API key, and Floci no other AWS credentials.
+x-e2e-env-file: &e2e-env-file
+  - path: apps/hyperlocalise-web/e2e/e2e.env
+  - path: apps/hyperlocalise-web/.env.e2e
+    required: false
+
+x-aws-env: &aws-env
+  AWS_ENDPOINT_URL: http://floci:4566
+  AWS_REGION: us-east-1
+  AWS_ACCESS_KEY_ID: test
+  AWS_SECRET_ACCESS_KEY: test
+  AWS_SESSION_TOKEN: ""
+
+x-stack-env: &stack-env
+  <<: *aws-env
+  DATABASE_URL: postgresql://hyperlocalise:hyperlocalise@postgres:5432/hyperlocalise
+  WORKOS_API_KEY: sk_test_default
+  WORKOS_API_HTTPS: "false"
+  WORKOS_API_PORT: "4100"
+  # Not a real key. It turns on the AI features, which then call ai-mock.
+  AI_GATEWAY_API_KEY: e2e-mock
+  # Not a real key either: autumn-mock takes any.
+  AUTUMN_API_KEY: e2e-mock
+  AUTUMN_API_URL: http://autumn-mock:4020
+  HYPERLOCALISE_PUBLIC_APP_URL: http://localhost:3000
+  HYPERLOCALISE_WEB_INTERNAL_URL: http://web:3000
+  DD_TRACE_ENABLED: "false"
+
+# Files in Floci, for the Go services.
+x-object-storage-env: &object-storage-env
+  AWS_ENDPOINT_URL_S3: http://s3.localhost:4566
+  OBJECT_STORAGE_LOCATIONS: s3-files
+  OBJECT_STORAGE_DEFAULT_LOCATION: s3-files
+  OBJECT_STORAGE_S3_FILES_PROVIDER: s3
+  OBJECT_STORAGE_S3_FILES_BUCKET: hyperlocalise-e2e
+  OBJECT_STORAGE_S3_FILES_REGION: us-east-1
+  OBJECT_STORAGE_S3_FILES_ENDPOINT: ""
+  OBJECT_STORAGE_S3_FILES_ACCESS_KEY_ID: ""
+  OBJECT_STORAGE_S3_FILES_SECRET_ACCESS_KEY: ""
+  OBJECT_STORAGE_S3_FILES_USE_PATH_STYLE: "true"
+  # Vercel Blob, for requests that ask for it. New files go to S3 by default.
+  BLOB_READ_WRITE_TOKEN: &blob-token vercel_blob_rw_e2e_mock
+  FILE_STORAGE_ACCESS: private
+  VERCEL_BLOB_API_URL: http://blob.localhost:4030/api/blob
+  VERCEL_BLOB_STORE_URL: http://blob.localhost:4030
+
+x-app: &app
+  init: true
+  depends_on:
+    ai-mock:
+      condition: service_healthy
+    autumn-mock:
+      condition: service_healthy
+    blob-mock:
+      condition: service_healthy
+    workos-emulator:
+      condition: service_healthy
+    floci:
+      condition: service_healthy
+    valkey:
+      condition: service_healthy
+    seed:
+      condition: service_completed_successfully
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: hyperlocalise
+      POSTGRES_USER: hyperlocalise
+      POSTGRES_PASSWORD: hyperlocalise
+    # Not 5432, so the e2e database never collides with the development one.
+    ports:
+      - "127.0.0.1:55432:5432"
+    healthcheck:
+      # Over TCP: the init-time server listens only on the socket, so this waits for the real one.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U hyperlocalise -d hyperlocalise"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    # In memory: every stack starts from an empty, freshly migrated database.
+    tmpfs:
+      - /var/lib/postgresql
+
+  valkey:
+    image: valkey/valkey:9
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  workos-emulator:
+    # Official image: https://workos.com/docs/cli/emulate. From 0.9.0 the login page has an account
+    # picker with extra submit buttons, which breaks completeEmulatorLogin in src/e2e/fixtures/browser.ts.
+    image: ghcr.io/workos/emulate:0.6.0
+    init: true
+    # The same options as apps/hyperlocalise-web/scripts/start-workos-emulator.sh, plus --issuer.
+    command:
+      - --host=0.0.0.0
+      - --port=4100
+      - --interactive
+      - --seed=/app/workos-emulate.config.yaml
+      - --signing-key=/app/workos-emulate-signing-key
+      - --kid=hyperlocalise_e2e
+      # The `iss` of its tokens. go-svc requires it to equal the WorkOS URL it calls.
+      - --issuer=http://workos-emulator:4100
+    # Without create_host_path: false, Docker replaces a missing file with an empty folder.
+    volumes:
+      - type: bind
+        source: ./apps/hyperlocalise-web/e2e/workos-emulate.config.yaml
+        target: /app/workos-emulate.config.yaml
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./apps/hyperlocalise-web/e2e/workos-emulate-signing-key
+        target: /app/workos-emulate-signing-key
+        read_only: true
+        bind:
+          create_host_path: false
+    ports:
+      - "127.0.0.1:4100:4100"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://localhost:4100/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Stands in for Vercel AI Gateway and OpenAI. docker/ai-mock-e2e/server.mjs holds the replies.
+  ai-mock:
+    build:
+      context: .
+      dockerfile: docker/ai-mock-e2e/Dockerfile
+    init: true
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://localhost:4010/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Stands in for Autumn billing. Tests call the published port to put a workspace on another plan.
+  autumn-mock:
+    build:
+      context: .
+      dockerfile: docker/autumn-mock-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4020:4020"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4020/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Stands in for Vercel Blob. docker/blob-mock-e2e/server.mjs adds signed links to the emulator.
+  blob-mock:
+    build:
+      context: .
+      dockerfile: docker/blob-mock-e2e/Dockerfile
+    init: true
+    environment:
+      BLOB_READ_WRITE_TOKEN: *blob-token
+      EMULATOR_BASE_URL: http://blob.localhost:4030
+    tmpfs:
+      - /data
+    ports:
+      - "127.0.0.1:4030:4030"
+    networks:
+      default:
+        aliases:
+          # As s3.localhost below: the browser and the services use the same address.
+          - blob.localhost
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4030/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Compiles the worker Lambdas and hands them to floci through a volume, then exits.
+  workers:
+    build:
+      context: .
+      dockerfile: docker/floci-e2e/Dockerfile
+    volumes:
+      - workers:/out
+
+  # Local AWS: https://floci.io. docker/floci-e2e/setup-aws.sh creates the bucket, queues, secrets
+  # and functions at every start, and state is kept in memory.
+  floci:
+    # Official image. The -compat variant includes the AWS CLI, which setup-aws.sh needs.
+    image: floci/floci:2.7.0-compat
+    # For the optional Turbopuffer key of the guideline worker.
+    env_file:
+      - path: apps/hyperlocalise-web/.env.e2e
+        required: false
+    depends_on:
+      workers:
+        condition: service_completed_successfully
+    environment:
+      # Goes into queue URLs and into the AWS_ENDPOINT_URL of the functions.
+      FLOCI_HOSTNAME: floci
+      # Off by default. Without it a broken presigned URL would still work here.
+      FLOCI_AUTH_VALIDATE_SIGNATURES: "true"
+      FLOCI_INIT_HOOKS_TIMEOUT_SECONDS: "180"
+      FLOCI_STORAGE_MODE: memory
+      E2E_BUCKET: hyperlocalise-e2e
+      E2E_WEB_ORIGIN: http://localhost:3000
+      E2E_DATABASE_URL: postgresql://hyperlocalise:hyperlocalise@postgres:5432/hyperlocalise
+      TURBOPUFFER_GUIDELINES_PREFIX: hyperlocalise-e2e
+    volumes:
+      - ./docker/floci-e2e/setup-aws.sh:/etc/floci/init/ready.d/setup-aws.sh:ro
+      - workers:/opt/workers:ro
+      # Functions run in their own containers. This gives Floci, and anyone who can call it, full
+      # control of Docker on this machine, so its port stays on loopback.
+      - /var/run/docker.sock:/var/run/docker.sock
+    # The image declares a volume here, which would carry state over to the next container.
+    tmpfs:
+      - /app/data
+    ports:
+      - "127.0.0.1:4566:4566"
+    networks:
+      default:
+        aliases:
+          # Presigned URLs are signed for one host name, so the browser and go-svc must use the
+          # same one. Browsers resolve *.localhost to this machine. Floci takes any other name in
+          # front of .localhost for a bucket.
+          - s3.localhost
+    healthcheck:
+      # The image's own check passes after 5 seconds even when setup-aws.sh is still running.
+      test: ["CMD-SHELL", "curl -fsS http://localhost:4566/_floci/init | grep -q '\"ready\":true'"]
+      interval: 2s
+      timeout: 5s
+      retries: 90
+    # Time to remove the function containers.
+    stop_grace_period: 30s
+
+  migrate:
+    # The web image, built once by the web service.
+    image: hyperlocalise-e2e-web
+    pull_policy: never
+    command: ["npm", "run", "db:migrate"]
+    environment:
+      DATABASE_URL: postgresql://hyperlocalise:hyperlocalise@postgres:5432/hyperlocalise
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Creates the workspace that dev@hyperlocalise.local signs in to. The emulator has the same user
+  # and organization in e2e/workos-emulate.config.yaml.
+  seed:
+    image: hyperlocalise-e2e-web
+    pull_policy: never
+    command: ["npm", "run", "db:seed"]
+    # The script only writes to a localhost database, so it joins the Postgres container's network.
+    network_mode: service:postgres
+    environment:
+      DATABASE_URL: postgresql://hyperlocalise:hyperlocalise@localhost:5432/hyperlocalise
+    # Mounted, so editing the seed does not need a new image.
+    volumes:
+      - ./apps/hyperlocalise-web/scripts/seed-local-db.ts:/app/scripts/seed-local-db.ts:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  go-svc:
+    <<: *app
+    build:
+      context: .
+      dockerfile: apps/go-svc/Dockerfile.ecs
+    env_file: *e2e-env-file
+    environment:
+      <<: [*stack-env, *object-storage-env]
+      PORT: "8080"
+      VALKEY_URL: redis://valkey:6379
+      AI_GATEWAY_BASE_URL: http://ai-mock:4010/v1
+      # Decisions use the gateway's own protocol, which the mock refuses. Without this they would go
+      # to the real service.
+      AI_GATEWAY_EVALUATE_BASE_URL: http://ai-mock:4010/v1
+      WORKOS_API_HOSTNAME: workos-emulator
+      ACTIVITY_LOG_QUEUE_URL: http://floci:4566/000000000000/activity-log
+      GLOSSARY_INTERCHANGE_QUEUE_URL: http://floci:4566/000000000000/glossary-interchange
+      GUIDELINE_INGEST_SQS_QUEUE_URL: http://floci:4566/000000000000/guideline-ingest
+      MEMORY_INTERCHANGE_QUEUE_URL: http://floci:4566/000000000000/memory-interchange
+      VISUAL_CONTEXT_MATCH_QUEUE_URL: http://floci:4566/000000000000/visual-context-match
+      # Turbopuffer is the real service, so keep its test data apart.
+      TURBOPUFFER_GUIDELINES_PREFIX: hyperlocalise-e2e
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  # The API for personal access tokens. It calls the web app to import an uploaded file.
+  public-api:
+    <<: *app
+    build:
+      context: .
+      dockerfile: apps/public-api/Dockerfile
+    env_file: *e2e-env-file
+    environment:
+      <<: [*stack-env, *object-storage-env]
+      PORT: "8081"
+      WORKOS_API_HOSTNAME: workos-emulator
+      GLOSSARY_INTERCHANGE_QUEUE_URL: http://floci:4566/000000000000/glossary-interchange
+      VISUAL_CONTEXT_MATCH_QUEUE_URL: http://floci:4566/000000000000/visual-context-match
+    ports:
+      - "127.0.0.1:8081:8081"
+
+  web:
+    <<: *app
+    image: hyperlocalise-e2e-web
+    build:
+      context: apps/hyperlocalise-web
+      dockerfile: Dockerfile.e2e
+    env_file: *e2e-env-file
+    environment:
+      <<: *stack-env
+      NODE_ENV: production
+      PORT: "3000"
+      WORKOS_API_HOSTNAME: localhost
+      # Forwarded to ai-mock below: `hl` sends a key over plain HTTP to a loopback host only.
+      AI_GATEWAY_BASE_URL: http://localhost:4010/v1
+      ACTIVITY_LOG_SQS_QUEUE_URL: http://floci:4566/000000000000/activity-log
+    # The web server calls go-svc at NEXT_PUBLIC_API_BASE_URL from e2e.env, as the browser does, so
+    # localhost:8080 is forwarded to go-svc here.
+    command:
+      - sh
+      - -c
+      - >-
+        socat TCP-LISTEN:4100,bind=127.0.0.1,fork,reuseaddr TCP:workos-emulator:4100 &
+        socat TCP-LISTEN:4010,bind=127.0.0.1,fork,reuseaddr TCP:ai-mock:4010 &
+        socat TCP-LISTEN:8080,bind=127.0.0.1,fork,reuseaddr TCP:go-svc:8080 &
+        NODE_OPTIONS=--import=/app/src/e2e/ai/default-provider.mjs exec node_modules/.bin/next start
+    ports:
+      - "127.0.0.1:3000:3000"
+    healthcheck:
+      # The go-svc and public-api images are distroless and cannot probe themselves, so this covers
+      # them, web and the emulator forwarder, and `up --wait` returns when the stack is usable.
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          Promise.all(['http://localhost:3000/api/health', 'http://go-svc:8080/health',
+          'http://public-api:8081/health', 'http://localhost:4100/health'].map((url) => fetch(url)
+          .then((r) => { if (!r.ok) throw new Error(url + ' returned ' + r.status); })))
+          .then(() => process.exit(0), (error) => { console.error(error); process.exit(1); })
+      interval: 5s
+      timeout: 10s
+      retries: 12
+      start_period: 60s
+
+volumes:
+  workers:

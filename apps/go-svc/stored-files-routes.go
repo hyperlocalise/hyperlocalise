@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -491,19 +492,20 @@ func (api *projectAPI) storedFileDownloadURLHandler(r *http.Request, actor proje
 }
 
 // requireStoredFileAccess matches the web app's canAccessStoredFile: a project file needs
-// access to its project; a workspace file is open to org-wide roles, to its uploader, and to
-// everyone when it has no uploader. A file the actor may not see reads as not found.
+// access to its project, whatever the project's source (native or external TMS); a workspace
+// file is open to org-wide roles, to its uploader, and to everyone when it has no uploader.
+// A file the actor may not see reads as not found.
 func (api *projectAPI) requireStoredFileAccess(r *http.Request, actor projectActor, record storedFileRecord) error {
 	if actor.isVendor() {
 		return storedFileNotFound()
 	}
 	if record.ProjectID != nil && strings.TrimSpace(*record.ProjectID) != "" {
-		if err := api.requireAccessibleNativeProject(r.Context(), actor, *record.ProjectID); err != nil {
-			var failure *projectError
-			if errors.As(err, &failure) {
-				return storedFileNotFound()
-			}
+		reachable, err := api.canAccessStoredFileProject(r.Context(), actor, *record.ProjectID)
+		if err != nil {
 			return err
+		}
+		if !reachable {
+			return storedFileNotFound()
 		}
 		return nil
 	}
@@ -511,6 +513,23 @@ func (api *projectAPI) requireStoredFileAccess(r *http.Request, actor projectAct
 		return nil
 	}
 	return storedFileNotFound()
+}
+
+// canAccessStoredFileProject reports whether the actor can reach a stored file's project.
+// Unlike the job routes it accepts any project source: files from jobs on external-TMS
+// projects are stored with that project's id and stay downloadable.
+func (api *projectAPI) canAccessStoredFileProject(ctx context.Context, actor projectActor, projectID string) (bool, error) {
+	var exists bool
+	if err := api.pool.QueryRow(ctx, `
+        select exists(
+            select 1 from projects p
+            where p.id = $1 and p.organization_id = $2 and `+formatQaProjectTeamAccessSQL(3, 4, 2)+`
+        )`,
+		strings.TrimSpace(projectID), actor.organizationID, actor.canReadAllTeams(), actor.userID,
+	).Scan(&exists); err != nil {
+		return false, fmt.Errorf("check stored file project: %w", err)
+	}
+	return exists, nil
 }
 
 func storedFileDownloadTTLFromQuery(raw string) (time.Duration, bool) {

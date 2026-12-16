@@ -244,6 +244,7 @@ describe("loadMcpProjectStatus", () => {
       projectId: project.id,
       translationKeyIds: [hidden!.id],
       isHidden: true,
+      actor: { actorKind: "system" },
     });
 
     const countInput = {

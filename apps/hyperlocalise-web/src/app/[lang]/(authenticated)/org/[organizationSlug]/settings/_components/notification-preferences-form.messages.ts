@@ -20,20 +20,15 @@ export const notificationPreferencesFormMessages = defineMessages({
     id: "ThGy8XF2yq",
     description: "Section heading for notification preferences on account settings",
   },
-  sectionDescription: {
-    defaultMessage:
-      "Choose whether Inbox updates for Queries issues are also delivered to your email.",
-    id: "MsQL5pndXv",
-    description: "Helper text under notification preferences on account settings",
-  },
+
   emailEnabledLabel: {
     defaultMessage: "Email notifications",
     id: "0uQydL2hST",
     description: "Label for enabling Issue Sheet email notifications",
   },
   emailEnabledDescription: {
-    defaultMessage: "Send email for unread Inbox notifications on issues you subscribe to.",
-    id: "E2gAmHwHN8",
+    defaultMessage: "Receive updates about work assigned to you.",
+    id: "3/BTHQpwdn",
     description: "Description for enabling Issue Sheet email notifications",
   },
   emailFormatLabel: {
@@ -42,9 +37,8 @@ export const notificationPreferencesFormMessages = defineMessages({
     description: "Label for email digest vs immediate delivery format",
   },
   emailFormatDescription: {
-    defaultMessage:
-      "Digests wait a few minutes and skip items you already read in Inbox. Immediate sends each notification right away.",
-    id: "oojEYpvA6e",
+    defaultMessage: "Choose how notification emails are delivered.",
+    id: "L/PTmJexm5",
     description: "Description for email digest vs immediate delivery format",
   },
   formatDigest: {
@@ -78,9 +72,8 @@ export const notificationPreferencesFormMessages = defineMessages({
     description: "Label of the setting that turns notices about claimable tasks on or off",
   },
   availableTasksDescription: {
-    defaultMessage:
-      "Tell me in the Inbox when a task given to a team or group I am in is waiting for someone to claim it.",
-    id: "h6OECjZNC+",
+    defaultMessage: "Include available tasks you are eligible to claim.",
+    id: "hyQM0F3kJT",
     description: "Description of the setting that turns notices about claimable tasks on or off",
   },
 });

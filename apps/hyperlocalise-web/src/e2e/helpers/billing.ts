@@ -1,0 +1,29 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+const AUTUMN_MOCK_URL = process.env.E2E_AUTUMN_MOCK_URL ?? "http://localhost:4020";
+
+/**
+ * Puts a workspace on another plan in the stack's Autumn mock (docker/autumn-mock-e2e/server.mjs).
+ * New workspaces are on Growth. public-api remembers for a minute whether a workspace has Queries,
+ * so change the plan before the first call with one of its API keys.
+ */
+export async function setWorkspacePlan(organizationId: string, planId: "free" | "growth") {
+  const response = await fetch(`${AUTUMN_MOCK_URL}/v1/billing.attach`, {
+    method: "POST",
+    headers: { authorization: "Bearer e2e-mock", "content-type": "application/json" },
+    body: JSON.stringify({ customer_id: organizationId, plan_id: planId }),
+  });
+  if (!response.ok) {
+    throw new Error(`The Autumn mock answered ${response.status}: ${await response.text()}`);
+  }
+}

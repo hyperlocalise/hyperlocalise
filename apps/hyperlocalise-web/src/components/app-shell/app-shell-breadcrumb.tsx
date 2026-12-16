@@ -84,12 +84,17 @@ function isProjectBreadcrumbCrumb(
   organizationSlug: string,
   projectId: string,
 ) {
-  if (index !== 1 || breadcrumbs.length < 2) {
+  if (breadcrumbs.length < 2) {
     return false;
   }
 
   const projectHref = buildProjectPath(organizationSlug, projectId);
-  return sameBreadcrumbHref(crumb.href, projectHref) || crumb.href === undefined;
+  return (
+    sameBreadcrumbHref(crumb.href, projectHref) ||
+    (index === 1 &&
+      crumb.href === undefined &&
+      breadcrumbs[0]?.href === buildOrganizationPath(organizationSlug, "projects"))
+  );
 }
 
 function isTeamBreadcrumbCrumb(
@@ -98,11 +103,11 @@ function isTeamBreadcrumbCrumb(
   breadcrumbs: readonly AppShellBreadcrumbItem[],
   organizationSlug: string,
 ) {
-  if (index !== 1 || breadcrumbs.length !== 2 || crumb.href) {
+  if (index !== 2 || breadcrumbs.length !== 3 || crumb.href) {
     return false;
   }
 
-  return breadcrumbs[0]?.href === buildOrganizationPath(organizationSlug, "teams");
+  return breadcrumbs[1]?.href === buildOrganizationPath(organizationSlug, "settings/teams");
 }
 
 function isDomainBreadcrumbCrumb(

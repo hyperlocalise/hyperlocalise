@@ -34,6 +34,7 @@ import { getAccessibleProjectIds, hasOrganizationWideProjectAccess } from "@/api
 import { badRequestResponse, conflictResponse } from "@/api/response.schema";
 import { forwardPublicRequestToGoSvc } from "@/api/go-svc-public-forward";
 import { invalidPublicBodyResponse } from "@/api/unknown-fields";
+import { targetLocaleLimitMessage } from "@/api/routes/project/job.schema";
 import { rejectIfAiFeaturesUnavailable } from "@/api/billing/ai-features-response";
 import { db, schema } from "@/lib/database/client";
 import { insertJobs, updateJobs } from "@/lib/job-change-events/job-writes";
@@ -110,7 +111,12 @@ import {
 const validateCreateJobBody = validator("json", (value, c) => {
   const parsed = createPublicJobBodySchema.safeParse(value);
   if (!parsed.success) {
-    return invalidPublicBodyResponse(c, "invalid_job_payload", parsed.error, "Invalid job payload");
+    return invalidPublicBodyResponse(
+      c,
+      "invalid_job_payload",
+      parsed.error,
+      targetLocaleLimitMessage(parsed.error) ?? "Invalid job payload",
+    );
   }
   return parsed.data;
 });

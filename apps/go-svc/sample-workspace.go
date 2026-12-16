@@ -163,7 +163,7 @@ func (api *sampleWorkspaceAPI) remove(r *http.Request, actor organizationActor) 
 	if err := api.requireManage(actor); err != nil {
 		return nil, 0, err
 	}
-	if _, err := api.removeSampleWorkspace(r.Context(), actor.organizationID); err != nil {
+	if _, err := api.removeSampleWorkspace(r.Context(), actor); err != nil {
 		return nil, 0, err
 	}
 	return nil, http.StatusNoContent, nil

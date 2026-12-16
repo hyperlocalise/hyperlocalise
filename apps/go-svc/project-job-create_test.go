@@ -198,6 +198,32 @@ func TestNativeJobCreate(t *testing.T) {
 		requireWorkflowFailure(t, err, http.StatusBadRequest, "no_strings_matched")
 	})
 
+	t.Run("refuses a workbook with no header row and no target column for a language", func(t *testing.T) {
+		f, api := setUp(t)
+		calls := captureJobActions(t, nil)
+		book := "locales/book.xlsx"
+		f.mustFile(t, book, "Sheet1!A1", "Hello")
+		setSettings := func(settings string) {
+			_, err := f.scope.Pool.Exec(t.Context(), `update repository_source_files set import_settings = $3::jsonb
+                where project_id = $1 and source_path = $2`, f.scope.ProjectID, book, settings)
+			require.NoError(t, err)
+		}
+		setSettings(`{"excel":{"firstLineContainsHeader":false,"columns":{"source":0,"context":1}}}`)
+		before := count(t, f)
+		_, err := createJobs(t, api, f.scope, `{"fileIds":["`+book+`"],"targetLocales":["fr"]}`)
+		requireWorkflowFailure(t, err, http.StatusBadRequest, "excel_target_column_missing")
+		require.Equal(t, before, count(t, f))
+		require.Empty(t, calls.all())
+
+		// A proofread task writes no workbook.
+		_, err = createJobs(t, api, f.scope, `{"kind":"proofread","fileIds":["`+book+`"],"targetLocales":["fr"]}`)
+		require.NoError(t, err)
+
+		setSettings(`{"excel":{"firstLineContainsHeader":false,"columns":{"source":0,"targets":{"fr":2}}}}`)
+		_, err = createJobs(t, api, f.scope, `{"fileIds":["`+book+`"],"targetLocales":["fr"]}`)
+		require.NoError(t, err)
+	})
+
 	t.Run("refuses a file of no project and an owner outside the workspace", func(t *testing.T) {
 		f, api := setUp(t)
 		captureJobActions(t, nil)

@@ -566,4 +566,34 @@ export const projectScreenshotsPageContentMessages = defineMessages({
     id: "951LPb4eTD",
     description: "Accessible label for a screenshot thumbnail that opens it full screen",
   },
+  chooseFiles: {
+    defaultMessage: "Choose files",
+    id: "m2AIQj9Lkp",
+    description: "Button that opens the file picker in the screenshot upload dialog",
+  },
+  uploadDialogDescription: {
+    defaultMessage: "Files are added to the selected branch.",
+    id: "rWqXkKjVXY",
+    description: "Explains where screenshots go in the upload dialog",
+  },
+  uploadToBranch: {
+    defaultMessage: "Upload to {branch}",
+    id: "FYQRbSJwqo",
+    description: "Branch receiving the screenshots in the upload dialog",
+  },
+  uploadMatchHelp: {
+    defaultMessage: "Review the suggested matches after the upload.",
+    id: "VVs/EONTNO",
+    description: "Help for automatic string matching after a screenshot upload",
+  },
+  uploadQueueTitle: {
+    defaultMessage: "Screenshot uploads",
+    id: "ZK583A2tJ5",
+    description: "Heading for screenshot upload status",
+  },
+  bindingCount: {
+    defaultMessage: "{count, plural, one {# binding} other {# bindings}}",
+    id: "jd0atZzJaL",
+    description: "Number of bindings removed with one screenshot",
+  },
 });

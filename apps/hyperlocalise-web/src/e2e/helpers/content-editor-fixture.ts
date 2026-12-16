@@ -1,0 +1,261 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { randomUUID } from "node:crypto";
+
+import { eq } from "drizzle-orm";
+import type { Locator, Page } from "playwright";
+import type { MessageDescriptor } from "react-intl";
+
+import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import {
+  contentEditorEditorPanelMessages,
+  contentEditorTargetEditorMessages,
+} from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
+import { onboardingMessages } from "@/components/onboarding/onboarding.messages";
+import { db, schema } from "@/lib/database/client";
+import { insertJobs } from "@/lib/job-change-events/job-writes";
+import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
+
+import { e2eUrl, organizationPath } from "../constants";
+import type { EmulatorIdentity } from "./emulator-identity";
+import { provisionNativeProjectFixture, type NativeProjectFixture } from "./issue-sheet-fixture";
+import { uiText } from "./ui-text";
+
+const TARGET_LOCALE = "fr-FR";
+const EDITOR_TIMEOUT_MS = 30_000;
+
+export type SeededString = {
+  key: string;
+  sourceText: string;
+  /** The French translation the string starts with. */
+  text: string;
+  status?: "draft" | "needs_review" | "approved";
+  locked?: boolean;
+};
+
+export type SeededFile = {
+  sourcePath: string;
+  storedFileId: string;
+  versionId: string;
+  /** Translation key ids by string key. */
+  keyIds: Record<string, string>;
+};
+
+type ProjectRef = { organizationId: string; projectId: string };
+
+/** Adds a source file with these strings and their French translations to a project. */
+export async function seedSourceFile(
+  { organizationId, projectId }: ProjectRef,
+  sourcePath: string,
+  strings: readonly SeededString[],
+): Promise<SeededFile> {
+  const storedFileId = `file_${randomUUID()}`;
+  const filename = sourcePath.split("/").at(-1) ?? sourcePath;
+  await db.insert(schema.storedFiles).values({
+    id: storedFileId,
+    organizationId,
+    projectId,
+    role: "source",
+    sourceKind: "repository_file",
+    storageProvider: "vercel_blob",
+    storageKey: `e2e/${storedFileId}/${filename}`,
+    storageUrl: `https://example.test/${storedFileId}/${filename}`,
+    filename,
+    contentType: "application/json",
+    byteSize: 2,
+    sha256: "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    metadata: { sourcePath },
+  });
+  const [sourceFile] = await db
+    .insert(schema.repositorySourceFiles)
+    .values({ organizationId, projectId, sourcePath })
+    .returning({ id: schema.repositorySourceFiles.id });
+  const [version] = await db
+    .insert(schema.repositorySourceFileVersions)
+    .values({
+      repositorySourceFileId: sourceFile!.id,
+      organizationId,
+      projectId,
+      sourcePath,
+      storedFileId,
+      ingestState: "ingested",
+    })
+    .returning({ id: schema.repositorySourceFileVersions.id });
+
+  const keyIds: Record<string, string> = {};
+  for (const [index, string] of strings.entries()) {
+    const [translationKey] = await db
+      .insert(schema.projectTranslationKeys)
+      .values({
+        organizationId,
+        projectId,
+        repositorySourceFileId: sourceFile!.id,
+        key: string.key,
+        sourceText: string.sourceText,
+        normalizedSourceText: string.sourceText.toLowerCase(),
+        position: index + 1,
+      })
+      .returning({ id: schema.projectTranslationKeys.id });
+    keyIds[string.key] = translationKey!.id;
+    await db.insert(schema.projectTranslations).values({
+      organizationId,
+      projectId,
+      translationKeyId: translationKey!.id,
+      targetLocale: TARGET_LOCALE,
+      text: string.text,
+      status: string.status ?? "needs_review",
+    });
+    if (string.locked) {
+      await lockString({ organizationId, projectId }, translationKey!.id);
+    }
+  }
+  return { sourcePath, storedFileId, versionId: version!.id, keyIds };
+}
+
+/** Locks a string in French, as a manager does in the editor. */
+export async function lockString({ organizationId, projectId }: ProjectRef, keyId: string) {
+  await db.insert(schema.projectContentEditorSegmentLocks).values({
+    organizationId,
+    projectId,
+    targetLocale: TARGET_LOCALE,
+    externalStringId: keyId,
+  });
+}
+
+/** Gives a person an open post-edit task on a seeded file, in French. */
+export async function seedPostEditTask(
+  { organizationId, projectId }: ProjectRef,
+  input: { ownerUserId: string; file: SeededFile; title: string },
+) {
+  const taskId = `job_${randomUUID()}`;
+  await insertJobs(db, {
+    values: {
+      id: taskId,
+      organizationId,
+      projectId,
+      ownerUserId: input.ownerUserId,
+      assigneeType: "user",
+      kind: "proofread",
+      status: "waiting_for_review",
+      inputPayload: {
+        sourceFileId: input.file.storedFileId,
+        sourceLocale: "en-US",
+        targetLocales: [TARGET_LOCALE],
+        metadata: {
+          title: input.title,
+          workflowTaskStep: "edit",
+          sourcePath: input.file.sourcePath,
+        },
+      },
+    },
+  });
+  // The upload the task was made for: what gives its owner the file.
+  await db.insert(schema.translationJobDetails).values({
+    jobId: taskId,
+    type: "file",
+    sourceFileVersionId: input.file.versionId,
+  });
+  return taskId;
+}
+
+/** A project in the person's default team with one file. The person must have signed in once. */
+export async function provisionEditorFixture(
+  identity: EmulatorIdentity,
+  strings: readonly SeededString[],
+): Promise<{ project: NativeProjectFixture; file: SeededFile }> {
+  const project = await provisionNativeProjectFixture(identity, "Editor E2E");
+  await ensureDefaultWorkspaceTeamMembership({
+    organizationId: project.organizationId,
+    userId: project.userId,
+  });
+  const file = await seedSourceFile(
+    project,
+    `locales/editor-${randomUUID().slice(0, 8)}.json`,
+    strings,
+  );
+  return { project, file };
+}
+
+/** The text and status of every French translation in a project, by string key. */
+export async function readTranslations(projectId: string) {
+  const rows = await db
+    .select({
+      key: schema.projectTranslationKeys.key,
+      text: schema.projectTranslations.text,
+      status: schema.projectTranslations.status,
+    })
+    .from(schema.projectTranslations)
+    .innerJoin(
+      schema.projectTranslationKeys,
+      eq(schema.projectTranslationKeys.id, schema.projectTranslations.translationKeyId),
+    )
+    .where(eq(schema.projectTranslations.projectId, projectId));
+  return Object.fromEntries(rows.map(({ key, text, status }) => [key, { text, status }]));
+}
+
+/**
+ * Opens a seeded file in the editor as a first visit, and closes its layout question and tour. The
+ * browser remembers both, so its storage is cleared for the next person. Sign in first.
+ */
+export async function openContentEditor(
+  page: Page,
+  project: NativeProjectFixture,
+  sourcePath: string,
+) {
+  await page.evaluate(() => localStorage.clear());
+  const query = new URLSearchParams({ sourcePath, locale: TARGET_LOCALE });
+  await page.goto(
+    e2eUrl(
+      organizationPath(
+        project.organizationSlug,
+        `/projects/${project.projectId}/files/content-editor?${query}`,
+      ),
+    ),
+    { waitUntil: "domcontentloaded", timeout: 60_000 },
+  );
+  for (const message of [onboardingMessages.skip, contentEditorLayoutOnboardingMessages.skipTour]) {
+    await page
+      .getByRole("button", { name: uiText(message), exact: true })
+      .click({ timeout: EDITOR_TIMEOUT_MS });
+  }
+}
+
+/** The editor row that shows this text. */
+export function editorRow(page: Page, text: string) {
+  return page.locator("[data-segment-row]").filter({ hasText: text });
+}
+
+/** Opens a row and replaces its translation, without saving. */
+export async function typeTranslation(page: Page, row: Locator, text: string) {
+  await row.click({ timeout: EDITOR_TIMEOUT_MS });
+  await row
+    .getByRole("textbox", { name: uiText(contentEditorTargetEditorMessages.targetTranslationAria) })
+    .click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type(text);
+}
+
+/** Opens a row, replaces its translation and saves it as a draft. */
+export async function saveDraft(page: Page, row: Locator, text: string) {
+  await typeTranslation(page, row, text);
+  await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
+}
+
+/** Chooses the action with this label from a row's menu. */
+export async function chooseStringAction(page: Page, row: Locator, label: MessageDescriptor) {
+  await row
+    .getByRole("button", { name: uiText(contentEditorSegmentActionsMessages.triggerAria) })
+    .click();
+  await page.getByRole("menuitem", { name: uiText(label) }).click();
+}

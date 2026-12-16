@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { useMemo, useState, type ReactNode } from "react";
+import { ArrowUpRightIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { AutumnClientError, useCustomer, useListPlans } from "autumn-js/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
@@ -32,14 +33,19 @@ import {
   availablePlansSectionId,
   planUsagePrimaryFeatureId,
   planUsageSectionId,
+  resolveAiCreditMeter,
   resolveUsageDisplayBalance,
   resolvePlanUsageSummary,
+  scrollToBillingSection,
+  type AiCreditMeter,
 } from "@/lib/billing/plan-usage";
+import { cn } from "@/lib/primitives/cn";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
 import { billingBalanceFeatureIds } from "@/lib/billing/usage-feature-labels";
 
 import { billingSettingsContentMessages } from "./billing-settings-content.messages";
-import { SettingsPageBody, SettingsPageHeader } from "../../_components/settings-page-chrome";
+import { BillingAiUsageCard } from "./billing-ai-usage-card";
+import { BillingCard, BillingCardHeader, BillingCardRow, formatBillingUsd } from "./billing-card";
 
 const workspaceResourceFeatureIds = [
   autumnFeatureIds.seats,
@@ -76,14 +82,6 @@ function BillingUnavailableCard() {
   );
 }
 
-function BillingSettingsHeader() {
-  const intl = useIntl();
-
-  return (
-    <SettingsPageHeader title={intl.formatMessage(billingSettingsContentMessages.pageTitle)} />
-  );
-}
-
 function formatUsageValue(intl: IntlShape, featureId: string, value: number) {
   if (featureId === autumnFeatureIds.aiTokens) {
     return intl.formatNumber(value, {
@@ -94,14 +92,6 @@ function formatUsageValue(intl: IntlShape, featureId: string, value: number) {
     });
   }
   return intl.formatNumber(value, { maximumFractionDigits: 0 });
-}
-
-function formatResetDate(intl: IntlShape, timestamp: number | null | undefined) {
-  if (!timestamp) {
-    return intl.formatMessage(billingSettingsContentMessages.noResetDate);
-  }
-
-  return intl.formatDate(new Date(timestamp), { dateStyle: "medium" });
 }
 
 function isWorkspaceResourceFeatureId(featureId: string): featureId is WorkspaceResourceFeatureId {
@@ -206,27 +196,6 @@ function formatCurrentPlanCopy({
   return renewal ? `${renewal}. ${hint}` : hint;
 }
 
-function BillingSettingsPanel({
-  autumnConfigured,
-  canManageBilling,
-  organizationSlug,
-}: {
-  autumnConfigured: boolean;
-  canManageBilling: boolean;
-  organizationSlug: string;
-}) {
-  if (!autumnConfigured) {
-    return <BillingUnavailableCard />;
-  }
-
-  return (
-    <ConfiguredBillingSettingsPanel
-      canManageBilling={canManageBilling}
-      organizationSlug={organizationSlug}
-    />
-  );
-}
-
 function ConfiguredBillingSettingsPanel({
   canManageBilling,
   organizationSlug,
@@ -245,7 +214,7 @@ function ConfiguredBillingSettingsPanel({
     attach,
     updateSubscription,
     openCustomerPortal,
-  } = useCustomer();
+  } = useCustomer({ expand: ["invoices"] });
   const { data: plans, isLoading: plansLoading, error: plansError } = useListPlans();
   const resourceUsageQuery = useQuery({
     queryKey: ["billing-resource-usage", organizationSlug],
@@ -272,6 +241,10 @@ function ConfiguredBillingSettingsPanel({
     [customer?.balances, customer?.subscriptions, plans],
   );
   const isScheduledForCancel = planUsageSummary.isScheduledForCancel;
+  const aiCreditMeter = useMemo(
+    () => resolveAiCreditMeter(customer?.balances),
+    [customer?.balances],
+  );
   const usageRows = billingBalanceFeatureIds
     .filter((featureId) => featureId !== planUsagePrimaryFeatureId)
     .map((featureId) => {
@@ -359,16 +332,20 @@ function ConfiguredBillingSettingsPanel({
 
   if (isLoading) {
     return (
-      <BillingNotice
-        title={<FormattedMessage {...billingSettingsContentMessages.loadingTitle} />}
-        description={<FormattedMessage {...billingSettingsContentMessages.loadingDescription} />}
-      />
+      <div className="flex flex-col gap-6">
+        <BillingPageHeading />
+        <BillingNotice
+          title={<FormattedMessage {...billingSettingsContentMessages.loadingTitle} />}
+          description={<FormattedMessage {...billingSettingsContentMessages.loadingDescription} />}
+        />
+      </div>
     );
   }
 
   if (billingError) {
     return (
       <Rows spacing="3u">
+        <BillingPageHeading />
         <BillingNotice
           title={<FormattedMessage {...billingSettingsContentMessages.loadErrorTitle} />}
           description={formatBillingError(intl, billingError)}
@@ -391,49 +368,66 @@ function ConfiguredBillingSettingsPanel({
     isScheduledForCancel,
     renewalLabel: planUsageSummary.renewalLabel,
   });
+  const invoices = [...(customer?.invoices ?? [])]
+    .sort((left, right) => right.createdAt - left.createdAt)
+    .slice(0, 3);
 
   return (
-    <Rows spacing="6u">
-      <div className="border-b border-border pb-8">
-        <Rows spacing="3u">
-          <Rows spacing="1u">
-            <Row spacing="1.5u" alignY="center">
-              <TypographyP className="leading-tight" size="small" weight="medium" tone="content">
-                {planName}
-              </TypographyP>
-              {activeSubscription ? (
-                <Badge
-                  variant="secondary"
-                  className={
-                    isScheduledForCancel
-                      ? undefined
-                      : "border-transparent bg-blue-100 text-blue-900"
-                  }
-                >
-                  {isScheduledForCancel ? (
-                    <FormattedMessage {...billingSettingsContentMessages.statusCanceling} />
-                  ) : (
-                    <FormattedMessage {...billingSettingsContentMessages.statusActive} />
-                  )}
-                </Badge>
-              ) : null}
-            </Row>
-            <TypographyP className="leading-snug" size="small" tone="subtle">
-              {planCopy}
-            </TypographyP>
-          </Rows>
-          <Row spacing="2u" alignY="center">
+    <div className="flex flex-col gap-6" data-testid="page-billing">
+      <BillingPageHeading
+        action={
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={!canManageBilling || actionPending !== null}
+            onClick={() => void handleOpenPortal()}
+          >
+            {actionPending === "portal" ? (
+              <FormattedMessage {...billingSettingsContentMessages.openingPortal} />
+            ) : (
+              <>
+                <FormattedMessage {...billingSettingsContentMessages.manageBilling} />
+                <ArrowUpRightIcon data-icon="inline-end" />
+              </>
+            )}
+          </Button>
+        }
+      />
+      {!canManageBilling ? (
+        <TypographyP className="-mt-4" size="xsmall" tone="subtle">
+          <FormattedMessage {...billingSettingsContentMessages.adminOnlyPortal} />
+        </TypographyP>
+      ) : null}
+
+      <div className="flex flex-col gap-4 lg:flex-row">
+        <BillingAiCreditCard
+          meter={aiCreditMeter}
+          cycleStart={activeSubscription?.currentPeriodStart ?? null}
+          cycleEnd={activeSubscription?.currentPeriodEnd ?? aiCreditMeter?.resetAt ?? null}
+        />
+
+        <BillingCard className="gap-2 lg:w-70.5 lg:shrink-0" data-testid="billing-plan-card">
+          <p className="text-[0.8125rem] leading-5 font-medium text-muted-foreground">
+            <FormattedMessage {...billingSettingsContentMessages.currentPlanLabel} />
+          </p>
+          <div className="flex items-center gap-2">
+            <p className="min-w-0 truncate text-2xl leading-7.5 font-semibold text-foreground">
+              {planName}
+            </p>
+            {activeSubscription && isScheduledForCancel ? (
+              <Badge variant="secondary">
+                <FormattedMessage {...billingSettingsContentMessages.statusCanceling} />
+              </Badge>
+            ) : null}
+          </div>
+          <p className="text-[0.8125rem] leading-5 text-muted-foreground">{planCopy}</p>
+          <div className="flex flex-wrap items-center gap-1 pt-2">
             <Button
               variant="outline"
               size="sm"
-              disabled={!canManageBilling || actionPending !== null}
-              onClick={() => void handleOpenPortal()}
+              onClick={() => scrollToBillingSection(availablePlansSectionId)}
             >
-              {actionPending === "portal" ? (
-                <FormattedMessage {...billingSettingsContentMessages.openingPortal} />
-              ) : (
-                <FormattedMessage {...billingSettingsContentMessages.manageBilling} />
-              )}
+              <FormattedMessage {...billingSettingsContentMessages.viewPlans} />
             </Button>
             {canManageBilling && isScheduledForCancel ? (
               <Button
@@ -465,101 +459,110 @@ function ConfiguredBillingSettingsPanel({
                 )}
               </Button>
             ) : null}
-          </Row>
-          {!canManageBilling ? (
-            <TypographyP size="xsmall" tone="subtle">
-              <FormattedMessage {...billingSettingsContentMessages.adminOnlyPortal} />
-            </TypographyP>
-          ) : null}
-        </Rows>
+          </div>
+        </BillingCard>
       </div>
 
-      <div
-        id={planUsageSectionId}
-        className="scroll-mt-[calc(var(--app-shell-header-height)+1rem)]"
-      >
-        <Rows spacing="1u">
-          <TypographyP className="pb-2 leading-tight" size="small" weight="medium" tone="content">
-            <FormattedMessage {...billingSettingsContentMessages.planUsageTitle} />
-          </TypographyP>
-          {usageRows.map((row) => (
-            <div key={row.featureId} className="min-h-12 border-t border-border py-3">
-              <Row spacing="2u" align="spaceBetween" alignY="center">
-                <Rows spacing="0.5u">
-                  <TypographyP
-                    className="leading-tight"
-                    size="small"
-                    weight="medium"
-                    tone="content"
-                  >
-                    {row.label}
-                  </TypographyP>
-                  <TypographyP className="leading-none" size="xsmall" tone="subtlest">
+      <div className="flex flex-col gap-4 lg:flex-row">
+        <BillingAiUsageCard
+          organizationSlug={organizationSlug}
+          cycleStart={activeSubscription?.currentPeriodStart ?? null}
+        />
+
+        <BillingCard className="gap-2.5 lg:w-70.5 lg:shrink-0">
+          <BillingCardHeader
+            title={<FormattedMessage {...billingSettingsContentMessages.workspaceLimits} />}
+          />
+          <div className="flex flex-col">
+            {usageRows.map((row) => (
+              <BillingCardRow
+                key={row.featureId}
+                label={row.label}
+                value={
+                  row.usageUnavailable ? (
                     <FormattedMessage
-                      {...billingSettingsContentMessages.resetsOn}
-                      values={{ date: formatResetDate(intl, row.nextResetAt) }}
+                      {...billingSettingsContentMessages.planLimit}
+                      values={{ granted: formatUsageValue(intl, row.featureId, row.granted) }}
                     />
-                  </TypographyP>
-                </Rows>
-                <Rows spacing="0.5u" align="end">
-                  <TypographyP
-                    className="leading-tight tabular-nums"
-                    size="small"
-                    weight="medium"
-                    tone="content"
-                  >
-                    {row.usageUnavailable ? (
-                      <FormattedMessage {...billingSettingsContentMessages.usageUnavailable} />
-                    ) : row.unlimited ? (
-                      <FormattedMessage {...billingSettingsContentMessages.unlimited} />
-                    ) : (
-                      <FormattedMessage
-                        {...billingSettingsContentMessages.usageUsed}
-                        values={{
-                          usage: formatUsageValue(intl, row.featureId, row.usage),
-                          granted: formatUsageValue(intl, row.featureId, row.granted),
-                        }}
-                      />
-                    )}
-                  </TypographyP>
-                  {!row.unlimited && !row.usageUnavailable ? (
-                    <TypographyP className="leading-none" size="xsmall" tone="subtlest">
-                      <FormattedMessage
-                        {...billingSettingsContentMessages.usageRemaining}
-                        values={{
-                          remaining: formatUsageValue(intl, row.featureId, row.remaining),
-                        }}
-                      />
-                    </TypographyP>
-                  ) : row.usageUnavailable ? (
-                    <TypographyP className="leading-none" size="xsmall" tone="subtlest">
-                      <FormattedMessage
-                        {...billingSettingsContentMessages.planLimit}
-                        values={{
-                          granted: formatUsageValue(intl, row.featureId, row.granted),
-                        }}
-                      />
-                    </TypographyP>
-                  ) : null}
-                </Rows>
-              </Row>
-            </div>
-          ))}
-        </Rows>
+                  ) : row.unlimited ? (
+                    <FormattedMessage {...billingSettingsContentMessages.unlimited} />
+                  ) : (
+                    <FormattedMessage
+                      {...billingSettingsContentMessages.usageUsed}
+                      values={{
+                        usage: formatUsageValue(intl, row.featureId, row.usage),
+                        granted: formatUsageValue(intl, row.featureId, row.granted),
+                      }}
+                    />
+                  )
+                }
+              />
+            ))}
+          </div>
+        </BillingCard>
       </div>
 
-      <div
-        id={availablePlansSectionId}
-        className="scroll-mt-[calc(var(--app-shell-header-height)+1rem)]"
-      >
-        <Rows spacing="1u">
-          <TypographyP className="pb-2 leading-tight" size="small" weight="medium" tone="content">
-            <FormattedMessage {...billingSettingsContentMessages.availablePlansTitle} />
-          </TypographyP>
+      <BillingCard>
+        <BillingCardHeader
+          title={<FormattedMessage {...billingSettingsContentMessages.invoicesTitle} />}
+          action={
+            canManageBilling ? (
+              <button
+                type="button"
+                disabled={actionPending !== null}
+                onClick={() => void handleOpenPortal()}
+                className="inline-flex items-center gap-1 text-[0.8125rem] leading-5 font-semibold text-primary hover:underline disabled:opacity-50"
+              >
+                <FormattedMessage {...billingSettingsContentMessages.viewAllInvoices} />
+                <ArrowUpRightIcon aria-hidden className="size-3.5" />
+              </button>
+            ) : null
+          }
+        />
+        {invoices.length === 0 ? (
+          <p className="border-t border-border pt-3 text-[0.8125rem] leading-5 text-muted-foreground">
+            <FormattedMessage {...billingSettingsContentMessages.noInvoices} />
+          </p>
+        ) : (
+          <ul className="flex flex-col">
+            {invoices.map((invoice) => (
+              <li
+                key={invoice.id}
+                className="flex h-8.5 items-center gap-3 border-t border-border text-[0.8125rem] leading-5"
+              >
+                <span className="min-w-0 flex-1 truncate font-medium text-foreground">
+                  {invoice.hostedInvoiceUrl ? (
+                    <a
+                      href={invoice.hostedInvoiceUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="hover:underline"
+                    >
+                      {intl.formatDate(new Date(invoice.createdAt), { dateStyle: "medium" })}
+                    </a>
+                  ) : (
+                    intl.formatDate(new Date(invoice.createdAt), { dateStyle: "medium" })
+                  )}
+                </span>
+                <span className="text-muted-foreground tabular-nums">
+                  {formatBillingUsd(intl, invoice.total, invoice.currency)}
+                </span>
+                <InvoiceStatus status={invoice.status} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </BillingCard>
+
+      <BillingCard id={availablePlansSectionId} className="scroll-mt-4 gap-0">
+        <BillingCardHeader
+          title={<FormattedMessage {...billingSettingsContentMessages.availablePlansTitle} />}
+        />
+        <div className="flex flex-col pt-3">
           {(plans ?? []).map((plan) => {
             const isCurrentPlan = plan.id === activePlanId;
             return (
-              <div key={plan.id} className="border-t border-border py-3.5">
+              <div key={plan.id} className="border-t border-border py-3">
                 <Row spacing="2u" align="spaceBetween" alignY="center">
                   <Rows spacing="0.5u">
                     <TypographyP
@@ -601,13 +604,158 @@ function ConfiguredBillingSettingsPanel({
             );
           })}
           {!plans?.length ? (
-            <TypographyP className="border-t border-border py-3.5" size="small" tone="subtle">
+            <TypographyP className="border-t border-border py-3" size="small" tone="subtle">
               <FormattedMessage {...billingSettingsContentMessages.noPlansConfigured} />
             </TypographyP>
           ) : null}
-        </Rows>
+        </div>
+      </BillingCard>
+    </div>
+  );
+}
+
+function InvoiceStatus({ status }: { status: string }) {
+  if (status === "paid") {
+    return (
+      <span className="w-12 shrink-0 text-end font-medium text-success">
+        <FormattedMessage {...billingSettingsContentMessages.invoicePaid} />
+      </span>
+    );
+  }
+  if (status === "open") {
+    return (
+      <span className="w-12 shrink-0 text-end font-medium text-warning">
+        <FormattedMessage {...billingSettingsContentMessages.invoiceOpen} />
+      </span>
+    );
+  }
+  return (
+    <span className="shrink-0 text-end font-medium text-muted-foreground capitalize">
+      {/* Other statuses (draft, void, uncollectible) show as the billing provider names them. */}
+      {status.replaceAll("_", " ")}
+    </span>
+  );
+}
+
+function BillingAiCreditCard({
+  meter,
+  cycleStart,
+  cycleEnd,
+}: {
+  meter: AiCreditMeter | null;
+  cycleStart: number | null;
+  cycleEnd: number | null;
+}) {
+  const intl = useIntl();
+  const cycleLabel =
+    cycleStart && cycleEnd
+      ? intl.formatDateTimeRange(new Date(cycleStart), new Date(cycleEnd), {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+        })
+      : null;
+
+  return (
+    <BillingCard
+      id={planUsageSectionId}
+      className="min-w-0 flex-1 scroll-mt-4 gap-4 bg-primary-muted"
+    >
+      <BillingCardHeader
+        title={<FormattedMessage {...billingSettingsContentMessages.aiCreditThisCycle} />}
+        action={
+          cycleLabel ? (
+            <span className="text-[0.8125rem] leading-5 text-muted-foreground">{cycleLabel}</span>
+          ) : null
+        }
+      />
+      {!meter ? (
+        <TypographyP size="small" tone="subtle">
+          <FormattedMessage {...billingSettingsContentMessages.aiCreditNoAllowance} />
+        </TypographyP>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-end gap-x-2 gap-y-1">
+            <p className="font-heading text-[2.5rem] leading-11 font-semibold tracking-[-0.04em] text-foreground tabular-nums">
+              {formatBillingUsd(intl, meter.usage)}
+            </p>
+            <p className="pb-1 text-sm leading-5 text-muted-foreground">
+              {meter.unlimited ? (
+                <FormattedMessage {...billingSettingsContentMessages.aiCreditUnlimited} />
+              ) : (
+                <FormattedMessage
+                  {...billingSettingsContentMessages.aiCreditIncluded}
+                  values={{ granted: formatBillingUsd(intl, meter.granted) }}
+                />
+              )}
+            </p>
+          </div>
+          {meter.percent !== null ? (
+            <div
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(meter.percent)}
+              aria-label={intl.formatMessage(billingSettingsContentMessages.aiCreditThisCycle)}
+              className="flex h-2 w-full overflow-hidden rounded-sm bg-secondary"
+            >
+              <span
+                className={cn(
+                  "h-full",
+                  meter.tone === "critical"
+                    ? "bg-destructive"
+                    : meter.tone === "warning"
+                      ? "bg-warning"
+                      : "bg-primary",
+                )}
+                style={{ width: `${meter.percent}%` }}
+              />
+            </div>
+          ) : null}
+          <div className="flex justify-between gap-3 text-[0.8125rem] leading-5">
+            {meter.unlimited ? (
+              <span />
+            ) : (
+              <span className="font-semibold text-foreground tabular-nums">
+                <FormattedMessage
+                  {...billingSettingsContentMessages.usageRemaining}
+                  values={{ remaining: formatBillingUsd(intl, meter.remaining) }}
+                />
+              </span>
+            )}
+            {meter.resetAt ? (
+              <span className="text-muted-foreground">
+                <FormattedMessage
+                  {...billingSettingsContentMessages.resetsOn}
+                  values={{
+                    date: intl.formatDate(new Date(meter.resetAt), {
+                      month: "short",
+                      day: "numeric",
+                    }),
+                  }}
+                />
+              </span>
+            ) : null}
+          </div>
+        </>
+      )}
+    </BillingCard>
+  );
+}
+
+function BillingPageHeading({ action }: { action?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-col gap-1">
+        <h1 className="font-heading text-3xl leading-9 font-semibold tracking-tight text-foreground">
+          <FormattedMessage {...billingSettingsContentMessages.pageTitle} />
+        </h1>
+        <p className="text-sm leading-5 text-muted-foreground">
+          <FormattedMessage {...billingSettingsContentMessages.pageDescription} />
+        </p>
       </div>
-    </Rows>
+      {action}
+    </div>
   );
 }
 
@@ -621,18 +769,19 @@ export function BillingSettingsPageContent({
   organizationSlug: string;
 }) {
   return (
-    <SettingsPageBody width="wide">
-      <div className="w-full max-w-[45rem]">
-        <PlanUsageHashScroll organizationSlug={organizationSlug} />
-        <Rows spacing="6u">
-          <BillingSettingsHeader />
-          <BillingSettingsPanel
-            autumnConfigured={autumnConfigured}
-            canManageBilling={canManageBilling}
-            organizationSlug={organizationSlug}
-          />
-        </Rows>
-      </div>
-    </SettingsPageBody>
+    <div className="w-full max-w-[71rem] py-3 sm:px-4">
+      <PlanUsageHashScroll organizationSlug={organizationSlug} />
+      {autumnConfigured ? (
+        <ConfiguredBillingSettingsPanel
+          canManageBilling={canManageBilling}
+          organizationSlug={organizationSlug}
+        />
+      ) : (
+        <div className="flex flex-col gap-6">
+          <BillingPageHeading />
+          <BillingUnavailableCard />
+        </div>
+      )}
+    </div>
   );
 }

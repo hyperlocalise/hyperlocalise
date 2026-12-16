@@ -66,18 +66,56 @@ import {
 import { useAppShellStore } from "./store/app-shell-store-context";
 import { createElement } from "react";
 
+/**
+ * Which navigation to draw. `all` draws the page's own navigation, falling back to the
+ * workspace's (the mobile sheet). `global` always draws the workspace's (the rail), and
+ * `scoped` draws only a project, domain or Hyperlab navigation, or nothing.
+ */
+export type AppShellNavigationScope = "all" | "global" | "scoped";
+
 type AppShellNavigationProps = {
   organizationSlug: string;
+  scope?: AppShellNavigationScope;
 };
+
+/** Whether the current page has a project, domain or Hyperlab navigation of its own. */
+export function useHasScopedNavigation(organizationSlug: string) {
+  const store = useAppShellStore();
+  const pathname = usePathname();
+  const customState = store.navigation.mode === "custom" ? store.navigation.customState : null;
+
+  if (customState) {
+    return Boolean(customState.domainContext || customState.projectContext);
+  }
+
+  return (
+    parseDomainRoute(pathname)?.organizationSlug === organizationSlug ||
+    parseProjectRoute(pathname)?.organizationSlug === organizationSlug ||
+    (parseHyperlabRoute(pathname)?.organizationSlug === organizationSlug &&
+      store.workspaceFeatureFlags.hyperlab)
+  );
+}
 
 export const AppShellNavigation = observer(function AppShellNavigation({
   organizationSlug,
+  scope = "all",
 }: AppShellNavigationProps) {
   const store = useAppShellStore();
   const pathname = usePathname();
   const projectRoute = parseProjectRoute(pathname);
   const domainRoute = parseDomainRoute(pathname);
   const hyperlabRoute = parseHyperlabRoute(pathname);
+
+  if (scope === "global") {
+    const customState = store.navigation.mode === "custom" ? store.navigation.customState : null;
+    const groups =
+      customState && !customState.domainContext && !customState.projectContext
+        ? customState.groups
+        : store.navigation.defaultNavigationGroups;
+    return (
+      <GlobalNavigation organizationSlug={organizationSlug} groups={groups} pathname={pathname} />
+    );
+  }
 
   if (store.navigation.mode === "custom" && store.navigation.customState) {
     const customState = store.navigation.customState;
@@ -104,6 +142,10 @@ export const AppShellNavigation = observer(function AppShellNavigation({
           groups={customState.groups}
         />
       );
+    }
+
+    if (scope === "scoped") {
+      return null;
     }
 
     return (
@@ -140,6 +182,10 @@ export const AppShellNavigation = observer(function AppShellNavigation({
     store.workspaceFeatureFlags.hyperlab
   ) {
     return <HyperlabNavigation organizationSlug={organizationSlug} pathname={pathname} />;
+  }
+
+  if (scope === "scoped") {
+    return null;
   }
 
   return (
@@ -238,7 +284,7 @@ function ProjectNavigation({
               <SidebarMenuButton
                 render={<OrgNavLink href={projectsHref} />}
                 tooltip={allProjectsLabel}
-                className="h-8 rounded-md px-2.5 text-sm font-medium text-muted-foreground hover:text-sidebar-foreground group-data-[collapsible=icon]:size-8!"
+                className="h-8 rounded-md px-2.5 text-sm font-medium text-subtle-foreground hover:text-sidebar-foreground group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:justify-center"
               >
                 <ArrowLeftIcon className="size-4" />
                 <span>
@@ -251,16 +297,14 @@ function ProjectNavigation({
       </SidebarGroup>
 
       <SidebarGroup className="gap-1 p-0">
-        <SidebarGroupLabel className="h-auto px-3 py-1 text-xs font-medium tracking-wide text-muted-foreground uppercase group-data-[collapsible=icon]:hidden">
+        <SidebarGroupLabel className="h-auto px-3 py-1 text-xs font-medium tracking-wider text-subtle-foreground uppercase group-data-[collapsible=icon]:hidden">
           <FormattedMessage {...appShellNavigationMessages.projectSection} />
         </SidebarGroupLabel>
         <div className="px-3 pb-1 group-data-[collapsible=icon]:hidden">
           {!projectName && projectQuery.isLoading ? (
             <Skeleton className="h-5 w-4/5" />
           ) : (
-            <p className="truncate text-sm font-medium text-sidebar-foreground">
-              {resolvedProjectName}
-            </p>
+            <p className="truncate text-sm font-semibold text-foreground">{resolvedProjectName}</p>
           )}
         </div>
       </SidebarGroup>
@@ -385,7 +429,7 @@ function ResourceScopedNavigation({
               <SidebarMenuButton
                 render={<OrgNavLink href={backHref} />}
                 tooltip={backLabel}
-                className="h-8 rounded-md px-2.5 text-sm font-medium text-muted-foreground hover:text-sidebar-foreground group-data-[collapsible=icon]:size-8!"
+                className="h-8 rounded-md px-2.5 text-sm font-medium text-subtle-foreground hover:text-sidebar-foreground group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:justify-center"
               >
                 <ArrowLeftIcon className="size-4" />
                 <span>{backLabel}</span>
@@ -396,14 +440,14 @@ function ResourceScopedNavigation({
       </SidebarGroup>
 
       <SidebarGroup className="gap-1 p-0">
-        <SidebarGroupLabel className="h-auto px-3 py-1 text-xs font-medium tracking-wide text-muted-foreground uppercase group-data-[collapsible=icon]:hidden">
+        <SidebarGroupLabel className="h-auto px-3 py-1 text-xs font-medium tracking-wider text-subtle-foreground uppercase group-data-[collapsible=icon]:hidden">
           {sectionLabel}
         </SidebarGroupLabel>
         <div className="px-3 pb-1 group-data-[collapsible=icon]:hidden">
           {isNameLoading ? (
             <Skeleton className="h-5 w-4/5" />
           ) : (
-            <p className="truncate text-sm font-medium text-sidebar-foreground">{resourceName}</p>
+            <p className="truncate text-sm font-semibold text-foreground">{resourceName}</p>
           )}
         </div>
         <NavigationGroupItems
@@ -453,7 +497,7 @@ function HyperlabNavigation({
               <SidebarMenuButton
                 render={<OrgNavLink href={workspaceHref} />}
                 tooltip={workspaceLabel}
-                className="h-8 rounded-md px-2.5 text-sm font-medium text-muted-foreground hover:text-sidebar-foreground group-data-[collapsible=icon]:size-8!"
+                className="h-8 rounded-md px-2.5 text-sm font-medium text-subtle-foreground hover:text-sidebar-foreground group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:justify-center"
               >
                 <ArrowLeftIcon className="size-4" />
                 <span>
@@ -466,7 +510,7 @@ function HyperlabNavigation({
       </SidebarGroup>
 
       <SidebarGroup className="gap-1 p-0">
-        <SidebarGroupLabel className="h-auto px-3 py-1 text-xs font-medium tracking-wide text-muted-foreground uppercase group-data-[collapsible=icon]:hidden">
+        <SidebarGroupLabel className="h-auto px-3 py-1 text-xs font-medium tracking-wider text-subtle-foreground uppercase group-data-[collapsible=icon]:hidden">
           <FormattedMessage {...appShellNavigationMessages.hyperlabSection} />
         </SidebarGroupLabel>
         <NavigationGroupItems
@@ -491,7 +535,7 @@ function LabeledNavigationSection({
   return (
     <Collapsible defaultOpen className={cn(offset && "mt-2")}>
       <SidebarGroup className="p-0">
-        <CollapsibleTrigger className="group/collapsible-trigger flex h-7 w-full items-center gap-2 rounded-md px-3 text-left text-xs font-medium tracking-wide text-muted-foreground uppercase outline-hidden transition-[margin,opacity,color] duration-200 hover:text-sidebar-foreground focus-visible:text-sidebar-foreground group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0">
+        <CollapsibleTrigger className="group/collapsible-trigger flex h-7 w-full items-center gap-2 rounded-md px-3 text-left text-xs font-medium tracking-wider text-subtle-foreground uppercase outline-hidden transition-[margin,opacity,color] duration-200 hover:text-sidebar-foreground focus-visible:text-sidebar-foreground group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0">
           <span className="min-w-0 flex-1 truncate">{label}</span>
           <CaretDownIcon className="size-3.5 shrink-0 transition-transform group-data-panel-open/collapsible-trigger:rotate-180" />
         </CollapsibleTrigger>
@@ -578,10 +622,16 @@ function NavigationGroupItems({
                 isActive={!item.disabled && isActive}
                 disabled={item.disabled}
                 tooltip={tooltip}
-                className={navigationButtonClass(!item.disabled && isActive)}
+                className={cn(
+                  navigationButtonClass(!item.disabled && isActive),
+                  dynamicBadge && "pe-7",
+                )}
               >
                 {createElement(item.icon, {
-                  className: cn("size-4", !item.disabled && isActive && "text-primary"),
+                  className: cn(
+                    "size-4 group-data-[collapsible=icon]:size-5",
+                    !item.disabled && isActive && "text-primary",
+                  ),
                   weight: !item.disabled && isActive ? "fill" : "regular",
                 })}
                 <span className="min-w-0 flex-1 truncate">{item.label}</span>
@@ -592,7 +642,12 @@ function NavigationGroupItems({
                 ) : null}
               </SidebarMenuButton>
               {dynamicBadge ? (
-                <SidebarMenuBadge className={inboxUnreadBadgeClassName}>
+                <SidebarMenuBadge
+                  className={cn(
+                    inboxUnreadBadgeClassName,
+                    "group-data-[collapsible=icon]:-end-1 group-data-[collapsible=icon]:top-0! group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:h-4 group-data-[collapsible=icon]:min-w-4 group-data-[collapsible=icon]:px-0.5",
+                  )}
+                >
                   {qaErrorsLabel ? (
                     <>
                       <span aria-hidden>{dynamicBadge}</span>
@@ -613,7 +668,10 @@ function NavigationGroupItems({
 
 function navigationButtonClass(isActive: boolean) {
   return cn(
-    "h-8 rounded-md px-2.5 text-sm font-medium text-muted-foreground hover:text-sidebar-foreground group-data-[collapsible=icon]:size-8!",
-    isActive && "bg-sidebar-accent font-semibold text-sidebar-accent-foreground",
+    "h-8 rounded-md px-2.5 text-[0.8125rem] font-medium text-sidebar-muted-foreground hover:text-sidebar-foreground",
+    // The collapsed rail draws each item as a 36px square with a 20px icon.
+    "group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:rounded-lg group-data-[collapsible=icon]:text-subtle-foreground",
+    isActive &&
+      "bg-secondary font-semibold text-sidebar-foreground group-data-[collapsible=icon]:bg-primary-muted group-data-[collapsible=icon]:text-foreground",
   );
 }

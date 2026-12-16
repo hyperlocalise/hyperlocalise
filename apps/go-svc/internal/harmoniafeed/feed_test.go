@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 )
@@ -191,6 +192,49 @@ func TestChangeCarriesAttributionAndMutation(t *testing.T) {
 	require.Equal(t, "mutation-1", changes[0].OperationID)
 	require.Equal(t, &Actor{Kind: "user", UserID: f.UserID}, changes[0].Actor)
 	require.Nil(t, changes[1].Actor)
+}
+
+func TestTaggedWritesNameTheirActorForEveryKind(t *testing.T) {
+	f := newFixture(t)
+	feed := f.feed(t, Config{PollInterval: 50 * time.Millisecond})
+	sub := f.subscribe(t, feed, f.cursor(t))
+	joined(t, sub)
+
+	ctx := t.Context()
+	require.NoError(t, pgx.BeginFunc(ctx, f.Pool, func(tx pgx.Tx) error {
+		if err := synctag.Tag(ctx, tx, synctag.UserOrSystem(f.UserID).WithOperation("op-key")); err != nil {
+			return err
+		}
+		// A key change and a translation tombstone write no revision; the tag names them.
+		if _, err := tx.Exec(ctx, `UPDATE project_translation_keys SET source_text = 'Hi' WHERE id = $1`, f.keyID); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `DELETE FROM project_translations WHERE id = $1`, f.translationID)
+		return err
+	}))
+	require.NoError(t, pgx.BeginFunc(ctx, f.Pool, func(tx pgx.Tx) error {
+		if err := synctag.Tag(ctx, tx, synctag.Tags{ActorKind: synctag.Agent, ActorUserID: f.UserID}); err != nil {
+			return err
+		}
+		// The tag wins over a revision that says otherwise.
+		_, err := tx.Exec(ctx, `INSERT INTO project_translations (organization_id, project_id, translation_key_id, target_locale, text, status, provenance, origin)
+			VALUES ($1, $2, $3, 'de', 'Hallo', 'draft', 'agent', 'machine')`, f.OrganizationID, f.ProjectID, f.keyID)
+		return err
+	}))
+
+	var changes []Change
+	for len(changes) < 3 {
+		changes = append(changes, next(t, sub, 3*time.Second).Changes...)
+	}
+	user := &Actor{Kind: "user", UserID: f.UserID}
+	require.Equal(t, KindTranslationKey, changes[0].Kind)
+	require.Equal(t, user, changes[0].Actor)
+	require.Equal(t, "op-key", changes[0].OperationID)
+	require.Equal(t, KindTranslation, changes[1].Kind)
+	require.True(t, changes[1].Deleted)
+	require.Equal(t, user, changes[1].Actor)
+	require.Equal(t, &Actor{Kind: "agent", UserID: f.UserID}, changes[2].Actor)
+	require.Empty(t, changes[2].OperationID)
 }
 
 func TestProjectDeleteSendsResetMarker(t *testing.T) {

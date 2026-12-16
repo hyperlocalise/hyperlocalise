@@ -153,12 +153,55 @@ describe("GlossaryDetailPageStore", () => {
     store.setImportFile(file);
     expect(store.importDeduplicate).toBe(true);
     store.setImportDeduplicate(false);
+    store.setImportMode("replace");
     store.setImportDiagnostics([{ severity: "error", code: "bad_row", message: "Invalid" }]);
 
     store.setImportDialogOpen(false);
     expect(store.importDialogOpen).toBe(false);
     expect(store.importFile).toBeNull();
     expect(store.importDeduplicate).toBe(true);
+    expect(store.importMode).toBe("merge");
     expect(store.importDiagnostics).toEqual([]);
+  });
+
+  it("shows the first target languages until someone picks their own", () => {
+    const store = createStore();
+    const targets = ["fr-FR", "de-DE", "es-ES", "ja-JP"];
+    expect(store.visibleTargetLocales(targets)).toEqual(["fr-FR", "de-DE", "es-ES"]);
+
+    store.toggleTargetLocale("de-DE", targets);
+    expect(store.visibleTargetLocales(targets)).toEqual(["fr-FR", "es-ES"]);
+
+    store.toggleTargetLocale("ja-JP", targets);
+    expect(store.visibleTargetLocales(targets)).toEqual(["fr-FR", "es-ES", "ja-JP"]);
+  });
+
+  it("filters by term status as an active filter that filtered export ignores", () => {
+    const store = createStore();
+    store.goToNextConceptPage("cursor-2");
+
+    store.setConceptUsageStatus("forbidden");
+    expect(store.conceptCursor).toBeUndefined();
+    expect(store.activeFilterCount).toBe(1);
+    expect(store.canExportFiltered).toBe(false);
+
+    store.clearAllConceptFilters();
+    expect(store.conceptUsageStatus).toBe("");
+  });
+
+  it("selects concepts on one page and clears the selection when the page changes", () => {
+    const store = createStore();
+    store.toggleConceptSelected("con_1");
+    expect(store.isConceptSelected("con_1")).toBe(true);
+
+    store.togglePageSelected(["con_1", "con_2"]);
+    expect(store.selectedConceptCount).toBe(2);
+    store.togglePageSelected(["con_1", "con_2"]);
+    expect(store.selectedConceptCount).toBe(0);
+
+    store.togglePageSelected(["con_1", "con_2"]);
+    store.goToNextConceptPage("cursor-2");
+    expect(store.selectedConceptCount).toBe(0);
+    expect(store.conceptPageOffset).toBe(1);
   });
 });

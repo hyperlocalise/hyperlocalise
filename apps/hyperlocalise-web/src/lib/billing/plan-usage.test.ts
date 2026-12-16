@@ -13,6 +13,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  resolveAiCreditMeter,
   buildAvailablePlansHref,
   buildPlanUsageHref,
   formatCompactUsageValue,
@@ -181,6 +182,48 @@ describe("plan usage helpers", () => {
       usage: 0,
       remaining: 1,
       granted: 1,
+    });
+  });
+});
+
+describe("resolveAiCreditMeter", () => {
+  it("returns null when the workspace has no AI credit balance", () => {
+    expect(resolveAiCreditMeter(undefined)).toBeNull();
+    expect(resolveAiCreditMeter({})).toBeNull();
+  });
+
+  it("reports usage, remaining credit and the reset date", () => {
+    expect(
+      resolveAiCreditMeter({
+        ai_tokens: { usage: 42.1, granted: 100, remaining: 57.9, nextResetAt: 1_798_416_000_000 },
+      }),
+    ).toEqual({
+      usage: 42.1,
+      granted: 100,
+      remaining: 57.9,
+      unlimited: false,
+      percent: 42.1,
+      tone: "default",
+      resetAt: 1_798_416_000_000,
+    });
+  });
+
+  it("warns near the allowance and turns critical once it is used up", () => {
+    expect(resolveAiCreditMeter({ ai_tokens: { usage: 96.4, granted: 100 } })?.tone).toBe(
+      "warning",
+    );
+    expect(resolveAiCreditMeter({ ai_tokens: { usage: 120, granted: 100 } })).toMatchObject({
+      percent: 100,
+      remaining: 0,
+      tone: "critical",
+    });
+  });
+
+  it("has no percent when the allowance is unlimited", () => {
+    expect(resolveAiCreditMeter({ ai_tokens: { usage: 12, unlimited: true } })).toMatchObject({
+      unlimited: true,
+      percent: null,
+      tone: "default",
     });
   });
 });

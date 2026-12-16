@@ -13,20 +13,19 @@
  * Version 2.0 or later.
  */
 import { useState } from "react";
+import { PencilSimpleIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
-import { FormattedMessage, useIntl } from "react-intl";
+import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import { Field, FieldLabel } from "@/components/ui/field";
+import { SettingsItem } from "@/components/settings/settings-item";
+import { SettingsSection } from "@/components/settings/settings-section";
 import { Input } from "@/components/ui/input";
-import { Column } from "@/components/ui/layout/column";
-import { Columns } from "@/components/ui/layout/columns";
-import { Rows } from "@/components/ui/layout/rows";
+import { Button } from "@/components/ui/button";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { accountProfileFormMessages as messages } from "./account-profile-form.messages";
-import { SettingsSectionHeader } from "./settings-page-chrome";
 
 export function AccountProfileForm({
   email,
@@ -43,6 +42,7 @@ export function AccountProfileForm({
   const [last, setLast] = useState(lastName);
   const [savedFirst, setSavedFirst] = useState(firstName);
   const [savedLast, setSavedLast] = useState(lastName);
+  const [editing, setEditing] = useState<"first" | "last" | null>(null);
 
   const saveMutation = useMutation({
     mutationFn: (next: { firstName: string; lastName: string }) =>
@@ -52,6 +52,7 @@ export function AccountProfileForm({
       setSavedLast(account.lastName ?? "");
       setFirst(account.firstName ?? "");
       setLast(account.lastName ?? "");
+      setEditing(null);
     },
     onError: (error) => {
       setFirst(savedFirst);
@@ -60,9 +61,9 @@ export function AccountProfileForm({
     },
   });
 
-  function persist(nextFirst: string, nextLast: string) {
-    const trimmedFirst = nextFirst.trim();
-    const trimmedLast = nextLast.trim();
+  function persist() {
+    const trimmedFirst = first.trim();
+    const trimmedLast = last.trim();
     if (trimmedFirst === "") {
       setFirst(savedFirst);
       toast.error(intl.formatMessage(messages.firstNameRequired));
@@ -71,61 +72,119 @@ export function AccountProfileForm({
     if (trimmedFirst === savedFirst && trimmedLast === savedLast) {
       setFirst(trimmedFirst);
       setLast(trimmedLast);
+      setEditing(null);
       return;
     }
     saveMutation.mutate({ firstName: trimmedFirst, lastName: trimmedLast });
   }
 
+  function cancelEdit() {
+    setFirst(savedFirst);
+    setLast(savedLast);
+    setEditing(null);
+  }
+
   return (
-    <Rows spacing="3u">
-      <SettingsSectionHeader
-        title={intl.formatMessage(messages.sectionTitle)}
-        description={intl.formatMessage(messages.sectionDescription)}
-      />
-      <Columns spacing="2u" collapseBelow="small">
-        <Column width="1/2">
-          <Field>
-            <FieldLabel
-              htmlFor="account-first-name"
-              className="text-xs font-medium text-muted-foreground"
+    <SettingsSection title={intl.formatMessage(messages.sectionTitle)}>
+      <SettingsItem label={intl.formatMessage(messages.firstName)}>
+        {editing === "first" ? null : (
+          <>
+            <span className="text-sm text-muted-foreground">{first}</span>
+            <Button
+              type="button"
+              variant="quiet"
+              size="icon-sm"
+              aria-label={intl.formatMessage(messages.editField, {
+                label: intl.formatMessage(messages.firstName),
+              })}
+              disabled={editing !== null || saveMutation.isPending}
+              onClick={() => setEditing("first")}
             >
-              <FormattedMessage {...messages.firstName} />
-            </FieldLabel>
-            <Input
-              id="account-first-name"
-              value={first}
-              disabled={saveMutation.isPending}
-              onChange={(event) => setFirst(event.target.value)}
-              onBlur={() => persist(first, last)}
-              autoComplete="given-name"
-            />
-          </Field>
-        </Column>
-        <Column width="1/2">
-          <Field>
-            <FieldLabel
-              htmlFor="account-last-name"
-              className="text-xs font-medium text-muted-foreground"
+              <PencilSimpleIcon aria-hidden />
+            </Button>
+          </>
+        )}
+      </SettingsItem>
+      {editing === "first" ? (
+        <div className="flex flex-wrap items-center gap-2 pb-4">
+          <Input
+            aria-label={intl.formatMessage(messages.firstName)}
+            autoFocus
+            value={first}
+            disabled={saveMutation.isPending}
+            onChange={(event) => setFirst(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                persist();
+              }
+            }}
+            className="min-w-40 flex-1"
+          />
+          <Button
+            type="button"
+            variant="outline"
+            onClick={cancelEdit}
+            disabled={saveMutation.isPending}
+          >
+            {intl.formatMessage(messages.cancel)}
+          </Button>
+          <Button type="button" onClick={persist} disabled={saveMutation.isPending}>
+            {intl.formatMessage(messages.save)}
+          </Button>
+        </div>
+      ) : null}
+      <SettingsItem label={intl.formatMessage(messages.lastName)}>
+        {editing === "last" ? null : (
+          <>
+            <span className="text-sm text-muted-foreground">{last}</span>
+            <Button
+              type="button"
+              variant="quiet"
+              size="icon-sm"
+              aria-label={intl.formatMessage(messages.editField, {
+                label: intl.formatMessage(messages.lastName),
+              })}
+              disabled={editing !== null || saveMutation.isPending}
+              onClick={() => setEditing("last")}
             >
-              <FormattedMessage {...messages.lastName} />
-            </FieldLabel>
-            <Input
-              id="account-last-name"
-              value={last}
-              disabled={saveMutation.isPending}
-              onChange={(event) => setLast(event.target.value)}
-              onBlur={() => persist(first, last)}
-              autoComplete="family-name"
-            />
-          </Field>
-        </Column>
-      </Columns>
-      <Field>
-        <FieldLabel htmlFor="account-email" className="text-xs font-medium text-muted-foreground">
-          <FormattedMessage {...messages.email} />
-        </FieldLabel>
-        <Input id="account-email" readOnly value={email} className="h-10 bg-muted" />
-      </Field>
-    </Rows>
+              <PencilSimpleIcon aria-hidden />
+            </Button>
+          </>
+        )}
+      </SettingsItem>
+      {editing === "last" ? (
+        <div className="flex flex-wrap items-center gap-2 pb-4">
+          <Input
+            aria-label={intl.formatMessage(messages.lastName)}
+            autoFocus
+            value={last}
+            disabled={saveMutation.isPending}
+            onChange={(event) => setLast(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                persist();
+              }
+            }}
+            className="min-w-40 flex-1"
+          />
+          <Button
+            type="button"
+            variant="outline"
+            onClick={cancelEdit}
+            disabled={saveMutation.isPending}
+          >
+            {intl.formatMessage(messages.cancel)}
+          </Button>
+          <Button type="button" onClick={persist} disabled={saveMutation.isPending}>
+            {intl.formatMessage(messages.save)}
+          </Button>
+        </div>
+      ) : null}
+      <SettingsItem label={intl.formatMessage(messages.email)}>
+        <span className="text-sm text-muted-foreground">{email}</span>
+      </SettingsItem>
+    </SettingsSection>
   );
 }

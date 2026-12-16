@@ -136,6 +136,11 @@ const eventActions = {
   dictionary_created: messages.dictionaryCreatedAction,
   dictionary_deleted: messages.dictionaryDeletedAction,
   dictionary_imported: messages.dictionaryImportedAction,
+  dictionary_words_added: messages.dictionaryWordsAddedAction,
+  dictionary_words_removed: messages.dictionaryWordsRemovedAction,
+  dictionary_words_moved: messages.dictionaryWordsMovedAction,
+  dictionary_updated: messages.dictionaryUpdatedAction,
+  dictionary_status_changed: messages.dictionaryStatusChangedAction,
   dictionary_project_attached: messages.dictionaryProjectAttachedAction,
   linked_domain_created: messages.linkedDomainCreatedAction,
   linked_domain_verified: messages.linkedDomainVerifiedAction,
@@ -330,12 +335,14 @@ function ActivityLogRow({
   now,
   onActorFilter,
   organizationSlug,
+  density,
   variant,
 }: {
   item: ActivityLogItem;
   now: number;
   onActorFilter?: (value: string) => void;
   organizationSlug?: string;
+  density: "list" | "compact";
   variant: "card" | "plain";
 }) {
   const intl = useIntl();
@@ -401,15 +408,27 @@ function ActivityLogRow({
     : null;
 
   return (
-    <li className={cn("flex gap-3", variant === "plain" ? "px-1 py-3" : "px-4 py-3.5 md:px-6")}>
+    <li
+      className={cn(
+        "flex gap-3",
+        variant === "plain"
+          ? density === "compact"
+            ? "px-1 py-2"
+            : "px-1 py-3"
+          : density === "compact"
+            ? "px-4 py-2 md:px-6"
+            : "px-4 py-3.5 md:px-6",
+      )}
+    >
       <div
         className={cn(
-          "mt-0.5 grid size-7 shrink-0 place-content-center rounded-full",
+          "mt-0.5 grid shrink-0 place-content-center rounded-full",
+          density === "compact" ? "size-6" : "size-7",
           visual.className,
         )}
         aria-hidden="true"
       >
-        {createElement(visual.icon, { size: 14 })}
+        {createElement(visual.icon, { size: density === "compact" ? 12 : 14 })}
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex items-start gap-3">
@@ -431,7 +450,12 @@ function ActivityLogRow({
             )}
           </time>
         </div>
-        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+        <div
+          className={cn(
+            "flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground",
+            density === "compact" ? "mt-0.5" : "mt-1",
+          )}
+        >
           {targetLocale ? <span className="font-mono">{targetLocale}</span> : null}
           {modelId ? (
             <span title={modelId}>
@@ -558,12 +582,14 @@ export function ActivityLogList({
   onActorFilter,
   organizationSlug,
   variant = "card",
+  density = "list",
 }: {
   activityLogs: ActivityLogItem[];
   now?: number;
   onActorFilter?: (value: string) => void;
   organizationSlug?: string;
   variant?: "card" | "plain";
+  density?: "list" | "compact";
 }) {
   const list = (
     <ol className="divide-y divide-border">
@@ -574,6 +600,7 @@ export function ActivityLogList({
           now={now}
           onActorFilter={onActorFilter}
           organizationSlug={organizationSlug}
+          density={density}
           variant={variant}
         />
       ))}

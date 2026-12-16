@@ -16,7 +16,7 @@ import (
 const (
 	maxSelectedStrings  = 1000
 	maxJobStrings       = 5000
-	maxJobTargetLocales = 20
+	maxJobTargetLocales = 40
 	maxTagFilters       = 10
 	keyJobOpenStatus    = "waiting_for_review"
 )

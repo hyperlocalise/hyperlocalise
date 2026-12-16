@@ -68,25 +68,22 @@ describe("WorkspaceSettingsForm", () => {
 
   it("saves through go-svc, then stores the slug cookie and redirects", async () => {
     mocks.update.mockResolvedValue({
-      workspace: { name: "Acme Localization", slug: "acme-localization" },
-      redirectTo: "/org/acme-localization/settings/account",
+      workspace: { name: "Acme Localization", slug: "acme" },
+      redirectTo: "/org/acme/settings",
     });
     renderForm();
 
-    await userEvent.clear(screen.getByLabelText("Organization name"));
-    await userEvent.type(screen.getByLabelText("Organization name"), "Acme Localization");
-    await userEvent.clear(screen.getByLabelText("Workspace slug"));
-    await userEvent.type(screen.getByLabelText("Workspace slug"), "acme-localization");
+    await userEvent.click(screen.getByRole("button", { name: "Edit Workspace name" }));
+    await userEvent.clear(screen.getByLabelText("Workspace name"));
+    await userEvent.type(screen.getByLabelText("Workspace name"), "Acme Localization");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
-    await waitFor(() =>
-      expect(mocks.replace).toHaveBeenCalledWith("/org/acme-localization/settings/account"),
-    );
+    await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/org/acme/settings"));
     expect(mocks.update).toHaveBeenCalledWith("acme", {
       name: "Acme Localization",
-      slug: "acme-localization",
+      slug: "acme",
     });
-    expect(mocks.storeActiveOrganizationSlugAction).toHaveBeenCalledWith("acme-localization");
+    expect(mocks.storeActiveOrganizationSlugAction).toHaveBeenCalledWith("acme");
     expect(mocks.refresh).toHaveBeenCalled();
     expect(mocks.toastSuccess).toHaveBeenCalled();
   });
@@ -99,6 +96,7 @@ describe("WorkspaceSettingsForm", () => {
     mocks.storeActiveOrganizationSlugAction.mockRejectedValue(new Error("down"));
     renderForm();
 
+    await userEvent.click(screen.getByRole("button", { name: "Edit Workspace slug" }));
     await userEvent.clear(screen.getByLabelText("Workspace slug"));
     await userEvent.type(screen.getByLabelText("Workspace slug"), "acme-localization");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -119,6 +117,7 @@ describe("WorkspaceSettingsForm", () => {
     );
     renderForm();
 
+    await userEvent.click(screen.getByRole("button", { name: "Edit Workspace slug" }));
     await userEvent.clear(screen.getByLabelText("Workspace slug"));
     await userEvent.type(screen.getByLabelText("Workspace slug"), "taken");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));

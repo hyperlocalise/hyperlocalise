@@ -164,7 +164,7 @@ describe("GlossaryConceptDetail leave guard", () => {
     renderNewConcept();
     await screen.findByPlaceholderText("Term");
 
-    await userEvent.click(screen.getByRole("button", { name: "Cancel edit" }));
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(mocks.routerPush).toHaveBeenCalledWith(GLOSSARY_HREF, { scroll: undefined });
@@ -188,7 +188,7 @@ describe("GlossaryConceptDetail leave guard", () => {
     renderNewConcept();
     await typeSourceTerm("checkout");
 
-    await userEvent.click(screen.getByRole("button", { name: "Cancel edit" }));
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
     expect(await screen.findByText("Leave without saving?")).toBeInTheDocument();
     expect(mocks.routerReplace).not.toHaveBeenCalled();
@@ -210,7 +210,7 @@ describe("GlossaryConceptDetail leave guard", () => {
     renderNewConcept();
     await typeSourceTerm("checkout");
 
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save term" }));
 
     await waitFor(() => {
       expect(mocks.routerReplace).toHaveBeenCalledWith(`${GLOSSARY_HREF}/concepts/con_1`, {

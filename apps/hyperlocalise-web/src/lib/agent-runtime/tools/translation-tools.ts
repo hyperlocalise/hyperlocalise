@@ -24,7 +24,7 @@ import {
 } from "@/lib/file-storage/records";
 import {
   maxTranslationMetadataEntries,
-  maxTranslationTargetLocales,
+  targetLocalesSchema,
 } from "@/api/routes/project/job.schema";
 import {
   inferSupportedFileTranslationFileFormat,
@@ -393,11 +393,7 @@ const createTranslationJobInputSchema = z.object({
   sourceLocale: z
     .string()
     .describe('BCP-47 source locale tag, or "auto" when the source locale is unknown.'),
-  targetLocales: z
-    .array(z.string().trim().min(1).max(32))
-    .min(1)
-    .max(maxTranslationTargetLocales)
-    .describe("List of BCP-47 target locale tags."),
+  targetLocales: targetLocalesSchema.describe("List of BCP-47 target locale tags."),
   context: z.string().optional().describe("Optional job-level translation context."),
   metadata: z
     .record(z.string().max(100), z.string().max(1000))

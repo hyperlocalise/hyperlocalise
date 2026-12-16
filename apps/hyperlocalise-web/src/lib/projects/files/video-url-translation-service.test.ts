@@ -126,7 +126,7 @@ async function getTranslation(input: { translationKeyId: string; targetLocale: s
 
 describe("setTranslationKeyTreatAsVideo", () => {
   it("sets video_url without clearing unrelated metadata, then clears only video_url", async () => {
-    const { organization, project } = await createStoredProjectFixture();
+    const { organization, project, user } = await createStoredProjectFixture();
     const [key] = await db
       .insert(schema.projectTranslationKeys)
       .values({
@@ -144,6 +144,7 @@ describe("setTranslationKeyTreatAsVideo", () => {
       projectId: project.id,
       translationKeyId: key!.id,
       treatAsVideo: true,
+      actorUserId: user.id,
     });
     expect(isOk(enabled)).toBe(true);
     if (isErr(enabled)) {
@@ -156,6 +157,7 @@ describe("setTranslationKeyTreatAsVideo", () => {
       projectId: project.id,
       translationKeyId: key!.id,
       treatAsVideo: false,
+      actorUserId: user.id,
     });
     expect(isOk(disabled)).toBe(true);
     if (isErr(disabled)) {

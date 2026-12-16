@@ -58,7 +58,7 @@ export function StartupsPage({ locale }: StartupsPageProps) {
   } as const;
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen bg-background text-foreground" data-testid="page-startups">
       <section className="relative left-1/2 -mt-16 w-screen min-h-[100svh] -translate-x-1/2 overflow-hidden">
         <Image
           src={startupsHeroImageSrc}

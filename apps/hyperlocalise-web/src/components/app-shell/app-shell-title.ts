@@ -15,7 +15,7 @@ import type { IntlShape } from "react-intl";
 
 import { isDomainResearchSurface } from "@/lib/domains/research-prototype";
 
-import { buildDomainPath } from "./navigation-config";
+import { buildDomainPath, parseContentEditorRoute } from "./navigation-config";
 
 export type AppShellBreadcrumb = {
   label: string;
@@ -614,32 +614,42 @@ export function getAppShellBreadcrumbs(
       return [{ label: formatRouteTitle(intl, "settings") }];
     }
 
-    return [
-      {
-        label: formatRouteTitle(intl, "settings"),
-        href: buildOrgPath(organizationSlug, "settings"),
-      },
-      { label: routeTitle(intl, subsection) },
-    ];
-  }
+    const settingsCrumb: AppShellBreadcrumb = {
+      label: formatRouteTitle(intl, "settings"),
+      href: buildOrgPath(organizationSlug, "settings"),
+    };
 
-  if (section === "teams") {
-    if (!subsection) {
-      return [{ label: formatRouteTitle(intl, "teams") }];
+    if (subsection === "teams" && projectSection) {
+      const teamId = decodePathSegment(projectSection);
+      const resolvedTeamName = options?.teamName?.trim();
+      const teamNameLoading = options?.teamNameLoading && !resolvedTeamName;
+      const teamLabel = resolvedTeamName || (teamNameLoading ? "" : teamId);
+
+      return [
+        settingsCrumb,
+        {
+          label: formatRouteTitle(intl, "teams"),
+          href: buildOrgPath(organizationSlug, "settings", "teams"),
+        },
+        {
+          label: teamLabel,
+          ...(teamNameLoading ? { isLoading: true } : {}),
+        },
+      ];
     }
 
-    const teamId = decodePathSegment(subsection);
-    const resolvedTeamName = options?.teamName?.trim();
-    const teamNameLoading = options?.teamNameLoading && !resolvedTeamName;
-    const teamLabel = resolvedTeamName || (teamNameLoading ? "" : teamId);
+    if (subsection === "members" && projectSection) {
+      return [
+        settingsCrumb,
+        {
+          label: formatRouteTitle(intl, "members"),
+          href: buildOrgPath(organizationSlug, "settings", "members"),
+        },
+        { label: routeTitle(intl, projectSection) },
+      ];
+    }
 
-    return [
-      { label: formatRouteTitle(intl, "teams"), href: buildOrgPath(organizationSlug, "teams") },
-      {
-        label: teamLabel,
-        ...(teamNameLoading ? { isLoading: true } : {}),
-      },
-    ];
+    return [settingsCrumb, { label: routeTitle(intl, subsection) }];
   }
 
   if (section === "domains") {
@@ -711,20 +721,6 @@ export function getAppShellBreadcrumbs(
     ];
   }
 
-  if (section === "members") {
-    if (!subsection) {
-      return [{ label: formatRouteTitle(intl, "members") }];
-    }
-
-    return [
-      {
-        label: formatRouteTitle(intl, "members"),
-        href: buildOrgPath(organizationSlug, "members"),
-      },
-      { label: routeTitle(intl, subsection) },
-    ];
-  }
-
   if (section === "projects" && subsection) {
     const projectId = decodePathSegment(subsection);
     const resolvedProjectName = options?.projectName?.trim();
@@ -736,6 +732,21 @@ export function getAppShellBreadcrumbs(
       ...(projectNameLoading ? { isLoading: true } : {}),
     };
     const issueIdSegment = routeSegments[3];
+    const editorRoute = parseContentEditorRoute(pathname);
+    if (editorRoute) {
+      return [
+        { ...projectCrumb, href: projectHref },
+        ...(editorRoute.jobId
+          ? [
+              {
+                label: editorRoute.jobId,
+                href: `${projectHref}/jobs/${encodeURIComponent(editorRoute.jobId)}`,
+              },
+            ]
+          : []),
+        { label: formatRouteTitle(intl, "strings") },
+      ];
+    }
 
     if (projectSection && isProjectSectionKey(projectSection)) {
       const sectionHref = buildOrgPath(organizationSlug, "projects", subsection, projectSection);

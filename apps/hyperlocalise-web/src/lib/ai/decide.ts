@@ -21,8 +21,14 @@ import {
 /** TypeSafe AI's Jev on AI Gateway. Text and JSON state only. */
 export const jevModelId = "typesafe-ai/jev";
 
-/** Google's Gemini Decision 1 on AI Gateway. Accepts image state parts. */
-export const geminiDecisionModelId = "google/gemini-decision-1";
+/** Google's original Gemini decision model on AI Gateway. */
+export const geminiDecision1ModelId = "google/gemini-decision-1";
+
+/** Google's latest Gemini decision model on AI Gateway. */
+export const geminiDecision2ModelId = "google/gemini-decision-2";
+
+/** Default Gemini decision model. Accepts image state parts. */
+export const geminiDecisionModelId = geminiDecision2ModelId;
 
 type DecideOptions<QUESTIONS extends Record<string, Experimental_DecisionQuestion>> = {
   /** A decision model instance or AI Gateway model ID. Defaults to Jev. */

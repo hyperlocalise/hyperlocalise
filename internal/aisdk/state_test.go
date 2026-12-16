@@ -62,7 +62,7 @@ func TestExperimentalDecideSendsImageStatePartsToGemini(t *testing.T) {
 				"probabilities": {"headline": 0.8, "cta": 0.15, "legal": 0.05}
 			}
 		},
-		"model": "google/gemini-decision-1",
+		"model": "google/gemini-decision-2",
 		"usage": {"inputTokens": 301, "outputTokens": 0}
 	}`, &body, &headers)
 
@@ -174,7 +174,7 @@ func TestExperimentalDecideAcceptsRefusalForAnyQuestionType(t *testing.T) {
 func TestExperimentalDecideReportsFallbackModel(t *testing.T) {
 	srv := decideServer(t, `{
 		"answers": {"ok": {"type": "boolean", "probability": 0.9}},
-		"model": "google/gemini-decision-1"
+		"model": "google/gemini-decision-2"
 	}`, nil, nil)
 
 	result, err := newTestClient(t, srv.URL).ExperimentalDecide(context.Background(), DecideRequest{

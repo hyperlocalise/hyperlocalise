@@ -13,7 +13,15 @@
  * Version 2.0 or later.
  */
 import { useState } from "react";
-import { CheckIcon, CopyIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
+import {
+  ArrowRightIcon,
+  BracketsCurlyIcon,
+  CheckIcon,
+  CopyIcon,
+  PlusIcon,
+  ShieldCheckIcon,
+  TrashIcon,
+} from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
@@ -153,6 +161,7 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
       return { endpointId, delivery: (await response.json()).webhookDelivery };
     },
     onSuccess: async ({ endpointId, delivery }) => {
+      setExpandedId(endpointId);
       if (delivery.status === "succeeded") {
         toast.success(intl.formatMessage(messages.testSucceeded));
       } else {
@@ -192,9 +201,10 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
   });
 
   const endpoints = endpointsQuery.data ?? [];
+  const isEmpty = endpointsQuery.isSuccess && endpoints.length === 0;
 
   return (
-    <SettingsPageBody width="wide">
+    <SettingsPageBody width="wide" data-testid="page-webhooks">
       <Rows spacing="4u">
         <Row spacing="2u" align="spaceBetween" alignY="start">
           <div className="min-w-0 flex-1">
@@ -203,10 +213,12 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
               <FormattedMessage {...messages.pageDescription} />
             </TypographyP>
           </div>
-          <Button type="button" className="shrink-0" onClick={() => setIsCreateOpen(true)}>
-            <PlusIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.addButton} />
-          </Button>
+          {!isEmpty ? (
+            <Button type="button" className="shrink-0" onClick={() => setIsCreateOpen(true)}>
+              <PlusIcon data-icon="inline-start" />
+              <FormattedMessage {...messages.addButton} />
+            </Button>
+          ) : null}
         </Row>
 
         <section aria-label={intl.formatMessage(messages.sectionAriaLabel)}>
@@ -219,14 +231,7 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
               <FormattedMessage {...messages.loadFailed} />
             </TypographyP>
           ) : endpoints.length === 0 ? (
-            <Rows spacing="1u">
-              <TypographyP size="small" weight="medium" tone="content">
-                <FormattedMessage {...messages.emptyTitle} />
-              </TypographyP>
-              <TypographyP size="small" tone="subtle">
-                <FormattedMessage {...messages.emptyDescription} />
-              </TypographyP>
-            </Rows>
+            <WebhookEmptyState onAdd={() => setIsCreateOpen(true)} />
           ) : (
             <ul className="divide-y rounded-lg border">
               {endpoints.map((endpoint) => (
@@ -295,7 +300,9 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
                         }
                       >
                         <FormattedMessage
-                          {...(endpoint.enabled ? messages.disable : messages.enable)}
+                          {...(endpoint.enabled
+                            ? messages.disableEndpoint
+                            : messages.enableEndpoint)}
                         />
                       </Button>
                       <Button
@@ -327,14 +334,18 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
                         variant="destructive"
                         onClick={() => setDeletingId(endpoint.id)}
                       >
-                        <FormattedMessage {...messages.delete} />
+                        <FormattedMessage {...messages.deleteEndpoint} />
                       </Button>
                     </div>
                   </div>
+                  <TypographyP size="small" tone="subtle">
+                    <FormattedMessage {...messages.endpointActionHelp} />
+                  </TypographyP>
                   {expandedId === endpoint.id ? (
                     <EndpointDeliveries
                       organizationSlug={organizationSlug}
                       endpointId={endpoint.id}
+                      endpointEnabled={endpoint.enabled}
                     />
                   ) : null}
                 </li>
@@ -381,12 +392,107 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
               }}
             >
               <TrashIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.delete} />
+              <FormattedMessage {...messages.deleteEndpoint} />
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </SettingsPageBody>
+  );
+}
+
+function WebhookEmptyState({ onAdd }: { onAdd: () => void }) {
+  const intl = useIntl();
+
+  return (
+    <section className="overflow-hidden rounded-xl border bg-primary/5">
+      <div className="grid gap-8 p-6 sm:p-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(340px,0.9fr)] lg:items-center">
+        <div className="grid justify-items-start gap-5">
+          <Badge variant="outline" className="border-primary/20 bg-background/80 text-primary">
+            <FormattedMessage {...messages.emptyEyebrow} />
+          </Badge>
+          <div className="grid max-w-xl gap-3">
+            <h2 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+              <FormattedMessage {...messages.emptyTitle} />
+            </h2>
+            <TypographyP tone="subtle">
+              <FormattedMessage {...messages.emptyDescription} />
+            </TypographyP>
+          </div>
+          <Button type="button" size="lg" onClick={onAdd}>
+            <PlusIcon data-icon="inline-start" />
+            <FormattedMessage {...messages.emptyAddEndpoint} />
+          </Button>
+          <div className="flex max-w-xl items-start gap-2 text-sm text-muted-foreground">
+            <ShieldCheckIcon className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+            <span>
+              <FormattedMessage {...messages.emptySecurityNote} />
+            </span>
+          </div>
+        </div>
+
+        <div
+          role="img"
+          aria-label={intl.formatMessage(messages.emptyFlowAriaLabel)}
+          className="rounded-lg border bg-background p-4 shadow-sm sm:p-5"
+        >
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <span className="text-sm font-medium text-foreground">
+              <FormattedMessage {...messages.emptyDiagramTitle} />
+            </span>
+            <span className="rounded-full bg-success/10 px-2.5 py-1 text-xs font-medium text-success">
+              HTTPS
+            </span>
+          </div>
+          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,0.8fr)_auto_minmax(0,1fr)] items-center gap-2">
+            <div className="grid gap-2">
+              <span className="rounded-md bg-muted px-2.5 py-2 text-xs font-medium text-foreground">
+                <FormattedMessage {...messages.emptyEventJob} />
+              </span>
+              <span className="rounded-md bg-muted px-2.5 py-2 text-xs font-medium text-foreground">
+                <FormattedMessage {...messages.emptyEventContent} />
+              </span>
+            </div>
+            <ArrowRightIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+            <div className="grid justify-items-center gap-2 rounded-lg bg-primary/10 px-3 py-4 text-center text-primary">
+              <ShieldCheckIcon className="size-5" aria-hidden="true" />
+              <span className="text-xs font-semibold">
+                <FormattedMessage {...messages.emptySignedPost} />
+              </span>
+            </div>
+            <ArrowRightIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+            <div className="grid justify-items-center gap-2 rounded-lg border border-dashed px-3 py-4 text-center text-muted-foreground">
+              <BracketsCurlyIcon className="size-5" aria-hidden="true" />
+              <span className="text-xs font-semibold text-foreground">
+                <FormattedMessage {...messages.emptyYourSystem} />
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <ol className="grid gap-5 border-t bg-background/70 px-6 py-5 sm:grid-cols-3 sm:px-8">
+        {[
+          [messages.emptyStepOne, messages.emptyStepOneDescription],
+          [messages.emptyStepTwo, messages.emptyStepTwoDescription],
+          [messages.emptyStepThree, messages.emptyStepThreeDescription],
+        ].map(([title, description], index) => (
+          <li key={title.id} className="flex items-start gap-3">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+              {index + 1}
+            </span>
+            <div className="grid gap-1">
+              <span className="text-sm font-medium text-foreground">
+                <FormattedMessage {...title} />
+              </span>
+              <span className="text-sm leading-5 text-muted-foreground">
+                <FormattedMessage {...description} />
+              </span>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
@@ -412,9 +518,11 @@ function EndpointStatusBadge({ endpoint }: { endpoint: WebhookEndpoint }) {
 function EndpointDeliveries({
   organizationSlug,
   endpointId,
+  endpointEnabled,
 }: {
   organizationSlug: string;
   endpointId: string;
+  endpointEnabled: boolean;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -487,7 +595,7 @@ function EndpointDeliveries({
           <span className="text-muted-foreground">
             {intl.formatDate(delivery.createdAt, { dateStyle: "medium", timeStyle: "short" })}
           </span>
-          {delivery.status !== "pending" && delivery.eventId !== null ? (
+          {delivery.status !== "pending" && delivery.eventId !== null && endpointEnabled ? (
             <Button
               type="button"
               size="xs"
@@ -497,7 +605,17 @@ function EndpointDeliveries({
             >
               <FormattedMessage {...messages.redeliver} />
             </Button>
-          ) : null}
+          ) : (
+            <span className="text-muted-foreground">
+              <FormattedMessage
+                {...(delivery.eventId === null
+                  ? messages.testRedeliveryUnavailable
+                  : delivery.status === "pending"
+                    ? messages.pendingRedeliveryUnavailable
+                    : messages.disabledRedeliveryUnavailable)}
+              />
+            </span>
+          )}
         </li>
       ))}
     </ul>

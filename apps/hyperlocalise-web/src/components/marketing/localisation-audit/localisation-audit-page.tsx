@@ -130,7 +130,10 @@ export function LocalisationAuditPage({ locale, leaderboard }: LocalisationAudit
   });
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div
+      className="min-h-screen bg-background text-foreground"
+      data-testid="page-localisation-audit"
+    >
       <div className="mx-auto max-w-7xl">
         <section className="grid items-center gap-12 px-5 pt-16 pb-20 sm:px-8 sm:pt-20 sm:pb-24 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:px-10">
           <div className="min-w-0">

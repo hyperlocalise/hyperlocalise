@@ -40,7 +40,7 @@ var screenshotErrorResponses = []storeErrorResponse{
 func writeScreenshotError(w http.ResponseWriter, err error, operation string) {
 	for _, response := range screenshotErrorResponses {
 		if errors.Is(err, response.err) {
-			writeError(w, response.status, response.code, response.message)
+			response.write(w, err, operation)
 			return
 		}
 	}

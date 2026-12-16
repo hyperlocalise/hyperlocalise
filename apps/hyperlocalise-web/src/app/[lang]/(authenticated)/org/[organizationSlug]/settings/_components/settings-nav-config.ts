@@ -35,13 +35,10 @@ export const settingsNavItemIds = [
 export type SettingsNavItemId = (typeof settingsNavItemIds)[number];
 
 export const settingsNavGroupIds = [
+  "personal",
   "workspace",
-  "members-teams",
-  "integrations-ai",
-  "apps",
-  "billing",
+  "integrations-features",
   "developer",
-  "you",
 ] as const;
 
 export type SettingsNavGroupId = (typeof settingsNavGroupIds)[number];
@@ -59,9 +56,17 @@ export type SettingsNavGroupConfig = {
 
 export const settingsNavGroups: readonly SettingsNavGroupConfig[] = [
   {
+    id: "personal",
+    items: [
+      { id: "account", href: "account" },
+      { id: "preferences", href: "preferences" },
+    ],
+  },
+  {
     id: "workspace",
     items: [
       { id: "general", href: "" },
+      { id: "members", href: "members" },
       {
         id: "project-templates",
         href: "project-templates",
@@ -72,34 +77,18 @@ export const settingsNavGroups: readonly SettingsNavGroupConfig[] = [
         href: "job-templates",
         requiredCapability: "projects:read",
       },
-      {
-        id: "activity-logs",
-        href: "activity-logs",
-        requiredCapability: "activity_logs:read",
-      },
+      { id: "billing", href: "billing", requiredCapability: "billing:read" },
+      { id: "activity-logs", href: "activity-logs", requiredCapability: "activity_logs:read" },
     ],
   },
   {
-    id: "members-teams",
-    items: [{ id: "members", href: "members" }],
-  },
-  {
-    id: "integrations-ai",
+    id: "integrations-features",
     items: [
       { id: "integrations", href: "integrations", requiredCapability: "integrations:read" },
       { id: "ai-engine", href: "ai-engine" },
-    ],
-  },
-  {
-    id: "apps",
-    items: [
       { id: "domains", href: "domains" },
       { id: "hyperlab", href: "hyperlab", requiredCapability: "experiments:read" },
     ],
-  },
-  {
-    id: "billing",
-    items: [{ id: "billing", href: "billing", requiredCapability: "billing:read" }],
   },
   {
     id: "developer",
@@ -107,13 +96,6 @@ export const settingsNavGroups: readonly SettingsNavGroupConfig[] = [
       { id: "api-keys", href: "api-keys", requiredCapability: "api_keys:read" },
       { id: "webhooks", href: "webhooks", requiredCapability: "api_keys:read" },
       { id: "cdn", href: "cdn", requiredCapability: "projects:read" },
-    ],
-  },
-  {
-    id: "you",
-    items: [
-      { id: "account", href: "account" },
-      { id: "preferences", href: "preferences" },
     ],
   },
 ];
@@ -155,8 +137,7 @@ export function resolveActiveSettingsNavItem(
 
   if (
     normalizedPath.startsWith(`${settingsRoot}/members`) ||
-    normalizedPath.startsWith(`${orgRoot}/members`) ||
-    normalizedPath.startsWith(`${orgRoot}/teams`)
+    normalizedPath.startsWith(`${settingsRoot}/teams`)
   ) {
     return "members";
   }

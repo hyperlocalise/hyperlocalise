@@ -20,6 +20,8 @@ import { createAuthTestFixture } from "@/api/test-auth.fixture";
 import { db, schema } from "@/lib/database/client";
 import { err, ok } from "@/lib/primitives/result/results";
 import { uniqueTestProjectIdentifier } from "@/lib/projects/issue-identifier/test-project-identifier";
+import { and, eq } from "drizzle-orm";
+
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
 
 const mocks = vi.hoisted(() => ({
@@ -102,6 +104,30 @@ async function seedNativeProject() {
     })
     .returning();
   return { ...created, project: project! };
+}
+
+/** Makes the seeded person a translator in the owning team, limited to `locales`. */
+async function limitOwningTeam(
+  seeded: Awaited<ReturnType<typeof seedNativeProject>>,
+  locales: string[],
+) {
+  await db
+    .update(schema.organizationMemberships)
+    .set({ role: "translator" })
+    .where(
+      and(
+        eq(schema.organizationMemberships.organizationId, seeded.organization.id),
+        eq(schema.organizationMemberships.userId, seeded.user.id),
+      ),
+    );
+  await db
+    .insert(schema.teamMemberships)
+    .values({ teamId: seeded.project.teamId!, userId: seeded.user.id, role: "member" })
+    .onConflictDoNothing();
+  await db
+    .update(schema.projects)
+    .set({ owningTeamLocales: locales, targetLocales: ["fr-FR", "de-DE"] })
+    .where(eq(schema.projects.id, seeded.project.id));
 }
 
 function downloadPayload(
@@ -225,6 +251,27 @@ describe("runIrisProjectAction download_file", () => {
         message: "Could not write translations into the Lottie animation.",
       },
     });
+  });
+
+  it("refuses a language outside the owning team's limit", async () => {
+    const seeded = await seedNativeProject();
+    await limitOwningTeam(seeded, ["fr-FR"]);
+
+    const refused = await runIrisProjectAction("download_file", {
+      ...downloadPayload(seeded, "locales/en.json"),
+      locale: "de-DE",
+    });
+    expect(refused).toMatchObject({ status: 403, body: { error: "project_grant_forbidden" } });
+
+    mocks.loadProjectSourceFormatTranslationDownload.mockResolvedValue({
+      kind: "file",
+      content: new TextEncoder().encode("{}"),
+    });
+    const allowed = await runIrisProjectAction(
+      "download_file",
+      downloadPayload(seeded, "locales/en.json"),
+    );
+    expect(allowed.status).toBe(200);
   });
 
   it("returns an office translation before Lottie or JSON fallback", async () => {
@@ -386,6 +433,7 @@ describe("runIrisProjectAction import_bilingual", () => {
       sha256: "abc",
     });
     return {
+      seeded,
       storedFileId,
       payload: {
         ...downloadPayload(seeded, "locales/en.json"),
@@ -429,6 +477,30 @@ describe("runIrisProjectAction import_bilingual", () => {
       status: 409,
       body: { error: "protected_branch", message: "This branch is protected." },
     });
+  });
+
+  it("imports only the languages the owning team is limited to", async () => {
+    const { seeded, payload } = await seedImport();
+    await limitOwningTeam(seeded, ["fr-FR"]);
+    mocks.importBilingualFile.mockResolvedValue(ok({ imported: 1 }));
+
+    const refused = await runIrisProjectAction("import_bilingual", {
+      ...payload,
+      locale: "de-DE",
+      status: "approved",
+    });
+    expect(refused).toMatchObject({ status: 403, body: { error: "project_grant_forbidden" } });
+    expect(mocks.importBilingualFile).not.toHaveBeenCalled();
+
+    const allowed = await runIrisProjectAction("import_bilingual", {
+      ...payload,
+      status: "approved",
+    });
+    expect(allowed.status).toBe(200);
+    // A translator may not approve, so the import runs for review.
+    expect(mocks.importBilingualFile).toHaveBeenCalledWith(
+      expect.objectContaining({ locale: "fr-FR", status: "needs_review" }),
+    );
   });
 
   it.each([{ storedFileId: "file_missing" }, { locale: " " }, { status: "done" }])(

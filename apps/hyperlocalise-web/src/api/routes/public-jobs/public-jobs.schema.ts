@@ -21,7 +21,7 @@ import {
   fileJobBranchSchema,
   keysTranslationJobInputSchema,
   maxTranslationMetadataEntries,
-  maxTranslationTargetLocales,
+  targetLocalesSchema,
 } from "@/api/routes/project/job.schema";
 import { canonicalizeLocale } from "@/lib/i18n/locales";
 import { supportedFileTranslationFileFormats } from "@/lib/translation/file-formats";
@@ -92,10 +92,7 @@ export const createPublicJobBodySchema = z.discriminatedUnion("type", [
         .object({
           sourceText: z.string().trim().min(1).max(100_000),
           sourceLocale: z.string().trim().min(1).max(32),
-          targetLocales: z
-            .array(z.string().trim().min(1).max(32))
-            .min(1)
-            .max(maxTranslationTargetLocales),
+          targetLocales: targetLocalesSchema,
           metadata: publicJobMetadataSchema,
           context: z.string().max(20_000).optional(),
           maxLength: z.number().int().positive().max(100_000).optional(),
@@ -113,10 +110,7 @@ export const createPublicJobBodySchema = z.discriminatedUnion("type", [
           sourceFileId: z.string().trim().min(1).max(128),
           fileFormat: z.enum(supportedFileTranslationFileFormats),
           sourceLocale: z.string().trim().min(1).max(32),
-          targetLocales: z
-            .array(z.string().trim().min(1).max(32))
-            .min(1)
-            .max(maxTranslationTargetLocales),
+          targetLocales: targetLocalesSchema,
           metadata: publicJobMetadataSchema,
           branch: fileJobBranchSchema.optional(),
           // Changes to the project's pre-translation settings for this job only.

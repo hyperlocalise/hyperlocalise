@@ -14,7 +14,7 @@ import { z } from "zod";
 
 import {
   maxTranslationMetadataEntries,
-  maxTranslationTargetLocales,
+  targetLocalesSchema,
 } from "@/api/routes/project/job.schema";
 import { projectIdSchema } from "@/lib/projects/identity/project-id";
 import { supportedFileTranslationFileFormats } from "@/lib/translation/file-formats";
@@ -68,11 +68,7 @@ export const mcpRunWorkflowInputSchema = z
       .max(32)
       .describe("BCP-47 source locale configured for the project."),
 
-    targetLocales: z
-      .array(z.string().trim().min(1).max(32))
-      .min(1)
-      .max(maxTranslationTargetLocales)
-      .describe("Target locales configured for the project."),
+    targetLocales: targetLocalesSchema.describe("Target locales configured for the project."),
 
     context: z
       .string()

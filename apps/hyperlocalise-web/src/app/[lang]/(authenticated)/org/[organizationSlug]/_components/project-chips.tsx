@@ -12,11 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { PlusIcon, XIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, FolderSimpleIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { cn } from "@/lib/primitives/cn";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -45,6 +46,7 @@ export function ProjectChips({
   onAssign,
   onRemove,
   labels,
+  layout = "chips",
 }: {
   projects: ProjectChip[];
   assignable: ProjectChip[];
@@ -54,6 +56,7 @@ export function ProjectChips({
   removing?: boolean;
   onAssign: (projectId: string) => void;
   onRemove: (projectId: string) => void;
+  layout?: "chips" | "list";
   labels: {
     usedIn: string;
     empty: string;
@@ -62,43 +65,68 @@ export function ProjectChips({
     remove: (name: string) => string;
   };
 }) {
+  const isList = layout === "list";
+
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      <span className="me-1 text-xs text-muted-foreground">{labels.usedIn}</span>
-      {projects.map((project) => (
-        <span
-          key={project.id}
-          className="inline-flex h-7 items-center gap-1 rounded-full border border-border bg-muted/30 ps-2.5 pe-1 text-xs font-medium text-foreground"
-        >
-          {project.href ? (
-            project.external ? (
-              <a href={project.href} target="_blank" rel="noreferrer" className="hover:underline">
-                {project.name}
-              </a>
-            ) : (
-              <OrgNavLink href={project.href} className="hover:underline">
-                {project.name}
-              </OrgNavLink>
-            )
-          ) : (
-            project.name
-          )}
-          {canManage ? (
-            <Button
-              variant="quiet"
-              size="icon-xs"
-              aria-label={labels.remove(project.name)}
-              disabled={removing}
-              onClick={() => onRemove(project.id)}
-              className="size-5 rounded-full"
-            >
-              <XIcon weight="bold" />
-            </Button>
-          ) : (
-            <span className="pe-1.5" />
-          )}
-        </span>
-      ))}
+    <div className={isList ? "grid gap-3" : "flex flex-wrap items-center gap-1.5"}>
+      {isList ? null : <span className="me-1 text-xs text-muted-foreground">{labels.usedIn}</span>}
+      <div
+        className={cn(
+          isList && projects.length > 0
+            ? "grid divide-y divide-border rounded-lg border border-border"
+            : "contents",
+        )}
+      >
+        {projects.map((project) => (
+          <span
+            key={project.id}
+            className={cn(
+              "font-medium text-foreground",
+              isList
+                ? "flex min-w-0 items-center gap-2 px-3 py-2 text-sm"
+                : "inline-flex h-7 items-center gap-1 rounded-full border border-border bg-muted/30 ps-2.5 pe-1 text-xs",
+            )}
+          >
+            {isList ? (
+              <FolderSimpleIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+            ) : null}
+            <span className={isList ? "min-w-0 flex-1 wrap-break-word" : "contents"}>
+              {project.href ? (
+                project.external ? (
+                  <a
+                    href={project.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="hover:underline"
+                  >
+                    {project.name}
+                  </a>
+                ) : (
+                  <OrgNavLink href={project.href} className="hover:underline">
+                    {project.name}
+                  </OrgNavLink>
+                )
+              ) : (
+                project.name
+              )}
+            </span>
+            {canManage ? (
+              <Button
+                variant="quiet"
+                size="icon-xs"
+                aria-label={labels.remove(project.name)}
+                disabled={removing}
+                onClick={() => onRemove(project.id)}
+                className={isList ? "size-7 shrink-0" : "size-5 rounded-full"}
+              >
+                <XIcon weight="bold" />
+              </Button>
+            ) : isList ? null : (
+              <span className="pe-1.5" />
+            )}
+          </span>
+        ))}
+      </div>
       {loaded && projects.length === 0 ? (
         <span className="text-xs text-muted-foreground">{labels.empty}</span>
       ) : null}
@@ -106,7 +134,12 @@ export function ProjectChips({
         <DropdownMenu>
           <DropdownMenuTrigger
             disabled={assigning}
-            className="inline-flex h-7 items-center gap-1 rounded-full border border-dashed border-border px-2.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
+            className={cn(
+              "inline-flex w-fit items-center gap-1.5 border border-border hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50",
+              isList
+                ? "min-h-9 rounded-lg px-3 text-sm font-medium"
+                : "h-7 rounded-full border-dashed px-2.5 text-xs text-muted-foreground hover:text-foreground",
+            )}
           >
             {assigning ? (
               <Spinner className="size-3" />
@@ -114,6 +147,7 @@ export function ProjectChips({
               <PlusIcon className="size-3" weight="bold" />
             )}
             {labels.assign}
+            {isList ? <CaretDownIcon aria-hidden className="size-3.5" /> : null}
           </DropdownMenuTrigger>
           <DropdownMenuContent>
             {assignable.length > 0 ? (

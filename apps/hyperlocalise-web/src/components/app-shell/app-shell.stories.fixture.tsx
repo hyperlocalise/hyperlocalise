@@ -148,7 +148,7 @@ export function AppShellStoryFrame({
   showApiKeysLink = true,
   showBillingLink = true,
   showMembersLink = true,
-  autumnConfigured = false,
+  autumnConfigured = true,
   tmsUserConnectCta = { showConnectCta: false },
 }: AppShellStoryFrameProps) {
   const appShell = (

@@ -192,7 +192,7 @@ marketing surfaces (`bg-white text-ink`).
 
 ## Typography
 
-One family (Manrope, via `font-sans`) plus `font-mono` for code and keys.
+Google Sans Flex (`font-sans`) for UI copy and headings, with Google Sans Code (`font-mono`) for code and keys.
 
 | Role                       | Classes                                                          |
 | -------------------------- | ---------------------------------------------------------------- |

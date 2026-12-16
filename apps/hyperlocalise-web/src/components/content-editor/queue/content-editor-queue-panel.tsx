@@ -92,7 +92,10 @@ export function ContentEditorQueuePanel({
     ingestInProgress && segments.length > 0 && !hasSearch && !hasActiveFilter;
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-background lg:border-r lg:border-border">
+    <div
+      className="flex h-full min-h-0 flex-col bg-background lg:border-r lg:border-border"
+      data-testid="content-editor-queue"
+    >
       <div className="shrink-0 border-b border-border px-(--editor-panel-px) py-(--editor-panel-py)">
         <h2 className="text-sm font-semibold text-foreground">
           <FormattedMessage {...contentEditorQueuePanelMessages.queueTitle} />

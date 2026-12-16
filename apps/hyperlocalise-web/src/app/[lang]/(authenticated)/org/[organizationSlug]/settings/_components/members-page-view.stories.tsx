@@ -165,3 +165,26 @@ export const InviteDialogOpen: Story = {
     await expect(canvas.getByText("Default team")).toBeInTheDocument();
   },
 };
+
+export const WithProjectAccess: Story = {
+  args: {
+    lastActive: { status: "hidden", byWorkosUserId: {}, onShow: fn() },
+    projectAccess: {
+      status: "loaded",
+      byWorkosUserId: {
+        user_001: { allProjects: false, projectCount: 3 },
+        user_002: { allProjects: false, projectCount: 0 },
+        user_003: { allProjects: true, projectCount: 8 },
+      },
+      onOpen: fn(),
+    },
+  },
+  play: async ({ canvas, args }) => {
+    await expect(canvas.getByRole("columnheader", { name: "Projects" })).toBeInTheDocument();
+    await expect(canvas.getByText("All projects")).toBeInTheDocument();
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Show the projects Mina Chen can see" }),
+    );
+    await expect(args.projectAccess?.onOpen).toHaveBeenCalledWith(mina);
+  },
+};

@@ -72,9 +72,10 @@ const (
 	KindReset EntityKind = "reset"
 )
 
-// Actor says who made a change, from the translation revision written in the same transaction.
+// Actor says who made a change: from the writer's sync tags (sync_changes.actor_kind), or else
+// from the translation revision written in the same transaction.
 type Actor struct {
-	// Kind is the revision's actor_kind: user, agent or system.
+	// Kind is user, agent or system.
 	Kind   string
 	UserID string
 }
@@ -95,8 +96,8 @@ type Change struct {
 	Version     int64
 	Deleted     bool
 	OperationID string
-	// Actor is nil when no revision names who made the change: keys, comments, segment locks,
-	// tombstones, and writes that recorded no history.
+	// Actor is nil when the writer did not tag its transaction and wrote no translation revision.
+	// docs/contributing/synced-table-writers.mdx lists the writers and how each is tagged.
 	Actor *Actor
 }
 
@@ -444,17 +445,20 @@ func scopes(subscriptions []*Subscription) (projects, organizations []string) {
 }
 
 // readChanges returns the changes of the transactions visible in snapshot and not in cursor.
-// Attribution comes from the translation revision the same transaction wrote for the same row.
+// Attribution comes from the writer's sync tags, or else from the translation revision the same
+// transaction wrote for the same row.
 const readChangesSQL = `
 SELECT c.seq, c.txid::text::bigint, c.organization_id::text, coalesce(c.project_id, ''),
 	coalesce(c.branch_name, ''), c.entity_kind, coalesce(c.entity_id::text, ''),
 	coalesce(c.translation_key_id::text, ''), coalesce(c.target_locale, ''), coalesce(c.version, 0),
-	c.deleted, coalesce(c.operation_id, ''), r.actor_kind, r.actor_user_id::text
+	c.deleted, coalesce(c.operation_id, ''),
+	CASE WHEN c.actor_kind IS NOT NULL THEN c.actor_kind ELSE r.actor_kind END,
+	CASE WHEN c.actor_kind IS NOT NULL THEN c.actor_user_id::text ELSE r.actor_user_id::text END
 FROM sync_changes c
 LEFT JOIN LATERAL (
 	SELECT r.actor_kind, r.actor_user_id
 	FROM project_translation_revisions r
-	WHERE c.entity_kind = 'translation' AND NOT c.deleted
+	WHERE c.actor_kind IS NULL AND c.entity_kind = 'translation' AND NOT c.deleted
 		AND r.translation_id = c.entity_id AND r.txid = c.txid
 	ORDER BY r.created_at DESC, r.id DESC
 	LIMIT 1

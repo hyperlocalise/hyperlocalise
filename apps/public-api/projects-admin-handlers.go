@@ -27,7 +27,7 @@ func writeProjectAdminStoreError(w http.ResponseWriter, err error, operation str
 	}
 	for _, response := range projectAdminErrorResponses {
 		if errors.Is(err, response.err) {
-			writeError(w, response.status, response.code, response.message)
+			response.write(w, err, operation)
 			return
 		}
 	}

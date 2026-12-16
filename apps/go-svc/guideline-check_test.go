@@ -15,6 +15,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines"
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines/check"
 	guidelinepg "github.com/hyperlocalise/hyperlocalise/internal/guidelines/postgres"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	"github.com/stretchr/testify/require"
 )
 
@@ -307,7 +308,7 @@ func TestGuidelineCheckWriteDeadlineExceedsWork(t *testing.T) {
 
 func TestGuidelineCheckWriteDeadlineReachesConnection(t *testing.T) {
 	inner := &writeDeadlineRecorder{}
-	wrapped := &statusRecorder{ResponseWriter: &statusRecorder{ResponseWriter: inner}}
+	wrapped := &servicelog.ResponseRecorder{ResponseWriter: &servicelog.ResponseRecorder{ResponseWriter: inner}}
 	started := time.Now()
 
 	setGuidelineCheckWriteDeadline(wrapped)

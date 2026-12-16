@@ -13,11 +13,14 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vite-plus/test";
 
+import { issueCommentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-comment.messages";
+import { issueDetailPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-panel.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { E2E_BASE_URL, E2E_DEFAULT_LOCALE } from "../constants";
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import { provisionIssueCommentMentionFixture } from "../helpers/issue-sheet-fixture";
+import { uiText } from "../helpers/ui-text";
 
 function issueDetailUrl(input: { organizationSlug: string; projectId: string; issueId: string }) {
   return new URL(
@@ -44,9 +47,11 @@ describe("issue comment mentions", () => {
     );
 
     await page
-      .getByRole("textbox", { name: "Title" })
+      .getByRole("textbox", { name: uiText(issueDetailPanelMessages.fieldTitle) })
       .waitFor({ state: "visible", timeout: 30_000 });
-    await page.getByText("Comments", { exact: true }).waitFor({ state: "visible" });
+    await page
+      .getByText(uiText(issueCommentMessages.sectionTitle), { exact: true })
+      .waitFor({ state: "visible" });
     await page.locator(".ProseMirror").last().click();
     await page.keyboard.type("@Ment");
 
@@ -71,14 +76,17 @@ describe("issue comment mentions", () => {
     );
 
     await page
-      .getByRole("textbox", { name: "Title" })
+      .getByRole("textbox", { name: uiText(issueDetailPanelMessages.fieldTitle) })
       .waitFor({ state: "visible", timeout: 30_000 });
-    await page
-      .getByText(fixture.initialCommentBody, { exact: true })
-      .waitFor({ state: "visible", timeout: 30_000 });
+    const comment = page
+      .getByTestId("issue-comment")
+      .filter({ hasText: fixture.initialCommentBody });
+    await comment.waitFor({ state: "visible", timeout: 30_000 });
 
-    await page.getByRole("button", { name: "Edit" }).click();
-    const editEditor = page.locator(".ProseMirror").filter({ hasText: fixture.initialCommentBody });
+    await comment
+      .getByRole("button", { name: uiText(issueCommentMessages.edit), exact: true })
+      .click();
+    const editEditor = comment.locator(".ProseMirror");
     await editEditor.click();
     await page.keyboard.press("End");
     await page.keyboard.type(" @Target");
@@ -94,7 +102,9 @@ describe("issue comment mentions", () => {
         response.ok(),
     );
 
-    await page.getByRole("button", { name: "Save" }).click();
+    await comment
+      .getByRole("button", { name: uiText(issueCommentMessages.save), exact: true })
+      .click();
     await updateResponsePromise;
 
     const [notification] = await db

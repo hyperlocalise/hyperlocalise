@@ -12,9 +12,16 @@
  */
 import { describe, it } from "vite-plus/test";
 
+import { projectOverviewPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-overview-page-content.messages";
+import { projectFilesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.messages";
+import { issueSheetCreateIssueDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog.messages";
+import { issueSheetPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-page-content.messages";
+import { updateAnnouncerMessages } from "@/components/app-shell/update-announcer/update-announcer.messages";
+
 import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
+import { uiText } from "../helpers/ui-text";
 
 describe("project pages", () => {
   useE2eBrowser();
@@ -32,8 +39,8 @@ describe("project pages", () => {
     });
     await page.getByTitle(fixture.projectName).waitFor({ state: "visible", timeout: 30_000 });
     await page
-      .getByText("Add a style guide")
-      .or(page.getByText("No jobs yet"))
+      .getByText(uiText(projectOverviewPageContentMessages.triageGuidanceTitle))
+      .or(page.getByText(uiText(projectOverviewPageContentMessages.triageEmptyTitle)))
       .first()
       .waitFor({ state: "visible", timeout: 30_000 });
 
@@ -42,25 +49,33 @@ describe("project pages", () => {
       timeout: 60_000,
     });
     await page
-      .getByRole("button", { name: "Add files" })
+      .getByRole("button", { name: uiText(projectFilesPageContentMessages.addFiles) })
       .waitFor({ state: "visible", timeout: 30_000 });
-    await page.getByText("No files yet").waitFor({ state: "visible" });
+    await page
+      .getByText(uiText(projectFilesPageContentMessages.noFilesYet))
+      .waitFor({ state: "visible" });
 
     const issueTitle = `E2E issue ${Date.now()}`;
     await page.goto(e2eUrl(projectPath("/issue-sheet")), {
       waitUntil: "domcontentloaded",
       timeout: 60_000,
     });
-    const updateAnnouncerDismiss = page.getByRole("button", { name: "Not now" });
+    const updateAnnouncerDismiss = page.getByRole("button", {
+      name: uiText(updateAnnouncerMessages.notNow),
+    });
     if (await updateAnnouncerDismiss.isVisible()) {
       await updateAnnouncerDismiss.click();
     }
     await page
-      .getByRole("button", { name: "Issue", exact: true })
+      .getByRole("button", { name: uiText(issueSheetPageContentMessages.issue), exact: true })
       .waitFor({ state: "visible", timeout: 30_000 });
-    await page.getByRole("button", { name: "Issue", exact: true }).click();
-    await page.getByRole("dialog", { name: "New query" }).waitFor({ state: "visible" });
-    await page.getByLabel("Title").fill(issueTitle);
+    await page
+      .getByRole("button", { name: uiText(issueSheetPageContentMessages.issue), exact: true })
+      .click();
+    await page
+      .getByRole("dialog", { name: uiText(issueSheetCreateIssueDialogMessages.title) })
+      .waitFor({ state: "visible" });
+    await page.getByLabel(uiText(issueSheetCreateIssueDialogMessages.titleLabel)).fill(issueTitle);
 
     const createResponsePromise = page.waitForResponse(
       (response) =>
@@ -68,7 +83,9 @@ describe("project pages", () => {
         response.request().method() === "POST" &&
         response.ok(),
     );
-    await page.getByRole("button", { name: "Create query" }).click();
+    await page
+      .getByRole("button", { name: uiText(issueSheetCreateIssueDialogMessages.submit) })
+      .click();
     await createResponsePromise;
 
     await page.getByText(issueTitle).waitFor({ state: "visible", timeout: 30_000 });

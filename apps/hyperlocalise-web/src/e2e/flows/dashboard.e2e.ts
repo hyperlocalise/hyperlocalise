@@ -12,7 +12,10 @@
  */
 import { describe, it } from "vite-plus/test";
 
+import { dashboardPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dashboard/_components/dashboard-page-view.messages";
+
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
+import { uiText } from "../helpers/ui-text";
 
 describe("dashboard", () => {
   useE2eBrowser();
@@ -21,14 +24,11 @@ describe("dashboard", () => {
     const page = getE2ePage();
     await loginAsAdmin(page);
 
-    await page.getByRole("heading", { name: "Overview" }).waitFor({ state: "visible" });
-    await page
-      .locator('[data-slot="card-title"]')
-      .filter({ hasText: "My jobs" })
-      .waitFor({ state: "visible" });
-    await page
-      .locator('[data-slot="card-title"]')
-      .filter({ hasText: "Recent projects" })
-      .waitFor({ state: "visible" });
+    await page.getByTestId("page-dashboard").waitFor({ state: "visible" });
+    // Both lists come from go-svc, and are empty in a new workspace.
+    const waitForText = (text: string) =>
+      page.getByText(text).waitFor({ state: "visible", timeout: 30_000 });
+    await waitForText(uiText(dashboardPageViewMessages.activityEmpty));
+    await waitForText(uiText(dashboardPageViewMessages.projectsEmpty));
   });
 });

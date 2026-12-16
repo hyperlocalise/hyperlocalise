@@ -190,7 +190,7 @@ func (api *projectAPI) removeStoredFile(record storedFileRecord) {
 	ctx, cancel := context.WithTimeout(context.Background(), storedFileCleanupTimeout)
 	defer cancel()
 	if err := api.storedFiles.Remove(ctx, record); err != nil {
-		slog.Warn("stored file cleanup failed", "storedFileId", record.ID, "error", err)
+		slog.Warn("stored file cleanup failed", "stored_file_id", record.ID, "error", err)
 	}
 }
 

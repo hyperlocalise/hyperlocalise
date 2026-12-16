@@ -128,7 +128,7 @@ describe("WebhooksSettingsPageContent", () => {
   it("says when there are no endpoints", async () => {
     mocks.list.mockResolvedValue([]);
     renderPage();
-    expect(await screen.findByText("No endpoints yet")).toBeInTheDocument();
+    expect(await screen.findByText("Give your localization workflow a live event feed.")).toBeInTheDocument();
   });
 
   it("says when endpoints do not load", async () => {
@@ -179,7 +179,7 @@ describe("WebhooksSettingsPageContent", () => {
   it("turns an endpoint off", async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.click((await endpointRow()).getByRole("button", { name: "Disable" }));
+    await user.click((await endpointRow()).getByRole("button", { name: "Disable endpoint" }));
     await waitFor(() =>
       expect(mocks.update).toHaveBeenCalledWith("acme", endpointId, { enabled: false }),
     );
@@ -192,7 +192,7 @@ describe("WebhooksSettingsPageContent", () => {
     );
     const user = userEvent.setup();
     renderPage();
-    await user.click((await endpointRow()).getByRole("button", { name: "Disable" }));
+    await user.click((await endpointRow()).getByRole("button", { name: "Disable endpoint" }));
     await waitFor(() =>
       expect(mocks.toastError).toHaveBeenCalledWith("Something went wrong. Try again."),
     );
@@ -201,7 +201,7 @@ describe("WebhooksSettingsPageContent", () => {
   it("rotates a secret and says how long the old one works", async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.click((await endpointRow()).getByRole("button", { name: "Rotate secret" }));
+    await user.click((await endpointRow()).getByRole("button", { name: "Rotate signing secret" }));
     expect(await screen.findByDisplayValue("rotated-secret")).toBeInTheDocument();
     expect(screen.getByText(/also signed with the old secret/)).toBeInTheDocument();
     expect(mocks.rotate).toHaveBeenCalledWith("acme", endpointId);
@@ -210,10 +210,10 @@ describe("WebhooksSettingsPageContent", () => {
   it("deletes an endpoint after a confirmation", async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.click((await endpointRow()).getByRole("button", { name: "Delete" }));
+    await user.click((await endpointRow()).getByRole("button", { name: "Delete endpoint" }));
     expect(mocks.remove).not.toHaveBeenCalled();
     const dialog = within(await screen.findByRole("dialog", { name: "Delete this endpoint?" }));
-    await user.click(dialog.getByRole("button", { name: "Delete" }));
+    await user.click(dialog.getByRole("button", { name: "Delete endpoint" }));
     await waitFor(() => expect(mocks.remove).toHaveBeenCalledWith("acme", endpointId));
     await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalledWith("Endpoint deleted."));
   });
