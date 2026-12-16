@@ -635,3 +635,43 @@ func TestFileBackedCatSegmentIDs(t *testing.T) {
 		"binary:hero.png", "image:hero.png", "video:hero.png",
 	}, fileBackedCatSegmentIDs("", "hero.png"))
 }
+
+func TestEditorCatImageUrlTranslationUploadRecordsRevisionAndRespectsKeyLock(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	api.objects = visualContextObjectRegistry(t)
+	fileID := mustEditorCatSourceFile(t, scope, "locales/en.json")
+	keyID := mustEditorCatKey(t, scope, fileID, "hero", "https://cdn.example/hero.png")
+	png := mustVisualContextPNG(t, 4, 4)
+	upload := func() *httptest.ResponseRecorder {
+		return editorCatMultipartScope(t, api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/images/upload"), map[string]string{
+			"sourcePath": "locales/en.json", "targetLocale": "fr-FR", "externalStringId": keyID,
+		}, map[string][]byte{"file": png}, map[string]string{"file": "upload.png"})
+	}
+
+	rec := upload()
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var revisions int
+	var actorKind, actorUserID string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+        select count(*), max(r.actor_kind), max(r.actor_user_id::text)
+        from project_translation_revisions r
+        where r.translation_key_id = $1 and r.target_locale = 'fr-FR'`, keyID).Scan(&revisions, &actorKind, &actorUserID))
+	require.Equal(t, 1, revisions, "the upload records the new translation")
+	require.Equal(t, "user", actorKind)
+	require.Equal(t, scope.UserID, actorUserID)
+
+	_, err := scope.Pool.Exec(t.Context(), `
+        insert into project_cat_segment_locks (organization_id, project_id, target_locale, external_string_id, locked_by_user_id)
+        values ($1, $2, 'fr-FR', $3, $4)`,
+		scope.OrganizationID, scope.ProjectID, keyID, scope.UserID)
+	require.NoError(t, err)
+	requireEditorCatError(t, upload(), http.StatusConflict, "cat_segment_locked")
+
+	// A lock set after the route's check still refuses the write.
+	req := httptest.NewRequest(http.MethodPost, "/", nil).WithContext(t.Context())
+	actor := editorCatActor{organizationID: scope.OrganizationID, userID: scope.UserID}
+	_, _, err = api.upsertImageUrlTranslation(req, actor, editorCatProject{ID: scope.ProjectID}, keyID, "fr-FR", "https://cdn.example/new.png", "file_x", nil)
+	var failure *editorCatError
+	require.ErrorAs(t, err, &failure)
+	require.Equal(t, http.StatusConflict, failure.status)
+}

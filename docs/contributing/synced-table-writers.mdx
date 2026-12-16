@@ -59,7 +59,7 @@ A change to a translation's text or status writes a row to `project_translation_
 
 ## 3. Apply the shared rules
 
-- **Segment locks.** A person's write to a translation must refuse a locked segment. Check `project_cat_segment_locks` inside the transaction, after locking the key rows.
+- **Segment locks.** A person's write to a translation must refuse a locked segment, and a job or sync must leave it as it is. Check `project_cat_segment_locks` inside the transaction, after locking the key rows. In the web app, use `listLockedSegments` or `translationSegmentNotLocked` (`project-translation-revisions.ts`) in the `writeProjectTranslations` callback.
 - **Source changes.** A change to a key's `source_text` marks its translations `source_outdated`. Unless the project or version keeps approved translations, it also sends approved translations back to `needs_review`, with a revision.
 - **No `TRUNCATE`, no replica sessions.** They skip row triggers. A bulk write over the reset threshold sets `bulk` on its tag instead, and clients re-snapshot.
 
@@ -76,7 +76,7 @@ Every code path that writes a synced table today, and how it meets the rules. **
 | `restoreSegmentRevision`, `undoOperation` (`editor-cat-revisions.go`) | translations | user | Checked in the transaction | n/a |
 | `setSourceText` (`editor-cat-source-text.go`) | keys, translations | user | Refuses any locked locale | Applied |
 | `setHidden`, `setMaxLength`, `setContentKind`, `setTags`, `setDesignURL` | keys | user | n/a | n/a |
-| `upsertImageUrlTranslation` (`editor-cat-images.go`) | keys, translations | user | Checked on the file id only | n/a. Writes no revision |
+| `upsertImageUrlTranslation` (`editor-cat-images.go`) | keys, translations | user | Checked on the key id, before the AI call and in the transaction | n/a |
 | `saveComment`, `resolveComment`, `setCommentThreadResolved` | comments | user | n/a | n/a |
 | `setLocked` | segment locks | user | n/a | n/a |
 | `applyFigmaVisualContextSync` (`figma-visual-context.go`) | keys (`design_url`) | system | n/a | n/a |
@@ -92,8 +92,8 @@ go-svc and the public API both call these.
 | Writer | Tables | Actor | Locks | Source rule |
 | --- | --- | --- | --- | --- |
 | `CreateBranch` (clone) | keys, translations | user | n/a (copy) | n/a. A clone writes no revision |
-| `MergeBranch` | keys, translations, comments | user, or system when no person | Not checked | Marks `source_outdated` only |
-| `SyncBranch` | keys, translations | system | Not checked | Marks `source_outdated` only |
+| `MergeBranch` | keys, translations, comments | user, or system when no person | A locked segment on the target keeps its translation | Applied. Locked translations stay approved, as on import |
+| `SyncBranch` | keys, translations | system | A locked segment on the branch keeps its translation | Applied. Locked translations stay approved, as on import |
 | `DeleteBranch` | all, by cascade | user | n/a | n/a |
 
 ### Public API (`apps/public-api`)
@@ -116,11 +116,11 @@ Every write runs in `withNativeProject`, which tags the API key's user.
 | Source file ingest, `reconcileSourceFileTranslationKeys`, `settleUnchangedSourceFile` | keys, translations | system, with the uploader's id | Skipped for the needs-review rule. HTML trim and carry do not check | Applied |
 | Repository sync hide and unhide (`execute-gitlab-content-sync.ts`) | keys | system | n/a | n/a |
 | `importApprovedTranslationsFromEntries` (file, bilingual and integration imports) | translations | user, or system | Checked for a person's upload; not for integrations | n/a |
-| `persistFileJobTranslations` | translations | agent | Checked before the transaction | n/a |
+| `persistFileJobTranslations` | translations | agent | Checked in each batch's transaction | n/a |
 | `lockApprovedTranslations` (job auto-lock of exact matches) | segment locks | system | n/a | n/a |
-| `persistStringJobTranslations` | translations | agent | Not checked | n/a |
+| `persistStringJobTranslations` | translations | agent | Checked in the transaction | n/a |
 | `persistKeyJobTranslations` (`key-translation-job.ts`) | translations, and segment locks as system | agent | Checked | n/a |
-| `executeNativeReviewJob` (`review-job-queued-function.ts`) | translations | agent | Not checked | n/a |
+| `executeNativeReviewJob` (`review-job-queued-function.ts`) | translations | agent | Checked in the transaction | n/a |
 | Editor and MCP `saveTranslation`, `updateTranslationStatus` (`native-content-editor-service.ts`) | translations | user | Checked by the route | n/a |
 | Image and video URL translations (`image-url-translation-service.ts`, `video-url-translation-service.ts`) | keys, translations | agent with the user for a regenerate; user for an upload | Checked by the route | n/a |
 | `setKeyMaxLength`, `setKeysHidden`, treat as image or video | keys | user | n/a | n/a |
@@ -134,6 +134,14 @@ Every write runs in `withNativeProject`, which tags the API key's user.
 
 The Lambdas do not write synced tables.
 
+### Database triggers
+
+| Trigger | Tables | Actor |
+| --- | --- | --- |
+| `*_delete_segment_locks` on `project_translation_keys`, `repository_source_files` and `projects` | segment locks | The deleting transaction's tag |
+
+`project_cat_segment_locks` has no foreign key to what it locks, because `project_id` can be an external TMS id and `external_string_id` can be a key id, a file id or a file path. These triggers remove a native project's locks when their rows go, whatever deletes them: a key's locks with the key, a file's with the file (a path lock, such as `image:hero.png`, with the last branch's copy), and every lock with the project. A TMS project's locks stay until the organization is deleted.
+
 ## Exempt and open gaps
 
 These paths skip a rule. Each is either exempt, with the reason, or an open gap to fix.
@@ -143,14 +151,11 @@ These paths skip a rule. Each is either exempt, with the reason, or an open gap 
 - **Revisions on clones, seeds and backfills.** A branch clone copies rows that already have history on their own branch. Sample seeds create new rows with no earlier state. The origin backfill changes only `origin`, not text or status. The sync tag names the actor in each case.
 - **`deleteTranslation` in the public API.** Revisions cascade with the translation, and the tombstone carries the tag.
 - **Jobs that keep approved translations.** Translation jobs never overwrite an approved translation, and the editor locks approved segments by default.
+- **Branch merge and sync skip locked segments instead of refusing.** A merge or sync carries many strings at once, and one locked segment should not block the rest. The locked segment keeps the receiving branch's translation, as a file job leaves it, and its approved translation stays approved after a source change, as on import.
 
 **Open gaps:**
 
-- `upsertImageUrlTranslation` in go-svc writes no revision, and checks the lock on the file id but not the key id.
-- `MergeBranch` and `SyncBranch` do not check segment locks, and a source change only marks translations `source_outdated`. It does not send approved ones to `needs_review`.
-- `persistStringJobTranslations` and `executeNativeReviewJob` do not check segment locks, and `persistFileJobTranslations` checks before taking the key locks.
 - HTML trim and sentence carry during ingest, and integration imports, do not check segment locks.
-- `project_cat_segment_locks` has no foreign key to projects or keys, so deleting a key, file, branch or project leaves its locks behind. Only an organization delete removes them.
 
 ## Add a writer
 

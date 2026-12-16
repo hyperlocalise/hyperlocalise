@@ -1228,6 +1228,12 @@ func applyBranchChanges(
 		return err
 	}
 	fileRows.Close()
+	var sourceChangeNeedsReview bool
+	if err := db.QueryRow(ctx, `
+		select approved_translations_on_source_change = 'needs_review' from projects where id::text = $1`,
+		projectID).Scan(&sourceChangeNeedsReview); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
 
 	for _, change := range accepted {
 		snapshot, ok := sourceByID[keyIdentity(change.SourcePath, change.Key)]
@@ -1272,12 +1278,14 @@ func applyBranchChanges(
 		normalized := memoryinterchange.FoldSourceText(snapshot.sourceText)
 		writesSource := change.SourceChanged || (change.SourceConflicted && useBranch)
 		var keyID, targetSource string
+		existed := true
 		err := db.QueryRow(ctx, `
 			select id::text, source_text from project_translation_keys
 			where project_id = $1 and branch_name = $2 and key = $3
 				and repository_source_file_id is not distinct from $4::uuid
 			limit 1`, projectID, targetBranch, snapshot.key, fileID).Scan(&keyID, &targetSource)
 		if errors.Is(err, pgx.ErrNoRows) {
+			existed = false
 			err = db.QueryRow(ctx, `
 				insert into project_translation_keys (
 					organization_id, project_id, repository_source_file_id, key, branch_name,
@@ -1298,14 +1306,17 @@ func applyBranchChanges(
 				where id = $1`,
 				keyID, snapshot.sourceText, normalized, snapshot.context, snapshot.keyType, snapshot.maxLength, snapshot.tags, snapshot.isHidden,
 				snapshot.pluralCategory, snapshot.pluralTarget)
-			// The target's translations were written for its old source, as when any source writer
-			// changes it; the ones this merge carries over take the branch's flag below.
-			if err == nil && targetSource != snapshot.sourceText {
-				_, err = db.Exec(ctx, `
-					update project_translations set source_outdated = true
-					where translation_key_id = $1 and not source_outdated and text <> ''`, keyID)
-			}
 		}
+		if err != nil {
+			return err
+		}
+		// Every translation writer takes the key's row lock before it reads the segment locks,
+		// so a lock set at the same time is either seen here or waits for this write.
+		if _, err := db.Exec(ctx, `
+			select 1 from project_translation_keys where id = $1 for no key update`, keyID); err != nil {
+			return err
+		}
+		locked, err := lockedSegmentLocales(ctx, db, organizationID, projectID, keyID)
 		if err != nil {
 			return err
 		}
@@ -1313,12 +1324,35 @@ func applyBranchChanges(
 		if useBranch {
 			writes = append(writes, change.ConflictedTranslations...)
 		}
+		// A locked segment on the receiving branch keeps its translation, as it does for every
+		// other writer; the merge or sync carries over the rest.
+		carried := make([]translationSnapshot, 0, len(writes))
+		carriedLocales := make([]string, 0, len(writes))
 		for _, item := range writes {
 			translation := snapshot.translation(item.Locale)
-			if translation == nil {
+			if translation == nil || locked[item.Locale] {
 				continue
 			}
-			if err := writeBranchTranslation(ctx, db, organizationID, projectID, keyID, *translation, opts.actorUserID); err != nil {
+			carried = append(carried, *translation)
+			carriedLocales = append(carriedLocales, translation.locale)
+		}
+		if existed && writesSource && targetSource != snapshot.sourceText {
+			// The target's translations were written for its old source, as when any source
+			// writer changes it; the ones this merge carries over take the branch's state below.
+			if _, err := db.Exec(ctx, `
+				update project_translations set source_outdated = true
+				where translation_key_id = $1 and not source_outdated and text <> ''`, keyID); err != nil {
+				return err
+			}
+			// Surrounding whitespace alone is not a source change, as on import and the public API.
+			if sourceChangeNeedsReview && strings.TrimSpace(targetSource) != strings.TrimSpace(snapshot.sourceText) {
+				if err := sendApprovedTranslationsToReview(ctx, db, organizationID, projectID, keyID, carriedLocales, opts.actorUserID); err != nil {
+					return err
+				}
+			}
+		}
+		for _, translation := range carried {
+			if err := writeBranchTranslation(ctx, db, organizationID, projectID, keyID, translation, opts.actorUserID); err != nil {
 				return err
 			}
 		}
@@ -1326,14 +1360,83 @@ func applyBranchChanges(
 	return nil
 }
 
+// lockedSegmentLocales returns the locales in which a key's segment is locked.
+func lockedSegmentLocales(ctx context.Context, db DB, organizationID, projectID, keyID string) (map[string]bool, error) {
+	rows, err := db.Query(ctx, `
+		select target_locale from project_cat_segment_locks
+		where organization_id = $1 and project_id = $2 and external_string_id = $3::text`,
+		organizationID, projectID, keyID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	locked := map[string]bool{}
+	for rows.Next() {
+		var locale string
+		if err := rows.Scan(&locale); err != nil {
+			return nil, err
+		}
+		locked[locale] = true
+	}
+	return locked, rows.Err()
+}
+
+// sendApprovedTranslationsToReview moves a key's approved translations to needs_review after a
+// merge or sync changed its source text, keeping their text, and records a revision for each: a
+// baseline of the earlier state for a translation without history, then the new state. A locked
+// translation stays approved, as on import, and so do the locales in skipLocales, which the
+// caller overwrites with the branch's translation. The caller holds the key's row lock.
+func sendApprovedTranslationsToReview(ctx context.Context, db DB, organizationID, projectID, keyID string, skipLocales []string, actorUserID string) error {
+	const match = `t.translation_key_id = $1 and t.status = 'approved'
+		and not (t.target_locale = any($2::text[]))
+		and not exists (
+			select 1 from project_cat_segment_locks l
+			where l.organization_id = $3 and l.project_id = $4
+				and l.external_string_id = t.translation_key_id::text and l.target_locale = t.target_locale
+		)`
+	if _, err := db.Exec(ctx, `
+		insert into project_translation_revisions (
+			organization_id, project_id, translation_id, translation_key_id, target_locale, text, status,
+			provenance, origin, source_job_id, actor_kind, created_at
+		)
+		select t.organization_id, t.project_id, t.id, t.translation_key_id, t.target_locale, t.text, t.status,
+			t.provenance, t.origin, t.source_job_id,
+			case t.provenance when 'agent' then 'agent' when 'manual' then 'user' else 'system' end,
+			t.updated_at
+		from project_translations t
+		where `+match+`
+			and not exists (select 1 from project_translation_revisions r where r.translation_id = t.id)`,
+		keyID, skipLocales, organizationID, projectID); err != nil {
+		return err
+	}
+	actorKind := "system"
+	if actorUserID != "" {
+		actorKind = "user"
+	}
+	_, err := db.Exec(ctx, `
+		with moved as (
+			update project_translations t
+			set status = 'needs_review', reviewed_by_user_id = null, reviewed_at = null,
+				source_outdated = true, updated_at = now()
+			where `+match+`
+			returning t.organization_id, t.project_id, t.id, t.translation_key_id, t.target_locale, t.text,
+				t.status, t.provenance, t.origin, t.source_job_id
+		)
+		insert into project_translation_revisions (
+			organization_id, project_id, translation_id, translation_key_id, target_locale, text, status,
+			provenance, origin, source_job_id, actor_kind, actor_user_id, created_at
+		)
+		select organization_id, project_id, id, translation_key_id, target_locale, text, status,
+			provenance, origin, source_job_id, $5, $6::uuid, clock_timestamp()
+		from moved`,
+		keyID, skipLocales, organizationID, projectID, actorKind, nullableUser(actorUserID))
+	return err
+}
+
 // writeBranchTranslation writes one translation a merge or sync carries over, with its review,
 // and records revisions as the editor does: a baseline of the earlier state for a translation
 // without history, then the new state.
 func writeBranchTranslation(ctx context.Context, db DB, organizationID, projectID, keyID string, t translationSnapshot, actorUserID string) error {
-	if _, err := db.Exec(ctx, `
-		select 1 from project_translation_keys where id = $1 for no key update`, keyID); err != nil {
-		return err
-	}
 	if _, err := db.Exec(ctx, `
 		insert into project_translation_revisions (
 			organization_id, project_id, translation_id, translation_key_id, target_locale, text, status,

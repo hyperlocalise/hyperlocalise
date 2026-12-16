@@ -1891,6 +1891,13 @@
       "when": 1797460449298,
       "tag": "0269_curious_doctor_spectrum",
       "breakpoints": true
+    },
+    {
+      "idx": 270,
+      "version": "7",
+      "when": 1797460473533,
+      "tag": "0270_segment_locks_follow_deletes",
+      "breakpoints": true
     }
   ]
 }

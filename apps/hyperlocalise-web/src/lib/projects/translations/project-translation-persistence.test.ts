@@ -94,6 +94,9 @@ vi.mock("@/lib/database/client", () => ({
 }));
 
 vi.mock("./project-translation-revisions", () => ({
+  listLockedSegments: vi.fn(async () => new Set<string>()),
+  lockedSegmentId: vi.fn((keyId: string, locale: string) => `${keyId}:${locale}`),
+  translationSegmentNotLocked: vi.fn(() => ({ sql: "not locked" })),
   projectTranslationRevisionColumns: {},
   recordProjectTranslationRevisions: vi.fn(async () => new Map()),
   writeProjectTranslations: vi.fn(
@@ -112,7 +115,7 @@ vi.mock("@/lib/activity-log/file-segment-events", () => ({
 import { inArray } from "drizzle-orm";
 
 import { enqueueFileJobAgentTranslationActivities } from "@/lib/activity-log/file-segment-events";
-import { writeProjectTranslations } from "./project-translation-revisions";
+import { listLockedSegments, writeProjectTranslations } from "./project-translation-revisions";
 
 import {
   persistFileJobTranslations,
@@ -292,7 +295,10 @@ describe("persistFileJobTranslations", () => {
     expect(lookupBatches).toHaveLength(2);
     expect(lookupBatches[0]).toHaveLength(PROJECT_TRANSLATION_WRITE_BATCH_SIZE);
     expect(lookupBatches[1]).toHaveLength(1);
-    const lockBatches = stringBatches("externalStringId");
+    // Each batch reads its segment locks inside its own transaction.
+    const lockBatches = vi
+      .mocked(listLockedSegments)
+      .mock.calls.map((call) => call[1].translationKeyIds);
     expect(lockBatches).toHaveLength(2);
     expect(lockBatches[0]).toHaveLength(PROJECT_TRANSLATION_WRITE_BATCH_SIZE);
     expect(lockBatches[1]).toHaveLength(1);

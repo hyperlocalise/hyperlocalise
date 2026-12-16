@@ -37,8 +37,11 @@ import { ProjectServiceBase } from "@/lib/projects/project-service-base";
 import { translationKeysQueueOrderBy } from "@/lib/projects/translations/project-translation-queue-order";
 import { translationOriginOnConflict } from "@/lib/projects/translations/translation-origin";
 import {
+  listLockedSegments,
+  lockedSegmentId,
   projectTranslationRevisionColumns,
   recordProjectTranslationRevisions,
+  translationSegmentNotLocked,
   writeProjectTranslations,
   type ProjectTranslationRevisionSource,
   type ProjectTranslationSnapshots,
@@ -302,13 +305,7 @@ async function sendApprovedTranslationsToReview(
             eq(schema.projectTranslations.projectId, input.projectId),
             inArray(schema.projectTranslations.translationKeyId, keyIds),
             eq(schema.projectTranslations.status, "approved"),
-            sql`not exists (
-              select 1 from ${schema.projectContentEditorSegmentLocks} locks
-              where locks.organization_id = ${schema.projectTranslations.organizationId}
-                and locks.project_id = ${schema.projectTranslations.projectId}
-                and locks.target_locale = ${schema.projectTranslations.targetLocale}
-                and locks.external_string_id = ${schema.projectTranslations.translationKeyId}::text
-            )`,
+            translationSegmentNotLocked(),
           ),
         )
         // Keeps each batch to few keys, since a batch snapshots its keys in every locale.
@@ -1365,9 +1362,22 @@ export class ProjectTranslationService extends ProjectServiceBase {
         operationId: `job:${input.jobId}`,
       },
       async (tx, before) => {
+        // A segment someone locked in the content editor keeps its text, as key jobs leave it.
+        const locked = await listLockedSegments(tx, {
+          organizationId: input.organizationId,
+          projectId: input.projectId,
+          translationKeyIds: [key.id],
+          targetLocales: translationValues.map((translation) => translation.targetLocale),
+        });
+        const writable = translationValues.filter(
+          (translation) => !locked.has(lockedSegmentId(key.id, translation.targetLocale)),
+        );
+        if (writable.length === 0) {
+          return;
+        }
         const saved = await tx
           .insert(schema.projectTranslations)
-          .values(translationValues)
+          .values(writable)
           .onConflictDoUpdate({
             target: [
               schema.projectTranslations.translationKeyId,
@@ -1491,18 +1501,14 @@ export class ProjectTranslationService extends ProjectServiceBase {
       keys.push(...rows);
     }
 
-    // A segment someone locked in the content editor keeps its text, as key jobs leave it.
-    const lockedKeyIds = await this.listLockedTranslationKeyIds({
-      organizationId: input.organizationId,
-      projectId: input.projectId,
-      targetLocale: input.targetLocale,
-      translationKeyIds: keys.map((key) => key.id),
-    });
+    // A segment someone locked in the content editor keeps its text, as key jobs leave it. Each
+    // batch reads the locks inside its transaction, after locking its keys.
+    const lockedKeyIds = new Set<string>();
     const approvedKeys = new Set(input.approvedKeys ?? []);
     const memoryKeys = new Set(input.memoryKeys ?? []);
     const reviewedAt = new Date();
     const translationValues = keys.flatMap((key) => {
-      if (key.isHidden || lockedKeyIds.has(key.id)) {
+      if (key.isHidden) {
         return [];
       }
 
@@ -1536,7 +1542,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       translationValues,
       PROJECT_TRANSLATION_WRITE_BATCH_SIZE,
     )) {
-      const changes = await writeProjectTranslations(
+      const { changes, written } = await writeProjectTranslations(
         this.database,
         {
           organizationId: input.organizationId,
@@ -1546,9 +1552,25 @@ export class ProjectTranslationService extends ProjectServiceBase {
           operationId: `job:${input.jobId}`,
         },
         async (tx, before) => {
+          const locked = await listLockedSegments(tx, {
+            organizationId: input.organizationId,
+            projectId: input.projectId,
+            translationKeyIds: translationBatch.map((translation) => translation.translationKeyId),
+            targetLocales: [input.targetLocale],
+          });
+          const written = translationBatch.filter((translation) => {
+            if (!locked.has(lockedSegmentId(translation.translationKeyId, input.targetLocale))) {
+              return true;
+            }
+            lockedKeyIds.add(translation.translationKeyId);
+            return false;
+          });
+          if (written.length === 0) {
+            return { changes: [], written };
+          }
           const saved = await tx
             .insert(schema.projectTranslations)
-            .values(translationBatch)
+            .values(written)
             .onConflictDoUpdate({
               target: [
                 schema.projectTranslations.translationKeyId,
@@ -1567,11 +1589,11 @@ export class ProjectTranslationService extends ProjectServiceBase {
             })
             .returning(projectTranslationRevisionColumns);
           await recordProjectTranslationRevisions(tx, { before, saved });
-          return agentTranslationChanges(before, saved);
+          return { changes: agentTranslationChanges(before, saved), written };
         },
       );
       const approvedKeyIds = new Set(
-        translationBatch.flatMap((translation) =>
+        written.flatMap((translation) =>
           translation.status === "approved" ? [translation.translationKeyId] : [],
         ),
       );
@@ -1606,31 +1628,6 @@ export class ProjectTranslationService extends ProjectServiceBase {
       translationKeyIds: lockKeyIds,
     });
     return { matchedKeyCount: keys.length };
-  }
-
-  private async listLockedTranslationKeyIds(input: {
-    organizationId: string;
-    projectId: string;
-    targetLocale: string;
-    translationKeyIds: string[];
-  }): Promise<Set<string>> {
-    const locked = new Set<string>();
-    const locks = schema.projectContentEditorSegmentLocks;
-    for (const batch of chunkItems(input.translationKeyIds, PROJECT_TRANSLATION_WRITE_BATCH_SIZE)) {
-      const rows = await this.database
-        .select({ externalStringId: locks.externalStringId })
-        .from(locks)
-        .where(
-          and(
-            eq(locks.organizationId, input.organizationId),
-            eq(locks.projectId, input.projectId),
-            eq(locks.targetLocale, input.targetLocale),
-            inArray(locks.externalStringId, batch),
-          ),
-        );
-      for (const row of rows) locked.add(row.externalStringId);
-    }
-    return locked;
   }
 
   /**
