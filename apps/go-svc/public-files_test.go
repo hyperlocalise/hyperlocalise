@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/memory"
@@ -249,6 +250,27 @@ func TestPublicFileUploadAndDownload(t *testing.T) {
 		rec = publicFileCall(f.api, f.api.downloadStoredFile, f.admin, req)
 		require.Equal(t, http.StatusNotFound, rec.Code)
 		require.JSONEq(t, `{"error":"file_not_found"}`, rec.Body.String())
+	})
+
+	t.Run("downloads a stored file on an external-TMS project", func(t *testing.T) {
+		f := newPublicFilesFixture(t)
+		externalProject := "ext:crowdin:" + uuid.NewString()
+		_, err := f.scope.Pool.Exec(t.Context(), `
+            insert into projects (id, organization_id, name, identifier, source, external_provider_kind, external_project_id)
+            values ($1, $2, 'Crowdin', $3, 'external_tms', 'crowdin', $4)`,
+			externalProject, f.scope.OrganizationID, "PEXT"+strings.ToUpper(uuid.NewString()[:6]), uuid.NewString())
+		require.NoError(t, err)
+		record, err := f.api.projects.storedFiles.Create(t.Context(), storedFileCreateInput{
+			OrganizationID: f.scope.OrganizationID, ProjectID: &externalProject, Role: "output", SourceKind: "job_output",
+			Filename: "fr.json", ContentType: "application/json", Body: strings.NewReader(`{"hello":"Bonjour"}`), Size: 19,
+		})
+		require.NoError(t, err)
+
+		req := httptest.NewRequest(http.MethodGet, "/v1/files/"+record.ID+"/download", nil)
+		req.SetPathValue("fileId", record.ID)
+		rec := publicFileCall(f.api, f.api.downloadStoredFile, f.admin, req)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		require.Equal(t, `{"hello":"Bonjour"}`, rec.Body.String())
 	})
 
 	t.Run("answers not found for a variant that was never saved", func(t *testing.T) {
