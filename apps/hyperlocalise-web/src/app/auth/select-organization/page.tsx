@@ -51,7 +51,10 @@ export default async function SelectOrganizationPage() {
   });
 
   return (
-    <main className="flex min-h-svh items-center justify-center bg-background px-4 py-10 text-foreground">
+    <main
+      className="flex min-h-svh items-center justify-center bg-background px-4 py-10 text-foreground"
+      data-testid="page-select-organization"
+    >
       <Card className="w-full max-w-2xl border-border bg-background shadow-floating">
         <CardHeader>
           <CardTitle className="font-heading text-2xl">{title}</CardTitle>

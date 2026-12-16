@@ -20,6 +20,6 @@ describe("emulator auth", () => {
   it("signs in through AuthKit and opens the organization dashboard", async () => {
     const page = getE2ePage();
     await loginAsAdmin(page);
-    await page.getByRole("heading", { name: "Overview" }).waitFor({ state: "visible" });
+    await page.getByTestId("page-dashboard").waitFor({ state: "visible" });
   });
 });

@@ -31,10 +31,8 @@ describe("auth guards", () => {
     const page = getE2ePage();
     await page.goto(e2eUrl("/auth/access-denied"), { waitUntil: "domcontentloaded" });
 
-    await page
-      .locator('[data-slot="card-title"]')
-      .filter({ hasText: "Access denied" })
-      .waitFor({ state: "visible", timeout: 30_000 });
+    await page.getByTestId("page-access-denied").waitFor({ state: "visible", timeout: 30_000 });
+    // A server component writes these labels inline, so there are no messages to import.
     await page.getByRole("button", { name: "Choose organization" }).waitFor({ state: "visible" });
     await page.getByRole("button", { name: "Sign out" }).waitFor({ state: "visible" });
     await page.getByRole("button", { name: "Back to site" }).waitFor({ state: "visible" });

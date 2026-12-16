@@ -172,7 +172,7 @@ export function ProjectTemplatesPageContent({
   const templates = templatesQuery.data ?? [];
 
   return (
-    <SettingsPageBody>
+    <SettingsPageBody data-testid="page-project-templates">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <SettingsPageHeader title={intl.formatMessage(messages.pageTitle)} />

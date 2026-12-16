@@ -10,34 +10,64 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { MessageDescriptor } from "react-intl";
 import { describe, it } from "vite-plus/test";
 
+import { dictionariesPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/_components/dictionaries-page-view.messages";
+import { glossariesPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/_components/glossaries-page-view.messages";
+import { inboxListMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-list.messages";
+import { issuesActionsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/issues/_components/issues-actions.messages";
+import { projectTemplatesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/project-templates-page-content.messages";
+import { webhooksPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/webhooks-page-content.messages";
+import { translationMemoriesPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/translation-memories-page-view.messages";
+
 import { e2eUrl, organizationPath } from "../constants";
-import { getE2ePage, loginAsAdmin, openPageWithHeading, useE2eBrowser } from "../fixtures/browser";
+import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
+import { uiText } from "../helpers/ui-text";
 
 type WorkspacePage = {
   path: string;
-  heading: string;
-  action?: string;
+  testId: string;
+  action?: MessageDescriptor;
 };
 
 const LIBRARY_PAGES: WorkspacePage[] = [
-  { path: "/glossaries", heading: "Glossaries", action: "Create glossary" },
-  { path: "/translation-memories", heading: "Translation Memories", action: "Create memory" },
-  { path: "/dictionaries", heading: "Dictionaries", action: "Create dictionary" },
-  { path: "/knowledge", heading: "Guidelines" },
-  { path: "/issues", heading: "Queries", action: "Issue" },
-  { path: "/my-jobs", heading: "My Jobs" },
-  { path: "/qa", heading: "Translation QA" },
-  { path: "/reports", heading: "Reports" },
-  { path: "/automations", heading: "Automations" },
+  {
+    path: "/glossaries",
+    testId: "page-glossaries",
+    action: glossariesPageViewMessages.createGlossary,
+  },
+  {
+    path: "/translation-memories",
+    testId: "page-translation-memories",
+    action: translationMemoriesPageViewMessages.createMemory,
+  },
+  {
+    path: "/dictionaries",
+    testId: "page-dictionaries",
+    action: dictionariesPageViewMessages.createDictionary,
+  },
+  { path: "/knowledge", testId: "page-guidelines" },
+  { path: "/issues", testId: "page-issues", action: issuesActionsMessages.issue },
+  { path: "/my-jobs", testId: "page-my-jobs" },
+  { path: "/qa", testId: "page-qa" },
+  { path: "/reports", testId: "page-reports" },
+  { path: "/automations", testId: "page-automations" },
 ];
 
 const SETTINGS_PAGES: WorkspacePage[] = [
-  { path: "/settings/webhooks", heading: "Webhooks", action: "Add endpoint" },
-  { path: "/settings/activity-logs", heading: "Activity logs" },
-  { path: "/settings/project-templates", heading: "Project templates", action: "New template" },
-  { path: "/members/permissions", heading: "Role permissions" },
+  {
+    path: "/settings/webhooks",
+    testId: "page-webhooks",
+    action: webhooksPageContentMessages.addButton,
+  },
+  { path: "/settings/activity-logs", testId: "page-activity-logs" },
+  {
+    path: "/settings/project-templates",
+    testId: "page-project-templates",
+    action: projectTemplatesPageContentMessages.addButton,
+  },
+  { path: "/members/permissions", testId: "page-role-permissions" },
 ];
 
 describe("workspace library pages", () => {
@@ -48,11 +78,11 @@ describe("workspace library pages", () => {
     const identity = await loginAsAdmin(page);
     const orgPath = (suffix: string) => organizationPath(identity.organizationSlug, suffix);
 
-    for (const { path, heading, action } of [...LIBRARY_PAGES, ...SETTINGS_PAGES]) {
-      await openPageWithHeading(page, orgPath(path), heading);
+    for (const { path, testId, action } of [...LIBRARY_PAGES, ...SETTINGS_PAGES]) {
+      await openPage(page, orgPath(path), testId);
       if (action) {
         await page
-          .getByRole("button", { name: action, exact: true })
+          .getByRole("button", { name: uiText(action), exact: true })
           .first()
           .waitFor({ state: "visible", timeout: 30_000 });
       }
@@ -63,7 +93,7 @@ describe("workspace library pages", () => {
 
     await page.goto(e2eUrl(orgPath("/inbox")), { waitUntil: "domcontentloaded", timeout: 60_000 });
     await page
-      .getByRole("button", { name: "Unread", exact: true })
+      .getByRole("button", { name: uiText(inboxListMessages.filterReadUnread), exact: true })
       .waitFor({ state: "visible", timeout: 30_000 });
   }, 300_000);
 });

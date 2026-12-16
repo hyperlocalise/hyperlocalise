@@ -133,7 +133,9 @@ Then run `vp run e2e:install` once and `vp run test:e2e` from this folder. `dock
 - Autumn is a mock ([`docker/autumn-mock-e2e/server.mjs`](../../docker/autumn-mock-e2e/server.mjs)). New workspaces are on Growth; `setWorkspacePlan` in [`src/e2e/helpers/billing.ts`](src/e2e/helpers/billing.ts) changes the plan.
 - All state is in memory. Run `down` and `up` instead of restarting one container.
 - Keep Floci's port 4566 on loopback. It mounts the Docker socket.
-- Only `Dockerfile.e2e` sets `E2E_IMAGE_BUILD=true`. With it, `next.config.ts` aliases `@vercel/sandbox` to [`src/e2e/sandbox/vercel-sandbox.ts`](src/e2e/sandbox/vercel-sandbox.ts), skips the type check and uses two build workers. Never set it for another build.
+- Only `Dockerfile.e2e` sets `E2E_IMAGE_BUILD=true`. With it, `next.config.ts` aliases `@vercel/sandbox` to [`src/e2e/sandbox/vercel-sandbox.ts`](src/e2e/sandbox/vercel-sandbox.ts), keeps `data-testid` attributes, skips the type check and uses two build workers. Never set it for another build. Every other build, and the dev server, removes `data-testid`, so app code and analytics must never read it.
+
+Do not type the app's labels in an e2e test. Open pages with `openPage` and a `page-*` test ID, find controls by role and `uiText(message)` from [`src/e2e/helpers/ui-text.ts`](src/e2e/helpers/ui-text.ts), and put test IDs on containers, never on buttons or fields. Never use a message's `id`: it is a hash of the text. The rules are in [Find elements](../../docs/contributing/e2e-testing.mdx#find-elements). `vp check` does not lint or type-check `src/e2e`.
 
 Helpers in [`src/e2e/fixtures/browser.ts`](src/e2e/fixtures/browser.ts) provision identities in the emulator, drive the interactive login page, and clean up WorkOS + local rows by exact id afterwards. Vitest Browser Mode is not used (it cannot `page.goto` external origins).
 

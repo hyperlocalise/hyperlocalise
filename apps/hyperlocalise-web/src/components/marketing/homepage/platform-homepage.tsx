@@ -426,7 +426,7 @@ export function PlatformHomepage({
   const locale = useAppLocale();
   const hasPreviewVideo = hasProductPreviewVideoUrl(PRODUCT_PREVIEW_VIDEO_URL);
   return (
-    <div style={HOME_STYLE} className="bg-background text-foreground">
+    <div style={HOME_STYLE} className="bg-background text-foreground" data-testid="page-home">
       <section
         id="home"
         className={cn(

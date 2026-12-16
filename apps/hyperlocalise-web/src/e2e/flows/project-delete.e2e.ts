@@ -14,6 +14,10 @@ import { inArray } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
+import { projectFileDeleteDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-delete-dialog.messages";
+import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
+import { deleteProjectDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/delete-project-dialog.messages";
+import { projectsTableMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-table.messages";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { db, schema } from "@/lib/database/client";
 
@@ -21,7 +25,7 @@ import { organizationPath } from "../constants";
 import {
   getE2ePage,
   loginWithRole,
-  openPageWithHeading,
+  openPage,
   useE2eBrowser,
   waitForSettledPage,
 } from "../fixtures/browser";
@@ -31,6 +35,7 @@ import {
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
 import { chooseFileAction, openFilesPage, readSourceFiles } from "../helpers/project-files";
+import { uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 180_000;
 const TRANSLATIONS = { "home.hello": { text: "Bonjour", status: "approved" } };
@@ -46,22 +51,28 @@ async function provisionProjectAs(role: OrganizationMembershipRole) {
   return { page, identity, project, file };
 }
 
+/** The name of the button that opens a project's menu. */
+function actionsFor({ projectName }: NativeProjectFixture) {
+  return uiText(projectsTableMessages.actionsForProject, { projectName });
+}
+
 /** Opens the Projects page and the dialog that asks for this project's name. */
 async function openDeleteDialog(page: Page, project: NativeProjectFixture) {
-  await openPageWithHeading(
-    page,
-    organizationPath(project.organizationSlug, "/projects"),
-    "Projects",
-  );
+  await openPage(page, organizationPath(project.organizationSlug, "/projects"), "page-projects");
   await waitForSettledPage(page);
-  await page.getByRole("button", { name: `Actions for ${project.projectName}` }).click();
-  await page.getByRole("menuitem", { name: "Delete project..." }).click();
-  const dialog = page.getByRole("alertdialog", { name: "Delete project?" });
+  await page.getByRole("button", { name: actionsFor(project) }).click();
+  await page.getByRole("menuitem", { name: uiText(projectsTableMessages.deleteProject) }).click();
+  const dialog = page.getByRole("alertdialog", { name: uiText(deleteProjectDialogMessages.title) });
   await dialog.waitFor({ state: "visible" });
   return {
     dialog,
-    nameInput: dialog.getByRole("textbox", { name: "Project name" }),
-    deleteButton: dialog.getByRole("button", { name: "Delete", exact: true }),
+    nameInput: dialog.getByRole("textbox", {
+      name: uiText(deleteProjectDialogMessages.confirmNameAriaLabel),
+    }),
+    deleteButton: dialog.getByRole("button", {
+      name: uiText(deleteProjectDialogMessages.delete),
+      exact: true,
+    }),
   };
 }
 
@@ -120,6 +131,7 @@ describe("deleting a project", () => {
       });
       await nameInput.fill(project.projectName);
       expect(await nextDeleteStatus(page, project.projectId, () => deleteButton.click())).toBe(400);
+      // go-svc writes this text.
       await page
         .getByText("Type the project name exactly to confirm deleting the project")
         .waitFor({ state: "visible" });
@@ -130,17 +142,15 @@ describe("deleting a project", () => {
       expect(await nextDeleteStatus(page, project.projectId, () => deleteButton.click())).toBe(204);
       await dialog.waitFor({ state: "hidden", timeout: 30_000 });
 
-      await openPageWithHeading(
+      await openPage(
         page,
         organizationPath(project.organizationSlug, "/projects"),
-        "Projects",
+        "page-projects",
       );
       await page
-        .getByRole("button", { name: `Actions for ${other.projectName}` })
+        .getByRole("button", { name: actionsFor(other) })
         .waitFor({ state: "visible", timeout: 30_000 });
-      expect(
-        await page.getByRole("button", { name: `Actions for ${project.projectName}` }).count(),
-      ).toBe(0);
+      expect(await page.getByRole("button", { name: actionsFor(project) }).count()).toBe(0);
       expect(await existingProjectIds(project.projectId, other.projectId)).toEqual([
         other.projectId,
       ]);
@@ -159,9 +169,12 @@ describe("deleting a project", () => {
       expect(filesBefore).toHaveLength(1);
 
       await openFilesPage(page, project, file.sourcePath);
-      await chooseFileAction(page, file.sourcePath, "Delete file");
-      const deleteFile = page.getByRole("alertdialog").getByRole("button", { name: "Delete file" });
+      await chooseFileAction(page, file.sourcePath, projectFileTreeContextMenuMessages.deleteFile);
+      const deleteFile = page
+        .getByRole("alertdialog")
+        .getByRole("button", { name: uiText(projectFileDeleteDialogMessages.confirm) });
       expect(await nextDeleteStatus(page, project.projectId, () => deleteFile.click())).toBe(403);
+      // The server writes this text.
       await page.getByText("Insufficient permissions").waitFor({ state: "visible" });
 
       const { nameInput, deleteButton } = await openDeleteDialog(page, project);

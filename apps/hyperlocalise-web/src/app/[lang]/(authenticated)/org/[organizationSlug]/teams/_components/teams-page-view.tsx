@@ -226,7 +226,7 @@ export function TeamsPageView({
   const pageState = resolveTeamsListPageState({ teams, canManageTeams });
 
   return (
-    <WorkspacePageShell>
+    <WorkspacePageShell data-testid="page-teams">
       <WorkspacePeopleNav organizationSlug={organizationSlug} />
 
       <PageHeader

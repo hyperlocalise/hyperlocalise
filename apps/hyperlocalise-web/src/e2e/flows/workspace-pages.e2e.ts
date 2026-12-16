@@ -12,8 +12,14 @@
  */
 import { describe, it } from "vite-plus/test";
 
-import { e2eUrl, organizationPath } from "../constants";
-import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
+import { jobsPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-view.messages";
+import { membersPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-page-content.messages";
+import { workspaceSettingsFormMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/workspace-settings-form.messages";
+import { teamsPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/teams/_components/teams-page-view.messages";
+
+import { organizationPath } from "../constants";
+import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
+import { uiText } from "../helpers/ui-text";
 
 describe("workspace pages", () => {
   useE2eBrowser();
@@ -23,57 +29,35 @@ describe("workspace pages", () => {
     const identity = await loginAsAdmin(page);
     const orgPath = (suffix: string) => organizationPath(identity.organizationSlug, suffix);
 
-    await page.goto(e2eUrl(orgPath("/members")), {
-      waitUntil: "domcontentloaded",
-      timeout: 60_000,
-    });
+    await openPage(page, orgPath("/members"), "page-members");
     await page
-      .getByRole("heading", { name: "Members" })
-      .waitFor({ state: "visible", timeout: 30_000 });
-    await page.getByRole("button", { name: "Invite member" }).waitFor({ state: "visible" });
-    await page.getByText("You", { exact: true }).waitFor({ state: "visible" });
+      .getByRole("button", { name: uiText(membersPageContentMessages.inviteMember) })
+      .waitFor({ state: "visible" });
+    await page
+      .getByText(uiText(membersPageContentMessages.youBadge), { exact: true })
+      .waitFor({ state: "visible" });
 
-    await page.goto(e2eUrl(orgPath("/jobs")), {
-      waitUntil: "domcontentloaded",
-      timeout: 60_000,
-    });
-    await page
-      .getByRole("heading", { name: "Jobs" })
-      .waitFor({ state: "visible", timeout: 30_000 });
-    await page.getByText("No Hyperlocalise jobs found for this workspace.").waitFor({
+    await openPage(page, orgPath("/jobs"), "page-jobs");
+    await page.getByText(uiText(jobsPageViewMessages.emptyNativeWorkspace)).waitFor({
       state: "visible",
     });
 
-    await page.goto(e2eUrl(orgPath("/settings")), {
-      waitUntil: "domcontentloaded",
-      timeout: 60_000,
+    await openPage(page, orgPath("/settings"), "page-settings-general");
+    const editWorkspaceName = uiText(workspaceSettingsFormMessages.editField, {
+      label: uiText(workspaceSettingsFormMessages.organizationNameLabel),
     });
-    await page
-      .getByRole("heading", { name: "General" })
-      .waitFor({ state: "visible", timeout: 30_000 });
-    await page.getByRole("button", { name: "Edit Workspace name" }).waitFor({ state: "visible" });
+    await page.getByRole("button", { name: editWorkspaceName }).waitFor({ state: "visible" });
 
-    await page.goto(e2eUrl(orgPath("/settings/account")), {
-      waitUntil: "domcontentloaded",
-      timeout: 60_000,
-    });
+    await openPage(page, orgPath("/settings/account"), "page-settings-account");
     await page
-      .getByRole("heading", { name: "Account" })
-      .waitFor({ state: "visible", timeout: 30_000 });
-    await page
-      .getByRole("main")
+      .getByTestId("page-settings-account")
       .getByText(identity.email, { exact: true })
-      .first()
       .waitFor({ state: "visible" });
 
-    await page.goto(e2eUrl(orgPath("/teams")), {
-      waitUntil: "domcontentloaded",
-      timeout: 60_000,
-    });
+    await openPage(page, orgPath("/teams"), "page-teams");
     await page
-      .getByRole("heading", { name: "Teams" })
-      .waitFor({ state: "visible", timeout: 30_000 });
-    await page.getByRole("button", { name: "Create team" }).waitFor({ state: "visible" });
-    await page.getByText("No teams yet").waitFor({ state: "visible" });
+      .getByRole("button", { name: uiText(teamsPageViewMessages.createTeam) })
+      .waitFor({ state: "visible" });
+    await page.getByText(uiText(teamsPageViewMessages.emptyTitle)).waitFor({ state: "visible" });
   }, 120_000);
 });

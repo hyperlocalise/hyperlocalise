@@ -88,7 +88,7 @@ export function DictionariesPageView({
     canWriteDictionaries && isSuccess && dictionaries.length === 0 && !searchQuery.trim();
 
   return (
-    <WorkspacePageShell>
+    <WorkspacePageShell data-testid="page-dictionaries">
       <WorkspaceListHeader
         title={intl.formatMessage(dictionariesPageViewMessages.pageTitle)}
         statusLabel={

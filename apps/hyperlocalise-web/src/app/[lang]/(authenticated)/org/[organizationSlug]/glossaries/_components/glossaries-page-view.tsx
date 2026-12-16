@@ -292,7 +292,7 @@ export function GlossariesPageView({
     },
   };
   return (
-    <WorkspacePageShell className="gap-6">
+    <WorkspacePageShell className="gap-6" data-testid="page-glossaries">
       <WorkspaceListHeader
         title={intl.formatMessage(glossariesPageViewMessages.pageTitle)}
         actions={

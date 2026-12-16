@@ -15,9 +15,12 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
+import { apiKeysPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/api-keys-page-content.messages";
+
 import { organizationPath } from "../constants";
-import { openDialog, openPageWithHeading } from "../fixtures/browser";
+import { openDialog, openPage } from "../fixtures/browser";
 import type { EmulatorIdentity } from "./emulator-identity";
+import { uiText } from "./ui-text";
 
 const PUBLIC_API_URL = process.env.E2E_PUBLIC_API_URL ?? "http://localhost:8081";
 
@@ -27,23 +30,29 @@ export async function createApiKey(
   identity: EmulatorIdentity,
   keyName = `E2E key ${randomUUID().slice(0, 8)}`,
 ) {
-  await openPageWithHeading(
+  await openPage(
     page,
     organizationPath(identity.organizationSlug, "/settings/api-keys"),
-    "API keys",
+    "page-api-keys",
   );
   const createDialog = await openDialog(
     page,
-    page.getByRole("button", { name: "Create key" }),
-    "Create API key",
+    page.getByRole("button", { name: uiText(apiKeysPageContentMessages.createButton) }),
+    uiText(apiKeysPageContentMessages.createDialogTitle),
   );
-  await createDialog.getByLabel("Key name").fill(keyName);
-  await createDialog.getByRole("button", { name: "Create key" }).click();
+  await createDialog.getByLabel(uiText(apiKeysPageContentMessages.keyNameLabel)).fill(keyName);
+  await createDialog
+    .getByRole("button", { name: uiText(apiKeysPageContentMessages.createKey) })
+    .click();
 
-  const createdDialog = page.getByRole("dialog", { name: "API key created" });
+  const createdDialog = page.getByRole("dialog", {
+    name: uiText(apiKeysPageContentMessages.createdDialogTitle),
+  });
   await createdDialog.waitFor({ state: "visible", timeout: 30_000 });
   const secret = await createdDialog.locator("input").first().inputValue();
-  await createdDialog.getByRole("button", { name: "Done" }).click();
+  await createdDialog
+    .getByRole("button", { name: uiText(apiKeysPageContentMessages.done) })
+    .click();
   await createdDialog.waitFor({ state: "hidden" });
   return { keyName, secret };
 }
@@ -53,10 +62,10 @@ export async function revokeApiKey(page: Page, keyName: string) {
   const row = page.getByRole("row").filter({ hasText: keyName });
   const confirm = await openDialog(
     page,
-    row.getByRole("button", { name: "Revoke" }),
-    "Revoke API key",
+    row.getByRole("button", { name: uiText(apiKeysPageContentMessages.revoke) }),
+    uiText(apiKeysPageContentMessages.revokeDialogTitle),
   );
-  await confirm.getByRole("button", { name: "Revoke key" }).click();
+  await confirm.getByRole("button", { name: uiText(apiKeysPageContentMessages.revokeKey) }).click();
   // The dialog closes once the key is revoked. Until then it hides the page behind it from role
   // lookups, so the row already counts as hidden.
   await confirm.waitFor({ state: "hidden", timeout: 30_000 });

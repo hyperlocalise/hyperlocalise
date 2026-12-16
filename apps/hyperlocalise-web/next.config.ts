@@ -22,13 +22,17 @@ import {
   PLAYWRIGHT_CORE_TRACE_ROUTE,
 } from "./src/lib/localisation-audit/playwright-trace";
 
-// Set only by Dockerfile.e2e. Replaces Vercel Sandbox with Vercel's in-memory mock and skips
-// the type check, which CI runs.
+// Set only by Dockerfile.e2e. Replaces Vercel Sandbox with Vercel's in-memory mock, keeps test
+// IDs, and skips the type check, which CI runs.
 const isE2eImage = process.env.E2E_IMAGE_BUILD === "true";
 
 const nextConfig: NextConfig = {
   /* config options here */
   reactCompiler: true,
+  compiler: {
+    // Only the e2e tests need test IDs in a Next.js build.
+    reactRemoveProperties: isE2eImage ? false : { properties: ["^data-testid$"] },
+  },
   // Keep the tracer and the dependencies whose load hooks provide the spans we
   // rely on as native Node.js modules. playwright-core stays external so
   // coreBundle.js keeps its package __dirname and can read browsers.json.

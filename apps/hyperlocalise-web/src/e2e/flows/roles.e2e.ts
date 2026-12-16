@@ -12,14 +12,18 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
+import { glossariesPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/_components/glossaries-page-view.messages";
+import { membersPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-page-content.messages";
+
 import { e2eUrl, organizationPath } from "../constants";
 import {
   getE2ePage,
   loginWithRole,
-  openPageWithHeading,
+  openPage,
   useE2eBrowser,
   waitForSettledPage,
 } from "../fixtures/browser";
+import { uiText } from "../helpers/ui-text";
 
 const ADMIN_ONLY_SETTINGS = [
   "/settings/api-keys",
@@ -38,21 +42,33 @@ describe("role-based access", () => {
 
     for (const suffix of ADMIN_ONLY_SETTINGS) {
       await page.goto(e2eUrl(orgPath(suffix)), { waitUntil: "domcontentloaded", timeout: 60_000 });
-      await page.waitForURL((url) => url.pathname === "/auth/access-denied", { timeout: 30_000 });
-      await page
-        .locator('[data-slot="card-title"]')
-        .filter({ hasText: "Insufficient permissions" })
-        .waitFor({ state: "visible", timeout: 30_000 });
+      await page.waitForURL(
+        (url) =>
+          url.pathname === "/auth/access-denied" &&
+          url.searchParams.get("reason") === "insufficient-permissions",
+        { timeout: 30_000 },
+      );
+      await page.getByTestId("page-access-denied").waitFor({ state: "visible", timeout: 30_000 });
     }
 
-    await openPageWithHeading(page, orgPath("/members"), "Members");
-    await page.getByText("You", { exact: true }).waitFor({ state: "visible" });
+    await openPage(page, orgPath("/members"), "page-members");
+    await page
+      .getByText(uiText(membersPageContentMessages.youBadge), { exact: true })
+      .waitFor({ state: "visible" });
     await waitForSettledPage(page);
-    expect(await page.getByRole("button", { name: "Invite member" }).count()).toBe(0);
+    expect(
+      await page
+        .getByRole("button", { name: uiText(membersPageContentMessages.inviteMember) })
+        .count(),
+    ).toBe(0);
 
-    await openPageWithHeading(page, orgPath("/glossaries"), "Glossaries");
+    await openPage(page, orgPath("/glossaries"), "page-glossaries");
     await waitForSettledPage(page);
-    expect(await page.getByRole("button", { name: "Create glossary" }).count()).toBe(0);
+    expect(
+      await page
+        .getByRole("button", { name: uiText(glossariesPageViewMessages.createGlossary) })
+        .count(),
+    ).toBe(0);
   }, 180_000);
 
   it("lets a localization manager open workspace settings", async () => {
@@ -61,12 +77,17 @@ describe("role-based access", () => {
     const identity = await loginWithRole(page, "localization_manager");
     const orgPath = (suffix: string) => organizationPath(identity.organizationSlug, suffix);
 
-    await openPageWithHeading(page, orgPath("/members"), "Members");
-    await page.getByRole("button", { name: "Invite member" }).waitFor({ state: "visible" });
+    await openPage(page, orgPath("/members"), "page-members");
+    await page
+      .getByRole("button", { name: uiText(membersPageContentMessages.inviteMember) })
+      .waitFor({ state: "visible" });
 
-    await openPageWithHeading(page, orgPath("/glossaries"), "Glossaries");
-    await page.getByRole("button", { name: "Create glossary" }).first().waitFor({
-      state: "visible",
-    });
+    await openPage(page, orgPath("/glossaries"), "page-glossaries");
+    await page
+      .getByRole("button", { name: uiText(glossariesPageViewMessages.createGlossary) })
+      .first()
+      .waitFor({
+        state: "visible",
+      });
   }, 180_000);
 });

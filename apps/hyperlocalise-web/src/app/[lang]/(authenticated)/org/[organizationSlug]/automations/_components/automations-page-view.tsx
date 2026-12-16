@@ -460,7 +460,7 @@ export function AutomationsPageView({
     filters.query !== EMPTY_FILTERS.query;
 
   return (
-    <WorkspacePageShell>
+    <WorkspacePageShell data-testid="page-automations">
       <PageHeader
         title={intl.formatMessage(automationsPageViewMessages.pageTitle)}
         actions={renderActionLink({

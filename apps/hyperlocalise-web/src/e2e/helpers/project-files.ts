@@ -12,12 +12,14 @@
  */
 import { eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
+import type { MessageDescriptor } from "react-intl";
 
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationPath } from "../constants";
 import { waitForSettledPage } from "../fixtures/browser";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
+import { uiText } from "./ui-text";
 
 const FILES_PAGE_TIMEOUT_MS = 60_000;
 
@@ -38,10 +40,11 @@ export function fileRow(page: Page, sourcePath: string): Locator {
 }
 
 /** Chooses an action from a file's menu, which the tree shows on the row under the pointer. */
-export async function chooseFileAction(page: Page, sourcePath: string, name: string) {
+export async function chooseFileAction(page: Page, sourcePath: string, label: MessageDescriptor) {
   await fileRow(page, sourcePath).hover();
+  // The file tree library names this button.
   await page.getByRole("button", { name: "Options", exact: true }).click();
-  await page.getByRole("menuitem", { name, exact: true }).click();
+  await page.getByRole("menuitem", { name: uiText(label), exact: true }).click();
 }
 
 /** The id and path of every source file in a project, with the path its version is found at. */

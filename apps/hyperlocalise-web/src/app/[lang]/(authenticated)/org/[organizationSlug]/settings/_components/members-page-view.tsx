@@ -568,7 +568,7 @@ export function MembersPageView({
       : members.filter((member) => member.role === activeRoleFilter);
 
   return (
-    <WorkspacePageShell>
+    <WorkspacePageShell data-testid="page-members">
       <WorkspacePeopleNav organizationSlug={organizationSlug} />
 
       <PageHeader
