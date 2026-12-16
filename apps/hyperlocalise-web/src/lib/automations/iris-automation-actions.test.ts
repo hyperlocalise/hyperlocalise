@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   getAutomation: vi.fn(),
   getAutomationRun: vi.fn(),
   getVisualRun: vi.fn(),
+  getVisualWorkflow: vi.fn(),
   track: vi.fn(),
 }));
 
@@ -42,7 +43,7 @@ vi.mock("@/lib/visual-workflows/visual-workflow-runs", () => ({
   getVisualWorkflowRunById: mocks.getVisualRun,
 }));
 vi.mock("@/lib/visual-workflows/visual-workflows", () => ({
-  getVisualWorkflowById: vi.fn(),
+  getVisualWorkflowById: mocks.getVisualWorkflow,
   publishVisualWorkflow: vi.fn(),
 }));
 vi.mock("@/workflows/adapters", () => ({
@@ -147,5 +148,59 @@ describe("visual_workflow_run_start", () => {
       status: 503,
       body: { error: "workflow_queue_unavailable" },
     });
+  });
+});
+
+describe("visual_workflow_webhook_url", () => {
+  const webhookUrl = (tokenVersion: unknown) =>
+    runIrisAutomationAction("visual_workflow_webhook_url", {
+      organizationId: "org_1",
+      userId: "user_1",
+      visualWorkflowId,
+      tokenVersion,
+    });
+
+  it("signs the workflow's webhook URL on the public app origin", async () => {
+    mocks.getVisualWorkflow.mockResolvedValue({ id: visualWorkflowId, status: "active" });
+
+    const result = await webhookUrl(2);
+
+    expect(result.status).toBe(200);
+    const url = new URL((result.body.result as { webhookUrl: { url: string } }).webhookUrl.url);
+    expect(url.origin).toBe("https://app.example.test");
+    expect(url.pathname).toBe(`/api/webhooks/visual-workflows/${visualWorkflowId}`);
+    expect(url.searchParams.get("token")).toBeTruthy();
+    expect(mocks.getVisualWorkflow).toHaveBeenCalledWith({
+      organizationId: "org_1",
+      visualWorkflowId,
+    });
+  });
+
+  it("gives a new URL for a new token version", async () => {
+    mocks.getVisualWorkflow.mockResolvedValue({ id: visualWorkflowId, status: "active" });
+
+    const first = await webhookUrl(1);
+    const second = await webhookUrl(2);
+
+    expect(first.body).not.toEqual(second.body);
+  });
+
+  it("rejects a bad token version", async () => {
+    for (const tokenVersion of [0, 1_000_001, 1.5, "x", undefined]) {
+      const result = await webhookUrl(tokenVersion);
+      expect(result).toEqual({
+        status: 400,
+        body: { error: "invalid_token_version", message: "Invalid webhook URL request" },
+      });
+    }
+    expect(mocks.getVisualWorkflow).not.toHaveBeenCalled();
+  });
+
+  it("does not sign a URL for a missing or archived workflow", async () => {
+    mocks.getVisualWorkflow.mockResolvedValueOnce(undefined);
+    expect((await webhookUrl(1)).status).toBe(404);
+
+    mocks.getVisualWorkflow.mockResolvedValueOnce({ id: visualWorkflowId, status: "archived" });
+    expect((await webhookUrl(1)).status).toBe(404);
   });
 });

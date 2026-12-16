@@ -370,3 +370,4 @@ POST /v1/orgs/{}/webhook-endpoints/{}/rotate-secret
 GET /v1/orgs/{}/workspace
 PATCH /v1/orgs/{}/workspace
 POST /v1/validate/segment
+GET /v1/orgs/{}/visual-workflows/{}/webhook-url
