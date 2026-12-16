@@ -123,6 +123,59 @@ export type ProjectTranslationWriteInput = ProjectTranslationWriteScope & {
  * log before anything is written. When `database` is an outer transaction, the tags replace the
  * outer ones for the rest of that transaction.
  */
+/**
+ * True for a row of `project_translations` whose segment is not locked in its language. A lock
+ * refuses every writer's change to the translation's text or status. Use it inside the
+ * transaction of `writeProjectTranslations`, which has already locked the key rows, so a lock set
+ * at the same time is either seen or waits for the write.
+ */
+export function translationSegmentNotLocked() {
+  return sql`not exists (
+    select 1 from ${schema.projectContentEditorSegmentLocks} locks
+    where locks.organization_id = ${schema.projectTranslations.organizationId}
+      and locks.project_id = ${schema.projectTranslations.projectId}::text
+      and locks.target_locale = ${schema.projectTranslations.targetLocale}
+      and locks.external_string_id = ${schema.projectTranslations.translationKeyId}::text
+  )`;
+}
+
+/**
+ * The segment locks on some keys in some languages, as `lockedSegmentId(keyId, locale)`. Pass the
+ * transaction of `writeProjectTranslations`, after it locked the keys.
+ */
+export async function listLockedSegments(
+  database: DatabaseClient,
+  input: {
+    organizationId: string;
+    projectId: string;
+    translationKeyIds: readonly string[];
+    targetLocales: readonly string[];
+  },
+): Promise<Set<string>> {
+  const locked = new Set<string>();
+  const keyIds = [...new Set(input.translationKeyIds)];
+  const locales = [...new Set(input.targetLocales)];
+  if (keyIds.length === 0 || locales.length === 0) return locked;
+  const locks = schema.projectContentEditorSegmentLocks;
+  const rows = await database
+    .select({ externalStringId: locks.externalStringId, targetLocale: locks.targetLocale })
+    .from(locks)
+    .where(
+      and(
+        eq(locks.organizationId, input.organizationId),
+        eq(locks.projectId, input.projectId),
+        inArray(locks.externalStringId, keyIds),
+        inArray(locks.targetLocale, locales),
+      ),
+    );
+  for (const row of rows) locked.add(lockedSegmentId(row.externalStringId, row.targetLocale));
+  return locked;
+}
+
+export function lockedSegmentId(translationKeyId: string, targetLocale: string) {
+  return `${translationKeyId.toLowerCase()}\u0000${targetLocale}`;
+}
+
 export async function writeProjectTranslations<T>(
   database: DatabaseClient,
   scope: ProjectTranslationWriteInput,

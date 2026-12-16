@@ -1877,6 +1877,13 @@
       "when": 1797392556523,
       "tag": "0267_large_wonder_man",
       "breakpoints": true
+    },
+    {
+      "idx": 268,
+      "version": "7",
+      "when": 1797395162307,
+      "tag": "0268_segment_locks_follow_deletes",
+      "breakpoints": true
     }
   ]
 }

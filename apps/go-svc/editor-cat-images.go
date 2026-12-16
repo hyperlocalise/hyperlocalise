@@ -86,7 +86,8 @@ func (api *editorCatAPI) regenerateImage(r *http.Request, actor editorCatActor, 
 		externalID = trimEditorCat(*body.ExternalStringID)
 	}
 	sourceFileID, _ := api.sourceFileID(r, actor, project, sourcePath)
-	if err := api.rejectIfLocked(r, actor, project, targetLocale, fileBackedCatSegmentIDs(sourceFileID, sourcePath)); err != nil {
+	// A URL-backed image is a string: its lock is on the key id.
+	if err := api.rejectIfLocked(r, actor, project, targetLocale, append(fileBackedCatSegmentIDs(sourceFileID, sourcePath), externalID)); err != nil {
 		return nil, 0, err
 	}
 	kind := editorCatSourceKind(sourcePath)
@@ -124,7 +125,8 @@ func (api *editorCatAPI) uploadImage(r *http.Request, actor editorCatActor, proj
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
 	}
 	sourceFileID, _ := api.sourceFileID(r, actor, project, sourcePath)
-	if err := api.rejectIfLocked(r, actor, project, targetLocale, fileBackedCatSegmentIDs(sourceFileID, sourcePath)); err != nil {
+	// A URL-backed image is a string: its lock is on the key id.
+	if err := api.rejectIfLocked(r, actor, project, targetLocale, append(fileBackedCatSegmentIDs(sourceFileID, sourcePath), externalID)); err != nil {
 		return nil, 0, err
 	}
 	fileHeaders := form.File["file"]
@@ -1076,6 +1078,19 @@ func (api *editorCatAPI) upsertImageUrlTranslation(
 		"storedFileId": storedFileID,
 	})
 	err = synctag.InTx(r.Context(), api.pool, synctag.UserOrSystem(actor.userID), func(tx pgx.Tx) error {
+		// Locks the key, then reads the segment lock, as every translation writer does. The route
+		// checked the lock before the AI call; a lock set since then still refuses the write.
+		before, err := lockEditorCatTranslation(r.Context(), tx, actor.organizationID, translationKeyID, targetLocale)
+		if err != nil {
+			return err
+		}
+		locked, err := editorCatLockedKeyIDs(r, tx, actor, project, targetLocale, []string{translationKeyID})
+		if err != nil {
+			return err
+		}
+		if locked[canonicalEditorCatID(translationKeyID)] {
+			return editorCatFailure(409, "cat_segment_locked", "This string is locked")
+		}
 		if _, err := tx.Exec(r.Context(), `
             update project_translation_keys set metadata=$4::jsonb, updated_at=now()
             where id=$1 and organization_id=$2 and project_id=$3`,
@@ -1083,7 +1098,7 @@ func (api *editorCatAPI) upsertImageUrlTranslation(
 		); err != nil {
 			return err
 		}
-		return tx.QueryRow(r.Context(), `
+		if err := tx.QueryRow(r.Context(), `
             insert into project_translations (
                 organization_id, project_id, translation_key_id, target_locale, text, status, provenance, origin, metadata
             ) values ($1,$2,$3,$4,$5,'needs_review','manual','human',$6::jsonb)
@@ -1092,7 +1107,17 @@ func (api *editorCatAPI) upsertImageUrlTranslation(
                 reviewed_at=null, reviewed_by_user_id=null, metadata=excluded.metadata, updated_at=now()
             returning id, status`,
 			actor.organizationID, project.ID, translationKeyID, targetLocale, assetURL, string(translationMeta),
-		).Scan(&translationID, &status)
+		).Scan(&translationID, &status); err != nil {
+			return err
+		}
+		_, err = recordEditorCatRevision(r.Context(), tx, actor.organizationID, editorCatRevisionWrite{
+			translationID: translationID,
+			before:        before,
+			afterText:     assetURL,
+			afterStatus:   status,
+			actorUserID:   actor.userID,
+		})
+		return err
 	})
 	return translationID, status, err
 }
