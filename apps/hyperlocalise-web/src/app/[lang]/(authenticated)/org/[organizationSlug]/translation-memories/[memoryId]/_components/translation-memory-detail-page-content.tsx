@@ -17,7 +17,7 @@ import { observer } from "mobx-react-lite";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import {
   ClockIcon,
-  DotsThreeCircleIcon,
+  DotsThreeIcon,
   DownloadSimpleIcon,
   PlusIcon,
   UploadSimpleIcon,
@@ -26,7 +26,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import type { MemoryProjectRecord, MemoryRecord } from "@/api/routes/memory/memory.schema";
+import type { MemoryProjectRecord } from "@/api/routes/memory/memory.schema";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -54,12 +54,15 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { TypographyP } from "@/components/ui/typography";
-import { readApiError } from "@/lib/api-error";
-import { apiClient } from "@/lib/api-client-instance";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { parseLiveProviderMemoryId } from "@/lib/providers/jobs/tms-provider-resource-id";
+import {
+  fetchTranslationMemory,
+  translationMemoryQueryKey,
+} from "@/lib/memory/translation-memory-query";
 
+import { TmEntryCleanupMenu } from "./tm-entry-cleanup-menu";
 import { TmEntryExplorer } from "./tm-entry-explorer";
 import { TmEntryLocaleField } from "./tm-entry-locale-field";
 import { TmImportHistory, tmImportAttemptsQueryKey } from "./tm-import-history";
@@ -106,28 +109,15 @@ const TranslationMemoryDetailPageContentView = observer(
     const exportActionRef = useRef<(() => void) | null>(null);
 
     const memoryQuery = useQuery({
-      queryKey: ["translation-memory", organizationSlug, memoryId],
-      queryFn: async () => {
-        if (parseLiveProviderMemoryId(memoryId)) {
-          const response = await apiClient.api.orgs[":organizationSlug"]["translation-memories"][
-            ":memoryId"
-          ].$get({ param: { organizationSlug, memoryId } });
-          if (!response.ok)
-            throw new Error(
-              await readApiError(response, intl.formatMessage(messages.loadMemoryFailed)),
-            );
-          const body = await response.json();
-          return body.memory as MemoryRecord;
-        }
-        try {
-          const body = await goSvcClient.memory.get(organizationSlug, memoryId);
-          return body.memory as MemoryRecord;
-        } catch (error) {
-          throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.loadMemoryFailed)), {
-            cause: error,
-          });
-        }
-      },
+      queryKey: translationMemoryQueryKey(organizationSlug, memoryId),
+      queryFn: ({ signal }) =>
+        fetchTranslationMemory({
+          client: goSvcClient,
+          organizationSlug,
+          memoryId,
+          signal,
+          fallbackMessage: intl.formatMessage(messages.loadMemoryFailed),
+        }),
     });
 
     const attachedProjectsQuery = useQuery({
@@ -315,33 +305,96 @@ const TranslationMemoryDetailPageContentView = observer(
     }
 
     return (
-      <main className="mx-auto flex w-full max-w-6xl flex-col gap-4">
-        <section className="space-y-3 rounded-xl border border-border bg-card p-5 sm:p-6">
+      <main className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+        <section className="grid gap-3">
           <OrgNavLink
             href={`/org/${organizationSlug}/translation-memories`}
-            className="text-sm text-muted-foreground hover:text-foreground"
+            className="w-fit text-sm text-muted-foreground hover:text-foreground"
           >
             <FormattedMessage {...messages.backToList} />
           </OrgNavLink>
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0 space-y-1">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               <h1 className="text-2xl font-semibold tracking-tight">{memory.name}</h1>
-              <TypographyP size="small" tone="subtle">
-                {memory.description || intl.formatMessage(messages.descriptionFallback)}
-              </TypographyP>
+              <Badge intent="neutral" appearance="muted">
+                {memory.source === "native" ? (
+                  <FormattedMessage {...messages.sourceWorkspace} />
+                ) : (
+                  <FormattedMessage {...messages.sourceProvider} />
+                )}
+              </Badge>
             </div>
-            <Badge variant="outline">
-              {memory.source === "native" ? (
-                <FormattedMessage {...messages.sourceWorkspace} />
-              ) : (
-                <FormattedMessage {...messages.sourceProvider} />
-              )}
-            </Badge>
+            <div className="flex flex-wrap items-center gap-2">
+              {canEdit ? (
+                <Button type="button" size="sm" onClick={() => pageStore.openAddEntry()}>
+                  <PlusIcon data-icon="inline-start" />
+                  <FormattedMessage {...messages.addEntry} />
+                </Button>
+              ) : null}
+              <DropdownMenu>
+                <DropdownMenuTrigger render={<Button type="button" variant="outline" size="sm" />}>
+                  <FormattedMessage {...messages.importExportAction} />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="min-w-44">
+                  {canEdit ? (
+                    <DropdownMenuItem onClick={() => importActionRef.current?.()}>
+                      <UploadSimpleIcon className="size-4" />
+                      <FormattedMessage {...messages.importAction} />
+                    </DropdownMenuItem>
+                  ) : null}
+                  <DropdownMenuItem onClick={() => exportActionRef.current?.()}>
+                    <DownloadSimpleIcon className="size-4" />
+                    <FormattedMessage {...messages.exportAction} />
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              {!isLiveProviderMemory ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => pageStore.setProjectsOpen(true)}
+                >
+                  <FormattedMessage {...messages.projectsToolbar} />
+                </Button>
+              ) : null}
+              <TmEntryCleanupMenu
+                organizationSlug={organizationSlug}
+                memoryId={memoryId}
+                store={pageStore}
+                canReview={canReview}
+                canDelete={canEdit}
+              />
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon-sm"
+                      aria-label={intl.formatMessage(messages.moreActions)}
+                    />
+                  }
+                >
+                  <DotsThreeIcon className="size-4" weight="bold" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="min-w-48">
+                  <DropdownMenuItem onClick={() => pageStore.setImportHistoryOpen(true)}>
+                    <ClockIcon className="size-4" />
+                    <FormattedMessage {...messages.importHistory} />
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3 text-sm text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+            <span>{memory.description || intl.formatMessage(messages.descriptionFallback)}</span>
+            <span aria-hidden="true">·</span>
             <span>
-              {intl.formatNumber(memory.segmentCount ?? 0)}{" "}
-              <FormattedMessage {...messages.segmentCountLabel} />
+              <FormattedMessage
+                {...messages.entryCount}
+                values={{ count: memory.segmentCount ?? 0 }}
+              />
             </span>
             <span aria-hidden="true">·</span>
             <span>
@@ -369,12 +422,33 @@ const TranslationMemoryDetailPageContentView = observer(
               </>
             ) : null}
           </div>
+          <TmImportHistory
+            organizationSlug={organizationSlug}
+            memoryId={memoryId}
+            open={importHistoryOpen}
+            onOpenChange={(open) => pageStore.setImportHistoryOpen(open)}
+          />
+          <TmImportExportPanel
+            organizationSlug={organizationSlug}
+            memoryId={memoryId}
+            localeCoverage={memory.localeCoverage}
+            canEdit={canEdit}
+            onImported={async () => {
+              await Promise.all([invalidateEntries(), invalidateImports()]);
+            }}
+            renderActions={({ openImport, openExport }) => {
+              importActionRef.current = openImport;
+              exportActionRef.current = openExport;
+              return null;
+            }}
+          />
         </section>
 
         <TmEntryExplorer
           organizationSlug={organizationSlug}
           memoryId={memoryId}
           localeCoverage={memory.localeCoverage}
+          entryCount={memory.segmentCount}
           canEdit={canEdit}
           canReview={canReview}
           canBulkDelete={canEdit}
@@ -398,75 +472,6 @@ const TranslationMemoryDetailPageContentView = observer(
                 </Button>
               </>
             ) : null
-          }
-          toolbarActions={
-            <>
-              {!isLiveProviderMemory ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => pageStore.setProjectsOpen(true)}
-                >
-                  <FormattedMessage {...messages.projectsToolbar} />
-                </Button>
-              ) : null}
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon"
-                      aria-label={intl.formatMessage(messages.moreActions)}
-                    />
-                  }
-                >
-                  <DotsThreeCircleIcon className="size-4" />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="min-w-48">
-                  <DropdownMenuItem onClick={() => pageStore.setImportHistoryOpen(true)}>
-                    <ClockIcon className="size-4" />
-                    <FormattedMessage {...messages.importHistory} />
-                  </DropdownMenuItem>
-                  {canEdit ? (
-                    <DropdownMenuItem onClick={() => importActionRef.current?.()}>
-                      <UploadSimpleIcon className="size-4" />
-                      <FormattedMessage {...messages.importAction} />
-                    </DropdownMenuItem>
-                  ) : null}
-                  <DropdownMenuItem onClick={() => exportActionRef.current?.()}>
-                    <DownloadSimpleIcon className="size-4" />
-                    <FormattedMessage {...messages.exportAction} />
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-              <TmImportHistory
-                organizationSlug={organizationSlug}
-                memoryId={memoryId}
-                open={importHistoryOpen}
-                onOpenChange={(open) => pageStore.setImportHistoryOpen(open)}
-              />
-              <TmImportExportPanel
-                organizationSlug={organizationSlug}
-                memoryId={memoryId}
-                localeCoverage={memory.localeCoverage}
-                canEdit={canEdit}
-                onImported={async () => {
-                  await Promise.all([invalidateEntries(), invalidateImports()]);
-                }}
-                renderActions={({ openImport, openExport }) => {
-                  importActionRef.current = openImport;
-                  exportActionRef.current = openExport;
-                  return null;
-                }}
-              />
-              {canEdit ? (
-                <Button type="button" size="sm" onClick={() => pageStore.openAddEntry()}>
-                  <FormattedMessage {...messages.addEntry} />
-                </Button>
-              ) : null}
-            </>
           }
         />
 

@@ -212,7 +212,10 @@ export class GoSvcMemoryEntriesApi {
   bulkReview(
     organizationSlug: string,
     memoryId: string,
-    body: { entries: { id: string; version: number }[]; reviewStatus: "approved" | "rejected" },
+    // Send entries to review those rows, or filters to review every entry that matches them.
+    body:
+      | { entries: { id: string; version: number }[]; reviewStatus: "approved" | "rejected" }
+      | { filters: Record<string, string>; reviewStatus: "approved" | "rejected" },
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<{ bulkReview: { updated: number } }>(
@@ -224,7 +227,8 @@ export class GoSvcMemoryEntriesApi {
   bulkDelete(
     organizationSlug: string,
     memoryId: string,
-    body: { entryIds: string[] },
+    // Send entryIds to delete those rows, or filters to delete every entry that matches them.
+    body: { entryIds: string[] } | { filters: Record<string, string> },
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<{ bulkDelete: { deleted: number } }>(

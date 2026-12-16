@@ -358,6 +358,29 @@ export function tmEntryListStateToApiQuery(
   return query;
 }
 
+/** The filters a bulk review or delete sends to act on every matching entry. */
+export type TmEntryBulkFilters = Omit<TmEntryListApiQuery, "limit" | "cursor" | "sort" | "sortDir">;
+
+/**
+ * Builds the filters for "select all matching" from the list state, with the same
+ * rules as the list query, so the bulk action covers exactly the entries counted.
+ */
+export function tmEntryListStateToBulkFilters(state: TmEntryListUrlState): TmEntryBulkFilters {
+  const {
+    limit: _limit,
+    cursor: _cursor,
+    sort: _sort,
+    sortDir: _sortDir,
+    ...filters
+  } = tmEntryListStateToApiQuery(state, { cursor: null });
+  return filters;
+}
+
+/** A stable key for the list's filters, ignoring sort, page and open entry. */
+export function tmEntryListFilterKey(state: TmEntryListUrlState): string {
+  return JSON.stringify(tmEntryListStateToBulkFilters(state));
+}
+
 export function buildTmEntryLocaleOptions(input: {
   localeCoverage?: string[];
   selected?: string;

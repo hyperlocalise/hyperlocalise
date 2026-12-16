@@ -146,6 +146,7 @@ export function TmEntryListToolbar({
   onSearchDraftChange,
   onStateChange,
   onClearFilters,
+  leading,
   actions,
 }: {
   state: TmEntryListUrlState;
@@ -154,10 +155,15 @@ export function TmEntryListToolbar({
   onSearchDraftChange: (value: string) => void;
   onStateChange: (patch: Partial<TmEntryListUrlState>) => void;
   onClearFilters: () => void;
+  /** Shown before the search field, such as the review tabs. */
+  leading?: ReactNode;
   actions?: ReactNode;
 }) {
   const intl = useIntl();
-  const chips = getActiveTmEntryFilterChips(state);
+  // The review tabs already show Draft and Rejected, so only Approved gets a chip.
+  const chips = getActiveTmEntryFilterChips(state).filter(
+    (chip) => chip.key !== "reviewStatus" || chip.value === "approved",
+  );
   const filterChipCount = chips.filter((chip) => chip.key !== "search").length;
   const advancedFiltersActive = Boolean(
     state.origin ||
@@ -190,6 +196,7 @@ export function TmEntryListToolbar({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
+        {leading}
         <Input
           value={searchDraft}
           onChange={(event) => onSearchDraftChange(event.currentTarget.value)}
@@ -472,7 +479,13 @@ export function TmEntryListToolbar({
               </Badge>
             );
           })}
-          <Button type="button" variant="ghost" size="sm" onClick={onClearFilters}>
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            className="h-auto px-1"
+            onClick={onClearFilters}
+          >
             <FormattedMessage {...messages.clearFilters} />
           </Button>
         </div>

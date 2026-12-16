@@ -58,6 +58,34 @@ describe("TranslationMemoryDetailStore", () => {
     expect(store.selectedEntryIds).toEqual([]);
   });
 
+  it("extends a page selection to every matching entry until it changes", () => {
+    const store = new TranslationMemoryDetailStore("acme", "mem_1");
+    store.setVisibleSelection(["entry_1", "entry_2"], true);
+    store.selectAllMatching();
+    expect(store.allMatchingSelected).toBe(true);
+
+    store.toggleEntryId("entry_1", false);
+    expect(store.allMatchingSelected).toBe(false);
+
+    store.selectAllMatching();
+    store.clearSelection();
+    expect(store.allMatchingSelected).toBe(false);
+    expect(store.selectedEntryIds).toEqual([]);
+  });
+
+  it("holds a clean-up request until it is confirmed or dismissed", () => {
+    const store = new TranslationMemoryDetailStore("acme", "mem_1");
+    store.requestCleanup({ kind: "rejected", filters: { reviewStatus: "rejected" }, count: 4 });
+    expect(store.cleanupRequest).toEqual({
+      kind: "rejected",
+      filters: { reviewStatus: "rejected" },
+      count: 4,
+    });
+
+    store.clearCleanupRequest();
+    expect(store.cleanupRequest).toBeNull();
+  });
+
   it("pushes and pops cursor pages against session storage", () => {
     const store = new TranslationMemoryDetailStore("acme", "mem_1");
     const cursorStackKey = tmEntryCursorStackStorageKey("mem_1", {
