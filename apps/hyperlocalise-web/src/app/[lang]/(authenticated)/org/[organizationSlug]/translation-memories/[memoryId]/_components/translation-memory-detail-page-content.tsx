@@ -287,6 +287,7 @@ const TranslationMemoryDetailPageContentView = observer(
     });
 
     const memory = memoryQuery.data;
+    const isLiveProviderMemory = Boolean(parseLiveProviderMemoryId(memoryId));
     const canEdit = memory?.capabilities?.edit.allowed ?? false;
     const canReview = memory?.capabilities?.review.allowed ?? false;
     const canManageMemoryEntries = canEdit || canReview;
@@ -315,15 +316,59 @@ const TranslationMemoryDetailPageContentView = observer(
 
     return (
       <main className="mx-auto flex w-full max-w-6xl flex-col gap-4">
-        <section className="flex flex-wrap items-center justify-end gap-2">
-          <h1 className="sr-only">{memory.name}</h1>
-          <Badge variant="outline">
-            {memory.source === "native" ? (
-              <FormattedMessage {...messages.sourceWorkspace} />
-            ) : (
-              <FormattedMessage {...messages.sourceProvider} />
-            )}
-          </Badge>
+        <section className="space-y-3 rounded-xl border border-border bg-card p-5 sm:p-6">
+          <OrgNavLink
+            href={`/org/${organizationSlug}/translation-memories`}
+            className="text-sm text-muted-foreground hover:text-foreground"
+          >
+            <FormattedMessage {...messages.backToList} />
+          </OrgNavLink>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0 space-y-1">
+              <h1 className="text-2xl font-semibold tracking-tight">{memory.name}</h1>
+              <TypographyP size="small" tone="subtle">
+                {memory.description || intl.formatMessage(messages.descriptionFallback)}
+              </TypographyP>
+            </div>
+            <Badge variant="outline">
+              {memory.source === "native" ? (
+                <FormattedMessage {...messages.sourceWorkspace} />
+              ) : (
+                <FormattedMessage {...messages.sourceProvider} />
+              )}
+            </Badge>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3 text-sm text-muted-foreground">
+            <span>
+              {intl.formatNumber(memory.segmentCount ?? 0)}{" "}
+              <FormattedMessage {...messages.segmentCountLabel} />
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>
+              {memory.localeCoverage
+                .map((locale) => intl.formatDisplayName(locale, { type: "language" }) ?? locale)
+                .join(", ") || intl.formatMessage(messages.noLocaleCoverage)}
+            </span>
+            {!isLiveProviderMemory ? (
+              <>
+                <span aria-hidden="true">·</span>
+                <Button
+                  type="button"
+                  variant="link"
+                  size="sm"
+                  className="h-auto p-0"
+                  onClick={() => pageStore.setProjectsOpen(true)}
+                >
+                  <FormattedMessage
+                    {...messages.projectUsageCount}
+                    values={{
+                      count: attachedProjectsQuery.data?.length ?? memory.projectCount ?? 0,
+                    }}
+                  />
+                </Button>
+              </>
+            ) : null}
+          </div>
         </section>
 
         <TmEntryExplorer
@@ -356,14 +401,16 @@ const TranslationMemoryDetailPageContentView = observer(
           }
           toolbarActions={
             <>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => pageStore.setProjectsOpen(true)}
-              >
-                <FormattedMessage {...messages.projectsToolbar} />
-              </Button>
+              {!isLiveProviderMemory ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => pageStore.setProjectsOpen(true)}
+                >
+                  <FormattedMessage {...messages.projectsToolbar} />
+                </Button>
+              ) : null}
               <DropdownMenu>
                 <DropdownMenuTrigger
                   render={

@@ -76,6 +76,8 @@ export type WorkspaceListHeaderProps = {
   filters?: ReactNode;
   activeFilterCount?: number;
   actions?: ReactNode;
+  searchAlwaysOpen?: boolean;
+  showTitle?: boolean;
 };
 
 /** A compact, controlled list toolbar with expandable search and filter controls. */
@@ -89,20 +91,26 @@ export function WorkspaceListHeader({
   activeFilterCount = 0,
   actions,
   statusLabel,
+  searchAlwaysOpen = false,
+  showTitle = false,
 }: WorkspaceListHeaderProps) {
   const intl = useIntl();
-  const [searchOpen, setSearchOpen] = useState(Boolean(search?.value));
+  const [searchOpen, setSearchOpen] = useState(searchAlwaysOpen || Boolean(search?.value));
   const searchRef = useRef<HTMLInputElement>(null);
   const searchButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (searchOpen) searchRef.current?.focus();
-  }, [searchOpen]);
+    if (searchOpen && !searchAlwaysOpen) searchRef.current?.focus();
+  }, [searchAlwaysOpen, searchOpen]);
 
   function closeSearch() {
     search?.onChange("");
-    setSearchOpen(false);
-    searchButtonRef.current?.focus();
+    if (searchAlwaysOpen) {
+      searchRef.current?.focus();
+    } else {
+      setSearchOpen(false);
+      searchButtonRef.current?.focus();
+    }
   }
 
   return (
@@ -110,7 +118,11 @@ export function WorkspaceListHeader({
       className="flex w-full flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"
       data-slot="workspace-list-header"
     >
-      <h1 className="sr-only">{title}</h1>
+      {showTitle ? (
+        <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
+      ) : (
+        <h1 className="sr-only">{title}</h1>
+      )}
       <div
         role="group"
         aria-label={intl.formatMessage(messages.view)}
@@ -134,7 +146,7 @@ export function WorkspaceListHeader({
       </div>
       <div className="flex min-w-0 flex-wrap items-center gap-1.5 lg:justify-end">
         {search &&
-          (searchOpen || search.value ? (
+          (searchAlwaysOpen || searchOpen || search.value ? (
             <div className="flex items-center gap-1 rounded-full border border-border bg-background ps-2">
               <MagnifyingGlassIcon
                 className="size-3.5 shrink-0 text-muted-foreground"
@@ -146,7 +158,7 @@ export function WorkspaceListHeader({
                 aria-label={intl.formatMessage(messages.search)}
                 placeholder={search.placeholder}
                 value={search.value}
-                className="h-7 w-40 border-0 bg-transparent px-1 shadow-none focus-visible:ring-0"
+                className="h-7 w-40 border-0 bg-transparent px-1 shadow-none focus-visible:ring-0 md:w-56"
                 onChange={(event) => search.onChange(event.target.value)}
                 onKeyDown={(event) => {
                   if (event.key === "Escape") closeSearch();
