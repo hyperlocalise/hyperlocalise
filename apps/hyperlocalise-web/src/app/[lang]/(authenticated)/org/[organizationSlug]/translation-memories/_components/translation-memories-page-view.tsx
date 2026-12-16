@@ -165,9 +165,9 @@ export function TranslationMemoriesPageView({
     translationMemoriesPageViewMessages.nativeSectionTitle,
   );
   const sourceFilterLabels = {
-    all: intl.formatMessage(translationMemoriesPageViewMessages.sourceAll),
-    native: intl.formatMessage(translationMemoriesPageViewMessages.sourceNative),
-    external_tms: intl.formatMessage(translationMemoriesPageViewMessages.sourceExternalTms),
+    all: `${intl.formatMessage(translationMemoriesPageViewMessages.sourceAll)} (${intl.formatNumber(nativeTotal + _externalTotal)})`,
+    native: `${intl.formatMessage(translationMemoriesPageViewMessages.sourceNative)} (${intl.formatNumber(nativeTotal)})`,
+    external_tms: `${intl.formatMessage(translationMemoriesPageViewMessages.sourceExternalTms)} (${intl.formatNumber(_externalTotal)})`,
   } as const;
   const syncFilterLabels = {
     all: intl.formatMessage(translationMemoriesPageViewMessages.syncAll),
@@ -428,7 +428,7 @@ export function TranslationMemoriesPageView({
                   </Button>
                 </>
               ) : null}
-              {!hasConnectedProvider ? (
+              {!hasConnectedProvider && !showExternalSection ? (
                 <TranslationMemoriesEmptyAction organizationSlug={organizationSlug} />
               ) : null}
             </div>
@@ -436,13 +436,13 @@ export function TranslationMemoriesPageView({
         </section>
       ) : null}
 
-      {!(filtersReady && !hasMemories && !hasActiveFilters) ? (
+      {!(filtersReady && !hasMemories && !hasActiveFilters) || showExternalSection ? (
         <WorkspaceGroupedTable
           ariaLabel={intl.formatMessage(translationMemoriesPageViewMessages.pageTitle)}
           columns={columns}
           getRowId={(memory) => memory.id}
           groups={[
-            ...(showNativeSection
+            ...(showNativeSection && !(filtersReady && !hasMemories && !hasActiveFilters)
               ? [
                   {
                     id: "hyperlocalise",
