@@ -121,7 +121,11 @@ const PDF_RENDER_FAILED_MESSAGE = "pdf render failed";
 /** Strings in a file from which fewer languages are prepared at once. */
 const LARGE_FILE_STRING_COUNT = 2_000;
 const PREPARATION_CONCURRENCY = 4;
-const LARGE_FILE_PREPARATION_CONCURRENCY = 2;
+/**
+ * One at a time: matching is synchronous CPU work, so languages prepared together only take turns
+ * on one thread while each holds its own memory slice, and one running out of memory kills both.
+ */
+const LARGE_FILE_PREPARATION_CONCURRENCY = 1;
 
 /**
  * How many languages are prepared against the memory at once. Each holds its own matches and
