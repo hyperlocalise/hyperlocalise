@@ -1,6 +1,7 @@
 package servicelog
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"log/slog"
@@ -70,14 +71,14 @@ func NoteCode(w http.ResponseWriter, code string) {
 	}
 }
 
-// RequestID is the caller's or the load balancer's ID for this request.
+// RequestID is the caller's or the load balancer's ID for this request. Each header is read by a
+// constant name, so CodeQL can tell the logged value is not a credential.
 func RequestID(r *http.Request) string {
-	for _, name := range []string{"X-Vercel-Id", "X-Request-Id", "X-Amzn-Trace-Id"} {
-		if id := strings.TrimSpace(r.Header.Get(name)); id != "" {
-			return id
-		}
-	}
-	return ""
+	return cmp.Or(
+		strings.TrimSpace(r.Header.Get("X-Vercel-Id")),
+		strings.TrimSpace(r.Header.Get("X-Request-Id")),
+		strings.TrimSpace(r.Header.Get("X-Amzn-Trace-Id")),
+	)
 }
 
 // RouteFromPattern returns the host and path of a ServeMux pattern ("[METHOD ][HOST]/[PATH]").

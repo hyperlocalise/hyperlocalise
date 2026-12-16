@@ -13,9 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/stretchr/testify/require"
-
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
+	"github.com/stretchr/testify/require"
 )
 
 type writeDeadlineRecorder struct {
