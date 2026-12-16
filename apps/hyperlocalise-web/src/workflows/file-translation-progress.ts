@@ -47,6 +47,12 @@ export function isFileTranslationCliHardFailure(
 export function collectCompletedTranslationPageEntries(input: {
   keys: string[];
   extracted: Record<string, string>;
+  /**
+   * Source text by key. When given, a page of at least
+   * `MIN_KEYS_FOR_SOURCE_ECHO_CHECK` keys whose every value equals its source is refused:
+   * the output was read back from the source column, not the target (HL-1240).
+   */
+  sourceEntries?: Record<string, string>;
 }): Record<string, string> {
   const collected: Record<string, string> = {};
   for (const key of input.keys) {
@@ -56,7 +62,28 @@ export function collectCompletedTranslationPageEntries(input: {
     }
     collected[key] = value;
   }
+  if (input.sourceEntries && isSourceEcho(input.keys, collected, input.sourceEntries)) {
+    throw new Error("completed translations equal the source text for every string");
+  }
   return collected;
+}
+
+/** One or two strings may rightly stay as the source (brand names); a whole page may not. */
+export const MIN_KEYS_FOR_SOURCE_ECHO_CHECK = 3;
+
+function isSourceEcho(
+  keys: readonly string[],
+  collected: Record<string, string>,
+  sourceEntries: Record<string, string>,
+): boolean {
+  if (keys.length < MIN_KEYS_FOR_SOURCE_ECHO_CHECK) {
+    return false;
+  }
+  return keys.every((key) => collected[key] === sourceEntries[key]);
+}
+
+function isXlsxPath(path: string): boolean {
+  return path.toLowerCase().endsWith(".xlsx");
 }
 
 /**
@@ -167,6 +194,7 @@ export async function collectFileTranslationPageStep(input: {
     const collected = collectCompletedTranslationPageEntries({
       keys,
       extracted: hlEntriesPayloadToStringMap(extracted.entries),
+      ...(isXlsxPath(filename) ? { sourceEntries: input.sourceEntries } : {}),
     });
     if (Object.keys(collected).length > 0) {
       delta[locale] = collected;
