@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
+	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 )
@@ -229,6 +230,9 @@ func CreateBranch(ctx context.Context, pool Pool, input CreateBranchInput) (Bran
 		return BranchRecord{}, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	if err := synctag.Tag(ctx, tx, synctag.UserOrSystem(input.CreatedByUserID)); err != nil {
+		return BranchRecord{}, err
+	}
 	created, err := scanBranch(tx.QueryRow(ctx, `
 		insert into project_branches (organization_id, project_id, name, title, base_branch_id, created_by_user_id)
 		values ($1, $2, $3, $4, $5, $6)
@@ -293,7 +297,8 @@ func UpdateBranch(ctx context.Context, db DB, input UpdateBranchInput) (BranchRe
 
 // DeleteBranch removes a non-default branch that has no active children, and its files, keys
 // and screenshots. It returns the screenshot images the caller deletes from object storage.
-func DeleteBranch(ctx context.Context, pool Pool, projectID, name string) ([]ScreenshotObject, error) {
+// actorUserID names the person deleting it in the sync change log; empty records the system.
+func DeleteBranch(ctx context.Context, pool Pool, projectID, name, actorUserID string) ([]ScreenshotObject, error) {
 	row, err := findActiveByName(ctx, pool, projectID, NormalizeBranchName(name))
 	if err != nil {
 		return nil, err
@@ -314,6 +319,9 @@ func DeleteBranch(ctx context.Context, pool Pool, projectID, name string) ([]Scr
 		return nil, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	if err := synctag.Tag(ctx, tx, synctag.UserOrSystem(actorUserID)); err != nil {
+		return nil, err
+	}
 	removed, err := deleteBranchScreenshots(ctx, tx, row.ID)
 	if err != nil {
 		return nil, err
@@ -360,7 +368,8 @@ type MergeBranchInput struct {
 	DeleteAfter *bool
 	// PropagateRemovals hides on the target the keys the source branch removed.
 	PropagateRemovals bool
-	// ActorUserID is recorded on the revisions the merge writes; empty records the system.
+	// ActorUserID is recorded on the revisions and sync changes the merge writes; empty records
+	// the system.
 	ActorUserID string
 }
 
@@ -391,6 +400,9 @@ func MergeBranch(ctx context.Context, pool Pool, input MergeBranchInput) (Branch
 		return BranchRecord{}, nil, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	if err := synctag.Tag(ctx, tx, synctag.UserOrSystem(input.ActorUserID)); err != nil {
+		return BranchRecord{}, nil, err
+	}
 	if err := applyBranchChanges(ctx, tx, source.OrganizationID, input.ProjectID, source.Name, target.Name, changes, input.Strategy, applyOptions{
 		propagateRemovals: input.PropagateRemovals,
 		actorUserID:       input.ActorUserID,
@@ -463,6 +475,10 @@ func SyncBranch(ctx context.Context, pool Pool, projectID, name, strategy string
 		return BranchRecord{}, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	// Syncing brings in the parent's writes; no person made them on this branch.
+	if err := synctag.Tag(ctx, tx, synctag.UserOrSystem("")); err != nil {
+		return BranchRecord{}, err
+	}
 	if err := applyBranchChanges(ctx, tx, branch.OrganizationID, projectID, base.Name, branch.Name, changes, strategy, applyOptions{}); err != nil {
 		return BranchRecord{}, err
 	}

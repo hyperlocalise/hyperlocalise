@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
+	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"golang.org/x/text/unicode/norm"
 )
 
@@ -568,6 +569,9 @@ func (api *editorCatAPI) applyReplace(r *http.Request, actor editorCatActor, pro
 	operationID := ""
 	if len(candidates) > 1 {
 		operationID = uuid.NewString()
+	}
+	if err := synctag.Tag(r.Context(), tx, synctag.UserOrSystem(actor.userID).WithOperation(operationID)); err != nil {
+		return nil, 0, err
 	}
 	replaced, unchanged := 0, len(ids)-len(candidates)
 	skipped := editorCatReplaceSkipped{}

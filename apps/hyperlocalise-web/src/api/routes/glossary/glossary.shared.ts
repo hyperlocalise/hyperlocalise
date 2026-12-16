@@ -29,6 +29,7 @@ import type { Glossary as GlossaryRecord } from "@/lib/database/types";
 import { getTmsProviderLiveGlossary } from "@/lib/providers/jobs/tms-provider-live";
 import { parseLiveProviderGlossaryId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import { isUserMemberOfTeam } from "@/lib/glossary/attached-team-glossaries";
+import { tagSyncChanges } from "@/lib/sync/sync-changes";
 
 export function invalidGlossaryPayloadResponse(c: { json: JsonContext["json"] }) {
   return validationErrorResponse(c, "invalid_glossary_payload", "Invalid glossary payload");
@@ -184,6 +185,10 @@ export async function deleteProjectWithTeamGlossaryGuard(
       }
     }
 
+    // Deleting a project deletes its strings, which the change log records.
+    await tagSyncChanges(tx, {
+      actor: { actorKind: "user", actorUserId: auth.user.localUserId },
+    });
     const deletedProjects = await tx
       .delete(schema.projects)
       .where(await ownedProjectWhere(auth, projectId))

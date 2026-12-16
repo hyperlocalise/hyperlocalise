@@ -437,6 +437,7 @@ async function saveTranslation(
       organizationId: fixture.organization.id,
       translationKeyIds: [key.id],
       targetLocales: [locale],
+      actor: { actorKind: "system" },
     },
     async (tx, before) => {
       const previous = [...before.values()][0];

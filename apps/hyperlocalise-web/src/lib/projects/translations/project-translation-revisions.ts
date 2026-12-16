@@ -16,6 +16,7 @@ import type { ActivityActorKind } from "@/lib/activity-log/activity-log-contract
 import { schema, type DatabaseClient, type DatabaseTransaction } from "@/lib/database/client";
 import { createLogger } from "@/lib/log";
 import type { TranslationRevisionQaCheck } from "@/lib/qa/revision-qa-check";
+import { tagSyncChanges, type SyncChangeActor } from "@/lib/sync/sync-changes";
 
 import type { TranslationOrigin } from "./translation-origin-rule";
 
@@ -73,6 +74,23 @@ export function revisionActorForProvenance(provenance: Provenance): TranslationR
   }
 }
 
+/**
+ * The change-log actor for a revision actor. An API key acts for its person; a person or key
+ * with no user id is logged as the system, since a user actor needs an id.
+ */
+export function syncActorForRevisionActor(actor: TranslationRevisionActor): SyncChangeActor {
+  switch (actor.actorKind) {
+    case "agent":
+    case "system":
+      return { actorKind: actor.actorKind, actorUserId: actor.actorUserId };
+    case "user":
+    case "api_key":
+      return actor.actorUserId
+        ? { actorKind: "user", actorUserId: actor.actorUserId }
+        : { actorKind: "system" };
+  }
+}
+
 function defaultOperationId(row: ProjectTranslationRevisionSource): string | null {
   return row.provenance === "translation_job" && row.sourceJobId ? `job:${row.sourceJobId}` : null;
 }
@@ -83,6 +101,15 @@ type ProjectTranslationWriteScope = {
   targetLocales: string[];
 };
 
+/** A write scope plus the Harmonia change-log tags for the transaction (HL-1105). */
+export type ProjectTranslationWriteInput = ProjectTranslationWriteScope & {
+  /** Who makes the write; stored on its `sync_changes` rows. */
+  actor: SyncChangeActor;
+  operationId?: string;
+  /** See `tagSyncChanges`. */
+  bulk?: boolean;
+};
+
 /**
  * Runs a write to `project_translations` and its revisions in one transaction. `write` gets the
  * transaction and the translations as they were once the keys were locked; it must write through
@@ -91,13 +118,22 @@ type ProjectTranslationWriteScope = {
  * The key rows are locked rather than the translations, because a translation that does not
  * exist yet has no row to lock. The editor in go-svc takes the same key locks, so concurrent
  * writes to a key run one at a time and each revision records the value its write left behind.
+ *
+ * The transaction is tagged with `scope.actor` (and `operationId`/`bulk`) for the Harmonia change
+ * log before anything is written. When `database` is an outer transaction, the tags replace the
+ * outer ones for the rest of that transaction.
  */
 export async function writeProjectTranslations<T>(
   database: DatabaseClient,
-  scope: ProjectTranslationWriteScope,
+  scope: ProjectTranslationWriteInput,
   write: (tx: DatabaseTransaction, before: ProjectTranslationSnapshots) => Promise<T>,
 ): Promise<T> {
   return database.transaction(async (tx) => {
+    await tagSyncChanges(tx, {
+      actor: scope.actor,
+      operationId: scope.operationId,
+      bulk: scope.bulk,
+    });
     await lockProjectTranslationKeys(tx, scope);
     const before = await snapshotProjectTranslations(tx, scope);
     return write(tx, before);

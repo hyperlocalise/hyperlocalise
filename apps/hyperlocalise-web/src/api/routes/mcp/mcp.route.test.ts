@@ -5496,6 +5496,7 @@ describe("mcpRoutes", () => {
       projectId: stored.project.id,
       translationKeyIds: [translationKey.id],
       isHidden: true,
+      actor: { actorKind: "system" },
     });
 
     const response = await app.request("http://localhost/mcp", {

@@ -565,6 +565,7 @@ describe("MCP list_translations", () => {
       projectId: stored.project.id,
       translationKeyIds: [hidden!.id],
       isHidden: true,
+      actor: { actorKind: "system" },
     });
 
     const approved = await readToolResult(
@@ -630,6 +631,7 @@ describe("MCP list_translations", () => {
       projectId: stored.project.id,
       translationKeyIds: [hidden!.id],
       isHidden: true,
+      actor: { actorKind: "system" },
     });
 
     const notHiddenRows = await readToolResult(

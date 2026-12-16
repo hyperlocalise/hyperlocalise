@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -105,15 +106,17 @@ func (api *editorCatAPI) setCommentThreadResolved(r *http.Request, actor editorC
 	var authorUserID *string
 	var resolvedAt *time.Time
 	var mentionedRaw []byte
-	err := api.pool.QueryRow(r.Context(), `
-        update project_translation_comments
-        set resolved_at = case when $4 then now() else null end,
-            resolved_by_user_id = case when $4 then $5::uuid else null end,
-            updated_at = now()
-        where id=$1 and organization_id=$2 and project_id=$3 and type='comment' and parent_id is null
-        returning id, type, status, text, created_at, target_locale, author_user_id::text, resolved_at, mentioned_user_ids`,
-		commentID, actor.organizationID, project.ID, resolved, actor.userID,
-	).Scan(&comment.ExternalCommentID, &comment.Type, &comment.Status, &comment.Text, &created, &locale, &authorUserID, &resolvedAt, &mentionedRaw)
+	err := synctag.InTx(r.Context(), api.pool, synctag.UserOrSystem(actor.userID), func(tx pgx.Tx) error {
+		return tx.QueryRow(r.Context(), `
+            update project_translation_comments
+            set resolved_at = case when $4 then now() else null end,
+                resolved_by_user_id = case when $4 then $5::uuid else null end,
+                updated_at = now()
+            where id=$1 and organization_id=$2 and project_id=$3 and type='comment' and parent_id is null
+            returning id, type, status, text, created_at, target_locale, author_user_id::text, resolved_at, mentioned_user_ids`,
+			commentID, actor.organizationID, project.ID, resolved, actor.userID,
+		).Scan(&comment.ExternalCommentID, &comment.Type, &comment.Status, &comment.Text, &created, &locale, &authorUserID, &resolvedAt, &mentionedRaw)
+	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, editorCatFailure(400, "invalid_comment_thread", "Only the first comment in a thread can be resolved")
 	}

@@ -50,7 +50,12 @@ for (let i = 0; i < writes; i++) {
   try {
     await writeProjectTranslations(
       database,
-      { organizationId, translationKeyIds: [keyId], targetLocales },
+      {
+        organizationId,
+        translationKeyIds: [keyId],
+        targetLocales,
+        actor: { actorKind: "system" },
+      },
       async (tx, before) => {
         const rows = await tx
           .insert(schema.projectTranslations)

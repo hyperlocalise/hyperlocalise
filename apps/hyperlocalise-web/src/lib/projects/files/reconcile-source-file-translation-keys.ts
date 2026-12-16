@@ -16,6 +16,7 @@ import type { ProjectSourceStringEntry } from "@/api/routes/project/project.sche
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import { createLogger } from "@/lib/log";
 import { ProjectTranslationService } from "@/lib/projects/translations/project-translation-service";
+import { tagSyncChanges, type SyncChangeActor } from "@/lib/sync/sync-changes";
 import { sandboxCliFoldsHtmlSentences } from "@/lib/translation/sandbox-cli-version";
 
 import {
@@ -172,6 +173,12 @@ export async function reconcileSourceFileTranslationKeys(input: {
     if (version.ingestState !== "ingesting") {
       throw new Error("Source version is not ingesting");
     }
+    // Ingest writes keys and translations as the system, for the person who uploaded the file.
+    const syncActor: SyncChangeActor = {
+      actorKind: "system",
+      actorUserId: version.uploadedByUserId,
+    };
+    await tagSyncChanges(tx, { actor: syncActor });
 
     const [project] = await tx
       .select({
@@ -242,6 +249,7 @@ export async function reconcileSourceFileTranslationKeys(input: {
         sourceTextEditable: project?.sourceTextEditable ?? false,
         sourceWhitespaceInsignificant: input.sourceHtml !== undefined,
         sourceEdgeWhitespaceSignificant: sourceEdgeWhitespaceSignificant(file.sourcePath),
+        syncActor,
       },
       tx,
     );
@@ -251,6 +259,7 @@ export async function reconcileSourceFileTranslationKeys(input: {
         organizationId: input.organizationId,
         projectId: input.projectId,
         repositorySourceFileId: file.id,
+        actor: syncActor,
       });
     }
     if (input.sourceHtml && sandboxCliFoldsHtmlSentences()) {
@@ -262,6 +271,7 @@ export async function reconcileSourceFileTranslationKeys(input: {
         projectId: input.projectId,
         repositorySourceFileId: file.id,
         sourceHtml: input.sourceHtml,
+        actor: syncActor,
       });
     }
     if (rereadsReconciledVersion) {

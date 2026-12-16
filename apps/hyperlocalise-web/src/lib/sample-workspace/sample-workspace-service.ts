@@ -40,6 +40,7 @@ import {
   type SampleProject,
   type SampleTargetLocale,
 } from "./sample-workspace-content";
+import { tagSyncChanges, userOrSystemSyncActor } from "@/lib/sync/sync-changes";
 
 const logger = createLogger("sample-workspace-service");
 
@@ -160,6 +161,7 @@ export async function seedSampleWorkspace(
     await removeSampleWorkspace({
       organizationId: input.organizationId,
       fileStorageAdapter: input.fileStorageAdapter,
+      actorUserId: input.userId,
     }).catch(() => {});
     throw error;
   }
@@ -455,7 +457,10 @@ async function seedSampleFile(
     }),
   );
   if (translations.length > 0) {
-    await db.insert(schema.projectTranslations).values(translations).onConflictDoNothing();
+    await db.transaction(async (tx) => {
+      await tagSyncChanges(tx, { actor: { actorKind: "system", actorUserId: input.userId } });
+      await tx.insert(schema.projectTranslations).values(translations).onConflictDoNothing();
+    });
   }
 }
 
@@ -513,7 +518,10 @@ async function seedSampleComments(
     ];
   });
   if (comments.length > 0) {
-    await db.insert(schema.projectTranslationComments).values(comments);
+    await db.transaction(async (tx) => {
+      await tagSyncChanges(tx, { actor: { actorKind: "system", actorUserId: input.userId } });
+      await tx.insert(schema.projectTranslationComments).values(comments);
+    });
   }
 }
 
@@ -535,6 +543,8 @@ function readMarker(providerMetadata: Record<string, unknown>): SampleWorkspaceM
 export async function removeSampleWorkspace(input: {
   organizationId: string;
   fileStorageAdapter?: FileStorageAdapter;
+  /** The person removing the samples; the system when a failed seed cleans up. */
+  actorUserId?: string | null;
 }): Promise<{ removedProjectCount: number }> {
   const projects = await listSampleProjects(input.organizationId);
   if (projects.length === 0) {
@@ -563,6 +573,8 @@ export async function removeSampleWorkspace(input: {
     );
 
   await db.transaction(async (tx) => {
+    // Deleting a project deletes its strings, which the change log records.
+    await tagSyncChanges(tx, { actor: userOrSystemSyncActor(input.actorUserId) });
     await tx
       .delete(schema.projects)
       .where(

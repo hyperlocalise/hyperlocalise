@@ -65,7 +65,10 @@ vi.mock("@/lib/database/client", () => {
   const update = () => ({
     set: () => ({ where: (condition: unknown) => mocks.markReportsShown(condition) }),
   });
-  return { db: { select: () => ({ from }), update }, schema: tables };
+  // Hide and unhide run in a transaction tagged for the change log; the tag is a no-op here.
+  const transaction = (write: (tx: unknown) => unknown) =>
+    write({ execute: async () => ({ rows: [] }) });
+  return { db: { select: () => ({ from }), update, transaction }, schema: tables };
 });
 vi.mock("@/lib/file-storage/upload-repository-source-files", () => ({
   storeRepositorySourceFile: (...args: unknown[]) => mocks.storeRepositorySourceFile(...args),

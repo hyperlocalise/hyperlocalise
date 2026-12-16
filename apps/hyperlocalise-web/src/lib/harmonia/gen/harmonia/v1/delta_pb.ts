@@ -78,8 +78,9 @@ export type Change = Message<"harmonia.v1.Change"> & {
   mutationId: string;
 
   /**
-   * Who made the change, when the server knows. Unset for keys, segment
-   * locks, tombstones and writes that recorded no translation history.
+   * Who made the change, for every entity kind and for tombstones. Unset
+   * only for a write whose writer did not say; see
+   * docs/contributing/synced-table-writers.mdx.
    *
    * @generated from field: harmonia.v1.Attribution attribution = 4;
    */

@@ -440,6 +440,8 @@ export async function executeNativeReviewJob(input: {
         organizationId: project.organizationId,
         translationKeyIds: rows.map((row) => row.translationKeyId),
         targetLocales: [targetLocale],
+        actor: { actorKind: "agent" },
+        operationId: `job:${input.jobId}`,
       },
       async (tx, before) => {
         const saved = await tx

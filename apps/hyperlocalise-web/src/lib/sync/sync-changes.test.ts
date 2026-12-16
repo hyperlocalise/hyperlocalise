@@ -23,9 +23,11 @@ import {
   recordProjectTranslationRevisions,
   writeProjectTranslations,
 } from "@/lib/projects/translations/project-translation-revisions";
+import { setCatSegmentLocks } from "@/lib/projects/content-editor/content-editor-segment-lock-service";
+import { NativeContentEditorCommentService } from "@/lib/projects/content-editor/native-content-editor-comment-service";
 import { ProjectTranslationService } from "@/lib/projects/translations/project-translation-service";
 
-import { SYNC_CHANGES_RESET_THRESHOLD } from "./sync-changes";
+import { SYNC_CHANGES_RESET_THRESHOLD, tagSyncChanges } from "./sync-changes";
 
 const organizationIds: string[] = [];
 const userIds: string[] = [];
@@ -62,7 +64,7 @@ async function seedProject(keys: number) {
       (organization_id, project_id, repository_source_file_id, key, source_text, normalized_source_text)
     SELECT ${organizationId}, ${projectId}, ${file.rows[0]!.id}, 'key_' || n, 'Source ' || n, 'source ' || n
     FROM generate_series(1, ${keys}::int) n ORDER BY n RETURNING id`);
-  return { organizationId, projectId, keyIds: keyRows.rows.map((row) => row.id) };
+  return { organizationId, projectId, userId, keyIds: keyRows.rows.map((row) => row.id) };
 }
 
 async function lastSeq() {
@@ -87,7 +89,12 @@ describe("sync_changes triggers with Drizzle writers", () => {
     const upsert = (text: string) =>
       writeProjectTranslations(
         db,
-        { organizationId, translationKeyIds: [keyId], targetLocales: ["fr"] },
+        {
+          organizationId,
+          translationKeyIds: [keyId],
+          targetLocales: ["fr"],
+          actor: { actorKind: "system" },
+        },
         async (tx, before) => {
           const saved = await tx
             .insert(schema.projectTranslations)
@@ -171,5 +178,113 @@ describe("sync_changes triggers with Drizzle writers", () => {
       "translation",
     ]);
     expect(new Set(changes.map((change) => change.operationId)).size).toBe(1);
+  });
+});
+
+describe("sync_changes actor tags", () => {
+  it("records the user behind a translation save, a comment and a segment lock", async () => {
+    const { organizationId, projectId, userId, keyIds } = await seedProject(1);
+    const keyId = keyIds[0]!;
+    const start = await lastSeq();
+
+    await writeProjectTranslations(
+      db,
+      {
+        organizationId,
+        translationKeyIds: [keyId],
+        targetLocales: ["fr"],
+        actor: { actorKind: "user", actorUserId: userId },
+      },
+      async (tx, before) => {
+        const saved = await tx
+          .insert(schema.projectTranslations)
+          .values({
+            organizationId,
+            projectId,
+            translationKeyId: keyId,
+            targetLocale: "fr",
+            text: "Bonjour",
+            status: "draft",
+            provenance: "manual",
+            origin: "human",
+          })
+          .returning(projectTranslationRevisionColumns);
+        await recordProjectTranslationRevisions(tx, { before, saved });
+      },
+    );
+    const comments = new NativeContentEditorCommentService(db, new ProjectTranslationService(db));
+    const comment = await comments.save({
+      organizationId,
+      projectId,
+      sourcePath: "en.json",
+      targetLocale: "fr",
+      translationKeyId: keyId,
+      text: "Check the tone",
+      actorUserId: userId,
+    });
+    expect(comment).not.toBeNull();
+    await setCatSegmentLocks({
+      organizationId,
+      projectId,
+      targetLocale: "fr",
+      externalStringIds: [keyId],
+      isLocked: true,
+      actorUserId: userId,
+    });
+
+    const changes = await changesAfter(projectId, start);
+    expect(changes.map((change) => change.entityKind)).toEqual([
+      "translation",
+      "translation_comment",
+      "segment_lock",
+    ]);
+    for (const change of changes) {
+      expect(change.actorKind).toBe("user");
+      expect(change.actorUserId).toBe(userId);
+    }
+  });
+
+  it("records an agent write with its operation id and no person", async () => {
+    const { organizationId, projectId, keyIds } = await seedProject(1);
+    const start = await lastSeq();
+    await writeProjectTranslations(
+      db,
+      {
+        organizationId,
+        translationKeyIds: keyIds,
+        targetLocales: ["fr"],
+        actor: { actorKind: "agent" },
+        operationId: "job:sync-actor-test",
+      },
+      async (tx, before) => {
+        const saved = await tx
+          .insert(schema.projectTranslations)
+          .values({
+            organizationId,
+            projectId,
+            translationKeyId: keyIds[0]!,
+            targetLocale: "fr",
+            text: "Salut",
+            status: "needs_review",
+            provenance: "agent",
+            origin: "machine",
+          })
+          .returning(projectTranslationRevisionColumns);
+        await recordProjectTranslationRevisions(tx, { before, saved });
+      },
+    );
+
+    const [change] = await changesAfter(projectId, start);
+    expect(change).toMatchObject({
+      actorKind: "agent",
+      actorUserId: null,
+      operationId: "job:sync-actor-test",
+    });
+  });
+
+  it("rejects a user actor without a user id", async () => {
+    await expect(
+      db.transaction((tx) => tagSyncChanges(tx, { actor: { actorKind: "user", actorUserId: "" } })),
+    ).rejects.toThrow("a user actor needs actorUserId");
   });
 });

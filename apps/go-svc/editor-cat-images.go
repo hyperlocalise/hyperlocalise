@@ -20,6 +20,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
+	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -1070,28 +1071,29 @@ func (api *editorCatAPI) upsertImageUrlTranslation(
 	_ = json.Unmarshal(keyMetadata, &metadata)
 	metadata["contentKind"] = "image_url"
 	keyMetaJSON, _ := json.Marshal(metadata)
-	_, err = api.pool.Exec(r.Context(), `
-        update project_translation_keys set metadata=$4::jsonb, updated_at=now()
-        where id=$1 and organization_id=$2 and project_id=$3`,
-		translationKeyID, actor.organizationID, project.ID, string(keyMetaJSON),
-	)
-	if err != nil {
-		return "", "", err
-	}
 	translationMeta, _ := json.Marshal(map[string]any{
 		"contentKind":  "image_url",
 		"storedFileId": storedFileID,
 	})
-	err = api.pool.QueryRow(r.Context(), `
-        insert into project_translations (
-            organization_id, project_id, translation_key_id, target_locale, text, status, provenance, origin, metadata
-        ) values ($1,$2,$3,$4,$5,'needs_review','manual','human',$6::jsonb)
-        on conflict (translation_key_id, target_locale) do update
-        set text=excluded.text, status='needs_review', provenance='manual', origin='human',
-            reviewed_at=null, reviewed_by_user_id=null, metadata=excluded.metadata, updated_at=now()
-        returning id, status`,
-		actor.organizationID, project.ID, translationKeyID, targetLocale, assetURL, string(translationMeta),
-	).Scan(&translationID, &status)
+	err = synctag.InTx(r.Context(), api.pool, synctag.UserOrSystem(actor.userID), func(tx pgx.Tx) error {
+		if _, err := tx.Exec(r.Context(), `
+            update project_translation_keys set metadata=$4::jsonb, updated_at=now()
+            where id=$1 and organization_id=$2 and project_id=$3`,
+			translationKeyID, actor.organizationID, project.ID, string(keyMetaJSON),
+		); err != nil {
+			return err
+		}
+		return tx.QueryRow(r.Context(), `
+            insert into project_translations (
+                organization_id, project_id, translation_key_id, target_locale, text, status, provenance, origin, metadata
+            ) values ($1,$2,$3,$4,$5,'needs_review','manual','human',$6::jsonb)
+            on conflict (translation_key_id, target_locale) do update
+            set text=excluded.text, status='needs_review', provenance='manual', origin='human',
+                reviewed_at=null, reviewed_by_user_id=null, metadata=excluded.metadata, updated_at=now()
+            returning id, status`,
+			actor.organizationID, project.ID, translationKeyID, targetLocale, assetURL, string(translationMeta),
+		).Scan(&translationID, &status)
+	})
 	return translationID, status, err
 }
 

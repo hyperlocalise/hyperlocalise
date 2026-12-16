@@ -149,8 +149,9 @@ type Change struct {
 	// Set when the change came from a Harmonia mutation, so its sender can
 	// drop the mutation from its queue.
 	MutationId string `protobuf:"bytes,3,opt,name=mutation_id,json=mutationId,proto3" json:"mutation_id,omitempty"`
-	// Who made the change, when the server knows. Unset for keys, segment
-	// locks, tombstones and writes that recorded no translation history.
+	// Who made the change, for every entity kind and for tombstones. Unset
+	// only for a write whose writer did not say; see
+	// docs/contributing/synced-table-writers.mdx.
 	Attribution   *Attribution `protobuf:"bytes,4,opt,name=attribution,proto3" json:"attribution,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

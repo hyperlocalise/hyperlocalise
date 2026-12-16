@@ -93,6 +93,7 @@ import {
 } from "@/lib/translation/key-translation-job-results";
 import { generationModelFromGatewayId } from "@/lib/translation/generation-provenance";
 import { recordJobGenerationProvenance } from "@/lib/translation/generation-provenance-store";
+import { tagSyncChanges } from "@/lib/sync/sync-changes";
 
 /** Key ids read per query when finding a job's fuzzy memory matches. */
 const KEY_SOURCE_LOOKUP_BATCH_SIZE = 1000;
@@ -376,6 +377,8 @@ export async function persistKeyJobTranslations(input: {
       organizationId: input.organizationId,
       translationKeyIds: [input.translationKeyId],
       targetLocales,
+      actor: { actorKind: "agent" },
+      operationId: `job:${input.jobId}`,
     },
     async (tx, before) => {
       // Held until the write commits, so a cancel can't slip in between the check and the write.
@@ -482,6 +485,11 @@ export async function persistKeyJobTranslations(input: {
         .filter((translation) => translation.approved && translation.lock)
         .map((translation) => translation.locale);
       if (lockLocales.length > 0) {
+        // A job's automatic lock: no person chose it.
+        await tagSyncChanges(tx, {
+          actor: { actorKind: "system" },
+          operationId: `job:${input.jobId}`,
+        });
         await tx
           .insert(schema.projectContentEditorSegmentLocks)
           .values(
