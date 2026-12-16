@@ -435,20 +435,27 @@ export function ActivityLogEventTypeFilter({
   const remainingCount = value.length - 2;
 
   return (
-    <div className="flex flex-col gap-2">
+    <div>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
           render={
             <Button
               type="button"
-              variant="outline"
-              className="h-auto min-h-9 w-full justify-between gap-3 py-2 text-start"
-              aria-label={intl.formatMessage(messages.eventTypeLabel)}
+              variant="pill"
+              size="sm"
+              className="h-9 gap-2 px-3 text-xs"
+              aria-label={`${intl.formatMessage(messages.eventTypeLabel)}: ${
+                value.length === 0
+                  ? intl.formatMessage(messages.allEventTypes)
+                  : intl.formatMessage(messages.selectedEventTypes, { count: value.length })
+              }`}
             />
           }
         >
           <span className="flex min-w-0 items-center gap-2">
-            <FunnelIcon className="size-3.5 shrink-0" />
+            <span className="text-muted-foreground">
+              <FormattedMessage {...messages.eventTypeLabel} />
+            </span>
             <span className="truncate">
               {value.length === 0 ? (
                 <FormattedMessage {...messages.allEventTypes} />
