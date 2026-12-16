@@ -11,18 +11,11 @@
  * Version 2.0 or later.
  */
 
-export type WebflowPipesConnectionStatus = {
-  connected: boolean;
-  needsReauthorization: boolean;
-  apiKeyLast4?: string | null;
-};
-
 export type WebflowPipesError = {
   code:
     | "webflow_pipes_unavailable"
     | "webflow_not_connected"
-    | "webflow_pipes_needs_reauthorization"
-    | "webflow_site_token_required";
+    | "webflow_pipes_needs_reauthorization";
   message: string;
 };
 

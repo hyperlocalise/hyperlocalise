@@ -26,25 +26,14 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
-import { createApiClient } from "@/lib/api-client";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import {
   GoogleDriveFolderTree,
   type GoogleDriveTreeToggleChange,
 } from "./google-drive-folder-tree";
 import { googleDriveFolderManagementMessages } from "./google-drive-folder-management.messages";
-
-const api = createApiClient();
-
-export type GoogleDriveConnectedFolder = {
-  id: string;
-  name: string;
-  pathLabel: string;
-  driveId: string | null;
-  folderId: string;
-  mimeType?: string | null;
-  isFolder?: boolean;
-};
 
 export function GoogleDriveFolderManagement({
   organizationSlug,
@@ -55,6 +44,7 @@ export function GoogleDriveFolderManagement({
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const { client, loading: sessionLoading } = useGoSvcClient();
   const [showTranslations, setShowTranslations] = useState(false);
   const [selectedFolderIds, setSelectedFolderIds] = useState<Set<string>>(new Set());
   const [selectedMeta, setSelectedMeta] = useState<
@@ -63,16 +53,8 @@ export function GoogleDriveFolderManagement({
 
   const foldersQuery = useQuery({
     queryKey: ["google-drive-folders", organizationSlug],
-    queryFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"]["google-drive"].folders.$get({
-        param: { organizationSlug },
-      });
-      if (!response.ok) {
-        throw new Error("Failed to load folders");
-      }
-      const body = await response.json();
-      return body.folders as GoogleDriveConnectedFolder[];
-    },
+    enabled: !sessionLoading,
+    queryFn: ({ signal }) => client.googleDrive.listFolders(organizationSlug, { signal }),
   });
 
   const connectedFolderIds = useMemo(() => {
@@ -128,40 +110,43 @@ export function GoogleDriveFolderManagement({
         if (!meta) {
           continue;
         }
-        await api.api.orgs[":organizationSlug"]["google-drive"].folders.$post({
-          param: { organizationSlug },
-          json: {
-            folderId,
-            name: meta.name,
-            pathLabel: meta.pathLabel,
-            driveId: meta.driveId,
-          },
+        await client.googleDrive.addFolder(organizationSlug, {
+          folderId,
+          name: meta.name,
+          pathLabel: meta.pathLabel,
+          driveId: meta.driveId,
         });
       }
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["google-drive-folders", organizationSlug] });
+    onSuccess: () => {
       setSelectedFolderIds(new Set());
       setSelectedMeta(new Map());
     },
-    onError: () => {
-      toast.error(intl.formatMessage(googleDriveFolderManagementMessages.browseFailed));
+    onError: (error) => {
+      toast.error(
+        goSvcErrorMessage(
+          error,
+          intl.formatMessage(googleDriveFolderManagementMessages.browseFailed),
+        ),
+      );
     },
+    // Folders are added one by one, so some may be saved even when one fails.
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: ["google-drive-folders", organizationSlug] }),
   });
 
   const removeFolder = useMutation({
-    mutationFn: async (folderRecordId: string) => {
-      const response = await api.api.orgs[":organizationSlug"]["google-drive"].folders[
-        ":folderRecordId"
-      ].$delete({
-        param: { organizationSlug, folderRecordId },
-      });
-      if (!response.ok) {
-        throw new Error("remove_failed");
-      }
-    },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["google-drive-folders", organizationSlug] });
+    mutationFn: (folderRecordId: string) =>
+      client.googleDrive.deleteFolder(organizationSlug, folderRecordId),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ["google-drive-folders", organizationSlug] }),
+    onError: (error) => {
+      toast.error(
+        goSvcErrorMessage(
+          error,
+          intl.formatMessage(googleDriveFolderManagementMessages.browseFailed),
+        ),
+      );
     },
   });
 
@@ -208,8 +193,12 @@ export function GoogleDriveFolderManagement({
           <TypographyP size="small" weight="medium">
             <FormattedMessage {...googleDriveFolderManagementMessages.connectedFoldersTitle} />
           </TypographyP>
-          {foldersQuery.isLoading ? (
+          {foldersQuery.isPending ? (
             <Skeleton className="h-40 rounded-lg" />
+          ) : foldersQuery.isError ? (
+            <TypographyP size="small" tone="critical">
+              <FormattedMessage {...googleDriveFolderManagementMessages.browseFailed} />
+            </TypographyP>
           ) : connectedFolders.length === 0 ? (
             <TypographyP size="small" tone="subtle">
               <FormattedMessage {...googleDriveFolderManagementMessages.emptyFolders} />

@@ -371,11 +371,3 @@ export function formatMailchimpApiError(error: unknown): string {
   }
   return String(error);
 }
-
-export function mailchimpErrorStatusCode(error: unknown): number | undefined {
-  if (error instanceof Error && "statusCode" in error) {
-    const code = (error as MailchimpHttpError).statusCode;
-    return typeof code === "number" ? code : undefined;
-  }
-  return undefined;
-}

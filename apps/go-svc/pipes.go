@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/authz"
 	"github.com/workos/workos-go/v10"
 	"golang.org/x/sync/errgroup"
@@ -62,20 +63,30 @@ type pipesAPI struct {
 	accounts    pipesAccounts
 	driveHTTP   googleDriveHTTP
 	activityLog activityLogPublisher
+	// providerHTTP calls the connected provider's own API. Nil uses a client with a timeout.
+	providerHTTP integrationHTTP
+	autumn       *autumn.Client
+	analytics    memberProductUsageTracker
 }
 
 // publishIntegrationActivity records a Pipes provider connecting or disconnecting. The provider
 // slug is the connection id: a workspace has one connection per Pipes provider.
 func (api *pipesAPI) publishIntegrationActivity(ctx context.Context, actor pipesActor, eventType, provider string) {
+	api.publishConnectionActivity(ctx, actor, eventType, provider, provider)
+}
+
+// publishConnectionActivity logs a change to one saved connection. A provider with a single
+// connection per person or workspace uses its own name as the connection id.
+func (api *pipesAPI) publishConnectionActivity(ctx context.Context, actor pipesActor, eventType, kind, connectionID string) {
 	publishActivityEvent(ctx, api.activityLog, "pipes", activityLogEventInput{
 		ActorUserID:    actor.userID,
 		EventType:      eventType,
 		OrganizationID: actor.organizationID,
 		Payload: map[string]any{
-			"connectionId":    provider,
-			"integrationKind": provider,
+			"connectionId":    connectionID,
+			"integrationKind": kind,
 		},
-		TargetID:   provider,
+		TargetID:   connectionID,
 		TargetKind: "integration",
 	})
 }
@@ -95,6 +106,7 @@ func (a pipesActor) canWrite() bool {
 type pipesError struct {
 	status        int
 	code, message string
+	details       any
 }
 
 func (e *pipesError) Error() string { return e.code }
@@ -111,6 +123,9 @@ type pipesAccounts interface {
 	ListUserDataProviders(ctx context.Context, userID string, params *workos.PipesListUserDataProvidersParams) (*workos.DataIntegrationsListResponse, error)
 	UpdateDataIntegrationAPIKey(ctx context.Context, slug string, params *workos.PipesUpdateDataIntegrationAPIKeyParams) (*workos.ConnectedAccount, error)
 	GetAccessToken(ctx context.Context, provider string, params *workos.PipesGetAccessTokenParams) (*workos.DataIntegrationAccessTokenResponse, error)
+	CreateDataIntegrationCredential(ctx context.Context, slug string, params *workos.PipesCreateDataIntegrationCredentialParams) (*workos.DataIntegrationCredentialsResponse, error)
+	GetOrganizationConnectedAccount(ctx context.Context, organizationID, slug string) (*workos.ConnectedAccount, error)
+	DeleteOrganizationConnectedAccount(ctx context.Context, organizationID, slug string) error
 }
 
 type livePipesAccounts struct {
@@ -143,6 +158,18 @@ func (a livePipesAccounts) UpdateDataIntegrationAPIKey(ctx context.Context, slug
 
 func (a livePipesAccounts) GetAccessToken(ctx context.Context, provider string, params *workos.PipesGetAccessTokenParams) (*workos.DataIntegrationAccessTokenResponse, error) {
 	return a.client.Pipes().GetAccessToken(ctx, provider, params)
+}
+
+func (a livePipesAccounts) CreateDataIntegrationCredential(ctx context.Context, slug string, params *workos.PipesCreateDataIntegrationCredentialParams) (*workos.DataIntegrationCredentialsResponse, error) {
+	return a.client.Pipes().CreateDataIntegrationCredential(ctx, slug, params)
+}
+
+func (a livePipesAccounts) GetOrganizationConnectedAccount(ctx context.Context, organizationID, slug string) (*workos.ConnectedAccount, error) {
+	return a.client.Pipes().GetOrganizationConnectedAccount(ctx, organizationID, slug, &workos.PipesGetOrganizationConnectedAccountParams{})
+}
+
+func (a livePipesAccounts) DeleteOrganizationConnectedAccount(ctx context.Context, organizationID, slug string) error {
+	return a.client.Pipes().DeleteOrganizationConnectedAccount(ctx, organizationID, slug, &workos.PipesDeleteOrganizationConnectedAccountParams{})
 }
 
 type pipesStatus struct {
@@ -178,7 +205,11 @@ func writePipesError(w http.ResponseWriter, r *http.Request, phase string, err e
 	} else {
 		logRequestFailure(r, "pipes_request_failed", phase, err, "status", failure.status, "code", failure.code)
 	}
-	pipesJSON(r.Context(), w, failure.status, map[string]any{"error": failure.code, "message": failure.message})
+	body := map[string]any{"error": failure.code, "message": failure.message}
+	if failure.details != nil {
+		body["details"] = failure.details
+	}
+	pipesJSON(r.Context(), w, failure.status, body)
 }
 
 func isPipesProviderSlug(value string) bool {
@@ -200,9 +231,18 @@ func (api *pipesAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("GET "+base+"/{provider}/settings", api.getSettings)
 	route("PUT "+base+"/{provider}/settings", api.putSettings)
 	api.registerGoogleDrive(mux, verifier)
+	api.registerMarketing(mux, verifier)
+	api.registerCMS(mux, verifier)
+	api.registerDevTools(mux, verifier)
 }
 
+// handle asks for integrations:write on a write and integrations:read on a read.
 func (api *pipesAPI) handle(fn func(*http.Request, pipesActor) (any, int, error)) http.Handler {
+	return api.handleCapability("", fn)
+}
+
+// handleCapability is for a route that needs a capability other than the one handle picks.
+func (api *pipesAPI) handleCapability(capability string, fn func(*http.Request, pipesActor) (any, int, error)) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		if denyBrowserMutation(r) {
@@ -226,16 +266,19 @@ func (api *pipesAPI) handle(fn func(*http.Request, pipesActor) (any, int, error)
 			writePipesError(w, r, "resolve_actor", err)
 			return
 		}
-		if r.Method == http.MethodPut || r.Method == http.MethodPost || r.Method == http.MethodDelete {
-			if !actor.canWrite() {
-				writePipesError(w, r, "authorize", pipesFailure(http.StatusForbidden, "forbidden", "Insufficient permissions"))
-				return
-			}
-		} else if !actor.canRead() {
+		write := r.Method != http.MethodGet && r.Method != http.MethodHead
+		allowed := actor.canRead()
+		switch {
+		case capability != "":
+			allowed = authz.HasCapability(actor.role, capability)
+		case write:
+			allowed = actor.canWrite()
+		}
+		if !allowed {
 			writePipesError(w, r, "authorize", pipesFailure(http.StatusForbidden, "forbidden", "Insufficient permissions"))
 			return
 		}
-		if r.Method == http.MethodPut || r.Method == http.MethodPost {
+		if write && r.Body != nil {
 			r.Body = http.MaxBytesReader(w, r.Body, pipesBodyLimit)
 		}
 		value, status, err := fn(r, actor)
@@ -508,27 +551,6 @@ func (api *pipesAPI) upsertAPIKey(ctx context.Context, actor pipesActor, provide
 		return status, pipesFailure(http.StatusNotFound, "pipes_not_connected", "Connect this provider in Integrations before using it.")
 	}
 	return status, nil
-}
-
-func (api *pipesAPI) pipeAccessToken(ctx context.Context, actor pipesActor, provider string) (string, error) {
-	if api.accounts == nil {
-		return "", pipesFailure(http.StatusServiceUnavailable, "pipes_unavailable", pipesUnavailableMessage)
-	}
-	orgID := actor.workosOrganizationID
-	result, err := api.accounts.GetAccessToken(ctx, provider, &workos.PipesGetAccessTokenParams{
-		UserID:         actor.workosUserID,
-		OrganizationID: &orgID,
-	})
-	if err != nil {
-		return "", mapPipesWorkosError(err, "pipes_unavailable", pipesUnavailableMessage)
-	}
-	if result == nil || result.Active == nil || !*result.Active || result.AccessToken == nil || strings.TrimSpace(result.AccessToken.AccessToken) == "" {
-		if result != nil && result.Error != nil && *result.Error == workos.DataIntegrationAccessTokenResponseErrorNeedsReauthorization {
-			return "", pipesFailure(http.StatusUnauthorized, "pipes_needs_reauthorization", "Reconnect this provider in Integrations, then try again.")
-		}
-		return "", pipesFailure(http.StatusNotFound, "pipes_not_connected", "Connect this provider in Integrations before using it.")
-	}
-	return strings.TrimSpace(result.AccessToken.AccessToken), nil
 }
 
 func normalizePipesAuthMethods[T ~string](methods []T) []string {

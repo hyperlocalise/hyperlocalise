@@ -35,12 +35,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
-import { apiClient } from "@/lib/api-client-instance";
 import type {
   WorkspaceAutomationFieldErrors,
   WorkspaceAutomationFormState,
 } from "@/lib/agents/workspace-automation-view-model";
 import type { IterableExistingTranslationPolicy } from "@/lib/iterable/existing-translation-policy";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 
 import { workspaceAutomationFormMessages } from "./workspace-automation-form.messages";
@@ -94,27 +94,19 @@ export function WorkspaceAutomationIterableSettings({
   const intl = useIntl();
   const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
   const [blockPickerOpen, setBlockPickerOpen] = useState(false);
+  const { client: goSvcClient, loading: goSvcLoading } = useGoSvcClient();
+  const libraryEnabled = form.iterableEnabled && iterableConnected;
   const libraryQuery = useQuery({
     queryKey: ["iterable-library", organizationSlug, form.projectId],
-    enabled: form.iterableEnabled && iterableConnected,
-    queryFn: async () => {
-      const response = await apiClient.api.orgs[":organizationSlug"].iterable.library.$get({
-        param: { organizationSlug },
-        query: form.projectId ? { projectId: form.projectId } : {},
-      });
-      if (!response.ok) {
-        throw new Error("Failed to load Iterable library");
-      }
-      const body = await response.json();
-      if (!("templates" in body) || !Array.isArray(body.templates)) {
-        throw new Error("Failed to load Iterable library");
-      }
-      return {
-        templates: body.templates as LibraryItem[],
-        snippets: ("snippets" in body ? body.snippets : []) as LibraryItem[],
-      };
-    },
+    enabled: libraryEnabled && !goSvcLoading,
+    queryFn: ({ signal }) =>
+      goSvcClient.marketing.iterableLibrary(
+        organizationSlug,
+        form.projectId ? { projectId: form.projectId } : {},
+        { signal },
+      ),
   });
+  const libraryLoading = libraryQuery.isLoading || (libraryEnabled && goSvcLoading);
 
   const templates = useMemo(() => {
     const loaded = libraryQuery.data?.templates ?? [];
@@ -196,7 +188,7 @@ export function WorkspaceAutomationIterableSettings({
         open={templatePickerOpen}
         onOpenChange={setTemplatePickerOpen}
         connected={iterableConnected}
-        loading={libraryQuery.isLoading}
+        loading={libraryLoading}
         error={libraryQuery.isError}
         items={templates}
         selectedIds={form.iterableTemplateIds}
@@ -214,7 +206,7 @@ export function WorkspaceAutomationIterableSettings({
         open={blockPickerOpen}
         onOpenChange={setBlockPickerOpen}
         connected={iterableConnected}
-        loading={libraryQuery.isLoading}
+        loading={libraryLoading}
         error={libraryQuery.isError}
         items={snippets}
         selectedIds={form.iterableSnippetIds}

@@ -429,36 +429,3 @@ export class WebflowDataClient {
     });
   }
 }
-
-export async function probeWebflowScopes(client: WebflowDataClient): Promise<{
-  sitesRead: boolean;
-  cmsRead: boolean;
-  cmsWrite: boolean;
-  componentsRead: boolean;
-}> {
-  const scopes = {
-    sitesRead: false,
-    cmsRead: false,
-    cmsWrite: false,
-    componentsRead: false,
-  };
-
-  const sites = await client.listSites();
-  if (sites.ok) {
-    scopes.sitesRead = true;
-    const siteId = sites.value[0]?.id;
-    if (siteId) {
-      const site = await client.getSite(siteId);
-      if (site.ok) {
-        const collections = await client.listCollections(siteId);
-        scopes.cmsRead = collections.ok;
-        if (collections.ok && collections.value[0]) {
-          const collection = await client.getCollection(collections.value[0].id);
-          scopes.cmsRead = collection.ok;
-        }
-      }
-    }
-  }
-
-  return scopes;
-}

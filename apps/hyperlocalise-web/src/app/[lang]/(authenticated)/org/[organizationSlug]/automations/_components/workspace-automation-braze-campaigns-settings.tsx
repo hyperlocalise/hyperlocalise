@@ -36,12 +36,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
-import { apiClient } from "@/lib/api-client-instance";
 import type {
   WorkspaceAutomationFieldErrors,
   WorkspaceAutomationFormState,
 } from "@/lib/agents/workspace-automation-view-model";
 import type { BrazeExistingTranslationPolicy } from "@/lib/braze/existing-translation-policy";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 
 const BRAZE_EXISTING_TRANSLATION_POLICY_LABELS: Record<BrazeExistingTranslationPolicy, string> = {
@@ -90,26 +90,14 @@ export function WorkspaceAutomationBrazeCampaignsSettings({
   const intl = useIntl();
   const [campaignPickerOpen, setCampaignPickerOpen] = useState(false);
   const [canvasPickerOpen, setCanvasPickerOpen] = useState(false);
+  const { client: goSvcClient, loading: goSvcLoading } = useGoSvcClient();
+  const libraryEnabled = form.brazeCampaignsEnabled && brazeConnected;
   const libraryQuery = useQuery({
     queryKey: ["braze-campaigns", organizationSlug],
-    enabled: form.brazeCampaignsEnabled && brazeConnected,
-    queryFn: async () => {
-      const response = await apiClient.api.orgs[":organizationSlug"].braze.campaigns.$get({
-        param: { organizationSlug },
-      });
-      if (!response.ok) {
-        throw new Error("Failed to load Braze campaigns");
-      }
-      const body = await response.json();
-      if (!("campaigns" in body) || !Array.isArray(body.campaigns)) {
-        throw new Error("Failed to load Braze campaigns");
-      }
-      return {
-        campaigns: body.campaigns as LibraryItem[],
-        canvases: ("canvases" in body ? body.canvases : []) as LibraryItem[],
-      };
-    },
+    enabled: libraryEnabled && !goSvcLoading,
+    queryFn: ({ signal }) => goSvcClient.marketing.brazeCampaigns(organizationSlug, { signal }),
   });
+  const libraryLoading = libraryQuery.isLoading || (libraryEnabled && goSvcLoading);
 
   const campaigns = useMemo(() => {
     const loaded = libraryQuery.data?.campaigns ?? [];
@@ -183,7 +171,7 @@ export function WorkspaceAutomationBrazeCampaignsSettings({
         open={campaignPickerOpen}
         onOpenChange={setCampaignPickerOpen}
         connected={brazeConnected}
-        loading={libraryQuery.isLoading}
+        loading={libraryLoading}
         error={libraryQuery.isError}
         items={campaigns}
         selectedIds={form.brazeCampaignIds}
@@ -201,7 +189,7 @@ export function WorkspaceAutomationBrazeCampaignsSettings({
         open={canvasPickerOpen}
         onOpenChange={setCanvasPickerOpen}
         connected={brazeConnected}
-        loading={libraryQuery.isLoading}
+        loading={libraryLoading}
         error={libraryQuery.isError}
         items={canvases}
         selectedIds={form.brazeCanvasIds}

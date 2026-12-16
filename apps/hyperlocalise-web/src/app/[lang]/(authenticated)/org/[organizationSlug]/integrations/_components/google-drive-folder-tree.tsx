@@ -25,15 +25,15 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
-import { createApiClient } from "@/lib/api-client";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import type { GoogleDriveBrowseItem, GoogleDriveRoot } from "@/lib/go-svc/go-svc-google-drive-api";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { loadGoogleDriveBrowsePages } from "@/lib/google-drive/browse-pages";
 import { GOOGLE_MIME } from "@/lib/google-drive/constants";
 import { cn } from "@/lib/primitives/cn";
 
 import { googleDriveFolderManagementMessages } from "./google-drive-folder-management.messages";
 import { SimpleBrandIcon } from "./simple-brand-icon";
-
-const api = createApiClient();
 
 export type GoogleDriveTreeNode = {
   id: string;
@@ -118,16 +118,6 @@ function connectedItemsSignature(items: GoogleDriveConnectedItem[]) {
     .join("\n");
 }
 
-type DriveRoot = { id: string; name: string; kind: "my_drive" | "shared_drive" };
-
-type BrowseItem = {
-  id: string;
-  name: string;
-  isFolder?: boolean;
-  mimeType?: string;
-  classification?: { status?: string };
-};
-
 function treeKey(node: { id: string; driveId: string | null }) {
   return `${node.driveId ?? "my"}:${node.id}`;
 }
@@ -205,31 +195,11 @@ function updateNode(
   });
 }
 
-function isBrowseFolder(item: BrowseItem) {
-  return item.isFolder === true || item.mimeType === GOOGLE_MIME.folder;
+function isSelectableItem(item: GoogleDriveBrowseItem) {
+  return item.isFolder || item.classification.status === "supported";
 }
 
-function isSelectableItem(item: BrowseItem) {
-  if (isBrowseFolder(item)) {
-    return true;
-  }
-  return item.classification?.status === "supported";
-}
-
-async function driveApiError(response: Response, fallback: string): Promise<Error> {
-  try {
-    const body = (await response.json()) as { message?: string };
-    const message = body.message?.trim();
-    if (message) {
-      return new Error(message);
-    }
-  } catch {
-    // Use the fallback when the body is not JSON.
-  }
-  return new Error(fallback);
-}
-
-function buildRootNodes(drives: DriveRoot[]): GoogleDriveTreeNode[] {
+function buildRootNodes(drives: GoogleDriveRoot[]): GoogleDriveTreeNode[] {
   return drives.map((drive) => ({
     id: drive.kind === "my_drive" ? "root" : drive.id,
     name: drive.name,
@@ -356,6 +326,7 @@ function DriveFolderTreeRow({
         <span className="inline-flex size-6 shrink-0" aria-hidden />
       )}
       <Checkbox
+        aria-label={node.name}
         checked={isLocked || isSelected ? true : isIndeterminate ? "indeterminate" : false}
         disabled={disabled || isLocked || !node.selectable}
         onCheckedChange={() => onToggle(node, pathLabel)}
@@ -389,6 +360,7 @@ export function GoogleDriveFolderTree({
   }) => void;
 }) {
   const intl = useIntl();
+  const { client, loading: sessionLoading } = useGoSvcClient();
   const connectedOnly = connectedItems !== undefined;
   const [roots, setRoots] = useState<GoogleDriveTreeNode[]>([]);
   const [expandingKeys, setExpandingKeys] = useState<Set<string>>(new Set());
@@ -398,56 +370,29 @@ export function GoogleDriveFolderTree({
 
   const drivesQuery = useQuery({
     queryKey: ["google-drive-drives", organizationSlug],
-    enabled: !connectedOnly,
-    queryFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"]["google-drive"].drives.$get({
-        param: { organizationSlug },
-      });
-      if (!response.ok) {
-        throw await driveApiError(response, "Failed to load drives");
-      }
-      const body = await response.json();
-      return body.drives as DriveRoot[];
-    },
+    enabled: !connectedOnly && !sessionLoading,
+    queryFn: ({ signal }) => client.googleDrive.listDrives(organizationSlug, { signal }),
   });
 
   const loadChildren = useCallback(
     async (node: GoogleDriveTreeNode) => {
-      const folderId = node.id === "root" ? "root" : node.id;
       const items = await loadGoogleDriveBrowsePages({
-        fetchPage: async (pageToken) => {
-          const response = await api.api.orgs[":organizationSlug"]["google-drive"].children.$get({
-            param: { organizationSlug },
-            query: {
-              folderId,
-              ...(node.driveId ? { driveId: node.driveId } : {}),
-              showTranslations: showTranslations === true ? "true" : "false",
-              depth: String(node.depth + 1),
-              ...(pageToken ? { pageToken } : {}),
-            },
-          });
-          if (!response.ok) {
-            throw await driveApiError(
-              response,
-              intl.formatMessage(googleDriveFolderManagementMessages.browseFailed),
-            );
-          }
-          const body = await response.json();
-          return {
-            items: Array.isArray(body.items) ? (body.items as BrowseItem[]) : [],
-            nextPageToken:
-              typeof body.nextPageToken === "string" && body.nextPageToken.length > 0
-                ? body.nextPageToken
-                : null,
-          };
-        },
+        fetchPage: (pageToken) =>
+          client.googleDrive.listChildren(organizationSlug, {
+            folderId: node.id,
+            driveId: node.driveId ?? undefined,
+            includeFiles: true,
+            showTranslations: showTranslations === true,
+            depth: node.depth + 1,
+            pageToken,
+          }),
       });
       return items.map<GoogleDriveTreeNode>((item) => ({
         id: item.id,
         name: item.name,
         driveId: node.driveId,
         depth: node.depth + 1,
-        isFolder: isBrowseFolder(item),
+        isFolder: item.isFolder,
         mimeType: item.mimeType,
         selectable: isSelectableItem(item),
         expanded: false,
@@ -455,7 +400,7 @@ export function GoogleDriveFolderTree({
         children: [],
       }));
     },
-    [intl, organizationSlug, showTranslations],
+    [client, organizationSlug, showTranslations],
   );
 
   const expandNode = useCallback(
@@ -490,9 +435,10 @@ export function GoogleDriveFolderTree({
         );
       } catch (error) {
         toast.error(
-          error instanceof Error
-            ? error.message
-            : intl.formatMessage(googleDriveFolderManagementMessages.browseFailed),
+          goSvcErrorMessage(
+            error,
+            intl.formatMessage(googleDriveFolderManagementMessages.browseFailed),
+          ),
         );
       } finally {
         setExpandingKeys((keys) => {
@@ -639,16 +585,17 @@ export function GoogleDriveFolderTree({
     });
   }
 
-  if (!connectedOnly && drivesQuery.isLoading) {
+  if (!connectedOnly && drivesQuery.isPending) {
     return <Skeleton className="h-40 rounded-lg" />;
   }
 
   if (!connectedOnly && drivesQuery.isError) {
     return (
       <TypographyP size="small" tone="subtle">
-        {drivesQuery.error instanceof Error
-          ? drivesQuery.error.message
-          : intl.formatMessage(googleDriveFolderManagementMessages.browseFailed)}
+        {goSvcErrorMessage(
+          drivesQuery.error,
+          intl.formatMessage(googleDriveFolderManagementMessages.browseFailed),
+        )}
       </TypographyP>
     );
   }

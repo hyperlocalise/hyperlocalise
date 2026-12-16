@@ -86,7 +86,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
   const intl = useIntl();
   const { client: goSvcClient } = useGoSvcClient();
   const inboxApi = useMemo(
-    () => createInboxApi(apiClient, goSvcClient.conversation),
+    () => createInboxApi(apiClient, goSvcClient.conversation, goSvcClient.devTools),
     [goSvcClient],
   );
   const aiFeaturesAccess = useAiFeaturesAccess();

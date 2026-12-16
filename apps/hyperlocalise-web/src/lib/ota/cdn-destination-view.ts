@@ -53,19 +53,13 @@ export type CdnDestinationErrorReply = {
   message?: string;
 };
 
-/** The HTTP status and message for a destination writer error, shared by the Hono and go-svc routes. */
+/** The HTTP status and message for a destination writer error, which go-svc passes on. */
 export function cdnDestinationErrorReply(
   error: CdnDestinationWriterError,
 ): CdnDestinationErrorReply {
   switch (error.code) {
     case "destination_not_found":
       return { status: 404, code: error.code, message: "CDN destination not found." };
-    case "destination_in_use":
-      return {
-        status: 409,
-        code: error.code,
-        message: "Move or revoke distributions that use this destination first.",
-      };
     case "destination_name_taken":
       return {
         status: 409,

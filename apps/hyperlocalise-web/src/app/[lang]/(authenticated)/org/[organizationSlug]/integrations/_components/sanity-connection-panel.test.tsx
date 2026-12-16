@@ -18,9 +18,11 @@ import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import type { PipesProviderAvailability } from "@/lib/pipes/availability";
 import type { PipesConnectionStatus } from "@/lib/pipes/types";
 
+import { sanityProjectsFixture } from "./cms.fixture";
 import { SanityConnectionPanel } from "./sanity-connection-panel";
 
 const mocks = vi.hoisted(() => ({
@@ -37,6 +39,7 @@ const mocks = vi.hoisted(() => ({
   } as PipesProviderAvailability,
   isLoading: false,
   isError: false,
+  tokenLoading: false,
   authorizeGet: vi.fn(),
   disconnectDelete: vi.fn(),
   sanityPut: vi.fn(),
@@ -73,25 +76,12 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
         authorizeUrl: (...args: unknown[]) => mocks.authorizeGet(...args),
         disconnect: (...args: unknown[]) => mocks.disconnectDelete(...args),
       },
-    },
-    loading: false,
-  }),
-}));
-
-vi.mock("@/lib/api-client", () => ({
-  createApiClient: () => ({
-    api: {
-      orgs: {
-        ":organizationSlug": {
-          sanity: {
-            $put: (...args: unknown[]) => mocks.sanityPut(...args),
-            projects: {
-              $get: (...args: unknown[]) => mocks.projectsGet(...args),
-            },
-          },
-        },
+      cms: {
+        saveSanityToken: (...args: unknown[]) => mocks.sanityPut(...args),
+        listSanityProjects: (...args: unknown[]) => mocks.projectsGet(...args),
       },
     },
+    loading: mocks.tokenLoading,
   }),
 }));
 
@@ -124,10 +114,12 @@ describe("SanityConnectionPanel", () => {
     };
     mocks.isLoading = false;
     mocks.isError = false;
+    mocks.tokenLoading = false;
     mocks.authorizeGet.mockReset();
     mocks.disconnectDelete.mockReset();
     mocks.sanityPut.mockReset();
     mocks.projectsGet.mockReset();
+    mocks.projectsGet.mockResolvedValue({ projects: sanityProjectsFixture });
     mocks.toastSuccess.mockReset();
     mocks.toastError.mockReset();
     window.location.href = "http://localhost/";
@@ -213,7 +205,7 @@ describe("SanityConnectionPanel", () => {
   });
 
   it("saves an API token when API token method is selected", async () => {
-    mocks.sanityPut.mockResolvedValue({ ok: true, json: async () => ({ sanity: {} }) });
+    mocks.sanityPut.mockResolvedValue({ sanity: { connected: true, needsReauthorization: false } });
     const user = userEvent.setup();
 
     renderPanel();
@@ -226,11 +218,94 @@ describe("SanityConnectionPanel", () => {
     await user.click(screen.getByRole("button", { name: "Save token" }));
 
     await waitFor(() => {
-      expect(mocks.sanityPut).toHaveBeenCalledWith({
-        param: { organizationSlug: "acme" },
-        json: { apiToken: "sk-sanity-test-token" },
-      });
+      expect(mocks.sanityPut).toHaveBeenCalledWith("acme", "sk-sanity-test-token");
     });
     expect(mocks.toastSuccess).toHaveBeenCalledWith("Sanity API token saved.");
+  });
+
+  it.each([
+    [
+      new GoSvcClientError({
+        code: "sanity_pipes_unavailable",
+        message: "Sanity isn't available right now.",
+        status: 503,
+      }),
+      "Sanity isn't available right now.",
+    ],
+    [
+      new GoSvcClientError({
+        code: "invalid_sanity_payload",
+        message: "go-svc request failed with status 400",
+        status: 400,
+      }),
+      "Could not save the Sanity API token.",
+    ],
+  ])("says why a token was not saved (%#)", async (error, message) => {
+    mocks.availability = { ...mocks.availability, supportedAuthMethods: ["api_key"] };
+    mocks.sanityPut.mockRejectedValue(error);
+    const user = userEvent.setup();
+
+    renderPanel();
+    await user.click(screen.getByRole("button", { name: "Connect" }));
+    await user.type(await screen.findByTestId("sanity-api-token-input"), "bad-token");
+    await user.click(screen.getByRole("button", { name: "Save token" }));
+
+    await waitFor(() => expect(mocks.toastError).toHaveBeenCalledWith(message));
+  });
+
+  describe("when connected", () => {
+    beforeEach(() => {
+      mocks.status = { connected: true, needsReauthorization: false, apiKeyLast4: "wxyz" };
+    });
+
+    it("lists the projects the token can see", async () => {
+      renderPanel();
+      fireEvent.click(screen.getByRole("button", { name: "Manage" }));
+      expect(await screen.findByText("Acme Studio")).toBeInTheDocument();
+      expect(mocks.projectsGet).toHaveBeenCalledWith("acme", {
+        signal: expect.any(AbortSignal),
+      });
+    });
+
+    it("says when the token sees no projects", async () => {
+      mocks.projectsGet.mockResolvedValue({ projects: [] });
+      renderPanel();
+      fireEvent.click(screen.getByRole("button", { name: "Manage" }));
+      expect(await screen.findByText("No projects returned for this token.")).toBeInTheDocument();
+    });
+
+    it("waits for the session before it loads projects", async () => {
+      mocks.tokenLoading = true;
+      renderPanel();
+      fireEvent.click(screen.getByRole("button", { name: "Manage" }));
+      expect(await screen.findByText("Sanity connected with API token")).toBeInTheDocument();
+      expect(mocks.projectsGet).not.toHaveBeenCalled();
+    });
+
+    it("does not claim there are no projects when they fail to load", async () => {
+      mocks.projectsGet.mockRejectedValue(new Error("boom"));
+      renderPanel();
+      fireEvent.click(screen.getByRole("button", { name: "Manage" }));
+      await waitFor(() => expect(mocks.projectsGet).toHaveBeenCalled());
+      expect(screen.queryByText("No projects returned for this token.")).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Disconnect" })).toBeEnabled();
+    });
+
+    it("disconnects", async () => {
+      mocks.disconnectDelete.mockResolvedValue(undefined);
+      renderPanel();
+      fireEvent.click(screen.getByRole("button", { name: "Manage" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Disconnect" }));
+      await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalledWith("Sanity disconnected."));
+      expect(mocks.disconnectDelete).toHaveBeenCalledWith("acme", "sanity");
+    });
+
+    it("lets members look at the connection but not change it", async () => {
+      renderPanel({ disabled: true });
+      fireEvent.click(screen.getByRole("button", { name: "View only" }));
+      expect(await screen.findByText("Acme Studio")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Disconnect" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Save token" })).not.toBeInTheDocument();
+    });
   });
 });

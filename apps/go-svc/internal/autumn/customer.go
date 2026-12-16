@@ -74,6 +74,20 @@ func (c *Client) GetCustomer(ctx context.Context, customerID string, expand ...s
 	return out, err
 }
 
+type ensureCustomerBody struct {
+	CustomerID string `json:"customer_id"`
+	Name       string `json:"name"`
+}
+
+// EnsureCustomer calls POST /v1/customers.get_or_create, so a workspace that has not opened
+// billing yet can have its plan limits checked.
+func (c *Client) EnsureCustomer(ctx context.Context, customerID, name string) error {
+	return c.post(ctx, "/v1/customers.get_or_create", c.apiVersion, ensureCustomerBody{
+		CustomerID: strings.TrimSpace(customerID),
+		Name:       strings.TrimSpace(name),
+	}, nil)
+}
+
 type AttachRequest struct {
 	CustomerID   string
 	PlanID       string

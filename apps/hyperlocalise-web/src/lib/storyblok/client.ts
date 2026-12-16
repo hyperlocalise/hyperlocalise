@@ -362,3 +362,8 @@ async function readErrorMessage(response: Response): Promise<string> {
   }
   return fallback;
 }
+
+/** A 403 or 422 from export.json means the space's plan does not include translation export. */
+export function isStoryblokTranslationExportUnavailable(error: StoryblokClientError): boolean {
+  return error.status === 403 || error.status === 422;
+}

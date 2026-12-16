@@ -14,22 +14,12 @@ import "dotenv/config";
 
 import { describe, expect, it } from "vite-plus/test";
 
-import { normalizeStoryblokFolderSlugs } from "./connections";
 import { isStoryblokPushRunActive } from "./push-eligibility";
 import {
   readStoryblokPushSourcePaths,
   selectStoryblokPushSyncStates,
 } from "./push-storyblok-translations";
 import { isStoryblokJsonSourcePath } from "./storyblok-push-item";
-
-describe("normalizeStoryblokFolderSlugs", () => {
-  it("trims slashes and keeps unique prefixes", () => {
-    expect(normalizeStoryblokFolderSlugs(["/blog/", "blog", " /news ", "", "/"])).toEqual([
-      "blog",
-      "news",
-    ]);
-  });
-});
 
 describe("isStoryblokPushRunActive", () => {
   it("only counts queued or running push_approved snapshots", () => {

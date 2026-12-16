@@ -143,11 +143,7 @@ func countWorkspaceResourceUsage(ctx context.Context, db dictionaryDB, organizat
         select
             (select count(*)::int from organization_memberships where organization_id=$1),
             (select count(*)::int from projects where organization_id=$1 and is_active=true),
-            (select count(*)::int from workspace_automations where organization_id=$1 and status <> 'archived'),
-            (select count(*)::int from organization_external_tms_provider_credentials where organization_id=$1)
-                + (select count(*)::int from github_installations where organization_id=$1)
-                + (select count(*)::int from contentful_connections where organization_id=$1 and enabled=true)
-                + (select count(*)::int from connectors where organization_id=$1 and enabled=true)`,
+            (select count(*)::int from workspace_automations where organization_id=$1 and status <> 'archived'),`+countActiveIntegrationsSQL,
 		organizationID).Scan(&usage.Seats, &usage.Projects, &usage.Automations, &usage.Integrations)
 	return usage, err
 }

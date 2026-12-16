@@ -15,17 +15,15 @@ import "dotenv/config";
 import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
-import { db, schema } from "@/lib/database/client";
+import { db } from "@/lib/database/client";
 import { isErr, isOk } from "@/lib/primitives/result/results";
 
 import {
   createCdnDestination,
-  deleteCdnDestination,
   decryptCdnDestinationSecret,
   getCdnDestination,
   listCdnDestinations,
 } from "./destinations";
-import { otaDistributionWriter } from "./writer";
 
 const fixture = createProjectTestFixture();
 
@@ -89,8 +87,8 @@ describe("cdn destinations", () => {
     }
   });
 
-  it("refuses private endpoints, duplicate names, and destinations still in use", async () => {
-    const { organization, user, project } = await fixture.createStoredProjectFixture();
+  it("refuses private endpoints and duplicate names", async () => {
+    const { organization, user } = await fixture.createStoredProjectFixture();
     const privateEndpoint = await createCdnDestination({
       organizationId: organization.id,
       actorUserId: user.id,
@@ -120,9 +118,6 @@ describe("cdn destinations", () => {
       probe: async () => undefined,
     });
     expect(isOk(first)).toBe(true);
-    if (!isOk(first)) {
-      return;
-    }
 
     const duplicate = await createCdnDestination({
       organizationId: organization.id,
@@ -138,38 +133,6 @@ describe("cdn destinations", () => {
     expect(isErr(duplicate)).toBe(true);
     if (isErr(duplicate)) {
       expect(duplicate.error).toEqual({ code: "destination_name_taken" });
-    }
-
-    const [file] = await db
-      .insert(schema.repositorySourceFiles)
-      .values({
-        organizationId: organization.id,
-        projectId: project.id,
-        sourcePath: "messages.json",
-      })
-      .returning();
-    if (!file) {
-      throw new Error("expected source file");
-    }
-
-    const distribution = await otaDistributionWriter.create({
-      projectId: project.id,
-      name: "Mobile",
-      fileIds: [file.id],
-      locales: ["fr-FR"],
-      format: "json",
-      destinationId: first.value.id,
-      actorUserId: user.id,
-    });
-    expect(isOk(distribution)).toBe(true);
-
-    const inUse = await deleteCdnDestination({
-      organizationId: organization.id,
-      destinationId: first.value.id,
-    });
-    expect(isErr(inUse)).toBe(true);
-    if (isErr(inUse)) {
-      expect(inUse.error).toEqual({ code: "destination_in_use" });
     }
   });
 });

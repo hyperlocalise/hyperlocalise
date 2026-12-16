@@ -36,14 +36,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
-import { apiClient } from "@/lib/api-client-instance";
 import type { WorkspaceAutomationFieldErrors } from "@/lib/agents/workspace-automation-view-model";
 import type { WorkspaceAutomationFormState } from "@/lib/agents/workspace-automation-view-model";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
-import type {
-  IntercomCollectionSummary,
-  IntercomHelpCenterSummary,
-} from "@/lib/intercom/articles-api";
+import type { IntercomHelpCenterSummary } from "@/lib/intercom/articles-api";
 import { intercomRestEndpointLabel, isIntercomRestEndpoint } from "@/lib/intercom/constants";
 import type { IntercomExistingTranslationPolicy } from "@/lib/intercom/intercom-existing-translation-policy";
 import { resolveIntercomLocaleKey } from "@/lib/intercom/intercom-locale";
@@ -122,48 +119,36 @@ export function WorkspaceAutomationIntercomSettings({
   onChange: (next: WorkspaceAutomationFormState) => void;
 }) {
   const intl = useIntl();
+  const { client: goSvcClient, loading: goSvcLoading } = useGoSvcClient();
   const [collectionPickerOpen, setCollectionPickerOpen] = useState(false);
+  const canLoad = form.intercomEnabled && intercomConnected;
   const helpCentersQuery = useQuery({
     queryKey: ["intercom-help-centers", organizationSlug],
-    enabled: form.intercomEnabled && intercomConnected,
-    queryFn: async () => {
-      const response = await apiClient.api.orgs[":organizationSlug"].intercom["help-centers"].$get({
-        param: { organizationSlug },
-      });
-      if (!response.ok) {
+    enabled: canLoad && !goSvcLoading,
+    queryFn: async ({ signal }) => {
+      try {
+        const body = await goSvcClient.cms.listIntercomHelpCenters(organizationSlug, { signal });
+        return {
+          restEndpoint: isIntercomRestEndpoint(body.restEndpoint) ? body.restEndpoint : null,
+          helpCenters: body.helpCenters,
+        };
+      } catch {
         throw new Error("Failed to load Intercom help centers");
       }
-      const body = await response.json();
-      if (!("helpCenters" in body) || !Array.isArray(body.helpCenters)) {
-        throw new Error("Failed to load Intercom help centers");
-      }
-      return {
-        restEndpoint:
-          "restEndpoint" in body && isIntercomRestEndpoint(body.restEndpoint)
-            ? body.restEndpoint
-            : null,
-        helpCenters: body.helpCenters as IntercomHelpCenterSummary[],
-      };
     },
   });
 
+  const canLoadCollections = canLoad && Boolean(form.intercomHelpCenterId);
   const collectionsQuery = useQuery({
     queryKey: ["intercom-collections", organizationSlug, form.intercomHelpCenterId],
-    enabled: form.intercomEnabled && intercomConnected && Boolean(form.intercomHelpCenterId),
-    queryFn: async () => {
-      const response = await apiClient.api.orgs[":organizationSlug"].intercom["help-centers"][
-        ":helpCenterId"
-      ].collections.$get({
-        param: { organizationSlug, helpCenterId: form.intercomHelpCenterId },
-      });
-      if (!response.ok) {
-        throw new Error("Failed to load Intercom collections");
-      }
-      const body = await response.json();
-      if (!("collections" in body) || !Array.isArray(body.collections)) {
-        throw new Error("Failed to load Intercom collections");
-      }
-      return body.collections as IntercomCollectionSummary[];
+    enabled: canLoadCollections && !goSvcLoading,
+    queryFn: async ({ signal }) => {
+      const body = await goSvcClient.cms.listIntercomCollections(
+        organizationSlug,
+        form.intercomHelpCenterId,
+        { signal },
+      );
+      return body.collections;
     },
   });
 
@@ -306,7 +291,7 @@ export function WorkspaceAutomationIntercomSettings({
 
       <div className="space-y-2">
         <Label htmlFor="intercom-help-center">Help Center</Label>
-        {helpCentersQuery.isLoading ? (
+        {canLoad && helpCentersQuery.isPending ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Spinner />
             Loading help centers…
@@ -418,7 +403,7 @@ export function WorkspaceAutomationIntercomSettings({
         <Label htmlFor="intercom-collections">Collections (optional)</Label>
         {!form.intercomHelpCenterId ? (
           <p className="text-sm text-muted-foreground">Select a help center first.</p>
-        ) : collectionsQuery.isLoading ? (
+        ) : canLoadCollections && collectionsQuery.isPending ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Spinner />
             Loading collections…

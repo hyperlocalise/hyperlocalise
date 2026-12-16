@@ -19,8 +19,8 @@ import { CaretRightIcon, FileIcon, FolderIcon } from "@phosphor-icons/react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
-import { apiClient } from "@/lib/api-client-instance";
 import type { WorkspaceAutomationFormState } from "@/lib/agents/workspace-automation-view-model";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type {
   MailchimpLibrary,
   MailchimpLibraryItem,
@@ -187,21 +187,15 @@ export function MailchimpResourceTree({
   onToggle: (kind: MailchimpResourceKind, id: string) => void;
   onPruneSelection?: (kind: MailchimpResourceKind, ids: string[]) => void;
 }) {
+  const { client: goSvcClient, loading: goSvcLoading } = useGoSvcClient();
   const libraryQuery = useQuery({
     queryKey: ["mailchimp-library", organizationSlug],
-    enabled,
-    queryFn: async () => {
-      const response = await apiClient.api.orgs[":organizationSlug"].mailchimp.library.$get({
-        param: { organizationSlug },
+    enabled: enabled && !goSvcLoading,
+    queryFn: async ({ signal }) => {
+      const { library } = await goSvcClient.marketing.mailchimpLibrary(organizationSlug, {
+        signal,
       });
-      if (!response.ok) {
-        throw new Error("Failed to load Mailchimp content.");
-      }
-      const body = await response.json();
-      if (!("library" in body)) {
-        throw new Error("Failed to load Mailchimp content.");
-      }
-      return body.library as MailchimpLibrary;
+      return library;
     },
   });
 
@@ -225,7 +219,7 @@ export function MailchimpResourceTree({
     );
   }
 
-  if (libraryQuery.isLoading) {
+  if (libraryQuery.isLoading || (enabled && goSvcLoading)) {
     return <Skeleton className="h-40 rounded-lg" />;
   }
 

@@ -12,11 +12,7 @@
  */
 
 export type SanityPipesError = {
-  code:
-    | "sanity_pipes_unavailable"
-    | "sanity_not_connected"
-    | "sanity_pipes_needs_reauthorization"
-    | "sanity_api_token_required";
+  code: "sanity_pipes_unavailable" | "sanity_not_connected" | "sanity_pipes_needs_reauthorization";
   message: string;
 };
 
