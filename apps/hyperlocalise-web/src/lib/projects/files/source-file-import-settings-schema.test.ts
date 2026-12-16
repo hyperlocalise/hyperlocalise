@@ -192,4 +192,30 @@ describe("excelLocalesWithoutTargetColumn", () => {
       ),
     ).toEqual(["de-DE"]);
   });
+
+  it("does not count a sibling region's column, as go-svc and the CLI don't", () => {
+    expect(
+      excelLocalesWithoutTargetColumn(
+        settings({
+          firstLineContainsHeader: false,
+          columns: { source: 0, targets: { "pt-BR": 5 } },
+        }),
+        "en-US",
+        ["pt-PT", "pt-BR", "pt"],
+      ),
+    ).toEqual(["pt-PT"]);
+  });
+
+  it("matches region-based Chinese tags to script columns", () => {
+    expect(
+      excelLocalesWithoutTargetColumn(
+        settings({
+          firstLineContainsHeader: false,
+          columns: { source: 0, targets: { "zh-Hans": 2, "zh-TW": 3 } },
+        }),
+        "en-US",
+        ["zh-CN", "zh-Hant", "zh-HK", "ja-JP"],
+      ),
+    ).toEqual(["ja-JP"]);
+  });
 });

@@ -80,18 +80,34 @@ export function createWorkspaceSetupApi({
     return defaultTeamIdPromise;
   };
 
+  /**
+   * The glossary or memory an import created, by kind and project. When a later step fails,
+   * Retry (or picking another file) reuses it and redoes only the steps after it, so a failed
+   * upload never leaves a second, empty resource behind.
+   */
+  const createdResources = new Map<string, { id: string; attached: boolean }>();
+  const resourceKey = (kind: "glossary" | "memory", projectId: string) => `${kind}:${projectId}`;
+
   async function importGlossary(file: File, project: { id: string; sourceLocale: string }) {
     const failure = intl.formatMessage(messages.glossaryImportFailed);
-    const { glossary } = await withGoSvcMessage(
-      () =>
-        client.glossary.create(organizationSlug, {
-          name: knowledgeNameFromFilename(file.name),
-          sourceLocale: project.sourceLocale,
-          controlLevel: "org",
-          projectIds: [project.id],
-        }),
-      failure,
-    );
+    const key = resourceKey("glossary", project.id);
+    let glossaryId = createdResources.get(key)?.id;
+    if (!glossaryId) {
+      const { glossary } = await withGoSvcMessage(
+        () =>
+          client.glossary.create(organizationSlug, {
+            name: knowledgeNameFromFilename(file.name),
+            sourceLocale: project.sourceLocale,
+            controlLevel: "org",
+            projectIds: [project.id],
+          }),
+        failure,
+      );
+      glossaryId = glossary.id;
+      // Created with the project attached.
+      createdResources.set(key, { id: glossaryId, attached: true });
+    }
+    const glossary = { id: glossaryId };
     const extension = fileExtension(file.name);
     const format = extension === "tbx" ? "tbx" : extension === "xlsx" ? "xlsx" : "csv";
 
@@ -111,6 +127,7 @@ export function createWorkspaceSetupApi({
         deduplicate: true,
       });
     }, failure);
+    createdResources.delete(key);
   }
 
   async function importMemory(file: File, project: { id: string }) {
@@ -121,14 +138,24 @@ export function createWorkspaceSetupApi({
     }
     const bytes = normalizeMemoryImportUploadBytes(new Uint8Array(await file.arrayBuffer()));
 
+    const key = resourceKey("memory", project.id);
     await withGoSvcMessage(async () => {
-      const { memory } = await client.memory.create(organizationSlug, {
-        name: knowledgeNameFromFilename(file.name),
-      });
-      await client.memory.projects.attach(organizationSlug, memory.id, {
-        projectId: project.id,
-        priority: 0,
-      });
+      let created = createdResources.get(key);
+      if (!created) {
+        const { memory } = await client.memory.create(organizationSlug, {
+          name: knowledgeNameFromFilename(file.name),
+        });
+        created = { id: memory.id, attached: false };
+        createdResources.set(key, created);
+      }
+      const memory = { id: created.id };
+      if (!created.attached) {
+        await client.memory.projects.attach(organizationSlug, memory.id, {
+          projectId: project.id,
+          priority: 0,
+        });
+        created.attached = true;
+      }
       const upload = await client.memory.entries.createImportUpload(organizationSlug, memory.id, {
         format,
         sourceFilename: file.name,
@@ -149,6 +176,7 @@ export function createWorkspaceSetupApi({
         throw error;
       }
     }, failure);
+    createdResources.delete(key);
   }
 
   return {
