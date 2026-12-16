@@ -6,7 +6,7 @@
 # drizzle-kit from this same image.
 # Keep the Node.js version in sync with .nvmrc.
 FROM node:24.24.0-bookworm-slim
-# docker-compose.e2e.yml uses socat to forward localhost:4100 to the emulator container.
+# docker-compose.e2e.yml uses socat to forward localhost ports to the other containers.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl socat \
     && rm -rf /var/lib/apt/lists/*

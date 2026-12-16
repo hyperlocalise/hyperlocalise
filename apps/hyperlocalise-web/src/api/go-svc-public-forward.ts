@@ -13,6 +13,7 @@
 import type { Context } from "hono";
 
 import { env } from "@/lib/env";
+import { DEFAULT_GO_SVC_BASE_URL } from "@/lib/go-svc/go-svc-request";
 import { createLogger } from "@/lib/log";
 
 const logger = createLogger("go-svc-public-forward");
@@ -82,16 +83,8 @@ function fetchFailureDetails(error: unknown) {
  */
 export async function forwardPublicRequestToGoSvc(c: Context, goSvcPath: string) {
   const startedAt = performance.now();
-  const baseUrl = env.GO_SVC_URL;
-  if (!baseUrl) {
-    logger.error(
-      { ...forwardLogContext(c, goSvcPath, startedAt), reason: "go_svc_url_missing" },
-      "public API request not forwarded: GO_SVC_URL is not set",
-    );
-    return c.json({ error: "public_api_unavailable", message: "Public API is unavailable" }, 503);
-  }
   const incoming = c.req.raw;
-  const target = new URL(goSvcPath, baseUrl);
+  const target = new URL(goSvcPath, env.NEXT_PUBLIC_API_BASE_URL ?? DEFAULT_GO_SVC_BASE_URL);
   target.search = new URL(incoming.url).search;
 
   const headers = new Headers();
