@@ -255,9 +255,13 @@ describe("onboarding", () => {
       .from(schema.projectMemories)
       .innerJoin(schema.memories, eq(schema.memories.id, schema.projectMemories.memoryId))
       .where(eq(schema.projectMemories.projectId, project!.id));
-    expect(memories.map((memory) => memory.name)).toEqual(["website-memory"]);
+    // A new project also gets a memory of its own, named after it.
+    expect(memories.map((memory) => memory.name).sort()).toEqual(
+      [projectName, "website-memory"].sort(),
+    );
+    const importedMemory = memories.find((memory) => memory.name === "website-memory");
     await expect
-      .poll(() => memoryEntryCount(memories[0]!.id), {
+      .poll(() => memoryEntryCount(importedMemory!.id), {
         timeout: IMPORT_TIMEOUT_MS,
         interval: IMPORT_POLL_MS,
       })
@@ -412,7 +416,7 @@ describe("onboarding", () => {
     const identity = await signInFresh(page);
     await createWorkspace(page, identity, `E2E Invite Errors ${stamp}`);
     await createProject(page, `E2E Invite Project ${stamp}`);
-    await page.getByRole("button", { name: uiText(workspaceSetupMessages.skipForNow) }).click();
+    await page.getByRole("button", { name: uiText(workspaceSetupMessages.continue) }).click();
     await waitForStep(page, uiText(workspaceSetupMessages.teamTitle));
 
     const email = page.getByLabel(uiText(workspaceSetupMessages.inviteEmailLabel));
@@ -421,7 +425,8 @@ describe("onboarding", () => {
       exact: true,
     });
 
-    await email.fill("not-an-email");
+    // The browser accepts an address without a top-level domain; the app does not.
+    await email.fill("someone@example");
     await add.click();
     await page
       .getByText(uiText(workspaceSetupMessages.inviteEmailInvalid))
