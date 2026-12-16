@@ -12,7 +12,7 @@
  */
 // @vitest-environment happy-dom
 
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { IntlProvider } from "react-intl";
@@ -110,7 +110,8 @@ describe("MembersPageView", () => {
   it("shows role as a badge instead of an inline select", () => {
     renderMembersPage();
 
-    expect(screen.getByText("Reviewer")).toBeInTheDocument();
+    const memberRow = screen.getByRole("row", { name: /Mina Chen/ });
+    expect(within(memberRow).getByText("Reviewer")).toBeInTheDocument();
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
   });
 
