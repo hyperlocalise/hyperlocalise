@@ -81,13 +81,13 @@ export const translationMemoriesTableMessages = defineMessages({
     description: "Link to open a translation memory in the external TMS provider",
   },
   nameColumn: {
-    defaultMessage: "Name",
-    id: "Z7pKHoBx5a",
+    defaultMessage: "Memory",
+    id: "ggvtH41xBo",
     description: "Column header for translation memory name",
   },
   segmentsColumn: {
-    defaultMessage: "Translation units",
-    id: "+krrXyjc74",
+    defaultMessage: "Units",
+    id: "gF+38YHjy/",
     description: "Column header for translation memory segment count",
   },
   languagesColumn: {

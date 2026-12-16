@@ -196,7 +196,7 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
   const nativeMemoriesQuery = useInfiniteQuery({
     queryKey: workspaceMemoriesQueryKey(organizationSlug, "native", projectFilter),
     initialPageParam: 1,
-    enabled: sourceFilter !== "external_tms",
+
     queryFn: ({ pageParam }) =>
       fetchWorkspaceMemories(
         goSvcClient,
@@ -215,7 +215,7 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
   const persistedExternalMemoriesQuery = useInfiniteQuery({
     queryKey: workspaceMemoriesQueryKey(organizationSlug, "external_tms", projectFilter),
     initialPageParam: 1,
-    enabled: !useLiveProviderMemories && sourceFilter !== "native",
+    enabled: !useLiveProviderMemories,
     queryFn: ({ pageParam }) =>
       fetchWorkspaceMemories(
         goSvcClient,
@@ -305,6 +305,25 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
           ),
           { cause: error },
         );
+      }
+      if (values.projectId && !values.importFile) {
+        try {
+          await goSvcClient.memory.projects.attach(organizationSlug, memoryId, {
+            projectId: values.projectId,
+            writable: false,
+          });
+        } catch (error) {
+          toast.error(
+            goSvcErrorMessage(
+              error,
+              intl.formatMessage({
+                defaultMessage: "Memory created, but the project could not be assigned.",
+                id: "FDDeoqTOHo",
+                description: "Project assignment error after memory creation",
+              }),
+            ),
+          );
+        }
       }
       if (!values.importFile) {
         return { memoryId, importAttemptId: null as string | null };
@@ -406,6 +425,7 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
         const queued = await goSvcClient.memory.entries.queueImport(organizationSlug, memoryId, {
           attemptId: upload.attemptId,
           mode: "preview",
+          reviewStatus: values.reviewStatus ?? "pending",
         });
         return { memoryId, importAttemptId: queued.attemptId };
       } catch (error) {
@@ -457,7 +477,7 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
   );
 
   const listFilters = useMemo(
-    () => pageStore.listFilters(useLiveProviderMemories),
+    () => ({ ...pageStore.listFilters(useLiveProviderMemories), sourceFilter: "all" }),
     [pageStore, providerFilter, searchQuery, sourceFilter, syncFilter, useLiveProviderMemories],
   );
 
@@ -468,12 +488,24 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
       ),
     [intl, nativeMemoriesQuery.data?.pages, projectIdByExternalKey],
   );
+  const projectNames = useMemo(
+    () => new Map(projectsQuery.data?.map((project) => [project.id, project.name])),
+    [projectsQuery.data],
+  );
   const persistedExternalMemoryRows = useMemo(
     () =>
       (persistedExternalMemoriesQuery.data?.pages ?? []).flatMap((page) =>
-        page.memories.map((memory) => mapMemoryToListRow(memory, projectIdByExternalKey, intl)),
+        page.memories.map((memory) => {
+          const row = mapMemoryToListRow(memory, projectIdByExternalKey, intl);
+          return {
+            ...row,
+            externalProjectName: row.projectLinkId
+              ? (projectNames.get(row.projectLinkId) ?? null)
+              : null,
+          };
+        }),
       ),
-    [intl, persistedExternalMemoriesQuery.data?.pages, projectIdByExternalKey],
+    [intl, persistedExternalMemoriesQuery.data?.pages, projectIdByExternalKey, projectNames],
   );
   const loadedMemories = useMemo(
     () => [...nativeMemoryRows, ...persistedExternalMemoryRows, ...(liveMemoriesQuery.data ?? [])],
@@ -508,12 +540,13 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
     ? liveExternalMemories
     : persistedExternalMemories;
 
-  const nativeTotal = searchQuery.trim()
+  const localFilter = searchQuery.trim() || providerFilter !== "all" || syncFilter !== "all";
+  const nativeTotal = localFilter
     ? nativeMemories.length
     : (nativeMemoriesQuery.data?.pages[0]?.total ?? nativeMemories.length);
   const externalTotal = useLiveProviderMemories
     ? liveExternalMemories.length
-    : searchQuery.trim()
+    : localFilter
       ? persistedExternalMemories.length
       : (persistedExternalMemoriesQuery.data?.pages[0]?.total ?? persistedExternalMemories.length);
   const nativeQueryState = {
@@ -564,7 +597,10 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
     (sourceFilter === "native" || externalQueryState.isSuccess);
   const hasActiveFilters = pageStore.hasActiveFilters(useLiveProviderMemories);
   const showNoFilterMatches =
-    listsReady && nativeMemories.length + externalMemories.length === 0 && hasActiveFilters;
+    listsReady &&
+    (sourceFilter === "external_tms" || !nativeMemories.length) &&
+    (sourceFilter === "native" || !externalMemories.length) &&
+    hasActiveFilters;
 
   useEffect(() => {
     pageStore.resetProjectSelection();
@@ -646,7 +682,12 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
         void persistedExternalMemoriesQuery.fetchNextPage();
       }}
       createDialogOpen={createDialogOpen}
-      onCreateDialogOpenChange={(open) => pageStore.setCreateDialogOpen(open)}
+      onCreateDialogOpenChange={(open) => {
+        if (!createMemory.isPending) {
+          if (open) pageStore.openCreateDialog();
+          else pageStore.resetCreateDialog();
+        }
+      }}
       createForm={createForm}
       onCreateFormChange={(form) => pageStore.setCreateForm(form)}
       createErrors={createErrors}

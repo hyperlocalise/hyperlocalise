@@ -23,6 +23,8 @@ import {
 export type MemoryCreateForm = {
   name: string;
   description: string;
+  projectId?: string;
+  reviewStatus?: "pending" | "approved";
   importFile: File | null;
 };
 

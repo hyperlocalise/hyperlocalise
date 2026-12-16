@@ -31,9 +31,8 @@ export const tmImportExportPanelMessages = defineMessages({
     description: "Title for the translation memory file picker dialog",
   },
   importDialogDescription: {
-    defaultMessage:
-      "Upload a CSV or TMX file. The import runs in the background and opens a report page with results and diagnostics.",
-    id: "kvjMFI8hYp",
+    defaultMessage: "Choose a CSV or TMX file. Review the preview before saving any units.",
+    id: "J/6SrLAwXx",
     description: "Description for the translation memory file picker dialog",
   },
   selectImportFile: {
@@ -129,13 +128,13 @@ export const tmImportExportPanelMessages = defineMessages({
     description: "Fallback error when translation memory export fails",
   },
   importReviewStatusLabel: {
-    defaultMessage: "Imported entries",
-    id: "g30eXQrWJQ",
+    defaultMessage: "Import units as",
+    id: "bXde2UBh47",
     description: "Label for choosing the review status translation memory import gives new entries",
   },
   importReviewStatusPending: {
-    defaultMessage: "Need review",
-    id: "22y8hufwew",
+    defaultMessage: "Draft",
+    id: "O+ao43SkcY",
     description: "Import option: imported translation memory entries wait for review",
   },
   importReviewStatusApproved: {

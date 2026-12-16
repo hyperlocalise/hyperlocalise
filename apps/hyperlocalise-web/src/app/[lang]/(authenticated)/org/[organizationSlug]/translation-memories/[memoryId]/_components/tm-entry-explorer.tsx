@@ -14,7 +14,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
-import { EraserIcon, TrashIcon } from "@phosphor-icons/react";
+import { DotsThreeIcon, EraserIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -30,6 +30,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { TmFindReplace } from "./tm-find-replace";
+import { serializeCsvRows } from "@/lib/csv/serialize-csv-rows";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -82,6 +84,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
   memoryId,
   localeCoverage,
   canEdit,
+  canExport = false,
   canReview = false,
   canBulkDelete = false,
   canManageMemories = false,
@@ -94,6 +97,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
   memoryId: string;
   localeCoverage: string[];
   canEdit: boolean;
+  canExport?: boolean;
   canReview?: boolean;
   canBulkDelete?: boolean;
   canManageMemories?: boolean;
@@ -108,6 +112,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
   const { state, searchDraft, setSearchDraft, updateState, clearFilters } =
     useTmEntryListUrlState();
   const pageStore = useOptionalTranslationMemoryDetailStore();
+  const [replaceEntries, setReplaceEntries] = useState<MemoryEntryRecord[] | null>(null);
   const [entryToDelete, setEntryToDelete] = useState<string | null>(null);
   const localStore = useMemo(
     () => new TranslationMemoryDetailStore(organizationSlug, memoryId),
@@ -125,6 +130,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
   const cursorStackKey = tmEntryCursorStackStorageKey(memoryId, state);
 
   useEffect(() => {
+    setExpandedKey(null);
     store.loadCursorStack(cursorStackKey);
   }, [cursorStackKey, store]);
 
@@ -217,9 +223,38 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
     listRef.current.scrollTop = stored;
   }, [memoryId, entriesQuery.dataUpdatedAt]);
 
-  const entries = entriesQuery.data?.memoryEntries ?? [];
+  // The service allows up to 100 entries in one atomic review or deletion.
+  const selectionLimit = 100;
+  const [expandedKey, setExpandedKey] = useState<string | null>(null);
+  const expandSelection = useMutation({
+    mutationFn: async () => {
+      const query = tmEntryListStateToApiQuery(state, { cursor: null, limit: selectionLimit });
+      const result = await goSvcClient.memory.entries.list(organizationSlug, memoryId, {
+        ...query,
+        limit: selectionLimit,
+      });
+      if (result.total !== result.memoryEntries.length || result.total > selectionLimit)
+        throw new Error("Selection changed");
+      return { key: cursorStackKey, entries: result.memoryEntries as MemoryEntryRecord[] };
+    },
+    onSuccess: (result) => {
+      if (result.key !== cursorStackKey) return;
+      setExpandedKey(result.key);
+      store.setVisibleSelection(
+        result.entries.map((item) => item.id),
+        true,
+      );
+    },
+    onError: () => toast.error(intl.formatMessage(messages.error)),
+  });
+  const expanded = expandedKey === cursorStackKey && expandSelection.data?.key === cursorStackKey;
+  const entries =
+    expanded && expandSelection.data
+      ? expandSelection.data.entries
+      : (entriesQuery.data?.memoryEntries ?? []);
   const total = entriesQuery.data?.total ?? 0;
-  const hasMore = entriesQuery.data?.pagination.hasMore ?? Boolean(entriesQuery.data?.nextCursor);
+  const hasMore =
+    !expanded && (entriesQuery.data?.pagination.hasMore ?? Boolean(entriesQuery.data?.nextCursor));
   const selectedEntry = entries.find((entry) => entry.id === state.entry) ?? null;
   const hasFilters = getActiveTmEntryFilterChips(state).length > 0;
   const visibleEntryIds = entries.map((entry) => entry.id);
@@ -231,7 +266,27 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
   const pendingDraftCount = reviewSummaryQuery.data?.pending ?? 0;
   const showReviewQueue =
     pendingDraftCount > 0 && state.reviewStatus !== "pending" && !state.sameAsSource;
-  const canSelectEntries = canReview || canBulkDelete;
+  const canSelectEntries = canReview || canBulkDelete || canExport;
+  const exportSelected = () => {
+    const csv = serializeCsvRows([
+      ["source_locale", "target_locale", "source_text", "target_text", "review_status"],
+      ...selectedVisibleEntries.map((entry) =>
+        [
+          entry.sourceLocale,
+          entry.targetLocale,
+          entry.sourceText,
+          entry.targetText,
+          entry.reviewStatus,
+        ].map((value) => (/^\s*[=+@-]/.test(value) ? "'" + value : value)),
+      ),
+    ]);
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "translation-units.csv";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
 
   const persistScroll = () => {
     if (listRef.current) {
@@ -258,6 +313,10 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
   const invalidateMemoryEntries = async () => {
     await Promise.all([
       queryClient.invalidateQueries({
+        queryKey: ["translation-memory", organizationSlug, memoryId],
+      }),
+      queryClient.invalidateQueries({ queryKey: ["translation-memories", organizationSlug] }),
+      queryClient.invalidateQueries({
         queryKey: [TM_ENTRY_SEARCH_QUERY_KEY, organizationSlug, memoryId],
       }),
       queryClient.invalidateQueries({
@@ -267,9 +326,16 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
         queryKey: [TM_ENTRY_DETAIL_QUERY_KEY, organizationSlug, memoryId],
       }),
     ]);
+    setExpandedKey(null);
     store.clearSelection();
   };
 
+  const rowLayout = cn(
+    "grid gap-3 px-4 md:items-center",
+    canSelectEntries
+      ? "md:grid-cols-[1.25rem_minmax(0,1fr)_minmax(0,1fr)_7rem_7rem_2rem]"
+      : "md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_7rem_7rem_2rem]",
+  );
   const bulkReview = useMutation({
     mutationFn: (reviewStatus: "approved" | "rejected") =>
       bulkReviewTmEntries({
@@ -327,10 +393,12 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
     updateState({ cursor: nextCursor });
   };
 
-  const canGoPrevious = canGoToPreviousTmEntryPage({
-    cursor: state.cursor,
-    cursorStack,
-  });
+  const canGoPrevious =
+    !expanded &&
+    canGoToPreviousTmEntryPage({
+      cursor: state.cursor,
+      cursorStack,
+    });
 
   const goPrevious = () => {
     if (!canGoPrevious) {
@@ -349,7 +417,46 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
       }));
 
   return (
-    <div className="grid gap-4">
+    <div className="grid min-w-0 gap-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 className="text-xl font-semibold">
+          <FormattedMessage
+            defaultMessage="Translation units"
+            id="/friMiLqqA"
+            description="Units table heading"
+          />
+        </h2>
+        {entriesQuery.isSuccess && (
+          <span className="text-sm text-muted-foreground">{statusMessage}</span>
+        )}
+        <div className="ms-auto flex flex-wrap gap-1">
+          {([undefined, "pending", "rejected"] as const).map((status) => (
+            <button
+              type="button"
+              key={status ?? "all"}
+              className="rounded-lg px-3 py-2 text-[13px] hover:bg-muted aria-pressed:bg-primary/10 aria-pressed:font-semibold aria-pressed:text-primary"
+              aria-pressed={state.reviewStatus === status}
+              onClick={() => updateState({ reviewStatus: status, sameAsSource: undefined })}
+            >
+              {status ? (
+                <>
+                  <FormattedMessage
+                    {...(status === "pending" ? messages.cleanupDrafts : messages.cleanupRejected)}
+                  />
+                  {reviewSummaryQuery.data &&
+                    ` · ${intl.formatNumber(reviewSummaryQuery.data[status])}`}
+                </>
+              ) : (
+                <FormattedMessage
+                  defaultMessage="All units"
+                  id="cCyxnt7Yf/"
+                  description="Clear review filter"
+                />
+              )}
+            </button>
+          ))}
+        </div>
+      </div>
       <TmEntryListToolbar
         state={state}
         searchDraft={searchDraft}
@@ -411,11 +518,34 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+            {canEdit && canReview && (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!entries.length}
+                onClick={() => setReplaceEntries(entries)}
+              >
+                <FormattedMessage
+                  defaultMessage="Find and replace…"
+                  id="so2OjHW3X0"
+                  description="Open replacement preview"
+                />
+              </Button>
+            )}
             {toolbarActions}
           </>
         }
       />
 
+      {replaceEntries && (
+        <TmFindReplace
+          entries={replaceEntries}
+          organizationSlug={organizationSlug}
+          memoryId={memoryId}
+          onSaved={invalidateMemoryEntries}
+          onClose={() => setReplaceEntries(null)}
+        />
+      )}
       {showReviewQueue ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 px-4 py-3">
           <div className="grid gap-1">
@@ -440,18 +570,36 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
       ) : null}
 
       {canSelectEntries && selectedVisibleIds.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border px-3 py-2">
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-primary/20 bg-primary/5 px-4 py-3">
           <TypographyP size="small" weight="medium" aria-live="polite">
             <FormattedMessage
               {...messages.selectedScope}
               values={{ selected: selectedVisibleIds.length, total }}
             />
           </TypographyP>
+          {allVisibleSelected && total > entries.length && total <= selectionLimit && (
+            <Button
+              variant="link"
+              size="sm"
+              disabled={expandSelection.isPending}
+              onClick={() => expandSelection.mutate()}
+            >
+              <FormattedMessage
+                defaultMessage="Select all {count, number} matches"
+                id="ywMdZD5XpH"
+                values={{ count: total }}
+                description="Expand to every matching unit"
+              />
+            </Button>
+          )}
           <Button
             type="button"
             size="sm"
             variant="ghost"
-            onClick={() => store.setVisibleSelection(visibleEntryIds, false)}
+            onClick={() => {
+              setExpandedKey(null);
+              store.clearSelection();
+            }}
           >
             <FormattedMessage {...messages.clearSelection} />
           </Button>
@@ -460,7 +608,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
               <Button
                 type="button"
                 size="sm"
-                disabled={bulkReview.isPending || bulkDelete.isPending}
+                disabled={expandSelection.isPending || bulkReview.isPending || bulkDelete.isPending}
                 onClick={() => bulkReview.mutate("approved")}
               >
                 <FormattedMessage {...messages.approveSelected} />
@@ -469,19 +617,28 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                 type="button"
                 size="sm"
                 variant="outline"
-                disabled={bulkReview.isPending || bulkDelete.isPending}
+                disabled={expandSelection.isPending || bulkReview.isPending || bulkDelete.isPending}
                 onClick={() => bulkReview.mutate("rejected")}
               >
                 <FormattedMessage {...messages.rejectSelected} />
               </Button>
             </>
           ) : null}
+          {canExport && (
+            <Button size="sm" variant="outline" onClick={exportSelected}>
+              <FormattedMessage
+                defaultMessage="Export selected"
+                id="1W14/mqDia"
+                description="Download selected units as CSV"
+              />
+            </Button>
+          )}
           {canBulkDelete ? (
             <Button
               type="button"
               size="sm"
               variant="destructive"
-              disabled={bulkReview.isPending || bulkDelete.isPending}
+              disabled={expandSelection.isPending || bulkReview.isPending || bulkDelete.isPending}
               onClick={() => store.setConfirmBulkDeleteOpen(true)}
             >
               <FormattedMessage {...messages.deleteSelected} />
@@ -561,20 +718,59 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
           className="max-h-[40rem] overflow-auto rounded-lg border border-border"
           aria-busy={entriesQuery.isFetching}
         >
-          {canSelectEntries ? (
-            <div className="flex items-center gap-2 border-b border-border px-4 py-2">
-              <Checkbox
-                checked={allVisibleSelected ? true : someVisibleSelected ? "indeterminate" : false}
-                onCheckedChange={(checked) => {
-                  store.setVisibleSelection(visibleEntryIds, checked === true);
-                }}
-                aria-label={intl.formatMessage(messages.selectAllAria)}
+          <div
+            className={cn(
+              rowLayout,
+              "border-b bg-muted/50 py-3 text-xs font-semibold text-muted-foreground",
+            )}
+          >
+            {canSelectEntries && (
+              <label className="flex items-center gap-2">
+                <Checkbox
+                  checked={
+                    allVisibleSelected ? true : someVisibleSelected ? "indeterminate" : false
+                  }
+                  onCheckedChange={(checked) =>
+                    store.setVisibleSelection(visibleEntryIds, checked === true)
+                  }
+                  aria-label={intl.formatMessage(messages.selectAllAria)}
+                />
+                <span className="md:hidden">
+                  <FormattedMessage {...messages.selectAllAria} />
+                </span>
+              </label>
+            )}
+            <span className="hidden md:inline">
+              <FormattedMessage
+                defaultMessage="Source"
+                id="IfXjNav+cu"
+                description="Unit source column"
               />
-              <TypographyP size="xsmall" tone="subtle">
-                <FormattedMessage {...messages.selectAllAria} />
-              </TypographyP>
-            </div>
-          ) : null}
+              {state.sourceLocale && ` · ${state.sourceLocale}`}
+            </span>
+            <span className="hidden md:inline">
+              <FormattedMessage
+                defaultMessage="Translation"
+                id="JndzSJHZXi"
+                description="Unit translation column"
+              />
+              {state.targetLocale && ` · ${state.targetLocale}`}
+            </span>
+            <span className="hidden md:inline">
+              <FormattedMessage
+                defaultMessage="Review"
+                id="TKI4IvKWef"
+                description="Unit status column"
+              />
+            </span>
+            <span className="hidden md:inline">
+              <FormattedMessage
+                defaultMessage="Origin"
+                id="CWrf0Ig0lK"
+                description="Unit origin column"
+              />
+            </span>
+          </div>
           {entries.map((entry) => {
             const isSelected = entry.id === state.entry;
             const isChecked = selectedEntryIds.includes(entry.id);
@@ -605,11 +801,9 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                   sourceText: entry.sourceText,
                 })}
                 className={cn(
-                  "grid gap-2 border-b border-border px-4 py-3 last:border-b-0 md:items-center",
-                  canSelectEntries
-                    ? "md:grid-cols-[auto_1fr_1fr_auto]"
-                    : "md:grid-cols-[1fr_1fr_auto]",
-                  isSelected && "bg-muted/50",
+                  rowLayout,
+                  "cursor-pointer border-b py-3.5 wrap-anywhere last:border-b-0 hover:bg-muted/40",
+                  (isChecked || isSelected) && "bg-primary/5",
                 )}
                 onClick={() => openEntry(entry)}
                 onKeyDown={(event) => {
@@ -649,44 +843,62 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                     />
                   </TypographyP>
                 </div>
-                <div className="grid gap-1">
-                  <TypographyP size="small" tone="subtlest">
-                    {entry.targetText}
-                  </TypographyP>
-                  <div className="flex flex-wrap gap-1">
-                    <Badge variant={entry.reviewStatus === "pending" ? "default" : "outline"}>
-                      {reviewLabel}
-                    </Badge>
-                    <Badge variant="outline">{originLabel}</Badge>
+                <p className="text-sm" lang={entry.targetLocale}>
+                  {entry.targetText}
+                </p>
+                <Badge
+                  variant="secondary"
+                  className={cn(
+                    "rounded-full px-2.5 py-1",
+                    entry.reviewStatus === "approved"
+                      ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                      : entry.reviewStatus === "rejected"
+                        ? "bg-destructive/10 text-destructive"
+                        : "bg-amber-500/10 text-amber-800 dark:text-amber-300",
+                  )}
+                >
+                  {reviewLabel}
+                </Badge>
+                <span className="text-[13px] text-muted-foreground">{originLabel}</span>
+                {canEdit && (
+                  <div
+                    onClick={(event) => event.stopPropagation()}
+                    onKeyDown={(event) => event.stopPropagation()}
+                  >
+                    <DropdownMenu>
+                      <DropdownMenuTrigger
+                        render={
+                          <Button
+                            size="icon-sm"
+                            variant="ghost"
+                            aria-label={intl.formatMessage(
+                              {
+                                defaultMessage: "Actions for {source}",
+                                id: "rNObrYDB1j",
+                                description: "Entry actions",
+                              },
+                              { source: entry.sourceText },
+                            )}
+                          />
+                        }
+                      >
+                        <DotsThreeIcon weight="bold" />
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => openEntry(entry, { edit: true })}>
+                          <FormattedMessage {...messages.editEntry} />
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          variant="destructive"
+                          disabled={isDeleting}
+                          onClick={() => setEntryToDelete(entry.id)}
+                        >
+                          <FormattedMessage {...messages.deleteEntry} />
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
-                </div>
-                {canEdit ? (
-                  <div className="flex gap-2">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        openEntry(entry, { edit: true });
-                      }}
-                    >
-                      <FormattedMessage {...messages.editEntry} />
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      disabled={isDeleting}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        setEntryToDelete(entry.id);
-                      }}
-                    >
-                      <FormattedMessage {...messages.deleteEntry} />
-                    </Button>
-                  </div>
-                ) : null}
+                )}
               </div>
             );
           })}
@@ -748,6 +960,13 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
               })}
             </AlertDialogDescription>
           </AlertDialogHeader>
+          <ul className="max-h-48 divide-y overflow-auto rounded-lg border text-sm">
+            {selectedVisibleEntries.map((entry) => (
+              <li className="grid grid-cols-[1fr_auto_1fr] gap-3 p-3 wrap-anywhere" key={entry.id}>
+                <span>{entry.sourceText}</span>→<span>{entry.targetText}</span>
+              </li>
+            ))}
+          </ul>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={bulkDelete.isPending}>
               <FormattedMessage {...messages.cancelBulkDelete} />

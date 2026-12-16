@@ -16,8 +16,8 @@ import { defineMessages } from "react-intl";
 
 export const translationMemoriesPageViewMessages = defineMessages({
   pageTitle: {
-    defaultMessage: "Translation Memories",
-    id: "zHmiYq4Tm1",
+    defaultMessage: "Translation memories",
+    id: "w4TRo6I1/n",
     description: "Translation memories page heading",
   },
   memoryCount: {
@@ -41,8 +41,8 @@ export const translationMemoriesPageViewMessages = defineMessages({
     description: "Label for the translation memories search field",
   },
   searchPlaceholder: {
-    defaultMessage: "Name, project, or external ID...",
-    id: "xYeE5w8BlW",
+    defaultMessage: "Search by memory, language, or project…",
+    id: "i2f7MG/cTk",
     description: "Placeholder for the translation memories search field",
   },
   nativeSectionTitle: {
@@ -72,8 +72,8 @@ export const translationMemoriesPageViewMessages = defineMessages({
     description: "Label for the translation memory source filter",
   },
   sourceAll: {
-    defaultMessage: "All sources",
-    id: "WWNLOhw0a6",
+    defaultMessage: "All memories",
+    id: "7WhU7dsen2",
     description: "Source filter option for all translation memory sources",
   },
   sourceNative: {
@@ -82,8 +82,8 @@ export const translationMemoriesPageViewMessages = defineMessages({
     description: "Source filter option for workspace-native translation memories",
   },
   sourceExternalTms: {
-    defaultMessage: "Provider",
-    id: "pT9uAzxhrd",
+    defaultMessage: "External TMS",
+    id: "NqOPzsyd1I",
     description: "Source filter option for provider translation memories",
   },
   projectLabel: {
@@ -247,9 +247,8 @@ export const translationMemoriesPageViewMessages = defineMessages({
     description: "Title of the create translation memory dialog",
   },
   createDialogDescription: {
-    defaultMessage:
-      "Add a workspace memory. Upload a TMX or CSV file now, or add entries after creation.",
-    id: "CIhbMSiEM0",
+    defaultMessage: "Add translations by hand, from projects, or from a file.",
+    id: "k55q0tYtFi",
     description: "Description of the create translation memory dialog",
   },
   importFileLabel: {
@@ -258,8 +257,8 @@ export const translationMemoriesPageViewMessages = defineMessages({
     description: "Label for the optional translation memory upload field",
   },
   importFileHint: {
-    defaultMessage: "Optional. TMX is the interchange format for translation memories.",
-    id: "nxfY9E7T+0",
+    defaultMessage: "TMX is the interchange format for translation memories.",
+    id: "hhTEX9Taz/",
     description: "Hint under the optional translation memory upload field",
   },
   selectImportFile: {

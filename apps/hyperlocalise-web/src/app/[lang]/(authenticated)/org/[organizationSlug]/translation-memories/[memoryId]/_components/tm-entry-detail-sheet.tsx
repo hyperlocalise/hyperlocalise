@@ -285,7 +285,7 @@ export function TmEntryDetailSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
-        className="w-full overflow-y-auto sm:max-w-xl"
+        className="w-full overflow-y-auto sm:max-w-[620px]"
         aria-busy={detailQuery.isFetching}
       >
         <SheetHeader>
@@ -469,7 +469,7 @@ export function TmEntryDetailSheet({
                 </div>
               )}
 
-              <section className="grid gap-3">
+              <section className="grid border-t pt-5 gap-3">
                 <TypographyP size="small" weight="medium">
                   <FormattedMessage {...messages.provenanceTitle} />
                 </TypographyP>
@@ -525,7 +525,7 @@ export function TmEntryDetailSheet({
               </section>
 
               {metadataEntries.length > 0 ? (
-                <section className="grid gap-2">
+                <section className="grid border-t pt-5 gap-2">
                   <TypographyP size="small" weight="medium">
                     <FormattedMessage {...messages.metadataTitle} />
                   </TypographyP>
@@ -542,7 +542,7 @@ export function TmEntryDetailSheet({
                 </section>
               ) : null}
 
-              <section className="grid gap-2">
+              <section className="grid border-t pt-5 gap-2">
                 <TypographyP size="small" weight="medium">
                   <FormattedMessage {...messages.variantsTitle} />
                 </TypographyP>
@@ -575,7 +575,7 @@ export function TmEntryDetailSheet({
                 )}
               </section>
 
-              <section className="grid gap-2">
+              <section className="grid border-t pt-5 gap-2">
                 <TypographyP size="small" weight="medium">
                   <FormattedMessage {...messages.auditTitle} />
                 </TypographyP>
@@ -586,7 +586,7 @@ export function TmEntryDetailSheet({
                 ) : (
                   <ol className="grid gap-3">
                     {detail.auditEvents.map((event) => (
-                      <li key={event.id} className="grid gap-0.5">
+                      <li key={event.id} className="grid gap-1 border-s-2 ps-4">
                         <TypographyP size="small" weight="medium">
                           <FormattedMessage {...eventLabel(event)} />
                         </TypographyP>

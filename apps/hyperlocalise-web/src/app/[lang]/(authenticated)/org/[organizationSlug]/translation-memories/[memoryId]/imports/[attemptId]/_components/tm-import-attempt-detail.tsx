@@ -143,7 +143,9 @@ export function TmInterchangeFailureDetails({
 function MetadataItem({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
     <div className="min-w-0 space-y-1">
-      <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
+      <dt className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+        {label}
+      </dt>
       <dd className="wrap-break-word text-sm text-foreground">{children}</dd>
     </div>
   );
@@ -188,8 +190,11 @@ export function TmImportDiagnosticList({
   return (
     <ul className="divide-y divide-border rounded-xl border border-border">
       {diagnostics.map((diagnostic, index) => (
-        <li key={`${diagnostic.code}-${diagnostic.unitIndex ?? index}`} className="space-y-1 p-3">
-          <div className="flex flex-wrap items-center gap-2">
+        <li
+          key={`${diagnostic.code}-${diagnostic.unitIndex ?? index}`}
+          className="grid gap-3 px-4 py-3 md:grid-cols-[minmax(12rem,1fr)_2fr] md:items-center"
+        >
+          <div className="flex flex-wrap items-center gap-2 wrap-anywhere">
             <Badge variant={diagnostic.severity === "error" ? "destructive" : "warning"}>
               {diagnostic.severity}
             </Badge>
@@ -382,7 +387,7 @@ export function TmImportAttemptDetail({
     (attempt.operation === "export" ? attempt.resultFilename : attempt.sourceFilename) ||
     intl.formatMessage(messages.unknown);
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <main className="flex w-full min-w-0 flex-col gap-5">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
           <OrgNavLink
@@ -392,7 +397,7 @@ export function TmImportAttemptDetail({
             <FormattedMessage {...messages.back} />
           </OrgNavLink>
           <div className="flex flex-wrap items-center gap-2">
-            <TypographyH1 className="text-2xl" weight="medium">
+            <TypographyH1 className="text-3xl font-bold">
               <FormattedMessage
                 {...(attempt.operation === "export" ? messages.exportTitle : messages.title)}
               />
@@ -430,6 +435,18 @@ export function TmImportAttemptDetail({
         </div>
       </header>
 
+      {attempt.operation === "export" && attempt.status === "completed" && attempt.resultReady && (
+        <Alert>
+          <AlertTitle>
+            <FormattedMessage
+              defaultMessage="Your export is ready"
+              id="eiWOe8wswW"
+              description="Completed export"
+            />
+          </AlertTitle>
+          <AlertDescription>{attempt.resultFilename || filename}</AlertDescription>
+        </Alert>
+      )}
       {attempt.operation === "import" &&
       (attempt.status === "failed" || attempt.status === "partially_successful") ? (
         <Alert variant={attempt.status === "failed" ? "destructive" : "default"}>
@@ -532,14 +549,25 @@ export function TmImportAttemptDetail({
               failureCode={attempt.failureCode}
               failureMessage={attempt.failureMessage}
             />
-            <MetadataItem label={<FormattedMessage {...messages.sha256} />}>
-              <code className="break-all text-xs">{attempt.sourceSha256}</code>
-            </MetadataItem>
-            <MetadataItem label={<FormattedMessage {...messages.options} />}>
-              <pre className="overflow-x-auto whitespace-pre-wrap text-xs">
-                {JSON.stringify(attempt.options, null, 2)}
-              </pre>
-            </MetadataItem>
+            <details className="col-span-full">
+              <summary className="cursor-pointer text-sm text-muted-foreground">
+                <FormattedMessage
+                  defaultMessage="Technical details"
+                  id="fQPv+S5VoH"
+                  description="Show checksum and processing options"
+                />
+              </summary>
+              <dl className="mt-4 grid gap-4 sm:grid-cols-2">
+                <MetadataItem label={<FormattedMessage {...messages.sha256} />}>
+                  <code className="break-all text-xs">{attempt.sourceSha256}</code>
+                </MetadataItem>
+                <MetadataItem label={<FormattedMessage {...messages.options} />}>
+                  <pre className="overflow-x-auto whitespace-pre-wrap text-xs">
+                    {JSON.stringify(attempt.options, null, 2)}
+                  </pre>
+                </MetadataItem>
+              </dl>
+            </details>
           </dl>
         </CardContent>
       </Card>
@@ -592,7 +620,7 @@ export function TmImportAttemptDetail({
               {reportSamples.map((sample, index) => (
                 <li
                   key={`${sample.sourceLocale}-${sample.targetLocale}-${index}`}
-                  className="space-y-1 p-3"
+                  className="grid gap-3 px-4 py-3 md:grid-cols-[minmax(12rem,1fr)_2fr] md:items-center"
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     {sample.sourceLocale ? (

@@ -17,7 +17,7 @@ import { render, screen } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { createEmptyMemoryFormFixture } from "./translation-memories.fixture";
+import { createEmptyMemoryFormFixture, createMemoryListRow } from "./translation-memories.fixture";
 import { TranslationMemoriesPageView } from "./translation-memories-page-view";
 
 vi.mock("next/navigation", () => ({
@@ -87,6 +87,27 @@ function renderPage(overrides: Partial<Parameters<typeof TranslationMemoriesPage
 }
 
 describe("TranslationMemoriesPageView", () => {
+  it("shows workspace and external memories in one table with exact unit counts", () => {
+    renderPage({
+      nativeMemories: [createMemoryListRow()],
+      nativeTotal: 1,
+      externalMemories: [
+        createMemoryListRow({
+          id: "ext",
+          source: "external_tms",
+          name: "Mobile",
+          segmentCount: 8050,
+        }),
+      ],
+      externalTotal: 1,
+      hasMemories: true,
+      hasExternalMemories: true,
+    });
+    expect(screen.getAllByRole("table")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "Product UI" })).toBeInTheDocument();
+    expect(screen.getByText("8,050")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Actions for Mobile" })).toBeInTheDocument();
+  });
   it("keeps a Provider section and Integrations link when nothing is connected", () => {
     renderPage();
 
@@ -106,7 +127,7 @@ describe("TranslationMemoriesPageView", () => {
       nativeQuery: { isLoading: false, isError: false, isSuccess: false, error: null },
     });
 
-    expect(screen.getByRole("button", { name: /Provider/ })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: /External TMS/ })).toHaveAttribute(
       "aria-pressed",
       "true",
     );

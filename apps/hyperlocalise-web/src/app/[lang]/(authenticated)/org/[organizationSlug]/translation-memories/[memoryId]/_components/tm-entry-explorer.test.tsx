@@ -36,6 +36,7 @@ const navigation = vi.hoisted(() => ({
 
 const apiMocks = vi.hoisted(() => ({
   listEntries: vi.fn(),
+  update: vi.fn(),
   getEntry: vi.fn(),
   getReviewSummary: vi.fn(),
   bulkReview: vi.fn(),
@@ -48,6 +49,7 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
     client: {
       memory: {
         entries: {
+          update: apiMocks.update,
           list: (...args: unknown[]) => apiMocks.listEntries(...args),
           get: (...args: unknown[]) => apiMocks.getEntry(...args),
           reviewSummary: (...args: unknown[]) => apiMocks.getReviewSummary(...args),
@@ -197,6 +199,38 @@ describe("TmEntryExplorer", () => {
     sessionStorage.clear();
   });
 
+  it("previews literal replacements before saving the correct version as a draft", async () => {
+    const user = userEvent.setup();
+    const entry = createEntry({ targetText: "Prix (EUR)" });
+    apiMocks.listEntries.mockResolvedValue(createPage([entry]));
+    renderExplorer({ canReview: true });
+    await screen.findByText("Prix (EUR)");
+    await user.click(screen.getByRole("button", { name: "Find and replace…" }));
+    await user.type(screen.getByLabelText("Find"), "(eur)");
+    await user.type(screen.getByLabelText("Replace with"), "€");
+    expect(apiMocks.update).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Replace in 1 unit" }));
+    await waitFor(() =>
+      expect(apiMocks.update).toHaveBeenCalledWith("acme", "mem_1", entry.id, {
+        expectedVersion: 1,
+        sourceText: "Checkout",
+        targetText: "Prix €",
+        reviewStatus: "pending",
+      }),
+    );
+  });
+  it("expands the selected page to matching units without a cursor", async () => {
+    const user = userEvent.setup();
+    const first = createEntry();
+    const second = createEntry({ id: "second", sourceText: "Welcome" });
+    apiMocks.listEntries
+      .mockResolvedValueOnce(createPage([first], { total: 2, nextCursor: "second-page" }))
+      .mockResolvedValue(createPage([first, second]));
+    renderExplorer({ canReview: true });
+    await user.click(await screen.findByRole("checkbox", { name: "Select entry Checkout" }));
+    await user.click(screen.getByRole("button", { name: "Select all 2 matches" }));
+    expect(await screen.findByRole("checkbox", { name: "Select entry Welcome" })).toBeChecked();
+  });
   it("shows a loading state before entries arrive", async () => {
     let resolvePage: ((value: ReturnType<typeof jsonResponse>) => void) | undefined;
     apiMocks.listEntries.mockReturnValue(

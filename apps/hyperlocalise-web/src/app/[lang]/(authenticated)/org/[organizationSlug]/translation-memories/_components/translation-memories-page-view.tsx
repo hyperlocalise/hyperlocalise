@@ -12,7 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { PlusIcon, UploadSimpleIcon } from "@phosphor-icons/react";
+import { useState } from "react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { MagnifyingGlassIcon, PlusIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import {
@@ -33,7 +35,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { WorkspaceListHeader } from "@/components/workspace-list-header";
+
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { TypographyP } from "@/components/ui/typography";
@@ -70,7 +72,7 @@ export function TranslationMemoriesPageView({
   nativeMemories,
   externalMemories,
   nativeTotal,
-  externalTotal: _externalTotal,
+  externalTotal,
   nativeQuery,
   externalQuery,
   allowCreateMemories,
@@ -157,6 +159,15 @@ export function TranslationMemoriesPageView({
   onImportMemory: () => void;
 }) {
   const intl = useIntl();
+  const [importMode, setImportMode] = useState(false);
+  const openImport = () => {
+    setImportMode(true);
+    onImportMemory();
+  };
+  const openCreate = () => {
+    setImportMode(false);
+    onCreateDialogOpenChange(true);
+  };
   const columns = useTranslationMemoriesTableColumns(organizationSlug);
   const liveProjectSelectionRequired = useLiveProviderMemories && !selectedExternalProjectId;
   const showNativeSection = sourceFilter === "all" || sourceFilter === "native";
@@ -165,9 +176,9 @@ export function TranslationMemoriesPageView({
     translationMemoriesPageViewMessages.nativeSectionTitle,
   );
   const sourceFilterLabels = {
-    all: `${intl.formatMessage(translationMemoriesPageViewMessages.sourceAll)} (${intl.formatNumber(nativeTotal + _externalTotal)})`,
-    native: `${intl.formatMessage(translationMemoriesPageViewMessages.sourceNative)} (${intl.formatNumber(nativeTotal)})`,
-    external_tms: `${intl.formatMessage(translationMemoriesPageViewMessages.sourceExternalTms)} (${intl.formatNumber(_externalTotal)})`,
+    all: `${intl.formatMessage(translationMemoriesPageViewMessages.sourceAll)} · ${intl.formatNumber(nativeTotal + externalTotal)}`,
+    native: `${intl.formatMessage(translationMemoriesPageViewMessages.sourceNative)} · ${intl.formatNumber(nativeTotal)}`,
+    external_tms: `${intl.formatMessage(translationMemoriesPageViewMessages.sourceExternalTms)} · ${intl.formatNumber(externalTotal)}`,
   } as const;
   const syncFilterLabels = {
     all: intl.formatMessage(translationMemoriesPageViewMessages.syncAll),
@@ -202,162 +213,257 @@ export function TranslationMemoriesPageView({
   const providerConnectAction = !hasConnectedProvider ? (
     <TranslationMemoriesEmptyAction organizationSlug={organizationSlug} />
   ) : undefined;
+  const rows = [
+    ...(showNativeSection ? nativeMemories : []),
+    ...(showExternalSection ? externalMemories : []),
+  ];
+  const summaryRows = [...nativeMemories, ...externalMemories];
+  const completeSummary =
+    !nativeHasMore && !externalHasMore && summaryRows.length === nativeTotal + externalTotal;
+  const units = summaryRows.reduce((sum, row) => sum + (row.segmentCount ?? 0), 0);
+  const filterCount = [projectFilter, providerFilter, syncFilter].filter(
+    (value) => value !== "all",
+  ).length;
+  const filtersLabel = intl.formatMessage({
+    defaultMessage: "Filters",
+    id: "xmH6BavYbL",
+    description: "Memory library filters",
+  });
+  const searchLabel = intl.formatMessage(translationMemoriesPageViewMessages.searchPlaceholder);
   return (
     <WorkspacePageShell className="gap-6">
-      <WorkspaceListHeader
-        title={intl.formatMessage(translationMemoriesPageViewMessages.pageTitle)}
-        showTitle
-        searchAlwaysOpen
-        actions={
-          allowCreateMemories ? (
-            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={onImportMemory}
-                className="w-full sm:w-fit"
-              >
-                <UploadSimpleIcon />
-                <FormattedMessage {...translationMemoriesPageViewMessages.importMemory} />
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => onCreateDialogOpenChange(true)}
-                className="w-full sm:w-fit"
-              >
-                <PlusIcon />
-                <FormattedMessage {...translationMemoriesPageViewMessages.createMemory} />
-              </Button>
-            </div>
-          ) : null
-        }
-        views={[
-          { value: "all", label: sourceFilterLabels.all },
-          { value: "native", label: sourceFilterLabels.native },
-          { value: "external_tms", label: sourceFilterLabels.external_tms },
-        ]}
-        selectedView={sourceFilter}
-        onViewChange={(value) => {
-          onSourceFilterChange(value);
-          if (value === "native") {
-            onProviderFilterChange("all");
-            onSyncFilterChange("all");
-          }
-        }}
-        search={{
-          value: searchQuery,
-          onChange: onSearchQueryChange,
-          placeholder: intl.formatMessage(translationMemoriesPageViewMessages.searchPlaceholder),
-        }}
-        activeFilterCount={
-          Number(projectFilter !== "all") +
-          Number(providerFilter !== "all") +
-          Number(syncFilter !== "all")
-        }
-        filters={
-          hasActiveFilters || (filtersReady && (hasMemories || projects.length > 0)) ? (
-            <div className="grid gap-3">
-              {!useLiveProviderMemories && projects.length > 0 ? (
-                <WorkspaceFilterField
-                  label={intl.formatMessage(translationMemoriesPageViewMessages.projectLabel)}
-                  className="w-full sm:w-52"
-                >
-                  <Select
-                    value={projectFilter}
-                    onValueChange={(value) => onProjectFilterChange(value ?? "all")}
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div className="space-y-1.5">
+          <h1 className="text-3xl font-bold">
+            <FormattedMessage {...translationMemoriesPageViewMessages.pageTitle} />
+          </h1>
+          <p className="text-[15px] text-muted-foreground">
+            <FormattedMessage
+              defaultMessage="Keep trusted translations easy to find, maintain, and reuse."
+              id="VhyUD22zVs"
+              description="Memory library summary"
+            />
+          </p>
+        </div>
+        {allowCreateMemories ? (
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={openImport}
+              className="h-10 w-full rounded-xl px-3.5 text-sm sm:w-fit"
+            >
+              <UploadSimpleIcon />
+              <FormattedMessage {...translationMemoriesPageViewMessages.importMemory} />
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={openCreate}
+              className="h-10 w-full rounded-xl px-3.5 text-sm sm:w-fit"
+            >
+              <PlusIcon />
+              <FormattedMessage {...translationMemoriesPageViewMessages.createMemory} />
+            </Button>
+          </div>
+        ) : null}
+      </header>
+      {filtersReady && hasMemories ? (
+        <div className="flex flex-wrap items-center justify-between gap-4 border-y py-3.5 text-sm text-muted-foreground [&_strong]:me-2 [&_strong]:text-xl [&_strong]:text-foreground">
+          <span>
+            <strong>{intl.formatNumber(nativeTotal + externalTotal)}</strong>
+            <FormattedMessage
+              defaultMessage="{count, plural, one {memory} other {memories}}"
+              id="FFjgPm6AcO"
+              values={{ count: nativeTotal + externalTotal }}
+              description="Memory count label"
+            />
+          </span>
+          {completeSummary &&
+            summaryRows.length > 0 &&
+            summaryRows.every((row) => row.segmentCount !== null) && (
+              <span>
+                <strong>
+                  {intl.formatNumber(units, { notation: "compact", maximumFractionDigits: 1 })}
+                </strong>
+                <FormattedMessage
+                  defaultMessage="translation units"
+                  id="nGf76scsqb"
+                  description="Visible memory unit count"
+                />
+              </span>
+            )}
+          {completeSummary && (
+            <span>
+              <strong>
+                {intl.formatNumber(
+                  summaryRows.reduce(
+                    (sum, row) => sum + (row.projectCount || Number(!!row.externalProjectId)),
+                    0,
+                  ),
+                )}
+              </strong>
+              <FormattedMessage
+                defaultMessage="project connections"
+                id="hyVny0nKe7"
+                description="Number of assignments across visible memories"
+              />
+            </span>
+          )}
+          <span className="text-[13px]">
+            <FormattedMessage
+              defaultMessage="{native, number} workspace · {external, number} provider-managed"
+              id="UbEbZN5YA3"
+              values={{ native: nativeTotal, external: externalTotal }}
+              description="Memory source breakdown"
+            />
+          </span>
+        </div>
+      ) : null}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <label className="relative w-full sm:max-w-[430px]">
+          <MagnifyingGlassIcon className="absolute start-3 top-3 size-4 text-muted-foreground" />
+          <Input
+            type="search"
+            className="h-10 rounded-xl ps-9"
+            value={searchQuery}
+            placeholder={searchLabel}
+            aria-label={searchLabel}
+            onChange={(event) => onSearchQueryChange(event.target.value)}
+          />
+        </label>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {Object.entries(sourceFilterLabels).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              className="rounded-lg px-3 py-2 text-[13px] text-muted-foreground hover:bg-muted aria-pressed:bg-primary/10 aria-pressed:font-semibold aria-pressed:text-primary"
+              aria-pressed={sourceFilter === value}
+              onClick={() => {
+                onSourceFilterChange(value);
+                if (value === "native") {
+                  onProviderFilterChange("all");
+                  onSyncFilterChange("all");
+                }
+              }}
+            >
+              {label}
+            </button>
+          ))}
+          {hasActiveFilters || (filtersReady && (hasMemories || projects.length > 0)) ? (
+            <Popover>
+              <PopoverTrigger render={<Button variant="outline" aria-label={filtersLabel} />}>
+                {filtersLabel}
+                {filterCount > 0 ? ` · ${filterCount}` : ""}
+              </PopoverTrigger>
+              <PopoverContent align="end" className="grid w-80 gap-4 p-5">
+                <strong>
+                  <FormattedMessage
+                    defaultMessage="Filter memories"
+                    id="tuQ9AjbpTL"
+                    description="Library filters title"
+                  />
+                </strong>
+                {!useLiveProviderMemories && projects.length > 0 ? (
+                  <WorkspaceFilterField
+                    label={intl.formatMessage(translationMemoriesPageViewMessages.projectLabel)}
+                    className="w-full"
                   >
-                    <SelectTrigger className={workspaceFilterTriggerClassName}>
-                      <SelectValue>{selectedProjectName}</SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all" label={allProjectsLabel}>
-                        {allProjectsLabel}
-                      </SelectItem>
-                      {projects.map((project) => (
-                        <SelectItem key={project.id} value={project.id} label={project.name}>
-                          {project.name}
+                    <Select
+                      value={projectFilter}
+                      onValueChange={(value) => onProjectFilterChange(value ?? "all")}
+                    >
+                      <SelectTrigger className={workspaceFilterTriggerClassName}>
+                        <SelectValue>{selectedProjectName}</SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all" label={allProjectsLabel}>
+                          {allProjectsLabel}
                         </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </WorkspaceFilterField>
-              ) : null}
-              {hasExternalMemories && sourceFilter !== "native" ? (
-                <WorkspaceFilterField
-                  label={intl.formatMessage(translationMemoriesPageViewMessages.providerLabel)}
-                  className="w-full sm:w-40"
-                >
-                  <Select
-                    value={providerFilter}
-                    onValueChange={(value) => onProviderFilterChange(value ?? "all")}
+                        {projects.map((project) => (
+                          <SelectItem key={project.id} value={project.id} label={project.name}>
+                            {project.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </WorkspaceFilterField>
+                ) : null}
+                {hasExternalMemories && sourceFilter !== "native" ? (
+                  <WorkspaceFilterField
+                    label={intl.formatMessage(translationMemoriesPageViewMessages.providerLabel)}
+                    className="w-full"
                   >
-                    <SelectTrigger className={workspaceFilterTriggerClassName}>
-                      <SelectValue>
-                        {providerFilter === "all"
-                          ? allProvidersLabel
-                          : providerLabel(providerFilter)}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all" label={allProvidersLabel}>
-                        {allProvidersLabel}
-                      </SelectItem>
-                      {providerKinds.map((kind) => (
-                        <SelectItem key={kind} value={kind} label={providerLabel(kind)}>
-                          {providerLabel(kind)}
+                    <Select
+                      value={providerFilter}
+                      onValueChange={(value) => onProviderFilterChange(value ?? "all")}
+                    >
+                      <SelectTrigger className={workspaceFilterTriggerClassName}>
+                        <SelectValue>
+                          {providerFilter === "all"
+                            ? allProvidersLabel
+                            : providerLabel(providerFilter)}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all" label={allProvidersLabel}>
+                          {allProvidersLabel}
                         </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </WorkspaceFilterField>
-              ) : null}
-              {hasExternalMemories && sourceFilter !== "native" && !useLiveProviderMemories ? (
-                <WorkspaceFilterField
-                  label={intl.formatMessage(translationMemoriesPageViewMessages.syncLabel)}
-                  className="w-full sm:w-40"
-                >
-                  <Select
-                    value={syncFilter}
-                    onValueChange={(value) => onSyncFilterChange(value ?? "all")}
+                        {providerKinds.map((kind) => (
+                          <SelectItem key={kind} value={kind} label={providerLabel(kind)}>
+                            {providerLabel(kind)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </WorkspaceFilterField>
+                ) : null}
+                {hasExternalMemories && sourceFilter !== "native" && !useLiveProviderMemories ? (
+                  <WorkspaceFilterField
+                    label={intl.formatMessage(translationMemoriesPageViewMessages.syncLabel)}
+                    className="w-full"
                   >
-                    <SelectTrigger className={workspaceFilterTriggerClassName}>
-                      <SelectValue>
-                        {syncFilterLabels[syncFilter as keyof typeof syncFilterLabels] ??
-                          syncFilter}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all" label={syncFilterLabels.all}>
-                        {syncFilterLabels.all}
-                      </SelectItem>
-                      <SelectItem value="synced" label={syncFilterLabels.synced}>
-                        {syncFilterLabels.synced}
-                      </SelectItem>
-                      <SelectItem value="stale" label={syncFilterLabels.stale}>
-                        {syncFilterLabels.stale}
-                      </SelectItem>
-                      <SelectItem value="syncing" label={syncFilterLabels.syncing}>
-                        {syncFilterLabels.syncing}
-                      </SelectItem>
-                      <SelectItem value="error" label={syncFilterLabels.error}>
-                        {syncFilterLabels.error}
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                </WorkspaceFilterField>
-              ) : null}
-              {hasActiveFilters ? (
-                <Button type="button" variant="ghost" size="sm" onClick={onClearFilters}>
-                  <FormattedMessage {...translationMemoriesPageViewMessages.clearFilters} />
-                </Button>
-              ) : null}
-            </div>
-          ) : undefined
-        }
-      />
-
+                    <Select
+                      value={syncFilter}
+                      onValueChange={(value) => onSyncFilterChange(value ?? "all")}
+                    >
+                      <SelectTrigger className={workspaceFilterTriggerClassName}>
+                        <SelectValue>
+                          {syncFilterLabels[syncFilter as keyof typeof syncFilterLabels] ??
+                            syncFilter}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all" label={syncFilterLabels.all}>
+                          {syncFilterLabels.all}
+                        </SelectItem>
+                        <SelectItem value="synced" label={syncFilterLabels.synced}>
+                          {syncFilterLabels.synced}
+                        </SelectItem>
+                        <SelectItem value="stale" label={syncFilterLabels.stale}>
+                          {syncFilterLabels.stale}
+                        </SelectItem>
+                        <SelectItem value="syncing" label={syncFilterLabels.syncing}>
+                          {syncFilterLabels.syncing}
+                        </SelectItem>
+                        <SelectItem value="error" label={syncFilterLabels.error}>
+                          {syncFilterLabels.error}
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </WorkspaceFilterField>
+                ) : null}
+                {hasActiveFilters ? (
+                  <Button type="button" variant="ghost" size="sm" onClick={onClearFilters}>
+                    <FormattedMessage {...translationMemoriesPageViewMessages.clearFilters} />
+                  </Button>
+                ) : null}
+              </PopoverContent>
+            </Popover>
+          ) : null}
+        </div>
+      </div>
       {showNoFilterMatches ? (
         <div className="text-sm text-muted-foreground">
           <FormattedMessage
@@ -418,11 +524,11 @@ export function TranslationMemoriesPageView({
             <div className="flex flex-wrap gap-2 pt-2">
               {allowCreateMemories ? (
                 <>
-                  <Button type="button" onClick={() => onCreateDialogOpenChange(true)}>
+                  <Button type="button" onClick={openCreate}>
                     <PlusIcon />
                     <FormattedMessage {...translationMemoriesPageViewMessages.createMemory} />
                   </Button>
-                  <Button type="button" variant="outline" onClick={onImportMemory}>
+                  <Button type="button" variant="outline" onClick={openImport}>
                     <UploadSimpleIcon />
                     <FormattedMessage {...translationMemoriesPageViewMessages.importMemory} />
                   </Button>
@@ -436,7 +542,51 @@ export function TranslationMemoriesPageView({
         </section>
       ) : null}
 
-      {!(filtersReady && !hasMemories && !hasActiveFilters) || showExternalSection ? (
+      {filtersReady && rows.length > 0 && !useLiveProviderMemories ? (
+        <>
+          <div className="overflow-x-auto rounded-[10px] border">
+            <table className="w-full min-w-[760px] text-start text-sm">
+              <thead className="bg-muted/50 text-xs text-muted-foreground">
+                <tr>
+                  {columns.map((column) => (
+                    <th key={column.id} className="px-4 py-3 text-start font-semibold">
+                      {column.label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.id} className="border-t hover:bg-muted/30">
+                    {columns.map((column) => (
+                      <td key={column.id} className="max-w-80 px-4 py-3.5 wrap-anywhere">
+                        {column.cell(row)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {((showNativeSection && nativeHasMore) || (showExternalSection && externalHasMore)) && (
+            <Button
+              variant="outline"
+              className="self-center"
+              disabled={nativeIsLoadingMore || externalIsLoadingMore}
+              onClick={() => {
+                if (showNativeSection && nativeHasMore) onNativeLoadMore();
+                if (showExternalSection && externalHasMore) onExternalLoadMore();
+              }}
+            >
+              <FormattedMessage
+                defaultMessage="Load more"
+                id="r3Pyq6ely2"
+                description="Fetch additional memories"
+              />
+            </Button>
+          )}
+        </>
+      ) : !(filtersReady && !hasMemories && !hasActiveFilters) || showExternalSection ? (
         <WorkspaceGroupedTable
           ariaLabel={intl.formatMessage(translationMemoriesPageViewMessages.pageTitle)}
           columns={columns}
@@ -457,14 +607,10 @@ export function TranslationMemoriesPageView({
                     emptyDescription: nativeEmptyDescription,
                     emptyAction: allowCreateMemories ? (
                       <div className="flex flex-wrap items-center gap-2">
-                        <Button
-                          type="button"
-                          size="sm"
-                          onClick={() => onCreateDialogOpenChange(true)}
-                        >
+                        <Button type="button" size="sm" onClick={openCreate}>
                           <FormattedMessage {...translationMemoriesPageViewMessages.createMemory} />
                         </Button>
-                        <Button type="button" size="sm" variant="outline" onClick={onImportMemory}>
+                        <Button type="button" size="sm" variant="outline" onClick={openImport}>
                           <FormattedMessage {...translationMemoriesPageViewMessages.importMemory} />
                         </Button>
                       </div>
@@ -534,10 +680,14 @@ export function TranslationMemoriesPageView({
       ) : null}
 
       <Dialog open={createDialogOpen} onOpenChange={onCreateDialogOpenChange}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-2xl [&_[data-slot=dialog-title]]:text-xl sm:max-w-[560px]">
           <DialogHeader>
             <DialogTitle>
-              <FormattedMessage {...translationMemoriesPageViewMessages.createDialogTitle} />
+              <FormattedMessage
+                {...(importMode
+                  ? translationMemoriesPageViewMessages.importMemory
+                  : translationMemoriesPageViewMessages.createDialogTitle)}
+              />
             </DialogTitle>
             <DialogDescription>
               <FormattedMessage {...translationMemoriesPageViewMessages.createDialogDescription} />
@@ -577,69 +727,181 @@ export function TranslationMemoriesPageView({
                 )}
               />
             </Field>
-            <Field className="gap-1.5">
-              <FieldLabel>
-                <FormattedMessage {...translationMemoriesPageViewMessages.importFileLabel} />
-              </FieldLabel>
-              <input
-                id="create-translation-memory-file-import"
-                type="file"
-                accept=".csv,.tmx,text/csv,application/xml,text/xml"
-                className="sr-only"
-                disabled={isCreating}
-                aria-label={intl.formatMessage(translationMemoriesPageViewMessages.importFileLabel)}
-                onChange={(event) => {
-                  const file = event.target.files?.[0] ?? null;
-                  const nextName =
-                    createForm.name.trim() ||
-                    (file ? suggestedMemoryNameFromFilename(file.name) : createForm.name);
-                  onCreateFormChange({ ...createForm, name: nextName, importFile: file });
-                  event.currentTarget.value = "";
-                }}
-              />
-              {createForm.importFile ? (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2">
-                  <TypographyP size="small">
-                    <FormattedMessage
-                      {...translationMemoriesPageViewMessages.selectedImportFile}
-                      values={{
-                        filename: createForm.importFile.name,
-                        format: (
-                          memoryImportFormatFromFilename(createForm.importFile.name) ?? "file"
-                        ).toUpperCase(),
-                      }}
-                    />
-                  </TypographyP>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
+            {importMode ? (
+              <>
+                <Field className="gap-1.5">
+                  <FieldLabel>
+                    <FormattedMessage {...translationMemoriesPageViewMessages.importFileLabel} />
+                  </FieldLabel>
+                  <input
+                    id="create-translation-memory-file-import"
+                    type="file"
+                    accept=".csv,.tmx,text/csv,application/xml,text/xml"
+                    className="sr-only"
                     disabled={isCreating}
-                    onClick={() => onCreateFormChange({ ...createForm, importFile: null })}
-                  >
-                    <FormattedMessage {...translationMemoriesPageViewMessages.clearImportFile} />
-                  </Button>
-                </div>
-              ) : (
-                <label
-                  htmlFor="create-translation-memory-file-import"
-                  className="flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-muted/20 px-6 py-6 text-center transition-colors hover:bg-muted/40"
+                    aria-label={intl.formatMessage(
+                      translationMemoriesPageViewMessages.importFileLabel,
+                    )}
+                    onChange={(event) => {
+                      const file = event.target.files?.[0] ?? null;
+                      const nextName =
+                        createForm.name.trim() ||
+                        (file ? suggestedMemoryNameFromFilename(file.name) : createForm.name);
+                      onCreateFormChange({ ...createForm, name: nextName, importFile: file });
+                      event.currentTarget.value = "";
+                    }}
+                  />
+                  {createForm.importFile ? (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2">
+                      <TypographyP size="small">
+                        <FormattedMessage
+                          {...translationMemoriesPageViewMessages.selectedImportFile}
+                          values={{
+                            filename: createForm.importFile.name,
+                            format: (
+                              memoryImportFormatFromFilename(createForm.importFile.name) ?? "file"
+                            ).toUpperCase(),
+                          }}
+                        />
+                      </TypographyP>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        disabled={isCreating}
+                        onClick={() => onCreateFormChange({ ...createForm, importFile: null })}
+                      >
+                        <FormattedMessage
+                          {...translationMemoriesPageViewMessages.clearImportFile}
+                        />
+                      </Button>
+                    </div>
+                  ) : (
+                    <label
+                      htmlFor="create-translation-memory-file-import"
+                      className="flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-muted/20 px-6 py-6 text-center transition-colors hover:bg-muted/40"
+                    >
+                      <UploadSimpleIcon className="size-5" />
+                      <span className="text-sm font-medium text-foreground">
+                        <FormattedMessage
+                          {...translationMemoriesPageViewMessages.selectImportFile}
+                        />
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        <FormattedMessage {...translationMemoriesPageViewMessages.importFileHint} />
+                      </span>
+                    </label>
+                  )}
+                  <FieldError
+                    errors={
+                      createErrors.importFile ? [{ message: createErrors.importFile }] : undefined
+                    }
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel>
+                    <FormattedMessage
+                      defaultMessage="Import units as"
+                      id="bY2PZZwuqJ"
+                      description="Initial review state"
+                    />
+                  </FieldLabel>
+                  <div className="flex gap-2">
+                    {(["pending", "approved"] as const).map((status) => (
+                      <Button
+                        key={status}
+                        variant={
+                          (createForm.reviewStatus ?? "pending") === status ? "default" : "outline"
+                        }
+                        disabled={isCreating}
+                        onClick={() => onCreateFormChange({ ...createForm, reviewStatus: status })}
+                      >
+                        {status === "pending" ? (
+                          <FormattedMessage
+                            defaultMessage="Draft"
+                            id="4aoTWT3azT"
+                            description="Draft units"
+                          />
+                        ) : (
+                          <FormattedMessage
+                            defaultMessage="Approved"
+                            id="S5flfFIJiO"
+                            description="Approved units"
+                          />
+                        )}
+                      </Button>
+                    ))}
+                  </div>
+                </Field>
+              </>
+            ) : (
+              <>
+                {projects.length > 0 && (
+                  <Field>
+                    <FieldLabel>
+                      <FormattedMessage
+                        defaultMessage="Use in projects (optional)"
+                        id="tAoLr8DYuF"
+                        description="Assign memory when created"
+                      />
+                    </FieldLabel>
+                    <Select
+                      disabled={isCreating}
+                      value={createForm.projectId ?? ""}
+                      onValueChange={(value) =>
+                        onCreateFormChange({ ...createForm, projectId: value ?? "" })
+                      }
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue>
+                          {projects.find((project) => project.id === createForm.projectId)
+                            ?.name ?? (
+                            <FormattedMessage
+                              defaultMessage="Add a project…"
+                              id="0CSppXxtHD"
+                              description="Choose a project"
+                            />
+                          )}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="">
+                          <FormattedMessage
+                            defaultMessage="No project"
+                            id="7H98/Z/O7V"
+                            description="No assignment"
+                          />
+                        </SelectItem>
+                        {projects.map((project) => (
+                          <SelectItem key={project.id} value={project.id}>
+                            {project.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <p className="text-xs text-muted-foreground">
+                      <FormattedMessage
+                        defaultMessage="Added as read only. Change access later in Projects."
+                        id="6Nk5g3gN4P"
+                        description="New project access"
+                      />
+                    </p>
+                  </Field>
+                )}
+                <Button
+                  disabled={isCreating}
+                  variant="link"
+                  className="justify-self-start px-0"
+                  onClick={() => setImportMode(true)}
                 >
-                  <UploadSimpleIcon className="size-5" />
-                  <span className="text-sm font-medium text-foreground">
-                    <FormattedMessage {...translationMemoriesPageViewMessages.selectImportFile} />
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    <FormattedMessage {...translationMemoriesPageViewMessages.importFileHint} />
-                  </span>
-                </label>
-              )}
-              <FieldError
-                errors={
-                  createErrors.importFile ? [{ message: createErrors.importFile }] : undefined
-                }
-              />
-            </Field>
+                  <FormattedMessage
+                    defaultMessage="Import from a file instead"
+                    id="Sl65FqmVfT"
+                    description="Switch to import"
+                  />
+                </Button>
+              </>
+            )}
           </div>
           <DialogFooter>
             <Button
@@ -649,13 +911,24 @@ export function TranslationMemoriesPageView({
             >
               <FormattedMessage {...translationMemoriesPageViewMessages.cancel} />
             </Button>
-            <Button onClick={onSubmitCreateMemory} disabled={isCreating}>
+            <Button
+              onClick={onSubmitCreateMemory}
+              disabled={isCreating || (importMode && !createForm.importFile)}
+            >
               {isCreating ? (
                 <Spinner data-icon="inline-start" />
               ) : (
                 <PlusIcon data-icon="inline-start" />
               )}
-              <FormattedMessage {...translationMemoriesPageViewMessages.createMemory} />
+              {importMode ? (
+                <FormattedMessage
+                  defaultMessage="Preview import"
+                  id="PK+1kDgHpH"
+                  description="Create memory and preview upload"
+                />
+              ) : (
+                <FormattedMessage {...translationMemoriesPageViewMessages.createMemory} />
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>

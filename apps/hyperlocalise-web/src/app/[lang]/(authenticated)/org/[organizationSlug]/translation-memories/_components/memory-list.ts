@@ -242,11 +242,22 @@ export function filterMemoryListRows(
 ): MemoryListRow[] {
   return memories.filter((memory) => {
     if (filters.searchQuery.trim()) {
-      const query = filters.searchQuery.toLowerCase();
+      const query = filters.searchQuery.trim().toLowerCase();
       const matchesName = memory.name.toLowerCase().includes(query);
       const matchesProject = memory.externalProjectId?.toLowerCase().includes(query);
       const matchesMemoryId = memory.externalMemoryId?.toLowerCase().includes(query);
-      if (!matchesName && !matchesProject && !matchesMemoryId) return false;
+      const matchesLocale = memory.localeCoverage.some((locale) =>
+        locale.toLowerCase().includes(query),
+      );
+      const matchesProjectName = memory.externalProjectName?.toLowerCase().includes(query);
+      if (
+        !matchesName &&
+        !matchesProject &&
+        !matchesMemoryId &&
+        !matchesLocale &&
+        !matchesProjectName
+      )
+        return false;
     }
 
     if (filters.sourceFilter !== "all" && memory.source !== filters.sourceFilter) return false;

@@ -102,6 +102,9 @@ describe("TmImportExportPanel", () => {
     renderPanel();
     fireEvent.click(screen.getByRole("button", { name: "Import" }));
     chooseImportFile();
+    expect(queueImportMock).not.toHaveBeenCalled();
+    expect(screen.getByText("memory.tmx")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Preview import" }));
 
     await waitFor(() => expect(queueImportMock).toHaveBeenCalledTimes(1));
     expect(createImportUploadMock).toHaveBeenCalledWith("acme", "memory-1", {
@@ -127,6 +130,9 @@ describe("TmImportExportPanel", () => {
       "true",
     );
     chooseImportFile();
+    expect(queueImportMock).not.toHaveBeenCalled();
+    expect(screen.getByText("memory.tmx")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Preview import" }));
 
     await waitFor(() => expect(queueImportMock).toHaveBeenCalledTimes(1));
     expect(queueImportMock).toHaveBeenCalledWith("acme", "memory-1", {

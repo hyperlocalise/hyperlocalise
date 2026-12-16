@@ -21,8 +21,8 @@ export const tmEntryExplorerMessages = defineMessages({
     description: "Accessible label for the translation memory entry search field",
   },
   searchPlaceholder: {
-    defaultMessage: "Search source or target text",
-    id: "4aTkFyER33",
+    defaultMessage: "Search source or translation…",
+    id: "qp1Tsgk+Oe",
     description: "Placeholder for the translation memory entry search field",
   },
   filterButton: {
@@ -36,8 +36,8 @@ export const tmEntryExplorerMessages = defineMessages({
     description: "Filter button label when translation memory entry filters are active",
   },
   filterPopoverTitle: {
-    defaultMessage: "Filter entries",
-    id: "V3RuMxqgSZ",
+    defaultMessage: "Filter units",
+    id: "mR4k++gBY+",
     description: "Title of the translation memory entry filter popover",
   },
   moreFilters: {
@@ -198,8 +198,8 @@ export const tmEntryExplorerMessages = defineMessages({
     description: "Button that filters the explorer to draft translation memory entries",
   },
   cleanupLabel: {
-    defaultMessage: "Cleanup",
-    id: "In7j8i2QDa",
+    defaultMessage: "Clean up",
+    id: "Yd4r5MEqWE",
     description: "Button that opens translation memory cleanup shortcuts",
   },
   cleanupDrafts: {

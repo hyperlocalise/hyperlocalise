@@ -111,6 +111,7 @@ export function TmImportExportPanel({
   const router = useRouter();
   const { client: goSvcClient } = useGoSvcClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [exportFormat, setExportFormat] = useState<"csv" | "tmx">("tmx");
@@ -202,6 +203,7 @@ export function TmImportExportPanel({
       }
     },
     onSuccess: (queued) => {
+      setSelectedFile(null);
       setImportOpen(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
       void queryClient.invalidateQueries({
@@ -246,7 +248,7 @@ export function TmImportExportPanel({
   });
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className={renderActions ? "contents" : "flex flex-wrap items-center gap-2"}>
       {renderActions ? (
         renderActions({
           openImport: () => setImportOpen(true),
@@ -268,11 +270,12 @@ export function TmImportExportPanel({
         open={canEdit && importOpen}
         onOpenChange={(open) => {
           if (startImport.isPending) return;
+          if (!open) setSelectedFile(null);
           setImportOpen(open);
           if (!open && fileInputRef.current) fileInputRef.current.value = "";
         }}
       >
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-2xl [&_[data-slot=dialog-title]]:text-xl sm:max-w-[580px]">
           <DialogHeader>
             <DialogTitle>
               <FormattedMessage {...messages.importDialogTitle} />
@@ -320,7 +323,7 @@ export function TmImportExportPanel({
               aria-label={intl.formatMessage(messages.importLabel)}
               onChange={(event) => {
                 const file = event.target.files?.[0];
-                if (file && !startImport.isPending) startImport.mutate(file);
+                if (file && !startImport.isPending) setSelectedFile(file);
                 event.currentTarget.value = "";
               }}
             />
@@ -338,7 +341,7 @@ export function TmImportExportPanel({
                 {startImport.isPending ? (
                   <FormattedMessage {...messages.preparingImport} />
                 ) : (
-                  <FormattedMessage {...messages.selectImportFile} />
+                  (selectedFile?.name ?? <FormattedMessage {...messages.selectImportFile} />)
                 )}
               </span>
               <span className="text-xs text-muted-foreground">
@@ -346,6 +349,34 @@ export function TmImportExportPanel({
               </span>
             </label>
           </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              disabled={startImport.isPending}
+              onClick={() => {
+                setImportOpen(false);
+                setSelectedFile(null);
+              }}
+            >
+              <FormattedMessage
+                defaultMessage="Cancel"
+                id="ltI+jbNpxq"
+                description="Cancel file selection"
+              />
+            </Button>
+            <Button
+              disabled={!selectedFile || startImport.isPending}
+              onClick={() => {
+                if (selectedFile) startImport.mutate(selectedFile);
+              }}
+            >
+              <FormattedMessage
+                defaultMessage="Preview import"
+                id="nxQZonR4yM"
+                description="Preview selected memory file"
+              />
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
       {!renderActions ? (
@@ -355,7 +386,7 @@ export function TmImportExportPanel({
       ) : null}
 
       <Dialog open={exportOpen} onOpenChange={setExportOpen}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-2xl [&_[data-slot=dialog-title]]:text-xl sm:max-w-[580px]">
           <DialogHeader>
             <DialogTitle>
               <FormattedMessage {...messages.exportTitle} />

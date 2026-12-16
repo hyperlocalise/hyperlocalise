@@ -194,7 +194,7 @@ export function TmEntryListToolbar({
           value={searchDraft}
           onChange={(event) => onSearchDraftChange(event.currentTarget.value)}
           placeholder={intl.formatMessage(messages.searchPlaceholder)}
-          className="h-9 min-w-[12rem] flex-1 md:max-w-md"
+          className="h-10 min-w-[12rem] flex-1 rounded-xl md:max-w-[430px]"
           aria-label={intl.formatMessage(messages.searchLabel)}
         />
 
@@ -212,7 +212,7 @@ export function TmEntryListToolbar({
               <FormattedMessage {...messages.filterButton} />
             )}
           </PopoverTrigger>
-          <PopoverContent align="end" className="w-[22rem] gap-3 p-3 sm:w-[28rem]">
+          <PopoverContent align="end" className="w-[min(28rem,calc(100vw-2rem))] gap-4 p-5">
             <PopoverHeader className="px-1">
               <PopoverTitle className="text-sm font-medium">
                 <FormattedMessage {...messages.filterPopoverTitle} />

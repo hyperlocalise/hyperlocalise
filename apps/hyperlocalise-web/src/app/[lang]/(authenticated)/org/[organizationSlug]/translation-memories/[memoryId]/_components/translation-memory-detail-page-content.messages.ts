@@ -106,8 +106,8 @@ export const translationMemoryDetailPageContentMessages = defineMessages({
     description: "Accessible label for the translation memory actions menu",
   },
   importHistory: {
-    defaultMessage: "Import/export history",
-    id: "Lvrd1itzcD",
+    defaultMessage: "Import history",
+    id: "ITfvObH17C",
     description: "Menu item that opens translation memory import and export history",
   },
   importAction: {
@@ -131,13 +131,13 @@ export const translationMemoryDetailPageContentMessages = defineMessages({
     description: "Badge for a native workspace translation memory",
   },
   sourceProvider: {
-    defaultMessage: "Provider",
-    id: "7XjHYDDsku",
+    defaultMessage: "External TMS",
+    id: "Umwzlv8cXM",
     description: "Badge for a provider-managed translation memory",
   },
   segmentCountLabel: {
-    defaultMessage: "segments",
-    id: "9JzK2De3c8",
+    defaultMessage: "units",
+    id: "qPUhtnEe6p",
     description: "Label for translation memory segment count",
   },
   noLocaleCoverage: {
@@ -241,13 +241,13 @@ export const translationMemoryDetailPageContentMessages = defineMessages({
     description: "Locale pair shown under a translation memory entry",
   },
   assignedProjectsTitle: {
-    defaultMessage: "Assigned projects",
-    id: "4JNFWAJU6o",
+    defaultMessage: "Assign projects",
+    id: "fu+evyu0+o",
     description: "Section title for projects assigned to a translation memory",
   },
   assignedProjectsDescription: {
-    defaultMessage: "This memory is used only by the projects listed here.",
-    id: "ww1ZEpMIQj",
+    defaultMessage: "Choose which projects use this memory and whether they can add to it.",
+    id: "q8VKqBTNyt",
     description: "Section description for projects assigned to a translation memory",
   },
   selectProjectPlaceholder: {
@@ -256,8 +256,8 @@ export const translationMemoryDetailPageContentMessages = defineMessages({
     description: "Placeholder for the project selector on the translation memory detail page",
   },
   assignToProject: {
-    defaultMessage: "Assign to project",
-    id: "RtWhSzVewJ",
+    defaultMessage: "Add project",
+    id: "l2F2zmnu47",
     description: "Button to assign a project to a translation memory",
   },
   removeProject: {
@@ -271,8 +271,8 @@ export const translationMemoryDetailPageContentMessages = defineMessages({
     description: "Empty state when no projects are assigned to a translation memory",
   },
   projectWritableLabel: {
-    defaultMessage: "Writes approved translations",
-    id: "J3oEORjYal",
+    defaultMessage: "Read and write",
+    id: "kArxXdD+h4",
     description:
       "Switch label: the project writes its approved translations and job drafts into this translation memory",
   },

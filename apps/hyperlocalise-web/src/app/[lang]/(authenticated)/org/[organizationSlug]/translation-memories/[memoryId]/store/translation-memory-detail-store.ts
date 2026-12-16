@@ -40,7 +40,7 @@ export class TranslationMemoryDetailStore {
   selectedProjectId = "";
   addEntryOpen = false;
   projectsOpen = false;
-  importHistoryOpen = false;
+  activeTab: "units" | "history" | "analysis" | "settings" = "units";
   selectedEntryIds: string[] = [];
   confirmBulkDeleteOpen = false;
   cursorNotice: string | null = null;
@@ -97,8 +97,8 @@ export class TranslationMemoryDetailStore {
     this.projectsOpen = open;
   }
 
-  setImportHistoryOpen(open: boolean) {
-    this.importHistoryOpen = open;
+  showTab(tab: TranslationMemoryDetailStore["activeTab"]) {
+    this.activeTab = tab;
   }
 
   setSelectedEntryIds(selectedEntryIds: string[]) {
