@@ -519,7 +519,7 @@ export function DashboardPageView({
   const errorMessage = intl.formatMessage(dashboardPageViewMessages.overviewLoadError);
 
   return (
-    <WorkspacePageShell>
+    <WorkspacePageShell data-testid="page-dashboard">
       <PageHeader
         title={intl.formatMessage(dashboardPageViewMessages.pageTitle)}
         actions={

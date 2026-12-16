@@ -50,15 +50,29 @@ export function DeleteProjectDialog({
   onOpenChange: (open: boolean) => void;
   onDelete: (input: { projectId: string; confirmName: string }) => void;
 }) {
+  // The last chosen project stays on show while the dialog closes.
+  const [shownProject, setShownProject] = useState(project);
+  if (project !== null && project !== shownProject) {
+    setShownProject(project);
+  }
+
   return (
     <AlertDialog open={project !== null} onOpenChange={onOpenChange}>
-      {/* Keyed by project so the typed name resets whenever another project is chosen. */}
-      <DeleteProjectDialogBody
-        key={project?.id ?? "none"}
-        project={project}
-        isDeleting={isDeleting}
-        onDelete={onDelete}
-      />
+      {/* Not keyed: replacing it while it closes leaves an invisible overlay over the page. */}
+      <AlertDialogContent>
+        {/* Keyed by project so the typed name resets whenever another project is chosen. */}
+        <DeleteProjectDialogBody
+          key={shownProject?.id ?? "none"}
+          project={shownProject}
+          isDeleting={isDeleting}
+          onDelete={(input) => {
+            // A click that lands while the dialog closes must not delete again.
+            if (project !== null) {
+              onDelete(input);
+            }
+          }}
+        />
+      </AlertDialogContent>
     </AlertDialog>
   );
 }
@@ -79,68 +93,66 @@ function DeleteProjectDialogBody({
 
   return (
     <>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>
-            <FormattedMessage {...deleteProjectDialogMessages.title} />
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            {project
-              ? intl.formatMessage(deleteProjectDialogMessages.descriptionWithName, {
-                  projectName: project.name,
-                })
-              : intl.formatMessage(deleteProjectDialogMessages.descriptionWithoutName)}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        {project ? (
-          <form
-            className="flex flex-col gap-2"
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (confirmed && !isDeleting) {
-                onDelete({ projectId: project.id, confirmName: typedName });
-              }
-            }}
-          >
-            <Label htmlFor={inputId}>
-              {intl.formatMessage(deleteProjectDialogMessages.confirmNameLabel, {
+      <AlertDialogHeader>
+        <AlertDialogTitle>
+          <FormattedMessage {...deleteProjectDialogMessages.title} />
+        </AlertDialogTitle>
+        <AlertDialogDescription>
+          {project
+            ? intl.formatMessage(deleteProjectDialogMessages.descriptionWithName, {
                 projectName: project.name,
-              })}
-            </Label>
-            <Input
-              id={inputId}
-              autoComplete="off"
-              spellCheck={false}
-              value={typedName}
-              disabled={isDeleting}
-              placeholder={project.name}
-              aria-label={intl.formatMessage(deleteProjectDialogMessages.confirmNameAriaLabel)}
-              onChange={(event) => setTypedName(event.target.value)}
-            />
-          </form>
-        ) : null}
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={isDeleting}>
-            <FormattedMessage {...deleteProjectDialogMessages.cancel} />
-          </AlertDialogCancel>
-          <Button
-            variant="destructive"
-            disabled={isDeleting || !confirmed}
-            onClick={() => {
-              if (project && confirmed) {
-                onDelete({ projectId: project.id, confirmName: typedName });
-              }
-            }}
-          >
-            {isDeleting ? <Spinner /> : <TrashIcon />}
-            {isDeleting ? (
-              <FormattedMessage {...deleteProjectDialogMessages.deleting} />
-            ) : (
-              <FormattedMessage {...deleteProjectDialogMessages.delete} />
-            )}
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
+              })
+            : intl.formatMessage(deleteProjectDialogMessages.descriptionWithoutName)}
+        </AlertDialogDescription>
+      </AlertDialogHeader>
+      {project ? (
+        <form
+          className="flex flex-col gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (confirmed && !isDeleting) {
+              onDelete({ projectId: project.id, confirmName: typedName });
+            }
+          }}
+        >
+          <Label htmlFor={inputId}>
+            {intl.formatMessage(deleteProjectDialogMessages.confirmNameLabel, {
+              projectName: project.name,
+            })}
+          </Label>
+          <Input
+            id={inputId}
+            autoComplete="off"
+            spellCheck={false}
+            value={typedName}
+            disabled={isDeleting}
+            placeholder={project.name}
+            aria-label={intl.formatMessage(deleteProjectDialogMessages.confirmNameAriaLabel)}
+            onChange={(event) => setTypedName(event.target.value)}
+          />
+        </form>
+      ) : null}
+      <AlertDialogFooter>
+        <AlertDialogCancel disabled={isDeleting}>
+          <FormattedMessage {...deleteProjectDialogMessages.cancel} />
+        </AlertDialogCancel>
+        <Button
+          variant="destructive"
+          disabled={isDeleting || !confirmed}
+          onClick={() => {
+            if (project && confirmed) {
+              onDelete({ projectId: project.id, confirmName: typedName });
+            }
+          }}
+        >
+          {isDeleting ? <Spinner /> : <TrashIcon />}
+          {isDeleting ? (
+            <FormattedMessage {...deleteProjectDialogMessages.deleting} />
+          ) : (
+            <FormattedMessage {...deleteProjectDialogMessages.delete} />
+          )}
+        </Button>
+      </AlertDialogFooter>
     </>
   );
 }

@@ -12,10 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ReactNode } from "react";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   WorkspaceGroupedTable,
   type WorkspaceGroupedTableColumn,
@@ -24,17 +26,52 @@ import {
 } from "../../_components/workspace-grouped-table";
 import { WorkspaceResourceIdentity } from "../../_components/workspace-resource-shared";
 import type { DictionaryListRow } from "./dictionary-list";
+import { DictionaryStatusBadge } from "./dictionary-status";
 import { dictionariesTableMessages } from "./dictionaries-table.messages";
 
-function statusLabel(status: DictionaryListRow["status"], intl: ReturnType<typeof useIntl>) {
-  switch (status) {
-    case "archived":
-      return intl.formatMessage(dictionariesTableMessages.statusArchived);
-    case "draft":
-      return intl.formatMessage(dictionariesTableMessages.statusDraft);
-    default:
-      return intl.formatMessage(dictionariesTableMessages.statusActive);
+const LIST_CHIPS = 2;
+
+/** The first few values, then "+N" with the rest in a tooltip. */
+function OverflowChips({
+  values,
+  shown,
+  render,
+  separator = false,
+  emptyLabel,
+}: {
+  values: readonly string[];
+  shown: number;
+  render: (value: string) => ReactNode;
+  separator?: boolean;
+  emptyLabel: string;
+}) {
+  if (values.length === 0) {
+    return <span className="text-sm text-muted-foreground">{emptyLabel}</span>;
   }
+  const visible = values.slice(0, shown);
+  const hidden = values.slice(shown);
+  return (
+    <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+      {visible.map((value, index) => (
+        <span key={value} className="inline-flex min-w-0 items-center gap-1.5">
+          {separator && index > 0 ? (
+            <span aria-hidden className="text-muted-foreground">
+              ·
+            </span>
+          ) : null}
+          {render(value)}
+        </span>
+      ))}
+      {hidden.length > 0 ? (
+        <Tooltip>
+          <TooltipTrigger render={<Badge appearance="muted" className="cursor-default" />}>
+            +{hidden.length}
+          </TooltipTrigger>
+          <TooltipContent>{hidden.join(", ")}</TooltipContent>
+        </Tooltip>
+      ) : null}
+    </span>
+  );
 }
 
 export function DictionariesTable({
@@ -88,23 +125,43 @@ export function DictionariesTable({
       cell: (dictionary) => intl.formatNumber(dictionary.wordCount),
     },
     {
+      id: "locales",
+      label: intl.formatMessage(dictionariesTableMessages.localesColumn),
+      cell: (dictionary) => (
+        <OverflowChips
+          values={dictionary.locales ?? []}
+          shown={LIST_CHIPS}
+          render={(locale) => (
+            <Badge key={locale} variant="outline" className="font-mono">
+              {locale}
+            </Badge>
+          )}
+          emptyLabel={intl.formatMessage(dictionariesTableMessages.noLocales)}
+        />
+      ),
+    },
+    {
+      id: "projects",
+      label: intl.formatMessage(dictionariesTableMessages.projectsColumn),
+      cell: (dictionary) => (
+        <OverflowChips
+          values={(dictionary.projects ?? []).map((project) => project.projectName)}
+          shown={LIST_CHIPS}
+          render={(name) => (
+            <span key={name} className="truncate text-sm text-foreground">
+              {name}
+            </span>
+          )}
+          separator
+          emptyLabel={intl.formatMessage(dictionariesTableMessages.noProjects)}
+        />
+      ),
+    },
+    {
       id: "status",
       label: intl.formatMessage(dictionariesTableMessages.statusColumn),
       width: "narrow",
-      cell: (dictionary) => (
-        <Badge
-          intent={
-            dictionary.status === "active"
-              ? "success"
-              : dictionary.status === "draft"
-                ? "warning"
-                : "neutral"
-          }
-          appearance="muted"
-        >
-          {statusLabel(dictionary.status, intl)}
-        </Badge>
-      ),
+      cell: (dictionary) => <DictionaryStatusBadge status={dictionary.status} />,
     },
   ];
 

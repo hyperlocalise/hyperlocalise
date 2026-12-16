@@ -14,6 +14,7 @@ GET /v1/orgs/{}/agent-slack
 GET /v1/orgs/{}/api-keys
 POST /v1/orgs/{}/api-keys
 DELETE /v1/orgs/{}/api-keys/{}
+PATCH /v1/orgs/{}/api-keys/{}
 GET /v1/orgs/{}/automations
 POST /v1/orgs/{}/automations
 DELETE /v1/orgs/{}/automations/{}
@@ -34,11 +35,13 @@ POST /v1/orgs/{}/dictionaries
 DELETE /v1/orgs/{}/dictionaries/{}
 GET /v1/orgs/{}/dictionaries/{}
 PATCH /v1/orgs/{}/dictionaries/{}
+POST /v1/orgs/{}/dictionaries/{}/duplicate
 GET /v1/orgs/{}/dictionaries/{}/projects
 POST /v1/orgs/{}/dictionaries/{}/projects
 DELETE /v1/orgs/{}/dictionaries/{}/projects/{}
 GET /v1/orgs/{}/dictionaries/{}/words
 POST /v1/orgs/{}/dictionaries/{}/words
+POST /v1/orgs/{}/dictionaries/{}/words/bulk
 GET /v1/orgs/{}/dictionaries/{}/words/export
 POST /v1/orgs/{}/dictionaries/{}/words/import
 DELETE /v1/orgs/{}/dictionaries/{}/words/{}
@@ -191,6 +194,8 @@ POST /v1/orgs/{}/projects/{}/files/detail/cat/images/upload
 POST /v1/orgs/{}/projects/{}/files/detail/cat/operations/{}/undo
 GET /v1/orgs/{}/projects/{}/files/detail/cat/queue
 POST /v1/orgs/{}/projects/{}/files/detail/cat/recommendation
+POST /v1/orgs/{}/projects/{}/files/detail/cat/replace
+POST /v1/orgs/{}/projects/{}/files/detail/cat/replace/preview
 GET /v1/orgs/{}/projects/{}/files/detail/cat/segments/{}/comments
 POST /v1/orgs/{}/projects/{}/files/detail/cat/segments/{}/design-url
 POST /v1/orgs/{}/projects/{}/files/detail/cat/segments/{}/max-length
@@ -366,7 +371,9 @@ POST /v1/orgs/{}/webhook-endpoints
 DELETE /v1/orgs/{}/webhook-endpoints/{}
 PATCH /v1/orgs/{}/webhook-endpoints/{}
 GET /v1/orgs/{}/webhook-endpoints/{}/deliveries
+POST /v1/orgs/{}/webhook-endpoints/{}/deliveries/{}/redeliver
 POST /v1/orgs/{}/webhook-endpoints/{}/rotate-secret
 GET /v1/orgs/{}/workspace
 PATCH /v1/orgs/{}/workspace
 POST /v1/validate/segment
+GET /v1/orgs/{}/visual-workflows/{}/webhook-url

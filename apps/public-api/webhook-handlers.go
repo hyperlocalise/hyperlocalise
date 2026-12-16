@@ -26,7 +26,7 @@ var webhookErrorResponses = []storeErrorResponse{
 func writeWebhookStoreError(w http.ResponseWriter, err error, operation string) {
 	for _, response := range webhookErrorResponses {
 		if errors.Is(err, response.err) {
-			writeError(w, response.status, response.code, response.message)
+			response.write(w, err, operation)
 			return
 		}
 	}

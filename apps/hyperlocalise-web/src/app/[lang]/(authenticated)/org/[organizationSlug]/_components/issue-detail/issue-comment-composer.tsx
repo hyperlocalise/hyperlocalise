@@ -99,7 +99,7 @@ export function IssueCommentComposer({
         );
         return;
       }
-      navigateGuarded(`/org/${encodeURIComponent(organizationSlug)}/members`);
+      navigateGuarded(`/org/${encodeURIComponent(organizationSlug)}/settings/members`);
     },
     [detailScope, navigateGuarded, organizationSlug],
   );

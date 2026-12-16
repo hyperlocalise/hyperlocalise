@@ -48,6 +48,8 @@ export async function downloadProjectFileContentEditorExport(input: {
   externalResourceId?: string | null;
   resourceType?: "file" | "key";
   sourcePaths?: string | null;
+  /** Native projects read targets in batches, as the editor does. */
+  batchNativeTargets?: boolean;
   intl: ContentEditorFormatMessageIntl;
 }) {
   const collected = await collectCatFilteredExportRows({
@@ -64,6 +66,7 @@ export async function downloadProjectFileContentEditorExport(input: {
     externalResourceId: input.externalResourceId,
     resourceType: input.resourceType,
     sourcePaths: input.sourcePaths,
+    batchNativeTargets: input.batchNativeTargets,
     intl: input.intl,
     goSvcClient: input.goSvcClient,
   });

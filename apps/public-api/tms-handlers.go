@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"log/slog"
 	"mime"
 	"net/http"
 	"strings"
@@ -54,6 +53,14 @@ var storeErrorResponses = []storeErrorResponse{
 	{errTooManyCustomMetadata, http.StatusBadRequest, "invalid_custom_metadata", "A string can hold at most 50 customMetadata keys"},
 }
 
+// write answers with the response. A 5xx also puts its cause on the access line.
+func (e storeErrorResponse) write(w http.ResponseWriter, err error, operation string) {
+	if e.status >= http.StatusInternalServerError {
+		logRequestFailure(w, "store_request_failed", operation, err)
+	}
+	writeError(w, e.status, e.code, e.message)
+}
+
 func writeStoreError(w http.ResponseWriter, err error, operation string) {
 	for _, response := range storeErrorResponses {
 		if errors.Is(err, response.err) {
@@ -61,7 +68,7 @@ func writeStoreError(w http.ResponseWriter, err error, operation string) {
 			return
 		}
 	}
-	slog.Error(operation+" failed", "error", err)
+	logRequestFailure(w, "store_request_failed", operation, err)
 	writeError(w, http.StatusServiceUnavailable, "service_unavailable", "Resource storage is temporarily unavailable")
 }
 

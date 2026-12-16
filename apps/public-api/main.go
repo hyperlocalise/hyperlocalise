@@ -15,6 +15,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/s3compat"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/vercelblob"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 )
 
 const (
@@ -28,7 +29,7 @@ const (
 )
 
 func main() {
-	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
+	servicelog.Setup(serviceName)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	if err := run(ctx); err != nil {
@@ -122,6 +123,8 @@ func run(ctx context.Context) error {
 		WriteTimeout:      writeTimeout,
 		IdleTimeout:       idleTimeout,
 		MaxHeaderBytes:    maxHeaderBytes,
+		// TLS, header and connection errors from net/http go to the JSON log too.
+		ErrorLog: slog.NewLogLogger(slog.Default().Handler(), slog.LevelWarn),
 	}
 	finished := make(chan error, 1)
 	go func() { finished <- server.ListenAndServe() }()

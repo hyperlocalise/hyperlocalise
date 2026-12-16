@@ -249,4 +249,43 @@ describe("keyTranslationJobWorkflow", () => {
       expect.objectContaining({ madeModelCalls: false }),
     );
   });
+
+  it("records strings whose source changed mid-run in the outcome", async () => {
+    mocks.translateKeyBatch.mockResolvedValue({
+      translated: { "fr-FR": 9 },
+      failed: {},
+      stale: { "fr-FR": 1 },
+      tokenUsage,
+    });
+    mocks.completeKeyTranslationJob.mockResolvedValue({ completed: true });
+
+    const result = await keyTranslationJobWorkflow(event);
+
+    expect(result).toEqual({ status: "succeeded" });
+    expect(mocks.completeKeyTranslationJob).toHaveBeenCalledWith(
+      expect.objectContaining({
+        outcome: expect.objectContaining({ stale: { "fr-FR": 2 } }),
+      }),
+    );
+  });
+
+  it("fails with its own code when every translation was made from a changed source", async () => {
+    mocks.translateKeyBatch.mockResolvedValue({
+      translated: {},
+      failed: {},
+      stale: { "fr-FR": 1 },
+      tokenUsage,
+    });
+
+    await keyTranslationJobWorkflow(event);
+
+    expect(mocks.failTranslationJobStep).toHaveBeenCalledWith(
+      expect.objectContaining({
+        code: "key_translation_source_changed",
+        failedLocales: ["fr-FR"],
+      }),
+    );
+    expect(mocks.chargeFailedKeyTranslationRun).toHaveBeenCalledOnce();
+    expect(mocks.completeKeyTranslationJob).not.toHaveBeenCalled();
+  });
 });

@@ -130,3 +130,20 @@ export function grantScopeAllowsAny(scope: ProjectGrantScope, action: ProjectGra
   const entry = scope.actions[action];
   return entry.allLocales || entry.locales.size > 0;
 }
+
+/**
+ * An owning team limited to some languages still changes the project as a whole (source
+ * files, settings, jobs) when the workspace role allows it. The limit is on which languages
+ * they read, translate and approve.
+ */
+export function keepOwningTeamManagement(
+  workspaceRole: OrganizationMembershipRole,
+  scope: ProjectGrantScope,
+): ProjectGrantScope {
+  if (!hasCapability(workspaceRole, ACTION_CAPABILITY.manage)) {
+    return scope;
+  }
+  return {
+    actions: { ...scope.actions, manage: { allLocales: true, locales: new Set<string>() } },
+  };
+}

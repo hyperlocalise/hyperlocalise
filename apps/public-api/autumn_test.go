@@ -94,7 +94,9 @@ func TestAutumnQueriesEntitlement(t *testing.T) {
 		client := &autumnClient{secretKey: "k", baseURL: upstream.URL, http: upstream.Client(), now: func() time.Time { return now }}
 
 		ent := client.queriesEnabledForPermissions(t.Context(), "org-1", []string{"queries:read"})
-		require.Equal(t, entitlements{QueriesUnknown: true}, ent)
+		require.True(t, ent.QueriesUnknown)
+		require.False(t, ent.Queries)
+		require.ErrorIs(t, ent.QueriesErr, errEntitlementCheckFailed)
 		_, err := client.queriesEnabled(t.Context(), "org-1")
 		require.ErrorIs(t, err, errEntitlementCheckFailed)
 		require.EqualValues(t, 1, calls.Load())

@@ -373,7 +373,7 @@ function ConfiguredBillingSettingsPanel({
     .slice(0, 3);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6" data-testid="page-billing">
       <BillingPageHeading
         action={
           <Button
@@ -406,7 +406,7 @@ function ConfiguredBillingSettingsPanel({
           cycleEnd={activeSubscription?.currentPeriodEnd ?? aiCreditMeter?.resetAt ?? null}
         />
 
-        <BillingCard className="gap-2 lg:w-70.5 lg:shrink-0">
+        <BillingCard className="gap-2 lg:w-70.5 lg:shrink-0" data-testid="billing-plan-card">
           <p className="text-[0.8125rem] leading-5 font-medium text-muted-foreground">
             <FormattedMessage {...billingSettingsContentMessages.currentPlanLabel} />
           </p>

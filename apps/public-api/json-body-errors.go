@@ -8,6 +8,8 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 )
 
 // Reasons in an invalid_body error's details, next to the field they name.
@@ -20,6 +22,7 @@ const (
 // writeFieldError writes a 400 invalid_body error that names the refused field and why, in the
 // error shape every /v1 route uses: details carries the field and the reason.
 func writeFieldError(w http.ResponseWriter, field, reason, message string) {
+	servicelog.NoteCode(w, "invalid_body")
 	writeJSON(w, http.StatusBadRequest, struct {
 		Error   string            `json:"error"`
 		Message string            `json:"message"`

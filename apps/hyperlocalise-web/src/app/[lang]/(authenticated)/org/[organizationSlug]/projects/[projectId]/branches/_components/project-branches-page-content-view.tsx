@@ -123,7 +123,7 @@ export function ProjectBranchesPageContentView({
   const activeBranches = branches.filter((branch) => branch.status === "active");
 
   return (
-    <ProjectPageShell>
+    <ProjectPageShell data-testid="page-project-branches">
       <ProjectSectionHeader section={intl.formatMessage(messages.title)} />
       <TypographyP size="small" tone="subtle">
         <FormattedMessage {...messages.description} />

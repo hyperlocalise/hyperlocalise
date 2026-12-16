@@ -450,6 +450,7 @@ export function ProjectFileContentEditorWorkspace({
   const [isExporting, setIsExporting] = useState(false);
   const [isImportingBilingualFile, setIsImportingBilingualFile] = useState(false);
 
+  const isNativeProject = !isExternalProject && isNativeContentEditorFile(contentEditorFile);
   const handleDownloadFilteredView = useCallback(
     async (format: ContentEditorFilteredExportFormat) => {
       if (!targetLocale || isExporting) {
@@ -474,6 +475,7 @@ export function ProjectFileContentEditorWorkspace({
           externalResourceId,
           resourceType,
           sourcePaths: sourcePathsFilter,
+          batchNativeTargets: isNativeProject,
           intl,
         });
       } catch (error) {
@@ -488,6 +490,7 @@ export function ProjectFileContentEditorWorkspace({
       externalResourceId,
       intl,
       isExporting,
+      isNativeProject,
       organizationSlug,
       projectId,
       queueFilter,
@@ -713,7 +716,6 @@ export function ProjectFileContentEditorWorkspace({
     ],
   );
 
-  const isNativeProject = !isExternalProject && isNativeContentEditorFile(contentEditorFile);
   const runGuidelineCheck = useCallback(
     async (segment: ContentEditorSegment, value: string, options?: { signal?: AbortSignal }) =>
       fetchEditorGuidelineChecks(

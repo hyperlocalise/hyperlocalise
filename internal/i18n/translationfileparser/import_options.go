@@ -122,6 +122,26 @@ func (c ExcelColumnScheme) target(locale string) int {
 	return best
 }
 
+// LocalesWithoutTargetColumn returns the target locales a workbook read through o has no
+// column to write to. Without a header row there is no first-row header to match and no row
+// to name an appended column in, so each target locale needs a mapped column; writing the
+// workbook fails for one that has none. It is nil when the workbook has a header row.
+func (o ExcelImportOptions) LocalesWithoutTargetColumn(sourceLocale string, targetLocales []string) []string {
+	if !o.active() || o.headerRow() {
+		return nil
+	}
+	var missing []string
+	for _, locale := range targetLocales {
+		if xlsxHeaderSlug(locale) == xlsxHeaderSlug(sourceLocale) {
+			continue
+		}
+		if o.Columns.target(locale) < 0 {
+			missing = append(missing, locale)
+		}
+	}
+	return missing
+}
+
 func optionalColumnIndex(value *int) int {
 	if value == nil || *value < 0 {
 		return -1

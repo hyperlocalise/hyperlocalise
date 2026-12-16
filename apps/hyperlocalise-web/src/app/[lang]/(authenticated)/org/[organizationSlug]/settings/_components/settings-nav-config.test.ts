@@ -125,8 +125,12 @@ describe("settings nav config", () => {
       "activity-logs",
     );
     expect(resolveActiveSettingsNavItem("/org/acme/settings/members", "acme")).toBe("members");
-    expect(resolveActiveSettingsNavItem("/org/acme/members", "acme")).toBe("members");
-    expect(resolveActiveSettingsNavItem("/en/org/acme/teams", "acme")).toBe("members");
+    expect(resolveActiveSettingsNavItem("/org/acme/settings/members/permissions", "acme")).toBe(
+      "members",
+    );
+    expect(resolveActiveSettingsNavItem("/en/org/acme/settings/teams/team_1", "acme")).toBe(
+      "members",
+    );
     expect(resolveActiveSettingsNavItem("/org/acme/settings/integrations", "acme")).toBe(
       "integrations",
     );

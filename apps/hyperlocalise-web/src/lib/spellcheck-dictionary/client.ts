@@ -12,12 +12,24 @@
  */
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import type {
+  DictionaryBulkWordsResult,
+  DictionaryImportResult,
+  DictionaryImportSkippedLine,
   DictionaryProject,
   DictionaryRecord,
   DictionaryWord,
+  DictionaryWordSort,
 } from "@/lib/go-svc/go-svc-client.types";
 
-export type { DictionaryProject, DictionaryRecord, DictionaryWord };
+export type {
+  DictionaryBulkWordsResult,
+  DictionaryImportResult,
+  DictionaryImportSkippedLine,
+  DictionaryProject,
+  DictionaryRecord,
+  DictionaryWord,
+  DictionaryWordSort,
+};
 
 type OrgParams = { organizationSlug: string };
 type DictionaryParams = OrgParams & { dictionaryId: string };
@@ -62,16 +74,21 @@ export function createDictionaryClient(goSvcClient: GoSvcClient) {
     remove: ({ param }: { param: DictionaryParams }) =>
       goSvcClient.dictionary.delete(param.organizationSlug, param.dictionaryId),
 
+    duplicate: ({ param, json = {} }: { param: DictionaryParams; json?: { name?: string } }) =>
+      goSvcClient.dictionary.duplicate(param.organizationSlug, param.dictionaryId, json),
+
     words: ({
       param,
       query = {},
     }: {
       param: DictionaryParams;
-      query?: PageQuery & { locale?: string };
+      query?: PageQuery & { locale?: string; q?: string; sort?: DictionaryWordSort };
     }) =>
       goSvcClient.dictionary.words.list(param.organizationSlug, param.dictionaryId, {
         ...pageQuery(query),
         ...(query.locale ? { locale: query.locale } : {}),
+        ...(query.q?.trim() ? { q: query.q.trim() } : {}),
+        ...(query.sort ? { sort: query.sort } : {}),
       }),
 
     addWord: ({
@@ -90,10 +107,31 @@ export function createDictionaryClient(goSvcClient: GoSvcClient) {
       json,
     }: {
       param: DictionaryParams;
-      json: { locale: string; content: string };
+      json: {
+        locale: string;
+        content: string;
+        dryRun?: boolean;
+        origin?: "file" | "paste";
+        fileName?: string;
+      };
     }) => goSvcClient.dictionary.words.import(param.organizationSlug, param.dictionaryId, json),
 
-    exportWords: ({ param, query }: { param: DictionaryParams; query: { locale: string } }) =>
+    bulkWords: ({
+      param,
+      json,
+    }: {
+      param: DictionaryParams;
+      json: { action: "delete" | "move"; wordIds: string[]; locale?: string };
+    }) => goSvcClient.dictionary.words.bulk(param.organizationSlug, param.dictionaryId, json),
+
+    /** Without a locale, downloads every locale as a locale,word CSV. */
+    exportWords: ({
+      param,
+      query = {},
+    }: {
+      param: DictionaryParams;
+      query?: { locale?: string };
+    }) =>
       goSvcClient.dictionary.words.export(param.organizationSlug, param.dictionaryId, query.locale),
 
     projects: ({ param }: { param: DictionaryParams }) =>

@@ -13,6 +13,7 @@
 import { chromium, type Browser, type Locator, type Page } from "playwright";
 import { afterAll, beforeAll } from "vite-plus/test";
 
+import { updateAnnouncerMessages } from "@/components/app-shell/update-announcer/update-announcer.messages";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
 import { E2E_BASE_URL, organizationDashboardPath } from "../constants";
@@ -22,6 +23,7 @@ import {
   provisionEmulatorIdentity,
   type EmulatorIdentity,
 } from "../helpers/emulator-identity";
+import { uiText } from "../helpers/ui-text";
 
 export { captureOnboardingWorkspace };
 
@@ -147,16 +149,13 @@ export async function loginAsIdentity(page: Page, identity: EmulatorIdentity) {
   return identity;
 }
 
-/** Opens an app path and waits for its page heading. */
-export async function openPageWithHeading(page: Page, path: string, heading: string) {
+/** Opens an app path and waits for the page with this test ID, such as `page-glossaries`. */
+export async function openPage(page: Page, path: string, testId: string) {
   await page.goto(new URL(path, E2E_BASE_URL).toString(), {
     waitUntil: "domcontentloaded",
     timeout: 60_000,
   });
-  await page
-    .getByRole("heading", { name: heading, exact: true })
-    .first()
-    .waitFor({ state: "visible", timeout: 30_000 });
+  await page.getByTestId(testId).waitFor({ state: "visible", timeout: 30_000 });
 }
 
 /**
@@ -167,7 +166,7 @@ export async function waitForSettledPage(page: Page) {
   try {
     await page.waitForLoadState("networkidle", { timeout: SETTLED_PAGE_TIMEOUT_MS });
   } catch {
-    // Long-polling pages never go idle; the heading wait already proved the page rendered.
+    // Long-polling pages never go idle; the page wait already proved the page rendered.
   }
 }
 
@@ -193,7 +192,7 @@ export async function openDialog(page: Page, trigger: Locator, dialogName: strin
 }
 
 export async function dismissUpdateAnnouncer(page: Page, timeout = 5_000) {
-  const dismiss = page.getByRole("button", { name: "Not now" });
+  const dismiss = page.getByRole("button", { name: uiText(updateAnnouncerMessages.notNow) });
   try {
     await dismiss.waitFor({ state: "visible", timeout });
     await dismiss.click();

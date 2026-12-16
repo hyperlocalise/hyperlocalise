@@ -40,6 +40,11 @@ export const workspaceSettingsFormMessages = defineMessages({
     id: "78OEnC/JOf",
     description: "Label for the workspace slug field on account settings",
   },
+  editField: {
+    defaultMessage: "Edit {label}",
+    id: "vgeW4uf/pR",
+    description: "Edit workspace setting",
+  },
   save: {
     defaultMessage: "Save",
     id: "AyLloycARU",

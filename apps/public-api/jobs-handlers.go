@@ -7,6 +7,8 @@ import (
 	"net/mail"
 	"strings"
 	"time"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 )
 
 const vendorOwnerNotAllowedMessage = "A vendor can only be given a post-edit or proofread task on a file."
@@ -195,6 +197,7 @@ func (s apiServer) jobsBulkUpdate(w http.ResponseWriter, r *http.Request) {
 		if errors.As(err, &bulk) {
 			for _, response := range jobErrorResponses {
 				if errors.Is(err, response.err) {
+					servicelog.NoteCode(w, response.code)
 					writeJSON(w, response.status, struct {
 						Error   string            `json:"error"`
 						Message string            `json:"message"`

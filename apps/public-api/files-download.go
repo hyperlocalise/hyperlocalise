@@ -111,6 +111,7 @@ func (s apiServer) fileDownload(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "file_not_found", "File not found")
 		return
 	case errors.Is(err, errFileStorageUnavailable):
+		logRequestFailure(w, "store_request_failed", "download file", err)
 		writeError(w, http.StatusServiceUnavailable, "file_storage_unavailable", "File storage is temporarily unavailable")
 		return
 	case err != nil:

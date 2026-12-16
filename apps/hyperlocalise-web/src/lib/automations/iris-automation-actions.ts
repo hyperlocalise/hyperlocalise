@@ -26,7 +26,9 @@ import { PRODUCT_USAGE_ANALYTICS_EVENTS } from "@/lib/analytics/events";
 import { serverAnalytics } from "@/lib/analytics/server";
 import { createLogger, serializeErrorForLog } from "@/lib/log";
 import { isErr } from "@/lib/primitives/result/results";
+import { env } from "@/lib/env";
 import { buildVisualWorkflowManualIdempotencyKey } from "@/lib/visual-workflows/dispatch/idempotency";
+import { buildVisualWorkflowWebhookUrl } from "@/lib/visual-workflows/dispatch/webhook-token";
 import { stampEmailNodePipesUsersOnDefinition } from "@/lib/visual-workflows/stamp-email-node-pipes-users";
 import { validateVisualWorkflowV3Definition } from "@/lib/visual-workflows/validation/validate-workflow-v3";
 import {
@@ -48,6 +50,7 @@ import {
   createVisualWorkflowRunBodySchema,
   workflowPublishSchema,
   workflowTestSchema,
+  workflowWebhookUrlQuerySchema,
 } from "@/api/routes/visual-workflow/visual-workflow.schema";
 import { createWorkspaceAutomationRunBodySchema } from "@/api/routes/workspace-automation/workspace-automation.schema";
 
@@ -118,6 +121,8 @@ export async function runIrisAutomationAction(
       return prepareWorkflowRun(organizationId, payload);
     case "visual_workflow_run_start":
       return startVisualWorkflowRun(organizationId, payload);
+    case "visual_workflow_webhook_url":
+      return visualWorkflowWebhookUrl(organizationId, payload);
     default:
       return fail(400, "unknown_automation_action", "Unknown automation action");
   }
@@ -398,4 +403,34 @@ async function startVisualWorkflowRun(
     );
     return fail(503, "workflow_queue_unavailable", "The workflow queue is unavailable");
   }
+}
+
+/** Signs a workflow's webhook URL for go-svc, which has no copy of the signing key. */
+async function visualWorkflowWebhookUrl(
+  organizationId: string,
+  payload: Record<string, unknown>,
+): Promise<ActionResult> {
+  const visualWorkflowId = asString(payload.visualWorkflowId);
+  const parsed = workflowWebhookUrlQuerySchema.safeParse({ tokenVersion: payload.tokenVersion });
+  if (!visualWorkflowId || !parsed.success) {
+    return fail(400, "invalid_token_version", "Invalid webhook URL request");
+  }
+  if (!env.HYPERLOCALISE_PUBLIC_APP_URL) {
+    return fail(503, "webhook_url_unconfigured", "The public app URL is not configured.");
+  }
+
+  const workflow = await getVisualWorkflowById({ organizationId, visualWorkflowId });
+  if (!workflow || workflow.status === "archived") {
+    return fail(404, "visual_workflow_not_found", "Visual workflow not found");
+  }
+
+  return ok({
+    webhookUrl: {
+      url: buildVisualWorkflowWebhookUrl({
+        origin: new URL(env.HYPERLOCALISE_PUBLIC_APP_URL).origin,
+        visualWorkflowId: workflow.id,
+        tokenVersion: parsed.data.tokenVersion,
+      }),
+    },
+  });
 }

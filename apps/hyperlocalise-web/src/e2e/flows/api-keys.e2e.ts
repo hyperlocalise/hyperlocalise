@@ -12,8 +12,11 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
+import { apiKeysPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/api-keys-page-content.messages";
+
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import { createApiKey, revokeApiKey } from "../helpers/public-api";
+import { uiText } from "../helpers/ui-text";
 
 const API_KEY_PREFIX = "hl_";
 
@@ -37,7 +40,7 @@ describe("API keys", () => {
 
     await page.reload({ waitUntil: "domcontentloaded" });
     await page
-      .getByRole("button", { name: "Create API key" })
+      .getByRole("button", { name: uiText(apiKeysPageContentMessages.createButton) })
       .waitFor({ state: "visible", timeout: 30_000 });
     expect(await row.count()).toBe(0);
   }, 180_000);

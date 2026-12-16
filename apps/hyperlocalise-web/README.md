@@ -94,18 +94,18 @@ The app listens on `http://localhost:3000` by default. Pass a port through the s
 Run Postgres, Valkey, and migrations (see **Prerequisites**), then start go-svc and point the web app at it:
 
 1. Configure and run go-svc — [`apps/go-svc/README.md`](../go-svc/README.md#local-development).
-2. In this app’s `.env`: `GO_SVC_URL=http://127.0.0.1:8080` and `NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8080` (same WorkOS keys as go-svc).
+2. In this app’s `.env`: `NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8080` (same WorkOS keys as go-svc).
 
-Many Cloud surfaces (projects, dictionaries, CAT validation, domains, and others) call go-svc from the browser or via `GO_SVC_URL` server proxies.
+Many Cloud surfaces (projects, dictionaries, CAT validation, domains, and others) call go-svc from the browser or from the Next.js server. Both use `NEXT_PUBLIC_API_BASE_URL`.
 
 ### Domains research locally
 
 Keyword research and rank tracking proxy to [`go-svc`](../go-svc/README.md). For live DataForSEO calls:
 
 1. Run `go-svc` with `DATAFORSEO_API_KEY` and matching `WORKOS_*` values.
-2. Set `GO_SVC_URL=http://127.0.0.1:8080` in `.env`.
+2. Set `NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8080` in `.env`.
 
-Browser-direct Go service calls use `NEXT_PUBLIC_API_BASE_URL`. Set it to
+Go service calls use `NEXT_PUBLIC_API_BASE_URL`. Set it to
 `http://127.0.0.1:8080` for local development; production uses
 `https://api.hyperlocalise.com`.
 

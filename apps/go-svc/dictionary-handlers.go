@@ -109,9 +109,119 @@ func (api *dictionaryAPI) createDictionary(r *http.Request, actor dictionaryActo
 }
 
 func (api *dictionaryAPI) getDictionary(r *http.Request, actor dictionaryActor, d dictionaryRecord) (any, int, error) {
-	var err error
-	d.WordCount, err = dictionaryCount(r.Context(), api.pool, d.ID)
-	return map[string]any{"dictionary": d}, 200, err
+	counts, err := dictionaryLocaleCounts(r.Context(), api.pool, []string{d.ID})
+	if err != nil {
+		return nil, 0, err
+	}
+	localeCounts := counts[d.ID]
+	if localeCounts == nil {
+		localeCounts = []dictionaryLocaleCount{}
+	}
+	for _, count := range localeCounts {
+		d.WordCount += count.Count
+	}
+	d.LocaleCounts = &localeCounts
+	return map[string]any{"dictionary": d}, 200, nil
+}
+
+// dictionaryLocaleCounts returns each dictionary's word count per locale, most
+// words first, then by locale.
+func dictionaryLocaleCounts(ctx context.Context, db dictionaryDB, ids []string) (map[string][]dictionaryLocaleCount, error) {
+	rows, err := db.Query(ctx, `select library_id, locale, count(*) from spellcheck_word_library_words where library_id=any($1::uuid[]) group by library_id, locale order by library_id, count(*) desc, locale`, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	result := map[string][]dictionaryLocaleCount{}
+	for rows.Next() {
+		var id string
+		var count dictionaryLocaleCount
+		if err := rows.Scan(&id, &count.Locale, &count.Count); err != nil {
+			return nil, err
+		}
+		result[id] = append(result[id], count)
+	}
+	return result, rows.Err()
+}
+
+// dictionaryListProjects returns, per dictionary, the attached projects the
+// actor can see (the team ACL of dictionaryProjects), ordered by name.
+func dictionaryListProjects(ctx context.Context, db dictionaryDB, actor dictionaryActor, ids []string) (map[string][]dictionaryListProject, error) {
+	rows, err := db.Query(ctx, `select a.library_id,p.id,p.name from project_spellcheck_word_libraries a join projects p on p.id=a.project_id where a.library_id=any($1::uuid[]) and a.organization_id=$2 and p.organization_id=$2 and ($3 or exists(select 1 from team_memberships m join teams t on t.id=m.team_id where m.user_id=$4 and t.organization_id=$2 and (t.id=p.team_id or (p.team_id is null and t.slug='default'))) or `+projectGrantAccessSQLParams("p.id", 4, 2)+`) order by a.library_id, p.name, p.id`, ids, actor.organizationID, actor.canWrite(), actor.userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	result := map[string][]dictionaryListProject{}
+	for rows.Next() {
+		var id string
+		var project dictionaryListProject
+		if err := rows.Scan(&id, &project.ProjectID, &project.ProjectName); err != nil {
+			return nil, err
+		}
+		result[id] = append(result[id], project)
+	}
+	return result, rows.Err()
+}
+
+func (api *dictionaryAPI) duplicateDictionary(r *http.Request, actor dictionaryActor, source dictionaryRecord) (any, int, error) {
+	ctx := r.Context()
+	var payload dictionaryDuplicatePayload
+	if err := readDictionaryBody(r, &payload); err != nil {
+		return nil, 0, err
+	}
+	name := duplicateDictionaryName(source.Name)
+	if payload.Name != nil {
+		name = trimDictionaryInput(*payload.Name)
+		if name == "" || utf16Length(name) > 200 {
+			return nil, 0, invalidDictionary()
+		}
+	}
+	tx, err := api.pool.Begin(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	// Hold the source's word lock so the copy is a consistent snapshot.
+	if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtextextended($1,0))`, "spellcheck_word_library_words:"+source.ID); err != nil {
+		return nil, 0, err
+	}
+	d, err := scanDictionary(tx.QueryRow(ctx, `insert into spellcheck_word_libraries as d (organization_id, created_by_user_id, name, description, status) values ($1,$2,$3,$4,'draft') returning `+dictionaryColumns, actor.organizationID, actor.userID, name, source.Description))
+	if err != nil {
+		return nil, 0, err
+	}
+	tag, err := tx.Exec(ctx, `insert into spellcheck_word_library_words (library_id,locale,word,word_normalized,source,created_by_user_id) select $1,w.locale,w.word,w.word_normalized,w.source,$3 from spellcheck_word_library_words w where w.library_id=$2 order by w.locale,w.word limit $4`, d.ID, source.ID, actor.userID, dictionaryMaxWords)
+	if err != nil {
+		return nil, 0, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, 0, err
+	}
+	d.WordCount = int(tag.RowsAffected())
+	api.publishActivity(ctx, activityLogEventInput{
+		ActorUserID:    actor.userID,
+		EventType:      "dictionary_created",
+		OrganizationID: actor.organizationID,
+		Payload: map[string]any{
+			"duplicatedFrom": source.ID,
+			"name":           d.Name,
+			"resourceId":     d.ID,
+		},
+		TargetID:   d.ID,
+		TargetKind: "dictionary",
+	})
+	return map[string]any{"dictionary": d}, 201, nil
+}
+
+// duplicateDictionaryName is "<name> (copy)", shortening the name so the
+// result stays within the 200 UTF-16 unit limit.
+func duplicateDictionaryName(name string) string {
+	const suffix = " (copy)"
+	runes := []rune(name)
+	for len(runes) > 0 && utf16Length(string(runes)+suffix) > 200 {
+		runes = runes[:len(runes)-1]
+	}
+	return strings.TrimSpace(string(runes)) + suffix
 }
 
 func (api *dictionaryAPI) patchDictionary(r *http.Request, actor dictionaryActor, d dictionaryRecord) (any, int, error) {
@@ -130,7 +240,45 @@ func (api *dictionaryAPI) patchDictionary(r *http.Request, actor dictionaryActor
 		return nil, 0, err
 	}
 	updated.WordCount, err = dictionaryCount(r.Context(), api.pool, updated.ID)
-	return map[string]any{"dictionary": updated}, 200, err
+	if err != nil {
+		return nil, 0, err
+	}
+	fields := []string{}
+	if updated.Name != d.Name {
+		fields = append(fields, "name")
+	}
+	if updated.Description != d.Description {
+		fields = append(fields, "description")
+	}
+	if len(fields) > 0 {
+		api.publishActivity(r.Context(), activityLogEventInput{
+			ActorUserID:    actor.userID,
+			EventType:      "dictionary_updated",
+			OrganizationID: actor.organizationID,
+			Payload: map[string]any{
+				"fields":     fields,
+				"name":       updated.Name,
+				"resourceId": updated.ID,
+			},
+			TargetID:   updated.ID,
+			TargetKind: "dictionary",
+		})
+	}
+	if updated.Status != d.Status {
+		api.publishActivity(r.Context(), activityLogEventInput{
+			ActorUserID:    actor.userID,
+			EventType:      "dictionary_status_changed",
+			OrganizationID: actor.organizationID,
+			Payload: map[string]any{
+				"from":       d.Status,
+				"resourceId": updated.ID,
+				"to":         updated.Status,
+			},
+			TargetID:   updated.ID,
+			TargetKind: "dictionary",
+		})
+	}
+	return map[string]any{"dictionary": updated}, 200, nil
 }
 
 func (api *dictionaryAPI) deleteDictionary(r *http.Request, actor dictionaryActor, d dictionaryRecord) (any, int, error) {
@@ -189,26 +337,26 @@ func (api *dictionaryAPI) listDictionaries(r *http.Request, actor dictionaryActo
 	for i, d := range records {
 		ids[i] = d.ID
 	}
-	counts, err := api.pool.Query(r.Context(), `select library_id, count(*) from spellcheck_word_library_words where library_id=any($1::uuid[]) group by library_id`, ids)
+	localeCounts, err := dictionaryLocaleCounts(r.Context(), api.pool, ids)
 	if err != nil {
 		return nil, 0, err
 	}
-	countByID := map[string]int{}
-	for counts.Next() {
-		var id string
-		var count int
-		if err := counts.Scan(&id, &count); err != nil {
-			counts.Close()
-			return nil, 0, err
-		}
-		countByID[id] = count
-	}
-	counts.Close()
-	if err := counts.Err(); err != nil {
+	projects, err := dictionaryListProjects(r.Context(), api.pool, actor, ids)
+	if err != nil {
 		return nil, 0, err
 	}
 	for i := range records {
-		records[i].WordCount = countByID[records[i].ID]
+		locales := []string{}
+		for _, count := range localeCounts[records[i].ID] {
+			records[i].WordCount += count.Count
+			locales = append(locales, count.Locale)
+		}
+		attached := projects[records[i].ID]
+		if attached == nil {
+			attached = []dictionaryListProject{}
+		}
+		records[i].Locales = &locales
+		records[i].Projects = &attached
 	}
 	var total int
 	err = api.pool.QueryRow(r.Context(), `select count(*) from spellcheck_word_libraries d where `+where, actor.organizationID, projectID).Scan(&total)
@@ -236,4 +384,8 @@ func (api *dictionaryAPI) withDictionaryWords(ctx context.Context, actor diction
 		return err
 	}
 	return tx.Commit(ctx)
+}
+
+type dictionaryDuplicatePayload struct {
+	Name *string `json:"name"`
 }

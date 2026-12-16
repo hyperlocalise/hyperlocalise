@@ -13,6 +13,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/experiment"
 	"github.com/hyperlocalise/hyperlocalise/internal/ota"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -202,11 +203,11 @@ func newHandlerWithOutbound(auth authenticator, store resourceStore, outbound ou
 	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusNotFound, "not_found", "Route not found")
 	})
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	return requestLogMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		mux.ServeHTTP(w, r)
-	})
+	}))
 }
 
 func (s apiServer) health(w http.ResponseWriter, r *http.Request) {
@@ -253,7 +254,7 @@ func (s apiServer) projects(w http.ResponseWriter, r *http.Request) {
 	}
 	projects, total, err := s.store.listProjects(r.Context(), p, page.Limit, page.Offset)
 	if err != nil {
-		slog.Error("list projects failed", "error", err)
+		logRequestFailure(w, "store_request_failed", "list projects", err)
 		writeError(w, http.StatusServiceUnavailable, "service_unavailable", "Projects are temporarily unavailable")
 		return
 	}
@@ -286,7 +287,7 @@ func (s apiServer) project(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, errResourceNotFound):
 		writeError(w, http.StatusNotFound, "project_not_found", "Project not found")
 	case err != nil:
-		slog.Error("get project failed", "error", err)
+		logRequestFailure(w, "store_request_failed", "get project", err)
 		writeError(w, http.StatusServiceUnavailable, "service_unavailable", "Project is temporarily unavailable")
 	default:
 		writeJSON(w, http.StatusOK, struct {
@@ -317,7 +318,7 @@ func (s apiServer) queries(w http.ResponseWriter, r *http.Request) {
 	}
 	queries, total, err := s.store.listQueries(r.Context(), p, filters)
 	if err != nil {
-		slog.Error("list queries failed", "error", err)
+		logRequestFailure(w, "store_request_failed", "list queries", err)
 		writeError(w, http.StatusServiceUnavailable, "service_unavailable", "Queries are temporarily unavailable")
 		return
 	}
@@ -349,7 +350,7 @@ func (s apiServer) query(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, errResourceNotFound):
 		writeError(w, http.StatusNotFound, "query_not_found", "Query not found")
 	case err != nil:
-		slog.Error("get query failed", "error", err)
+		logRequestFailure(w, "store_request_failed", "get query", err)
 		writeError(w, http.StatusServiceUnavailable, "service_unavailable", "Query is temporarily unavailable")
 	default:
 		writeJSON(w, http.StatusOK, struct {
@@ -371,9 +372,9 @@ func (s apiServer) authenticate(w http.ResponseWriter, r *http.Request, permissi
 		writeError(w, failure.Status, failure.Code, failure.Message)
 	case err != nil:
 		// Database and WorkOS outages keep this API's single retryable answer.
-		slog.Warn("authentication unavailable", "error", err)
+		logRequestFailure(w, "public_api_auth_failed", "auth", err)
 		writeError(w, http.StatusServiceUnavailable, "authentication_unavailable", "Authentication is temporarily unavailable")
-	case !s.rateLimits.admit(w, rateLimitKey(p)):
+	case !noteCaller(r, p) || !s.rateLimits.admit(w, rateLimitKey(p)):
 	case permission != "" && !contains(p.Permissions, permission):
 		writeError(w, http.StatusForbidden, "forbidden", "Missing required permission: "+permission)
 	default:
@@ -382,11 +383,19 @@ func (s apiServer) authenticate(w http.ResponseWriter, r *http.Request, permissi
 	return principal{}, false
 }
 
+// noteCaller adds the authenticated caller to the access line. It always reports true, so it
+// can sit in authenticate's switch ahead of the checks that refuse a known caller.
+func noteCaller(r *http.Request, p principal) bool {
+	noteRequest(r, "organization_id", p.OrganizationID, "user_id", p.UserID, "credential_id", p.TokenID)
+	return true
+}
+
 func requireQueriesEntitlement(w http.ResponseWriter, p principal) bool {
 	if p.Entitlements.Queries {
 		return true
 	}
 	if p.Entitlements.QueriesUnknown {
+		logRequestFailure(w, "entitlement_check_failed", "queries", p.Entitlements.QueriesErr)
 		writeError(w, http.StatusServiceUnavailable, "service_unavailable", "The workspace plan is temporarily unavailable")
 		return false
 	}
@@ -487,6 +496,7 @@ func allowRead(w http.ResponseWriter, r *http.Request) bool {
 }
 
 func writeError(w http.ResponseWriter, status int, code, message string) {
+	servicelog.NoteCode(w, code)
 	writeJSON(w, status, struct {
 		Error   string `json:"error"`
 		Message string `json:"message"`

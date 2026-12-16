@@ -24,11 +24,12 @@ import {
  * keeping each string's best score, so the scores are the same as for the memory loaded whole.
  * The index takes about 0.5 MB per 1,000 sentence-length entries (English or Japanese), about
  * 2.5 MB for paragraphs, and 5 to 10 MB for long document sections or text with very many distinct
- * character pairs: at most about 500 MB a slice. A file job prepares several languages in one
- * function, each with its own slice, so slices stay well under a 2 GB function together. Smaller
- * slices cost more time per string (about 1.5x at this size than at 300,000 entries).
+ * character pairs: at most about 250 MB a slice. A small file job prepares several languages in
+ * one function, each with its own slice, so slices stay well under a 2 GB function together.
+ * Smaller slices cost more time per string (about 1.5x at 50,000 entries than at 300,000, and more
+ * again at this size).
  */
-export const MEMORY_SLICE_ENTRIES = 50_000;
+export const MEMORY_SLICE_ENTRIES = 25_000;
 /**
  * Below this many strings a plain scan of the entries per string is cheaper than building the
  * index: building costs about as much as two or three scans over the same entries.

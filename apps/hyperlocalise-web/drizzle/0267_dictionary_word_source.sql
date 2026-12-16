@@ -1,0 +1,2 @@
+ALTER TABLE "spellcheck_word_library_words" ADD COLUMN "source" text DEFAULT 'manual' NOT NULL;--> statement-breakpoint
+ALTER TABLE "spellcheck_word_library_words" ADD CONSTRAINT "spellcheck_word_library_words_source_check" CHECK ("spellcheck_word_library_words"."source" IN ('manual', 'import'));

@@ -17,6 +17,17 @@ import type {
   GlossaryProjectRecord,
   GlossaryRecord,
 } from "@/api/routes/glossary/glossary.schema";
+import { glossaryTermUsageStatus, glossaryTermUsageStatusValues } from "@/lib/glossary/glossary";
+
+function usageStatusCounts(concepts: GlossaryConceptRecord[]) {
+  const counts = { preferred: 0, admitted: 0, deprecated: 0, forbidden: 0 };
+  for (const concept of concepts) {
+    const statuses = new Set(concept.terms.map((term) => glossaryTermUsageStatus(term)));
+    for (const status of glossaryTermUsageStatusValues)
+      if (statuses.has(status)) counts[status] += 1;
+  }
+  return counts;
+}
 
 export function createGlossaryDetailMswHandlers({
   glossary,
@@ -93,12 +104,21 @@ export function createGlossaryDetailMswHandlers({
           reviewStatus: "approved",
           termCount: concept.terms.length,
           localeCount: new Set(concept.terms.map((term) => term.locale)).size,
+          terms: concept.terms.map((term) => ({
+            id: term.id,
+            locale: term.locale,
+            term: term.term,
+            status: term.status,
+            forbidden: term.forbidden,
+            reviewStatus: term.reviewStatus,
+          })),
           archivedAt: null,
           createdAt: concept.createdAt,
           updatedAt: concept.updatedAt,
         })),
         nextCursor: null,
         total: currentConcepts.length,
+        usageStatusCounts: usageStatusCounts(currentConcepts),
         pagination: { limit: 10, returned: currentConcepts.length, hasMore: false },
       }),
     ),
@@ -153,6 +173,41 @@ export function createGlossaryDetailMswHandlers({
       ({ params }) => {
         onTermDelete?.(String(params.termId));
         return new HttpResponse(null, { status: 204 });
+      },
+    ),
+    http.delete(
+      "*/v1/orgs/:organizationSlug/glossaries/:glossaryId/concepts/:conceptId",
+      ({ params }) => {
+        currentConcepts = currentConcepts.filter(
+          (concept) => concept.id !== String(params.conceptId),
+        );
+        return new HttpResponse(null, { status: 204 });
+      },
+    ),
+    http.patch(
+      "*/v1/orgs/:organizationSlug/glossaries/:glossaryId/concepts/:conceptId/terms/:termId",
+      async ({ params, request }) => {
+        const body = (await request.json()) as { status?: string; forbidden?: boolean };
+        currentConcepts = currentConcepts.map((concept) =>
+          concept.id !== String(params.conceptId)
+            ? concept
+            : {
+                ...concept,
+                terms: concept.terms.map((term) =>
+                  term.id === String(params.termId)
+                    ? {
+                        ...term,
+                        ...(body.status ? { status: body.status as typeof term.status } : {}),
+                        ...(body.forbidden !== undefined ? { forbidden: body.forbidden } : {}),
+                      }
+                    : term,
+                ),
+              },
+        );
+        const term = currentConcepts
+          .find((concept) => concept.id === String(params.conceptId))
+          ?.terms.find((candidate) => candidate.id === String(params.termId));
+        return HttpResponse.json({ term });
       },
     ),
     http.get(

@@ -137,8 +137,7 @@ export function resolveActiveSettingsNavItem(
 
   if (
     normalizedPath.startsWith(`${settingsRoot}/members`) ||
-    normalizedPath.startsWith(`${orgRoot}/members`) ||
-    normalizedPath.startsWith(`${orgRoot}/teams`)
+    normalizedPath.startsWith(`${settingsRoot}/teams`)
   ) {
     return "members";
   }

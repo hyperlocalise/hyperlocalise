@@ -20,6 +20,8 @@ var sharedFiles = map[string][]string{
 	"internal/objectstore/s3compat/env.go":        {"go-svc", "public-api"},
 	"internal/publicauth/agent.go":                {"go-svc"},
 	"internal/publicauth/membership.go":           {"go-svc", "public-api"},
+	// public-api reads the same DD_* names, but only labels its log lines with them.
+	"internal/servicelog/handler.go": {"go-svc"},
 }
 
 // dynamicShared are env names built dynamically (location prefix + suffix)

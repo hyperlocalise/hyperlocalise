@@ -126,6 +126,28 @@ export const membersPageContentMessages = defineMessages({
     id: "UE+tzC2kbP",
     description: "Option that shows all workspace members regardless of role",
   },
+  columnProjects: {
+    defaultMessage: "Projects",
+    id: "WbmAp210eZ",
+    description: "Column header for how many projects a workspace member can see",
+  },
+  allProjects: {
+    defaultMessage: "All projects",
+    id: "ju36qLHiNc",
+    description:
+      "Projects cell for an admin or localization manager: their role shows them every project",
+  },
+  projectCount: {
+    defaultMessage: "{count, plural, =0 {No projects} one {# project} other {# projects}}",
+    id: "veClv7xhmN",
+    description:
+      "Projects cell: how many projects a workspace member can see. Opens the list of them",
+  },
+  projectCountLabel: {
+    defaultMessage: "Show the projects {name} can see",
+    id: "sK41KI0Pet",
+    description: "Accessible label of the project count button in a member row",
+  },
   columnLastActive: {
     defaultMessage: "Last active",
     id: "tuEkMjFcSy",

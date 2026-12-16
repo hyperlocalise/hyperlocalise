@@ -229,7 +229,7 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
   const isEmpty = endpointsQuery.isSuccess && endpoints.length === 0;
 
   return (
-    <SettingsPageBody width="wide">
+    <SettingsPageBody width="wide" data-testid="page-webhooks">
       <Rows spacing="4u">
         <Row spacing="2u" align="spaceBetween" alignY="start">
           <div className="min-w-0 flex-1">

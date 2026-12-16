@@ -44,16 +44,22 @@ export function SettingsPageHeader({
 export function SettingsPageBody({
   children,
   width = "form",
+  "data-testid": testId,
 }: {
   children: ReactNode;
   width?: "form" | "wide" | "settings";
+  "data-testid"?: string;
 }) {
   if (width === "settings") {
-    return <div className="w-full max-w-[860px]">{children}</div>;
+    return (
+      <div className="w-full max-w-[860px]" data-testid={testId}>
+        {children}
+      </div>
+    );
   }
 
   return (
-    <Box width="full" maxWidth={width}>
+    <Box width="full" maxWidth={width} data-testid={testId}>
       {children}
     </Box>
   );

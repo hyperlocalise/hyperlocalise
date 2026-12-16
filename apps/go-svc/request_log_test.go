@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	"github.com/stretchr/testify/require"
 )
 
@@ -37,7 +38,7 @@ func (t *trackingFlusher) Flush() {
 
 func TestStatusRecorderForwardsFlush(t *testing.T) {
 	inner := &trackingFlusher{ResponseWriter: httptest.NewRecorder()}
-	wrapped := &statusRecorder{ResponseWriter: inner}
+	wrapped := &servicelog.ResponseRecorder{ResponseWriter: inner}
 	_, ok := any(wrapped).(http.Flusher)
 	require.True(t, ok)
 	wrapped.Flush()
@@ -46,7 +47,7 @@ func TestStatusRecorderForwardsFlush(t *testing.T) {
 
 func TestStatusRecorderUnwrapsWriteDeadline(t *testing.T) {
 	inner := &writeDeadlineRecorder{}
-	wrapped := &statusRecorder{ResponseWriter: &statusRecorder{ResponseWriter: inner}}
+	wrapped := &servicelog.ResponseRecorder{ResponseWriter: &servicelog.ResponseRecorder{ResponseWriter: inner}}
 	deadline := time.Now().Add(time.Minute)
 
 	require.NoError(t, http.NewResponseController(wrapped).SetWriteDeadline(deadline))
@@ -137,7 +138,7 @@ func TestRequestAccessLogCorrelatesWithRecordedSpan(t *testing.T) {
 
 	var buf bytes.Buffer
 	previous := slog.Default()
-	slog.SetDefault(slog.New(newTestDatadogHandler(&buf, slog.String("dd.service", "go-svc"))))
+	slog.SetDefault(slog.New(newTestDatadogHandler(&buf)))
 	t.Cleanup(func() { slog.SetDefault(previous) })
 
 	mux := http.NewServeMux()
@@ -189,7 +190,7 @@ func TestRequestAccessLogPathBounding(t *testing.T) {
 
 			var buf bytes.Buffer
 			previous := slog.Default()
-			slog.SetDefault(slog.New(newTestDatadogHandler(&buf, slog.String("dd.service", "go-svc"))))
+			slog.SetDefault(slog.New(newTestDatadogHandler(&buf)))
 			t.Cleanup(func() { slog.SetDefault(previous) })
 
 			mux := http.NewServeMux()
