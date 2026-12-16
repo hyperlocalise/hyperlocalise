@@ -14,7 +14,7 @@
  */
 import type { ReactNode } from "react";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import { PlusIcon, TrashIcon, DotsThreeCircleIcon, UsersThreeIcon } from "@phosphor-icons/react";
+import { PlusIcon, TrashIcon, DotsThreeCircleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -37,6 +37,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
+import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
 
 import { WorkspacePeopleNav } from "../../_components/workspace-people-nav";
 import { PageHeader, WorkspacePageShell } from "../../_components/workspace-resource-shared";
@@ -63,10 +64,16 @@ function defaultRenderTeamLink({ href, children, className }: Parameters<TeamsLi
   );
 }
 
-function TeamAvatar() {
+function TeamAvatar({ team }: { team: TeamSummaryRow }) {
   return (
-    <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-border bg-background/60">
-      <UsersThreeIcon className="size-4 text-muted-foreground" />
+    <div
+      aria-hidden
+      className={cn(
+        "flex size-8 shrink-0 items-center justify-center rounded-lg text-xs font-semibold",
+        identityTintClass(team.id),
+      )}
+    >
+      {identityInitials(team.name).slice(0, 1)}
     </div>
   );
 }
@@ -293,7 +300,7 @@ export function TeamsPageView({
               >
                 <div role="cell" className="min-w-0">
                   <div className="flex min-w-0 items-start gap-3">
-                    <TeamAvatar />
+                    <TeamAvatar team={team} />
                     <div className="min-w-0 flex-1">
                       {renderTeamLink({
                         href: `/org/${organizationSlug}/teams/${team.id}`,

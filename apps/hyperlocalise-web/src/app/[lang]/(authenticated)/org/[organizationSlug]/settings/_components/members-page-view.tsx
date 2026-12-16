@@ -58,6 +58,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { cn } from "@/lib/primitives/cn";
+import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
 
 import type { TeamSummaryRow } from "../../teams/_components/teams-api";
 
@@ -78,31 +79,22 @@ import {
 function MemberAvatar({
   displayName,
   avatarUrl,
+  identity,
 }: {
   displayName: string;
   avatarUrl: string | null | undefined;
+  identity: string;
 }) {
   return (
-    <Avatar className="size-11 border border-border bg-background/60">
+    <Avatar className="size-8 shrink-0 rounded-full border-0 bg-background/60">
       {avatarUrl ? <AvatarImage src={avatarUrl} alt={displayName} /> : null}
-      <AvatarFallback className="bg-skeleton text-xs font-medium text-subtle-foreground">
-        {memberInitials(displayName)}
+      <AvatarFallback
+        className={cn("rounded-full text-xs font-semibold", identityTintClass(identity))}
+      >
+        {identityInitials(displayName)}
       </AvatarFallback>
     </Avatar>
   );
-}
-
-function memberInitials(displayName: string) {
-  const parts = displayName.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) {
-    return "?";
-  }
-
-  if (parts.length === 1) {
-    return parts[0]!.slice(0, 2).toUpperCase();
-  }
-
-  return `${parts[0]![0] ?? ""}${parts[1]![0] ?? ""}`.toUpperCase();
 }
 
 function RoleSelectItem({
@@ -564,6 +556,16 @@ export function MembersPageView({
   onLeaveWorkspace?: () => void;
 }) {
   const intl = useIntl();
+  const [selectedRole, setSelectedRole] = useState<OrganizationMembershipRole | "all">("all");
+  const roleOptions = Array.from(new Set(members.map((member) => member.role))).sort(
+    (left, right) => getRoleLabel(left, intl).localeCompare(getRoleLabel(right, intl), intl.locale),
+  );
+  const activeRoleFilter =
+    selectedRole !== "all" && !roleOptions.includes(selectedRole) ? "all" : selectedRole;
+  const filteredMembers =
+    activeRoleFilter === "all"
+      ? members
+      : members.filter((member) => member.role === activeRoleFilter);
 
   return (
     <WorkspacePageShell>
@@ -627,86 +629,122 @@ export function MembersPageView({
             </TypographyP>
           </div>
         ) : (
-          <div role="table" className="min-w-0">
-            <MembersTableHeader lastActive={lastActive} />
-            {members.map((member) => {
-              const status = member.status ?? "active";
-
-              return (
-                <div
-                  key={member.email}
-                  role="row"
-                  className={cn(
-                    "group/row grid gap-4 border-t border-border px-1 py-4 transition-colors hover:bg-muted/40 md:items-center",
-                    lastActive ? MEMBERS_GRID_WITH_LAST_ACTIVE : MEMBERS_GRID,
-                  )}
+          <div className="space-y-3">
+            <div
+              role="group"
+              aria-label={intl.formatMessage(membersPageContentMessages.filterRole)}
+              className="flex min-w-0 flex-wrap items-center gap-1.5 border-b border-border pb-3"
+            >
+              <span className="me-1 text-xs font-medium text-muted-foreground">
+                <FormattedMessage {...membersPageContentMessages.filterRole} />
+              </span>
+              <Button
+                type="button"
+                variant="pill"
+                size="compact"
+                aria-pressed={activeRoleFilter === "all"}
+                onClick={() => setSelectedRole("all")}
+              >
+                <FormattedMessage {...membersPageContentMessages.allRoles} />
+              </Button>
+              {roleOptions.map((role) => (
+                <Button
+                  key={role}
+                  type="button"
+                  variant="pill"
+                  size="compact"
+                  aria-pressed={activeRoleFilter === role}
+                  onClick={() => setSelectedRole(role)}
                 >
-                  <div role="cell" className="flex min-w-0 items-start gap-3">
-                    <MemberAvatar displayName={member.displayName} avatarUrl={member.avatarUrl} />
-                    <div className="min-w-0">
-                      <div className="flex min-w-0 flex-wrap items-center gap-2">
-                        <TypographyP lineClamp={1} size="small" weight="medium" tone="content">
-                          {member.displayName}
+                  {getRoleLabel(role, intl)}
+                </Button>
+              ))}
+            </div>
+            <div role="table" className="min-w-0">
+              <MembersTableHeader lastActive={lastActive} />
+              {filteredMembers.map((member) => {
+                const status = member.status ?? "active";
+
+                return (
+                  <div
+                    key={member.email}
+                    role="row"
+                    className={cn(
+                      "group/row grid gap-4 border-t border-border px-1 py-4 transition-colors hover:bg-muted/40 md:items-center",
+                      lastActive ? MEMBERS_GRID_WITH_LAST_ACTIVE : MEMBERS_GRID,
+                    )}
+                  >
+                    <div role="cell" className="flex min-w-0 items-start gap-3">
+                      <MemberAvatar
+                        displayName={member.displayName}
+                        avatarUrl={member.avatarUrl}
+                        identity={member.workosUserId}
+                      />
+                      <div className="min-w-0">
+                        <div className="flex min-w-0 flex-wrap items-center gap-2">
+                          <TypographyP lineClamp={1} size="small" weight="medium" tone="content">
+                            {member.displayName}
+                          </TypographyP>
+                          {member.isCurrentUser ? (
+                            <span className="rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                              <FormattedMessage {...membersPageContentMessages.youBadge} />
+                            </span>
+                          ) : null}
+                        </div>
+                        <TypographyP className="mt-0.5" lineClamp={1} size="small" tone="subtle">
+                          {member.email}
                         </TypographyP>
-                        {member.isCurrentUser ? (
-                          <span className="rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                            <FormattedMessage {...membersPageContentMessages.youBadge} />
-                          </span>
-                        ) : null}
                       </div>
-                      <TypographyP className="mt-0.5" lineClamp={1} size="small" tone="subtle">
-                        {member.email}
-                      </TypographyP>
                     </div>
-                  </div>
 
-                  <div role="cell" className="min-w-0">
-                    <div className="flex items-center justify-between gap-3 md:block">
-                      <span className="text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase md:hidden">
-                        <FormattedMessage {...membersPageContentMessages.columnStatus} />
-                      </span>
-                      <StatusBadge status={status} intl={intl} />
-                    </div>
-                  </div>
-
-                  <div role="cell" className="min-w-0">
-                    <div className="flex items-center justify-between gap-3 md:block">
-                      <span className="text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase md:hidden">
-                        <FormattedMessage {...membersPageContentMessages.columnRole} />
-                      </span>
-                      <RoleBadge role={member.role} intl={intl} />
-                    </div>
-                  </div>
-
-                  {lastActive ? (
                     <div role="cell" className="min-w-0">
                       <div className="flex items-center justify-between gap-3 md:block">
                         <span className="text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase md:hidden">
-                          <FormattedMessage {...membersPageContentMessages.columnLastActive} />
+                          <FormattedMessage {...membersPageContentMessages.columnStatus} />
                         </span>
-                        <MemberLastActive
-                          lastActive={lastActive}
-                          workosUserId={member.workosUserId}
-                        />
+                        <StatusBadge status={status} intl={intl} />
                       </div>
                     </div>
-                  ) : null}
 
-                  <div role="cell" className="flex items-center justify-end">
-                    <MemberRowActions
-                      organizationSlug={organizationSlug}
-                      member={member}
-                      canUpdateRole={member.canUpdateRole === true}
-                      canRemove={member.canRemove === true}
-                      isBusy={isRemoving || isUpdatingRole}
-                      onChangeRole={onEditingMemberChange}
-                      onRemove={onRemovingMemberChange}
-                      onLeave={member.isCurrentUser ? onLeaveWorkspace : undefined}
-                    />
+                    <div role="cell" className="min-w-0">
+                      <div className="flex items-center justify-between gap-3 md:block">
+                        <span className="text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase md:hidden">
+                          <FormattedMessage {...membersPageContentMessages.columnRole} />
+                        </span>
+                        <RoleBadge role={member.role} intl={intl} />
+                      </div>
+                    </div>
+
+                    {lastActive ? (
+                      <div role="cell" className="min-w-0">
+                        <div className="flex items-center justify-between gap-3 md:block">
+                          <span className="text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase md:hidden">
+                            <FormattedMessage {...membersPageContentMessages.columnLastActive} />
+                          </span>
+                          <MemberLastActive
+                            lastActive={lastActive}
+                            workosUserId={member.workosUserId}
+                          />
+                        </div>
+                      </div>
+                    ) : null}
+
+                    <div role="cell" className="flex items-center justify-end">
+                      <MemberRowActions
+                        organizationSlug={organizationSlug}
+                        member={member}
+                        canUpdateRole={member.canUpdateRole === true}
+                        canRemove={member.canRemove === true}
+                        isBusy={isRemoving || isUpdatingRole}
+                        onChangeRole={onEditingMemberChange}
+                        onRemove={onRemovingMemberChange}
+                        onLeave={member.isCurrentUser ? onLeaveWorkspace : undefined}
+                      />
+                    </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
         )}
       </section>

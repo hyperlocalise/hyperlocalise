@@ -116,6 +116,16 @@ export const membersPageContentMessages = defineMessages({
     id: "eUfRa6PSO+",
     description: "Column header for membership role",
   },
+  filterRole: {
+    defaultMessage: "Role",
+    id: "uXYEgj6n3Z",
+    description: "Label for the role filter on the workspace members list",
+  },
+  allRoles: {
+    defaultMessage: "All roles",
+    id: "UE+tzC2kbP",
+    description: "Option that shows all workspace members regardless of role",
+  },
   columnLastActive: {
     defaultMessage: "Last active",
     id: "tuEkMjFcSy",
