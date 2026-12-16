@@ -16,6 +16,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/config"
 	awssecretsmanager "github.com/aws/aws-sdk-go-v2/service/secretsmanager"
 	"github.com/aws/aws-sdk-go-v2/service/textract"
+	"github.com/hyperlocalise/hyperlocalise/internal/aisdk"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/s3compat"
 	secretstore "github.com/hyperlocalise/hyperlocalise/internal/secretsmanager"
@@ -44,12 +45,15 @@ type visualContextMatchHandler struct {
 	database *databaseConnection
 	objects  *objectstore.Registry
 	detector textDetector
+	decider  *regionDecider
 }
 
 const (
 	databaseConnectionTimeout     = 5 * time.Second
 	databaseInitializationTimeout = 10 * time.Second
 	matchTimeout                  = 2 * time.Minute
+	aiGatewaySecretName           = "AI_GATEWAY"
+	decisionModelEnv              = "VISUAL_CONTEXT_MATCH_DECISION_MODEL"
 )
 
 func (h *visualContextMatchHandler) Handle(ctx context.Context, event events.SQSEvent) (batchResponse, error) {
@@ -63,7 +67,7 @@ func (h *visualContextMatchHandler) Handle(ctx context.Context, event events.SQS
 	if err != nil {
 		return batchResponse{}, err
 	}
-	worker := &matchWorker{logger: h.logger, repo: pgMatchRepository{pool: pool}, objects: h.objects, detector: h.detector}
+	worker := &matchWorker{logger: h.logger, repo: pgMatchRepository{pool: pool}, objects: h.objects, detector: h.detector, decider: h.decider}
 	failed := make([]batchItemFailure, 0)
 	for _, record := range event.Records {
 		message, err := decodeVisualContextMatchMessage(record.Body)
@@ -139,6 +143,35 @@ func newRegistry(ctx context.Context) (*objectstore.Registry, error) {
 	return objectstore.NewRegistry(location, map[string]objectstore.Store{location: store})
 }
 
+// newDecider returns nil when AI_GATEWAY_ARN is unset, so matching keeps the
+// edit-distance rules alone.
+func newDecider(ctx context.Context, secrets secretstore.API, logger *slog.Logger) (*regionDecider, error) {
+	if strings.TrimSpace(os.Getenv(aiGatewaySecretName+"_ARN")) == "" {
+		return nil, nil
+	}
+	configs, err := secretstore.ConfigsFromEnv(aiGatewaySecretName)
+	if err != nil {
+		return nil, err
+	}
+	collection, err := secretstore.NewCollection(secrets, configs)
+	if err != nil {
+		return nil, err
+	}
+	apiKey, err := collection.Load(ctx, aiGatewaySecretName)
+	if err != nil {
+		return nil, errors.New("load AI Gateway secret")
+	}
+	client, err := aisdk.NewClient(aisdk.WithAPIKey(apiKey))
+	if err != nil {
+		return nil, err
+	}
+	model := strings.TrimSpace(os.Getenv(decisionModelEnv))
+	if model == "" {
+		model = aisdk.GeminiDecisionModelID
+	}
+	return &regionDecider{client: client, model: model, logger: logger}, nil
+}
+
 func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	secretConfig, err := secretstore.ConfigFromEnv()
@@ -149,7 +182,8 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	loader, err := secretstore.NewLoader(awssecretsmanager.NewFromConfig(awsConfig), secretConfig)
+	secrets := awssecretsmanager.NewFromConfig(awsConfig)
+	loader, err := secretstore.NewLoader(secrets, secretConfig)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -163,6 +197,10 @@ func main() {
 	if err != nil {
 		log.Fatalf("configure visual context match object storage: %v", err)
 	}
+	decider, err := newDecider(ctx, secrets, logger)
+	if err != nil {
+		log.Fatalf("configure visual context match decisions: %v", err)
+	}
 	textractClient := textract.NewFromConfig(awsConfig, func(o *textract.Options) {
 		if region := strings.TrimSpace(os.Getenv("TEXTRACT_REGION")); region != "" {
 			o.Region = region
@@ -174,5 +212,6 @@ func main() {
 		database: database,
 		objects:  objects,
 		detector: textractDetector{client: textractClient},
+		decider:  decider,
 	}).Handle)
 }
