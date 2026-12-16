@@ -13,6 +13,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/experiment"
 	"github.com/hyperlocalise/hyperlocalise/internal/ota"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -202,11 +203,11 @@ func newHandlerWithOutbound(auth authenticator, store resourceStore, outbound ou
 	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusNotFound, "not_found", "Route not found")
 	})
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	return requestLogMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		mux.ServeHTTP(w, r)
-	})
+	}))
 }
 
 func (s apiServer) health(w http.ResponseWriter, r *http.Request) {
@@ -371,15 +372,23 @@ func (s apiServer) authenticate(w http.ResponseWriter, r *http.Request, permissi
 		writeError(w, failure.Status, failure.Code, failure.Message)
 	case err != nil:
 		// Database and WorkOS outages keep this API's single retryable answer.
-		slog.Warn("authentication unavailable", "error", err)
+		slog.WarnContext(r.Context(), "authentication unavailable", "error", err, "request_id", requestID(r))
+		noteRequest(r, "auth_error", err.Error())
 		writeError(w, http.StatusServiceUnavailable, "authentication_unavailable", "Authentication is temporarily unavailable")
-	case !s.rateLimits.admit(w, rateLimitKey(p)):
+	case !noteCaller(r, p) || !s.rateLimits.admit(w, rateLimitKey(p)):
 	case permission != "" && !contains(p.Permissions, permission):
 		writeError(w, http.StatusForbidden, "forbidden", "Missing required permission: "+permission)
 	default:
 		return p, true
 	}
 	return principal{}, false
+}
+
+// noteCaller adds the authenticated caller to the access line. It always reports true, so it
+// can sit in authenticate's switch ahead of the checks that refuse a known caller.
+func noteCaller(r *http.Request, p principal) bool {
+	noteRequest(r, "organization_id", p.OrganizationID, "user_id", p.UserID, "token_id", p.TokenID)
+	return true
 }
 
 func requireQueriesEntitlement(w http.ResponseWriter, p principal) bool {
@@ -487,6 +496,7 @@ func allowRead(w http.ResponseWriter, r *http.Request) bool {
 }
 
 func writeError(w http.ResponseWriter, status int, code, message string) {
+	servicelog.NoteCode(w, code)
 	writeJSON(w, status, struct {
 		Error   string `json:"error"`
 		Message string `json:"message"`

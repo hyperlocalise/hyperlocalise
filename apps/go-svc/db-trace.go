@@ -36,6 +36,16 @@ func (e *dbError) Error() string {
 
 func (e *dbError) Unwrap() error { return e.err }
 
+// LogAttrs names the failed query on the request's log line.
+func (e *dbError) LogAttrs() []any {
+	return []any{
+		"db_caller", e.caller,
+		"db_sql", compactSQL(e.sql),
+		"db_arg_count", e.argCount,
+		"db_placeholders", e.placeholders,
+	}
+}
+
 type dbQueryMeta struct {
 	caller       string
 	sql          string

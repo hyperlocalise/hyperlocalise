@@ -236,6 +236,18 @@ Deploy this service behind a TLS ingress with request rate limits. Configure
 deployment secrets, not build arguments. Production DNS is
 `public-api.hyperlocalise.com`.
 
+## Logs
+
+public-api logs in the same format as go-svc, through `internal/servicelog`: JSON lines with
+`dd.service`, `dd.env`, `dd.version`, and the trace and span ID of a traced request. Every request
+except `/health` ends in one line with `method`, `route`, `status`, `duration_ms`, `bytes`,
+`request_id`, the error `code`, and the caller's `organization_id`, `user_id` and `token_id`.
+5xx is `ERROR`, 4xx and 501 are `WARN`. Successful OTA and OFREP requests are `DEBUG`, so they are
+not written.
+
+Add facts with `noteRequest`. `writeError` records the error code; an error written another way
+needs `servicelog.NoteCode`. Never log the raw path, the query, customer text or tokens.
+
 ## Adding resource endpoints
 
 Require the relevant effective token scope and enforce workspace and project/team

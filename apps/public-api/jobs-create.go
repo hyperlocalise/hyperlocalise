@@ -18,6 +18,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 )
 
 // Job creation follows the platform's POST /api/v1/jobs: the same body, checks, and stored rows.
@@ -651,6 +652,7 @@ func writeJobCreateError(w http.ResponseWriter, err error) {
 	var clash nativejob.StringsInActiveTaskError
 	switch {
 	case errors.As(err, &clash):
+		servicelog.NoteCode(w, nativejob.StringsInActiveTaskCode)
 		writeJSON(w, http.StatusConflict, struct {
 			Error   string              `json:"error"`
 			Message string              `json:"message"`
@@ -666,6 +668,7 @@ func writeJobCreateError(w http.ResponseWriter, err error) {
 	case errors.As(err, &localeErr):
 		writeError(w, http.StatusBadRequest, localeErr.Code, localeErr.Message)
 	case errors.As(err, &mismatch):
+		servicelog.NoteCode(w, "source_file_format_mismatch")
 		writeJSON(w, http.StatusBadRequest, struct {
 			Error   string            `json:"error"`
 			Message string            `json:"message"`
