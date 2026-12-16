@@ -18,10 +18,11 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// Account setup for clients that sign in with WorkOS directly (the Iris
-// desktop app): create a workspace, accept an invitation, set a name. The web
-// app does the same through its own session (src/lib/onboarding/workspace.ts,
-// src/lib/workos/pending-invitations.ts); keep the two in step.
+// Account setup for clients that sign in with WorkOS directly: create a
+// workspace (the Iris desktop app and the web app's onboarding both use this
+// route), accept an invitation, set a name. The web app still accepts
+// invitations through its own session (src/lib/workos/pending-invitations.ts);
+// keep the two in step.
 
 const (
 	sessionOnboardingRequestTimeout = 45 * time.Second
@@ -36,8 +37,22 @@ const (
 var workspaceSlugInvalidRun = regexp.MustCompile(`[^a-z0-9]+`)
 
 type sessionOnboardingAPI struct {
-	pool   dictionaryPool
-	workos sessionOnboardingWorkos
+	pool      dictionaryPool
+	workos    sessionOnboardingWorkos
+	analytics memberProductUsageTracker
+}
+
+// Where a workspace was created from, for the workspace_created analytics event. The web
+// app sends onboarding or another_workspace; Iris sends nothing and counts as desktop.
+const (
+	productUsageWorkspaceCreatedEvent = "workspace_created"
+	workspaceCreatedSourceDesktop     = "desktop"
+)
+
+var workspaceCreatedSources = map[string]bool{
+	"onboarding":                  true,
+	"another_workspace":           true,
+	workspaceCreatedSourceDesktop: true,
 }
 
 type sessionInvitation struct {
@@ -150,9 +165,18 @@ func (api *sessionOnboardingAPI) createOrganization(r *http.Request, claims Auth
 	ctx := r.Context()
 	var body struct {
 		Name *string `json:"name"`
+		// Optional; where the workspace was created from, for analytics only.
+		Source *string `json:"source"`
 	}
 	if err := readSessionOnboardingBody(r, &body); err != nil {
 		return nil, 0, err
+	}
+	source := workspaceCreatedSourceDesktop
+	if body.Source != nil {
+		source = strings.TrimSpace(*body.Source)
+		if !workspaceCreatedSources[source] {
+			return nil, 0, invalidField("invalid_workspace_payload", "source", "Unknown workspace source")
+		}
 	}
 	name := ""
 	if body.Name != nil {
@@ -180,9 +204,20 @@ func (api *sessionOnboardingAPI) createOrganization(r *http.Request, claims Auth
 		if err != nil {
 			return nil, 0, err
 		}
+		api.trackWorkspaceCreated(ctx, source)
 		return map[string]any{"organization": organization}, http.StatusCreated, nil
 	}
 	return nil, 0, workspaceSettingsFailure(http.StatusConflict, "workspace_slug_conflict", "Unable to create a unique workspace URL right now. Please retry.")
+}
+
+func (api *sessionOnboardingAPI) trackWorkspaceCreated(ctx context.Context, source string) {
+	if api.analytics == nil {
+		return
+	}
+	api.analytics.Track(ctx, productUsageWorkspaceCreatedEvent, map[string]string{
+		"status": "created",
+		"source": source,
+	})
 }
 
 // provisionWorkspace creates the WorkOS organization and admin membership,
