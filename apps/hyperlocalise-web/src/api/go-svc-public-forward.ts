@@ -13,6 +13,10 @@
 import type { Context } from "hono";
 
 import { env } from "@/lib/env";
+import { DEFAULT_GO_SVC_BASE_URL } from "@/lib/go-svc/go-svc-request";
+import { createLogger } from "@/lib/log";
+
+const logger = createLogger("go-svc-public-forward");
 
 /**
  * The request headers go-svc reads on a public route: the caller's credential (a personal access
@@ -51,12 +55,8 @@ const FORWARDED_RESPONSE_HEADERS = [
  * relying on how each one follows a redirect. go-svc checks the credential itself.
  */
 export async function forwardPublicRequestToGoSvc(c: Context, goSvcPath: string) {
-  const baseUrl = env.GO_SVC_URL;
-  if (!baseUrl) {
-    return c.json({ error: "public_api_unavailable", message: "Public API is unavailable" }, 503);
-  }
   const incoming = c.req.raw;
-  const target = new URL(goSvcPath, baseUrl);
+  const target = new URL(goSvcPath, env.NEXT_PUBLIC_API_BASE_URL ?? DEFAULT_GO_SVC_BASE_URL);
   target.search = new URL(incoming.url).search;
 
   const headers = new Headers();
@@ -78,7 +78,18 @@ export async function forwardPublicRequestToGoSvc(c: Context, goSvcPath: string)
       redirect: "manual",
       ...(hasBody ? { duplex: "half" } : {}),
     } as RequestInit);
-  } catch {
+  } catch (error) {
+    const cause = error instanceof Error ? error.cause : undefined;
+    logger.error(
+      {
+        // Without the query: it names the caller's files.
+        target: target.origin + target.pathname,
+        method: incoming.method,
+        error: error instanceof Error ? error.message : String(error),
+        cause: cause instanceof Error ? cause.message : undefined,
+      },
+      "go-svc did not answer a forwarded public request",
+    );
     return c.json({ error: "public_api_unavailable", message: "Public API is unavailable" }, 503);
   }
 
