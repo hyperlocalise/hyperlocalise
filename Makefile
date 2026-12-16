@@ -42,6 +42,11 @@ build-memory-interchange-lambda: ## build the memory-interchange Lambda bootstra
 	@mkdir -p dist/memory-interchange-lambda
 	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/memory-interchange-lambda/bootstrap ./apps/memory-interchange-lambda
 
+.PHONY: build-file-translation-chunk-lambda
+build-file-translation-chunk-lambda: ## build the file-translation-chunk Lambda bootstrap binary
+	@mkdir -p dist/file-translation-chunk-lambda
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/file-translation-chunk-lambda/bootstrap ./apps/file-translation-chunk-lambda
+
 .PHONY: build-memory-match-lambda
 build-memory-match-lambda: ## build the memory-match Lambda bootstrap binary
 	@mkdir -p dist/memory-match-lambda
