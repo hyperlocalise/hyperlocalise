@@ -147,6 +147,46 @@ describe("DictionaryDetailPageContent", () => {
     );
   });
 
+  it("shows each project's icon in the project list and the assign menu", async () => {
+    const user = userEvent.setup();
+    apiMocks.getProjects.mockResolvedValue({
+      projects: [
+        {
+          projectId: "project-1",
+          projectName: "Marketing site",
+          projectIcon: { type: "icon", name: "megaphone", color: "peach" },
+          priority: 0,
+        },
+      ],
+    });
+    apiMocks.listProjects.mockResolvedValue({
+      projects: [
+        { id: "project-1", name: "Marketing site" },
+        {
+          id: "project-2",
+          name: "Help center",
+          icon: { type: "icon", name: "chat-circle", color: "butter" },
+        },
+      ],
+    });
+
+    renderDetailPage({ canWriteDictionaries: true });
+
+    const assigned = await screen.findByText("Marketing site");
+    const row = assigned.closest("span.flex") as HTMLElement;
+    expect(row.querySelector('[data-slot="project-icon-tile"]')).toHaveAttribute(
+      "data-color",
+      "peach",
+    );
+
+    await user.click(screen.getByRole("button", { name: "Assign project" }));
+    const option = await screen.findByRole("menuitem", { name: "Help center" });
+    expect(option.querySelector('[data-slot="project-icon-tile"]')).toHaveAttribute(
+      "data-color",
+      "butter",
+    );
+  });
+
   it("loads later dictionary words when Load more is clicked", async () => {
     const user = userEvent.setup();
     apiMocks.getWords.mockImplementation(async (args: { query?: { offset?: string } }) => {

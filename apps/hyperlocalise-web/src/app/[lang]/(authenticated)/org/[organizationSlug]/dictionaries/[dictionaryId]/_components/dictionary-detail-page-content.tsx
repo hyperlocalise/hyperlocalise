@@ -76,12 +76,14 @@ type DictionaryWord = {
 type DictionaryProject = {
   projectId: string;
   projectName: string;
+  projectIcon?: unknown;
   priority: number;
 };
 
 type ProjectOption = {
   id: string;
   name: string;
+  icon?: unknown;
 };
 
 export function DictionaryDetailPageContent({
@@ -645,10 +647,12 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
             projects={(projectsQuery.data ?? []).map((project) => ({
               id: project.projectId,
               name: project.projectName,
+              icon: project.projectIcon,
             }))}
             assignable={availableProjects.map((project) => ({
               id: project.id,
               name: project.name,
+              icon: project.icon,
             }))}
             loaded={projectsQuery.isSuccess}
             canManage={canWriteDictionaries}
