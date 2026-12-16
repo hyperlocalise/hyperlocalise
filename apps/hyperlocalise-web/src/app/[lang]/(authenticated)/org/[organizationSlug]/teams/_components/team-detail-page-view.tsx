@@ -24,6 +24,7 @@ import {
 import { FormattedMessage, useIntl } from "react-intl";
 
 import type { TeamRole } from "@/lib/teams/team.schema";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -54,6 +55,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
+import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
 
 import { WorkspacePeopleNav } from "../../_components/workspace-people-nav";
 import { PageHeader, WorkspacePageShell } from "../../_components/workspace-resource-shared";
@@ -482,15 +484,31 @@ export function TeamDetailPageView({
                   )}
                 >
                   <div role="cell" className="min-w-0">
-                    <div className="flex min-w-0 flex-wrap items-center gap-2">
-                      <TypographyP lineClamp={1} size="small" weight="medium" tone="content">
-                        {member.email}
-                      </TypographyP>
-                      {isCurrentUser ? (
-                        <span className="rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                          <FormattedMessage {...teamDetailPageViewMessages.youBadge} />
-                        </span>
-                      ) : null}
+                    <div className="flex min-w-0 items-center gap-3">
+                      <Avatar
+                        size="sm"
+                        aria-hidden
+                        className="size-8 shrink-0 rounded-full border-0"
+                      >
+                        <AvatarFallback
+                          className={cn(
+                            "rounded-full text-xs font-semibold",
+                            identityTintClass(member.workosUserId),
+                          )}
+                        >
+                          {identityInitials(member.email)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="flex min-w-0 flex-wrap items-center gap-2">
+                        <TypographyP lineClamp={1} size="small" weight="medium" tone="content">
+                          {member.email}
+                        </TypographyP>
+                        {isCurrentUser ? (
+                          <span className="rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                            <FormattedMessage {...teamDetailPageViewMessages.youBadge} />
+                          </span>
+                        ) : null}
+                      </div>
                     </div>
                   </div>
 
