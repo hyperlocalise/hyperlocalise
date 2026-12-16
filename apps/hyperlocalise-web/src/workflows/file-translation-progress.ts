@@ -89,15 +89,19 @@ export async function collectFileTranslationPageStep(input: {
   sandboxId: string;
   inputFilename: string;
   outputFilenames: Record<string, string>;
-  sourceEntries: Record<string, string>;
+  /** The file's strings; read from the job's sandbox state when left out. */
+  sourceEntries?: Record<string, string>;
   /** Names the source column when reading `.xlsx` outputs. */
   sourceLocale?: string;
-  confirmed: Record<string, Record<string, string>>;
+  /** Answers already accepted; read from the job's sandbox state when left out. */
+  confirmed?: Record<string, Record<string, string>>;
   /**
    * Keys `hl run --output-entries` reported written, by locale. Values are still read from the
    * written file, which has them as rendered (entities, layout whitespace).
    */
-  writtenKeysByLocale: Record<string, string[]>;
+  writtenKeysByLocale?: Record<string, string[]>;
+  /** The `--output-entries` file in the sandbox, read when `writtenKeysByLocale` is left out. */
+  writtenEntriesPath?: string;
   /**
    * The source's import settings, the same JSON `hl entries` and `hl run` already used. Mapped
    * Excel rows and JSON/HTML filters key the file differently than the default layout, so collect
@@ -125,11 +129,28 @@ export async function collectFileTranslationPageStep(input: {
     );
     importSettingsPath = IMPORT_SETTINGS_SANDBOX_FILENAME;
   }
+  // A large job keeps these in its sandbox, so its page steps do not carry the whole file.
+  const { readSandboxConfirmed, readSandboxSourceEntries } =
+    await import("@/lib/translation/sandbox-job-state");
+  const sourceEntries = input.sourceEntries ?? (await readSandboxSourceEntries(input.sandboxId));
+  const confirmedByLocale = input.confirmed ?? (await readSandboxConfirmed(input.sandboxId));
+  let writtenKeysByLocale = input.writtenKeysByLocale;
+  if (!writtenKeysByLocale) {
+    if (!input.writtenEntriesPath) throw new Error("hl run written entries missing");
+    const { readSandboxHlRunWrittenEntries } = await import("@/lib/translation/hl-run-entries");
+    const written = await readSandboxHlRunWrittenEntries(
+      input.sandboxId,
+      input.writtenEntriesPath,
+      readTranslatedFile,
+    );
+    if (!written.ok) throw new Error(`hl run entries ${written.reason}`);
+    writtenKeysByLocale = written.written.writtenKeysByLocale;
+  }
   const htmlSource = isHtmlTranslationSourcePath(input.inputFilename);
   const delta: Record<string, Record<string, string>> = {};
   for (const [locale, filename] of Object.entries(input.outputFilenames)) {
-    const writtenKeys = input.writtenKeysByLocale[locale] ?? [];
-    const confirmed = input.confirmed[locale] ?? {};
+    const writtenKeys = writtenKeysByLocale[locale] ?? [];
+    const confirmed = confirmedByLocale[locale] ?? {};
     if (htmlSource || isHtmlTranslationSourcePath(filename)) {
       if (writtenKeys.length === 0) continue;
       let extracted: Record<string, string>;
@@ -146,7 +167,7 @@ export async function collectFileTranslationPageStep(input: {
         );
       }
       const collected = collectHtmlTranslationPageEntries({
-        sourceEntries: input.sourceEntries,
+        sourceEntries,
         extracted,
         confirmed,
         writtenKeys,
@@ -157,7 +178,7 @@ export async function collectFileTranslationPageStep(input: {
       continue;
     }
     const keys = [...new Set(writtenKeys)].filter(
-      (key) => input.sourceEntries[key]?.trim() && !(key in confirmed),
+      (key) => sourceEntries[key]?.trim() && !(key in confirmed),
     );
     if (keys.length === 0) continue;
     const extracted = await extractSandboxEntries(input.sandboxId, filename, {

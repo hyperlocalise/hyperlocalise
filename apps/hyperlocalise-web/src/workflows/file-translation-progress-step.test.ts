@@ -114,6 +114,46 @@ describe("collectFileTranslationPageStep", () => {
     expect(delta).toEqual({ fr: { greeting: "Bonjour", brand: "Acme" } });
   });
 
+  it("reads strings, accepted answers and written keys from the job's sandbox state", async () => {
+    serveFiles({
+      "/tmp/hl-job-state-source.json": JSON.stringify({
+        greeting: "Hello",
+        farewell: "Goodbye",
+        brand: "Acme",
+      }),
+      "/tmp/hl-job-state-confirmed.json": JSON.stringify({ fr: { farewell: "Au revoir" } }),
+      "/tmp/entries-run.json": JSON.stringify({
+        schemaVersion: 1,
+        files: [
+          {
+            source: "strings.json",
+            target: "strings.fr.json",
+            locale: "fr",
+            entries: [
+              { key: "greeting", status: "translated", value: "Bonjour" },
+              { key: "farewell", status: "reused", value: "Au revoir" },
+              { key: "brand", status: "copied", value: "Acme" },
+            ],
+          },
+        ],
+      }),
+    });
+    extractSandboxEntriesMock.mockResolvedValue({
+      ok: true,
+      entries: { greeting: "Bonjour", farewell: "Au revoir", brand: "Acme" },
+    });
+
+    const delta = await collectFileTranslationPageStep({
+      sandboxId: "sbx_state",
+      inputFilename: "strings.json",
+      outputFilenames: { fr: "strings.fr.json" },
+      writtenEntriesPath: "/tmp/entries-run.json",
+    });
+
+    // The answer accepted on an earlier page is not collected again.
+    expect(delta).toEqual({ fr: { greeting: "Bonjour", brand: "Acme" } });
+  });
+
   it("uses workbook keys as the CLI reports them, with no locale suffix to strip", async () => {
     serveFiles({});
     extractSandboxEntriesMock.mockResolvedValue({ ok: true, entries: { "home.title": "Accueil" } });

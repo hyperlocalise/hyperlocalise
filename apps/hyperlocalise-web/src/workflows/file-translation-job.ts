@@ -98,6 +98,10 @@ import {
   nextFileTranslationPageDecision,
 } from "./file-translation-pagination";
 import { resolveFileTranslationSourceTexts } from "./file-translation-source-texts";
+import {
+  SandboxJobStatePatchRecorder,
+  type SandboxJobStatePatch,
+} from "./file-translation-sandbox-state";
 import { runFileTranslationPipeline } from "./file-translation-pipeline";
 import {
   fileTranslationPipelineModelStep,
@@ -529,6 +533,11 @@ async function runTranslationStep(
      * files. They are read here rather than passed in, to keep them out of the workflow history.
      */
     prefillFromPipeline?: boolean;
+    /**
+     * The workflow's changes since the last page. The job's reused translations are then read
+     * from its sandbox state, and the written keys stay there for the collect step.
+     */
+    sandboxState?: { patch: SandboxJobStatePatch };
   },
 ) {
   "use step";
@@ -589,6 +598,16 @@ async function runTranslationStep(
     );
   }
 
+  if (options?.sandboxState) {
+    const { patchSandboxJobState } = await import("@/lib/translation/sandbox-job-state");
+    const prefilled = await patchSandboxJobState(sandboxId, options.sandboxState.patch);
+    prefilledByLocale = Object.fromEntries(
+      targetLocales
+        .filter((locale) => prefilled[locale])
+        .map((locale) => [locale, prefilled[locale]!]),
+    );
+  }
+
   let prefilledFlags = "";
   const localesWithPrefill = Object.entries(prefilledByLocale).filter(
     ([, entries]) => Object.keys(entries).length > 0,
@@ -637,7 +656,9 @@ async function runTranslationStep(
       ...result,
       progress,
       tokenUsage,
-      writtenKeysByLocale: writtenEntries.writtenKeysByLocale,
+      // With sandbox state the keys stay in the sandbox: on a large file they are most of it.
+      writtenKeysByLocale: options?.sandboxState ? undefined : writtenEntries.writtenKeysByLocale,
+      writtenEntriesPath: entriesPath,
     };
   } catch (error) {
     // Surface a stable marker so the workflow can recreate the sandbox when
@@ -748,6 +769,20 @@ async function extractEntriesStep(
   }
   return hlEntriesPayloadToStringMap(result.entries);
 }
+/** Writes a job's strings, reused translations and accepted answers into its sandbox. */
+async function seedSandboxJobStateStep(
+  sandboxId: string,
+  state: {
+    sourceEntries: Record<string, string>;
+    prefilled: Record<string, Record<string, string>>;
+    confirmed: Record<string, Record<string, string>>;
+  },
+) {
+  "use step";
+  const { seedSandboxJobState } = await import("@/lib/translation/sandbox-job-state");
+  await seedSandboxJobState(sandboxId, state);
+}
+
 async function readOutputStep(sandboxId: string, outputFile: string, _attempt: 1 | 2) {
   "use step";
   const { readTranslatedFile } = await import("@/lib/translation/sandbox");
@@ -1922,6 +1957,18 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
       });
     }
 
+    // From here the sandbox holds the job's strings, reused translations and accepted answers:
+    // each page's steps take only what changed since the last page, so the run's history does
+    // not grow with every page.
+    const statePatches = new SandboxJobStatePatchRecorder();
+    const seedSandboxState = () =>
+      seedSandboxJobStateStep(sandboxId, {
+        sourceEntries,
+        prefilled: prefilledByLocale,
+        confirmed: confirmedByLocale,
+      });
+    await seedSandboxState();
+
     const reusedEvents: JobEventInput[] = [];
     for (const locale of Object.keys(prefilledByLocale)) {
       const reusedCount = countTranslated(locale);
@@ -1976,6 +2023,8 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
             }
           : context;
 
+      // Applying a patch twice changes nothing, so a retried run sends the same one.
+      const statePatch = statePatches.take();
       const runOnce = async (runForce: boolean) =>
         runTranslationStep(
           sandboxId,
@@ -1985,11 +2034,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
           locales,
           joinInstructions(jobInstructions, retryFeedback),
           runContext,
-          Object.fromEntries(
-            locales
-              .filter((locale) => prefilledByLocale[locale])
-              .map((locale) => [locale, prefilledByLocale[locale]]),
-          ),
+          {},
           {
             force: runForce,
             maxTranslations,
@@ -1997,6 +2042,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
             jobId: claim.job.id,
             model: readTranslationModelChoice(parsedInput.metadata),
             importSettings,
+            sandboxState: { patch: statePatch },
           },
         );
 
@@ -2042,6 +2088,8 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
             timeoutMs: translationSandboxTimeoutMs,
           });
           sandboxId = recreated.sandboxId;
+          // The new sandbox has none of the job's state; the workflow's own copy is current.
+          await seedSandboxState();
           // Fresh sandbox has no lockfile — force is irrelevant; keep caller's intent.
           translation = await runOnce(force);
         }
@@ -2100,7 +2148,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
           deferredByLimit,
           failed: translation.progress.failed,
           tokenUsage: translation.tokenUsage,
-          writtenKeysByLocale: translation.writtenKeysByLocale,
+          writtenEntriesPath: translation.writtenEntriesPath,
         };
       }
 
@@ -2138,7 +2186,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
         succeeded: translation.progress.succeeded,
         failed: translation.progress.failed,
         tokenUsage: translation.tokenUsage,
-        writtenKeysByLocale: translation.writtenKeysByLocale,
+        writtenEntriesPath: translation.writtenEntriesPath,
       };
     };
 
@@ -2159,10 +2207,8 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               getSandboxOutputFilename(hlOutputBaseFilename, locale),
             ]),
           ),
-          sourceEntries,
           sourceLocale: parsedInput.sourceLocale,
-          confirmed: confirmedByLocale,
-          writtenKeysByLocale: result.writtenKeysByLocale,
+          writtenEntriesPath: result.writtenEntriesPath,
           importSettings,
           hlRunFingerprint: `${page}:${attempt}:${result.succeeded}:${result.failed}:${result.exitCode ?? "na"}`,
         });
@@ -2212,14 +2258,13 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               memoryKeysByLocale[targetLocale]?.delete(key);
               projectKeysByLocale[targetLocale]?.delete(key);
               (heldKeysByLocale[targetLocale] ??= new Set()).add(key);
-              prefilledByLocale[targetLocale] = {
-                ...prefilledByLocale[targetLocale],
-                [key]: sourceEntries[key]!,
-              };
+              (prefilledByLocale[targetLocale] ??= {})[key] = sourceEntries[key]!;
+              statePatches.setPrefilled(targetLocale, key, sourceEntries[key]!);
               heldDone[key] = sourceEntries[key]!;
             } else {
               invalidCount += 1;
               delete prefilledByLocale[targetLocale]?.[key];
+              statePatches.removePrefilled(targetLocale, key);
               // The model translates it again, so it is no longer the memory's or project's text.
               memoryKeysByLocale[targetLocale]?.delete(key);
               projectKeysByLocale[targetLocale]?.delete(key);
@@ -2234,7 +2279,10 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
             retryFeedbackByLocale[targetLocale] = [...new Set(feedback)].join("\n");
           if (Object.keys(heldDone).length > 0) {
             // Done for this run, so the page does not wait on them; nothing is saved.
-            confirmedByLocale[targetLocale] = { ...confirmedByLocale[targetLocale], ...heldDone };
+            Object.assign((confirmedByLocale[targetLocale] ??= {}), heldDone);
+            for (const [key, text] of Object.entries(heldDone)) {
+              statePatches.setConfirmed(targetLocale, key, text);
+            }
             acceptedCount += Object.keys(heldDone).length;
           }
           if (Object.keys(accepted).length === 0) continue;
@@ -2304,8 +2352,12 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               ),
             });
           }
-          confirmedByLocale[targetLocale] = { ...confirmedByLocale[targetLocale], ...accepted };
-          prefilledByLocale[targetLocale] = { ...prefilledByLocale[targetLocale], ...accepted };
+          Object.assign((confirmedByLocale[targetLocale] ??= {}), accepted);
+          Object.assign((prefilledByLocale[targetLocale] ??= {}), accepted);
+          for (const [key, text] of Object.entries(accepted)) {
+            statePatches.setConfirmed(targetLocale, key, text);
+            statePatches.setPrefilled(targetLocale, key, text);
+          }
           acceptedCount += Object.keys(accepted).length;
         }
         const progressEvents: JobEventInput[] = [];
