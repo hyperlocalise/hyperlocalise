@@ -61,7 +61,6 @@ const WorkspaceSetupScreen = observer(function WorkspaceSetupScreen({
       scene={SCENE_BY_STEP[store.step]}
       preview={<ConnectedWorkspaceSetupPreview workspaceName={workspaceName} userName={userName} />}
       signedInAs={userName}
-      data-testid={`page-workspace-setup-${store.step}`}
     >
       {store.step === "project" ? <ProjectStep /> : null}
       {store.step === "knowledge" ? <KnowledgeStep /> : null}

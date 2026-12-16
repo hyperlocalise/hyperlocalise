@@ -122,7 +122,6 @@ export function WorkspaceSetupLayout({
   preview,
   signedInAs,
   children,
-  "data-testid": testId,
 }: {
   progress: WorkspaceSetupProgress | null;
   scene: string;
@@ -130,11 +129,10 @@ export function WorkspaceSetupLayout({
   preview?: ReactNode;
   signedInAs?: string;
   children: ReactNode;
-  "data-testid"?: string;
 }) {
   const intl = useIntl();
   return (
-    <main className="flex min-h-svh gap-4 bg-background p-4 text-foreground" data-testid={testId}>
+    <main className="flex min-h-svh gap-4 bg-background p-4 text-foreground">
       <div className="flex min-w-0 grow basis-0 flex-col justify-between gap-10 pt-3 pr-2 pb-6 pl-2 sm:pr-10 sm:pl-8">
         <header className="flex h-10 shrink-0 items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">

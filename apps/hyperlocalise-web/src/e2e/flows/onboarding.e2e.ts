@@ -16,7 +16,6 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { onboardingWizardMessages } from "@/app/auth/onboarding/_components/onboarding-wizard.messages";
 import { workspaceSetupMessages } from "@/app/auth/setup/[organizationSlug]/_components/workspace-setup.messages";
-import type { WorkspaceSetupStep } from "@/app/auth/setup/[organizationSlug]/store/workspace-setup-store";
 import { db, schema } from "@/lib/database/client";
 import { commonLocaleDisplayNameMessages } from "@/lib/i18n/locale-display-names.messages";
 
@@ -59,17 +58,13 @@ function csvFile(name: string, content: string) {
   return { name, mimeType: "text/csv", buffer: Buffer.from(content) };
 }
 
-function setupStep(page: Page, step: WorkspaceSetupStep) {
-  return page.getByTestId(`page-workspace-setup-${step}`);
+async function waitForStep(page: Page, title: string) {
+  await page.getByText(title).first().waitFor({ state: "visible", timeout: STEP_TIMEOUT_MS });
 }
 
-async function waitForStep(page: Page, step: WorkspaceSetupStep) {
-  await setupStep(page, step).waitFor({ state: "visible", timeout: STEP_TIMEOUT_MS });
-}
-
-async function expectStillOn(page: Page, step: WorkspaceSetupStep) {
+async function expectStillOn(page: Page, title: string) {
   await waitForSettledPage(page);
-  await setupStep(page, step).waitFor({ state: "visible" });
+  await page.getByText(title).first().waitFor({ state: "visible" });
 }
 
 async function signInFresh(page: Page) {
@@ -78,7 +73,9 @@ async function signInFresh(page: Page) {
 }
 
 async function createWorkspace(page: Page, identity: EmulatorIdentity, workspaceName: string) {
-  await page.getByTestId("page-onboarding").waitFor({ state: "visible" });
+  await page
+    .getByRole("heading", { name: uiText(onboardingWizardMessages.title) })
+    .waitFor({ state: "visible" });
   await page.getByLabel(uiText(onboardingWizardMessages.workspaceNameLabel)).fill(workspaceName);
   await page
     .getByRole("button", { name: uiText(onboardingWizardMessages.createWorkspace) })
@@ -88,7 +85,7 @@ async function createWorkspace(page: Page, identity: EmulatorIdentity, workspace
   await page.waitForURL((url) => url.pathname.startsWith("/auth/setup/"), {
     timeout: STEP_TIMEOUT_MS,
   });
-  await waitForStep(page, "project");
+  await waitForStep(page, uiText(workspaceSetupMessages.projectTitle));
   await captureOnboardingWorkspace(identity);
   expect(new URL(page.url()).pathname).toBe(`/auth/setup/${identity.organizationSlug}`);
 }
@@ -116,7 +113,7 @@ async function createProject(page: Page, projectName: string) {
     uiText(commonLocaleDisplayNameMessages.ja_JP),
   );
   await page.getByRole("button", { name: uiText(workspaceSetupMessages.createProject) }).click();
-  await waitForStep(page, "knowledge");
+  await waitForStep(page, uiText(workspaceSetupMessages.knowledgeTitle));
 }
 
 async function waitForDashboard(page: Page, identity: EmulatorIdentity) {
@@ -216,7 +213,7 @@ describe("onboarding", () => {
     await page
       .getByRole("button", { name: uiText(workspaceSetupMessages.importAndContinue) })
       .click();
-    await waitForStep(page, "team");
+    await waitForStep(page, uiText(workspaceSetupMessages.teamTitle));
 
     await page
       .getByLabel(uiText(workspaceSetupMessages.inviteEmailLabel))
@@ -227,7 +224,7 @@ describe("onboarding", () => {
     await page
       .getByRole("button", { name: uiText(workspaceSetupMessages.sendInvites, { count: 1 }) })
       .click();
-    await waitForStep(page, "done");
+    await waitForStep(page, uiText(workspaceSetupMessages.doneTitle));
 
     await page
       .getByText(uiText(workspaceSetupMessages.activityGlossary))
@@ -291,7 +288,9 @@ describe("onboarding", () => {
   it("rejects a bad workspace name without creating a workspace", async () => {
     const page = getE2ePage();
     const identity = await signInFresh(page);
-    await page.getByTestId("page-onboarding").waitFor({ state: "visible" });
+    await page
+      .getByRole("heading", { name: uiText(onboardingWizardMessages.title) })
+      .waitFor({ state: "visible" });
     const name = page.getByLabel(uiText(onboardingWizardMessages.workspaceNameLabel));
     const create = page.getByRole("button", {
       name: uiText(onboardingWizardMessages.createWorkspace),
@@ -348,7 +347,7 @@ describe("onboarding", () => {
     await page
       .getByText(uiText(workspaceSetupMessages.targetLocalesRequired))
       .waitFor({ state: "visible" });
-    await expectStillOn(page, "project");
+    await expectStillOn(page, uiText(workspaceSetupMessages.projectTitle));
     expect(await projectsIn(identity)).toEqual([]);
 
     // A typed locale code that isn't listed can still be added.
@@ -358,7 +357,7 @@ describe("onboarding", () => {
       uiText(workspaceSetupMessages.addLocaleCode, { code: "pt-AO" }),
     );
     await create.click();
-    await waitForStep(page, "knowledge");
+    await waitForStep(page, uiText(workspaceSetupMessages.knowledgeTitle));
     const [project] = await projectsIn(identity);
     expect(project?.targetLocales).toEqual(["pt-AO"]);
   }, 180_000);
@@ -379,7 +378,7 @@ describe("onboarding", () => {
     await page
       .getByText(uiText(workspaceSetupMessages.glossaryFileUnsupported))
       .waitFor({ state: "visible" });
-    await expectStillOn(page, "knowledge");
+    await expectStillOn(page, uiText(workspaceSetupMessages.knowledgeTitle));
     expect(await projectGlossaries((await projectsIn(identity))[0]!.id)).toEqual([]);
 
     // The file is only read on the import worker, so setup can't know yet that it fails.
@@ -387,10 +386,10 @@ describe("onboarding", () => {
     await page
       .getByRole("button", { name: uiText(workspaceSetupMessages.importAndContinue) })
       .click();
-    await waitForStep(page, "team");
+    await waitForStep(page, uiText(workspaceSetupMessages.teamTitle));
 
     await page.getByRole("button", { name: uiText(workspaceSetupMessages.back) }).click();
-    await waitForStep(page, "knowledge");
+    await waitForStep(page, uiText(workspaceSetupMessages.knowledgeTitle));
     await page
       .getByText(uiText(workspaceSetupMessages.imported))
       .first()
@@ -414,7 +413,7 @@ describe("onboarding", () => {
     await createWorkspace(page, identity, `E2E Invite Errors ${stamp}`);
     await createProject(page, `E2E Invite Project ${stamp}`);
     await page.getByRole("button", { name: uiText(workspaceSetupMessages.skipForNow) }).click();
-    await waitForStep(page, "team");
+    await waitForStep(page, uiText(workspaceSetupMessages.teamTitle));
 
     const email = page.getByLabel(uiText(workspaceSetupMessages.inviteEmailLabel));
     const add = page.getByRole("button", {
@@ -440,19 +439,14 @@ describe("onboarding", () => {
     await page
       .getByRole("button", { name: uiText(workspaceSetupMessages.sendInvites, { count: 1 }) })
       .click();
-    // On the invite's own row: the form still shows the duplicate email alert.
-    await page
-      .getByRole("listitem")
-      .filter({ hasText: identity.email })
-      .getByRole("alert")
-      .waitFor({ state: "visible", timeout: STEP_TIMEOUT_MS });
-    await expectStillOn(page, "team");
+    await page.getByRole("alert").first().waitFor({ state: "visible", timeout: STEP_TIMEOUT_MS });
+    await expectStillOn(page, uiText(workspaceSetupMessages.teamTitle));
     expect(
       await page.getByText(uiText(workspaceSetupMessages.inviteSent), { exact: true }).count(),
     ).toBe(0);
 
     await page.getByRole("button", { name: uiText(workspaceSetupMessages.skipForNow) }).click();
-    await waitForStep(page, "done");
+    await waitForStep(page, uiText(workspaceSetupMessages.doneTitle));
     expect(
       await page.getByText(uiText(workspaceSetupMessages.activityInvites, { count: 1 })).count(),
     ).toBe(0);

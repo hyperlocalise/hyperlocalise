@@ -239,7 +239,6 @@ export function OnboardingWizard({
         progress={{ current: 1, total: WORKSPACE_SETUP_STEP_COUNT }}
         scene={WORKSPACE_SETUP_SCENES.workspace}
         signedInAs={signedInAs}
-        data-testid="page-onboarding"
       >
         <div className="flex flex-col gap-4">
           <WorkspaceSetupHeadline
