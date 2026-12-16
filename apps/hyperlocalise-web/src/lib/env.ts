@@ -308,6 +308,12 @@ export const env = createEnv({
      * Set it to an empty string there to match in this process.
      */
     MEMORY_MATCH_LAMBDA_FUNCTION: z.string().optional(),
+    /**
+     * SQS queue of the file-translation-chunk Lambda. When set, key-value files translated with
+     * the managed model go through the queued pipeline instead of a sandbox `hl run` per page.
+     * Unset, every file job uses the sandbox.
+     */
+    FILE_TRANSLATION_PIPELINE_QUEUE_URL: z.string().optional(),
 
     /** Private S3 bucket that stores hosted OTA objects. */
     OTA_S3_BUCKET: z.string().min(1).optional(),
@@ -477,6 +483,7 @@ export const env = createEnv({
     MEMORY_MATCH_LAMBDA_FUNCTION:
       process.env.MEMORY_MATCH_LAMBDA_FUNCTION ??
       (isProductionDeployment ? "hyperlocalise-prod-memory-match" : undefined),
+    FILE_TRANSLATION_PIPELINE_QUEUE_URL: process.env.FILE_TRANSLATION_PIPELINE_QUEUE_URL,
     OTA_S3_BUCKET: process.env.OTA_S3_BUCKET,
     OTA_S3_REGION: process.env.OTA_S3_REGION,
     OTA_S3_ENDPOINT: process.env.OTA_S3_ENDPOINT,
