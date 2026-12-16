@@ -180,57 +180,32 @@ export const tmEntryExplorerMessages = defineMessages({
     id: "0yPPbm/1Fr",
     description: "Chip label for the same-as-source cleanup filter",
   },
-  reviewQueueTitle: {
-    defaultMessage:
-      "{count, plural, one {# draft entry needs review} other {# draft entries need review}}",
-    id: "uJcPfJRQmM",
-    description: "Banner title showing how many translation memory drafts need review",
-  },
-  reviewQueueBody: {
-    defaultMessage:
-      "Translation jobs save suggestions as drafts. Approve them before they can be reused.",
-    id: "dbUlLM1Oqq",
-    description: "Explains why translation memory drafts are held out of matching",
-  },
-  reviewDrafts: {
-    defaultMessage: "Review drafts",
-    id: "Es+ucDoi27",
-    description: "Button that filters the explorer to draft translation memory entries",
-  },
   cleanupLabel: {
-    defaultMessage: "Cleanup",
-    id: "In7j8i2QDa",
-    description: "Button that opens translation memory cleanup shortcuts",
+    defaultMessage: "Clean up",
+    id: "iegB0PoeA5",
+    description: "Button that opens translation memory clean-up actions",
   },
   cleanupDrafts: {
-    defaultMessage: "Drafts",
-    id: "vvIzxKmwpF",
-    description: "Cleanup shortcut that shows draft translation memory entries",
+    defaultMessage: "Review drafts ({count})",
+    id: "jMpcxY8WMu",
+    description: "Clean-up action that shows draft translation memory entries to approve or reject",
   },
   cleanupRejected: {
-    defaultMessage: "Rejected",
-    id: "GvmhHrQBlr",
-    description: "Cleanup shortcut that shows rejected translation memory entries",
+    defaultMessage: "Delete rejected entries ({count})",
+    id: "oIp1sAFGf9",
+    description:
+      "Clean-up action that deletes every rejected translation memory entry after confirmation",
   },
   cleanupSameAsSource: {
-    defaultMessage: "Same as source",
-    id: "3/uQHFvlcM",
-    description: "Cleanup shortcut that shows entries whose target copies the source",
-  },
-  cleanupJobOrigin: {
-    defaultMessage: "From translation jobs",
-    id: "qGKp4CkdHO",
-    description: "Cleanup shortcut that shows entries written by translation jobs",
+    defaultMessage: "Delete entries that copy the source ({count})",
+    id: "pSy6WUxje1",
+    description:
+      "Clean-up action that deletes every entry whose translation equals its source text, after confirmation",
   },
   selectedCount: {
-    defaultMessage: "{count, plural, one {# selected} other {# selected}}",
-    id: "d8SUTrtkQm",
-    description: "How many translation memory entries are selected for a bulk action",
-  },
-  selectedScope: {
-    defaultMessage: "{selected} selected from {total} matching entries",
-    id: "9kIFFoZ5be",
-    description: "Scope of selected entries within the filtered translation memory results",
+    defaultMessage: "{count, plural, one {# entry selected} other {# entries selected}}",
+    id: "JDkt9d7WYh",
+    description: "Selection bar text for translation memory entries selected on this page",
   },
   clearSelection: {
     defaultMessage: "Clear selection",
@@ -247,26 +222,21 @@ export const tmEntryExplorerMessages = defineMessages({
     id: "SRM30InJ7k",
     description: "Bulk action that rejects selected translation memory drafts",
   },
-  deleteSelected: {
-    defaultMessage: "Delete",
-    id: "CEaPOoMSXx",
-    description: "Bulk action that deletes selected translation memory entries",
-  },
   confirmBulkDeleteTitle: {
-    defaultMessage: "Delete selected entries?",
-    id: "36xZffJVIP",
-    description: "Title for the bulk translation memory delete confirmation",
+    defaultMessage: "{count, plural, one {Delete # entry?} other {Delete # entries?}}",
+    id: "3sLfmIRDwi",
+    description: "Title of the dialog that confirms deleting translation memory entries",
   },
   confirmBulkDeleteBody: {
     defaultMessage:
-      "{count, plural, one {This permanently deletes # selected entry.} other {This permanently deletes # selected entries.}}",
-    id: "GftyFc6QcS",
-    description: "Explains that bulk translation memory delete cannot be undone",
+      "{count, plural, one {This permanently deletes the selected entry from this memory. This can't be undone.} other {This permanently deletes the # selected entries from this memory. This can't be undone.}}",
+    id: "WeieLFtX99",
+    description: "Body of the dialog that confirms deleting selected translation memory entries",
   },
   confirmBulkDeleteAction: {
-    defaultMessage: "Delete",
-    id: "ERhdtCoB3w",
-    description: "Confirms permanent deletion of selected translation memory entries",
+    defaultMessage: "{count, plural, one {Delete # entry} other {Delete # entries}}",
+    id: "bMfn0cSAQM",
+    description: "Button that confirms deleting translation memory entries",
   },
   confirmEntryDeleteTitle: {
     defaultMessage: "Delete this entry?",
@@ -438,16 +408,6 @@ export const tmEntryExplorerMessages = defineMessages({
     id: "Aslv6sgV4o",
     description: "Accessible label for opening a translation memory entry",
   },
-  closeEntry: {
-    defaultMessage: "Back to results",
-    id: "MYDqLAmTSX",
-    description: "Button that returns from a selected translation memory entry to the list",
-  },
-  selectedEntry: {
-    defaultMessage: "Selected entry",
-    id: "TN1PxXk6zi",
-    description: "Heading for the currently selected translation memory entry",
-  },
   filterByCreator: {
     defaultMessage: "Filter by creator",
     id: "IiixLmh3Z0",
@@ -472,5 +432,146 @@ export const tmEntryExplorerMessages = defineMessages({
     defaultMessage: "Delete",
     id: "4mAN6mkTxq",
     description: "Button to delete a translation memory entry",
+  },
+  sectionTitle: {
+    defaultMessage: "Translation entries",
+    id: "tY++AbaUwd",
+    description: "Heading above the translation memory entry list",
+  },
+  sectionEntryCount: {
+    defaultMessage: "{total, plural, one {# entry} other {# entries}}",
+    id: "ScdjbVa35l",
+    description: "Number of entries in the translation memory list when no filter is set",
+  },
+  sectionMatchCount: {
+    defaultMessage:
+      "{total, plural, one {# match} other {# matches}} of {entryCount, number} entries",
+    id: "0bF5e84anX",
+    description:
+      "Number of entries matching the filters out of all entries in the translation memory",
+  },
+  reviewTabsLabel: {
+    defaultMessage: "Review state",
+    id: "Fmk1xIlDfO",
+    description:
+      "Accessible label for the All, Drafts and Rejected tabs above the translation memory entries",
+  },
+  reviewTabAll: {
+    defaultMessage: "All",
+    id: "yUuioWk5fG",
+    description: "Tab that shows translation memory entries in every review state",
+  },
+  reviewTabDrafts: {
+    defaultMessage: "Drafts · {count}",
+    id: "VQkHrkX7dY",
+    description: "Tab that shows draft translation memory entries, with how many there are",
+  },
+  reviewTabRejected: {
+    defaultMessage: "Rejected · {count}",
+    id: "UUVsiR1kfI",
+    description: "Tab that shows rejected translation memory entries, with how many there are",
+  },
+  selectionBarLabel: {
+    defaultMessage: "Selected entries",
+    id: "V7GQwcFUi7",
+    description: "Accessible label for the bar of actions on selected translation memory entries",
+  },
+  allVisibleSelected: {
+    defaultMessage: "All {count} entries on this page are selected.",
+    id: "vkACKrX6ns",
+    description: "Selection bar text when every entry on the current page is selected",
+  },
+  allMatchingSelected: {
+    defaultMessage:
+      "{count, plural, one {The # matching entry is selected.} other {All # matching entries are selected.}}",
+    id: "OoppXwOl0X",
+    description:
+      "Selection bar text when every entry matching the filters is selected, across all pages",
+  },
+  selectAllMatching: {
+    defaultMessage:
+      "{count, plural, one {Select the # matching entry} other {Select all # matching entries}}",
+    id: "DnqfDb9lTE",
+    description:
+      "Link that extends the selection from this page to every entry matching the filters",
+  },
+  deleteSelectedCount: {
+    defaultMessage: "{count, plural, one {Delete # entry} other {Delete # entries}}",
+    id: "YYsrXWqXJs",
+    description: "Button that deletes the selected translation memory entries",
+  },
+  confirmBulkDeleteMatchingBody: {
+    defaultMessage:
+      "{count, plural, one {This permanently deletes the entry that matches your filters, including on other pages. This can't be undone.} other {This permanently deletes all # entries that match your filters, including on other pages. This can't be undone.}}",
+    id: "UFQ8BLL7n4",
+    description:
+      "Body of the dialog that confirms deleting every translation memory entry matching the filters",
+  },
+  confirmCleanupRejectedBody: {
+    defaultMessage:
+      "{count, plural, one {This permanently deletes the rejected entry in this memory. This can't be undone.} other {This permanently deletes all # rejected entries in this memory. This can't be undone.}}",
+    id: "xAEMUwNnxk",
+    description:
+      "Body of the dialog that confirms deleting every rejected translation memory entry",
+  },
+  confirmCleanupSameAsSourceBody: {
+    defaultMessage:
+      "{count, plural, one {This permanently deletes the entry whose translation is the same as its source. This can't be undone.} other {This permanently deletes all # entries whose translation is the same as their source. This can't be undone.}}",
+    id: "8CTsK3umIp",
+    description:
+      "Body of the dialog that confirms deleting translation memory entries that copy their source text",
+  },
+  deletePreviewPair: {
+    defaultMessage: "{sourceText} → {targetText}",
+    id: "/SGrzu5HsB",
+    description:
+      "One selected translation memory entry listed in the delete dialog, source then translation",
+  },
+  deletePreviewMore: {
+    defaultMessage: "{count, plural, one {and # more} other {and # more}}",
+    id: "B6wKIGi8ZU",
+    description: "How many more selected entries the delete dialog does not list",
+  },
+  sourceColumn: {
+    defaultMessage: "Source",
+    id: "b3/pZ9CaMf",
+    description: "Column header for source text in the translation memory entry list",
+  },
+  targetColumn: {
+    defaultMessage: "Translation",
+    id: "gTC2Ff737D",
+    description: "Column header for translated text in the translation memory entry list",
+  },
+  sourceColumnWithLocale: {
+    defaultMessage: "Source · {locale}",
+    id: "1aPolC1+z5",
+    description: "Column header for source text, with the locale every listed entry shares",
+  },
+  targetColumnWithLocale: {
+    defaultMessage: "Translation · {locale}",
+    id: "NDH7xB9KCQ",
+    description: "Column header for translated text, with the locale every listed entry shares",
+  },
+  reviewColumn: {
+    defaultMessage: "Review",
+    id: "KJawijx5bo",
+    description: "Column header for the review state of translation memory entries",
+  },
+  actionsColumn: {
+    defaultMessage: "Actions",
+    id: "LPgJ9EdbIk",
+    description: "Hidden column header for the actions menu of each translation memory entry",
+  },
+  entryActionsAria: {
+    defaultMessage: "Actions for {sourceText}",
+    id: "zvMYm7EtNW",
+    description: "Accessible label for the actions menu of one translation memory entry",
+  },
+  showingCount: {
+    defaultMessage:
+      "Showing {shown} of {total, plural, one {# matching entry} other {# matching entries}}",
+    id: "YOh+BFQwr3",
+    description:
+      "Footer of the translation memory entry list with how many entries this page shows",
   },
 });

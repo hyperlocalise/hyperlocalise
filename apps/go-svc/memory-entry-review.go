@@ -3,12 +3,35 @@ package main
 import (
 	"context"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 )
 
 // memoryEntryBulkLimit caps how many entries one bulk review or delete may touch.
 const memoryEntryBulkLimit = 100
+
+// memoryEntryFilterBatchSize is how many entries one statement of a filtered bulk
+// review or delete touches. Each batch commits on its own, so a large memory never
+// holds one long transaction.
+const memoryEntryFilterBatchSize = 2000
+
+// memoryEntryBulkFilterKeys are the list filters a bulk review or delete accepts.
+// They match the entry list's query parameters, so "select all matching" acts on
+// exactly the entries the list counts.
+var memoryEntryBulkFilterKeys = map[string]bool{
+	"search":          true,
+	"sourceLocale":    true,
+	"targetLocale":    true,
+	"reviewStatus":    true,
+	"sameAsSource":    true,
+	"origin":          true,
+	"provider":        true,
+	"createdByUserId": true,
+	"modifiedFrom":    true,
+	"modifiedTo":      true,
+	"importBatchId":   true,
+}
 
 var memoryCapabilityDeniedMessages = map[string]string{
 	"unauthorized": "You do not have permission to perform this translation memory action",
@@ -29,13 +52,17 @@ type memoryEntryBulkSelection struct {
 	Version int    `json:"version"`
 }
 
+// A bulk review or delete names its entries, or sends filters to act on every
+// entry the list would show for them. Never both.
 type memoryEntryBulkReviewPayload struct {
 	Entries      []memoryEntryBulkSelection `json:"entries"`
+	Filters      map[string]string          `json:"filters"`
 	ReviewStatus string                     `json:"reviewStatus"`
 }
 
 type memoryEntryBulkDeletePayload struct {
-	EntryIDs []string `json:"entryIds"`
+	EntryIDs []string          `json:"entryIds"`
+	Filters  map[string]string `json:"filters"`
 }
 
 // requireMemoryCapability rejects the action with memory_action_<reason> when the
@@ -76,11 +103,25 @@ func (api *memoryAPI) bulkReviewMemoryEntriesHandler(r *http.Request, actor memo
 		return nil, 0, err
 	}
 	var payload memoryEntryBulkReviewPayload
-	if err := readMemoryBody(r, []string{"entries", "reviewStatus"}, &payload); err != nil {
+	if err := readMemoryBody(r, []string{"entries", "filters", "reviewStatus"}, &payload); err != nil {
 		return nil, 0, err
 	}
 	if payload.ReviewStatus != "approved" && payload.ReviewStatus != "rejected" {
 		return nil, 0, invalidMemory()
+	}
+	if payload.Filters != nil {
+		if payload.Entries != nil {
+			return nil, 0, invalidMemory()
+		}
+		filters, err := memoryEntryBulkFilters(payload.Filters)
+		if err != nil {
+			return nil, 0, err
+		}
+		updated, err := api.reviewMemoryEntriesMatching(ctx, m.ID, filters, payload.ReviewStatus, actor.userID)
+		if err != nil {
+			return nil, 0, err
+		}
+		return map[string]any{"bulkReview": map[string]int{"updated": updated}}, 200, nil
 	}
 	selection, err := uniqueMemoryEntryBulkSelection(payload.Entries)
 	if err != nil {
@@ -148,14 +189,33 @@ func (api *memoryAPI) bulkDeleteMemoryEntriesHandler(r *http.Request, actor memo
 		return nil, 0, err
 	}
 	var payload memoryEntryBulkDeletePayload
-	if err := readMemoryBody(r, []string{"entryIds"}, &payload); err != nil {
+	if err := readMemoryBody(r, []string{"entryIds", "filters"}, &payload); err != nil {
 		return nil, 0, err
+	}
+	var deleted int
+	if payload.Filters != nil {
+		if payload.EntryIDs != nil {
+			return nil, 0, invalidMemory()
+		}
+		filters, err := memoryEntryBulkFilters(payload.Filters)
+		if err != nil {
+			return nil, 0, err
+		}
+		deleted, err = api.deleteMemoryEntriesMatching(ctx, m.ID, filters, actor.userID)
+		// Batches that finished before an error stay deleted, so record them.
+		if deleted > 0 {
+			api.publishActivity(ctx, memoryEntriesDeletedActivity(actor.organizationID, actor.userID, m.ID, "", deleted))
+		}
+		if err != nil {
+			return nil, 0, err
+		}
+		return map[string]any{"bulkDelete": map[string]int64{"deleted": int64(deleted)}}, 200, nil
 	}
 	ids, err := uniqueMemoryEntryIDs(payload.EntryIDs)
 	if err != nil {
 		return nil, 0, err
 	}
-	deleted, err := deleteMemoryEntriesAudited(ctx, api.pool, m.ID, ids, actor.userID)
+	deleted, err = deleteMemoryEntriesAudited(ctx, api.pool, m.ID, ids, actor.userID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -206,4 +266,88 @@ func uniqueMemoryEntryIDs(entryIDs []string) ([]string, error) {
 		ids = append(ids, id)
 	}
 	return ids, nil
+}
+
+// memoryEntryBulkFilters reads a bulk request's filters with the entry list's rules.
+// An empty object is allowed and means every entry in the memory.
+func memoryEntryBulkFilters(raw map[string]string) (memoryEntryListFilters, error) {
+	query := url.Values{}
+	for key, value := range raw {
+		if !memoryEntryBulkFilterKeys[key] {
+			return memoryEntryListFilters{}, invalidMemory()
+		}
+		query.Set(key, value)
+	}
+	return parseMemoryEntryListFilters(query)
+}
+
+// reviewMemoryEntriesMatching sets reviewStatus on every entry that matches the
+// filters and does not have it yet, one batch per statement, and returns how many
+// changed. Changed entries no longer match the batch query, so the loop ends.
+func (api *memoryAPI) reviewMemoryEntriesMatching(ctx context.Context, memoryID string, filters memoryEntryListFilters, reviewStatus, actorUserID string) (int, error) {
+	where, args, err := memoryEntryListWhere(memoryID, filters)
+	if err != nil {
+		return 0, err
+	}
+	n := len(args)
+	args = append(args, reviewStatus, actorUserID, memoryEntryFilterBatchSize)
+	status, user, limit := "$"+itoa(n+1), "$"+itoa(n+2), "$"+itoa(n+3)
+	query := `with batch as (
+		select e.id from memory_entries e where ` + where + ` and e.review_status <> ` + status + `
+		order by e.id limit ` + limit + ` for update
+	), updated as (
+		update memory_entries m set review_status=` + status + `, reviewed_by_user_id=` + user + `, reviewed_at=now(), modified_by_user_id=` + user + `, version=m.version+1, updated_at=now()
+		from batch where m.id = batch.id
+		returning m.id, m.version
+	), events as (
+		insert into memory_entry_events (memory_entry_id, memory_id, event_type, actor_kind, actor_user_id, version, changed_fields, attributes, occurred_at)
+		select updated.id, $1, 'reviewed', 'user', ` + user + `, updated.version, '["reviewStatus"]'::jsonb, jsonb_build_object('reviewStatus', ` + status + `::text), now()
+		from updated
+	)
+	select count(*) from updated`
+	return api.runMemoryEntryBatches(ctx, query, args)
+}
+
+// deleteMemoryEntriesMatching deletes every entry that matches the filters, one
+// batch per statement, and returns how many it deleted.
+func (api *memoryAPI) deleteMemoryEntriesMatching(ctx context.Context, memoryID string, filters memoryEntryListFilters, actorUserID string) (int, error) {
+	where, args, err := memoryEntryListWhere(memoryID, filters)
+	if err != nil {
+		return 0, err
+	}
+	n := len(args)
+	args = append(args, actorUserID, memoryEntryFilterBatchSize)
+	user, limit := "$"+itoa(n+1), "$"+itoa(n+2)
+	query := `with batch as (
+		select e.id from memory_entries e where ` + where + `
+		order by e.id limit ` + limit + ` for update
+	), deleted as (
+		delete from memory_entries m using batch where m.id = batch.id
+		returning m.id, m.memory_id, m.version
+	), events as (
+		insert into memory_entry_events (memory_entry_id, memory_id, event_type, actor_kind, actor_user_id, version, changed_fields, attributes, occurred_at)
+		select id, memory_id, 'deleted', 'user', nullif(` + user + `, '')::uuid, version, '[]'::jsonb, '{}'::jsonb, now()
+		from deleted
+	)
+	select count(*) from deleted`
+	return api.runMemoryEntryBatches(ctx, query, args)
+}
+
+// runMemoryEntryBatches runs a batch statement until it touches fewer rows than a
+// full batch, and returns the total. It stops early when the request is cancelled.
+func (api *memoryAPI) runMemoryEntryBatches(ctx context.Context, query string, args []any) (int, error) {
+	total := 0
+	for {
+		if err := ctx.Err(); err != nil {
+			return total, err
+		}
+		var count int
+		if err := api.pool.QueryRow(ctx, query, args...).Scan(&count); err != nil {
+			return total, err
+		}
+		total += count
+		if count < memoryEntryFilterBatchSize {
+			return total, nil
+		}
+	}
 }

@@ -135,10 +135,15 @@ export const translationMemoryDetailPageContentMessages = defineMessages({
     id: "7XjHYDDsku",
     description: "Badge for a provider-managed translation memory",
   },
-  segmentCountLabel: {
-    defaultMessage: "segments",
-    id: "9JzK2De3c8",
-    description: "Label for translation memory segment count",
+  entryCount: {
+    defaultMessage: "{count, plural, one {# entry} other {# entries}}",
+    id: "Duyn8rtSfS",
+    description: "How many entries the translation memory holds, in the page header",
+  },
+  importExportAction: {
+    defaultMessage: "Import / export",
+    id: "tah6w2sEcD",
+    description: "Button that opens the import and export actions for a translation memory",
   },
   noLocaleCoverage: {
     defaultMessage: "No locales recorded",

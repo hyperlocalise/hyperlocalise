@@ -39,7 +39,9 @@ import {
   modifiedDateToApiDateTime,
   parseTmEntryListSearchParams,
   readTmEntryCursorStack,
+  tmEntryListFilterKey,
   tmEntryListStateToApiQuery,
+  tmEntryListStateToBulkFilters,
   writeTmEntryCursorStack,
   type TmEntryListUrlState,
 } from "./tm-entry-list-state";
@@ -178,6 +180,34 @@ describe("tm-entry-list-state", () => {
       sort: "updated_at",
       sortDir: "asc",
     });
+  });
+
+  it("builds bulk filters from the list filters only", () => {
+    expect(tmEntryListStateToBulkFilters(FULL_STATE)).toEqual({
+      search: "checkout",
+      sourceLocale: "en-US",
+      targetLocale: "fr-FR",
+      reviewStatus: "pending",
+      origin: "import",
+      provider: "crowdin",
+      createdByUserId: "11111111-1111-4111-8111-111111111111",
+      modifiedFrom: "2026-01-01T00:00:00.000Z",
+      modifiedTo: "2026-01-31T23:59:59.999Z",
+      importBatchId: "22222222-2222-4222-8222-222222222222",
+    });
+    expect(
+      tmEntryListStateToBulkFilters({ search: "", sort: "created_at", sortDir: "desc" }),
+    ).toEqual({});
+  });
+
+  it("keys filters without sort, page or open entry", () => {
+    const base = { search: "", sort: "created_at", sortDir: "desc" } as const;
+    expect(tmEntryListFilterKey({ ...base, cursor: "next", entry: FULL_STATE.entry })).toBe(
+      tmEntryListFilterKey({ ...base, sort: "updated_at", sortDir: "asc" }),
+    );
+    expect(tmEntryListFilterKey({ ...base, reviewStatus: "rejected" })).not.toBe(
+      tmEntryListFilterKey(base),
+    );
   });
 
   it("builds locale options from the canonical catalog and memory coverage", () => {

@@ -15,7 +15,15 @@ import { makeAutoObservable } from "mobx";
 import {
   readTmEntryCursorStack,
   writeTmEntryCursorStack,
+  type TmEntryBulkFilters,
 } from "../_components/tm-entry-list-state";
+
+/** A Clean up action waiting for the user to confirm it. */
+export type TmEntryCleanupRequest = {
+  kind: "rejected" | "sameAsSource";
+  filters: TmEntryBulkFilters;
+  count: number;
+};
 
 export type TmEntryForm = {
   sourceLocale: string;
@@ -42,7 +50,10 @@ export class TranslationMemoryDetailStore {
   projectsOpen = false;
   importHistoryOpen = false;
   selectedEntryIds: string[] = [];
+  // True when the user chose every entry matching the filters, not only this page.
+  allMatchingSelected = false;
   confirmBulkDeleteOpen = false;
+  cleanupRequest: TmEntryCleanupRequest | null = null;
   cursorNotice: string | null = null;
   startInEditMode = false;
   cursorStack: string[] = [];
@@ -103,6 +114,7 @@ export class TranslationMemoryDetailStore {
 
   setSelectedEntryIds(selectedEntryIds: string[]) {
     this.selectedEntryIds = selectedEntryIds;
+    this.allMatchingSelected = false;
   }
 
   toggleEntryId(entryId: string, selected: boolean) {
@@ -114,14 +126,29 @@ export class TranslationMemoryDetailStore {
       return;
     }
     this.selectedEntryIds = this.selectedEntryIds.filter((id) => id !== entryId);
+    this.allMatchingSelected = false;
   }
 
   setVisibleSelection(visibleEntryIds: string[], selected: boolean) {
     this.selectedEntryIds = selected ? visibleEntryIds : [];
+    this.allMatchingSelected = false;
+  }
+
+  selectAllMatching() {
+    this.allMatchingSelected = true;
   }
 
   clearSelection() {
     this.selectedEntryIds = [];
+    this.allMatchingSelected = false;
+  }
+
+  requestCleanup(cleanupRequest: TmEntryCleanupRequest) {
+    this.cleanupRequest = cleanupRequest;
+  }
+
+  clearCleanupRequest() {
+    this.cleanupRequest = null;
   }
 
   setConfirmBulkDeleteOpen(open: boolean) {

@@ -15,6 +15,8 @@ import type { MemoryEntryReviewSummary } from "@/lib/go-svc/go-svc-client.types"
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { parseLiveProviderMemoryId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
+import type { TmEntryBulkFilters } from "./tm-entry-list-state";
+
 export const TM_ENTRY_REVIEW_SUMMARY_QUERY_KEY = "translation-memory-review-summary" as const;
 
 const EMPTY_REVIEW_SUMMARY: MemoryEntryReviewSummary = { pending: 0, rejected: 0, sameAsSource: 0 };
@@ -51,19 +53,30 @@ export async function fetchTmEntryReviewSummary(input: {
   return body.reviewSummary;
 }
 
+/**
+ * What a bulk action covers: the selected rows, or every entry that matches the
+ * list's filters ("select all matching").
+ */
+export type TmEntryBulkTarget =
+  | { kind: "entries"; entries: { id: string; version: number }[] }
+  | { kind: "matching"; filters: TmEntryBulkFilters };
+
 export async function bulkReviewTmEntries(input: {
   client: GoSvcClient;
   organizationSlug: string;
   memoryId: string;
-  entries: { id: string; version: number }[];
+  target: TmEntryBulkTarget;
   reviewStatus: "approved" | "rejected";
   fallbackMessage: string;
 }): Promise<{ updated: number }> {
   const body = await withGoSvcErrorMessage(
-    input.client.memory.entries.bulkReview(input.organizationSlug, input.memoryId, {
-      entries: input.entries,
-      reviewStatus: input.reviewStatus,
-    }),
+    input.client.memory.entries.bulkReview(
+      input.organizationSlug,
+      input.memoryId,
+      input.target.kind === "matching"
+        ? { filters: input.target.filters, reviewStatus: input.reviewStatus }
+        : { entries: input.target.entries, reviewStatus: input.reviewStatus },
+    ),
     input.fallbackMessage,
   );
   return body.bulkReview;
@@ -73,13 +86,17 @@ export async function bulkDeleteTmEntries(input: {
   client: GoSvcClient;
   organizationSlug: string;
   memoryId: string;
-  entryIds: string[];
+  target: TmEntryBulkTarget;
   fallbackMessage: string;
 }): Promise<{ deleted: number }> {
   const body = await withGoSvcErrorMessage(
-    input.client.memory.entries.bulkDelete(input.organizationSlug, input.memoryId, {
-      entryIds: input.entryIds,
-    }),
+    input.client.memory.entries.bulkDelete(
+      input.organizationSlug,
+      input.memoryId,
+      input.target.kind === "matching"
+        ? { filters: input.target.filters }
+        : { entryIds: input.target.entries.map((entry) => entry.id) },
+    ),
     input.fallbackMessage,
   );
   return body.bulkDelete;
