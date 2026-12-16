@@ -14,8 +14,9 @@
 
 // @vitest-environment happy-dom
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { IntlProvider } from "react-intl";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -70,5 +71,52 @@ describe("DeleteProjectDialog", () => {
       projectId: "project_1",
       confirmName: "Marketing Site",
     });
+  });
+
+  it("keeps one dialog element while it closes, and forgets the typed name", async () => {
+    const user = userEvent.setup();
+    function Page() {
+      const [chosen, setChosen] = useState<ProjectListRow | null>(null);
+      return (
+        <IntlProvider locale="en" messages={{}}>
+          <button type="button" onClick={() => setChosen(project)}>
+            Choose project
+          </button>
+          <DeleteProjectDialog
+            project={chosen}
+            isDeleting={false}
+            onOpenChange={(open) => {
+              if (!open) setChosen(null);
+            }}
+            onDelete={vi.fn()}
+          />
+        </IntlProvider>
+      );
+    }
+    render(<Page />);
+
+    await user.click(screen.getByRole("button", { name: "Choose project" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.type(screen.getByRole("textbox", { name: "Project name" }), project.name);
+
+    // Replacing the element during its exit animation leaves an invisible overlay on the page.
+    const added: Node[] = [];
+    const observer = new MutationObserver((records) => {
+      added.push(...records.flatMap((record) => [...record.addedNodes]));
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(dialog.isConnected).toBe(false));
+    observer.disconnect();
+    const replacements = added.filter(
+      (node) =>
+        node instanceof HTMLElement &&
+        (node.matches('[role="alertdialog"]') || node.querySelector('[role="alertdialog"]')),
+    );
+    expect(replacements).toEqual([]);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Choose project" }));
+    expect(await screen.findByRole("textbox", { name: "Project name" })).toHaveValue("");
   });
 });
