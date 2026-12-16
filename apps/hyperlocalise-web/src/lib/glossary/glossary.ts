@@ -99,6 +99,46 @@ export const glossaryTermStatusValues = [
 ] as const;
 export type GlossaryTermStatus = (typeof glossaryTermStatusValues)[number];
 
+/**
+ * How a term may be used in translations, as glossary screens show it. It folds
+ * the stored status and the `forbidden` flag into the four states people pick:
+ * `not_recommended` and `obsolete` are both shown as deprecated, and a forbidden
+ * term is forbidden whatever its stored status.
+ */
+export const glossaryTermUsageStatusValues = [
+  "preferred",
+  "admitted",
+  "deprecated",
+  "forbidden",
+] as const;
+export type GlossaryTermUsageStatus = (typeof glossaryTermUsageStatusValues)[number];
+
+export const deprecatedGlossaryTermStatuses = [
+  "not_recommended",
+  "obsolete",
+] as const satisfies readonly GlossaryTermStatus[];
+
+export function glossaryTermUsageStatus(term: {
+  status: string;
+  forbidden: boolean;
+}): GlossaryTermUsageStatus | null {
+  if (term.forbidden) return "forbidden";
+  if (term.status === "preferred" || term.status === "admitted") return term.status;
+  if ((deprecatedGlossaryTermStatuses as readonly string[]).includes(term.status))
+    return "deprecated";
+  return null;
+}
+
+/** The stored fields that give a term the usage status someone picked. */
+export function glossaryTermFieldsForUsageStatus(status: GlossaryTermUsageStatus): {
+  status: GlossaryTermStatus;
+  forbidden: boolean;
+} {
+  if (status === "forbidden") return { status: "not_recommended", forbidden: true };
+  if (status === "deprecated") return { status: "obsolete", forbidden: false };
+  return { status, forbidden: false };
+}
+
 export type GlossaryProjectRecord = {
   projectId: string;
   projectName: string;

@@ -32,6 +32,11 @@ import { db, schema } from "@/lib/database/client";
 import { env } from "@/lib/env";
 import { buildTranslationMemoryTsQuery } from "@/lib/translation/translation-memory-ts-query";
 import { formatMemberDisplayName } from "@/lib/members/member-management";
+import {
+  deprecatedGlossaryTermStatuses,
+  glossaryTermUsageStatusValues,
+  type GlossaryTermUsageStatus,
+} from "@/lib/glossary/glossary";
 
 import type { GlossaryConceptPageQuery } from "./glossary.schema";
 
@@ -138,6 +143,18 @@ function decodeCursor(
   return value;
 }
 
+/** Terms shown with a usage status, matching `glossaryTermUsageStatus`. */
+function usageStatusWhere(status: GlossaryTermUsageStatus): SQL {
+  if (status === "forbidden") return eq(schema.glossaryTerms.forbidden, true);
+  const notForbidden = eq(schema.glossaryTerms.forbidden, false);
+  if (status === "deprecated")
+    return and(
+      notForbidden,
+      inArray(schema.glossaryTerms.status, [...deprecatedGlossaryTermStatuses]),
+    )!;
+  return and(notForbidden, eq(schema.glossaryTerms.status, status))!;
+}
+
 function termExistsWhere(
   conceptId: SQL | typeof schema.glossaryConcepts.id,
   filters: FilterFields,
@@ -151,6 +168,7 @@ function termExistsWhere(
     conditions.push(eq(schema.glossaryTerms.reviewStatus, filters.termReviewStatus));
   if (filters.linguisticStatus)
     conditions.push(eq(schema.glossaryTerms.status, filters.linguisticStatus));
+  if (filters.usageStatus) conditions.push(usageStatusWhere(filters.usageStatus));
   if (filters.provenance) conditions.push(eq(schema.glossaryTerms.provenance, filters.provenance));
   if (filters.caseSensitive !== undefined)
     conditions.push(eq(schema.glossaryTerms.caseSensitive, filters.caseSensitive));
@@ -185,6 +203,7 @@ function buildWhere(glossaryId: string, filters: FilterFields): SQL {
     (filters.locale ||
       filters.termReviewStatus ||
       filters.linguisticStatus ||
+      filters.usageStatus ||
       filters.provenance ||
       filters.caseSensitive !== undefined ||
       filters.forbidden !== undefined ||
@@ -310,6 +329,38 @@ export async function listGlossaryConceptsPage(
         .groupBy(schema.glossaryTerms.conceptId)
     : [];
   const counts = new Map(termCounts.map((row) => [row.conceptId, row]));
+  const [pageTerms, usageStatusCounts] = await Promise.all([
+    ids.length
+      ? db
+          .select({
+            id: schema.glossaryTerms.id,
+            conceptId: schema.glossaryTerms.conceptId,
+            locale: schema.glossaryTerms.locale,
+            term: schema.glossaryTerms.term,
+            status: schema.glossaryTerms.status,
+            forbidden: schema.glossaryTerms.forbidden,
+            reviewStatus: schema.glossaryTerms.reviewStatus,
+          })
+          .from(schema.glossaryTerms)
+          .where(
+            and(
+              inArray(schema.glossaryTerms.conceptId, ids),
+              sql`${schema.glossaryTerms.archivedAt} is null`,
+              sql`${schema.glossaryTerms.locale} is not null`,
+              sql`${schema.glossaryTerms.term} is not null`,
+            ),
+          )
+          .orderBy(asc(schema.glossaryTerms.createdAt), asc(schema.glossaryTerms.id))
+      : Promise.resolve([]),
+    countConceptsByUsageStatus(glossaryId),
+  ]);
+  const termsByConcept = new Map<string, Array<(typeof pageTerms)[number]>>();
+  for (const term of pageTerms) {
+    if (!term.conceptId) continue;
+    const list = termsByConcept.get(term.conceptId) ?? [];
+    list.push(term);
+    termsByConcept.set(term.conceptId, list);
+  }
   const concepts = pageRows.map(({ concept }) => ({
     id: concept.id,
     glossaryId: concept.glossaryId,
@@ -319,6 +370,14 @@ export async function listGlossaryConceptsPage(
     reviewStatus: concept.reviewStatus as "proposed" | "approved" | "rejected" | "superseded",
     termCount: Number(counts.get(concept.id)?.termCount ?? 0),
     localeCount: Number(counts.get(concept.id)?.localeCount ?? 0),
+    terms: (termsByConcept.get(concept.id) ?? []).map((term) => ({
+      id: term.id,
+      locale: term.locale ?? "",
+      term: term.term ?? "",
+      status: term.status,
+      forbidden: term.forbidden,
+      reviewStatus: term.reviewStatus,
+    })),
     archivedAt: concept.archivedAt?.toISOString() ?? null,
     createdAt: concept.createdAt.toISOString(),
     updatedAt: concept.updatedAt.toISOString(),
@@ -330,8 +389,36 @@ export async function listGlossaryConceptsPage(
       ? encodeCursor(glossaryId, filters, last!.concept.id, last!.sortValue)
       : null,
     total: totalRows[0]?.value ?? 0,
+    usageStatusCounts,
     pagination: { limit, returned: concepts.length, hasMore },
   };
+}
+
+/** Live concepts in the glossary with at least one live term in each usage status. */
+async function countConceptsByUsageStatus(
+  glossaryId: string,
+): Promise<Record<GlossaryTermUsageStatus, number>> {
+  const entries = await Promise.all(
+    glossaryTermUsageStatusValues.map(async (status) => {
+      const [row] = await db
+        .select({ value: sql<number>`count(distinct ${schema.glossaryTerms.conceptId})` })
+        .from(schema.glossaryTerms)
+        .innerJoin(
+          schema.glossaryConcepts,
+          eq(schema.glossaryConcepts.id, schema.glossaryTerms.conceptId),
+        )
+        .where(
+          and(
+            eq(schema.glossaryConcepts.glossaryId, glossaryId),
+            sql`${schema.glossaryConcepts.archivedAt} is null`,
+            sql`${schema.glossaryTerms.archivedAt} is null`,
+            usageStatusWhere(status),
+          ),
+        );
+      return [status, Number(row?.value ?? 0)] as const;
+    }),
+  );
+  return Object.fromEntries(entries) as Record<GlossaryTermUsageStatus, number>;
 }
 
 export type GlossaryConceptAuthor = {
