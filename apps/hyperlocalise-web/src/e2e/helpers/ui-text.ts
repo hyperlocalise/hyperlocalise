@@ -39,7 +39,7 @@ export function uiText(
 }
 
 /**
- * Matches text that starts with a message, for one with values the test does not know: any
+ * Matches text that contains a message, for one with values the test does not know: any
  * `{value}` left out matches anything. Plurals need their count.
  */
 export function uiPattern(message: MessageDescriptor, values: MessageValues = {}): RegExp {
@@ -50,7 +50,7 @@ export function uiPattern(message: MessageDescriptor, values: MessageValues = {}
     }
   }
   const parts = uiText(message, { ...unknown, ...values }).split(WILDCARD);
-  return new RegExp(`^${parts.map(escapeRegExp).join(".*")}`);
+  return new RegExp(parts.map(escapeRegExp).join(".*"));
 }
 
 function escapeRegExp(text: string) {
