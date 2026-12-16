@@ -24,6 +24,12 @@ func requestID(r *http.Request) string { return servicelog.RequestID(r) }
 // upstream statuses. Do not pass customer text, file contents, source paths or tokens.
 func noteRequest(r *http.Request, attrs ...any) { servicelog.Note(r, attrs...) }
 
+// logRequestFailure puts the cause of a failed request on its access line, as go-svc does.
+// operation is what failed ("list projects"), logged as the phase.
+func logRequestFailure(w http.ResponseWriter, event, operation string, err error, extra ...any) {
+	servicelog.FailResponse(w, event, strings.ReplaceAll(operation, " ", "_"), err, extra...)
+}
+
 func successLogLevel(route string) slog.Level {
 	if strings.HasPrefix(route, "/ota/") || strings.HasPrefix(route, "/ofrep/") {
 		// Apps poll these unauthenticated routes at volume; their successes are debug.

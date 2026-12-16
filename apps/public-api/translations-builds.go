@@ -196,6 +196,7 @@ func (s apiServer) translationImports(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if s.platform == nil {
+		noteRequest(r, "reason", errPlatformNotConfigured.Error())
 		writeError(w, http.StatusServiceUnavailable, "translations_import_unavailable", "Translation imports are temporarily unavailable")
 		return
 	}

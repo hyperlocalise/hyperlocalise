@@ -254,7 +254,7 @@ func (s apiServer) projects(w http.ResponseWriter, r *http.Request) {
 	}
 	projects, total, err := s.store.listProjects(r.Context(), p, page.Limit, page.Offset)
 	if err != nil {
-		slog.Error("list projects failed", "error", err)
+		logRequestFailure(w, "store_request_failed", "list projects", err)
 		writeError(w, http.StatusServiceUnavailable, "service_unavailable", "Projects are temporarily unavailable")
 		return
 	}
@@ -287,7 +287,7 @@ func (s apiServer) project(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, errResourceNotFound):
 		writeError(w, http.StatusNotFound, "project_not_found", "Project not found")
 	case err != nil:
-		slog.Error("get project failed", "error", err)
+		logRequestFailure(w, "store_request_failed", "get project", err)
 		writeError(w, http.StatusServiceUnavailable, "service_unavailable", "Project is temporarily unavailable")
 	default:
 		writeJSON(w, http.StatusOK, struct {
@@ -318,7 +318,7 @@ func (s apiServer) queries(w http.ResponseWriter, r *http.Request) {
 	}
 	queries, total, err := s.store.listQueries(r.Context(), p, filters)
 	if err != nil {
-		slog.Error("list queries failed", "error", err)
+		logRequestFailure(w, "store_request_failed", "list queries", err)
 		writeError(w, http.StatusServiceUnavailable, "service_unavailable", "Queries are temporarily unavailable")
 		return
 	}
@@ -350,7 +350,7 @@ func (s apiServer) query(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, errResourceNotFound):
 		writeError(w, http.StatusNotFound, "query_not_found", "Query not found")
 	case err != nil:
-		slog.Error("get query failed", "error", err)
+		logRequestFailure(w, "store_request_failed", "get query", err)
 		writeError(w, http.StatusServiceUnavailable, "service_unavailable", "Query is temporarily unavailable")
 	default:
 		writeJSON(w, http.StatusOK, struct {
@@ -372,8 +372,7 @@ func (s apiServer) authenticate(w http.ResponseWriter, r *http.Request, permissi
 		writeError(w, failure.Status, failure.Code, failure.Message)
 	case err != nil:
 		// Database and WorkOS outages keep this API's single retryable answer.
-		slog.WarnContext(r.Context(), "authentication unavailable", "error", err, "request_id", requestID(r))
-		noteRequest(r, "auth_error", err.Error())
+		logRequestFailure(w, "public_api_auth_failed", "auth", err)
 		writeError(w, http.StatusServiceUnavailable, "authentication_unavailable", "Authentication is temporarily unavailable")
 	case !noteCaller(r, p) || !s.rateLimits.admit(w, rateLimitKey(p)):
 	case permission != "" && !contains(p.Permissions, permission):
@@ -387,7 +386,7 @@ func (s apiServer) authenticate(w http.ResponseWriter, r *http.Request, permissi
 // noteCaller adds the authenticated caller to the access line. It always reports true, so it
 // can sit in authenticate's switch ahead of the checks that refuse a known caller.
 func noteCaller(r *http.Request, p principal) bool {
-	noteRequest(r, "organization_id", p.OrganizationID, "user_id", p.UserID, "token_id", p.TokenID)
+	noteRequest(r, "organization_id", p.OrganizationID, "user_id", p.UserID, "credential_id", p.TokenID)
 	return true
 }
 
@@ -396,6 +395,7 @@ func requireQueriesEntitlement(w http.ResponseWriter, p principal) bool {
 		return true
 	}
 	if p.Entitlements.QueriesUnknown {
+		logRequestFailure(w, "entitlement_check_failed", "queries", p.Entitlements.QueriesErr)
 		writeError(w, http.StatusServiceUnavailable, "service_unavailable", "The workspace plan is temporarily unavailable")
 		return false
 	}

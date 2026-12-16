@@ -174,7 +174,7 @@ func (c *autumnClient) queriesEnabledForPermissions(ctx context.Context, organiz
 	}
 	enabled, err := c.queriesEnabled(ctx, organizationID)
 	if err != nil {
-		return entitlements{QueriesUnknown: true}
+		return entitlements{QueriesUnknown: true, QueriesErr: err}
 	}
 	return entitlements{Queries: enabled}
 }
