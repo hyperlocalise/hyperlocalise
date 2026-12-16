@@ -16,45 +16,75 @@ import { defineMessages } from "react-intl";
 
 export const dictionariesEmptyStateMessages = defineMessages({
   title: {
-    defaultMessage: "Teach the spellchecker your words",
-    id: "GKJvCVtk6h",
-    description: "Title of the explainer shown when the workspace has no dictionaries",
+    defaultMessage: "Teach spellcheck your words",
+    id: "vLlL1REZOP",
+    description: "Heading of the first-run dictionary guide",
   },
   description: {
     defaultMessage:
-      "A dictionary lists words that are spelled right even though a spellchecker doesn't know them, like product names and industry terms.",
-    id: "mexdjc29oj",
-    description: "Description of the explainer shown when the workspace has no dictionaries",
+      "Add product names, brand names, and industry terms so spellcheck stops flagging them in the projects you choose.",
+    id: "zfSr60+clp",
+    description: "Introduction to the first-run dictionary guide",
   },
-  feature1Title: {
-    defaultMessage: "Stop false typos",
-    id: "fWm2g5E0Wa",
-    description: "Title of the first point in the empty dictionaries explainer",
+  before: {
+    defaultMessage: "Before adding the word",
+    id: "0/zmhuAdlU",
+    description: "Label for the example before a word is added to a dictionary",
   },
-  feature1Description: {
-    defaultMessage: "Allowed words are no longer flagged in the CAT editor or by hl check.",
-    id: "QJbQ5MPyac",
-    description: "Description of the first point in the empty dictionaries explainer",
+  after: {
+    defaultMessage: "After assigning the dictionary",
+    id: "etxy/9QKA8",
+    description: "Label for the example after the dictionary has been assigned to a project",
   },
-  feature2Title: {
-    defaultMessage: "Real mistakes stand out",
-    id: "317/PA3S/I",
-    description: "Title of the second point in the empty dictionaries explainer",
+  example: {
+    defaultMessage: "Publish with <word>Hyperlocalise</word>",
+    id: "eGf7MRQJwu",
+    description:
+      "Sample text for the spellcheck demonstration. Keep Hyperlocalise within the word tags.",
   },
-  feature2Description: {
-    defaultMessage: "With the noise gone, reviewers only see the words that need fixing.",
-    id: "hXea3UMGXu",
-    description: "Description of the second point in the empty dictionaries explainer",
+  flagged: {
+    defaultMessage: "Flagged",
+    id: "MMD21AymUl",
+    description: "Status of a word flagged by spellcheck in the example",
   },
-  feature3Title: {
-    defaultMessage: "Per language, per project",
-    id: "8i+O5TwyL5",
-    description: "Title of the third point in the empty dictionaries explainer",
+  accepted: {
+    defaultMessage: "Accepted",
+    id: "Jw7GrIo7iV",
+    description: "Status of a word accepted by spellcheck in the example",
   },
-  feature3Description: {
-    defaultMessage:
-      "Keep a word list for each language and attach the dictionary to the projects that need it.",
-    id: "8mBZXmq4w/",
-    description: "Description of the third point in the empty dictionaries explainer",
+  setupTitle: {
+    defaultMessage: "How to get started",
+    id: "W8rNrFB3ee",
+    description: "Heading introducing the dictionary setup steps",
+  },
+  nameTitle: {
+    defaultMessage: "Name your dictionary",
+    id: "kP/l+brmG1",
+    description: "Title of the first dictionary setup step",
+  },
+  nameDescription: {
+    defaultMessage: "Choose a name that tells your team which words belong in it.",
+    id: "nDHTseOHgX",
+    description: "Description of the first dictionary setup step",
+  },
+  wordsTitle: {
+    defaultMessage: "Add words by locale",
+    id: "UT5+5RH7i5",
+    description: "Title of the second dictionary setup step",
+  },
+  wordsDescription: {
+    defaultMessage: "Enter one word at a time, or import a .txt file with one word per line.",
+    id: "WZejSy0VxV",
+    description: "Description of the second dictionary setup step",
+  },
+  projectsTitle: {
+    defaultMessage: "Assign it to projects",
+    id: "3iftmWfp2W",
+    description: "Title of the third dictionary setup step",
+  },
+  projectsDescription: {
+    defaultMessage: "Choose the projects whose spellcheck should accept those words.",
+    id: "UVvW7dKhYJ",
+    description: "Description of the third dictionary setup step",
   },
 });

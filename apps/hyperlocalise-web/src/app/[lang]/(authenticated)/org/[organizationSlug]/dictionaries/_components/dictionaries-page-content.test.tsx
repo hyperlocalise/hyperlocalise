@@ -147,6 +147,11 @@ describe("DictionariesPageContent", () => {
 
     renderDictionariesPage({ canWriteDictionaries: true });
 
+    expect(
+      await screen.findByRole("heading", { name: "Teach spellcheck your words" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Add words by locale" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Dictionaries", pressed: true })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Create dictionary" }));
     const dialog = screen.getByRole("dialog");
     await user.type(within(dialog).getByPlaceholderText("Brand names"), "Product terms");

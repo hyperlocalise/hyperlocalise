@@ -12,13 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useMemo, useRef } from "react";
+import { useId, useMemo, useRef } from "react";
 import {
   ArrowLeftIcon,
-  DotsThreeIcon,
+  CaretDownIcon,
   DownloadSimpleIcon,
   PlusIcon,
-  TextTIcon,
   TrashIcon,
   UploadSimpleIcon,
   XIcon,
@@ -38,7 +37,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -48,6 +46,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Title, TypographyP } from "@/components/ui/typography";
@@ -121,6 +120,8 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
   const locale = store.detailLocale;
   const word = store.detailWord;
   const importInputRef = useRef<HTMLInputElement>(null);
+  const localeInputId = useId();
+  const wordInputId = useId();
   const dictionariesHref = `/org/${organizationSlug}/dictionaries`;
 
   const dictionaryQuery = useQuery({
@@ -287,11 +288,11 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
   });
 
   const importWords = useMutation({
-    mutationFn: async (content: string) => {
+    mutationFn: async ({ content, importLocale }: { content: string; importLocale: string }) => {
       try {
         await dictionaryClient.importWords({
           param: { organizationSlug, dictionaryId },
-          json: { locale: locale.trim(), content },
+          json: { locale: importLocale, content },
         });
       } catch (error) {
         throw new Error(
@@ -411,24 +412,29 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       <section className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-2">
-          <Button
-            nativeButton={false}
-            render={<OrgNavLink href={dictionariesHref} />}
-            variant="ghost"
-            size="sm"
-            className="-ms-2 text-muted-foreground"
-          >
-            <ArrowLeftIcon data-icon="inline-start" />
-            <FormattedMessage {...dictionaryDetailMessages.backToDictionaries} />
-          </Button>
+        <Button
+          nativeButton={false}
+          render={<OrgNavLink href={dictionariesHref} />}
+          variant="ghost"
+          size="sm"
+          className="-ms-2 w-fit text-primary"
+        >
+          <ArrowLeftIcon data-icon="inline-start" />
+          <FormattedMessage {...dictionaryDetailMessages.backToDictionaries} />
+        </Button>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {dictionary ? (
+            <Title tagName="h1" typographyRole="page-title">
+              {dictionary.name}
+            </Title>
+          ) : dictionaryQuery.isLoading ? (
+            <Skeleton className="h-10 w-64" />
+          ) : null}
           {canWriteDictionaries && dictionary ? (
             <DropdownMenu>
-              <DropdownMenuTrigger
-                aria-label={intl.formatMessage(dictionaryDetailMessages.moreActions)}
-                className="inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-              >
-                <DotsThreeIcon className="size-5" weight="bold" />
+              <DropdownMenuTrigger render={<Button type="button" variant="outline" />}>
+                <FormattedMessage {...dictionaryDetailMessages.moreActions} />
+                <CaretDownIcon data-icon="inline-end" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuGroup>
@@ -445,23 +451,6 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
             </DropdownMenu>
           ) : null}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <TextTIcon className="size-5 text-muted-foreground" />
-          {dictionary ? (
-            <Badge variant="outline">
-              {intl.formatMessage(dictionaryDetailMessages.wordCount, {
-                count: dictionary.wordCount,
-              })}
-            </Badge>
-          ) : null}
-        </div>
-        {dictionary ? (
-          <Title tagName="h1" typographyRole="page-title">
-            {dictionary.name}
-          </Title>
-        ) : dictionaryQuery.isLoading ? (
-          <Skeleton className="h-10 w-64" />
-        ) : null}
         {dictionaryQuery.isError ? (
           <TypographyP className="text-destructive" size="small">
             {dictionaryQuery.error instanceof Error
@@ -473,164 +462,211 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
           {dictionary?.description ||
             intl.formatMessage(dictionaryDetailMessages.descriptionFallback)}
         </TypographyP>
-        <ProjectChips
-          projects={(projectsQuery.data ?? []).map((project) => ({
-            id: project.projectId,
-            name: project.projectName,
-          }))}
-          assignable={availableProjects.map((project) => ({ id: project.id, name: project.name }))}
-          loaded={projectsQuery.isSuccess}
-          canManage={canWriteDictionaries}
-          assigning={attachProject.isPending}
-          removing={detachProject.isPending}
-          onAssign={(projectId) => attachProject.mutate(projectId)}
-          onRemove={(projectId) => detachProject.mutate(projectId)}
-          labels={{
-            usedIn: intl.formatMessage(dictionaryDetailMessages.usedInLabel),
-            empty: intl.formatMessage(dictionaryDetailMessages.emptyProjects),
-            assign: intl.formatMessage(dictionaryDetailMessages.assignProject),
-            noAssignable: intl.formatMessage(dictionaryDetailMessages.noAssignableProjects),
-            remove: (name) => intl.formatMessage(dictionaryDetailMessages.removeProject, { name }),
-          }}
-        />
+        {dictionary ? (
+          <TypographyP size="xsmall" tone="subtle">
+            <FormattedMessage
+              {...dictionaryDetailMessages.wordCount}
+              values={{ count: dictionary.wordCount }}
+            />
+          </TypographyP>
+        ) : null}
       </section>
 
-      <section className="grid gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-baseline gap-2">
+      <div className="grid min-w-0 gap-7 xl:grid-cols-[minmax(0,1fr)_minmax(15rem,17.5rem)]">
+        <section className="grid min-w-0 content-start gap-4">
+          <div className="grid gap-1">
             <Title tagName="h2" typographyRole="section-title" tone="content">
               <FormattedMessage {...dictionaryDetailMessages.wordsTitle} />
             </Title>
-            {wordsQuery.isSuccess ? (
-              <TypographyP size="xsmall" tone="subtle">
-                {intl.formatMessage(dictionaryDetailMessages.localeWordCount, {
-                  count: totalWords,
-                  locale: localeLabel,
-                })}
-              </TypographyP>
-            ) : null}
-          </div>
-          <div className="flex items-center gap-2">
-            {canWriteDictionaries ? (
-              <>
-                <input
-                  ref={importInputRef}
-                  type="file"
-                  accept=".txt,text/plain"
-                  className="hidden"
-                  onChange={(event) => {
-                    const file = event.currentTarget.files?.[0];
-                    event.currentTarget.value = "";
-                    if (!file) return;
-                    void file.text().then((content) => importWords.mutate(content));
-                  }}
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={importWords.isPending}
-                  onClick={() => importInputRef.current?.click()}
-                >
-                  {importWords.isPending ? (
-                    <Spinner data-icon="inline-start" />
-                  ) : (
-                    <UploadSimpleIcon data-icon="inline-start" />
-                  )}
-                  <FormattedMessage {...dictionaryDetailMessages.importWords} />
-                </Button>
-              </>
-            ) : null}
-            <Button type="button" variant="outline" onClick={() => void exportWords()}>
-              <DownloadSimpleIcon data-icon="inline-start" />
-              <FormattedMessage {...dictionaryDetailMessages.exportWords} />
-            </Button>
-          </div>
-        </div>
-
-        {canWriteDictionaries ? (
-          <form
-            className="flex flex-wrap items-center gap-2"
-            onSubmit={(event) => {
-              event.preventDefault();
-              addWord.mutate();
-            }}
-          >
-            <Input
-              aria-label={intl.formatMessage(dictionaryDetailMessages.localeLabel)}
-              value={locale}
-              onChange={(event) => store.setDetailLocale(event.target.value)}
-              placeholder={intl.formatMessage(dictionaryDetailMessages.localePlaceholder)}
-              className="w-28 font-mono text-xs"
-            />
-            <Input
-              aria-label={intl.formatMessage(dictionaryDetailMessages.wordLabel)}
-              value={word}
-              onChange={(event) => store.setDetailWord(event.target.value)}
-              placeholder={intl.formatMessage(dictionaryDetailMessages.wordPlaceholder)}
-              className="min-w-48 flex-1 sm:max-w-sm"
-            />
-            <Button type="submit" disabled={addWord.isPending || !word.trim()}>
-              <PlusIcon data-icon="inline-start" />
-              <FormattedMessage {...dictionaryDetailMessages.addWord} />
-            </Button>
-          </form>
-        ) : (
-          <Input
-            aria-label={intl.formatMessage(dictionaryDetailMessages.localeLabel)}
-            value={locale}
-            onChange={(event) => store.setDetailLocale(event.target.value)}
-            placeholder={intl.formatMessage(dictionaryDetailMessages.localePlaceholder)}
-            className="w-28 font-mono text-xs"
-          />
-        )}
-
-        {dictionaryWords.length === 0 && wordsQuery.isSuccess ? (
-          <div className="rounded-lg border border-dashed border-border px-4 py-10 text-center">
             <TypographyP size="small" tone="subtle">
-              {intl.formatMessage(dictionaryDetailMessages.emptyWords, { locale: localeLabel })}
+              <FormattedMessage
+                {...(canWriteDictionaries
+                  ? dictionaryDetailMessages.localeHelp
+                  : dictionaryDetailMessages.readOnlyLocaleHelp)}
+              />
             </TypographyP>
           </div>
-        ) : (
-          <ul className="flex flex-wrap gap-1.5">
-            {dictionaryWords.map((entry) => (
-              <li
-                key={entry.id}
-                className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-muted/30 ps-2.5 pe-1 text-sm text-foreground"
-              >
-                <span className="max-w-64 truncate">{entry.word}</span>
-                {canWriteDictionaries ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted px-4 py-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Label htmlFor={localeInputId}>
+                <FormattedMessage {...dictionaryDetailMessages.localeLabel} />
+              </Label>
+              <Input
+                id={localeInputId}
+                value={locale}
+                onChange={(event) => store.setDetailLocale(event.target.value)}
+                placeholder={intl.formatMessage(dictionaryDetailMessages.localePlaceholder)}
+                className="w-28 bg-background"
+              />
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {canWriteDictionaries ? (
+                <>
+                  <input
+                    ref={importInputRef}
+                    type="file"
+                    accept=".txt,text/plain"
+                    className="hidden"
+                    onChange={(event) => {
+                      const file = event.currentTarget.files?.[0];
+                      event.currentTarget.value = "";
+                      if (!file) return;
+                      const importLocale = locale.trim();
+                      void file.text().then(
+                        (content) => importWords.mutate({ content, importLocale }),
+                        () =>
+                          toast.error(intl.formatMessage(dictionaryDetailMessages.importFailed)),
+                      );
+                    }}
+                  />
                   <Button
                     type="button"
-                    variant="quiet"
-                    size="icon-xs"
-                    aria-label={intl.formatMessage(dictionaryDetailMessages.deleteWord, {
-                      word: entry.word,
-                    })}
-                    disabled={deleteWord.isPending}
-                    onClick={() => deleteWord.mutate(entry.id)}
-                    className="size-5 rounded"
+                    variant="outline"
+                    disabled={importWords.isPending}
+                    onClick={() => importInputRef.current?.click()}
                   >
-                    <XIcon className="size-3" weight="bold" />
+                    {importWords.isPending ? (
+                      <Spinner data-icon="inline-start" />
+                    ) : (
+                      <UploadSimpleIcon data-icon="inline-start" />
+                    )}
+                    <FormattedMessage {...dictionaryDetailMessages.importWords} />
                   </Button>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
-        {wordsQuery.hasNextPage ? (
-          <div>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={wordsQuery.isFetchingNextPage}
-              onClick={() => void wordsQuery.fetchNextPage()}
-            >
-              <FormattedMessage {...dictionaryDetailMessages.loadMore} />
-            </Button>
+                </>
+              ) : null}
+              <Button type="button" variant="outline" onClick={() => void exportWords()}>
+                <DownloadSimpleIcon data-icon="inline-start" />
+                <FormattedMessage {...dictionaryDetailMessages.exportWords} />
+              </Button>
+            </div>
           </div>
-        ) : null}
-      </section>
+
+          {canWriteDictionaries ? (
+            <form
+              className="grid gap-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                addWord.mutate();
+              }}
+            >
+              <Label htmlFor={wordInputId}>
+                <FormattedMessage {...dictionaryDetailMessages.wordLabel} />
+              </Label>
+              <div className="flex flex-wrap items-center gap-2">
+                <Input
+                  id={wordInputId}
+                  value={word}
+                  onChange={(event) => store.setDetailWord(event.target.value)}
+                  placeholder={intl.formatMessage(dictionaryDetailMessages.wordPlaceholder)}
+                  className="min-w-40 flex-1"
+                />
+                <Button type="submit" disabled={addWord.isPending || !word.trim()}>
+                  <PlusIcon data-icon="inline-start" />
+                  <FormattedMessage {...dictionaryDetailMessages.addWord} />
+                </Button>
+              </div>
+            </form>
+          ) : null}
+
+          {dictionaryWords.length === 0 && wordsQuery.isSuccess ? (
+            <div className="grid gap-1 rounded-xl border border-border bg-muted px-4 py-7 text-center">
+              <p className="text-sm font-semibold">
+                <FormattedMessage
+                  {...dictionaryDetailMessages.emptyWords}
+                  values={{ locale: localeLabel }}
+                />
+              </p>
+              {canWriteDictionaries ? (
+                <TypographyP size="small" tone="subtle">
+                  <FormattedMessage {...dictionaryDetailMessages.emptyWordsHelp} />
+                </TypographyP>
+              ) : null}
+            </div>
+          ) : dictionaryWords.length > 0 ? (
+            <div className="overflow-hidden rounded-xl border border-border">
+              <p className="border-b border-border bg-muted px-3.5 py-2 text-sm font-semibold">
+                <FormattedMessage
+                  {...dictionaryDetailMessages.localeWordCount}
+                  values={{ count: totalWords, locale: localeLabel }}
+                />
+              </p>
+              <ul className="grid grid-cols-2 gap-px bg-border md:grid-cols-3 xl:grid-cols-4">
+                {dictionaryWords.map((entry) => (
+                  <li
+                    key={entry.id}
+                    className="flex min-h-11 min-w-0 items-center justify-between gap-1 bg-background px-3 text-sm font-medium text-foreground"
+                  >
+                    <span className="min-w-0 wrap-break-word">{entry.word}</span>
+                    {canWriteDictionaries ? (
+                      <Button
+                        type="button"
+                        variant="quiet"
+                        size="icon-xs"
+                        aria-label={intl.formatMessage(dictionaryDetailMessages.deleteWord, {
+                          word: entry.word,
+                        })}
+                        disabled={deleteWord.isPending}
+                        onClick={() => deleteWord.mutate(entry.id)}
+                        className="size-7 shrink-0"
+                      >
+                        <XIcon className="size-3" weight="bold" />
+                      </Button>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {wordsQuery.hasNextPage ? (
+            <div>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={wordsQuery.isFetchingNextPage}
+                onClick={() => void wordsQuery.fetchNextPage()}
+              >
+                <FormattedMessage {...dictionaryDetailMessages.loadMore} />
+              </Button>
+            </div>
+          ) : null}
+        </section>
+        <aside className="grid min-w-0 content-start gap-3 border-t border-border pt-5 xl:border-s xl:border-t-0 xl:ps-6 xl:pt-0">
+          <div className="grid gap-1">
+            <Title tagName="h2" typographyRole="section-title" tone="content">
+              <FormattedMessage {...dictionaryDetailMessages.usedInLabel} />
+            </Title>
+            <TypographyP size="small" tone="subtle">
+              <FormattedMessage {...dictionaryDetailMessages.projectsHelp} />
+            </TypographyP>
+          </div>
+          <ProjectChips
+            layout="list"
+            projects={(projectsQuery.data ?? []).map((project) => ({
+              id: project.projectId,
+              name: project.projectName,
+            }))}
+            assignable={availableProjects.map((project) => ({
+              id: project.id,
+              name: project.name,
+            }))}
+            loaded={projectsQuery.isSuccess}
+            canManage={canWriteDictionaries}
+            assigning={attachProject.isPending}
+            removing={detachProject.isPending}
+            onAssign={(projectId) => attachProject.mutate(projectId)}
+            onRemove={(projectId) => detachProject.mutate(projectId)}
+            labels={{
+              usedIn: intl.formatMessage(dictionaryDetailMessages.usedInLabel),
+              empty: intl.formatMessage(dictionaryDetailMessages.emptyProjects),
+              assign: intl.formatMessage(dictionaryDetailMessages.assignProject),
+              noAssignable: intl.formatMessage(dictionaryDetailMessages.noAssignableProjects),
+              remove: (name) =>
+                intl.formatMessage(dictionaryDetailMessages.removeProject, { name }),
+            }}
+          />
+        </aside>
+      </div>
 
       {dictionary ? (
         <AlertDialog

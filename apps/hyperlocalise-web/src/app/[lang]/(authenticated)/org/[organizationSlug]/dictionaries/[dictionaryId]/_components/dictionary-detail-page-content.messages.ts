@@ -62,8 +62,8 @@ export const dictionaryDetailMessages = defineMessages({
     description: "Label for the dictionary word field",
   },
   wordPlaceholder: {
-    defaultMessage: "Add an accepted word",
-    id: "mIfS2KCWEo",
+    defaultMessage: "Enter a word with no spaces",
+    id: "0aFWt2tFbQ",
     description: "Placeholder for the dictionary word field",
   },
   addWord: {
@@ -72,13 +72,13 @@ export const dictionaryDetailMessages = defineMessages({
     description: "Button to add a word to a dictionary",
   },
   importWords: {
-    defaultMessage: "Import",
-    id: "pHj5D5hJU+",
+    defaultMessage: "Import .txt",
+    id: "4ZxN6a87ES",
     description: "Button to import dictionary words from a text file",
   },
   exportWords: {
-    defaultMessage: "Export",
-    id: "+sdjaNzt1g",
+    defaultMessage: "Export .txt",
+    id: "W4qYapn7Ip",
     description: "Button to export dictionary words for a locale",
   },
   deleteWord: {
@@ -87,9 +87,9 @@ export const dictionaryDetailMessages = defineMessages({
     description: "Accessible label to remove a word from a dictionary",
   },
   emptyWords: {
-    defaultMessage: "No words for {locale} yet. Add one above or import a .txt file.",
-    id: "AuYw3s9yoM",
-    description: "Empty state for a dictionary locale with no words",
+    defaultMessage: "No words in {locale} yet",
+    id: "0B9Kgibbr3",
+    description: "Heading when a dictionary locale has no words",
   },
   loadMore: {
     defaultMessage: "Load more",
@@ -97,9 +97,9 @@ export const dictionaryDetailMessages = defineMessages({
     description: "Button to load the next page of dictionary words",
   },
   usedInLabel: {
-    defaultMessage: "Used in",
-    id: "x5yxBL3DUW",
-    description: "Label for projects that use this dictionary",
+    defaultMessage: "Used in projects",
+    id: "FzLxCVsdMI",
+    description: "Heading for projects that use this dictionary",
   },
   assignProject: {
     defaultMessage: "Assign project",
@@ -181,5 +181,25 @@ export const dictionaryDetailMessages = defineMessages({
     defaultMessage: "Enter a single word with no spaces.",
     id: "HnQHQaB8I0",
     description: "Validation error for an empty or invalid dictionary word",
+  },
+  localeHelp: {
+    defaultMessage: "Choose the locale to view or manage its words.",
+    id: "dqVmSI7Y+k",
+    description: "Help text for the locale input when the user can edit dictionary words",
+  },
+  readOnlyLocaleHelp: {
+    defaultMessage: "Choose the locale to view or export its words.",
+    id: "qPbHzaZVPS",
+    description: "Help text for the locale input on a read-only dictionary",
+  },
+  projectsHelp: {
+    defaultMessage: "Spellcheck accepts these words in the projects listed here.",
+    id: "NLDM9RXDtT",
+    description: "Explanation of the projects assigned to this dictionary",
+  },
+  emptyWordsHelp: {
+    defaultMessage: "Add one above or import a .txt file with one word per line.",
+    id: "8OoR1ruse6",
+    description: "Instructions when an editable dictionary locale has no words",
   },
 });

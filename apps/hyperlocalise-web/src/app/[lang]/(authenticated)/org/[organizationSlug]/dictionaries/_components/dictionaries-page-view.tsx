@@ -88,14 +88,20 @@ export function DictionariesPageView({
     canWriteDictionaries && isSuccess && dictionaries.length === 0 && !searchQuery.trim();
 
   return (
-    <WorkspacePageShell className="gap-6">
+    <WorkspacePageShell>
       <WorkspaceListHeader
         title={intl.formatMessage(dictionariesPageViewMessages.pageTitle)}
-        statusLabel={intl.formatMessage(dictionariesPageViewMessages.dictionaryCount, {
-          count: searchQuery.trim() ? dictionaries.length : (totalCount ?? dictionaries.length),
-        })}
+        statusLabel={
+          isError
+            ? undefined
+            : intl.formatMessage(dictionariesPageViewMessages.dictionaryCount, {
+                count: searchQuery.trim()
+                  ? dictionaries.length
+                  : (totalCount ?? dictionaries.length),
+              })
+        }
         actions={
-          canWriteDictionaries ? (
+          canWriteDictionaries && !showFirstRunExplainer ? (
             <Button
               type="button"
               size="sm"
@@ -127,9 +133,12 @@ export function DictionariesPageView({
           query={{ isLoading, isError, isSuccess, error, refetch: onRetry }}
           emptyTitle={intl.formatMessage(dictionariesPageViewMessages.emptyTitle)}
           emptyDescription={intl.formatMessage(dictionariesPageViewMessages.emptyDescription)}
-          noResultsTitle={
+          noResults={
             searchQuery.trim()
-              ? intl.formatMessage(dictionariesPageViewMessages.noFilterMatches)
+              ? {
+                  title: intl.formatMessage(dictionariesPageViewMessages.noFilterMatches),
+                  description: intl.formatMessage(dictionariesPageViewMessages.noResultsHelp),
+                }
               : undefined
           }
           count={totalCount ?? dictionaries.length}

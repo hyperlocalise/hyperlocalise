@@ -25,6 +25,7 @@ const apiMocks = vi.hoisted(() => ({
   getDictionary: vi.fn(),
   getWords: vi.fn(),
   getProjects: vi.fn(),
+  importWords: vi.fn(),
   attachProject: vi.fn(),
   detachProject: vi.fn(),
   listProjects: vi.fn(),
@@ -60,6 +61,7 @@ vi.mock("@/lib/spellcheck-dictionary/client", () => ({
     get: apiMocks.getDictionary,
     words: apiMocks.getWords,
     projects: apiMocks.getProjects,
+    importWords: apiMocks.importWords,
     attachProject: apiMocks.attachProject,
     detachProject: apiMocks.detachProject,
     remove: apiMocks.remove,
@@ -98,6 +100,7 @@ describe("DictionaryDetailPageContent", () => {
     apiMocks.getDictionary.mockReset();
     apiMocks.getWords.mockReset();
     apiMocks.getProjects.mockReset();
+    apiMocks.importWords.mockReset();
     apiMocks.attachProject.mockReset();
     apiMocks.detachProject.mockReset();
     apiMocks.listProjects.mockReset();
@@ -170,10 +173,12 @@ describe("DictionaryDetailPageContent", () => {
       "/en/org/acme/dictionaries",
     );
     expect(screen.getByText("Accepted tokens")).toBeInTheDocument();
-    expect(screen.getByText("Used in")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Used in projects" })).toBeInTheDocument();
     expect(screen.getByText("Marketing site")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Assign project" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "More actions" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Import .txt" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Export .txt" })).toBeInTheDocument();
     expect(screen.queryByText("Hyperlocalise")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Load more" }));
@@ -188,7 +193,31 @@ describe("DictionaryDetailPageContent", () => {
     );
   });
 
-  it("assigns a project from the header chips", async () => {
+  it("imports words into the locale selected when the file was chosen", async () => {
+    const user = userEvent.setup();
+    apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
+    apiMocks.importWords.mockResolvedValue({});
+    const { container } = renderDetailPage({ canWriteDictionaries: true });
+    const { promise, resolve } = Promise.withResolvers<string>();
+    const file = Object.assign(new File(["AuthKit"], "words.txt", { type: "text/plain" }), {
+      text: () => promise,
+    });
+    const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
+    await user.upload(input, file);
+
+    const localeInput = screen.getByRole("textbox", { name: "Locale" });
+    await user.clear(localeInput);
+    await user.type(localeInput, "de-DE");
+    resolve("AuthKit");
+
+    await waitFor(() => {
+      expect(apiMocks.importWords).toHaveBeenCalledWith(
+        expect.objectContaining({ json: { locale: "en-US", content: "AuthKit" } }),
+      );
+    });
+  });
+
+  it("assigns a project from the project panel", async () => {
     const user = userEvent.setup();
     apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
 
