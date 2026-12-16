@@ -180,9 +180,9 @@ export function extractCustomPlaceholderSpans(
   // same text after every other pattern's match (which made long texts quadratic). A pattern that
   // found nothing from one position finds nothing from a later one, so it is skipped.
   const matchers = compiled.map((regex) => regex.matcher(text));
-  const nextStart: number[] = new Array(compiled.length).fill(-1);
-  const nextEnd: number[] = new Array(compiled.length).fill(-1);
-  const exhausted: boolean[] = new Array(compiled.length).fill(false);
+  const nextStart: number[] = Array.from({ length: compiled.length }, () => -1);
+  const nextEnd: number[] = Array.from({ length: compiled.length }, () => -1);
+  const exhausted: boolean[] = Array.from({ length: compiled.length }, () => false);
   let position = 0;
   while (position < text.length) {
     let bestStart = -1;

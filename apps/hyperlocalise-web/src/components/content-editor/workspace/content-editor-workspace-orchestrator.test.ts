@@ -63,7 +63,7 @@ describe("editor subscription boundaries", () => {
   it("reuses the filtered queue while it is observed and recomputes when the store filter changes", () => {
     const store = createCatWorkspace(createContentEditorWorkspaceState());
     const stop = autorun(() => {
-      store.filteredQueueSegments;
+      return store.filteredQueueSegments;
     });
     const first = store.filteredQueueSegments;
     expect(store.filteredQueueSegments).toBe(first);
@@ -90,13 +90,15 @@ describe("editor subscription boundaries", () => {
     let listReads = 0;
     let rowReads = 0;
     const stopList = autorun(() => {
-      store.queuePanelSegments;
+      const segments = store.queuePanelSegments;
       listReads += 1;
+      return segments;
     });
     const row = store.queuePanelSegments[0]!;
     const stopRow = autorun(() => {
-      row.targetText;
+      const targetText = row.targetText;
       rowReads += 1;
+      return targetText;
     });
     const before = listReads;
     store.setTargetText(row.id, "Changed translation");
@@ -112,14 +114,15 @@ describe("editor subscription boundaries", () => {
     let selectionReads = 0;
     let textReads = 0;
     const stopSelection = autorun(() => {
-      store.selectedSegmentView?.id;
-      store.intelligenceSegmentView?.key;
+      const selection = [store.selectedSegmentView?.id, store.intelligenceSegmentView?.key];
       selectionReads += 1;
+      return selection;
     });
     const selected = store.selectedSegmentView!;
     const stopText = autorun(() => {
-      selected.targetText;
+      const targetText = selected.targetText;
       textReads += 1;
+      return targetText;
     });
 
     store.setTargetText(selected.id, "Typed translation");
@@ -593,9 +596,10 @@ describe("ContentEditorWorkspaceOrchestrator hydration", () => {
     const metaBefore = store.queue.segmentMeta.get("seg-01");
     let notifications = 0;
     const dispose = autorun(() => {
-      store.getSegmentView("seg-01")?.targetText;
-      void store.queue.segmentMeta.get("seg-01");
+      const targetText = store.getSegmentView("seg-01")?.targetText;
+      const segment = store.queue.segmentMeta.get("seg-01");
       notifications += 1;
+      return [targetText, segment];
     });
 
     notifications = 0;

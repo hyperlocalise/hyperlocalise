@@ -98,7 +98,7 @@ export class ContentEditorQueueStore {
   get orderedSegmentIds(): readonly string[] {
     // Only `orderVersion` says when to re-sort. Reading each row here would subscribe
     // the order to every field of every row.
-    this.orderVersion;
+    const _orderVersion = this.orderVersion;
     if (this.isOrderStale) {
       this.orderedIds = untracked(() =>
         [...this.segmentMeta.values()]

@@ -28,7 +28,10 @@ function projectApi(body: unknown) {
     sent: () => {
       const [url, init] = fetchMock.mock.calls[0]!;
       return {
-        url: String(url).replace(DEFAULT_GO_SVC_BASE_URL, ""),
+        url: (url instanceof Request ? url.url : url.toString()).replace(
+          DEFAULT_GO_SVC_BASE_URL,
+          "",
+        ),
         method: init?.method,
         body: init?.body ? (JSON.parse(init.body as string) as unknown) : undefined,
       };

@@ -268,7 +268,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
       ],
     };
 
-    const { result, store } = renderController(undefined, {
+    const { store } = renderController(undefined, {
       services: {
         lookupSegmentConcordance: vi.fn().mockResolvedValue(concordance),
       },
@@ -344,7 +344,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
         () =>
           new Promise<ContentEditorFormatCheck[]>((resolve) => setTimeout(() => resolve([]), 50)),
       );
-    const { result, store } = renderController(undefined, {
+    const { store } = renderController(undefined, {
       services: {
         lookupSegmentConcordance,
         validateFormat,
@@ -619,7 +619,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
   });
 
   it("records concordance lookup failures as format checks after intelligence loads", async () => {
-    const { result, store } = renderController(undefined, {
+    const { store } = renderController(undefined, {
       services: {
         validateFormat: undefined,
         lookupSegmentConcordance: vi.fn().mockRejectedValue(new Error("TM unavailable")),
@@ -1006,7 +1006,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
   it("does not request an AI recommendation when context is loaded via panel visibility", async () => {
     const lookupSegmentContext = vi.fn().mockResolvedValue("Cached context from the repository.");
     const generateAiRecommendation = vi.fn();
-    const { result, store } = renderController(undefined, {
+    const { store } = renderController(undefined, {
       services: {
         lookupSegmentContext,
         generateAiRecommendation,
@@ -1094,7 +1094,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
 
   it("lazy-loads cached agent context for the selected segment", async () => {
     const lookupSegmentContext = vi.fn().mockResolvedValue("Cached context from the repository.");
-    const { result, store } = renderController(undefined, {
+    const { store } = renderController(undefined, {
       services: {
         lookupSegmentContext,
       },
@@ -1140,7 +1140,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
     const lookupSegmentContext = vi.fn().mockResolvedValue(null);
     const nextLookupSegmentContext = vi.fn().mockResolvedValue("Cached context from another repo.");
     const services = { lookupSegmentContext };
-    const { result, rerender, store } = renderController(undefined, { services });
+    const { rerender, store } = renderController(undefined, { services });
 
     act(() => {
       showDetailsStack(store);

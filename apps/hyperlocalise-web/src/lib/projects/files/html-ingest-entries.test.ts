@@ -461,7 +461,9 @@ describe("layout whitespace", () => {
     expect(got.map((entry) => entry.key)).toEqual(["html.table.tr.td", "html.table.tr.td.2"]);
     expect(got[0]?.text).toBe("Dear trader,");
     expect(got[1]?.text).toMatch(
-      /^\x1eHLHTPH_[0-9A-F]{12}_0\x1fBold\x1eHLHTPH_[0-9A-F]{12}_1\x1f lead$/,
+      new RegExp(
+        `^${String.fromCharCode(30)}HLHTPH_[0-9A-F]{12}_0${String.fromCharCode(31)}Bold${String.fromCharCode(30)}HLHTPH_[0-9A-F]{12}_1${String.fromCharCode(31)} lead$`,
+      ),
     );
     expect(extractHtmlIngestEntries(html, { sentences: false })["html.table.tr.td"]).toBe(
       "Dear trader,",
@@ -519,7 +521,7 @@ describe("attributes and Outlook blocks", () => {
       "html.td.a.aria-label": "Open Acme",
     });
     expect(got["html.form.input.value.2"]).toBeUndefined();
-    expect(got["html.p"]).toMatch(/^Tap \x1eHLHTPH_/);
+    expect(got["html.p"]).toMatch(new RegExp(`^Tap ${String.fromCharCode(30)}HLHTPH_`));
     expect(got["html.td.if"]).toContain("Open Acme");
     expect(got["html.td"]).toBeDefined();
     expect(applyHtmlIngestTranslations(html, got, { sentences: true })).toBe(html);

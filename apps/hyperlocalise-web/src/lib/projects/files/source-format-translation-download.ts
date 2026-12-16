@@ -74,7 +74,6 @@ const UNAVAILABLE: ProjectSourceFormatTranslationDownload = { kind: "unavailable
  * JSON and JSONC that cannot be written into their source file still download as JSON,
  * the format they are: the caller's own export, not marked as a fallback.
  */
-const JSON_SYNTAX_FORMATS: ReadonlySet<SupportedTranslationFileFormat> = new Set(["json", "jsonc"]);
 
 /** String formats whose writer can leave untranslated strings out (go-svc `skipUntranslated`). */
 const SKIP_UNTRANSLATED_EXTENSIONS: ReadonlySet<string> = new Set([

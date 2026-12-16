@@ -1041,15 +1041,13 @@ describe("chat turn runs", () => {
     const translator = createWorkosIdentityForOrganization(admin.organization, "translator");
     const memberHeaders = await authHeadersFor(member);
     const translatorHeaders = await authHeadersFor(translator);
+    const [memberUserId, translatorUserId] = await Promise.all([
+      getLocalUserId(member.user.workosUserId),
+      getLocalUserId(translator.user.workosUserId),
+    ]);
     await Promise.all([
-      ensureTeamMembership({
-        teamId: projectBody.project.teamId,
-        userId: await getLocalUserId(member.user.workosUserId),
-      }),
-      ensureTeamMembership({
-        teamId: projectBody.project.teamId,
-        userId: await getLocalUserId(translator.user.workosUserId),
-      }),
+      ensureTeamMembership({ teamId: projectBody.project.teamId, userId: memberUserId }),
+      ensureTeamMembership({ teamId: projectBody.project.teamId, userId: translatorUserId }),
     ]);
 
     const toolOutputUrl = `${chatUrl}/messages/${agentMessage!.id}/tool-outputs/call_1`;

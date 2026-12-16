@@ -17,8 +17,6 @@ import type { ReactElement } from "react";
 import { IntlProvider } from "react-intl";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { toast } from "sonner";
-
 import { DownloadTranslationsDialog } from "./download-translations-dialog";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), warning: vi.fn(), error: vi.fn() } }));

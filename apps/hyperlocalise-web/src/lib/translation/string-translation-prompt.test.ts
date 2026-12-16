@@ -50,7 +50,7 @@ describe("stringTranslationPrompt", () => {
       { type: "text", text: expect.stringContaining("Source text:\n\nSave") },
       { type: "image", image: data, mediaType: "image/png" },
     ]);
-    const text = (message?.content as Array<{ text?: string }>)[0]!.text!;
+    const text = (message!.content as Array<{ text?: string }>)[0]!.text!;
     expect(text).toContain('Figma frame "Checkout"');
     expect(text).toContain("12.3% from the left and 80% from the top");
   });
