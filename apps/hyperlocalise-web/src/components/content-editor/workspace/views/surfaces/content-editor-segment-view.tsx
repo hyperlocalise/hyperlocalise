@@ -20,7 +20,11 @@ import { isContentEditorImageGenerating } from "@/components/content-editor/proj
 import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
 
 import { ContentEditorPanelErrorBoundary } from "../../content-editor-panel-error-boundary";
-import { useContentEditorWorkspace } from "../../content-editor-workspace-context";
+import {
+  useContentEditorIntelligenceStore,
+  useContentEditorSegmentStore,
+  useContentEditorWorkspace,
+} from "../../content-editor-workspace-context";
 import { ContentEditorEditorPanelSkeleton } from "../../content-editor-workspace-skeleton";
 import {
   readViewInputs,
@@ -34,6 +38,8 @@ import {
 /** Edits the selected string on its own, one at a time. */
 const ContentEditorSegmentView = observer(function ContentEditorSegmentView() {
   const store = useContentEditorWorkspace();
+  const segments = useContentEditorSegmentStore();
+  const intelligence = useContentEditorIntelligenceStore();
   const notifyAiCreditRefusal = useAiCreditRefusalToast();
   const inputs = readViewInputs(store);
   const segment = inputs.selectedSegment;
@@ -75,8 +81,8 @@ const ContentEditorSegmentView = observer(function ContentEditorSegmentView() {
         isApproving={isApproving}
         isSavingDraft={isSavingDraft}
         isLookingUpContext={store.isLookingUpContext}
-        isAiSuggestionLoading={store.isGeneratingAiRecommendation && canUseAiRecommendation}
-        isFormatChecksLoading={store.isRunningFormatChecks || store.isValidating}
+        isAiSuggestionLoading={intelligence.isGeneratingAiRecommendation && canUseAiRecommendation}
+        isFormatChecksLoading={intelligence.isRunningFormatChecks || intelligence.isValidating}
         isCommentsLoading={store.isCommentsLoading}
         isSegmentTargetLoading={store.isSegmentTargetLoading}
         isImageBusy={inputs.isImageBusy ?? false}
@@ -86,15 +92,15 @@ const ContentEditorSegmentView = observer(function ContentEditorSegmentView() {
           targetLocale: segment.targetLocale,
           externalStringId: segment.id,
         })}
-        isPostingComment={store.isPostingComment}
-        isResolvingComment={store.isResolvingComment}
-        resolvingCommentId={store.resolvingCommentId}
-        commentPostError={store.commentPostError}
+        isPostingComment={segments.isPostingComment}
+        isResolvingComment={segments.isResolvingComment}
+        resolvingCommentId={segments.resolvingCommentId}
+        commentPostError={segments.commentPostError}
         providerKind={shell.fileContext.providerKind ?? null}
         canApprove={canApprove}
         canAddComment={canAddComment}
         canEditTranslations={canEdit}
-        isTargetDirty={store.dirtySegmentIds?.has(segment.id) ?? false}
+        isTargetDirty={store.segments.dirtySegmentIds?.has(segment.id) ?? false}
         canLookupContext={canLookupContext}
         canUseAiRecommendation={canUseAiRecommendation}
         segmentShareUrl={inputs.buildSegmentShareUrl?.(segment) ?? null}

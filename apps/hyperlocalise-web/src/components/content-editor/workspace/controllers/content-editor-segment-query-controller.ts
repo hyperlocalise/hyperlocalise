@@ -82,22 +82,22 @@ export type ContentEditorSegmentQueryPorts = {
 
 export type ContentEditorSegmentQueryWorkspace = Pick<
   ContentEditorWorkspaceOrchestrator,
-  | "selectedSegmentId"
-  | "showsGrid"
-  | "showsMultilingual"
-  | "layout"
-  | "ui"
-  | "drafts"
+  | "applySegmentComments"
+  | "applySegmentTarget"
+  | "clearSegmentTargetLoadFailed"
   | "fileScopeGeneration"
   | "fileScopeKey"
   | "findSegmentIdByKeyOrId"
-  | "applySegmentTarget"
-  | "applySegmentComments"
-  | "setSegmentTargetLoading"
-  | "setCommentsLoading"
-  | "clearSegmentTargetLoadFailed"
+  | "layout"
   | "markSegmentTargetLoadFailed"
+  | "queue"
+  | "segments"
+  | "setCommentsLoading"
   | "setQueueTargetLoadingSegmentIds"
+  | "setSegmentTargetLoading"
+  | "showsGrid"
+  | "showsMultilingual"
+  | "ui"
 >;
 
 type SyncPlan = {
@@ -191,7 +191,7 @@ export class ContentEditorSegmentQueryController implements WorkspaceControllerL
     const multilingualOnly =
       workspace.showsMultilingual &&
       workspace.layout.visibleViews.every((view) => MULTILINGUAL_ONLY_VIEWS.has(view));
-    const rawSelectedId = workspace.selectedSegmentId;
+    const rawSelectedId = workspace.queue.selectedSegmentId;
     const selectedSegmentId = rawSelectedId
       ? (workspace.findSegmentIdByKeyOrId(rawSelectedId) ?? rawSelectedId)
       : null;
@@ -343,7 +343,7 @@ export class ContentEditorSegmentQueryController implements WorkspaceControllerL
       plan.enabled &&
       result.isFetching &&
       result.data === undefined &&
-      !workspace.drafts.get(segmentId)?.targetText.trim();
+      !workspace.segments.drafts.get(segmentId)?.targetText.trim();
     workspace.setSegmentTargetLoading(isLoading, segmentId);
     if (isLoading) {
       workspace.clearSegmentTargetLoadFailed(segmentId);

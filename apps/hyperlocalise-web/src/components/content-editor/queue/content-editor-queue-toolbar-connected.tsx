@@ -30,7 +30,11 @@ import { ContentEditorQueueToolbar } from "./content-editor-queue-toolbar";
 import { CAT_QUEUE_TOOLBAR_HOST_ID } from "./content-editor-queue-toolbar-host";
 import { ContentEditorViewMenu } from "./content-editor-view-menu";
 import { useContentEditorGrouping } from "@/components/content-editor/groups/content-editor-grouping-context";
-import { useContentEditorWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
+import {
+  useContentEditorBulkActionStore,
+  useContentEditorQueueStore,
+  useContentEditorWorkspace,
+} from "@/components/content-editor/workspace/content-editor-workspace-context";
 import {
   contentEditorNewTaskParam,
   type ContentEditorAdvancedQueueFilter,
@@ -101,6 +105,8 @@ export const ContentEditorQueueToolbarConnected = observer(
     findReplace?: ContentEditorFindReplaceHandlers;
   }) {
     const store = useContentEditorWorkspace();
+    const queue = useContentEditorQueueStore();
+    const bulk = useContentEditorBulkActionStore();
     const [host, setHost] = useState<HTMLElement | null | undefined>(undefined);
     const grouping = useContentEditorGrouping();
 
@@ -175,11 +181,11 @@ export const ContentEditorQueueToolbarConnected = observer(
 
     const toolbar = (
       <ContentEditorQueueToolbar
-        search={store.queueSearch}
+        search={queue.search}
         onSearchChange={onQueueSearchChange ? handleSearchChange : undefined}
         isSearching={isSearching}
         isQueueLoading={isQueueLoading}
-        queueFilter={store.queueFilter}
+        queueFilter={store.queue.filter}
         onQueueFilterChange={handleFilterChange}
         availableQueueFilters={availableQueueFilters}
         queueSort={queueSort}
@@ -192,9 +198,9 @@ export const ContentEditorQueueToolbarConnected = observer(
         providerKind={providerKind}
         organizationSlug={organizationSlug}
         projectId={projectId}
-        selectionMode={store.selectionMode}
+        selectionMode={queue.selectionMode}
         onSelectionModeChange={(enabled) => store.setSelectionMode(enabled)}
-        selectedCount={store.checkedSegmentIds.size}
+        selectedCount={store.queue.checkedSegmentIds.size}
         visibleCount={visibleCount}
         onSelectAllVisible={onSelectAllVisible}
         onClearChecked={() => store.clearChecked()}
@@ -207,11 +213,11 @@ export const ContentEditorQueueToolbarConnected = observer(
         onBulkCreateTask={onBulkCreateTask}
         onDismissNewTaskHint={showNewTaskHint ? dismissNewTaskHint : undefined}
         onBulkEditTags={onBulkEditTags}
-        isBulkActionPending={store.isBulkActionPending}
+        isBulkActionPending={bulk.isPending}
         bulkActionLocale={store.showsMultilingual ? store.fileContext.targetLocale : undefined}
         bulkProgress={
-          store.isBulkActionPending && store.bulkTotalCount > 0
-            ? `${store.bulkCompletedCount}/${store.bulkTotalCount}`
+          bulk.isPending && bulk.totalCount > 0
+            ? `${bulk.completedCount}/${bulk.totalCount}`
             : undefined
         }
         onDownloadFilteredView={onDownloadFilteredView}

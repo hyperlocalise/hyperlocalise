@@ -144,7 +144,7 @@ export const ContentEditorLottieContextPanel = observer(function ContentEditorLo
     return null;
   }
 
-  const previewSegments = workspace.queueSegments.map((meta) => {
+  const previewSegments = workspace.queue.segments.map((meta) => {
     const target = workspace.targetState(meta.id);
     return {
       key: meta.key,

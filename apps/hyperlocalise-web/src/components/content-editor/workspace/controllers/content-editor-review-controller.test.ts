@@ -13,6 +13,7 @@
 import type { IntlShape } from "react-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
 import { createContentEditorWorkspaceState } from "@/components/content-editor/shared/content-editor.fixture";
 import type {
   ContentEditorFormatCheck,
@@ -22,7 +23,10 @@ import type {
 
 import { ApiResponseError } from "@/lib/api-error";
 
-import { createCatWorkspace } from "../content-editor-workspace-orchestrator";
+import {
+  createCatWorkspace,
+  type ContentEditorWorkspaceOrchestrator,
+} from "../content-editor-workspace-orchestrator";
 import { ContentEditorReviewController } from "./content-editor-review-controller";
 
 const intl = {
@@ -74,16 +78,36 @@ function createTestWorkspace(
 
 function createController(
   workspace = createTestWorkspace(),
-  ports: Partial<ConstructorParameters<typeof ContentEditorReviewController>[1]> = {},
+  {
+    queueFilter = "all",
+    usesServerQueueFilter = false,
+    ...ports
+  }: Partial<ConstructorParameters<typeof ContentEditorReviewController>[1]> & {
+    queueFilter?: ContentEditorQueueFilter;
+    usesServerQueueFilter?: boolean;
+  } = {},
 ) {
+  if (workspace.queue.filter !== queueFilter) {
+    workspace.queue.setFilter(queueFilter);
+  }
+  workspace.queue.setUsesServerFilter(usesServerQueueFilter);
   const controller = new ContentEditorReviewController(workspace, {
     intl,
-    queueFilter: "all",
-    usesServerQueueFilter: false,
     ...ports,
   });
   controller.start();
   return { controller, workspace };
+}
+
+/** Applies a filter to the workspace and reads the rows it shows. */
+function filteredQueue(
+  workspace: ContentEditorWorkspaceOrchestrator,
+  filter: ContentEditorQueueFilter,
+  usesServerFilter: boolean,
+) {
+  workspace.queue.setFilter(filter);
+  workspace.queue.setUsesServerFilter(usesServerFilter);
+  return workspace.filteredQueueSegments;
 }
 
 beforeEach(() => {
@@ -102,14 +126,12 @@ describe("ContentEditorReviewController", () => {
     const controller = new ContentEditorReviewController(workspace, {
       intl,
       services: { validateFormat },
-      queueFilter: "all",
-      usesServerQueueFilter: false,
     });
     controller.start();
     await vi.waitFor(() => expect(validateFormat).toHaveBeenCalledTimes(1));
 
     controller.dispose();
-    workspace.setSelectedSegmentId(workspace.queueSegments[1]?.id ?? "");
+    workspace.setSelectedSegmentId(workspace.queue.segments[1]?.id ?? "");
 
     await Promise.resolve();
     expect(validateFormat).toHaveBeenCalledTimes(1);
@@ -122,8 +144,6 @@ describe("ContentEditorReviewController", () => {
     const controller = new ContentEditorReviewController(workspace, {
       intl,
       services: { validateFormat: firstValidate },
-      queueFilter: "all",
-      usesServerQueueFilter: false,
     });
     controller.start();
     await vi.waitFor(() => expect(firstValidate).toHaveBeenCalledTimes(1));
@@ -131,8 +151,6 @@ describe("ContentEditorReviewController", () => {
     controller.configure({
       intl,
       services: { validateFormat: secondValidate },
-      queueFilter: "all",
-      usesServerQueueFilter: false,
     });
 
     await vi.waitFor(() => expect(secondValidate).toHaveBeenCalledTimes(1));
@@ -151,8 +169,6 @@ describe("ContentEditorReviewController", () => {
     const controller = new ContentEditorReviewController(workspace, {
       intl,
       services: { validateFormat },
-      queueFilter: "all",
-      usesServerQueueFilter: false,
     });
     controller.start();
     await vi.waitFor(() => expect(validateFormat).toHaveBeenCalledTimes(1));
@@ -160,8 +176,6 @@ describe("ContentEditorReviewController", () => {
     controller.configure({
       intl,
       services: { validateFormat },
-      queueFilter: "all",
-      usesServerQueueFilter: false,
     });
 
     await Promise.resolve();
@@ -215,8 +229,6 @@ describe("ContentEditorReviewController", () => {
       const controller = new ContentEditorReviewController(workspace, {
         intl,
         services: { validateFormat },
-        queueFilter: "all",
-        usesServerQueueFilter: false,
       });
       controller.start();
 
@@ -250,8 +262,6 @@ describe("ContentEditorReviewController", () => {
       const controller = new ContentEditorReviewController(workspace, {
         intl,
         services: { validateFormat },
-        queueFilter: "all",
-        usesServerQueueFilter: false,
       });
       controller.start();
 
@@ -290,7 +300,9 @@ describe("ContentEditorReviewController", () => {
         loadSegmentIds: ["seg-01", "seg-03"],
       });
       const { controller } = createController(workspace, { services: { validateFormat } });
-      await vi.waitFor(() => expect(workspace.segmentFormatChecks["seg-03"]).toBeDefined());
+      await vi.waitFor(() =>
+        expect(workspace.intelligenceState.segmentFormatChecks["seg-03"]).toBeDefined(),
+      );
       const seg03Runs = () =>
         validateFormat.mock.calls.filter((call) => (call[0] as { id: string }).id === "seg-03")
           .length;
@@ -310,7 +322,7 @@ describe("ContentEditorReviewController", () => {
           segmentFormatChecks: {},
         }),
       );
-      expect(workspace.segmentFormatChecks["seg-03"]).toBeUndefined();
+      expect(workspace.intelligenceState.segmentFormatChecks["seg-03"]).toBeUndefined();
       workspace.hydrateFromServerSnapshot(
         createContentEditorWorkspaceState({
           selectedSegmentId: "seg-02",
@@ -329,7 +341,9 @@ describe("ContentEditorReviewController", () => {
       });
 
       await vi.waitFor(() => expect(seg03Runs()).toBe(2));
-      await vi.waitFor(() => expect(workspace.segmentFormatChecks["seg-03"]).toBeDefined());
+      await vi.waitFor(() =>
+        expect(workspace.intelligenceState.segmentFormatChecks["seg-03"]).toBeDefined(),
+      );
       controller.dispose();
     });
 
@@ -371,7 +385,7 @@ describe("ContentEditorReviewController", () => {
 
       await controller.runChecks(segment!, "Deuxième");
 
-      expect(workspace.segmentFormatChecks["seg-02"]).toEqual(
+      expect(workspace.intelligenceState.segmentFormatChecks["seg-02"]).toEqual(
         expect.arrayContaining([expect.objectContaining({ id: "qa-1" })]),
       );
     });
@@ -403,7 +417,7 @@ describe("ContentEditorReviewController", () => {
 
       await controller.runChecks(segment!, "Deuxième");
 
-      expect(workspace.segmentFormatChecks["seg-02"]).toEqual([
+      expect(workspace.intelligenceState.segmentFormatChecks["seg-02"]).toEqual([
         expect.objectContaining({ id: "qa-same-as-source", message: "Live check" }),
       ]);
     });
@@ -481,7 +495,7 @@ describe("ContentEditorReviewController", () => {
       await controller.runReview("seg-02", { includeAi: false });
 
       expect(generateAiRecommendation).not.toHaveBeenCalled();
-      expect(workspace.segmentFormatChecks["seg-02"]).toEqual(
+      expect(workspace.intelligenceState.segmentFormatChecks["seg-02"]).toEqual(
         expect.arrayContaining([expect.objectContaining({ id: "format-1" })]),
       );
     });
@@ -499,7 +513,7 @@ describe("ContentEditorReviewController", () => {
 
       await controller.runReview("seg-02", { includeAi: true });
 
-      expect(workspace.segmentFormatChecks["seg-02"]?.[0]).toMatchObject({
+      expect(workspace.intelligenceState.segmentFormatChecks["seg-02"]?.[0]).toMatchObject({
         id: "ai-recommendation-failed-seg-02",
         status: "fail",
         aiCreditExhausted: true,
@@ -516,7 +530,7 @@ describe("ContentEditorReviewController", () => {
 
       await controller.runReview("seg-02", { includeAi: true });
 
-      const [failure] = workspace.segmentFormatChecks["seg-02"] ?? [];
+      const [failure] = workspace.intelligenceState.segmentFormatChecks["seg-02"] ?? [];
       expect(failure).toMatchObject({
         id: "ai-recommendation-failed-seg-02",
         message: "Model unavailable",
@@ -532,11 +546,11 @@ describe("ContentEditorReviewController", () => {
         review: { onApprove },
       });
 
-      const formatChecks = workspace.segmentFormatChecks["seg-02"];
+      const formatChecks = workspace.intelligenceState.segmentFormatChecks["seg-02"];
       await controller.approve("seg-02", "Deuxième");
 
       expect(onApprove).toHaveBeenCalledWith("seg-02", "Deuxième", { formatChecks });
-      expect(workspace.selectedSegmentId).toBe("seg-03");
+      expect(workspace.queue.selectedSegmentId).toBe("seg-03");
       expect(workspace.getSegmentView("seg-02")?.status).toBe("reviewed");
       expect(workspace.isApproving).toBe(false);
     });
@@ -547,14 +561,12 @@ describe("ContentEditorReviewController", () => {
       const controller = new ContentEditorReviewController(workspace, {
         intl,
         review: { onApprove },
-        queueFilter: "all",
-        usesServerQueueFilter: false,
       });
       controller.start();
 
       await controller.approve("seg-03", "Troisième");
 
-      expect(workspace.selectedSegmentId).toBe("seg-03");
+      expect(workspace.queue.selectedSegmentId).toBe("seg-03");
     });
 
     it("applies a custom status returned by onApprove", async () => {
@@ -613,9 +625,9 @@ describe("ContentEditorReviewController", () => {
 
       await controller.approve("seg-02", "Deuxième");
 
-      expect(workspace.queueSegments.map((segment) => segment.id)).toEqual(["seg-01", "seg-03"]);
+      expect(workspace.queue.segments.map((segment) => segment.id)).toEqual(["seg-01", "seg-03"]);
       expect(workspace.getSegmentView("seg-02")).toBeUndefined();
-      expect(workspace.selectedSegmentId).toBe("seg-03");
+      expect(workspace.queue.selectedSegmentId).toBe("seg-03");
     });
 
     it("advances selection before dropping the last Needs Review row", async () => {
@@ -653,8 +665,8 @@ describe("ContentEditorReviewController", () => {
 
       await controller.approve("seg-02", "Deuxième");
 
-      expect(workspace.queueSegments.map((segment) => segment.id)).toEqual(["seg-01"]);
-      expect(workspace.selectedSegmentId).toBe("seg-01");
+      expect(workspace.queue.segments.map((segment) => segment.id)).toEqual(["seg-01"]);
+      expect(workspace.queue.selectedSegmentId).toBe("seg-01");
     });
 
     it("does not write approve results after a file scope change", async () => {
@@ -700,7 +712,7 @@ describe("ContentEditorReviewController", () => {
 
       expect(workspace.getSegmentView("seg-02")?.targetText).toBe("Bonjour");
       expect(workspace.getSegmentView("seg-02")?.status).toBe("pending");
-      expect(workspace.selectedSegmentId).toBe("seg-02");
+      expect(workspace.queue.selectedSegmentId).toBe("seg-02");
       expect(workspace.isApproving).toBe(false);
     });
 
@@ -767,7 +779,7 @@ describe("ContentEditorReviewController", () => {
 
       await controller.approve("seg-02", "Deuxième");
 
-      expect(workspace.segmentFormatChecks["seg-02"]).toEqual(
+      expect(workspace.intelligenceState.segmentFormatChecks["seg-02"]).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
             id: "save-failed-seg-02",
@@ -775,7 +787,7 @@ describe("ContentEditorReviewController", () => {
           }),
         ]),
       );
-      expect(workspace.selectedSegmentId).toBe("seg-02");
+      expect(workspace.queue.selectedSegmentId).toBe("seg-02");
     });
   });
 
@@ -786,7 +798,7 @@ describe("ContentEditorReviewController", () => {
         review: { onSaveDraft },
       });
 
-      const formatChecks = workspace.segmentFormatChecks["seg-02"];
+      const formatChecks = workspace.intelligenceState.segmentFormatChecks["seg-02"];
       await controller.saveDraft("seg-02", "Deuxième");
 
       expect(onSaveDraft).toHaveBeenCalledWith("seg-02", "Deuxième", { formatChecks });
@@ -859,7 +871,7 @@ describe("ContentEditorReviewController", () => {
 
       await controller.saveDraft("seg-02", "Deuxième");
 
-      expect(workspace.segmentFormatChecks["seg-02"]).toEqual(
+      expect(workspace.intelligenceState.segmentFormatChecks["seg-02"]).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
             id: "save-failed-seg-02",
@@ -883,8 +895,8 @@ describe("ContentEditorReviewController", () => {
         text: "Needs context",
         type: "comment",
       });
-      expect(workspace.commentPostError).toBeUndefined();
-      expect(workspace.isPostingComment).toBe(false);
+      expect(workspace.segments.commentPostError).toBeUndefined();
+      expect(workspace.segments.isPostingComment).toBe(false);
     });
 
     it("stores comment post errors and rethrows", async () => {
@@ -898,8 +910,8 @@ describe("ContentEditorReviewController", () => {
         controller.addComment("seg-02", { text: "Needs context", type: "comment" }),
       ).rejects.toThrow("Failed to post comment.");
 
-      expect(workspace.commentPostError).toBe("Failed to post comment.");
-      expect(workspace.isPostingComment).toBe(false);
+      expect(workspace.segments.commentPostError).toBe("Failed to post comment.");
+      expect(workspace.segments.isPostingComment).toBe(false);
     });
 
     it("resolves comments successfully", async () => {
@@ -911,9 +923,9 @@ describe("ContentEditorReviewController", () => {
       await controller.resolveComment("seg-02", "comment-1");
 
       expect(onResolveComment).toHaveBeenCalledWith("seg-02", "comment-1");
-      expect(workspace.commentPostError).toBeUndefined();
-      expect(workspace.isResolvingComment).toBe(false);
-      expect(workspace.resolvingCommentId).toBeNull();
+      expect(workspace.segments.commentPostError).toBeUndefined();
+      expect(workspace.segments.isResolvingComment).toBe(false);
+      expect(workspace.segments.resolvingCommentId).toBeNull();
     });
 
     it("stores resolve errors and rethrows", async () => {
@@ -927,9 +939,9 @@ describe("ContentEditorReviewController", () => {
         "Failed to resolve comment.",
       );
 
-      expect(workspace.commentPostError).toBe("Failed to resolve comment.");
-      expect(workspace.isResolvingComment).toBe(false);
-      expect(workspace.resolvingCommentId).toBeNull();
+      expect(workspace.segments.commentPostError).toBe("Failed to resolve comment.");
+      expect(workspace.segments.isResolvingComment).toBe(false);
+      expect(workspace.segments.resolvingCommentId).toBeNull();
     });
   });
 
@@ -990,14 +1002,15 @@ describe("ContentEditorReviewController", () => {
       controller.skip("seg-02");
 
       expect(workspace.getSegmentView("seg-02")?.status).toBe("skipped");
-      expect(workspace.localStatusOverrides.get("seg-02")).toBe("skipped");
-      expect(
-        workspace.getFilteredQueueSegments("needs_review", true).map((segment) => segment.id),
-      ).toEqual(["seg-01", "seg-03"]);
-      expect(workspace.selectedSegmentId).toBe("seg-03");
-      expect(
-        workspace.getFilteredQueueSegments("skipped", false).map((segment) => segment.id),
-      ).toEqual(["seg-02"]);
+      expect(workspace.targets.localStatusOverrides.get("seg-02")).toBe("skipped");
+      expect(filteredQueue(workspace, "needs_review", true).map((segment) => segment.id)).toEqual([
+        "seg-01",
+        "seg-03",
+      ]);
+      expect(workspace.queue.selectedSegmentId).toBe("seg-03");
+      expect(filteredQueue(workspace, "skipped", false).map((segment) => segment.id)).toEqual([
+        "seg-02",
+      ]);
     });
 
     it("keeps local skipped status after the server queue snapshot refreshes", () => {
@@ -1043,9 +1056,9 @@ describe("ContentEditorReviewController", () => {
       );
 
       expect(workspace.getSegmentView("seg-02")?.status).toBe("skipped");
-      expect(
-        workspace.getFilteredQueueSegments("needs_review", true).map((segment) => segment.id),
-      ).toEqual(["seg-01"]);
+      expect(filteredQueue(workspace, "needs_review", true).map((segment) => segment.id)).toEqual([
+        "seg-01",
+      ]);
     });
   });
 
@@ -1065,8 +1078,8 @@ describe("ContentEditorReviewController", () => {
     finish("reviewed");
     await pending;
     expect(workspace.getSegmentView("seg-02")?.targetText).toBe("Edited while saving");
-    expect(workspace.drafts.get("seg-02")?.isDirty).toBe(true);
-    expect(workspace.selectedSegmentId).toBe("seg-02");
+    expect(workspace.segments.drafts.get("seg-02")?.isDirty).toBe(true);
+    expect(workspace.queue.selectedSegmentId).toBe("seg-02");
   });
 
   it("keeps failed bulk items selected and refreshes once after all writes", async () => {
@@ -1081,10 +1094,10 @@ describe("ContentEditorReviewController", () => {
     workspace.toggleSegmentChecked("seg-02", true);
     workspace.toggleSegmentChecked("seg-03", true);
     await controller.bulkApprove();
-    expect([...workspace.checkedSegmentIds]).toEqual(["seg-02"]);
+    expect([...workspace.queue.checkedSegmentIds]).toEqual(["seg-02"]);
     expect(workspace.getSegmentView("seg-03")?.status).toBe("reviewed");
     expect(onBulkApproveComplete).toHaveBeenCalledTimes(1);
-    expect(workspace.bulkCompletedCount).toBe(2);
+    expect(workspace.bulk.completedCount).toBe(2);
     expect(onApprove).toHaveBeenCalledWith("seg-03", "Troisième", {
       deferQueueRefresh: true,
       formatChecks: [],
@@ -1104,8 +1117,8 @@ describe("ContentEditorReviewController", () => {
       await controller.bulkApprove();
 
       expect(onBulkApprove).toHaveBeenCalledWith(["seg-02", "seg-03"]);
-      expect(workspace.checkedSegmentIds.size).toBe(0);
-      expect(workspace.isBulkActionPending).toBe(false);
+      expect(workspace.queue.checkedSegmentIds.size).toBe(0);
+      expect(workspace.bulk.isPending).toBe(false);
     });
 
     it("no-ops when no segments are checked", async () => {
@@ -1117,7 +1130,7 @@ describe("ContentEditorReviewController", () => {
       await controller.bulkApprove();
 
       expect(onBulkApprove).not.toHaveBeenCalled();
-      expect(workspace.isBulkActionPending).toBe(false);
+      expect(workspace.bulk.isPending).toBe(false);
     });
   });
 
@@ -1134,8 +1147,8 @@ describe("ContentEditorReviewController", () => {
       await controller.bulkSkip();
 
       expect(onBulkSkip).toHaveBeenCalledWith(["seg-02", "seg-03"]);
-      expect(workspace.checkedSegmentIds.size).toBe(0);
-      expect(workspace.isBulkActionPending).toBe(false);
+      expect(workspace.queue.checkedSegmentIds.size).toBe(0);
+      expect(workspace.bulk.isPending).toBe(false);
     });
 
     it("falls back to skip for each checked segment", async () => {
@@ -1152,7 +1165,7 @@ describe("ContentEditorReviewController", () => {
       expect(onSkip).toHaveBeenCalledTimes(2);
       expect(workspace.getSegmentView("seg-02")?.status).toBe("skipped");
       expect(workspace.getSegmentView("seg-03")?.status).toBe("skipped");
-      expect(workspace.checkedSegmentIds.size).toBe(0);
+      expect(workspace.queue.checkedSegmentIds.size).toBe(0);
     });
 
     it("no-ops when no segments are checked", async () => {
@@ -1164,7 +1177,7 @@ describe("ContentEditorReviewController", () => {
       await controller.bulkSkip();
 
       expect(onBulkSkip).not.toHaveBeenCalled();
-      expect(workspace.isBulkActionPending).toBe(false);
+      expect(workspace.bulk.isPending).toBe(false);
     });
   });
 
@@ -1183,8 +1196,8 @@ describe("ContentEditorReviewController", () => {
       expect(onBulkHide).toHaveBeenCalledWith(["seg-02", "seg-03"]);
       expect(workspace.getSegmentView("seg-02")?.isHidden).toBe(true);
       expect(workspace.getSegmentView("seg-03")?.isHidden).toBe(true);
-      expect(workspace.checkedSegmentIds.size).toBe(0);
-      expect(workspace.isBulkActionPending).toBe(false);
+      expect(workspace.queue.checkedSegmentIds.size).toBe(0);
+      expect(workspace.bulk.isPending).toBe(false);
     });
 
     it("no-ops when onBulkHide is missing", async () => {
@@ -1194,7 +1207,7 @@ describe("ContentEditorReviewController", () => {
       await controller.bulkHide();
 
       expect(workspace.getSegmentView("seg-02")?.isHidden).toBeUndefined();
-      expect(workspace.isBulkActionPending).toBe(false);
+      expect(workspace.bulk.isPending).toBe(false);
     });
 
     it("no-ops when no segments are checked", async () => {
@@ -1206,7 +1219,7 @@ describe("ContentEditorReviewController", () => {
       await controller.bulkHide();
 
       expect(onBulkHide).not.toHaveBeenCalled();
-      expect(workspace.isBulkActionPending).toBe(false);
+      expect(workspace.bulk.isPending).toBe(false);
     });
   });
 
@@ -1237,7 +1250,7 @@ describe("ContentEditorReviewController", () => {
 
       expect(onBulkUnhide).toHaveBeenCalledWith(["seg-02"]);
       expect(workspace.getSegmentView("seg-02")?.isHidden).toBeUndefined();
-      expect(workspace.checkedSegmentIds.size).toBe(0);
+      expect(workspace.queue.checkedSegmentIds.size).toBe(0);
     });
   });
 
@@ -1256,8 +1269,8 @@ describe("ContentEditorReviewController", () => {
       expect(onBulkLock).toHaveBeenCalledWith(["seg-02", "seg-03"]);
       expect(workspace.getSegmentView("seg-02")?.isLocked).toBe(true);
       expect(workspace.getSegmentView("seg-03")?.isLocked).toBe(true);
-      expect(workspace.checkedSegmentIds.size).toBe(0);
-      expect(workspace.isBulkActionPending).toBe(false);
+      expect(workspace.queue.checkedSegmentIds.size).toBe(0);
+      expect(workspace.bulk.isPending).toBe(false);
     });
 
     it("no-ops when onBulkLock is missing", async () => {
@@ -1267,7 +1280,7 @@ describe("ContentEditorReviewController", () => {
       await controller.bulkLock();
 
       expect(workspace.getSegmentView("seg-02")?.isLocked).toBeUndefined();
-      expect(workspace.isBulkActionPending).toBe(false);
+      expect(workspace.bulk.isPending).toBe(false);
     });
   });
 
@@ -1292,8 +1305,6 @@ describe("ContentEditorReviewController", () => {
     const controller = new ContentEditorReviewController(workspace, {
       intl,
       services: { validateFormat, runGuidelineCheck },
-      queueFilter: "all",
-      usesServerQueueFilter: false,
     });
     controller.start();
 
@@ -1309,10 +1320,9 @@ describe("ContentEditorReviewController", () => {
     );
 
     await vi.advanceTimersByTimeAsync(0);
-    expect(workspace.segmentFormatChecks["seg-01"]?.map((check) => check.id)).toEqual([
-      "length",
-      "guideline-0",
-    ]);
+    expect(
+      workspace.intelligenceState.segmentFormatChecks["seg-01"]?.map((check) => check.id),
+    ).toEqual(["length", "guideline-0"]);
     controller.dispose();
   });
 
@@ -1324,8 +1334,6 @@ describe("ContentEditorReviewController", () => {
     const controller = new ContentEditorReviewController(workspace, {
       intl,
       services: { validateFormat, runGuidelineCheck },
-      queueFilter: "all",
-      usesServerQueueFilter: false,
     });
     controller.start();
 
@@ -1350,8 +1358,6 @@ describe("ContentEditorReviewController", () => {
     const controller = new ContentEditorReviewController(workspace, {
       intl,
       services: { validateFormat, runGuidelineCheck: firstGuideline },
-      queueFilter: "all",
-      usesServerQueueFilter: false,
     });
     controller.start();
     await vi.advanceTimersByTimeAsync(1_500);
@@ -1360,8 +1366,6 @@ describe("ContentEditorReviewController", () => {
     controller.configure({
       intl,
       services: { validateFormat, runGuidelineCheck: secondGuideline },
-      queueFilter: "all",
-      usesServerQueueFilter: false,
     });
     expect(secondGuideline).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1_500);
@@ -1385,25 +1389,23 @@ describe("ContentEditorReviewController", () => {
     const controller = new ContentEditorReviewController(workspace, {
       intl,
       services: { validateFormat, runGuidelineCheck },
-      queueFilter: "all",
-      usesServerQueueFilter: false,
     });
     controller.start();
     await vi.advanceTimersByTimeAsync(1_500);
     await vi.advanceTimersByTimeAsync(0);
-    expect(workspace.segmentFormatChecks["seg-01"]?.map((check) => check.id)).toContain(
-      "guideline-0",
-    );
+    expect(
+      workspace.intelligenceState.segmentFormatChecks["seg-01"]?.map((check) => check.id),
+    ).toContain("guideline-0");
 
     controller.configure({
       intl,
       services: { validateFormat },
-      queueFilter: "all",
-      usesServerQueueFilter: false,
     });
 
     expect(
-      workspace.segmentFormatChecks["seg-01"]?.some((check) => check.id.startsWith("guideline-")),
+      workspace.intelligenceState.segmentFormatChecks["seg-01"]?.some((check) =>
+        check.id.startsWith("guideline-"),
+      ),
     ).toBe(false);
     controller.dispose();
   });
@@ -1435,8 +1437,6 @@ describe("ContentEditorReviewController", () => {
     const controller = new ContentEditorReviewController(workspace, {
       intl,
       services: { runGuidelineExplain },
-      queueFilter: "all",
-      usesServerQueueFilter: false,
     });
 
     await controller.explainGuideline("seg-01", classifier);
@@ -1447,7 +1447,7 @@ describe("ContentEditorReviewController", () => {
       classifier,
       { signal: expect.any(AbortSignal) },
     );
-    expect(workspace.segmentFormatChecks["seg-01"]).toEqual([explained]);
+    expect(workspace.intelligenceState.segmentFormatChecks["seg-01"]).toEqual([explained]);
     expect(workspace.ui.explainingGuidelineCheckId).toBeNull();
     controller.dispose();
   });
@@ -1469,13 +1469,11 @@ describe("ContentEditorReviewController", () => {
     const controller = new ContentEditorReviewController(workspace, {
       intl,
       services: { runGuidelineExplain },
-      queueFilter: "all",
-      usesServerQueueFilter: false,
     });
 
     await controller.explainGuideline("seg-01", classifier);
 
-    expect(workspace.segmentFormatChecks["seg-01"]).toEqual([classifier]);
+    expect(workspace.intelligenceState.segmentFormatChecks["seg-01"]).toEqual([classifier]);
     controller.dispose();
   });
 

@@ -27,6 +27,11 @@ export class ContentEditorQueueStore {
   filter: ContentEditorQueueFilter = "all";
   sort: ContentEditorQueueSort = "file_order";
   search = "";
+  /**
+   * The host fetches each server filter's rows, so the queue trusts the page it is given
+   * and only drops rows whose session-local status no longer matches.
+   */
+  usesServerFilter = false;
   selectionMode = readCatQueueSelectionModePreference();
   checkedSegmentIds = new Set<string>();
   /** The last tick box clicked: where a Shift-click range starts. */
@@ -149,6 +154,10 @@ export class ContentEditorQueueStore {
   setFilter(filter: ContentEditorQueueFilter) {
     this.filter = filter;
     this.clearChecked();
+  }
+
+  setUsesServerFilter(usesServerFilter: boolean) {
+    this.usesServerFilter = usesServerFilter;
   }
 
   setSort(sort: ContentEditorQueueSort) {

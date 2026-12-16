@@ -101,7 +101,7 @@ export function ContentEditorWorkspaceLazySegmentSync({
     // Mutations read it from here so they still resolve the segment's real source file.
     if (retainedSegmentIdentityRef) {
       retainedSegmentIdentityRef.current = (externalStringId) =>
-        store.segmentMeta.get(externalStringId);
+        store.queue.segmentMeta.get(externalStringId);
     }
     const detach = store.attachServerTargetSource(
       createSegmentTargetQuerySource(queryClient, {
@@ -110,7 +110,7 @@ export function ContentEditorWorkspaceLazySegmentSync({
         targetLocale,
         // File-level ids are null for All Files. Each row's query key uses its own.
         identityFor: (externalStringId) =>
-          segmentTargetQueryIdentity(store.segmentMeta.get(externalStringId), {
+          segmentTargetQueryIdentity(store.queue.segmentMeta.get(externalStringId), {
             sourcePath,
             externalResourceId,
             resourceType,

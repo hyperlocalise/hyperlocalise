@@ -180,7 +180,7 @@ function StoryKeyDetailsEditing({ enabled, children }: { enabled: boolean; child
             canEditSegment: () => true,
             onSetTags: async ({ segmentIds, addTags, removeTags }) => {
               for (const segmentId of segmentIds) {
-                const current = store.segmentIntelligence[segmentId]?.keyTags ?? [];
+                const current = store.intelligenceState.bySegment[segmentId]?.keyTags ?? [];
                 const next = [...new Set([...current, ...addTags])].filter(
                   (tag) => !removeTags.includes(tag),
                 );
@@ -238,7 +238,7 @@ function StoryWorkspaceContainer({
         ...services,
         // Keeps what the string already shows and adds concepts saved in this story.
         lookupSegmentConcordance: async (segment) => {
-          const current = store.segmentIntelligence[segment.id];
+          const current = store.intelligenceState.bySegment[segment.id];
           const concepts = current?.glossaryConcepts ?? [];
           const added = readStoryAddedGlossaryConcepts(segment.sourceText).filter(
             (concept) => !concepts.some((item) => item.id === concept.id),
@@ -257,7 +257,8 @@ function StoryWorkspaceContainer({
           store.mergeSegmentIntelligence(segmentId, { maxLength: maxLength ?? undefined });
         },
         onUploadVisualContext: async (segmentId, file) => {
-          const current = store.segmentIntelligence[segmentId]?.visualContext?.screenshots ?? [];
+          const current =
+            store.intelligenceState.bySegment[segmentId]?.visualContext?.screenshots ?? [];
           const visualContext = {
             screenshots: [
               ...current,

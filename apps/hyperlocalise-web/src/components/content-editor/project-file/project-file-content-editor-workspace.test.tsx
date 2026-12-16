@@ -156,9 +156,7 @@ function page(sourcePath: string) {
 async function expectFileShown(sourcePath: string) {
   const [firstSegmentId] = SEGMENT_IDS[sourcePath];
   await waitFor(() => {
-    expect(store.getQueuePanelSegments("all", true).map((segment) => segment.id)).toEqual(
-      SEGMENT_IDS[sourcePath],
-    );
+    expect(store.queuePanelSegments.map((segment) => segment.id)).toEqual(SEGMENT_IDS[sourcePath]);
     expect(commentRequests).toContain(`${sourcePath}/${firstSegmentId}`);
   });
   expect(screen.queryByText("No segments in queue.")).not.toBeInTheDocument();
