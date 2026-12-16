@@ -23,8 +23,8 @@ export const webhooksPageContentMessages = defineMessages({
   },
   pageDescription: {
     defaultMessage:
-      "Hyperlocalise sends a signed POST to each endpoint when a job is created, changes status, is reassigned, or gets a new due date, title or description. Failed deliveries are retried for about a day.",
-    id: "C0e3g7zLU6",
+      "Send signed events for job, file, string, and translation changes to your own systems. Failed deliveries are retried for about a day.",
+    id: "9jbZKPChIf",
     description: "Description at the top of the webhooks settings page",
   },
   addButton: {
@@ -48,14 +48,112 @@ export const webhooksPageContentMessages = defineMessages({
     description: "Error shown when webhook endpoints fail to load",
   },
   emptyTitle: {
-    defaultMessage: "No endpoints yet",
-    id: "DjXHKF/eLm",
-    description: "Title shown when the workspace has no webhook endpoints",
+    defaultMessage: "Give your localization workflow a live event feed.",
+    id: "7CkZYH210a",
+    description: "Headline in the first-run webhook setup screen",
   },
   emptyDescription: {
-    defaultMessage: "Add an endpoint to get job updates in your own systems.",
-    id: "lCaroPWe8a",
-    description: "Description shown when the workspace has no webhook endpoints",
+    defaultMessage:
+      "Connect a public HTTPS URL and choose which workspace changes it should receive.",
+    id: "H5R4GF5H7u",
+    description:
+      "Short introduction shown above the webhook setup steps when the workspace has no endpoints",
+  },
+  emptyEyebrow: {
+    defaultMessage: "A live feed for your workflow",
+    id: "TNBJf4O0EH",
+    description: "Eyebrow in the first-run webhook setup screen",
+  },
+  emptySecurityNote: {
+    defaultMessage: "Every event is signed. Failed deliveries retry automatically for about a day.",
+    id: "206umntSDm",
+    description: "Security and reliability reassurance on the webhook first-run screen",
+  },
+  emptyAddEndpoint: {
+    defaultMessage: "Set up your first endpoint",
+    id: "qRoEdk1nMe",
+    description: "Primary call to action on the webhook first-run screen",
+  },
+  emptyEventJob: {
+    defaultMessage: "Job status changed",
+    id: "vE01UNjLD8",
+    description: "Example webhook event shown in the first-run illustration",
+  },
+  emptyEventContent: {
+    defaultMessage: "Translation approved",
+    id: "ifjtclW2Hd",
+    description: "Example webhook event shown in the first-run illustration",
+  },
+  emptyFlowAriaLabel: {
+    defaultMessage: "A localization event is sent as a signed webhook to your system",
+    id: "9ZDSQ2eN8f",
+    description: "Accessible description for the webhook flow illustration",
+  },
+  emptyDiagramTitle: {
+    defaultMessage: "From a localization change to your tools",
+    id: "cbffZac8Oo",
+    description: "Visible heading above the first-run webhook flow illustration",
+  },
+  emptyStepOne: {
+    defaultMessage: "Connect your endpoint",
+    id: "uiCoZFE1/n",
+    description: "First onboarding step heading",
+  },
+  emptyStepOneDescription: {
+    defaultMessage: "Use a public HTTPS URL that can receive POST requests.",
+    id: "UVUtSaRR7O",
+    description: "First onboarding step instructions",
+  },
+  emptyStepTwo: {
+    defaultMessage: "Pick what matters",
+    id: "G0KuAQiGVl",
+    description: "Second onboarding step heading",
+  },
+  emptyStepTwoDescription: {
+    defaultMessage: "Filter by project and choose job or content events.",
+    id: "hKTAd4ST/I",
+    description: "Second onboarding step instructions",
+  },
+  emptyStepThree: {
+    defaultMessage: "Verify the first delivery",
+    id: "7plK1UASUB",
+    description: "Third onboarding step heading",
+  },
+  emptyStepThreeDescription: {
+    defaultMessage: "Copy the signing secret, then send a test event.",
+    id: "9ns1kt4P5h",
+    description: "Third onboarding step instructions",
+  },
+  emptySignedPost: {
+    defaultMessage: "Signed POST",
+    id: "9IpDMByV1l",
+    description: "Label for the signed webhook request in the empty state flow illustration",
+  },
+  emptyYourSystem: {
+    defaultMessage: "Your system",
+    id: "Ru0CEp4lvJ",
+    description: "Destination label in the empty state flow illustration",
+  },
+  endpointActionHelp: {
+    defaultMessage:
+      "Send test sends a webhook.test event. Disable stops delivery and drops queued events; enable restores future delivery. Rotate signing secret shows a new secret once, with the old one valid during the grace period.",
+    id: "FiJ+8+kTH4",
+    description: "Brief explanation of the endpoint actions",
+  },
+  pendingRedeliveryUnavailable: {
+    defaultMessage: "Send again is available after this delivery finishes.",
+    id: "BxrQV4SiLD",
+    description: "Explanation for why a pending webhook delivery cannot be redelivered yet",
+  },
+  testRedeliveryUnavailable: {
+    defaultMessage: "Test events cannot be sent again.",
+    id: "4C+ryPjrjx",
+    description: "Explanation for why a test webhook event cannot be redelivered",
+  },
+  disabledRedeliveryUnavailable: {
+    defaultMessage: "Enable this endpoint before sending the event again.",
+    id: "Fvt/ce86QB",
+    description: "Explanation for why a delivery cannot be redelivered to a disabled endpoint",
   },
   allEvents: {
     defaultMessage: "All job changes",
@@ -82,25 +180,25 @@ export const webhooksPageContentMessages = defineMessages({
     id: "ML0JU1IYs2",
     description: "Button that sends a test event to a webhook endpoint",
   },
-  enable: {
-    defaultMessage: "Enable",
-    id: "JRW1qm8WII",
-    description: "Button that enables a webhook endpoint",
+  enableEndpoint: {
+    defaultMessage: "Enable endpoint",
+    id: "tK8skOdwTH",
+    description: "Button that enables a disabled webhook endpoint",
   },
-  disable: {
-    defaultMessage: "Disable",
-    id: "F8wKFkANIN",
-    description: "Button that disables a webhook endpoint",
+  disableEndpoint: {
+    defaultMessage: "Disable endpoint",
+    id: "MwesATJRQA",
+    description: "Button that disables an enabled webhook endpoint",
   },
   rotateSecret: {
-    defaultMessage: "Rotate secret",
-    id: "1cl5eWnQmi",
+    defaultMessage: "Rotate signing secret",
+    id: "wJWhfdRQLL",
     description: "Button that replaces a webhook endpoint's signing secret",
   },
-  delete: {
-    defaultMessage: "Delete",
-    id: "I6puvrJ0Im",
-    description: "Button that deletes a webhook endpoint",
+  deleteEndpoint: {
+    defaultMessage: "Delete endpoint",
+    id: "GXE/RN7dvc",
+    description: "Button that opens the confirmation to delete a webhook endpoint",
   },
   showDeliveries: {
     defaultMessage: "Recent deliveries",
@@ -159,8 +257,8 @@ export const webhooksPageContentMessages = defineMessages({
   },
   createDialogDescription: {
     defaultMessage:
-      "Use an HTTPS URL on a public host. Leave every change unticked to receive all of them.",
-    id: "rEY6WLCBSc",
+      "Use a public HTTPS URL. Leave job changes unticked to receive all job events; content events are sent only when selected.",
+    id: "UrL9uwYzPO",
     description: "Description of the dialog that adds a webhook endpoint",
   },
   urlLabel: {
