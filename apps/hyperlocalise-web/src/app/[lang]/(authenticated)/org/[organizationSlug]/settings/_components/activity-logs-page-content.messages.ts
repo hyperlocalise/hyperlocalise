@@ -20,6 +20,36 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "RZLaeRVZkR",
     description: "Title for the activity logs settings page",
   },
+  pageDescription: {
+    defaultMessage: "Review activity and changes across your workspace.",
+    id: "1WDstyLi9d",
+    description: "Description beneath the activity logs page title",
+  },
+  activityHeading: {
+    defaultMessage: "Activity",
+    id: "+Q/7CMzBwx",
+    description: "Heading above the workspace activity feed",
+  },
+  loadedEvents: {
+    defaultMessage: "{count, plural, one {# event loaded} other {# events loaded}}",
+    id: "2EajxuD3uM",
+    description: "Count of activity events loaded in the feed so far",
+  },
+  viewSettings: {
+    defaultMessage: "View settings",
+    id: "cktE0Q3Py7",
+    description: "Accessible label for the activity feed view options",
+  },
+  listView: {
+    defaultMessage: "List",
+    id: "W7qIk0Iy6F",
+    description: "Activity feed comfortable list density option",
+  },
+  compactView: {
+    defaultMessage: "Compact",
+    id: "SbQ7YVKaw5",
+    description: "Activity feed compact density option",
+  },
   eventTypeLabel: {
     defaultMessage: "Event types",
     id: "JMjChjpgin",
@@ -572,8 +602,8 @@ export const activityLogsPageContentMessages = defineMessages({
     description: "Label for the activity log actor filter",
   },
   allActors: {
-    defaultMessage: "Everyone",
-    id: "wA5BTp/Pxl",
+    defaultMessage: "All actors",
+    id: "lx599Z7rNo",
     description: "Option for showing activity from every actor",
   },
   selectedActor: {
@@ -597,8 +627,8 @@ export const activityLogsPageContentMessages = defineMessages({
     description: "Activity log actor filter option for API credential events",
   },
   rangeLabel: {
-    defaultMessage: "Time range",
-    id: "B5D1S4eh8Q",
+    defaultMessage: "Date range",
+    id: "rw3sEB416D",
     description: "Label for the activity log time range filter",
   },
   range24h: {
