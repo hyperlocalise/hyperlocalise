@@ -23,6 +23,7 @@ import { planFilePretranslation } from "@/lib/projects/translations/plan-file-pr
 import { fileTranslationAnswerOutcome } from "@/workflows/file-translation-answer-outcome";
 import { hlEntriesPayloadToStringMap } from "@/lib/projects/files/hl-entries";
 import { htmlCopySourcePrefills } from "@/lib/projects/files/html-copy-source";
+import { excelTargetColumnMissingMessage } from "@/lib/projects/jobs/job-failure-details";
 import {
   inferSupportedFileTranslationFileFormat,
   inferSupportedTranslationFileFormat,
@@ -82,6 +83,7 @@ import { enqueueFileTranslationFollowUpStep } from "./steps/file-translation-fol
 import {
   FileTranslationWorkflowError,
   fileTranslationWorkflowErrorKind,
+  isFileTranslationWorkflowError,
   remainingFileTranslationLocales,
   uniqueFileTranslationLocales,
 } from "./file-translation-partial";
@@ -93,6 +95,10 @@ import {
   nextFileTranslationPageDecision,
 } from "./file-translation-pagination";
 import { resolveFileTranslationSourceTexts } from "./file-translation-source-texts";
+import {
+  excelTargetColumnMissingLocales,
+  redactedCliErrorTail,
+} from "./file-translation-cli-output";
 
 import {
   collectFileTranslationPageStep,
@@ -205,6 +211,9 @@ function classifyCliFailureKind(output: string): string {
   if (output.includes("no extension")) {
     return "missing_file_extension";
   }
+  if (excelTargetColumnMissingLocales(output).length > 0) {
+    return "excel_target_column_missing";
+  }
   if (output.includes("translation file parser")) {
     return "parser_failed";
   }
@@ -275,6 +284,9 @@ function userFacingTranslationFailureReason(
   }
   if (kind === "missing_openai_api_key") {
     return "something went wrong while setting up the translation environment on our end.";
+  }
+  if (kind === "excel_target_column_missing") {
+    return "set a target column for each target language in the file's Import filters, then run the job again.";
   }
   if (kind === "parser_failed" || kind === "missing_file_extension") {
     if (label && !supportedFormat) {
@@ -352,6 +364,10 @@ function userFacingFailureReason(
   },
 ): string {
   const message = error instanceof Error ? error.message : "Unknown translation failure";
+
+  if (isFileTranslationWorkflowError(error) && error.code === "excel_target_column_missing") {
+    return message;
+  }
 
   if (message.startsWith("glossary validation failed")) {
     return message;
@@ -1686,6 +1702,24 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
       }
 
       const deferredByLimit = translation.progress.deferredByLimit;
+      const missingTargetColumnLocales = excelTargetColumnMissingLocales(translation.output);
+      if (missingTargetColumnLocales.length > 0) {
+        // Not temporary: the workbook has nowhere to write these locales until its Import
+        // filters map a target column for them.
+        console.error("[file-translation-workflow] hl run found no excel target column", {
+          jobId: claim.job.id,
+          projectId: claim.job.projectId,
+          storedFileId: parsedInput.sourceFileId,
+          targetLocales: locales,
+          missingTargetColumnLocales,
+          attempt,
+          sandboxId,
+        });
+        throw new FileTranslationWorkflowError(
+          "excel_target_column_missing",
+          excelTargetColumnMissingMessage(missingTargetColumnLocales),
+        );
+      }
       if (
         isFileTranslationCliHardFailure(
           translation.progress,
@@ -1707,6 +1741,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
           sandboxInputExtension: fileExtension(inputFilename),
           exitCode: translation.exitCode,
           cliOutputLength: translation.output.length,
+          cliErrorTail: redactedCliErrorTail(translation.output),
           cliFailureKind,
           prefilledEntryCount,
           hasRetryFeedback: Boolean(retryFeedback),

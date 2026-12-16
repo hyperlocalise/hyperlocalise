@@ -34,6 +34,15 @@ import {
 } from "@/lib/file-storage/records";
 import { validateJobLocalesAgainstProject } from "@/lib/i18n/project-job-locales";
 import { isErr } from "@/lib/primitives/result/results";
+import { getRepositorySourceFileImportSettings } from "@/lib/projects/files/source-file-import-settings";
+import {
+  excelLocalesWithoutTargetColumn,
+  sourcePathImportKind,
+} from "@/lib/projects/files/source-file-import-settings-schema";
+import {
+  excelTargetColumnMissingMessage,
+  formatJobFailureReason,
+} from "@/lib/projects/jobs/job-failure-details";
 import {
   assertOrganizationCanEnqueueTranslationJobInTransaction,
   OrganizationJobBudgetExceededError,
@@ -129,6 +138,46 @@ function jobActivityActor(input: { apiKeyId?: string | null; createdByUserId?: s
     actorCredentialId: null,
     actorKind: "agent" as const,
     actorUserId: null,
+  };
+}
+
+/**
+ * Refuses a translation of a workbook whose Import filters leave a target locale with no column
+ * to write to (no header row and no mapped target column): the job would fail once it ran.
+ * go-svc refuses the same jobs from the New job dialog.
+ */
+async function checkExcelTargetColumns(input: {
+  organizationId: string;
+  projectId: string;
+  sourcePath: string;
+  branchName?: string;
+  sourceLocale: string;
+  targetLocales: string[];
+}): Promise<{ ok: true } | { ok: false; code: string; message: string }> {
+  if (sourcePathImportKind(input.sourcePath) !== "excel") {
+    return { ok: true };
+  }
+  const saved = await getRepositorySourceFileImportSettings({
+    organizationId: input.organizationId,
+    projectId: input.projectId,
+    sourcePath: input.sourcePath,
+    branchName: input.branchName,
+  });
+  if (!saved) {
+    return { ok: true };
+  }
+  const missing = excelLocalesWithoutTargetColumn(
+    saved.importSettings.excel,
+    input.sourceLocale,
+    input.targetLocales,
+  );
+  if (missing.length === 0) {
+    return { ok: true };
+  }
+  return {
+    ok: false,
+    code: "excel_target_column_missing",
+    message: formatJobFailureReason(excelTargetColumnMissingMessage(missing)),
   };
 }
 
@@ -375,6 +424,18 @@ export async function createFileTranslationJob(
       : null;
 
   const branchName = input.branchName?.trim() || undefined;
+  const excelTargetCheck = await checkExcelTargetColumns({
+    organizationId: input.organizationId,
+    projectId: input.projectId,
+    sourcePath: sourcePathFromFile ?? sourceFile.filename,
+    branchName,
+    sourceLocale: input.sourceLocale,
+    targetLocales: input.targetLocales,
+  });
+  if (!excelTargetCheck.ok) {
+    return excelTargetCheck;
+  }
+
   const inputPayload = {
     sourceFileId: input.sourceFileId,
     fileFormat,

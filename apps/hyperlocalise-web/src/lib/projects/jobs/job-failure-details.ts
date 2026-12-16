@@ -68,6 +68,14 @@ export function shouldShowJobFailureDetails(
   return isAgentAssignedJob(job) && hasJobFailureDetails(details);
 }
 
+/**
+ * Why a workbook translation is refused or failed when a target locale has no column to write
+ * to. It starts lower case, as other recorded failure reasons do.
+ */
+export function excelTargetColumnMissingMessage(locales: readonly string[]): string {
+  return `set a target column for ${locales.join(", ")} in the file's Import filters, then run the job again.`;
+}
+
 export function formatJobFailureReason(reason: string): string {
   const trimmed = reason.trim();
   if (!trimmed) {

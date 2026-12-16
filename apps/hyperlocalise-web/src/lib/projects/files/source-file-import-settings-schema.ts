@@ -133,6 +133,43 @@ export function excelImportSettingsAreActive(settings: ExcelImportSettings): boo
   );
 }
 
+function excelLocaleSlug(locale: string): string {
+  return locale
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+function excelLocaleBase(slug: string): string {
+  return slug.split("-")[0] ?? slug;
+}
+
+/**
+ * The target locales a workbook read through these settings has no column to write to. With
+ * "First row is a header" cleared, a target locale needs a mapped column: there is no header to
+ * match and no row to name an appended column in, so the CLI cannot write the workbook. A mapped
+ * column for the locale's language counts, as the CLI's matching may take it.
+ */
+export function excelLocalesWithoutTargetColumn(
+  settings: ExcelImportSettings,
+  sourceLocale: string,
+  targetLocales: readonly string[],
+): string[] {
+  if (settings.firstLineContainsHeader !== false) {
+    return [];
+  }
+  const mapped = Object.keys(settings.columns.targets ?? {}).map(excelLocaleSlug);
+  const source = excelLocaleSlug(sourceLocale);
+  return targetLocales.filter((locale) => {
+    const want = excelLocaleSlug(locale);
+    if (want === source) {
+      return false;
+    }
+    return !mapped.some((tag) => tag === want || excelLocaleBase(tag) === excelLocaleBase(want));
+  });
+}
+
 export function importSettingsAreActive(settings: RepositorySourceFileImportSettings): boolean {
   return (
     htmlImportSettingsAreActive(settings.html) ||
