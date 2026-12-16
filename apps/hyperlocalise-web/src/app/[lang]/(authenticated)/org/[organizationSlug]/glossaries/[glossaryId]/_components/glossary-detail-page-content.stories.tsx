@@ -205,7 +205,7 @@ export const ConceptList: Story = {
       await canvas.findByRole("heading", { name: "Updated terminology" }),
     ).toBeInTheDocument();
     await expect(await canvas.findByText("Agency")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Add concept" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Add term" })).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: /^Filters/ }));
     const filtersDialog = await canvas.findByRole("dialog", { name: "Filter concepts" });
     await expect(within(filtersDialog).getByLabelText("Languages")).toHaveTextContent(
@@ -278,7 +278,7 @@ export const TeamManagerConceptList: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "More actions" }));
     await expect(canvas.getByRole("menuitem", { name: "Delete glossary" })).toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
-    await expect(canvas.getByRole("button", { name: "Add concept" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Add term" })).toBeInTheDocument();
   },
 };
 
@@ -297,7 +297,7 @@ export const TeamTranslatorConceptList: Story = {
       canvas.queryByRole("textbox", { name: "Edit glossary name" }),
     ).not.toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Assign project" })).not.toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Add concept" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Add term" })).toBeInTheDocument();
   },
 };
 
@@ -315,7 +315,7 @@ export const OrgTranslatorReadOnly: Story = {
     await expect(
       canvas.queryByRole("textbox", { name: "Edit glossary name" }),
     ).not.toBeInTheDocument();
-    await expect(canvas.queryByRole("button", { name: "Add concept" })).not.toBeInTheDocument();
+    await expect(canvas.queryByRole("button", { name: "Add term" })).not.toBeInTheDocument();
   },
 };
 
@@ -355,13 +355,13 @@ export const ConceptDetail: Story = {
     await expect(localeDialog.querySelector('[class*="max-h-"]')).toBeTruthy();
     await expect(canvas.getByRole("button", { name: /French/ })).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: /French/ }));
-    await expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled();
+    await expect(canvas.getByRole("button", { name: "Save changes" })).toBeDisabled();
 
     const termInput = canvas.getByDisplayValue("Đại lý");
     const termRow = termInput.closest("tr");
     await expect(termRow?.querySelector(".bg-success-solid")).toBeNull();
     await userEvent.type(termInput, " updated");
-    await expect(canvas.getByRole("button", { name: "Save" })).toBeEnabled();
+    await expect(canvas.getByRole("button", { name: "Save changes" })).toBeEnabled();
     await waitFor(() => {
       void expect(termRow?.querySelector(".bg-success-solid")).toBeTruthy();
     });
@@ -376,9 +376,9 @@ export const ConceptDetail: Story = {
     await userEvent.click(within(deleteDialog).getByRole("button", { name: "Delete term" }));
     await expect(canvas.queryByDisplayValue("Đại lý updated")).not.toBeInTheDocument();
     await expect(onTermDelete).not.toHaveBeenCalled();
-    await expect(canvas.getByRole("button", { name: "Save" })).toBeEnabled();
+    await expect(canvas.getByRole("button", { name: "Save changes" })).toBeEnabled();
     await expect(onConceptUpdate).not.toHaveBeenCalled();
-    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Save changes" }));
     await waitFor(() => {
       void expect(onConceptUpdate).toHaveBeenCalledWith(["term-en-1"]);
     });
@@ -397,7 +397,7 @@ export const ConceptCreationWithTerms: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("heading", { name: "Add concept" })).toBeInTheDocument();
+    await expect(canvas.getByRole("heading", { name: "Add term" })).toBeInTheDocument();
     const primaryTermInput = canvas.getByRole("textbox", { name: "Primary term" });
     const sourceTermInput = canvas.getAllByPlaceholderText("Term")[0]!;
     await userEvent.type(sourceTermInput, "Checkout");
