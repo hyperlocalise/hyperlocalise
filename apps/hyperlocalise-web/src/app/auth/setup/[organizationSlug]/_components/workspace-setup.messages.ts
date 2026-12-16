@@ -186,9 +186,10 @@ export const workspaceSetupMessages = defineMessages({
     description: "Status of a file being imported",
   },
   imported: {
-    defaultMessage: "Imported",
-    id: "Bd4/tkL0vK",
-    description: "Status of a file that was imported",
+    defaultMessage: "Import started",
+    id: "y+4xt2gn4v",
+    description:
+      "Status of a file whose import was handed to the background import, which finishes later",
   },
   importAndContinue: {
     defaultMessage: "Import and continue",
@@ -302,14 +303,16 @@ export const workspaceSetupMessages = defineMessages({
     description: "Setup summary line for the created project",
   },
   activityGlossary: {
-    defaultMessage: "Imported a glossary",
-    id: "U3RGxMR0/8",
-    description: "Setup summary line when a glossary was imported",
+    defaultMessage: "Started importing a glossary",
+    id: "evCdCyNRzo",
+    description:
+      "Setup summary line when a glossary import was started; it finishes in the background",
   },
   activityMemory: {
-    defaultMessage: "Imported a translation memory",
-    id: "hachtSp2Tn",
-    description: "Setup summary line when a translation memory was imported",
+    defaultMessage: "Started importing a translation memory",
+    id: "a2GIb4gUiZ",
+    description:
+      "Setup summary line when a translation memory import was started; it finishes in the background",
   },
   activityInvites: {
     defaultMessage: "{count, plural, one {Invited # person} other {Invited # people}}",

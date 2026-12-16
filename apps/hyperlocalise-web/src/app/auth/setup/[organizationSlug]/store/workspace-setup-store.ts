@@ -39,6 +39,11 @@ export type CreatedSetupProject = {
 export type ProjectDraftError = "name_required" | "target_locales_required";
 
 export type KnowledgeKind = "glossary" | "memory";
+/**
+ * `imported` means go-svc accepted the file and queued it: glossary and memory imports finish
+ * on the import workers, so a file can still fail after setup moves on. Setup says the import
+ * started, never that it finished.
+ */
 export type KnowledgeImportStatus = "idle" | "importing" | "imported" | "failed";
 export type KnowledgeFileError = "unsupported_format" | "file_too_large";
 

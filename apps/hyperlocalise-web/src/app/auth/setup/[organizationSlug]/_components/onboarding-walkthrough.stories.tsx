@@ -157,8 +157,10 @@ export const Walkthrough: Story = {
     });
 
     await step("5. See what was set up", async () => {
-      await waitFor(() => expect(canvas.getByText("Imported a glossary")).toBeInTheDocument());
-      await expect(canvas.getByText("Imported a translation memory")).toBeInTheDocument();
+      await waitFor(() =>
+        expect(canvas.getByText("Started importing a glossary")).toBeInTheDocument(),
+      );
+      await expect(canvas.getByText("Started importing a translation memory")).toBeInTheDocument();
       await expect(canvas.getByText("Invited 2 people")).toBeInTheDocument();
     });
   },
