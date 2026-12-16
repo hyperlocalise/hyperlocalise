@@ -26,47 +26,15 @@ import {
   useE2eBrowser,
 } from "../fixtures/browser";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
-import { createApiKey, publicApiJson, publicApiRequest, revokeApiKey } from "../helpers/public-api";
-
-/** Time for background work, a file import or a worker Lambda's first start, to finish. */
-const BACKGROUND_WORK = { timeout: 90_000, interval: 1_000 };
-
-type UploadedFile = { id: string; filename: string; byteSize: number };
-type ApiString = { id: string; key: string; sourceText: string; filePath: string | null };
-
-async function uploadSourceFile(
-  apiKey: string,
-  projectId: string,
-  sourcePath: string,
-  content: string,
-) {
-  const form = new FormData();
-  form.set("projectId", projectId);
-  form.set("sourcePath", sourcePath);
-  form.set("file", new Blob([content], { type: "application/json" }), "messages.json");
-  const { file } = await publicApiJson<{ file: UploadedFile }>(apiKey, "/v1/files", 201, {
-    method: "POST",
-    body: form,
-  });
-  return file;
-}
-
-/** The strings of an uploaded file, once its import has written `count` of them. */
-async function waitForStrings(
-  apiKey: string,
-  projectId: string,
-  sourcePath: string,
-  count: number,
-) {
-  return vi.waitFor(async () => {
-    const { strings } = await publicApiJson<{ strings: ApiString[] }>(
-      apiKey,
-      `/v1/projects/${projectId}/strings?filePath=${encodeURIComponent(sourcePath)}`,
-    );
-    expect(strings).toHaveLength(count);
-    return strings;
-  }, BACKGROUND_WORK);
-}
+import {
+  BACKGROUND_WORK,
+  createApiKey,
+  publicApiJson,
+  publicApiRequest,
+  revokeApiKey,
+  uploadSourceFile,
+  waitForStrings,
+} from "../helpers/public-api";
 
 describe("public API", () => {
   useE2eBrowser();

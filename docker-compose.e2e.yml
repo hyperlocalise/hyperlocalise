@@ -1,9 +1,10 @@
 # Production-mode stack for browser e2e: web app (`next start`), go-svc, public-api, the WorkOS
-# emulator, Postgres, Valkey and Floci (local AWS: S3, SQS and the worker Lambdas). Playwright runs
-# on the host and drives http://localhost:3000.
+# emulator, an AI mock, Postgres, Valkey and Floci (local AWS: S3, SQS and the worker Lambdas).
+# Playwright runs on the host and drives http://localhost:3000.
 # Build one image at a time, with the stack stopped.
 # Guide: docs/contributing/e2e-testing.mdx.
 #
+#   docker compose -f docker-compose.e2e.yml build ai-mock
 #   docker compose -f docker-compose.e2e.yml build go-svc
 #   docker compose -f docker-compose.e2e.yml build public-api
 #   docker compose -f docker-compose.e2e.yml build workers
@@ -11,10 +12,11 @@
 #   docker compose -f docker-compose.e2e.yml up --detach --wait
 #   docker compose -p hyperlocalise-e2e down
 #
-# Every service is its own container and reaches the others by service name. The one exception is
-# web -> workos-emulator: the web app accepts only a loopback WorkOS host when NODE_ENV=production,
-# and it sends the browser to that same address. So web forwards its own localhost:4100 to the
-# emulator, and the emulator publishes 4100 on the host for the browser.
+# Every service is its own container and reaches the others by service name. The exceptions are
+# web -> ai-mock, explained at web, and web -> workos-emulator: the web app accepts only a loopback
+# WorkOS host when NODE_ENV=production, and it sends the browser to that same address. So web
+# forwards its own localhost:4100 to the emulator, and the emulator publishes 4100 on the host for
+# the browser.
 name: hyperlocalise-e2e
 
 # Settings come from apps/hyperlocalise-web/e2e/e2e.env, which holds only fake and local values. Real
@@ -41,6 +43,8 @@ x-stack-env: &stack-env
   WORKOS_API_KEY: sk_test_default
   WORKOS_API_HTTPS: "false"
   WORKOS_API_PORT: "4100"
+  # Not a real key. It turns on the AI features, which then call ai-mock.
+  AI_GATEWAY_API_KEY: e2e-mock
   HYPERLOCALISE_PUBLIC_APP_URL: http://localhost:3000
   HYPERLOCALISE_WEB_INTERNAL_URL: http://web:3000
   DD_TRACE_ENABLED: "false"
@@ -61,6 +65,8 @@ x-object-storage-env: &object-storage-env
 x-app: &app
   init: true
   depends_on:
+    ai-mock:
+      condition: service_healthy
     workos-emulator:
       condition: service_healthy
     floci:
@@ -135,6 +141,22 @@ services:
         - node
         - -e
         - "fetch('http://localhost:4100/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Stands in for Vercel AI Gateway and OpenAI. docker/ai-mock-e2e/server.mjs holds the replies.
+  ai-mock:
+    build:
+      context: .
+      dockerfile: docker/ai-mock-e2e/Dockerfile
+    init: true
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://localhost:4010/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
       interval: 2s
       timeout: 5s
       retries: 30
@@ -235,6 +257,10 @@ services:
       <<: [*stack-env, *object-storage-env]
       PORT: "8080"
       VALKEY_URL: redis://valkey:6379
+      AI_GATEWAY_BASE_URL: http://ai-mock:4010/v1
+      # Decisions use the gateway's own protocol, which the mock refuses. Without this they would go
+      # to the real service.
+      AI_GATEWAY_EVALUATE_BASE_URL: http://ai-mock:4010/v1
       WORKOS_API_HOSTNAME: workos-emulator
       ACTIVITY_LOG_QUEUE_URL: http://floci:4566/000000000000/activity-log
       GLOSSARY_INTERCHANGE_QUEUE_URL: http://floci:4566/000000000000/glossary-interchange
@@ -274,6 +300,8 @@ services:
       NODE_ENV: production
       PORT: "3000"
       WORKOS_API_HOSTNAME: localhost
+      # Forwarded to ai-mock below: `hl` sends a key over plain HTTP to a loopback host only.
+      AI_GATEWAY_BASE_URL: http://localhost:4010/v1
       # Server-side calls. The browser uses NEXT_PUBLIC_API_BASE_URL from e2e.env.
       GO_SVC_URL: http://go-svc:8080
       ACTIVITY_LOG_SQS_QUEUE_URL: http://floci:4566/000000000000/activity-log
@@ -282,7 +310,8 @@ services:
       - -c
       - >-
         socat TCP-LISTEN:4100,bind=127.0.0.1,fork,reuseaddr TCP:workos-emulator:4100 &
-        exec node_modules/.bin/next start
+        socat TCP-LISTEN:4010,bind=127.0.0.1,fork,reuseaddr TCP:ai-mock:4010 &
+        NODE_OPTIONS=--import=/app/src/e2e/ai/default-provider.mjs exec node_modules/.bin/next start
     ports:
       - "127.0.0.1:3000:3000"
     healthcheck:

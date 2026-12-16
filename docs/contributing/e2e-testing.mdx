@@ -14,6 +14,7 @@ You need Docker, and ports 3000, 4100, 4566, 8080, 8081 and 55432 free.
 1. From the repository root, build the images:
 
    ```bash
+   docker compose -f docker-compose.e2e.yml build ai-mock
    docker compose -f docker-compose.e2e.yml build go-svc
    docker compose -f docker-compose.e2e.yml build public-api
    docker compose -f docker-compose.e2e.yml build workers
@@ -75,14 +76,23 @@ vp run test:e2e src/e2e/flows/public-api.e2e.ts
 | S3, SQS, Lambda, Secrets Manager, IAM | [Floci](https://floci.io) | State is in memory. The Lambda functions are the real workers. |
 | Textract | Floci | It returns placeholder text, so screenshot matching finds nothing useful. |
 | Vercel Sandbox | [Official mock](https://github.com/vercel/sandbox/tree/main/packages/vercel-sandbox-mock) | `hl` is the real release. Other commands run in a simulated shell without network access. |
+| Vercel AI Gateway and OpenAI | [aimock](https://github.com/CopilotKit/aimock) with replies in `docker/ai-mock-e2e/server.mjs` | Replies are predictable, not real translations. Images, video, speech and decisions are refused. |
 | Autumn billing | Local limits and an open plan check | One project per workspace. Guideline documents cannot load or save. |
 
-Postgres and Valkey are the real software. OpenAI, Turbopuffer and Vercel Blob have no stand-in: the flows that use them need a real key.
+Postgres and Valkey are the real software. Turbopuffer and Vercel Blob have no stand-in: the flows that use them need a real key. An AI provider key that you add to a workspace in the UI calls the real provider.
+
+The AI mock works out each reply from the request:
+
+| Request | Reply |
+| --- | --- |
+| Translate "Sign out" to `fr-FR`, in a job or as an editor suggestion | `[fr-FR] Sign out` |
+| Chat message "hello" | `Mock reply to: hello` |
+| A source text or message that contains `MOCK_AI_FAIL` | An error, so you can test a failure |
+| Anything else | An error. The text is in `docker logs hyperlocalise-e2e-ai-mock-1`. |
 
 In public-api, these also do not work:
 
 - Queries, without an `AUTUMN_API_KEY`.
-- AI translation jobs, without an `OPENAI_API_KEY`.
 - Webhook deliveries to your machine. An endpoint must be a public HTTPS address.
 - The `manifestUrl` of an OTA distribution, which is always the production address. Links in the web app point to the local service.
 
@@ -145,6 +155,7 @@ Start from these helpers:
 
 - **A Go service:** add it to `docker-compose.e2e.yml` next to `public-api`, and add its health address to the health check of `web`. The Go images cannot check themselves.
 - **A worker Lambda:** add it to `docker/floci-e2e/setup-aws.sh` and `docker/floci-e2e/Dockerfile`, then pass its queue URL to the service that sends to it.
+- **A new kind of AI request:** add its reply to `docker/ai-mock-e2e/server.mjs`, then rebuild `ai-mock`. The web app does not need a rebuild.
 - **A sandbox command:** add a hook in `apps/hyperlocalise-web/src/e2e/sandbox/vercel-sandbox.ts`.
 
 <Warning>

@@ -48,6 +48,8 @@ const nextConfig: NextConfig = {
             "@vercel/sandbox": "./src/e2e/sandbox/vercel-sandbox.ts",
             "@/lib/billing/autumn-boolean-feature-access":
               "./src/e2e/billing/autumn-boolean-feature-access.ts",
+            "@/lib/billing/ai-features": "./src/e2e/billing/ai-features.ts",
+            "@/lib/billing/use-ai-features-access": "./src/e2e/billing/use-ai-features-access.ts",
           },
         },
         // Limits the memory the image build uses.

@@ -13,6 +13,7 @@
 import { randomUUID } from "node:crypto";
 
 import type { Page } from "playwright";
+import { expect, vi } from "vite-plus/test";
 
 import { organizationPath } from "../constants";
 import { openDialog, openPageWithHeading } from "../fixtures/browser";
@@ -86,4 +87,45 @@ export async function publicApiJson<T>(
     );
   }
   return JSON.parse(text) as T;
+}
+
+/** Time for background work, a file import or a worker Lambda's first start, to finish. */
+export const BACKGROUND_WORK = { timeout: 90_000, interval: 1_000 };
+
+type UploadedFile = { id: string; filename: string; byteSize: number };
+type ApiString = { id: string; key: string; sourceText: string; filePath: string | null };
+
+/** Uploads a JSON source file to a native project. */
+export async function uploadSourceFile(
+  apiKey: string,
+  projectId: string,
+  sourcePath: string,
+  content: string,
+) {
+  const form = new FormData();
+  form.set("projectId", projectId);
+  form.set("sourcePath", sourcePath);
+  form.set("file", new Blob([content], { type: "application/json" }), "messages.json");
+  const { file } = await publicApiJson<{ file: UploadedFile }>(apiKey, "/v1/files", 201, {
+    method: "POST",
+    body: form,
+  });
+  return file;
+}
+
+/** The strings of an uploaded file, once its import has written `count` of them. */
+export async function waitForStrings(
+  apiKey: string,
+  projectId: string,
+  sourcePath: string,
+  count: number,
+) {
+  return vi.waitFor(async () => {
+    const { strings } = await publicApiJson<{ strings: ApiString[] }>(
+      apiKey,
+      `/v1/projects/${projectId}/strings?filePath=${encodeURIComponent(sourcePath)}`,
+    );
+    expect(strings).toHaveLength(count);
+    return strings;
+  }, BACKGROUND_WORK);
 }
