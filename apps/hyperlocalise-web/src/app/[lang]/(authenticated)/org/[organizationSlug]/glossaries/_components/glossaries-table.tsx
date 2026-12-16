@@ -18,7 +18,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import type { WorkspaceGroupedTableColumn } from "../../_components/workspace-grouped-table";
 import { WorkspaceResourceIdentity } from "../../_components/workspace-resource-shared";
-import type { GlossaryListRow } from "./glossary-list";
+import { providerLabel, type GlossaryListRow } from "./glossary-list";
 import { glossariesTableMessages } from "./glossaries-table.messages";
 
 export type GlossariesTableQuery = {
@@ -41,6 +41,18 @@ export function useGlossariesTableColumns(
       primary: true,
       cell: (glossary) => (
         <GlossaryNameCell glossary={glossary} organizationSlug={organizationSlug} />
+      ),
+    },
+    {
+      id: "source",
+      label: intl.formatMessage(glossariesTableMessages.sourceLabel),
+      width: "compact",
+      cell: (glossary) => (
+        <span className="inline-flex max-w-full items-center truncate rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-foreground">
+          {glossary.source === "native"
+            ? intl.formatMessage(glossariesTableMessages.sourceWorkspace)
+            : `${providerLabel(glossary.externalProviderKind ?? "") || intl.formatMessage(glossariesTableMessages.sourceExternalTms)} · ${intl.formatMessage(glossariesTableMessages.sourceReadOnly)}`}
+        </span>
       ),
     },
     {

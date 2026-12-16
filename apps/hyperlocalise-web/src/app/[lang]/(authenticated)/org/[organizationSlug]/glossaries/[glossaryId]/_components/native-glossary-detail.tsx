@@ -19,9 +19,9 @@ import { useRouter } from "next/navigation";
 import {
   ArrowLeftIcon,
   BookOpenTextIcon,
+  CaretDownIcon,
   CheckIcon,
   ClockCounterClockwiseIcon,
-  DotsThreeIcon,
   DownloadSimpleIcon,
   FunnelIcon,
   PlusIcon,
@@ -630,37 +630,65 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
             <ArrowLeftIcon data-icon="inline-start" />
             <FormattedMessage {...messages.backToList} />
           </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              aria-label={intl.formatMessage(messages.moreActions)}
-              className="inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-            >
-              <DotsThreeIcon className="size-5" weight="bold" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem render={<Link href={`${glossaryHref}/history`} />}>
-                <ClockCounterClockwiseIcon />
-                <FormattedMessage {...messages.glossaryHistory} />
-              </DropdownMenuItem>
-              <DropdownMenuItem render={<Link href={`${glossaryHref}/imports`} />}>
-                <ClockCounterClockwiseIcon />
-                <FormattedMessage {...messages.glossaryInterchangeHistory} />
-              </DropdownMenuItem>
-              {canManage ? (
-                <>
-                  <DropdownMenuSeparator />
+          <div className="flex items-center gap-2">
+            {canContribute ? (
+              <Button type="button" onClick={() => router.push(`${glossaryHref}/concepts/new`)}>
+                <PlusIcon data-icon="inline-start" />
+                <FormattedMessage {...messages.addTermAction} />
+              </Button>
+            ) : null}
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                aria-label={intl.formatMessage(messages.moreActions)}
+                className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-input bg-background px-3 text-sm font-medium text-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              >
+                <FormattedMessage {...messages.actionsLabel} />
+                <CaretDownIcon className="size-3.5" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {canManage && glossary.source === "native" ? (
                   <DropdownMenuItem
-                    variant="destructive"
-                    onClick={() => store.setDeleteGlossaryDialogOpen(true)}
-                    disabled={deleteGlossary.isPending}
+                    onClick={() => store.setImportDialogOpen(true)}
+                    disabled={importConcepts.isPending || exportGlossary.isPending}
                   >
-                    <TrashIcon />
-                    <FormattedMessage {...messages.deleteGlossary} />
+                    <UploadSimpleIcon />
+                    <FormattedMessage {...messages.importGlossary} />
                   </DropdownMenuItem>
-                </>
-              ) : null}
-            </DropdownMenuContent>
-          </DropdownMenu>
+                ) : null}
+                {canManage ? (
+                  <DropdownMenuItem
+                    onClick={() => store.openExportDialog()}
+                    disabled={exportGlossary.isPending || importConcepts.isPending}
+                  >
+                    <DownloadSimpleIcon />
+                    <FormattedMessage {...messages.exportGlossary} />
+                  </DropdownMenuItem>
+                ) : null}
+                {canManage ? <DropdownMenuSeparator /> : null}
+                <DropdownMenuItem render={<Link href={`${glossaryHref}/history`} />}>
+                  <ClockCounterClockwiseIcon />
+                  <FormattedMessage {...messages.glossaryHistory} />
+                </DropdownMenuItem>
+                <DropdownMenuItem render={<Link href={`${glossaryHref}/imports`} />}>
+                  <ClockCounterClockwiseIcon />
+                  <FormattedMessage {...messages.glossaryInterchangeHistory} />
+                </DropdownMenuItem>
+                {canManage ? (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      variant="destructive"
+                      onClick={() => store.setDeleteGlossaryDialogOpen(true)}
+                      disabled={deleteGlossary.isPending}
+                    >
+                      <TrashIcon />
+                      <FormattedMessage {...messages.deleteGlossary} />
+                    </DropdownMenuItem>
+                  </>
+                ) : null}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <BookOpenTextIcon className="size-5 text-muted-foreground" />
@@ -757,44 +785,6 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
               <TypographyP size="xsmall" tone="subtle">
                 <FormattedMessage {...messages.conceptsDescription} />
               </TypographyP>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {canManage && glossary?.source === "native" ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={importConcepts.isPending || exportGlossary.isPending}
-                  onClick={() => store.setImportDialogOpen(true)}
-                >
-                  {importConcepts.isPending ? (
-                    <Spinner data-icon="inline-start" />
-                  ) : (
-                    <UploadSimpleIcon data-icon="inline-start" />
-                  )}
-                  <FormattedMessage {...messages.importGlossary} />
-                </Button>
-              ) : null}
-              {canManage ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={exportGlossary.isPending || importConcepts.isPending}
-                  onClick={() => store.openExportDialog()}
-                >
-                  {exportGlossary.isPending ? (
-                    <Spinner data-icon="inline-start" />
-                  ) : (
-                    <DownloadSimpleIcon data-icon="inline-start" />
-                  )}
-                  <FormattedMessage {...messages.exportGlossary} />
-                </Button>
-              ) : null}
-              {canContribute ? (
-                <Button type="button" onClick={() => router.push(`${glossaryHref}/concepts/new`)}>
-                  <PlusIcon data-icon="inline-start" />
-                  <FormattedMessage {...messages.addConcept} />
-                </Button>
-              ) : null}
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
