@@ -128,7 +128,9 @@ describe("GoSvcDevToolsApi", () => {
     await call(api);
 
     const [url, init] = fetch.mock.calls[0]!;
-    expect(String(url)).toBe(`https://go-svc.test/v1/orgs/acme%2Fco/${path}`);
+    expect(url instanceof Request ? url.url : url.toString()).toBe(
+      `https://go-svc.test/v1/orgs/acme%2Fco/${path}`,
+    );
     expect(init?.method).toBe(method);
     expect(init?.body).toBe(body === undefined ? undefined : JSON.stringify(body));
   });

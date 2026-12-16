@@ -59,7 +59,6 @@ import {
 export type { VisualWorkflowNodeExecutionResult } from "./execution-result";
 
 import { and, eq } from "drizzle-orm";
-import { z } from "zod";
 import { WORKFLOW_LIMITS } from "./limits";
 const MAX_HTTP_BODY_CHARS = 8_000;
 

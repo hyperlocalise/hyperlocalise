@@ -387,7 +387,7 @@ describe("canvaOauthRoutes", () => {
   });
 
   it("rejects refresh and access after the member leaves the organization", async () => {
-    const { auth, created } = await createConnectedWorkspace();
+    const { auth } = await createConnectedWorkspace();
     const tokens = await issueCanvaOauthTokens(auth.organization.localOrganizationId);
 
     await db
@@ -434,7 +434,7 @@ describe("canvaOauthRoutes", () => {
   });
 
   it("does not extend refresh token expiry when rotating tokens", async () => {
-    const { auth, created } = await createConnectedWorkspace();
+    const { auth } = await createConnectedWorkspace();
     const tokens = await issueCanvaOauthTokens(auth.organization.localOrganizationId);
 
     const [before] = await db
@@ -474,7 +474,7 @@ describe("canvaOauthRoutes", () => {
   });
 
   it("rejects refresh after the original 90-day lifetime even if expiry was previously slid", async () => {
-    const { auth, created } = await createConnectedWorkspace();
+    const { auth } = await createConnectedWorkspace();
     const tokens = await issueCanvaOauthTokens(auth.organization.localOrganizationId);
 
     await db

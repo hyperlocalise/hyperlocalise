@@ -22,7 +22,7 @@ function createApi(answer: unknown = {}) {
   );
   return {
     api,
-    sent() {
+    sent: () => {
       const [url, init] = fetch.mock.calls[0]!;
       return {
         method: init?.method,
