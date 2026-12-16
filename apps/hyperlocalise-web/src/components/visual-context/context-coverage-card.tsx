@@ -14,7 +14,7 @@
  */
 import Link from "next/link";
 import { useId, useState } from "react";
-import { ImageSquareIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon, CaretDownIcon, ImageSquareIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -79,14 +79,18 @@ export function ContextCoverageCardView({
   projectId,
   coverage,
   isError = false,
+  compact = false,
 }: {
   organizationSlug: string;
   projectId: string;
   coverage: ContextCoverage | null;
   isError?: boolean;
+  compact?: boolean;
 }) {
   const intl = useIntl();
   const titleId = useId();
+  const fileListId = useId();
+  const [filesOpen, setFilesOpen] = useState(false);
   const [showAllFiles, setShowAllFiles] = useState(false);
 
   if (isError) {
@@ -118,118 +122,207 @@ export function ContextCoverageCardView({
   return (
     <section
       aria-labelledby={titleId}
-      className="flex flex-col gap-3 rounded-xl border border-border bg-card px-4 py-3"
+      className={cn(
+        "flex flex-col gap-3 rounded-xl border border-border px-4 py-3",
+        compact ? "bg-muted" : "bg-card",
+      )}
     >
-      <div className="flex items-start gap-3">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-          <ImageSquareIcon className="size-4" />
-        </span>
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <h2 id={titleId} className="text-sm font-medium text-foreground">
-            <FormattedMessage {...messages.title} />
-          </h2>
-          <p className="text-[13px] leading-5 text-pretty text-muted-foreground">
-            <FormattedMessage
-              {...messages.summary}
-              values={{
-                percent: intl.formatNumber(percents.covered / 100, { style: "percent" }),
-                covered: coverage.coveredStrings,
-                total: coverage.totalStrings,
-              }}
-            />
+      {compact ? (
+        <>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h2 id={titleId} className="text-sm font-semibold">
+              <FormattedMessage {...messages.screenshotTitle} />
+            </h2>
+            <span className="text-2xl font-semibold tracking-tight tabular-nums">
+              {intl.formatNumber(percents.covered / 100, { style: "percent" })}
+            </span>
+            <span className="text-sm text-muted-foreground">
+              <FormattedMessage
+                {...messages.screenshotSummary}
+                values={{
+                  covered: coverage.coveredStrings,
+                  total: coverage.totalStrings,
+                }}
+              />
+            </span>
+            {coverage.files.length > 0 ? (
+              <Button
+                className="ms-auto"
+                variant="ghost"
+                size="sm"
+                aria-expanded={filesOpen}
+                aria-controls={fileListId}
+                onClick={() => setFilesOpen(!filesOpen)}
+              >
+                <FormattedMessage {...(filesOpen ? messages.filesHide : messages.filesToggle)} />
+                <CaretDownIcon className={cn(filesOpen && "rotate-180")} />
+              </Button>
+            ) : null}
+          </div>
+          <CoverageBar counts={coverage} label={barLabel} className="bg-secondary" />
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium">
+            <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+              <span className={cn("size-2 rounded-full", COVERED_TONE_CLASS)} />
+              <FormattedMessage
+                {...messages.coveredLegend}
+                values={{ count: coverage.coveredStrings }}
+              />
+            </span>
             {coverage.pendingStrings > 0 ? (
-              <>
-                {" "}
+              <Link
+                href={href("auto_only")}
+                className="inline-flex items-center gap-1.5 text-primary hover:underline"
+              >
+                <span className={cn("size-2 rounded-full", PENDING_TONE_CLASS)} />
                 <FormattedMessage
-                  {...messages.pendingSummary}
+                  {...messages.pendingLink}
                   values={{ count: coverage.pendingStrings }}
                 />
-              </>
+                <ArrowRightIcon />
+              </Link>
             ) : null}
-          </p>
-          <CoverageBar counts={coverage} label={barLabel} />
-          {coverage.uncoveredStrings > 0 || coverage.pendingStrings > 0 ? (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] leading-5">
-              {coverage.uncoveredStrings > 0 ? (
-                <Link href={href("without")} className="font-medium text-primary hover:underline">
-                  <FormattedMessage
-                    {...messages.uncoveredLink}
-                    values={{ count: coverage.uncoveredStrings }}
-                  />
-                </Link>
-              ) : null}
+            {coverage.uncoveredStrings > 0 ? (
+              <Link
+                href={href("without")}
+                className="inline-flex items-center gap-1.5 text-primary hover:underline"
+              >
+                <span className="size-2 rounded-full bg-muted-foreground/40" />
+                <FormattedMessage
+                  {...messages.uncoveredLink}
+                  values={{ count: coverage.uncoveredStrings }}
+                />
+                <ArrowRightIcon />
+              </Link>
+            ) : null}
+          </div>
+        </>
+      ) : (
+        <div className="flex items-start gap-3">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+            <ImageSquareIcon className="size-4" />
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <h2 id={titleId} className="text-sm font-medium text-foreground">
+              <FormattedMessage {...messages.title} />
+            </h2>
+            <p className="text-[13px] leading-5 text-pretty text-muted-foreground">
+              <FormattedMessage
+                {...messages.summary}
+                values={{
+                  percent: intl.formatNumber(percents.covered / 100, { style: "percent" }),
+                  covered: coverage.coveredStrings,
+                  total: coverage.totalStrings,
+                }}
+              />
               {coverage.pendingStrings > 0 ? (
-                <Link href={href("auto_only")} className="font-medium text-primary hover:underline">
+                <>
+                  {" "}
                   <FormattedMessage
-                    {...messages.pendingLink}
+                    {...messages.pendingSummary}
                     values={{ count: coverage.pendingStrings }}
                   />
-                </Link>
+                </>
               ) : null}
-            </div>
-          ) : null}
+            </p>
+            <CoverageBar counts={coverage} label={barLabel} />
+            {coverage.uncoveredStrings > 0 || coverage.pendingStrings > 0 ? (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] leading-5">
+                {coverage.uncoveredStrings > 0 ? (
+                  <Link href={href("without")} className="font-medium text-primary hover:underline">
+                    <FormattedMessage
+                      {...messages.uncoveredLink}
+                      values={{ count: coverage.uncoveredStrings }}
+                    />
+                  </Link>
+                ) : null}
+                {coverage.pendingStrings > 0 ? (
+                  <Link
+                    href={href("auto_only")}
+                    className="font-medium text-primary hover:underline"
+                  >
+                    <FormattedMessage
+                      {...messages.pendingLink}
+                      values={{ count: coverage.pendingStrings }}
+                    />
+                  </Link>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
         </div>
-      </div>
-
-      {coverage.files.length > 1 ? (
-        <div className="flex flex-col gap-1.5">
-          <span className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
-            <FormattedMessage {...messages.filesHeading} />
-          </span>
-          <ul className="flex flex-col">
-            {files.map((file) => {
-              const filePercents = contextCoveragePercents(file);
-              return (
-                <li
-                  key={file.sourcePath ?? ""}
-                  className="grid grid-cols-[minmax(0,1fr)_3rem] items-center gap-x-3 gap-y-1 border-t border-border/50 py-1.5 first:border-t-0 sm:grid-cols-[minmax(0,1fr)_8rem_3rem_9rem]"
-                >
-                  <span className="truncate font-mono text-[13px] text-foreground">
-                    {file.sourcePath ?? intl.formatMessage(messages.noFile)}
-                  </span>
-                  <CoverageBar counts={file} label={barLabel} className="hidden sm:flex" />
-                  <span className="text-end font-mono text-[13px] tabular-nums text-muted-foreground">
-                    {intl.formatNumber(filePercents.covered / 100, { style: "percent" })}
-                  </span>
-                  <span className="col-span-2 text-[13px] sm:col-span-1 sm:text-end">
-                    {file.uncoveredStrings === 0 && file.pendingStrings === 0 ? (
-                      <span className="text-muted-foreground">
-                        <FormattedMessage {...messages.fileComplete} />
-                      </span>
-                    ) : file.uncoveredStrings > 0 && file.sourcePath ? (
-                      <Link
-                        href={href("without", file.sourcePath)}
-                        className="font-medium text-primary hover:underline"
-                      >
-                        <FormattedMessage
-                          {...messages.fileUncoveredLink}
-                          values={{ count: file.uncoveredStrings }}
-                        />
-                      </Link>
-                    ) : null}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-          {canExpand ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="w-fit"
-              onClick={() => setShowAllFiles((current) => !current)}
-            >
-              {showAllFiles ? (
-                <FormattedMessage {...messages.showFewerFiles} />
-              ) : (
-                <FormattedMessage
-                  {...messages.showAllFiles}
-                  values={{ count: coverage.files.length }}
-                />
-              )}
-            </Button>
-          ) : null}
+      )}
+      {(compact ? coverage.files.length > 0 : coverage.files.length > 1) ? (
+        <div id={fileListId} hidden={compact && !filesOpen}>
+          <div className={cn("flex flex-col gap-1.5", compact && "border-t pt-2")}>
+            <span className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
+              <FormattedMessage {...messages.filesHeading} />
+            </span>
+            <ul className="flex flex-col">
+              {files.map((file) => {
+                const filePercents = contextCoveragePercents(file);
+                return (
+                  <li
+                    key={file.sourcePath ?? ""}
+                    className="grid grid-cols-[minmax(0,1fr)_3rem] items-center gap-x-3 gap-y-1 border-t border-border/50 py-1.5 first:border-t-0 sm:grid-cols-[minmax(0,1fr)_8rem_3rem_9rem]"
+                  >
+                    <span className="truncate font-mono text-[13px] text-foreground">
+                      {file.sourcePath ?? intl.formatMessage(messages.noFile)}
+                    </span>
+                    <CoverageBar counts={file} label={barLabel} className="hidden sm:flex" />
+                    <span className="text-end font-mono text-[13px] tabular-nums text-muted-foreground">
+                      {intl.formatNumber(filePercents.covered / 100, { style: "percent" })}
+                    </span>
+                    <span className="col-span-2 flex flex-wrap gap-x-2 text-[13px] sm:col-span-1 sm:justify-end">
+                      {compact && file.pendingStrings > 0 && file.sourcePath ? (
+                        <Link
+                          href={href("auto_only", file.sourcePath)}
+                          className="font-medium text-primary hover:underline"
+                        >
+                          <FormattedMessage
+                            {...messages.pendingLink}
+                            values={{ count: file.pendingStrings }}
+                          />
+                        </Link>
+                      ) : null}
+                      {file.uncoveredStrings === 0 && file.pendingStrings === 0 ? (
+                        <span className="text-muted-foreground">
+                          <FormattedMessage {...messages.fileComplete} />
+                        </span>
+                      ) : file.uncoveredStrings > 0 && file.sourcePath ? (
+                        <Link
+                          href={href("without", file.sourcePath)}
+                          className="font-medium text-primary hover:underline"
+                        >
+                          <FormattedMessage
+                            {...messages.fileUncoveredLink}
+                            values={{ count: file.uncoveredStrings }}
+                          />
+                        </Link>
+                      ) : null}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+            {canExpand ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="w-fit"
+                onClick={() => setShowAllFiles((current) => !current)}
+              >
+                {showAllFiles ? (
+                  <FormattedMessage {...messages.showFewerFiles} />
+                ) : (
+                  <FormattedMessage
+                    {...messages.showAllFiles}
+                    values={{ count: coverage.files.length }}
+                  />
+                )}
+              </Button>
+            ) : null}
+          </div>
         </div>
       ) : null}
     </section>
@@ -244,10 +337,12 @@ export function ContextCoverageCard({
   organizationSlug,
   projectId,
   branch = DEFAULT_PROJECT_BRANCH_NAME,
+  compact = false,
 }: {
   organizationSlug: string;
   projectId: string;
   branch?: string;
+  compact?: boolean;
 }) {
   const { client } = useGoSvcClient();
   const coverageQuery = useQuery({
@@ -263,6 +358,7 @@ export function ContextCoverageCard({
       projectId={projectId}
       coverage={coverageQuery.data?.coverage ?? null}
       isError={coverageQuery.isError}
+      compact={compact}
     />
   );
 }

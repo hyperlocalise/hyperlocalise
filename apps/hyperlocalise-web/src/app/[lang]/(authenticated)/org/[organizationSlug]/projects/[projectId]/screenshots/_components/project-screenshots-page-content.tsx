@@ -465,9 +465,15 @@ export function ProjectScreenshotsPageContent({
       <ProjectScreenshotsPageContentView
         coverageCard={
           isProviderProject ? null : (
-            <ContextCoverageCard organizationSlug={organizationSlug} projectId={projectId} />
+            <ContextCoverageCard
+              organizationSlug={organizationSlug}
+              projectId={projectId}
+              branch={branch}
+              compact
+            />
           )
         }
+        branch={branch}
         onOpenScreenshot={setEditingId}
         branchPicker={
           isProviderProject ? null : (

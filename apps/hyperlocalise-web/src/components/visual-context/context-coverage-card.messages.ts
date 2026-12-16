@@ -86,4 +86,29 @@ export const contextCoverageCardMessages = defineMessages({
     id: "viOp0T2LyU",
     description: "Shown when the context coverage request fails",
   },
+  screenshotTitle: {
+    defaultMessage: "Screenshot coverage",
+    id: "ALEeyqeUXt",
+    description: "Heading for coverage on the Screenshots page",
+  },
+  screenshotSummary: {
+    defaultMessage: "{covered, number} of {total, number} strings covered",
+    id: "xWEw1hu13W",
+    description: "Summary of strings linked to a screenshot",
+  },
+  coveredLegend: {
+    defaultMessage: "{count, number} covered",
+    id: "F2IDdp3uhP",
+    description: "Legend for strings covered by a screenshot",
+  },
+  filesToggle: {
+    defaultMessage: "Coverage by file",
+    id: "ldsy0A9kEU",
+    description: "Toggle to show the per-file screenshot coverage list",
+  },
+  filesHide: {
+    defaultMessage: "Hide file coverage",
+    id: "yphJpfX27A",
+    description: "Toggle to hide the per-file screenshot coverage list",
+  },
 });

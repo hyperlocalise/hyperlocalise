@@ -248,4 +248,66 @@ export const projectScreenshotEditModeMessages = defineMessages({
     id: "/+++7kskxz",
     description: "Toast when moving tags onto a replaced image failed",
   },
+  stringsTitle: {
+    defaultMessage: "Strings",
+    id: "Ar46U0uobQ",
+    description: "Heading of the screenshot string inspector",
+  },
+  reviewTab: {
+    defaultMessage: "To review",
+    id: "dx2tkioHFO",
+    description: "Filter for pending screenshot matches",
+  },
+  taggedTab: {
+    defaultMessage: "Tagged",
+    id: "fWuwMfc5jn",
+    description: "Filter for manually tagged strings and accepted screenshot matches",
+  },
+  noMatchesToReview: {
+    defaultMessage: "No automatic matches to review.",
+    id: "yxIIK4bgne",
+    description: "Empty state for the screenshot match review filter",
+  },
+  backToScreenshots: {
+    defaultMessage: "Screenshots",
+    id: "qRhiEz/aLP",
+    description: "Button that closes a screenshot and returns to the library",
+  },
+  viewOnly: {
+    defaultMessage: "View only",
+    id: "Lld4miK+Ve",
+    description: "Badge for a read-only screenshot viewer",
+  },
+  markerAutosave: {
+    defaultMessage: "Drag or resize the box to reposition it. Changes save automatically.",
+    id: "/DcUinFMkx",
+    description: "Instructions for adjusting a selected screenshot marker",
+  },
+  markerRepair: {
+    defaultMessage:
+      "Draw a box around the text, then choose the existing string to repair its marker.",
+    id: "jAX89/wEyf",
+    description: "Instructions for repairing a missing or unplaced marker",
+  },
+  repairBox: {
+    defaultMessage: "Repair box",
+    id: "ckoDE4DXps",
+    description: "Button that attaches a drawn box to a previously linked string",
+  },
+  missingCount: {
+    defaultMessage: "{count, plural, one {# marker needs repair} other {# markers need repair}}",
+    id: "Mll+cmvwvF",
+    description: "Count of screenshot markers the replacement could not relocate",
+  },
+  replacementTitle: {
+    defaultMessage: "Replace image?",
+    id: "Nx5YjrPUg7",
+    description: "Confirmation title before replacing a screenshot image",
+  },
+  replacementDescription: {
+    defaultMessage:
+      "Existing tags are kept. We’ll try to move their markers to the text in the new image and flag any we can’t place.",
+    id: "U41frvLe5M",
+    description: "Explains marker relocation before replacing an image",
+  },
 });
