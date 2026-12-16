@@ -140,7 +140,11 @@ export function KnowledgeFileSlot({
           }}
         />
       </div>
-      {error ? <p className="text-[13px] text-destructive">{error}</p> : null}
+      {error ? (
+        <Text size="small" tone="critical" role="alert">
+          {error}
+        </Text>
+      ) : null}
     </div>
   );
 }

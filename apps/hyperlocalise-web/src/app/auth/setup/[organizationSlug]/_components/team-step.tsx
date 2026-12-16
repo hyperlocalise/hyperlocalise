@@ -67,9 +67,9 @@ export function InviteRow({
         {invite.status === "sending" ? (
           <Spinner className="size-3.5 text-muted-foreground" />
         ) : invite.status === "sent" ? (
-          <span className="text-[13px] text-success">
+          <Text tagName="span" size="small" tone="positive">
             <FormattedMessage {...messages.inviteSent} />
-          </span>
+          </Text>
         ) : (
           <Button
             type="button"
@@ -84,7 +84,11 @@ export function InviteRow({
           </Button>
         )}
       </div>
-      {invite.error ? <p className="pl-9 text-[13px] text-destructive">{invite.error}</p> : null}
+      {invite.error ? (
+        <Text size="small" tone="critical" role="alert" className="pl-9">
+          {invite.error}
+        </Text>
+      ) : null}
     </li>
   );
 }
