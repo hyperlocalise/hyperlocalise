@@ -126,7 +126,7 @@ func main() {
 	h.sampleWorkspace = &sampleWorkspaceAPI{}
 	h.sessionOrganizations = &sessionOrganizationsAPI{}
 	h.sessionAccount = &sessionAccountAPI{}
-	h.sessionOnboarding = &sessionOnboardingAPI{}
+	h.sessionOnboarding = &sessionOnboardingAPI{analytics: newGAProductUsageTrackerFromEnv()}
 	irisProvider := newIrisGenerationProvider()
 	h.irisGeneration = &irisGenerationAPI{provider: irisProvider, voices: irisVoiceLibraryFrom(irisProvider), text: newIrisTextModel()}
 	if gateway := newIrisGatewayProvider(); gateway != nil {

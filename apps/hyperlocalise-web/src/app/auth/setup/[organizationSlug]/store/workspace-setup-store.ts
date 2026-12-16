@@ -1,0 +1,416 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { makeAutoObservable } from "mobx";
+
+import type { OrganizationMembershipRole } from "@/lib/database/types";
+
+/*
+ * State for the steps after a workspace is created: create a project, bring a glossary
+ * and translation memory, invite people, then a summary. The workspace step itself is a
+ * form on its own page (`/auth/onboarding`), so it only counts toward the progress here.
+ */
+
+export type WorkspaceSetupStep = "project" | "knowledge" | "team" | "done";
+
+export type WorkspaceSetupOptions = {
+  /** The person may create glossaries and memories; without it the step is left out. */
+  canImportKnowledge: boolean;
+  /** The person may invite members; without it the step is left out. */
+  canInvite: boolean;
+};
+
+export type CreatedSetupProject = {
+  id: string;
+  name: string;
+  sourceLocale: string;
+  targetLocales: string[];
+};
+
+export type ProjectDraftError = "name_required" | "target_locales_required";
+
+export type KnowledgeKind = "glossary" | "memory";
+export type KnowledgeImportStatus = "idle" | "importing" | "imported" | "failed";
+export type KnowledgeFileError = "unsupported_format" | "file_too_large";
+
+export type KnowledgeImport = {
+  file: File | null;
+  status: KnowledgeImportStatus;
+  /** Why the last import failed, as the person should read it. */
+  error: string | null;
+};
+
+export type InviteDraftError = "email_invalid" | "email_duplicate";
+export type SetupInviteStatus = "queued" | "sending" | "sent" | "failed";
+
+export type SetupInvite = {
+  email: string;
+  role: OrganizationMembershipRole;
+  status: SetupInviteStatus;
+  error: string | null;
+};
+
+/** The workspace step, already done when this store exists, counts as step 1. */
+const WORKSPACE_STEP_COUNT = 1;
+
+export const DEFAULT_SETUP_SOURCE_LOCALE = "en-US";
+export const DEFAULT_SETUP_INVITE_ROLE: OrganizationMembershipRole = "translator";
+
+/** Roles offered when inviting, most common first. */
+export const SETUP_INVITE_ROLES: readonly OrganizationMembershipRole[] = [
+  "translator",
+  "reviewer",
+  "developer",
+  "localization_manager",
+  "admin",
+  "member",
+];
+
+export const GLOSSARY_IMPORT_EXTENSIONS = ["csv", "tbx", "xlsx"] as const;
+export const MEMORY_IMPORT_EXTENSIONS = ["csv", "tmx"] as const;
+export const KNOWLEDGE_IMPORT_MAX_BYTES = 100 * 1024 * 1024;
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function fileExtension(filename: string): string {
+  const dot = filename.lastIndexOf(".");
+  return dot === -1 ? "" : filename.slice(dot + 1).toLowerCase();
+}
+
+/** A readable name for a glossary or memory made from an uploaded file. */
+export function knowledgeNameFromFilename(filename: string): string {
+  const dot = filename.lastIndexOf(".");
+  const base = (dot > 0 ? filename.slice(0, dot) : filename).trim();
+  return base || filename;
+}
+
+export function validateKnowledgeFile(kind: KnowledgeKind, file: File): KnowledgeFileError | null {
+  const allowed: readonly string[] =
+    kind === "glossary" ? GLOSSARY_IMPORT_EXTENSIONS : MEMORY_IMPORT_EXTENSIONS;
+  if (!allowed.includes(fileExtension(file.name))) {
+    return "unsupported_format";
+  }
+  if (file.size > KNOWLEDGE_IMPORT_MAX_BYTES) {
+    return "file_too_large";
+  }
+  return null;
+}
+
+function emptyImport(): KnowledgeImport {
+  return { file: null, status: "idle", error: null };
+}
+
+export class WorkspaceSetupStore {
+  readonly organizationSlug: string;
+  readonly options: WorkspaceSetupOptions;
+
+  step: WorkspaceSetupStep = "project";
+
+  projectName = "";
+  sourceLocale = DEFAULT_SETUP_SOURCE_LOCALE;
+  targetLocales: string[] = [];
+  projectErrors: Partial<Record<"name" | "targetLocales", ProjectDraftError>> = {};
+  isCreatingProject = false;
+  projectRequestError: string | null = null;
+  project: CreatedSetupProject | null = null;
+
+  glossary: KnowledgeImport = emptyImport();
+  memory: KnowledgeImport = emptyImport();
+  knowledgeFileErrors: Partial<Record<KnowledgeKind, KnowledgeFileError>> = {};
+
+  inviteEmail = "";
+  inviteRole: OrganizationMembershipRole = DEFAULT_SETUP_INVITE_ROLE;
+  inviteDraftError: InviteDraftError | null = null;
+  invites: SetupInvite[] = [];
+
+  constructor(organizationSlug: string, options: WorkspaceSetupOptions) {
+    this.organizationSlug = organizationSlug;
+    this.options = options;
+    makeAutoObservable(this, { organizationSlug: false, options: false }, { autoBind: true });
+  }
+
+  /** The steps this person goes through, in order, without the summary. */
+  get steps(): WorkspaceSetupStep[] {
+    const steps: WorkspaceSetupStep[] = ["project"];
+    if (this.options.canImportKnowledge) {
+      steps.push("knowledge");
+    }
+    if (this.options.canInvite) {
+      steps.push("team");
+    }
+    return steps;
+  }
+
+  get totalSteps() {
+    return WORKSPACE_STEP_COUNT + this.steps.length;
+  }
+
+  /** 1-based, counting the workspace step; the summary shows as the last step done. */
+  get currentStepNumber() {
+    if (this.step === "done") {
+      return this.totalSteps;
+    }
+    return WORKSPACE_STEP_COUNT + this.steps.indexOf(this.step) + 1;
+  }
+
+  get isOptionalStep() {
+    return this.step === "knowledge" || this.step === "team";
+  }
+
+  get canGoBack() {
+    return this.step === "team" && this.steps.includes("knowledge");
+  }
+
+  get hasKnowledgeFiles() {
+    return Boolean(this.glossary.file || this.memory.file);
+  }
+
+  get isImportingKnowledge() {
+    return this.glossary.status === "importing" || this.memory.status === "importing";
+  }
+
+  get isSendingInvites() {
+    return this.invites.some((invite) => invite.status === "sending");
+  }
+
+  get sentInviteCount() {
+    return this.invites.filter((invite) => invite.status === "sent").length;
+  }
+
+  /** Invites still to send: new ones and ones that failed last time. */
+  get unsentInvites() {
+    return this.invites.filter(
+      (invite) => invite.status === "queued" || invite.status === "failed",
+    );
+  }
+
+  knowledgeImport(kind: KnowledgeKind): KnowledgeImport {
+    return kind === "glossary" ? this.glossary : this.memory;
+  }
+
+  // Project
+
+  setProjectName(name: string) {
+    this.projectName = name;
+    if (name.trim()) {
+      delete this.projectErrors.name;
+    }
+  }
+
+  setSourceLocale(locale: string) {
+    this.sourceLocale = locale;
+    this.targetLocales = this.targetLocales.filter((target) => target !== locale);
+  }
+
+  setTargetLocales(locales: string[]) {
+    this.targetLocales = locales.filter((locale) => locale !== this.sourceLocale);
+    if (this.targetLocales.length > 0) {
+      delete this.projectErrors.targetLocales;
+    }
+  }
+
+  addTargetLocale(locale: string) {
+    if (locale === this.sourceLocale || this.targetLocales.includes(locale)) {
+      return;
+    }
+    this.setTargetLocales([...this.targetLocales, locale]);
+  }
+
+  /** Checks the draft and marks the request as started; false when it can't start. */
+  beginCreateProject(): boolean {
+    if (this.isCreatingProject || this.project) {
+      return false;
+    }
+    const errors: typeof this.projectErrors = {};
+    if (!this.projectName.trim()) {
+      errors.name = "name_required";
+    }
+    if (this.targetLocales.length === 0) {
+      errors.targetLocales = "target_locales_required";
+    }
+    this.projectErrors = errors;
+    if (Object.keys(errors).length > 0) {
+      return false;
+    }
+    this.isCreatingProject = true;
+    this.projectRequestError = null;
+    return true;
+  }
+
+  completeCreateProject(project: CreatedSetupProject) {
+    this.isCreatingProject = false;
+    this.project = project;
+    this.advanceFrom("project");
+  }
+
+  failCreateProject(message: string) {
+    this.isCreatingProject = false;
+    this.projectRequestError = message;
+  }
+
+  // Glossary and memory
+
+  /** Picks a file, or clears it with null; a file already imported can't be swapped. */
+  setKnowledgeFile(kind: KnowledgeKind, file: File | null) {
+    const current = this.knowledgeImport(kind);
+    if (current.status === "importing" || current.status === "imported") {
+      return;
+    }
+    const fileError = file ? validateKnowledgeFile(kind, file) : null;
+    if (fileError) {
+      this.knowledgeFileErrors[kind] = fileError;
+      return;
+    }
+    delete this.knowledgeFileErrors[kind];
+    this.replaceImport(kind, { file, status: "idle", error: null });
+  }
+
+  /** The imports to run now, each marked as importing. */
+  beginKnowledgeImports(): KnowledgeKind[] {
+    if (this.isImportingKnowledge) {
+      return [];
+    }
+    const kinds = (["glossary", "memory"] as const).filter((kind) => {
+      const entry = this.knowledgeImport(kind);
+      return entry.file && (entry.status === "idle" || entry.status === "failed");
+    });
+    for (const kind of kinds) {
+      this.replaceImport(kind, { ...this.knowledgeImport(kind), status: "importing", error: null });
+    }
+    return kinds;
+  }
+
+  completeKnowledgeImport(kind: KnowledgeKind) {
+    this.replaceImport(kind, { ...this.knowledgeImport(kind), status: "imported", error: null });
+  }
+
+  failKnowledgeImport(kind: KnowledgeKind, message: string) {
+    this.replaceImport(kind, { ...this.knowledgeImport(kind), status: "failed", error: message });
+  }
+
+  /** Moves on once nothing is importing and nothing failed. */
+  finishKnowledgeStep() {
+    if (this.step !== "knowledge" || this.isImportingKnowledge) {
+      return;
+    }
+    const failed = this.glossary.status === "failed" || this.memory.status === "failed";
+    if (!failed) {
+      this.advanceFrom("knowledge");
+    }
+  }
+
+  skipKnowledge() {
+    if (this.step === "knowledge" && !this.isImportingKnowledge) {
+      this.advanceFrom("knowledge");
+    }
+  }
+
+  // Invites
+
+  setInviteEmail(email: string) {
+    this.inviteEmail = email;
+    this.inviteDraftError = null;
+  }
+
+  setInviteRole(role: OrganizationMembershipRole) {
+    this.inviteRole = role;
+  }
+
+  /** Adds the drafted email to the list; false when it isn't a new, valid address. */
+  addInvite(): boolean {
+    const email = this.inviteEmail.trim().toLowerCase();
+    if (!EMAIL_PATTERN.test(email)) {
+      this.inviteDraftError = "email_invalid";
+      return false;
+    }
+    if (this.invites.some((invite) => invite.email === email)) {
+      this.inviteDraftError = "email_duplicate";
+      return false;
+    }
+    this.invites.push({ email, role: this.inviteRole, status: "queued", error: null });
+    this.inviteEmail = "";
+    this.inviteDraftError = null;
+    return true;
+  }
+
+  /** Takes an invite off the list before it is sent. */
+  removeInvite(email: string) {
+    this.invites = this.invites.filter(
+      (invite) => invite.email !== email || invite.status === "sent" || invite.status === "sending",
+    );
+  }
+
+  /** The emails to send now, each marked as sending. */
+  beginSendingInvites(): SetupInvite[] {
+    if (this.isSendingInvites) {
+      return [];
+    }
+    const batch = this.unsentInvites;
+    for (const invite of batch) {
+      invite.status = "sending";
+      invite.error = null;
+    }
+    return batch.map((invite) => ({ ...invite }));
+  }
+
+  markInviteSent(email: string) {
+    const invite = this.invites.find((entry) => entry.email === email);
+    if (invite) {
+      invite.status = "sent";
+      invite.error = null;
+    }
+  }
+
+  markInviteFailed(email: string, message: string) {
+    const invite = this.invites.find((entry) => entry.email === email);
+    if (invite) {
+      invite.status = "failed";
+      invite.error = message;
+    }
+  }
+
+  /** Moves on once every invite went out. */
+  finishTeamStep() {
+    if (this.step !== "team" || this.isSendingInvites) {
+      return;
+    }
+    if (this.invites.every((invite) => invite.status === "sent")) {
+      this.advanceFrom("team");
+    }
+  }
+
+  skipInvites() {
+    if (this.step === "team" && !this.isSendingInvites) {
+      this.advanceFrom("team");
+    }
+  }
+
+  back() {
+    if (this.canGoBack) {
+      this.step = "knowledge";
+    }
+  }
+
+  private advanceFrom(step: WorkspaceSetupStep) {
+    const steps = this.steps;
+    const next = steps[steps.indexOf(step) + 1];
+    this.step = next ?? "done";
+  }
+
+  private replaceImport(kind: KnowledgeKind, value: KnowledgeImport) {
+    if (kind === "glossary") {
+      this.glossary = value;
+    } else {
+      this.memory = value;
+    }
+  }
+}

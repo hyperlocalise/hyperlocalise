@@ -44,6 +44,21 @@ export type SaveEditorLayoutBody = {
   hiddenViews: readonly string[];
 };
 
+/** Where a workspace is created from, recorded for analytics. */
+export type WorkspaceCreatedSource = "onboarding" | "another_workspace";
+
+export type CreateWorkspaceBody = {
+  name: string;
+  source: WorkspaceCreatedSource;
+};
+
+export type CreatedWorkspace = {
+  id: string;
+  name: string;
+  slug: string | null;
+  workosOrganizationId: string;
+};
+
 export class GoSvcAccountApi {
   constructor(private readonly request: GoSvcRequest) {}
 
@@ -57,6 +72,15 @@ export class GoSvcAccountApi {
       body,
       ...options,
     });
+  }
+
+  /** Creates a workspace with the signed-in person as its admin. */
+  async createWorkspace(body: CreateWorkspaceBody, options: GoSvcRequestOptions = {}) {
+    const { organization } = await this.request.json<{ organization: CreatedWorkspace }>(
+      "/v1/organizations",
+      { method: "POST", body, ...options },
+    );
+    return organization;
   }
 
   updatePreferences(body: UserPreferences, options: GoSvcRequestOptions = {}) {

@@ -1,0 +1,251 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { useRef, type ReactNode } from "react";
+import { observer } from "mobx-react-lite";
+import {
+  BookOpenTextIcon,
+  CheckCircleIcon,
+  DatabaseIcon,
+  UploadSimpleIcon,
+  XIcon,
+} from "@phosphor-icons/react";
+import { FormattedMessage, useIntl } from "react-intl";
+
+import { Button } from "@/components/ui/button";
+import { Text } from "@/components/ui/typography";
+import { Spinner } from "@/components/ui/spinner";
+import { WorkspaceSetupHeadline } from "@/components/workspace-setup/workspace-setup-layout";
+import { cn } from "@/lib/primitives/cn";
+
+import {
+  GLOSSARY_IMPORT_EXTENSIONS,
+  MEMORY_IMPORT_EXTENSIONS,
+  type KnowledgeFileError,
+  type KnowledgeImportStatus,
+  type KnowledgeKind,
+} from "../store/workspace-setup-store";
+import {
+  useWorkspaceSetupController,
+  useWorkspaceSetupStore,
+} from "../store/workspace-setup-store-context";
+import { workspaceSetupMessages as messages } from "./workspace-setup.messages";
+
+function formatFileSize(bytes: number) {
+  return bytes >= 1_000_000
+    ? `${(bytes / 1_000_000).toFixed(1)} MB`
+    : `${Math.max(1, Math.round(bytes / 1_000))} KB`;
+}
+
+/** One file to import: pick it, see it, take it back. Prop-driven so it stays reusable. */
+export function KnowledgeFileSlot({
+  icon,
+  label,
+  hint,
+  accept,
+  file,
+  status,
+  error,
+  disabled,
+  onPick,
+}: {
+  icon: ReactNode;
+  label: ReactNode;
+  hint: ReactNode;
+  accept: string;
+  file: { name: string; size: number } | null;
+  status: KnowledgeImportStatus;
+  error: string | null;
+  disabled: boolean;
+  onPick: (file: File | null) => void;
+}) {
+  const intl = useIntl();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const locked = disabled || status === "importing" || status === "imported";
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div
+        className={cn(
+          "flex items-center gap-3 rounded-xl border px-3.5 py-3",
+          file ? "border-border bg-background" : "border-dashed border-border bg-muted",
+          error ? "border-destructive" : null,
+        )}
+      >
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-foreground">
+          {icon}
+        </span>
+        <div className="flex min-w-0 grow flex-col gap-0.5">
+          <Text size="small" weight="medium">
+            {label}
+          </Text>
+          <Text size="small" tone="subtle" lineClamp={1}>
+            {file ? `${file.name} · ${formatFileSize(file.size)}` : hint}
+          </Text>
+        </div>
+        {status === "importing" ? (
+          <Text tagName="span" size="small" tone="subtle" className="flex items-center gap-1.5">
+            <Spinner className="size-3.5" />
+            <FormattedMessage {...messages.importing} />
+          </Text>
+        ) : status === "imported" ? (
+          <Text tagName="span" size="small" tone="positive" className="flex items-center gap-1.5">
+            <CheckCircleIcon aria-hidden weight="fill" />
+            <FormattedMessage {...messages.imported} />
+          </Text>
+        ) : file ? (
+          <Button
+            type="button"
+            variant="quiet"
+            size="icon-sm"
+            disabled={locked}
+            aria-label={intl.formatMessage(messages.removeFile, { name: file.name })}
+            onClick={() => onPick(null)}
+          >
+            <XIcon aria-hidden />
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={locked}
+            onClick={() => inputRef.current?.click()}
+          >
+            <UploadSimpleIcon aria-hidden />
+            <FormattedMessage {...messages.chooseFile} />
+          </Button>
+        )}
+        <input
+          ref={inputRef}
+          type="file"
+          accept={accept}
+          className="sr-only"
+          tabIndex={-1}
+          aria-hidden
+          onChange={(event) => {
+            onPick(event.target.files?.[0] ?? null);
+            event.target.value = "";
+          }}
+        />
+      </div>
+      {error ? <p className="text-[13px] text-destructive">{error}</p> : null}
+    </div>
+  );
+}
+
+const fileErrorMessages = {
+  glossary: {
+    unsupported_format: messages.glossaryFileUnsupported,
+    file_too_large: messages.fileTooLarge,
+  },
+  memory: {
+    unsupported_format: messages.memoryFileUnsupported,
+    file_too_large: messages.fileTooLarge,
+  },
+} satisfies Record<KnowledgeKind, Record<KnowledgeFileError, unknown>>;
+
+const ConnectedKnowledgeSlot = observer(function ConnectedKnowledgeSlot({
+  kind,
+}: {
+  kind: KnowledgeKind;
+}) {
+  const intl = useIntl();
+  const store = useWorkspaceSetupStore();
+  const entry = store.knowledgeImport(kind);
+  const fileError = store.knowledgeFileErrors[kind];
+  const extensions = kind === "glossary" ? GLOSSARY_IMPORT_EXTENSIONS : MEMORY_IMPORT_EXTENSIONS;
+
+  return (
+    <KnowledgeFileSlot
+      icon={
+        kind === "glossary" ? (
+          <BookOpenTextIcon aria-hidden className="size-4" />
+        ) : (
+          <DatabaseIcon aria-hidden className="size-4" />
+        )
+      }
+      label={
+        <FormattedMessage
+          {...(kind === "glossary" ? messages.glossaryLabel : messages.memoryLabel)}
+        />
+      }
+      hint={
+        <FormattedMessage
+          {...(kind === "glossary" ? messages.glossaryHint : messages.memoryHint)}
+        />
+      }
+      accept={extensions.map((extension) => `.${extension}`).join(",")}
+      file={entry.file}
+      status={entry.status}
+      error={fileError ? intl.formatMessage(fileErrorMessages[kind][fileError]) : entry.error}
+      disabled={store.isImportingKnowledge}
+      onPick={(file) => store.setKnowledgeFile(kind, file)}
+    />
+  );
+});
+
+export const KnowledgeStep = observer(function KnowledgeStep() {
+  const store = useWorkspaceSetupStore();
+  const controller = useWorkspaceSetupController();
+  const busy = store.isImportingKnowledge;
+
+  return (
+    <>
+      <WorkspaceSetupHeadline
+        title={<FormattedMessage {...messages.knowledgeTitle} />}
+        detail={
+          <FormattedMessage
+            {...messages.knowledgeDetail}
+            values={{ project: store.project?.name ?? "" }}
+          />
+        }
+      />
+      <div className="flex w-full max-w-[460px] flex-col gap-3">
+        <ConnectedKnowledgeSlot kind="glossary" />
+        <ConnectedKnowledgeSlot kind="memory" />
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          type="button"
+          size="lg"
+          disabled={busy}
+          onClick={() =>
+            store.hasKnowledgeFiles ? void controller.importKnowledge() : store.skipKnowledge()
+          }
+        >
+          {busy ? <Spinner className="size-4" /> : null}
+          <FormattedMessage
+            {...(busy
+              ? messages.importing
+              : store.hasKnowledgeFiles
+                ? messages.importAndContinue
+                : messages.continue)}
+          />
+        </Button>
+        {store.hasKnowledgeFiles ? (
+          <Button
+            type="button"
+            size="lg"
+            variant="ghost"
+            disabled={busy}
+            onClick={() => store.skipKnowledge()}
+          >
+            <FormattedMessage {...messages.skipForNow} />
+          </Button>
+        ) : null}
+      </div>
+    </>
+  );
+});

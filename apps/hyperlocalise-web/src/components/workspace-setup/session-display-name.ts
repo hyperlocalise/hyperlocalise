@@ -10,17 +10,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { z } from "zod";
 
-import { isAllowedWorkspaceIdentity } from "@/lib/workspace/workspace-identity-policy";
-
-export const WORKSPACE_IDENTITY_BLOCKED_MESSAGE =
-  "Choose a workspace name without profanity or reserved words";
-
-export const createWorkspaceSchema = z.object({
-  organizationName: z
-    .string()
-    .trim()
-    .min(2)
-    .refine(isAllowedWorkspaceIdentity, WORKSPACE_IDENTITY_BLOCKED_MESSAGE),
-});
+/** Name of the signed-in person for the setup footer, or their email when they have none. */
+export function sessionDisplayName(user: {
+  firstName?: string | null;
+  lastName?: string | null;
+  email?: string | null;
+}): string | undefined {
+  return [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email || undefined;
+}
