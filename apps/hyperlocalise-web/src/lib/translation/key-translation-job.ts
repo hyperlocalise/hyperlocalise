@@ -552,8 +552,10 @@ type KeyMemoryMatch = { text: string; score: number };
 /**
  * The memory's closest entry for each of a job's strings in one language, by translation key id,
  * found once for the whole job: only entries scoring at least the job's memory threshold.
+ * `sourceText` is the text the match was scored for: a batch drops a match whose string's source
+ * changed since, rather than write a translation of the old text.
  */
-export type KeyMemoryFuzzyMatches = Record<string, MemoryMatch>;
+export type KeyMemoryFuzzyMatches = Record<string, MemoryMatch & { sourceText?: string }>;
 
 /**
  * Finds the fuzzy memory matches of every planned string that needs `targetLocale`, in one read of
@@ -606,7 +608,7 @@ export async function findKeyTranslationMemoryFuzzyMatches(input: {
     const byKey: KeyMemoryFuzzyMatches = {};
     for (const row of rows) {
       const match = matches.get(row.sourceText);
-      if (match) byKey[row.id] = match;
+      if (match) byKey[row.id] = { ...match, sourceText: row.sourceText };
     }
     return byKey;
   } catch (error) {
@@ -698,7 +700,12 @@ async function findKeyMemoryMatches(input: {
   return matches;
 }
 
-/** The job's fuzzy matches for these strings, keyed by source text as the memory store reads them. */
+/**
+ * The job's fuzzy matches for these strings, keyed by source text as the memory store reads them.
+ * A match scored for a source text other than the string's current one (the source changed after
+ * the job's fuzzy lookup, or the match predates `sourceText`) is dropped, so the string goes to
+ * the model instead of getting the old text's translation.
+ */
 function fuzzyMatchesBySourceText(
   sourceEntries: Record<string, string>,
   byKey: KeyMemoryFuzzyMatches,
@@ -706,7 +713,8 @@ function fuzzyMatchesBySourceText(
   const bySourceText = new Map<string, MemoryMatch>();
   for (const [translationKeyId, sourceText] of Object.entries(sourceEntries)) {
     const match = byKey[translationKeyId];
-    if (match) bySourceText.set(sourceText, match);
+    if (!match || match.sourceText !== sourceText) continue;
+    bySourceText.set(sourceText, { score: match.score, normalizedText: match.normalizedText });
   }
   return bySourceText;
 }

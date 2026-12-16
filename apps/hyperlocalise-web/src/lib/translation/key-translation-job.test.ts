@@ -558,13 +558,39 @@ describe("key jobs and the project's pre-translation settings", () => {
     memoryFor({});
     echoModel();
     const match = { score: 85, normalizedText: "text fuzzy" };
+    const [fuzzyKey] = await db
+      .select({ sourceText: schema.projectTranslationKeys.sourceText })
+      .from(schema.projectTranslationKeys)
+      .where(eq(schema.projectTranslationKeys.id, ids.fuzzy!));
 
-    await runBatch(job, [ids.fuzzy!, ids.none!], { "fr-FR": { [ids.fuzzy!]: match } });
+    await runBatch(job, [ids.fuzzy!, ids.none!], {
+      "fr-FR": { [ids.fuzzy!]: { ...match, sourceText: fuzzyKey!.sourceText } },
+    });
 
     const call = mocks.reuseFileTranslationMemoryEntries.mock.calls.find(
       ([input]) => input.targetLocale === "fr-FR",
     )![0];
     expect(call.fuzzyMatches).toEqual(new Map([[call.sourceEntries[ids.fuzzy!], match]]));
+  });
+
+  it("drops a fuzzy match scored for a source text the string no longer has", async () => {
+    const job = await createJob([{ key: "changed" }], false, [], { memoryThreshold: 80 });
+    const { ids } = job;
+    memoryFor({});
+    echoModel();
+    const match = { score: 85, normalizedText: "save file", sourceText: "Save file" };
+    await db
+      .update(schema.projectTranslationKeys)
+      .set({ sourceText: "Delete file" })
+      .where(eq(schema.projectTranslationKeys.id, ids.changed!));
+
+    await runBatch(job, [ids.changed!], { "fr-FR": { [ids.changed!]: match } });
+
+    const call = mocks.reuseFileTranslationMemoryEntries.mock.calls.find(
+      ([input]) => input.targetLocale === "fr-FR",
+    )![0];
+    expect(call.sourceEntries[ids.changed!]).toBe("Delete file");
+    expect(call.fuzzyMatches).toEqual(new Map());
   });
 
   it("plans with the project's settings and the job's changes on top", async () => {

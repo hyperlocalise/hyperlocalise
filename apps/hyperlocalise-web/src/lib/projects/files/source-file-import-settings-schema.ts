@@ -146,10 +146,42 @@ function excelLocaleBase(slug: string): string {
 }
 
 /**
+ * Region-based Chinese tags folded onto their script tags, as the CLI does, so "zh-CN"
+ * matches a "zh-Hans" column. Keep in step with `xlsxLocaleAliases` in
+ * internal/i18n/translationfileparser/xlsx_columns.go.
+ */
+const EXCEL_LOCALE_ALIASES: Readonly<Record<string, string>> = {
+  "zh-cn": "zh-hans",
+  "zh-sg": "zh-hans",
+  "zh-tw": "zh-hant",
+  "zh-hk": "zh-hant",
+  "zh-mo": "zh-hant",
+};
+
+function excelCanonicalLocale(slug: string): string {
+  return EXCEL_LOCALE_ALIASES[slug] ?? slug;
+}
+
+/**
+ * How well a mapped column's locale names the wanted one, as the CLI ranks them
+ * (`xlsxLocaleMatchScore` in Go): 3 for the same tag, 2 when the column names only the
+ * language, 1 when the column is more specific than the wanted tag, and 0 otherwise. A sibling
+ * region (`pt-BR` for `pt-PT`) scores 0: the CLI would not write to it.
+ */
+function excelLocaleMatchScore(mappedLocale: string, wantLocale: string): number {
+  if (!mappedLocale || !wantLocale) return 0;
+  if (mappedLocale === wantLocale) return 3;
+  if (mappedLocale === excelLocaleBase(wantLocale)) return 2;
+  if (excelLocaleBase(mappedLocale) === wantLocale) return 1;
+  return 0;
+}
+
+/**
  * The target locales a workbook read through these settings has no column to write to. With
  * "First row is a header" cleared, a target locale needs a mapped column: there is no header to
  * match and no row to name an appended column in, so the CLI cannot write the workbook. A mapped
- * column for the locale's language counts, as the CLI's matching may take it.
+ * column counts only when the CLI's matching would pick it, so this agrees with go-svc's
+ * `ExcelImportOptions.LocalesWithoutTargetColumn`.
  */
 export function excelLocalesWithoutTargetColumn(
   settings: ExcelImportSettings,
@@ -159,14 +191,16 @@ export function excelLocalesWithoutTargetColumn(
   if (settings.firstLineContainsHeader !== false) {
     return [];
   }
-  const mapped = Object.keys(settings.columns.targets ?? {}).map(excelLocaleSlug);
+  const mapped = Object.entries(settings.columns.targets ?? {})
+    .filter(([, column]) => column >= 0)
+    .map(([tag]) => excelCanonicalLocale(excelLocaleSlug(tag)));
   const source = excelLocaleSlug(sourceLocale);
   return targetLocales.filter((locale) => {
-    const want = excelLocaleSlug(locale);
-    if (want === source) {
+    if (excelLocaleSlug(locale) === source) {
       return false;
     }
-    return !mapped.some((tag) => tag === want || excelLocaleBase(tag) === excelLocaleBase(want));
+    const want = excelCanonicalLocale(excelLocaleSlug(locale));
+    return !want || !mapped.some((tag) => excelLocaleMatchScore(tag, want) > 0);
   });
 }
 
