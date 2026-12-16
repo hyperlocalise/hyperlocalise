@@ -1,4 +1,4 @@
-package main
+package servicelog
 
 import (
 	"bytes"
@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"strings"
 	"sync"
 	"testing"
 
@@ -298,12 +299,12 @@ func TestNewDatadogLogHandlerOmitsUnsetServiceAttrs(t *testing.T) {
 	t.Setenv("DD_VERSION", "")
 
 	var buf bytes.Buffer
-	logger := slog.New(newDatadogLogHandler(slog.NewJSONHandler(&buf, nil)))
+	logger := slog.New(NewHandler(slog.NewJSONHandler(&buf, nil), LoadResource("go-svc")))
 
 	logger.InfoContext(context.Background(), "startup")
 
 	entry := decodeLogLine(t, &buf)
-	require.Equal(t, otelServiceName, entry["dd.service"])
+	require.Equal(t, "go-svc", entry["dd.service"])
 	require.NotContains(t, entry, "dd.env")
 	require.NotContains(t, entry, "dd.version")
 }
@@ -313,12 +314,44 @@ func TestNewDatadogLogHandlerIncludesConfiguredServiceAttrs(t *testing.T) {
 	t.Setenv("DD_VERSION", "abc123def-42-1")
 
 	var buf bytes.Buffer
-	logger := slog.New(newDatadogLogHandler(slog.NewJSONHandler(&buf, nil)))
+	logger := slog.New(NewHandler(slog.NewJSONHandler(&buf, nil), LoadResource("go-svc")))
 
 	logger.InfoContext(context.Background(), "startup")
 
 	entry := decodeLogLine(t, &buf)
-	require.Equal(t, otelServiceName, entry["dd.service"])
+	require.Equal(t, "go-svc", entry["dd.service"])
 	require.Equal(t, "production", entry["dd.env"])
 	require.Equal(t, "abc123def-42-1", entry["dd.version"])
+}
+
+func TestLoadResourceUsesDatadogEnv(t *testing.T) {
+	t.Setenv("DD_SERVICE", "custom")
+	t.Setenv("DD_ENV", "production")
+	t.Setenv("DD_VERSION", "release-123")
+	require.Equal(t, Resource{Name: "custom", Env: "production", Version: "release-123"}, LoadResource("go-svc"))
+
+	t.Setenv("DD_SERVICE", " ")
+	require.Equal(t, "go-svc", LoadResource("go-svc").Name)
+}
+
+// In production Orchestrion wraps the default handler with ddslog.WrapHandler, which passes its
+// own IDs, with a decimal span ID, through WithAttrs.
+func TestHandlerKeepsOneTraceIDPairUnderOrchestrion(t *testing.T) {
+	const (
+		traceIDHex = "4bf92f3577b34da6a3ce929d0e0e4736"
+		spanIDHex  = "00f067aa0ba902b7"
+	)
+	ctx := trace.ContextWithSpanContext(context.Background(), testSpanContext(t, traceIDHex, spanIDHex, false))
+	var buf bytes.Buffer
+	outer := newTestDatadogHandler(&buf, slog.String("dd.service", "go-svc")).WithAttrs([]slog.Attr{
+		slog.String("dd.trace_id", traceIDHex), slog.String("dd.span_id", "67667974448284343"), slog.String("extra", "kept"),
+	})
+
+	slog.New(outer).InfoContext(ctx, "request")
+
+	require.Equal(t, 1, strings.Count(buf.String(), `"dd.trace_id"`))
+	require.Equal(t, 1, strings.Count(buf.String(), `"dd.span_id"`))
+	entry := decodeLogLine(t, &buf)
+	require.Equal(t, spanIDHex, entry["dd.span_id"])
+	require.Equal(t, "kept", entry["extra"])
 }

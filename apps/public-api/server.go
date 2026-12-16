@@ -13,6 +13,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/experiment"
 	"github.com/hyperlocalise/hyperlocalise/internal/ota"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -495,9 +496,7 @@ func allowRead(w http.ResponseWriter, r *http.Request) bool {
 }
 
 func writeError(w http.ResponseWriter, status int, code, message string) {
-	if recorder, ok := w.(errorCodeRecorder); ok {
-		recorder.recordErrorCode(code)
-	}
+	servicelog.NoteCode(w, code)
 	writeJSON(w, status, struct {
 		Error   string `json:"error"`
 		Message string `json:"message"`

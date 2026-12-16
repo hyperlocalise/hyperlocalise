@@ -62,7 +62,7 @@ func TestRequestLogRecordsErrorCodeAndCaller(t *testing.T) {
 	require.Equal(t, "WARN", line["level"])
 	require.Equal(t, "/v1/projects", line["route"])
 	require.EqualValues(t, http.StatusForbidden, line["status"])
-	require.Equal(t, "forbidden", line["error_code"])
+	require.Equal(t, "forbidden", line["code"])
 	require.Equal(t, "org_1", line["organization_id"])
 	require.Equal(t, "tok_1", line["token_id"])
 	require.Equal(t, "req_1", line["request_id"])
@@ -85,7 +85,7 @@ func TestRequestLogAuthenticationOutage(t *testing.T) {
 	line := accessLine(t, lines())
 	require.Equal(t, "ERROR", line["level"])
 	require.EqualValues(t, http.StatusServiceUnavailable, line["status"])
-	require.Equal(t, "authentication_unavailable", line["error_code"])
+	require.Equal(t, "authentication_unavailable", line["code"])
 	require.Equal(t, "database is down", line["auth_error"])
 }
 
@@ -100,7 +100,7 @@ func TestRequestLogHidesUnmatchedPaths(t *testing.T) {
 	require.Len(t, all, 1, "health checks are not logged")
 	line := accessLine(t, all)
 	require.Equal(t, "unmatched", line["route"])
-	require.Equal(t, "not_found", line["error_code"])
+	require.Equal(t, "not_found", line["code"])
 	require.NotContains(t, line["msg"], "customer-file")
 }
 
