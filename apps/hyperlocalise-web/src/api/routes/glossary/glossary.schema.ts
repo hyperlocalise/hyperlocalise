@@ -19,6 +19,7 @@ import {
   glossaryPartOfSpeechValues,
   glossaryTermStatusValues,
   glossaryTermTypeValues,
+  glossaryTermUsageStatusValues,
 } from "@/lib/glossary/glossary";
 
 const queryBooleanSchema = z
@@ -29,6 +30,7 @@ export const glossaryPartOfSpeechSchema = z.enum(glossaryPartOfSpeechValues);
 export const glossaryGenderSchema = z.enum(glossaryGenderValues);
 export const glossaryTermTypeSchema = z.enum(glossaryTermTypeValues);
 export const glossaryTermStatusSchema = z.enum(glossaryTermStatusValues);
+export const glossaryTermUsageStatusSchema = z.enum(glossaryTermUsageStatusValues);
 
 export const glossaryIdParamsSchema = z.object({
   glossaryId: z.string().trim().min(1).max(128),
@@ -77,6 +79,7 @@ export const glossaryConceptPageQuerySchema = z.object({
   reviewStatus: glossaryReviewStatusSchema.optional(),
   termReviewStatus: z.string().trim().min(1).max(50).optional(),
   linguisticStatus: glossaryTermStatusSchema.optional(),
+  usageStatus: glossaryTermUsageStatusSchema.optional(),
   provenance: z.enum(["manual", "sync"]).optional(),
   caseSensitive: queryBooleanSchema.optional(),
   forbidden: queryBooleanSchema.optional(),
@@ -417,6 +420,16 @@ export const glossaryConceptSummarySchema = z.object({
   reviewStatus: glossaryReviewStatusSchema,
   termCount: z.number().int().nonnegative(),
   localeCount: z.number().int().nonnegative(),
+  terms: z.array(
+    z.object({
+      id: z.string(),
+      locale: z.string(),
+      term: z.string(),
+      status: z.string(),
+      forbidden: z.boolean(),
+      reviewStatus: z.string(),
+    }),
+  ),
   archivedAt: z.string().datetime().nullable(),
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
@@ -426,6 +439,8 @@ export const glossaryConceptPageResponseSchema = z.object({
   concepts: z.array(glossaryConceptSummarySchema),
   nextCursor: z.string().nullable(),
   total: z.number().int().nonnegative(),
+  /** Concepts in the glossary with at least one term in each usage status, ignoring filters. */
+  usageStatusCounts: z.record(glossaryTermUsageStatusSchema, z.number().int().nonnegative()),
   pagination: z.object({
     limit: z.number().int().positive(),
     returned: z.number().int().nonnegative(),

@@ -94,8 +94,8 @@ export const glossaryDetailPageContentMessages = defineMessages({
     description: "Accepted glossary import file formats",
   },
   importGlossaryDescription: {
-    defaultMessage: "Upload a glossary file to merge its concepts and terms into this glossary.",
-    id: "wkeCz4YE6S",
+    defaultMessage: "Import terminology from a TBX, XLSX or CSV file into {glossaryName}.",
+    id: "8gJnlgIHur",
     description: "Description for the glossary import dialog",
   },
   selectGlossaryFile: {
@@ -990,5 +990,56 @@ export const glossaryDetailPageContentMessages = defineMessages({
     defaultMessage: "Unable to load authors",
     id: "SzSxRxTFus",
     description: "Fallback error when workspace members fail to load for the author filter",
+  },
+  importModeLabel: {
+    defaultMessage: "Import mode",
+    id: "anXAoJqaIO",
+    description: "Legend of the glossary import mode choices",
+  },
+  importModeCreate: {
+    defaultMessage: "Add new only",
+    id: "8EM/sx3cCh",
+    description: "Glossary import mode that only adds concepts the glossary does not have",
+  },
+  importModeCreateDescription: {
+    defaultMessage: "Skip concepts that already exist. Nothing is changed.",
+    id: "rlIYMvEopJ",
+    description: "Explains the add-new-only glossary import mode",
+  },
+  importModeUpdate: {
+    defaultMessage: "Update existing",
+    id: "8Rx0UNPd3K",
+    description: "Glossary import mode that only changes concepts the glossary already has",
+  },
+  importModeUpdateDescription: {
+    defaultMessage: "Overwrite matching concepts with the file. Don't add new ones.",
+    id: "gTPKRwAtaV",
+    description: "Explains the update-existing glossary import mode",
+  },
+  importModeMerge: {
+    defaultMessage: "Merge",
+    id: "sZX0P4Wyer",
+    description: "Glossary import mode that adds new concepts and missing terms",
+  },
+  importModeRecommended: {
+    defaultMessage: "Recommended",
+    id: "UY6E9fZosc",
+    description: "Marks the recommended glossary import mode",
+  },
+  importModeMergeDescription: {
+    defaultMessage: "Add new concepts and add missing terms to existing ones. Keeps your edits.",
+    id: "jWRnDE9sMi",
+    description: "Explains the merge glossary import mode",
+  },
+  importModeReplace: {
+    defaultMessage: "Replace all",
+    id: "dgDyV5XBsq",
+    description: "Glossary import mode that deletes every concept before importing",
+  },
+  importModeReplaceDescription: {
+    defaultMessage:
+      "{count, plural, one {Deletes the # concept first, then imports the file.} other {Deletes all # concepts first, then imports the file.}} Can't be undone.",
+    id: "Lb1ep5DP6N",
+    description: "Explains the replace-all glossary import mode",
   },
 });
