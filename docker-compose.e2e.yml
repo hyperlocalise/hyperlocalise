@@ -1,10 +1,11 @@
-# Production-mode stack for browser e2e: web app (`next start`), go-svc, the WorkOS emulator,
-# Postgres, Valkey and Floci (local AWS: S3, SQS and the worker Lambdas). Playwright runs on the
-# host and drives http://localhost:3000.
-# Build one image at a time: together they run an 8 GB Docker VM out of memory.
-# Steps: apps/hyperlocalise-web/AGENTS.md, "Browser E2E".
+# Production-mode stack for browser e2e: web app (`next start`), go-svc, public-api, the WorkOS
+# emulator, Postgres, Valkey and Floci (local AWS: S3, SQS and the worker Lambdas). Playwright runs
+# on the host and drives http://localhost:3000.
+# Build one image at a time, with the stack stopped.
+# Guide: docs/contributing/e2e-testing.mdx.
 #
 #   docker compose -f docker-compose.e2e.yml build go-svc
+#   docker compose -f docker-compose.e2e.yml build public-api
 #   docker compose -f docker-compose.e2e.yml build workers
 #   docker compose -f docker-compose.e2e.yml build web
 #   docker compose -f docker-compose.e2e.yml up --detach --wait
@@ -43,6 +44,19 @@ x-stack-env: &stack-env
   HYPERLOCALISE_PUBLIC_APP_URL: http://localhost:3000
   HYPERLOCALISE_WEB_INTERNAL_URL: http://web:3000
   DD_TRACE_ENABLED: "false"
+
+# Files in Floci, for the Go services.
+x-object-storage-env: &object-storage-env
+  AWS_ENDPOINT_URL_S3: http://s3.localhost:4566
+  OBJECT_STORAGE_LOCATIONS: s3-files
+  OBJECT_STORAGE_DEFAULT_LOCATION: s3-files
+  OBJECT_STORAGE_S3_FILES_PROVIDER: s3
+  OBJECT_STORAGE_S3_FILES_BUCKET: hyperlocalise-e2e
+  OBJECT_STORAGE_S3_FILES_REGION: us-east-1
+  OBJECT_STORAGE_S3_FILES_ENDPOINT: ""
+  OBJECT_STORAGE_S3_FILES_ACCESS_KEY_ID: ""
+  OBJECT_STORAGE_S3_FILES_SECRET_ACCESS_KEY: ""
+  OBJECT_STORAGE_S3_FILES_USE_PATH_STYLE: "true"
 
 x-app: &app
   init: true
@@ -218,20 +232,10 @@ services:
       dockerfile: apps/go-svc/Dockerfile.ecs
     env_file: *e2e-env-file
     environment:
-      <<: *stack-env
+      <<: [*stack-env, *object-storage-env]
       PORT: "8080"
       VALKEY_URL: redis://valkey:6379
       WORKOS_API_HOSTNAME: workos-emulator
-      AWS_ENDPOINT_URL_S3: http://s3.localhost:4566
-      OBJECT_STORAGE_LOCATIONS: s3-files
-      OBJECT_STORAGE_DEFAULT_LOCATION: s3-files
-      OBJECT_STORAGE_S3_FILES_PROVIDER: s3
-      OBJECT_STORAGE_S3_FILES_BUCKET: hyperlocalise-e2e
-      OBJECT_STORAGE_S3_FILES_REGION: us-east-1
-      OBJECT_STORAGE_S3_FILES_ENDPOINT: ""
-      OBJECT_STORAGE_S3_FILES_ACCESS_KEY_ID: ""
-      OBJECT_STORAGE_S3_FILES_SECRET_ACCESS_KEY: ""
-      OBJECT_STORAGE_S3_FILES_USE_PATH_STYLE: "true"
       ACTIVITY_LOG_QUEUE_URL: http://floci:4566/000000000000/activity-log
       GLOSSARY_INTERCHANGE_QUEUE_URL: http://floci:4566/000000000000/glossary-interchange
       GUIDELINE_INGEST_SQS_QUEUE_URL: http://floci:4566/000000000000/guideline-ingest
@@ -241,6 +245,22 @@ services:
       TURBOPUFFER_GUIDELINES_PREFIX: hyperlocalise-e2e
     ports:
       - "127.0.0.1:8080:8080"
+
+  # The API for personal access tokens. It calls the web app to import an uploaded file.
+  public-api:
+    <<: *app
+    build:
+      context: .
+      dockerfile: apps/public-api/Dockerfile
+    env_file: *e2e-env-file
+    environment:
+      <<: [*stack-env, *object-storage-env]
+      PORT: "8081"
+      WORKOS_API_HOSTNAME: workos-emulator
+      GLOSSARY_INTERCHANGE_QUEUE_URL: http://floci:4566/000000000000/glossary-interchange
+      VISUAL_CONTEXT_MATCH_QUEUE_URL: http://floci:4566/000000000000/visual-context-match
+    ports:
+      - "127.0.0.1:8081:8081"
 
   web:
     <<: *app
@@ -266,15 +286,15 @@ services:
     ports:
       - "127.0.0.1:3000:3000"
     healthcheck:
-      # The go-svc image is distroless and cannot probe itself, so this covers web, go-svc and the
-      # emulator forwarder, and `up --wait` returns when the stack is usable.
+      # The go-svc and public-api images are distroless and cannot probe themselves, so this covers
+      # them, web and the emulator forwarder, and `up --wait` returns when the stack is usable.
       test:
         - CMD
         - node
         - -e
         - >-
           Promise.all(['http://localhost:3000/api/health', 'http://go-svc:8080/health',
-          'http://localhost:4100/health'].map((url) => fetch(url)
+          'http://public-api:8081/health', 'http://localhost:4100/health'].map((url) => fetch(url)
           .then((r) => { if (!r.ok) throw new Error(url + ' returned ' + r.status); })))
           .then(() => process.exit(0), (error) => { console.error(error); process.exit(1); })
       interval: 5s
