@@ -12,8 +12,9 @@ import (
 )
 
 const (
-	// chunkTimeout leaves the Lambda's 5-minute timeout room to write what was answered.
-	chunkTimeout       = 4 * time.Minute
+	// chunkTimeout leaves the Lambda's 2-minute timeout room to write what was answered. The
+	// queue's visibility timeout (12 minutes) follows from that timeout.
+	chunkTimeout       = 90 * time.Second
 	settleTimeout      = 20 * time.Second
 	resumeTimeout      = 10 * time.Second
 	defaultConcurrency = 8

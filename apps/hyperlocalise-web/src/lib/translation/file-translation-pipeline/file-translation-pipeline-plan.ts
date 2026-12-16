@@ -25,10 +25,16 @@ export const FILE_TRANSLATION_PIPELINE_CHUNK_SIZE = 40;
 export const FILE_TRANSLATION_PIPELINE_WINDOW = 8;
 /** Progress events a job writes at most, across its languages. */
 export const FILE_TRANSLATION_PIPELINE_PROGRESS_EVENTS = 300;
-/** A chunk sent this long ago without settling is sent again. */
-export const FILE_TRANSLATION_PIPELINE_RESEND_AFTER_MS = 6 * 60_000;
-/** A round that settles no chunk for this long fails what is left. */
-export const FILE_TRANSLATION_PIPELINE_STALL_LIMIT_MS = 30 * 60_000;
+/**
+ * A chunk sent this long ago without settling is sent again. Longer than the queue's 12-minute
+ * visibility timeout, so a chunk waiting for its next delivery is not sent twice.
+ */
+export const FILE_TRANSLATION_PIPELINE_RESEND_AFTER_MS = 15 * 60_000;
+/**
+ * A round that settles no chunk for this long fails what is left. Three deliveries 12 minutes
+ * apart take about 30 minutes, so this leaves room for a chunk's last delivery.
+ */
+export const FILE_TRANSLATION_PIPELINE_STALL_LIMIT_MS = 45 * 60_000;
 /** How often the workflow wakes to check a round without being called. */
 export const FILE_TRANSLATION_PIPELINE_CHECK_INTERVAL = "2m";
 /** Rounds of model answers: the first, then one retry with feedback for answers sent back. */
