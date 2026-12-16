@@ -31,6 +31,30 @@ var targetFromSourceCases = []targetFromSourceCase{
 		keeps:     []string{"\"@@locale\": \"de\"", "\"description\": \"Page title\""},
 	},
 	{
+		name:      "markdown",
+		path:      "docs/guide.md",
+		source:    "---\ntitle: Getting started\n---\n\n# Welcome\n\nRead the [guide](https://example.com) first.\n",
+		translate: map[string]string{"Getting started": "Erste Schritte", "Welcome": "Willkommen"},
+		gone:      []string{"Getting started", "# Welcome"},
+		keeps:     []string{"title:", "# Willkommen", "https://example.com"},
+	},
+	{
+		name:      "mdx",
+		path:      "docs/guide.mdx",
+		source:    "import { Note } from \"./note\";\n\n# Welcome\n\n<Note>Save often.</Note>\n",
+		translate: map[string]string{"Welcome": "Willkommen"},
+		gone:      []string{"# Welcome"},
+		keeps:     []string{"import { Note } from \"./note\";", "<Note>"},
+	},
+	{
+		name:      "asciidoc",
+		path:      "docs/guide.adoc",
+		source:    "= Welcome\n\nRead the guide first.\n",
+		translate: map[string]string{"Welcome": "Willkommen", "Read the guide first.": "Lies zuerst die Anleitung."},
+		gone:      []string{"= Welcome", "Read the guide first."},
+		keeps:     []string{"= Willkommen"},
+	},
+	{
 		name:      "yaml",
 		path:      "locales/en.yml",
 		source:    "home:\n  title: Hello\n  cta: Buy now\n",
@@ -317,27 +341,17 @@ func TestMarshalTargetFromSourceLeavesUntranslatedKeysAsTheSourceHasThem(t *test
 // or listed here with the writer that covers it instead.
 func TestMarshalTargetFromSourceCoversEveryParsedFileType(t *testing.T) {
 	writtenElsewhere := map[string]string{
-		".lottie":   "MarshalDotLottie",
-		".md":       "MarshalMarkdown",
-		".mdx":      "MarshalMarkdown",
-		".markdown": "MarshalMarkdown",
-		".mdown":    "MarshalMarkdown",
-		".mkdn":     "MarshalMarkdown",
-		".mdwn":     "MarshalMarkdown",
-		".mkd":      "MarshalMarkdown",
-		".adoc":     "MarshalAsciiDoc",
-		".asciidoc": "MarshalAsciiDoc",
-		".asc":      "MarshalAsciiDoc",
-		".docx":     "MarshalDOCX",
-		".pptx":     "MarshalPPTX",
-		".xlsx":     "MarshalXLSX",
-		".pdf":      "MarshalPDF, which also reports text that overflows its box",
-		".txt":      "MarshalPlainText",
-		".html":     "MarshalHTML, through the document download",
-		".htm":      "MarshalHTML, through the document download",
-		".srt":      "MarshalSubtitles, through the subtitle download",
-		".vtt":      "MarshalSubtitles, through the subtitle download",
-		".sbv":      "MarshalSubtitles, through the subtitle download",
+		".lottie": "MarshalDotLottie",
+		".docx":   "MarshalDOCX",
+		".pptx":   "MarshalPPTX",
+		".xlsx":   "MarshalXLSX",
+		".pdf":    "MarshalPDF, which also reports text that overflows its box",
+		".txt":    "MarshalPlainText",
+		".html":   "MarshalHTML, through the document download",
+		".htm":    "MarshalHTML, through the document download",
+		".srt":    "MarshalSubtitles, through the subtitle download",
+		".vtt":    "MarshalSubtitles, through the subtitle download",
+		".sbv":    "MarshalSubtitles, through the subtitle download",
 	}
 
 	covered := map[string]struct{}{}
@@ -372,7 +386,8 @@ func TestMarshalTargetFromSourceCoversEveryParsedFileType(t *testing.T) {
 // Extensions that reach the same writer as an extension with its own case.
 func sharesWriterWithCoveredExtension(ext string) bool {
 	switch ext {
-	case ".yaml", ".pot", ".xlif", ".xliff", ".jsx", ".mjs", ".cjs", ".tsx", ".mts", ".cts":
+	case ".yaml", ".pot", ".xlif", ".xliff", ".markdown", ".mdown", ".mkdn", ".mdwn", ".mkd",
+		".asciidoc", ".asc", ".jsx", ".mjs", ".cjs", ".tsx", ".mts", ".cts":
 		return true
 	default:
 		return false

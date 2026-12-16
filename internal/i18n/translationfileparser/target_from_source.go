@@ -130,6 +130,16 @@ func marshalTargetFromSource(sourcePath string, source []byte, values map[string
 		return MarshalGenericXMLWithTargetLocale(source, values, sourceLocale, targetLocale)
 	case ".svg":
 		return MarshalSVG(source, values)
+	case ".md", ".markdown", ".mdown", ".mkdn", ".mdwn", ".mkd", ".mdx":
+		// Documents are written from their keyed strings, so a correction made after the
+		// job reaches the download. A segment without a value keeps its source text.
+		content := MarshalMarkdown(source, values, ext == ".mdx")
+		if err := ValidateMarkdownMarshaledASTParity(source, content, sourcePath, sourcePath); err != nil {
+			return nil, err
+		}
+		return content, nil
+	case ".adoc", ".asciidoc", ".asc":
+		return MarshalAsciiDoc(source, values), nil
 	}
 	if ext == ".ts" && LooksLikeQtLinguistTS(source) {
 		return MarshalQtLinguist(source, values, "", targetLocale)
