@@ -22,8 +22,8 @@ import {
   PLAYWRIGHT_CORE_TRACE_ROUTE,
 } from "./src/lib/localisation-audit/playwright-trace";
 
-// Set only by Dockerfile.e2e. Replaces Vercel Sandbox with Vercel's in-memory mock, opens the pages
-// that need a paid plan, and skips the type check, which CI runs.
+// Set only by Dockerfile.e2e. Replaces Vercel Sandbox with Vercel's in-memory mock and skips
+// the type check, which CI runs.
 const isE2eImage = process.env.E2E_IMAGE_BUILD === "true";
 
 const nextConfig: NextConfig = {
@@ -46,10 +46,6 @@ const nextConfig: NextConfig = {
         turbopack: {
           resolveAlias: {
             "@vercel/sandbox": "./src/e2e/sandbox/vercel-sandbox.ts",
-            "@/lib/billing/autumn-boolean-feature-access":
-              "./src/e2e/billing/autumn-boolean-feature-access.ts",
-            "@/lib/billing/ai-features": "./src/e2e/billing/ai-features.ts",
-            "@/lib/billing/use-ai-features-access": "./src/e2e/billing/use-ai-features-access.ts",
           },
         },
         // Limits the memory the image build uses.

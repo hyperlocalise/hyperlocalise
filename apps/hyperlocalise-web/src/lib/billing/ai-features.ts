@@ -114,7 +114,7 @@ export async function ensureAiFeaturesAllowed(input: {
     return ok(undefined);
   }
 
-  const { getAutumnSecretKey } = await import("@/lib/billing/autumn-config");
+  const { getAutumnApiUrl, getAutumnSecretKey } = await import("@/lib/billing/autumn-config");
   const autumnApiKey = input.autumnApiKey ?? getAutumnSecretKey();
   if (!autumnApiKey) {
     return err({
@@ -126,6 +126,7 @@ export async function ensureAiFeaturesAllowed(input: {
   try {
     const autumn = new Autumn({
       secretKey: autumnApiKey,
+      serverURL: getAutumnApiUrl(),
       xApiVersion: AUTUMN_API_VERSION,
       failOpen: false,
     });

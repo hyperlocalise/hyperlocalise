@@ -110,11 +110,14 @@ See [`docs/adr/2026-08-04-workos-emulator-e2e-auth-design.md`](../../docs/adr/20
 
 ### Production-mode stack in Docker
 
-[`docker-compose.e2e.yml`](../../docker-compose.e2e.yml) runs the web app (`next start`), go-svc and public-api with emulated WorkOS, AWS, Vercel Sandbox and billing. The full guide is [`docs/contributing/e2e-testing.mdx`](../../docs/contributing/e2e-testing.mdx): what each stand-in can do, settings, writing a Playwright test, adding a service, and common problems. Update that page when the stack changes.
+[`docker-compose.e2e.yml`](../../docker-compose.e2e.yml) runs the web app (`next start`), go-svc and public-api with emulated WorkOS, AWS, AI, Autumn, Vercel Sandbox and Vercel Blob. The full guide is [`docs/contributing/e2e-testing.mdx`](../../docs/contributing/e2e-testing.mdx): what each stand-in can do, settings, writing a Playwright test, adding a service, and common problems. Update that page when the stack changes.
 
 From the repository root:
 
 ```bash
+docker compose -f docker-compose.e2e.yml build ai-mock
+docker compose -f docker-compose.e2e.yml build autumn-mock
+docker compose -f docker-compose.e2e.yml build blob-mock
 docker compose -f docker-compose.e2e.yml build go-svc
 docker compose -f docker-compose.e2e.yml build public-api
 docker compose -f docker-compose.e2e.yml build workers
@@ -126,10 +129,10 @@ Then run `vp run e2e:install` once and `vp run test:e2e` from this folder. `dock
 
 - Build one image at a time, with the stack stopped.
 - Settings come from [`e2e/e2e.env`](e2e/e2e.env), which must hold only fake and local values. Real keys go in `.env.e2e`.
-- Do not add a placeholder `AUTUMN_API_KEY`: go-svc would call Autumn with it and refuse to create projects.
+- Autumn is a mock ([`docker/autumn-mock-e2e/server.mjs`](../../docker/autumn-mock-e2e/server.mjs)). New workspaces are on Growth; `setWorkspacePlan` in [`src/e2e/helpers/billing.ts`](src/e2e/helpers/billing.ts) changes the plan.
 - All state is in memory. Run `down` and `up` instead of restarting one container.
 - Keep Floci's port 4566 on loopback. It mounts the Docker socket.
-- Only `Dockerfile.e2e` sets `E2E_IMAGE_BUILD=true`. With it, `next.config.ts` aliases `@vercel/sandbox` to [`src/e2e/sandbox/vercel-sandbox.ts`](src/e2e/sandbox/vercel-sandbox.ts) and the plan check to [`src/e2e/billing/autumn-boolean-feature-access.ts`](src/e2e/billing/autumn-boolean-feature-access.ts), skips the type check and uses two build workers. Never set it for another build.
+- Only `Dockerfile.e2e` sets `E2E_IMAGE_BUILD=true`. With it, `next.config.ts` aliases `@vercel/sandbox` to [`src/e2e/sandbox/vercel-sandbox.ts`](src/e2e/sandbox/vercel-sandbox.ts), skips the type check and uses two build workers. Never set it for another build.
 
 Helpers in [`src/e2e/fixtures/browser.ts`](src/e2e/fixtures/browser.ts) provision identities in the emulator, drive the interactive login page, and clean up WorkOS + local rows by exact id afterwards. Vitest Browser Mode is not used (it cannot `page.goto` external origins).
 
@@ -401,7 +404,7 @@ For GitHub Actions, consider using [`voidzero-dev/setup-vp`](https://github.com/
 ## Learned Workspace Facts
 
 - Base UI `DropdownMenuItem` handlers use `onClick`, not Radix-style `onSelect`; menu actions silently no-op if `onSelect` is used.
-- Browser E2E loads `e2e/e2e.env` and the optional `.env.e2e`, never `.env`. It sets no `AUTUMN_API_KEY`, because a fake one makes project creation fail with 503. Without a key go-svc allows one project per workspace, so seed more through the database.
+- Browser E2E loads `e2e/e2e.env` and the optional `.env.e2e`, never `.env`.
 - When `vp` is unavailable in agent shells, run E2E with `vp run test:e2e` after fixing PATH, or invoke vitest through the project's `vite-plus` dependency with `--config vite.e2e.config.ts`.
 - Reports reads and writes are in go-svc; do not re-add them to Hono. The web app only records the work, refreshes the daily summary and keeps the MCP `get_report` tool's input checks.
 - Reports: any write to `reporting_analyses` or `reporting_activity` must mark its days for the daily summary in the same transaction (`markSummaryDays`), or the Reports page silently goes stale. See [`docs/adr/2026-10-23-reports-rework-design.md`](../../docs/adr/2026-10-23-reports-rework-design.md).

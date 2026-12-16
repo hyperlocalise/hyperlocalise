@@ -25,6 +25,14 @@ func TestAutumnQueriesEntitlement(t *testing.T) {
 		require.Equal(t, autumnRequestTimeout, client.http.Timeout)
 	})
 
+	t.Run("calls the address from AUTUMN_API_URL", func(t *testing.T) {
+		t.Setenv("AUTUMN_API_URL", "")
+		require.Equal(t, autumnDefaultBaseURL, autumnClientFromEnv("test-key").baseURL)
+		t.Setenv("AUTUMN_API_URL", "http://autumn-mock:4020/")
+		require.Equal(t, "http://autumn-mock:4020", autumnClientFromEnv("test-key").baseURL)
+		require.Nil(t, autumnClientFromEnv(""))
+	})
+
 	t.Run("checks remote feature", func(t *testing.T) {
 		upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			require.Equal(t, "/v1/balances.check", r.URL.Path)

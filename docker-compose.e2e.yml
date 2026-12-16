@@ -1,10 +1,12 @@
 # Production-mode stack for browser e2e: web app (`next start`), go-svc, public-api, the WorkOS
-# emulator, an AI mock, Postgres, Valkey and Floci (local AWS: S3, SQS and the worker Lambdas).
+# emulator, AI, Autumn and Vercel Blob mocks, Postgres, Valkey and Floci (local AWS: S3, SQS and the worker Lambdas).
 # Playwright runs on the host and drives http://localhost:3000.
 # Build one image at a time, with the stack stopped.
 # Guide: docs/contributing/e2e-testing.mdx.
 #
 #   docker compose -f docker-compose.e2e.yml build ai-mock
+#   docker compose -f docker-compose.e2e.yml build autumn-mock
+#   docker compose -f docker-compose.e2e.yml build blob-mock
 #   docker compose -f docker-compose.e2e.yml build go-svc
 #   docker compose -f docker-compose.e2e.yml build public-api
 #   docker compose -f docker-compose.e2e.yml build workers
@@ -45,6 +47,9 @@ x-stack-env: &stack-env
   WORKOS_API_PORT: "4100"
   # Not a real key. It turns on the AI features, which then call ai-mock.
   AI_GATEWAY_API_KEY: e2e-mock
+  # Not a real key either: autumn-mock takes any.
+  AUTUMN_API_KEY: e2e-mock
+  AUTUMN_API_URL: http://autumn-mock:4020
   HYPERLOCALISE_PUBLIC_APP_URL: http://localhost:3000
   HYPERLOCALISE_WEB_INTERNAL_URL: http://web:3000
   DD_TRACE_ENABLED: "false"
@@ -61,11 +66,20 @@ x-object-storage-env: &object-storage-env
   OBJECT_STORAGE_S3_FILES_ACCESS_KEY_ID: ""
   OBJECT_STORAGE_S3_FILES_SECRET_ACCESS_KEY: ""
   OBJECT_STORAGE_S3_FILES_USE_PATH_STYLE: "true"
+  # Vercel Blob, for requests that ask for it. New files go to S3 by default.
+  BLOB_READ_WRITE_TOKEN: &blob-token vercel_blob_rw_e2e_mock
+  FILE_STORAGE_ACCESS: private
+  VERCEL_BLOB_API_URL: http://blob.localhost:4030/api/blob
+  VERCEL_BLOB_STORE_URL: http://blob.localhost:4030
 
 x-app: &app
   init: true
   depends_on:
     ai-mock:
+      condition: service_healthy
+    autumn-mock:
+      condition: service_healthy
+    blob-mock:
       condition: service_healthy
     workos-emulator:
       condition: service_healthy
@@ -157,6 +171,44 @@ services:
         - node
         - -e
         - "fetch('http://localhost:4010/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Stands in for Autumn billing. Tests call the published port to put a workspace on another plan.
+  autumn-mock:
+    build:
+      context: .
+      dockerfile: docker/autumn-mock-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4020:4020"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4020/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Stands in for Vercel Blob. docker/blob-mock-e2e/server.mjs adds signed links to the emulator.
+  blob-mock:
+    build:
+      context: .
+      dockerfile: docker/blob-mock-e2e/Dockerfile
+    init: true
+    environment:
+      BLOB_READ_WRITE_TOKEN: *blob-token
+      EMULATOR_BASE_URL: http://blob.localhost:4030
+    tmpfs:
+      - /data
+    ports:
+      - "127.0.0.1:4030:4030"
+    networks:
+      default:
+        aliases:
+          # As s3.localhost below: the browser and the services use the same address.
+          - blob.localhost
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4030/health"]
       interval: 2s
       timeout: 5s
       retries: 30

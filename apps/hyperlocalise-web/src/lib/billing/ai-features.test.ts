@@ -26,6 +26,7 @@ vi.mock("autumn-js", () => ({
 }));
 
 vi.mock("@/lib/billing/autumn-config", () => ({
+  getAutumnApiUrl: () => undefined,
   getAutumnSecretKey: () => undefined,
 }));
 
