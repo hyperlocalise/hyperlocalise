@@ -19,6 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import {
   WorkspaceGroupedTable,
   type WorkspaceGroupedTableColumn,
+  type WorkspaceGroupedTableStateContent,
   type WorkspaceGroupedTableQuery,
 } from "../../_components/workspace-grouped-table";
 import { WorkspaceResourceIdentity } from "../../_components/workspace-resource-shared";
@@ -42,7 +43,7 @@ export function DictionariesTable({
   query,
   emptyTitle,
   emptyDescription,
-  noResultsTitle,
+  noResults,
   count,
   hasMore,
   isLoadingMore,
@@ -53,7 +54,7 @@ export function DictionariesTable({
   query: WorkspaceGroupedTableQuery;
   emptyTitle: string;
   emptyDescription: string;
-  noResultsTitle?: string;
+  noResults?: WorkspaceGroupedTableStateContent;
   count: number;
   hasMore?: boolean;
   isLoadingMore?: boolean;
@@ -123,8 +124,8 @@ export function DictionariesTable({
           query,
           emptyTitle,
           emptyDescription,
-          isFiltered: Boolean(noResultsTitle),
-          noResults: noResultsTitle ? { title: noResultsTitle } : undefined,
+          isFiltered: Boolean(noResults),
+          noResults,
           hasMore,
           isLoadingMore,
           onLoadMore,
