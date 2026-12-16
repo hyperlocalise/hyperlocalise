@@ -128,7 +128,9 @@ describe("WebhooksSettingsPageContent", () => {
   it("says when there are no endpoints", async () => {
     mocks.list.mockResolvedValue([]);
     renderPage();
-    expect(await screen.findByText("Give your localization workflow a live event feed.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Give your localization workflow a live event feed."),
+    ).toBeInTheDocument();
   });
 
   it("says when endpoints do not load", async () => {
