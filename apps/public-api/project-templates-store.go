@@ -158,7 +158,7 @@ func (s *postgresStore) checkProjectLimit(ctx context.Context, tx pgx.Tx, actor 
 	var count int
 	if err := tx.QueryRow(ctx, `SELECT count(*)::int FROM projects WHERE organization_id = $1 AND is_active = true`,
 		actor.OrganizationID).Scan(&count); err != nil {
-		return errProjectLimitCheck
+		return fmt.Errorf("%w: %w", errProjectLimitCheck, err)
 	}
 	if s.autumn == nil {
 		if count+1 > projectLocalFallbackLimit {
@@ -168,7 +168,7 @@ func (s *postgresStore) checkProjectLimit(ctx context.Context, tx pgx.Tx, actor 
 	}
 	allowed, err := s.autumn.allowsUsage(ctx, actor.OrganizationID, "projects", float64(count+1))
 	if err != nil {
-		return errProjectLimitCheck
+		return fmt.Errorf("%w: %w", errProjectLimitCheck, err)
 	}
 	if !allowed {
 		return errProjectLimitReached

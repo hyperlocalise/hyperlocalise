@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log/slog"
 	"net"
 	"net/http"
 	"os"
@@ -59,17 +58,22 @@ func (s apiServer) outboundIP(w http.ResponseWriter, r *http.Request) {
 	}
 	status := http.StatusOK
 	if checkErr != nil {
-		slog.Error("outbound IP lookup failed", "error", checkErr)
 		body.OutboundIPError = "outbound IP lookup failed"
 		status = http.StatusBadGateway
 	}
 	if parameterErr != nil {
-		slog.Error("NAT egress parameter lookup failed", "parameter", name, "error", parameterErr)
 		body.AllowlistError = "allowlist lookup failed"
 		if status == http.StatusOK {
 			status = http.StatusServiceUnavailable
 		}
 	}
+	failure := checkErr
+	if failure == nil {
+		failure = parameterErr
+	} else if parameterErr != nil {
+		failure = fmt.Errorf("%w; allowlist: %w", checkErr, parameterErr)
+	}
+	logRequestFailure(w, "outbound_ip_request_failed", "lookup", failure, "parameter", name)
 	writeJSON(w, status, body)
 }
 

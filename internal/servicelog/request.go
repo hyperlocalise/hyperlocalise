@@ -57,17 +57,17 @@ func Note(r *http.Request, attrs ...any) {
 	}
 }
 
-// accessWriter carries the request state, so an error writer without the request can name the
-// code it answered with.
+// accessWriter carries the request, so an error writer that only has the response can add to the
+// access line.
 type accessWriter struct {
 	*ResponseRecorder
-	state *requestState
+	request *http.Request
 }
 
 // NoteCode records the error code a response carries. It does nothing outside Middleware.
 func NoteCode(w http.ResponseWriter, code string) {
 	if writer, ok := w.(*accessWriter); ok {
-		writer.state.notes = append(writer.state.notes, "code", code)
+		Note(writer.request, "code", code)
 	}
 }
 
@@ -131,7 +131,7 @@ func (o Options) Middleware(next http.Handler) http.Handler {
 				panic(http.ErrAbortHandler)
 			}
 		}()
-		next.ServeHTTP(&accessWriter{ResponseRecorder: recorder, state: state}, logged)
+		next.ServeHTTP(&accessWriter{ResponseRecorder: recorder, request: logged}, logged)
 	})
 }
 
@@ -213,7 +213,7 @@ func messageFactKey(key string) bool {
 		"segments", "total", "has_more", "limit", "offset", "has_search",
 		"role", "project_source", "locales", "targets_filled",
 		"translation_status", "auth", "user_id", "reason",
-		"auth_error", "platform_status", "platform_error", "panic":
+		"platform_status", "panic":
 		return true
 	default:
 		return false

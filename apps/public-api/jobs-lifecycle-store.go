@@ -255,7 +255,7 @@ func (s *postgresStore) transitionJob(ctx context.Context, actor principal, jobI
 	// Reports never fail the action, as the web app's captureJobStatus never throws.
 	for _, id := range append([]string{jobID}, later...) {
 		if err := nativejob.CaptureStatus(ctx, s.pool, actor.OrganizationID, id, t.ToStatus); err != nil {
-			slog.Warn("reporting job status capture failed", "jobId", id, "error", err)
+			slog.Warn("reporting job status capture failed", "job_id", id, "error", err)
 		}
 	}
 	return updated, nil

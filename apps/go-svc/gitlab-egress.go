@@ -601,7 +601,7 @@ func (h *handler) gitlabForward(w http.ResponseWriter, r *http.Request) {
 
 	resp, err := gitlabHTTPClient.Do(upstreamReq)
 	if err != nil {
-		slog.Warn("gitlab forward failed before an answer", "errorName", errorName(err))
+		slog.Warn("gitlab forward failed before an answer", "error_name", errorName(err))
 		if gitlabUpstreamTimedOut(ctx, err) {
 			writeGitLabTimeout(w)
 			return

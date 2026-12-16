@@ -31,6 +31,17 @@ func Fail(r *http.Request, event, phase string, err error, extra ...any) {
 	slog.Log(r.Context(), failureLevel(extra), event, attrs...)
 }
 
+// FailResponse is Fail for an error writer that has the response but not the request.
+func FailResponse(w http.ResponseWriter, event, phase string, err error, extra ...any) {
+	if writer, ok := w.(*accessWriter); ok {
+		Fail(writer.request, event, phase, err, extra...)
+		return
+	}
+	if err != nil {
+		slog.Error(event, append([]any{"phase", phase, "error", err.Error()}, extra...)...)
+	}
+}
+
 func failureAttrs(r *http.Request, phase string, err error, extra []any) []any {
 	attrs := []any{"phase", phase, "method", r.Method, "error", err.Error()}
 	if r.Pattern != "" {

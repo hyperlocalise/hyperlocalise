@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log/slog"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -597,11 +596,13 @@ var jobCreateHeaders = []string{"Content-Type", "Idempotent-Replayed", "Retry-Af
 // queues it to start.
 func (s apiServer) createTranslationJob(w http.ResponseWriter, r *http.Request, body []byte, idempotencyKey string) {
 	if s.platform == nil {
+		logRequestFailure(w, "platform_request_failed", "configure", errPlatformNotConfigured)
 		writeError(w, http.StatusServiceUnavailable, "job_queue_unavailable", "AI translation jobs are temporarily unavailable")
 		return
 	}
 	req, err := s.platform.newRequest(r, http.MethodPost, jobCreatePath, bytes.NewReader(body))
 	if err != nil {
+		logRequestFailure(w, "platform_request_failed", "build", platformError(err))
 		writeError(w, http.StatusServiceUnavailable, "job_queue_unavailable", "AI translation jobs are temporarily unavailable")
 		return
 	}
@@ -615,12 +616,13 @@ func (s apiServer) createTranslationJob(w http.ResponseWriter, r *http.Request, 
 	extendWriteDeadline(w, platformRequestTimeout+writeTimeout)
 	resp, err := s.platform.http.Do(req)
 	if err != nil {
-		slog.Warn("create translation job request failed", "error", err)
+		logRequestFailure(w, "platform_request_failed", "send", platformError(err))
 		writeError(w, http.StatusServiceUnavailable, "job_queue_unavailable", "AI translation jobs are temporarily unavailable")
 		return
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if !platformAnswered(resp) {
+		logPlatformNotAnswered(w, resp)
 		writeError(w, http.StatusServiceUnavailable, "job_queue_unavailable", "AI translation jobs are temporarily unavailable")
 		return
 	}

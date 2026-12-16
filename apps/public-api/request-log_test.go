@@ -5,12 +5,15 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/stretchr/testify/require"
 )
 
@@ -64,7 +67,7 @@ func TestRequestLogRecordsErrorCodeAndCaller(t *testing.T) {
 	require.EqualValues(t, http.StatusForbidden, line["status"])
 	require.Equal(t, "forbidden", line["code"])
 	require.Equal(t, "org_1", line["organization_id"])
-	require.Equal(t, "tok_1", line["token_id"])
+	require.Equal(t, "tok_1", line["credential_id"])
 	require.Equal(t, "req_1", line["request_id"])
 	encoded, err := json.Marshal(line)
 	require.NoError(t, err)
@@ -86,7 +89,7 @@ func TestRequestLogAuthenticationOutage(t *testing.T) {
 	require.Equal(t, "ERROR", line["level"])
 	require.EqualValues(t, http.StatusServiceUnavailable, line["status"])
 	require.Equal(t, "authentication_unavailable", line["code"])
-	require.Equal(t, "database is down", line["auth_error"])
+	require.Equal(t, "database is down", line["error"])
 }
 
 func TestRequestLogHidesUnmatchedPaths(t *testing.T) {
@@ -118,4 +121,52 @@ func TestRequestLogRecordsPanics(t *testing.T) {
 	require.Equal(t, "ERROR", line["level"])
 	require.EqualValues(t, http.StatusInternalServerError, line["status"])
 	require.Equal(t, "boom", line["panic"])
+}
+
+func TestRequestLogCarriesFailureCause(t *testing.T) {
+	serve := func(t *testing.T, handle http.HandlerFunc) map[string]any {
+		t.Helper()
+		lines := captureAccessLog(t)
+		requestLogMiddleware(handle).ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/v1/me", nil))
+		all := lines()
+		require.Len(t, all, 1, "the cause is on the access line, not on a line of its own")
+		return accessLine(t, all)
+	}
+
+	t.Run("store error", func(t *testing.T) {
+		line := serve(t, func(w http.ResponseWriter, _ *http.Request) {
+			writeStoreError(w, &pgconn.PgError{Severity: "ERROR", Code: "57014", Message: "canceling statement"}, "list glossary terms")
+		})
+		require.Equal(t, "ERROR", line["level"])
+		require.Equal(t, "store_request_failed", line["event"])
+		require.Equal(t, "list_glossary_terms", line["phase"])
+		require.Equal(t, "service_unavailable", line["code"])
+		require.Equal(t, "57014", line["pg_code"])
+		require.Contains(t, line["error"], "canceling statement")
+	})
+
+	t.Run("mapped 5xx", func(t *testing.T) {
+		line := serve(t, func(w http.ResponseWriter, _ *http.Request) {
+			writeProjectAdminStoreError(w, fmt.Errorf("%w: %w", errProjectLimitCheck, errors.New("autumn is down")), "create project")
+		})
+		require.Equal(t, "workspace_resource_limit_check_failed", line["code"])
+		require.Contains(t, line["error"], "autumn is down")
+	})
+
+	t.Run("mapped 4xx has no failure", func(t *testing.T) {
+		line := serve(t, func(w http.ResponseWriter, _ *http.Request) {
+			writeProjectAdminStoreError(w, errProjectLimitReached, "create project")
+		})
+		require.Equal(t, "WARN", line["level"])
+		require.NotContains(t, line, "event")
+	})
+
+	t.Run("platform error hides the URL", func(t *testing.T) {
+		line := serve(t, func(w http.ResponseWriter, _ *http.Request) {
+			err := &url.Error{Op: "Get", URL: "https://app.test/x?path=secret.json", Err: errors.New("connection refused")}
+			logRequestFailure(w, "platform_request_failed", "send", platformError(err))
+			writeError(w, http.StatusServiceUnavailable, "public_api_unavailable", "Unavailable")
+		})
+		require.Equal(t, "Get: connection refused", line["error"])
+	})
 }
