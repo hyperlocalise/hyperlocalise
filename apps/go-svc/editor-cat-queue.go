@@ -622,6 +622,15 @@ type editorCatQueueScope struct {
 	scopeArgs  []any
 }
 
+// editorCatQueueShowsHidden reports whether the queue asks for hidden strings, through the
+// Hidden preset or the Visibility filter.
+func editorCatQueueShowsHidden(query editorCatQueueQuery) bool {
+	if query.queueFilter == "hidden" {
+		return true
+	}
+	return query.advancedFilter != nil && query.advancedFilter.Visibility == "hidden"
+}
+
 func editorCatQueueScopeSQL(actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceFileID *string, includeSourcePath bool) editorCatQueueScope {
 	args := []any{actor.organizationID, project.ID}
 	where := `k.organization_id=$1 and k.project_id=$2 and ` + editorCatExcludeCalloutFenceSQL("k")
@@ -639,6 +648,13 @@ func editorCatQueueScopeSQL(actor editorCatActor, project editorCatProject, quer
 			args = append(args, query.sourcePaths)
 			where += ` and f.source_path = any($` + strconv.Itoa(len(args)) + `::text[])`
 		}
+	}
+	// Strings the file no longer has, after a new version or a re-read with other import
+	// settings, are hidden by sync and keep their translations in case they come back. They are
+	// not in the file, so the queue, its count and merged rows leave them out unless hidden
+	// strings are asked for. Strings someone hid by hand stay in the queue.
+	if !editorCatQueueShowsHidden(query) {
+		where += ` and k.hidden_by_sync_at is null`
 	}
 	// Occurrences are counted across the whole file scope, independent of search and filter,
 	// because a grouped save writes every occurrence in that scope.
