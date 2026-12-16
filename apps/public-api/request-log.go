@@ -16,10 +16,6 @@ var requestLog = servicelog.Options{SuccessLevel: successLogLevel}
 
 func requestLogMiddleware(next http.Handler) http.Handler { return requestLog.Middleware(next) }
 
-func requestRoute(r *http.Request) string { return requestLog.Route(r) }
-
-func requestID(r *http.Request) string { return servicelog.RequestID(r) }
-
 // noteRequest attaches operational facts to this request's access line: ids, counts, reasons,
 // upstream statuses. Do not pass customer text, file contents, source paths or tokens.
 func noteRequest(r *http.Request, attrs ...any) { servicelog.Note(r, attrs...) }
