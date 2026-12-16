@@ -165,9 +165,9 @@ export function TranslationMemoriesPageView({
     translationMemoriesPageViewMessages.nativeSectionTitle,
   );
   const sourceFilterLabels = {
-    all: intl.formatMessage(translationMemoriesPageViewMessages.sourceAll),
-    native: intl.formatMessage(translationMemoriesPageViewMessages.sourceNative),
-    external_tms: intl.formatMessage(translationMemoriesPageViewMessages.sourceExternalTms),
+    all: `${intl.formatMessage(translationMemoriesPageViewMessages.sourceAll)} (${intl.formatNumber(nativeTotal + _externalTotal)})`,
+    native: `${intl.formatMessage(translationMemoriesPageViewMessages.sourceNative)} (${intl.formatNumber(nativeTotal)})`,
+    external_tms: `${intl.formatMessage(translationMemoriesPageViewMessages.sourceExternalTms)} (${intl.formatNumber(_externalTotal)})`,
   } as const;
   const syncFilterLabels = {
     all: intl.formatMessage(translationMemoriesPageViewMessages.syncAll),
@@ -206,6 +206,8 @@ export function TranslationMemoriesPageView({
     <WorkspacePageShell className="gap-6">
       <WorkspaceListHeader
         title={intl.formatMessage(translationMemoriesPageViewMessages.pageTitle)}
+        showTitle
+        searchAlwaysOpen
         actions={
           allowCreateMemories ? (
             <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
@@ -376,100 +378,160 @@ export function TranslationMemoriesPageView({
         </div>
       ) : null}
 
-      <WorkspaceGroupedTable
-        ariaLabel={intl.formatMessage(translationMemoriesPageViewMessages.pageTitle)}
-        columns={columns}
-        getRowId={(memory) => memory.id}
-        groups={[
-          ...(showNativeSection
-            ? [
-                {
-                  id: "hyperlocalise",
-                  title: nativeSectionTitle,
-                  providerKind: "native",
-                  count: nativeTotal,
-                  items: nativeMemories,
-                  query: nativeQuery,
-                  emptyTitle: nativeEmptyTitle,
-                  isFiltered: hasActiveFilters,
+      {filtersReady && !hasMemories && !hasActiveFilters ? (
+        <section className="rounded-xl border border-border bg-card px-6 py-8 sm:px-8">
+          <div className="max-w-2xl space-y-3">
+            <h2 className="text-lg font-semibold">
+              <FormattedMessage {...translationMemoriesPageViewMessages.emptyTitle} />
+            </h2>
+            <TypographyP size="small" tone="subtle">
+              <FormattedMessage {...translationMemoriesPageViewMessages.emptyDescriptionCreate} />
+            </TypographyP>
+            <ol className="grid gap-3 pt-2 text-sm sm:grid-cols-3">
+              <li className="rounded-lg bg-muted/40 p-3">
+                <strong>
+                  1. <FormattedMessage {...translationMemoriesPageViewMessages.emptyStepCreate} />
+                </strong>
+                <p className="mt-1 text-muted-foreground">
+                  <FormattedMessage {...translationMemoriesPageViewMessages.emptyStepCreateHint} />
+                </p>
+              </li>
+              <li className="rounded-lg bg-muted/40 p-3">
+                <strong>
+                  2. <FormattedMessage {...translationMemoriesPageViewMessages.emptyStepAssign} />
+                </strong>
+                <p className="mt-1 text-muted-foreground">
+                  <FormattedMessage {...translationMemoriesPageViewMessages.emptyStepAssignHint} />
+                </p>
+              </li>
+              <li className="rounded-lg bg-muted/40 p-3">
+                <strong>
+                  3. <FormattedMessage {...translationMemoriesPageViewMessages.emptyStepMaintain} />
+                </strong>
+                <p className="mt-1 text-muted-foreground">
+                  <FormattedMessage
+                    {...translationMemoriesPageViewMessages.emptyStepMaintainHint}
+                  />
+                </p>
+              </li>
+            </ol>
+            <div className="flex flex-wrap gap-2 pt-2">
+              {allowCreateMemories ? (
+                <>
+                  <Button type="button" onClick={() => onCreateDialogOpenChange(true)}>
+                    <PlusIcon />
+                    <FormattedMessage {...translationMemoriesPageViewMessages.createMemory} />
+                  </Button>
+                  <Button type="button" variant="outline" onClick={onImportMemory}>
+                    <UploadSimpleIcon />
+                    <FormattedMessage {...translationMemoriesPageViewMessages.importMemory} />
+                  </Button>
+                </>
+              ) : null}
+              {!hasConnectedProvider && !showExternalSection ? (
+                <TranslationMemoriesEmptyAction organizationSlug={organizationSlug} />
+              ) : null}
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      {!(filtersReady && !hasMemories && !hasActiveFilters) || showExternalSection ? (
+        <WorkspaceGroupedTable
+          ariaLabel={intl.formatMessage(translationMemoriesPageViewMessages.pageTitle)}
+          columns={columns}
+          getRowId={(memory) => memory.id}
+          groups={[
+            ...(showNativeSection && !(filtersReady && !hasMemories && !hasActiveFilters)
+              ? [
+                  {
+                    id: "hyperlocalise",
+                    title: nativeSectionTitle,
+                    providerKind: "native",
+                    count: nativeTotal,
+                    items: nativeMemories,
+                    query: nativeQuery,
+                    emptyTitle: nativeEmptyTitle,
+                    isFiltered: hasActiveFilters,
+                    noResults: groupNoResults,
+                    emptyDescription: nativeEmptyDescription,
+                    emptyAction: allowCreateMemories ? (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={() => onCreateDialogOpenChange(true)}
+                        >
+                          <FormattedMessage {...translationMemoriesPageViewMessages.createMemory} />
+                        </Button>
+                        <Button type="button" size="sm" variant="outline" onClick={onImportMemory}>
+                          <FormattedMessage {...translationMemoriesPageViewMessages.importMemory} />
+                        </Button>
+                      </div>
+                    ) : !hasConnectedProvider ? (
+                      <TranslationMemoriesEmptyAction organizationSlug={organizationSlug} />
+                    ) : undefined,
+                    hasMore: nativeHasMore,
+                    isLoadingMore: nativeIsLoadingMore,
+                    onLoadMore: onNativeLoadMore,
+                  },
+                ]
+              : []),
+            ...(showExternalSection
+              ? providerGroups.map((group, index) => ({
+                  id: group.id,
+                  title: group.title,
+                  providerKind: group.id,
+                  isFiltered: hasActiveFilters && !liveProjectSelectionRequired,
                   noResults: groupNoResults,
-                  emptyDescription: nativeEmptyDescription,
-                  emptyAction: allowCreateMemories ? (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Button
-                        type="button"
-                        size="sm"
-                        onClick={() => onCreateDialogOpenChange(true)}
-                      >
-                        <FormattedMessage {...translationMemoriesPageViewMessages.createMemory} />
-                      </Button>
-                      <Button type="button" size="sm" variant="outline" onClick={onImportMemory}>
-                        <FormattedMessage {...translationMemoriesPageViewMessages.importMemory} />
-                      </Button>
-                    </div>
-                  ) : !hasConnectedProvider ? (
-                    <TranslationMemoriesEmptyAction organizationSlug={organizationSlug} />
-                  ) : undefined,
-                  hasMore: nativeHasMore,
-                  isLoadingMore: nativeIsLoadingMore,
-                  onLoadMore: onNativeLoadMore,
-                },
-              ]
-            : []),
-          ...(showExternalSection
-            ? providerGroups.map((group, index) => ({
-                id: group.id,
-                title: group.title,
-                providerKind: group.id,
-                isFiltered: hasActiveFilters && !liveProjectSelectionRequired,
-                noResults: groupNoResults,
-                count: liveProjectSelectionRequired ? 0 : group.items.length,
-                items: group.items,
-                query: liveProjectSelectionRequired
-                  ? { isLoading: false, isError: false, isSuccess: true, error: null }
-                  : externalQuery,
-                emptyTitle: liveProjectSelectionRequired
-                  ? intl.formatMessage(translationMemoriesPageViewMessages.chooseTmsProjectTitle)
-                  : !hasConnectedProvider
-                    ? intl.formatMessage(
-                        translationMemoriesPageViewMessages.emptyTitleConnectProvider,
-                      )
-                    : intl.formatMessage(translationMemoriesPageViewMessages.externalEmptyTitle, {
-                        provider: group.title,
-                      }),
-                emptyDescription: liveProjectSelectionRequired
-                  ? intl.formatMessage(
-                      translationMemoriesPageViewMessages.chooseTmsProjectDescription,
-                    )
-                  : !hasConnectedProvider
-                    ? intl.formatMessage(
-                        translationMemoriesPageViewMessages.emptyDescriptionWithoutProvider,
-                      )
-                    : intl.formatMessage(
-                        translationMemoriesPageViewMessages.emptyDescriptionWithProvider,
-                        {
+                  count: liveProjectSelectionRequired ? 0 : group.items.length,
+                  items: group.items,
+                  query: liveProjectSelectionRequired
+                    ? { isLoading: false, isError: false, isSuccess: true, error: null }
+                    : externalQuery,
+                  emptyTitle: liveProjectSelectionRequired
+                    ? intl.formatMessage(translationMemoriesPageViewMessages.chooseTmsProjectTitle)
+                    : !hasConnectedProvider
+                      ? intl.formatMessage(
+                          translationMemoriesPageViewMessages.emptyTitleConnectProvider,
+                        )
+                      : intl.formatMessage(translationMemoriesPageViewMessages.externalEmptyTitle, {
                           provider: group.title,
-                        },
-                      ),
-                emptyAction: liveProjectSelectionRequired ? undefined : providerConnectAction,
-                headerActions:
-                  liveProviderKind && group.id === liveProviderKind ? (
-                    <TmsLiveProjectPicker
-                      organizationSlug={organizationSlug}
-                      value={selectedExternalProjectId}
-                      onValueChange={onSelectedExternalProjectIdChange}
-                    />
-                  ) : undefined,
-                hasMore:
-                  !liveProjectSelectionRequired &&
-                  externalHasMore &&
-                  index === providerGroups.length - 1,
-                isLoadingMore: externalIsLoadingMore,
-                onLoadMore: onExternalLoadMore,
-              }))
-            : []),
-        ]}
-      />
+                        }),
+                  emptyDescription: liveProjectSelectionRequired
+                    ? intl.formatMessage(
+                        translationMemoriesPageViewMessages.chooseTmsProjectDescription,
+                      )
+                    : !hasConnectedProvider
+                      ? intl.formatMessage(
+                          translationMemoriesPageViewMessages.emptyDescriptionWithoutProvider,
+                        )
+                      : intl.formatMessage(
+                          translationMemoriesPageViewMessages.emptyDescriptionWithProvider,
+                          {
+                            provider: group.title,
+                          },
+                        ),
+                  emptyAction: liveProjectSelectionRequired ? undefined : providerConnectAction,
+                  headerActions:
+                    liveProviderKind && group.id === liveProviderKind ? (
+                      <TmsLiveProjectPicker
+                        organizationSlug={organizationSlug}
+                        value={selectedExternalProjectId}
+                        onValueChange={onSelectedExternalProjectIdChange}
+                      />
+                    ) : undefined,
+                  hasMore:
+                    !liveProjectSelectionRequired &&
+                    externalHasMore &&
+                    index === providerGroups.length - 1,
+                  isLoadingMore: externalIsLoadingMore,
+                  onLoadMore: onExternalLoadMore,
+                }))
+              : []),
+          ]}
+        />
+      ) : null}
 
       <Dialog open={createDialogOpen} onOpenChange={onCreateDialogOpenChange}>
         <DialogContent className="sm:max-w-lg">

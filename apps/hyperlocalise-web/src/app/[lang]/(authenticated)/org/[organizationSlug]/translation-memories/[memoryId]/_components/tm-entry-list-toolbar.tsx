@@ -13,11 +13,12 @@
  * Version 2.0 or later.
  */
 import { useEffect, useState, type ReactNode } from "react";
-import { XIcon, FunnelIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, XIcon, FunnelIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
 import {
   Popover,
@@ -158,6 +159,14 @@ export function TmEntryListToolbar({
   const intl = useIntl();
   const chips = getActiveTmEntryFilterChips(state);
   const filterChipCount = chips.filter((chip) => chip.key !== "search").length;
+  const advancedFiltersActive = Boolean(
+    state.origin ||
+    state.provider ||
+    state.createdByUserId ||
+    state.modifiedFrom ||
+    state.modifiedTo ||
+    state.importBatchId,
+  );
   const [creatorDraft, setCreatorDraft] = useState(state.createdByUserId ?? "");
   const [importBatchDraft, setImportBatchDraft] = useState(state.importBatchId ?? "");
 
@@ -259,111 +268,128 @@ export function TmEntryListToolbar({
                   </SelectContent>
                 </Select>
               </WorkspaceFilterField>
-              <WorkspaceFilterField label={intl.formatMessage(messages.originLabel)}>
-                <Select
-                  value={state.origin ?? "all"}
-                  onValueChange={(value) =>
-                    onStateChange({
-                      origin: value && value !== "all" ? value : undefined,
-                    })
+              <Collapsible defaultOpen={advancedFiltersActive} className="sm:col-span-2">
+                <CollapsibleTrigger
+                  render={
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      className="w-full justify-between"
+                    />
                   }
                 >
-                  <SelectTrigger className={workspaceFilterTriggerClassName}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all" label={intl.formatMessage(messages.anyValue)}>
-                      <FormattedMessage {...messages.anyValue} />
-                    </SelectItem>
-                    {TM_ENTRY_ORIGINS.map((origin) => (
-                      <SelectItem key={origin} value={origin} label={originLabel(intl, origin)}>
-                        {originLabel(intl, origin)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </WorkspaceFilterField>
-              <WorkspaceFilterField label={intl.formatMessage(messages.providerLabel)}>
-                <Select
-                  value={state.provider ?? "all"}
-                  onValueChange={(value) =>
-                    onStateChange({
-                      provider: value && value !== "all" ? value : undefined,
-                    })
-                  }
-                >
-                  <SelectTrigger className={workspaceFilterTriggerClassName}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all" label={intl.formatMessage(messages.anyValue)}>
-                      <FormattedMessage {...messages.anyValue} />
-                    </SelectItem>
-                    {TM_ENTRY_PROVIDERS.map((provider) => (
-                      <SelectItem key={provider} value={provider} label={provider}>
-                        {provider}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </WorkspaceFilterField>
-              <WorkspaceFilterField label={intl.formatMessage(messages.creatorLabel)}>
-                <Input
-                  value={creatorDraft}
-                  onChange={(event) => setCreatorDraft(event.currentTarget.value)}
-                  onBlur={() =>
-                    commitUuidFilter(creatorDraft, (createdByUserId) =>
-                      onStateChange({ createdByUserId }),
-                    )
-                  }
-                  placeholder={intl.formatMessage(messages.creatorPlaceholder)}
-                  aria-label={intl.formatMessage(messages.creatorLabel)}
-                  className="h-9"
-                />
-              </WorkspaceFilterField>
-              <WorkspaceFilterField label={intl.formatMessage(messages.modifiedFromLabel)}>
-                <Input
-                  type="date"
-                  value={state.modifiedFrom ?? ""}
-                  onChange={(event) =>
-                    onStateChange({
-                      modifiedFrom: event.currentTarget.value || undefined,
-                    })
-                  }
-                  aria-label={intl.formatMessage(messages.modifiedFromLabel)}
-                  className="h-9"
-                />
-              </WorkspaceFilterField>
-              <WorkspaceFilterField label={intl.formatMessage(messages.modifiedToLabel)}>
-                <Input
-                  type="date"
-                  value={state.modifiedTo ?? ""}
-                  onChange={(event) =>
-                    onStateChange({
-                      modifiedTo: event.currentTarget.value || undefined,
-                    })
-                  }
-                  aria-label={intl.formatMessage(messages.modifiedToLabel)}
-                  className="h-9"
-                />
-              </WorkspaceFilterField>
-              <WorkspaceFilterField
-                className="sm:col-span-2"
-                label={intl.formatMessage(messages.importBatchLabel)}
-              >
-                <Input
-                  value={importBatchDraft}
-                  onChange={(event) => setImportBatchDraft(event.currentTarget.value)}
-                  onBlur={() =>
-                    commitUuidFilter(importBatchDraft, (importBatchId) =>
-                      onStateChange({ importBatchId }),
-                    )
-                  }
-                  placeholder={intl.formatMessage(messages.importBatchPlaceholder)}
-                  aria-label={intl.formatMessage(messages.importBatchLabel)}
-                  className="h-9"
-                />
-              </WorkspaceFilterField>
+                  <FormattedMessage {...messages.moreFilters} />
+                  <CaretDownIcon className="size-4" />
+                </CollapsibleTrigger>
+                <CollapsibleContent className="grid gap-3 pt-3 sm:grid-cols-2">
+                  <WorkspaceFilterField label={intl.formatMessage(messages.originLabel)}>
+                    <Select
+                      value={state.origin ?? "all"}
+                      onValueChange={(value) =>
+                        onStateChange({
+                          origin: value && value !== "all" ? value : undefined,
+                        })
+                      }
+                    >
+                      <SelectTrigger className={workspaceFilterTriggerClassName}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all" label={intl.formatMessage(messages.anyValue)}>
+                          <FormattedMessage {...messages.anyValue} />
+                        </SelectItem>
+                        {TM_ENTRY_ORIGINS.map((origin) => (
+                          <SelectItem key={origin} value={origin} label={originLabel(intl, origin)}>
+                            {originLabel(intl, origin)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </WorkspaceFilterField>
+                  <WorkspaceFilterField label={intl.formatMessage(messages.providerLabel)}>
+                    <Select
+                      value={state.provider ?? "all"}
+                      onValueChange={(value) =>
+                        onStateChange({
+                          provider: value && value !== "all" ? value : undefined,
+                        })
+                      }
+                    >
+                      <SelectTrigger className={workspaceFilterTriggerClassName}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all" label={intl.formatMessage(messages.anyValue)}>
+                          <FormattedMessage {...messages.anyValue} />
+                        </SelectItem>
+                        {TM_ENTRY_PROVIDERS.map((provider) => (
+                          <SelectItem key={provider} value={provider} label={provider}>
+                            {provider}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </WorkspaceFilterField>
+                  <WorkspaceFilterField label={intl.formatMessage(messages.creatorLabel)}>
+                    <Input
+                      value={creatorDraft}
+                      onChange={(event) => setCreatorDraft(event.currentTarget.value)}
+                      onBlur={() =>
+                        commitUuidFilter(creatorDraft, (createdByUserId) =>
+                          onStateChange({ createdByUserId }),
+                        )
+                      }
+                      placeholder={intl.formatMessage(messages.creatorPlaceholder)}
+                      aria-label={intl.formatMessage(messages.creatorLabel)}
+                      className="h-9"
+                    />
+                  </WorkspaceFilterField>
+                  <WorkspaceFilterField label={intl.formatMessage(messages.modifiedFromLabel)}>
+                    <Input
+                      type="date"
+                      value={state.modifiedFrom ?? ""}
+                      onChange={(event) =>
+                        onStateChange({
+                          modifiedFrom: event.currentTarget.value || undefined,
+                        })
+                      }
+                      aria-label={intl.formatMessage(messages.modifiedFromLabel)}
+                      className="h-9"
+                    />
+                  </WorkspaceFilterField>
+                  <WorkspaceFilterField label={intl.formatMessage(messages.modifiedToLabel)}>
+                    <Input
+                      type="date"
+                      value={state.modifiedTo ?? ""}
+                      onChange={(event) =>
+                        onStateChange({
+                          modifiedTo: event.currentTarget.value || undefined,
+                        })
+                      }
+                      aria-label={intl.formatMessage(messages.modifiedToLabel)}
+                      className="h-9"
+                    />
+                  </WorkspaceFilterField>
+                  <WorkspaceFilterField
+                    className="sm:col-span-2"
+                    label={intl.formatMessage(messages.importBatchLabel)}
+                  >
+                    <Input
+                      value={importBatchDraft}
+                      onChange={(event) => setImportBatchDraft(event.currentTarget.value)}
+                      onBlur={() =>
+                        commitUuidFilter(importBatchDraft, (importBatchId) =>
+                          onStateChange({ importBatchId }),
+                        )
+                      }
+                      placeholder={intl.formatMessage(messages.importBatchPlaceholder)}
+                      aria-label={intl.formatMessage(messages.importBatchLabel)}
+                      className="h-9"
+                    />
+                  </WorkspaceFilterField>
+                </CollapsibleContent>
+              </Collapsible>
             </div>
           </PopoverContent>
         </Popover>

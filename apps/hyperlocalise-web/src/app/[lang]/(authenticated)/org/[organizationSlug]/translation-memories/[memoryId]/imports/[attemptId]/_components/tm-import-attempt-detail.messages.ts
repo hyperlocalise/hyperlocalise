@@ -101,6 +101,18 @@ export const tmImportAttemptDetailMessages = defineMessages({
     id: "HVlJ+nwIfE",
     description: "Prompt to confirm a translation memory import after preview completes",
   },
+  failedNextStep: {
+    defaultMessage:
+      "No entries were imported. Check the failure reason and diagnostics below, then correct the source file and start a new import.",
+    id: "LvI5qsNKSD",
+    description: "Next steps after a translation memory import fails",
+  },
+  partialNextStep: {
+    defaultMessage:
+      "Some entries were skipped or failed. Review diagnostics for details, or download the report to inspect row-level results.",
+    id: "tivB1N1GWC",
+    description: "Next steps after a partially successful translation memory import",
+  },
   importEntriesFailed: {
     defaultMessage: "Import could not be queued.",
     id: "a0hmPusRk9",

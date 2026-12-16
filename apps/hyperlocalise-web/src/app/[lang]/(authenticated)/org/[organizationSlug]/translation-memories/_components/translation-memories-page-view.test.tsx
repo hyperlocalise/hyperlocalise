@@ -106,7 +106,7 @@ describe("TranslationMemoriesPageView", () => {
       nativeQuery: { isLoading: false, isError: false, isSuccess: false, error: null },
     });
 
-    expect(screen.getByRole("button", { name: "Provider" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: /Provider/ })).toHaveAttribute(
       "aria-pressed",
       "true",
     );

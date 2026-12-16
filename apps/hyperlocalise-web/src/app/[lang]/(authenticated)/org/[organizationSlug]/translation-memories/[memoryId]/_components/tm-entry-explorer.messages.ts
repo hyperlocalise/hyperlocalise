@@ -40,6 +40,11 @@ export const tmEntryExplorerMessages = defineMessages({
     id: "V3RuMxqgSZ",
     description: "Title of the translation memory entry filter popover",
   },
+  moreFilters: {
+    defaultMessage: "More filters",
+    id: "nB+L57AhlH",
+    description: "Expands additional translation memory entry filters",
+  },
   sourceLocaleLabel: {
     defaultMessage: "Source locale",
     id: "aa15mSwX4W",
@@ -222,6 +227,16 @@ export const tmEntryExplorerMessages = defineMessages({
     id: "d8SUTrtkQm",
     description: "How many translation memory entries are selected for a bulk action",
   },
+  selectedScope: {
+    defaultMessage: "{selected} selected from {total} matching entries",
+    id: "9kIFFoZ5be",
+    description: "Scope of selected entries within the filtered translation memory results",
+  },
+  clearSelection: {
+    defaultMessage: "Clear selection",
+    id: "totGtJ9FrI",
+    description: "Clears selected translation memory entries",
+  },
   approveSelected: {
     defaultMessage: "Approve",
     id: "eTWHD/yEhf",
@@ -252,6 +267,21 @@ export const tmEntryExplorerMessages = defineMessages({
     defaultMessage: "Delete",
     id: "ERhdtCoB3w",
     description: "Confirms permanent deletion of selected translation memory entries",
+  },
+  confirmEntryDeleteTitle: {
+    defaultMessage: "Delete this entry?",
+    id: "gm6uOwd+br",
+    description: "Title for confirming deletion of one translation memory entry",
+  },
+  confirmEntryDeleteBody: {
+    defaultMessage: "This permanently deletes this translation pair from the memory.",
+    id: "Ouf2KQDhYS",
+    description: "Explains the effect of deleting one translation memory entry",
+  },
+  confirmEntryDeleteAction: {
+    defaultMessage: "Delete entry",
+    id: "lN15Ki2JjJ",
+    description: "Confirms deletion of one translation memory entry",
   },
   cancelBulkDelete: {
     defaultMessage: "Cancel",
