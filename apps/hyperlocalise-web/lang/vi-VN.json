@@ -44,6 +44,9 @@
   "+0cpswe8Tj": {
     "defaultMessage": "Cài đặt"
   },
+  "+0dkIJyxFQ": {
+    "defaultMessage": "Paid"
+  },
   "+0eFGBvsDG": {
     "defaultMessage": "Không có trong danh sách."
   },
@@ -121,9 +124,6 @@
   },
   "+4lASMLZiO": {
     "defaultMessage": "Lưu hướng dẫn phong cách"
-  },
-  "+54c7/3Jjq": {
-    "defaultMessage": "Mở mức sử dụng gói: {planName}"
   },
   "+5c87/Ii+m": {
     "defaultMessage": "Paused"
@@ -359,6 +359,9 @@
   "+RuGOVVmaf": {
     "defaultMessage": "Tên thương hiệu được phát âm đúng cách"
   },
+  "+RyGd7ZcjZ": {
+    "defaultMessage": "Status"
+  },
   "+S1jk6jfe8": {
     "defaultMessage": "đã tiết lộ thông tin xác thực tích hợp"
   },
@@ -415,9 +418,6 @@
   },
   "+WGFtpyLP3": {
     "defaultMessage": "Trước tiên, hãy kết nối {integrations}"
-  },
-  "+WMW4vljPC": {
-    "defaultMessage": "Dự án"
   },
   "+WXGa4I3fd": {
     "defaultMessage": "Các bước"
@@ -499,9 +499,6 @@
   },
   "+c45W5hmg7": {
     "defaultMessage": "Chuỗi được thêm:"
-  },
-  "+cStTc5glb": {
-    "defaultMessage": "Tải thêm"
   },
   "+cUNOVeSWp": {
     "defaultMessage": "Không thể tải mẫu dự án."
@@ -1364,6 +1361,9 @@
   "/jSn20wHsp": {
     "defaultMessage": "Lần chạy quy trình trực quan đã bắt đầu"
   },
+  "/kH4IXLRMP": {
+    "defaultMessage": "No glossaries in this group match your search."
+  },
   "/kd5MBjE0F": {
     "defaultMessage": "Sau đó, đưa nó tiến xa hơn nữa"
   },
@@ -1781,9 +1781,6 @@
   "0IPdxAm3k4": {
     "defaultMessage": "Figma"
   },
-  "0IVc9Jxawk": {
-    "defaultMessage": "Không gian làm việc"
-  },
   "0JaRog7D2n": {
     "defaultMessage": "Khoảng trắng không ngắt dòng"
   },
@@ -2026,6 +2023,9 @@
   },
   "0XCfYzdREi": {
     "defaultMessage": "Thứ Sáu"
+  },
+  "0XCjnygzBR": {
+    "defaultMessage": "AI credit by feature"
   },
   "0XaMa+DGJ+": {
     "defaultMessage": "Thử lại các hành động còn lại"
@@ -2444,6 +2444,9 @@
   "11wuxnX/XF": {
     "defaultMessage": "Trình kích hoạt"
   },
+  "122V9TyV9T": {
+    "defaultMessage": "Manage workspace usage, your plan, and invoices."
+  },
   "12tUFj7BbU": {
     "defaultMessage": "{rate} / ký tự"
   },
@@ -2605,6 +2608,9 @@
   },
   "1JVV5jsn7X": {
     "defaultMessage": "Duyệt xem các dự án và công việc Smartling từ không gian làm việc Hyperlocalise của bạn."
+  },
+  "1KJbsUnbXE": {
+    "defaultMessage": "{used} / {granted}"
   },
   "1KW/2bdU4U": {
     "defaultMessage": "Chọn bộ thương hiệu và thư mục"
@@ -3242,9 +3248,6 @@
   "22+D8zh5+I": {
     "defaultMessage": "Xuất bản nội dung GTM"
   },
-  "22cLivfsp0": {
-    "defaultMessage": "Không gian làm việc"
-  },
   "22szuz+pVL": {
     "defaultMessage": "Bước này có vấn đề"
   },
@@ -3668,6 +3671,9 @@
   "2c+GvUZLgD": {
     "defaultMessage": "Xem việc làm"
   },
+  "2c4fTE7V/i": {
+    "defaultMessage": "Due"
+  },
   "2chGT4Q88W": {
     "defaultMessage": "So sánh"
   },
@@ -3887,6 +3893,9 @@
   "2w98ENBS95": {
     "defaultMessage": "Type"
   },
+  "2xWGGVcxgd": {
+    "defaultMessage": "Loading more strings"
+  },
   "2xXc5WfOLf": {
     "defaultMessage": "Nhập hướng dẫn thương hiệu, bảng thuật ngữ và quy tắc văn phong từ Drive, Notion hoặc SharePoint."
   },
@@ -3907,6 +3916,9 @@
   },
   "2zAJlPlwdV": {
     "defaultMessage": "Trợ lý đang xử lý thiết lập này"
+  },
+  "2zLRkFegBv": {
+    "defaultMessage": "No value"
   },
   "2zTwhyUwB+": {
     "defaultMessage": "Bản địa hoá quy trình trực quan: các bước được định kiểu, vòng lặp, phân nhánh, trình kích hoạt webhook, chạy QA, tạm dừng để người đánh giá xem xét và máy chủ MCP bên ngoài, cùng với chạy thử và quản lý phiên bản."
@@ -4585,9 +4597,6 @@
   },
   "3razqUSW/7": {
     "defaultMessage": "Tuần 2"
-  },
-  "3rnrMtcabi": {
-    "defaultMessage": "Không gian làm việc"
   },
   "3rvYG+2rma": {
     "defaultMessage": "Không tìm thấy trang"
@@ -7886,6 +7895,9 @@
   "82yO8++nrp": {
     "defaultMessage": "Đưa mọi phần trong câu chuyện của bạn vào một không gian làm việc duy nhất, với trải nghiệm chỉnh sửa phù hợp với từng định dạng."
   },
+  "82zhKAB5IG": {
+    "defaultMessage": "Name"
+  },
   "83cJ0Qff+x": {
     "defaultMessage": "{index} / Tiêu đề đã chọn"
   },
@@ -8279,6 +8291,9 @@
   "8W1Ri/FiXa": {
     "defaultMessage": "Chèn {name} ({code})"
   },
+  "8W6rl0KC0i": {
+    "defaultMessage": "Search guidelines…"
+  },
   "8WDtb95za0": {
     "defaultMessage": "Để trống nếu muốn giữ khóa hiện tại."
   },
@@ -8410,6 +8425,9 @@
   },
   "8fGCeGPUs8": {
     "defaultMessage": "Sanity hiện chưa khả dụng trong không gian làm việc này. Hãy liên hệ với bộ phận hỗ trợ để bật tính năng này."
+  },
+  "8fjrrGQQ91": {
+    "defaultMessage": "of {granted} included"
   },
   "8gI8dqfg1a": {
     "defaultMessage": "Không thể tra cứu ngữ cảnh kho lưu trữ"
@@ -8780,6 +8798,9 @@
   "96uDPR9JEm": {
     "defaultMessage": "Tự động tạo issue Jira từ các điểm nghẽn trong quá trình dịch."
   },
+  "97GSopEFLy": {
+    "defaultMessage": "Share of this cycle’s recorded credit usage"
+  },
   "97QPUPg5qr": {
     "defaultMessage": "Đang tải các dự án…"
   },
@@ -9053,9 +9074,6 @@
   "9Smo/yfjr3": {
     "defaultMessage": "Mức độ ưu tiên"
   },
-  "9Sp/POP1Pn": {
-    "defaultMessage": "Không gian làm việc"
-  },
   "9T+VtVNpru": {
     "defaultMessage": "Notion"
   },
@@ -9067,9 +9085,6 @@
   },
   "9TkCgl6j8C": {
     "defaultMessage": "Lưu"
-  },
-  "9U7m22JnTL": {
-    "defaultMessage": "Trạng thái"
   },
   "9Uo/1fJRXL": {
     "defaultMessage": "Bản địa hóa video không chỉ là lồng tiếng mà còn bao gồm hình ảnh, phụ đề và chiến dịch, được đối chiếu với bảng thuật ngữ và phê duyệt riêng cho từng thị trường. Hyperlocalise giúp bạn thực hiện điều đó, dù bạn có đang dùng TMS hay không."
@@ -9650,6 +9665,9 @@
   "AB+BNzkQF0": {
     "defaultMessage": "Cảnh báo"
   },
+  "ABS1NN4Z68": {
+    "defaultMessage": "AI credit this cycle"
+  },
   "ABp/G73p+A": {
     "defaultMessage": "Khớp khẩu hình với ngôn ngữ mới."
   },
@@ -10039,6 +10057,9 @@
   },
   "AhhKC7T2t0": {
     "defaultMessage": "Ngày quét: {date}"
+  },
+  "Ahn72+Tcyj": {
+    "defaultMessage": "View AI usage"
   },
   "AiIn5ZbV8s": {
     "defaultMessage": "Hủy"
@@ -12290,6 +12311,9 @@
   "DbGIc4sGDx": {
     "defaultMessage": "Legal giữ thư viện."
   },
+  "DbIxOXyX+Z": {
+    "defaultMessage": "Section navigation"
+  },
   "DbMjwmxUeT": {
     "defaultMessage": "Thử nghiệm tại một quốc gia"
   },
@@ -13055,6 +13079,9 @@
   "EZ0iYWNVvs": {
     "defaultMessage": "Đặt lại cài đặt"
   },
+  "EZJA2vCIbx": {
+    "defaultMessage": "Status"
+  },
   "Ea8ZaaJ1HR": {
     "defaultMessage": "Tìm kiếm tin nhắn"
   },
@@ -13372,9 +13399,6 @@
   },
   "EyzTCnCqWO": {
     "defaultMessage": "Hyperlocalise cho Mac, được hỗ trợ bởi Iris, công cụ bản địa hóa bằng AI của chúng tôi dành cho nội dung đa ngôn ngữ"
-  },
-  "Ez0AubJEsT": {
-    "defaultMessage": "Không gian làm việc"
   },
   "EzHDLJ1nV0": {
     "defaultMessage": "Rask phù hợp với việc xuất bản nhanh. Hyperlocalise phù hợp với các thương hiệu phê duyệt mọi thị trường."
@@ -16700,6 +16724,9 @@
   "JEi80S8Q14": {
     "defaultMessage": "Yêu cầu thay đổi hoặc cho biết quy trình này cần thực hiện những gì."
   },
+  "JErdH17XVy": {
+    "defaultMessage": "Unlimited"
+  },
   "JF3Qf/KWxN": {
     "defaultMessage": "Tiêu đề trang thanh toán · Nhật Bản"
   },
@@ -16783,9 +16810,6 @@
   },
   "JMzTiNnROZ": {
     "defaultMessage": "Thị trường"
-  },
-  "JNJTudsDqz": {
-    "defaultMessage": "Native"
   },
   "JNN3VfD4RF": {
     "defaultMessage": "Từ khóa"
@@ -18040,6 +18064,9 @@
   },
   "L60aKO1/cW": {
     "defaultMessage": "Không thể tải ảnh chụp màn hình lên."
+  },
+  "L6Fu1yPDWm": {
+    "defaultMessage": "Workspace limits"
   },
   "L6G5ojsAdb": {
     "defaultMessage": "Email giao dịch, chiến dịch và quy trình"
@@ -19388,9 +19415,6 @@
   "Ml4FXbhH7X": {
     "defaultMessage": "Thêm ngữ cảnh cho người dịch…"
   },
-  "MlPI89XpLh": {
-    "defaultMessage": "Không gian làm việc"
-  },
   "MlaMWBdPiE": {
     "defaultMessage": "Đặt ngôn ngữ"
   },
@@ -20233,6 +20257,9 @@
   },
   "Nk/Q6qJpTk": {
     "defaultMessage": "Giọng điệu ra mắt"
+  },
+  "NkZLUWAgpm": {
+    "defaultMessage": "Words"
   },
   "Nke6y6zMfg": {
     "defaultMessage": "Chưa có thuật ngữ nào."
@@ -21380,9 +21407,6 @@
   "PDhvQYumrb": {
     "defaultMessage": "So sánh bản gốc"
   },
-  "PDmh4fb8z6": {
-    "defaultMessage": "{count, plural, one {# từ} other {# từ}}"
-  },
   "PDu1wBKWkk": {
     "defaultMessage": "Tiêu đề, mô tả và khả năng lập chỉ mục được kiểm tra theo từng thị trường, không chỉ bằng tiếng Anh."
   },
@@ -21718,9 +21742,6 @@
   },
   "Pgv19MqxdF": {
     "defaultMessage": "Các lựa chọn thay thế"
-  },
-  "Pgxv//ij4N": {
-    "defaultMessage": "Không gian làm việc"
   },
   "Ph0FvVI41z": {
     "defaultMessage": "Biểu đồ hiển thị"
@@ -22745,6 +22766,9 @@
   "R2ohPe759Q": {
     "defaultMessage": "Tìm trong"
   },
+  "R2qUYhn38m": {
+    "defaultMessage": "Status"
+  },
   "R2rltgrSoz": {
     "defaultMessage": "Từ một bản brief đến chiến dịch ở mọi thị trường"
   },
@@ -22885,6 +22909,9 @@
   },
   "RDjaEKH+1G": {
     "defaultMessage": "Trung tâm Tin cậy"
+  },
+  "RE7FFeBXeh": {
+    "defaultMessage": "No guidelines match your search"
   },
   "RE8GVKKf1W": {
     "defaultMessage": "Ẩn khóa API"
@@ -23141,6 +23168,9 @@
   "RYsuz7D4Sh": {
     "defaultMessage": "Có. Các agent có thể dịch các mục có cấu trúc và ghi bản nháp trở lại space và môi trường mà bạn kết nối."
   },
+  "RZ7PIq5/ck": {
+    "defaultMessage": "Name"
+  },
   "RZB90YddKz": {
     "defaultMessage": "Duyệt các dự án, tác vụ và tài nguyên ngôn ngữ trong TMS bằng OAuth."
   },
@@ -23149,6 +23179,9 @@
   },
   "RZPckpbVtF": {
     "defaultMessage": "Yêu cầu quản trị viên tổ chức cập nhật vai trò của bạn hoặc chọn một tổ chức khác."
+  },
+  "RZZxSAH3Km": {
+    "defaultMessage": "This workspace has no AI credit allowance yet. Choose a plan to use AI features."
   },
   "Ra7PJXU8aK": {
     "defaultMessage": "Truy cập bị từ chối"
@@ -23666,9 +23699,6 @@
   "SEG1b444sD": {
     "defaultMessage": "Đã cập nhật 彩票天天乐"
   },
-  "SFMLZ4RNJi": {
-    "defaultMessage": "Team"
-  },
   "SFxOeazVYY": {
     "defaultMessage": "Không ai từng làm việc ở bước trước đó"
   },
@@ -23788,9 +23818,6 @@
   },
   "SQWxPmzi1h": {
     "defaultMessage": "Hướng dẫn mới"
-  },
-  "SQywnBh/uh": {
-    "defaultMessage": "Không gian làm việc"
   },
   "SRAb4hnti/": {
     "defaultMessage": "Trang sản phẩm JP"
@@ -24958,6 +24985,9 @@
   },
   "TsKiHIUu3j": {
     "defaultMessage": "Diễn xuất có định hướng, giàu kịch tính"
+  },
+  "Tt5IwM9yLU": {
+    "defaultMessage": "Linked projects"
   },
   "TtLubrrGZM": {
     "defaultMessage": "Đang tải hình ảnh lên…"
@@ -26318,6 +26348,9 @@
   "VWlnmvdHxp": {
     "defaultMessage": "Download"
   },
+  "VWt/y7sNMy": {
+    "defaultMessage": "Search"
+  },
   "VXMF06lvLo": {
     "defaultMessage": "Không thể tải tệp lên"
   },
@@ -26449,6 +26482,9 @@
   },
   "VkWvhhKis5": {
     "defaultMessage": "Đã dịch ({locale})"
+  },
+  "Vkuwl4b+X7": {
+    "defaultMessage": "{used} of {granted} used"
   },
   "Vl/WJ79qHw": {
     "defaultMessage": "Kết nối Resend hoặc SendGrid trong <link>Tích hợp</link> để sử dụng thông báo qua email."
@@ -26756,6 +26792,9 @@
   "W8ibwqiHYe": {
     "defaultMessage": "Từ nghiên cứu ban đầu đến vị trí xếp hạng trong thị trường mới"
   },
+  "W8zmu0Fll1": {
+    "defaultMessage": "Unavailable"
+  },
   "W92uIyyvgq": {
     "defaultMessage": "{field} không hợp lệ."
   },
@@ -26866,6 +26905,9 @@
   },
   "WGmc876gab": {
     "defaultMessage": "Sử dụng hướng dẫn của không gian làm việc để định hướng cho quá trình tự động hóa này."
+  },
+  "WHW/P7wjp4": {
+    "defaultMessage": "No invoices yet."
   },
   "WHkJFFvatX": {
     "defaultMessage": "Zernio hỗ trợ những nền tảng quảng cáo nào?"
@@ -27190,9 +27232,6 @@
   },
   "Wlx+O8qTTn": {
     "defaultMessage": "{value}"
-  },
-  "Wm5TT1di5J": {
-    "defaultMessage": "Open"
   },
   "WmIEZ/nBLI": {
     "defaultMessage": "Chọn vai trò mới trong không gian làm việc cho {name}."
@@ -27608,6 +27647,9 @@
   "XH7dsb84Ea": {
     "defaultMessage": "Một TMS tích hợp AI dành cho bản địa hóa sản phẩm, website và tài liệu: bộ nhớ dịch, bảng thuật ngữ, kiểm soát chất lượng và duyệt bản dịch trong ngữ cảnh, được tích hợp vào mọi bản phát hành."
   },
+  "XH7xMB4L4v": {
+    "defaultMessage": "Resets {date}"
+  },
   "XHB2MLfBn5": {
     "defaultMessage": "Nhánh đã được cập nhật"
   },
@@ -27655,6 +27697,9 @@
   },
   "XK9KRqSJsS": {
     "defaultMessage": "Định dạng thời gian"
+  },
+  "XKK8/x2opR": {
+    "defaultMessage": "This workspace has no AI credit allowance yet. Choose a plan to use AI features."
   },
   "XKtguFBAXd": {
     "defaultMessage": "Lần quét QA gần nhất chưa kiểm tra bản dịch này. Hãy chạy một lượt quét mới, rồi thử lại."
@@ -28030,9 +28075,6 @@
   },
   "Xp9KeCyyBF": {
     "defaultMessage": "Sử dụng các công cụ mà đội ngũ tăng trưởng đã tin dùng"
-  },
-  "XpRK5J9MH0": {
-    "defaultMessage": "Tạo hướng dẫn"
   },
   "XpcWGdYRFo": {
     "defaultMessage": "Đăng nhập vào {competitor} từ Hyperlocalise. Các dự án, chuỗi và trạng thái công việc sẽ hiển thị bên cạnh những công việc khác trong kế hoạch ra mắt của bạn."
@@ -28591,9 +28633,6 @@
   },
   "YXXKbKuK0y": {
     "defaultMessage": "Giới tính"
-  },
-  "YY/pZV3cX9": {
-    "defaultMessage": "Hyperlab"
   },
   "YYD0d/Eree": {
     "defaultMessage": "Severity"
@@ -29984,9 +30023,6 @@
   "aD9snRqB1l": {
     "defaultMessage": "Chọn một dự án GitLab"
   },
-  "aDWMRaDSsk": {
-    "defaultMessage": "Project"
-  },
   "aDqcdOHtcB": {
     "defaultMessage": "Không thể mở lại chuỗi thảo luận. Vui lòng thử lại."
   },
@@ -30554,9 +30590,6 @@
   "b/LOcyQLjC": {
     "defaultMessage": "Quay lại trang chủ"
   },
-  "b/QXf7p3ev": {
-    "defaultMessage": "Xem mức sử dụng hiện tại tại đây hoặc mở mục thanh toán để xem đầy đủ thông tin gói."
-  },
   "b/Vd04dNDW": {
     "defaultMessage": "Hyperlocalise"
   },
@@ -30583,6 +30616,9 @@
   },
   "b0RMhwhL2Q": {
     "defaultMessage": "Ghi nhận mọi yêu cầu"
+  },
+  "b0Xd22aRIL": {
+    "defaultMessage": "Actions"
   },
   "b0hzgbcjSl": {
     "defaultMessage": "Tệp đã tải lên"
@@ -31735,6 +31771,9 @@
   },
   "cVNMp4yAc9": {
     "defaultMessage": "{actor} đã đặt mức độ ưu tiên thành {nextPriority}"
+  },
+  "cVQL8pbXAB": {
+    "defaultMessage": "View plans"
   },
   "cVStyh2pK7": {
     "defaultMessage": "Tạm dừng hướng dẫn từng bước"
@@ -33041,9 +33080,6 @@
   "e2ys+r5sgh": {
     "defaultMessage": "Bước trước"
   },
-  "e39hEFri57": {
-    "defaultMessage": "Không gian làm việc"
-  },
   "e3Ri2dN99z": {
     "defaultMessage": "Chương trình tăng tốc khởi nghiệp hàng đầu của Úc và New Zealand."
   },
@@ -34076,9 +34112,6 @@
   "fLEkjXtPgQ": {
     "defaultMessage": "Không thể tải các bản phân phối CDN."
   },
-  "fLQRsd7VZi": {
-    "defaultMessage": "Đang tải các từ điển…"
-  },
   "fLU0HNibnz": {
     "defaultMessage": "Bitbucket Cloud. Quản trị viên kết nối một lần cho toàn bộ không gian làm việc, và mọi lần đồng bộ dự án đều sử dụng kết nối đó."
   },
@@ -34318,9 +34351,6 @@
   },
   "fdVXMcsjuq": {
     "defaultMessage": "Cung cấp cho người đánh giá nguồn, đích, ngữ cảnh sản phẩm, hướng dẫn thuật ngữ, ghi chú AI, bình luận và kiểm tra chất lượng trong một không gian làm việc dịch thuật."
-  },
-  "fe0NpLPPQl": {
-    "defaultMessage": "Không gian làm việc của bạn đang sử dụng gói {planName}"
   },
   "feBDOpIUbJ": {
     "defaultMessage": "Push GitHub · {repository} · {branches}"
@@ -34939,6 +34969,9 @@
   },
   "gO74VPwdhY": {
     "defaultMessage": "Dữ liệu mẫu · Xu hướng trong bảy ngày chỉ mang tính minh họa."
+  },
+  "gOFmKJfoMx": {
+    "defaultMessage": "{remaining} remaining"
   },
   "gOG3lApYkM": {
     "defaultMessage": "Giải quyết"
@@ -36131,9 +36164,6 @@
   "hvyRj/XXHi": {
     "defaultMessage": "Hiển thị các chuỗi được gắn thẻ {tag}"
   },
-  "hwJu0VxLVi": {
-    "defaultMessage": "Không thể tải hướng dẫn."
-  },
   "hwSDOPvp/l": {
     "defaultMessage": "Previous"
   },
@@ -36809,9 +36839,6 @@
   "iohP8x/4Gk": {
     "defaultMessage": "Không thể tải các kết nối Zernio."
   },
-  "ioiYh1dY+T": {
-    "defaultMessage": "Dự án"
-  },
   "ioubvwX5dG": {
     "defaultMessage": "Tiêu đề cấp 2"
   },
@@ -36829,6 +36856,9 @@
   },
   "irDjU9PSS4": {
     "defaultMessage": "Các thuật ngữ trong bảng thuật ngữ đã được phê duyệt được sử dụng đúng cách và các thuật ngữ bị cấm không xuất hiện."
+  },
+  "irXfth6Sy9": {
+    "defaultMessage": "AI credit"
   },
   "irhrhf/9/J": {
     "defaultMessage": "Chuỗi"
@@ -37556,9 +37586,6 @@
   "jp8pODdJ1g": {
     "defaultMessage": "Cập nhật email nhận biên lai ở mọi nơi"
   },
-  "jpAyQN4Z9E": {
-    "defaultMessage": "Không gian làm việc"
-  },
   "jpNQBPTTKF": {
     "defaultMessage": "đã xóa một mẫu dự án"
   },
@@ -37949,6 +37976,9 @@
   "kHRyfEFkVF": {
     "defaultMessage": "Mẫu văn bản"
   },
+  "kHVxDF1zoc": {
+    "defaultMessage": "Locales"
+  },
   "kHsmQCneif": {
     "defaultMessage": "Trigger"
   },
@@ -38324,6 +38354,9 @@
   "kk28w+hjbt": {
     "defaultMessage": "Đối tượng JSON tùy chọn có giới hạn để ghi đè ngữ cảnh dịch."
   },
+  "kkMgNsaiAu": {
+    "defaultMessage": "AI credit this cycle"
+  },
   "kkjNUitg7P": {
     "defaultMessage": "Đồng bộ kho lưu trữ"
   },
@@ -38470,9 +38503,6 @@
   },
   "kwrN4tVZmS": {
     "defaultMessage": "Yêu cầu bản demo"
-  },
-  "kwuZYApNor": {
-    "defaultMessage": "Đang tải gói workspace của bạn"
   },
   "kx356lhAw5": {
     "defaultMessage": "Tiêu đề không được để trống."
@@ -39716,9 +39746,6 @@
   "mRVnNMtRYk": {
     "defaultMessage": "Gộp các văn bản nguồn trùng khớp hoàn toàn thành một chuỗi khi Trình chỉnh sửa nội dung làm mới. Chỉ cần dịch một lần để cập nhật tất cả các bản sao."
   },
-  "mRWwmBY6N9": {
-    "defaultMessage": "Không gian làm việc"
-  },
   "mRdtQn8m2l": {
     "defaultMessage": "Làm mới bản xem trước"
   },
@@ -39772,9 +39799,6 @@
   },
   "mV7baqXXbb": {
     "defaultMessage": "Import"
-  },
-  "mVLREix+gB": {
-    "defaultMessage": "Không gian làm việc"
   },
   "mVYJARIWC2": {
     "defaultMessage": "Hủy"
@@ -41081,6 +41105,9 @@
   "oBf7KkUlNL": {
     "defaultMessage": "Các bước do con người thực hiện"
   },
+  "oC4ubEJTb3": {
+    "defaultMessage": "View all invoices"
+  },
   "oC6DC5UXTd": {
     "defaultMessage": "Loops"
   },
@@ -41545,6 +41572,9 @@
   },
   "ojyHH73agr": {
     "defaultMessage": "Nhập TMX và bảng thuật ngữ"
+  },
+  "ok/61Vauu6": {
+    "defaultMessage": "AI usage details aren’t available right now."
   },
   "okGZlyV3+n": {
     "defaultMessage": "Chỉnh sửa vừa phải (85–94%)"
@@ -43367,9 +43397,6 @@
   "qxJ2LI0TCd": {
     "defaultMessage": "Đính kèm bảng thuật ngữ vào các dự án cần sử dụng bảng này và bổ sung thuật ngữ khi sản phẩm của bạn phát triển."
   },
-  "qxK7wREk5o": {
-    "defaultMessage": "Không gian làm việc"
-  },
   "qxVyNPyGr2": {
     "defaultMessage": "Đọc và viết"
   },
@@ -43498,6 +43525,9 @@
   },
   "r4DslyI+Ba": {
     "defaultMessage": "Phản hồi nhanh hơn khi viết"
+  },
+  "r4jEqbej6x": {
+    "defaultMessage": "No AI credit used yet this cycle."
   },
   "r4q7IO8whg": {
     "defaultMessage": "Hyperlocalise xử lý tên thương hiệu trong bản lồng tiếng như thế nào?"
@@ -43747,6 +43777,9 @@
   },
   "rO3KPnsZEO": {
     "defaultMessage": "Nhà cung cấp đã ngắt kết nối"
+  },
+  "rOS1fYYxAb": {
+    "defaultMessage": "Invoices"
   },
   "rOUXYb0uIa": {
     "defaultMessage": "Tệp dự án"
@@ -44218,9 +44251,6 @@
   },
   "s0KZePn4lW": {
     "defaultMessage": "Tài liệu thuộc phạm vi của dự án này."
-  },
-  "s0SZ6JCFMT": {
-    "defaultMessage": "Dự án"
   },
   "s0V8+ZXV3v": {
     "defaultMessage": "Hỏi"
@@ -44930,9 +44960,6 @@
   "szHXMDevSb": {
     "defaultMessage": "Bản dịch giữ nguyên định vị sản phẩm ngắn gọn, tự tin."
   },
-  "szdFzT+Ubh": {
-    "defaultMessage": "Thử lại"
-  },
   "szhXuo8hoK": {
     "defaultMessage": "Tên miền"
   },
@@ -44987,9 +45014,6 @@
   "t1gNC2Fo+D": {
     "defaultMessage": "Tài khoản của bạn không có quyền mở trang này."
   },
-  "t1mgNhpwfB": {
-    "defaultMessage": "current"
-  },
   "t1rHIpUc1L": {
     "defaultMessage": "Hãy cho biết vị trí các tệp của từng ngôn ngữ, ví dụ {example}."
   },
@@ -45007,9 +45031,6 @@
   },
   "t2Wtf62nXs": {
     "defaultMessage": "Tiếp tục đến dự án"
-  },
-  "t2bWzwhvc/": {
-    "defaultMessage": "Chọn gói cho không gian làm việc của bạn"
   },
   "t3CMFBUcJv": {
     "defaultMessage": "Bảng thuật ngữ đã được cập nhật trong Lokalise"
@@ -45092,6 +45113,9 @@
   "t9KG4W2FU+": {
     "defaultMessage": "Xuất bản lên web"
   },
+  "t9Xcw7SsVG": {
+    "defaultMessage": "Unlimited AI credit on this plan"
+  },
   "t9YYiKFrxA": {
     "defaultMessage": "Tài liệu sản phẩm"
   },
@@ -45106,6 +45130,9 @@
   },
   "tAcLh3kaGY": {
     "defaultMessage": "Đặt con trỏ vào một khối để xem nguồn, các kết quả phù hợp và thuật ngữ của khối đó."
+  },
+  "tB4Sg0A5vD": {
+    "defaultMessage": "{used} used"
   },
   "tB7epZli1P": {
     "defaultMessage": "Bất kỳ thay đổi công việc nào"
@@ -45211,9 +45238,6 @@
   },
   "tIULAwK0Ll": {
     "defaultMessage": "Giải pháp thay thế Transifex cho phép bạn chọn mô hình"
-  },
-  "tIgpOrubbi": {
-    "defaultMessage": "Hyperlocalise đọc các tệp này và sử dụng chúng để kiểm tra hướng dẫn."
   },
   "tIkXN/mq2v": {
     "defaultMessage": "Ngữ cảnh phía trên các chuỗi, công cụ ở bên phải"
@@ -45707,9 +45731,6 @@
   "tzQpDWLRXa": {
     "defaultMessage": "Lớp GitHub và hồi quy là điều khiến công cụ này có thể sử dụng được cho kỹ thuật."
   },
-  "tznfLKixWB": {
-    "defaultMessage": "Không gian làm việc"
-  },
   "tzsKa8xL6Z": {
     "defaultMessage": "Files"
   },
@@ -46049,6 +46070,9 @@
   "uOsoHzdrB/": {
     "defaultMessage": "Trung bình có trọng số của {count, plural, one {# mục kiểm tra được đo} other {# mục kiểm tra được đo}}"
   },
+  "uOuNhrow7e": {
+    "defaultMessage": "Open AI credit usage: {usage}"
+  },
   "uP6J0sc7cw": {
     "defaultMessage": "Hiển thị không áp dụng"
   },
@@ -46271,9 +46295,6 @@
   "ug0uGe25N9": {
     "defaultMessage": "Các nhánh phiên bản"
   },
-  "ugpx7KUX9X": {
-    "defaultMessage": "Không gian làm việc"
-  },
   "ugzPaJDv5S": {
     "defaultMessage": "Có. Hyperlocalise có thể kiểm tra các dự án GitLab.com, quét các thay đổi về chuỗi và giữ các tệp ngôn ngữ gắn với nhánh bạn hợp nhất."
   },
@@ -46417,9 +46438,6 @@
   },
   "usfuALDVe8": {
     "defaultMessage": "Khóa API"
-  },
-  "usgRKcSksP": {
-    "defaultMessage": "Không thể tải các từ điển."
   },
   "usgyWI2m6M": {
     "defaultMessage": "Xem trước"
@@ -47408,6 +47426,9 @@
   "w5MQavc77w": {
     "defaultMessage": "Xóa quy tắc {number}"
   },
+  "w5XPqWiuET": {
+    "defaultMessage": "Current plan"
+  },
   "w5ZS9IzcLd": {
     "defaultMessage": "Các biến thể ngôn ngữ theo khu vực được xử lý như thế nào?"
   },
@@ -48008,6 +48029,9 @@
   "wt1W7lOL90": {
     "defaultMessage": "Lưu"
   },
+  "wtCncBTW+a": {
+    "defaultMessage": "No translation memories in this group match your filters."
+  },
   "wtFH2KWfvN": {
     "defaultMessage": "Trình chỉnh sửa giàu tính năng, bộ nhớ dịch (TM), bảng thuật ngữ và nhánh"
   },
@@ -48521,9 +48545,6 @@
   "xSVItdTlw0": {
     "defaultMessage": "Ẩn mã thông báo truy cập"
   },
-  "xSmzy2H6ua": {
-    "defaultMessage": "Không gian làm việc"
-  },
   "xT56xHEVrR": {
     "defaultMessage": "Iris chuyển lời nói thành văn bản cho phụ đề và phụ đề chi tiết, đồng thời có thể mô tả những gì xảy ra trong video để bạn nhanh chóng tìm thấy khoảnh khắc cần tìm."
   },
@@ -48535,9 +48556,6 @@
   },
   "xTS+QGWoW0": {
     "defaultMessage": "Các bước Ahrefs trong quy trình tự động hóa"
-  },
-  "xTYiHfPy3g": {
-    "defaultMessage": "Không gian làm việc"
   },
   "xTxrHZIjDK": {
     "defaultMessage": "{shortcut} để bật/tắt"
@@ -49048,9 +49066,6 @@
   },
   "y4YFxtSnJF": {
     "defaultMessage": "Đã thêm thuật ngữ"
-  },
-  "y4aVDPth8a": {
-    "defaultMessage": "Không gian làm việc"
   },
   "y4bTNRxrtq": {
     "defaultMessage": "Hủy công việc này?"
