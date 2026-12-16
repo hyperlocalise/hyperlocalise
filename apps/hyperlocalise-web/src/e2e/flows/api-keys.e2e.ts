@@ -37,7 +37,7 @@ describe("API keys", () => {
 
     await page.reload({ waitUntil: "domcontentloaded" });
     await page
-      .getByRole("button", { name: "Create API key" })
+      .getByRole("button", { name: "Create key" })
       .waitFor({ state: "visible", timeout: 30_000 });
     expect(await row.count()).toBe(0);
   }, 180_000);

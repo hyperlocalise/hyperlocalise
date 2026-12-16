@@ -34,7 +34,7 @@ export async function createApiKey(
   );
   const createDialog = await openDialog(
     page,
-    page.getByRole("button", { name: "Create API key" }),
+    page.getByRole("button", { name: "Create key" }),
     "Create API key",
   );
   await createDialog.getByLabel("Key name").fill(keyName);
