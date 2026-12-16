@@ -17,7 +17,7 @@ import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import {
   ArrowLeftIcon,
   CheckIcon,
-  DotsThreeCircleIcon,
+  DotsThreeIcon,
   PlusIcon,
   UserMinusIcon,
 } from "@phosphor-icons/react";
@@ -25,7 +25,6 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import type { TeamRole } from "@/lib/teams/team.schema";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -57,8 +56,8 @@ import { TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
 
-import { WorkspacePeopleNav } from "../../_components/workspace-people-nav";
-import { PageHeader, WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { WorkspacePeopleNav } from "../../../_components/workspace-people-nav";
+import { PageHeader, WorkspacePageShell } from "../../../_components/workspace-resource-shared";
 
 import { AddTeamMemberDialog } from "./add-team-member-dialog";
 import { TeamDialog } from "./team-dialog";
@@ -77,15 +76,17 @@ import {
 } from "./teams-settings-view-model";
 import { teamDetailPageViewMessages } from "./team-detail-page-view.messages";
 
+// Static strings so Tailwind sees both layouts.
+const TEAM_MEMBERS_GRID = "md:grid-cols-[minmax(0,1fr)_130px]";
+const TEAM_MEMBERS_GRID_WITH_ACTIONS = "md:grid-cols-[minmax(0,1fr)_130px_35px]";
+
 function MembersTableHeader({ showActions }: { showActions: boolean }) {
   return (
     <div
       role="row"
       className={cn(
-        "hidden gap-4 border-b border-border px-1 py-2.5 text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase md:grid",
-        showActions
-          ? "md:grid-cols-[minmax(0,1.5fr)_12rem_2.5rem]"
-          : "md:grid-cols-[minmax(0,1.5fr)_12rem]",
+        "hidden gap-3 bg-muted px-3.5 py-2.5 text-xs text-muted-foreground md:grid",
+        showActions ? TEAM_MEMBERS_GRID_WITH_ACTIONS : TEAM_MEMBERS_GRID,
       )}
     >
       <div role="columnheader">
@@ -136,11 +137,7 @@ function MemberRowActions({
             type="button"
             variant="ghost"
             size="icon-sm"
-            className={cn(
-              "rounded-full text-muted-foreground hover:bg-accent/20 hover:text-foreground",
-              "opacity-100 transition-opacity md:opacity-0 md:group-hover/row:opacity-100 md:group-focus-within/row:opacity-100",
-              "data-popup-open:opacity-100 aria-expanded:opacity-100",
-            )}
+            className="text-foreground hover:bg-accent"
             aria-label={intl.formatMessage(teamDetailPageViewMessages.actionsForMember, {
               email: member.email,
             })}
@@ -148,7 +145,7 @@ function MemberRowActions({
           />
         }
       >
-        <DotsThreeCircleIcon className="size-4" />
+        <DotsThreeIcon className="size-4" weight="bold" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-48">
         {canUpdateRole ? (
@@ -360,13 +357,13 @@ export function TeamDetailPageView({
     <WorkspacePageShell>
       <WorkspacePeopleNav organizationSlug={organizationSlug} />
 
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3">
         <Button
           nativeButton={false}
-          render={<OrgNavLink href={`/org/${organizationSlug}/teams`} />}
-          variant="ghost"
+          render={<OrgNavLink href={`/org/${organizationSlug}/settings/teams`} />}
+          variant="link"
           size="sm"
-          className="w-fit px-2 text-muted-foreground hover:text-foreground"
+          className="h-auto w-fit gap-1 p-0 font-normal text-muted-foreground hover:text-foreground hover:no-underline"
         >
           <ArrowLeftIcon />
           <FormattedMessage {...teamDetailPageViewMessages.backToTeams} />
@@ -394,12 +391,12 @@ export function TeamDetailPageView({
         aria-label={intl.formatMessage(teamDetailPageViewMessages.sectionLabel)}
         className="min-w-0"
       >
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <TypographyP size="small" weight="medium" tone="content">
+        <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-[17px] leading-snug font-semibold text-foreground">
               <FormattedMessage {...teamDetailPageViewMessages.membersHeading} />
-            </TypographyP>
-            <TypographyP className="mt-1" size="small" tone="subtle">
+            </h2>
+            <TypographyP size="small" tone="subtle">
               <FormattedMessage
                 {...(team?.isVendor
                   ? teamDetailPageViewMessages.vendorMembersDescription
@@ -407,7 +404,7 @@ export function TeamDetailPageView({
                 values={{
                   invite: (chunks) => (
                     <OrgNavLink
-                      href={`/org/${organizationSlug}/members`}
+                      href={`/org/${organizationSlug}/settings/members`}
                       className="font-medium text-subtle-foreground underline-offset-4 hover:text-foreground hover:underline"
                     >
                       {chunks}
@@ -455,7 +452,7 @@ export function TeamDetailPageView({
             </TypographyP>
           </div>
         ) : (
-          <div role="table" className="min-w-0">
+          <div role="table" className="min-w-0 overflow-hidden rounded-[10px] border border-border">
             <MembersTableHeader showActions={pageState.canManageMembers} />
             {pageState.members.map((member) => {
               const isCurrentUser = member.workosUserId === currentUserWorkosId;
@@ -477,10 +474,8 @@ export function TeamDetailPageView({
                   key={member.workosUserId}
                   role="row"
                   className={cn(
-                    "group/row grid gap-4 border-t border-border px-1 py-3 transition-colors hover:bg-muted/40 md:items-center",
-                    pageState.canManageMembers
-                      ? "md:grid-cols-[minmax(0,1.5fr)_12rem_2.5rem]"
-                      : "md:grid-cols-[minmax(0,1.5fr)_12rem]",
+                    "group/row grid gap-3 border-t border-border p-3.5 transition-colors hover:bg-muted/40 max-md:nth-2:border-t-0 md:items-center",
+                    pageState.canManageMembers ? TEAM_MEMBERS_GRID_WITH_ACTIONS : TEAM_MEMBERS_GRID,
                   )}
                 >
                   <div role="cell" className="min-w-0">
@@ -499,36 +494,29 @@ export function TeamDetailPageView({
                           {identityInitials(member.email)}
                         </AvatarFallback>
                       </Avatar>
-                      <div className="flex min-w-0 flex-wrap items-center gap-2">
-                        <TypographyP lineClamp={1} size="small" weight="medium" tone="content">
-                          {member.email}
-                        </TypographyP>
+                      <p className="min-w-0 truncate text-sm leading-[18px] font-medium text-foreground">
+                        {member.email}
                         {isCurrentUser ? (
-                          <span className="rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                          <>
+                            {" · "}
                             <FormattedMessage {...teamDetailPageViewMessages.youBadge} />
-                          </span>
+                          </>
                         ) : null}
-                      </div>
+                      </p>
                     </div>
                   </div>
 
                   <div role="cell" className="min-w-0">
                     <div className="flex items-center justify-between gap-3 md:block">
-                      <span className="text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase md:hidden">
+                      <span className="text-xs text-muted-foreground md:hidden">
                         <FormattedMessage {...teamDetailPageViewMessages.columnRole} />
                       </span>
                       <Tooltip>
                         <TooltipTrigger
                           render={
-                            <Badge
-                              variant="outline"
-                              className={cn(
-                                "h-auto max-w-[12rem] truncate rounded-lg px-3 py-1.5 text-sm",
-                                "border-border bg-muted text-subtle-foreground",
-                              )}
-                            >
+                            <span className="block max-w-full cursor-default truncate text-[13px] leading-4 text-foreground">
                               {getTeamRoleLabel(member.role, intl)}
-                            </Badge>
+                            </span>
                           }
                         />
                         <TooltipContent side="bottom" align="start" className="max-w-xs">
@@ -560,24 +548,27 @@ export function TeamDetailPageView({
       {sharedProjects.length > 0 ? (
         <section
           aria-label={intl.formatMessage(teamDetailPageViewMessages.sharedProjectsHeading)}
-          className="min-w-0"
+          className="flex min-w-0 flex-col gap-3"
         >
-          <TypographyP size="small" weight="medium" tone="content">
+          <h2 className="text-[17px] leading-snug font-semibold text-foreground">
             <FormattedMessage {...teamDetailPageViewMessages.sharedProjectsHeading} />
-          </TypographyP>
-          <TypographyP className="mt-1 mb-3" size="small" tone="subtle">
+          </h2>
+          <TypographyP size="small" tone="subtle">
             <FormattedMessage {...teamDetailPageViewMessages.sharedProjectsDescription} />
           </TypographyP>
-          <ul className="divide-y divide-border rounded-lg border border-border">
+          <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border">
             {sharedProjects.map((shared) => (
-              <li key={shared.grantId} className="flex flex-wrap items-center gap-2 px-3 py-2">
+              <li
+                key={shared.grantId}
+                className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-3"
+              >
                 <OrgNavLink
                   href={`/org/${organizationSlug}/projects/${shared.projectId}`}
-                  className="min-w-0 flex-1 truncate text-sm font-medium hover:underline"
+                  className="min-w-0 flex-1 truncate text-sm leading-[18px] text-primary underline-offset-4 hover:underline"
                 >
                   {shared.projectName}
                 </OrgNavLink>
-                <span className="text-xs text-muted-foreground">
+                <span className="text-[13px] leading-4 text-muted-foreground">
                   {shared.locales.length === 0
                     ? intl.formatMessage(teamDetailPageViewMessages.sharedProjectsAllLanguages)
                     : shared.locales.join(", ")}

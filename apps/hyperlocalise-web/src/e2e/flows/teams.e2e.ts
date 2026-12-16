@@ -12,8 +12,8 @@
  */
 import { describe, it } from "vite-plus/test";
 
-import { teamDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/teams/_components/team-dialog.messages";
-import { teamsPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/teams/_components/teams-page-view.messages";
+import { teamDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/teams/_components/team-dialog.messages";
+import { teamsPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/teams/_components/teams-page-view.messages";
 
 import { organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openDialog, openPage, useE2eBrowser } from "../fixtures/browser";
@@ -27,7 +27,11 @@ describe("teams", () => {
     const identity = await loginAsAdmin(page);
     const teamName = `E2E Team ${Date.now()}`;
 
-    await openPage(page, organizationPath(identity.organizationSlug, "/teams"), "page-teams");
+    await openPage(
+      page,
+      organizationPath(identity.organizationSlug, "/settings/teams"),
+      "page-teams",
+    );
     const dialog = await openDialog(
       page,
       page.getByRole("button", { name: uiText(teamsPageViewMessages.createTeam) }),
@@ -38,7 +42,9 @@ describe("teams", () => {
     await dialog.waitFor({ state: "hidden", timeout: 30_000 });
 
     await page.getByText(teamName).first().click();
-    await page.waitForURL((url) => /\/teams\/[^/]+$/.test(url.pathname), { timeout: 30_000 });
+    await page.waitForURL((url) => /\/settings\/teams\/[^/]+$/.test(url.pathname), {
+      timeout: 30_000,
+    });
     await page
       .getByRole("heading", { name: teamName })
       .waitFor({ state: "visible", timeout: 30_000 });

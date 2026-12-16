@@ -101,7 +101,7 @@ describe("OrganizationSwitcher", () => {
     );
 
     const membersLink = await screen.findByRole("menuitem", { name: "Members" });
-    expect(membersLink.getAttribute("href")).toBe("/org/acme/members");
+    expect(membersLink.getAttribute("href")).toBe("/org/acme/settings/members");
     expect(screen.queryByRole("menuitem", { name: "Invite and manage members" })).toBeNull();
   });
 

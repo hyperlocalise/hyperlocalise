@@ -243,7 +243,7 @@ export function ProjectPeoplePanel({
                 <FormattedMessage {...messages.owningTeamLabel} />
               </span>
               <Link
-                href={`/org/${organizationSlug}/teams/${data.owningTeam.id}`}
+                href={`/org/${organizationSlug}/settings/teams/${data.owningTeam.id}`}
                 className="flex w-fit items-center gap-2 text-sm font-medium hover:underline"
               >
                 <UsersThreeIcon className="size-4" />

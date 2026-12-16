@@ -51,7 +51,7 @@ describe("role-based access", () => {
       await page.getByTestId("page-access-denied").waitFor({ state: "visible", timeout: 30_000 });
     }
 
-    await openPage(page, orgPath("/members"), "page-members");
+    await openPage(page, orgPath("/settings/members"), "page-members");
     await page
       .getByText(uiText(membersPageContentMessages.youBadge), { exact: true })
       .waitFor({ state: "visible" });
@@ -77,7 +77,7 @@ describe("role-based access", () => {
     const identity = await loginWithRole(page, "localization_manager");
     const orgPath = (suffix: string) => organizationPath(identity.organizationSlug, suffix);
 
-    await openPage(page, orgPath("/members"), "page-members");
+    await openPage(page, orgPath("/settings/members"), "page-members");
     await page
       .getByRole("button", { name: uiText(membersPageContentMessages.inviteMember) })
       .waitFor({ state: "visible" });

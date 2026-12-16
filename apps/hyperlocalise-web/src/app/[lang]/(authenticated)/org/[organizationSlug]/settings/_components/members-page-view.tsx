@@ -16,14 +16,13 @@ import { type FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   CheckIcon,
-  DotsThreeCircleIcon,
+  DotsThreeIcon,
   PaperPlaneRightIcon,
   PlusIcon,
   UserMinusIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
@@ -60,7 +59,7 @@ import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { cn } from "@/lib/primitives/cn";
 import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
 
-import type { TeamSummaryRow } from "../../teams/_components/teams-api";
+import type { TeamSummaryRow } from "../teams/_components/teams-api";
 
 import { WorkspacePeopleNav } from "../../_components/workspace-people-nav";
 import { PageHeader, WorkspacePageShell } from "../../_components/workspace-resource-shared";
@@ -68,8 +67,6 @@ import { PageHeader, WorkspacePageShell } from "../../_components/workspace-reso
 import { membersPageContentMessages } from "./members-page-content.messages";
 import {
   getMembershipStatusLabel,
-  getRoleBadgeClassName,
-  getRoleBadgeVariant,
   getRoleDescription,
   getRoleLabel,
   type MembersListMember,
@@ -120,7 +117,7 @@ function RoleSelectItem({
   );
 }
 
-function StatusBadge({
+function StatusText({
   status,
   intl,
 }: {
@@ -130,40 +127,25 @@ function StatusBadge({
   const isPending = status === "invited";
 
   return (
-    <Badge
-      variant="outline"
+    <span
       className={cn(
-        "w-fit rounded-full border px-2.5 py-0.5 text-xs font-medium",
-        isPending
-          ? "border-warning-border bg-warning-muted text-warning"
-          : "border-success-border bg-success-muted text-success",
+        "text-[13px] leading-4 font-medium",
+        isPending ? "text-warning" : "text-success-solid",
       )}
     >
       {getMembershipStatusLabel(status ?? "active", intl)}
-    </Badge>
+    </span>
   );
 }
 
-function RoleBadge({
-  role,
-  intl,
-}: {
-  role: OrganizationMembershipRole;
-  intl: MembersSettingsIntl;
-}) {
+function RoleText({ role, intl }: { role: OrganizationMembershipRole; intl: MembersSettingsIntl }) {
   return (
     <Tooltip>
       <TooltipTrigger
         render={
-          <Badge
-            variant={getRoleBadgeVariant(role)}
-            className={cn(
-              "h-auto max-w-[12rem] truncate rounded-lg px-3 py-1.5 text-sm",
-              getRoleBadgeClassName(role),
-            )}
-          >
+          <span className="block max-w-full cursor-default truncate text-[13px] leading-4 text-foreground">
             {getRoleLabel(role, intl)}
-          </Badge>
+          </span>
         }
       />
       <TooltipContent side="bottom" align="start" className="max-w-xs">
@@ -181,21 +163,27 @@ export type MembersLastActive = {
 };
 
 // Static strings so Tailwind sees both layouts.
-const MEMBERS_GRID = "md:grid-cols-[minmax(0,1.5fr)_9rem_minmax(12rem,1fr)_3rem]";
-const MEMBERS_GRID_WITH_LAST_ACTIVE =
-  "md:grid-cols-[minmax(0,1.5fr)_9rem_minmax(12rem,1fr)_10rem_3rem]";
+const MEMBERS_GRID = "md:grid-cols-[minmax(0,1fr)_100px_160px_28px]";
+const MEMBERS_GRID_WITH_LAST_ACTIVE = "md:grid-cols-[minmax(0,1fr)_100px_160px_130px_28px]";
+
+function membersGrid(lastActive: MembersLastActive | null) {
+  return lastActive ? MEMBERS_GRID_WITH_LAST_ACTIVE : MEMBERS_GRID;
+}
 
 function LastActiveHeader({ lastActive }: { lastActive: MembersLastActive }) {
   const intl = useIntl();
   return (
-    <div role="columnheader" className="flex items-center gap-2">
+    <div role="columnheader" className="flex items-center gap-1">
       <FormattedMessage {...membersPageContentMessages.columnLastActive} />
+      {lastActive.status === "hidden" || lastActive.status === "error" ? (
+        <span aria-hidden>·</span>
+      ) : null}
       {lastActive.status === "hidden" || lastActive.status === "error" ? (
         <Button
           type="button"
           variant="link"
           size="xs"
-          className="h-auto p-0 text-xs normal-case tracking-normal"
+          className="h-auto p-0 text-xs font-normal text-muted-foreground hover:text-foreground"
           aria-label={intl.formatMessage(membersPageContentMessages.showLastActiveLabel)}
           onClick={lastActive.onShow}
         >
@@ -216,8 +204,8 @@ function MembersTableHeader({ lastActive }: { lastActive: MembersLastActive | nu
     <div
       role="row"
       className={cn(
-        "hidden gap-4 border-b border-border px-1 py-2.5 text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase md:grid",
-        lastActive ? MEMBERS_GRID_WITH_LAST_ACTIVE : MEMBERS_GRID,
+        "hidden gap-3 px-2 py-2.5 text-xs text-muted-foreground md:grid",
+        membersGrid(lastActive),
       )}
     >
       <div role="columnheader">
@@ -231,7 +219,9 @@ function MembersTableHeader({ lastActive }: { lastActive: MembersLastActive | nu
       </div>
       {lastActive ? <LastActiveHeader lastActive={lastActive} /> : null}
       <div role="columnheader" className="text-end">
-        <FormattedMessage {...membersPageContentMessages.columnActions} />
+        <span className="sr-only">
+          <FormattedMessage {...membersPageContentMessages.columnActions} />
+        </span>
       </div>
     </div>
   );
@@ -264,29 +254,30 @@ function MemberLastActive({
             )}
           </Button>
         ) : null}
-        <TypographyP
-          size="small"
-          tone="subtle"
+        <span
           aria-hidden
-          className={cn(lastActive.status !== "loading" && "hidden md:block")}
+          className={cn(
+            "text-[13px] leading-4 text-muted-foreground",
+            lastActive.status !== "loading" && "hidden md:block",
+          )}
         >
           —
-        </TypographyP>
+        </span>
       </>
     );
   }
   const lastActiveAt = lastActive.byWorkosUserId[workosUserId];
   if (!lastActiveAt) {
     return (
-      <TypographyP size="small" tone="subtle">
+      <span className="text-[13px] leading-4 text-muted-foreground">
         <FormattedMessage {...membersPageContentMessages.noRecentActivity} />
-      </TypographyP>
+      </span>
     );
   }
   return (
-    <TypographyP size="small" tone="content">
-      <time dateTime={lastActiveAt}>{intl.formatDate(lastActiveAt, { dateStyle: "medium" })}</time>
-    </TypographyP>
+    <time dateTime={lastActiveAt} className="text-[13px] leading-4 text-muted-foreground">
+      {intl.formatDate(lastActiveAt, { dateStyle: "medium" })}
+    </time>
   );
 }
 
@@ -330,7 +321,7 @@ function MemberRowActions({
             type="button"
             variant="ghost"
             size="icon-sm"
-            className="rounded-full text-muted-foreground hover:bg-accent/20 hover:text-foreground"
+            className="text-foreground hover:bg-accent"
             aria-label={intl.formatMessage(membersPageContentMessages.actionsForMember, {
               name: member.displayName,
             })}
@@ -338,7 +329,7 @@ function MemberRowActions({
           />
         }
       >
-        <DotsThreeCircleIcon className="size-4" />
+        <DotsThreeIcon className="size-4" weight="bold" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-48">
         {contributionsHref ? (
@@ -579,7 +570,7 @@ export function MembersPageView({
               <Button
                 nativeButton={false}
                 variant="ghost"
-                render={<Link href={`/org/${organizationSlug}/members/permissions`} />}
+                render={<Link href={`/org/${organizationSlug}/settings/members/permissions`} />}
                 className="w-full sm:w-fit"
               >
                 <FormattedMessage {...membersPageContentMessages.rolePermissions} />
@@ -629,11 +620,11 @@ export function MembersPageView({
             </TypographyP>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="flex flex-col gap-6">
             <div
               role="group"
               aria-label={intl.formatMessage(membersPageContentMessages.filterRole)}
-              className="flex min-w-0 flex-wrap items-center gap-1.5 border-b border-border pb-3"
+              className="flex min-w-0 flex-wrap items-center gap-2 border-b border-border py-3.5"
             >
               <span className="me-1 text-xs font-medium text-muted-foreground">
                 <FormattedMessage {...membersPageContentMessages.filterRole} />
@@ -660,7 +651,7 @@ export function MembersPageView({
                 </Button>
               ))}
             </div>
-            <div role="table" className="min-w-0">
+            <div role="table" className="min-w-0 border-t border-border">
               <MembersTableHeader lastActive={lastActive} />
               {filteredMembers.map((member) => {
                 const status = member.status ?? "active";
@@ -670,55 +661,54 @@ export function MembersPageView({
                     key={member.email}
                     role="row"
                     className={cn(
-                      "group/row grid gap-4 border-t border-border px-1 py-4 transition-colors hover:bg-muted/40 md:items-center",
-                      lastActive ? MEMBERS_GRID_WITH_LAST_ACTIVE : MEMBERS_GRID,
+                      "group/row grid gap-3 border-t border-border px-2 py-[15px] transition-colors hover:bg-muted/40 md:items-center",
+                      membersGrid(lastActive),
                     )}
                   >
-                    <div role="cell" className="flex min-w-0 items-start gap-3">
+                    <div role="cell" className="flex min-w-0 items-center gap-3">
                       <MemberAvatar
                         displayName={member.displayName}
                         avatarUrl={member.avatarUrl}
                         identity={member.workosUserId}
                       />
-                      <div className="min-w-0">
-                        <div className="flex min-w-0 flex-wrap items-center gap-2">
-                          <TypographyP lineClamp={1} size="small" weight="medium" tone="content">
-                            {member.displayName}
-                          </TypographyP>
+                      <div className="flex min-w-0 flex-col gap-[3px]">
+                        <p className="truncate text-[15px] leading-[18px] font-medium text-foreground">
+                          {member.displayName}
                           {member.isCurrentUser ? (
-                            <span className="rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                            <>
+                              {" · "}
                               <FormattedMessage {...membersPageContentMessages.youBadge} />
-                            </span>
+                            </>
                           ) : null}
-                        </div>
-                        <TypographyP className="mt-0.5" lineClamp={1} size="small" tone="subtle">
+                        </p>
+                        <p className="truncate text-[13px] leading-4 text-muted-foreground">
                           {member.email}
-                        </TypographyP>
+                        </p>
                       </div>
                     </div>
 
                     <div role="cell" className="min-w-0">
                       <div className="flex items-center justify-between gap-3 md:block">
-                        <span className="text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase md:hidden">
+                        <span className="text-xs text-muted-foreground md:hidden">
                           <FormattedMessage {...membersPageContentMessages.columnStatus} />
                         </span>
-                        <StatusBadge status={status} intl={intl} />
+                        <StatusText status={status} intl={intl} />
                       </div>
                     </div>
 
                     <div role="cell" className="min-w-0">
                       <div className="flex items-center justify-between gap-3 md:block">
-                        <span className="text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase md:hidden">
+                        <span className="text-xs text-muted-foreground md:hidden">
                           <FormattedMessage {...membersPageContentMessages.columnRole} />
                         </span>
-                        <RoleBadge role={member.role} intl={intl} />
+                        <RoleText role={member.role} intl={intl} />
                       </div>
                     </div>
 
                     {lastActive ? (
                       <div role="cell" className="min-w-0">
                         <div className="flex items-center justify-between gap-3 md:block">
-                          <span className="text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase md:hidden">
+                          <span className="text-xs text-muted-foreground md:hidden">
                             <FormattedMessage {...membersPageContentMessages.columnLastActive} />
                           </span>
                           <MemberLastActive

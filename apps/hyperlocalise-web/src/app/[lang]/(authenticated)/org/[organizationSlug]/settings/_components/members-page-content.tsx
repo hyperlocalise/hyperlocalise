@@ -18,7 +18,7 @@ import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { hasCapability } from "@/api/auth/policy";
-import { createTeamsApi } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/teams/_components/teams-api";
+import { createTeamsApi } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/teams/_components/teams-api";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";

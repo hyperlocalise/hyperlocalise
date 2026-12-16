@@ -162,7 +162,7 @@ export function RolePermissionsPageView({ organizationSlug }: { organizationSlug
       <Rows spacing="2u">
         <Button
           nativeButton={false}
-          render={<Link href={`/org/${organizationSlug}/members`} />}
+          render={<Link href={`/org/${organizationSlug}/settings/members`} />}
           variant="ghost"
           size="sm"
           className="w-fit px-2 text-muted-foreground hover:text-foreground"
