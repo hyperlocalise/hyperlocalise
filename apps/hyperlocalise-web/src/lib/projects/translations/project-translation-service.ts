@@ -20,20 +20,28 @@ import type {
 } from "@/api/routes/project/project.schema";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import { nativeQueueFilterCondition } from "@/lib/projects/content-editor/native-content-editor-queue-filter";
-import { db, schema, type DatabaseClient } from "@/lib/database/client";
+import { db, schema, type DatabaseClient, type DatabaseTransaction } from "@/lib/database/client";
 import {
   DEFAULT_PROJECT_BRANCH_NAME,
   resolvedProjectBranchName,
 } from "@/lib/projects/branches/project-branch-name";
-import { SYNC_CHANGES_RESET_THRESHOLD, tagSyncChanges } from "@/lib/sync/sync-changes";
+import {
+  SYNC_CHANGES_RESET_THRESHOLD,
+  tagSyncChanges,
+  userOrSystemSyncActor,
+  type SyncChangeActor,
+} from "@/lib/sync/sync-changes";
 import type { SourceFileSyncClash } from "@/lib/projects/files/source-file-sync-report";
 import type { TranslationImportStatus } from "@/lib/projects/files/translation-file-import-state-schema";
 import { ProjectServiceBase } from "@/lib/projects/project-service-base";
 import { translationKeysQueueOrderBy } from "@/lib/projects/translations/project-translation-queue-order";
 import { translationOriginOnConflict } from "@/lib/projects/translations/translation-origin";
 import {
+  listLockedSegments,
+  lockedSegmentId,
   projectTranslationRevisionColumns,
   recordProjectTranslationRevisions,
+  translationSegmentNotLocked,
   writeProjectTranslations,
   type ProjectTranslationRevisionSource,
   type ProjectTranslationSnapshots,
@@ -274,7 +282,12 @@ async function markTranslationsSourceOutdated(
  */
 async function sendApprovedTranslationsToReview(
   database: DatabaseClient,
-  input: { organizationId: string; projectId: string; translationKeyIds: string[] },
+  input: {
+    organizationId: string;
+    projectId: string;
+    translationKeyIds: string[];
+    actor: SyncChangeActor;
+  },
 ) {
   const approved: Array<{ id: string; translationKeyId: string; targetLocale: string }> = [];
   for (const keyIds of chunkItems(input.translationKeyIds, PROJECT_TRANSLATION_WRITE_BATCH_SIZE)) {
@@ -292,13 +305,7 @@ async function sendApprovedTranslationsToReview(
             eq(schema.projectTranslations.projectId, input.projectId),
             inArray(schema.projectTranslations.translationKeyId, keyIds),
             eq(schema.projectTranslations.status, "approved"),
-            sql`not exists (
-              select 1 from ${schema.projectContentEditorSegmentLocks} locks
-              where locks.organization_id = ${schema.projectTranslations.organizationId}
-                and locks.project_id = ${schema.projectTranslations.projectId}
-                and locks.target_locale = ${schema.projectTranslations.targetLocale}
-                and locks.external_string_id = ${schema.projectTranslations.translationKeyId}::text
-            )`,
+            translationSegmentNotLocked(),
           ),
         )
         // Keeps each batch to few keys, since a batch snapshots its keys in every locale.
@@ -313,6 +320,7 @@ async function sendApprovedTranslationsToReview(
         organizationId: input.organizationId,
         translationKeyIds: batch.map((row) => row.translationKeyId),
         targetLocales: batch.map((row) => row.targetLocale),
+        actor: input.actor,
       },
       async (tx, before) => {
         const saved = await tx
@@ -443,15 +451,34 @@ export class ProjectTranslationService extends ProjectServiceBase {
        * written key's tags (a key missing from it has none); when omitted, keys keep theirs.
        */
       inlineTagsByKey?: ReadonlyMap<string, Record<string, string>>;
+      /**
+       * Who brought the file in; stored on the `sync_changes` rows the write logs. Imports are
+       * system writes, so the system when left out.
+       */
+      syncActor?: SyncChangeActor;
     },
     database: DatabaseClient = this.database,
+  ): Promise<{ imported: number; updated: number; clashes: SourceFileSyncClash[] }> {
+    // A savepoint when `database` is already the ingest's transaction.
+    return database.transaction(async (tx) => {
+      const syncActor = input.syncActor ?? { actorKind: "system" };
+      await tagSyncChanges(tx, { actor: syncActor });
+      return this.upsertKeyBatchesFromEntries({ ...input, syncActor }, tx);
+    });
+  }
+
+  private async upsertKeyBatchesFromEntries(
+    input: Parameters<ProjectTranslationService["upsertKeysFromEntries"]>[0] & {
+      syncActor: SyncChangeActor;
+    },
+    database: DatabaseTransaction,
   ): Promise<{ imported: number; updated: number; clashes: SourceFileSyncClash[] }> {
     if (input.entries.length > PROJECT_TRANSLATION_WRITE_BATCH_SIZE) {
       let imported = 0;
       let updated = 0;
       const clashes: SourceFileSyncClash[] = [];
       for (const entries of chunkItems(input.entries, PROJECT_TRANSLATION_WRITE_BATCH_SIZE)) {
-        const result = await this.upsertKeysFromEntries(
+        const result = await this.upsertKeyBatchesFromEntries(
           {
             ...input,
             entries,
@@ -623,6 +650,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
         organizationId: input.organizationId,
         projectId: input.projectId,
         translationKeyIds: sourceChangedKeyIds,
+        actor: input.syncActor,
       });
     }
     if (!input.keepTranslationsCurrentOnSourceChange) {
@@ -655,27 +683,35 @@ export class ProjectTranslationService extends ProjectServiceBase {
     translationKeyId: string;
     maxLength: number | null;
     repositorySourceFileId?: string;
+    /** Who changes the key; stored on its `sync_changes` row. */
+    actor: SyncChangeActor;
   }): Promise<{ updated: boolean; maxLength: number | null }> {
     const normalizedMaxLength =
       input.maxLength != null && input.maxLength > 0 ? Math.trunc(input.maxLength) : null;
 
-    const updated = await this.database
-      .update(schema.projectTranslationKeys)
-      .set({
-        maxLength: normalizedMaxLength,
-        updatedAt: new Date(),
-      })
-      .where(
-        and(
-          eq(schema.projectTranslationKeys.organizationId, input.organizationId),
-          eq(schema.projectTranslationKeys.projectId, input.projectId),
-          eq(schema.projectTranslationKeys.id, input.translationKeyId),
-          input.repositorySourceFileId
-            ? eq(schema.projectTranslationKeys.repositorySourceFileId, input.repositorySourceFileId)
-            : undefined,
-        ),
-      )
-      .returning({ maxLength: schema.projectTranslationKeys.maxLength });
+    const updated = await this.database.transaction(async (tx) => {
+      await tagSyncChanges(tx, { actor: input.actor });
+      return tx
+        .update(schema.projectTranslationKeys)
+        .set({
+          maxLength: normalizedMaxLength,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(schema.projectTranslationKeys.organizationId, input.organizationId),
+            eq(schema.projectTranslationKeys.projectId, input.projectId),
+            eq(schema.projectTranslationKeys.id, input.translationKeyId),
+            input.repositorySourceFileId
+              ? eq(
+                  schema.projectTranslationKeys.repositorySourceFileId,
+                  input.repositorySourceFileId,
+                )
+              : undefined,
+          ),
+        )
+        .returning({ maxLength: schema.projectTranslationKeys.maxLength });
+    });
 
     return {
       updated: updated.length > 0,
@@ -689,31 +725,39 @@ export class ProjectTranslationService extends ProjectServiceBase {
     translationKeyIds: string[];
     isHidden: boolean;
     repositorySourceFileId?: string;
+    /** Who changes the keys; stored on their `sync_changes` rows. */
+    actor: SyncChangeActor;
   }): Promise<{ updatedCount: number }> {
     const translationKeyIds = [...new Set(input.translationKeyIds)];
     if (translationKeyIds.length === 0) {
       return { updatedCount: 0 };
     }
 
-    const updated = await this.database
-      .update(schema.projectTranslationKeys)
-      .set({
-        isHidden: input.isHidden,
-        // A person's choice, so a sync no longer owns the hidden state.
-        hiddenBySyncAt: null,
-        updatedAt: new Date(),
-      })
-      .where(
-        and(
-          eq(schema.projectTranslationKeys.organizationId, input.organizationId),
-          eq(schema.projectTranslationKeys.projectId, input.projectId),
-          inArray(schema.projectTranslationKeys.id, translationKeyIds),
-          input.repositorySourceFileId
-            ? eq(schema.projectTranslationKeys.repositorySourceFileId, input.repositorySourceFileId)
-            : undefined,
-        ),
-      )
-      .returning({ id: schema.projectTranslationKeys.id });
+    const updated = await this.database.transaction(async (tx) => {
+      await tagSyncChanges(tx, { actor: input.actor });
+      return tx
+        .update(schema.projectTranslationKeys)
+        .set({
+          isHidden: input.isHidden,
+          // A person's choice, so a sync no longer owns the hidden state.
+          hiddenBySyncAt: null,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(schema.projectTranslationKeys.organizationId, input.organizationId),
+            eq(schema.projectTranslationKeys.projectId, input.projectId),
+            inArray(schema.projectTranslationKeys.id, translationKeyIds),
+            input.repositorySourceFileId
+              ? eq(
+                  schema.projectTranslationKeys.repositorySourceFileId,
+                  input.repositorySourceFileId,
+                )
+              : undefined,
+          ),
+        )
+        .returning({ id: schema.projectTranslationKeys.id });
+    });
 
     this.log.info(
       {
@@ -1314,11 +1358,26 @@ export class ProjectTranslationService extends ProjectServiceBase {
         organizationId: input.organizationId,
         translationKeyIds: [key.id],
         targetLocales: translationValues.map((translation) => translation.targetLocale),
+        actor: { actorKind: "agent" },
+        operationId: `job:${input.jobId}`,
       },
       async (tx, before) => {
+        // A segment someone locked in the content editor keeps its text, as key jobs leave it.
+        const locked = await listLockedSegments(tx, {
+          organizationId: input.organizationId,
+          projectId: input.projectId,
+          translationKeyIds: [key.id],
+          targetLocales: translationValues.map((translation) => translation.targetLocale),
+        });
+        const writable = translationValues.filter(
+          (translation) => !locked.has(lockedSegmentId(key.id, translation.targetLocale)),
+        );
+        if (writable.length === 0) {
+          return;
+        }
         const saved = await tx
           .insert(schema.projectTranslations)
-          .values(translationValues)
+          .values(writable)
           .onConflictDoUpdate({
             target: [
               schema.projectTranslations.translationKeyId,
@@ -1442,18 +1501,14 @@ export class ProjectTranslationService extends ProjectServiceBase {
       keys.push(...rows);
     }
 
-    // A segment someone locked in the content editor keeps its text, as key jobs leave it.
-    const lockedKeyIds = await this.listLockedTranslationKeyIds({
-      organizationId: input.organizationId,
-      projectId: input.projectId,
-      targetLocale: input.targetLocale,
-      translationKeyIds: keys.map((key) => key.id),
-    });
+    // A segment someone locked in the content editor keeps its text, as key jobs leave it. Each
+    // batch reads the locks inside its transaction, after locking its keys.
+    const lockedKeyIds = new Set<string>();
     const approvedKeys = new Set(input.approvedKeys ?? []);
     const memoryKeys = new Set(input.memoryKeys ?? []);
     const reviewedAt = new Date();
     const translationValues = keys.flatMap((key) => {
-      if (key.isHidden || lockedKeyIds.has(key.id)) {
+      if (key.isHidden) {
         return [];
       }
 
@@ -1487,17 +1542,35 @@ export class ProjectTranslationService extends ProjectServiceBase {
       translationValues,
       PROJECT_TRANSLATION_WRITE_BATCH_SIZE,
     )) {
-      const changes = await writeProjectTranslations(
+      const { changes, written } = await writeProjectTranslations(
         this.database,
         {
           organizationId: input.organizationId,
           translationKeyIds: translationBatch.map((translation) => translation.translationKeyId),
           targetLocales: [input.targetLocale],
+          actor: { actorKind: "agent" },
+          operationId: `job:${input.jobId}`,
         },
         async (tx, before) => {
+          const locked = await listLockedSegments(tx, {
+            organizationId: input.organizationId,
+            projectId: input.projectId,
+            translationKeyIds: translationBatch.map((translation) => translation.translationKeyId),
+            targetLocales: [input.targetLocale],
+          });
+          const written = translationBatch.filter((translation) => {
+            if (!locked.has(lockedSegmentId(translation.translationKeyId, input.targetLocale))) {
+              return true;
+            }
+            lockedKeyIds.add(translation.translationKeyId);
+            return false;
+          });
+          if (written.length === 0) {
+            return { changes: [], written };
+          }
           const saved = await tx
             .insert(schema.projectTranslations)
-            .values(translationBatch)
+            .values(written)
             .onConflictDoUpdate({
               target: [
                 schema.projectTranslations.translationKeyId,
@@ -1516,11 +1589,11 @@ export class ProjectTranslationService extends ProjectServiceBase {
             })
             .returning(projectTranslationRevisionColumns);
           await recordProjectTranslationRevisions(tx, { before, saved });
-          return agentTranslationChanges(before, saved);
+          return { changes: agentTranslationChanges(before, saved), written };
         },
       );
       const approvedKeyIds = new Set(
-        translationBatch.flatMap((translation) =>
+        written.flatMap((translation) =>
           translation.status === "approved" ? [translation.translationKeyId] : [],
         ),
       );
@@ -1557,31 +1630,6 @@ export class ProjectTranslationService extends ProjectServiceBase {
     return { matchedKeyCount: keys.length };
   }
 
-  private async listLockedTranslationKeyIds(input: {
-    organizationId: string;
-    projectId: string;
-    targetLocale: string;
-    translationKeyIds: string[];
-  }): Promise<Set<string>> {
-    const locked = new Set<string>();
-    const locks = schema.projectContentEditorSegmentLocks;
-    for (const batch of chunkItems(input.translationKeyIds, PROJECT_TRANSLATION_WRITE_BATCH_SIZE)) {
-      const rows = await this.database
-        .select({ externalStringId: locks.externalStringId })
-        .from(locks)
-        .where(
-          and(
-            eq(locks.organizationId, input.organizationId),
-            eq(locks.projectId, input.projectId),
-            eq(locks.targetLocale, input.targetLocale),
-            inArray(locks.externalStringId, batch),
-          ),
-        );
-      for (const row of rows) locked.add(row.externalStringId);
-    }
-    return locked;
-  }
-
   /**
    * Locks the translations a job confirmed from an exact memory match, so they skip post-editing.
    * Only translations this job approved are locked: one a person approved before stays theirs to
@@ -1609,18 +1657,25 @@ export class ProjectTranslationService extends ProjectServiceBase {
           ),
         );
       if (approved.length === 0) continue;
-      await this.database
-        .insert(schema.projectContentEditorSegmentLocks)
-        .values(
-          approved.map((row) => ({
-            organizationId: input.organizationId,
-            projectId: input.projectId,
-            targetLocale: input.targetLocale,
-            externalStringId: row.translationKeyId,
-            lockedByUserId: null,
-          })),
-        )
-        .onConflictDoNothing();
+      await this.database.transaction(async (tx) => {
+        // A job's automatic lock: no person chose it.
+        await tagSyncChanges(tx, {
+          actor: { actorKind: "system" },
+          operationId: `job:${input.jobId}`,
+        });
+        await tx
+          .insert(schema.projectContentEditorSegmentLocks)
+          .values(
+            approved.map((row) => ({
+              organizationId: input.organizationId,
+              projectId: input.projectId,
+              targetLocale: input.targetLocale,
+              externalStringId: row.translationKeyId,
+              lockedByUserId: null,
+            })),
+          )
+          .onConflictDoNothing();
+      });
     }
   }
 
@@ -1983,9 +2038,11 @@ export class ProjectTranslationService extends ProjectServiceBase {
           organizationId: input.organizationId,
           translationKeyIds: translationBatch.map((translation) => translation.translationKeyId),
           targetLocales: [input.targetLocale],
+          actor: userOrSystemSyncActor(actorUserId),
+          operationId,
+          bulk,
         },
         async (tx, before) => {
-          await tagSyncChanges(tx, { operationId, bulk });
           const unchangedInReview = new Set(
             [...before.values()]
               .filter((row) => keepUnchangedInReview && row.status === "needs_review")

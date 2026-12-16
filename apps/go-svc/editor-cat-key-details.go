@@ -5,7 +5,9 @@ import (
 	"net/http"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/keymeta"
+	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // canEditKeyDetails is the projects:write roles, who manage a project's strings. Tags and the
@@ -58,7 +60,12 @@ func (api *editorCatAPI) setTags(r *http.Request, actor editorCatActor, project 
 		args = append(args, trimEditorCat(body.SourcePath))
 		sql += editorCatSourcePathScopeSQL("project_translation_keys", 6)
 	}
-	tag, err := api.pool.Exec(r.Context(), sql, args...)
+	var tag pgconn.CommandTag
+	err := synctag.InTx(r.Context(), api.pool, synctag.UserOrSystem(actor.userID), func(tx pgx.Tx) error {
+		var err error
+		tag, err = tx.Exec(r.Context(), sql, args...)
+		return err
+	})
 	if err != nil {
 		return nil, 0, err
 	}
@@ -118,9 +125,11 @@ func (api *editorCatAPI) setDesignURL(r *http.Request, actor editorCatActor, pro
 		return nil, 0, err
 	}
 	var saved *string
-	err = api.pool.QueryRow(r.Context(), `
-        update project_translation_keys set design_url=$2, updated_at=now()
-        where id=$1 returning design_url`, keyID, link).Scan(&saved)
+	err = synctag.InTx(r.Context(), api.pool, synctag.UserOrSystem(actor.userID), func(tx pgx.Tx) error {
+		return tx.QueryRow(r.Context(), `
+            update project_translation_keys set design_url=$2, updated_at=now()
+            where id=$1 returning design_url`, keyID, link).Scan(&saved)
+	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, editorCatFailure(404, "translation_key_not_found", "Translation key not found")
 	}

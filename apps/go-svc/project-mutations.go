@@ -12,6 +12,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/projecttemplate"
+	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 )
 
 const (
@@ -838,6 +839,10 @@ func (api *projectAPI) deleteHandler(r *http.Request, actor projectActor) (any, 
 		return nil, 0, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	// The delete cascades to the project's strings, whose tombstones name the actor.
+	if err := synctag.Tag(ctx, tx, synctag.UserOrSystem(actor.userID)); err != nil {
+		return nil, 0, err
+	}
 
 	if err := api.lockOwnedNativeProject(ctx, tx, actor, projectID); err != nil {
 		return nil, 0, err

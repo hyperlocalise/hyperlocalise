@@ -16,6 +16,7 @@ import { db, schema } from "@/lib/database/client";
 import { chunkItems } from "@/lib/spellcheck-dictionary/normalize-word";
 
 import { parseFigmaKeyMetadata, type FigmaKeyMetadata } from "./figma-key-metadata";
+import { tagSyncChanges } from "@/lib/sync/sync-changes";
 
 const TAG_WRITE_BATCH = 1_000;
 
@@ -57,21 +58,25 @@ export async function addTagsToFigmaKeys(input: {
   )}]::text[]`;
   let updated = 0;
   for (const keys of chunkItems([...new Set(input.keys)], TAG_WRITE_BATCH)) {
-    const rows = await db
-      .update(schema.projectTranslationKeys)
-      .set({
-        tags: sql`array(select distinct unnest(${schema.projectTranslationKeys.tags} || ${tagArray}) order by 1)`,
-      })
-      .where(
-        and(
-          eq(schema.projectTranslationKeys.organizationId, input.organizationId),
-          eq(schema.projectTranslationKeys.projectId, input.projectId),
-          eq(schema.projectTranslationKeys.repositorySourceFileId, input.repositorySourceFileId),
-          inArray(schema.projectTranslationKeys.key, keys),
-          sql`not (${schema.projectTranslationKeys.tags} @> ${tagArray})`,
-        ),
-      )
-      .returning({ id: schema.projectTranslationKeys.id });
+    const rows = await db.transaction(async (tx) => {
+      // Tags from the Figma plugin's upload, applied by ingest.
+      await tagSyncChanges(tx, { actor: { actorKind: "system" } });
+      return tx
+        .update(schema.projectTranslationKeys)
+        .set({
+          tags: sql`array(select distinct unnest(${schema.projectTranslationKeys.tags} || ${tagArray}) order by 1)`,
+        })
+        .where(
+          and(
+            eq(schema.projectTranslationKeys.organizationId, input.organizationId),
+            eq(schema.projectTranslationKeys.projectId, input.projectId),
+            eq(schema.projectTranslationKeys.repositorySourceFileId, input.repositorySourceFileId),
+            inArray(schema.projectTranslationKeys.key, keys),
+            sql`not (${schema.projectTranslationKeys.tags} @> ${tagArray})`,
+          ),
+        )
+        .returning({ id: schema.projectTranslationKeys.id });
+    });
     updated += rows.length;
   }
   return updated;

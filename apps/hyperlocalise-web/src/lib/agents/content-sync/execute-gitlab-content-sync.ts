@@ -39,6 +39,7 @@ import {
 import { enqueueSourceFileIngestAfterUpload } from "@/lib/projects/files/source-file-ingest";
 import { settleUnchangedSourceFile } from "@/lib/projects/files/settle-unchanged-source-file";
 import { SYNC_REPORT_KEY_LIMIT } from "@/lib/projects/files/source-file-sync-report";
+import { tagSyncChanges } from "@/lib/sync/sync-changes";
 import { inferSupportedSourceUploadFormat } from "@/lib/translation/file-formats";
 import type { TranslationFileImportQueue } from "@/lib/workflow/types";
 import { createTranslationFileImportQueue } from "@/workflows/adapters";
@@ -766,9 +767,12 @@ async function waitForIngest(
     timeoutMs: INGEST_WAIT_TIMEOUT_MS,
   });
   if (outcome === "ingested") {
-    await unhideKeysSyncHid(db, {
-      repositorySourceFileId: row.repositorySourceFileId,
-      sourceFileVersionId: version.sourceFileVersionId,
+    await db.transaction(async (tx) => {
+      await tagSyncChanges(tx, { actor: { actorKind: "system" } });
+      await unhideKeysSyncHid(tx, {
+        repositorySourceFileId: row.repositorySourceFileId,
+        sourceFileVersionId: version.sourceFileVersionId,
+      });
     });
   }
   return outcome;
@@ -837,10 +841,13 @@ async function hideFilesMissingFromRepository(input: {
     if (classified?.kind !== "source") {
       continue;
     }
-    const missingKeys = await hideKeysMissingFromSync(db, {
-      organizationId: input.organizationId,
-      projectId: input.projectId,
-      repositorySourceFileId: file.id,
+    const missingKeys = await db.transaction(async (tx) => {
+      await tagSyncChanges(tx, { actor: { actorKind: "system" } });
+      return hideKeysMissingFromSync(tx, {
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        repositorySourceFileId: file.id,
+      });
     });
     if (missingKeys.length > 0) {
       reports.push({

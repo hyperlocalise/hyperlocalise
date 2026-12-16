@@ -27,6 +27,7 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 
 import * as schema from "../src/lib/database/schema";
+import { tagSyncChanges } from "../src/lib/sync/sync-changes";
 import { DEFAULT_WORKSPACE_TEAM_SLUG } from "../src/lib/teams/default-workspace-team-constants";
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
@@ -74,6 +75,7 @@ async function main() {
     }
 
     await db.transaction(async (tx) => {
+      await tagSyncChanges(tx, { actor: { actorKind: "system" } });
       const [organization] = await tx
         .insert(schema.organizations)
         .values({

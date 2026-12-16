@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
+	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"github.com/hyperlocalise/hyperlocalise/internal/translationorigin"
 	"github.com/jackc/pgx/v5"
 )
@@ -324,6 +325,9 @@ func (api *editorCatAPI) restoreSegmentRevision(r *http.Request, actor editorCat
 		return nil, 0, err
 	}
 	defer func() { _ = tx.Rollback(r.Context()) }()
+	if err := synctag.Tag(r.Context(), tx, synctag.UserOrSystem(actor.userID)); err != nil {
+		return nil, 0, err
+	}
 	// Locking a segment takes this key lock too, so the lock check below holds until commit.
 	if err := lockEditorCatKeys(r.Context(), tx, actor, project, []string{keyID}); err != nil {
 		return nil, 0, err
@@ -498,6 +502,9 @@ func (api *editorCatAPI) undoOperation(r *http.Request, actor editorCatActor, pr
 	}
 
 	undoID := "undo:" + uuid.NewString()
+	if err := synctag.Tag(r.Context(), tx, synctag.UserOrSystem(actor.userID).WithOperation(undoID)); err != nil {
+		return nil, 0, err
+	}
 	restored, skippedChanged, skippedLocked := 0, 0, 0
 	for _, member := range members {
 		if lockedByLocale[member.targetLocale][canonicalEditorCatID(member.keyID)] {

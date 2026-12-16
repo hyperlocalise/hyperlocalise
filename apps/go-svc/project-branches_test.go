@@ -561,3 +561,92 @@ func TestProjectBranchMergeKeepsNewerMainTranslations(t *testing.T) {
 		scope.ProjectID).Scan(&hidden))
 	require.True(t, hidden)
 }
+
+func TestProjectBranchMergeKeepsLockedSegmentsAndSendsApprovedToReview(t *testing.T) {
+	testenv.Require(t)
+	scope := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
+	api := &projectAPI{pool: scope.Pool, membership: scope.Membership("admin")}
+	ctx := t.Context()
+
+	_, err := scope.Pool.Exec(ctx, `
+		update projects set approved_translations_on_source_change = 'needs_review' where id = $1`, scope.ProjectID)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(ctx, `
+		insert into repository_source_files (organization_id, project_id, source_path, branch_name)
+		values ($1, $2, 'lang/en.json', 'main')`, scope.OrganizationID, scope.ProjectID)
+	require.NoError(t, err)
+	var fileID, mainKey string
+	require.NoError(t, scope.Pool.QueryRow(ctx, `
+		select id::text from repository_source_files where project_id = $1 and branch_name = 'main'`,
+		scope.ProjectID).Scan(&fileID))
+	require.NoError(t, scope.Pool.QueryRow(ctx, `
+		insert into project_translation_keys (
+			organization_id, project_id, repository_source_file_id, key, branch_name, source_text, normalized_source_text
+		) values ($1, $2, $3, 'greeting', 'main', 'Hello', 'hello') returning id::text`,
+		scope.OrganizationID, scope.ProjectID, fileID).Scan(&mainKey))
+	for _, locale := range []string{"fr", "de", "es"} {
+		_, err = scope.Pool.Exec(ctx, `
+			insert into project_translations (organization_id, project_id, translation_key_id, target_locale, text, status, reviewed_at)
+			values ($1, $2, $3, $4, $5, 'approved', now())`,
+			scope.OrganizationID, scope.ProjectID, mainKey, locale, "Hello "+locale)
+		require.NoError(t, err)
+	}
+	created := projectMutationRequest(api, scope, http.MethodPost, scope.OrgPath("/projects/"+scope.ProjectID+"/branches"), map[string]any{
+		"name": "feature", "baseBranchName": "main",
+	})
+	require.Equal(t, http.StatusCreated, created.Code, created.Body.String())
+
+	// The branch changes the source and both the fr and de translations. On main, fr is locked.
+	_, err = scope.Pool.Exec(ctx, `
+		update project_translation_keys set source_text = 'Hello there', normalized_source_text = 'hello there'
+		where project_id = $1 and branch_name = 'feature'`, scope.ProjectID)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(ctx, `
+		update project_translations t set text = t.text || ' (new)', status = 'draft'
+		from project_translation_keys k
+		where k.id = t.translation_key_id and k.project_id = $1 and k.branch_name = 'feature'
+			and t.target_locale in ('fr', 'de')`, scope.ProjectID)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(ctx, `
+		insert into project_cat_segment_locks (organization_id, project_id, target_locale, external_string_id)
+		values ($1, $2, 'fr', $3)`, scope.OrganizationID, scope.ProjectID, mainKey)
+	require.NoError(t, err)
+
+	merged := projectMutationRequest(api, scope, http.MethodPost, scope.OrgPath("/projects/"+scope.ProjectID+"/branches/feature/merge"), map[string]any{
+		"strategy": "use_branch",
+	})
+	require.Equal(t, http.StatusOK, merged.Code, merged.Body.String())
+
+	translation := func(locale string) (string, string, bool) {
+		var text, status string
+		var outdated bool
+		require.NoError(t, scope.Pool.QueryRow(ctx, `
+			select text, status::text, source_outdated from project_translations
+			where translation_key_id = $1 and target_locale = $2`, mainKey, locale).Scan(&text, &status, &outdated))
+		return text, status, outdated
+	}
+	var source string
+	require.NoError(t, scope.Pool.QueryRow(ctx, `
+		select source_text from project_translation_keys where id = $1`, mainKey).Scan(&source))
+	require.Equal(t, "Hello there", source)
+
+	frText, frStatus, frOutdated := translation("fr")
+	require.Equal(t, "Hello fr", frText, "a locked segment keeps main's translation")
+	require.Equal(t, "approved", frStatus, "a locked segment stays approved")
+	require.True(t, frOutdated)
+
+	deText, deStatus, _ := translation("de")
+	require.Equal(t, "Hello de (new)", deText, "the branch's translation is carried over")
+	require.Equal(t, "draft", deStatus)
+
+	esText, esStatus, esOutdated := translation("es")
+	require.Equal(t, "Hello es", esText)
+	require.Equal(t, "needs_review", esStatus, "an approved translation goes to review after a source change")
+	require.True(t, esOutdated)
+	var esRevisions int
+	require.NoError(t, scope.Pool.QueryRow(ctx, `
+		select count(*) from project_translation_revisions r
+		join project_translations t on t.id = r.translation_id
+		where t.translation_key_id = $1 and t.target_locale = 'es'`, mainKey).Scan(&esRevisions))
+	require.Equal(t, 2, esRevisions, "a baseline and the move to review")
+}

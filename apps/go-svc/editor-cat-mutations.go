@@ -14,8 +14,10 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
+	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"github.com/hyperlocalise/hyperlocalise/internal/translationorigin"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 type editorCatTranslation struct {
@@ -423,6 +425,9 @@ func (api *editorCatAPI) saveTranslation(r *http.Request, actor editorCatActor, 
 	if len(keyIDs) > 1 {
 		operationID = uuid.NewString()
 	}
+	if err = synctag.Tag(r.Context(), tx, synctag.UserOrSystem(actor.userID).WithOperation(operationID)); err != nil {
+		return nil, 0, err
+	}
 	qaPolicy, err := loadEditorCatQaPolicy(r.Context(), tx, actor.organizationID, project.ID)
 	if err != nil {
 		return nil, 0, err
@@ -640,6 +645,9 @@ func (api *editorCatAPI) updateTranslationStatus(r *http.Request, actor editorCa
 		return nil, 0, err
 	}
 	defer func() { _ = tx.Rollback(r.Context()) }()
+	if err = synctag.Tag(r.Context(), tx, synctag.UserOrSystem(actor.userID)); err != nil {
+		return nil, 0, err
+	}
 	before, err := lockEditorCatTranslation(r.Context(), tx, actor.organizationID, keyID, trimEditorCat(body.TargetLocale))
 	if err != nil {
 		return nil, 0, err
@@ -769,14 +777,16 @@ func (api *editorCatAPI) saveComment(r *http.Request, actor editorCatActor, proj
 	var comment editorCatComment
 	var created time.Time
 	var locale string
-	err = api.pool.QueryRow(r.Context(), `
-        insert into project_translation_comments (
-            organization_id, project_id, translation_key_id, target_locale, type, status, text, author_user_id,
-            parent_id, mentioned_user_ids
-        ) values ($1,$2,$3,$4,'comment',null,$5,$6,$7,$8::jsonb)
-        returning id, type, status, text, created_at, target_locale`,
-		actor.organizationID, project.ID, keyID, targetLocale, text, actor.userID, parentID, string(mentionedJSON),
-	).Scan(&comment.ExternalCommentID, &comment.Type, &comment.Status, &comment.Text, &created, &locale)
+	err = synctag.InTx(r.Context(), api.pool, synctag.UserOrSystem(actor.userID), func(tx pgx.Tx) error {
+		return tx.QueryRow(r.Context(), `
+            insert into project_translation_comments (
+                organization_id, project_id, translation_key_id, target_locale, type, status, text, author_user_id,
+                parent_id, mentioned_user_ids
+            ) values ($1,$2,$3,$4,'comment',null,$5,$6,$7,$8::jsonb)
+            returning id, type, status, text, created_at, target_locale`,
+			actor.organizationID, project.ID, keyID, targetLocale, text, actor.userID, parentID, string(mentionedJSON),
+		).Scan(&comment.ExternalCommentID, &comment.Type, &comment.Status, &comment.Text, &created, &locale)
+	})
 	if err != nil {
 		return nil, 0, err
 	}
@@ -848,12 +858,14 @@ func (api *editorCatAPI) resolveComment(r *http.Request, actor editorCatActor, p
 	var created time.Time
 	var locale string
 	var first, last, email *string
-	err = api.pool.QueryRow(r.Context(), `
-        update project_translation_comments
-        set status='resolved', updated_at=now()
-        where id=$1
-        returning id, type, status, text, created_at, target_locale`, commentID,
-	).Scan(&comment.ExternalCommentID, &comment.Type, &comment.Status, &comment.Text, &created, &locale)
+	err = synctag.InTx(r.Context(), api.pool, synctag.UserOrSystem(actor.userID), func(tx pgx.Tx) error {
+		return tx.QueryRow(r.Context(), `
+            update project_translation_comments
+            set status='resolved', updated_at=now()
+            where id=$1
+            returning id, type, status, text, created_at, target_locale`, commentID,
+		).Scan(&comment.ExternalCommentID, &comment.Type, &comment.Status, &comment.Text, &created, &locale)
+	})
 	if err != nil {
 		return nil, 0, err
 	}
@@ -899,7 +911,12 @@ func (api *editorCatAPI) setHidden(r *http.Request, actor editorCatActor, projec
 		args = append(args, trimEditorCat(body.SourcePath))
 		sql += editorCatSourcePathScopeSQL("project_translation_keys", 5)
 	}
-	tag, err := api.pool.Exec(r.Context(), sql, args...)
+	var tag pgconn.CommandTag
+	err := synctag.InTx(r.Context(), api.pool, synctag.UserOrSystem(actor.userID), func(tx pgx.Tx) error {
+		var err error
+		tag, err = tx.Exec(r.Context(), sql, args...)
+		return err
+	})
 	if err != nil {
 		return nil, 0, err
 	}
@@ -971,6 +988,9 @@ func (api *editorCatAPI) setLocked(r *http.Request, actor editorCatActor, projec
 		return nil, 0, err
 	}
 	defer func() { _ = tx.Rollback(r.Context()) }()
+	if err = synctag.Tag(r.Context(), tx, synctag.UserOrSystem(actor.userID)); err != nil {
+		return nil, 0, err
+	}
 	if project.Source == "native" {
 		if err := lockEditorCatKeys(r.Context(), tx, actor, project, ids); err != nil {
 			return nil, 0, err
@@ -1051,9 +1071,11 @@ func (api *editorCatAPI) setMaxLength(r *http.Request, actor editorCatActor, pro
 		return nil, 0, err
 	}
 	var saved *int
-	err = api.pool.QueryRow(r.Context(), `
-        update project_translation_keys set max_length=$2, updated_at=now()
-        where id=$1 returning max_length`, keyID, body.MaxLength).Scan(&saved)
+	err = synctag.InTx(r.Context(), api.pool, synctag.UserOrSystem(actor.userID), func(tx pgx.Tx) error {
+		return tx.QueryRow(r.Context(), `
+            update project_translation_keys set max_length=$2, updated_at=now()
+            where id=$1 returning max_length`, keyID, body.MaxLength).Scan(&saved)
+	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, editorCatFailure(404, "translation_key_not_found", "Translation key not found")
 	}
@@ -1124,7 +1146,11 @@ func (api *editorCatAPI) setContentKind(r *http.Request, actor editorCatActor, p
 	if err != nil {
 		return nil, 0, err
 	}
-	if _, err := api.pool.Exec(r.Context(), `update project_translation_keys set metadata=$2::jsonb, updated_at=now() where id=$1`, keyID, encoded); err != nil {
+	err = synctag.InTx(r.Context(), api.pool, synctag.UserOrSystem(actor.userID), func(tx pgx.Tx) error {
+		_, err := tx.Exec(r.Context(), `update project_translation_keys set metadata=$2::jsonb, updated_at=now() where id=$1`, keyID, encoded)
+		return err
+	})
+	if err != nil {
 		return nil, 0, err
 	}
 	contentKind := "text"

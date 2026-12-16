@@ -24,8 +24,9 @@ message Change {
   // Set when the change came from a Harmonia mutation, so its sender can
   // drop the mutation from its queue.
   string mutation_id = 3;
-  // Who made the change, when the server knows. Unset for keys, segment
-  // locks, tombstones and writes that recorded no translation history.
+  // Who made the change, for every entity kind and for tombstones. Unset
+  // only for a write whose writer did not say; see
+  // docs/contributing/synced-table-writers.mdx.
   Attribution attribution = 4;
 }
 

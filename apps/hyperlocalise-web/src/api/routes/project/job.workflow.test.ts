@@ -641,6 +641,7 @@ describe("translation job workflow helpers", () => {
       projectId: project.id,
       translationKeyIds: [key!.id],
       isHidden: true,
+      actor: { actorKind: "system" },
     });
 
     const job = await insertJob({

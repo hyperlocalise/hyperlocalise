@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/sourcetext"
+	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -61,6 +62,9 @@ func (api *editorCatAPI) setSourceText(r *http.Request, actor editorCatActor, pr
 		return nil, 0, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	if err := synctag.Tag(ctx, tx, synctag.UserOrSystem(actor.userID)); err != nil {
+		return nil, 0, err
+	}
 	var editable, needsReview bool
 	if err := tx.QueryRow(ctx, `
         select p.source_text_editable, p.approved_translations_on_source_change = 'needs_review'

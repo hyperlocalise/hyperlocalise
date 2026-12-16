@@ -1,0 +1,3 @@
+ALTER TABLE "sync_changes" ADD COLUMN "actor_kind" text DEFAULT nullif(current_setting('sync.actor_kind', true), '');--> statement-breakpoint
+ALTER TABLE "sync_changes" ADD COLUMN "actor_user_id" uuid DEFAULT nullif(current_setting('sync.actor_user_id', true), '')::uuid;--> statement-breakpoint
+ALTER TABLE "sync_changes" ADD CONSTRAINT "sync_changes_actor_kind_check" CHECK ("sync_changes"."actor_kind" IS NULL OR "sync_changes"."actor_kind" IN ('user', 'agent', 'system'));

@@ -91,3 +91,31 @@ func TestPublicAPIWritesFeedTheSyncLog(t *testing.T) {
 		}
 	}
 }
+
+// Public API writes name the token's person in the change log (HL-1105).
+func TestPublicAPIWritesNameTheirActorInTheSyncLog(t *testing.T) {
+	f := newDBFixture(t)
+	ctx := t.Context()
+	item := f.createString(t, "", "greeting", "Hello", nil)
+	_, err := f.store.putTranslation(ctx, f.actor, f.project, item.ID, "fr", translationWrite{Text: "Bonjour", Status: "approved"})
+	require.NoError(t, err)
+
+	mark := f.lastSyncSeq(t)
+	source := "Hello there"
+	_, err = f.store.updateString(ctx, f.actor, f.project, item.ID, stringPatch{SourceText: &source})
+	require.NoError(t, err)
+	rows, err := f.pool.Query(ctx, `SELECT entity_kind, coalesce(actor_kind, ''), coalesce(actor_user_id::text, '')
+		FROM sync_changes WHERE project_id = $1 AND seq > $2 ORDER BY seq`, f.project, mark)
+	require.NoError(t, err)
+	defer rows.Close()
+	kinds := map[string]bool{}
+	for rows.Next() {
+		var kind, actorKind, actorUserID string
+		require.NoError(t, rows.Scan(&kind, &actorKind, &actorUserID))
+		require.Equal(t, "user", actorKind, kind)
+		require.Equal(t, f.actor.UserID, actorUserID, kind)
+		kinds[kind] = true
+	}
+	require.NoError(t, rows.Err())
+	require.Equal(t, map[string]bool{"translation_key": true, "translation": true}, kinds)
+}

@@ -177,6 +177,7 @@ func (api *projectAPI) fillNativeSourceWordCounts(ctx context.Context, organizat
 	for start := 0; start < len(ids); start += nativeWordCountFillBatchSize {
 		end := min(start+nativeWordCountFillBatchSize, len(ids))
 		// The source text must still be the counted text, so a concurrent edit keeps its cleared count.
+		// Untagged: a word count alone bumps no sync version, so sync_changes logs nothing.
 		if _, err := api.pool.Exec(ctx, `
 			update project_translation_keys k
 			set source_word_count = v.words

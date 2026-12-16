@@ -12,6 +12,7 @@ import (
 
 	"github.com/hyperlocalise/hyperlocalise/internal/authz"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
+	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"github.com/hyperlocalise/hyperlocalise/internal/taskaudience"
 	"github.com/jackc/pgx/v5"
 )
@@ -430,6 +431,10 @@ func (api *projectAPI) bulkDeleteJobs(ctx context.Context, actor projectActor, j
 		return nil, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	// Deleting a job clears source_job_id on its translations, which bumps their sync versions.
+	if err := synctag.Tag(ctx, tx, synctag.UserOrSystem(actor.userID)); err != nil {
+		return nil, err
+	}
 
 	rows, err := tx.Query(ctx, `select j.id from jobs j
         where j.id = any($4::text[]) and `+accessibleJobSQL()+`
