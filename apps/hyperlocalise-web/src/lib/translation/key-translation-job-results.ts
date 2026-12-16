@@ -24,6 +24,11 @@ export type KeyTranslationBatchResult = {
   memory?: Record<string, number>;
   /** Translations a model call or save did not produce, per language. */
   failed: Record<string, number>;
+  /**
+   * Translations not saved because the string's source changed while the job ran, per language.
+   * They were made from the old source; a new job translates the current one.
+   */
+  stale?: Record<string, number>;
   tokenUsage: KeyTranslationTokenUsage | null;
   /** Set when the job stopped running under this run (cancelled, failed by hand or retried). */
   stopped?: boolean;
@@ -34,6 +39,8 @@ export type KeyTranslationJobOutcome = {
   stringCount: number;
   translated: Record<string, number>;
   failed: Record<string, number>;
+  /** Translations dropped because the string's source changed mid-run, per language. */
+  stale?: Record<string, number>;
 };
 
 export function addTokenUsage(
@@ -63,6 +70,9 @@ export function mergeKeyTranslationBatchResults(
     }
     for (const [locale, count] of Object.entries(result.failed)) {
       merged.failed[locale] = (merged.failed[locale] ?? 0) + count;
+    }
+    for (const [locale, count] of Object.entries(result.stale ?? {})) {
+      merged.stale = { ...merged.stale, [locale]: (merged.stale?.[locale] ?? 0) + count };
     }
     for (const [locale, count] of Object.entries(result.memory ?? {})) {
       merged.memory = { ...merged.memory, [locale]: (merged.memory?.[locale] ?? 0) + count };
