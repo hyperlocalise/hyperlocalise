@@ -46,5 +46,7 @@ export default async function BlogIndexRoute({ params }: BlogIndexRouteProps) {
   const { lang } = await params;
   const posts = getAllPosts(lang);
 
-  return <BlogIndexPage lang={lang} posts={posts} />;
+  return (
+    <BlogIndexPage lang={lang} posts={posts.map(({ content: _content, ...summary }) => summary)} />
+  );
 }

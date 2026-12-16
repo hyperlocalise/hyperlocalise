@@ -26,6 +26,7 @@ export const MARKETING_PAGE_LAST_MODIFIED = {
   "/startups": "2026-09-27",
   "/iris": "2026-11-21",
   "/localisation-audit": "2026-11-20",
+  "/use-cases": "2026-12-17",
   "/integrations": "2026-11-25",
   "/compare": "2026-11-29",
   "/alternatives": "2026-11-29",

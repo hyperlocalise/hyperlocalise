@@ -16,6 +16,8 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { IntlProvider } from "react-intl";
 
+import { UseCasesSection } from "./homepage/growth-sections";
+import { footerColumns } from "./marketing-page-content";
 import { MarketingFooter } from "./marketing-footer";
 
 describe("MarketingFooter", () => {
@@ -47,4 +49,24 @@ describe("MarketingFooter", () => {
       "/fr-FR/contact",
     );
   });
+});
+
+describe("Use case links", () => {
+  it.each([
+    ["homepage", "See all use cases", <UseCasesSection />],
+    ["footer", "Use cases", <MarketingFooter columns={footerColumns} />],
+  ] as const)(
+    "links to the localized directory and individual pages from the %s",
+    (_, name, component) => {
+      const { container } = render(
+        <IntlProvider locale="fr-FR" defaultLocale="fr-FR" messages={{}}>
+          {component}
+        </IntlProvider>,
+      );
+      const directory = screen.getByRole("link", { name });
+      expect(directory.closest("ul")).toBeNull();
+      expect(directory).toHaveAttribute("href", "/fr-FR/use-cases");
+      expect(container.querySelectorAll('a[href^="/fr-FR/use-cases/"]')).toHaveLength(11);
+    },
+  );
 });
