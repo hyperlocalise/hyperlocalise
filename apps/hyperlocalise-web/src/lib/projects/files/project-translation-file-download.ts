@@ -23,7 +23,10 @@ import {
 } from "@/lib/i18n/locale-code-mapping";
 import { err, isErr, isOk, ok, type Result } from "@/lib/primitives/result/results";
 import { resolvedProjectBranchName } from "@/lib/projects/branches/project-branch-name";
-import { documentStringsChangedSince } from "./document-strings-changed";
+import {
+  documentStringsChangedSince,
+  documentStringsCoverDocument,
+} from "./document-strings-changed";
 import {
   fileVariantDownloadName,
   loadProjectFileVariant,
@@ -356,7 +359,9 @@ export async function loadProjectTranslationFileDownload(
     // Images, video, documents and text files are translated as whole files: the download
     // is the file saved for the locale, or a page written from its strings. A document's
     // strings win once one of them changed after the file was saved (an edit, approval or
-    // bilingual import after the job); an upload or regeneration saved later wins over them.
+    // bilingual import after the job) and they translate the whole document; an upload or
+    // regeneration saved later wins over them, and so does a saved file the strings only
+    // partly translate (a regenerated or imported document, whose strings were not all written).
     const fileVariant = await loadFileVariant();
     const variantDownload = (variant: ProjectFileVariantDownload) =>
       file(
@@ -371,12 +376,20 @@ export async function loadProjectTranslationFileDownload(
       );
     if (
       fileVariant &&
-      !(await documentStringsChangedSince({
-        ...scope,
-        repositorySourceFileId: sourceFile.id,
-        targetLocale: input.locale,
-        since: fileVariant.savedAt,
-      }))
+      !(
+        (await documentStringsChangedSince({
+          ...scope,
+          repositorySourceFileId: sourceFile.id,
+          targetLocale: input.locale,
+          since: fileVariant.savedAt,
+        })) &&
+        (await documentStringsCoverDocument({
+          ...scope,
+          repositorySourceFileId: sourceFile.id,
+          targetLocale: input.locale,
+          approvedTranslationsOnly: approvedOnly,
+        }))
+      )
     ) {
       return variantDownload(fileVariant);
     }

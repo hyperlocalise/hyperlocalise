@@ -50,6 +50,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
 
 import { glossaryConceptStatusTableMessages as messages } from "./glossary-concept-status-table.messages";
+import { orderTerms } from "./glossary-term-lead";
 
 export type GlossaryConceptSummary = GlossaryConceptPageResponse["concepts"][number];
 type ConceptTerm = GlossaryConceptSummary["terms"][number];
@@ -219,17 +220,6 @@ export function GlossaryLanguagesMenu({
       </DropdownMenuContent>
     </DropdownMenu>
   );
-}
-
-/** Usable terms first, in the order they were added, then the flagged ones. */
-function orderTerms(terms: ConceptTerm[]) {
-  const rank = (term: ConceptTerm) => {
-    const status = glossaryTermUsageStatus(term);
-    if (status === "preferred") return 0;
-    if (status === "admitted" || status === null) return 1;
-    return 2;
-  };
-  return [...terms].sort((left, right) => rank(left) - rank(right));
 }
 
 function TermCell({ terms, emphasize }: { terms: ConceptTerm[]; emphasize?: boolean }) {

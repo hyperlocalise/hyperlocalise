@@ -200,6 +200,13 @@ export const glossaryConceptStatusTableMessages = defineMessages({
     id: "Uc/LMkriB1",
     description: "Toast after the bulk status change",
   },
+  alternativeTermsKept: {
+    defaultMessage:
+      "{count, plural, one {# alternative term kept its status} other {# alternative terms kept their statuses}}",
+    id: "l2HTW/sDxO",
+    description:
+      "Toast detail after the bulk status change: only each concept's main term changes, other terms in the language keep their own status",
+  },
   noTermsToChange: {
     defaultMessage: "The selected concepts have no {language} terms to change",
     id: "0BK+QIccF8",

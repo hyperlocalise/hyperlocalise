@@ -54,3 +54,53 @@ export async function documentStringsChangedSince(input: {
     .limit(1);
   return Boolean(row);
 }
+
+/**
+ * Whether the document's strings translate every one of its strings in the locale, so a page
+ * written from them is a whole translation. A file translated as a whole (regenerated, or
+ * imported before its strings) leaves strings untranslated: a page written from them would put
+ * the source back in those places, so the saved file is the better translation. Hidden strings
+ * are left out: jobs skip them, and they keep their source in either file.
+ */
+export async function documentStringsCoverDocument(input: {
+  organizationId: string;
+  projectId: string;
+  repositorySourceFileId: string;
+  targetLocale: string;
+  approvedTranslationsOnly: boolean;
+}): Promise<boolean> {
+  const keys = schema.projectTranslationKeys;
+  const translations = schema.projectTranslations;
+  // A translation the page writer uses: text that is not rejected (`shouldPrefillTranslation`),
+  // and approved when only approved translations count.
+  const usable = and(
+    sql`btrim(${translations.text}) <> ''`,
+    sql`${translations.status} is distinct from 'rejected'`,
+    input.approvedTranslationsOnly ? eq(translations.status, "approved") : undefined,
+  );
+  const [row] = await db
+    .select({
+      keyCount: sql<number>`count(*)::int`,
+      translatedCount: sql<number>`count(${translations.id})::int`,
+    })
+    .from(keys)
+    .leftJoin(
+      translations,
+      and(
+        eq(translations.translationKeyId, keys.id),
+        eq(translations.organizationId, input.organizationId),
+        eq(translations.projectId, input.projectId),
+        eq(translations.targetLocale, input.targetLocale),
+        usable,
+      ),
+    )
+    .where(
+      and(
+        eq(keys.organizationId, input.organizationId),
+        eq(keys.projectId, input.projectId),
+        eq(keys.repositorySourceFileId, input.repositorySourceFileId),
+        eq(keys.isHidden, false),
+      ),
+    );
+  return Boolean(row && row.keyCount > 0 && row.translatedCount === row.keyCount);
+}

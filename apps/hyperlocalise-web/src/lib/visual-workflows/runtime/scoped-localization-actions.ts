@@ -1163,10 +1163,14 @@ export async function runScopedQaChecksAction(
   const resolved = await resolveStepWork(input);
   if (!resolved.ok) return resolved.result;
   const { work } = resolved;
-  if (work.files.length === 0 || work.languages.length === 0) {
+  // The whole project, strings not narrowed: every string, those with no file too (made by the
+  // API or key jobs), as the project's own scan checks them. A file filter would leave them out.
+  const wholeProject = input.scope.files.mode === "project" && !work.stringIds;
+  const noFiles = work.files.length === 0 && !wholeProject;
+  if (noFiles || work.languages.length === 0) {
     return failure(
       "qa_scope_empty",
-      work.files.length === 0
+      noFiles
         ? "No file matches what this step checks."
         : "No project language matches what this step checks.",
     );
@@ -1176,10 +1180,12 @@ export async function runScopedQaChecksAction(
   }
   const fileIds = work.files.map((file) => file.repositorySourceFileId);
   const scope: TranslationQaScanScope = {
-    // One file keeps the shape older scans have, which every reader of a scan's scope knows.
-    ...(fileIds.length === 1
-      ? { repositorySourceFileId: fileIds[0]! }
-      : { repositorySourceFileIds: fileIds }),
+    ...(wholeProject
+      ? {}
+      : // One file keeps the shape older scans have, which every reader of a scan's scope knows.
+        fileIds.length === 1
+        ? { repositorySourceFileId: fileIds[0]! }
+        : { repositorySourceFileIds: fileIds }),
     ...(work.stringIds ? { translationKeyIds: work.stringIds } : {}),
     targetLocales: work.languages,
   };
