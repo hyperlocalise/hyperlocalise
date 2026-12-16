@@ -132,6 +132,12 @@ export type DictionaryRecord = {
   wordCount: number;
   createdAt: string;
   updatedAt: string;
+  /** Words per locale, most first. Returned by the single-dictionary read. */
+  localeCounts?: { locale: string; count: number }[];
+  /** Locales with words, most words first. Returned by the list. */
+  locales?: string[];
+  /** Attached projects the caller can see, by name. Returned by the list. */
+  projects?: { projectId: string; projectName: string }[];
 };
 
 export type DictionaryWord = {
@@ -139,12 +145,52 @@ export type DictionaryWord = {
   locale: string;
   word: string;
   createdAt: string;
+  /** Who added the word; null once that user is gone. */
+  createdBy?: { userId: string; name: string } | null;
+  /** "import" for words from an imported file; typed or pasted words are "manual". */
+  source?: "manual" | "import";
 };
 
 export type DictionaryProject = {
   projectId: string;
   projectName: string;
   priority: number;
+  /** The project's stored icon; null shows the one picked from its ID. */
+  projectIcon?: unknown;
+  /** 1-based place of this dictionary in the project's dictionary order. */
+  rank?: number;
+  /** How many dictionaries the project uses. */
+  dictionaryCount?: number;
+};
+
+export type DictionaryImportSkippedLine = {
+  line: number;
+  word: string;
+  reason:
+    | "already_in_dictionary"
+    | "duplicate_in_file"
+    | "invalid_characters"
+    | "too_long"
+    | "limit_reached";
+};
+
+export type DictionaryImportResult = {
+  imported: number;
+  /** Valid words not added: already in the dictionary or over the word limit. */
+  skipped: number;
+  /** Lines already in the dictionary or repeated in the content. */
+  duplicates: number;
+  invalid: number;
+  /** The first 200 skipped lines, in line order. */
+  skippedLines: DictionaryImportSkippedLine[];
+};
+
+export type DictionaryWordSort = "az" | "za" | "newest" | "oldest";
+
+export type DictionaryBulkWordsResult = {
+  deleted?: number;
+  moved?: number;
+  skipped?: number;
 };
 
 export type GlossaryRecord = {
@@ -750,6 +796,9 @@ export type ActivityLogQuery = {
   eventTypes?: readonly string[];
   limit?: number;
   range?: "24h" | "7d" | "30d" | "all";
+  /** With targetId: events about one resource, e.g. targetKind "dictionary". */
+  targetKind?: string;
+  targetId?: string;
 };
 
 export type ActivityLogItem = {

@@ -12,14 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { CaretDownIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, FolderSimpleIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import { ProjectIconTile } from "@/components/project-icon/project-icon-tile";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
-import { resolveProjectIcon } from "@/lib/projects/project-icon";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -32,8 +30,6 @@ export type ProjectChip = {
   name: string;
   href?: string | null;
   external?: boolean;
-  /** The project's stored icon; null or missing shows the one picked from its ID. */
-  icon?: unknown;
 };
 
 /**
@@ -92,7 +88,7 @@ export function ProjectChips({
             )}
           >
             {isList ? (
-              <ProjectIconTile icon={resolveProjectIcon(project.icon, project.id)} size="xs" />
+              <FolderSimpleIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
             ) : null}
             <span className={isList ? "min-w-0 flex-1 wrap-break-word" : "contents"}>
               {project.href ? (
@@ -157,12 +153,6 @@ export function ProjectChips({
             {assignable.length > 0 ? (
               assignable.map((project) => (
                 <DropdownMenuItem key={project.id} onClick={() => onAssign(project.id)}>
-                  {isList ? (
-                    <ProjectIconTile
-                      icon={resolveProjectIcon(project.icon, project.id)}
-                      size="xs"
-                    />
-                  ) : null}
                   {project.name}
                 </DropdownMenuItem>
               ))
