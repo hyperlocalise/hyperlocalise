@@ -12,6 +12,12 @@
  */
 import { makeAutoObservable } from "mobx";
 
+import type { DictionaryWordSort } from "@/lib/spellcheck-dictionary/client";
+
+import type { DictionaryImportSummary } from "../[dictionaryId]/_components/dictionary-word-input";
+
+export type DictionaryDetailDialog = "edit" | "add-many" | "import" | "activity";
+
 export type DictionaryCreateForm = {
   name: string;
   description: string;
@@ -28,8 +34,13 @@ export class DictionariesPageStore {
   createForm: DictionaryCreateForm = emptyDictionaryCreateForm();
   createErrors: { name?: string; submit?: string } = {};
   deleteDictionaryDialogOpen = false;
-  detailLocale = "en-US";
+  /** Empty until someone picks one; the page then shows the locale with the most words. */
+  detailLocale = "";
   detailWord = "";
+  detailQuery = "";
+  detailSort: DictionaryWordSort = "az";
+  detailDialog: DictionaryDetailDialog | null = null;
+  importResult: { summary: DictionaryImportSummary; fileName: string } | null = null;
 
   constructor(organizationSlug: string) {
     this.organizationSlug = organizationSlug;
@@ -75,5 +86,25 @@ export class DictionariesPageStore {
 
   clearDetailWord() {
     this.detailWord = "";
+  }
+
+  setDetailQuery(query: string) {
+    this.detailQuery = query;
+  }
+
+  setDetailSort(sort: DictionaryWordSort) {
+    this.detailSort = sort;
+  }
+
+  openDetailDialog(dialog: DictionaryDetailDialog) {
+    this.detailDialog = dialog;
+  }
+
+  closeDetailDialog() {
+    this.detailDialog = null;
+  }
+
+  setImportResult(result: { summary: DictionaryImportSummary; fileName: string } | null) {
+    this.importResult = result;
   }
 }

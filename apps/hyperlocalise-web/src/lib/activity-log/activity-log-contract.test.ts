@@ -124,6 +124,11 @@ describe("activity log contract", () => {
       "dictionary_deleted",
       "dictionary_imported",
       "dictionary_project_attached",
+      "dictionary_words_added",
+      "dictionary_words_removed",
+      "dictionary_words_moved",
+      "dictionary_updated",
+      "dictionary_status_changed",
     ]);
     expect(LINKED_DOMAIN_ACTIVITY_EVENT_TYPES).toEqual([
       "linked_domain_created",

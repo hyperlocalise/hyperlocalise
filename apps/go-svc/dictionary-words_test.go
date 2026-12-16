@@ -31,7 +31,7 @@ func TestDictionaryImportOnlyNovelWordsWithinCapacity(t *testing.T) {
 		scope.MustDictionaryWord(t, id, "en-US", "AuthKit")
 		rec := dictionaryRequest(api, scope, "POST", scope.OrgPath("/dictionaries/"+id+"/words/import"), `{"locale":"en-US","content":"# comment\nAuthKit\nauthkit\nHyperlocalise\ninvalid phrase"}`)
 		require.Equal(t, 200, rec.Code, rec.Body.String())
-		require.JSONEq(t, `{"import":{"imported":1,"skipped":1}}`, rec.Body.String())
+		require.JSONEq(t, `{"import":{"imported":1,"skipped":1,"duplicates":2,"invalid":1,"skippedLines":[{"line":2,"word":"AuthKit","reason":"already_in_dictionary"},{"line":3,"word":"authkit","reason":"duplicate_in_file"},{"line":5,"word":"invalid phrase","reason":"invalid_characters"}]}}`, rec.Body.String())
 	})
 	t.Run("duplicate only", func(t *testing.T) {
 		api, scope := dictionaryTestAPI(t, "admin")
@@ -40,7 +40,7 @@ func TestDictionaryImportOnlyNovelWordsWithinCapacity(t *testing.T) {
 		scope.MustDictionaryWord(t, id, "en-US", "Hyperlocalise")
 		rec := dictionaryRequest(api, scope, "POST", scope.OrgPath("/dictionaries/"+id+"/words/import"), `{"locale":"en-US","content":"# comment\nAuthKit\nauthkit\nHyperlocalise\ninvalid phrase"}`)
 		require.Equal(t, 200, rec.Code, rec.Body.String())
-		require.JSONEq(t, `{"import":{"imported":0,"skipped":2}}`, rec.Body.String())
+		require.JSONEq(t, `{"import":{"imported":0,"skipped":2,"duplicates":3,"invalid":1,"skippedLines":[{"line":2,"word":"AuthKit","reason":"already_in_dictionary"},{"line":3,"word":"authkit","reason":"duplicate_in_file"},{"line":4,"word":"Hyperlocalise","reason":"already_in_dictionary"},{"line":5,"word":"invalid phrase","reason":"invalid_characters"}]}}`, rec.Body.String())
 	})
 }
 

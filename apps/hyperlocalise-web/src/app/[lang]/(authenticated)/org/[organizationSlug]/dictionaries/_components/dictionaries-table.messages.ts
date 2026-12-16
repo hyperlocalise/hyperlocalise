@@ -35,19 +35,24 @@ export const dictionariesTableMessages = defineMessages({
     id: "+RyGd7ZcjZ",
     description: "Dictionary status column",
   },
-  statusActive: {
-    defaultMessage: "Active",
-    id: "47f6OyGEXm",
-    description: "Active status badge on a dictionary list row",
+  localesColumn: {
+    defaultMessage: "Locales",
+    id: "fpb6PKOUJl",
+    description: "Dictionaries table column: locales with words",
   },
-  statusDraft: {
-    defaultMessage: "Draft",
-    id: "w+Jj5ecAvo",
-    description: "Draft status badge on a dictionary list row",
+  projectsColumn: {
+    defaultMessage: "Projects",
+    id: "3EO2JAtmsf",
+    description: "Dictionaries table column: projects using the dictionary",
   },
-  statusArchived: {
-    defaultMessage: "Archived",
-    id: "moK8z7fM5R",
-    description: "Archived status badge on a dictionary list row",
+  noLocales: {
+    defaultMessage: "No words yet",
+    id: "VTLww3LU+7",
+    description: "Locales cell when a dictionary has no words",
+  },
+  noProjects: {
+    defaultMessage: "Not used",
+    id: "78bH63vunZ",
+    description: "Projects cell when no project uses the dictionary",
   },
 });
