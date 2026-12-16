@@ -146,7 +146,7 @@ function IssueCommentBody({
       );
       return;
     }
-    navigateGuarded(`/org/${encodeURIComponent(organizationSlug)}/members`);
+    navigateGuarded(`/org/${encodeURIComponent(organizationSlug)}/settings/members`);
   };
 
   return (

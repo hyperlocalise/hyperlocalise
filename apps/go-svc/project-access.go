@@ -4,9 +4,12 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // Project access grants share a project with a person, or with a team they are in, beyond the
@@ -167,23 +170,29 @@ func (s *projectGrantScope) allowsAny(action projectGrantAction) bool {
 	return entry.allLocales || len(entry.locales) > 0
 }
 
-// loadProjectGrantScope returns the grant scope for a person on a project when they reach it
-// only through grants, or nil when they reach it in full: in the owning team (or the default
-// team for a project with none). Org-wide callers should not call it.
+// loadProjectGrantScope returns the scope of a person on a project when they reach only part of
+// it, or nil when they reach it in full. Someone in the owning team (or the default team for a
+// project with none) reaches it in full unless the project limits the owning team to some
+// languages: then they read, translate and approve with their workspace role in those languages,
+// plus what their grants add, and still manage the project as a whole. Anyone else reaches it only through grants. Org-wide callers should not call it.
 func loadProjectGrantScope(ctx context.Context, db dictionaryDB, organizationID, userID, projectID, workspaceRole string) (*projectGrantScope, error) {
 	var inOwningTeam bool
+	var owningTeamLocales []string
 	err := db.QueryRow(ctx, `
         select exists (
-            select 1 from projects p
-            join team_memberships m on m.user_id = $3
+            select 1 from team_memberships m
             join teams t on t.id = m.team_id
-            where p.id = $1 and p.organization_id = $2 and t.organization_id = $2
+            where m.user_id = $3 and t.organization_id = $2
               and (t.id = p.team_id or (p.team_id is null and t.slug = 'default'))
-        )`, projectID, organizationID, userID).Scan(&inOwningTeam)
-	if err != nil {
+        ), p.owning_team_locales
+        from projects p
+        where p.id = $1 and p.organization_id = $2`, projectID, organizationID, userID).Scan(&inOwningTeam, &owningTeamLocales)
+	if errors.Is(err, pgx.ErrNoRows) {
+		inOwningTeam = false
+	} else if err != nil {
 		return nil, err
 	}
-	if inOwningTeam {
+	if inOwningTeam && len(owningTeamLocales) == 0 {
 		return nil, nil
 	}
 	rows, err := db.Query(ctx, `
@@ -210,7 +219,23 @@ func loadProjectGrantScope(ctx context.Context, db dictionaryDB, organizationID,
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	return buildProjectGrantScope(workspaceRole, grants), nil
+	if inOwningTeam {
+		grants = append(grants, projectGrantEntry{role: "manager", locales: owningTeamLocales})
+	}
+	scope := buildProjectGrantScope(workspaceRole, grants)
+	if inOwningTeam {
+		scope.keepOwningTeamManagement(workspaceRole)
+	}
+	return scope, nil
+}
+
+// keepOwningTeamManagement lets an owning team limited to some languages still change the
+// project as a whole (source files, settings, jobs) when their workspace role allows it. The
+// limit is on which languages they read, translate and approve.
+func (s *projectGrantScope) keepOwningTeamManagement(workspaceRole string) {
+	if workspaceRoleAllowsGrantAction(workspaceRole, projectGrantManage) {
+		s.actions[projectGrantManage] = projectGrantActionScope{allLocales: true, locales: map[string]struct{}{}}
+	}
 }
 
 // editorRequestLocales lists the languages an editor request names: targetLocale in the query,

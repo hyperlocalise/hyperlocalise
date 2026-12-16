@@ -67,7 +67,7 @@ const SETTINGS_PAGES: WorkspacePage[] = [
     testId: "page-project-templates",
     action: projectTemplatesPageContentMessages.addButton,
   },
-  { path: "/members/permissions", testId: "page-role-permissions" },
+  { path: "/settings/members/permissions", testId: "page-role-permissions" },
 ];
 
 describe("workspace library pages", () => {

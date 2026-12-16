@@ -17,6 +17,7 @@ import type { OrganizationMembershipRole } from "@/lib/database/types";
 import {
   buildProjectGrantScope,
   isProjectGrantRole,
+  keepOwningTeamManagement,
   type ProjectGrantEntry,
   type ProjectGrantScope,
 } from "@/lib/projects/access/project-grant-policy";
@@ -123,34 +124,49 @@ export async function loadProjectGrantEntries(input: {
 
 /**
  * How a person reaches a project they can see: in full (org-wide, or through the owning team),
- * or only through grants, which limit them to the grants' roles and languages.
+ * or in part: through grants, or an owning team limited to some languages.
  */
 export type ProjectAccessLevel = { kind: "full" } | { kind: "grant"; scope: ProjectGrantScope };
 
-/** Whether the person is in the team that owns the project. */
-async function isInOwningTeam(input: {
+/**
+ * Whether the person is in the team that owns the project (or the default team for a project
+ * with none), and the languages the project limits that team to. Empty means every language.
+ */
+async function loadOwningTeamAccess(input: {
   organizationId: string;
   userId: string;
   projectId: string;
-}): Promise<boolean> {
+}): Promise<{ inOwningTeam: boolean; locales: string[] }> {
   const [row] = await db
-    .select({ id: schema.projects.id })
+    .select({
+      inOwningTeam: sql<boolean>`exists (
+        select 1 from ${schema.teamMemberships} m
+        join ${schema.teams} t on t.id = m.team_id
+        where m.user_id = ${input.userId}
+          and t.organization_id = ${input.organizationId}
+          and (t.id = ${schema.projects.teamId}
+            or (${schema.projects.teamId} is null and t.slug = 'default'))
+      )`,
+      locales: schema.projects.owningTeamLocales,
+    })
     .from(schema.projects)
-    .innerJoin(schema.teamMemberships, eq(schema.teamMemberships.teamId, schema.projects.teamId))
     .where(
       and(
         eq(schema.projects.id, input.projectId),
         eq(schema.projects.organizationId, input.organizationId),
-        eq(schema.teamMemberships.userId, input.userId),
       ),
     )
     .limit(1);
-  return Boolean(row);
+  return { inOwningTeam: Boolean(row?.inOwningTeam), locales: row?.locales ?? [] };
 }
 
 /**
  * The access level for a project the caller already passed `canAccessProject` on. Org-wide
- * roles and owning-team members get `full`; anyone else is there through grants.
+ * roles get `full`, and so do owning-team members unless the project limits the owning team to
+ * some languages: then they read, translate and approve in those languages (plus what their
+ * grants add) and still manage the project as a whole. Anyone else is there through grants.
+ *
+ * Keep in step with `loadProjectGrantScope` in apps/go-svc/project-access.go.
  */
 export async function resolveProjectAccessLevel(input: {
   organizationId: string;
@@ -159,9 +175,25 @@ export async function resolveProjectAccessLevel(input: {
   workspaceRole: OrganizationMembershipRole;
   organizationWide: boolean;
 }): Promise<ProjectAccessLevel> {
-  if (input.organizationWide || (await isInOwningTeam(input))) {
+  if (input.organizationWide) {
+    return { kind: "full" };
+  }
+  const owningTeam = await loadOwningTeamAccess(input);
+  if (owningTeam.inOwningTeam && owningTeam.locales.length === 0) {
     return { kind: "full" };
   }
   const entries = await loadProjectGrantEntries(input);
-  return { kind: "grant", scope: buildProjectGrantScope(input.workspaceRole, entries) };
+  if (!owningTeam.inOwningTeam) {
+    return { kind: "grant", scope: buildProjectGrantScope(input.workspaceRole, entries) };
+  }
+  return {
+    kind: "grant",
+    scope: keepOwningTeamManagement(
+      input.workspaceRole,
+      buildProjectGrantScope(input.workspaceRole, [
+        ...entries,
+        { role: "manager", locales: owningTeam.locales },
+      ]),
+    ),
+  };
 }

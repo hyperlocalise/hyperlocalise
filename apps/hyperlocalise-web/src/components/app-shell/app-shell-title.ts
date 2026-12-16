@@ -614,32 +614,42 @@ export function getAppShellBreadcrumbs(
       return [{ label: formatRouteTitle(intl, "settings") }];
     }
 
-    return [
-      {
-        label: formatRouteTitle(intl, "settings"),
-        href: buildOrgPath(organizationSlug, "settings"),
-      },
-      { label: routeTitle(intl, subsection) },
-    ];
-  }
+    const settingsCrumb: AppShellBreadcrumb = {
+      label: formatRouteTitle(intl, "settings"),
+      href: buildOrgPath(organizationSlug, "settings"),
+    };
 
-  if (section === "teams") {
-    if (!subsection) {
-      return [{ label: formatRouteTitle(intl, "teams") }];
+    if (subsection === "teams" && projectSection) {
+      const teamId = decodePathSegment(projectSection);
+      const resolvedTeamName = options?.teamName?.trim();
+      const teamNameLoading = options?.teamNameLoading && !resolvedTeamName;
+      const teamLabel = resolvedTeamName || (teamNameLoading ? "" : teamId);
+
+      return [
+        settingsCrumb,
+        {
+          label: formatRouteTitle(intl, "teams"),
+          href: buildOrgPath(organizationSlug, "settings", "teams"),
+        },
+        {
+          label: teamLabel,
+          ...(teamNameLoading ? { isLoading: true } : {}),
+        },
+      ];
     }
 
-    const teamId = decodePathSegment(subsection);
-    const resolvedTeamName = options?.teamName?.trim();
-    const teamNameLoading = options?.teamNameLoading && !resolvedTeamName;
-    const teamLabel = resolvedTeamName || (teamNameLoading ? "" : teamId);
+    if (subsection === "members" && projectSection) {
+      return [
+        settingsCrumb,
+        {
+          label: formatRouteTitle(intl, "members"),
+          href: buildOrgPath(organizationSlug, "settings", "members"),
+        },
+        { label: routeTitle(intl, projectSection) },
+      ];
+    }
 
-    return [
-      { label: formatRouteTitle(intl, "teams"), href: buildOrgPath(organizationSlug, "teams") },
-      {
-        label: teamLabel,
-        ...(teamNameLoading ? { isLoading: true } : {}),
-      },
-    ];
+    return [settingsCrumb, { label: routeTitle(intl, subsection) }];
   }
 
   if (section === "domains") {
@@ -708,20 +718,6 @@ export function getAppShellBreadcrumbs(
         label: formatRouteTitle(intl, "automations"),
         href: automationsHref,
       },
-    ];
-  }
-
-  if (section === "members") {
-    if (!subsection) {
-      return [{ label: formatRouteTitle(intl, "members") }];
-    }
-
-    return [
-      {
-        label: formatRouteTitle(intl, "members"),
-        href: buildOrgPath(organizationSlug, "members"),
-      },
-      { label: routeTitle(intl, subsection) },
     ];
   }
 

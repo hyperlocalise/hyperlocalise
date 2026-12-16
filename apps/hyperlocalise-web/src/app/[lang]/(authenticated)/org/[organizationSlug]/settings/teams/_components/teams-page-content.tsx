@@ -74,7 +74,7 @@ export function TeamsPageContent({
       setIsCreateOpen(false);
       await invalidateTeams();
       toast.success(intl.formatMessage(teamsPageContentMessages.teamCreated));
-      router.push(`/org/${organizationSlug}/teams/${team.id}`);
+      router.push(`/org/${organizationSlug}/settings/teams/${team.id}`);
     },
     onError: (error) => {
       toast.error(

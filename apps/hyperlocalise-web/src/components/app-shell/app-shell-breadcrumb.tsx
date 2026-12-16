@@ -103,11 +103,11 @@ function isTeamBreadcrumbCrumb(
   breadcrumbs: readonly AppShellBreadcrumbItem[],
   organizationSlug: string,
 ) {
-  if (index !== 1 || breadcrumbs.length !== 2 || crumb.href) {
+  if (index !== 2 || breadcrumbs.length !== 3 || crumb.href) {
     return false;
   }
 
-  return breadcrumbs[0]?.href === buildOrganizationPath(organizationSlug, "teams");
+  return breadcrumbs[1]?.href === buildOrganizationPath(organizationSlug, "settings/teams");
 }
 
 function isDomainBreadcrumbCrumb(

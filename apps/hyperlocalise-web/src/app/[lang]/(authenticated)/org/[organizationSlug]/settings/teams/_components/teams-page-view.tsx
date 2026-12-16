@@ -14,7 +14,7 @@
  */
 import type { ReactNode } from "react";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import { PlusIcon, TrashIcon, DotsThreeCircleIcon } from "@phosphor-icons/react";
+import { DotsThreeIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -39,8 +39,8 @@ import { TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
 
-import { WorkspacePeopleNav } from "../../_components/workspace-people-nav";
-import { PageHeader, WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { WorkspacePeopleNav } from "../../../_components/workspace-people-nav";
+import { PageHeader, WorkspacePageShell } from "../../../_components/workspace-resource-shared";
 
 import { TeamDialog } from "./team-dialog";
 import type { TeamSummaryRow } from "./teams-api";
@@ -54,7 +54,7 @@ export type TeamsLinkRenderer = (props: {
   className?: string;
 }) => ReactNode;
 
-const teamsTableColumns = "md:grid-cols-[minmax(0,1.5fr)_10rem_8rem_7rem_2.5rem]";
+const teamsTableColumns = "md:grid-cols-[minmax(0,260px)_200px_130px_minmax(0,1fr)_28px]";
 
 function defaultRenderTeamLink({ href, children, className }: Parameters<TeamsLinkRenderer>[0]) {
   return (
@@ -69,7 +69,7 @@ function TeamAvatar({ team }: { team: TeamSummaryRow }) {
     <div
       aria-hidden
       className={cn(
-        "flex size-8 shrink-0 items-center justify-center rounded-lg text-xs font-semibold",
+        "flex size-7 shrink-0 items-center justify-center rounded-xl text-[11px] leading-[14px] font-semibold",
         identityTintClass(team.id),
       )}
     >
@@ -83,7 +83,7 @@ function TeamsTableHeader({ showActions }: { showActions: boolean }) {
     <div
       role="row"
       className={cn(
-        "hidden gap-4 border-b border-border px-1 py-2.5 text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase md:grid",
+        "hidden gap-3 px-2 py-2.5 text-xs text-muted-foreground md:grid",
         teamsTableColumns,
       )}
     >
@@ -96,7 +96,7 @@ function TeamsTableHeader({ showActions }: { showActions: boolean }) {
       <div role="columnheader">
         <FormattedMessage {...teamsPageViewMessages.columnYourRole} />
       </div>
-      <div role="columnheader" className="text-right">
+      <div role="columnheader">
         <FormattedMessage {...teamsPageViewMessages.columnMembers} />
       </div>
       {showActions ? (
@@ -126,7 +126,7 @@ function TeamRowActions({
   onDeleteTeam: (team: TeamSummaryRow) => void;
 }) {
   const intl = useIntl();
-  const teamHref = `/org/${organizationSlug}/teams/${team.id}`;
+  const teamHref = `/org/${organizationSlug}/settings/teams/${team.id}`;
 
   return (
     <DropdownMenu>
@@ -136,11 +136,7 @@ function TeamRowActions({
             type="button"
             variant="ghost"
             size="icon-sm"
-            className={cn(
-              "rounded-full text-muted-foreground hover:bg-accent/20 hover:text-foreground",
-              "opacity-100 transition-opacity md:opacity-0 md:group-hover/row:opacity-100 md:group-focus-within/row:opacity-100",
-              "data-popup-open:opacity-100 aria-expanded:opacity-100",
-            )}
+            className="text-muted-foreground hover:bg-accent hover:text-foreground"
             aria-label={intl.formatMessage(teamsPageViewMessages.actionsForTeam, {
               teamName: team.name,
             })}
@@ -148,7 +144,7 @@ function TeamRowActions({
           />
         }
       >
-        <DotsThreeCircleIcon className="size-4" />
+        <DotsThreeIcon className="size-4" weight="bold" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-48">
         <DropdownMenuGroup>
@@ -276,7 +272,7 @@ export function TeamsPageView({
                 values={{
                   members: (chunks) => (
                     <OrgNavLink
-                      href={`/org/${organizationSlug}/members`}
+                      href={`/org/${organizationSlug}/settings/members`}
                       className="font-medium text-subtle-foreground underline-offset-4 hover:text-foreground hover:underline"
                     >
                       {chunks}
@@ -287,50 +283,40 @@ export function TeamsPageView({
             </TypographyP>
           </div>
         ) : (
-          <div role="table" className="min-w-0">
+          <div role="table" className="min-w-0 border-t border-border">
             <TeamsTableHeader showActions />
             {pageState.teams.map((team) => (
               <div
                 key={team.id}
                 role="row"
                 className={cn(
-                  "group/row grid gap-4 border-t border-border px-1 py-3 transition-colors hover:bg-muted/40 md:items-center",
+                  "group/row grid gap-3 border-t border-border px-2 py-4 transition-colors hover:bg-muted/40 md:items-center",
                   teamsTableColumns,
                 )}
               >
                 <div role="cell" className="min-w-0">
-                  <div className="flex min-w-0 items-start gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
                     <TeamAvatar team={team} />
                     <div className="min-w-0 flex-1">
                       {renderTeamLink({
-                        href: `/org/${organizationSlug}/teams/${team.id}`,
+                        href: `/org/${organizationSlug}/settings/teams/${team.id}`,
                         className:
                           "block min-w-0 rounded-md transition-colors hover:text-foreground",
                         children: (
                           <>
                             <div className="flex min-w-0 items-center gap-2">
-                              <TypographyP
-                                lineClamp={1}
-                                size="small"
-                                weight="medium"
-                                tone="content"
-                              >
+                              <p className="truncate text-[15px] leading-[18px] font-medium text-foreground">
                                 {team.name}
-                              </TypographyP>
+                              </p>
                               {team.isVendor ? (
                                 <Badge variant="outline">
                                   <FormattedMessage {...teamsPageViewMessages.vendorTeam} />
                                 </Badge>
                               ) : null}
                             </div>
-                            <TypographyP
-                              className="mt-0.5 md:hidden"
-                              lineClamp={1}
-                              size="small"
-                              tone="subtle"
-                            >
+                            <p className="mt-0.5 truncate text-[13px] leading-4 text-muted-foreground md:hidden">
                               {team.slug}
-                            </TypographyP>
+                            </p>
                           </>
                         ),
                       })}
@@ -339,41 +325,34 @@ export function TeamsPageView({
                 </div>
 
                 <div role="cell" className="hidden min-w-0 md:block">
-                  <TypographyP className="font-mono" lineClamp={1} size="xsmall" tone="subtle">
+                  <p className="truncate text-[13px] leading-4 text-muted-foreground">
                     {team.slug}
-                  </TypographyP>
+                  </p>
                 </div>
 
                 <div role="cell" className="min-w-0">
                   <div className="flex items-center justify-between gap-3 md:block">
-                    <span className="text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase md:hidden">
+                    <span className="text-xs text-muted-foreground md:hidden">
                       <FormattedMessage {...teamsPageViewMessages.columnYourRole} />
                     </span>
-                    {team.currentUserRole ? (
-                      <Badge
-                        variant="outline"
-                        className="w-fit rounded-full border-border bg-muted px-2.5 py-0.5 text-xs font-medium text-subtle-foreground"
-                      >
-                        {getTeamRoleLabel(team.currentUserRole, intl)}
-                      </Badge>
-                    ) : (
-                      <span className="text-sm text-muted-foreground">
+                    <span className="text-[13px] leading-4 text-foreground">
+                      {team.currentUserRole ? (
+                        getTeamRoleLabel(team.currentUserRole, intl)
+                      ) : (
                         <FormattedMessage {...teamsPageViewMessages.noRole} />
-                      </span>
-                    )}
+                      )}
+                    </span>
                   </div>
                 </div>
 
-                <div role="cell" className="flex items-center justify-between gap-3 md:justify-end">
-                  <span className="text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase md:hidden">
+                <div
+                  role="cell"
+                  className="flex items-center justify-between gap-3 md:justify-start"
+                >
+                  <span className="text-xs text-muted-foreground md:hidden">
                     <FormattedMessage {...teamsPageViewMessages.columnMembers} />
                   </span>
-                  <span
-                    className={cn(
-                      "tabular-nums text-sm text-subtle-foreground",
-                      "md:text-right md:text-muted-foreground",
-                    )}
-                  >
+                  <span className="text-sm leading-[18px] text-foreground tabular-nums">
                     {team.memberCount}
                   </span>
                 </div>

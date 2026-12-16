@@ -15,7 +15,7 @@ import { describe, it } from "vite-plus/test";
 import { jobsPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-view.messages";
 import { membersPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-page-content.messages";
 import { workspaceSettingsFormMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/workspace-settings-form.messages";
-import { teamsPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/teams/_components/teams-page-view.messages";
+import { teamsPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/teams/_components/teams-page-view.messages";
 
 import { organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
@@ -29,7 +29,7 @@ describe("workspace pages", () => {
     const identity = await loginAsAdmin(page);
     const orgPath = (suffix: string) => organizationPath(identity.organizationSlug, suffix);
 
-    await openPage(page, orgPath("/members"), "page-members");
+    await openPage(page, orgPath("/settings/members"), "page-members");
     await page
       .getByRole("button", { name: uiText(membersPageContentMessages.inviteMember) })
       .waitFor({ state: "visible" });
@@ -54,7 +54,7 @@ describe("workspace pages", () => {
       .getByText(identity.email, { exact: true })
       .waitFor({ state: "visible" });
 
-    await openPage(page, orgPath("/teams"), "page-teams");
+    await openPage(page, orgPath("/settings/teams"), "page-teams");
     await page
       .getByRole("button", { name: uiText(teamsPageViewMessages.createTeam) })
       .waitFor({ state: "visible" });
