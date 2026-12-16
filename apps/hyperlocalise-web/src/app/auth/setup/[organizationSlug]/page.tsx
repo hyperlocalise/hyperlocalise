@@ -15,6 +15,7 @@ import { redirect } from "next/navigation";
 import { hasCapability } from "@/api/auth/policy";
 import { sessionDisplayName } from "@/components/workspace-setup/session-display-name";
 import { getClaimDomainIntent } from "@/lib/linked-domains/claim-intent";
+import { workspaceHasProject } from "@/lib/onboarding/workspace-has-project";
 import { getAppLocale } from "@/lib/app-i18n/server-locale";
 import { getAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
@@ -43,8 +44,12 @@ export default async function WorkspaceSetupPage({
     redirect(`/claim-domain/${encodeURIComponent(claimIntent.domainSlug)}`);
   }
 
-  // Setup starts with a project; someone who can't create one goes straight in.
-  if (!hasCapability(role, "projects:create")) {
+  // Setup starts with a project, so it is for someone who can create one, once. A workspace
+  // that already has a project is set up: reloading or coming back must not create another.
+  if (
+    !hasCapability(role, "projects:create") ||
+    (await workspaceHasProject(auth.organization.localOrganizationId))
+  ) {
     redirect(`/org/${slug}/dashboard`);
   }
 
