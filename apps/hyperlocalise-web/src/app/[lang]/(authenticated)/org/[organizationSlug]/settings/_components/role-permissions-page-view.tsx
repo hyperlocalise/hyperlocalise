@@ -156,7 +156,7 @@ export function RolePermissionsPageView({ organizationSlug }: { organizationSlug
   const groups = groupRolePermissionRows();
 
   return (
-    <WorkspacePageShell>
+    <WorkspacePageShell data-testid="page-role-permissions">
       <WorkspacePeopleNav organizationSlug={organizationSlug} />
 
       <Rows spacing="2u">

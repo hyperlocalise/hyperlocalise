@@ -13,6 +13,15 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
+import { contentEditorQaSaveOverrideDialogMessages } from "@/components/content-editor/project-file/content-editor-qa-save-override-dialog.messages";
+import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
+import {
+  contentEditorEditorPanelMessages,
+  contentEditorSideBySidePanelMessages,
+} from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
 import { db, schema } from "@/lib/database/client";
 import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
 
@@ -29,6 +38,7 @@ import {
   typeTranslation,
 } from "../helpers/content-editor-fixture";
 import { BACKGROUND_WORK, createApiKey, publicApiRequest } from "../helpers/public-api";
+import { uiPattern, uiText } from "../helpers/ui-text";
 
 const SAVED = { timeout: 15_000, interval: 250 };
 const SOURCE_TEXT = "Welcome back, {name}";
@@ -81,18 +91,26 @@ describe("Must fix QA checks", () => {
     await openContentEditor(page, project, file.sourcePath);
     const row = editorRow(page, SOURCE_TEXT);
     await row.click({ timeout: 30_000 });
-    await page.getByRole("tab", { name: /^QA checks/ }).click();
+    await page.getByRole("tab", { name: uiPattern(contentEditorViewTitleMessages.qa) }).click();
     await typeTranslation(page, row, MISSING_PLACEHOLDER);
     // Save once the check of the typed text is in: a check that ends after the save replaces the
     // reason for the refusal with its own result.
-    await row.getByRole("button", { name: "Format & QA failed (1 issue)" }).waitFor();
-    await chooseStringAction(page, row, "Save draft");
+    await row
+      .getByRole("button", {
+        name: uiText(contentEditorSideBySidePanelMessages.formatCheckFail, { count: 1 }),
+      })
+      .waitFor();
+    await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
     await page
-      .getByText("These QA checks must be fixed before saving")
+      .getByText(uiPattern(projectFileCatWorkspaceMessages.qaMustFixSave))
       .first()
       .waitFor({ state: "visible", timeout: 30_000 });
     // A check that is only blocking offers this. Must fix does not.
-    expect(await page.getByRole("button", { name: "Save anyway" }).count()).toBe(0);
+    expect(
+      await page
+        .getByRole("button", { name: uiText(contentEditorQaSaveOverrideDialogMessages.confirm) })
+        .count(),
+    ).toBe(0);
     expect(await readTranslations(project.projectId)).toEqual(unchanged);
 
     const corrected = "Ravi de vous revoir, {name}";
@@ -129,13 +147,21 @@ describe("Must fix QA checks", () => {
         waitUntil: "domcontentloaded",
         timeout: 60_000,
       });
-      await page.getByRole("button", { name: "Mark done" }).click({ timeout: 30_000 });
-      await page.getByRole("alertdialog").getByRole("button", { name: "Mark done" }).click();
+      await page
+        .getByRole("button", { name: uiText(nativeJobDetailContentMessages.markTaskDone) })
+        .click({ timeout: 30_000 });
+      await page
+        .getByRole("alertdialog")
+        .getByRole("button", { name: uiText(nativeJobDetailContentMessages.markTaskDone) })
+        .click();
     };
 
     // Mark done reads the findings of a scan.
     await page.goto(projectUrl("/qa"), { waitUntil: "domcontentloaded", timeout: 60_000 });
-    await page.getByRole("button", { name: "Run QA check" }).first().click({ timeout: 30_000 });
+    await page
+      .getByRole("button", { name: uiText(qaProjectMessages.run) })
+      .first()
+      .click({ timeout: 30_000 });
     await vi.waitFor(async () => {
       const findings = await db
         .select({
@@ -156,7 +182,7 @@ describe("Must fix QA checks", () => {
 
     await markDone();
     await page
-      .getByText("1 QA finding must be fixed")
+      .getByText(uiText(nativeJobDetailContentMessages.taskQaMustFix, { count: 1 }))
       .first()
       .waitFor({ state: "visible", timeout: 30_000 });
     expect(await taskStatus()).toBe("waiting_for_review");

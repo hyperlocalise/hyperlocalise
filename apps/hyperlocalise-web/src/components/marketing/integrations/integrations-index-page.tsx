@@ -71,7 +71,10 @@ export function IntegrationsIndexPage({
 
   return (
     <Box background="canvas" width="full">
-      <main className="mx-auto min-h-screen max-w-7xl text-foreground">
+      <main
+        className="mx-auto min-h-screen max-w-7xl text-foreground"
+        data-testid="page-integrations"
+      >
         <Rows spacing="0">
           <Box paddingX="3u" paddingTop="6u" paddingBottom="4u">
             <Rows spacing="2u">

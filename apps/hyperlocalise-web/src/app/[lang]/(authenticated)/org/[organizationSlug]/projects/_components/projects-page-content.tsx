@@ -427,7 +427,7 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
     ) : null;
 
   return (
-    <WorkspacePageShell className="min-w-0">
+    <WorkspacePageShell className="min-w-0" data-testid="page-projects">
       <PageHeader
         title={intl.formatMessage(projectsPageContentMessages.pageTitle)}
         actions={createProjectAction}

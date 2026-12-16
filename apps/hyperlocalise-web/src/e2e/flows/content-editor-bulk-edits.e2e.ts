@@ -13,6 +13,14 @@
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { contentEditorSegmentRevisionsMessages } from "@/components/content-editor/activity-log/content-editor-segment-revisions.messages";
+import { groupMessages } from "@/components/content-editor/groups/content-editor-groups.messages";
+import { contentEditorFindReplaceMessages } from "@/components/content-editor/queue/content-editor-find-replace.messages";
+import {
+  contentEditorOverflowMenuMessages,
+  contentEditorSegmentActionsMessages,
+  contentEditorViewMenuMessages,
+} from "@/components/content-editor/shared/content-editor-chrome.messages";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
 import { getE2ePage, loginWithRole, openDialog, useE2eBrowser } from "../fixtures/browser";
@@ -26,6 +34,7 @@ import {
   saveDraft,
   type SeededString,
 } from "../helpers/content-editor-fixture";
+import { uiText } from "../helpers/ui-text";
 
 /** Time for a save to reach the database after the click. */
 const SAVED = { timeout: 15_000, interval: 250 };
@@ -51,14 +60,18 @@ async function openEditorAs(role: OrganizationMembershipRole, strings: SeededStr
 
 /** Puts identical strings on one row and saves one translation for all of them. */
 async function saveMergedRow(page: Page, text: string) {
-  await page.getByRole("button", { name: "View options" }).click();
-  await page.getByRole("menuitemradio", { name: "Merge identical strings" }).click();
+  await page
+    .getByRole("button", { name: uiText(contentEditorViewMenuMessages.triggerAria) })
+    .click();
+  await page.getByRole("menuitemradio", { name: uiText(groupMessages.grouped) }).click();
   await page.keyboard.press("Escape");
   const row = editorRow(page, "Save changes");
   // The copies show the count for a moment before they become one row.
   await vi.waitFor(async () => {
     expect(await row.count()).toBe(1);
-    expect(await row.getByText("×4").count()).toBe(1);
+    expect(await row.getByText(uiText(groupMessages.occurrenceBadge, { count: 4 })).count()).toBe(
+      1,
+    );
   }, SAVED);
   await saveDraft(page, row, text);
   return row;
@@ -99,10 +112,18 @@ describe("editor changes that reach many strings", () => {
       }, SAVED);
       await lockString(project, file.keyIds["footer.save"]!);
 
-      await chooseStringAction(page, row, "Activity");
-      await page.getByRole("button", { name: "Undo this change everywhere" }).first().click();
-      await page.getByRole("alertdialog").getByRole("button", { name: "Undo" }).click();
-      await page.getByText("1 string reverted.").waitFor({ state: "visible" });
+      await chooseStringAction(page, row, contentEditorSegmentActionsMessages.activity);
+      await page
+        .getByRole("button", { name: uiText(contentEditorSegmentRevisionsMessages.undo) })
+        .first()
+        .click();
+      await page
+        .getByRole("alertdialog")
+        .getByRole("button", { name: uiText(contentEditorSegmentRevisionsMessages.undoConfirm) })
+        .click();
+      await page
+        .getByText(uiText(contentEditorSegmentRevisionsMessages.undoDone, { count: 1 }))
+        .waitFor({ state: "visible" });
 
       expect(await readTranslations(project.projectId)).toEqual({
         "header.save": { text: "Sauver", status: "needs_review" },
@@ -131,35 +152,60 @@ describe("editor changes that reach many strings", () => {
       ]);
       const before = await readTranslations(project.projectId);
 
-      await page.getByRole("button", { name: "More actions" }).first().click();
+      await page
+        .getByRole("button", { name: uiText(contentEditorOverflowMenuMessages.triggerAria) })
+        .first()
+        .click();
       const dialog = await openDialog(
         page,
-        page.getByRole("menuitem", { name: "Find and replace" }),
-        "Find and replace",
+        page.getByRole("menuitem", { name: uiText(contentEditorOverflowMenuMessages.findReplace) }),
+        uiText(contentEditorFindReplaceMessages.title),
       );
-      await dialog.getByLabel("Find", { exact: true }).fill("panier");
-      await dialog.getByLabel("Replace with").fill("chariot");
-      await dialog.getByRole("button", { name: "Find", exact: true }).click();
+      await dialog
+        .getByLabel(uiText(contentEditorFindReplaceMessages.findLabel), { exact: true })
+        .fill("panier");
+      await dialog
+        .getByLabel(uiText(contentEditorFindReplaceMessages.replaceLabel))
+        .fill("chariot");
+      await dialog
+        .getByRole("button", { name: uiText(contentEditorFindReplaceMessages.find), exact: true })
+        .click();
 
       // The preview shows each match, what it would become, and why one is left alone.
       const match = dialog.getByTestId("find-replace-current");
       const previewed = [
         ["cart.open", "Ouvrir le chariot"],
         ["cart.empty", "Vider le chariot"],
-        ["cart.terms", "Locked"],
-        ["cart.title", "Approved"],
+        ["cart.terms", uiText(contentEditorFindReplaceMessages.skipReasonLocked)],
+        ["cart.title", uiText(contentEditorFindReplaceMessages.skipReasonApproved)],
       ] as const;
       for (const [index, [key, shown]] of previewed.entries()) {
         if (index > 0) {
-          await dialog.getByRole("button", { name: "Skip", exact: true }).click();
+          await dialog
+            .getByRole("button", {
+              name: uiText(contentEditorFindReplaceMessages.skip),
+              exact: true,
+            })
+            .click();
         }
         await match.filter({ hasText: key }).getByText(shown).waitFor({ state: "visible" });
       }
       expect(await readTranslations(project.projectId)).toEqual(before);
 
-      await dialog.getByRole("button", { name: "Replace all (2)" }).click();
-      await dialog.getByRole("button", { name: "Replace", exact: true }).click();
-      const undo = page.locator("[data-sonner-toast]").getByRole("button", { name: "Undo" });
+      await dialog
+        .getByRole("button", {
+          name: uiText(contentEditorFindReplaceMessages.replaceAll, { count: 2 }),
+        })
+        .click();
+      await dialog
+        .getByRole("button", {
+          name: uiText(contentEditorFindReplaceMessages.confirm),
+          exact: true,
+        })
+        .click();
+      const undo = page
+        .locator("[data-sonner-toast]")
+        .getByRole("button", { name: uiText(contentEditorFindReplaceMessages.undo) });
       await undo.waitFor({ state: "visible" });
       expect(await readTranslations(project.projectId)).toEqual({
         ...before,
@@ -168,7 +214,9 @@ describe("editor changes that reach many strings", () => {
       });
 
       await undo.click();
-      await page.getByText("Replace undone.").waitFor({ state: "visible" });
+      await page
+        .getByText(uiText(contentEditorFindReplaceMessages.undone))
+        .waitFor({ state: "visible" });
       expect(await readTranslations(project.projectId)).toEqual(before);
     },
     TEST_TIMEOUT_MS,
@@ -191,13 +239,16 @@ describe("editor changes that reach many strings", () => {
         }, SAVED);
       }
 
-      await chooseStringAction(page, row, "Activity");
+      await chooseStringAction(page, row, contentEditorSegmentActionsMessages.activity);
       const versions = page.getByRole("listitem");
+      // The list shows a version's stored status, not a label.
       await versions
         .filter({ hasText: "approved" })
-        .getByRole("button", { name: "Restore this version" })
+        .getByRole("button", { name: uiText(contentEditorSegmentRevisionsMessages.restore) })
         .click();
-      await page.getByText("Version restored.").waitFor({ state: "visible" });
+      await page
+        .getByText(uiText(contentEditorSegmentRevisionsMessages.restored))
+        .waitFor({ state: "visible" });
 
       expect(await readTranslations(project.projectId)).toEqual({
         "home.hello": { text: "Bonjour", status: "needs_review" },

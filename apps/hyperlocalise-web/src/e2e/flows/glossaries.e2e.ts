@@ -12,14 +12,11 @@
  */
 import { describe, it } from "vite-plus/test";
 
+import { glossariesPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/_components/glossaries-page-view.messages";
+
 import { organizationPath } from "../constants";
-import {
-  getE2ePage,
-  loginAsAdmin,
-  openDialog,
-  openPageWithHeading,
-  useE2eBrowser,
-} from "../fixtures/browser";
+import { getE2ePage, loginAsAdmin, openDialog, openPage, useE2eBrowser } from "../fixtures/browser";
+import { uiText } from "../helpers/ui-text";
 
 describe("glossaries", () => {
   useE2eBrowser();
@@ -30,17 +27,21 @@ describe("glossaries", () => {
     const glossaryName = `E2E Glossary ${Date.now()}`;
     const glossariesPath = organizationPath(identity.organizationSlug, "/glossaries");
 
-    await openPageWithHeading(page, glossariesPath, "Glossaries");
+    await openPage(page, glossariesPath, "page-glossaries");
     const dialog = await openDialog(
       page,
-      page.getByRole("button", { name: "Create glossary" }).first(),
-      "Create glossary",
+      page.getByRole("button", { name: uiText(glossariesPageViewMessages.createGlossary) }).first(),
+      uiText(glossariesPageViewMessages.createDialogTitle),
     );
-    await dialog.getByPlaceholder("Product terminology").fill(glossaryName);
-    await dialog.getByRole("button", { name: "Create glossary" }).click();
+    await dialog
+      .getByPlaceholder(uiText(glossariesPageViewMessages.namePlaceholder))
+      .fill(glossaryName);
+    await dialog
+      .getByRole("button", { name: uiText(glossariesPageViewMessages.createGlossary) })
+      .click();
     await dialog.waitFor({ state: "hidden", timeout: 30_000 });
 
-    await openPageWithHeading(page, glossariesPath, "Glossaries");
+    await openPage(page, glossariesPath, "page-glossaries");
     await page.getByText(glossaryName).first().click();
     await page.waitForURL((url) => /\/glossaries\/[^/]+$/.test(url.pathname), {
       timeout: 30_000,

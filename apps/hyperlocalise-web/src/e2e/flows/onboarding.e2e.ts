@@ -12,12 +12,15 @@
  */
 import { describe, it } from "vite-plus/test";
 
+import { onboardingWizardMessages } from "@/app/auth/onboarding/_components/onboarding-wizard.messages";
+
 import {
   captureOnboardingWorkspace,
   getE2ePage,
   loginForOnboarding,
   useE2eBrowser,
 } from "../fixtures/browser";
+import { uiText } from "../helpers/ui-text";
 
 describe("onboarding", () => {
   useE2eBrowser();
@@ -27,14 +30,14 @@ describe("onboarding", () => {
     const workspaceName = `E2E Workspace ${Date.now()}`;
 
     const identity = await loginForOnboarding(page);
+    await page.getByTestId("page-onboarding").waitFor({ state: "visible" });
+
+    await page.getByLabel(uiText(onboardingWizardMessages.workspaceNameLabel)).fill(workspaceName);
     await page
-      .getByRole("heading", { name: "Create your workspace" })
-      .waitFor({ state: "visible" });
+      .getByRole("button", { name: uiText(onboardingWizardMessages.createWorkspace) })
+      .click();
 
-    await page.getByLabel("Workspace name").fill(workspaceName);
-    await page.getByRole("button", { name: "Create workspace" }).click();
-
-    await page.getByRole("heading", { name: "Overview" }).waitFor({ state: "visible" });
+    await page.getByTestId("page-dashboard").waitFor({ state: "visible" });
     await captureOnboardingWorkspace(identity);
   });
 });

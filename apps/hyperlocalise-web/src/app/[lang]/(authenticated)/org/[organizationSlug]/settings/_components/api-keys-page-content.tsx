@@ -236,7 +236,7 @@ export function ApiKeySettingsPageContent({ organizationSlug }: { organizationSl
   const activeKeys = apiKeys.filter((k) => !k.revokedAt);
 
   return (
-    <SettingsPageBody width="settings">
+    <SettingsPageBody width="settings" data-testid="page-api-keys">
       <Rows spacing="3u">
         <SettingsPageHeader
           title={intl.formatMessage(apiKeysPageContentMessages.pageTitle)}

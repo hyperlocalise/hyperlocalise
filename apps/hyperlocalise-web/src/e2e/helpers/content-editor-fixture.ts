@@ -14,7 +14,15 @@ import { randomUUID } from "node:crypto";
 
 import { eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
+import type { MessageDescriptor } from "react-intl";
 
+import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import {
+  contentEditorEditorPanelMessages,
+  contentEditorTargetEditorMessages,
+} from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
+import { onboardingMessages } from "@/components/onboarding/onboarding.messages";
 import { db, schema } from "@/lib/database/client";
 import { insertJobs } from "@/lib/job-change-events/job-writes";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
@@ -22,6 +30,7 @@ import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-worksp
 import { e2eUrl, organizationPath } from "../constants";
 import type { EmulatorIdentity } from "./emulator-identity";
 import { provisionNativeProjectFixture, type NativeProjectFixture } from "./issue-sheet-fixture";
+import { uiText } from "./ui-text";
 
 const TARGET_LOCALE = "fr-FR";
 const EDITOR_TIMEOUT_MS = 30_000;
@@ -215,8 +224,10 @@ export async function openContentEditor(
     ),
     { waitUntil: "domcontentloaded", timeout: 60_000 },
   );
-  for (const name of ["Skip", "Skip tour"]) {
-    await page.getByRole("button", { name, exact: true }).click({ timeout: EDITOR_TIMEOUT_MS });
+  for (const message of [onboardingMessages.skip, contentEditorLayoutOnboardingMessages.skipTour]) {
+    await page
+      .getByRole("button", { name: uiText(message), exact: true })
+      .click({ timeout: EDITOR_TIMEOUT_MS });
   }
 }
 
@@ -228,7 +239,9 @@ export function editorRow(page: Page, text: string) {
 /** Opens a row and replaces its translation, without saving. */
 export async function typeTranslation(page: Page, row: Locator, text: string) {
   await row.click({ timeout: EDITOR_TIMEOUT_MS });
-  await row.getByRole("textbox", { name: "Target translation" }).click();
+  await row
+    .getByRole("textbox", { name: uiText(contentEditorTargetEditorMessages.targetTranslationAria) })
+    .click();
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.type(text);
 }
@@ -236,10 +249,13 @@ export async function typeTranslation(page: Page, row: Locator, text: string) {
 /** Opens a row, replaces its translation and saves it as a draft. */
 export async function saveDraft(page: Page, row: Locator, text: string) {
   await typeTranslation(page, row, text);
-  await chooseStringAction(page, row, "Save draft");
+  await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
 }
 
-export async function chooseStringAction(page: Page, row: Locator, name: string) {
-  await row.getByRole("button", { name: "String actions" }).click();
-  await page.getByRole("menuitem", { name }).click();
+/** Chooses the action with this label from a row's menu. */
+export async function chooseStringAction(page: Page, row: Locator, label: MessageDescriptor) {
+  await row
+    .getByRole("button", { name: uiText(contentEditorSegmentActionsMessages.triggerAria) })
+    .click();
+  await page.getByRole("menuitem", { name: uiText(label) }).click();
 }

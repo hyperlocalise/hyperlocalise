@@ -12,11 +12,16 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
+import { billingSettingsContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/billing/_components/billing-settings-content.messages";
+import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.messages";
+import { upgradePlanButtonMessages } from "@/components/billing/upgrade-plan-button.messages";
+
 import { e2eUrl, organizationPath } from "../constants";
-import { getE2ePage, loginAsAdmin, openPageWithHeading, useE2eBrowser } from "../fixtures/browser";
+import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
 import { setWorkspacePlan } from "../helpers/billing";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { createApiKey, publicApiJson, publicApiRequest } from "../helpers/public-api";
+import { uiText } from "../helpers/ui-text";
 
 async function provisionWorkspace() {
   const page = getE2ePage();
@@ -40,15 +45,23 @@ describe("billing", () => {
   it("shows the workspace's plan and usage", async () => {
     const { page, identity } = await provisionWorkspace();
 
-    await openPageWithHeading(
+    await openPage(
       page,
       organizationPath(identity.organizationSlug, "/settings/billing"),
-      "Billing",
+      "page-billing",
     );
-    const main = page.getByRole("main");
-    for (const text of ["Growth", "Current plan", "Workspace limits", "Translation jobs"]) {
-      await main
-        .getByText(text, { exact: true })
+    // "Growth" is the plan's name in the Autumn mock.
+    await page
+      .getByTestId("billing-plan-card")
+      .getByText("Growth", { exact: true })
+      .waitFor({ state: "visible", timeout: 30_000 });
+    const billing = page.getByTestId("page-billing");
+    for (const message of [
+      billingSettingsContentMessages.workspaceLimits,
+      billingSettingsContentMessages.featureTranslationJobs,
+    ]) {
+      await billing
+        .getByText(uiText(message), { exact: true })
         .first()
         .waitFor({ state: "visible", timeout: 30_000 });
     }
@@ -57,7 +70,7 @@ describe("billing", () => {
   it("offers AI chat on Growth and an upgrade on Free", async () => {
     const { page, identity, project } = await provisionWorkspace();
     const chatUrl = e2eUrl(organizationPath(identity.organizationSlug, "/inbox/new"));
-    const composer = page.getByPlaceholder("Ask Hyperlocalise…");
+    const composer = page.getByPlaceholder(uiText(chatDockMessages.emptyComposer));
 
     await page.goto(chatUrl, { waitUntil: "domcontentloaded", timeout: 60_000 });
     await composer.waitFor({ state: "visible", timeout: 30_000 });
@@ -65,7 +78,7 @@ describe("billing", () => {
     await setWorkspacePlan(project.organizationId, "free");
     await page.goto(chatUrl, { waitUntil: "domcontentloaded", timeout: 60_000 });
     await page
-      .getByText("Upgrade plan", { exact: true })
+      .getByText(uiText(upgradePlanButtonMessages.upgradePlan), { exact: true })
       .first()
       .waitFor({ state: "visible", timeout: 30_000 });
     expect(await composer.count()).toBe(0);

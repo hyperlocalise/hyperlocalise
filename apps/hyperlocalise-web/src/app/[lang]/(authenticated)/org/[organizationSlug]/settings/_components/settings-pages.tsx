@@ -41,7 +41,7 @@ export async function GeneralSettingsPageContent({
   organizationSlug,
 }: GeneralSettingsPageProps) {
   return (
-    <SettingsPageBody width="form">
+    <SettingsPageBody width="form" data-testid="page-settings-general">
       <GeneralSettingsView
         workspace={
           <WorkspaceSettingsForm
@@ -67,7 +67,7 @@ export async function AccountSettingsPageContent({
   const intl = getIntlShape(await getAppLocale());
 
   return (
-    <SettingsPageBody width="form">
+    <SettingsPageBody width="form" data-testid="page-settings-account">
       <Rows spacing="4u">
         <header className="flex flex-col gap-2">
           <h1 className="text-[28px] leading-9 font-semibold text-foreground">
