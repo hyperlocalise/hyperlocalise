@@ -1,0 +1,161 @@
+---
+title: "End-to-end tests"
+description: "Run the full product locally in Docker with emulated services, and write Playwright tests against http://localhost:3000."
+---
+
+The e2e stack runs Hyperlocalise on your machine in production mode, with local stand-ins for the cloud services it needs. Use it to write and run Playwright tests against `http://localhost:3000`, or to try a change by hand. It needs no account, key or `.env` file.
+
+CI does not run these tests. Run them yourself when you change a flow they cover.
+
+## Start the stack
+
+You need Docker, and ports 3000, 4100, 4566, 8080, 8081 and 55432 free.
+
+1. From the repository root, build the images:
+
+   ```bash
+   docker compose -f docker-compose.e2e.yml build go-svc
+   docker compose -f docker-compose.e2e.yml build public-api
+   docker compose -f docker-compose.e2e.yml build workers
+   docker compose -f docker-compose.e2e.yml build web
+   ```
+
+   Build one image at a time, with the stack stopped.
+2. Start everything and wait until it is ready:
+
+   ```bash
+   docker compose -f docker-compose.e2e.yml up --detach --wait
+   ```
+
+When you finish, remove the stack and its data:
+
+```bash
+docker compose -p hyperlocalise-e2e down
+```
+
+## Try it by hand
+
+Open `http://localhost:3000/auth/sign-in` and enter `dev@hyperlocalise.local`. There is no password. You are the admin of the seeded "Local Workspace".
+
+| Address | What it serves |
+| --- | --- |
+| `http://localhost:3000` | Web app |
+| `http://localhost:8080` | go-svc, the API the web app calls |
+| `http://localhost:8081` | public-api, with its docs at `/docs` |
+| `http://localhost:4100` | WorkOS emulator |
+| `http://localhost:4566` | Floci, the local AWS |
+| `localhost:55432` | Postgres. The user, password and database are all `hyperlocalise`. |
+
+To call public-api, create a key under **Settings**, then **API keys**:
+
+```bash
+curl -H "x-api-key: $HYPERLOCALISE_API_KEY" http://localhost:8081/v1/me
+```
+
+## Run the tests
+
+From `apps/hyperlocalise-web`, install the browser once:
+
+```bash
+vp run e2e:install
+```
+
+Then run every test, or only the files you name:
+
+```bash
+vp run test:e2e
+vp run test:e2e src/e2e/flows/public-api.e2e.ts
+```
+
+## Emulated services
+
+| Service | Stand-in | Limits |
+| --- | --- | --- |
+| WorkOS | [Official emulator](https://workos.com/docs/cli/emulate) | It accepts only the API key in `e2e.env`. |
+| S3, SQS, Lambda, Secrets Manager, IAM | [Floci](https://floci.io) | State is in memory. The Lambda functions are the real workers. |
+| Textract | Floci | It returns placeholder text, so screenshot matching finds nothing useful. |
+| Vercel Sandbox | [Official mock](https://github.com/vercel/sandbox/tree/main/packages/vercel-sandbox-mock) | `hl` is the real release. Other commands run in a simulated shell without network access. |
+| Autumn billing | Local limits and an open plan check | One project per workspace. Guideline documents cannot load or save. |
+
+Postgres and Valkey are the real software. OpenAI, Turbopuffer and Vercel Blob have no stand-in: the flows that use them need a real key.
+
+In public-api, these also do not work:
+
+- Queries, without an `AUTUMN_API_KEY`.
+- AI translation jobs, without an `OPENAI_API_KEY`.
+- Webhook deliveries to your machine. An endpoint must be a public HTTPS address.
+- The `manifestUrl` of an OTA distribution, which is always the production address. Links in the web app point to the local service.
+
+## Settings
+
+The stack and the tests read two files in `apps/hyperlocalise-web`. Neither reads an app's `.env`.
+
+| File | What it holds |
+| --- | --- |
+| `e2e/e2e.env` | Fake and local values, committed. Never put a real key here. |
+| `.env.e2e` | Your optional real keys, ignored by git. Copy it from `.env.e2e.example`. |
+
+A flow with a real key reaches the real service. Two values need care:
+
+- Do not set a placeholder `AUTUMN_API_KEY`. go-svc would call Autumn with it and refuse to create projects.
+- Do not set `DATABASE_URL` when you test the Docker stack. The tests would use that database and the app another.
+
+After you change a `NEXT_PUBLIC_*` value in `e2e/e2e.env`, rebuild `web`. A `NEXT_PUBLIC_*` value in `.env.e2e` does not reach the image.
+
+## Write a Playwright test
+
+Tests are in `apps/hyperlocalise-web/src/e2e/flows` and end in `.e2e.ts`. They drive `http://localhost:3000` with Playwright. Vitest runs them, so import `describe`, `it` and `expect` from `vite-plus/test`, not from `@playwright/test`.
+
+```ts
+import { describe, it } from "vite-plus/test";
+
+import { e2eUrl, organizationPath } from "../constants";
+import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
+
+describe("glossaries page", () => {
+  useE2eBrowser();
+
+  it("opens for an admin", async () => {
+    const page = getE2ePage();
+    const identity = await loginAsAdmin(page);
+
+    await page.goto(e2eUrl(organizationPath(identity.organizationSlug, "/glossaries")));
+    await page.getByRole("heading", { name: "Glossaries" }).waitFor({ state: "visible" });
+  });
+});
+```
+
+`e2eUrl` adds the stack's address to a path. To test an app at another address, set `E2E_BASE_URL`.
+
+Start from these helpers:
+
+| File | Use it to |
+| --- | --- |
+| `fixtures/browser.ts` | Open a browser, create a person with a workspace, and sign in. It removes both afterwards. |
+| `helpers/issue-sheet-fixture.ts` | Add a project, or issues, to a workspace. |
+| `helpers/vendor-task-fixture.ts` | Put a person in a vendor team, or give them a task. |
+| `helpers/public-api.ts` | Create or revoke an API key in the UI, and call public-api. |
+
+- Sign in before you add a project. The first sign-in creates the person's database row.
+- Seed extra projects through the database, because the UI allows one per workspace.
+- Retry checks on imports and workers with `vi.waitFor`. The first run of a worker takes longer, because its container has to start.
+- Wait for a dialog to close before you check the page behind it. An open dialog hides that page from `getByRole`, so a row can look gone when it is not.
+
+## Add a service
+
+- **A Go service:** add it to `docker-compose.e2e.yml` next to `public-api`, and add its health address to the health check of `web`. The Go images cannot check themselves.
+- **A worker Lambda:** add it to `docker/floci-e2e/setup-aws.sh` and `docker/floci-e2e/Dockerfile`, then pass its queue URL to the service that sends to it.
+- **A sandbox command:** add a hook in `apps/hyperlocalise-web/src/e2e/sandbox/vercel-sandbox.ts`.
+
+<Warning>
+Floci mounts the Docker socket, because each function runs in its own container. Anyone who can call it controls Docker on your machine, so keep port 4566 on `127.0.0.1`.
+</Warning>
+
+## Fix common problems
+
+| Problem | What to do |
+| --- | --- |
+| You changed a worker | Run `build workers`, then `down` and `up`. |
+| Files or sign-in stopped working after a container restart | Data is in memory. Run `down` and `up` instead of restarting one container. |
+| An import never finishes | Read the worker logs, marked `[lambda:<name>]`, with `docker logs hyperlocalise-e2e-floci-1`. |
+| An API call fails | Read `docker logs hyperlocalise-e2e-go-svc-1` or `docker logs hyperlocalise-e2e-public-api-1`. |

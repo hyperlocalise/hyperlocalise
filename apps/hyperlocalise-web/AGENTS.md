@@ -110,42 +110,26 @@ See [`docs/adr/2026-08-04-workos-emulator-e2e-auth-design.md`](../../docs/adr/20
 
 ### Production-mode stack in Docker
 
-[`docker-compose.e2e.yml`](../../docker-compose.e2e.yml) builds and runs the web app (`next start`) and go-svc with the WorkOS emulator, [Floci](https://floci.io) as local AWS, Valkey and a migrated in-memory Postgres, each in its own container. Stop anything that uses ports 3000, 4100, 4566, 8080 or 55432 first.
+[`docker-compose.e2e.yml`](../../docker-compose.e2e.yml) runs the web app (`next start`), go-svc and public-api with emulated WorkOS, AWS, Vercel Sandbox and billing. The full guide is [`docs/contributing/e2e-testing.mdx`](../../docs/contributing/e2e-testing.mdx): what each stand-in can do, settings, writing a Playwright test, adding a service, and common problems. Update that page when the stack changes.
 
-Both the stack and the tests read [`e2e/e2e.env`](e2e/e2e.env), which holds only fake and local values, so nothing needs setting up and no app's `.env` is used. The compose file fixes the database, Valkey, WorkOS emulator, AWS and container-to-container settings. For flows that need a real Autumn, OpenAI, Turbopuffer or Vercel Blob key, copy [`.env.e2e.example`](.env.e2e.example) to `.env.e2e` and set only the keys. Do not set `DATABASE_URL` there when you test the Docker stack: the tests would use that database and the app another.
+From the repository root:
 
-1. From the repository root, build and start the stack. Build one image at a time: together they run an 8 GB Docker VM out of memory, and the build ends with `rpc error: ... EOF`. Rebuild `web` after changing a `NEXT_PUBLIC_*` value in `e2e/e2e.env`; one in `.env.e2e` does not reach the image.
+```bash
+docker compose -f docker-compose.e2e.yml build go-svc
+docker compose -f docker-compose.e2e.yml build public-api
+docker compose -f docker-compose.e2e.yml build workers
+docker compose -f docker-compose.e2e.yml build web
+docker compose -f docker-compose.e2e.yml up --detach --wait
+```
 
-   ```bash
-   docker compose -f docker-compose.e2e.yml build go-svc
-   docker compose -f docker-compose.e2e.yml build workers
-   docker compose -f docker-compose.e2e.yml build web
-   docker compose -f docker-compose.e2e.yml up --detach --wait
-   ```
+Then run `vp run e2e:install` once and `vp run test:e2e` from this folder. `docker compose -p hyperlocalise-e2e down` removes the stack and its data.
 
-   To try it by hand, open `http://localhost:3000/auth/sign-in` and enter `dev@hyperlocalise.local` (no password). It is the admin of the seeded "Local Workspace". Restarting Postgres empties the database, so run `down` and then `up` rather than restarting one container.
-
-2. From this folder, run `vp run e2e:install` once, then `vp run test:e2e`.
-
-3. `docker compose -p hyperlocalise-e2e down` removes the stack and its data.
-
-Floci provides S3, SQS, Secrets Manager and Lambda. [`docker/floci-e2e/setup-aws.sh`](../../docker/floci-e2e/setup-aws.sh) creates one bucket, and a queue, dead-letter queue and function for each worker in `apps/*-lambda`. To add a worker, add it there and to the `Dockerfile` next to it, then pass its queue URL to the sender in the compose file.
-
-- After changing a worker, run `build workers`, then `down` and `up`.
-- Files and queued messages are kept in memory. Restarting `floci` alone erases them while the database still lists the files, so run `down` and `up` instead.
-- Worker logs are in `docker logs hyperlocalise-e2e-floci-1`, prefixed with `[lambda:<name>]`.
-- Floci starts each function in its own container, so it mounts the Docker socket. Anyone who can call Floci controls Docker on your machine: keep port 4566 on loopback.
-- Textract returns placeholder text, so screenshot matching runs but finds nothing useful.
-
-Vercel Sandbox is replaced by Vercel's official mock, [`@vercel/sandbox-mock`](https://github.com/vercel/sandbox/tree/main/packages/vercel-sandbox-mock), so the stack needs no Vercel login. `Dockerfile.e2e` sets `E2E_IMAGE_BUILD=true` for the build, and `next.config.ts` then aliases `@vercel/sandbox` to [`src/e2e/sandbox/vercel-sandbox.ts`](src/e2e/sandbox/vercel-sandbox.ts). No other build uses it.
-
-- `hl` is real: the image has the CLI release pinned in `sandbox-cli-version.ts`, so uploaded files are parsed as in production.
-- Other commands run in a simulated shell without network access. Flows that clone a repository, download an attachment or open a browser in the sandbox do not work. Add a command hook in that file when a flow needs one.
-- Sandboxes are kept in the web container's memory, and a restart ends them.
-
-The same build variable skips the type check and limits Next.js to two build workers, so the image builds in an 8 GB Docker VM. Stop the stack before you rebuild `web`: the build can otherwise run the VM out of memory and kill the running containers. CI runs the type check.
-
-Billing has no key. go-svc then uses its local limits, such as one project per workspace. Do not add a placeholder `AUTUMN_API_KEY`: go-svc would call Autumn with it and refuse to create projects. The web app normally ignores `LOCAL_AUTUMN_FEATURES_ENABLED` when `NODE_ENV=production`, so the same build variable aliases its plan check to [`src/e2e/billing/autumn-boolean-feature-access.ts`](src/e2e/billing/autumn-boolean-feature-access.ts), which opens Queries, Guideline and Automations. go-svc reads the variable for Queries only: the Guideline page opens but cannot load or save documents.
+- Build one image at a time, with the stack stopped.
+- Settings come from [`e2e/e2e.env`](e2e/e2e.env), which must hold only fake and local values. Real keys go in `.env.e2e`.
+- Do not add a placeholder `AUTUMN_API_KEY`: go-svc would call Autumn with it and refuse to create projects.
+- All state is in memory. Run `down` and `up` instead of restarting one container.
+- Keep Floci's port 4566 on loopback. It mounts the Docker socket.
+- Only `Dockerfile.e2e` sets `E2E_IMAGE_BUILD=true`. With it, `next.config.ts` aliases `@vercel/sandbox` to [`src/e2e/sandbox/vercel-sandbox.ts`](src/e2e/sandbox/vercel-sandbox.ts) and the plan check to [`src/e2e/billing/autumn-boolean-feature-access.ts`](src/e2e/billing/autumn-boolean-feature-access.ts), skips the type check and uses two build workers. Never set it for another build.
 
 Helpers in [`src/e2e/fixtures/browser.ts`](src/e2e/fixtures/browser.ts) provision identities in the emulator, drive the interactive login page, and clean up WorkOS + local rows by exact id afterwards. Vitest Browser Mode is not used (it cannot `page.goto` external origins).
 

@@ -23,8 +23,7 @@ import {
 } from "./src/lib/localisation-audit/playwright-trace";
 
 // Set only by Dockerfile.e2e. Replaces Vercel Sandbox with Vercel's in-memory mock, opens the pages
-// that need a paid plan, and skips the type check, which CI runs and which needs more memory than an
-// 8 GB Docker VM has.
+// that need a paid plan, and skips the type check, which CI runs.
 const isE2eImage = process.env.E2E_IMAGE_BUILD === "true";
 
 const nextConfig: NextConfig = {
@@ -51,7 +50,7 @@ const nextConfig: NextConfig = {
               "./src/e2e/billing/autumn-boolean-feature-access.ts",
           },
         },
-        // One build worker per CPU runs an 8 GB Docker VM out of memory.
+        // Limits the memory the image build uses.
         experimental: { cpus: 2 },
       }
     : {}),

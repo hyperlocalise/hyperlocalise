@@ -115,7 +115,7 @@ Without `go-svc`, Domains UI still loads but research mutations return provider 
 
 ### Browser E2E (WorkOS emulator)
 
-Browser tests under `src/e2e/` are separate from `vp test`. See the **Browser E2E** section in [`AGENTS.md`](./AGENTS.md). They read [`e2e/e2e.env`](./e2e/e2e.env), not `.env`.
+Browser tests under `src/e2e/` are separate from `vp test`. See [End-to-end tests](../../docs/contributing/e2e-testing.mdx). They read [`e2e/e2e.env`](./e2e/e2e.env), not `.env`.
 
 ## Validation
 

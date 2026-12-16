@@ -736,6 +736,7 @@
                     "pages": [
                       "contributing/docs-contributions",
                       "contributing/development",
+                      "contributing/e2e-testing",
                       "contributing/canva-app-oauth",
                       "contributing/figma-plugin-oauth",
                       "contributing/google-drive-oauth",
