@@ -65,6 +65,8 @@ type RepositorySourceFileVersionInput = {
   sourcePath: string;
   branchName?: string;
   sourceHash?: string | null;
+  /** The repository's id for the bytes (git's blob id), when the caller knows it. */
+  contentId?: string | null;
   commitSha?: string | null;
   workflowRunId?: string | null;
   uploadedByUserId?: string | null;
@@ -432,6 +434,7 @@ async function createRepositorySourceFileVersionWithDb(
       sourcePath,
       storedFileId: input.storedFile.id,
       sourceHash: input.sourceHash ?? input.storedFile.sha256,
+      contentId: input.contentId ?? null,
       commitSha: input.commitSha ?? null,
       workflowRunId: input.workflowRunId ?? null,
       uploadedByUserId: input.uploadedByUserId ?? input.storedFile.createdByUserId,
