@@ -145,6 +145,10 @@ export type TranslationQaEstimationSummary = TranslationQaEstimationLocale & {
 export type TranslationQaScanScope = {
   /** Only the strings of this source file. */
   repositorySourceFileId?: string;
+  /** Only the strings of these source files: a workflow's check of several files. */
+  repositorySourceFileIds?: string[];
+  /** Only these strings (translation key ids): a workflow's check of chosen strings. */
+  translationKeyIds?: string[];
   /** Only these target locales, each one of the project's. */
   targetLocales?: string[];
 };

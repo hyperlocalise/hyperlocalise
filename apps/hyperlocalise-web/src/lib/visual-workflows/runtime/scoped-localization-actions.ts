@@ -54,7 +54,6 @@ import {
   resolveWorkScope,
   resolveWorkStrings,
   workOutput,
-  workScopeNarrowsStrings,
   type ResolvedWork,
   type ResolvedWorkFile,
   type ResolveWorkScopeInput,
@@ -1147,9 +1146,9 @@ export async function runScopedCheckProgressAction(
 }
 
 /**
- * Run QA on a scope. A scan takes one file or the whole project, and no list of strings: one
- * resolved file is scanned alone, several files scan the project in the scope's languages, and
- * a choice of strings is not applied.
+ * Run QA on a scope. The scan checks only the resolved files, languages and, when the scope
+ * narrows them, strings; findings elsewhere in the project neither count toward the result nor
+ * get resolved by it.
  */
 export async function runScopedQaChecksAction(
   input: ScopedActionInput & {
@@ -1172,10 +1171,16 @@ export async function runScopedQaChecksAction(
         : "No project language matches what this step checks.",
     );
   }
+  if (work.stringIds && work.stringIds.length === 0) {
+    return failure("qa_scope_empty", "No string matches what this step checks.");
+  }
+  const fileIds = work.files.map((file) => file.repositorySourceFileId);
   const scope: TranslationQaScanScope = {
-    ...(work.files.length === 1
-      ? { repositorySourceFileId: work.files[0]!.repositorySourceFileId }
-      : {}),
+    // One file keeps the shape older scans have, which every reader of a scan's scope knows.
+    ...(fileIds.length === 1
+      ? { repositorySourceFileId: fileIds[0]! }
+      : { repositorySourceFileIds: fileIds }),
+    ...(work.stringIds ? { translationKeyIds: work.stringIds } : {}),
     targetLocales: work.languages,
   };
   const result = await runQaChecksAction({
@@ -1193,8 +1198,8 @@ export async function runScopedQaChecksAction(
     output: {
       ...result.output,
       work: workOutput(work),
-      // Whether the scan covered exactly the scope, or more than it.
-      scanCoversScopeOnly: work.files.length === 1 && !workScopeNarrowsStrings(input.scope.strings),
+      // The scan covers exactly the scope. Kept for workflows that read it.
+      scanCoversScopeOnly: true,
     },
   };
 }
