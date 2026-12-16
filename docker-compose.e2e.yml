@@ -354,15 +354,16 @@ services:
       WORKOS_API_HOSTNAME: localhost
       # Forwarded to ai-mock below: `hl` sends a key over plain HTTP to a loopback host only.
       AI_GATEWAY_BASE_URL: http://localhost:4010/v1
-      # Server-side calls. The browser uses NEXT_PUBLIC_API_BASE_URL from e2e.env.
-      GO_SVC_URL: http://go-svc:8080
       ACTIVITY_LOG_SQS_QUEUE_URL: http://floci:4566/000000000000/activity-log
+    # The web server calls go-svc at NEXT_PUBLIC_API_BASE_URL from e2e.env, as the browser does, so
+    # localhost:8080 is forwarded to go-svc here.
     command:
       - sh
       - -c
       - >-
         socat TCP-LISTEN:4100,bind=127.0.0.1,fork,reuseaddr TCP:workos-emulator:4100 &
         socat TCP-LISTEN:4010,bind=127.0.0.1,fork,reuseaddr TCP:ai-mock:4010 &
+        socat TCP-LISTEN:8080,bind=127.0.0.1,fork,reuseaddr TCP:go-svc:8080 &
         NODE_OPTIONS=--import=/app/src/e2e/ai/default-provider.mjs exec node_modules/.bin/next start
     ports:
       - "127.0.0.1:3000:3000"
