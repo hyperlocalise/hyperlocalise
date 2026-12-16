@@ -17,12 +17,16 @@ import { observer } from "mobx-react-lite";
 import { ContentEditorQueuePanel } from "@/components/content-editor/queue/content-editor-queue-panel";
 
 import { ContentEditorPanelErrorBoundary } from "../../content-editor-panel-error-boundary";
-import { useContentEditorWorkspace } from "../../content-editor-workspace-context";
+import {
+  useContentEditorQueueStore,
+  useContentEditorWorkspace,
+} from "../../content-editor-workspace-context";
 import { readViewInputs, selectToggleSegmentChecked } from "../content-editor-workspace-view-model";
 
 /** The list of strings in the open file. */
 const ContentEditorStringsView = observer(function ContentEditorStringsView() {
   const store = useContentEditorWorkspace();
+  const queue = useContentEditorQueueStore();
   const inputs = readViewInputs(store);
   const { queueSegments, selectedSegment, queueSearch, queueFilter } = inputs;
   const { navigation } = inputs.dependencies;
@@ -40,7 +44,7 @@ const ContentEditorStringsView = observer(function ContentEditorStringsView() {
       <ContentEditorQueuePanel
         segments={queueSegments}
         selectedSegmentId={selectedSegmentId}
-        dirtySegmentIds={selectedSegment ? store.dirtySegmentIds : undefined}
+        dirtySegmentIds={selectedSegment ? store.segments.dirtySegmentIds : undefined}
         onSelectSegment={(segmentId) => {
           navigation.onSelectSegment(segmentId);
           if (selectedSegment && store.viewInputs.isCompact) {
@@ -49,9 +53,9 @@ const ContentEditorStringsView = observer(function ContentEditorStringsView() {
         }}
         search={queueSearch}
         queueFilter={queueFilter}
-        checkedSegmentIds={store.checkedSegmentIds}
+        checkedSegmentIds={store.queue.checkedSegmentIds}
         onToggleSegmentChecked={selectToggleSegmentChecked(store)}
-        showSelection={store.selectionMode}
+        showSelection={queue.selectionMode}
         isFetchingPage={inputs.isQueueFetchingPage ?? false}
         isQueueLoading={inputs.isQueueListLoading ?? false}
         pagination={inputs.queuePagination ?? null}

@@ -26,7 +26,10 @@ import {
   contentEditorMultilingualGallerySegments,
   resolveCatFileViewCapabilities,
 } from "../../content-editor-file-view-capabilities";
-import { useContentEditorWorkspace } from "../../content-editor-workspace-context";
+import {
+  useContentEditorQueueStore,
+  useContentEditorWorkspace,
+} from "../../content-editor-workspace-context";
 import { getContentEditorView } from "../content-editor-view-registry";
 import { ContentEditorViewUnavailable } from "../content-editor-view-unavailable";
 import { readViewInputs, selectToggleSegmentChecked } from "../content-editor-workspace-view-model";
@@ -34,6 +37,7 @@ import { readViewInputs, selectToggleSegmentChecked } from "../content-editor-wo
 /** Every target language of each string at once; a gallery for image files. */
 const ContentEditorMultilingualView = observer(function ContentEditorMultilingualView() {
   const store = useContentEditorWorkspace();
+  const queue = useContentEditorQueueStore();
   const inputs = readViewInputs(store);
   // A save in the followed cell, typed or from a panel, runs that language's QA checks again.
   useEffect(
@@ -106,8 +110,8 @@ const ContentEditorMultilingualView = observer(function ContentEditorMultilingua
       isLoadingMore={inputs.isQueueFetchingPage ?? false}
       onLoadMore={inputs.onLoadMoreQueue}
       drafts={store.multilingualDrafts}
-      checkedSegmentIds={store.checkedSegmentIds}
-      showSelection={store.selectionMode}
+      checkedSegmentIds={store.queue.checkedSegmentIds}
+      showSelection={queue.selectionMode}
       onToggleSegmentChecked={selectToggleSegmentChecked(store)}
       // Opening a cell selects its string, and the tool panels follow the cell's language.
       onSelectCell={(segment, locale, cell) => {

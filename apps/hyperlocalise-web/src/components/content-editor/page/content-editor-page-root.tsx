@@ -30,6 +30,7 @@ export function ContentEditorPageRoot({
   initialQueueFilter,
   initialQueueSort,
   initialSearch,
+  usesServerQueueFilter = true,
   chrome,
   backHref,
   actions,
@@ -42,6 +43,8 @@ export function ContentEditorPageRoot({
   initialQueueFilter?: ContentEditorQueueFilter;
   initialQueueSort?: ContentEditorQueueSort;
   initialSearch?: string;
+  /** The page's workspace fetches each queue filter from the server. */
+  usesServerQueueFilter?: boolean;
   chrome: ContentEditorPageChromeSnapshot;
   backHref: string;
   actions: ContentEditorPageActions;
@@ -56,6 +59,7 @@ export function ContentEditorPageRoot({
       initialQueueFilter={initialQueueFilter}
       initialQueueSort={initialQueueSort}
       initialSearch={initialSearch}
+      usesServerQueueFilter={usesServerQueueFilter}
     >
       <ContentEditorPageChromeSync {...chrome} />
       <ContentEditorPageShell

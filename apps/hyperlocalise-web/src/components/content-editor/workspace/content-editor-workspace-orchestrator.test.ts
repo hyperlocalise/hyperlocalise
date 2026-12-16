@@ -15,14 +15,65 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { createContentEditorWorkspaceState } from "@/components/content-editor/shared/content-editor.fixture";
 
-import { createCatWorkspace } from "./content-editor-workspace-orchestrator";
+import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
+
+import {
+  createCatWorkspace,
+  type ContentEditorWorkspaceOrchestrator,
+} from "./content-editor-workspace-orchestrator";
 import {
   addSaveFailureFormatCheck,
   getAiSuggestionForSegment,
   resolveSegmentIntelligenceForDisplay,
 } from "./store/content-editor-workspace-store-utils";
 
+/** Applies a filter to the workspace and reads the rows the queue panel shows. */
+function queuePanel(
+  store: ContentEditorWorkspaceOrchestrator,
+  filter: ContentEditorQueueFilter,
+  usesServerFilter: boolean,
+) {
+  store.queue.setFilter(filter);
+  store.queue.setUsesServerFilter(usesServerFilter);
+  return store.queuePanelSegments;
+}
+
+/** Applies a filter to the workspace and reads the rows it shows. */
+function filteredQueue(
+  store: ContentEditorWorkspaceOrchestrator,
+  filter: ContentEditorQueueFilter,
+  usesServerFilter: boolean,
+) {
+  store.queue.setFilter(filter);
+  store.queue.setUsesServerFilter(usesServerFilter);
+  return store.filteredQueueSegments;
+}
+
 describe("editor subscription boundaries", () => {
+  it("starts with the host's server-filter mode so the first render lists the server page", () => {
+    const store = createCatWorkspace(createContentEditorWorkspaceState(), null, {
+      initialQueueFilter: "needs_review",
+      usesServerQueueFilter: true,
+    });
+
+    expect(store.queue.usesServerFilter).toBe(true);
+    expect(store.filteredQueueSegments).toEqual(store.queue.segments);
+  });
+
+  it("reuses the filtered queue while it is observed and recomputes when the store filter changes", () => {
+    const store = createCatWorkspace(createContentEditorWorkspaceState());
+    const stop = autorun(() => {
+      store.filteredQueueSegments;
+    });
+    const first = store.filteredQueueSegments;
+    expect(store.filteredQueueSegments).toBe(first);
+
+    store.queue.setFilter("skipped");
+    expect(store.filteredQueueSegments).not.toBe(first);
+    expect(store.filteredQueueSegments).toEqual([]);
+    stop();
+  });
+
   it("hydrates without throwing when the localStorage identifier is missing", () => {
     vi.stubGlobal("localStorage", undefined);
     vi.stubGlobal("window", undefined);
@@ -39,10 +90,10 @@ describe("editor subscription boundaries", () => {
     let listReads = 0;
     let rowReads = 0;
     const stopList = autorun(() => {
-      store.getQueuePanelSegments("all", false);
+      store.queuePanelSegments;
       listReads += 1;
     });
-    const row = store.getQueuePanelSegments("all", false)[0]!;
+    const row = store.queuePanelSegments[0]!;
     const stopRow = autorun(() => {
       row.targetText;
       rowReads += 1;
@@ -91,7 +142,7 @@ describe("editor subscription boundaries", () => {
 
   it("keeps target and comment loading local to the requested segment", () => {
     const store = createCatWorkspace(createContentEditorWorkspaceState());
-    const [first, second] = store.queueSegments;
+    const [first, second] = store.queue.segments;
     store.setSelectedSegmentId(first!.id);
     store.setSegmentTargetLoading(true, first!.id);
     store.setCommentsLoading(true, first!.id);
@@ -174,7 +225,7 @@ describe("ContentEditorWorkspaceOrchestrator hydration", () => {
 
     store.hydrateFromServerSnapshot(nextInitialState);
 
-    expect(store.selectedSegmentId).toBe("seg-02");
+    expect(store.queue.selectedSegmentId).toBe("seg-02");
     expect(store.getSegmentView("seg-01")).toMatchObject({
       id: "seg-01",
       targetText: "Old first",
@@ -185,7 +236,7 @@ describe("ContentEditorWorkspaceOrchestrator hydration", () => {
       targetText: "Unsaved second",
       status: "pending",
     });
-    expect(store.segmentFormatChecks["seg-02"]?.[0]).toMatchObject({
+    expect(store.intelligenceState.segmentFormatChecks["seg-02"]?.[0]).toMatchObject({
       id: "edited-check",
     });
   });
@@ -230,7 +281,7 @@ describe("ContentEditorWorkspaceOrchestrator hydration", () => {
 
     store.hydrateFromServerSnapshot(nextInitialState);
 
-    expect(store.segmentFormatChecks["seg-02"]).toContainEqual(
+    expect(store.intelligenceState.segmentFormatChecks["seg-02"]).toContainEqual(
       expect.objectContaining({
         id: "save-failed-seg-02",
         message: "Provider rejected the update.",
@@ -291,11 +342,11 @@ describe("ContentEditorWorkspaceOrchestrator hydration", () => {
       }),
     );
 
-    expect(store.queueSegments.map((segment) => segment.id)).toEqual(["seg-01", "seg-03"]);
+    expect(store.queue.segments.map((segment) => segment.id)).toEqual(["seg-01", "seg-03"]);
     expect(store.getSegmentView("seg-02")).toBeUndefined();
     expect(store.getSegmentView("seg-03")?.targetText).toBe("Unsaved third");
-    expect(store.selectedSegmentId).toBe("seg-01");
-    expect([...store.checkedSegmentIds]).toEqual([]);
+    expect(store.queue.selectedSegmentId).toBe("seg-01");
+    expect([...store.queue.checkedSegmentIds]).toEqual([]);
   });
 
   it("removes clean queue segments that no longer belong after a local status change", () => {
@@ -329,7 +380,7 @@ describe("ContentEditorWorkspaceOrchestrator hydration", () => {
 
     store.markSegmentSaved("seg-02", "Deuxième", "reviewed");
     expect(store.removeQueueSegmentIfClean("seg-02")).toBe(true);
-    expect(store.queueSegments.map((segment) => segment.id)).toEqual(["seg-01"]);
+    expect(store.queue.segments.map((segment) => segment.id)).toEqual(["seg-01"]);
     expect(store.getSegmentView("seg-02")).toBeUndefined();
   });
 
@@ -386,8 +437,8 @@ describe("ContentEditorWorkspaceOrchestrator hydration", () => {
       }),
     );
 
-    expect(store.selectedSegmentId).toBe("seg-02");
-    expect(store.queueSegments.map((segment) => segment.id)).toEqual(["seg-01", "seg-02"]);
+    expect(store.queue.selectedSegmentId).toBe("seg-02");
+    expect(store.queue.segments.map((segment) => segment.id)).toEqual(["seg-01", "seg-02"]);
     expect(store.getSegmentView("seg-02")?.targetText).toBe("Unsaved second");
   });
 
@@ -421,8 +472,8 @@ describe("ContentEditorWorkspaceOrchestrator hydration", () => {
       }),
     );
 
-    expect(store.segmentFormatChecks["seg-02"]).toEqual([qaCheck]);
-    expect(store.segmentFormatChecks["seg-03"]).toBeUndefined();
+    expect(store.intelligenceState.segmentFormatChecks["seg-02"]).toEqual([qaCheck]);
+    expect(store.intelligenceState.segmentFormatChecks["seg-03"]).toBeUndefined();
   });
 
   it("uses the new selected segment checks when a refresh removes the previous selection", () => {
@@ -459,8 +510,10 @@ describe("ContentEditorWorkspaceOrchestrator hydration", () => {
       }),
     );
 
-    expect(store.selectedSegmentId).toBe("seg-01");
-    expect(store.formatChecks.map((check) => check.id)).toEqual(["new-selected-check"]);
+    expect(store.queue.selectedSegmentId).toBe("seg-01");
+    expect(store.intelligenceState.formatChecks.map((check) => check.id)).toEqual([
+      "new-selected-check",
+    ]);
   });
 
   it("keeps lazy-loaded targets when queue snapshots omit target text", () => {
@@ -492,7 +545,7 @@ describe("ContentEditorWorkspaceOrchestrator hydration", () => {
     expect(store.getSegmentView("seg-01")).toMatchObject({
       targetText: "Hola",
     });
-    expect([...store.dirtySegmentIds]).toEqual([]);
+    expect([...store.segments.dirtySegmentIds]).toEqual([]);
   });
 
   it("does not overwrite unsaved target edits when lazy target sync refetches", () => {
@@ -520,7 +573,7 @@ describe("ContentEditorWorkspaceOrchestrator hydration", () => {
       targetText: "Bonjour modifié",
       status: "reviewed",
     });
-    expect(store.dirtySegmentIds.has("seg-01")).toBe(true);
+    expect(store.segments.dirtySegmentIds.has("seg-01")).toBe(true);
   });
 
   it("does not notify observers when applying an identical lazy target again", () => {
@@ -537,11 +590,11 @@ describe("ContentEditorWorkspaceOrchestrator hydration", () => {
       isApproved: false,
     });
 
-    const metaBefore = store.segmentMeta.get("seg-01");
+    const metaBefore = store.queue.segmentMeta.get("seg-01");
     let notifications = 0;
     const dispose = autorun(() => {
       store.getSegmentView("seg-01")?.targetText;
-      void store.segmentMeta.get("seg-01");
+      void store.queue.segmentMeta.get("seg-01");
       notifications += 1;
     });
 
@@ -553,7 +606,7 @@ describe("ContentEditorWorkspaceOrchestrator hydration", () => {
     });
 
     expect(notifications).toBe(0);
-    expect(store.segmentMeta.get("seg-01")).toBe(metaBefore);
+    expect(store.queue.segmentMeta.get("seg-01")).toBe(metaBefore);
     dispose();
   });
 
@@ -581,7 +634,7 @@ describe("ContentEditorWorkspaceOrchestrator hydration", () => {
     expect(store.getSegmentView("seg-01")).toMatchObject({
       targetText: "Bonjour modifié",
     });
-    expect(store.dirtySegmentIds.has("seg-01")).toBe(true);
+    expect(store.segments.dirtySegmentIds.has("seg-01")).toBe(true);
   });
 
   it("keeps dirty user edits when a later server refetch arrives", () => {
@@ -610,7 +663,7 @@ describe("ContentEditorWorkspaceOrchestrator hydration", () => {
       targetText: "Bonjour modifié",
       status: "reviewed",
     });
-    expect(store.dirtySegmentIds.has("seg-01")).toBe(true);
+    expect(store.segments.dirtySegmentIds.has("seg-01")).toBe(true);
   });
 
   it("does not overwrite a clean saved draft when a stale lazy target fetch completes afterward", () => {
@@ -639,7 +692,7 @@ describe("ContentEditorWorkspaceOrchestrator hydration", () => {
       targetText: "Bonjour modifié",
       status: "reviewed",
     });
-    expect(store.dirtySegmentIds.has("seg-01")).toBe(false);
+    expect(store.segments.dirtySegmentIds.has("seg-01")).toBe(false);
   });
 
   it("clears the local commit guard after a matching lazy target refetch", () => {
@@ -770,7 +823,7 @@ describe("ContentEditorWorkspaceOrchestrator hydration", () => {
         author: null,
       },
     ]);
-    expect(store.segmentComments.has("seg-01")).toBe(true);
+    expect(store.segments.comments.has("seg-01")).toBe(true);
   });
 
   it("preserves skipped status for empty target segments on initial hydration", () => {
@@ -803,7 +856,7 @@ describe("ContentEditorWorkspaceOrchestrator hydration", () => {
 
     expect(store.matchesQueueFilter("seg-01", "skipped")).toBe(true);
     expect(store.matchesQueueFilter("seg-02", "skipped")).toBe(false);
-    expect(store.getQueuePanelSegments("skipped", false)).toEqual([
+    expect(queuePanel(store, "skipped", false)).toEqual([
       expect.objectContaining({ id: "seg-01", status: "skipped" }),
     ]);
   });
@@ -822,12 +875,12 @@ describe("ContentEditorWorkspaceOrchestrator hydration", () => {
 
     store.setSegmentStatus("seg-01", "skipped");
 
-    expect(store.drafts.get("seg-01")).toMatchObject({
+    expect(store.segments.drafts.get("seg-01")).toMatchObject({
       targetText: "",
       status: "skipped",
     });
     expect(store.matchesQueueFilter("seg-01", "skipped")).toBe(true);
-    expect(store.getQueuePanelSegments("skipped", false)).toEqual([
+    expect(queuePanel(store, "skipped", false)).toEqual([
       expect.objectContaining({ id: "seg-01", status: "skipped" }),
     ]);
   });
@@ -880,12 +933,10 @@ describe("ContentEditorWorkspaceOrchestrator hydration", () => {
     });
 
     expect(store.getSegmentView("seg-02")?.status).toBe("skipped");
-    expect(
-      store.getFilteredQueueSegments("needs_review", true).map((segment) => segment.id),
-    ).toEqual(["seg-01"]);
-    expect(store.getFilteredQueueSegments("skipped", false).map((segment) => segment.id)).toEqual([
-      "seg-02",
+    expect(filteredQueue(store, "needs_review", true).map((segment) => segment.id)).toEqual([
+      "seg-01",
     ]);
+    expect(filteredQueue(store, "skipped", false).map((segment) => segment.id)).toEqual(["seg-02"]);
   });
 
   it("filters the queue to unsaved drafts from local dirty state", () => {
@@ -919,9 +970,7 @@ describe("ContentEditorWorkspaceOrchestrator hydration", () => {
 
     store.setTargetText("seg-02", "Deuxième");
 
-    expect(store.getFilteredQueueSegments("unsaved", false).map((segment) => segment.id)).toEqual([
-      "seg-02",
-    ]);
+    expect(filteredQueue(store, "unsaved", false).map((segment) => segment.id)).toEqual(["seg-02"]);
   });
 
   it("puts skipped segments last for untranslated-first sort", () => {
@@ -956,7 +1005,7 @@ describe("ContentEditorWorkspaceOrchestrator hydration", () => {
     store.setQueueSort("untranslated_first");
     store.setSegmentStatus("seg-01", "skipped");
 
-    expect(store.getFilteredQueueSegments("all", false).map((segment) => segment.id)).toEqual([
+    expect(filteredQueue(store, "all", false).map((segment) => segment.id)).toEqual([
       "seg-02",
       "seg-01",
     ]);
@@ -993,7 +1042,7 @@ describe("ContentEditorWorkspaceOrchestrator hydration", () => {
 
     store.setTargetText("seg-02", "Unsaved draft");
 
-    expect(store.getQueuePanelSegments("all", false)).toEqual([
+    expect(queuePanel(store, "all", false)).toEqual([
       expect.objectContaining({
         id: "seg-01",
         targetText: "Saved translation",
@@ -1039,7 +1088,7 @@ describe("ContentEditorWorkspaceOrchestrator hydration", () => {
       targetLocale: "fr-CA",
       sourcePath: "locales/en.json",
     });
-    expect(store.queueSegments[0]).toEqual({
+    expect(store.queue.segments[0]).toEqual({
       id: "seg-01",
       index: 1,
       key: "hero.title",
@@ -1070,10 +1119,10 @@ describe("ContentEditorWorkspaceOrchestrator hydration", () => {
     );
 
     store.setTargetText("seg-1", "Unsaved edit");
-    expect([...store.dirtySegmentIds]).toEqual(["seg-1"]);
+    expect([...store.segments.dirtySegmentIds]).toEqual(["seg-1"]);
 
     store.markSegmentSaved("seg-1", "Unsaved edit");
-    expect([...store.dirtySegmentIds]).toEqual([]);
+    expect([...store.segments.dirtySegmentIds]).toEqual([]);
   });
 });
 
@@ -1212,13 +1261,13 @@ describe("ContentEditorWorkspaceOrchestrator ui state", () => {
       }),
     );
 
-    expect(store.intelligenceSegmentId).toBe("seg-01");
+    expect(store.queue.selectedSegmentId).toBe("seg-01");
     expect(store.intelligenceSegmentView?.key).toBe("first");
 
     store.setSelectedSegmentId("seg-02");
 
-    expect(store.selectedSegmentId).toBe("seg-02");
-    expect(store.intelligenceSegmentId).toBe("seg-02");
+    expect(store.queue.selectedSegmentId).toBe("seg-02");
+    expect(store.queue.selectedSegmentId).toBe("seg-02");
     expect(store.intelligenceSegmentView?.key).toBe("second");
   });
 
@@ -1478,7 +1527,7 @@ describe("ContentEditorWorkspaceOrchestrator file scope", () => {
       showFileSidebar: true,
     });
 
-    expect(store.queueSegments.length).toBeGreaterThan(0);
+    expect(store.queue.segments.length).toBeGreaterThan(0);
     let generationSignal!: AbortSignal;
     void store.imageGenerations.run("seg-02", "vi", (signal) => {
       generationSignal = signal;
@@ -1493,8 +1542,8 @@ describe("ContentEditorWorkspaceOrchestrator file scope", () => {
       targetLocale: "fr-FR",
     });
 
-    expect(store.queueSegments).toEqual([]);
-    expect(store.selectedSegmentId).toBe("");
+    expect(store.queue.segments).toEqual([]);
+    expect(store.queue.selectedSegmentId).toBe("");
     expect(generationSignal.aborted).toBe(true);
     expect(store.imageGenerations.runningCount).toBe(0);
     expect(store.ui.translationViewLoading).toBe(true);
@@ -1524,7 +1573,7 @@ describe("ContentEditorWorkspaceOrchestrator file scope", () => {
     store.ingestQueue(nextSnapshot);
 
     expect(store.ui.translationViewLoading).toBe(false);
-    expect(store.queueSegments.map((segment) => segment.id)).toEqual(["seg-01"]);
+    expect(store.queue.segments.map((segment) => segment.id)).toEqual(["seg-01"]);
     expect(store.page.showFileSidebar).toBe(true);
   });
 
@@ -1540,12 +1589,12 @@ describe("ContentEditorWorkspaceOrchestrator file scope", () => {
 
     store.syncFileScope("first", nextFile);
     store.syncFileScope("first", nextFile);
-    expect(store.selectedSegmentId).toBe("seg-02");
+    expect(store.queue.selectedSegmentId).toBe("seg-02");
 
     store.syncFileScope("second", nextFile);
     expect(store.fileScopeKey).toBe("second");
-    expect(store.selectedSegmentId).toBe("");
-    expect(store.queueSegments).toEqual([]);
+    expect(store.queue.selectedSegmentId).toBe("");
+    expect(store.queue.segments).toEqual([]);
   });
 
   it("shows the next file's rows when a native queue window was set for the previous file", () => {
@@ -1558,9 +1607,7 @@ describe("ContentEditorWorkspaceOrchestrator file scope", () => {
     store.attachServerTargetSource({ get: () => undefined, subscribe: () => () => undefined });
     // A second snapshot of the same file records the queue window.
     store.ingestQueue({ ...previousFile });
-    expect(store.getQueuePanelSegments("all", true).map((segment) => segment.id)).toEqual([
-      "seg-01",
-    ]);
+    expect(queuePanel(store, "all", true).map((segment) => segment.id)).toEqual(["seg-01"]);
 
     store.prepareFileScopeChange({
       sourcePath: "locales/next.json",
@@ -1575,9 +1622,7 @@ describe("ContentEditorWorkspaceOrchestrator file scope", () => {
       }),
     );
 
-    expect(store.getQueuePanelSegments("all", true).map((segment) => segment.id)).toEqual([
-      "seg-09",
-    ]);
+    expect(queuePanel(store, "all", true).map((segment) => segment.id)).toEqual(["seg-09"]);
   });
 
   it("keeps the previous provider kind while a Crowdin markdown file is loading", () => {
@@ -1633,17 +1678,17 @@ describe("queue pages", () => {
   it("appends a page without re-writing the rows already loaded", () => {
     const page = firstPage();
     const store = createCatWorkspace(page);
-    const firstRow = store.segmentMeta.get("seg-01");
+    const firstRow = store.queue.segmentMeta.get("seg-01");
     const fileContext = store.fileContext;
     const rowReads = vi.fn();
-    const dispose = autorun(() => rowReads(store.segmentMeta.get("seg-01")));
+    const dispose = autorun(() => rowReads(store.queue.segmentMeta.get("seg-01")));
     const fileContextReads = vi.fn();
     const disposeFileContext = autorun(() => fileContextReads(store.fileContext));
 
     store.ingestQueue(withNextPage(page));
 
-    expect(store.queueSegments.map((segment) => segment.id)).toEqual(["seg-01", "seg-02"]);
-    expect(store.segmentMeta.get("seg-01")).toBe(firstRow);
+    expect(store.queue.segments.map((segment) => segment.id)).toEqual(["seg-01", "seg-02"]);
+    expect(store.queue.segmentMeta.get("seg-01")).toBe(firstRow);
     expect(store.fileContext).toBe(fileContext);
     expect(rowReads).toHaveBeenCalledTimes(1);
     expect(fileContextReads).toHaveBeenCalledTimes(1);
@@ -1654,13 +1699,15 @@ describe("queue pages", () => {
   it("keeps what a loaded row learned since its page arrived", () => {
     const page = firstPage();
     const store = createCatWorkspace(page);
-    const firstRow = store.segmentMeta.get("seg-01");
+    const firstRow = store.queue.segmentMeta.get("seg-01");
     if (!firstRow) throw new Error("expected the first row");
     store.queue.upsert({ ...firstRow, targetAssetUrl: "https://example.com/target.png" });
 
     store.ingestQueue(withNextPage(page));
 
-    expect(store.segmentMeta.get("seg-01")?.targetAssetUrl).toBe("https://example.com/target.png");
+    expect(store.queue.segmentMeta.get("seg-01")?.targetAssetUrl).toBe(
+      "https://example.com/target.png",
+    );
   });
 
   it("re-writes a row whose server data changed", () => {
@@ -1676,6 +1723,6 @@ describe("queue pages", () => {
       ],
     });
 
-    expect(store.segmentMeta.get("seg-01")?.sourceText).toBe("First, edited");
+    expect(store.queue.segmentMeta.get("seg-01")?.sourceText).toBe("First, edited");
   });
 });

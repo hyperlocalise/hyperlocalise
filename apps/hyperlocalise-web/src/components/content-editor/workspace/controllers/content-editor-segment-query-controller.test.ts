@@ -49,8 +49,15 @@ function createWorkspace() {
   });
   const writes = { count: 0 };
   const workspace = {
-    get selectedSegmentId() {
-      return state.selectedSegmentId;
+    queue: {
+      get selectedSegmentId() {
+        return state.selectedSegmentId;
+      },
+    },
+    segments: {
+      get drafts() {
+        return state.drafts;
+      },
     },
     get showsGrid() {
       return state.showsGrid;
@@ -63,9 +70,6 @@ function createWorkspace() {
     },
     get ui() {
       return state.ui;
-    },
-    get drafts() {
-      return state.drafts;
     },
     get fileScopeGeneration() {
       return state.fileScopeGeneration;

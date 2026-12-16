@@ -64,7 +64,7 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
           const view = store.getSegmentView(queueSegment.id);
           return view ? [view] : [];
         }),
-        dirtySegmentIds: store.dirtySegmentIds ?? new Set<string>(),
+        dirtySegmentIds: store.segments.dirtySegmentIds ?? new Set<string>(),
         canEdit: canEdit && Boolean(saveDraft),
         hasMore: inputs.hasMoreQueue ?? false,
         onLoadMore: inputs.onLoadMoreQueue,

@@ -204,12 +204,6 @@ const ContentEditorWorkspaceContainerObserver = observer(
     });
 
     useEffect(() => {
-      if (queueFilter !== undefined && store.queue.filter !== queueFilter) {
-        store.queue.setFilter(queueFilter);
-      }
-    }, [queueFilter, store]);
-
-    useEffect(() => {
       if (queueSort !== undefined && store.queue.sort !== queueSort) {
         store.queue.setSort(queueSort);
       }
@@ -352,7 +346,7 @@ const ContentEditorWorkspaceContainerObserver = observer(
                     if (isQueueBulkBlocked) {
                       return;
                     }
-                    review.onCreateKeyTask?.([...store.checkedSegmentIds], () =>
+                    review.onCreateKeyTask?.([...store.queue.checkedSegmentIds], () =>
                       store.clearChecked(),
                     );
                   }
@@ -364,7 +358,7 @@ const ContentEditorWorkspaceContainerObserver = observer(
                     if (isQueueBulkBlocked) {
                       return;
                     }
-                    review.onEditKeyTags?.([...store.checkedSegmentIds], () =>
+                    review.onEditKeyTags?.([...store.queue.checkedSegmentIds], () =>
                       store.clearChecked(),
                     );
                   }
@@ -382,7 +376,7 @@ const ContentEditorWorkspaceContainerObserver = observer(
           scope="workspace"
           className={className}
           resetKeys={[
-            store.selectedSegmentId,
+            store.queue.selectedSegmentId,
             controller.queueFilter,
             queueSearch,
             queuePagination?.offset,
@@ -536,6 +530,7 @@ export function ContentEditorWorkspaceContainer({
       initialQueueFilter={queueFilter}
       initialQueueSort={queueSort}
       initialSearch={queueSearch}
+      usesServerQueueFilter={Boolean(props.onQueueFilterChange)}
     >
       {inner}
     </ContentEditorWorkspaceProvider>

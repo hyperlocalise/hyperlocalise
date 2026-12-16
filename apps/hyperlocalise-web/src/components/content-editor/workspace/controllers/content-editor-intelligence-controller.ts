@@ -64,14 +64,12 @@ export type ContentEditorIntelligenceWorkspace = Pick<
   | "endContextLookup"
   | "fileScopeGeneration"
   | "getSegmentView"
-  | "intelligence"
-  | "intelligenceSegmentId"
+  | "intelligenceState"
   | "isFileScopeCurrent"
   | "mergeSegmentIntelligence"
+  | "queue"
   | "removeFormatCheck"
   | "revealAgentContext"
-  | "segmentIntelligence"
-  | "selectedSegmentId"
   | "setVisualContextLoading"
   | "upsertFormatCheck"
   | "visibleViews"
@@ -112,7 +110,7 @@ export class ContentEditorIntelligenceController {
     if (previousServices?.lookupSegmentContext !== ports.services?.lookupSegmentContext) {
       this.invalidateContextLookupGeneration();
       if (this.visibleViewsDisposer) {
-        this.showVisibleViews(this.workspace.intelligenceSegmentId, this.workspace.visibleViews);
+        this.showVisibleViews(this.workspace.queue.selectedSegmentId, this.workspace.visibleViews);
       }
     }
     if (
@@ -129,7 +127,7 @@ export class ContentEditorIntelligenceController {
     // Attempts are remembered per string, so reopening a view doesn't fetch again.
     this.visibleViewsDisposer = reaction(
       () => {
-        const segmentId = this.workspace.intelligenceSegmentId;
+        const segmentId = this.workspace.queue.selectedSegmentId;
         return {
           segmentId,
           hasSegment: Boolean(segmentId && this.workspace.getSegmentView(segmentId)),
@@ -195,7 +193,8 @@ export class ContentEditorIntelligenceController {
     }
     if (this.loadedSegmentIds.has(segmentId)) {
       const intelligence =
-        this.workspace.segmentIntelligence[segmentId] ?? this.workspace.intelligence;
+        this.workspace.intelligenceState.bySegment[segmentId] ??
+        this.workspace.intelligenceState.fileIntelligence;
       return {
         glossaryTerms: intelligence.glossaryTerms ?? [],
         glossaryConcepts: intelligence.glossaryConcepts,
@@ -287,7 +286,7 @@ export class ContentEditorIntelligenceController {
     if (
       !segment ||
       !lookupSegmentContext ||
-      this.workspace.segmentIntelligence[segmentId]?.agentContext !== undefined ||
+      this.workspace.intelligenceState.bySegment[segmentId]?.agentContext !== undefined ||
       this.contextAttempts.has(segmentId)
     ) {
       return;
@@ -317,7 +316,7 @@ export class ContentEditorIntelligenceController {
     if (!segment || !lookupSegmentVisualContext) {
       return;
     }
-    if (this.workspace.segmentIntelligence[segmentId]?.visualContext) {
+    if (this.workspace.intelligenceState.bySegment[segmentId]?.visualContext) {
       this.workspace.setVisualContextLoading(false);
       this.visualContextLoadingSegmentId = null;
       return;
@@ -369,7 +368,8 @@ export class ContentEditorIntelligenceController {
     if (!segment) {
       return false;
     }
-    const existingAgentContext = this.workspace.segmentIntelligence[segmentId]?.agentContext;
+    const existingAgentContext =
+      this.workspace.intelligenceState.bySegment[segmentId]?.agentContext;
     const contextGeneration = this.contextGeneration;
     this.workspace.revealAgentContext(segmentId);
     if (existingAgentContext?.trim() && !options?.forceRefresh) {

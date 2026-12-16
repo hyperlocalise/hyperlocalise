@@ -123,8 +123,8 @@ describe("ContentEditorIntelligenceController", () => {
         services: { lookupSegmentConcordance: lookup },
       });
 
-      const first = controller.loadConcordance(workspace.selectedSegmentId);
-      const second = controller.loadConcordance(workspace.selectedSegmentId);
+      const first = controller.loadConcordance(workspace.queue.selectedSegmentId);
+      const second = controller.loadConcordance(workspace.queue.selectedSegmentId);
       resolveLookup?.({ glossaryTerms: [], translationMemoryMatches: [] });
 
       await Promise.all([first, second]);
@@ -171,8 +171,8 @@ describe("ContentEditorIntelligenceController", () => {
       await controller.loadConcordance("seg-02");
 
       expect(workspace.getSegmentView("seg-02")?.targetText).toBe("");
-      expect(workspace.dirtySegmentIds.has("seg-02")).toBe(false);
-      expect(workspace.segmentIntelligence["seg-02"]?.translationMemoryMatches).toEqual([
+      expect(workspace.segments.dirtySegmentIds.has("seg-02")).toBe(false);
+      expect(workspace.intelligenceState.bySegment["seg-02"]?.translationMemoryMatches).toEqual([
         expect.objectContaining({ id: "tm-1", targetText: "Deuxième" }),
       ]);
     });
@@ -197,7 +197,7 @@ describe("ContentEditorIntelligenceController", () => {
       await controller.loadConcordance("seg-03");
 
       expect(workspace.getSegmentView("seg-03")?.targetText).toBe("Troisième");
-      expect(workspace.dirtySegmentIds.has("seg-03")).toBe(false);
+      expect(workspace.segments.dirtySegmentIds.has("seg-03")).toBe(false);
     });
 
     it("keeps an empty target empty after lazy hydration when only TM matches exist", async () => {
@@ -246,7 +246,7 @@ describe("ContentEditorIntelligenceController", () => {
       await vi.waitFor(() => expect(workspace.hasHydratedTarget("seg-02")).toBe(true));
 
       expect(workspace.getSegmentView("seg-02")?.targetText).toBe("");
-      expect(workspace.dirtySegmentIds.has("seg-02")).toBe(false);
+      expect(workspace.segments.dirtySegmentIds.has("seg-02")).toBe(false);
     });
 
     it("keeps a fetched translation when concordance resolves before target hydration", async () => {
@@ -286,7 +286,7 @@ describe("ContentEditorIntelligenceController", () => {
       });
       await pending;
 
-      expect(workspace.dirtySegmentIds.has("seg-02")).toBe(false);
+      expect(workspace.segments.dirtySegmentIds.has("seg-02")).toBe(false);
 
       workspace.applySegmentTarget("seg-02", {
         text: "Traduction existante",
@@ -297,7 +297,7 @@ describe("ContentEditorIntelligenceController", () => {
       await vi.waitFor(() => expect(workspace.hasHydratedTarget("seg-02")).toBe(true));
 
       expect(workspace.getSegmentView("seg-02")?.targetText).toBe("Traduction existante");
-      expect(workspace.dirtySegmentIds.has("seg-02")).toBe(false);
+      expect(workspace.segments.dirtySegmentIds.has("seg-02")).toBe(false);
     });
 
     it("records concordance lookup failures as format checks", async () => {
@@ -309,7 +309,7 @@ describe("ContentEditorIntelligenceController", () => {
 
       await controller.loadConcordance("seg-02");
 
-      expect(workspace.segmentFormatChecks["seg-02"]).toEqual(
+      expect(workspace.intelligenceState.segmentFormatChecks["seg-02"]).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
             id: "concordance-failed-seg-02",
@@ -344,10 +344,10 @@ describe("ContentEditorIntelligenceController", () => {
       });
       await reload;
 
-      expect(workspace.segmentIntelligence["seg-02"]?.glossaryTerms).toEqual([
+      expect(workspace.intelligenceState.bySegment["seg-02"]?.glossaryTerms).toEqual([
         expect.objectContaining({ id: "fresh", target: "Nouveau" }),
       ]);
-      expect(workspace.concordanceLoadingSegmentId).toBeNull();
+      expect(workspace.intelligenceState.concordanceLoadingSegmentId).toBeNull();
 
       resolvers[0]?.({
         glossaryTerms: [
@@ -357,7 +357,7 @@ describe("ContentEditorIntelligenceController", () => {
       });
       await first;
 
-      expect(workspace.segmentIntelligence["seg-02"]?.glossaryTerms).toEqual([
+      expect(workspace.intelligenceState.bySegment["seg-02"]?.glossaryTerms).toEqual([
         expect.objectContaining({ id: "fresh", target: "Nouveau" }),
       ]);
     });
@@ -385,7 +385,7 @@ describe("ContentEditorIntelligenceController", () => {
       });
       await pending;
 
-      expect(workspace.segmentIntelligence["seg-02"]?.glossaryTerms).toBeUndefined();
+      expect(workspace.intelligenceState.bySegment["seg-02"]?.glossaryTerms).toBeUndefined();
     });
   });
 
@@ -451,9 +451,11 @@ describe("ContentEditorIntelligenceController", () => {
 
       controller.panelVisible("seg-02");
       await vi.waitFor(() =>
-        expect(workspace.segmentIntelligence["seg-02"]?.visualContext).toEqual(visualContext),
+        expect(workspace.intelligenceState.bySegment["seg-02"]?.visualContext).toEqual(
+          visualContext,
+        ),
       );
-      expect(workspace.isLoadingVisualContext).toBe(false);
+      expect(workspace.intelligenceState.isLoadingVisualContext).toBe(false);
     });
 
     it("does not merge visual context after a file scope change", async () => {
@@ -519,8 +521,8 @@ describe("ContentEditorIntelligenceController", () => {
       await Promise.resolve();
       await Promise.resolve();
 
-      expect(workspace.segmentIntelligence["seg-02"]?.visualContext).toBeUndefined();
-      expect(workspace.isLoadingVisualContext).toBe(false);
+      expect(workspace.intelligenceState.bySegment["seg-02"]?.visualContext).toBeUndefined();
+      expect(workspace.intelligenceState.isLoadingVisualContext).toBe(false);
     });
 
     it("loads visual context for native providers", async () => {
@@ -544,7 +546,9 @@ describe("ContentEditorIntelligenceController", () => {
 
       controller.panelVisible("seg-02");
       await vi.waitFor(() =>
-        expect(workspace.segmentIntelligence["seg-02"]?.visualContext).toEqual(visualContext),
+        expect(workspace.intelligenceState.bySegment["seg-02"]?.visualContext).toEqual(
+          visualContext,
+        ),
       );
       expect(lookupSegmentVisualContext).toHaveBeenCalledOnce();
     });
@@ -570,7 +574,9 @@ describe("ContentEditorIntelligenceController", () => {
 
       controller.panelVisible("seg-02");
       await vi.waitFor(() =>
-        expect(workspace.segmentIntelligence["seg-02"]?.visualContext).toEqual(visualContext),
+        expect(workspace.intelligenceState.bySegment["seg-02"]?.visualContext).toEqual(
+          visualContext,
+        ),
       );
       expect(lookupSegmentVisualContext).toHaveBeenCalledOnce();
     });
@@ -597,7 +603,7 @@ describe("ContentEditorIntelligenceController", () => {
 
       controller.panelVisible("seg-02");
       await vi.waitFor(() =>
-        expect(workspace.segmentFormatChecks["seg-02"]).toEqual(
+        expect(workspace.intelligenceState.segmentFormatChecks["seg-02"]).toEqual(
           expect.arrayContaining([
             expect.objectContaining({
               id: "visual-context-failed-seg-02",
@@ -606,7 +612,7 @@ describe("ContentEditorIntelligenceController", () => {
           ]),
         ),
       );
-      expect(workspace.isLoadingVisualContext).toBe(false);
+      expect(workspace.intelligenceState.isLoadingVisualContext).toBe(false);
     });
 
     it("clears visual context loading when cached visual context already exists", () => {
@@ -637,7 +643,7 @@ describe("ContentEditorIntelligenceController", () => {
       controller.panelVisible("seg-02");
 
       expect(lookupSegmentVisualContext).not.toHaveBeenCalled();
-      expect(workspace.isLoadingVisualContext).toBe(false);
+      expect(workspace.intelligenceState.isLoadingVisualContext).toBe(false);
     });
 
     it("loads cached agent context without requiring fresh lookup availability", async () => {
@@ -657,10 +663,10 @@ describe("ContentEditorIntelligenceController", () => {
           },
         ),
       );
-      expect(workspace.segmentIntelligence["seg-02"]?.agentContext).toBe(
+      expect(workspace.intelligenceState.bySegment["seg-02"]?.agentContext).toBe(
         "Cached repository context.",
       );
-      expect(workspace.revealedAgentContextSegmentIds.has("seg-02")).toBe(true);
+      expect(workspace.intelligenceState.revealedAgentContextSegmentIds.has("seg-02")).toBe(true);
     });
 
     it("loads only concordance through ensureConcordance", async () => {
@@ -705,17 +711,19 @@ describe("ContentEditorIntelligenceController", () => {
       });
 
       await vi.waitFor(() =>
-        expect(workspace.segmentIntelligence["seg-02"]?.agentContext).toBe(
+        expect(workspace.intelligenceState.bySegment["seg-02"]?.agentContext).toBe(
           "New repository context.",
         ),
       );
       expect(workspace.getSegmentView("seg-02")?.targetText).toBe("Unsaved draft");
-      expect(workspace.selectedSegmentId).toBe("seg-02");
+      expect(workspace.queue.selectedSegmentId).toBe("seg-02");
 
       resolveOldContext?.("Old repository context.");
       await Promise.resolve();
 
-      expect(workspace.segmentIntelligence["seg-02"]?.agentContext).toBe("New repository context.");
+      expect(workspace.intelligenceState.bySegment["seg-02"]?.agentContext).toBe(
+        "New repository context.",
+      );
     });
   });
 
@@ -878,7 +886,7 @@ describe("ContentEditorIntelligenceController", () => {
       await controller.askQuestion("seg-02");
 
       expect(lookupSegmentContext).not.toHaveBeenCalled();
-      expect(workspace.revealedAgentContextSegmentIds.has("seg-02")).toBe(true);
+      expect(workspace.intelligenceState.revealedAgentContextSegmentIds.has("seg-02")).toBe(true);
     });
 
     it("returns false when revealing cached context without refetching", async () => {
@@ -919,7 +927,9 @@ describe("ContentEditorIntelligenceController", () => {
       expect(lookupSegmentContext).toHaveBeenCalledWith(expect.objectContaining({ id: "seg-02" }), {
         forceRefresh: true,
       });
-      expect(workspace.segmentIntelligence["seg-02"]?.agentContext).toBe("Updated context.");
+      expect(workspace.intelligenceState.bySegment["seg-02"]?.agentContext).toBe(
+        "Updated context.",
+      );
     });
 
     it("returns true after a successful fresh lookup", async () => {
@@ -942,7 +952,7 @@ describe("ContentEditorIntelligenceController", () => {
 
       await controller.askQuestion("seg-02");
 
-      expect(workspace.segmentFormatChecks["seg-02"]).toEqual(
+      expect(workspace.intelligenceState.segmentFormatChecks["seg-02"]).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
             id: "context-lookup-failed-seg-02",
