@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -153,6 +154,24 @@ type createdJobResult struct {
 	ID     string `json:"id"`
 	Type   string `json:"type"`
 	Status string `json:"status"`
+}
+
+// tooManyTargetLocalesMessage names the limit, so a refused request says why.
+func tooManyTargetLocalesMessage(got int) string {
+	return fmt.Sprintf("A job can have at most %d target languages (got %d)", maxJobTargetLocales, got)
+}
+
+// targetLocaleCount is how many target locales the body's input asks for.
+func (b jobCreateBody) targetLocaleCount() int {
+	switch {
+	case b.StringInput != nil:
+		return len(b.StringInput.TargetLocales)
+	case b.FileInput != nil:
+		return len(b.FileInput.TargetLocales)
+	case b.KeysInput != nil:
+		return len(b.KeysInput.TargetLocales)
+	}
+	return 0
 }
 
 func trimLocales(values []string) ([]string, bool) {
@@ -523,6 +542,10 @@ func (s apiServer) createJob(w http.ResponseWriter, r *http.Request) {
 	}
 	input, valid := body.check()
 	if !valid {
+		if count := body.targetLocaleCount(); count > maxJobTargetLocales {
+			writeError(w, http.StatusBadRequest, "invalid_job_payload", tooManyTargetLocalesMessage(count))
+			return
+		}
 		writeError(w, http.StatusBadRequest, "invalid_job_payload", "Invalid job payload")
 		return
 	}

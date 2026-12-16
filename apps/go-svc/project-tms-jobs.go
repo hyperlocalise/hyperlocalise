@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -21,7 +22,7 @@ const (
 	liveCreateTitleMax       = 256
 	liveCreateDescriptionMax = 2048
 	liveCreateLocaleMax      = 32
-	liveCreateLocalesMax     = 20
+	liveCreateLocalesMax     = 40
 	liveCreateFileIDMax      = 128
 	liveCreateFileIDsMax     = 100
 	liveCreateAssigneesMax   = 50
@@ -314,6 +315,20 @@ func (api *projectAPI) liveProjectMembersHandler(r *http.Request, actor projectA
 	return map[string]any{"members": records}, http.StatusOK, nil
 }
 
+// liveCreateTargetLocales trims and dedupes a create request's target locales. Too many is refused
+// with a message that names the limit.
+func liveCreateTargetLocales(raw []string) ([]string, error) {
+	locales := uniqueTrimmed(raw, liveCreateLocaleMax)
+	if len(locales) > liveCreateLocalesMax {
+		return nil, projectFailure(http.StatusBadRequest, "invalid_request_body",
+			fmt.Sprintf("A job can have at most %d target languages (got %d)", liveCreateLocalesMax, len(locales)))
+	}
+	if len(locales) == 0 {
+		return nil, projectFailure(http.StatusBadRequest, "invalid_request_body", "Invalid create job payload")
+	}
+	return locales, nil
+}
+
 func (api *projectAPI) projectJobsCreateHandler(r *http.Request, actor projectActor) (any, int, error) {
 	id, live := parseLiveProjectID(r.PathValue("projectId"))
 	if !live {
@@ -339,9 +354,9 @@ func (api *projectAPI) projectJobsCreateHandler(r *http.Request, actor projectAc
 	default:
 		return nil, 0, projectFailure(http.StatusBadRequest, "invalid_request_body", "Invalid create job payload")
 	}
-	locales := uniqueTrimmed(body.TargetLocales, liveCreateLocaleMax)
-	if len(locales) == 0 || len(locales) > liveCreateLocalesMax {
-		return nil, 0, projectFailure(http.StatusBadRequest, "invalid_request_body", "Invalid create job payload")
+	locales, err := liveCreateTargetLocales(body.TargetLocales)
+	if err != nil {
+		return nil, 0, err
 	}
 	fileIDs := uniqueTrimmed(body.FileIDs, liveCreateFileIDMax)
 	if len(fileIDs) == 0 || len(fileIDs) > liveCreateFileIDsMax {

@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 
@@ -16,7 +17,7 @@ var keyStoreErrorResponses = []storeErrorResponse{
 	{errKeyJobClosed, http.StatusConflict, "job_not_open", "The job is no longer open"},
 	{errKeyJobTooManyStrings, http.StatusBadRequest, "too_many_strings", "A key job holds at most 5,000 strings"},
 	{errKeyJobNeedsStrings, http.StatusConflict, "job_needs_strings", "A key job must keep at least one string"},
-	{errKeyJobTooManyLocales, http.StatusBadRequest, "too_many_locales", "A key job holds at most 20 locales"},
+	{errKeyJobTooManyLocales, http.StatusBadRequest, "too_many_locales", fmt.Sprintf("A key job holds at most %d locales", maxJobTargetLocales)},
 	{errKeyJobNeedsLocale, http.StatusConflict, "job_needs_locale", "A key job must keep at least one locale"},
 	{errKeyJobLocaleNotIncluded, http.StatusNotFound, "locale_not_in_job", "Locale is not a locale of the job"},
 }

@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -537,4 +538,29 @@ func liveCrowdinTask(id int) map[string]any {
 		"webUrl":    "https://crowdin.com/project/app/tasks/10",
 		"createdAt": "2026-07-15T10:00:00.000Z", "updatedAt": "2026-07-15T10:00:00.000Z",
 	}
+}
+
+func TestLiveCreateTargetLocales(t *testing.T) {
+	locales := func(n int) []string {
+		out := make([]string, n)
+		for i := range out {
+			out[i] = fmt.Sprintf("x-%d", i)
+		}
+		return out
+	}
+
+	got, err := liveCreateTargetLocales(locales(liveCreateLocalesMax))
+	require.NoError(t, err)
+	require.Len(t, got, 40)
+
+	_, err = liveCreateTargetLocales(locales(41))
+	var failure *projectError
+	require.ErrorAs(t, err, &failure)
+	require.Equal(t, http.StatusBadRequest, failure.status)
+	require.Equal(t, "invalid_request_body", failure.code)
+	require.Equal(t, "A job can have at most 40 target languages (got 41)", failure.message)
+
+	_, err = liveCreateTargetLocales([]string{" ", ""})
+	require.ErrorAs(t, err, &failure)
+	require.Equal(t, "Invalid create job payload", failure.message)
 }
