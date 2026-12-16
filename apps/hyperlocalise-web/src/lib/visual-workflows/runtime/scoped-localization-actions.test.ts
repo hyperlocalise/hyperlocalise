@@ -962,4 +962,41 @@ describe("runScopedQaChecksAction", () => {
     const empty = await runScopedQaChecksAction({ ...base, scope, trigger: triggerOf() });
     expect(empty).toMatchObject({ ok: false, error: { code: "qa_scope_empty" } });
   });
+
+  it("scans the whole project, strings with no file too, when the scope is the project", async () => {
+    const { project, base } = await setUp();
+    const [run] = await db
+      .insert(schema.translationQaRuns)
+      .values({
+        organizationId: project.organizationId,
+        projectId: project.id,
+        trigger: "manual",
+        summary: { byCheckType: {}, bySeverity: {}, byLocale: {} },
+      })
+      .returning({ id: schema.translationQaRuns.id });
+    mocks.runProjectTranslationQaScan.mockResolvedValue({ ok: true, runId: run!.id });
+    const scope: VisualWorkScope = {
+      files: { mode: "project" },
+      languages: { mode: "only", locales: ["fr-FR"] },
+      strings: { state: "all" },
+    };
+
+    const whole = outputOf(await runScopedQaChecksAction({ ...base, scope }));
+
+    // No file filter: a file filter would leave out strings made by the API or key jobs.
+    expect(mocks.runProjectTranslationQaScan).toHaveBeenLastCalledWith(
+      expect.objectContaining({ projectId: project.id, scope: { targetLocales: ["fr-FR"] } }),
+    );
+    expect(whole.scanCoversScopeOnly).toBe(true);
+
+    // Chosen strings still narrow it.
+    await runScopedQaChecksAction({
+      ...base,
+      scope: { ...scope, strings: { state: "all", keys: ["home.title"] } },
+    });
+    const narrowed = (
+      mocks.runProjectTranslationQaScan.mock.lastCall![0] as { scope: TranslationQaScanScope }
+    ).scope;
+    expect(narrowed.translationKeyIds).toHaveLength(1);
+  });
 });

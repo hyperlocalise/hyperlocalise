@@ -46,36 +46,13 @@ describe("collectCompletedTranslationPageEntries", () => {
     ).toThrow("completed translation is missing from output");
   });
 
-  it("refuses a page whose every value is the source text", () => {
-    const sourceEntries = { a: "Welcome back", b: "Log in", c: "Sign up" };
-    expect(() =>
-      collectCompletedTranslationPageEntries({
-        keys: ["a", "b", "c"],
-        extracted: { ...sourceEntries },
-        sourceEntries,
-      }),
-    ).toThrow("completed translations equal the source text for every string");
-  });
-
-  it("keeps a page where only some values equal the source text", () => {
-    const sourceEntries = { a: "Bitcoin", b: "Log in", c: "Sign up" };
+  it("keeps a page whose every value is the source text (brand names, en to en-GB)", () => {
     expect(
       collectCompletedTranslationPageEntries({
         keys: ["a", "b", "c"],
-        extracted: { a: "Bitcoin", b: "Connexion", c: "Inscription" },
-        sourceEntries,
+        extracted: { a: "iPhone 15", b: "AirPods Pro", c: "MacBook Air" },
       }),
-    ).toEqual({ a: "Bitcoin", b: "Connexion", c: "Inscription" });
-  });
-
-  it("keeps a small page that equals the source text", () => {
-    expect(
-      collectCompletedTranslationPageEntries({
-        keys: ["brand"],
-        extracted: { brand: "App Store" },
-        sourceEntries: { brand: "App Store" },
-      }),
-    ).toEqual({ brand: "App Store" });
+    ).toEqual({ a: "iPhone 15", b: "AirPods Pro", c: "MacBook Air" });
   });
 
   it.each([

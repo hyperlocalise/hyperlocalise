@@ -111,6 +111,7 @@ import {
   GlossaryTermStatusChips,
   type GlossaryConceptSummary,
 } from "./glossary-concept-status-table";
+import { leadTermsForBulkStatus } from "./glossary-term-lead";
 import { useGlossary } from "./use-glossary";
 import {
   GlossaryDetailPageStoreProvider,
@@ -605,11 +606,8 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
       concepts: GlossaryConceptSummary[];
     }) => {
       const fields = glossaryTermFieldsForUsageStatus(input.status);
-      const terms = input.concepts.flatMap((concept) =>
-        concept.terms
-          .filter((term) => term.locale === input.locale)
-          .map((term) => ({ conceptId: concept.id, termId: term.id })),
-      );
+      // Only each concept's lead term: alternatives keep their own statuses.
+      const { terms, skipped } = leadTermsForBulkStatus(input.concepts, input.locale);
       const results = await mapWithConcurrency(terms, BULK_ACTION_CONCURRENCY, (term) =>
         goSvcClient.glossary.terms
           .update(organizationSlug, glossaryId, term.conceptId, term.termId, fields)
@@ -620,11 +618,12 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
       );
       return {
         locale: input.locale,
+        skipped,
         updated: results.filter(Boolean).length,
         failed: results.filter((ok) => !ok).length,
       };
     },
-    onSuccess: async ({ locale, updated, failed }) => {
+    onSuccess: async ({ locale, skipped, updated, failed }) => {
       await invalidateConcepts();
       const language = getLocaleLabel(locale);
       if (updated === 0 && failed === 0) {
@@ -634,6 +633,13 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
       if (updated > 0)
         toast.success(
           intl.formatMessage(tableMessages.statusChanged, { count: updated, language }),
+          skipped > 0
+            ? {
+                description: intl.formatMessage(tableMessages.alternativeTermsKept, {
+                  count: skipped,
+                }),
+              }
+            : undefined,
         );
       if (failed > 0) toast.error(intl.formatMessage(tableMessages.changeStatusFailed));
     },

@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   getRepositorySourceFileByPath: vi.fn(),
   loadProjectFileVariant: vi.fn(),
   documentStringsChangedSince: vi.fn(),
+  documentStringsCoverDocument: vi.fn(),
   loadProjectHtmlTranslationDownload: vi.fn(),
   loadProjectMarkupTranslationDownload: vi.fn(),
   loadProjectTxtTranslationDownload: vi.fn(),
@@ -36,6 +37,7 @@ vi.mock("./file-variant-download", async (importOriginal) => ({
 
 vi.mock("./document-strings-changed", () => ({
   documentStringsChangedSince: (...args: unknown[]) => mocks.documentStringsChangedSince(...args),
+  documentStringsCoverDocument: (...args: unknown[]) => mocks.documentStringsCoverDocument(...args),
 }));
 
 vi.mock("./office-translation-download", () => ({
@@ -102,6 +104,7 @@ async function text(content: Uint8Array | ReadableStream) {
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.getRepositorySourceFileByPath.mockResolvedValue({ id: "file_1" });
+  mocks.documentStringsCoverDocument.mockResolvedValue(true);
 });
 
 describe("loadProjectTranslationFileDownload for documents", () => {
@@ -141,6 +144,21 @@ describe("loadProjectTranslationFileDownload for documents", () => {
     if (!result.ok) return;
     expect(await text(result.value.content)).toBe("<p>Bonjour</p>");
     expect(result.value.sandbox).toBe(true);
+  });
+
+  it("keeps a saved file its strings only partly translate, even after an edit", async () => {
+    // A regenerated document: the saved file is translated, its strings mostly are not.
+    mocks.loadProjectFileVariant.mockResolvedValue(savedVariant("# Bonjour\n"));
+    mocks.documentStringsChangedSince.mockResolvedValue(true);
+    mocks.documentStringsCoverDocument.mockResolvedValue(false);
+
+    const result = await loadProjectTranslationFileDownload(input("docs/guide.md"));
+
+    expect(mocks.documentStringsCoverDocument).toHaveBeenCalledWith(
+      expect.objectContaining({ repositorySourceFileId: "file_1", targetLocale: "fr-FR" }),
+    );
+    expect(mocks.loadProjectMarkupTranslationDownload).not.toHaveBeenCalled();
+    expect(result.ok && (await text(result.value.content))).toBe("# Bonjour\n");
   });
 
   it("writes Markdown from its strings once one changed after the job's file", async () => {

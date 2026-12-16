@@ -20,7 +20,10 @@ import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
 import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
 import { db, schema } from "@/lib/database/client";
 
-import { documentStringsChangedSince } from "./document-strings-changed";
+import {
+  documentStringsChangedSince,
+  documentStringsCoverDocument,
+} from "./document-strings-changed";
 
 const fixture = createProjectTestFixture();
 
@@ -104,5 +107,70 @@ describe("documentStringsChangedSince", () => {
     const since = new Date(translation.updatedAt.getTime() - 1_000);
 
     await expect(documentStringsChangedSince({ ...input, since })).resolves.toBe(false);
+  });
+});
+
+describe("documentStringsCoverDocument", () => {
+  function coverInput(input: Awaited<ReturnType<typeof setUp>>["input"]) {
+    return {
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      repositorySourceFileId: input.repositorySourceFileId,
+      targetLocale: input.targetLocale,
+      approvedTranslationsOnly: false,
+    };
+  }
+
+  it("is true when every string of the document is translated", async () => {
+    const { input } = await setUp();
+
+    await expect(documentStringsCoverDocument(coverInput(input))).resolves.toBe(true);
+  });
+
+  it("is false when a string of the document is not translated", async () => {
+    const { input } = await setUp();
+    await db.insert(schema.projectTranslationKeys).values({
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      repositorySourceFileId: input.repositorySourceFileId,
+      key: `html.${randomUUID()}`,
+      sourceText: "Goodbye",
+      normalizedSourceText: "goodbye",
+    });
+
+    await expect(documentStringsCoverDocument(coverInput(input))).resolves.toBe(false);
+  });
+
+  it("leaves hidden strings out, which jobs skip", async () => {
+    const { input } = await setUp();
+    await db.insert(schema.projectTranslationKeys).values({
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      repositorySourceFileId: input.repositorySourceFileId,
+      key: `html.${randomUUID()}`,
+      sourceText: "Internal",
+      normalizedSourceText: "internal",
+      isHidden: true,
+    });
+
+    await expect(documentStringsCoverDocument(coverInput(input))).resolves.toBe(true);
+  });
+
+  it("is false when a translation was rejected", async () => {
+    const { input, translation } = await setUp();
+    await db
+      .update(schema.projectTranslations)
+      .set({ status: "rejected" })
+      .where(eq(schema.projectTranslations.id, translation.id));
+
+    await expect(documentStringsCoverDocument(coverInput(input))).resolves.toBe(false);
+  });
+
+  it("is false when only approved strings count and one is not approved", async () => {
+    const { input } = await setUp();
+
+    await expect(
+      documentStringsCoverDocument({ ...coverInput(input), approvedTranslationsOnly: true }),
+    ).resolves.toBe(false);
   });
 });

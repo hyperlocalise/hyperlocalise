@@ -52959,6 +52959,10 @@
     "defaultMessage": "Disconnect",
     "description": "Button label to disconnect Iterable"
   },
+  "l2HTW/sDxO": {
+    "defaultMessage": "{count, plural, one {# alternative term kept its status} other {# alternative terms kept their statuses}}",
+    "description": "Toast detail after the bulk status change: only each concept's main term changes, other terms in the language keep their own status"
+  },
   "l2JoVTDtKw": {
     "defaultMessage": "Last sent to this project on {date}. The {language} translation has changed since, or the file was uploaded again.",
     "description": "Under the project picker: when this file was last sent to the chosen project, and that its translation in that language or the file itself changed afterwards"
