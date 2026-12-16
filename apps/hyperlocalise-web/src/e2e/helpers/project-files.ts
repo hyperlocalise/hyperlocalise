@@ -22,11 +22,7 @@ import type { NativeProjectFixture } from "./issue-sheet-fixture";
 const FILES_PAGE_TIMEOUT_MS = 60_000;
 
 /** Opens a project's Files page and waits until it lists this file. */
-export async function openFilesPage(
-  page: Page,
-  project: NativeProjectFixture,
-  sourcePath: string,
-) {
+export async function openFilesPage(page: Page, project: NativeProjectFixture, sourcePath: string) {
   await page.goto(
     e2eUrl(organizationPath(project.organizationSlug, `/projects/${project.projectId}/files`)),
     { waitUntil: "domcontentloaded", timeout: FILES_PAGE_TIMEOUT_MS },
