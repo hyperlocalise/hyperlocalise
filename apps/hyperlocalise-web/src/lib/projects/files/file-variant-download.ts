@@ -24,6 +24,11 @@ export type ProjectFileVariantDownload = {
   contentType: string;
   /** Name the variant's file was stored under. */
   storedFilename: string;
+  /**
+   * When these bytes were saved. Reviewing the variant leaves it alone, since only new bytes
+   * make a new stored file.
+   */
+  savedAt: Date;
 };
 
 type FileVariantLookup = {
@@ -86,6 +91,7 @@ export async function loadProjectFileVariant(
       storageKey: schema.storedFiles.storageKey,
       contentType: schema.storedFiles.contentType,
       filename: schema.storedFiles.filename,
+      createdAt: schema.storedFiles.createdAt,
     })
     .from(schema.storedFiles)
     .where(
@@ -108,6 +114,7 @@ export async function loadProjectFileVariant(
     body: storedObject.body,
     contentType: storedObject.contentType ?? file.contentType ?? "application/octet-stream",
     storedFilename: file.filename,
+    savedAt: file.createdAt,
   };
 }
 

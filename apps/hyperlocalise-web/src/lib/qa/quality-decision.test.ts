@@ -213,7 +213,7 @@ describe("planQualityDecisionBatches", () => {
       ["c"],
     ]);
     expect(qualityDecisionModel({ ...batch, segments: batches[1]! })).toBe(
-      "google/gemini-decision-1",
+      "google/gemini-decision-2",
     );
   });
 });
@@ -234,7 +234,7 @@ describe("classifyQualityBatch", () => {
       { ...batch, segments: [{ ...segments[0]!, visual: visual("a") }] },
       { decide },
     );
-    expect(decide.mock.calls[1]![0].model).toBe("google/gemini-decision-1");
+    expect(decide.mock.calls[1]![0].model).toBe("google/gemini-decision-2");
   });
 
   it("fails the batch when the decision model throws, so the caller can fall back", async () => {

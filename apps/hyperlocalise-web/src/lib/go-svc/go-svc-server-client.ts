@@ -19,7 +19,7 @@ export function createGoSvcServerClient() {
   const secret = env.WORKOS_COOKIE_PASSWORD;
   if (!secret) throw new Error("Go service authentication is not configured");
   return new GoSvcClient({
-    baseUrl: env.GO_SVC_URL,
+    baseUrl: env.NEXT_PUBLIC_API_BASE_URL,
     getServiceToken: () => mintGoSvcServiceToken(secret),
   });
 }

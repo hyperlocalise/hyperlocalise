@@ -31,7 +31,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { createApiClient } from "@/lib/api-client";
+import { cmsErrorMessage } from "@/lib/go-svc/go-svc-cms-api";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { resolveWorkspaceIntegrationSummary } from "@/lib/integrations/workspace-integrations";
@@ -47,7 +47,6 @@ import {
   type SanityAuthMode,
 } from "@/lib/sanity/auth-mode";
 import { SANITY_PIPES_SLUG } from "@/lib/sanity/constants";
-import type { SanityManageProject } from "@/lib/sanity/types";
 
 import { IntegrationLogo } from "./integration-logo";
 import { CollapsibleIntegrationRow, IntegrationRowFrame } from "./integration-row";
@@ -56,8 +55,6 @@ import { SimpleBrandIcon } from "./simple-brand-icon";
 import { pipesConnectionPanelMessages } from "./pipes-connection-panel.messages";
 import { sanityConnectionPanelMessages } from "./sanity-connection-panel.messages";
 import { usePipesProviderAvailability, usePipesStatus } from "./pipes-connection-panel";
-
-const api = createApiClient();
 
 export function SanityConnectionPanel({
   organizationSlug,
@@ -70,7 +67,7 @@ export function SanityConnectionPanel({
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
-  const { client: goSvcClient } = useGoSvcClient();
+  const { client: goSvcClient, loading: goSvcLoading } = useGoSvcClient();
   const authMethodFieldId = useId();
   const apiTokenFieldId = useId();
   const [expanded, setExpanded] = useState(false);
@@ -123,19 +120,14 @@ export function SanityConnectionPanel({
 
   const projectsQuery = useQuery({
     queryKey: ["sanity-projects", organizationSlug],
-    enabled: expanded && showConnectedDetails,
-    queryFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"].sanity.projects.$get({
-        param: { organizationSlug },
-      });
-      if (!response.ok) {
+    enabled: expanded && showConnectedDetails && !goSvcLoading,
+    queryFn: async ({ signal }) => {
+      try {
+        const body = await goSvcClient.cms.listSanityProjects(organizationSlug, { signal });
+        return body.projects;
+      } catch {
         throw new Error("Failed to load Sanity projects");
       }
-      const body = await response.json();
-      if (!("projects" in body) || !Array.isArray(body.projects)) {
-        throw new Error("Failed to load Sanity projects");
-      }
-      return body.projects as SanityManageProject[];
     },
   });
   const projects = projectsQuery.data ?? [];
@@ -190,16 +182,14 @@ export function SanityConnectionPanel({
 
   const saveApiToken = useMutation({
     mutationFn: async (token: string) => {
-      const response = await api.api.orgs[":organizationSlug"].sanity.$put({
-        param: { organizationSlug },
-        json: { apiToken: token },
-      });
-      const body = (await response.json().catch(() => null)) as { message?: unknown } | null;
-      if (!response.ok) {
-        const serverMessage =
-          typeof body?.message === "string" && body.message.trim().length > 0 ? body.message : null;
+      try {
+        await goSvcClient.cms.saveSanityToken(organizationSlug, token);
+      } catch (error) {
         throw new Error(
-          serverMessage ?? intl.formatMessage(sanityConnectionPanelMessages.saveApiTokenFailed),
+          cmsErrorMessage(
+            error,
+            intl.formatMessage(sanityConnectionPanelMessages.saveApiTokenFailed),
+          ),
         );
       }
     },
@@ -263,6 +253,7 @@ export function SanityConnectionPanel({
     apiKeySupported &&
     isApiTokenMode &&
     trimmedApiToken.length > 0 &&
+    !goSvcLoading &&
     !saveApiToken.isPending;
 
   const rowIcon = useMemo(() => {
@@ -366,7 +357,7 @@ export function SanityConnectionPanel({
               <p className="text-sm leading-6 text-muted-foreground">
                 <FormattedMessage {...sanityConnectionPanelMessages.connectedDescription} />
               </p>
-              {projectsQuery.isLoading ? <Skeleton className="h-4 w-32" /> : null}
+              {projectsQuery.isPending ? <Skeleton className="h-4 w-32" /> : null}
               {projects.length > 0 ? (
                 <div className="space-y-1">
                   <p className="text-xs font-medium text-foreground">

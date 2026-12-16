@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
 	"github.com/stretchr/testify/require"
 )
 
@@ -369,4 +370,30 @@ func TestRenderTranslationFileRejectsAPlainJSONBody(t *testing.T) {
 	mux.ServeHTTP(rec, req)
 
 	require.Equal(t, http.StatusBadRequest, rec.Code)
+}
+
+func TestRenderTranslationFileWritesMarkdownFromItsStrings(t *testing.T) {
+	mux, token := newTranslationFileRenderMux(t)
+	source := []byte("# Welcome\n\nRead the guide first.\n")
+	entries, err := translationfileparser.NewDefaultStrategy().Parse("guide.md", source)
+	require.NoError(t, err)
+	values := map[string]string{}
+	for key, text := range entries {
+		if text == "Welcome" {
+			values[key] = "Bienvenue"
+		}
+	}
+	require.Len(t, values, 1)
+
+	rec := postTranslationFileRender(t, mux, token, translationFileRenderParts{
+		source: source,
+		request: translationFileRenderRequest{
+			SourcePath:   "guide.md",
+			TargetLocale: "fr-FR",
+			Values:       values,
+		},
+	})
+
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Equal(t, "# Bienvenue\n\nRead the guide first.\n", rec.Body.String())
 }

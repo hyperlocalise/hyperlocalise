@@ -179,6 +179,36 @@ export const translationMemoriesPageViewMessages = defineMessages({
     id: "a1Rp/rylyq",
     description: "Empty state description when the user can create translation memories",
   },
+  emptyStepCreate: {
+    defaultMessage: "Create or import",
+    id: "fyA09irbo0",
+    description: "First translation memory onboarding step",
+  },
+  emptyStepCreateHint: {
+    defaultMessage: "Start with an empty memory or bring in a TMX or CSV export.",
+    id: "PeZUqLozPK",
+    description: "How to create the first translation memory",
+  },
+  emptyStepAssign: {
+    defaultMessage: "Assign projects",
+    id: "K3E66z966D",
+    description: "Second translation memory onboarding step",
+  },
+  emptyStepAssignHint: {
+    defaultMessage: "Choose which projects can use this shared translation data.",
+    id: "hwMtDyVL9s",
+    description: "How to use a translation memory in projects",
+  },
+  emptyStepMaintain: {
+    defaultMessage: "Review and clean up",
+    id: "7KXkljwkZn",
+    description: "Third translation memory onboarding step",
+  },
+  emptyStepMaintainHint: {
+    defaultMessage: "Search entries, filter by locale or status, and remove outdated matches.",
+    id: "tEm/CL8qqn",
+    description: "How to maintain a translation memory",
+  },
   emptyDescriptionWithProvider: {
     defaultMessage:
       "{provider} translation memories appear here after sync. Connect or resync from Integrations if you expected to see one.",

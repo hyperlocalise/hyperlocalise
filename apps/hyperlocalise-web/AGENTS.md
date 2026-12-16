@@ -74,20 +74,25 @@ Follow the official Hono best-practices guide for this app: [Best Practices](htt
 
 Several Cloud surfaces call the Go service directly from the browser (CAT segment validation, spellcheck dictionaries, teams, workspace members, workspace settings, billing resource usage, personal access tokens, native projects, QA reports, and related native APIs). Use [`useGoSvcClient`](src/lib/go-svc/use-go-svc-client.ts), which wraps [`GoSvcClient`](src/lib/go-svc/go-svc-client.ts) with the WorkOS session access token from `useAccessToken`.
 
-- Base URL comes from `NEXT_PUBLIC_API_BASE_URL` (production default: `https://api.hyperlocalise.com`). Local dev should set it to your running `go-svc` origin alongside `GO_SVC_URL` for server-side proxies.
+- Base URL comes from `NEXT_PUBLIC_API_BASE_URL` (production default: `https://api.hyperlocalise.com`). Local dev should set it to your running `go-svc` origin. Next.js server calls to go-svc use the same variable.
 - Requests use `Authorization: Bearer` and `credentials: "omit"`. Do not send the `wos-session` cookie to `api.hyperlocalise.com`.
 - Add new resource methods on dedicated `go-svc-*-api.ts` modules composed by `GoSvcClient`; map failures with `GoSvcClientError` and [`go-svc-error.ts`](src/lib/go-svc/go-svc-error.ts) where transport errors need user-facing copy.
 - Native project list, create, detail, update, delete, locale progress, open-job count, content-editor behavior, and native file list use browser `GoSvcClient` on `/v1/orgs/{slug}/projects...`. Encoded TMS project IDs stay on Hono.
 - Version branches (list, create, rename, protect, sync, merge preview, merge, delete) and the branch picker (`/files/branches`, native and TMS projects) use browser `GoSvcClient.projectBranch`. go-svc also deletes the screenshot images a merge or delete leaves unused. Do not re-add a Hono `/branches` route or merge code in TypeScript. `projectBranchService` keeps only the reads and write checks other Hono routes need.
 - Conversation list, conversation detail, recent messages, and linked jobs use browser `GoSvcClient` on `/v1/orgs/{slug}/conversations...`. Conversation create, reply, and chat streams stay on Hono. Do not re-add those GET routes to Hono. Crowdin embed inbox reads still use the embed-session header against same-origin Hono and need a follow-up because go-svc does not accept that header.
 - Workspace settings (`GET`/`PATCH /v1/orgs/{slug}/workspace`) and billing resource usage (`GET /v1/orgs/{slug}/billing/resource-usage`) use browser `GoSvcClient`. After a slug change the settings page writes `hl_active_org_slug` through a same-origin server action. Do not re-add those Hono routes. Webhook endpoints and `/api/autumn` stay on Hono.
+- Creating a workspace (`/auth/onboarding`, `/auth/new-workspace`) uses browser `GoSvcClient.account.createWorkspace` on `POST /v1/organizations`, the route Iris uses, with `source` for analytics. The page then opens `/auth/select-organization/{slug}?returnTo=/auth/setup/{slug}`, which marks the workspace active. The setup steps (`/auth/setup/{slug}`: project, glossary and memory, invites) also call go-svc from the browser. Do not re-add a server action for any of them.
 - Personal access token list, create, and revoke use browser `GoSvcClient` on `/v1/orgs/{slug}/api-keys`. Incoming public-API `x-api-key` auth stays on Hono.
 - Public job reads (`GET /v1/jobs/latest`, `/v1/jobs/{jobId}`, `/v1/jobs/{jobId}/status`, `/v1/jobs/{jobId}/analysis`) are served for PAT clients on `https://public-api.hyperlocalise.com`. Do not re-add them to Hono. `POST /api/v1/jobs` stays on Hono.
+- Public task writes (`POST /v1/jobs/{jobId}/claim`, `/complete`, `/release`, `/analysis`) are served by go-svc for personal access tokens and agents, with the app's rules (`public-job-writes.go`). The Hono `/api/v1/jobs/:jobId/...` routes stay for released CLIs and only hand the request to go-svc ([`go-svc-public-forward.ts`](src/api/go-svc-public-forward.ts)). Do not re-add the task logic to Hono.
+- Public file routes (`POST /v1/files`, `GET /v1/files/{fileId}/download`, `GET /v1/projects/{projectId}/files/download` and `/images/download`, `POST /v1/projects/{projectId}/files/translation-source`) and public media (`GET /media/{fileId}`) are served by go-svc (`public-files.go`). The Hono routes, including `/api/public/media/:fileId`, only check the key's permission and hand the request to go-svc. go-svc asks this app, through `/api/internal/iris/project-action`, to send an upload to a project of another TMS (`tms_source_upload`, [`public-file-actions.ts`](src/lib/projects/files/public-file-actions.ts)) and to build a translation-as-source file (`translation_as_source_build` with `publicErrors`). Do not re-add the file logic to Hono.
 - Job bulk actions, task audiences, hand-out, claim, release, agent runs (list, start, review) and adding strings to a key job use browser `GoSvcClient.job` on `/v1/orgs/{slug}/jobs/...` and `/v1/orgs/{slug}/projects/{projectId}/jobs/{jobId}/keys`. go-svc asks this app through `/api/internal/iris/job-action` ([`go-svc-job-actions.ts`](src/lib/projects/jobs/go-svc-job-actions.ts)) for bulk cancel and giving out an `auto` task. Do not re-add those Hono routes.
 - Job retry, cancel, mark failed, mark done, Iris job creation, agent run start, write-back after a review, adding strings to a key job, QA scan start from go-svc and the query CSV import are all in go-svc, with their checks, gates and database writes. Browser code uses `GoSvcClient.job` and `GoSvcClient.issueSheet.importCsv`. This app only starts the workflow for a row go-svc has already committed, through the `translation_job_start`, `agent_run_start`, `qa_scan_start`, `task_analysis_start`, `translation_import_start` and `source_ingest_start` job actions; answer `workflow_queue_unavailable` (503) when a run did not start, so go-svc can mark its row failed. Do not re-add those Hono routes.
-- Uploading a source file, importing a translation file, translating a file, file settings (segmentation, placeholders, import) and using a translation as another project's source are checked and saved in go-svc. This app keeps `/api/internal/iris/project-action` ([`iris-project-actions.ts`](src/lib/projects/iris-project-actions.ts)) for file downloads, bilingual import, `queue_source_ingest` (public API) and building a translation-as-source file, which go-svc then records as a version.
+- Uploading a source file, importing a translation file, translating a file, file settings (segmentation, placeholders, import) and using a translation as another project's source are checked and saved in go-svc. This app keeps `/api/internal/iris/project-action` ([`iris-project-actions.ts`](src/lib/projects/iris-project-actions.ts)) for file downloads, bilingual import, `queue_source_ingest` (public API), `tms_source_upload` (public API uploads to a project of another TMS) and building a translation-as-source file, which go-svc then records as a version.
 - Runs started by hand (workspace automations, visual workflow runs and tests) are saved in go-svc. Through `/api/internal/iris/automation-action` ([`iris-automation-actions.ts`](src/lib/automations/iris-automation-actions.ts)) this app works out a run's input without saving it (`workspace_automation_run_prepare`, `visual_workflow_run_prepare`, `visual_workflow_test_prepare`), then starts the saved run once (`workspace_automation_run_start`, `visual_workflow_run_start`). The payload encryption key stays in this app; do not add it to go-svc.
-- Integration connections that sign in or take an API key (status, availability, authorize URL, disconnect) use browser `GoSvcClient.pipes` on `/v1/orgs/{slug}/pipes/{provider}...`. Do not re-add a Hono `/pipes` route. Provider-specific settings routes (`/braze`, `/customer-io`, `/iterable`, `/loops`, …) still live on Hono.
+- Integration connections that sign in or take an API key (status, availability, authorize URL, disconnect) use browser `GoSvcClient.pipes` on `/v1/orgs/{slug}/pipes/{provider}...`. Do not re-add a Hono `/pipes` route.
+- go-svc also serves the integration settings, connections and content pickers that do not need `PROVIDER_CREDENTIALS_MASTER_KEY`. Do not re-add these Hono routes: Braze, Customer.io, Iterable, Loops, HubSpot and Mailchimp (`GoSvcClient.marketing`); Webflow, Storyblok, Sanity and Intercom (`GoSvcClient.cms`); Bitbucket, Linear, Figma connections and the email agent (`GoSvcClient.devTools`); Google Drive folders (`GoSvcClient.googleDrive`); webhook endpoints and CDN destinations (`GoSvcClient.settings`).
+- These stay on Hono because they encrypt or decrypt credentials here: Contentful, Semrush, Zernio, MCP servers, GitLab, Canva, AI provider credentials, and the webhook endpoint "send test" route.
 - Stored file bytes go through go-svc, which picks the store from each row's `storageProvider` (`vercel_blob` or an `OBJECT_STORAGE_LOCATIONS` ID; this app asks for `s3` for every new file with `NEW_FILE_STORAGE_PROVIDER`; see [the ADR](../../docs/adr/2026-12-14-stored-file-providers-design.md)). Server code reads, writes and deletes through [`getStoredFileStore`](src/lib/file-storage/stored-file-store.ts) and `createStoredFile`; links come from `storedFileAppUrl` or `getStoredFileStore().downloadUrl`, never the deprecated `storage_url` / `download_url` columns. Browser uploads ask go-svc for a signed upload (`uploadProjectFile`, `uploadFileThroughGoSvc`) and send the `uploadId`. Public web chat visitors are not signed in, so the web-chat route checks them and starts their uploads with `startVisitorUpload`. Project file upload, translation import (and its status) and bilingual import use `GoSvcClient.project` on `/v1/orgs/{slug}/projects/{id}/files...`. Do not re-add Hono upload routes or import `@vercel/blob` in this app; the in-memory adapter from `getFileStorageAdapter` is for tests only.
 - Domains research, Search Console, linked-domain lifecycle management, and Hyperlab use browser `GoSvcClient` on org-scoped `/v1/orgs/{slug}/domains/...` and `/v1/orgs/{slug}/hyperlab/...` routes with the WorkOS session Bearer token. Linked-domain management uses `/domains/linked-domains`.
 
@@ -101,10 +106,38 @@ See [`docs/adr/2026-08-04-workos-emulator-e2e-auth-design.md`](../../docs/adr/20
 
 1. Start Postgres and migrate (`vp run db:migrate`).
 2. Start the emulator: `vp run e2e:emulator` (pinned binary under `.cache/`, seed in [`e2e/workos-emulate.config.yaml`](e2e/workos-emulate.config.yaml)).
-3. Copy [`.env.e2e.example`](.env.e2e.example) to `.env.e2e`. Keep regular `.env` on placeholder WorkOS keys for `vp test` — do not put `sk_test_default` / `WORKOS_API_HOSTNAME` in `.env` or unit tests will treat the emulator as a live WorkOS and revoke fixture memberships.
-4. Serve the app with the e2e env, for example `set -a && source .env.e2e && set +a && vp run dev` (or the same with `vp run build && vp run start`).
+3. Copy [`.env.e2e.example`](.env.e2e.example) to `.env.e2e` and uncomment the lines for running outside Docker. The other settings come from [`e2e/e2e.env`](e2e/e2e.env). Keep regular `.env` on placeholder WorkOS keys for `vp test` — do not put `sk_test_default` / `WORKOS_API_HOSTNAME` in `.env` or unit tests will treat the emulator as a live WorkOS and revoke fixture memberships.
+4. Serve the app with the e2e env, for example `set -a && source e2e/e2e.env && source .env.e2e && set +a && vp run dev` (or the same with `vp run build && vp run start`).
 5. Install Chromium once: `vp run e2e:install`.
-6. Run `vp run test:e2e` (loads `.env` then overrides with `.env.e2e`). Set `E2E_BASE_URL` when the app is not at `http://localhost:3000`.
+6. Run `vp run test:e2e` (reads `e2e/e2e.env` and the optional `.env.e2e`, never `.env`). Set `E2E_BASE_URL` when the app is not at `http://localhost:3000`.
+
+### Production-mode stack in Docker
+
+[`docker-compose.e2e.yml`](../../docker-compose.e2e.yml) runs the web app (`next start`), go-svc and public-api with emulated WorkOS, AWS, AI, Autumn, Vercel Sandbox and Vercel Blob. The full guide is [`docs/contributing/e2e-testing.mdx`](../../docs/contributing/e2e-testing.mdx): what each stand-in can do, settings, writing a Playwright test, adding a service, and common problems. Update that page when the stack changes.
+
+From the repository root:
+
+```bash
+docker compose -f docker-compose.e2e.yml build ai-mock
+docker compose -f docker-compose.e2e.yml build autumn-mock
+docker compose -f docker-compose.e2e.yml build blob-mock
+docker compose -f docker-compose.e2e.yml build go-svc
+docker compose -f docker-compose.e2e.yml build public-api
+docker compose -f docker-compose.e2e.yml build workers
+docker compose -f docker-compose.e2e.yml build web
+docker compose -f docker-compose.e2e.yml up --detach --wait
+```
+
+Then run `vp run e2e:install` once and `vp run test:e2e` from this folder. `docker compose -p hyperlocalise-e2e down` removes the stack and its data.
+
+- Build one image at a time, with the stack stopped.
+- Settings come from [`e2e/e2e.env`](e2e/e2e.env), which must hold only fake and local values. Real keys go in `.env.e2e`.
+- Autumn is a mock ([`docker/autumn-mock-e2e/server.mjs`](../../docker/autumn-mock-e2e/server.mjs)). New workspaces are on Growth; `setWorkspacePlan` in [`src/e2e/helpers/billing.ts`](src/e2e/helpers/billing.ts) changes the plan.
+- All state is in memory. Run `down` and `up` instead of restarting one container.
+- Keep Floci's port 4566 on loopback. It mounts the Docker socket.
+- Only `Dockerfile.e2e` sets `E2E_IMAGE_BUILD=true`. With it, `next.config.ts` aliases `@vercel/sandbox` to [`src/e2e/sandbox/vercel-sandbox.ts`](src/e2e/sandbox/vercel-sandbox.ts), keeps `data-testid` attributes, skips the type check and uses two build workers. Never set it for another build. Every other build, and the dev server, removes `data-testid`, so app code and analytics must never read it.
+
+Do not type the app's labels in an e2e test. Open pages with `openPage` and a `page-*` test ID, find controls by role and `uiText(message)` from [`src/e2e/helpers/ui-text.ts`](src/e2e/helpers/ui-text.ts), and put test IDs on containers, never on buttons or fields. Never use a message's `id`: it is a hash of the text. The rules are in [Find elements](../../docs/contributing/e2e-testing.mdx#find-elements). `vp check` does not lint or type-check `src/e2e`.
 
 Helpers in [`src/e2e/fixtures/browser.ts`](src/e2e/fixtures/browser.ts) provision identities in the emulator, drive the interactive login page, and clean up WorkOS + local rows by exact id afterwards. Vitest Browser Mode is not used (it cannot `page.goto` external origins).
 
@@ -376,7 +409,7 @@ For GitHub Actions, consider using [`voidzero-dev/setup-vp`](https://github.com/
 ## Learned Workspace Facts
 
 - Base UI `DropdownMenuItem` handlers use `onClick`, not Radix-style `onSelect`; menu actions silently no-op if `onSelect` is used.
-- Browser E2E loads `.env` then overrides with `.env.e2e` (WorkOS emulator). Placeholder `AUTUMN_API_KEY` from `.env.e2e.example` causes project creation to fail with 503; seed test data via DB in E2E fixtures instead of UI project create when billing is not configured.
+- Browser E2E loads `e2e/e2e.env` and the optional `.env.e2e`, never `.env`.
 - When `vp` is unavailable in agent shells, run E2E with `vp run test:e2e` after fixing PATH, or invoke vitest through the project's `vite-plus` dependency with `--config vite.e2e.config.ts`.
 - Reports reads and writes are in go-svc; do not re-add them to Hono. The web app only records the work, refreshes the daily summary and keeps the MCP `get_report` tool's input checks.
 - Reports: any write to `reporting_analyses` or `reporting_activity` must mark its days for the daily summary in the same transaction (`markSummaryDays`), or the Reports page silently goes stale. See [`docs/adr/2026-10-23-reports-rework-design.md`](../../docs/adr/2026-10-23-reports-rework-design.md).

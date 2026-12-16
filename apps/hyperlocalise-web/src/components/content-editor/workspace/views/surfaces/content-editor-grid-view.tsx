@@ -19,7 +19,12 @@ import { ContentEditorSideBySidePanel } from "@/components/content-editor/side-b
 import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
 
 import { ContentEditorPanelErrorBoundary } from "../../content-editor-panel-error-boundary";
-import { useContentEditorWorkspace } from "../../content-editor-workspace-context";
+import {
+  useContentEditorIntelligenceStore,
+  useContentEditorQueueStore,
+  useContentEditorSegmentStore,
+  useContentEditorWorkspace,
+} from "../../content-editor-workspace-context";
 import {
   readViewInputs,
   selectAiRecommendationFailure,
@@ -33,6 +38,9 @@ import {
 /** Source and translation side by side, one row per string; the tools dock in their own panels. */
 const ContentEditorGridView = observer(function ContentEditorGridView() {
   const store = useContentEditorWorkspace();
+  const queue = useContentEditorQueueStore();
+  const segments = useContentEditorSegmentStore();
+  const intelligence = useContentEditorIntelligenceStore();
   const notifyAiCreditRefusal = useAiCreditRefusalToast();
   const inputs = readViewInputs(store);
   const focusedSegment = inputs.selectedSegment;
@@ -67,15 +75,15 @@ const ContentEditorGridView = observer(function ContentEditorGridView() {
         className="min-h-0 flex-1"
         segments={queueSegments}
         focusedSegmentId={focusedSegment.id}
-        dirtySegmentIds={store.dirtySegmentIds}
+        dirtySegmentIds={store.segments.dirtySegmentIds}
         loadingSegmentIds={store.loadingSegmentIds}
         canEditTranslations={permissions.canEdit}
-        isPostingComment={store.isPostingComment}
+        isPostingComment={segments.isPostingComment}
         isLookingUpContext={store.isLookingUpContext}
         isApproving={store.isApproving}
         isSavingDraft={store.isSavingDraft}
-        isAiSuggestionLoading={store.isGeneratingAiRecommendation && canUseAiRecommendation}
-        isFormatChecksLoading={store.isRunningFormatChecks || store.isValidating}
+        isAiSuggestionLoading={intelligence.isGeneratingAiRecommendation && canUseAiRecommendation}
+        isFormatChecksLoading={intelligence.isRunningFormatChecks || intelligence.isValidating}
         isImageBusy={inputs.isImageBusy ?? false}
         isImageGenerating={inputs.isImageGenerating ?? false}
         generatingImageSegmentId={inputs.generatingImageSegmentId}
@@ -85,7 +93,7 @@ const ContentEditorGridView = observer(function ContentEditorGridView() {
         aiRecommendationCreditExhausted={aiRecommendationCreditExhausted}
         formatChecks={formatChecks}
         segmentFormatChecks={shell.segmentFormatChecks}
-        formatCheckLoadingSegmentIds={store.formatCheckLoadingSegmentIds}
+        formatCheckLoadingSegmentIds={intelligence.formatCheckLoadingSegmentIds}
         search={queueSearch}
         queueFilter={queueFilter}
         isFetchingPage={inputs.isQueueFetchingPage ?? false}
@@ -93,9 +101,9 @@ const ContentEditorGridView = observer(function ContentEditorGridView() {
         pagination={inputs.queuePagination ?? null}
         hasMoreQueue={inputs.hasMoreQueue ?? false}
         onLoadMoreQueue={inputs.onLoadMoreQueue}
-        checkedSegmentIds={store.checkedSegmentIds}
+        checkedSegmentIds={store.queue.checkedSegmentIds}
         onToggleSegmentChecked={selectToggleSegmentChecked(store)}
-        showSelection={store.selectionMode}
+        showSelection={queue.selectionMode}
         hasPreviousSegment={hasPreviousSegment}
         hasNextSegment={hasNextSegment}
         onPreviousSegment={navigation.onPreviousSegment}

@@ -13,6 +13,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, within } from "storybook/test";
 
+import { autumnMswHandlers } from "@/components/billing/autumn-msw-handlers";
+
 import {
   APP_SHELL_STORY_ORGANIZATION_SLUG,
   APP_SHELL_STORY_PROJECT_ID,
@@ -26,6 +28,7 @@ const meta = {
   title: "App Shell/Shell",
   parameters: {
     layout: "fullscreen",
+    msw: { handlers: autumnMswHandlers() },
     nextjs: {
       appDirectory: true,
       navigation: {
@@ -105,7 +108,42 @@ export const ContentEditorFooter: Story = {
       canvas.getByRole("button", { name: "Open glossary guidance" }),
     ).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Open Queries" })).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: /Open plan usage:/i })).toBeInTheDocument();
+    await expect(
+      await canvas.findByRole("button", { name: /Open AI credit usage:/i }),
+    ).toBeInTheDocument();
+  },
+};
+
+export const AiCreditQuickView: Story = {
+  play: async ({ canvas, canvasElement }) => {
+    const trigger = await canvas.findByRole("button", {
+      name: "Open AI credit usage: $42.10 / $100.00",
+    });
+    await userEvent.click(trigger);
+    const body = within(canvasElement.ownerDocument.body);
+    await expect(await body.findByText("$42.10 of $100.00 used")).toBeInTheDocument();
+    await expect(body.getByRole("link", { name: "Open billing" })).toBeInTheDocument();
+  },
+};
+
+export const AiCreditNearLimit: Story = {
+  parameters: { msw: { handlers: autumnMswHandlers("nearLimit") } },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText("$96.40 / $100.00")).toBeInTheDocument();
+  },
+};
+
+export const AiCreditUsedUp: Story = {
+  parameters: { msw: { handlers: autumnMswHandlers("usedUp") } },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText("$100.00 / $100.00")).toBeInTheDocument();
+  },
+};
+
+export const AiCreditUnlimited: Story = {
+  parameters: { msw: { handlers: autumnMswHandlers("unlimited") } },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText("Unlimited")).toBeInTheDocument();
   },
 };
 

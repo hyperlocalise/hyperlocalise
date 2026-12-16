@@ -52,6 +52,7 @@ import {
 } from "./content-editor-queue-hydrator";
 import { ContentEditorBulkActionStore } from "./store/content-editor-bulk-action-store";
 import { ContentEditorIntelligenceStore } from "./store/content-editor-intelligence-store";
+import { ContentEditorSegmentQueryController } from "./controllers/content-editor-segment-query-controller";
 import { ContentEditorQueueStore } from "./store/content-editor-queue-store";
 import type { ContentEditorSegmentDraft } from "./store/content-editor-segment-draft";
 import { ContentEditorSegmentStore } from "./store/content-editor-segment-store";
@@ -102,6 +103,8 @@ export type CreateCatWorkspaceOptions = {
   initialQueueFilter?: ContentEditorQueueFilter;
   initialQueueSort?: ContentEditorQueueSort;
   initialSearch?: string;
+  /** The host fetches each server filter's rows; see {@link ContentEditorQueueStore.usesServerFilter}. */
+  usesServerQueueFilter?: boolean;
 };
 
 type UnsavedNavigationPrompt = {
@@ -166,6 +169,11 @@ export class ContentEditorWorkspaceOrchestrator {
     intelligence: this.intelligenceState,
   });
   readonly ui: ContentEditorWorkspaceUiStore;
+  /**
+   * Applies the selected segment's target and comment queries, and its neighbours', to the
+   * stores. The lazy segment sync gives it ports; see {@link ContentEditorSegmentQueryController}.
+   */
+  readonly segmentQueries: ContentEditorSegmentQueryController;
   private readonly hydrator: ContentEditorQueueHydrator;
   private readonly fileScopedStores: readonly FileScopedStore[];
 
@@ -192,9 +200,11 @@ export class ContentEditorWorkspaceOrchestrator {
       options?.layoutPreset ? fixedContentEditorLayoutDeps(options.layoutPreset) : undefined,
     );
     this.ui = new ContentEditorWorkspaceUiStore({ layout: this.layout });
+    this.segmentQueries = new ContentEditorSegmentQueryController(this);
     this.queue.filter = options?.initialQueueFilter ?? "all";
     this.queue.sort = options?.initialQueueSort ?? "file_order";
     this.queue.search = options?.initialSearch ?? "";
+    this.queue.usesServerFilter = options?.usesServerQueueFilter ?? false;
     this.hydrator = new ContentEditorQueueHydrator({
       queue: this.queue,
       segments: this.segments,
@@ -219,6 +229,7 @@ export class ContentEditorWorkspaceOrchestrator {
       this,
       {
         hydrator: false,
+        segmentQueries: false,
         fileScopedStores: false,
         controllers: false,
         queueViewCache: false,
@@ -273,6 +284,7 @@ export class ContentEditorWorkspaceOrchestrator {
     for (const controller of this.controllers) {
       controller.dispose();
     }
+    this.segmentQueries.dispose();
     this.imageGenerations.dispose();
   }
 
@@ -281,140 +293,24 @@ export class ContentEditorWorkspaceOrchestrator {
     return this.targets.attachSource(source);
   }
 
-  get pendingWrites(): ReadonlyMap<string, "approve" | "draft"> {
-    return this.segments.pendingWrites;
-  }
-
   get isApproving() {
-    return this.segments.pendingWrites.get(this.selectedSegmentId) === "approve";
+    return this.segments.pendingWrites.get(this.queue.selectedSegmentId) === "approve";
   }
 
   get isSavingDraft() {
-    return this.segments.pendingWrites.get(this.selectedSegmentId) === "draft";
-  }
-
-  get isBulkActionPending() {
-    return this.bulk.isPending;
-  }
-
-  get bulkCompletedCount() {
-    return this.bulk.completedCount;
-  }
-
-  get bulkTotalCount() {
-    return this.bulk.totalCount;
-  }
-
-  get localStatusOverrides(): ReadonlyMap<string, ContentEditorSegmentStatus> {
-    return this.targets.localStatusOverrides;
-  }
-
-  get selectedSegmentId() {
-    return this.queue.selectedSegmentId;
-  }
-
-  get queueFilter() {
-    return this.queue.filter;
-  }
-
-  get queueSort() {
-    return this.queue.sort;
-  }
-
-  get queueSearch() {
-    return this.queue.search;
-  }
-
-  get selectionMode() {
-    return this.queue.selectionMode;
-  }
-
-  get checkedSegmentIds(): ReadonlySet<string> {
-    return this.queue.checkedSegmentIds;
-  }
-
-  get segmentMeta(): ReadonlyMap<string, ContentEditorQueueSegment> {
-    return this.queue.segmentMeta;
-  }
-
-  get segmentComments() {
-    return this.segments.comments;
-  }
-
-  get drafts(): ReadonlyMap<string, ContentEditorSegmentDraft> {
-    return this.segments.drafts;
-  }
-
-  get formatChecks() {
-    return this.intelligenceState.formatChecks;
-  }
-
-  get segmentFormatChecks() {
-    return this.intelligenceState.segmentFormatChecks;
-  }
-
-  get intelligence() {
-    return this.intelligenceState.fileIntelligence;
-  }
-
-  get segmentIntelligence() {
-    return this.intelligenceState.bySegment;
-  }
-
-  get revealedAgentContextSegmentIds(): ReadonlySet<string> {
-    return this.intelligenceState.revealedAgentContextSegmentIds;
-  }
-
-  get isValidating() {
-    return this.intelligenceState.isValidating;
-  }
-
-  get isPostingComment() {
-    return this.segments.isPostingComment;
-  }
-
-  get isResolvingComment() {
-    return this.segments.isResolvingComment;
-  }
-
-  get resolvingCommentId() {
-    return this.segments.resolvingCommentId;
-  }
-
-  get commentPostError() {
-    return this.segments.commentPostError;
+    return this.segments.pendingWrites.get(this.queue.selectedSegmentId) === "draft";
   }
 
   get isLookingUpContext() {
     return this.intelligenceState.contextLoadingSegmentIds.has(this.resolvedSelectedSegmentId);
   }
 
-  get concordanceLoadingSegmentId() {
-    return this.intelligenceState.concordanceLoadingSegmentId;
-  }
-
-  get isLoadingVisualContext() {
-    return this.intelligenceState.isLoadingVisualContext;
-  }
-
-  get isGeneratingAiRecommendation() {
-    return this.intelligenceState.isGeneratingAiRecommendation;
-  }
-
-  get isRunningFormatChecks() {
-    return this.intelligenceState.isRunningFormatChecks;
-  }
-
-  get formatCheckLoadingSegmentIds(): ReadonlySet<string> {
-    return this.intelligenceState.formatCheckLoadingSegmentIds;
-  }
-
   get isSegmentTargetLoading() {
-    return this.segments.targetLoadingSegmentIds.has(this.selectedSegmentId);
+    return this.segments.targetLoadingSegmentIds.has(this.queue.selectedSegmentId);
   }
 
   get isCommentsLoading() {
-    return this.segments.commentsLoadingSegmentIds.has(this.selectedSegmentId);
+    return this.segments.commentsLoadingSegmentIds.has(this.queue.selectedSegmentId);
   }
 
   get canEditTranslations() {
@@ -430,26 +326,18 @@ export class ContentEditorWorkspaceOrchestrator {
   }
 
   get isLoadingConcordance() {
-    const loadingSegmentId = this.concordanceLoadingSegmentId;
+    const loadingSegmentId = this.intelligenceState.concordanceLoadingSegmentId;
     return loadingSegmentId !== null && loadingSegmentId === this.resolvedSelectedSegmentId;
-  }
-
-  get dirtySegmentIds(): ReadonlySet<string> {
-    return this.segments.dirtySegmentIds;
-  }
-
-  get queueSegments(): ContentEditorQueueSegment[] {
-    return this.queue.segments;
   }
 
   get shellState(): ContentEditorWorkspaceShell {
     return {
       fileContext: this.fileContext,
-      selectedSegmentId: this.selectedSegmentId,
-      formatChecks: this.formatChecks,
-      segmentFormatChecks: this.segmentFormatChecks,
-      intelligence: this.intelligence,
-      segmentIntelligence: this.segmentIntelligence,
+      selectedSegmentId: this.queue.selectedSegmentId,
+      formatChecks: this.intelligenceState.formatChecks,
+      segmentFormatChecks: this.intelligenceState.segmentFormatChecks,
+      intelligence: this.intelligenceState.fileIntelligence,
+      segmentIntelligence: this.intelligenceState.bySegment,
       jobTitle: this.jobTitle,
       breadcrumbs: this.breadcrumbs,
       primaryActionLabel: this.primaryActionLabel,
@@ -461,7 +349,9 @@ export class ContentEditorWorkspaceOrchestrator {
 
   /** Selected id resolved from a segment key, which deep links may use instead of the id. */
   private get resolvedSelectedSegmentId() {
-    return this.findSegmentIdByKeyOrId(this.selectedSegmentId) ?? this.selectedSegmentId;
+    return (
+      this.findSegmentIdByKeyOrId(this.queue.selectedSegmentId) ?? this.queue.selectedSegmentId
+    );
   }
 
   targetState(segmentId: string) {
@@ -469,7 +359,7 @@ export class ContentEditorWorkspaceOrchestrator {
   }
 
   getSegmentView(segmentId: string): ContentEditorSegment | undefined {
-    const meta = this.segmentMeta.get(segmentId);
+    const meta = this.queue.segmentMeta.get(segmentId);
     if (!meta) {
       return undefined;
     }
@@ -478,14 +368,14 @@ export class ContentEditorWorkspaceOrchestrator {
       fileContext: this.fileContext,
       meta,
       draft: this.targetState(segmentId),
-      comments: this.segmentComments.get(segmentId),
+      comments: this.segments.comments.get(segmentId),
       openIssueCount: this.segments.openIssueCounts.get(segmentId),
-      intelligence: this.segmentIntelligence[segmentId],
+      intelligence: this.intelligenceState.bySegment[segmentId],
     });
   }
 
   findSegmentIdByKeyOrId(segmentIdOrKey: string) {
-    return findSegmentIdByKeyOrIdInQueue(this.queueSegments, segmentIdOrKey);
+    return findSegmentIdByKeyOrIdInQueue(this.queue.segments, segmentIdOrKey);
   }
 
   segmentHasOpenIssues(segmentId: string) {
@@ -498,14 +388,27 @@ export class ContentEditorWorkspaceOrchestrator {
       {
         status: draft?.status ?? "pending",
         hasOpenIssues: this.segmentHasOpenIssues(segmentId),
-        isHidden: this.segmentMeta.get(segmentId)?.isHidden,
+        isHidden: this.queue.segmentMeta.get(segmentId)?.isHidden,
         isDirty: draft?.isDirty,
       },
       filter,
     );
   }
 
-  getFilteredQueueSegments(filter: ContentEditorQueueFilter, usesServerQueueFilter: boolean) {
+  /**
+   * The queue rows the active filter, sort and page show, in display order. Controllers
+   * read it to find the next row; MobX caches it while the queue panel observes it.
+   */
+  get filteredQueueSegments(): ContentEditorQueueSegment[] {
+    return this.filterQueueSegments(this.queue.filter, this.queue.usesServerFilter);
+  }
+
+  /** {@link filteredQueueSegments} as row views for the queue panel. */
+  get queuePanelSegments(): ContentEditorSegment[] {
+    return this.filteredQueueSegments.map((meta) => this.queuePanelSegmentView(meta));
+  }
+
+  private filterQueueSegments(filter: ContentEditorQueueFilter, usesServerQueueFilter: boolean) {
     let segments: ContentEditorQueueSegment[];
     const localStatusOverrides = this.targets.localStatusOverrides;
 
@@ -514,15 +417,15 @@ export class ContentEditorWorkspaceOrchestrator {
       // matches (skip is not persisted; approve may race ahead of refetch).
       segments =
         localStatusOverrides.size === 0
-          ? this.queueSegments
-          : this.queueSegments.filter(
+          ? this.queue.segments
+          : this.queue.segments.filter(
               (meta) =>
                 !localStatusOverrides.has(meta.id) || this.matchesQueueFilter(meta.id, filter),
             );
     } else if (filter === "all") {
-      segments = this.queueSegments;
+      segments = this.queue.segments;
     } else {
-      segments = this.queueSegments.filter((meta) => this.matchesQueueFilter(meta.id, filter));
+      segments = this.queue.segments.filter((meta) => this.matchesQueueFilter(meta.id, filter));
     }
 
     const windowIds = this.queue.windowIds;
@@ -530,57 +433,52 @@ export class ContentEditorWorkspaceOrchestrator {
       segments = segments.filter((segment) => windowIds.has(segment.id));
     }
     return orderCatQueueSegmentsSkippedLast(segments, this.queue.sort, (meta) => {
-      const draft = this.drafts.get(meta.id);
+      const draft = this.segments.drafts.get(meta.id);
       return (draft?.status ?? "pending") === "skipped";
     });
   }
 
-  getQueuePanelSegments(
-    filter: ContentEditorQueueFilter,
-    usesServerQueueFilter: boolean,
-  ): ContentEditorSegment[] {
-    return this.getFilteredQueueSegments(filter, usesServerQueueFilter).map((meta) => {
-      const cached = this.queueViewCache.get(meta);
-      if (cached) return cached;
-      // Getters intentionally defer MobX reads until the row observer renders.
-      // eslint-disable-next-line @typescript-eslint/no-this-alias
-      const workspace = this;
-      // Read mutable segment fields in the consuming observer, not while the
-      // workspace builds its ordered list. Offscreen drafts stay unsubscribed.
-      const view: ContentEditorSegment = {
-        ...meta,
-        get sourceLocale() {
-          return workspace.fileContext.sourceLocale;
-        },
-        get targetLocale() {
-          return workspace.fileContext.targetLocale;
-        },
-        get targetText() {
-          return workspace.targetState(meta.id)?.targetText ?? "";
-        },
-        get status() {
-          return workspace.targetState(meta.id)?.status ?? "pending";
-        },
-        get comments() {
-          return workspace.segmentComments.get(meta.id);
-        },
-        get tags() {
-          return workspace.getSegmentView(meta.id)?.tags;
-        },
-        get hasOpenIssues() {
-          return workspace.segmentHasOpenIssues(meta.id);
-        },
-        get contextLabel() {
-          return workspace.segmentIntelligence[meta.id]?.productMeaning?.trim() || undefined;
-        },
-        get maxLength() {
-          const maxLength = workspace.segmentIntelligence[meta.id]?.maxLength;
-          return maxLength != null && maxLength > 0 ? maxLength : undefined;
-        },
-      };
-      this.queueViewCache.set(meta, view);
-      return view;
-    });
+  private queuePanelSegmentView(meta: ContentEditorQueueSegment): ContentEditorSegment {
+    const cached = this.queueViewCache.get(meta);
+    if (cached) return cached;
+    // Getters intentionally defer MobX reads until the row observer renders.
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    const workspace = this;
+    // Read mutable segment fields in the consuming observer, not while the
+    // workspace builds its ordered list. Offscreen drafts stay unsubscribed.
+    const view: ContentEditorSegment = {
+      ...meta,
+      get sourceLocale() {
+        return workspace.fileContext.sourceLocale;
+      },
+      get targetLocale() {
+        return workspace.fileContext.targetLocale;
+      },
+      get targetText() {
+        return workspace.targetState(meta.id)?.targetText ?? "";
+      },
+      get status() {
+        return workspace.targetState(meta.id)?.status ?? "pending";
+      },
+      get comments() {
+        return workspace.segments.comments.get(meta.id);
+      },
+      get tags() {
+        return workspace.getSegmentView(meta.id)?.tags;
+      },
+      get hasOpenIssues() {
+        return workspace.segmentHasOpenIssues(meta.id);
+      },
+      get contextLabel() {
+        return workspace.intelligenceState.bySegment[meta.id]?.productMeaning?.trim() || undefined;
+      },
+      get maxLength() {
+        const maxLength = workspace.intelligenceState.bySegment[meta.id]?.maxLength;
+        return maxLength != null && maxLength > 0 ? maxLength : undefined;
+      },
+    };
+    this.queueViewCache.set(meta, view);
+    return view;
   }
 
   /**
@@ -589,7 +487,7 @@ export class ContentEditorWorkspaceOrchestrator {
    * selection a new object (and re-render the whole workspace) on each keystroke.
    */
   getLazySegmentView(segmentId: string): ContentEditorSegment | undefined {
-    const meta = this.segmentMeta.get(segmentId);
+    const meta = this.queue.segmentMeta.get(segmentId);
     if (!meta) {
       return undefined;
     }
@@ -604,9 +502,9 @@ export class ContentEditorWorkspaceOrchestrator {
     const view = composeLazySegmentView(meta, {
       fileContext: () => workspace.fileContext,
       draft: () => workspace.targetState(segmentId),
-      comments: () => workspace.segmentComments.get(segmentId),
+      comments: () => workspace.segments.comments.get(segmentId),
       openIssueCount: () => workspace.segments.openIssueCounts.get(segmentId),
-      intelligence: () => workspace.segmentIntelligence[segmentId],
+      intelligence: () => workspace.intelligenceState.bySegment[segmentId],
     });
     this.lazySegmentViewCache.set(meta, view);
     return view;
@@ -614,10 +512,6 @@ export class ContentEditorWorkspaceOrchestrator {
 
   get selectedSegmentView(): ContentEditorSegment | undefined {
     return this.getLazySegmentView(this.resolvedSelectedSegmentId);
-  }
-
-  get intelligenceSegmentId() {
-    return this.selectedSegmentId;
   }
 
   /** The layout family of the open file, which picks the docked layout and the narrow one. */
@@ -720,7 +614,7 @@ export class ContentEditorWorkspaceOrchestrator {
 
   get intelligenceSegmentView(): ContentEditorSegment | undefined {
     const segmentId =
-      this.findSegmentIdByKeyOrId(this.intelligenceSegmentId) ?? this.intelligenceSegmentId;
+      this.findSegmentIdByKeyOrId(this.queue.selectedSegmentId) ?? this.queue.selectedSegmentId;
     if (!segmentId) {
       return undefined;
     }
@@ -729,14 +623,14 @@ export class ContentEditorWorkspaceOrchestrator {
   }
 
   get loadingSegmentIds(): ReadonlySet<string> {
-    const hasSelectedLoading = this.isSegmentTargetLoading && this.selectedSegmentId;
+    const hasSelectedLoading = this.isSegmentTargetLoading && this.queue.selectedSegmentId;
     const queueLoadingIds = this.segments.queueTargetLoadingSegmentIds;
     const pendingViewportIds = this.showsGrid
       ? this.ui.loadSideBySideSegmentIds.filter(
           (segmentId) =>
             !this.hasHydratedTarget(segmentId) &&
             !this.hasFailedTarget(segmentId) &&
-            !this.drafts.get(segmentId)?.targetText.trim(),
+            !this.segments.drafts.get(segmentId)?.targetText.trim(),
         )
       : [];
 
@@ -747,22 +641,18 @@ export class ContentEditorWorkspaceOrchestrator {
     const ids = new Set<string>(pendingViewportIds);
     for (const segmentId of queueLoadingIds) {
       // Read drafts here so MobX recomputes when the user types during a fetch.
-      if (!this.drafts.get(segmentId)?.targetText.trim()) {
+      if (!this.segments.drafts.get(segmentId)?.targetText.trim()) {
         ids.add(segmentId);
       }
     }
     if (hasSelectedLoading) {
-      ids.add(this.selectedSegmentId);
+      ids.add(this.queue.selectedSegmentId);
     }
     return ids;
   }
 
-  get isIntelligenceCommentsLoading() {
-    return this.isCommentsLoading;
-  }
-
   get selectedDraft(): ContentEditorSegmentDraft | undefined {
-    return this.drafts.get(this.resolvedSelectedSegmentId);
+    return this.segments.drafts.get(this.resolvedSelectedSegmentId);
   }
 
   reset(initialState: ContentEditorWorkspaceState, initialSegmentKeyOrId?: string | null) {
@@ -819,6 +709,7 @@ export class ContentEditorWorkspaceOrchestrator {
     for (const controller of this.controllers) {
       controller.invalidateFileScope?.();
     }
+    this.segmentQueries.invalidateFileScope();
   }
 
   isFileScopeCurrent(generation: number) {
@@ -864,7 +755,7 @@ export class ContentEditorWorkspaceOrchestrator {
   }
 
   applySegmentComments(segmentId: string, comments: ProjectFileContentEditorComment[]) {
-    if (!this.segmentMeta.has(segmentId)) {
+    if (!this.queue.segmentMeta.has(segmentId)) {
       return;
     }
 
@@ -873,7 +764,7 @@ export class ContentEditorWorkspaceOrchestrator {
   }
 
   applySegmentOpenIssueCount(segmentId: string, openIssueCount: number) {
-    if (!this.segmentMeta.has(segmentId)) {
+    if (!this.queue.segmentMeta.has(segmentId)) {
       return;
     }
 
@@ -882,18 +773,18 @@ export class ContentEditorWorkspaceOrchestrator {
   }
 
   private flagNeedsReviewWhenIssuesOpen(segmentId: string) {
-    const draft = this.drafts.get(segmentId);
+    const draft = this.segments.drafts.get(segmentId);
     if (
       draft &&
       this.segmentHasOpenIssues(segmentId) &&
       draft.status !== "reviewed" &&
-      this.localStatusOverrides.get(segmentId) !== "skipped"
+      this.targets.localStatusOverrides.get(segmentId) !== "skipped"
     ) {
       draft.applyServerStatus("needs_review");
     }
   }
 
-  setSegmentTargetLoading(loading: boolean, segmentId = this.selectedSegmentId) {
+  setSegmentTargetLoading(loading: boolean, segmentId = this.queue.selectedSegmentId) {
     this.segments.setTargetLoading(segmentId, loading);
   }
 
@@ -901,7 +792,7 @@ export class ContentEditorWorkspaceOrchestrator {
     this.segments.setQueueTargetLoadingSegmentIds(segmentIds);
   }
 
-  setCommentsLoading(loading: boolean, segmentId = this.selectedSegmentId) {
+  setCommentsLoading(loading: boolean, segmentId = this.queue.selectedSegmentId) {
     this.segments.setCommentsLoading(segmentId, loading);
   }
 
@@ -926,11 +817,11 @@ export class ContentEditorWorkspaceOrchestrator {
 
   setTargetText(segmentId: string, value: string) {
     this.targets.ensureDraftForEdit(segmentId);
-    this.segments.setTargetText(segmentId, value, this.segmentMeta.has(segmentId));
+    this.segments.setTargetText(segmentId, value, this.queue.segmentMeta.has(segmentId));
   }
 
   setSegmentStatus(segmentId: string, status: ContentEditorSegmentStatus) {
-    this.segments.setStatus(segmentId, status, this.segmentMeta.has(segmentId));
+    this.segments.setStatus(segmentId, status, this.queue.segmentMeta.has(segmentId));
   }
 
   rememberLocalStatusOverride(segmentId: string, status: ContentEditorSegmentStatus) {
@@ -946,7 +837,7 @@ export class ContentEditorWorkspaceOrchestrator {
    * the active filter (e.g. approve while filtered to Needs Review). Keeps dirty drafts.
    */
   removeQueueSegmentIfClean(segmentId: string) {
-    if (!this.segmentMeta.has(segmentId) || this.drafts.get(segmentId)?.isDirty) {
+    if (!this.queue.segmentMeta.has(segmentId) || this.segments.drafts.get(segmentId)?.isDirty) {
       return false;
     }
 
@@ -988,24 +879,27 @@ export class ContentEditorWorkspaceOrchestrator {
       message,
       category: "qa",
     };
-    const segmentChecks = this.segmentFormatChecks[segmentId] ?? this.formatChecks;
+    const segmentChecks =
+      this.intelligenceState.segmentFormatChecks[segmentId] ?? this.intelligenceState.formatChecks;
     this.setFormatChecks(
       segmentId,
       [saveFailureCheck, ...segmentChecks.filter((check) => !check.id.startsWith("save-failed-"))],
-      this.selectedSegmentId === segmentId,
+      this.queue.selectedSegmentId === segmentId,
     );
   }
 
   removeFormatCheck(segmentId: string, checkId: string) {
-    const currentChecks = this.segmentFormatChecks[segmentId] ?? this.formatChecks;
+    const currentChecks =
+      this.intelligenceState.segmentFormatChecks[segmentId] ?? this.intelligenceState.formatChecks;
     const nextChecks = currentChecks.filter((check) => check.id !== checkId);
-    this.setFormatChecks(segmentId, nextChecks, this.selectedSegmentId === segmentId);
+    this.setFormatChecks(segmentId, nextChecks, this.queue.selectedSegmentId === segmentId);
   }
 
   upsertFormatCheck(segmentId: string, check: ContentEditorFormatCheck) {
-    const currentChecks = this.segmentFormatChecks[segmentId] ?? this.formatChecks;
+    const currentChecks =
+      this.intelligenceState.segmentFormatChecks[segmentId] ?? this.intelligenceState.formatChecks;
     const nextChecks = [check, ...currentChecks.filter((item) => item.id !== check.id)];
-    this.setFormatChecks(segmentId, nextChecks, this.selectedSegmentId === segmentId);
+    this.setFormatChecks(segmentId, nextChecks, this.queue.selectedSegmentId === segmentId);
   }
 
   revealAgentContext(segmentId: string) {
@@ -1041,16 +935,21 @@ export class ContentEditorWorkspaceOrchestrator {
   }
 
   pruneCheckedToVisible(visibleIds: ReadonlySet<string>) {
-    const next = [...this.checkedSegmentIds].filter((id) => visibleIds.has(id));
-    if (next.length !== this.checkedSegmentIds.size) {
+    const next = [...this.queue.checkedSegmentIds].filter((id) => visibleIds.has(id));
+    if (next.length !== this.queue.checkedSegmentIds.size) {
       this.queue.selectAll(next);
     }
   }
 
+  /**
+   * Applies a filter the workspace runs itself, and moves the selection to the first
+   * matching row when the selected one no longer matches.
+   */
   setQueueFilter(filter: ContentEditorQueueFilter) {
-    const filtered = this.getFilteredQueueSegments(filter, false);
+    const filtered = this.filterQueueSegments(filter, false);
     const selectionWillChange = !filtered.some(
-      (segment) => segment.id === this.selectedSegmentId || segment.key === this.selectedSegmentId,
+      (segment) =>
+        segment.id === this.queue.selectedSegmentId || segment.key === this.queue.selectedSegmentId,
     );
 
     this.queue.setFilter(filter);
@@ -1072,7 +971,7 @@ export class ContentEditorWorkspaceOrchestrator {
   }
 
   attemptPageNavigation(proceed: () => void) {
-    if (this.dirtySegmentIds.size > 0 || this.multilingualDrafts.dirty) {
+    if (this.segments.dirtySegmentIds.size > 0 || this.multilingualDrafts.dirty) {
       this.unsavedNavigationPrompt = { proceed };
       return;
     }

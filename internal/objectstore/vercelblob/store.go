@@ -44,7 +44,8 @@ type Config struct {
 	Access string
 	// APIURL overrides the Blob API, as VERCEL_BLOB_API_URL does for the SDK.
 	APIURL string
-	// BlobBaseURL overrides https://{storeId}.{access}.blob.vercel-storage.com, for tests.
+	// BlobBaseURL overrides https://{storeId}.{access}.blob.vercel-storage.com, for a local
+	// stand-in and tests.
 	BlobBaseURL string
 	HTTPClient  Doer
 }

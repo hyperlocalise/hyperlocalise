@@ -46,6 +46,15 @@ describe("collectCompletedTranslationPageEntries", () => {
     ).toThrow("completed translation is missing from output");
   });
 
+  it("keeps a page whose every value is the source text (brand names, en to en-GB)", () => {
+    expect(
+      collectCompletedTranslationPageEntries({
+        keys: ["a", "b", "c"],
+        extracted: { a: "iPhone 15", b: "AirPods Pro", c: "MacBook Air" },
+      }),
+    ).toEqual({ a: "iPhone 15", b: "AirPods Pro", c: "MacBook Air" });
+  });
+
   it.each([
     ["missing", {}],
     ["blank", { greeting: "  " }],

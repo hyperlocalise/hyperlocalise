@@ -32,9 +32,78 @@ export const projectPeoplePanelMessages = defineMessages({
     description: "Label for the team that owns the project",
   },
   owningTeamHint: {
-    defaultMessage: "Everyone in this team works on every language with their workspace role.",
-    id: "PBC5y731D+",
-    description: "Hint under the owning team",
+    defaultMessage:
+      "Everyone in this team works with their workspace role, in the languages you pick. Leave it on All languages to include ones added later.",
+    id: "LPyLdmRc1a",
+    description: "Hint under the owning team and its languages",
+  },
+  owningTeamLanguagesLabel: {
+    defaultMessage: "Owning team languages",
+    id: "iVMmB2EIpu",
+    description:
+      "Accessible label of the control that picks the languages the owning team works on",
+  },
+  changeLanguages: {
+    defaultMessage: "Change",
+    id: "mH0IeLfRbp",
+    description: "Button that opens the dialog to pick the owning team's languages",
+  },
+  owningTeamLanguagesTitle: {
+    defaultMessage: "Owning team languages",
+    id: "doTgWG2oYz",
+    description: "Title of the dialog that picks the languages the owning team works on",
+  },
+  owningTeamLanguagesDescription: {
+    defaultMessage:
+      "{team} reads, translates and reviews only these languages. They can still change the project's files, jobs and settings if their workspace role allows it.",
+    id: "l4STwhw9iJ",
+    description: "Description of the dialog that limits the owning team to some languages",
+  },
+  owningTeamLanguagesSaved: {
+    defaultMessage: "Owning team languages saved",
+    id: "OiacPJCkyo",
+    description: "Toast after saving the owning team's languages",
+  },
+  owningTeamLanguagesSaveFailed: {
+    defaultMessage: "Could not save the owning team's languages.",
+    id: "SFbs3D5J8K",
+    description: "Error when saving the owning team's languages fails",
+  },
+  everyoneTitle: {
+    defaultMessage: "Everyone with access",
+    id: "Fwgc95V4y9",
+    description: "Heading of the list of everyone who can see the project",
+  },
+  everyoneDescription: {
+    defaultMessage:
+      "Admins and localization managers see every project. Everyone else needs the owning team or a share.",
+    id: "7g/pTG/K/Q",
+    description: "Explains who can see a project, above the list of everyone with access",
+  },
+  everyoneCount: {
+    defaultMessage: "{count, plural, one {# person} other {# people}}",
+    id: "8IcYlFfpdT",
+    description: "How many people can see the project",
+  },
+  columnPerson: {
+    defaultMessage: "Person",
+    id: "tbFXwotgbB",
+    description: "Column header for the person in the list of everyone with access",
+  },
+  columnAccessThrough: {
+    defaultMessage: "Access through",
+    id: "WZmBvd4e7i",
+    description: "Column header for how someone reaches the project",
+  },
+  columnLanguages: {
+    defaultMessage: "Languages",
+    id: "XRo6wUCEwK",
+    description: "Column header for the languages someone works on in the project",
+  },
+  accessPeopleLoadFailed: {
+    defaultMessage: "Could not load everyone with access.",
+    id: "hcipgNeIWb",
+    description: "Error when the list of everyone with access cannot be loaded",
   },
   sharedWithLabel: {
     defaultMessage: "Shared with",

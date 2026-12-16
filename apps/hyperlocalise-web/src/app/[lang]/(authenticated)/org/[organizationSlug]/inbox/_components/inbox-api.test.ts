@@ -12,6 +12,8 @@
  */
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
+import type { BitbucketRepositories } from "@/lib/go-svc/go-svc-dev-tools-api";
+
 import { createInboxApi } from "./inbox-api";
 
 const FILE_ONLY_CONVERSATION_TEXT = "Please translate the attached source file.";
@@ -21,9 +23,10 @@ function stubInboxApiClient() {
   const sendMessagePost = vi.fn();
   const listGithubRepositoriesGet = vi.fn();
   const listGitlabProjectsGet = vi.fn();
-  const listBitbucketRepositoriesGet = vi.fn(async () =>
-    jsonResponse({ connected: false, repositories: [] }, 200),
-  );
+  const listBitbucketRepositories = vi.fn(async (): Promise<BitbucketRepositories> => ({
+    connected: false,
+    repositories: [],
+  }));
   const listConversations = vi.fn();
   const listMessages = vi.fn();
   const listJobs = vi.fn();
@@ -32,7 +35,8 @@ function stubInboxApiClient() {
     sendMessagePost,
     listGithubRepositoriesGet,
     listGitlabProjectsGet,
-    listBitbucketRepositoriesGet,
+    bitbucketReads: { listBitbucketRepositories },
+    listBitbucketRepositories,
     listConversations,
     listMessages,
     listJobs,
@@ -56,9 +60,6 @@ function stubInboxApiClient() {
             },
             gitlab: {
               projects: { $get: listGitlabProjectsGet },
-            },
-            bitbucket: {
-              repositories: { $get: listBitbucketRepositoriesGet },
             },
           },
         },
@@ -166,7 +167,8 @@ describe("createInboxApi FormData", () => {
   });
 
   it("merges GitHub repositories and GitLab projects into chat repository options", async () => {
-    const { client, listGithubRepositoriesGet, listGitlabProjectsGet } = stubInboxApiClient();
+    const { client, bitbucketReads, listGithubRepositoriesGet, listGitlabProjectsGet } =
+      stubInboxApiClient();
     listGithubRepositoriesGet.mockResolvedValue(
       jsonResponse(
         {
@@ -199,7 +201,7 @@ describe("createInboxApi FormData", () => {
       ),
     );
 
-    const api = createInboxApi(client);
+    const api = createInboxApi(client, undefined, bitbucketReads);
     await expect(api.listChatRepositories("acme")).resolves.toEqual([
       {
         archived: false,
@@ -229,21 +231,17 @@ describe("createInboxApi Bitbucket repositories", () => {
       client,
       listGithubRepositoriesGet,
       listGitlabProjectsGet,
-      listBitbucketRepositoriesGet,
+      listBitbucketRepositories,
+      bitbucketReads,
     } = stubInboxApiClient();
     listGithubRepositoriesGet.mockResolvedValue(jsonResponse({ error: "forbidden" }, 403));
     listGitlabProjectsGet.mockResolvedValue(jsonResponse({ projects: [] }, 200));
-    listBitbucketRepositoriesGet.mockResolvedValue(
-      jsonResponse(
-        {
-          connected: true,
-          repositories: [{ uuid: "{repo-uuid}", fullName: "acme/web", mainBranch: "main" }],
-        },
-        200,
-      ),
-    );
+    listBitbucketRepositories.mockResolvedValue({
+      connected: true,
+      repositories: [{ uuid: "{repo-uuid}", fullName: "acme/web", mainBranch: "main" }],
+    });
 
-    const api = createInboxApi(client);
+    const api = createInboxApi(client, undefined, bitbucketReads);
     await expect(api.listChatRepositories("acme")).resolves.toEqual([
       {
         archived: false,
@@ -262,15 +260,16 @@ describe("createInboxApi Bitbucket repositories", () => {
       client,
       listGithubRepositoriesGet,
       listGitlabProjectsGet,
-      listBitbucketRepositoriesGet,
+      listBitbucketRepositories,
+      bitbucketReads,
     } = stubInboxApiClient();
     listGithubRepositoriesGet.mockResolvedValue(jsonResponse({ error: "unavailable" }, 503));
     listGitlabProjectsGet.mockResolvedValue(jsonResponse({ error: "unavailable" }, 503));
-    listBitbucketRepositoriesGet.mockResolvedValue(
-      jsonResponse({ error: "bitbucket_unavailable" }, 503),
-    );
+    listBitbucketRepositories.mockRejectedValue(new Error("bitbucket_unavailable"));
 
-    await expect(createInboxApi(client).listChatRepositories("acme")).rejects.toThrow();
+    await expect(
+      createInboxApi(client, undefined, bitbucketReads).listChatRepositories("acme"),
+    ).rejects.toThrow();
   });
 
   it("sends the Bitbucket provider with a selected repository", async () => {

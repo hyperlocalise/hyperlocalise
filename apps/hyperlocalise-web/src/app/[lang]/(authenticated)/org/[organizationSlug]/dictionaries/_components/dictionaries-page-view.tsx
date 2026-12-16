@@ -26,9 +26,10 @@ import {
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { WorkspaceListHeader } from "@/components/workspace-list-header";
 import { Textarea } from "@/components/ui/textarea";
 
-import { PageHeader, WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
 import type { DictionaryCreateForm } from "../store/dictionaries-page-store";
 import type { DictionaryListRow } from "./dictionary-list";
 import { DictionariesEmptyState } from "./dictionaries-empty-state";
@@ -57,6 +58,7 @@ export function DictionariesPageView({
   hasNextPage = false,
   isFetchingNextPage = false,
   onLoadMore,
+  onRetry,
   totalCount,
 }: {
   organizationSlug: string;
@@ -78,6 +80,7 @@ export function DictionariesPageView({
   hasNextPage?: boolean;
   isFetchingNextPage?: boolean;
   onLoadMore?: () => void;
+  onRetry?: () => void;
   totalCount?: number;
 }) {
   const intl = useIntl();
@@ -85,29 +88,41 @@ export function DictionariesPageView({
     canWriteDictionaries && isSuccess && dictionaries.length === 0 && !searchQuery.trim();
 
   return (
-    <WorkspacePageShell>
-      <PageHeader
+    <WorkspacePageShell data-testid="page-dictionaries">
+      <WorkspaceListHeader
         title={intl.formatMessage(dictionariesPageViewMessages.pageTitle)}
-        statusLabel={intl.formatMessage(dictionariesPageViewMessages.dictionaryCount, {
-          count: searchQuery.trim() ? dictionaries.length : (totalCount ?? dictionaries.length),
-        })}
+        statusLabel={
+          isError
+            ? undefined
+            : intl.formatMessage(dictionariesPageViewMessages.dictionaryCount, {
+                count: searchQuery.trim()
+                  ? dictionaries.length
+                  : (totalCount ?? dictionaries.length),
+              })
+        }
         actions={
-          canWriteDictionaries ? (
-            <Button size="sm" onClick={() => onCreateDialogOpenChange(true)}>
+          canWriteDictionaries && !showFirstRunExplainer ? (
+            <Button
+              type="button"
+              size="sm"
+              className="w-full sm:w-fit"
+              onClick={() => onCreateDialogOpenChange(true)}
+            >
               <PlusIcon />
               <FormattedMessage {...dictionariesPageViewMessages.createDictionary} />
             </Button>
           ) : null
         }
-      >
-        <Input
-          aria-label={intl.formatMessage(dictionariesPageViewMessages.searchLabel)}
-          placeholder={intl.formatMessage(dictionariesPageViewMessages.searchPlaceholder)}
-          value={searchQuery}
-          onChange={(event) => onSearchQueryChange(event.target.value)}
-          className="w-full sm:max-w-xs"
-        />
-      </PageHeader>
+        views={[
+          { value: "all", label: intl.formatMessage(dictionariesPageViewMessages.pageTitle) },
+        ]}
+        selectedView="all"
+        search={{
+          value: searchQuery,
+          onChange: onSearchQueryChange,
+          placeholder: intl.formatMessage(dictionariesPageViewMessages.searchPlaceholder),
+        }}
+      />
 
       {showFirstRunExplainer ? (
         <DictionariesEmptyState onCreate={() => onCreateDialogOpenChange(true)} />
@@ -115,33 +130,23 @@ export function DictionariesPageView({
         <DictionariesTable
           organizationSlug={organizationSlug}
           dictionaries={dictionaries}
-          isLoading={isLoading}
-          isError={isError}
-          isSuccess={isSuccess}
-          error={error}
-          emptyTitle={intl.formatMessage(
+          query={{ isLoading, isError, isSuccess, error, refetch: onRetry }}
+          emptyTitle={intl.formatMessage(dictionariesPageViewMessages.emptyTitle)}
+          emptyDescription={intl.formatMessage(dictionariesPageViewMessages.emptyDescription)}
+          noResults={
             searchQuery.trim()
-              ? dictionariesPageViewMessages.noFilterMatches
-              : dictionariesPageViewMessages.emptyTitle,
-          )}
-          emptyDescription={
-            searchQuery.trim()
-              ? ""
-              : intl.formatMessage(dictionariesPageViewMessages.emptyDescription)
+              ? {
+                  title: intl.formatMessage(dictionariesPageViewMessages.noFilterMatches),
+                  description: intl.formatMessage(dictionariesPageViewMessages.noResultsHelp),
+                }
+              : undefined
           }
+          count={totalCount ?? dictionaries.length}
+          hasMore={hasNextPage}
+          isLoadingMore={isFetchingNextPage}
+          onLoadMore={onLoadMore}
         />
       )}
-      {hasNextPage ? (
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={isFetchingNextPage}
-          onClick={() => onLoadMore?.()}
-        >
-          <FormattedMessage {...dictionariesPageViewMessages.loadMore} />
-        </Button>
-      ) : null}
 
       <Dialog open={createDialogOpen} onOpenChange={onCreateDialogOpenChange}>
         <DialogContent className="sm:max-w-lg">

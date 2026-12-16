@@ -63,6 +63,11 @@ var implementedActivityEventTypes = []string{
 	"dictionary_deleted",
 	"dictionary_imported",
 	"dictionary_project_attached",
+	"dictionary_words_added",
+	"dictionary_words_removed",
+	"dictionary_words_moved",
+	"dictionary_updated",
+	"dictionary_status_changed",
 	"linked_domain_created",
 	"linked_domain_verified",
 	"linked_domain_cancelled",
@@ -265,6 +270,14 @@ type activityLogQuery struct {
 	eventTypes []string
 	limit      int
 	rangeKey   string
+	// target, when set, keeps events about one resource: those that target it,
+	// and its <kind>_project_* events, which target the project and name the
+	// resource in payload.resourceId.
+	target *activityLogTargetFilter
+}
+
+type activityLogTargetFilter struct {
+	kind, id string
 }
 
 type activityLogActorView struct {
@@ -362,6 +375,15 @@ func parseActivityLogQuery(values url.Values) (activityLogQuery, error) {
 		query.rangeKey = raw
 	}
 
+	targetKind := strings.TrimSpace(values.Get("targetKind"))
+	targetID := strings.TrimSpace(values.Get("targetId"))
+	if targetKind != "" || targetID != "" {
+		if targetKind == "" || targetID == "" || len(targetID) > 128 || !activitylog.IsTargetKind(targetKind) {
+			return query, activityLogFailure(400, "invalid_activity_log_query", "Activity log query is invalid")
+		}
+		query.target = &activityLogTargetFilter{kind: targetKind, id: targetID}
+	}
+
 	return query, nil
 }
 
@@ -390,6 +412,11 @@ func activityLogFilterFingerprint(query activityLogQuery) (string, error) {
 		eventTypes = query.eventTypes
 	}
 
+	var targetKind, targetID string
+	if query.target != nil {
+		targetKind, targetID = query.target.kind, query.target.id
+	}
+
 	var actor any
 	if query.actor != nil {
 		switch {
@@ -408,12 +435,17 @@ func activityLogFilterFingerprint(query activityLogQuery) (string, error) {
 		ProjectID  any      `json:"projectId"`
 		Range      string   `json:"range"`
 		SourcePath any      `json:"sourcePath"`
+		// Omitted when unset so cursors issued before the target filter still match.
+		TargetKind string `json:"targetKind,omitempty"`
+		TargetID   string `json:"targetId,omitempty"`
 	}{
 		Actor:      actor,
 		EventTypes: eventTypes,
 		ProjectID:  nil,
 		Range:      query.rangeKey,
 		SourcePath: nil,
+		TargetKind: targetKind,
+		TargetID:   targetID,
 	})
 	if err != nil {
 		return "", err
@@ -635,6 +667,13 @@ func (api *activityLogAPI) listEvents(ctx context.Context, actor activityLogActo
 			args = append(args, query.actor.kind)
 			argN++
 		}
+	}
+
+	if query.target != nil {
+		kindParam, idParam := "$"+strconv.Itoa(argN), "$"+strconv.Itoa(argN+1)
+		conditions = append(conditions, "((e.target_kind = "+kindParam+" and e.target_id = "+idParam+") or (e.target_kind = 'project' and e.event_type like "+kindParam+" || '\\_project\\_%' and e.payload->>'resourceId' = "+idParam+"))")
+		args = append(args, query.target.kind, query.target.id)
+		argN += 2
 	}
 
 	if cursor != nil {

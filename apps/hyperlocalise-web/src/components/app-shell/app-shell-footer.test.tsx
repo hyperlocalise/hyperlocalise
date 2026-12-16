@@ -119,7 +119,7 @@ function renderFooter(
 }
 
 describe("AppShellFooter", () => {
-  it("opens plan usage from the fixed footer control", async () => {
+  it("opens the AI credit quick view from the fixed footer control", async () => {
     const user = userEvent.setup();
     autumnMocks.useCustomer.mockReturnValue({
       data: {
@@ -149,37 +149,58 @@ describe("AppShellFooter", () => {
 
     renderFooter({ showPlan: true });
 
-    await user.click(screen.getByRole("button", { name: "Open plan usage: Growth" }));
+    const trigger = screen.getByRole("button", {
+      name: "Open AI credit usage: $25.00 / $100.00",
+    });
+    expect(trigger.textContent).toContain("AI credit");
+    await user.click(trigger);
 
     expect(screen.getByRole("dialog")).toBeTruthy();
-    expect(screen.getByText("Your workspace is on the Growth plan")).toBeTruthy();
-    expect(screen.getByText("$25.00 / $100.00 AI credit used")).toBeTruthy();
+    expect(screen.getByText("AI credit this cycle")).toBeTruthy();
+    expect(screen.getByText("$25.00 of $100.00 used")).toBeTruthy();
+    expect(screen.getByText("$75.00 remaining")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Open billing" }).getAttribute("href")).toBe(
       "/org/acme/settings/billing#plan-usage",
     );
   });
 
-  it.each(["Open billing", "See all plans"])(
-    "closes plan usage after following %s",
-    async (linkName) => {
-      const user = userEvent.setup();
-      autumnMocks.useCustomer.mockReturnValue({
-        data: { subscriptions: [], balances: {} },
-        isLoading: false,
-        error: null,
-      });
-      autumnMocks.useListPlans.mockReturnValue({ data: [], isLoading: false, error: null });
+  it("shows the near-limit and used-up states on the footer meter", () => {
+    autumnMocks.useCustomer.mockReturnValue({
+      data: {
+        subscriptions: [{ planId: "growth", status: "active", plan: { name: "Growth" } }],
+        balances: { [planUsagePrimaryFeatureId]: { usage: 100, granted: 100, remaining: 0 } },
+      },
+      isLoading: false,
+      error: null,
+    });
+    autumnMocks.useListPlans.mockReturnValue({ data: [], isLoading: false, error: null });
 
-      renderFooter({ showPlan: true });
+    renderFooter({ showPlan: true });
 
-      await user.click(screen.getByRole("button", { name: /Open plan usage/ }));
-      const link = screen.getByRole("link", { name: linkName });
-      link.addEventListener("click", (event) => event.preventDefault());
-      await user.click(link);
+    expect(screen.getByText("$100.00 / $100.00").className).toContain("text-destructive");
+  });
 
-      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    },
-  );
+  it.each([
+    ["Open billing", { subscriptions: [{ planId: "growth", status: "active" }], balances: {} }],
+    ["See all plans", { subscriptions: [], balances: {} }],
+  ])("closes the AI credit quick view after following %s", async (linkName, customer) => {
+    const user = userEvent.setup();
+    autumnMocks.useCustomer.mockReturnValue({
+      data: customer,
+      isLoading: false,
+      error: null,
+    });
+    autumnMocks.useListPlans.mockReturnValue({ data: [], isLoading: false, error: null });
+
+    renderFooter({ showPlan: true });
+
+    await user.click(screen.getByRole("button", { name: /Open AI credit usage/ }));
+    const link = screen.getByRole("link", { name: linkName });
+    link.addEventListener("click", (event) => event.preventDefault());
+    await user.click(link);
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
 
   it("keeps support available without billing access", () => {
     renderFooter({ showPlan: false });

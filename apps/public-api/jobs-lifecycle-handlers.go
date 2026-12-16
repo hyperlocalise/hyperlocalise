@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"net/http"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 )
 
 var jobLifecycleErrorResponses = []storeErrorResponse{
@@ -59,6 +61,7 @@ func (s apiServer) jobLifecycle(w http.ResponseWriter, r *http.Request, operatio
 	item, err := action(s.store, r.Context(), p, jobID)
 	var findings mustFixFindingsError
 	if errors.As(err, &findings) {
+		servicelog.NoteCode(w, "qa_must_fix_findings")
 		writeJSON(w, http.StatusConflict, struct {
 			Error   string         `json:"error"`
 			Message string         `json:"message"`

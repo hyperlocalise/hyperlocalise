@@ -13,7 +13,7 @@
 // @vitest-environment happy-dom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { IntlProvider } from "react-intl";
@@ -163,6 +163,7 @@ describe("guidelineDocumentsRefetchInterval", () => {
 
 describe("GuidelineDocumentsSection", () => {
   it("lists documents with status, locale and failure reasons", async () => {
+    const user = userEvent.setup();
     mocks.listDocuments.mockResolvedValue([
       guidelineDocument({ isGlobal: false }),
       guidelineDocument({
@@ -189,16 +190,18 @@ describe("GuidelineDocumentsSection", () => {
     });
 
     expect(await screen.findByText("French style guide")).toBeTruthy();
-    expect(screen.getByText("Ready")).toBeTruthy();
+    const table = screen.getByRole("table", { name: "Guidelines" });
+    expect(within(table).getAllByRole("row")).toHaveLength(4);
+    expect(within(table).getByText("Ready")).toBeTruthy();
     expect(screen.getByText("French (France)")).toBeTruthy();
     expect(screen.getByText("Japanese (Japan)")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Mobile app" })).toHaveAttribute(
       "href",
       "/org/acme/projects/project_1",
     );
-    expect(screen.getByText("Failed")).toBeTruthy();
+    expect(within(table).getByText("Failed")).toBeTruthy();
     expect(screen.getByText("Still indexing")).toBeTruthy();
-    expect(screen.getAllByText("Processing")).toHaveLength(1);
+    expect(within(table).getAllByText("Processing")).toHaveLength(1);
     expect(screen.getByText("All locales")).toBeTruthy();
     expect(screen.getByText("No readable text was found in this file.")).toBeTruthy();
     expect(mocks.listDocuments).toHaveBeenCalledWith("acme", "project_1", expect.anything());
@@ -206,6 +209,13 @@ describe("GuidelineDocumentsSection", () => {
       "href",
       "/org/acme/projects/project_1/knowledge/doc-1",
     );
+    await user.click(screen.getByRole("button", { name: "Search" }));
+    const search = screen.getByRole("searchbox", { name: "Search" });
+    await user.type(search, "scanned");
+    expect(within(table).getAllByRole("row")).toHaveLength(2);
+    expect(within(table).getByRole("link", { name: "Scanned glossary" })).toBeInTheDocument();
+    await user.type(search, " none");
+    expect(within(table).getByText("No guidelines match your search")).toBeInTheDocument();
   });
 
   it("unassigns a guideline from the project page", async () => {

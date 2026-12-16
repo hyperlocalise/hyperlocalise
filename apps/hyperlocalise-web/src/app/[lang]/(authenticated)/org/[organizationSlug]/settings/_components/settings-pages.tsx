@@ -14,6 +14,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { getIntlShape } from "@/lib/app-i18n/intl";
 import { getAppLocale } from "@/lib/app-i18n/server-locale";
 
+import { GeneralSettingsView } from "./general-settings-view";
 import { AccountProfileForm } from "./account-profile-form";
 import { NotificationPreferencesSection } from "./notification-preferences-section";
 import { PreferencesForm } from "./preferences-form";
@@ -39,25 +40,20 @@ export async function GeneralSettingsPageContent({
   organizationName,
   organizationSlug,
 }: GeneralSettingsPageProps) {
-  const intl = getIntlShape(await getAppLocale());
-
   return (
-    <SettingsPageBody width="form">
-      <Rows spacing="4u">
-        <SettingsPageHeader
-          title={intl.formatMessage({
-            defaultMessage: "General",
-            id: "MtaQi7PiPN",
-            description: "Workspace general settings page heading",
-          })}
-        />
-        <WorkspaceSettingsForm
-          canUpdateWorkspace={canUpdateWorkspace}
-          organizationName={organizationName}
-          organizationSlug={organizationSlug}
-        />
-        {canUpdateWorkspace ? <SampleWorkspaceSection organizationSlug={organizationSlug} /> : null}
-      </Rows>
+    <SettingsPageBody width="form" data-testid="page-settings-general">
+      <GeneralSettingsView
+        workspace={
+          <WorkspaceSettingsForm
+            canUpdateWorkspace={canUpdateWorkspace}
+            organizationName={organizationName}
+            organizationSlug={organizationSlug}
+          />
+        }
+        sampleData={
+          canUpdateWorkspace ? <SampleWorkspaceSection organizationSlug={organizationSlug} /> : null
+        }
+      />
     </SettingsPageBody>
   );
 }
@@ -71,15 +67,24 @@ export async function AccountSettingsPageContent({
   const intl = getIntlShape(await getAppLocale());
 
   return (
-    <SettingsPageBody width="form">
-      <Rows spacing="8u">
-        <SettingsPageHeader
-          title={intl.formatMessage({
-            defaultMessage: "Account",
-            id: "LRlVY40lAz",
-            description: "Account settings page heading",
-          })}
-        />
+    <SettingsPageBody width="form" data-testid="page-settings-account">
+      <Rows spacing="4u">
+        <header className="flex flex-col gap-2">
+          <h1 className="text-[28px] leading-9 font-semibold text-foreground">
+            {intl.formatMessage({
+              defaultMessage: "Account",
+              id: "LRlVY40lAz",
+              description: "Account settings page heading",
+            })}
+          </h1>
+          <p className="text-[15px] leading-[22px] text-muted-foreground">
+            {intl.formatMessage({
+              defaultMessage: "Manage your profile and account notifications.",
+              id: "j71kJkkovr",
+              description: "Account settings page description",
+            })}
+          </p>
+        </header>
         <AccountProfileForm email={userEmail} firstName={firstName} lastName={lastName} />
         <NotificationPreferencesSection organizationSlug={organizationSlug} />
       </Rows>
@@ -91,14 +96,20 @@ export async function PreferencesSettingsPageContent() {
   const intl = getIntlShape(await getAppLocale());
 
   return (
-    <SettingsPageBody width="wide">
-      <Rows spacing="4u">
+    <SettingsPageBody width="settings">
+      <Rows spacing="3u">
         <SettingsPageHeader
           title={intl.formatMessage({
             defaultMessage: "Preferences",
             id: "7Mts/cDWel",
             description: "Preferences settings page heading",
           })}
+          description={intl.formatMessage({
+            defaultMessage: "Choose how the app looks and behaves for you.",
+            id: "hg4fwzhDy5",
+            description: "Short introduction on the preferences settings page",
+          })}
+          visible
         />
         <PreferencesForm />
       </Rows>

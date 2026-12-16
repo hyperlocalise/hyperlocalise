@@ -56,14 +56,19 @@ export const dictionariesPageViewMessages = defineMessages({
     id: "CCFKG/rZtI",
     description: "Empty search state for dictionaries",
   },
+  noResultsHelp: {
+    defaultMessage: "Try a different name or description.",
+    id: "oLpo2EHGGO",
+    description: "Instruction when no dictionaries match the search",
+  },
   createDialogTitle: {
     defaultMessage: "Create dictionary",
     id: "c9KWRTrOE6",
     description: "Title of the create dictionary dialog",
   },
   createDialogDescription: {
-    defaultMessage: "Add a workspace allow-list. You can import words and attach projects next.",
-    id: "KWq7zvli4J",
+    defaultMessage: "Give this dictionary a name. Add words and assign projects after creating it.",
+    id: "JYpwXoDXBA",
     description: "Description of the create dictionary dialog",
   },
   nameLabel: {
@@ -77,23 +82,18 @@ export const dictionariesPageViewMessages = defineMessages({
     description: "Placeholder for the dictionary name field",
   },
   descriptionLabel: {
-    defaultMessage: "Description",
-    id: "+UUE3IbCPl",
-    description: "Label for the dictionary description field",
+    defaultMessage: "Description (optional)",
+    id: "vgaISm4iof",
+    description: "Label for the optional dictionary description field",
   },
   descriptionPlaceholder: {
-    defaultMessage: "Where this allow-list should be used",
-    id: "cQvwtUnUUI",
+    defaultMessage: "Where this dictionary will be used",
+    id: "M60v7d8P2H",
     description: "Placeholder for the dictionary description field",
   },
   cancel: {
     defaultMessage: "Cancel",
     id: "XYM25HOnOc",
     description: "Cancel button in the create dictionary dialog",
-  },
-  loadMore: {
-    defaultMessage: "Load more",
-    id: "+cStTc5glb",
-    description: "Button to load the next page of dictionaries",
   },
 });

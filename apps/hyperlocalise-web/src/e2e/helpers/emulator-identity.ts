@@ -22,6 +22,9 @@ import { slugifyOrganizationName } from "@/lib/onboarding/slugify-organization-n
 
 import { assertEmulatorReady, createEmulatorWorkosClient, roleSlugForE2e } from "./emulator-client";
 
+const POSTGRES_DEADLOCK_CODE = "40P01";
+const CLEANUP_ATTEMPTS = 3;
+
 export type EmulatorIdentity = {
   email: string;
   organizationName: string;
@@ -189,6 +192,24 @@ export async function captureOnboardingWorkspace(identity: EmulatorIdentity) {
   return identity;
 }
 
+/**
+ * The web app may still be syncing the last page's sign-in. It locks the user and then the
+ * workspace, and the cleanup the other way round, so Postgres can cancel the cleanup.
+ */
+async function cleanupRecordsWithRetry(input: Parameters<typeof cleanupWorkosTestRecords>[0]) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      await cleanupWorkosTestRecords(input);
+      return;
+    } catch (error) {
+      const isDeadlock = (error as { code?: string }).code === POSTGRES_DEADLOCK_CODE;
+      if (!isDeadlock || attempt === CLEANUP_ATTEMPTS) {
+        throw error;
+      }
+    }
+  }
+}
+
 export async function cleanupEmulatorIdentity(identity: EmulatorIdentity) {
   // Onboarding identities only learn their workspace ids once the workspace exists,
   // so resolve them here too — a spec that fails after creation never captures them.
@@ -203,10 +224,7 @@ export async function cleanupEmulatorIdentity(identity: EmulatorIdentity) {
     : [];
   const workosUserIds = identity.workosUserId ? [identity.workosUserId] : [];
 
-  await cleanupWorkosTestRecords({
-    workosOrganizationIds,
-    workosUserIds,
-  });
+  await cleanupRecordsWithRetry({ workosOrganizationIds, workosUserIds });
 
   const workos = createEmulatorWorkosClient();
 

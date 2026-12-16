@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationCdnDestination } from "@/lib/database/types";
@@ -27,14 +27,6 @@ import { probeS3Location, type OtaS3Credentials, type OtaS3Location } from "./s3
 
 const logger = createLogger("ota-destinations");
 
-type CdnDestinationProbe = (location: OtaS3Location) => Promise<void>;
-
-let probeOverrideForTests: CdnDestinationProbe | null = null;
-
-export function setCdnDestinationProbeForTests(probe: CdnDestinationProbe | null) {
-  probeOverrideForTests = probe;
-}
-
 const DESTINATION_NAME_MAX_LENGTH = 120;
 const AWS_BUCKET_PATTERN = /^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/;
 const AWS_REGION_PATTERN = /^[a-z0-9][a-z0-9-]{1,31}$/;
@@ -47,7 +39,6 @@ export type CdnDestinationWriterError =
   | { code: "invalid_public_base_url" }
   | { code: "invalid_credentials" }
   | { code: "destination_not_found" }
-  | { code: "destination_in_use" }
   | { code: "destination_name_taken" }
   | { code: "destination_probe_failed"; message: string }
   | { code: "crypto_failed" };
@@ -298,7 +289,7 @@ async function runProbe(
   probe: CreateCdnDestinationInput["probe"],
 ): Promise<Result<void, CdnDestinationWriterError>> {
   try {
-    await (probe ?? probeOverrideForTests ?? probeS3Location)(location);
+    await (probe ?? probeS3Location)(location);
     return ok(undefined);
   } catch (error) {
     logger.error("cdn_destination_probe_failed", { error: serializeErrorForLog(error) });
@@ -466,28 +457,4 @@ export async function updateCdnDestination(
     }
     throw error;
   }
-}
-
-export async function deleteCdnDestination(input: {
-  organizationId: string;
-  destinationId: string;
-}): Promise<Result<void, CdnDestinationWriterError>> {
-  const existing = await getCdnDestination(input);
-  if (!existing) {
-    return err({ code: "destination_not_found" });
-  }
-
-  const [{ count }] = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(schema.otaDistributions)
-    .where(eq(schema.otaDistributions.destinationId, existing.id));
-
-  if ((count ?? 0) > 0) {
-    return err({ code: "destination_in_use" });
-  }
-
-  await db
-    .delete(schema.organizationCdnDestinations)
-    .where(eq(schema.organizationCdnDestinations.id, existing.id));
-  return ok(undefined);
 }

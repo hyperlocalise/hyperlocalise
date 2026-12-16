@@ -1,0 +1,143 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { delay, http, HttpResponse } from "msw";
+import { expect, userEvent, within } from "storybook/test";
+
+import { WebhooksSettingsPageContent } from "./webhooks-page-content";
+import { webhookDeliveriesFixture, webhookEndpointsFixture } from "./webhooks-page-content.fixture";
+
+const BASE = "*/v1/orgs/:organizationSlug/webhook-endpoints";
+
+function webhookHandlers({
+  endpoints = webhookEndpointsFixture,
+  state = "loaded",
+  createError,
+}: {
+  endpoints?: typeof webhookEndpointsFixture;
+  state?: "loaded" | "loading" | "error";
+  createError?: { error: string; message: string };
+} = {}) {
+  return [
+    http.get("/api/orgs/:organizationSlug/projects", () =>
+      HttpResponse.json({ projects: [{ id: "proj_web", name: "Website" }] }),
+    ),
+    http.get(BASE, async () => {
+      if (state === "loading") {
+        await delay("infinite");
+      }
+      return state === "error"
+        ? HttpResponse.json({ error: "internal_error" }, { status: 500 })
+        : HttpResponse.json({ webhookEndpoints: endpoints });
+    }),
+    http.post(BASE, () =>
+      createError
+        ? HttpResponse.json(createError, { status: 400 })
+        : HttpResponse.json(
+            { webhookEndpoint: webhookEndpointsFixture[0], secret: "example-signing-secret" },
+            { status: 201 },
+          ),
+    ),
+    http.patch(`${BASE}/:endpointId`, () =>
+      HttpResponse.json({ webhookEndpoint: webhookEndpointsFixture[0] }),
+    ),
+    http.delete(`${BASE}/:endpointId`, () => new HttpResponse(null, { status: 204 })),
+    http.post(`${BASE}/:endpointId/rotate-secret`, () =>
+      HttpResponse.json({
+        secret: "example-rotated-secret",
+        previousSecretExpiresAt: "2026-12-16T09:00:00.000Z",
+      }),
+    ),
+    http.get(`${BASE}/:endpointId/deliveries`, () =>
+      HttpResponse.json({ webhookDeliveries: webhookDeliveriesFixture }),
+    ),
+    http.post(`${BASE}/:endpointId/deliveries/:deliveryId/redeliver`, () =>
+      HttpResponse.json({ webhookDelivery: webhookDeliveriesFixture[0] }, { status: 202 }),
+    ),
+    // Sending a test event still runs in the web app.
+    http.post("/api/orgs/:organizationSlug/webhook-endpoints/:endpointId/test", () =>
+      HttpResponse.json({ webhookDelivery: webhookDeliveriesFixture[1] }),
+    ),
+  ];
+}
+
+const meta = {
+  title: "App/Settings/Webhooks",
+  component: WebhooksSettingsPageContent,
+  args: { organizationSlug: "acme" },
+  parameters: { layout: "padded", msw: { handlers: webhookHandlers() } },
+} satisfies Meta<typeof WebhooksSettingsPageContent>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Endpoints: Story = {
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText(webhookEndpointsFixture[0]!.url)).toBeVisible();
+  },
+};
+
+export const RecentDeliveries: Story = {
+  play: async ({ canvas }) => {
+    const [show] = await canvas.findAllByRole("button", { name: "Recent deliveries" });
+    await userEvent.click(show!);
+    await expect(await canvas.findByRole("button", { name: "Send again" })).toBeVisible();
+  },
+};
+
+export const SecretRotated: Story = {
+  play: async ({ canvas }) => {
+    const [rotate] = await canvas.findAllByRole("button", { name: "Rotate secret" });
+    await userEvent.click(rotate!);
+    await expect(
+      await within(document.body).findByDisplayValue("example-rotated-secret"),
+    ).toBeInTheDocument();
+  },
+};
+
+export const CreateRefused: Story = {
+  parameters: {
+    msw: {
+      handlers: webhookHandlers({
+        createError: {
+          error: "webhook_url_invalid",
+          message: "Use an HTTPS URL on a public host.",
+        },
+      }),
+    },
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Add endpoint" }));
+    const dialog = within(await within(document.body).findByRole("dialog"));
+    await userEvent.type(dialog.getByLabelText("Endpoint URL"), "https://127.0.0.1/in");
+    await userEvent.click(dialog.getByRole("button", { name: "Add endpoint" }));
+    await expect(dialog.getByLabelText("Endpoint URL")).toHaveValue("https://127.0.0.1/in");
+  },
+};
+
+export const Empty: Story = {
+  parameters: { msw: { handlers: webhookHandlers({ endpoints: [] }) } },
+};
+
+export const Loading: Story = {
+  parameters: { msw: { handlers: webhookHandlers({ state: "loading" }) } },
+};
+
+export const LoadFailed: Story = {
+  parameters: { msw: { handlers: webhookHandlers({ state: "error" }) } },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByText("Could not load webhook endpoints.", {}, { timeout: 15_000 }),
+    ).toBeVisible();
+  },
+};

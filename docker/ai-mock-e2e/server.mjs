@@ -1,0 +1,89 @@
+// Answers the model calls of the e2e stack. Every reply is worked out from the request, so a test
+// knows what to expect:
+//
+// - a translation is the source text after its target language: "[fr-FR] Welcome back"
+// - a chat message "hello" is answered "Mock reply to: hello"
+// - a source text or chat message that contains MOCK_AI_FAIL gets an error, as a refused call would
+// - a request that matches nothing here gets an error, so a new kind of call does not pass unnoticed
+import { LLMock } from "./dist/index.js";
+
+const PORT = 4010;
+const FAIL_MARKER = "MOCK_AI_FAIL";
+
+function textOf(message) {
+  const content = message?.content ?? "";
+  return typeof content === "string"
+    ? content
+    : content.map((part) => part.text ?? "").join("\n");
+}
+
+const translate = (locale, source) => `[${locale}] ${source}`;
+const json = (value) => ({ content: JSON.stringify(value) });
+const line = (text, label) => new RegExp(`^${label}: (.+)$`, "m").exec(text)?.[1].trim();
+
+function refuse(message) {
+  // 400, because clients try again after a 429 or a 5xx.
+  return { error: { message, type: "invalid_request_error" }, status: 400 };
+}
+
+function reply(request) {
+  const prompt = textOf(request.messages.findLast((message) => message.role === "user"));
+
+  // `hl run` in a sandbox: `buildMultiFileConfig` in src/lib/translation/sandbox.ts.
+  const fileString = /^Translate from \S+ to (\S+)\.\n\n([\s\S]+)$/.exec(prompt);
+  // A string job (`stringTranslationPrompt`) and an editor suggestion (`editorCatRecommendationUser`
+  // in go-svc) both end with the source text.
+  const source = fileString?.[2] ?? /\n\nSource text:\n\n([\s\S]+)$/.exec(prompt)?.[1];
+  if ((source ?? prompt).includes(FAIL_MARKER)) {
+    return refuse("The AI mock was asked to fail");
+  }
+  if (fileString) {
+    return { content: translate(fileString[1], source) };
+  }
+  const targetLocales = line(prompt, "Target locales");
+  if (source && targetLocales) {
+    const translations = targetLocales
+      .split(", ")
+      .map((locale) => ({ locale, text: translate(locale, source) }));
+    return json({ translations });
+  }
+  const targetLocale = line(prompt, "Target locale");
+  if (source && targetLocale) {
+    return json({
+      suggestion: translate(targetLocale, source),
+      reasoning: "Suggested by the AI mock.",
+    });
+  }
+
+  // `classifyConversation` before a chat turn.
+  if (prompt.startsWith("Classify this Hyperlocalise agent conversation")) {
+    return json({
+      needsRepositoryTools: false,
+      requiresPullRequest: false,
+      shouldAskForRepositoryClarification: false,
+      continuesRepositoryThread: false,
+      currentMessageSpecifiesRepository: false,
+      confidence: 1,
+    });
+  }
+  // The assistant, which always has tools.
+  if (request.tools?.length) {
+    return { content: `Mock reply to: ${prompt.trim()}` };
+  }
+  return refuse(`The AI mock has no reply for this request: ${prompt.slice(0, 200)}`);
+}
+
+const mock = new LLMock({ host: "0.0.0.0", port: PORT });
+mock.on({ endpoint: "chat", predicate: () => true }, (request) => {
+  const response = reply(request);
+  if (response.error) {
+    console.error(response.error.message);
+  }
+  return response;
+});
+await mock.start();
+console.log(`AI mock listening on ${PORT}`);
+
+for (const signal of ["SIGINT", "SIGTERM"]) {
+  process.on(signal, () => void mock.stop().then(() => process.exit(0)));
+}

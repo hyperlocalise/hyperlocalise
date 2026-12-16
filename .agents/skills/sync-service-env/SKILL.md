@@ -33,7 +33,7 @@ Gated setup with no default (`if key != ""` then configure, else skip) is
 Deliberately not detected (kept in the script's residual list so the check
 stays green without weakening it): provider base-URL overrides with SDK
 defaults (`ELEVENLABS_BASE_URL`, `FAL_QUEUE_URL`, `AI_GATEWAY_EVALUATE_BASE_URL`,
-`VERCEL_BLOB_API_URL`), local-only toggles without code defaults
+`AUTUMN_API_URL`, `VERCEL_BLOB_API_URL`, `VERCEL_BLOB_STORE_URL`), local-only toggles without code defaults
 (`GO_SVC_CORS_ORIGINS`, `GUIDELINE_IMAGE_UPLOADS_ENABLED`,
 `IRIS_BRAND_VOICE_LIMIT`, `LOCAL_AUTUMN_FEATURES_ENABLED`,
 `WORKOS_COOKIE_DOMAIN`, `WORKOS_API_HTTPS`, `WORKOS_API_PORT`,

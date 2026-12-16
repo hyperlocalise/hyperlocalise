@@ -13,7 +13,6 @@
 import { reaction, type IReactionDisposer } from "mobx";
 import type { IntlShape } from "react-intl";
 
-import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
 import {
   contentEditorEditorPanelMessages,
   contentEditorWorkspaceContainerMessages,
@@ -54,8 +53,6 @@ export interface ContentEditorReviewControllerPorts {
   loadConcordance?: (
     segmentId: string,
   ) => Promise<ContentEditorSegmentConcordanceResult | undefined>;
-  queueFilter: ContentEditorQueueFilter;
-  usesServerQueueFilter: boolean;
 }
 
 /** Workspace surface the review controller may read and change. */
@@ -68,21 +65,18 @@ export type ContentEditorReviewWorkspace = Pick<
   | "beginValidation"
   | "beginWrite"
   | "bulk"
-  | "checkedSegmentIds"
   | "clearChecked"
   | "clearFormatCheckLoading"
   | "completeValidation"
-  | "drafts"
   | "endCommentPost"
   | "endCommentResolve"
   | "endWrite"
   | "failComment"
   | "fileScopeGeneration"
-  | "getFilteredQueueSegments"
+  | "filteredQueueSegments"
   | "getSegmentView"
   | "hasHydratedTarget"
-  | "intelligence"
-  | "isBulkActionPending"
+  | "intelligenceState"
   | "isFileScopeCurrent"
   | "isReviewCurrent"
   | "isValidationCurrent"
@@ -90,13 +84,10 @@ export type ContentEditorReviewWorkspace = Pick<
   | "markSegmentSaved"
   | "matchesQueueFilter"
   | "mergeSegmentIntelligence"
-  | "queueSegments"
+  | "queue"
   | "rememberLocalStatusOverride"
   | "removeQueueSegmentIfClean"
-  | "segmentIntelligence"
-  | "segmentMeta"
-  | "segmentFormatChecks"
-  | "selectedSegmentId"
+  | "segments"
   | "setFormatCheckLoading"
   | "setFormatChecks"
   | "setReviewPhaseLoading"
@@ -148,7 +139,7 @@ export class ContentEditorReviewController {
       return;
     }
     if (previousRunGuidelineCheck !== ports.services?.runGuidelineCheck) {
-      const selectedId = this.workspace.selectedSegmentId;
+      const selectedId = this.workspace.queue.selectedSegmentId;
       const selected = selectedId ? this.workspace.getSegmentView(selectedId) : undefined;
       if (selected) this.scheduleGuidelineCheck(selected, selected.targetText);
     }
@@ -161,7 +152,7 @@ export class ContentEditorReviewController {
 
     this.lastVisibleCheckFingerprint.clear();
     this.committedCheckSegmentIds.clear();
-    const selectedId = this.workspace.selectedSegmentId;
+    const selectedId = this.workspace.queue.selectedSegmentId;
     if (selectedId) {
       const selected = this.workspace.getSegmentView(selectedId);
       if (selected && this.canValidateSegmentTarget(selectedId)) {
@@ -190,7 +181,7 @@ export class ContentEditorReviewController {
     this.selectedSegmentDisposer?.();
     this.selectedSegmentDisposer = reaction(
       () => {
-        const segmentId = this.workspace.selectedSegmentId;
+        const segmentId = this.workspace.queue.selectedSegmentId;
         if (!segmentId || !this.canRunChecks || !this.canValidateSegmentTarget(segmentId)) {
           return null;
         }
@@ -218,7 +209,7 @@ export class ContentEditorReviewController {
         }
 
         return this.workspace.ui.visibleSideBySideSegmentIds.flatMap((segmentId) => {
-          if (segmentId === this.workspace.selectedSegmentId) {
+          if (segmentId === this.workspace.queue.selectedSegmentId) {
             return [];
           }
           const segment = this.workspace.getSegmentView(segmentId);
@@ -233,7 +224,7 @@ export class ContentEditorReviewController {
               // back). A run that failed never committed, so it does not retry in a loop.
               checksDropped:
                 this.committedCheckSegmentIds.has(segmentId) &&
-                this.workspace.segmentFormatChecks[segmentId] === undefined,
+                this.workspace.intelligenceState.segmentFormatChecks[segmentId] === undefined,
             },
           ];
         });
@@ -355,7 +346,7 @@ export class ContentEditorReviewController {
       this.validationAbortController = abortController;
     }
 
-    const isSelected = this.workspace.selectedSegmentId === segment.id;
+    const isSelected = this.workspace.queue.selectedSegmentId === segment.id;
     const sequence = quiet || !isSelected ? null : this.workspace.beginValidation();
     const fileScopeGeneration = this.workspace.fileScopeGeneration;
     this.workspace.setFormatCheckLoading(segment.id, true);
@@ -432,7 +423,7 @@ export class ContentEditorReviewController {
   }
 
   private scheduleGuidelineCheck(segment: ContentEditorSegment, value: string) {
-    if (segment.id !== this.workspace.selectedSegmentId) {
+    if (segment.id !== this.workspace.queue.selectedSegmentId) {
       return;
     }
     this.abortGuidelineCheck();
@@ -453,7 +444,7 @@ export class ContentEditorReviewController {
 
   private async runGuidelineCheck(segment: ContentEditorSegment, value: string) {
     const runGuidelineCheck = this.ports.services?.runGuidelineCheck;
-    if (!runGuidelineCheck || this.workspace.selectedSegmentId !== segment.id) {
+    if (!runGuidelineCheck || this.workspace.queue.selectedSegmentId !== segment.id) {
       return;
     }
     const abortController = new AbortController();
@@ -463,7 +454,7 @@ export class ContentEditorReviewController {
       if (
         this.disposed ||
         abortController.signal.aborted ||
-        this.workspace.selectedSegmentId !== segment.id ||
+        this.workspace.queue.selectedSegmentId !== segment.id ||
         this.workspace.getSegmentView(segment.id)?.targetText !== value
       ) {
         return;
@@ -481,28 +472,28 @@ export class ContentEditorReviewController {
   }
 
   private formatChecksFor(segmentId: string) {
-    return this.workspace.segmentFormatChecks[segmentId] ?? [];
+    return this.workspace.intelligenceState.segmentFormatChecks[segmentId] ?? [];
   }
 
   private commitFormatChecks(segmentId: string, checks: ContentEditorFormatCheck[]) {
     this.committedCheckSegmentIds.add(segmentId);
-    const current = this.workspace.segmentFormatChecks[segmentId] ?? [];
+    const current = this.workspace.intelligenceState.segmentFormatChecks[segmentId] ?? [];
     this.workspace.setFormatChecks(
       segmentId,
       mergeGuidelineFormatChecks(
         checks,
         current.filter((check) => isGuidelineFormatCheck(check)),
       ),
-      this.workspace.selectedSegmentId === segmentId,
+      this.workspace.queue.selectedSegmentId === segmentId,
     );
   }
 
   private commitGuidelineChecks(segmentId: string, guidelineChecks: ContentEditorFormatCheck[]) {
-    const current = this.workspace.segmentFormatChecks[segmentId] ?? [];
+    const current = this.workspace.intelligenceState.segmentFormatChecks[segmentId] ?? [];
     this.workspace.setFormatChecks(
       segmentId,
       mergeGuidelineFormatChecks(current, guidelineChecks),
-      this.workspace.selectedSegmentId === segmentId,
+      this.workspace.queue.selectedSegmentId === segmentId,
     );
   }
 
@@ -531,7 +522,7 @@ export class ContentEditorReviewController {
       this.workspace.setFormatChecks(
         segmentId,
         replaceGuidelineFormatCheck(this.formatChecksFor(segmentId), check.id, replacements),
-        this.workspace.selectedSegmentId === segmentId,
+        this.workspace.queue.selectedSegmentId === segmentId,
       );
     } catch (error) {
       if (abortController.signal.aborted || (error as Error)?.name === "AbortError") {
@@ -585,7 +576,8 @@ export class ContentEditorReviewController {
       }
 
       const intelligence =
-        this.workspace.segmentIntelligence[segmentId] ?? this.workspace.intelligence;
+        this.workspace.intelligenceState.bySegment[segmentId] ??
+        this.workspace.intelligenceState.fileIntelligence;
       const segmentForReview = this.workspace.getSegmentView(segmentId) ?? segment;
       let recommendation: ContentEditorAiRecommendationResult | undefined;
       let aiFailureCheck: ContentEditorFormatCheck | undefined;
@@ -688,14 +680,11 @@ export class ContentEditorReviewController {
   async approve(segmentId: string, targetText: string) {
     const fileScopeGeneration = this.workspace.fileScopeGeneration;
     if (!this.workspace.beginWrite(segmentId, "approve")) return;
-    const draftAtSubmission = this.workspace.drafts.get(segmentId)?.targetText;
+    const draftAtSubmission = this.workspace.segments.drafts.get(segmentId)?.targetText;
     try {
       // Resolve the next row before the status change so Needs Review (and other
       // filters) can drop the approved segment without losing navigation.
-      const visibleBeforeApprove = this.workspace.getFilteredQueueSegments(
-        this.ports.queueFilter,
-        this.ports.usesServerQueueFilter,
-      );
+      const visibleBeforeApprove = this.workspace.filteredQueueSegments;
       const currentIndex = visibleBeforeApprove.findIndex((segment) => segment.id === segmentId);
       const nextSegmentId =
         currentIndex >= 0 ? visibleBeforeApprove[currentIndex + 1]?.id : undefined;
@@ -707,7 +696,7 @@ export class ContentEditorReviewController {
       if (!this.isCurrentFileScope(fileScopeGeneration)) {
         return;
       }
-      const currentText = this.workspace.drafts.get(segmentId)?.targetText;
+      const currentText = this.workspace.segments.drafts.get(segmentId)?.targetText;
       this.workspace.markSegmentSaved(
         segmentId,
         targetText,
@@ -718,21 +707,21 @@ export class ContentEditorReviewController {
       }
 
       if (
-        this.ports.queueFilter !== "all" &&
-        !this.workspace.matchesQueueFilter(segmentId, this.ports.queueFilter)
+        this.workspace.queue.filter !== "all" &&
+        !this.workspace.matchesQueueFilter(segmentId, this.workspace.queue.filter)
       ) {
         this.workspace.removeQueueSegmentIfClean(segmentId);
       }
 
       if (
-        this.workspace.selectedSegmentId === segmentId &&
-        !this.workspace.drafts.get(segmentId)?.isDirty
+        this.workspace.queue.selectedSegmentId === segmentId &&
+        !this.workspace.segments.drafts.get(segmentId)?.isDirty
       ) {
         this.workspace.setSelectedSegmentId(
           nextSegmentId ??
-            (this.workspace.segmentMeta.has(segmentId)
+            (this.workspace.queue.segmentMeta.has(segmentId)
               ? segmentId
-              : (this.workspace.queueSegments[0]?.id ?? "")),
+              : (this.workspace.queue.segments[0]?.id ?? "")),
         );
       }
     } catch (error) {
@@ -762,7 +751,7 @@ export class ContentEditorReviewController {
     }
     const fileScopeGeneration = this.workspace.fileScopeGeneration;
     if (!this.workspace.beginWrite(segmentId, "draft")) return;
-    const draftAtSubmission = this.workspace.drafts.get(segmentId)?.targetText;
+    const draftAtSubmission = this.workspace.segments.drafts.get(segmentId)?.targetText;
     try {
       const nextStatus =
         (await saveDraft(segmentId, targetText, {
@@ -771,7 +760,7 @@ export class ContentEditorReviewController {
       if (!this.isCurrentFileScope(fileScopeGeneration)) {
         return;
       }
-      const currentText = this.workspace.drafts.get(segmentId)?.targetText;
+      const currentText = this.workspace.segments.drafts.get(segmentId)?.targetText;
       this.workspace.markSegmentSaved(
         segmentId,
         targetText,
@@ -855,10 +844,7 @@ export class ContentEditorReviewController {
   }
 
   skip(segmentId: string) {
-    const visibleBeforeSkip = this.workspace.getFilteredQueueSegments(
-      this.ports.queueFilter,
-      this.ports.usesServerQueueFilter,
-    );
+    const visibleBeforeSkip = this.workspace.filteredQueueSegments;
     const currentIndex = visibleBeforeSkip.findIndex((segment) => segment.id === segmentId);
     const nextSegmentId = currentIndex >= 0 ? visibleBeforeSkip[currentIndex + 1]?.id : undefined;
 
@@ -868,20 +854,17 @@ export class ContentEditorReviewController {
     this.workspace.rememberLocalStatusOverride(segmentId, "skipped");
     this.ports.review?.onSkip?.(segmentId);
 
-    if (this.workspace.selectedSegmentId === segmentId) {
-      const remaining = this.workspace.getFilteredQueueSegments(
-        this.ports.queueFilter,
-        this.ports.usesServerQueueFilter,
-      );
+    if (this.workspace.queue.selectedSegmentId === segmentId) {
+      const remaining = this.workspace.filteredQueueSegments;
       this.workspace.setSelectedSegmentId(
-        nextSegmentId ?? remaining[0]?.id ?? this.workspace.selectedSegmentId,
+        nextSegmentId ?? remaining[0]?.id ?? this.workspace.queue.selectedSegmentId,
       );
     }
   }
 
   async bulkApprove() {
-    const segmentIds = [...this.workspace.checkedSegmentIds];
-    if (segmentIds.length === 0 || this.workspace.isBulkActionPending) return;
+    const segmentIds = [...this.workspace.queue.checkedSegmentIds];
+    if (segmentIds.length === 0 || this.workspace.bulk.isPending) return;
     const fileScopeGeneration = this.workspace.fileScopeGeneration;
     this.workspace.bulk.begin(segmentIds.length);
     try {
@@ -902,14 +885,14 @@ export class ContentEditorReviewController {
                 formatChecks: this.formatChecksFor(segmentId),
               })) ?? "reviewed";
             if (!this.isCurrentFileScope(fileScopeGeneration)) return;
-            const currentText = this.workspace.drafts.get(segmentId)?.targetText;
+            const currentText = this.workspace.segments.drafts.get(segmentId)?.targetText;
             this.workspace.markSegmentSaved(segmentId, targetText, status);
             if (currentText !== undefined && currentText !== targetText)
               this.workspace.setTargetText(segmentId, currentText);
             this.workspace.toggleSegmentChecked(segmentId, false);
             if (
-              this.ports.queueFilter !== "all" &&
-              !this.workspace.matchesQueueFilter(segmentId, this.ports.queueFilter)
+              this.workspace.queue.filter !== "all" &&
+              !this.workspace.matchesQueueFilter(segmentId, this.workspace.queue.filter)
             ) {
               this.workspace.removeQueueSegmentIfClean(segmentId);
             }
@@ -938,8 +921,8 @@ export class ContentEditorReviewController {
     } finally {
       if (this.isCurrentFileScope(fileScopeGeneration)) {
         this.workspace.bulk.end();
-        if (!this.workspace.segmentMeta.has(this.workspace.selectedSegmentId)) {
-          this.workspace.setSelectedSegmentId(this.workspace.queueSegments[0]?.id ?? "");
+        if (!this.workspace.queue.segmentMeta.has(this.workspace.queue.selectedSegmentId)) {
+          this.workspace.setSelectedSegmentId(this.workspace.queue.segments[0]?.id ?? "");
         }
         // Reconcile once, without extending the completed writes' busy state.
         void Promise.resolve(this.ports.review?.onBulkApproveComplete?.()).catch(() => undefined);
@@ -948,7 +931,7 @@ export class ContentEditorReviewController {
   }
 
   async bulkSkip() {
-    const segmentIds = [...this.workspace.checkedSegmentIds];
+    const segmentIds = [...this.workspace.queue.checkedSegmentIds];
     if (segmentIds.length === 0) {
       return;
     }
@@ -1000,7 +983,7 @@ export class ContentEditorReviewController {
   }
 
   private async bulkSetHidden(isHidden: boolean) {
-    const segmentIds = [...this.workspace.checkedSegmentIds];
+    const segmentIds = [...this.workspace.queue.checkedSegmentIds];
     if (segmentIds.length === 0) {
       return;
     }
@@ -1027,7 +1010,7 @@ export class ContentEditorReviewController {
   }
 
   private async bulkSetLocked(isLocked: boolean) {
-    const segmentIds = [...this.workspace.checkedSegmentIds];
+    const segmentIds = [...this.workspace.queue.checkedSegmentIds];
     if (segmentIds.length === 0) {
       return;
     }

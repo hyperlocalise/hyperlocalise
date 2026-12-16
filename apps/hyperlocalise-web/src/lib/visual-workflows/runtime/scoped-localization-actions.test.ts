@@ -44,6 +44,7 @@ import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
 import { db, schema } from "@/lib/database/client";
 import { taskStepOfJob } from "@/lib/projects/jobs/person-task";
 import { claimTask } from "@/lib/projects/jobs/task-audience";
+import type { TranslationQaScanScope } from "@/lib/qa/types";
 
 import type { VisualAssignmentRule, VisualWorkScope } from "../schema/types";
 import {
@@ -882,8 +883,8 @@ describe("runScopedCheckProgressAction", () => {
 });
 
 describe("runScopedQaChecksAction", () => {
-  it("scans one file alone and several files as the project in the scope's languages", async () => {
-    const { project, base, home, triggerOf } = await setUp();
+  it("scans only the scope's files, strings and languages", async () => {
+    const { project, base, home, checkout, keys, triggerOf } = await setUp();
     const [run] = await db
       .insert(schema.translationQaRuns)
       .values({
@@ -915,13 +916,87 @@ describe("runScopedQaChecksAction", () => {
       work: { counts: { files: 1, languages: 1 } },
     });
 
+    // Two files of a project with three: the third is not part of the scan.
+    const other = await insertWorkFile(project, "locales/other.json", { workflowRunId: "sync-1" });
+    await insertWorkKey(project, other, "other.title", { words: 1 });
     const several = outputOf(await runScopedQaChecksAction({ ...base, scope }));
     expect(mocks.runProjectTranslationQaScan).toHaveBeenLastCalledWith(
-      expect.objectContaining({ scope: { targetLocales: ["fr-FR"] } }),
+      expect.objectContaining({
+        scope: {
+          repositorySourceFileIds: expect.arrayContaining([
+            home.repositorySourceFileId,
+            checkout.repositorySourceFileId,
+          ]),
+          targetLocales: ["fr-FR"],
+        },
+      }),
     );
-    expect(several.scanCoversScopeOnly).toBe(false);
+    expect(
+      (mocks.runProjectTranslationQaScan.mock.lastCall![0] as { scope: TranslationQaScanScope })
+        .scope.repositorySourceFileIds,
+    ).toHaveLength(2);
+    expect(several.scanCoversScopeOnly).toBe(true);
+
+    // Chosen strings narrow the scan to those strings.
+    const chosen = outputOf(
+      await runScopedQaChecksAction({
+        ...base,
+        scope: { ...scope, strings: { state: "all", keys: ["home.title", "checkout.pay"] } },
+      }),
+    );
+    const chosenScope = (
+      mocks.runProjectTranslationQaScan.mock.lastCall![0] as { scope: TranslationQaScanScope }
+    ).scope;
+    expect(chosenScope.translationKeyIds).toHaveLength(2);
+    expect(chosenScope.translationKeyIds).toEqual(
+      expect.arrayContaining([keys.homeTitle, keys.checkoutPay]),
+    );
+    expect(chosen.scanCoversScopeOnly).toBe(true);
+
+    const noStrings = await runScopedQaChecksAction({
+      ...base,
+      scope: { ...scope, strings: { state: "all", keys: ["missing.key"] } },
+    });
+    expect(noStrings).toMatchObject({ ok: false, error: { code: "qa_scope_empty" } });
 
     const empty = await runScopedQaChecksAction({ ...base, scope, trigger: triggerOf() });
     expect(empty).toMatchObject({ ok: false, error: { code: "qa_scope_empty" } });
+  });
+
+  it("scans the whole project, strings with no file too, when the scope is the project", async () => {
+    const { project, base } = await setUp();
+    const [run] = await db
+      .insert(schema.translationQaRuns)
+      .values({
+        organizationId: project.organizationId,
+        projectId: project.id,
+        trigger: "manual",
+        summary: { byCheckType: {}, bySeverity: {}, byLocale: {} },
+      })
+      .returning({ id: schema.translationQaRuns.id });
+    mocks.runProjectTranslationQaScan.mockResolvedValue({ ok: true, runId: run!.id });
+    const scope: VisualWorkScope = {
+      files: { mode: "project" },
+      languages: { mode: "only", locales: ["fr-FR"] },
+      strings: { state: "all" },
+    };
+
+    const whole = outputOf(await runScopedQaChecksAction({ ...base, scope }));
+
+    // No file filter: a file filter would leave out strings made by the API or key jobs.
+    expect(mocks.runProjectTranslationQaScan).toHaveBeenLastCalledWith(
+      expect.objectContaining({ projectId: project.id, scope: { targetLocales: ["fr-FR"] } }),
+    );
+    expect(whole.scanCoversScopeOnly).toBe(true);
+
+    // Chosen strings still narrow it.
+    await runScopedQaChecksAction({
+      ...base,
+      scope: { ...scope, strings: { state: "all", keys: ["home.title"] } },
+    });
+    const narrowed = (
+      mocks.runProjectTranslationQaScan.mock.lastCall![0] as { scope: TranslationQaScanScope }
+    ).scope;
+    expect(narrowed.translationKeyIds).toHaveLength(1);
   });
 });

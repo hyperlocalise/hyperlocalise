@@ -103,7 +103,7 @@ export function buildHyperlabPath(organizationSlug: string, section?: string) {
 }
 
 export function buildTeamPath(organizationSlug: string, teamId: string) {
-  return `/org/${organizationSlug}/teams/${encodeURIComponent(teamId)}`;
+  return `/org/${organizationSlug}/settings/teams/${encodeURIComponent(teamId)}`;
 }
 
 export function buildDomainPath(
@@ -660,10 +660,23 @@ export function parseProjectRoute(pathname: string | null) {
   };
 }
 
+/** Content Editor workspaces use breadcrumbs in place of the desktop project menu. */
+export function parseContentEditorRoute(pathname: string | null) {
+  const project = parseProjectRoute(pathname);
+  if (!project) return null;
+
+  const match = stripAppLocalePrefix(pathname).match(
+    /^\/org\/[^/]+\/projects\/[^/]+\/(?:strings|files\/content-editor|jobs\/([^/]+)\/strings)\/?$/,
+  );
+  if (!match) return null;
+
+  return { ...project, jobId: match[1] ? decodePathSegment(match[1]) : null };
+}
+
 export function parseTeamRoute(pathname: string | null) {
   if (!pathname) return null;
 
-  const match = stripAppLocalePrefix(pathname).match(/^\/org\/([^/]+)\/teams\/([^/]+)$/);
+  const match = stripAppLocalePrefix(pathname).match(/^\/org\/([^/]+)\/settings\/teams\/([^/]+)$/);
   if (!match) return null;
 
   const [, organizationSlug, teamIdSegment] = match;
@@ -845,10 +858,6 @@ export function isNavigationItemActive(
   // New Request lives under /inbox/new; keep the Inbox item inactive there.
   if (itemPathname.endsWith("/inbox") && isInboxNewRequestPath(normalizedPathname, itemPathname)) {
     return false;
-  }
-
-  if (itemPathname.endsWith("/projects") || itemPathname.endsWith("/domains")) {
-    return normalizedPathname === itemPathname;
   }
 
   if (normalizedPathname.startsWith(`${itemPathname}/`)) {

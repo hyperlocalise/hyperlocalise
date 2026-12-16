@@ -62,10 +62,9 @@ describe("getAppShellTitle", () => {
     ["/org/acme/translation-memories/tm_1", "tm_1"],
     ["/org/acme/dictionaries", "Dictionaries"],
     ["/org/acme/integrations", "Integrations"],
-    ["/org/acme/teams", "Teams"],
-    ["/org/acme/teams/team_1", "team_1"],
-    ["/org/acme/members", "Members"],
-    ["/org/acme/members/permissions", "Role permissions"],
+    ["/org/acme/settings/teams", "Teams"],
+    ["/org/acme/settings/teams/team_1", "team_1"],
+    ["/org/acme/settings/members/permissions", "Role permissions"],
     ["/org/acme/settings", "Settings"],
     ["/org/acme/settings/members", "Members"],
     ["/org/acme/settings/integrations", "Integrations"],
@@ -225,18 +224,27 @@ describe("getAppShellBreadcrumbs", () => {
   });
 
   it("returns teams breadcrumbs for team detail pages", () => {
-    expect(getAppShellBreadcrumbs("/org/acme/teams", intl)).toEqual([{ label: "Teams" }]);
-    expect(getAppShellBreadcrumbs("/org/acme/teams/team_1", intl)).toEqual([
-      { label: "Teams", href: "/org/acme/teams" },
+    expect(getAppShellBreadcrumbs("/org/acme/settings/teams", intl)).toEqual([
+      { label: "Settings", href: "/org/acme/settings" },
+      { label: "Teams" },
+    ]);
+    expect(getAppShellBreadcrumbs("/org/acme/settings/teams/team_1", intl)).toEqual([
+      { label: "Settings", href: "/org/acme/settings" },
+      { label: "Teams", href: "/org/acme/settings/teams" },
       { label: "team_1" },
     ]);
     expect(
-      getAppShellBreadcrumbs("/org/acme/teams/team_1", intl, { teamName: "Engineering" }),
-    ).toEqual([{ label: "Teams", href: "/org/acme/teams" }, { label: "Engineering" }]);
-    expect(
-      getAppShellBreadcrumbs("/org/acme/teams/team_1", intl, { teamNameLoading: true }),
+      getAppShellBreadcrumbs("/org/acme/settings/teams/team_1", intl, { teamName: "Engineering" }),
     ).toEqual([
-      { label: "Teams", href: "/org/acme/teams" },
+      { label: "Settings", href: "/org/acme/settings" },
+      { label: "Teams", href: "/org/acme/settings/teams" },
+      { label: "Engineering" },
+    ]);
+    expect(
+      getAppShellBreadcrumbs("/org/acme/settings/teams/team_1", intl, { teamNameLoading: true }),
+    ).toEqual([
+      { label: "Settings", href: "/org/acme/settings" },
+      { label: "Teams", href: "/org/acme/settings/teams" },
       { label: "", isLoading: true },
     ]);
   });
@@ -277,9 +285,13 @@ describe("getAppShellBreadcrumbs", () => {
   });
 
   it("returns members breadcrumbs", () => {
-    expect(getAppShellBreadcrumbs("/org/acme/members", intl)).toEqual([{ label: "Members" }]);
-    expect(getAppShellBreadcrumbs("/org/acme/members/permissions", intl)).toEqual([
-      { label: "Members", href: "/org/acme/members" },
+    expect(getAppShellBreadcrumbs("/org/acme/settings/members", intl)).toEqual([
+      { label: "Settings", href: "/org/acme/settings" },
+      { label: "Members" },
+    ]);
+    expect(getAppShellBreadcrumbs("/org/acme/settings/members/permissions", intl)).toEqual([
+      { label: "Settings", href: "/org/acme/settings" },
+      { label: "Members", href: "/org/acme/settings/members" },
       { label: "Role permissions" },
     ]);
   });
@@ -461,15 +473,17 @@ describe("getAppShellBreadcrumbs", () => {
   });
 
   it("decodes encoded team detail segments", () => {
-    expect(getAppShellBreadcrumbs("/org/acme/teams/team%20alpha", intl)).toEqual([
-      { label: "Teams", href: "/org/acme/teams" },
+    expect(getAppShellBreadcrumbs("/org/acme/settings/teams/team%20alpha", intl)).toEqual([
+      { label: "Settings", href: "/org/acme/settings" },
+      { label: "Teams", href: "/org/acme/settings/teams" },
       { label: "team alpha" },
     ]);
   });
 
   it("keeps a malformed team segment untouched when it cannot be decoded", () => {
-    expect(getAppShellBreadcrumbs("/org/acme/teams/%E0%A4%A", intl)).toEqual([
-      { label: "Teams", href: "/org/acme/teams" },
+    expect(getAppShellBreadcrumbs("/org/acme/settings/teams/%E0%A4%A", intl)).toEqual([
+      { label: "Settings", href: "/org/acme/settings" },
+      { label: "Teams", href: "/org/acme/settings/teams" },
       { label: "%E0%A4%A" },
     ]);
   });
@@ -499,6 +513,27 @@ describe("getAppShellBreadcrumbs", () => {
       { label: "Projects", href: "/org/acme/projects" },
       { label: "proj_1", href: "/org/acme/projects/proj_1" },
       { label: "Files" },
+    ]);
+  });
+});
+
+describe("Content Editor breadcrumbs", () => {
+  it.each(["strings", "files/content-editor"])("uses the project and editor for %s", (section) => {
+    expect(
+      getAppShellBreadcrumbs(`/en/org/acme/projects/proj_1/${section}`, intl, {
+        projectName: "Marketing Site",
+      }),
+    ).toEqual([
+      { label: "Marketing Site", href: "/org/acme/projects/proj_1" },
+      { label: "Content Editor" },
+    ]);
+  });
+
+  it("links the job context when editing a job", () => {
+    expect(getAppShellBreadcrumbs("/org/acme/projects/proj_1/jobs/job%201/strings", intl)).toEqual([
+      { label: "proj_1", href: "/org/acme/projects/proj_1" },
+      { label: "job 1", href: "/org/acme/projects/proj_1/jobs/job%201" },
+      { label: "Content Editor" },
     ]);
   });
 });

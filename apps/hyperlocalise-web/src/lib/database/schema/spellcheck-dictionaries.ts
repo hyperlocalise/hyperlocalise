@@ -10,7 +10,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { index, integer, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import {
+  check,
+  index,
+  integer,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
 
 import { assetStatusEnum } from "./enums";
 import { organizations, users } from "./organizations";
@@ -73,6 +83,8 @@ export const spellcheckDictionaryWords = pgTable(
     createdByUserId: uuid("created_by_user_id").references(() => users.id, {
       onDelete: "set null",
     }),
+    /** How the word was added: typed or pasted ("manual") or from an imported file ("import"). */
+    source: text("source").notNull().default("manual"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
@@ -80,6 +92,10 @@ export const spellcheckDictionaryWords = pgTable(
       table.dictionaryId,
       table.locale,
       table.wordNormalized,
+    ),
+    check(
+      "spellcheck_word_library_words_source_check",
+      sql`${table.source} IN ('manual', 'import')`,
     ),
   ],
 );

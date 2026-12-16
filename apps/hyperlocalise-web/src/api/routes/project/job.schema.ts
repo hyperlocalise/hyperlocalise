@@ -22,7 +22,42 @@ import {
 import * as schema from "@/lib/database/schema";
 import { supportedTranslationFileFormats } from "@/lib/translation/file-formats";
 
-export const maxTranslationTargetLocales = 20;
+export const maxTranslationTargetLocales = 40;
+
+/** The refusal for a job with more target languages than {@link maxTranslationTargetLocales}. */
+export function tooManyTargetLocalesMessage(got?: number) {
+  const limit = `A job can have at most ${maxTranslationTargetLocales} target languages`;
+  return got === undefined ? limit : `${limit} (got ${got})`;
+}
+
+/** A job's target locales: 1 to {@link maxTranslationTargetLocales}, refused with a message that names the limit. */
+export const targetLocalesSchema = z
+  .array(z.string().trim().min(1).max(32))
+  .min(1)
+  .max(maxTranslationTargetLocales, {
+    error: (issue) =>
+      tooManyTargetLocalesMessage(Array.isArray(issue.input) ? issue.input.length : undefined),
+  });
+
+/**
+ * The message of a too-many-target-locales issue in `error`, if it has one, so a route can say why
+ * it refused the body instead of a generic "Invalid job payload".
+ */
+export function targetLocaleLimitMessage(error: z.ZodError): string | undefined {
+  const find = (issues: readonly z.core.$ZodIssue[]): string | undefined => {
+    for (const issue of issues) {
+      if (issue.code === "too_big" && issue.path.at(-1) === "targetLocales") return issue.message;
+      if (issue.code === "invalid_union") {
+        for (const branch of issue.errors) {
+          const message = find(branch);
+          if (message) return message;
+        }
+      }
+    }
+    return undefined;
+  };
+  return find(error.issues);
+}
 export const maxTranslationMetadataEntries = 50;
 
 export const jobProjectParamsSchema = z.object({
@@ -48,7 +83,7 @@ const metadataSchema = z
 export const stringTranslationJobInputSchema = z.object({
   sourceText: z.string().trim().min(1).max(100_000),
   sourceLocale: z.string().trim().min(1).max(32),
-  targetLocales: z.array(z.string().trim().min(1).max(32)).min(1).max(maxTranslationTargetLocales),
+  targetLocales: targetLocalesSchema,
   metadata: metadataSchema,
   context: z.string().max(20_000).optional(),
   maxLength: z.int().positive().max(100_000).optional(),
@@ -67,7 +102,7 @@ export const fileTranslationJobInputSchema = z.object({
   sourceFileId: z.string().trim().min(1).max(128),
   fileFormat: z.enum(supportedTranslationFileFormats),
   sourceLocale: z.string().trim().min(1).max(32),
-  targetLocales: z.array(z.string().trim().min(1).max(32)).min(1).max(maxTranslationTargetLocales),
+  targetLocales: targetLocalesSchema,
   metadata: metadataSchema,
   /** Skip TM reuse so the agent translates untranslated strings. */
   ignoreTranslationMemory: z.boolean().optional(),
@@ -96,10 +131,7 @@ export const keyTagSchema = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 export const keysTranslationJobInputSchema = z
   .object({
     sourceLocale: z.string().trim().min(1).max(32),
-    targetLocales: z
-      .array(z.string().trim().min(1).max(32))
-      .min(1)
-      .max(maxTranslationTargetLocales),
+    targetLocales: targetLocalesSchema,
     metadata: metadataSchema,
     stringIds: z.array(z.string().uuid()).min(1).max(maxKeyJobStrings).optional(),
     keys: z.array(z.string().trim().min(1).max(1_000)).min(1).max(maxKeyJobStrings).optional(),

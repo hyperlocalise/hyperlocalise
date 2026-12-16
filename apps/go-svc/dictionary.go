@@ -122,6 +122,8 @@ func (api *dictionaryAPI) register(mux *http.ServeMux, verifier SessionVerifier)
 	route("DELETE "+d+"/{dictionaryId}/words/{wordId}", api.withOwnedDictionary((*dictionaryAPI).deleteDictionaryWord))
 	route("POST "+d+"/{dictionaryId}/words/import", api.withOwnedDictionary((*dictionaryAPI).importDictionaryWords))
 	route("GET "+d+"/{dictionaryId}/words/export", api.withOwnedDictionary((*dictionaryAPI).exportDictionaryWords))
+	route("POST "+d+"/{dictionaryId}/words/bulk", api.withOwnedDictionary((*dictionaryAPI).bulkDictionaryWords))
+	route("POST "+d+"/{dictionaryId}/duplicate", api.withOwnedDictionary((*dictionaryAPI).duplicateDictionary))
 	route("GET "+d+"/{dictionaryId}/projects", api.withOwnedDictionary((*dictionaryAPI).listDictionaryProjects))
 	route("POST "+d+"/{dictionaryId}/projects", api.withOwnedDictionary((*dictionaryAPI).attachDictionaryProject))
 	route("DELETE "+d+"/{dictionaryId}/projects/{projectId}", api.withOwnedDictionary((*dictionaryAPI).detachDictionaryProject))
@@ -196,8 +198,12 @@ func (api *dictionaryAPI) handle(fn func(*http.Request, dictionaryActor) (any, i
 }
 
 func writeDictionaryExport(ctx context.Context, w http.ResponseWriter, status int, export dictionaryExport) {
-	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	w.Header().Set("Content-Disposition", `attachment; filename="`+export.locale+`.txt"`)
+	contentType, filename := "text/plain; charset=utf-8", export.locale+".txt"
+	if export.csv {
+		contentType, filename = "text/csv; charset=utf-8", export.filename
+	}
+	w.Header().Set("Content-Type", contentType)
+	w.Header().Set("Content-Disposition", `attachment; filename="`+filename+`"`)
 	w.WriteHeader(status)
 	if _, err := io.WriteString(w, export.body); err != nil {
 		slog.WarnContext(ctx, "dictionary_export_write_failed")
@@ -205,7 +211,21 @@ func writeDictionaryExport(ctx context.Context, w http.ResponseWriter, status in
 }
 
 type (
-	dictionaryExport struct{ locale, body string }
+	// dictionaryExport is a download: one locale as .txt, or every locale as a
+	// locale,word CSV when csv is set.
+	dictionaryExport struct {
+		locale, body string
+		csv          bool
+		filename     string
+	}
+	dictionaryLocaleCount struct {
+		Locale string `json:"locale"`
+		Count  int    `json:"count"`
+	}
+	dictionaryListProject struct {
+		ProjectID   string `json:"projectId"`
+		ProjectName string `json:"projectName"`
+	}
 	dictionaryRecord struct {
 		ID              string  `json:"id"`
 		OrganizationID  string  `json:"organizationId"`
@@ -218,6 +238,11 @@ type (
 		CreatedAt       string  `json:"createdAt"`
 		UpdatedAt       string  `json:"updatedAt"`
 		Priority        *int    `json:"priority,omitempty"`
+		// Set only by the responses that load them, so other dictionary
+		// responses keep their shape.
+		LocaleCounts *[]dictionaryLocaleCount `json:"localeCounts,omitempty"`
+		Locales      *[]string                `json:"locales,omitempty"`
+		Projects     *[]dictionaryListProject `json:"projects,omitempty"`
 	}
 )
 
@@ -270,7 +295,11 @@ func readDictionaryBody(r *http.Request, target any) error {
 	case *dictionaryPayload:
 		allowed = []string{"name", "description", "status"}
 	case *dictionaryWordPayload:
-		allowed = []string{"locale", "word", "content"}
+		allowed = []string{"locale", "word", "content", "dryRun", "origin", "fileName"}
+	case *dictionaryBulkPayload:
+		allowed = []string{"action", "wordIds", "locale"}
+	case *dictionaryDuplicatePayload:
+		allowed = []string{"name"}
 	case *dictionaryAttachmentPayload:
 		allowed = []string{"projectId", "dictionaryId", "priority"}
 	}

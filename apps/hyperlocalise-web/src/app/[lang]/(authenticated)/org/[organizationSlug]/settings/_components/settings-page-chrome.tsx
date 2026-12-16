@@ -15,41 +15,53 @@
 import type { ReactNode } from "react";
 
 import { Box } from "@/components/ui/layout/box";
-import { Rows } from "@/components/ui/layout/rows";
-import { TypographyP } from "@/components/ui/typography";
 
-export function SettingsPageHeader({ title }: { title: string }) {
-  return <h1 className="sr-only">{title}</h1>;
+export function SettingsPageHeader({
+  title,
+  description,
+  visible = false,
+}: {
+  title: string;
+  description?: string;
+  visible?: boolean;
+}) {
+  if (!visible) {
+    return <h1 className="sr-only">{title}</h1>;
+  }
+
+  return (
+    <header className="flex w-full flex-col items-start gap-2">
+      <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.02em] text-foreground">
+        {title}
+      </h1>
+      {description ? (
+        <p className="text-[15px] leading-snug text-muted-foreground">{description}</p>
+      ) : null}
+    </header>
+  );
 }
 
 export function SettingsPageBody({
   children,
   width = "form",
+  "data-testid": testId,
 }: {
   children: ReactNode;
-  width?: "form" | "wide";
+  width?: "form" | "wide" | "settings";
+  "data-testid"?: string;
 }) {
-  return (
-    <div className={width === "form" ? "w-full max-w-xl" : "w-full max-w-5xl"}>{children}</div>
-  );
-}
+  if (width === "settings") {
+    return (
+      <div className="w-full max-w-[860px]" data-testid={testId}>
+        {children}
+      </div>
+    );
+  }
 
-export function SettingsSectionHeader({
-  title,
-  description,
-}: {
-  title: string;
-  description: string;
-}) {
   return (
-    <Rows spacing="0.5u">
-      <TypographyP className="leading-tight" size="small" weight="medium" tone="content">
-        {title}
-      </TypographyP>
-      <TypographyP className="leading-tight" wrapStyle="pretty" size="small" tone="subtle">
-        {description}
-      </TypographyP>
-    </Rows>
+    <Box width="full" maxWidth={width} data-testid={testId}>
+      {children}
+    </Box>
   );
 }
 
@@ -57,11 +69,11 @@ export function SettingsLayoutFrame({ nav, children }: { nav: ReactNode; childre
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden md:flex-row">
       <div className="w-full shrink-0 md:h-full md:w-auto">{nav}</div>
-      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+      <Box flexSize="fill" overflow="scrollY">
         <Box paddingTop="4u" paddingBottom="6u" paddingStart="4u" paddingEnd="6u">
           {children}
         </Box>
-      </div>
+      </Box>
     </div>
   );
 }

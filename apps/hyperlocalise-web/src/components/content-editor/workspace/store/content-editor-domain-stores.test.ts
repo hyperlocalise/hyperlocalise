@@ -31,6 +31,23 @@ const queueSegments = [
   { id: "seg-03", index: 3, key: "third", sourceText: "Third" },
 ] as const;
 
+it("keeps server snapshot objects as given instead of observable copies", () => {
+  const intelligence = new ContentEditorIntelligenceStore();
+  const record = { glossaryTerms: [] };
+  const checks = [{ id: "check", label: "QA", status: "warn" as const, message: "Check" }];
+  intelligence.setSegment("first", record);
+  intelligence.setChecks("first", checks, true);
+
+  expect(intelligence.bySegment.first).toBe(record);
+  expect(intelligence.segmentFormatChecks.first).toBe(checks);
+  expect(intelligence.formatChecks).toBe(checks);
+
+  const segments = new ContentEditorSegmentStore();
+  const comments = [{ id: "comment", body: "Hi", type: "comment" as const }];
+  segments.setComments("first", comments as never);
+  expect(segments.comments.get("first")).toBe(comments);
+});
+
 it("does not invalidate another segment's intelligence when checks arrive", () => {
   const store = new ContentEditorIntelligenceStore();
   store.setSegment("first", { glossaryTerms: [] });
@@ -230,6 +247,70 @@ describe("ContentEditorQueueStore", () => {
 
       expect(ticked(queue)).toEqual(["seg-02", "seg-04", "seg-05"]);
     });
+  });
+  it("keeps the row objects it is given, so per-row caches stay keyed by them", () => {
+    const queue = new ContentEditorQueueStore();
+    const first = { ...queueSegments[0], inlineTags: [] };
+    queue.replace([first]);
+
+    expect(queue.segmentMeta.get("seg-01")).toBe(first);
+    expect(queue.segments[0]).toBe(first);
+  });
+
+  it("does not re-sort or notify the order when a row changes in place", () => {
+    const queue = new ContentEditorQueueStore();
+    queue.replace([...queueSegments]);
+    const order = queue.orderedSegmentIds;
+    let orderRuns = 0;
+    const dispose = autorun(() => {
+      queue.orderedSegmentIds;
+      orderRuns += 1;
+    });
+
+    queue.upsert({ ...queueSegments[1], sourceText: "Second, edited" });
+    queue.setHidden(["seg-03"], true);
+
+    expect(orderRuns).toBe(1);
+    expect(queue.orderedSegmentIds).toBe(order);
+    expect(queue.segments.map((segment) => segment.sourceText)).toEqual([
+      "First",
+      "Second, edited",
+      "Third",
+    ]);
+    dispose();
+  });
+
+  it("re-sorts when rows arrive, leave or move", () => {
+    const queue = new ContentEditorQueueStore();
+    queue.merge([queueSegments[2], queueSegments[0]]);
+    expect(queue.orderedSegmentIds).toEqual(["seg-01", "seg-03"]);
+
+    queue.upsert(queueSegments[1]);
+    expect(queue.orderedSegmentIds).toEqual(["seg-01", "seg-02", "seg-03"]);
+
+    queue.upsert({ ...queueSegments[0], index: 4 });
+    expect(queue.orderedSegmentIds).toEqual(["seg-02", "seg-03", "seg-01"]);
+
+    queue.remove("seg-03");
+    expect(queue.orderedSegmentIds).toEqual(["seg-02", "seg-01"]);
+
+    queue.clearSegments();
+    expect(queue.segments).toEqual([]);
+  });
+
+  it("keeps the same segments array when nothing in it changed", () => {
+    const queue = new ContentEditorQueueStore();
+    queue.replace([...queueSegments]);
+    const seen: unknown[] = [];
+    const dispose = autorun(() => {
+      seen.push(queue.segments);
+    });
+
+    queue.upsert(queueSegments[0]);
+    queue.select("seg-02");
+
+    expect(seen).toHaveLength(1);
+    dispose();
   });
 });
 

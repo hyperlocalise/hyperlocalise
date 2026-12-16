@@ -17,6 +17,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
+	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -258,6 +259,10 @@ func (api *editorCatAPI) applyFigmaVisualContextSync(r *http.Request, payload fi
 		return nil, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	// A plugin sync on the server's call, with no person behind it.
+	if err = synctag.Tag(ctx, tx, synctag.UserOrSystem("")); err != nil {
+		return nil, err
+	}
 
 	// Without the lock, two syncs of one frame both miss the other's new row in the
 	// delete below and the second insert hits the per-frame unique index.

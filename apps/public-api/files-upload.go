@@ -259,6 +259,7 @@ func (s apiServer) fileUpload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if s.ingest == nil {
+		noteRequest(r, "reason", "web app URL or WORKOS_COOKIE_PASSWORD not configured")
 		writeError(w, http.StatusServiceUnavailable, "file_upload_unavailable", "File uploads are temporarily unavailable")
 		return
 	}
@@ -293,6 +294,7 @@ func (s apiServer) fileUpload(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusConflict, "project_not_native", "Uploads through the API are for native projects")
 		return
 	case errors.Is(err, errSourceUploadsUnavailable):
+		logRequestFailure(w, "store_request_failed", "upload source file", err)
 		writeError(w, http.StatusServiceUnavailable, "file_upload_unavailable", "File uploads are temporarily unavailable")
 		return
 	case err != nil:
@@ -310,7 +312,7 @@ func (s apiServer) fileUpload(w http.ResponseWriter, r *http.Request) {
 	queueCtx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), sourceIngestTimeout)
 	defer cancel()
 	if err := s.ingest.queue(queueCtx, p, upload.ProjectID, uploaded.SourceFileVersionID); err != nil {
-		slog.Warn("queue source file import failed", "error", err, "sourceFileVersionId", uploaded.SourceFileVersionID)
+		slog.Warn("queue source file import failed", "error", err, "source_file_version_id", uploaded.SourceFileVersionID)
 	}
 	writeUploadedSourceFile(w, http.StatusCreated, uploaded)
 }

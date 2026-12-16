@@ -21,14 +21,13 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Rows } from "@/components/ui/layout/rows";
 import { TypographyP } from "@/components/ui/typography";
-import { createApiClient } from "@/lib/api-client";
 import { BITBUCKET_PIPES_SLUG } from "@/lib/bitbucket/constants";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { bitbucketConnectionPanelMessages as messages } from "./bitbucket-connection-panel.messages";
 import { IntegrationRow } from "./integration-row";
 import { SimpleBrandIcon } from "./simple-brand-icon";
-
-const api = createApiClient();
 
 const SIGN_IN_WINDOW_NAME = "hyperlocalise-bitbucket-sign-in";
 const SIGN_IN_WINDOW_WIDTH = 520;
@@ -61,20 +60,20 @@ function isConnectedMessage(data: unknown): boolean {
 
 /** The workspace's shared Bitbucket connection; null when this person's role can't see it. */
 export function useBitbucketConnection(organizationSlug: string) {
+  const { client: goSvcClient, loading } = useGoSvcClient();
   return useQuery({
     queryKey: bitbucketConnectionQueryKey(organizationSlug),
+    enabled: !loading,
     queryFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"].bitbucket.connection.$get({
-        param: { organizationSlug },
-      });
-      if (response.status === 403) {
-        return null;
+      try {
+        const body = await goSvcClient.devTools.getBitbucketConnection(organizationSlug);
+        return body.bitbucketConnection;
+      } catch (error) {
+        if (error instanceof GoSvcClientError && error.status === 403) {
+          return null;
+        }
+        throw error;
       }
-      if (!response.ok) {
-        throw new Error("bitbucket_connection_load_failed");
-      }
-      const body = await response.json();
-      return "bitbucketConnection" in body ? body.bitbucketConnection : null;
     },
   });
 }
@@ -94,6 +93,7 @@ export function BitbucketConnectionPanel({
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const { client: goSvcClient } = useGoSvcClient();
   const [expanded, setExpanded] = useState(false);
   const signInWindowRef = useRef<Window | null>(null);
   const statusQuery = useBitbucketConnection(organizationSlug);
@@ -111,14 +111,10 @@ export function BitbucketConnectionPanel({
 
   const connect = useMutation({
     mutationFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"].bitbucket.connection[
-        "authorize-url"
-      ].$get({ param: { organizationSlug } });
-      if (!response.ok) {
-        throw new Error(intl.formatMessage(messages.connectFailed));
-      }
-      const body = await response.json();
-      if (!("url" in body) || typeof body.url !== "string" || !body.url) {
+      const body = await goSvcClient.devTools
+        .bitbucketAuthorizeUrl(organizationSlug)
+        .catch(() => null);
+      if (!body?.url) {
         throw new Error(intl.formatMessage(messages.connectFailed));
       }
       return body.url;
@@ -147,11 +143,10 @@ export function BitbucketConnectionPanel({
 
   const disconnect = useMutation({
     mutationFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"].bitbucket.connection.$delete({
-        param: { organizationSlug },
-      });
-      if (!response.ok) {
-        throw new Error(intl.formatMessage(messages.disconnectFailed));
+      try {
+        await goSvcClient.devTools.disconnectBitbucket(organizationSlug);
+      } catch (error) {
+        throw new Error(intl.formatMessage(messages.disconnectFailed), { cause: error });
       }
     },
     onSuccess: async () => {
@@ -238,7 +233,7 @@ export function BitbucketConnectionPanel({
       onExpandedChange={setExpanded}
       onConnect={handleConnect}
       isConnecting={connect.isPending}
-      isLoading={statusQuery.isLoading}
+      isLoading={statusQuery.isPending}
       isLast={isLast}
     >
       <Rows spacing="2u">

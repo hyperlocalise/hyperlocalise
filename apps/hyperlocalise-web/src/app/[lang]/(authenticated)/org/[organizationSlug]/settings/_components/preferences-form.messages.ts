@@ -15,6 +15,41 @@
 import { defineMessages } from "react-intl";
 
 export const preferencesFormMessages = defineMessages({
+  themeLabel: {
+    defaultMessage: "Theme",
+    id: "gJKmRU7Q7S",
+    description: "Color theme preference label",
+  },
+  themeHelp: {
+    defaultMessage: "Choose your preferred color appearance.",
+    id: "n8va/zLam6",
+    description: "Description of the color theme preference",
+  },
+  languageHelp: {
+    defaultMessage: "The language used in the app.",
+    id: "oavHAGRjPq",
+    description: "Description of the app language preference",
+  },
+  languageAndTime: {
+    defaultMessage: "Language and time",
+    id: "EOwo9RMNri",
+    description: "Heading for language and time preferences",
+  },
+  timezoneHelp: {
+    defaultMessage: "Used for personal timestamps and scheduled activity.",
+    id: "wD8R7zZXp6",
+    description: "Description of the personal time zone preference",
+  },
+  densityLabel: {
+    defaultMessage: "Editor density",
+    id: "nS02bPswB8",
+    description: "Label for translation editor density",
+  },
+  densityHelp: {
+    defaultMessage: "Control spacing in the translation editor.",
+    id: "dg2F/12Kjj",
+    description: "Description of translation editor density",
+  },
   appearanceTitle: {
     defaultMessage: "Appearance",
     id: "Gpt3eQvF89",

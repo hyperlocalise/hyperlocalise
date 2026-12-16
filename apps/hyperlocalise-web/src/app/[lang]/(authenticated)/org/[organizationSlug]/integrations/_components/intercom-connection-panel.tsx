@@ -24,10 +24,8 @@ import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
-import { createApiClient } from "@/lib/api-client";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { resolveWorkspaceIntegrationSummary } from "@/lib/integrations/workspace-integrations";
-import type { IntercomHelpCenterSummary } from "@/lib/intercom/articles-api";
 import {
   INTERCOM_PIPES_SLUG,
   intercomRestEndpointLabel,
@@ -40,8 +38,6 @@ import { intercomConnectionPanelMessages } from "./intercom-connection-panel.mes
 import { pipesConnectionPanelMessages } from "./pipes-connection-panel.messages";
 import { usePipesStatus } from "./pipes-connection-panel";
 
-const api = createApiClient();
-
 export function IntercomConnectionPanel({
   organizationSlug,
   disabled,
@@ -53,7 +49,7 @@ export function IntercomConnectionPanel({
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
-  const { client: goSvcClient } = useGoSvcClient();
+  const { client: goSvcClient, loading: goSvcLoading } = useGoSvcClient();
   const [expanded, setExpanded] = useState(false);
   const statusQuery = usePipesStatus(organizationSlug, INTERCOM_PIPES_SLUG, expanded);
   const summary = useMemo(
@@ -67,25 +63,17 @@ export function IntercomConnectionPanel({
   const apiKeyLast4 = statusQuery.data?.apiKeyLast4 ?? null;
   const detailsQuery = useQuery({
     queryKey: ["intercom-help-centers", organizationSlug],
-    enabled: expanded && isConnected,
-    queryFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"].intercom["help-centers"].$get({
-        param: { organizationSlug },
-      });
-      if (!response.ok) {
+    enabled: expanded && isConnected && !goSvcLoading,
+    queryFn: async ({ signal }) => {
+      try {
+        const body = await goSvcClient.cms.listIntercomHelpCenters(organizationSlug, { signal });
+        return {
+          restEndpoint: isIntercomRestEndpoint(body.restEndpoint) ? body.restEndpoint : null,
+          helpCenters: body.helpCenters,
+        };
+      } catch {
         throw new Error("Failed to load Intercom help centers");
       }
-      const body = await response.json();
-      if (!("helpCenters" in body) || !Array.isArray(body.helpCenters)) {
-        throw new Error("Failed to load Intercom help centers");
-      }
-      return {
-        restEndpoint:
-          "restEndpoint" in body && isIntercomRestEndpoint(body.restEndpoint)
-            ? body.restEndpoint
-            : null,
-        helpCenters: body.helpCenters as IntercomHelpCenterSummary[],
-      };
     },
   });
   const helpCenters = detailsQuery.data?.helpCenters ?? [];
@@ -196,7 +184,7 @@ export function IntercomConnectionPanel({
               <TypographyP size="small" tone="subtle">
                 <FormattedMessage {...intercomConnectionPanelMessages.connectedDescription} />
               </TypographyP>
-              {detailsQuery.isLoading ? <Skeleton className="h-4 w-32" /> : null}
+              {isConnected && detailsQuery.isPending ? <Skeleton className="h-4 w-32" /> : null}
               {restEndpoint ? (
                 <TypographyP size="xsmall" tone="subtle">
                   {intl.formatMessage(intercomConnectionPanelMessages.regionLabel, {

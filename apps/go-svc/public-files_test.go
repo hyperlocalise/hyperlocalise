@@ -1,0 +1,340 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"io"
+	"mime/multipart"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
+	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/memory"
+	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
+	"github.com/stretchr/testify/require"
+)
+
+// publicUploadForm builds a POST /v1/files body: fields, and a file part when content is not nil.
+func publicUploadForm(t *testing.T, fields map[string]string, filename string, content []byte) (*bytes.Buffer, string) {
+	t.Helper()
+	var body bytes.Buffer
+	writer := multipart.NewWriter(&body)
+	for name, value := range fields {
+		require.NoError(t, writer.WriteField(name, value))
+	}
+	if content != nil {
+		part, err := writer.CreateFormFile("file", filename)
+		require.NoError(t, err)
+		_, err = part.Write(content)
+		require.NoError(t, err)
+	}
+	require.NoError(t, writer.Close())
+	return &body, writer.FormDataContentType()
+}
+
+func publicUploadRequest(t *testing.T, fields map[string]string, filename string, content []byte) *http.Request {
+	t.Helper()
+	body, contentType := publicUploadForm(t, fields, filename, content)
+	req := httptest.NewRequest(http.MethodPost, "/v1/files", body)
+	req.Header.Set("Content-Type", contentType)
+	return req
+}
+
+func TestReadPublicSourceUpload(t *testing.T) {
+	t.Run("reads the fields and the file, and treats blank fields as missing", func(t *testing.T) {
+		req := publicUploadRequest(t, map[string]string{
+			"projectId": " proj_1 ", "sourcePath": "locales/en.json", "commitSha": "", "workflowRunId": "  ",
+			"keepApproved": "true", "branch": "main", "somethingElse": "ignored",
+		}, "en.json", []byte(`{"a":"b"}`))
+		upload, err := readPublicSourceUpload(req)
+		require.NoError(t, err)
+		require.Equal(t, "proj_1", upload.projectID)
+		require.Equal(t, "locales/en.json", upload.sourcePath)
+		require.Empty(t, upload.commitSHA)
+		require.Empty(t, upload.workflowRunID)
+		require.True(t, upload.keepApproved)
+		require.False(t, upload.deleteMissingKeys)
+		require.Equal(t, "main", upload.branch)
+		require.Equal(t, "en.json", upload.filename)
+		require.Equal(t, "application/octet-stream", upload.contentType)
+		require.Equal(t, []byte(`{"a":"b"}`), upload.content)
+	})
+
+	for name, req := range map[string]*http.Request{
+		"no file":              publicUploadRequest(t, map[string]string{"projectId": "p", "sourcePath": "a.json"}, "", nil),
+		"an empty file":        publicUploadRequest(t, map[string]string{"projectId": "p", "sourcePath": "a.json"}, "a.json", []byte{}),
+		"no project":           publicUploadRequest(t, map[string]string{"sourcePath": "a.json"}, "a.json", []byte("x")),
+		"a blank source path":  publicUploadRequest(t, map[string]string{"projectId": "p", "sourcePath": " "}, "a.json", []byte("x")),
+		"a bad keepApproved":   publicUploadRequest(t, map[string]string{"projectId": "p", "sourcePath": "a.json", "keepApproved": "yes"}, "a.json", []byte("x")),
+		"a too long locale":    publicUploadRequest(t, map[string]string{"projectId": "p", "sourcePath": "a.json", "sourceLocale": strings.Repeat("x", 33)}, "a.json", []byte("x")),
+		"not multipart at all": httptest.NewRequest(http.MethodPost, "/v1/files", strings.NewReader(`{"projectId":"p"}`)),
+	} {
+		t.Run("refuses "+name, func(t *testing.T) {
+			_, err := readPublicSourceUpload(req)
+			require.ErrorIs(t, err, errPublicUploadInvalid)
+		})
+	}
+
+	t.Run("refuses a file over 25 MiB", func(t *testing.T) {
+		req := publicUploadRequest(t, map[string]string{"projectId": "p", "sourcePath": "a.json"}, "a.json", make([]byte, publicUploadFileBytes+1))
+		_, err := readPublicSourceUpload(req)
+		require.ErrorIs(t, err, errPublicUploadTooLarge)
+	})
+}
+
+func TestVariantDownloadName(t *testing.T) {
+	require.Equal(t, "guide-de-DE.docx", variantDownloadName("docs/guide.docx", "de-DE"))
+	require.Equal(t, "hero-fr.png", variantDownloadName("img/hero-fr.png", "fr"))
+	require.Equal(t, "README-fr", variantDownloadName("README", "fr"))
+}
+
+func TestIsPublicMedia(t *testing.T) {
+	require.True(t, isPublicMedia(true, "image/PNG"))
+	require.True(t, isPublicMedia(true, "video/mp4"))
+	require.False(t, isPublicMedia(true, "application/pdf"))
+	require.False(t, isPublicMedia(false, "image/png"))
+}
+
+func TestPublicFilesRegister(t *testing.T) {
+	mux := http.NewServeMux()
+	// Registered beside the other public routes, as main.go does: the patterns must not clash.
+	(&publicJobsAPI{auth: &publicAPIAuth{}}).register(mux)
+	(&publicJobWritesAPI{auth: &publicAPIAuth{}}).register(mux)
+	(&publicFilesAPI{auth: &publicAPIAuth{}}).register(mux)
+
+	for _, route := range []struct{ method, path string }{
+		{http.MethodPost, "/v1/files"},
+		{http.MethodGet, "/v1/files/file_1/download"},
+		{http.MethodGet, "/v1/projects/proj_1/files/download?sourcePath=a.png&locale=fr"},
+		{http.MethodGet, "/v1/projects/proj_1/images/download?sourcePath=a.png&locale=fr"},
+		{http.MethodPost, "/v1/projects/proj_1/files/translation-source"},
+	} {
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, httptest.NewRequest(route.method, route.path, nil))
+		requirePublicAPIError(t, rec, http.StatusUnauthorized, "unauthorized", "Authentication required")
+		require.Equal(t, "no-store", rec.Header().Get("Cache-Control"), route.path)
+	}
+
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/media/file_1", nil))
+	require.Equal(t, http.StatusServiceUnavailable, rec.Code, "media needs no credential, only storage")
+}
+
+func publicFileCall(api *publicFilesAPI, fn publicFileHandler, principal publicAPIPrincipal, req *http.Request) *httptest.ResponseRecorder {
+	req = req.WithContext(context.WithValue(req.Context(), publicAPIPrincipalKey{}, principal))
+	rec := httptest.NewRecorder()
+	api.handle(fn).ServeHTTP(rec, req)
+	return rec
+}
+
+func TestPublicTranslationSourceBody(t *testing.T) {
+	api := &publicFilesAPI{auth: &publicAPIAuth{}, projects: &projectAPI{pool: noRowsPool{}}}
+	admin := publicAPIPrincipal{OrganizationID: "org", UserID: "user", Role: "admin", Kind: publicauth.KindPAT}
+	send := func(principal publicAPIPrincipal, body string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodPost, "/v1/projects/proj_1/files/translation-source", strings.NewReader(body))
+		req.SetPathValue("projectId", "proj_1")
+		return publicFileCall(api, api.sendTranslationAsSource, principal, req)
+	}
+
+	for name, body := range map[string]string{
+		"no destination":     `{"sourcePath":"a.json"}`,
+		"an unknown field":   `{"sourcePath":"a.json","destinationProjectId":"proj_2","locale":"fr"}`,
+		"a bad version":      `{"sourcePath":"a.json","destinationProjectId":"proj_2","replaceVersionId":"v1"}`,
+		"a blank sourcePath": `{"sourcePath":" ","destinationProjectId":"proj_2"}`,
+		"not JSON":           `sourcePath=a.json`,
+	} {
+		t.Run("refuses "+name, func(t *testing.T) {
+			rec := send(admin, body)
+			require.Equal(t, http.StatusBadRequest, rec.Code)
+			require.JSONEq(t, `{"error":"invalid_translation_as_source_payload","message":"Invalid request body"}`, rec.Body.String())
+		})
+	}
+
+	t.Run("needs a role that may change projects", func(t *testing.T) {
+		translator := admin
+		translator.Role = "translator"
+		rec := send(translator, `{"sourcePath":"a.json","destinationProjectId":"proj_2"}`)
+		require.Equal(t, http.StatusForbidden, rec.Code)
+		require.JSONEq(t, `{"error":"forbidden","message":"Missing required role permission: projects:write"}`, rec.Body.String())
+	})
+
+	t.Run("answers project_not_found for a project they cannot open", func(t *testing.T) {
+		rec := send(admin, `{"sourcePath":"a.json","destinationProjectId":"proj_2"}`)
+		require.Equal(t, http.StatusNotFound, rec.Code)
+		require.JSONEq(t, `{"error":"project_not_found"}`, rec.Body.String())
+	})
+}
+
+// The tests below use the database: they run in CI.
+
+type publicFilesFixture struct {
+	scope   *testenv.Scope
+	api     *publicFilesAPI
+	admin   publicAPIPrincipal
+	objects *objectstore.Registry
+}
+
+func newPublicFilesFixture(t *testing.T) publicFilesFixture {
+	t.Helper()
+	scope := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
+	registry, err := objectstore.NewRegistry("primary", map[string]objectstore.Store{"primary": memory.New()})
+	require.NoError(t, err)
+	projects := &projectAPI{
+		pool: scope.Pool, membership: scope.Membership("admin"),
+		storedFiles: &storedFileService{pool: scope.Pool, objects: registry},
+	}
+	return publicFilesFixture{
+		scope: scope, objects: registry,
+		api: &publicFilesAPI{auth: &publicAPIAuth{}, projects: projects},
+		admin: publicAPIPrincipal{
+			OrganizationID: scope.OrganizationID, UserID: scope.UserID, Role: "admin",
+			CredentialID: "key_1", Kind: publicauth.KindPAT, Permissions: []string{"files:read", "files:write"},
+		},
+	}
+}
+
+func TestPublicFileUploadAndDownload(t *testing.T) {
+	t.Run("uploads a source file to a native project and downloads it", func(t *testing.T) {
+		calls := captureJobActions(t, nil)
+		f := newPublicFilesFixture(t)
+
+		rec := publicFileCall(f.api, f.api.upload, f.admin, publicUploadRequest(t, map[string]string{
+			"projectId": f.scope.ProjectID, "sourcePath": "locales/en.json", "commitSha": "",
+		}, "en.json", []byte(`{"hello":"Hello"}`)))
+		require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+		file := decodePublicJobWrite(t, rec)["file"].(map[string]any)
+		require.Equal(t, "native", file["destination"])
+		require.Equal(t, "en.json", file["filename"])
+		require.EqualValues(t, len(`{"hello":"Hello"}`), file["byteSize"])
+		fileID := file["id"].(string)
+
+		var surface string
+		var uploadedBy *string
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `
+            select upload_surface, uploaded_by_user_id::text from repository_source_file_versions where id = $1`,
+			file["sourceFileVersionId"]).Scan(&surface, &uploadedBy))
+		require.Equal(t, "public_api", surface)
+		require.Nil(t, uploadedBy, "an API key's upload is the key's")
+		require.Len(t, calls.all(), 1, "reading the file's strings starts")
+
+		req := httptest.NewRequest(http.MethodGet, "/v1/files/"+fileID+"/download", nil)
+		req.SetPathValue("fileId", fileID)
+		rec = publicFileCall(f.api, f.api.downloadStoredFile, f.admin, req)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		require.Equal(t, `{"hello":"Hello"}`, rec.Body.String())
+		require.Equal(t, "attachment; filename*=UTF-8''en.json", rec.Header().Get("Content-Disposition"))
+		require.Equal(t, "default-src 'none'; sandbox;", rec.Header().Get("Content-Security-Policy"))
+		require.Equal(t, "noopen", rec.Header().Get("X-Download-Options"))
+	})
+
+	t.Run("refuses an unsupported file, a missing project and an unknown file", func(t *testing.T) {
+		f := newPublicFilesFixture(t)
+		rec := publicFileCall(f.api, f.api.upload, f.admin, publicUploadRequest(t, map[string]string{
+			"projectId": f.scope.ProjectID, "sourcePath": "bin/app.exe",
+		}, "app.exe", []byte("x")))
+		require.Equal(t, http.StatusBadRequest, rec.Code)
+		require.JSONEq(t, `{"error":"unsupported_translation_source_file","details":{"filename":"bin/app.exe"}}`, rec.Body.String())
+
+		rec = publicFileCall(f.api, f.api.upload, f.admin, publicUploadRequest(t, map[string]string{
+			"projectId": "proj_missing", "sourcePath": "a.json",
+		}, "a.json", []byte("{}")))
+		require.Equal(t, http.StatusNotFound, rec.Code)
+		require.JSONEq(t, `{"error":"project_not_found"}`, rec.Body.String())
+
+		req := httptest.NewRequest(http.MethodGet, "/v1/files/file_missing/download", nil)
+		req.SetPathValue("fileId", "file_missing")
+		rec = publicFileCall(f.api, f.api.downloadStoredFile, f.admin, req)
+		require.Equal(t, http.StatusNotFound, rec.Code)
+		require.JSONEq(t, `{"error":"file_not_found"}`, rec.Body.String())
+	})
+
+	t.Run("downloads a stored file on an external-TMS project", func(t *testing.T) {
+		f := newPublicFilesFixture(t)
+		externalProject := "ext:crowdin:" + uuid.NewString()
+		_, err := f.scope.Pool.Exec(t.Context(), `
+            insert into projects (id, organization_id, name, identifier, source, external_provider_kind, external_project_id)
+            values ($1, $2, 'Crowdin', $3, 'external_tms', 'crowdin', $4)`,
+			externalProject, f.scope.OrganizationID, "PEXT"+strings.ToUpper(uuid.NewString()[:6]), uuid.NewString())
+		require.NoError(t, err)
+		record, err := f.api.projects.storedFiles.Create(t.Context(), storedFileCreateInput{
+			OrganizationID: f.scope.OrganizationID, ProjectID: &externalProject, Role: "output", SourceKind: "job_output",
+			Filename: "fr.json", ContentType: "application/json", Body: strings.NewReader(`{"hello":"Bonjour"}`), Size: 19,
+		})
+		require.NoError(t, err)
+
+		req := httptest.NewRequest(http.MethodGet, "/v1/files/"+record.ID+"/download", nil)
+		req.SetPathValue("fileId", record.ID)
+		rec := publicFileCall(f.api, f.api.downloadStoredFile, f.admin, req)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		require.Equal(t, `{"hello":"Bonjour"}`, rec.Body.String())
+	})
+
+	t.Run("answers not found for a variant that was never saved", func(t *testing.T) {
+		f := newPublicFilesFixture(t)
+		req := httptest.NewRequest(http.MethodGet, "/v1/projects/"+f.scope.ProjectID+"/images/download?sourcePath=hero.png&locale=fr&branch=main", nil)
+		req.SetPathValue("projectId", f.scope.ProjectID)
+		rec := publicFileCall(f.api, f.api.downloadImageVariant, f.admin, req)
+		require.Equal(t, http.StatusNotFound, rec.Code)
+		require.Equal(t, "image_variant_not_found", decodePublicJobWrite(t, rec)["error"])
+
+		req = httptest.NewRequest(http.MethodGet, "/v1/projects/"+f.scope.ProjectID+"/files/download?locale=fr", nil)
+		req.SetPathValue("projectId", f.scope.ProjectID)
+		rec = publicFileCall(f.api, f.api.downloadFileVariant, f.admin, req)
+		require.Equal(t, http.StatusBadRequest, rec.Code)
+		require.JSONEq(t, `{"error":"invalid_image_payload"}`, rec.Body.String())
+	})
+}
+
+func TestPublicMedia(t *testing.T) {
+	f := newPublicFilesFixture(t)
+	create := func(contentType string, metadata map[string]any) storedFileRecord {
+		record, err := f.api.projects.storedFiles.Create(t.Context(), storedFileCreateInput{
+			OrganizationID: f.scope.OrganizationID, Role: "output", SourceKind: "job_output",
+			Filename: "hero.png", ContentType: contentType, Body: strings.NewReader("png"), Size: 3, Metadata: metadata,
+		})
+		require.NoError(t, err)
+		return record
+	}
+	get := func(fileID, ifNoneMatch string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodGet, "/media/"+fileID, nil)
+		req.SetPathValue("fileId", fileID)
+		if ifNoneMatch != "" {
+			req.Header.Set("If-None-Match", ifNoneMatch)
+		}
+		rec := httptest.NewRecorder()
+		f.api.media(rec, req)
+		return rec
+	}
+
+	public := create("image/png", map[string]any{"publicMedia": true})
+	rec := get(public.ID, "")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	body, err := io.ReadAll(rec.Body)
+	require.NoError(t, err)
+	require.Equal(t, "png", string(body))
+	require.Equal(t, publicMediaCacheControl, rec.Header().Get("Cache-Control"))
+	require.Equal(t, publicMediaCacheControl, rec.Header().Get("CDN-Cache-Control"))
+	require.Equal(t, "inline; filename*=UTF-8''hero.png", rec.Header().Get("Content-Disposition"))
+	etag := rec.Header().Get("ETag")
+	require.Equal(t, `"`+public.SHA256+`"`, etag)
+
+	rec = get(public.ID, etag)
+	require.Equal(t, http.StatusNotModified, rec.Code)
+	require.Empty(t, rec.Body.String())
+
+	for name, fileID := range map[string]string{
+		"a file not marked public":           create("image/png", nil).ID,
+		"a public file that is not an image": create("application/pdf", map[string]any{"publicMedia": true}).ID,
+		"an unknown file":                    "file_missing",
+	} {
+		t.Run("hides "+name, func(t *testing.T) {
+			rec := get(fileID, "")
+			require.Equal(t, http.StatusNotFound, rec.Code)
+			require.JSONEq(t, `{"error":"not_found","message":"File not found"}`, rec.Body.String())
+		})
+	}
+}

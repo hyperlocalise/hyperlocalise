@@ -23,7 +23,10 @@ import { Box } from "@/components/ui/layout/box";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 import { ContentEditorPanelErrorBoundary } from "../../content-editor-panel-error-boundary";
-import { useContentEditorWorkspace } from "../../content-editor-workspace-context";
+import {
+  useContentEditorSegmentStore,
+  useContentEditorWorkspace,
+} from "../../content-editor-workspace-context";
 import {
   readViewInputs,
   selectDetailsSegment,
@@ -38,6 +41,7 @@ import { ContentEditorPanelLocaleNote } from "./content-editor-panel-locale-note
  */
 const ContentEditorCommentsView = observer(function ContentEditorCommentsView() {
   const store = useContentEditorWorkspace();
+  const segments = useContentEditorSegmentStore();
   const segment = selectDetailsSegment(store);
   const focus = segment ? selectPanelLocaleFocus(store, segment.id) : null;
   const multilingual = store.viewInputs.inputs?.multilingual;
@@ -80,12 +84,12 @@ const ContentEditorCommentsView = observer(function ContentEditorCommentsView() 
             isLoading={
               focus
                 ? cellComments.isPending && cellComments.fetchStatus !== "idle"
-                : store.isIntelligenceCommentsLoading
+                : store.isCommentsLoading
             }
-            isPostingComment={store.isPostingComment}
-            isResolvingComment={store.isResolvingComment}
-            resolvingCommentId={store.resolvingCommentId}
-            commentPostError={store.commentPostError}
+            isPostingComment={segments.isPostingComment}
+            isResolvingComment={segments.isResolvingComment}
+            resolvingCommentId={segments.resolvingCommentId}
+            commentPostError={segments.commentPostError}
             canAddComment={permissions.canAddComment}
             supportsIssueComments={permissions.supportsIssueComments}
             onAddComment={

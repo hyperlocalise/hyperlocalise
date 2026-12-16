@@ -66,7 +66,7 @@ type AICheckConfig struct {
 	// Provider is auto (default), gemini (GEMINI_API_KEY, Google AI Studio)
 	// or gateway (AI_GATEWAY_API_KEY, Vercel AI Gateway).
 	Provider string `json:"provider,omitempty" jsonschema:"enum=auto,enum=gemini,enum=gateway"`
-	// Model is a decision model: google/gemini-decision-1 (default) or
+	// Model is a decision model: google/gemini-decision-2 (default) or
 	// typesafe-ai/jev (gateway only).
 	Model string `json:"model,omitempty"`
 	// Checks limits the checks run. Empty runs all of them.

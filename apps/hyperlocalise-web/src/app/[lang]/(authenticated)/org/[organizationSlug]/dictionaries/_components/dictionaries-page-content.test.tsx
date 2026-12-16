@@ -124,9 +124,12 @@ describe("DictionariesPageContent", () => {
     await waitFor(() => {
       expect(screen.getByText("Brand names")).toBeInTheDocument();
     });
+    const table = screen.getByRole("table", { name: "Dictionaries" });
+    expect(within(table).getByRole("columnheader", { name: "Words" })).toBeInTheDocument();
+    expect(within(table).getByRole("columnheader", { name: "Status" })).toBeInTheDocument();
     expect(screen.queryByText("Product terms")).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Load more" }));
+    await user.click(within(table).getByRole("button", { name: "Load more" }));
 
     await waitFor(() => {
       expect(screen.getByText("Product terms")).toBeInTheDocument();
@@ -144,6 +147,11 @@ describe("DictionariesPageContent", () => {
 
     renderDictionariesPage({ canWriteDictionaries: true });
 
+    expect(
+      await screen.findByRole("heading", { name: "Teach spellcheck your words" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Add words by locale" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Dictionaries", pressed: true })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Create dictionary" }));
     const dialog = screen.getByRole("dialog");
     await user.type(within(dialog).getByPlaceholderText("Brand names"), "Product terms");

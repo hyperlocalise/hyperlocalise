@@ -13,6 +13,15 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vite-plus/test";
 
+import { jobsPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-view.messages";
+import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import {
+  contentEditorEditorPanelMessages,
+  contentEditorTargetEditorMessages,
+} from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
+import { onboardingMessages } from "@/components/onboarding/onboarding.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationPath } from "../constants";
@@ -24,6 +33,7 @@ import {
   waitForSettledPage,
 } from "../fixtures/browser";
 import { joinVendorTeam, provisionVendorTaskFixture } from "../helpers/vendor-task-fixture";
+import { uiText } from "../helpers/ui-text";
 
 /** Signs in as a reviewer, then puts them in a vendor team and opens their workspace. */
 async function loginAsVendor(page: ReturnType<typeof getE2ePage>) {
@@ -35,6 +45,15 @@ async function loginAsVendor(page: ReturnType<typeof getE2ePage>) {
     timeout: 60_000,
   });
   return identity;
+}
+
+/** Where the server's own answer for a page redirects to, or "" when it sends the page. */
+async function serverRedirect(page: ReturnType<typeof getE2ePage>, url: string) {
+  const response = await page.request.get(url, { maxRedirects: 0 });
+  if (response.status() >= 300 && response.status() < 400) {
+    return response.headers().location ?? "";
+  }
+  return /NEXT_REDIRECT;[a-z]+;([^;"]+);/.exec(await response.text())?.[1] ?? "";
 }
 
 /** Retries a check until it passes, for a save that lands a moment after the click. */
@@ -59,8 +78,8 @@ const CLOSED_PAGES = [
   "/dashboard",
   "/projects",
   "/jobs",
-  "/members",
-  "/teams",
+  "/settings/members",
+  "/settings/teams",
   "/glossaries",
   "/translation-memories",
   "/dictionaries",
@@ -91,11 +110,14 @@ describe("a person in a vendor team", () => {
       url.pathname.endsWith(`/org/${identity.organizationSlug}/my-jobs`);
 
     await page.waitForURL(isMyJobs, { timeout: 30_000 });
-    await page.getByText("Assigned to me").first().waitFor({ state: "visible", timeout: 30_000 });
+    await page
+      .getByText(uiText(jobsPageViewMessages.sectionAssignedToMe))
+      .first()
+      .waitFor({ state: "visible", timeout: 30_000 });
     await waitForSettledPage(page);
 
     // Only the Assigned list, and only one place to go.
-    expect(await page.getByText("Created by me").count()).toBe(0);
+    expect(await page.getByText(uiText(jobsPageViewMessages.sectionCreatedByMe)).count()).toBe(0);
     const links = await page
       .locator('[data-slot="sidebar"] a[href]')
       .evaluateAll((anchors) => anchors.map((anchor) => anchor.getAttribute("href") ?? ""));
@@ -103,21 +125,29 @@ describe("a person in a vendor team", () => {
     for (const href of links) {
       expect(href).toContain("/my-jobs");
     }
-    for (const label of ["Projects", "Dashboard", "Glossaries", "Reports", "Settings", "Inbox"]) {
-      expect(await page.getByRole("link", { name: label, exact: true }).count(), label).toBe(0);
+    const orgLink = `/org/${identity.organizationSlug}`;
+    for (const suffix of [
+      "/projects",
+      "/dashboard",
+      "/glossaries",
+      "/reports",
+      "/settings",
+      "/inbox",
+    ]) {
+      expect(await page.locator(`a[href$="${orgLink}${suffix}"]`).count(), suffix).toBe(0);
     }
 
     for (const suffix of CLOSED_PAGES) {
       const url = e2eUrl(organizationPath(identity.organizationSlug, suffix));
 
       // The server itself refuses, before any script runs: its answer is a redirect, either as
-      // the response or, once the page has begun streaming, as the redirect tag Next.js writes.
+      // the response or, once the page has begun streaming, as the redirect Next.js writes in it.
       // The frame's own guard in the browser would hide a page the server still sent.
-      const response = await page.request.get(url, { maxRedirects: 0 });
-      const redirected =
-        response.status() >= 300 && response.status() < 400
-          ? (response.headers().location ?? "")
-          : (/id="__next-page-redirect"[^>]*url=([^"]+)"/.exec(await response.text())?.[1] ?? "");
+      let redirected = await serverRedirect(page, url);
+      // /chat first forwards to the page that replaced it, then to that page in a language.
+      for (let hop = 0; hop < 2 && redirected && !redirected.endsWith("/my-jobs"); hop += 1) {
+        redirected = await serverRedirect(page, e2eUrl(redirected));
+      }
       expect(redirected, suffix).toContain(`/org/${identity.organizationSlug}/my-jobs`);
 
       await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60_000 });
@@ -145,13 +175,19 @@ describe("a person in a vendor team", () => {
     await page.waitForURL((url) => url.pathname.endsWith(`/jobs/${task.taskId}`), {
       timeout: 30_000,
     });
-    await page.getByRole("button", { name: "Mark done" }).waitFor({ state: "visible" });
-    for (const name of ["Cancel job", "Mark as failed"]) {
+    await page
+      .getByRole("button", { name: uiText(nativeJobDetailContentMessages.markTaskDone) })
+      .waitFor({ state: "visible" });
+    for (const message of [
+      nativeJobDetailContentMessages.cancelJob,
+      nativeJobDetailContentMessages.markAsFailed,
+    ]) {
+      const name = uiText(message);
       expect(await page.getByRole("button", { name }).count(), name).toBe(0);
     }
 
     // The editor shows the task's file and not the project's other file.
-    await page.getByText("Open Editor").first().click();
+    await page.getByText(uiText(nativeJobDetailContentMessages.openEditor)).first().click();
     await page.waitForURL((url) => url.pathname.endsWith(`/jobs/${task.taskId}/strings`), {
       timeout: 30_000,
     });
@@ -161,15 +197,34 @@ describe("a person in a vendor team", () => {
       .waitFor({ state: "visible", timeout: 30_000 });
     expect(await page.getByText(`Not for the vendor`).count()).toBe(0);
 
+    // The first visit offers a layout, then a tour. Both cover the strings.
+    await page
+      .getByRole("dialog", { name: uiText(contentEditorLayoutOnboardingMessages.pickerTitle) })
+      .getByRole("button", { name: uiText(onboardingMessages.skip), exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: uiText(contentEditorLayoutOnboardingMessages.skipTour) })
+      .click();
+
     // Type a translation for the first string and save it as a draft.
     const translation = `Bon retour ${task.taskId.slice(-6)}`;
-    await page.getByText(task.sourceTexts[0]).first().click();
-    const target = page.getByRole("textbox", { name: "Target translation" }).first();
+    // Another string starts out open, so look for the field in this string's own row.
+    const row = page.locator("[data-segment-row]").filter({ hasText: task.sourceTexts[0] });
+    // A click on the translation opens the row.
+    await row.getByText(`MT ${task.sourceTexts[0]}`).first().click();
+    const target = row.getByRole("textbox", {
+      name: uiText(contentEditorTargetEditorMessages.targetTranslationAria),
+    });
     await target.click();
     // Replace the machine translation that is there.
     await page.keyboard.press("ControlOrMeta+a");
     await page.keyboard.type(translation);
-    await page.getByRole("button", { name: "Save draft" }).first().click();
+    await row
+      .getByRole("button", { name: uiText(contentEditorSegmentActionsMessages.triggerAria) })
+      .click();
+    await page
+      .getByRole("menuitem", { name: uiText(contentEditorEditorPanelMessages.draftAction) })
+      .click();
     await waitFor(async () => {
       const saved = await db
         .select({ text: schema.projectTranslations.text })
@@ -191,8 +246,13 @@ describe("a person in a vendor team", () => {
 
     // Mark done takes them back to My jobs, and the task is no longer theirs to open.
     await page.goto(taskUrl, { waitUntil: "domcontentloaded" });
-    await page.getByRole("button", { name: "Mark done" }).click();
-    await page.getByRole("alertdialog").getByRole("button", { name: "Mark done" }).click();
+    await page
+      .getByRole("button", { name: uiText(nativeJobDetailContentMessages.markTaskDone) })
+      .click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: uiText(nativeJobDetailContentMessages.markTaskDone) })
+      .click();
     await page.waitForURL(isMyJobs, { timeout: 30_000 });
     await page.goto(taskUrl, { waitUntil: "domcontentloaded" });
     await page.waitForURL(isMyJobs, { timeout: 30_000 });

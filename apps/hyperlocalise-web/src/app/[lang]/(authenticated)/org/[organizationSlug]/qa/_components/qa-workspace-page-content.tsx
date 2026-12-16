@@ -127,7 +127,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
     ...new Set(reports.flatMap((row) => Object.keys(row.report?.summary.byLocale ?? {}))),
   ].sort();
   return (
-    <WorkspacePageShell>
+    <WorkspacePageShell data-testid="page-qa">
       <PageHeader title={intl.formatMessage(messages.title)} />
       <p className="max-w-3xl text-sm text-muted-foreground">
         {intl.formatMessage(m.workspaceHelp)}

@@ -16,8 +16,6 @@ export const SANITY_PIPES_SLUG = "sanity" as const;
 /** Pinned Sanity API version for Content Lake and Manage API. */
 export const SANITY_API_VERSION = "2025-02-19";
 
-export const SANITY_MANAGE_API_BASE = `https://api.sanity.io/v${SANITY_API_VERSION}`;
-
 export const SANITY_IMPORT_STALE_CONFIG = "sanity_import_stale_config";
 export const SANITY_PUSH_STALE_CONFIG = "sanity_push_stale_config";
 

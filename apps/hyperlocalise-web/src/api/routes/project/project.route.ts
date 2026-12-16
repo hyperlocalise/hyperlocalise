@@ -2300,6 +2300,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           translationKeyIds: body.externalStringIds,
           isHidden: body.isHidden,
           sourcePath: body.sourcePath,
+          actorUserId: c.var.auth.user.localUserId,
         });
 
         await enqueueStringSegmentHiddenActivity({
@@ -2420,6 +2421,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           translationKeyId: body.externalStringId,
           maxLength: body.maxLength,
           sourcePath: body.sourcePath,
+          actorUserId: c.var.auth.user.localUserId,
         });
 
         if (!result.updated) {
@@ -3585,6 +3587,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           projectId: params.projectId,
           translationKeyId: body.externalStringId,
           treatAsImage: body.treatAsImage,
+          actorUserId: c.var.auth.user.localUserId,
         });
 
         if (!result.ok) {
@@ -3648,6 +3651,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           projectId: params.projectId,
           translationKeyId: body.externalStringId,
           treatAsVideo: body.treatAsVideo,
+          actorUserId: c.var.auth.user.localUserId,
         });
 
         if (!result.ok) {
@@ -4511,6 +4515,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           projectId: params.projectId,
           sourcePath: query.sourcePath,
           branchName: writableBranch.branchName,
+          actorUserId: c.var.auth.user.localUserId,
         });
         if (isErr(result)) {
           return notFoundResponse(c, result.error.code, "Source file not found");

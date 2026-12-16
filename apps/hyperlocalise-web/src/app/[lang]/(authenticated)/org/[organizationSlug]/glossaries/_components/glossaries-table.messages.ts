@@ -105,6 +105,16 @@ export const glossariesTableMessages = defineMessages({
     id: "/dRL1ccCZi",
     description: "Column header for glossary name",
   },
+  sourceLabel: {
+    defaultMessage: "Source",
+    id: "ccCPhFwO+a",
+    description: "Column header identifying where a glossary comes from",
+  },
+  sourceReadOnly: {
+    defaultMessage: "Read-only",
+    id: "5mFTWZQPvu",
+    description: "Read-only indicator for an externally managed glossary",
+  },
   projectsColumn: {
     defaultMessage: "Projects",
     id: "iYCf73JxiN",

@@ -56,6 +56,8 @@ export function collectCompletedTranslationPageEntries(input: {
     }
     collected[key] = value;
   }
+  // A translation may rightly equal its source on a whole page (brand names, en → en-GB). The
+  // Excel reader reads mapped target columns for a target locale, so no source-echo check here.
   return collected;
 }
 

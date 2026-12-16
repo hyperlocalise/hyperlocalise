@@ -13,13 +13,16 @@
  * Version 2.0 or later.
  */
 import { createElement, useState, type ReactNode } from "react";
-import { CaretDownIcon, ArrowRightIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, ArrowRightIcon, PlugIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { BrandLogomark } from "@/components/brand/brand-logomark";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
+import { TmsProviderBrandMark } from "@/lib/providers/shared/tms-provider-brand-mark";
+import { hasTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 
 import { workspaceGroupedTableMessages as messages } from "./workspace-grouped-table.messages";
 
@@ -71,8 +74,6 @@ export type WorkspaceGroupedTableStateContent = {
   action?: ReactNode;
 };
 
-export type WorkspaceGroupedTableAccent = "workspace" | "provider";
-
 export type WorkspaceGroupedTableGroup<T> = {
   id: string;
   title: string;
@@ -89,15 +90,10 @@ export type WorkspaceGroupedTableGroup<T> = {
   isFiltered?: boolean;
   noResults?: WorkspaceGroupedTableStateContent;
   headerActions?: ReactNode;
-  accent?: WorkspaceGroupedTableAccent;
+  providerKind?: string;
   hasMore?: boolean;
   isLoadingMore?: boolean;
   onLoadMore?: () => void;
-};
-
-const GROUP_ACCENT_CLASS: Record<WorkspaceGroupedTableAccent, string> = {
-  workspace: "bg-category-6-solid",
-  provider: "bg-category-1-solid",
 };
 
 const ALIGN_CLASS: Record<WorkspaceGroupedTableAlign, string> = {
@@ -133,11 +129,15 @@ export function WorkspaceGroupedTable<T>({
   columns,
   groups,
   getRowId,
+  showGroupHeaders = true,
+  compact = false,
 }: {
   ariaLabel: string;
   columns: readonly WorkspaceGroupedTableColumn<T>[];
   groups: readonly WorkspaceGroupedTableGroup<T>[];
   getRowId: (item: T) => string;
+  showGroupHeaders?: boolean;
+  compact?: boolean;
 }) {
   const intl = useIntl();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
@@ -146,7 +146,7 @@ export function WorkspaceGroupedTable<T>({
   return (
     <div className="space-y-3">
       {groups.map((group, groupIndex) => {
-        const isCollapsed = collapsed[group.id] ?? false;
+        const isCollapsed = showGroupHeaders && (collapsed[group.id] ?? false);
         const tableLabel = groupIndex === 0 ? ariaLabel : group.title;
         const hasItems = group.items.length > 0;
         const showRows = hasItems && (group.query.isSuccess || group.query.isError);
@@ -170,53 +170,73 @@ export function WorkspaceGroupedTable<T>({
             key={group.id}
             className="overflow-hidden rounded-xl border border-border bg-card"
           >
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <button
-                type="button"
-                className="flex min-w-0 flex-1 items-center gap-2 px-3 py-2.5 text-left text-sm font-medium text-foreground hover:bg-muted/40"
-                aria-expanded={!isCollapsed}
-                aria-label={intl.formatMessage(
-                  isCollapsed ? messages.expandGroupAria : messages.collapseGroupAria,
-                  { group: group.title },
-                )}
-                onClick={() =>
-                  setCollapsed((current) => ({
-                    ...current,
-                    [group.id]: !isCollapsed,
-                  }))
-                }
-              >
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "size-2.5 shrink-0 rounded-full",
-                    group.accent ? GROUP_ACCENT_CLASS[group.accent] : "bg-muted-foreground",
+            {showGroupHeaders ? (
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <button
+                  type="button"
+                  className="flex min-w-0 flex-1 items-center gap-2 px-3 py-2.5 text-left text-sm font-medium text-foreground hover:bg-muted/40"
+                  aria-expanded={!isCollapsed}
+                  aria-label={intl.formatMessage(
+                    isCollapsed ? messages.expandGroupAria : messages.collapseGroupAria,
+                    { group: group.title },
                   )}
-                />
-                <span className="truncate">{group.title}</span>
-                <span className="font-normal tabular-nums text-muted-foreground">
-                  {group.count}
-                </span>
-                {createElement(isCollapsed ? ArrowRightIcon : CaretDownIcon, {
-                  className: "ms-auto size-3.5 shrink-0 text-muted-foreground",
-                })}
-              </button>
-              {group.headerActions ? (
-                <div className="min-w-0 px-3 pb-2.5 sm:max-w-sm sm:px-0 sm:pb-0 sm:pe-3">
-                  {group.headerActions}
-                </div>
-              ) : null}
-            </div>
+                  onClick={() =>
+                    setCollapsed((current) => ({
+                      ...current,
+                      [group.id]: !isCollapsed,
+                    }))
+                  }
+                >
+                  {group.providerKind ? (
+                    <span aria-hidden className="flex size-5 shrink-0 items-center justify-center">
+                      {group.providerKind === "native" ? (
+                        <BrandLogomark
+                          alt=""
+                          width={24}
+                          height={24}
+                          className="size-6 max-w-none shrink-0"
+                        />
+                      ) : hasTmsProviderBranding(group.providerKind) ? (
+                        <TmsProviderBrandMark
+                          providerKind={group.providerKind}
+                          compact
+                          className="size-5 rounded-none border-0 bg-transparent p-0"
+                        />
+                      ) : (
+                        <PlugIcon className="size-4 text-muted-foreground" />
+                      )}
+                    </span>
+                  ) : null}
+                  <span className="truncate">{group.title}</span>
+                  <span className="font-normal tabular-nums text-muted-foreground">
+                    {group.count}
+                  </span>
+                  {createElement(isCollapsed ? ArrowRightIcon : CaretDownIcon, {
+                    className: "ms-auto size-3.5 shrink-0 text-muted-foreground",
+                  })}
+                </button>
+                {group.headerActions ? (
+                  <div className="min-w-0 px-3 pb-2.5 sm:max-w-sm sm:px-0 sm:pb-0 sm:pe-3">
+                    {group.headerActions}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
 
             {isCollapsed ? null : (
               <div className="overflow-x-auto">
                 <table
-                  className="w-full min-w-[48rem] table-fixed"
+                  className={cn("w-full table-fixed", compact ? "min-w-96" : "min-w-[48rem]")}
                   aria-label={tableLabel}
                   aria-busy={group.query.isLoading || group.isLoadingMore ? true : undefined}
                 >
                   <thead>
-                    <tr className="border-t border-border/70 text-xs font-medium text-muted-foreground">
+                    <tr
+                      className={cn(
+                        "text-xs font-medium text-muted-foreground",
+                        showGroupHeaders && "border-t border-border/70",
+                      )}
+                    >
                       {columns.map((column) => (
                         <th
                           key={column.id}

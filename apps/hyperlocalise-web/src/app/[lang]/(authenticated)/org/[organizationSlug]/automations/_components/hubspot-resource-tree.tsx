@@ -20,10 +20,10 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
-import { apiClient } from "@/lib/api-client-instance";
 import type { WorkspaceAutomationFormState } from "@/lib/agents/workspace-automation-view-model";
+import type { HubspotLibrary, MarketingLibraryItem } from "@/lib/go-svc/go-svc-marketing-api";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { HubspotResourceKind } from "@/lib/hubspot/constants";
-import type { HubspotLibrary, HubspotLibraryItem } from "@/lib/hubspot/list-library";
 import { cn } from "@/lib/primitives/cn";
 
 export type HubspotTreeSelection = Record<HubspotResourceKind, string[]>;
@@ -57,7 +57,7 @@ export const HUBSPOT_TREE_FIELDS: Record<
   "message-template": "hubspotMessageTemplateIds",
 };
 
-function withExtras(loaded: HubspotLibraryItem[], selectedIds: string[]): HubspotLibraryItem[] {
+function withExtras(loaded: MarketingLibraryItem[], selectedIds: string[]): MarketingLibraryItem[] {
   const byId = new Set(loaded.map((item) => item.id));
   return [...loaded, ...selectedIds.filter((id) => !byId.has(id)).map((id) => ({ id, name: id }))];
 }
@@ -84,7 +84,7 @@ function HubspotTreeGroup({
   onToggle,
 }: {
   group: (typeof GROUPS)[number];
-  items: HubspotLibraryItem[];
+  items: MarketingLibraryItem[];
   connected: boolean;
   selectedIds: string[];
   disabled?: boolean;
@@ -157,21 +157,13 @@ export function HubspotResourceTree({
   disabled?: boolean;
   onToggle: (kind: HubspotResourceKind, id: string) => void;
 }) {
+  const { client: goSvcClient, loading: goSvcLoading } = useGoSvcClient();
   const libraryQuery = useQuery({
     queryKey: ["hubspot-library", organizationSlug],
-    enabled,
-    queryFn: async () => {
-      const response = await apiClient.api.orgs[":organizationSlug"].hubspot.library.$get({
-        param: { organizationSlug },
-      });
-      if (!response.ok) {
-        throw new Error("Failed to load HubSpot content.");
-      }
-      const body = await response.json();
-      if (!("library" in body)) {
-        throw new Error("Failed to load HubSpot content.");
-      }
-      return body.library;
+    enabled: enabled && !goSvcLoading,
+    queryFn: async ({ signal }) => {
+      const { library } = await goSvcClient.marketing.hubspotLibrary(organizationSlug, { signal });
+      return library;
     },
   });
 
@@ -183,7 +175,7 @@ export function HubspotResourceTree({
     );
   }
 
-  if (libraryQuery.isLoading) {
+  if (libraryQuery.isLoading || (enabled && goSvcLoading)) {
     return <Skeleton className="h-40 rounded-lg" />;
   }
 

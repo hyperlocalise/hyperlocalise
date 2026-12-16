@@ -30,8 +30,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { TypographyP } from "@/components/ui/typography";
 import { apiClient } from "@/lib/api-client-instance";
@@ -41,6 +39,7 @@ import {
   SAMPLE_GUIDELINE_FILENAMES,
 } from "@/lib/sample-workspace/sample-workspace-content";
 
+import { SampleWorkspaceRow } from "./sample-workspace-row";
 import { sampleWorkspaceSectionMessages as messages } from "./sample-workspace-section.messages";
 
 type SampleWorkspaceProject = { id: string; name: string };
@@ -179,88 +178,81 @@ export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug:
   const showSteps = load.isPending || load.isSuccess;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          <FormattedMessage {...messages.title} />
-        </CardTitle>
-        <CardDescription>
-          <FormattedMessage {...(isLoaded ? messages.loadedDescription : messages.description)} />
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <Rows spacing="3u">
-          {showSteps ? (
-            <ul className="flex flex-col gap-2">
-              {STEPS.map((step) => (
-                <li key={step.id} className="flex items-center gap-2 text-sm">
-                  <StepIcon state={steps[step.id]} />
-                  <span
-                    className={
-                      steps[step.id] === "pending" ? "text-subtle-foreground" : "text-foreground"
-                    }
-                  >
-                    <FormattedMessage {...step.label} />
-                  </span>
-                  {steps[step.id] === "skipped" ? (
-                    <Badge variant="outline">
-                      <FormattedMessage {...messages.stepSkipped} />
-                    </Badge>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-
-          {isLoaded && status ? (
-            <div className="flex flex-wrap gap-2">
-              {status.projects.map((project) => (
-                <Button
-                  key={project.id}
-                  nativeButton={false}
-                  render={<OrgNavLink href={`/org/${organizationSlug}/projects/${project.id}`} />}
-                  variant="outline"
-                  size="sm"
+    <SampleWorkspaceRow
+      action={
+        isLoaded ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={remove.isPending || load.isPending}
+            onClick={() => setIsRemoveOpen(true)}
+          >
+            <FormattedMessage {...messages.removeButton} />
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={statusQuery.isLoading || statusQuery.isError || load.isPending}
+            onClick={() => load.mutate()}
+          >
+            <FormattedMessage
+              {...(load.isPending ? messages.loadingButton : messages.loadButton)}
+            />
+          </Button>
+        )
+      }
+    >
+      <Rows spacing="3u">
+        {showSteps ? (
+          <ul className="flex flex-col gap-2">
+            {STEPS.map((step) => (
+              <li key={step.id} className="flex items-center gap-2 text-sm">
+                <StepIcon state={steps[step.id]} />
+                <span
+                  className={
+                    steps[step.id] === "pending" ? "text-subtle-foreground" : "text-foreground"
+                  }
                 >
-                  <FormattedMessage
-                    {...messages.openProject}
-                    values={{ projectName: project.name }}
-                  />
-                </Button>
-              ))}
-            </div>
-          ) : null}
+                  <FormattedMessage {...step.label} />
+                </span>
+                {steps[step.id] === "skipped" ? (
+                  <Badge variant="outline">
+                    <FormattedMessage {...messages.stepSkipped} />
+                  </Badge>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
 
-          {statusQuery.isError ? (
-            <TypographyP size="small" tone="subtle">
-              <FormattedMessage {...messages.statusFailed} />
-            </TypographyP>
-          ) : null}
-
-          <Row spacing="2u">
-            {isLoaded ? (
+        {isLoaded && status ? (
+          <div className="flex flex-wrap gap-2">
+            {status.projects.map((project) => (
               <Button
-                type="button"
+                key={project.id}
+                nativeButton={false}
+                render={<OrgNavLink href={`/org/${organizationSlug}/projects/${project.id}`} />}
                 variant="outline"
-                disabled={remove.isPending || load.isPending}
-                onClick={() => setIsRemoveOpen(true)}
-              >
-                <FormattedMessage {...messages.removeButton} />
-              </Button>
-            ) : (
-              <Button
-                type="button"
-                disabled={statusQuery.isLoading || statusQuery.isError || load.isPending}
-                onClick={() => load.mutate()}
+                size="sm"
               >
                 <FormattedMessage
-                  {...(load.isPending ? messages.loadingButton : messages.loadButton)}
+                  {...messages.openProject}
+                  values={{ projectName: project.name }}
                 />
               </Button>
-            )}
-          </Row>
-        </Rows>
-      </CardContent>
+            ))}
+          </div>
+        ) : null}
+
+        {statusQuery.isError ? (
+          <TypographyP size="small" tone="subtle">
+            <FormattedMessage {...messages.statusFailed} />
+          </TypographyP>
+        ) : null}
+      </Rows>
 
       <AlertDialog open={isRemoveOpen} onOpenChange={setIsRemoveOpen}>
         <AlertDialogContent>
@@ -287,6 +279,6 @@ export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug:
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </Card>
+    </SampleWorkspaceRow>
   );
 }

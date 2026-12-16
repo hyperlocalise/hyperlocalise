@@ -23,14 +23,8 @@ export type BrazeConnectionSettings = {
 export type BrazePipesError =
   | { code: "braze_pipes_unavailable"; message: string }
   | { code: "braze_not_connected"; message: string }
-  | { code: "braze_pipes_needs_reauthorization"; message: string }
-  | { code: "braze_api_key_required"; message: string };
+  | { code: "braze_pipes_needs_reauthorization"; message: string };
 
 export type BrazeSettingsError =
   | BrazePipesError
-  | { code: "braze_endpoint_missing"; message: string }
-  | { code: "braze_endpoint_invalid"; message: string }
-  | { code: "braze_credentials_invalid"; message: string }
-  | { code: "braze_cluster_unreachable"; message: string }
-  | { code: "braze_temporarily_unavailable"; message: string }
-  | { code: "braze_permission_missing"; message: string };
+  | { code: "braze_endpoint_missing"; message: string };

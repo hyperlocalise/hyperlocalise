@@ -94,8 +94,8 @@ export const glossaryDetailPageContentMessages = defineMessages({
     description: "Accepted glossary import file formats",
   },
   importGlossaryDescription: {
-    defaultMessage: "Upload a glossary file to merge its concepts and terms into this glossary.",
-    id: "wkeCz4YE6S",
+    defaultMessage: "Import terminology from a TBX, XLSX or CSV file into {glossaryName}.",
+    id: "8gJnlgIHur",
     description: "Description for the glossary import dialog",
   },
   selectGlossaryFile: {
@@ -107,6 +107,11 @@ export const glossaryDetailPageContentMessages = defineMessages({
     defaultMessage: "More actions",
     id: "eBdsauAtw2",
     description: "Accessible label for the glossary detail overflow menu",
+  },
+  actionsLabel: {
+    defaultMessage: "Actions",
+    id: "770eHi74/U",
+    description: "Visible label for the glossary detail actions menu",
   },
   usedInLabel: {
     defaultMessage: "Used in",
@@ -405,6 +410,31 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "eV8dpp9Cb+",
     description: "Button to cancel editing a glossary term",
   },
+  addTermPageTitle: {
+    defaultMessage: "Add term",
+    id: "tR+cJJ4wc9",
+    description: "Page heading when creating a glossary concept",
+  },
+  editTermPageTitle: {
+    defaultMessage: "Edit term",
+    id: "lbZP0S5tVx",
+    description: "Page heading when editing a glossary concept",
+  },
+  cancelTermAction: {
+    defaultMessage: "Cancel",
+    id: "msTuG6Yraq",
+    description: "Cancel action on a glossary concept form",
+  },
+  saveTerm: {
+    defaultMessage: "Save term",
+    id: "1rtruNzW5C",
+    description: "Save action when creating a glossary concept",
+  },
+  saveChanges: {
+    defaultMessage: "Save changes",
+    id: "psv0Q+hDMw",
+    description: "Save action when editing a glossary concept",
+  },
   editTerm: {
     defaultMessage: "Edit",
     id: "XOUlOpKBrL",
@@ -484,6 +514,31 @@ export const glossaryDetailPageContentMessages = defineMessages({
     defaultMessage: "Add concept",
     id: "C3/uLnFZyi",
     description: "Button to add a glossary concept",
+  },
+  addTermAction: {
+    defaultMessage: "Add term",
+    id: "Rrxq86fWQ6",
+    description: "Primary action to add a term to the glossary",
+  },
+  termReviewTitle: {
+    defaultMessage: "Term review",
+    id: "NgUUkBOObr",
+    description: "Heading for the selected glossary term review panel",
+  },
+  usageLabel: {
+    defaultMessage: "Usage",
+    id: "wSuzhKYDWn",
+    description: "Label for term usage in the glossary review panel",
+  },
+  keepAsDraft: {
+    defaultMessage: "Keep as draft",
+    id: "hzZ8PuBWZ1",
+    description: "Keep the selected glossary term in draft status",
+  },
+  approveTerm: {
+    defaultMessage: "Approve term",
+    id: "TVY6667CK3",
+    description: "Approve the selected glossary term",
   },
   filterLanguages: {
     defaultMessage: "Filter languages...",
@@ -935,5 +990,56 @@ export const glossaryDetailPageContentMessages = defineMessages({
     defaultMessage: "Unable to load authors",
     id: "SzSxRxTFus",
     description: "Fallback error when workspace members fail to load for the author filter",
+  },
+  importModeLabel: {
+    defaultMessage: "Import mode",
+    id: "anXAoJqaIO",
+    description: "Legend of the glossary import mode choices",
+  },
+  importModeCreate: {
+    defaultMessage: "Add new only",
+    id: "8EM/sx3cCh",
+    description: "Glossary import mode that only adds concepts the glossary does not have",
+  },
+  importModeCreateDescription: {
+    defaultMessage: "Skip concepts that already exist. Nothing is changed.",
+    id: "rlIYMvEopJ",
+    description: "Explains the add-new-only glossary import mode",
+  },
+  importModeUpdate: {
+    defaultMessage: "Update existing",
+    id: "8Rx0UNPd3K",
+    description: "Glossary import mode that only changes concepts the glossary already has",
+  },
+  importModeUpdateDescription: {
+    defaultMessage: "Overwrite matching concepts with the file. Don't add new ones.",
+    id: "gTPKRwAtaV",
+    description: "Explains the update-existing glossary import mode",
+  },
+  importModeMerge: {
+    defaultMessage: "Merge",
+    id: "sZX0P4Wyer",
+    description: "Glossary import mode that adds new concepts and missing terms",
+  },
+  importModeRecommended: {
+    defaultMessage: "Recommended",
+    id: "UY6E9fZosc",
+    description: "Marks the recommended glossary import mode",
+  },
+  importModeMergeDescription: {
+    defaultMessage: "Add new concepts and add missing terms to existing ones. Keeps your edits.",
+    id: "jWRnDE9sMi",
+    description: "Explains the merge glossary import mode",
+  },
+  importModeReplace: {
+    defaultMessage: "Replace all",
+    id: "dgDyV5XBsq",
+    description: "Glossary import mode that deletes every concept before importing",
+  },
+  importModeReplaceDescription: {
+    defaultMessage:
+      "{count, plural, one {Deletes the # concept first, then imports the file.} other {Deletes all # concepts first, then imports the file.}} Can't be undone.",
+    id: "Lb1ep5DP6N",
+    description: "Explains the replace-all glossary import mode",
   },
 });

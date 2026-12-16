@@ -32,6 +32,7 @@ import {
   type StoredDocumentKey,
 } from "./document-key-follow";
 import { extractHtmlIngestEntriesInOrder, trimHtmlLayoutSpace } from "./html-ingest-entries";
+import type { SyncChangeActor } from "@/lib/sync/sync-changes";
 
 /**
  * A native HTML string's key is its place in the page (`html.body.p`, `html.body.p.2`, …), so a
@@ -116,7 +117,13 @@ const TRIM_BATCH_SIZE = 500;
  */
 export async function trimHtmlTranslationLayoutSpace(
   tx: DatabaseTransaction,
-  input: { organizationId: string; projectId: string; repositorySourceFileId: string },
+  input: {
+    organizationId: string;
+    projectId: string;
+    repositorySourceFileId: string;
+    /** The ingest's actor; see `writeProjectTranslations`. */
+    actor: SyncChangeActor;
+  },
 ): Promise<number> {
   const rows = await tx
     .select({
@@ -152,6 +159,7 @@ export async function trimHtmlTranslationLayoutSpace(
       organizationId: input.organizationId,
       translationKeyIds: trims.map((row) => row.translationKeyId),
       targetLocales: trims.map((row) => row.targetLocale),
+      actor: input.actor,
     },
     async (writeTx, before) => {
       const saved: ProjectTranslationRevisionSource[] = [];

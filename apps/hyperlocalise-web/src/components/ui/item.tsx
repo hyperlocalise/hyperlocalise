@@ -18,18 +18,31 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/primitives/cn";
 import { Separator } from "@/components/ui/separator";
 
-function ItemGroup({ className, ...props }: React.ComponentProps<"div">) {
+const ITEM_STACK_CLASS_NAME =
+  "flex w-full flex-col gap-4 has-data-[size=sm]:gap-2.5 has-data-[size=xs]:gap-2";
+
+function ItemGroup({
+  className,
+  divided = false,
+  ...props
+}: React.ComponentProps<"ul"> & { divided?: boolean }) {
   return (
-    <div
+    <ul
       role="list"
       data-slot="item-group"
       className={cn(
-        "group/item-group flex w-full flex-col gap-4 has-data-[size=sm]:gap-2.5 has-data-[size=xs]:gap-2",
+        "group/item-group list-none",
+        ITEM_STACK_CLASS_NAME,
+        divided && "divide-y divide-border [&>li:not(:last-child)]:pb-2",
         className,
       )}
       {...props}
     />
   );
+}
+
+function ItemStack({ className, ...props }: React.ComponentProps<"div">) {
+  return <div data-slot="item-stack" className={cn(ITEM_STACK_CLASS_NAME, className)} {...props} />;
 }
 
 function ItemSeparator({ className, ...props }: React.ComponentProps<typeof Separator>) {
@@ -192,6 +205,7 @@ export {
   ItemContent,
   ItemActions,
   ItemGroup,
+  ItemStack,
   ItemSeparator,
   ItemTitle,
   ItemDescription,

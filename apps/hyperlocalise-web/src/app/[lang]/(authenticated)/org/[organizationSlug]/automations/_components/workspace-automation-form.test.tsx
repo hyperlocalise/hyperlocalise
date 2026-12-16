@@ -41,9 +41,15 @@ vi.mock("next/link", () => ({
   default: ({ children }: { children: ReactNode }) => children,
 }));
 
-vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
-  useGoSvcClient: () => ({ client: null, loading: true }),
-}));
+vi.mock("@/lib/go-svc/use-go-svc-client", async () => {
+  const { GoSvcClient } = await import("@/lib/go-svc/go-svc-client");
+  const client = new GoSvcClient({
+    // Same origin as the page, so happy-dom sends no preflight request.
+    baseUrl: window.location.origin,
+    getAccessToken: async () => "token",
+  });
+  return { useGoSvcClient: () => ({ client, loading: false }) };
+});
 
 const server = setupServer(
   ...automationEditorMswHandlers,

@@ -225,6 +225,11 @@ const eventTypeGroups: readonly EventTypeGroup[] = [
       "dictionary_created",
       "dictionary_deleted",
       "dictionary_imported",
+      "dictionary_words_added",
+      "dictionary_words_removed",
+      "dictionary_words_moved",
+      "dictionary_updated",
+      "dictionary_status_changed",
       "dictionary_project_attached",
       "dictionary_project_detached",
     ],
@@ -365,6 +370,11 @@ const eventTypeLabels = {
   dictionary_created: messages.dictionaryCreatedEventType,
   dictionary_deleted: messages.dictionaryDeletedEventType,
   dictionary_imported: messages.dictionaryImportedEventType,
+  dictionary_words_added: messages.dictionaryWordsAddedEventType,
+  dictionary_words_removed: messages.dictionaryWordsRemovedEventType,
+  dictionary_words_moved: messages.dictionaryWordsMovedEventType,
+  dictionary_updated: messages.dictionaryUpdatedEventType,
+  dictionary_status_changed: messages.dictionaryStatusChangedEventType,
   dictionary_project_attached: messages.dictionaryProjectAttachedEventType,
   linked_domain_created: messages.linkedDomainCreatedEventType,
   linked_domain_verified: messages.linkedDomainVerifiedEventType,
@@ -435,20 +445,27 @@ export function ActivityLogEventTypeFilter({
   const remainingCount = value.length - 2;
 
   return (
-    <div className="flex flex-col gap-2">
+    <div>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
           render={
             <Button
               type="button"
-              variant="outline"
-              className="h-auto min-h-9 w-full justify-between gap-3 py-2 text-start"
-              aria-label={intl.formatMessage(messages.eventTypeLabel)}
+              variant="pill"
+              size="sm"
+              className="h-9 gap-2 px-3 text-xs"
+              aria-label={`${intl.formatMessage(messages.eventTypeLabel)}: ${
+                value.length === 0
+                  ? intl.formatMessage(messages.allEventTypes)
+                  : intl.formatMessage(messages.selectedEventTypes, { count: value.length })
+              }`}
             />
           }
         >
           <span className="flex min-w-0 items-center gap-2">
-            <FunnelIcon className="size-3.5 shrink-0" />
+            <span className="text-muted-foreground">
+              <FormattedMessage {...messages.eventTypeLabel} />
+            </span>
             <span className="truncate">
               {value.length === 0 ? (
                 <FormattedMessage {...messages.allEventTypes} />

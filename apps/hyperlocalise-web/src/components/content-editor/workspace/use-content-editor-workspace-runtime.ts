@@ -12,8 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useCallback, useEffect, useMemo } from "react";
-import { computed } from "mobx";
+import { useCallback, useEffect, useLayoutEffect, useMemo } from "react";
 import { useIntl } from "react-intl";
 
 import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
@@ -87,8 +86,19 @@ export function useContentEditorWorkspaceRuntime({
   layoutServer = null,
 }: UseCatWorkspaceRuntimeInput) {
   const intl = useIntl();
-  const queueFilter = queueFilterProp ?? store.queueFilter;
   const usesServerQueueFilter = Boolean(onQueueFilterChange);
+
+  // The store holds the filter the queue, the panel and the controllers read. Hosts that
+  // filter on the server own it, so their value is copied in before the browser paints.
+  useLayoutEffect(() => {
+    store.queue.setUsesServerFilter(usesServerQueueFilter);
+  }, [store, usesServerQueueFilter]);
+
+  useLayoutEffect(() => {
+    if (queueFilterProp !== undefined && store.queue.filter !== queueFilterProp) {
+      store.queue.setFilter(queueFilterProp);
+    }
+  }, [queueFilterProp, store]);
 
   const validateFormat = serviceOverrides?.validateFormat;
   const runQaChecks = serviceOverrides?.runQaChecks;
@@ -108,12 +118,6 @@ export function useContentEditorWorkspaceRuntime({
   const canLookupContext = Boolean(lookupSegmentContext) && canLookupFreshContext;
   const canLoadVisualContext = Boolean(lookupSegmentVisualContext);
   const canUseAiRecommendation = Boolean(generateAiRecommendation);
-  const queueView = useMemo(
-    () => computed(() => store.getQueuePanelSegments(queueFilter, usesServerQueueFilter)),
-    [store, queueFilter, usesServerQueueFilter],
-  );
-  const queuePanelSegments = queueView.get();
-
   const intelligencePorts = useMemo<ContentEditorIntelligenceControllerPorts>(
     () => ({
       intl,
@@ -132,17 +136,8 @@ export function useContentEditorWorkspaceRuntime({
       services: serviceOverrides,
       review: reviewOverrides,
       loadConcordance: (segmentId) => intelligenceController.loadConcordance(segmentId),
-      queueFilter,
-      usesServerQueueFilter,
     }),
-    [
-      intelligenceController,
-      intl,
-      queueFilter,
-      reviewOverrides,
-      serviceOverrides,
-      usesServerQueueFilter,
-    ],
+    [intelligenceController, intl, reviewOverrides, serviceOverrides],
   );
   const reviewController = useMemo(
     () => new ContentEditorReviewController(store, reviewPorts),
@@ -151,21 +146,11 @@ export function useContentEditorWorkspaceRuntime({
 
   const navigationPorts = useMemo<ContentEditorNavigationControllerPorts>(
     () => ({
-      queueFilter,
-      usesServerQueueFilter,
       hasMoreQueue,
       onLoadMoreQueue,
       navigation: { onSelectSegment, onPreviousSegment, onNextSegment },
     }),
-    [
-      hasMoreQueue,
-      onLoadMoreQueue,
-      onNextSegment,
-      onPreviousSegment,
-      onSelectSegment,
-      queueFilter,
-      usesServerQueueFilter,
-    ],
+    [hasMoreQueue, onLoadMoreQueue, onNextSegment, onPreviousSegment, onSelectSegment],
   );
   const navigationController = useMemo(
     () => new ContentEditorNavigationController(store, navigationPorts),
@@ -403,11 +388,11 @@ export function useContentEditorWorkspaceRuntime({
 
   return {
     shell: store.shellState,
-    queueSegments: queuePanelSegments,
+    queueSegments: store.queuePanelSegments,
     selectedSegment: store.selectedSegmentView ?? null,
     dependencies,
-    dirtySegmentIds: store.dirtySegmentIds,
-    queueFilter,
+    dirtySegmentIds: store.segments.dirtySegmentIds,
+    queueFilter: store.queue.filter,
     handleQueueFilterChange,
     handleBulkApprove,
     handleBulkSkip,

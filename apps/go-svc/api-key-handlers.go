@@ -78,7 +78,7 @@ func (api *apiKeyAPI) listAPIKeysHandler(r *http.Request, actor organizationActo
 	if err != nil {
 		return nil, 0, err
 	}
-	return map[string]any{"apiKeys": keys}, http.StatusOK, nil
+	return map[string]any{"apiKeys": keys, "grantablePermissions": authz.GrantableAPIKeyScopes(actor.role)}, http.StatusOK, nil
 }
 
 func (api *apiKeyAPI) listAPIKeys(ctx context.Context, actor organizationActor) ([]apiKeySummary, error) {
@@ -390,4 +390,90 @@ func (api *apiKeyAPI) revokeAPIKey(ctx context.Context, actor organizationActor,
 		TargetKind: "organization_api_key",
 	})
 	return nil
+}
+
+// updateAPIKeyHandler changes only the scopes of an active token.
+func (api *apiKeyAPI) updateAPIKeyHandler(r *http.Request, actor organizationActor) (any, int, error) {
+	apiKeyID := trimDictionaryInput(r.PathValue("apiKeyId"))
+	if !apiKeyIDPattern.MatchString(apiKeyID) {
+		return nil, 0, apiKeyNotFound()
+	}
+	raw, err := io.ReadAll(r.Body)
+	if err != nil {
+		if isRequestBodyTooLarge(err) {
+			return nil, 0, apiKeyFailure(http.StatusRequestEntityTooLarge, "payload_too_large", "request body exceeds maximum allowed size")
+		}
+		return nil, 0, invalidAPIKeyPayload(nil)
+	}
+	var body struct {
+		Permissions []string `json:"permissions"`
+	}
+	if json.Unmarshal(raw, &body) != nil || body.Permissions == nil {
+		return nil, 0, invalidAPIKeyPayload(nil)
+	}
+	seen := make(map[string]bool)
+	permissions := make([]string, 0, len(body.Permissions))
+	for _, scope := range body.Permissions {
+		if !authz.IsAPIKeyScope(scope) {
+			return nil, 0, invalidAPIKeyPayload(nil)
+		}
+		if !seen[scope] {
+			permissions = append(permissions, scope)
+			seen[scope] = true
+		}
+	}
+	if err := api.updateAPIKeyPermissions(r.Context(), actor, apiKeyID, permissions); err != nil {
+		return nil, 0, err
+	}
+	return nil, http.StatusNoContent, nil
+}
+
+func (api *apiKeyAPI) updateAPIKeyPermissions(ctx context.Context, actor organizationActor, id string, permissions []string) error {
+	tx, err := api.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var ownerID, prefix string
+	err = tx.QueryRow(ctx, `
+        select created_by_user_id::text, key_prefix from organization_api_keys
+        where id=$1 and organization_id=$2 and revoked_at is null and created_by_user_id is not null
+          and ($3::uuid is null or created_by_user_id=$3::uuid)
+        for update`, id, actor.organizationID, ownerScope(actor, canRevokeOtherUsersAPIKeys(actor.role))).Scan(&ownerID, &prefix)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return apiKeyNotFound()
+	}
+	if err != nil {
+		return err
+	}
+	ownerRole := actor.role
+	if ownerID != actor.userID {
+		owner, err := resolveOrganizationActorByID(ctx, api.pool, api.membership, ownerID, actor.organizationID)
+		if err != nil {
+			return err
+		}
+		ownerRole = owner.role
+	}
+	refused := authz.RefusedAPIKeyScopes(actor.role, permissions)
+	refused = append(refused, authz.RefusedAPIKeyScopes(ownerRole, permissions)...)
+	if len(refused) > 0 {
+		return apiKeyFailureDetails(http.StatusForbidden, "api_key_permissions_not_grantable",
+			"Requested API key permissions exceed the owner's role", map[string]any{"permissions": refused})
+	}
+	encoded, err := json.Marshal(permissions)
+	if err != nil {
+		return err
+	}
+	if _, err = tx.Exec(ctx, `update organization_api_keys set permissions=$1::jsonb, updated_at=now() where id=$2 and organization_id=$3`,
+		string(encoded), id, actor.organizationID); err != nil {
+		return err
+	}
+	if err := api.audit.emitPatUpdated(ctx, patCreatedAuditInput{
+		actorUserID: actor.userID, ownerUserID: ownerID, organizationID: actor.organizationID,
+		tokenID: id, keyPrefix: prefix, permissions: permissions,
+	}); err != nil {
+		return apiKeyInternalFailure("access_token_audit_failed", "The token could not be recorded safely", err)
+	}
+	return tx.Commit(ctx)
 }

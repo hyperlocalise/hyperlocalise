@@ -19,7 +19,7 @@ import {
   ensureAutumnBillingCustomer,
   isAutumnCustomerNotFoundError,
 } from "@/lib/billing/autumn-customer";
-import { getAutumnSecretKey } from "@/lib/billing/autumn-config";
+import { getAutumnApiUrl, getAutumnSecretKey } from "@/lib/billing/autumn-config";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
 import type { DatabaseClient, DatabaseTransaction } from "@/lib/database/client";
 import { db, schema } from "@/lib/database/client";
@@ -213,6 +213,7 @@ async function checkAutumnWorkspaceResourceLimit(input: {
 }) {
   const autumn = new Autumn({
     secretKey: input.autumnApiKey,
+    serverURL: getAutumnApiUrl(),
     xApiVersion: AUTUMN_API_VERSION,
     failOpen: false,
   });

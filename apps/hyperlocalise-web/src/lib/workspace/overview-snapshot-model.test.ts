@@ -185,6 +185,7 @@ describe("overview snapshot helpers", () => {
         source: "external_tms",
         providerKind: "crowdin",
         domain: "docs.example",
+        icon: { type: "emoji", emoji: "🌐", color: "mint" },
         localeRoute: "en → fr-FR",
         latestJobTitle: { kind: "text", text: "Latest" },
         latestJobAt: "2026-03-18T12:15:00.000Z",
@@ -217,6 +218,7 @@ describe("overview snapshot helpers", () => {
           externalProviderKind: "crowdin",
           sourceLocale: "en",
           targetLocales: ["fr-FR"],
+          logoUrl: "https://example.com/docs.png",
         },
         {
           id: "ext:crowdin:200",
@@ -232,6 +234,8 @@ describe("overview snapshot helpers", () => {
     expect(merged[0]).toMatchObject({
       name: "Live docs",
       domain: "docs.example",
+      icon: { type: "emoji", emoji: "🌐", color: "mint" },
+      logoUrl: "https://example.com/docs.png",
       openCount: 2,
       failedCount: 1,
     });

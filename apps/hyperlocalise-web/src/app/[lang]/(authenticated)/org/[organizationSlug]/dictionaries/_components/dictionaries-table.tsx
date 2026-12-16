@@ -12,138 +12,182 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ReactNode } from "react";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import { TextTIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import { TypographyP } from "@/components/ui/typography";
-
-import { toneClass } from "../../_components/workspace-resource-shared";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+  WorkspaceGroupedTable,
+  type WorkspaceGroupedTableColumn,
+  type WorkspaceGroupedTableStateContent,
+  type WorkspaceGroupedTableQuery,
+} from "../../_components/workspace-grouped-table";
+import { WorkspaceResourceIdentity } from "../../_components/workspace-resource-shared";
 import type { DictionaryListRow } from "./dictionary-list";
+import { DictionaryStatusBadge } from "./dictionary-status";
 import { dictionariesTableMessages } from "./dictionaries-table.messages";
 
-function statusLabel(status: DictionaryListRow["status"], intl: ReturnType<typeof useIntl>) {
-  switch (status) {
-    case "archived":
-      return intl.formatMessage(dictionariesTableMessages.statusArchived);
-    case "draft":
-      return intl.formatMessage(dictionariesTableMessages.statusDraft);
-    default:
-      return intl.formatMessage(dictionariesTableMessages.statusActive);
-  }
-}
+const LIST_CHIPS = 2;
 
-function DictionaryRow({
-  dictionary,
-  organizationSlug,
+/** The first few values, then "+N" with the rest in a tooltip. */
+function OverflowChips({
+  values,
+  shown,
+  render,
+  separator = false,
+  emptyLabel,
 }: {
-  dictionary: DictionaryListRow;
-  organizationSlug: string;
+  values: readonly string[];
+  shown: number;
+  render: (value: string) => ReactNode;
+  separator?: boolean;
+  emptyLabel: string;
 }) {
-  const intl = useIntl();
-  const tone =
-    dictionary.status === "active" ? "safe" : dictionary.status === "draft" ? "watch" : "info";
-
+  if (values.length === 0) {
+    return <span className="text-sm text-muted-foreground">{emptyLabel}</span>;
+  }
+  const visible = values.slice(0, shown);
+  const hidden = values.slice(shown);
   return (
-    <div className="grid gap-3 px-5 py-4 md:grid-cols-[1.6fr_0.8fr_0.8fr] md:items-center">
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <TextTIcon className="size-4 shrink-0 text-muted-foreground" />
-          <OrgNavLink
-            href={`/org/${organizationSlug}/dictionaries/${dictionary.id}`}
-            prefetch
-            className="truncate text-sm font-medium text-foreground underline-offset-2 hover:underline"
-          >
-            {dictionary.name}
-          </OrgNavLink>
-        </div>
-        {dictionary.description ? (
-          <TypographyP className="mt-1" size="xsmall" tone="subtle">
-            {dictionary.description}
-          </TypographyP>
-        ) : null}
-      </div>
-      <TypographyP size="xsmall" tone="subtle">
-        <FormattedMessage
-          {...dictionariesTableMessages.wordCount}
-          values={{ count: dictionary.wordCount }}
-        />
-      </TypographyP>
-      <Badge variant="outline" className={toneClass(tone)}>
-        {statusLabel(dictionary.status, intl)}
-      </Badge>
-    </div>
+    <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+      {visible.map((value, index) => (
+        <span key={value} className="inline-flex min-w-0 items-center gap-1.5">
+          {separator && index > 0 ? (
+            <span aria-hidden className="text-muted-foreground">
+              ·
+            </span>
+          ) : null}
+          {render(value)}
+        </span>
+      ))}
+      {hidden.length > 0 ? (
+        <Tooltip>
+          <TooltipTrigger render={<Badge appearance="muted" className="cursor-default" />}>
+            +{hidden.length}
+          </TooltipTrigger>
+          <TooltipContent>{hidden.join(", ")}</TooltipContent>
+        </Tooltip>
+      ) : null}
+    </span>
   );
 }
 
 export function DictionariesTable({
   organizationSlug,
   dictionaries,
-  isLoading,
-  isError,
-  isSuccess,
-  error,
+  query,
   emptyTitle,
   emptyDescription,
+  noResults,
+  count,
+  hasMore,
+  isLoadingMore,
+  onLoadMore,
 }: {
   organizationSlug: string;
   dictionaries: DictionaryListRow[];
-  isLoading: boolean;
-  isError: boolean;
-  isSuccess: boolean;
-  error: Error | null;
+  query: WorkspaceGroupedTableQuery;
   emptyTitle: string;
   emptyDescription: string;
+  noResults?: WorkspaceGroupedTableStateContent;
+  count: number;
+  hasMore?: boolean;
+  isLoadingMore?: boolean;
+  onLoadMore?: () => void;
 }) {
   const intl = useIntl();
+  const title = intl.formatMessage(dictionariesTableMessages.sectionLabel);
+  const columns: WorkspaceGroupedTableColumn<DictionaryListRow>[] = [
+    {
+      id: "name",
+      label: intl.formatMessage(dictionariesTableMessages.nameColumn),
+      primary: true,
+      cell: (dictionary) => (
+        <WorkspaceResourceIdentity
+          id={dictionary.id}
+          kind="dictionary"
+          name={
+            <OrgNavLink href={`/org/${organizationSlug}/dictionaries/${dictionary.id}`} prefetch>
+              {dictionary.name}
+            </OrgNavLink>
+          }
+          description={dictionary.description}
+        />
+      ),
+    },
+    {
+      id: "words",
+      label: intl.formatMessage(dictionariesTableMessages.wordsColumn),
+      numeric: true,
+      width: "narrow",
+      cell: (dictionary) => intl.formatNumber(dictionary.wordCount),
+    },
+    {
+      id: "locales",
+      label: intl.formatMessage(dictionariesTableMessages.localesColumn),
+      cell: (dictionary) => (
+        <OverflowChips
+          values={dictionary.locales ?? []}
+          shown={LIST_CHIPS}
+          render={(locale) => (
+            <Badge key={locale} variant="outline" className="font-mono">
+              {locale}
+            </Badge>
+          )}
+          emptyLabel={intl.formatMessage(dictionariesTableMessages.noLocales)}
+        />
+      ),
+    },
+    {
+      id: "projects",
+      label: intl.formatMessage(dictionariesTableMessages.projectsColumn),
+      cell: (dictionary) => (
+        <OverflowChips
+          values={(dictionary.projects ?? []).map((project) => project.projectName)}
+          shown={LIST_CHIPS}
+          render={(name) => (
+            <span key={name} className="truncate text-sm text-foreground">
+              {name}
+            </span>
+          )}
+          separator
+          emptyLabel={intl.formatMessage(dictionariesTableMessages.noProjects)}
+        />
+      ),
+    },
+    {
+      id: "status",
+      label: intl.formatMessage(dictionariesTableMessages.statusColumn),
+      width: "narrow",
+      cell: (dictionary) => <DictionaryStatusBadge status={dictionary.status} />,
+    },
+  ];
 
   return (
-    <section
-      aria-label={intl.formatMessage(dictionariesTableMessages.sectionLabel)}
-      className="min-w-0"
-    >
-      {isLoading ? (
-        <TypographyP className="py-8" size="small" tone="subtle">
-          <FormattedMessage {...dictionariesTableMessages.loading} />
-        </TypographyP>
-      ) : null}
-
-      {isError ? (
-        <div className="py-8">
-          <TypographyP className="text-destructive" size="small" weight="medium">
-            <FormattedMessage {...dictionariesTableMessages.loadFailed} />
-          </TypographyP>
-          {error?.message ? (
-            <TypographyP className="mt-1" size="xsmall" tone="subtle">
-              {error.message}
-            </TypographyP>
-          ) : null}
-        </div>
-      ) : null}
-
-      {isSuccess && dictionaries.length === 0 ? (
-        <div className="space-y-3 py-10">
-          <TypographyP size="small" weight="medium" tone="content">
-            {emptyTitle}
-          </TypographyP>
-          <TypographyP className="max-w-xl leading-6" size="small" tone="subtle">
-            {emptyDescription}
-          </TypographyP>
-        </div>
-      ) : null}
-
-      {isSuccess && dictionaries.length > 0 ? (
-        <div className="overflow-hidden rounded-lg border border-border">
-          {dictionaries.map((dictionary, index) => (
-            <div key={dictionary.id}>
-              <DictionaryRow dictionary={dictionary} organizationSlug={organizationSlug} />
-              {index < dictionaries.length - 1 ? <Separator className="bg-skeleton" /> : null}
-            </div>
-          ))}
-        </div>
-      ) : null}
-    </section>
+    <WorkspaceGroupedTable
+      ariaLabel={title}
+      columns={columns}
+      getRowId={(dictionary) => dictionary.id}
+      showGroupHeaders={false}
+      compact
+      groups={[
+        {
+          id: "dictionaries",
+          title,
+          count,
+          items: dictionaries,
+          query,
+          emptyTitle,
+          emptyDescription,
+          isFiltered: Boolean(noResults),
+          noResults,
+          hasMore,
+          isLoadingMore,
+          onLoadMore,
+        },
+      ]}
+    />
   );
 }

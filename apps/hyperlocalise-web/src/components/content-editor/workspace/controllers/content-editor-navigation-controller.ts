@@ -12,10 +12,7 @@
  */
 import { reaction, type IReactionDisposer } from "mobx";
 
-import {
-  findSegmentIdByKeyOrIdInQueue,
-  type ContentEditorQueueFilter,
-} from "@/components/content-editor/queue/content-editor-queue-filter";
+import { findSegmentIdByKeyOrIdInQueue } from "@/components/content-editor/queue/content-editor-queue-filter";
 import type { ContentEditorWorkspaceNavigation } from "@/components/content-editor/shared/dependencies";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 
@@ -64,8 +61,6 @@ export function findAdjacentSegmentIdMatching(
 }
 
 export interface ContentEditorNavigationControllerPorts {
-  queueFilter: ContentEditorQueueFilter;
-  usesServerQueueFilter: boolean;
   /** When true, Next at the loaded-page boundary should fetch more queue rows. */
   hasMoreQueue: boolean;
   onLoadMoreQueue?: () => boolean | void;
@@ -76,10 +71,10 @@ export interface ContentEditorNavigationControllerPorts {
 /** Workspace surface the navigation controller may read and change. */
 export type ContentEditorNavigationWorkspace = Pick<
   ContentEditorWorkspaceOrchestrator,
+  | "filteredQueueSegments"
   | "findSegmentIdByKeyOrId"
-  | "getFilteredQueueSegments"
   | "matchesQueueFilter"
-  | "selectedSegmentId"
+  | "queue"
   | "setSelectedSegmentId"
 >;
 
@@ -129,7 +124,7 @@ export class ContentEditorNavigationController {
 
   selectSegment(segmentIdOrKey: string) {
     const segmentId = this.resolve(segmentIdOrKey);
-    if (segmentId === this.resolve(this.workspace.selectedSegmentId)) {
+    if (segmentId === this.resolve(this.workspace.queue.selectedSegmentId)) {
       return;
     }
 
@@ -142,7 +137,7 @@ export class ContentEditorNavigationController {
     this.pendingAdvanceFromSegmentId = null;
     const previousId = getAdjacentSegmentId(
       this.visibleSegments(),
-      this.workspace.selectedSegmentId,
+      this.workspace.queue.selectedSegmentId,
       -1,
     );
     if (previousId) {
@@ -152,7 +147,7 @@ export class ContentEditorNavigationController {
   }
 
   next() {
-    const currentId = this.workspace.selectedSegmentId;
+    const currentId = this.workspace.queue.selectedSegmentId;
     const nextId = getAdjacentSegmentId(this.visibleSegments(), currentId, 1);
     if (nextId) {
       this.pendingAdvanceFromSegmentId = null;
@@ -183,7 +178,7 @@ export class ContentEditorNavigationController {
   private selectAdjacentUntranslated(direction: -1 | 1) {
     const targetId = findAdjacentSegmentIdMatching(
       this.visibleSegments(),
-      this.workspace.selectedSegmentId,
+      this.workspace.queue.selectedSegmentId,
       direction,
       (segmentId) => this.workspace.matchesQueueFilter(segmentId, "untranslated"),
     );
@@ -209,7 +204,7 @@ export class ContentEditorNavigationController {
     const nextId = getAdjacentSegmentId(this.visibleSegments(), fromId, 1);
     if (nextId) {
       this.pendingAdvanceFromSegmentId = null;
-      if (this.resolve(this.workspace.selectedSegmentId) === this.resolve(fromId)) {
+      if (this.resolve(this.workspace.queue.selectedSegmentId) === this.resolve(fromId)) {
         this.workspace.setSelectedSegmentId(nextId);
       }
       return;
@@ -221,10 +216,7 @@ export class ContentEditorNavigationController {
   }
 
   private visibleSegments() {
-    return this.workspace.getFilteredQueueSegments(
-      this.ports.queueFilter,
-      this.ports.usesServerQueueFilter,
-    );
+    return this.workspace.filteredQueueSegments;
   }
 
   private resolve(segmentIdOrKey: string) {

@@ -28,17 +28,11 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
 
 import {
   WorkspaceFilterField,
-  workspaceFilterTriggerClassName,
+  WorkspaceFilterSelectTrigger,
 } from "../../_components/workspace-resource-shared";
 import { getJobsStatusFilterMessage, jobsPageViewMessages } from "./jobs-page-view.messages";
 import {
@@ -127,30 +121,33 @@ export function JobsListToolbar({
                   <FormattedMessage {...messages.filterPopoverTitle} />
                 </PopoverTitle>
               </PopoverHeader>
-              <WorkspaceFilterField label={intl.formatMessage(messages.statusLabel)}>
-                <Select
-                  value={statusFilter}
-                  onValueChange={(value) =>
-                    onStatusFilterChange((value ?? "all") as JobsListStatusFilter)
-                  }
-                >
-                  <SelectTrigger className={workspaceFilterTriggerClassName}>
-                    <SelectValue>
-                      {intl.formatMessage(getJobsStatusFilterMessage(statusFilter))}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {JOBS_LIST_STATUS_FILTERS.map((status) => {
-                      const label = intl.formatMessage(getJobsStatusFilterMessage(status));
-                      return (
-                        <SelectItem key={status} value={status} label={label}>
-                          {label}
-                        </SelectItem>
-                      );
-                    })}
-                  </SelectContent>
-                </Select>
-              </WorkspaceFilterField>
+              <WorkspaceFilterField
+                label={intl.formatMessage(messages.statusLabel)}
+                renderControl={(controlProps) => (
+                  <Select
+                    value={statusFilter}
+                    onValueChange={(value) =>
+                      onStatusFilterChange((value ?? "all") as JobsListStatusFilter)
+                    }
+                  >
+                    <WorkspaceFilterSelectTrigger {...controlProps}>
+                      <SelectValue>
+                        {intl.formatMessage(getJobsStatusFilterMessage(statusFilter))}
+                      </SelectValue>
+                    </WorkspaceFilterSelectTrigger>
+                    <SelectContent>
+                      {JOBS_LIST_STATUS_FILTERS.map((status) => {
+                        const label = intl.formatMessage(getJobsStatusFilterMessage(status));
+                        return (
+                          <SelectItem key={status} value={status} label={label}>
+                            {label}
+                          </SelectItem>
+                        );
+                      })}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
               {onAvailableOnlyChange ? (
                 <div className="flex items-center gap-2 px-1">
                   <Checkbox

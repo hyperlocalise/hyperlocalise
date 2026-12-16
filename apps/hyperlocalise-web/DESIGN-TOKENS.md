@@ -42,14 +42,14 @@ and 900–1000 are text. Semantic tokens follow those roles.
 
 ### Surfaces
 
-| Token           | Use for                                                             | Light          | Dark           |
-| --------------- | ------------------------------------------------------------------- | -------------- | -------------- |
-| `background`    | Page canvas                                                         | background-100 | background-100 |
-| `card`          | Containers raised from the page: cards, panels (= `surface-raised`) | background-100 | gray-100       |
-| `popover`       | Floating layers: menus, popovers, toasts (= `surface-floating`)     | background-100 | gray-200       |
-| `muted`         | Recessed areas: wells, table headers, code blocks, disabled fields  | background-200 | gray-100       |
-| `sidebar`       | App navigation                                                      | background-200 | gray-100       |
-| `overlay` _new_ | Backdrop behind dialogs and sheets                                  | ink at 50%     | ink at 70%     |
+| Token        | Use for                                                             | Light          | Dark           |
+| ------------ | ------------------------------------------------------------------- | -------------- | -------------- |
+| `background` | Page canvas                                                         | background-100 | background-100 |
+| `card`       | Containers raised from the page: cards, panels (= `surface-raised`) | background-100 | gray-100       |
+| `popover`    | Floating layers: menus, popovers, toasts (= `surface-floating`)     | background-100 | gray-200       |
+| `muted`      | Recessed areas: wells, table headers, code blocks, disabled fields  | background-200 | gray-100       |
+| `sidebar`    | App navigation                                                      | background-200 | gray-100       |
+| `overlay`    | Backdrop behind dialogs and sheets                                  | ink at 50%     | ink at 70%     |
 
 ### Text
 
@@ -90,9 +90,14 @@ way.
 | `primary`     | Brand action, links, selection                     | blue-700 / blue-600   | blue-700 / blue-700   | white             | blue-100 / blue-100   | blue-500 / blue-500   |
 | `info`        | In progress, queued, informational notices         | blue-700 / blue-600   | blue-700 / blue-700   | white             | blue-100 / blue-100   | blue-500 / blue-500   |
 | `destructive` | Errors, failures, deleting or irreversible actions | red-900 / red-900     | red-800 / red-800     | white             | red-100 / red-100     | red-500 / red-500     |
-| `success`     | Done, passed, connected, approved                  | green-900 / green-900 | green-900 / green-600 | white             | green-100 / green-100 | green-500 / green-500 |
+| `success`     | Done, passed, connected, approved                  | green-900 / green-900 | green-900 / green-500 | white             | green-100 / green-100 | green-500 / green-500 |
 | `warning`     | Needs attention, partial, near a limit             | amber-900 / amber-900 | amber-700 / amber-700 | ink (both themes) | amber-100 / amber-100 | amber-500 / amber-500 |
 | `neutral`     | Draft, archived, skipped, not started              | gray-800 / gray-900   | gray-1000 / gray-1000 | background-100    | gray-100 / gray-200   | gray-alpha-400        |
+
+The dark success solid uses green-500 with white text for 7.11:1 contrast in sRGB,
+up from 3.94:1 with green-600. The contrast test checks both appearances for each intent
+in both themes against the 4.5:1 normal-text minimum. All other pairs passed with
+their existing mappings.
 
 Choosing between tokens:
 
@@ -187,7 +192,7 @@ marketing surfaces (`bg-white text-ink`).
 
 ## Typography
 
-One family (Manrope, via `font-sans`) plus `font-mono` for code and keys.
+Google Sans Flex (`font-sans`) for UI copy and headings, with Google Sans Code (`font-mono`) for code and keys.
 
 | Role                       | Classes                                                          |
 | -------------------------- | ---------------------------------------------------------------- |
@@ -262,15 +267,20 @@ lighter background.
 - Don't use `shadow-sm`, `shadow-lg`, `shadow-2xl` or arbitrary `shadow-[…rgba…]` values for
   elevation. A raised surface uses `shadow-raised`, a floating one `shadow-floating`.
 
-## Layers (z-index) _new_
+## Overlay layers
 
 | Utility     | Value | Use for                                 |
 | ----------- | ----- | --------------------------------------- |
-| `z-raised`  | 10    | Sticky table headers, overlapping cards |
-| `z-sticky`  | 20    | App shell header, sticky toolbars       |
-| `z-overlay` | 40    | Dialog and sheet backdrops              |
-| `z-popover` | 50    | Popovers, menus, dialogs, tooltips      |
-| `z-toast`   | 60    | Toasts                                  |
+| `z-overlay` | 40    | Backdrop inside a modal portal          |
+| `z-dialog`  | 45    | Panel inside a modal portal             |
+| `z-popover` | 50    | Floating Select and Popover positioners |
+| `z-modal`   | 55    | Modal portal stacking context           |
+| `z-toast`   | 60    | Toast viewport                          |
+
+Each modal portal keeps its backdrop, panel, and nested floating content together. A nested
+modal portal stacks above its parent panel and floating content. Use `bg-overlay` for the
+backdrop. When a surface pins its theme, pass a container inside that surface to the modal
+so the backdrop and panel inherit the pinned palette.
 
 ## Motion
 
@@ -280,7 +290,7 @@ lighter background.
 | `--duration-enter` | 160ms | Elements entering           |
 | `--duration-move`  | 400ms | Layout and position changes |
 
-Honor `prefers-reduced-motion`: drop the movement and keep the opacity change.
+Use `duration-enter` and `duration-exit` for overlay entry and exit. With reduced motion, keep the opacity change and drop movement.
 
 ## Spacing and layout
 

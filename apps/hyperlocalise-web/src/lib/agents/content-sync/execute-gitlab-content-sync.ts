@@ -13,7 +13,11 @@
 import { and, eq, inArray, like, sql } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
-import { storeRepositorySourceFile } from "@/lib/file-storage/upload-repository-source-files";
+import {
+  findUnchangedRepositorySourceFile,
+  storeRepositorySourceFile,
+  type UploadRepositorySourceFileResult,
+} from "@/lib/file-storage/upload-repository-source-files";
 import { normalizeSourcePath } from "@/lib/file-storage/records";
 import { resolveGitLabAccess } from "@/lib/gitlab/access";
 import { getGitLabProject } from "@/lib/gitlab/client";
@@ -25,6 +29,7 @@ import { waitForSourceFileVersionIngest } from "@/lib/intercom/wait-for-source-f
 import { dispatchSourceBatchWhenSyncStored } from "@/lib/visual-workflows/dispatch/source-batch";
 import { createLogger } from "@/lib/log";
 import { serializeErrorForLog } from "@/lib/serialize-error-for-log";
+import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 import {
@@ -34,6 +39,7 @@ import {
 import { enqueueSourceFileIngestAfterUpload } from "@/lib/projects/files/source-file-ingest";
 import { settleUnchangedSourceFile } from "@/lib/projects/files/settle-unchanged-source-file";
 import { SYNC_REPORT_KEY_LIMIT } from "@/lib/projects/files/source-file-sync-report";
+import { tagSyncChanges } from "@/lib/sync/sync-changes";
 import { inferSupportedSourceUploadFormat } from "@/lib/translation/file-formats";
 import type { TranslationFileImportQueue } from "@/lib/workflow/types";
 import { createTranslationFileImportQueue } from "@/workflows/adapters";
@@ -65,6 +71,9 @@ const logger = createLogger("content-sync-gitlab");
 
 /** Ingest parses in a sandbox, so a file can take a while; files are waited for together. */
 const INGEST_WAIT_TIMEOUT_MS = 120_000;
+
+/** Source files checked, read and stored at once; providers rate-limit a burst of reads. */
+const SOURCE_FILE_CONCURRENCY = 6;
 
 export type ContentSyncFileReport = {
   /** How many keys were hidden, when more than `missingKeys` lists. */
@@ -346,35 +355,78 @@ export async function executeRepositoryContentSync(
   const failedPaths: string[] = [];
   const versions: SyncedVersion[] = [];
   const deliverable: GitLabDeliverySourceFile[] = [];
-  for (const file of sourceFiles) {
-    const content = await reader.readFile({
-      commitSha: head.value.commitSha,
-      path: file.repositoryPath,
-    });
-    if (isErr(content)) {
-      logger.warn(
-        { projectId: input.projectId, code: content.error.code },
-        "content sync could not read a source file",
-      );
+  // Whether delivery runs and so needs every source file's bytes.
+  const delivering = Boolean(writer);
+  const pullStartedAt = Date.now();
+  let providerReads = 0;
+  const contentIds = new Map(listing.value.map((file) => [file.path, file.contentId]));
+  // A file whose bytes the listing names (git's blob id) as the ones last stored isn't read
+  // again from the provider: its stored copy stands in. The rest are read a few at once, all at
+  // the run's commit, and come back in listing order.
+  const pulledFiles = await mapWithConcurrency(
+    sourceFiles,
+    SOURCE_FILE_CONCURRENCY,
+    async (
+      file,
+    ): Promise<
+      | { file: typeof file; error: string }
+      | { file: typeof file; content: Buffer | null; stored: UploadRepositorySourceFileResult }
+    > => {
+      const contentId = contentIds.get(file.repositoryPath) ?? null;
+      if (contentId) {
+        const unchanged = await findUnchangedRepositorySourceFile({
+          organizationId: input.organizationId,
+          projectId: input.projectId,
+          sourcePath: file.projectPath,
+          contentId,
+          uploadSurface: input.uploadSurface,
+          withContent: delivering,
+        });
+        if (unchanged) {
+          return { file, content: unchanged.content, stored: unchanged.result };
+        }
+      }
+      providerReads += 1;
+      const content = await reader.readFile({
+        commitSha: head.value.commitSha,
+        path: file.repositoryPath,
+      });
+      if (isErr(content)) {
+        logger.warn(
+          { projectId: input.projectId, code: content.error.code },
+          "content sync could not read a source file",
+        );
+        return { file, error: "could not be read" };
+      }
+      const stored = await storeRepositorySourceFile({
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        sourcePath: file.projectPath,
+        content: content.value,
+        contentId,
+        commitSha: head.value.commitSha,
+        workflowRunId: input.runId,
+        uploadSurface: input.uploadSurface,
+        skipUnchanged: "content",
+      });
+      return { file, content: content.value, stored };
+    },
+  );
+  for (const pulledFile of pulledFiles) {
+    const file = pulledFile.file;
+    if ("error" in pulledFile) {
       pulled.failed += 1;
-      failedPaths.push(`${file.repositoryPath} (could not be read)`);
+      failedPaths.push(`${file.repositoryPath} (${pulledFile.error})`);
       continue;
     }
-    deliverable.push({
-      relativePath: file.relativePath,
-      projectPath: file.projectPath,
-      content: content.value,
-    });
-    const stored = await storeRepositorySourceFile({
-      organizationId: input.organizationId,
-      projectId: input.projectId,
-      sourcePath: file.projectPath,
-      content: content.value,
-      commitSha: head.value.commitSha,
-      workflowRunId: input.runId,
-      uploadSurface: input.uploadSurface,
-      skipUnchanged: "content",
-    });
+    const stored = pulledFile.stored;
+    if (pulledFile.content) {
+      deliverable.push({
+        relativePath: file.relativePath,
+        projectPath: file.projectPath,
+        content: pulledFile.content,
+      });
+    }
     if (stored.outcome === "uploaded") {
       pulled.uploaded += 1;
       versions.push({ path: stored.path, sourceFileVersionId: stored.sourceFileVersionId });
@@ -394,6 +446,12 @@ export async function executeRepositoryContentSync(
       }
     }
   }
+  const pullMetrics = {
+    sourceFiles: sourceFiles.length,
+    providerReads,
+    readsSkipped: sourceFiles.length - providerReads,
+    pullMs: Date.now() - pullStartedAt,
+  };
 
   if (pulled.failed > 0) {
     return err({
@@ -498,6 +556,7 @@ export async function executeRepositoryContentSync(
       automationId: input.automationId,
       provider: input.syncConfig.provider,
       pulled,
+      ...pullMetrics,
       unmatched,
       translationFiles,
       clashes: files.reduce((count, file) => count + file.clashes.length, 0),
@@ -708,9 +767,12 @@ async function waitForIngest(
     timeoutMs: INGEST_WAIT_TIMEOUT_MS,
   });
   if (outcome === "ingested") {
-    await unhideKeysSyncHid(db, {
-      repositorySourceFileId: row.repositorySourceFileId,
-      sourceFileVersionId: version.sourceFileVersionId,
+    await db.transaction(async (tx) => {
+      await tagSyncChanges(tx, { actor: { actorKind: "system" } });
+      await unhideKeysSyncHid(tx, {
+        repositorySourceFileId: row.repositorySourceFileId,
+        sourceFileVersionId: version.sourceFileVersionId,
+      });
     });
   }
   return outcome;
@@ -779,10 +841,13 @@ async function hideFilesMissingFromRepository(input: {
     if (classified?.kind !== "source") {
       continue;
     }
-    const missingKeys = await hideKeysMissingFromSync(db, {
-      organizationId: input.organizationId,
-      projectId: input.projectId,
-      repositorySourceFileId: file.id,
+    const missingKeys = await db.transaction(async (tx) => {
+      await tagSyncChanges(tx, { actor: { actorKind: "system" } });
+      return hideKeysMissingFromSync(tx, {
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        repositorySourceFileId: file.id,
+      });
     });
     if (missingKeys.length > 0) {
       reports.push({

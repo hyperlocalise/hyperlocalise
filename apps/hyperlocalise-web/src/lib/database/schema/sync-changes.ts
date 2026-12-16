@@ -41,6 +41,11 @@ export const SYNC_CHANGE_ENTITY_KINDS = [
 
 export type SyncChangeEntityKind = (typeof SYNC_CHANGE_ENTITY_KINDS)[number];
 
+/** Who made a change: a person, an AI agent or translation job, or a system write. */
+export const SYNC_CHANGE_ACTOR_KINDS = ["user", "agent", "system"] as const;
+
+export type SyncChangeActorKind = (typeof SYNC_CHANGE_ACTOR_KINDS)[number];
+
 /**
  * The Harmonia change log (HL-1098). Database triggers on every synced table write it, so go-svc,
  * the web app and the public API all feed it without code changes; nothing else may insert rows.
@@ -72,6 +77,18 @@ export const syncChanges = pgTable(
     deleted: boolean("deleted").notNull().default(false),
     /** The mutation that caused the change, from `SET LOCAL sync.operation_id`; null otherwise. */
     operationId: text("operation_id"),
+    /**
+     * Who made the change, from `SET LOCAL sync.actor_kind` (`user`, `agent` or `system`); null
+     * when the writer did not say. The column default reads the setting, so the triggers need no
+     * change. See `docs/contributing/synced-table-writers.mdx`.
+     */
+    actorKind: text("actor_kind")
+      .$type<SyncChangeActorKind>()
+      .default(sql`nullif(current_setting('sync.actor_kind', true), '')`),
+    /** The person behind the change, from `SET LOCAL sync.actor_user_id`; null for none. */
+    actorUserId: uuid("actor_user_id").default(
+      sql`nullif(current_setting('sync.actor_user_id', true), '')::uuid`,
+    ),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .default(sql`clock_timestamp()`),
@@ -92,6 +109,10 @@ export const syncChanges = pgTable(
     check(
       "sync_changes_reset_shape_check",
       sql`(${table.entityKind} = 'reset') = (${table.entityId} IS NULL)`,
+    ),
+    check(
+      "sync_changes_actor_kind_check",
+      sql`${table.actorKind} IS NULL OR ${table.actorKind} IN ('user', 'agent', 'system')`,
     ),
     check(
       "sync_changes_project_check",

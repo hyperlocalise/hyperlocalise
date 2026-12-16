@@ -20,34 +20,39 @@ export const dictionariesTableMessages = defineMessages({
     id: "7GK/dF2FBE",
     description: "Accessible label for the dictionaries list section",
   },
-  loading: {
-    defaultMessage: "Loading dictionaries…",
-    id: "fLQRsd7VZi",
-    description: "Loading state for the dictionaries list",
+  nameColumn: {
+    defaultMessage: "Name",
+    id: "RZ7PIq5/ck",
+    description: "Dictionary name column",
   },
-  loadFailed: {
-    defaultMessage: "Dictionaries failed to load.",
-    id: "usgRKcSksP",
-    description: "Error state title for the dictionaries list",
+  wordsColumn: {
+    defaultMessage: "Words",
+    id: "NkZLUWAgpm",
+    description: "Dictionary word count column",
   },
-  wordCount: {
-    defaultMessage: "{count, plural, one {# word} other {# words}}",
-    id: "PDmh4fb8z6",
-    description: "Word count shown on a dictionary list row",
+  statusColumn: {
+    defaultMessage: "Status",
+    id: "+RyGd7ZcjZ",
+    description: "Dictionary status column",
   },
-  statusActive: {
-    defaultMessage: "Active",
-    id: "47f6OyGEXm",
-    description: "Active status badge on a dictionary list row",
+  localesColumn: {
+    defaultMessage: "Locales",
+    id: "fpb6PKOUJl",
+    description: "Dictionaries table column: locales with words",
   },
-  statusDraft: {
-    defaultMessage: "Draft",
-    id: "w+Jj5ecAvo",
-    description: "Draft status badge on a dictionary list row",
+  projectsColumn: {
+    defaultMessage: "Projects",
+    id: "3EO2JAtmsf",
+    description: "Dictionaries table column: projects using the dictionary",
   },
-  statusArchived: {
-    defaultMessage: "Archived",
-    id: "moK8z7fM5R",
-    description: "Archived status badge on a dictionary list row",
+  noLocales: {
+    defaultMessage: "No words yet",
+    id: "VTLww3LU+7",
+    description: "Locales cell when a dictionary has no words",
+  },
+  noProjects: {
+    defaultMessage: "Not used",
+    id: "78bH63vunZ",
+    description: "Projects cell when no project uses the dictionary",
   },
 });

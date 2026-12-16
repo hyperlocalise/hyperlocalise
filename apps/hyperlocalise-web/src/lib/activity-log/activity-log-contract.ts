@@ -146,6 +146,11 @@ export const DICTIONARY_ACTIVITY_EVENT_TYPES = [
   "dictionary_deleted",
   "dictionary_imported",
   "dictionary_project_attached",
+  "dictionary_words_added",
+  "dictionary_words_removed",
+  "dictionary_words_moved",
+  "dictionary_updated",
+  "dictionary_status_changed",
 ] as const;
 export type DictionaryActivityEventType = (typeof DICTIONARY_ACTIVITY_EVENT_TYPES)[number];
 
@@ -266,6 +271,14 @@ type ImportExportPayload = {
 type AttachmentPayload = {
   projectId: string;
   resourceId: string;
+};
+
+/** Words added to or removed from one locale. `words` holds at most the first few. */
+type DictionaryWordsPayload = {
+  resourceId: string;
+  locale: string;
+  words: string[];
+  itemCount: number;
 };
 
 type FileActivityPayload = {
@@ -697,8 +710,28 @@ export type ActivityPayloadByEventType = {
   dictionary_deleted: SafeResourcePayload;
   dictionary_imported: ImportExportPayload & {
     locale?: string;
+    skippedCount?: number;
+    origin?: "file" | "paste";
   };
   dictionary_project_attached: AttachmentPayload;
+  dictionary_words_added: DictionaryWordsPayload;
+  dictionary_words_removed: DictionaryWordsPayload;
+  dictionary_words_moved: {
+    resourceId: string;
+    fromLocales: string[];
+    locale: string;
+    itemCount: number;
+  };
+  dictionary_updated: {
+    resourceId: string;
+    name: string;
+    fields: Array<"name" | "description">;
+  };
+  dictionary_status_changed: {
+    resourceId: string;
+    from: "active" | "draft" | "archived";
+    to: "active" | "draft" | "archived";
+  };
   linked_domain_created: {
     name: string;
     resourceId: string;
@@ -841,6 +874,11 @@ export type ActivityTargetKindByEventType = {
   dictionary_deleted: "dictionary";
   dictionary_imported: "dictionary";
   dictionary_project_attached: "project";
+  dictionary_words_added: "dictionary";
+  dictionary_words_removed: "dictionary";
+  dictionary_words_moved: "dictionary";
+  dictionary_updated: "dictionary";
+  dictionary_status_changed: "dictionary";
   linked_domain_created: "linked_domain";
   linked_domain_verified: "linked_domain";
   linked_domain_cancelled: "linked_domain";

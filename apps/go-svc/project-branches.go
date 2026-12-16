@@ -117,7 +117,7 @@ func (api *projectAPI) deleteBranchHandler(r *http.Request, actor projectActor) 
 	if err != nil {
 		return nil, 0, err
 	}
-	removed, err := nativeproject.DeleteBranch(r.Context(), api.pool, projectID, name)
+	removed, err := nativeproject.DeleteBranch(r.Context(), api.pool, projectID, name, actor.userID)
 	if err != nil {
 		return nil, 0, branchFailure(err)
 	}

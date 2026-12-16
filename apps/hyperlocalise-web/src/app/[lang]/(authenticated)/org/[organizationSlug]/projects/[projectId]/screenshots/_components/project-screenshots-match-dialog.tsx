@@ -167,7 +167,7 @@ export function ProjectScreenshotsMatchDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto rounded-xl sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
             {mode === "upload" ? (
@@ -188,13 +188,13 @@ export function ProjectScreenshotsMatchDialog({
           <div
             role="radiogroup"
             aria-label={intl.formatMessage(messages.scopeLabel)}
-            className="flex flex-col gap-1"
+            className="flex flex-col gap-1.5"
           >
             {scopeOptions.map((option) => (
               <label
                 key={option.value}
                 className={cn(
-                  "flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm",
+                  "flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm",
                   kind === option.value ? "border-primary bg-primary-muted" : "border-border",
                 )}
               >
@@ -247,9 +247,9 @@ export function ProjectScreenshotsMatchDialog({
                   />
                 ) : null}
               </div>
-              <ul className="max-h-64 overflow-y-auto rounded-md border">
+              <ul className="max-h-64 divide-y overflow-y-auto rounded-lg border">
                 {[...picked, ...results.filter((key) => !pickedIds.has(key.id))].map((key) => (
-                  <li key={key.id} className="border-b last:border-b-0">
+                  <li key={key.id} className={cn(pickedIds.has(key.id) && "bg-primary-muted")}>
                     <label className="flex cursor-pointer items-start gap-2 px-3 py-2 text-sm">
                       <Checkbox
                         checked={pickedIds.has(key.id)}

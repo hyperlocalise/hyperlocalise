@@ -161,6 +161,7 @@ const DictionariesPageContentView = observer(function DictionariesPageContentVie
       hasNextPage={dictionariesQuery.hasNextPage}
       isFetchingNextPage={dictionariesQuery.isFetchingNextPage}
       onLoadMore={() => void dictionariesQuery.fetchNextPage()}
+      onRetry={() => void dictionariesQuery.refetch()}
     />
   );
 });

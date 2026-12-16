@@ -74,6 +74,44 @@ describe("DashboardPageView sparkline", () => {
 });
 
 describe("DashboardPageView section status", () => {
+  it("makes the failed activity row one link with its status", () => {
+    renderDashboard();
+
+    const failedItem = dashboardOverviewFixture.activity[0]!;
+    const links = screen
+      .getAllByRole("link")
+      .filter((link) => link.getAttribute("href") === failedItem.href);
+
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAccessibleName(/Help center.*Failed/);
+    expect(within(links[0]!).getByRole("time")).toHaveAttribute("datetime", failedItem.updatedAt);
+  });
+
+  it("shows project icons and descriptions alongside recent timestamps", () => {
+    renderDashboard();
+
+    const project = dashboardOverviewFixture.projects[0]!;
+    const automation = dashboardOverviewFixture.automations[0]!;
+    const projectLink = screen
+      .getAllByRole("link")
+      .find((link) => link.getAttribute("href") === project.href)!;
+    const automationLink = screen
+      .getAllByRole("link")
+      .find(
+        (link) => link.getAttribute("href") === automation.href && within(link).queryByRole("time"),
+      )!;
+
+    expect(within(projectLink).getByText("🌐")).toBeInTheDocument();
+    expect(within(projectLink).getByText("Marketing site and product copy")).toBeInTheDocument();
+    expect(within(projectLink).queryByText("Native")).not.toBeInTheDocument();
+    expect(screen.getByText("No description yet")).toBeInTheDocument();
+    expect(within(projectLink).getByRole("time")).toHaveAttribute("datetime", project.latestJobAt);
+    expect(within(automationLink).getByRole("time")).toHaveAttribute(
+      "datetime",
+      automation.updatedAt,
+    );
+  });
+
   it("keeps loaded sections visible while another section is still loading", () => {
     render(
       <IntlProvider locale="en" messages={{}}>

@@ -633,7 +633,19 @@ func TestFindConceptBySourceTermUsesCaseInsensitiveSourceTermIndex(t *testing.T)
 	tx, err := f.pool.Begin(t.Context())
 	require.NoError(t, err)
 	defer func() { _ = tx.Rollback(context.Background()) }()
-	// Small test tables favour a sequential scan; turn it off so the plan shows whether the index can be used.
+	// On near-empty tables every index costs about the same, so the planner can pick any of them.
+	// Give the glossary a realistic number of terms and fresh statistics, then turn off sequential
+	// scans, so the plan shows whether the source-term index is the cheap way in.
+	_, err = tx.Exec(t.Context(), `with concepts as (
+			insert into glossary_concepts (glossary_id, primary_term)
+			select $1, 'Term ' || n from generate_series(1, 500) n
+			returning id, primary_term
+		)
+		insert into glossary_terms (glossary_id, concept_id, locale, term, source_term, target_term)
+		select $1, id, 'en-US', primary_term, primary_term, primary_term from concepts`, f.glossaryID)
+	require.NoError(t, err)
+	_, err = tx.Exec(t.Context(), `analyze glossary_concepts, glossary_terms`)
+	require.NoError(t, err)
 	_, err = tx.Exec(t.Context(), `set local enable_seqscan = off`)
 	require.NoError(t, err)
 	rows, err := tx.Query(t.Context(), "explain "+findConceptBySourceTermSQL, f.glossaryID, "en-US", "Checkout")

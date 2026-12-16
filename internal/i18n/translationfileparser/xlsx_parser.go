@@ -219,8 +219,13 @@ func (s xlsxSheet) entriesForLocale(
 		return entries, columns, err
 	}
 
+	readsTarget := xlsxHeaderSlug(locale) != xlsxHeaderSlug(sourceLocale)
+	if columns.mapped && readsTarget {
+		entries, err := s.mappedTargetEntries(workbook, sourceLocale, locale, opts, columns, seenKeys)
+		return entries, columns, err
+	}
 	column := columns.source
-	if !columns.mapped && xlsxHeaderSlug(locale) != xlsxHeaderSlug(sourceLocale) {
+	if readsTarget {
 		column = s.columns.localeColumn(locale, columns.source)
 	}
 	if column < 0 {
@@ -261,6 +266,49 @@ func (s xlsxSheet) entriesForLocale(
 		})
 	}
 	return entries, columns, nil
+}
+
+// mappedTargetEntries are the locale entries of a sheet read through an Excel column scheme:
+// rows are keyed from the source column, as ReadXLSXEntriesWithOptions keys the source, and
+// their text is read from the column MarshalXLSXWithOptions writes locale to. Rows whose
+// target cell is empty are left out. The source text is never returned as the locale's.
+func (s xlsxSheet) mappedTargetEntries(
+	workbook *excelize.File,
+	sourceLocale, locale string,
+	opts ExcelImportOptions,
+	columns xlsxReadColumns,
+	seenKeys map[string]struct{},
+) ([]XLSXEntry, error) {
+	sourceEntries, _, err := s.entriesForLocale(workbook, sourceLocale, sourceLocale, opts, seenKeys)
+	if err != nil || len(sourceEntries) == 0 {
+		return nil, err
+	}
+	targetColumn, err := s.mappedTargetColumn(columns, locale, opts)
+	if err != nil {
+		return nil, err
+	}
+	if targetColumn < 0 {
+		return nil, nil
+	}
+	entries := make([]XLSXEntry, 0, len(sourceEntries))
+	for _, entry := range sourceEntries {
+		rowIndex, ok := xlsxEntryRow(entry)
+		if !ok {
+			continue
+		}
+		cell, ok := xlsxCellName(targetColumn, rowIndex)
+		if !ok {
+			continue
+		}
+		text := xlsxRowValue(xlsxRowAt(s.rows, rowIndex), targetColumn)
+		if strings.TrimSpace(text) == "" {
+			continue
+		}
+		entry.Text = text
+		entry.Cell = cell
+		entries = append(entries, entry)
+	}
+	return entries, nil
 }
 
 // xlsxEntryRow is the zero-based row of an entry's cell.

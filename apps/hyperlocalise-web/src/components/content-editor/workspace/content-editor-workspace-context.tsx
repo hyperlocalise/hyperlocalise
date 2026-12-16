@@ -37,6 +37,7 @@ export function ContentEditorWorkspaceProvider({
   initialQueueFilter,
   initialQueueSort,
   initialSearch,
+  usesServerQueueFilter = false,
   children,
 }: {
   initialState: ContentEditorWorkspaceState;
@@ -45,17 +46,24 @@ export function ContentEditorWorkspaceProvider({
   initialQueueFilter?: ContentEditorQueueFilter;
   initialQueueSort?: ContentEditorQueueSort;
   initialSearch?: string;
+  /** The host filters the queue on the server, so the first render lists its page as is. */
+  usesServerQueueFilter?: boolean;
   children: ReactNode;
 }) {
   const store = useMemo(
     () => {
       const options: CreateCatWorkspaceOptions | undefined =
-        layoutPreset || initialQueueFilter || initialQueueSort || initialSearch
+        layoutPreset ||
+        initialQueueFilter ||
+        initialQueueSort ||
+        initialSearch ||
+        usesServerQueueFilter
           ? {
               ...(layoutPreset ? { layoutPreset } : {}),
               ...(initialQueueFilter ? { initialQueueFilter } : {}),
               ...(initialQueueSort ? { initialQueueSort } : {}),
               ...(initialSearch ? { initialSearch } : {}),
+              ...(usesServerQueueFilter ? { usesServerQueueFilter } : {}),
             }
           : undefined;
       return createCatWorkspace(initialState, initialSegmentKeyOrId, options);
@@ -79,6 +87,26 @@ export function useContentEditorWorkspace() {
   }
 
   return store;
+}
+
+/** The queue's rows, filter, search and tick boxes, for views that read nothing else. */
+export function useContentEditorQueueStore() {
+  return useContentEditorWorkspace().queue;
+}
+
+/** Drafts, comments and pending writes. */
+export function useContentEditorSegmentStore() {
+  return useContentEditorWorkspace().segments;
+}
+
+/** Checks, AI suggestions, context and their loading flags. */
+export function useContentEditorIntelligenceStore() {
+  return useContentEditorWorkspace().intelligenceState;
+}
+
+/** Progress of the running bulk action. */
+export function useContentEditorBulkActionStore() {
+  return useContentEditorWorkspace().bulk;
 }
 
 export function useOptionalCatWorkspace() {

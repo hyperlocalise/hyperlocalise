@@ -34,7 +34,10 @@ export function IrisPage({ faqItems }: { faqItems: readonly HomepageFaqItem[] })
 
   return (
     <>
-      <section className="relative left-1/2 -mt-16 w-screen min-h-[100svh] -translate-x-1/2 overflow-hidden bg-background">
+      <section
+        className="relative left-1/2 -mt-16 w-screen min-h-[100svh] -translate-x-1/2 overflow-hidden bg-background"
+        data-testid="page-iris"
+      >
         <h1 className="sr-only">
           <FormattedMessage {...irisPageMessages.pageHeading} />
         </h1>

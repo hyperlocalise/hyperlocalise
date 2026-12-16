@@ -14,11 +14,26 @@
  */
 import Image from "next/image";
 import Link from "next/link";
-import { ChatCircleIcon } from "@phosphor-icons/react";
+import { CaretRightIcon, ChatCircleIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
+import { Grid } from "@/components/ui/layout/grid";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TypographyP } from "@/components/ui/typography";
@@ -37,14 +52,12 @@ import {
 import { OverviewConnectAgentCard } from "../../_components/overview/overview-connect-agent-card";
 import { OverviewDeveloperResources } from "../../_components/overview/overview-developer-resources";
 import { IssuePriorityIcon } from "../../_components/issue-detail/issue-priority-icon";
-import {
-  formatCompactRelativeTimestamp,
-  formatRelativeTimestamp,
-  providerLabel,
-} from "../../_components/workspace-files-shared";
+import { formatCompactRelativeTimestamp } from "../../_components/workspace-files-shared";
 import { PageHeader, WorkspacePageShell } from "../../_components/workspace-resource-shared";
 import { jobsPageViewMessages } from "../../jobs/_components/jobs-page-view.messages";
 import { PROJECT_OVERVIEW_CALM_MESH_SRC } from "../../projects/[projectId]/_components/project-overview-mesh-stage";
+import { ProjectAvatar } from "../../projects/_components/project-avatar";
+import { projectsTableMessages } from "../../projects/_components/projects-table.messages";
 import { recordRecentProjectVisit } from "../../projects/_components/recent-projects";
 import { dashboardPageViewMessages } from "./dashboard-page-view.messages";
 
@@ -58,6 +71,7 @@ const JOB_KIND_MESSAGES = {
 } as const;
 
 const SPARKLINE_MIN_HEIGHT_PX = 10;
+const OVERVIEW_LIST_CLASSES = "gap-0 divide-y divide-border rounded-xl border border-border";
 const SPARKLINE_MAX_HEIGHT_PX = 40;
 const SPARKLINE_BAR_CLASSES = [
   "bg-blue-300",
@@ -69,14 +83,14 @@ const SPARKLINE_BAR_CLASSES = [
   "bg-blue-600",
 ] as const;
 
-const STATUS_PILL_CLASSES: Record<string, string> = {
-  succeeded: "bg-success-muted text-success",
-  failed: "bg-destructive-muted text-destructive",
-  running: "bg-info-muted text-info",
-  queued: "bg-warning-muted text-warning",
-  waiting_for_review: "bg-warning-muted text-warning",
-  cancelled: "bg-warning-muted text-warning",
-  skipped: "bg-warning-muted text-warning",
+const STATUS_INTENTS: Partial<Record<string, SemanticIntent>> = {
+  succeeded: "success",
+  failed: "destructive",
+  running: "info",
+  queued: "warning",
+  waiting_for_review: "warning",
+  cancelled: "warning",
+  skipped: "warning",
 };
 
 const AUTOMATION_TRIGGER_SOURCE_MESSAGES = {
@@ -205,17 +219,6 @@ function formatOverviewActivitySubtitle(item: OverviewActivityItem, intl: IntlSh
   return [projectName, jobKindLabel].filter(Boolean).join(" · ");
 }
 
-function formatOverviewProjectSubtitle(project: OverviewProjectItem, intl: IntlShape) {
-  const sourceLabel =
-    project.providerKind != null
-      ? providerLabel(project.providerKind)
-      : project.source === "native"
-        ? intl.formatMessage(dashboardPageViewMessages.nativeProjectSource)
-        : null;
-
-  return [project.domain, sourceLabel].filter((part): part is string => Boolean(part)).join(" · ");
-}
-
 function Sparkline({ label, series }: { label: string; series: readonly number[] }) {
   const intl = useIntl();
   const peak = Math.max(...series, 1);
@@ -273,14 +276,13 @@ function StatusPill({ status }: { status: string }) {
   const intl = useIntl();
 
   return (
-    <span
-      className={cn(
-        "inline-flex h-5 shrink-0 items-center rounded-full px-2 text-xs font-medium capitalize",
-        STATUS_PILL_CLASSES[status] ?? "bg-muted text-muted-foreground",
-      )}
+    <Badge
+      intent={STATUS_INTENTS[status] ?? "neutral"}
+      appearance="muted"
+      className="border-transparent capitalize"
     >
       {formatStatusLabel(status, intl)}
-    </span>
+    </Badge>
   );
 }
 
@@ -296,16 +298,16 @@ function OverviewSectionHeader({
   renderLink: DashboardLinkRenderer;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3">
-      <p className="text-[13px] leading-5 font-semibold tracking-[0.04em] text-muted-foreground uppercase">
+    <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
+      <TypographyP size="small" weight="bold" tone="subtle" capitalization="uppercase">
         {label}
-      </p>
+      </TypographyP>
       {renderLink({
         href,
         className: "text-[13px] leading-5 font-medium text-foreground hover:underline",
         children: hrefLabel,
       })}
-    </div>
+    </Row>
   );
 }
 
@@ -328,11 +330,11 @@ function OverviewFeed({
 }) {
   if (isLoading) {
     return (
-      <div className="flex flex-col gap-3" aria-busy="true" aria-label={loadingLabel}>
+      <Rows spacing="1.5u" aria-busy="true" aria-label={loadingLabel}>
         <Skeleton className="h-14 w-full rounded-xl" />
         <Skeleton className="h-14 w-full rounded-xl" />
         <Skeleton className="h-14 w-full rounded-xl" />
-      </div>
+      </Rows>
     );
   }
 
@@ -346,7 +348,7 @@ function OverviewFeed({
     );
   }
 
-  return <div className="flex flex-col gap-3">{children}</div>;
+  return <Rows spacing="1.5u">{children}</Rows>;
 }
 
 function OverviewMetricCard({
@@ -354,25 +356,40 @@ function OverviewMetricCard({
   value,
   detail,
   series,
+  isLoading,
 }: {
   label: string;
   value: number;
   detail: string;
   series?: readonly number[];
+  isLoading: boolean;
 }) {
   const intl = useIntl();
 
   return (
-    <div className="flex min-h-[148px] min-w-0 flex-1 basis-0 flex-col gap-4 rounded-xl border border-border bg-card px-4 pt-4 pb-[18px]">
-      <p className="text-[13px] leading-5 font-medium text-muted-foreground">{label}</p>
-      <div className="flex flex-col gap-1">
-        <p className="text-3xl/loose font-medium tracking-[-0.03em] text-foreground tabular-nums">
-          {intl.formatNumber(value)}
-        </p>
-        <p className="text-[13px] leading-5 text-muted-foreground">{detail}</p>
-      </div>
-      {series ? <Sparkline label={label} series={series} /> : null}
-    </div>
+    <Card
+      size="sm"
+      className={cn("relative min-h-[148px] min-w-0", isLoading && "bg-transparent ring-0")}
+    >
+      {isLoading ? <Skeleton className="absolute inset-0" aria-hidden /> : null}
+      <CardContent className={isLoading ? "invisible" : undefined} aria-hidden={isLoading}>
+        <Rows spacing="2u">
+          <TypographyP size="small" weight="medium" tone="subtle">
+            {label}
+          </TypographyP>
+          <Rows spacing="0.5u">
+            <TypographyP weight="medium" className="text-3xl/loose tabular-nums">
+              {intl.formatNumber(value)}
+            </TypographyP>
+            <TypographyP size="small" tone="subtle">
+              {detail}
+            </TypographyP>
+          </Rows>
+          {series &&
+            (isLoading ? <div className="h-10" /> : <Sparkline label={label} series={series} />)}
+        </Rows>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -392,7 +409,7 @@ function OverviewMetricsTray({
   errorMessage: string;
 }) {
   const intl = useIntl();
-  const metricCount = automationsVisible ? 4 : 3;
+  const { jobs, translations, automations, issues } = overview.metrics;
 
   return (
     <section
@@ -409,53 +426,53 @@ function OverviewMetricsTray({
         className="object-cover object-center"
         priority
       />
-      <div
-        className={cn(
-          "relative grid grid-cols-1 gap-3 sm:grid-cols-2",
-          automationsVisible ? "xl:grid-cols-4" : "xl:grid-cols-3",
-        )}
-      >
-        {isLoading ? (
-          Array.from({ length: metricCount }, (_, index) => (
-            <Skeleton key={index} className="min-h-[148px] rounded-xl" />
-          ))
-        ) : isError ? (
-          <div className="rounded-xl border border-border bg-card px-4 py-5 sm:col-span-2 xl:col-span-full">
-            <TypographyP size="small" tone="subtle">
-              {errorMessage}
-            </TypographyP>
-          </div>
+      <div className="relative">
+        {!isLoading && isError ? (
+          <Card size="sm">
+            <CardContent>
+              <TypographyP size="small" tone="subtle">
+                {errorMessage}
+              </TypographyP>
+            </CardContent>
+          </Card>
         ) : (
-          <>
+          <Grid
+            columns={{ base: 1, small: 2, extraLarge: automationsVisible ? 4 : 3 }}
+            spacing="1.5u"
+          >
             <OverviewMetricCard
               label={intl.formatMessage(dashboardPageViewMessages.jobsMetric)}
-              value={overview.metrics.jobs.count}
+              value={jobs.count}
               detail={intl.formatMessage(dashboardPageViewMessages.lastSevenDays)}
-              series={overview.metrics.jobs.series}
+              series={jobs.series}
+              isLoading={isLoading}
             />
             <OverviewMetricCard
               label={intl.formatMessage(dashboardPageViewMessages.translationsMetric)}
-              value={overview.metrics.translations.count}
+              value={translations.count}
               detail={intl.formatMessage(dashboardPageViewMessages.lastSevenDays)}
-              series={overview.metrics.translations.series}
+              series={translations.series}
+              isLoading={isLoading}
             />
-            {automationsVisible && overview.metrics.automations ? (
+            {automationsVisible ? (
               <OverviewMetricCard
                 label={intl.formatMessage(dashboardPageViewMessages.automationsMetric)}
-                value={overview.metrics.automations.total}
+                value={automations?.total ?? 0}
                 detail={intl.formatMessage(dashboardPageViewMessages.pausedCount, {
-                  count: overview.metrics.automations.paused,
+                  count: automations?.paused ?? 0,
                 })}
+                isLoading={isLoading}
               />
             ) : null}
             <OverviewMetricCard
               label={intl.formatMessage(dashboardPageViewMessages.issuesMetric)}
-              value={overview.metrics.issues.open}
+              value={issues.open}
               detail={intl.formatMessage(dashboardPageViewMessages.p1Count, {
-                count: overview.metrics.issues.p1,
+                count: issues.p1,
               })}
+              isLoading={isLoading}
             />
-          </>
+          </Grid>
         )}
       </div>
     </section>
@@ -502,7 +519,7 @@ export function DashboardPageView({
   const errorMessage = intl.formatMessage(dashboardPageViewMessages.overviewLoadError);
 
   return (
-    <WorkspacePageShell>
+    <WorkspacePageShell data-testid="page-dashboard">
       <PageHeader
         title={intl.formatMessage(dashboardPageViewMessages.pageTitle)}
         actions={
@@ -540,9 +557,11 @@ export function DashboardPageView({
             errorMessage={errorMessage}
             loadingLabel={loadingLabel}
           >
-            {overview.activity.map((item) => (
-              <OverviewActivityRow key={item.id} item={item} renderLink={renderLink} />
-            ))}
+            <ItemGroup className={OVERVIEW_LIST_CLASSES}>
+              {overview.activity.map((item) => (
+                <OverviewActivityRow key={item.id} item={item} renderLink={renderLink} />
+              ))}
+            </ItemGroup>
           </OverviewFeed>
         </div>
 
@@ -561,14 +580,16 @@ export function DashboardPageView({
             errorMessage={errorMessage}
             loadingLabel={loadingLabel}
           >
-            {overview.projects.map((project) => (
-              <OverviewProjectRow
-                key={project.id}
-                organizationSlug={organizationSlug}
-                project={project}
-                renderLink={renderLink}
-              />
-            ))}
+            <ItemGroup className={OVERVIEW_LIST_CLASSES}>
+              {overview.projects.map((project) => (
+                <OverviewProjectRow
+                  key={project.id}
+                  organizationSlug={organizationSlug}
+                  project={project}
+                  renderLink={renderLink}
+                />
+              ))}
+            </ItemGroup>
           </OverviewFeed>
         </div>
       </section>
@@ -616,9 +637,11 @@ export function DashboardPageView({
               errorMessage={errorMessage}
               loadingLabel={loadingLabel}
             >
-              {overview.automations.map((run) => (
-                <OverviewAutomationRow key={run.id} run={run} renderLink={renderLink} />
-              ))}
+              <ItemGroup className={OVERVIEW_LIST_CLASSES}>
+                {overview.automations.map((run) => (
+                  <OverviewAutomationRow key={run.id} run={run} renderLink={renderLink} />
+                ))}
+              </ItemGroup>
             </OverviewFeed>
           </div>
         ) : null}
@@ -634,6 +657,83 @@ export function DashboardPageView({
   );
 }
 
+function OverviewListRow({
+  title,
+  description,
+  secondary,
+  avatar,
+  badge,
+  timestamp,
+  href,
+  onClick,
+  renderLink,
+}: {
+  title: string;
+  description: string;
+  secondary?: string;
+  avatar?: ReactNode;
+  badge: ReactNode;
+  timestamp?: string | null;
+  href: string | null;
+  onClick?: () => void;
+  renderLink: DashboardLinkRenderer;
+}) {
+  const intl = useIntl();
+  const date = timestamp ? new Date(timestamp) : null;
+  const row = (
+    <Item className="flex-nowrap gap-2 rounded-none border-0 px-3 py-3">
+      {avatar ? <ItemMedia>{avatar}</ItemMedia> : null}
+      <ItemContent className="min-w-0">
+        <ItemTitle className="line-clamp-2 w-full wrap-anywhere" title={title}>
+          {title}
+        </ItemTitle>
+        {description ? (
+          <ItemDescription className="wrap-anywhere text-xs">{description}</ItemDescription>
+        ) : null}
+        {secondary ? (
+          <ItemDescription className="wrap-anywhere text-xs">{secondary}</ItemDescription>
+        ) : null}
+      </ItemContent>
+      <Rows spacing="0.5u" alignX="end">
+        {badge}
+        {date && !Number.isNaN(date.getTime()) ? (
+          <time
+            dateTime={timestamp ?? undefined}
+            title={intl.formatDate(date, { dateStyle: "medium", timeStyle: "short" })}
+            className="max-w-28 text-end text-xs leading-tight text-muted-foreground"
+          >
+            {intl.formatDate(date, {
+              month: "short",
+              day: "numeric",
+              hour: "numeric",
+              minute: "2-digit",
+            })}
+          </time>
+        ) : null}
+      </Rows>
+      {href ? (
+        <ItemActions>
+          <CaretRightIcon className="size-4 text-subtle-foreground rtl:rotate-180" aria-hidden />
+        </ItemActions>
+      ) : null}
+    </Item>
+  );
+
+  return (
+    <li className="first:rounded-t-xl last:rounded-b-xl">
+      {href
+        ? renderLink({
+            href,
+            onClick,
+            className:
+              "block rounded-[inherit] hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+            children: row,
+          })
+        : row}
+    </li>
+  );
+}
+
 function OverviewActivityRow({
   item,
   renderLink,
@@ -642,44 +742,15 @@ function OverviewActivityRow({
   renderLink: DashboardLinkRenderer;
 }) {
   const intl = useIntl();
-  const title = (
-    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-      <p className="truncate text-[13px] leading-5 font-medium text-foreground">
-        {formatOverviewTitle(item.title, intl)}
-      </p>
-      <p className="truncate text-xs leading-4 text-muted-foreground">
-        {formatOverviewActivitySubtitle(item, intl)}
-      </p>
-    </div>
-  );
-
   return (
-    <div
-      className={cn(
-        "flex w-full gap-2.5 rounded-xl border border-border px-3",
-        item.attention ? "items-start bg-background p-3" : "items-center py-2.5",
-      )}
-    >
-      {item.attention ? (
-        <span className="mt-1.5 size-2 shrink-0 rounded-full bg-destructive-solid" aria-hidden />
-      ) : null}
-      {item.href
-        ? renderLink({
-            href: item.href,
-            className: "flex min-w-0 flex-1 items-center gap-2.5",
-            children: title,
-          })
-        : title}
-      {item.attention && item.href ? (
-        renderLink({
-          href: item.href,
-          className: "shrink-0 text-[13px] leading-5 font-semibold text-primary",
-          children: intl.formatMessage(dashboardPageViewMessages.openAction),
-        })
-      ) : (
-        <StatusPill status={item.status} />
-      )}
-    </div>
+    <OverviewListRow
+      title={formatOverviewTitle(item.title, intl)}
+      description={formatOverviewActivitySubtitle(item, intl)}
+      badge={<StatusPill status={item.status} />}
+      timestamp={item.updatedAt}
+      href={item.href}
+      renderLink={renderLink}
+    />
   );
 }
 
@@ -693,58 +764,52 @@ function OverviewProjectRow({
   renderLink: DashboardLinkRenderer;
 }) {
   const intl = useIntl();
-  const latestMeta = [
-    project.localeRoute,
-    project.latestJobAt ? formatRelativeTimestamp(project.latestJobAt) : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-
-  return renderLink({
-    href: project.href,
-    className:
-      "flex flex-col gap-4 rounded-xl border border-border bg-background p-4 hover:bg-muted/40",
-    onClick: () => {
-      recordRecentProjectVisit(organizationSlug, project.id);
-    },
-    children: (
-      <>
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <p className="truncate text-sm leading-5 font-semibold text-foreground">
-              {project.name}
-            </p>
-            <p className="truncate text-[13px] leading-5 text-muted-foreground">
-              {formatOverviewProjectSubtitle(project, intl)}
-            </p>
-          </div>
-          {project.failedCount > 0 ? (
-            <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-destructive-muted px-2 text-xs font-medium text-destructive">
-              {intl.formatMessage(dashboardPageViewMessages.projectFailedCount, {
+  const hasFailures = project.failedCount > 0;
+  const latestJob = project.latestJobTitle
+    ? [formatOverviewTitle(project.latestJobTitle, intl), project.localeRoute]
+        .filter(Boolean)
+        .join(" · ")
+    : undefined;
+  return (
+    <OverviewListRow
+      title={project.name}
+      description={
+        project.description?.trim() || intl.formatMessage(projectsTableMessages.noDescriptionYet)
+      }
+      secondary={latestJob}
+      avatar={
+        <ProjectAvatar
+          project={{
+            id: project.id,
+            name: project.name,
+            icon: project.icon,
+            logoUrl: project.logoUrl ?? null,
+            externalProviderKind: project.providerKind,
+            source: project.source,
+          }}
+        />
+      }
+      badge={
+        <Badge
+          intent={hasFailures ? "destructive" : "info"}
+          appearance="muted"
+          className="border-transparent"
+        >
+          {hasFailures
+            ? intl.formatMessage(dashboardPageViewMessages.projectFailedCount, {
                 count: project.failedCount,
-              })}
-            </span>
-          ) : (
-            <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-info-muted px-2 text-xs font-medium text-info">
-              {intl.formatMessage(dashboardPageViewMessages.projectOpenCount, {
+              })
+            : intl.formatMessage(dashboardPageViewMessages.projectOpenCount, {
                 count: project.openCount,
               })}
-            </span>
-          )}
-        </div>
-        {project.latestJobTitle ? (
-          <div className="flex flex-col gap-1">
-            <p className="truncate text-[13px] leading-5 font-medium text-foreground">
-              {formatOverviewTitle(project.latestJobTitle, intl)}
-            </p>
-            {latestMeta ? (
-              <p className="truncate text-xs leading-4 text-muted-foreground">{latestMeta}</p>
-            ) : null}
-          </div>
-        ) : null}
-      </>
-    ),
-  });
+        </Badge>
+      }
+      timestamp={project.latestJobTitle ? project.latestJobAt : null}
+      href={project.href}
+      onClick={() => recordRecentProjectVisit(organizationSlug, project.id)}
+      renderLink={renderLink}
+    />
+  );
 }
 
 function OverviewBoardRow({
@@ -796,21 +861,14 @@ function OverviewAutomationRow({
 }) {
   const intl = useIntl();
 
-  return renderLink({
-    href: run.href,
-    className:
-      "flex items-center gap-2.5 rounded-xl border border-border px-3 py-2.5 hover:bg-muted/40",
-    children: (
-      <>
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <p className="truncate text-[13px] leading-5 font-medium text-foreground">{run.name}</p>
-          <p className="truncate text-xs leading-4 text-muted-foreground">
-            {formatTriggerSource(run.triggerSource, intl)}
-            {` · ${formatCompactRelativeTimestamp(run.updatedAt)}`}
-          </p>
-        </div>
-        <StatusPill status={run.status} />
-      </>
-    ),
-  });
+  return (
+    <OverviewListRow
+      title={run.name}
+      description={formatTriggerSource(run.triggerSource, intl)}
+      badge={<StatusPill status={run.status} />}
+      timestamp={run.updatedAt}
+      href={run.href}
+      renderLink={renderLink}
+    />
+  );
 }

@@ -204,12 +204,12 @@ func (api *issueSheetAPI) applyBulkIssueAction(ctx context.Context, r *http.Requ
 			return outcome, issue, errCode, errMessage
 		}
 		if !isSerializationFailure(retryErr) || attempt == bulkIssueActionMaxAttempts {
-			logRequestFailure(r, "issue_org_bulk_action_failed", "attempt", retryErr, "issueId", target.IssueID, "projectId", target.ProjectID)
+			logRequestFailure(r, "issue_org_bulk_action_failed", "attempt", retryErr, "issue_id", target.IssueID, "project_id", target.ProjectID)
 			return "failed", nil, "issue_update_failed", bulkIssueActionGenericFailureMessage
 		}
 		time.Sleep(bulkIssueActionRetryDelay(attempt))
 	}
-	logRequestFailure(r, "issue_org_bulk_action_failed", "attempt", retryErr, "issueId", target.IssueID, "projectId", target.ProjectID)
+	logRequestFailure(r, "issue_org_bulk_action_failed", "attempt", retryErr, "issue_id", target.IssueID, "project_id", target.ProjectID)
 	return "failed", nil, "issue_update_failed", bulkIssueActionGenericFailureMessage
 }
 

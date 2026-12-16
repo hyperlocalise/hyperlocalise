@@ -270,7 +270,10 @@ func TestAPIKeyListVisibility(t *testing.T) {
 
 	rec := env.request(loner, http.MethodGet, "", "")
 	require.Equal(t, http.StatusOK, rec.Code)
-	require.JSONEq(t, `{"apiKeys":[]}`, rec.Body.String())
+	require.JSONEq(t, `{
+        "apiKeys": [],
+        "grantablePermissions": ["jobs:read", "jobs:write", "files:read", "files:write", "memories:read"]
+    }`, rec.Body.String())
 }
 
 func TestAPIKeyListFormatsUsageAndLegacyOwnerlessTokens(t *testing.T) {

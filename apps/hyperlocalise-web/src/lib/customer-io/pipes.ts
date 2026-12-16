@@ -13,7 +13,7 @@
 import { eq } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
-import { getPipesAccountStatus, loadPipesApiKey, upsertPipesApiKey } from "@/lib/pipes/accounts";
+import { getPipesAccountStatus, loadPipesApiKey } from "@/lib/pipes/accounts";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 
 import { CUSTOMER_IO_PIPES_SLUG } from "./constants";
@@ -29,19 +29,9 @@ const NOT_CONNECTED: CustomerIoPipesError = {
   message: "Connect Customer.io in Integrations before using it.",
 };
 
-const API_KEY_REQUIRED: CustomerIoPipesError = {
-  code: "customer_io_api_key_required",
-  message: "Paste a Customer.io App API key to connect.",
-};
-
 const NEEDS_REAUTHORIZATION: CustomerIoPipesError = {
   code: "customer_io_pipes_needs_reauthorization",
   message: "Reconnect Customer.io in Integrations, then try again.",
-};
-
-const PIPES_PROVIDER_MISSING: CustomerIoPipesError = {
-  code: "customer_io_pipes_provider_missing",
-  message: "Customer.io isn't available yet. Contact support to turn it on.",
 };
 
 function mapPipesError(code: string): CustomerIoPipesError {
@@ -101,32 +91,6 @@ export async function loadCustomerIoPipesApiKey(input: {
     workosUserId: input.workosUserId,
   });
   if (isErr(result)) {
-    return err(mapPipesError(result.error.code));
-  }
-  return ok(result.value);
-}
-
-export async function saveCustomerIoPipesApiKey(input: {
-  localOrganizationId: string;
-  workosUserId: string;
-  apiKey: string;
-}): Promise<Result<CustomerIoPipesConnectionStatus, CustomerIoPipesError>> {
-  if (!input.apiKey.trim()) {
-    return err(API_KEY_REQUIRED);
-  }
-
-  const result = await upsertPipesApiKey({
-    provider: CUSTOMER_IO_PIPES_SLUG,
-    localOrganizationId: input.localOrganizationId,
-    workosUserId: input.workosUserId,
-    secret: input.apiKey,
-  });
-  if (isErr(result)) {
-    // At save time the key was already validated, so "not connected" means
-    // WorkOS itself does not know the customer-io provider yet.
-    if (result.error.code === "pipes_not_connected") {
-      return err(PIPES_PROVIDER_MISSING);
-    }
     return err(mapPipesError(result.error.code));
   }
   return ok(result.value);

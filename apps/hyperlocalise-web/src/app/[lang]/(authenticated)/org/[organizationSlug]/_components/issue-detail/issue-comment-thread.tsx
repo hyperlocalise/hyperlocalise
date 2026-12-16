@@ -146,11 +146,15 @@ function IssueCommentBody({
       );
       return;
     }
-    navigateGuarded(`/org/${encodeURIComponent(organizationSlug)}/members`);
+    navigateGuarded(`/org/${encodeURIComponent(organizationSlug)}/settings/members`);
   };
 
   return (
-    <div className="flex items-start gap-2" style={{ marginInlineStart: indent * 12 }}>
+    <div
+      className="flex items-start gap-2"
+      data-testid="issue-comment"
+      style={{ marginInlineStart: indent * 12 }}
+    >
       <Avatar size="sm" className="mt-0.5 size-6">
         {comment.author?.avatarUrl ? <AvatarImage src={comment.author.avatarUrl} alt="" /> : null}
         <AvatarFallback className="text-[10px]">{initials(authorName)}</AvatarFallback>

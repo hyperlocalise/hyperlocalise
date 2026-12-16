@@ -967,6 +967,7 @@ describe("NativeContentEditorService.getCatFile", () => {
       translationKeyIds: ["key_1", "key_2"],
       isHidden: true,
       sourcePath: "locales/en.json",
+      actorUserId: "user_1",
     });
 
     expect(getRepositorySourceFileByPath).toHaveBeenCalledWith({
@@ -980,6 +981,7 @@ describe("NativeContentEditorService.getCatFile", () => {
       translationKeyIds: ["key_1", "key_2"],
       isHidden: true,
       repositorySourceFileId: "file_1",
+      actor: { actorKind: "user", actorUserId: "user_1" },
     });
   });
 
@@ -993,6 +995,7 @@ describe("NativeContentEditorService.getCatFile", () => {
         translationKeyIds: ["key_1"],
         isHidden: true,
         sourcePath: "locales/missing.json",
+        actorUserId: "user_1",
       }),
     ).resolves.toEqual({ updatedCount: 0 });
 
@@ -1029,6 +1032,7 @@ describe("NativeContentEditorService.setKeyMaxLength", () => {
       translationKeyId: "key_1",
       maxLength: 42,
       sourcePath: "locales/en.json",
+      actorUserId: "user_1",
     });
 
     expect(setKeyMaxLength).toHaveBeenCalledWith({
@@ -1037,6 +1041,7 @@ describe("NativeContentEditorService.setKeyMaxLength", () => {
       translationKeyId: "key_1",
       maxLength: 42,
       repositorySourceFileId: "file_1",
+      actor: { actorKind: "user", actorUserId: "user_1" },
     });
   });
 
@@ -1050,6 +1055,7 @@ describe("NativeContentEditorService.setKeyMaxLength", () => {
         translationKeyId: "key_1",
         maxLength: 42,
         sourcePath: "locales/missing.json",
+        actorUserId: "user_1",
       }),
     ).resolves.toEqual({ updated: false, maxLength: null });
 

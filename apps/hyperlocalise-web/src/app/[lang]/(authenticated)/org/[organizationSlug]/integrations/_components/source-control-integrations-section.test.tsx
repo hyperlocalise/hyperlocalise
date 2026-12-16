@@ -37,6 +37,9 @@ vi.mock("@/lib/api-client", () => ({
 vi.mock("./github-integration-row", () => ({
   GitHubIntegrationRow: () => <div>GitHub row</div>,
 }));
+vi.mock("./bitbucket-connection-panel", () => ({
+  BitbucketConnectionPanel: () => <div>Bitbucket row</div>,
+}));
 vi.mock("./gitlab-server-connection-panel", () => ({
   GitLabServerConnectionPanel: () => <div>GitLab row</div>,
 }));
@@ -97,6 +100,7 @@ describe("SourceControlIntegrationsSection", () => {
     ).toBeTruthy();
     expect(screen.getByText("GitLab row")).toBeTruthy();
     expect(screen.getByText("GitHub row")).toBeTruthy();
+    expect(screen.getByText("Bitbucket row")).toBeTruthy();
   });
 
   it("drops the sign-in row once the workspace has connected GitLab", async () => {

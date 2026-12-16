@@ -488,7 +488,7 @@ describe("ContentEditorWorkspaceOrchestrator lazy segment ingest", () => {
     });
     const state = projectFileCatToWorkspaceState(file, "en-US", testIntl);
     const store = createCatWorkspace(state);
-    const untouchedSegment = store.getQueuePanelSegments("all", false)[1];
+    const untouchedSegment = store.queuePanelSegments[1];
 
     store.applySegmentTarget("segment-with-detail", {
       text: "Dang nhap vao khong gian lam viec",
@@ -502,8 +502,8 @@ describe("ContentEditorWorkspaceOrchestrator lazy segment ingest", () => {
       targetText: "Dang nhap vao khong gian lam viec",
       status: "needs_review",
     });
-    expect(store.segmentIntelligence?.["segment-with-detail"]?.segmentType).toBe("text");
-    expect(store.getQueuePanelSegments("all", false)[1]).toEqual(untouchedSegment);
+    expect(store.intelligenceState.bySegment?.["segment-with-detail"]?.segmentType).toBe("text");
+    expect(store.queuePanelSegments[1]).toEqual(untouchedSegment);
   });
 
   it("ignores target updates for segments that are not in the queue", () => {
@@ -526,7 +526,7 @@ describe("ContentEditorWorkspaceOrchestrator lazy comments ingest", () => {
     const store = createCatWorkspace(
       projectFileCatToWorkspaceState(contentEditorFile(), "en-US", testIntl),
     );
-    const untouchedSegment = store.getQueuePanelSegments("all", false)[0];
+    const untouchedSegment = store.queuePanelSegments[0];
 
     store.applySegmentComments("issue-string", [
       {
@@ -548,7 +548,7 @@ describe("ContentEditorWorkspaceOrchestrator lazy comments ingest", () => {
       },
     ]);
 
-    expect(store.getQueuePanelSegments("all", false)[0]).toEqual(untouchedSegment);
+    expect(store.queuePanelSegments[0]).toEqual(untouchedSegment);
     expect(store.getSegmentView("issue-string")).toMatchObject({
       id: "issue-string",
       hasOpenIssues: false,
@@ -579,7 +579,7 @@ describe("ContentEditorWorkspaceOrchestrator lazy comments ingest", () => {
 
     store.applySegmentComments("missing-segment", []);
 
-    expect(store.segmentComments.has("missing-segment")).toBe(false);
+    expect(store.segments.comments.has("missing-segment")).toBe(false);
   });
 });
 

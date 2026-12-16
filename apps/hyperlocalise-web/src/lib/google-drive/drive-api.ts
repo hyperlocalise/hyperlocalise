@@ -20,11 +20,7 @@ import {
   GOOGLE_MIME,
 } from "./constants";
 import { GOOGLE_DRIVE_MAX_FILE_BYTES } from "./limits";
-import type {
-  GoogleDriveFileSummary,
-  GoogleDrivePipesError,
-  GoogleDriveSharedDriveSummary,
-} from "./types";
+import type { GoogleDriveFileSummary, GoogleDrivePipesError } from "./types";
 
 type DriveListResponse = {
   files?: DriveFileResource[];
@@ -41,11 +37,6 @@ type DriveFileResource = {
   parents?: string[];
   driveId?: string;
   exportLinks?: Record<string, string>;
-};
-
-type DriveListDrivesResponse = {
-  drives?: { id?: string; name?: string }[];
-  nextPageToken?: string;
 };
 
 const ALLOWED_DRIVE_EXPORT_LINK_HOSTS = new Set([
@@ -157,47 +148,6 @@ async function driveFetch(
       message: "Google Drive API request failed.",
     });
   }
-}
-
-export async function listGoogleSharedDrives(input: {
-  accessToken: string;
-  signal?: AbortSignal;
-}): Promise<Result<GoogleDriveSharedDriveSummary[], GoogleDrivePipesError>> {
-  const drives: GoogleDriveSharedDriveSummary[] = [];
-  let pageToken: string | undefined;
-
-  do {
-    const params = new URLSearchParams({
-      pageSize: "100",
-    });
-    if (pageToken) {
-      params.set("pageToken", pageToken);
-    }
-    const url = `${GOOGLE_DRIVE_API_BASE}/drives?${params.toString()}`;
-    const responseResult = await driveFetch(input.accessToken, url, { signal: input.signal });
-    if (isErr(responseResult)) {
-      // Shared-drive listing needs drive / drive.readonly. WorkOS often grants
-      // drive.file, which 403s here while My Drive file listing still works.
-      if (
-        responseResult.error.code === "google_drive_api_error" &&
-        responseResult.error.reason === "insufficientPermissions"
-      ) {
-        return ok([]);
-      }
-      return err(responseResult.error);
-    }
-    const body = (await responseResult.value.json()) as DriveListDrivesResponse;
-    for (const drive of body.drives ?? []) {
-      const id = drive.id?.trim();
-      const name = drive.name?.trim();
-      if (id && name) {
-        drives.push({ id, name });
-      }
-    }
-    pageToken = body.nextPageToken;
-  } while (pageToken);
-
-  return ok(drives);
 }
 
 function escapeGoogleDriveQueryValue(value: string): string {

@@ -37,16 +37,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { createApiClient } from "@/lib/api-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import type { FigmaConnectionSummary } from "@/lib/figma/types";
 
 import { figmaConnectionPanelMessages } from "./figma-connection-panel.messages";
 import { CollapsibleIntegrationRow } from "./integration-row";
 import { IntegrationLogo } from "./integration-logo";
 
-const api = createApiClient();
 const REQUIRED_API_KEY_PERMISSIONS = ["files:read", "files:write", "jobs:read", "jobs:write"];
 
 function isLocalHostName(hostname: string) {
@@ -65,18 +62,20 @@ const emptyForm = (): FigmaConnectionForm => ({
 
 export function useFigmaConnections(organizationSlug: string) {
   const intl = useIntl();
+  const { client: goSvcClient, loading } = useGoSvcClient();
 
   return useQuery({
     queryKey: ["figma-connections", organizationSlug],
+    enabled: !loading,
     queryFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"]["figma-connections"].$get({
-        param: { organizationSlug },
-      });
-      if (!response.ok) {
-        throw new Error(intl.formatMessage(figmaConnectionPanelMessages.fetchFailed));
+      try {
+        const body = await goSvcClient.devTools.listFigmaConnections(organizationSlug);
+        return body.figmaConnections;
+      } catch (error) {
+        throw new Error(intl.formatMessage(figmaConnectionPanelMessages.fetchFailed), {
+          cause: error,
+        });
       }
-      const body = await response.json();
-      return body.figmaConnections as FigmaConnectionSummary[];
     },
   });
 }
@@ -137,27 +136,18 @@ export function FigmaConnectionPanel({
         throw new Error(intl.formatMessage(figmaConnectionPanelMessages.apiKeyRequired));
       }
 
-      const response = await api.api.orgs[":organizationSlug"]["figma-connections"].$post({
-        param: { organizationSlug },
-        json: {
+      try {
+        return await goSvcClient.devTools.createFigmaConnection(organizationSlug, {
           displayName,
           apiKeyId: payload.apiKeyId,
           enabled: true,
-        },
-      });
-      if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as {
-          message?: string;
-          error?: string;
-        } | null;
+        });
+      } catch (error) {
         throw new Error(
-          body?.message || intl.formatMessage(figmaConnectionPanelMessages.saveFailed),
+          goSvcErrorMessage(error, intl.formatMessage(figmaConnectionPanelMessages.saveFailed)),
+          { cause: error },
         );
       }
-      return response.json() as Promise<{
-        figmaConnection: FigmaConnectionSummary;
-        connectionToken: string;
-      }>;
     },
     onSuccess: async (result) => {
       toast.success(intl.formatMessage(figmaConnectionPanelMessages.saveSucceeded));
@@ -181,18 +171,12 @@ export function FigmaConnectionPanel({
 
   const deleteMutation = useMutation({
     mutationFn: async (connectionId: string) => {
-      const response = await api.api.orgs[":organizationSlug"]["figma-connections"][
-        ":connectionId"
-      ].$delete({
-        param: { organizationSlug, connectionId },
-      });
-      if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as {
-          message?: string;
-          error?: string;
-        } | null;
+      try {
+        await goSvcClient.devTools.deleteFigmaConnection(organizationSlug, connectionId);
+      } catch (error) {
         throw new Error(
-          body?.message || intl.formatMessage(figmaConnectionPanelMessages.deleteFailed),
+          goSvcErrorMessage(error, intl.formatMessage(figmaConnectionPanelMessages.deleteFailed)),
+          { cause: error },
         );
       }
     },
@@ -213,24 +197,20 @@ export function FigmaConnectionPanel({
 
   const regenerateMutation = useMutation({
     mutationFn: async (connectionId: string) => {
-      const response = await api.api.orgs[":organizationSlug"]["figma-connections"][
-        ":connectionId"
-      ]["regenerate-token"].$post({
-        param: { organizationSlug, connectionId },
-      });
-      if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as {
-          message?: string;
-          error?: string;
-        } | null;
+      try {
+        return await goSvcClient.devTools.regenerateFigmaConnectionToken(
+          organizationSlug,
+          connectionId,
+        );
+      } catch (error) {
         throw new Error(
-          body?.message || intl.formatMessage(figmaConnectionPanelMessages.regenerateFailed),
+          goSvcErrorMessage(
+            error,
+            intl.formatMessage(figmaConnectionPanelMessages.regenerateFailed),
+          ),
+          { cause: error },
         );
       }
-      return response.json() as Promise<{
-        figmaConnection: FigmaConnectionSummary;
-        connectionToken: string;
-      }>;
     },
     onSuccess: async (result) => {
       setRevealedToken(result.connectionToken);
@@ -286,7 +266,7 @@ export function FigmaConnectionPanel({
         userIsAdmin={!disabled}
         expanded={expanded}
         onExpandedChange={handleExpandedChange}
-        isLoading={connectionsQuery.isLoading}
+        isLoading={connectionsQuery.isPending}
         isLast={isLast}
       >
         <div className="flex flex-col gap-5">

@@ -21,24 +21,43 @@ import type { DatabaseTransaction } from "@/lib/database/client";
  */
 export const SYNC_CHANGES_RESET_THRESHOLD = 5000;
 
+/** Who made a transaction's writes to synced tables. Mirrors `internal/synctag` in Go. */
+export type SyncChangeActor =
+  | { actorKind: "user"; actorUserId: string }
+  | { actorKind: "agent" | "system"; actorUserId?: string | null };
+
+/** A person when `userId` is set, the system otherwise. */
+export function userOrSystemSyncActor(userId: string | null | undefined): SyncChangeActor {
+  return userId ? { actorKind: "user", actorUserId: userId } : { actorKind: "system" };
+}
+
 /**
- * Tags a transaction's writes to synced tables for the Harmonia change log (HL-1098).
+ * Tags a transaction's writes to synced tables for the Harmonia change log (HL-1098, HL-1105).
+ * Call it inside the transaction, before its first write to `project_translations`,
+ * `project_translation_keys`, `project_translation_comments` or `project_cat_segment_locks`.
+ * `docs/contributing/synced-table-writers.mdx` lists every writer.
  *
+ * - `actor` is stored on every log row the transaction writes, so the feed can say who made
+ *   each change. A user actor needs `actorUserId`.
  * - `operationId` is stored on every log row the transaction writes.
  * - `bulk` marks one transaction of an operation that writes more rows than
  *   `SYNC_CHANGES_RESET_THRESHOLD` across several transactions. Each such transaction writes one
  *   reset marker per project instead of a row per change, and clients re-snapshot.
  *
- * Both settings last until the transaction ends.
+ * All settings last until the transaction ends. A later call replaces the earlier tags for later
+ * writes.
  */
 export async function tagSyncChanges(
   tx: DatabaseTransaction,
-  tags: { operationId?: string; bulk?: boolean },
+  tags: { actor: SyncChangeActor; operationId?: string; bulk?: boolean },
 ): Promise<void> {
-  if (tags.operationId) {
-    await tx.execute(sql`SELECT set_config('sync.operation_id', ${tags.operationId}, true)`);
+  const actorUserId = tags.actor.actorUserId ?? "";
+  if (tags.actor.actorKind === "user" && !actorUserId) {
+    throw new Error("tagSyncChanges: a user actor needs actorUserId");
   }
-  if (tags.bulk) {
-    await tx.execute(sql`SELECT set_config('sync.bulk', 'on', true)`);
-  }
+  await tx.execute(sql`SELECT
+    set_config('sync.actor_kind', ${tags.actor.actorKind}, true),
+    set_config('sync.actor_user_id', ${actorUserId}, true),
+    set_config('sync.operation_id', ${tags.operationId ?? ""}, true),
+    set_config('sync.bulk', ${tags.bulk ? "on" : ""}, true)`);
 }

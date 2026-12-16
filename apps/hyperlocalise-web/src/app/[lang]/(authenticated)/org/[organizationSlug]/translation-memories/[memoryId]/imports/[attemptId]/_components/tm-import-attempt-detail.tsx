@@ -385,6 +385,12 @@ export function TmImportAttemptDetail({
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
+          <OrgNavLink
+            href={`/org/${organizationSlug}/translation-memories/${memoryId}`}
+            className="text-sm text-muted-foreground hover:text-foreground"
+          >
+            <FormattedMessage {...messages.back} />
+          </OrgNavLink>
           <div className="flex flex-wrap items-center gap-2">
             <TypographyH1 className="text-2xl" weight="medium">
               <FormattedMessage
@@ -423,6 +429,24 @@ export function TmImportAttemptDetail({
           ) : null}
         </div>
       </header>
+
+      {attempt.operation === "import" &&
+      (attempt.status === "failed" || attempt.status === "partially_successful") ? (
+        <Alert variant={attempt.status === "failed" ? "destructive" : "default"}>
+          <AlertTitle>
+            <FormattedMessage
+              {...(attempt.status === "failed" ? messages.failed : messages.partiallySuccessful)}
+            />
+          </AlertTitle>
+          <AlertDescription>
+            <FormattedMessage
+              {...(attempt.status === "failed"
+                ? messages.failedNextStep
+                : messages.partialNextStep)}
+            />
+          </AlertDescription>
+        </Alert>
+      ) : null}
 
       {attempt.operation === "import" &&
       attempt.status === "preview_completed" &&

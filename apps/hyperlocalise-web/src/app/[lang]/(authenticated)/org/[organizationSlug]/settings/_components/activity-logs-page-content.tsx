@@ -14,21 +14,20 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { CaretDownIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { type ImplementedActivityEventType } from "@/lib/activity-log/activity-log-contract";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Rows } from "@/components/ui/layout/rows";
 import { TypographyP } from "@/components/ui/typography";
 
 import { ActivityLogEventTypeFilter } from "./activity-log-event-type-filter";
 import { ActivityLogList, type ActivityLogItem } from "./activity-log-list";
 import { activityLogsPageContentMessages as messages } from "./activity-logs-page-content.messages";
-import { SettingsPageBody, SettingsPageHeader } from "./settings-page-chrome";
+import { SettingsPageBody } from "./settings-page-chrome";
 
 type ActivityLogActorOption = {
   credentialId?: string | null;
@@ -58,6 +57,7 @@ export function ActivityLogsPageContent({ organizationSlug }: { organizationSlug
   const [actor, setActor] = useState("");
   const [actorLabels, setActorLabels] = useState<Record<string, string>>({});
   const [range, setRange] = useState<"24h" | "7d" | "30d" | "all">("all");
+  const [view, setView] = useState<"list" | "compact">("list");
   const [now] = useState(() => Date.now());
 
   const activityQuery = useInfiniteQuery({
@@ -146,77 +146,112 @@ export function ActivityLogsPageContent({ organizationSlug }: { organizationSlug
   };
 
   return (
-    <SettingsPageBody width="wide">
+    <SettingsPageBody width="wide" data-testid="page-activity-logs">
       <Rows spacing="4u">
-        <SettingsPageHeader title={intl.formatMessage(messages.pageTitle)} />
+        <div className="space-y-1">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+            <FormattedMessage {...messages.pageTitle} />
+          </h1>
+          <TypographyP size="small" tone="subtle">
+            <FormattedMessage {...messages.pageDescription} />
+          </TypographyP>
+        </div>
 
-        <Card size="sm">
-          <CardContent>
-            <FieldGroup className="grid gap-4 md:grid-cols-[minmax(14rem,1.2fr)_minmax(10rem,0.8fr)_minmax(10rem,0.8fr)]">
-              <Field>
-                <FieldLabel>
-                  <FormattedMessage {...messages.eventTypeLabel} />
-                </FieldLabel>
-                <ActivityLogEventTypeFilter value={eventTypes} onChange={setEventTypes} />
-                <FieldDescription>
-                  <FormattedMessage {...messages.eventTypeHint} />
-                </FieldDescription>
-              </Field>
-
-              <Field>
-                <FieldLabel htmlFor="activity-actor">
-                  <FormattedMessage {...messages.actorLabel} />
-                </FieldLabel>
-                <select
-                  id="activity-actor"
-                  value={actor}
-                  onChange={(event) => setActor(event.target.value)}
-                  className="h-9 w-full rounded-lg border border-input bg-input/30 px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                >
-                  <option value="">{intl.formatMessage(messages.allActors)}</option>
-                  <option value="system">{intl.formatMessage(messages.systemActor)}</option>
-                  <option value="agent">{intl.formatMessage(messages.agentActor)}</option>
-                  <option value="api_key">{intl.formatMessage(messages.apiKeyActor)}</option>
-                  {actorOptions.map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-
-              <Field>
-                <FieldLabel htmlFor="activity-range">
-                  <FormattedMessage {...messages.rangeLabel} />
-                </FieldLabel>
-                <select
-                  id="activity-range"
-                  value={range}
-                  onChange={(event) => setRange(event.target.value as typeof range)}
-                  className="h-9 w-full rounded-lg border border-input bg-input/30 px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                >
-                  <option value="24h">{intl.formatMessage(messages.range24h)}</option>
-                  <option value="7d">{intl.formatMessage(messages.range7d)}</option>
-                  <option value="30d">{intl.formatMessage(messages.range30d)}</option>
-                  <option value="all">{intl.formatMessage(messages.rangeAll)}</option>
-                </select>
-              </Field>
-            </FieldGroup>
-            {eventTypes.length || actor || range !== "all" ? (
+        <section className="space-y-4" aria-label={intl.formatMessage(messages.activityListLabel)}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-foreground">
+                <FormattedMessage {...messages.activityHeading} />
+              </h2>
+              {activityLogs.length > 0 ? (
+                <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+                  {intl.formatMessage(messages.loadedEvents, { count: activityLogs.length })}
+                </span>
+              ) : null}
+            </div>
+            <div
+              role="group"
+              aria-label={intl.formatMessage(messages.viewSettings)}
+              className="flex items-center gap-1 rounded-full bg-muted p-1"
+            >
               <Button
                 type="button"
-                variant="ghost"
-                size="sm"
-                className="mt-4"
-                onClick={clearFilters}
+                variant="pill"
+                size="xs"
+                aria-pressed={view === "list"}
+                onClick={() => setView("list")}
               >
+                <FormattedMessage {...messages.listView} />
+              </Button>
+              <Button
+                type="button"
+                variant="pill"
+                size="xs"
+                aria-pressed={view === "compact"}
+                onClick={() => setView("compact")}
+              >
+                <FormattedMessage {...messages.compactView} />
+              </Button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 border-b border-border pb-4">
+            <ActivityLogEventTypeFilter value={eventTypes} onChange={setEventTypes} />
+            <label className="inline-flex h-9 items-center gap-2 rounded-full border border-input bg-background px-3 text-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
+              <span className="text-muted-foreground">
+                <FormattedMessage {...messages.actorLabel} />
+              </span>
+              <select
+                id="activity-actor"
+                aria-label={intl.formatMessage(messages.actorLabel)}
+                value={actor}
+                onChange={(event) => setActor(event.target.value)}
+                className="max-w-44 appearance-none bg-transparent pr-1 font-medium text-foreground outline-none"
+              >
+                <option value="">{intl.formatMessage(messages.allActors)}</option>
+                <option value="system">{intl.formatMessage(messages.systemActor)}</option>
+                <option value="agent">{intl.formatMessage(messages.agentActor)}</option>
+                <option value="api_key">{intl.formatMessage(messages.apiKeyActor)}</option>
+                {actorOptions.map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              <CaretDownIcon
+                size={12}
+                className="shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
+            </label>
+            <label className="inline-flex h-9 items-center gap-2 rounded-full border border-input bg-background px-3 text-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
+              <span className="text-muted-foreground">
+                <FormattedMessage {...messages.rangeLabel} />
+              </span>
+              <select
+                id="activity-range"
+                aria-label={intl.formatMessage(messages.rangeLabel)}
+                value={range}
+                onChange={(event) => setRange(event.target.value as typeof range)}
+                className="appearance-none bg-transparent pr-1 font-medium text-foreground outline-none"
+              >
+                <option value="24h">{intl.formatMessage(messages.range24h)}</option>
+                <option value="7d">{intl.formatMessage(messages.range7d)}</option>
+                <option value="30d">{intl.formatMessage(messages.range30d)}</option>
+                <option value="all">{intl.formatMessage(messages.rangeAll)}</option>
+              </select>
+              <CaretDownIcon
+                size={12}
+                className="shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
+            </label>
+            {eventTypes.length || actor || range !== "all" ? (
+              <Button type="button" variant="link" size="sm" onClick={clearFilters}>
                 <FormattedMessage {...messages.clearFilters} />
               </Button>
             ) : null}
-          </CardContent>
-        </Card>
-
-        <section aria-label={intl.formatMessage(messages.activityListLabel)}>
+          </div>
           {activityQuery.isLoading ? (
             <TypographyP size="small" tone="subtle">
               <FormattedMessage {...messages.loading} />
@@ -250,6 +285,7 @@ export function ActivityLogsPageContent({ organizationSlug }: { organizationSlug
               now={now}
               onActorFilter={setActor}
               organizationSlug={organizationSlug}
+              density={view}
             />
           )}
         </section>

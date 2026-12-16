@@ -17,11 +17,11 @@ import { IntlProvider } from "react-intl";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { getIntlShape } from "@/lib/app-i18n/intl";
 
-vi.mock("../actions", () => ({
-  createWorkspaceAction: async () => ({}),
+vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
+  useGoSvcClient: () => ({ client: {}, loading: false, accessToken: null }),
 }));
 
-import { OnboardingWizard } from "./onboarding-wizard";
+import { OnboardingWizard, workspaceSetupEntryPath } from "./onboarding-wizard";
 
 const testIntl = getIntlShape("en");
 
@@ -42,7 +42,6 @@ describe("OnboardingWizard Accessibility", () => {
     expect(markup).toContain("/org/workspace");
     expect(markup).toContain('for="_R_');
     expect(markup).toContain('id="_R_');
-    expect(markup).not.toContain('name="intent"');
     expect(markup).not.toContain("Cancel");
   });
 
@@ -60,7 +59,12 @@ describe("OnboardingWizard Accessibility", () => {
     );
 
     expect(markup).toContain("Create another workspace");
-    expect(markup).toContain('name="intent" value="another"');
     expect(markup).toContain('href="/org/acme/dashboard"');
+  });
+
+  it("opens a new workspace through the page that marks it active", () => {
+    expect(workspaceSetupEntryPath("fernway")).toBe(
+      "/auth/select-organization/fernway?returnTo=%2Fauth%2Fsetup%2Ffernway",
+    );
   });
 });

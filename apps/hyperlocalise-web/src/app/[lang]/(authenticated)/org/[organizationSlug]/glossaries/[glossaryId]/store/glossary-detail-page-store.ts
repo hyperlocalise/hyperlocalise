@@ -17,16 +17,23 @@ import type {
   GlossaryPartOfSpeech,
   GlossaryTermStatus,
   GlossaryTermType,
+  GlossaryTermUsageStatus,
 } from "@/lib/glossary/glossary";
 
 export type ConceptSortDir = "asc" | "desc";
 export type ConceptModifiedPreset = "" | "24h" | "7d" | "30d";
 export type GlossaryExportFormat = "csv" | "tbx" | "xlsx";
 export type GlossaryExportScope = "complete" | "filtered";
+export const glossaryImportModes = ["create", "update", "merge", "replace"] as const;
+export type GlossaryImportMode = (typeof glossaryImportModes)[number];
 export type ConceptLinguisticStatus = "" | GlossaryTermStatus;
 export type ConceptPartOfSpeech = "" | GlossaryPartOfSpeech;
 export type ConceptTermType = "" | GlossaryTermType;
 export type ConceptGender = "" | GlossaryGender;
+export type ConceptUsageStatus = "" | GlossaryTermUsageStatus;
+
+/** Target languages shown as table columns before someone picks their own. */
+export const DEFAULT_VISIBLE_TARGET_LOCALES = 3;
 
 export type ConceptFilterDraft = {
   locale: string;
@@ -94,6 +101,11 @@ export class GlossaryDetailPageStore {
   conceptTermType: ConceptTermType = "";
   conceptGender: ConceptGender = "";
   conceptAuthor = "";
+  conceptUsageStatus: ConceptUsageStatus = "";
+  /** Target locales picked as table columns; null shows the first few. */
+  pickedTargetLocales: string[] | null = null;
+  selectedConceptIds = new Set<string>();
+  bulkDeleteDialogOpen = false;
   conceptModifiedFrom: string | undefined = undefined;
   conceptCursor: string | undefined = undefined;
   conceptCursorStack: string[] = [];
@@ -103,6 +115,7 @@ export class GlossaryDetailPageStore {
   importFile: File | null = null;
   /** Merge entries that match an existing source term instead of adding copies. */
   importDeduplicate = true;
+  importMode: GlossaryImportMode = "merge";
   importDiagnostics: GlossaryImportDiagnostic[] = [];
   deleteGlossaryDialogOpen = false;
   exportDialogOpen = false;
@@ -138,11 +151,65 @@ export class GlossaryDetailPageStore {
   }
 
   get activeFilterCount() {
-    return (this.conceptSearch.trim() ? 1 : 0) + this.activeDropdownFilterCount;
+    return (
+      (this.conceptSearch.trim() ? 1 : 0) +
+      (this.conceptUsageStatus ? 1 : 0) +
+      this.activeDropdownFilterCount
+    );
   }
 
+  /** The target locales to show as columns, in the glossary's language order. */
+  visibleTargetLocales(targetLocales: string[]) {
+    if (!this.pickedTargetLocales) return targetLocales.slice(0, DEFAULT_VISIBLE_TARGET_LOCALES);
+    const picked = new Set(this.pickedTargetLocales);
+    return targetLocales.filter((locale) => picked.has(locale));
+  }
+
+  toggleTargetLocale(locale: string, targetLocales: string[]) {
+    const visible = this.visibleTargetLocales(targetLocales);
+    this.pickedTargetLocales = visible.includes(locale)
+      ? visible.filter((value) => value !== locale)
+      : [...visible, locale];
+  }
+
+  setConceptUsageStatus(status: ConceptUsageStatus) {
+    this.resetConceptCursor();
+    this.conceptUsageStatus = status;
+  }
+
+  get selectedConceptCount() {
+    return this.selectedConceptIds.size;
+  }
+
+  isConceptSelected(conceptId: string) {
+    return this.selectedConceptIds.has(conceptId);
+  }
+
+  toggleConceptSelected(conceptId: string) {
+    const next = new Set(this.selectedConceptIds);
+    if (next.has(conceptId)) next.delete(conceptId);
+    else next.add(conceptId);
+    this.selectedConceptIds = next;
+  }
+
+  /** Selects every concept on the page, or clears them when all are selected. */
+  togglePageSelected(conceptIds: string[]) {
+    const allSelected =
+      conceptIds.length > 0 && conceptIds.every((id) => this.selectedConceptIds.has(id));
+    this.selectedConceptIds = allSelected ? new Set() : new Set(conceptIds);
+  }
+
+  clearSelection() {
+    this.selectedConceptIds = new Set();
+  }
+
+  setBulkDeleteDialogOpen(open: boolean) {
+    this.bulkDeleteDialogOpen = open;
+  }
+
+  /** Filtered export takes the search and the Filters dialog, not the term status chips. */
   get canExportFiltered() {
-    return this.activeFilterCount > 0;
+    return Boolean(this.conceptSearch.trim()) || this.activeDropdownFilterCount > 0;
   }
 
   get filteredExportLocales() {
@@ -191,19 +258,28 @@ export class GlossaryDetailPageStore {
     this.resetConceptCursor();
   }
 
+  /** Back to the first page. A selection only covers the page it was made on. */
   resetConceptCursor() {
     this.conceptCursorStack = [];
     this.conceptCursor = undefined;
+    this.clearSelection();
   }
 
   goToNextConceptPage(nextCursor: string | null | undefined) {
     if (!nextCursor) return;
     this.conceptCursorStack.push(this.conceptCursor ?? "");
     this.conceptCursor = nextCursor;
+    this.clearSelection();
   }
 
   goToPreviousConceptPage() {
     this.conceptCursor = this.conceptCursorStack.pop() || undefined;
+    this.clearSelection();
+  }
+
+  /** Rows the page shows before the current one, for the "1–10 of N" footer. */
+  get conceptPageOffset() {
+    return this.conceptCursorStack.length;
   }
 
   openFilterDialog() {
@@ -251,6 +327,7 @@ export class GlossaryDetailPageStore {
     this.resetConceptCursor();
     this.conceptModifiedFrom = undefined;
     this.conceptSearch = "";
+    this.conceptUsageStatus = "";
     this.conceptLocale = "";
     this.conceptModified = "";
     this.conceptLinguisticStatus = "";
@@ -272,6 +349,10 @@ export class GlossaryDetailPageStore {
     this.importDiagnostics = [];
   }
 
+  setImportMode(mode: GlossaryImportMode) {
+    this.importMode = mode;
+  }
+
   setImportDeduplicate(deduplicate: boolean) {
     this.importDeduplicate = deduplicate;
   }
@@ -283,6 +364,7 @@ export class GlossaryDetailPageStore {
   resetImportDialog() {
     this.importFile = null;
     this.importDeduplicate = true;
+    this.importMode = "merge";
     this.importDiagnostics = [];
   }
 

@@ -80,7 +80,7 @@ func (c *Client) Backend() Backend {
 }
 
 // GoogleModelName converts an AI Gateway model ID such as
-// google/gemini-decision-1 into the AI Studio model name gemini-decision-1.
+// google/gemini-decision-2 into the AI Studio model name gemini-decision-2.
 func GoogleModelName(modelID string) string {
 	return strings.TrimPrefix(strings.TrimSpace(modelID), googleModelPrefix)
 }

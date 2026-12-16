@@ -20,7 +20,10 @@ import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 
 import type { ChatRepository, ChatRepositoryProvider } from "../../_components/chat-repository";
-import { listConnectedRepositories } from "../../_components/connected-repositories";
+import {
+  listConnectedRepositories,
+  type BitbucketRepositoryReads,
+} from "../../_components/connected-repositories";
 import type { Conversation, ConversationMessage, LinkedJob } from "./inbox-types";
 
 export type InboxChatRepository = ChatRepository;
@@ -106,6 +109,7 @@ function conversationReadError(error: unknown, fallback: string): Error {
 export function createInboxApi(
   client: ApiClient,
   conversationReads?: InboxConversationReads,
+  bitbucketReads?: BitbucketRepositoryReads,
 ): InboxApi {
   const conversations = client.api.orgs[":organizationSlug"].conversations;
 
@@ -147,7 +151,10 @@ export function createInboxApi(
     },
 
     async listChatRepositories(organizationSlug) {
-      return listConnectedRepositories(client, organizationSlug);
+      if (!bitbucketReads) {
+        throw new Error("Failed to load repositories");
+      }
+      return listConnectedRepositories(client, bitbucketReads, organizationSlug);
     },
 
     async createConversation(organizationSlug, input) {

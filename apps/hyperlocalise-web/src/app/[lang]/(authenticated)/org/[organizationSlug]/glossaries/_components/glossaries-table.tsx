@@ -17,7 +17,8 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import type { WorkspaceGroupedTableColumn } from "../../_components/workspace-grouped-table";
-import type { GlossaryListRow } from "./glossary-list";
+import { WorkspaceResourceIdentity } from "../../_components/workspace-resource-shared";
+import { providerLabel, type GlossaryListRow } from "./glossary-list";
 import { glossariesTableMessages } from "./glossaries-table.messages";
 
 export type GlossariesTableQuery = {
@@ -40,6 +41,18 @@ export function useGlossariesTableColumns(
       primary: true,
       cell: (glossary) => (
         <GlossaryNameCell glossary={glossary} organizationSlug={organizationSlug} />
+      ),
+    },
+    {
+      id: "source",
+      label: intl.formatMessage(glossariesTableMessages.sourceLabel),
+      width: "compact",
+      cell: (glossary) => (
+        <span className="inline-flex max-w-full items-center truncate rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-foreground">
+          {glossary.source === "native"
+            ? intl.formatMessage(glossariesTableMessages.sourceWorkspace)
+            : `${providerLabel(glossary.externalProviderKind ?? "") || intl.formatMessage(glossariesTableMessages.sourceExternalTms)} · ${intl.formatMessage(glossariesTableMessages.sourceReadOnly)}`}
+        </span>
       ),
     },
     {
@@ -87,29 +100,26 @@ function GlossaryNameCell({
   glossary: GlossaryListRow;
   organizationSlug: string;
 }) {
-  const nameClassName = "font-medium text-foreground underline-offset-2 hover:underline";
+  const name = glossary.detailId ? (
+    <OrgNavLink href={`/org/${organizationSlug}/glossaries/${glossary.detailId}`} prefetch>
+      {glossary.name}
+    </OrgNavLink>
+  ) : glossary.externalUrl ? (
+    <a href={glossary.externalUrl} target="_blank" rel="noreferrer">
+      {glossary.name}
+    </a>
+  ) : (
+    glossary.name
+  );
 
-  if (glossary.detailId) {
-    return (
-      <OrgNavLink
-        href={`/org/${organizationSlug}/glossaries/${glossary.detailId}`}
-        prefetch
-        className={nameClassName}
-      >
-        {glossary.name}
-      </OrgNavLink>
-    );
-  }
-
-  if (glossary.externalUrl) {
-    return (
-      <a href={glossary.externalUrl} target="_blank" rel="noreferrer" className={nameClassName}>
-        {glossary.name}
-      </a>
-    );
-  }
-
-  return <span className="font-medium text-foreground">{glossary.name}</span>;
+  return (
+    <WorkspaceResourceIdentity
+      id={glossary.id}
+      kind="glossary"
+      name={name}
+      description={glossary.description}
+    />
+  );
 }
 
 function glossaryProjectsLabel(glossary: GlossaryListRow, intl: ReturnType<typeof useIntl>) {

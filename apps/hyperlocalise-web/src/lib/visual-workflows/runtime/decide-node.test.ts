@@ -273,7 +273,7 @@ describe("runVisualDecideNode", () => {
       expect.objectContaining({ organizationId: ORGANIZATION_ID, fileId: "file_hero" }),
     );
     const call = decide.mock.calls[0]?.[0];
-    expect(call?.model).toBe("google/gemini-decision-1");
+    expect(call?.model).toBe("google/gemini-decision-2");
     expect(call?.state).toEqual([
       { type: "text", text: "Image:" },
       expect.objectContaining({ type: "file", mediaType: "image/png", filename: "hero.png" }),

@@ -9,10 +9,12 @@ import (
 	"log/slog"
 	"maps"
 	"net/http"
+	"path"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
@@ -162,6 +164,11 @@ func (api *projectAPI) nativeJobCreate(r *http.Request, actor projectActor) (any
 	if !request.proofread {
 		if err := api.ensureJobAIAllowed(ctx, actor.organizationID); err != nil {
 			return nil, 0, err
+		}
+		if request.needing == "" {
+			if err := api.checkExcelTargetColumns(ctx, actor, projectID, request.branch, *project.SourceLocale, request.locales, files); err != nil {
+				return nil, 0, err
+			}
 		}
 	}
 
@@ -483,6 +490,54 @@ func (api *projectAPI) loadJobFiles(ctx context.Context, actor projectActor, pro
 		files = append(files, file)
 	}
 	return files, nil
+}
+
+// checkExcelTargetColumns refuses a file translation of a workbook whose Import filters leave a
+// target language with nowhere to go: no header row and no mapped target column. Writing that
+// workbook would fail once the translation ran.
+func (api *projectAPI) checkExcelTargetColumns(ctx context.Context, actor projectActor, projectID, branch, sourceLocale string, locales []string, files []nativejob.SourceStoredFile) error {
+	if branch == "" {
+		branch = "main"
+	}
+	for _, file := range files {
+		ext := strings.ToLower(path.Ext(file.Filename))
+		if ext != ".xlsx" && ext != ".xls" {
+			continue
+		}
+		sourcePath := file.Filename
+		if file.SourcePath != nil {
+			sourcePath = *file.SourcePath
+		}
+		var raw []byte
+		err := api.pool.QueryRow(ctx, `
+            select sf.import_settings from repository_source_files sf
+            where sf.organization_id = $1 and sf.project_id = $2 and sf.branch_name = $3
+                and sf.source_path = coalesce((
+                    select v.source_path from repository_source_file_versions v
+                    where v.stored_file_id = $4 and v.organization_id = $1
+                    order by v.created_at desc, v.id desc limit 1), $5)`,
+			actor.organizationID, projectID, branch, file.ID, nativejob.NormalizeSourcePath(sourcePath)).Scan(&raw)
+		if errors.Is(err, pgx.ErrNoRows) {
+			continue
+		}
+		if err != nil {
+			return fmt.Errorf("load job file import settings: %w", err)
+		}
+		options, err := translationfileparser.ParseImportOptionsJSON(raw)
+		if err != nil {
+			// Settings stored in an older shape read as none.
+			continue
+		}
+		missing := options.Excel.LocalesWithoutTargetColumn(sourceLocale, locales)
+		if len(missing) == 0 {
+			continue
+		}
+		return projectFailureDetails(http.StatusBadRequest, "excel_target_column_missing",
+			fmt.Sprintf("Set a target column for %s in the Import filters of %s.",
+				strings.Join(missing, ", "), path.Base(sourcePath)),
+			map[string]any{"fileId": file.ID, "locales": missing})
+	}
+	return nil
 }
 
 // checkJobOwner refuses an owner who cannot hold the job. They must be a member of the workspace.

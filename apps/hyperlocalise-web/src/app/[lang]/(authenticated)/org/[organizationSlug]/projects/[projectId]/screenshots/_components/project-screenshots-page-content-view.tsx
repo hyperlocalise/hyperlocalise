@@ -16,6 +16,11 @@ import { useRef, useState, type DragEvent, type ReactNode } from "react";
 import {
   CheckCircleIcon,
   DotsThreeIcon,
+  DownloadSimpleIcon,
+  FunnelSimpleIcon,
+  InfoIcon,
+  MagnifyingGlassIcon,
+  SparkleIcon,
   GitBranchIcon,
   ImagesIcon,
   UploadSimpleIcon,
@@ -39,6 +44,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -68,7 +74,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { TypographyP } from "@/components/ui/typography";
+import { PageHeader } from "../../../../_components/workspace-resource-shared";
 import { cn } from "@/lib/primitives/cn";
 import type { ProjectScreenshotUploadRow } from "@/lib/visual-context/project-screenshot-uploads";
 import {
@@ -80,7 +86,7 @@ import {
   type ProjectScreenshotSource,
 } from "@/lib/visual-context/project-screenshots.types";
 
-import { ProjectPageShell, ProjectSectionHeader } from "../../_components/project-page-shell";
+import { ProjectPageShell } from "../../_components/project-page-shell";
 import {
   ProjectScreenshotsMatchDialog,
   type ProjectScreenshotKeyOption,
@@ -89,7 +95,8 @@ import {
 import { projectScreenshotsPageContentMessages as messages } from "./project-screenshots-page-content.messages";
 
 const ACCEPTED_IMAGE_TYPES = "image/png,image/jpeg,image/webp";
-const SKELETON_CARDS = 8;
+const SKELETON_CARDS = 6;
+const SCREENSHOT_GRID = "grid gap-x-4 gap-y-5 sm:grid-cols-2 xl:grid-cols-3";
 
 export type ProjectScreenshotsQueryState = {
   search: string;
@@ -112,6 +119,7 @@ export type ProjectScreenshotsPageContentViewProps = {
   coverageCard?: ReactNode;
   /** Picks the version branch whose screenshots are listed; shown in the page header. */
   branchPicker?: ReactNode;
+  branch?: string;
   /** Opens the screenshot full screen, in edit mode for people who can manage. */
   onOpenScreenshot?: (screenshotId: string) => void;
   canManage: boolean;
@@ -195,6 +203,7 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
   const {
     coverageCard,
     branchPicker,
+    branch,
     onOpenScreenshot,
     canManage,
     isProviderProject,
@@ -230,6 +239,7 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
     isDeleting,
   } = props;
   const intl = useIntl();
+  const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [matchTarget, setMatchTarget] = useState<string[] | null>(null);
   const [isEditingUploadScope, setIsEditingUploadScope] = useState(false);
   const [renameTarget, setRenameTarget] = useState<ProjectScreenshot | null>(null);
@@ -257,51 +267,76 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
     }
     onSelectedIdsChange(next);
   };
-  const selectedScreenshots = screenshots.filter((screenshot) => selectedIds.has(screenshot.id));
-
   if (isProviderProject) {
     return (
       <ProjectPageShell>
-        <ProjectSectionHeader section={intl.formatMessage(messages.title)} />
-        <TypographyP size="small" tone="subtle">
-          <FormattedMessage {...messages.providerUnavailable} />
-        </TypographyP>
+        <PageHeader
+          title={intl.formatMessage(messages.title)}
+          titleVisibility="visible"
+          description={<FormattedMessage {...messages.providerUnavailable} />}
+        />
       </ProjectPageShell>
     );
   }
 
   const showEmptyProject = !isLoading && !isError && total === 0 && !hasActiveFilters(query);
+  const openUpload = () => setIsUploadOpen(true);
+  const uploadButton = (
+    <Button onClick={openUpload}>
+      <UploadSimpleIcon />
+      <FormattedMessage {...messages.uploadButton} />
+    </Button>
+  );
 
   return (
-    <ProjectPageShell>
-      <ProjectSectionHeader section={intl.formatMessage(messages.title)} actions={branchPicker} />
-      <TypographyP size="small" tone="subtle">
-        <FormattedMessage {...messages.description} />
-      </TypographyP>
+    <ProjectPageShell className="gap-5">
+      <PageHeader
+        title={intl.formatMessage(messages.title)}
+        titleVisibility="visible"
+        description={<FormattedMessage {...messages.description} />}
+        actions={
+          <>
+            {branchPicker}
+            {canManage && !showEmptyProject ? uploadButton : null}
+          </>
+        }
+      />
+
+      {!showEmptyProject ? coverageCard : null}
       {!canManage ? (
-        <TypographyP size="small" tone="subtle">
-          <FormattedMessage {...messages.readOnlyNotice} />
-        </TypographyP>
+        <div className="flex items-start gap-2 rounded-lg bg-info-muted px-3 py-2.5 text-sm text-info">
+          <InfoIcon className="mt-0.5 size-4 shrink-0" />
+          <p>
+            <FormattedMessage {...messages.readOnlyNotice} />
+          </p>
+        </div>
       ) : null}
 
-      {coverageCard}
-
       {canManage ? (
-        <UploadPanel
-          uploads={uploads}
-          onUploadFiles={onUploadFiles}
-          onClearUploads={onClearUploads}
-          matchAfterUpload={matchAfterUpload}
-          onMatchAfterUploadChange={onMatchAfterUploadChange}
-          matchAfterUploadScope={matchAfterUploadScope}
-          onEditScope={() => setIsEditingUploadScope(true)}
-        />
+        <>
+          <UploadDialog
+            branch={branch}
+            open={isUploadOpen && !isEditingUploadScope}
+            onOpenChange={setIsUploadOpen}
+            onUploadFiles={(files) => {
+              setIsUploadOpen(false);
+              onUploadFiles(files);
+            }}
+            matchAfterUpload={matchAfterUpload}
+            onMatchAfterUploadChange={onMatchAfterUploadChange}
+            matchAfterUploadScope={matchAfterUploadScope}
+            onEditScope={() => setIsEditingUploadScope(true)}
+          />
+          {uploads.length > 0 ? (
+            <UploadQueue uploads={uploads} onClearUploads={onClearUploads} />
+          ) : null}
+        </>
       ) : null}
 
       {showEmptyProject ? (
-        <Empty className="border">
+        <Empty className="min-h-80 border bg-muted">
           <EmptyHeader>
-            <EmptyMedia variant="icon">
+            <EmptyMedia variant="icon" className="bg-primary-muted text-primary">
               <ImagesIcon />
             </EmptyMedia>
             <EmptyTitle>
@@ -315,70 +350,83 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
               )}
             </EmptyDescription>
           </EmptyHeader>
+          {canManage ? <EmptyContent>{uploadButton}</EmptyContent> : null}
         </Empty>
       ) : (
         <>
           <Toolbar query={query} onQueryChange={onQueryChange} files={files} />
 
-          <div className="flex min-h-9 flex-wrap items-center gap-3 text-sm">
-            {screenshots.length > 0 ? (
-              <label className="flex items-center gap-2">
-                <Checkbox
-                  checked={allOnPageSelected}
-                  indeterminate={selectedOnPage.length > 0 && !allOnPageSelected}
-                  onCheckedChange={toggleAllOnPage}
-                  aria-label={intl.formatMessage(messages.selectAll)}
-                />
-                <span className="text-muted-foreground">
-                  {selectedIds.size > 0 ? (
+          {!isError && (screenshots.length > 0 || selectedIds.size > 0) ? (
+            <div
+              className={cn(
+                "flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2 text-sm",
+                selectedIds.size > 0 &&
+                  "rounded-lg border border-primary/20 bg-primary-muted px-3 py-2",
+              )}
+            >
+              {screenshots.length > 0 ? (
+                <label className="flex items-center gap-2">
+                  <Checkbox
+                    checked={allOnPageSelected}
+                    indeterminate={selectedOnPage.length > 0 && !allOnPageSelected}
+                    onCheckedChange={toggleAllOnPage}
+                    aria-label={intl.formatMessage(messages.selectAll)}
+                  />
+                  {selectedIds.size === 0 ? (
+                    <span className="text-muted-foreground">
+                      <FormattedMessage {...messages.selectAll} />
+                    </span>
+                  ) : null}
+                </label>
+              ) : null}
+              {selectedIds.size > 0 ? (
+                <>
+                  <span className="font-medium text-primary">
                     <FormattedMessage {...messages.selected} values={{ count: selectedIds.size }} />
-                  ) : (
-                    <FormattedMessage {...messages.total} values={{ count: total }} />
-                  )}
+                  </span>
+                  <Button size="sm" variant="ghost" onClick={() => onSelectedIdsChange(new Set())}>
+                    <FormattedMessage {...messages.clearSelection} />
+                  </Button>
+                  <div className="ms-auto flex flex-wrap items-center gap-2">
+                    {canManage ? (
+                      <Button size="sm" onClick={() => setMatchTarget([...selectedIds])}>
+                        <SparkleIcon />
+                        <FormattedMessage {...messages.matchSelected} />
+                      </Button>
+                    ) : null}
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={isDownloading}
+                      onClick={() => onDownload([...selectedIds])}
+                    >
+                      {isDownloading ? <Spinner /> : <DownloadSimpleIcon />}
+                      <FormattedMessage {...messages.downloadSelected} />
+                    </Button>
+                    {canManage ? (
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        disabled={selectedOnPage.length === 0}
+                        onClick={() => setDeleteTarget(selectedOnPage)}
+                      >
+                        <FormattedMessage {...messages.deleteSelected} />
+                      </Button>
+                    ) : null}
+                  </div>
+                </>
+              ) : (
+                <span className="ms-auto text-muted-foreground">
+                  <FormattedMessage {...messages.total} values={{ count: total }} />
                 </span>
-              </label>
-            ) : null}
-            {selectedIds.size > 0 ? (
-              <div className="flex flex-wrap items-center gap-2">
-                {canManage ? (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setMatchTarget([...selectedIds])}
-                  >
-                    <FormattedMessage {...messages.matchSelected} />
-                  </Button>
-                ) : null}
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={isDownloading}
-                  onClick={() => onDownload([...selectedIds])}
-                >
-                  {isDownloading ? <Spinner /> : null}
-                  <FormattedMessage {...messages.downloadSelected} />
-                </Button>
-                {canManage ? (
-                  <Button
-                    size="sm"
-                    variant="destructive"
-                    disabled={selectedScreenshots.length === 0}
-                    onClick={() => setDeleteTarget(selectedScreenshots)}
-                  >
-                    <FormattedMessage {...messages.deleteSelected} />
-                  </Button>
-                ) : null}
-                <Button size="sm" variant="ghost" onClick={() => onSelectedIdsChange(new Set())}>
-                  <FormattedMessage {...messages.clearSelection} />
-                </Button>
-              </div>
-            ) : null}
-          </div>
+              )}
+            </div>
+          ) : null}
 
           {isError ? (
-            <Empty className="border">
+            <Empty className="min-h-72 border border-dashed">
               <EmptyHeader>
-                <EmptyMedia variant="icon">
+                <EmptyMedia variant="icon" className="bg-destructive-muted text-destructive">
                   <WarningCircleIcon />
                 </EmptyMedia>
                 <EmptyTitle>
@@ -386,23 +434,23 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
                 </EmptyTitle>
               </EmptyHeader>
               <EmptyContent>
-                <Button variant="outline" onClick={onRetry}>
+                <Button onClick={onRetry}>
                   <FormattedMessage {...messages.retry} />
                 </Button>
               </EmptyContent>
             </Empty>
           ) : isLoading ? (
-            <div
-              className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-4"
-              aria-busy="true"
-            >
+            <div className={SCREENSHOT_GRID} aria-busy="true">
               {Array.from({ length: SKELETON_CARDS }, (_, index) => (
-                <Skeleton key={index} className="aspect-[4/3] w-full rounded-lg" />
+                <Skeleton key={index} className="aspect-[5/4] w-full rounded-xl" />
               ))}
             </div>
           ) : screenshots.length === 0 ? (
-            <Empty className="border">
+            <Empty className="min-h-72 border border-dashed">
               <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <FunnelSimpleIcon />
+                </EmptyMedia>
                 <EmptyTitle>
                   <FormattedMessage {...messages.noResultsTitle} />
                 </EmptyTitle>
@@ -422,7 +470,7 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
               </EmptyContent>
             </Empty>
           ) : (
-            <ul className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-4">
+            <ul className={SCREENSHOT_GRID}>
               {screenshots.map((screenshot) => (
                 <ScreenshotCard
                   key={screenshot.id}
@@ -529,7 +577,7 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
           if (!open) setDeleteTarget(null);
         }}
       >
-        <AlertDialogContent>
+        <AlertDialogContent className="rounded-xl">
           <AlertDialogHeader>
             <AlertDialogTitle>
               <FormattedMessage
@@ -550,6 +598,21 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
               />
             </AlertDialogDescription>
           </AlertDialogHeader>
+          <ul className="max-h-40 divide-y overflow-y-auto text-sm">
+            {deleteTarget?.map((screenshot) => (
+              <li key={screenshot.id} className="flex items-start justify-between gap-3 py-2">
+                <span className="min-w-0 truncate">{screenshotName(screenshot, intl)}</span>
+                <span className="shrink-0 text-xs text-muted-foreground">
+                  <FormattedMessage
+                    {...messages.bindingCount}
+                    values={{
+                      count: screenshot.manualBindingsCount + screenshot.autoBindingsCount,
+                    }}
+                  />
+                </span>
+              </li>
+            ))}
+          </ul>
           <AlertDialogFooter>
             <AlertDialogCancel>
               <FormattedMessage {...messages.cancel} />
@@ -574,18 +637,20 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
   );
 }
 
-function UploadPanel({
-  uploads,
+function UploadDialog({
+  branch,
+  open,
+  onOpenChange,
   onUploadFiles,
-  onClearUploads,
   matchAfterUpload,
   onMatchAfterUploadChange,
   matchAfterUploadScope,
   onEditScope,
 }: {
-  uploads: ProjectScreenshotUploadRow[];
+  branch?: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   onUploadFiles: (files: File[]) => void;
-  onClearUploads: () => void;
   matchAfterUpload: boolean;
   onMatchAfterUploadChange: (value: boolean) => void;
   matchAfterUploadScope: ProjectScreenshotMatchScope;
@@ -594,124 +659,189 @@ function UploadPanel({
   const intl = useIntl();
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const done = uploads.filter((row) => row.status === "done").length;
-  const failed = uploads.filter((row) => row.status === "failed").length;
-  const isBusy = uploads.some((row) => row.status === "queued" || row.status === "uploading");
 
   const onDrop = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
     setIsDragging(false);
     const files = [...event.dataTransfer.files];
-    if (files.length > 0) {
-      onUploadFiles(files);
-    }
+    if (files.length > 0) onUploadFiles(files);
   };
 
   return (
-    <section className="flex flex-col gap-3">
-      <div
-        onDragOver={(event) => {
-          event.preventDefault();
-          setIsDragging(true);
-        }}
-        onDragLeave={() => setIsDragging(false)}
-        onDrop={onDrop}
-        className={cn(
-          "flex flex-col items-center gap-2 rounded-lg border border-dashed px-6 py-6 text-center transition-colors",
-          isDragging ? "border-primary bg-primary-muted" : "border-border",
-        )}
-      >
-        <UploadSimpleIcon className="size-6 text-muted-foreground" />
-        <p className="text-sm font-medium">
-          <FormattedMessage {...messages.dropTitle} />
-        </p>
-        <p className="text-xs text-muted-foreground">
-          <FormattedMessage {...messages.dropHint} />
-        </p>
-        <Button size="sm" variant="outline" onClick={() => inputRef.current?.click()}>
-          <FormattedMessage {...messages.uploadButton} />
-        </Button>
-        <input
-          ref={inputRef}
-          type="file"
-          accept={ACCEPTED_IMAGE_TYPES}
-          multiple
-          hidden
-          aria-label={intl.formatMessage(messages.uploadButton)}
-          onChange={(event) => {
-            const files = [...(event.target.files ?? [])];
-            event.target.value = "";
-            if (files.length > 0) {
-              onUploadFiles(files);
-            }
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) setIsDragging(false);
+        onOpenChange(nextOpen);
+      }}
+    >
+      <DialogContent className="max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto rounded-xl sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>
+            <FormattedMessage {...messages.uploadButton} />
+          </DialogTitle>
+          <DialogDescription>
+            {branch ? (
+              <FormattedMessage
+                {...messages.uploadToBranch}
+                values={{ branch: <code>{branch}</code> }}
+              />
+            ) : (
+              <FormattedMessage {...messages.uploadDialogDescription} />
+            )}
+          </DialogDescription>
+        </DialogHeader>
+        <div
+          onDragOver={(event) => {
+            event.preventDefault();
+            setIsDragging(true);
           }}
+          onDragLeave={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null))
+              setIsDragging(false);
+          }}
+          onDrop={onDrop}
+          className={cn(
+            "flex flex-col items-center gap-2 rounded-xl border border-dashed bg-muted px-6 py-6 text-center transition-colors",
+            isDragging && "border-primary bg-primary-muted",
+          )}
+        >
+          <span className="grid size-11 place-items-center rounded-lg bg-primary-muted text-primary">
+            <UploadSimpleIcon className="size-5" />
+          </span>
+          <p className="font-medium">
+            <FormattedMessage {...messages.dropTitle} />
+          </p>
+          <p className="text-sm text-muted-foreground">
+            <FormattedMessage {...messages.dropHint} />
+          </p>
+          <Button size="sm" variant="outline" onClick={() => inputRef.current?.click()}>
+            <FormattedMessage {...messages.chooseFiles} />
+          </Button>
+          <input
+            ref={inputRef}
+            type="file"
+            accept={ACCEPTED_IMAGE_TYPES}
+            multiple
+            hidden
+            aria-label={intl.formatMessage(messages.uploadButton)}
+            onChange={(event) => {
+              const files = [...(event.target.files ?? [])];
+              event.target.value = "";
+              if (files.length > 0) onUploadFiles(files);
+            }}
+          />
+        </div>
+
+        <div className="flex flex-col gap-2 border-t pt-4 text-sm">
+          <label className="flex items-start gap-2">
+            <Checkbox
+              className="mt-0.5"
+              checked={matchAfterUpload}
+              onCheckedChange={(checked) => onMatchAfterUploadChange(checked === true)}
+            />
+            <span className="flex flex-col gap-1">
+              <span className="font-medium">
+                <FormattedMessage {...messages.matchAfterUpload} />
+              </span>
+              <span className="text-muted-foreground">
+                <FormattedMessage {...messages.uploadMatchHelp} />
+              </span>
+            </span>
+          </label>
+          {matchAfterUpload ? (
+            <div className="ms-6 flex flex-wrap items-center gap-2">
+              <span className="min-w-0 break-all text-muted-foreground">
+                <MatchScopeSummary scope={matchAfterUploadScope} />
+              </span>
+              <Button size="xs" variant="outline" onClick={onEditScope}>
+                <FormattedMessage {...messages.changeScope} />
+              </Button>
+            </div>
+          ) : null}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function UploadQueue({
+  uploads,
+  onClearUploads,
+}: {
+  uploads: ProjectScreenshotUploadRow[];
+  onClearUploads: () => void;
+}) {
+  const intl = useIntl();
+  const done = uploads.filter((row) => row.status === "done").length;
+  const failed = uploads.filter((row) => row.status === "failed").length;
+  const isBusy = done + failed < uploads.length;
+  const summary = intl.formatMessage(messages.uploadsTitle, { done, total: uploads.length });
+
+  return (
+    <section
+      aria-label={intl.formatMessage(messages.uploadQueueTitle)}
+      className="overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm md:fixed md:end-6 md:bottom-6 md:z-20 md:w-96 md:shadow-lg"
+    >
+      <div className="flex flex-col gap-2 border-b px-4 py-3">
+        <div className="flex justify-between gap-2">
+          <h2 className="font-semibold">
+            <FormattedMessage {...messages.uploadQueueTitle} />
+          </h2>
+          {!isBusy ? (
+            <Button size="xs" variant="ghost" onClick={onClearUploads}>
+              <FormattedMessage {...messages.clearUploads} />
+            </Button>
+          ) : null}
+        </div>
+        <p className="text-xs text-muted-foreground" aria-live="polite">
+          {summary}
+          {failed > 0 ? (
+            <span className="text-destructive">
+              {" · "}
+              <FormattedMessage {...messages.uploadsFailedCount} values={{ failed }} />
+            </span>
+          ) : null}
+        </p>
+        <progress
+          className="h-1.5 w-full overflow-hidden rounded-full bg-secondary [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-secondary [&::-webkit-progress-value]:bg-primary"
+          aria-label={summary}
+          value={done}
+          max={uploads.length}
         />
       </div>
-
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <label className="flex items-center gap-2">
-          <Checkbox
-            checked={matchAfterUpload}
-            onCheckedChange={(checked) => onMatchAfterUploadChange(checked === true)}
-          />
-          <FormattedMessage {...messages.matchAfterUpload} />
-        </label>
-        {matchAfterUpload ? (
-          <>
-            <span className="text-muted-foreground">
-              · <MatchScopeSummary scope={matchAfterUploadScope} />
-            </span>
-            <Button size="xs" variant="ghost" onClick={onEditScope}>
-              <FormattedMessage {...messages.changeScope} />
-            </Button>
-          </>
-        ) : null}
-      </div>
-
-      {uploads.length > 0 ? (
-        <div className="rounded-lg border">
-          <div className="flex items-center justify-between border-b px-3 py-2 text-sm">
-            <span aria-live="polite">
-              <FormattedMessage
-                {...messages.uploadsTitle}
-                values={{ done, total: uploads.length }}
-              />
-              {failed > 0 ? (
-                <span className="text-destructive">
-                  {" · "}
-                  <FormattedMessage {...messages.uploadsFailedCount} values={{ failed }} />
-                </span>
+      <ul className="max-h-60 divide-y overflow-y-auto text-sm">
+        {uploads.map((row) => (
+          <li key={row.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
+            <div className="min-w-0">
+              <p className="truncate font-medium" title={row.name}>
+                {row.name}
+              </p>
+              {row.status === "failed" ? (
+                <p className="text-xs text-destructive">{uploadStatusLabel(row, intl)}</p>
               ) : null}
-            </span>
-            {!isBusy ? (
-              <Button size="xs" variant="ghost" onClick={onClearUploads}>
-                <FormattedMessage {...messages.clearUploads} />
-              </Button>
-            ) : null}
-          </div>
-          <ul className="max-h-60 overflow-y-auto text-sm">
-            {uploads.map((row) => (
-              <li
-                key={row.id}
-                className="flex items-center justify-between gap-3 border-b px-3 py-1.5 last:border-b-0"
-              >
-                <span className="min-w-0 truncate">{row.name}</span>
-                <span
-                  className={cn(
-                    "flex shrink-0 items-center gap-1 text-xs",
-                    row.status === "failed" ? "text-destructive" : "text-muted-foreground",
-                  )}
-                >
-                  {row.status === "uploading" ? <Spinner className="size-3" /> : null}
-                  {row.status === "done" ? <CheckCircleIcon className="size-3.5" /> : null}
-                  {row.status === "failed" ? <WarningCircleIcon className="size-3.5" /> : null}
-                  {uploadStatusLabel(row, intl)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+            </div>
+            <Badge
+              variant={
+                row.status === "failed"
+                  ? "destructive"
+                  : row.status === "done"
+                    ? "success"
+                    : row.status === "uploading"
+                      ? "default"
+                      : "secondary"
+              }
+            >
+              {row.status === "uploading" ? <Spinner /> : null}
+              {row.status === "done" ? <CheckCircleIcon /> : null}
+              {row.status === "failed" ? <WarningCircleIcon /> : null}
+              {row.status === "failed"
+                ? intl.formatMessage(messages.uploadFailed)
+                : uploadStatusLabel(row, intl)}
+            </Badge>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -770,14 +900,17 @@ function Toolbar({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Input
-        type="search"
-        value={query.search}
-        onChange={(event) => onQueryChange({ search: event.target.value })}
-        placeholder={intl.formatMessage(messages.searchPlaceholder)}
-        aria-label={intl.formatMessage(messages.searchLabel)}
-        className="w-full sm:w-72"
-      />
+      <div className="relative w-full sm:w-72">
+        <MagnifyingGlassIcon className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          type="search"
+          value={query.search}
+          onChange={(event) => onQueryChange({ search: event.target.value })}
+          placeholder={intl.formatMessage(messages.searchPlaceholder)}
+          aria-label={intl.formatMessage(messages.searchLabel)}
+          className="ps-9"
+        />
+      </div>
       <LabeledSelect
         label={intl.formatMessage(messages.filterLabel)}
         value={query.filter}
@@ -832,7 +965,11 @@ function LabeledSelect<T extends string>({
         if (match) onChange(match.value);
       }}
     >
-      <SelectTrigger size="sm" aria-label={label} className={cn("w-auto min-w-36", className)}>
+      <SelectTrigger
+        size="sm"
+        aria-label={label}
+        className={cn("w-auto max-w-full min-w-24", className)}
+      >
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -875,15 +1012,15 @@ function ScreenshotCard({
   return (
     <li
       className={cn(
-        "group relative flex flex-col overflow-hidden rounded-lg border bg-card",
+        "group relative flex flex-col overflow-hidden rounded-xl border bg-card",
         isSelected && "border-primary ring-1 ring-primary",
       )}
     >
-      <div className="relative aspect-[4/3] bg-muted">
+      <div className="relative aspect-[16/10] bg-muted">
         {/* Signed object-storage URLs; next/image would proxy and cache them past expiry. */}
         <button
           type="button"
-          className="block size-full cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-default"
+          className="block size-full cursor-zoom-in p-5 sm:p-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-default"
           onClick={onOpen}
           disabled={!onOpen}
           aria-label={intl.formatMessage(canManage ? messages.openEditMode : messages.openViewer, {
@@ -906,13 +1043,18 @@ function ScreenshotCard({
             aria-label={intl.formatMessage(messages.selectScreenshot, { name })}
           />
         </div>
-        <div className="absolute end-2 top-2">
+      </div>
+      <div className="flex flex-col gap-1.5 p-3">
+        <div className="flex min-w-0 items-center justify-between gap-2">
+          <p className="truncate text-sm font-semibold" title={name}>
+            {name}
+          </p>
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
                 <Button
                   size="icon-sm"
-                  variant="secondary"
+                  variant="ghost"
                   aria-label={intl.formatMessage(messages.actionsFor, { name })}
                 />
               }
@@ -951,24 +1093,19 @@ function ScreenshotCard({
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-      </div>
-      <div className="flex flex-col gap-1.5 p-3">
-        <p className="truncate text-sm font-medium" title={name}>
-          {name}
-        </p>
-        <div className="flex flex-wrap items-center gap-1">
+        <div className="flex min-h-6 flex-wrap items-center gap-2">
           {boundTotal === 0 ? (
             <Badge variant="outline">
               <FormattedMessage {...messages.noStrings} />
             </Badge>
           ) : null}
           {screenshot.manualBindingsCount > 0 ? (
-            <Badge variant="secondary">
+            <span className="text-sm">
               <FormattedMessage
                 {...messages.manualCount}
                 values={{ count: screenshot.manualBindingsCount }}
               />
-            </Badge>
+            </span>
           ) : null}
           {screenshot.autoBindingsCount > 0 ? (
             <Badge variant="warning">
@@ -978,7 +1115,28 @@ function ScreenshotCard({
               />
             </Badge>
           ) : null}
-          <Badge variant="outline">{sourceLabel(screenshot.source, intl)}</Badge>
+        </div>
+        {matchStatus ? (
+          <p className="flex items-center gap-1.5 text-xs font-medium text-info" role="status">
+            <Spinner className="size-3" />
+            <FormattedMessage
+              {...(matchStatus === "queued" ? messages.statusMatchQueued : messages.statusMatching)}
+            />
+          </p>
+        ) : null}
+        <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
+          <span>{sourceLabel(screenshot.source, intl)}</span>
+          <span aria-hidden="true">·</span>
+          <span className="truncate">
+            {screenshot.createdBy?.name ? (
+              <FormattedMessage
+                {...messages.addedBy}
+                values={{ name: screenshot.createdBy.name, date }}
+              />
+            ) : (
+              <FormattedMessage {...messages.addedAt} values={{ date }} />
+            )}
+          </span>
           {screenshot.branchName ? (
             <Badge variant="outline" title={screenshot.branchName}>
               <GitBranchIcon data-icon="inline-start" />
@@ -986,26 +1144,6 @@ function ScreenshotCard({
             </Badge>
           ) : null}
         </div>
-        <p className="flex items-center gap-1 text-xs text-muted-foreground">
-          {matchStatus ? <Spinner className="size-3" /> : null}
-          {matchStatus === "queued" ? (
-            <FormattedMessage {...messages.statusMatchQueued} />
-          ) : matchStatus === "in_progress" ? (
-            <FormattedMessage {...messages.statusMatching} />
-          ) : (
-            <FormattedMessage {...messages.statusReady} />
-          )}
-        </p>
-        <p className="truncate text-xs text-muted-foreground">
-          {screenshot.createdBy?.name ? (
-            <FormattedMessage
-              {...messages.addedBy}
-              values={{ name: screenshot.createdBy.name, date }}
-            />
-          ) : (
-            <FormattedMessage {...messages.addedAt} values={{ date }} />
-          )}
-        </p>
       </div>
     </li>
   );
@@ -1033,7 +1171,7 @@ function RenameDialog({
         if (!open) onCancel();
       }}
     >
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="rounded-xl sm:max-w-md">
         <form
           className="flex flex-col gap-4"
           onSubmit={(event) => {

@@ -203,6 +203,11 @@ export const repositorySourceFileVersions = pgTable(
       .notNull()
       .references(() => storedFiles.id, { onDelete: "cascade" }),
     sourceHash: text("source_hash"),
+    /**
+     * The repository's id for these bytes (git's blob id), when a content sync stored them. A
+     * later sync whose listing shows the same id skips reading the file from the provider.
+     */
+    contentId: text("content_id"),
     commitSha: text("commit_sha"),
     workflowRunId: text("workflow_run_id"),
     uploadedByUserId: uuid("uploaded_by_user_id").references(() => users.id, {

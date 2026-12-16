@@ -160,6 +160,9 @@ export const env = createEnv({
     /** Autumn secret key for server-side usage tracking. */
     AUTUMN_API_KEY: z.string().min(1).optional(),
 
+    /** Optional Autumn API URL override, for a local stand-in. */
+    AUTUMN_API_URL: z.url().optional(),
+
     /** Autumn custom model ID used to price one generated image as one synthetic token. */
     AI_CREDIT_IMAGE_MODEL_ID: z.string().min(1).default("custom/hyperlocalise-gpt-image-2"),
 
@@ -298,12 +301,6 @@ export const env = createEnv({
     E2E_BASE_URL: z.url().optional(),
 
     /**
-     * Origin of go-svc for server-side domains research and Search Console calls.
-     * Production: `https://api.hyperlocalise.com`. Local default is `http://127.0.0.1:8080`.
-     */
-    GO_SVC_URL: z.url().optional(),
-
-    /**
      * Name or ARN of the memory-match Lambda. When set, translation memory matching for file
      * jobs and Reports runs there (it reads the entries itself) instead of loading and indexing
      * them in this process, which stays the fallback when the Lambda fails. Defaults to the
@@ -338,7 +335,10 @@ export const env = createEnv({
     /** Public runtime environment exposed to the browser. Mirrors NODE_ENV. */
     NEXT_PUBLIC_APP_ENV: z.enum(["development", "test", "production"]).default("development"),
 
-    /** Public origin used by browser-direct Go service requests. */
+    /**
+     * Origin of go-svc, for calls from the browser and from the Next.js server. Optional: defaults
+     * to `https://api.hyperlocalise.com`. Local dev uses `http://127.0.0.1:8080`.
+     */
     NEXT_PUBLIC_API_BASE_URL: z.url().optional(),
 
     /** Public WorkOS OAuth redirect URI exposed to the browser. Optional — falls back to WORKOS_REDIRECT_URI. */
@@ -421,6 +421,7 @@ export const env = createEnv({
     SLACK_CONNECT_HOST_USER_IDS: process.env.SLACK_CONNECT_HOST_USER_IDS,
     SLACK_CONNECT_CHANNEL_PREFIX: process.env.SLACK_CONNECT_CHANNEL_PREFIX,
     AUTUMN_API_KEY: process.env.AUTUMN_API_KEY,
+    AUTUMN_API_URL: process.env.AUTUMN_API_URL,
     AI_CREDIT_IMAGE_MODEL_ID:
       process.env.AI_CREDIT_IMAGE_MODEL_ID ?? "custom/hyperlocalise-gpt-image-2",
     AI_CREDIT_VIDEO_MODEL_ID:
@@ -473,7 +474,6 @@ export const env = createEnv({
         ? "https://www.figma.com/apps/oauth/authorized,http://localhost:3000/connect/figma/oauth/callback,figma://oauth/callback"
         : undefined),
     E2E_BASE_URL: process.env.E2E_BASE_URL,
-    GO_SVC_URL: process.env.GO_SVC_URL ?? (isTestEnv ? "http://127.0.0.1:8080" : undefined),
     MEMORY_MATCH_LAMBDA_FUNCTION:
       process.env.MEMORY_MATCH_LAMBDA_FUNCTION ??
       (isProductionDeployment ? "hyperlocalise-prod-memory-match" : undefined),

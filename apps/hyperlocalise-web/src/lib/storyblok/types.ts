@@ -12,18 +12,11 @@
  */
 import type { StoryblokRegion } from "./constants";
 
-export type StoryblokPipesConnectionStatus = {
-  connected: boolean;
-  needsReauthorization: boolean;
-  apiKeyLast4?: string | null;
-};
-
 export type StoryblokPipesError = {
   code:
     | "storyblok_pipes_unavailable"
     | "storyblok_not_connected"
-    | "storyblok_pipes_needs_reauthorization"
-    | "storyblok_access_token_required";
+    | "storyblok_pipes_needs_reauthorization";
   message: string;
 };
 

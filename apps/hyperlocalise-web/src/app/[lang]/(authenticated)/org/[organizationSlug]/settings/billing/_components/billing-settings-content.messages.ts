@@ -15,6 +15,98 @@
 import { defineMessages } from "react-intl";
 
 export const billingSettingsContentMessages = defineMessages({
+  pageDescription: {
+    defaultMessage: "Manage workspace usage, your plan, and invoices.",
+    id: "122V9TyV9T",
+    description: "Description under the Billing page heading",
+  },
+  aiCreditThisCycle: {
+    defaultMessage: "AI credit this cycle",
+    id: "ABS1NN4Z68",
+    description: "Title of the billing card for AI credit used in the current billing cycle",
+  },
+  aiCreditIncluded: {
+    defaultMessage: "of {granted} included",
+    id: "8fjrrGQQ91",
+    description:
+      "After the AI credit used this cycle; granted is the money amount the plan includes",
+  },
+  aiCreditUnlimited: {
+    defaultMessage: "Unlimited AI credit on this plan",
+    id: "t9Xcw7SsVG",
+    description: "Billing card note when the plan has no fixed AI credit allowance",
+  },
+  aiCreditNoAllowance: {
+    defaultMessage:
+      "This workspace has no AI credit allowance yet. Choose a plan to use AI features.",
+    id: "XKK8/x2opR",
+    description: "Billing card text when the workspace has no AI credit balance",
+  },
+  currentPlanLabel: {
+    defaultMessage: "Current plan",
+    id: "w5XPqWiuET",
+    description: "Label above the workspace's plan name on the billing page",
+  },
+  viewPlans: {
+    defaultMessage: "View plans",
+    id: "cVQL8pbXAB",
+    description: "Button that scrolls the billing page to the available plans",
+  },
+  aiCreditByFeature: {
+    defaultMessage: "AI credit by feature",
+    id: "0XCjnygzBR",
+    description: "Title of the billing card that splits this cycle's AI credit by product area",
+  },
+  aiCreditByFeatureDescription: {
+    defaultMessage: "Share of this cycle’s recorded credit usage",
+    id: "97GSopEFLy",
+    description: "Description under the AI credit by feature title",
+  },
+  viewAiUsage: {
+    defaultMessage: "View AI usage",
+    id: "Ahn72+Tcyj",
+    description: "Link from billing to the AI usage report",
+  },
+  aiCreditByFeatureEmpty: {
+    defaultMessage: "No AI credit used yet this cycle.",
+    id: "r4jEqbej6x",
+    description: "AI credit by feature card when nothing was used this cycle",
+  },
+  aiCreditByFeatureUnavailable: {
+    defaultMessage: "AI usage details aren’t available right now.",
+    id: "ok/61Vauu6",
+    description: "AI credit by feature card when the usage report could not be loaded",
+  },
+  workspaceLimits: {
+    defaultMessage: "Workspace limits",
+    id: "L6Fu1yPDWm",
+    description: "Title of the billing card listing seats, projects and other plan limits",
+  },
+  invoicesTitle: {
+    defaultMessage: "Invoices",
+    id: "rOS1fYYxAb",
+    description: "Title of the billing card listing recent invoices",
+  },
+  viewAllInvoices: {
+    defaultMessage: "View all invoices",
+    id: "oC4ubEJTb3",
+    description: "Button that opens the billing portal to see every invoice",
+  },
+  noInvoices: {
+    defaultMessage: "No invoices yet.",
+    id: "WHW/P7wjp4",
+    description: "Invoices card text when the workspace has no invoices",
+  },
+  invoicePaid: {
+    defaultMessage: "Paid",
+    id: "+0dkIJyxFQ",
+    description: "Invoice status: paid",
+  },
+  invoiceOpen: {
+    defaultMessage: "Due",
+    id: "2c4fTE7V/i",
+    description: "Invoice status: issued and not yet paid",
+  },
   pageTitle: {
     defaultMessage: "Billing",
     id: "8toT7pGxD3",

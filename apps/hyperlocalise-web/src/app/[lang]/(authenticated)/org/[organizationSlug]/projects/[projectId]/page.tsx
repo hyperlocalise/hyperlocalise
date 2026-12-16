@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
+import { requireAppAuthContext } from "@/lib/workos/app-auth";
 
 import { ProjectOverviewPageContent } from "./_components/project-overview-page-content";
 
@@ -32,6 +33,7 @@ async function ProjectOverviewPageLoader({
   params: Promise<{ organizationSlug: string; projectId: string }>;
 }) {
   const { organizationSlug, projectId } = await params;
+  await requireAppAuthContext({ organizationSlug });
 
   return <ProjectOverviewPageContent organizationSlug={organizationSlug} projectId={projectId} />;
 }

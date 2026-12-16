@@ -19,9 +19,6 @@ export const INTERCOM_REST_ENDPOINTS = ["us", "eu", "au"] as const;
 
 export type IntercomRestEndpoint = (typeof INTERCOM_REST_ENDPOINTS)[number];
 
-/** Bound Intercom /me identity check before saving a connection. */
-export const INTERCOM_VALIDATE_TIMEOUT_MS = 30_000;
-
 /**
  * REST API version required for Article `body_markdown`.
  * intercom-client 7.0.3 defaults to 2.14 and has no typed 2.16 option.

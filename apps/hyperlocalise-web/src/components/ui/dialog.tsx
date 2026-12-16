@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { XIcon } from "@phosphor-icons/react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { dialogMessages } from "@/components/ui/dialog.messages";
-import { usePopoutPortalContainer } from "@/components/ui/popout-document";
+import { ModalPortalContext, usePopoutPortalContainer } from "@/components/ui/popout-document";
 
 function Dialog({ ...props }: DialogPrimitive.Root.Props) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />;
@@ -31,14 +31,19 @@ function DialogTrigger({ ...props }: DialogPrimitive.Trigger.Props) {
   return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />;
 }
 
-function DialogPortal({ container, ...props }: DialogPrimitive.Portal.Props) {
+function DialogPortal({ container, children, className, ...props }: DialogPrimitive.Portal.Props) {
   const popoutContainer = usePopoutPortalContainer();
   return (
     <DialogPrimitive.Portal
       data-slot="dialog-portal"
-      container={container ?? popoutContainer}
+      container={container === undefined ? popoutContainer : container}
+      className={(state) =>
+        cn("relative z-modal", typeof className === "function" ? className(state) : className)
+      }
       {...props}
-    />
+    >
+      <ModalPortalContext value>{children}</ModalPortalContext>
+    </DialogPrimitive.Portal>
   );
 }
 
@@ -51,7 +56,7 @@ function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) 
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-50 bg-black/50 duration-100 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 dark:bg-black/80",
+        "fixed inset-0 isolate z-overlay bg-overlay transition-opacity duration-enter ease-out data-ending-style:opacity-0 data-ending-style:duration-exit data-starting-style:opacity-0 supports-backdrop-filter:backdrop-blur-xs",
         className,
       )}
       {...props}
@@ -61,19 +66,21 @@ function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) 
 
 function DialogContent({
   className,
+  portalContainer,
   children,
   showCloseButton = true,
   ...props
 }: DialogPrimitive.Popup.Props & {
+  portalContainer?: DialogPrimitive.Portal.Props["container"];
   showCloseButton?: boolean;
 }) {
   return (
-    <DialogPortal>
+    <DialogPortal container={portalContainer}>
       <DialogOverlay />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 start-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2 gap-6 rounded-lg bg-surface-raised p-6 text-sm text-popover-foreground shadow-raised ring-1 ring-border duration-100 outline-none sm:max-w-md data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          "fixed top-1/2 start-1/2 z-dialog grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2 gap-6 rounded-lg bg-surface-raised p-6 text-sm text-popover-foreground shadow-raised ring-1 ring-border transition-[opacity,scale] duration-enter ease-out data-ending-style:duration-exit motion-reduce:transition-opacity outline-none sm:max-w-md data-starting-style:opacity-0 data-ending-style:opacity-0 motion-safe:data-starting-style:scale-95 motion-safe:data-ending-style:scale-95",
           className,
         )}
         {...props}

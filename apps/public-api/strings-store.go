@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
 	"github.com/hyperlocalise/hyperlocalise/internal/sourcetext"
+	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"github.com/hyperlocalise/hyperlocalise/internal/translationorigin"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -346,13 +347,18 @@ func lockString(ctx context.Context, tx pgx.Tx, actor principal, scope projectSc
 	return maxLength, err
 }
 
-// withNativeProject runs fn in a transaction scoped to an accessible native project.
+// withNativeProject runs fn in a transaction scoped to an accessible native project. The
+// transaction is tagged with the token's person, so its writes to synced tables name them in the
+// sync change log.
 func (s *postgresStore) withNativeProject(ctx context.Context, actor principal, projectID string, fn func(pgx.Tx, projectScope) error) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("begin transaction: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	if err := synctag.Tag(ctx, tx, synctag.UserOrSystem(actor.UserID)); err != nil {
+		return fmt.Errorf("tag transaction: %w", err)
+	}
 	scope, err := loadProjectScope(ctx, tx, actor, projectID)
 	if err != nil {
 		return err

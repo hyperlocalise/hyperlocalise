@@ -15,6 +15,7 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import { ProjectServiceBase } from "@/lib/projects/project-service-base";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
+import { tagSyncChanges, userOrSystemSyncActor } from "@/lib/sync/sync-changes";
 
 import {
   DEFAULT_PROJECT_BRANCH_NAME,
@@ -191,6 +192,7 @@ export class ProjectBranchService extends ProjectServiceBase {
         throw new Error("Failed to create project branch.");
       }
       if (input.clone !== false) {
+        await tagSyncChanges(tx, { actor: userOrSystemSyncActor(input.createdByUserId) });
         await copyBranchContent(tx, {
           organizationId: input.organizationId,
           projectId: input.projectId,

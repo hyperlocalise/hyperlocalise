@@ -18,9 +18,8 @@ import {
   type LayoutBreakpoint,
   type LayoutSpace,
   alignItemsClassNames,
-  gapClassNames,
+  COLUMNS_GAP_CUSTOM_PROPERTY,
   justifyContentClassNames,
-  spaceCssValues,
   withoutLayoutOverrides,
 } from "@/components/ui/layout/tokens";
 
@@ -65,19 +64,21 @@ function Columns({
   tagName = "div",
   ...props
 }: ColumnsProps) {
+  // One layout unit is two steps on Tailwind’s spacing scale.
   return React.createElement(tagName, {
     ...withoutLayoutOverrides(props),
     "data-slot": "columns",
     className: cn(
-      "flex w-full min-w-0",
+      "flex w-full min-w-0 gap-(--layout-columns-gap)",
       reversed ? "flex-row-reverse" : "flex-row",
-      gapClassNames[spacing],
       justifyContentClassNames[alignX ?? align],
       alignItemsClassNames[alignY],
       heightClassNames[height],
       collapseBelow ? collapseBelowClassNames[collapseBelow] : undefined,
     ),
-    style: { "--layout-columns-gap": spaceCssValues[spacing] } as React.CSSProperties,
+    style: {
+      [COLUMNS_GAP_CUSTOM_PROPERTY]: `calc(var(--spacing) * ${Number.parseFloat(spacing) * 2})`,
+    } as React.CSSProperties,
   });
 }
 

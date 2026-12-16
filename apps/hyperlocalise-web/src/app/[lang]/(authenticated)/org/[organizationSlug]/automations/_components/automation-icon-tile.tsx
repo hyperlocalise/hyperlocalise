@@ -12,7 +12,12 @@
  */
 import type { ReactNode } from "react";
 
+import {
+  PROJECT_ICON_TILE_CLASS,
+  projectIconSwatchStyle,
+} from "@/components/project-icon/project-icon-tile";
 import { cn } from "@/lib/primitives/cn";
+import { defaultProjectIcon } from "@/lib/projects/project-icon";
 
 /** What an automation icon's colour stands for, the same on every automations screen. */
 export const AUTOMATION_ICON_TONES = {
@@ -35,23 +40,32 @@ export const AUTOMATION_ICON_GLYPH_TONES = {
   builtIn: "text-category-4 in-data-disabled:text-muted-foreground",
 } as const;
 
-/** A fixed-size slot for a row's icon, tinted by tone. Without a tone the icon stays grey. */
+/** A fixed-size tile with a semantic tone or a stable tint for a list row. */
 export function AutomationIconTile({
   children,
   className,
+  colorSeed,
   tone,
 }: {
   children: ReactNode;
   className?: string;
+  colorSeed?: string;
   tone?: AutomationIconTone;
 }) {
+  const color = colorSeed === undefined ? undefined : defaultProjectIcon(colorSeed).color;
+
   return (
     <span
       data-slot="automation-icon-tile"
       data-tone={tone}
+      style={color ? projectIconSwatchStyle(color) : undefined}
       className={cn(
         "flex size-7 shrink-0 items-center justify-center rounded-md",
-        tone ? AUTOMATION_ICON_TONES[tone] : "text-muted-foreground",
+        color
+          ? PROJECT_ICON_TILE_CLASS
+          : tone
+            ? AUTOMATION_ICON_TONES[tone]
+            : "text-muted-foreground",
         className,
       )}
     >

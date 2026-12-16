@@ -13,7 +13,7 @@
 import { eq } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
-import { getPipesAccountStatus, loadPipesApiKey, upsertPipesApiKey } from "@/lib/pipes/accounts";
+import { getPipesAccountStatus, loadPipesApiKey } from "@/lib/pipes/accounts";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 
 import { ITERABLE_PIPES_SLUG } from "./constants";
@@ -29,19 +29,9 @@ const NOT_CONNECTED: IterablePipesError = {
   message: "Connect Iterable in Integrations before using it.",
 };
 
-const API_KEY_REQUIRED: IterablePipesError = {
-  code: "iterable_api_key_required",
-  message: "Paste an Iterable server-side API key to connect.",
-};
-
 const NEEDS_REAUTHORIZATION: IterablePipesError = {
   code: "iterable_pipes_needs_reauthorization",
   message: "Reconnect Iterable in Integrations, then try again.",
-};
-
-const PIPES_PROVIDER_MISSING: IterablePipesError = {
-  code: "iterable_pipes_provider_missing",
-  message: "Iterable isn't available yet. Contact support to turn it on.",
 };
 
 function mapPipesError(code: string): IterablePipesError {
@@ -101,30 +91,6 @@ export async function loadIterablePipesApiKey(input: {
     workosUserId: input.workosUserId,
   });
   if (isErr(result)) {
-    return err(mapPipesError(result.error.code));
-  }
-  return ok(result.value);
-}
-
-export async function saveIterablePipesApiKey(input: {
-  localOrganizationId: string;
-  workosUserId: string;
-  apiKey: string;
-}): Promise<Result<IterablePipesConnectionStatus, IterablePipesError>> {
-  if (!input.apiKey.trim()) {
-    return err(API_KEY_REQUIRED);
-  }
-
-  const result = await upsertPipesApiKey({
-    provider: ITERABLE_PIPES_SLUG,
-    localOrganizationId: input.localOrganizationId,
-    workosUserId: input.workosUserId,
-    secret: input.apiKey,
-  });
-  if (isErr(result)) {
-    if (result.error.code === "pipes_not_connected") {
-      return err(PIPES_PROVIDER_MISSING);
-    }
     return err(mapPipesError(result.error.code));
   }
   return ok(result.value);

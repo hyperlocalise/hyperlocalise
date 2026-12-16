@@ -25,11 +25,16 @@ const apiMocks = vi.hoisted(() => ({
   getDictionary: vi.fn(),
   getWords: vi.fn(),
   getProjects: vi.fn(),
+  importWords: vi.fn(),
+  bulkWords: vi.fn(),
+  removeWord: vi.fn(),
+  update: vi.fn(),
   attachProject: vi.fn(),
   detachProject: vi.fn(),
   listProjects: vi.fn(),
   remove: vi.fn(),
   routerPush: vi.fn(),
+  toast: vi.fn(),
   toastError: vi.fn(),
   toastSuccess: vi.fn(),
 }));
@@ -49,10 +54,10 @@ vi.mock("@/lib/navigation/use-org-router", () => ({
 }));
 
 vi.mock("sonner", () => ({
-  toast: {
+  toast: Object.assign((...args: unknown[]) => apiMocks.toast(...args), {
     error: (...args: unknown[]) => apiMocks.toastError(...args),
     success: (...args: unknown[]) => apiMocks.toastSuccess(...args),
-  },
+  }),
 }));
 
 vi.mock("@/lib/spellcheck-dictionary/client", () => ({
@@ -60,6 +65,10 @@ vi.mock("@/lib/spellcheck-dictionary/client", () => ({
     get: apiMocks.getDictionary,
     words: apiMocks.getWords,
     projects: apiMocks.getProjects,
+    importWords: apiMocks.importWords,
+    bulkWords: apiMocks.bulkWords,
+    removeWord: apiMocks.removeWord,
+    update: apiMocks.update,
     attachProject: apiMocks.attachProject,
     detachProject: apiMocks.detachProject,
     remove: apiMocks.remove,
@@ -98,6 +107,11 @@ describe("DictionaryDetailPageContent", () => {
     apiMocks.getDictionary.mockReset();
     apiMocks.getWords.mockReset();
     apiMocks.getProjects.mockReset();
+    apiMocks.importWords.mockReset();
+    apiMocks.bulkWords.mockReset();
+    apiMocks.removeWord.mockReset();
+    apiMocks.update.mockReset();
+    apiMocks.toast.mockReset();
     apiMocks.attachProject.mockReset();
     apiMocks.detachProject.mockReset();
     apiMocks.listProjects.mockReset();
@@ -114,6 +128,7 @@ describe("DictionaryDetailPageContent", () => {
         status: "active",
         wordsVersion: 1,
         wordCount: 201,
+        localeCounts: [{ locale: "en-US", count: 2 }],
         createdAt: "2026-01-01T00:00:00.000Z",
         updatedAt: "2026-01-01T00:00:00.000Z",
       },
@@ -123,8 +138,13 @@ describe("DictionaryDetailPageContent", () => {
     });
     apiMocks.listProjects.mockResolvedValue({
       projects: [
-        { id: "project-1", name: "Marketing site" },
-        { id: "project-2", name: "Help center" },
+        { id: "project-1", name: "Marketing site", sourceLocale: "en-US", targetLocales: [] },
+        {
+          id: "project-2",
+          name: "Help center",
+          sourceLocale: "en-US",
+          targetLocales: ["fr-FR", "de-DE"],
+        },
       ],
     });
     apiMocks.attachProject.mockResolvedValue({ projects: [] });
@@ -141,6 +161,47 @@ describe("DictionaryDetailPageContent", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Accepted words" })).toHaveAttribute(
       "data-typography-role",
       "section-title",
+    );
+  });
+
+  it("shows each project's icon in the project list and the assign menu", async () => {
+    const user = userEvent.setup();
+    apiMocks.getProjects.mockResolvedValue({
+      projects: [
+        {
+          projectId: "project-1",
+          projectName: "Marketing site",
+          projectIcon: { type: "icon", name: "megaphone", color: "peach" },
+          priority: 0,
+        },
+      ],
+    });
+    apiMocks.listProjects.mockResolvedValue({
+      projects: [
+        { id: "project-1", name: "Marketing site", targetLocales: [] },
+        {
+          id: "project-2",
+          name: "Help center",
+          targetLocales: ["fr-FR"],
+          icon: { type: "icon", name: "chat-circle", color: "butter" },
+        },
+      ],
+    });
+
+    renderDetailPage({ canWriteDictionaries: true });
+
+    const assigned = await screen.findByText("Marketing site");
+    const row = assigned.closest("li") as HTMLElement;
+    expect(row.querySelector('[data-slot="project-icon-tile"]')).toHaveAttribute(
+      "data-color",
+      "peach",
+    );
+
+    await user.click(screen.getByRole("button", { name: "Assign project" }));
+    const option = await screen.findByRole("option", { name: /Help center/ });
+    expect(option.querySelector('[data-slot="project-icon-tile"]')).toHaveAttribute(
+      "data-color",
+      "butter",
     );
   });
 
@@ -170,13 +231,15 @@ describe("DictionaryDetailPageContent", () => {
       "/en/org/acme/dictionaries",
     );
     expect(screen.getByText("Accepted tokens")).toBeInTheDocument();
-    expect(screen.getByText("Used in")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Used in projects" })).toBeInTheDocument();
     expect(screen.getByText("Marketing site")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Assign project" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "More actions" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Import" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add many" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Export .txt" })).toBeInTheDocument();
     expect(screen.queryByText("Hyperlocalise")).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Load more" }));
+    await user.click(screen.getByRole("button", { name: "Show 1 more" }));
 
     await waitFor(() => {
       expect(screen.getByText("Hyperlocalise")).toBeInTheDocument();
@@ -188,7 +251,185 @@ describe("DictionaryDetailPageContent", () => {
     );
   });
 
-  it("assigns a project from the header chips", async () => {
+  it("imports a locale,word CSV into each locale it names and reports skipped lines", async () => {
+    const user = userEvent.setup();
+    apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
+    apiMocks.importWords.mockImplementation(async (args: { json: { locale: string } }) => ({
+      import:
+        args.json.locale === "fr-FR"
+          ? {
+              imported: 0,
+              skipped: 0,
+              duplicates: 0,
+              invalid: 1,
+              skippedLines: [{ line: 1, word: "bad word", reason: "invalid_characters" }],
+            }
+          : { imported: 1, skipped: 0, duplicates: 0, invalid: 0, skippedLines: [] },
+    }));
+    renderDetailPage({ canWriteDictionaries: true });
+
+    await user.click(await screen.findByRole("button", { name: "Import" }));
+    const dialog = await screen.findByRole("dialog", { name: "Import words" });
+    const input = dialog.querySelector<HTMLInputElement>('input[type="file"]')!;
+    await user.upload(
+      input,
+      new File(["locale,word\nen-US,AuthKit\nfr-FR,bad word\n"], "brand.csv", {
+        type: "text/csv",
+      }),
+    );
+    expect(await within(dialog).findByText("brand.csv")).toBeInTheDocument();
+    expect(within(dialog).getByRole("radio", { name: /All locales in the file/ })).toBeChecked();
+    expect(dialog).toHaveTextContent("fr-FR 1 (new locale)");
+
+    await user.click(within(dialog).getByRole("button", { name: "Import words" }));
+
+    await waitFor(() => {
+      expect(apiMocks.importWords).toHaveBeenCalledWith(
+        expect.objectContaining({
+          json: {
+            locale: "en-US",
+            content: "AuthKit",
+            dryRun: false,
+            origin: "file",
+            fileName: "brand.csv",
+          },
+        }),
+      );
+    });
+    expect(apiMocks.importWords).toHaveBeenCalledWith(
+      expect.objectContaining({ json: expect.objectContaining({ locale: "fr-FR" }) }),
+    );
+    const result = await screen.findByRole("status");
+    expect(result).toHaveTextContent("Imported 1 word · 1 skipped");
+    expect(result).toHaveTextContent("Line 3");
+  });
+
+  it("searches the words of a large locale and deletes the selected ones with undo", async () => {
+    const user = userEvent.setup();
+    apiMocks.getDictionary.mockResolvedValue({
+      dictionary: {
+        id: "11111111-1111-4111-8111-111111111111",
+        name: "Brand names",
+        description: "",
+        status: "active",
+        wordsVersion: 1,
+        wordCount: 40,
+        localeCounts: [{ locale: "en-US", count: 40 }],
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+      },
+    });
+    apiMocks.getWords.mockImplementation(async (args: { query?: { q?: string } }) =>
+      args.query?.q
+        ? {
+            words: [
+              {
+                id: "word-1",
+                locale: "en-US",
+                word: "AuthKit",
+                createdAt: "2026-01-01",
+                source: "import",
+                createdBy: null,
+              },
+            ],
+            total: 1,
+          }
+        : {
+            words: Array.from({ length: 40 }, (_, index) => ({
+              id: `word-${index}`,
+              locale: "en-US",
+              word: `Word${index}`,
+              createdAt: "2026-01-01",
+              source: "manual",
+              createdBy: { userId: "user-1", name: "Mai Tran" },
+            })),
+            total: 40,
+          },
+    );
+    apiMocks.bulkWords.mockResolvedValue({ deleted: 1 });
+    apiMocks.importWords.mockResolvedValue({
+      import: { imported: 1, skipped: 0, duplicates: 0, invalid: 0, skippedLines: [] },
+    });
+
+    renderDetailPage({ canWriteDictionaries: true });
+
+    expect(await screen.findAllByText("Mai Tran")).not.toHaveLength(0);
+    await user.type(screen.getByRole("searchbox", { name: "Search words" }), "auth");
+    expect(await screen.findByText("1 match")).toBeInTheDocument();
+    expect(screen.getByText("Imported file")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("checkbox", { name: "Select AuthKit" }));
+    expect(screen.getByText("1 selected")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+
+    await waitFor(() => {
+      expect(apiMocks.bulkWords).toHaveBeenCalledWith(
+        expect.objectContaining({ json: { action: "delete", wordIds: ["word-1"] } }),
+      );
+    });
+    expect(apiMocks.toast).toHaveBeenCalledWith(
+      "Removed 1 word from en-US",
+      expect.objectContaining({ action: expect.objectContaining({ label: "Undo" }) }),
+    );
+    const [, options] = apiMocks.toast.mock.calls[0] as [
+      string,
+      { action: { onClick: () => void } },
+    ];
+    options.action.onClick();
+    await waitFor(() => {
+      expect(apiMocks.importWords).toHaveBeenCalledWith(
+        expect.objectContaining({
+          json: { locale: "en-US", content: "AuthKit", origin: "paste" },
+        }),
+      );
+    });
+  });
+
+  it("explains why a typed word can't be added", async () => {
+    const user = userEvent.setup();
+    apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
+    renderDetailPage({ canWriteDictionaries: true });
+
+    const field = await screen.findByRole("textbox", { name: "Word" });
+    await user.type(field, "two words");
+    expect(
+      screen.getByText("Words can't contain spaces. Use Add many to add several words."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("9/64")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add word" })).toBeDisabled();
+  });
+
+  it("shows the draft banner and activates the dictionary from it", async () => {
+    const user = userEvent.setup();
+    apiMocks.getDictionary.mockResolvedValue({
+      dictionary: {
+        id: "11111111-1111-4111-8111-111111111111",
+        name: "Brand names",
+        description: "",
+        status: "draft",
+        wordsVersion: 1,
+        wordCount: 2,
+        localeCounts: [{ locale: "en-US", count: 2 }],
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+      },
+    });
+    apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
+    apiMocks.update.mockResolvedValue({
+      dictionary: { id: "11111111-1111-4111-8111-111111111111", name: "Brand names" },
+    });
+    renderDetailPage({ canWriteDictionaries: true });
+
+    await user.click(await screen.findByRole("button", { name: "Activate" }));
+
+    await waitFor(() => {
+      expect(apiMocks.update).toHaveBeenCalledWith(
+        expect.objectContaining({ json: { status: "active" } }),
+      );
+    });
+  });
+
+  it("assigns a project from the project panel", async () => {
     const user = userEvent.setup();
     apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
 
@@ -199,7 +440,10 @@ describe("DictionaryDetailPageContent", () => {
     });
 
     await user.click(screen.getByRole("button", { name: "Assign project" }));
-    await user.click(await screen.findByRole("menuitem", { name: "Help center" }));
+    expect(await screen.findByRole("option", { name: /Help center/ })).toHaveTextContent(
+      "3 locales",
+    );
+    await user.click(screen.getByRole("option", { name: /Help center/ }));
 
     await waitFor(() => {
       expect(apiMocks.attachProject).toHaveBeenCalledWith(

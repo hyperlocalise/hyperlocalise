@@ -56,6 +56,11 @@ var implementedEventTypes = map[string]string{
 	"dictionary_deleted":                     "dictionary",
 	"dictionary_imported":                    "dictionary",
 	"dictionary_project_attached":            "project",
+	"dictionary_words_added":                 "dictionary",
+	"dictionary_words_removed":               "dictionary",
+	"dictionary_words_moved":                 "dictionary",
+	"dictionary_updated":                     "dictionary",
+	"dictionary_status_changed":              "dictionary",
 	"linked_domain_created":                  "linked_domain",
 	"linked_domain_verified":                 "linked_domain",
 	"linked_domain_cancelled":                "linked_domain",
@@ -249,4 +254,14 @@ func DecodeMessage(body []byte) (Message, error) {
 func IsImplementedEventType(eventType string) bool {
 	_, ok := implementedEventTypes[strings.TrimSpace(eventType)]
 	return ok
+}
+
+// IsTargetKind reports whether some implemented event type targets kind.
+func IsTargetKind(kind string) bool {
+	for _, targetKind := range implementedEventTypes {
+		if targetKind == kind {
+			return true
+		}
+	}
+	return false
 }

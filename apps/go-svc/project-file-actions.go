@@ -356,6 +356,10 @@ func (api *projectAPI) recordSourceVersion(ctx context.Context, actor projectAct
 		}
 	}
 	input.OrganizationID, input.UploadedByUserID = actor.organizationID, actor.userID
+	if actor.credentialKind == "api_key" {
+		// An API key's upload is recorded as the key's, which acts as its owner, as the web app did.
+		input.UploadedByUserID, input.UploadedByAPIKeyID = "", actor.credentialID
+	}
 	input.Branch, input.StoredFileID = branch, input.file.ID
 	if input.SourceHash == "" {
 		input.SourceHash = input.file.SHA256
@@ -381,8 +385,9 @@ func (api *projectAPI) announceSourceVersion(ctx context.Context, actor projectA
 	ctx = context.WithoutCancel(ctx)
 	normalized := nativejob.NormalizeSourcePath(sourcePath)
 	name := path.Base(normalized)
+	actorKind, credentialID := actor.activityActor()
 	api.publishActivity(ctx, activityLogEventInput{
-		ActorKind: "user", ActorUserID: actor.userID, OrganizationID: actor.organizationID,
+		ActorKind: actorKind, ActorCredentialID: credentialID, ActorUserID: actor.userID, OrganizationID: actor.organizationID,
 		EventType: fileActivityUploaded, TargetKind: "file", TargetID: projectID + ":" + normalized,
 		Payload: map[string]any{
 			"fileName": name, "name": name, "projectId": projectID, "sourcePath": normalized,

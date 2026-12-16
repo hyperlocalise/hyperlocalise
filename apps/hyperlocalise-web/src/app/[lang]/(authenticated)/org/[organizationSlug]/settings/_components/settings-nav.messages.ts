@@ -25,29 +25,14 @@ export const settingsNavMessages = defineMessages({
     id: "2tqV6BfsFk",
     description: "Settings nav group label for workspace pages",
   },
-  membersTeamsGroup: {
-    defaultMessage: "Members & Teams",
-    id: "v5v/H6tZaM",
-    description: "Settings nav group label for members and teams",
+  integrationsFeaturesGroup: {
+    defaultMessage: "Integrations & features",
+    id: "L+kIO9fdjm",
+    description: "Settings nav group label for integrations and features",
   },
-  integrationsAiGroup: {
-    defaultMessage: "Integrations & AI",
-    id: "/yLtzBRXLM",
-    description: "Settings nav group label for integrations and AI engine",
-  },
-  appsGroup: {
-    defaultMessage: "Apps & Features",
-    id: "beO/JeLdTY",
-    description: "Settings nav group label for apps and experiments",
-  },
-  billingGroup: {
-    defaultMessage: "Billing",
-    id: "B735KJgHcl",
-    description: "Settings nav group label for billing",
-  },
-  youGroup: {
-    defaultMessage: "You",
-    id: "JOEjtzHHyY",
+  personalGroup: {
+    defaultMessage: "Personal",
+    id: "u22+NGkTVe",
     description: "Settings nav group label for personal pages",
   },
   developerGroup: {
@@ -71,8 +56,8 @@ export const settingsNavMessages = defineMessages({
     description: "Settings nav item for third-party integrations",
   },
   aiEngine: {
-    defaultMessage: "AI Engine",
-    id: "TP5Mnh6pdF",
+    defaultMessage: "AI engine",
+    id: "syhDqe7lv4",
     description: "Settings nav item for AI engine providers",
   },
   domains: {

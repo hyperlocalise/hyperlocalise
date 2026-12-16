@@ -11,7 +11,6 @@
  * Version 2.0 or later.
  */
 
-import { SANITY_MANAGE_API_BASE } from "./constants";
 import type { SanityClient } from "./client";
 import {
   collectInternationalizedArrayLanguages,
@@ -36,11 +35,9 @@ import {
   type SanityStoredDocument,
 } from "./sanity-field-value";
 import type {
-  SanityDatasetSummary,
   SanityDocumentTypeSummary,
   SanityLocaleCatalogConfig,
   SanityLocaleSource,
-  SanityManageProject,
 } from "./types";
 
 export {
@@ -50,89 +47,6 @@ export {
   listSanityLocaleTags,
   normalizeSanityLocaleCatalogConfig,
 } from "./locale-catalog";
-
-export class SanityApiError extends Error {
-  readonly status: number;
-
-  constructor(message: string, status: number) {
-    super(message);
-    this.name = "SanityApiError";
-    this.status = status;
-  }
-}
-
-export function isSanityAuthError(error: object): boolean {
-  return error instanceof SanityApiError && (error.status === 401 || error.status === 403);
-}
-
-type SanityManageProjectRaw = {
-  id?: string;
-  projectId?: string;
-  displayName?: string;
-};
-
-type SanityManageDatasetRaw = {
-  name?: string;
-};
-
-export async function listSanityManageProjects(token: string): Promise<SanityManageProject[]> {
-  const response = await fetch(`${SANITY_MANAGE_API_BASE}/projects`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  if (!response.ok) {
-    throw new SanityApiError("sanity_manage_projects_failed", response.status);
-  }
-  const body = (await response.json()) as SanityManageProjectRaw[];
-  if (!Array.isArray(body)) {
-    return [];
-  }
-  return body.flatMap((entry) => {
-    if (!entry || typeof entry !== "object") {
-      return [];
-    }
-    const record = entry;
-    const id =
-      typeof record.id === "string"
-        ? record.id
-        : typeof record.projectId === "string"
-          ? record.projectId
-          : null;
-    if (!id) {
-      return [];
-    }
-    const displayName =
-      typeof record.displayName === "string" && record.displayName.trim().length > 0
-        ? record.displayName.trim()
-        : id;
-    return [{ id, displayName }];
-  });
-}
-
-export async function listSanityDatasets(
-  token: string,
-  projectId: string,
-): Promise<SanityDatasetSummary[]> {
-  const response = await fetch(`${SANITY_MANAGE_API_BASE}/projects/${projectId}/datasets`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  if (!response.ok) {
-    throw new SanityApiError("sanity_datasets_failed", response.status);
-  }
-  const body = (await response.json()) as SanityManageDatasetRaw[];
-  if (!Array.isArray(body)) {
-    return [];
-  }
-  return body.flatMap((entry) => {
-    if (!entry || typeof entry !== "object") {
-      return [];
-    }
-    const name = entry.name;
-    if (typeof name !== "string" || name.trim().length === 0) {
-      return [];
-    }
-    return [{ name: name.trim() }];
-  });
-}
 
 function uniqueLanguages(values: readonly string[]): string[] {
   const seen = new Set<string>();

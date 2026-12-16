@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"errors"
-	"log"
 	"log/slog"
 	"net/http"
 	"os"
@@ -21,6 +20,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/vercelblob"
 	"github.com/hyperlocalise/hyperlocalise/internal/ota"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/workos/workos-go/v10"
 )
@@ -45,15 +45,23 @@ func newHTTPServer(addr string, handler http.Handler) *http.Server {
 		ReadTimeout:       serverReadTimeout,
 		WriteTimeout:      serverWriteTimeout,
 		IdleTimeout:       serverIdleTimeout,
+		// TLS, header and connection errors from net/http are warnings, as in public-api.
+		ErrorLog: slog.NewLogLogger(slog.Default().Handler(), slog.LevelWarn),
 	}
 }
 
+// fatal logs a startup or serve error and stops the service. log.Fatalf would log it as INFO.
+func fatal(step string, err error) {
+	slog.Error(step+" failed", "error", err)
+	os.Exit(1)
+}
+
 func main() {
-	slog.SetDefault(slog.New(newDatadogLogHandler(slog.NewJSONHandler(os.Stdout, nil))))
+	servicelog.Setup(otelServiceName)
 
 	shutdownTelemetry, err := initTelemetry(context.Background())
 	if err != nil {
-		log.Printf("configure telemetry: %v; continuing without tracing", err)
+		slog.Warn("configure telemetry failed; continuing without tracing", "error", err)
 	}
 
 	port := os.Getenv("PORT")
@@ -63,7 +71,7 @@ func main() {
 
 	verifier, err := NewWorkOSSessionVerifier(os.Getenv("WORKOS_COOKIE_PASSWORD"))
 	if err != nil {
-		log.Fatalf("configure WorkOS auth: %v", err)
+		fatal("configure WorkOS auth", err)
 	}
 
 	dictDir := os.Getenv("HUNSPELL_DICT_DIR")
@@ -73,30 +81,30 @@ func main() {
 
 	spellChecker, closeSpellChecker, err := newSpellChecker(dictDir)
 	if err != nil {
-		log.Printf("configure spell checker: %v; continuing without spell check", err)
+		slog.Warn("configure spell checker failed; continuing without spell check", "error", err)
 		spellChecker = NoopSpellChecker{}
 		closeSpellChecker = func() error { return nil }
 	}
 
 	defer func() {
 		if err := closeSpellChecker(); err != nil {
-			log.Printf("close spell checker: %v", err)
+			slog.Warn("close spell checker failed", "error", err)
 		}
 	}()
 
 	h := newHandler()
 	activityLogPublisher, activityLogErr := newActivityLogPublisher(context.Background())
 	if activityLogErr != nil {
-		log.Printf("configure activity log publisher: %v", activityLogErr)
+		slog.Warn("configure activity log publisher failed", "error", activityLogErr)
 	}
 	h.activityLog = activityLogPublisher
 	interchangePublisher, interchangeErr := newGlossaryInterchangePublisher(context.Background())
 	if interchangeErr != nil {
-		log.Printf("configure glossary interchange publisher: %v", interchangeErr)
+		slog.Warn("configure glossary interchange publisher failed", "error", interchangeErr)
 	}
 	memoryInterchangePublisher, memoryInterchangeErr := newMemoryInterchangePublisher(context.Background())
 	if memoryInterchangeErr != nil {
-		log.Printf("configure memory interchange publisher: %v", memoryInterchangeErr)
+		slog.Warn("configure memory interchange publisher failed", "error", memoryInterchangeErr)
 	}
 	h.spellChecker = spellChecker
 	h.dictionaries = &dictionaryAPI{activityLog: activityLogPublisher}
@@ -118,7 +126,7 @@ func main() {
 	h.sampleWorkspace = &sampleWorkspaceAPI{}
 	h.sessionOrganizations = &sessionOrganizationsAPI{}
 	h.sessionAccount = &sessionAccountAPI{}
-	h.sessionOnboarding = &sessionOnboardingAPI{}
+	h.sessionOnboarding = &sessionOnboardingAPI{analytics: newGAProductUsageTrackerFromEnv()}
 	irisProvider := newIrisGenerationProvider()
 	h.irisGeneration = &irisGenerationAPI{provider: irisProvider, voices: irisVoiceLibraryFrom(irisProvider), text: newIrisTextModel()}
 	if gateway := newIrisGatewayProvider(); gateway != nil {
@@ -132,7 +140,7 @@ func main() {
 	h.billing = &billingAPI{}
 	visualContextMatchPublisher, visualContextMatchErr := newVisualContextMatchPublisher(context.Background())
 	if visualContextMatchErr != nil {
-		log.Printf("configure visual context match publisher: %v", visualContextMatchErr)
+		slog.Warn("configure visual context match publisher failed", "error", visualContextMatchErr)
 	}
 	h.contentEditor = &editorCatAPI{matchPublisher: visualContextMatchPublisher}
 	h.projects = &projectAPI{activityLog: activityLogPublisher, tms: tms}
@@ -141,10 +149,12 @@ func main() {
 	h.overview = &overviewAPI{}
 	publicAuth := newPublicAPIAuthFromEnv(nil, nil)
 	h.publicJobs = &publicJobsAPI{auth: publicAuth}
+	h.publicJobWrites = &publicJobWritesAPI{auth: publicAuth, projects: h.projects}
+	h.publicFiles = &publicFilesAPI{auth: publicAuth, projects: h.projects}
 	h.publicMemory = &publicMemoryAPI{auth: publicAuth, memories: h.memories}
 	if autumnKey := strings.TrimSpace(os.Getenv("AUTUMN_API_KEY")); autumnKey != "" {
-		if client, err := autumn.NewClient(autumn.Config{SecretKey: autumnKey}); err != nil {
-			log.Printf("configure autumn: %v", err)
+		if client, err := autumn.NewClient(autumn.Config{SecretKey: autumnKey, BaseURL: os.Getenv("AUTUMN_API_URL")}); err != nil {
+			slog.Warn("configure autumn failed", "error", err)
 		} else {
 			h.autumn = client
 			h.issueSheets.autumn = autumnClientChecker{client: client}
@@ -177,7 +187,7 @@ func main() {
 		h.knowledgeMemories.autumn = autumnClientChecker{client: h.autumn}
 	}
 	h.reports = newReportingAPI()
-	h.pipes = &pipesAPI{activityLog: activityLogPublisher}
+	h.pipes = &pipesAPI{activityLog: activityLogPublisher, autumn: h.autumn, analytics: newGAProductUsageTrackerFromEnv()}
 	h.gitlabEgress = &gitlabEgressAPI{}
 	logGitLabGitAvailability()
 	h.workspaceIntegrations = &workspaceIntegrationsAPI{}
@@ -190,7 +200,7 @@ func main() {
 	if apiKey := strings.TrimSpace(os.Getenv("DATAFORSEO_API_KEY")); apiKey != "" {
 		client, err := dataforseo.NewClient(dataforseo.Config{APIKey: apiKey})
 		if err != nil {
-			log.Printf("configure dataforseo: %v", err)
+			slog.Warn("configure dataforseo failed", "error", err)
 		} else {
 			h.research = newDataForSEOResearch(client)
 		}
@@ -200,7 +210,7 @@ func main() {
 	if databaseURL := os.Getenv("DATABASE_URL"); databaseURL != "" {
 		pool, err := openServiceDatabase(context.Background(), databaseURL)
 		if err != nil {
-			log.Fatalf("configure dictionary store: %v", err)
+			fatal("configure dictionary store", err)
 		}
 		defer pool.Close()
 		h.postgres = pool
@@ -247,11 +257,11 @@ func main() {
 	s3Objects, err := configureObjectStorage(storageCtx)
 	cancelStorage()
 	if err != nil {
-		log.Fatalf("configure object storage: %v", err)
+		fatal("configure object storage", err)
 	}
 	blobs, err := vercelblob.FromEnv()
 	if err != nil {
-		log.Fatalf("configure Vercel Blob: %v", err)
+		fatal("configure Vercel Blob", err)
 	}
 	if blobs == nil {
 		slog.Warn("vercel blob storage disabled", "reason", "BLOB_READ_WRITE_TOKEN not configured")
@@ -261,7 +271,7 @@ func main() {
 	// docs/adr/2026-12-14-stored-file-providers-design.md.
 	files, err := vercelblob.RegistryFromEnv(s3Objects, blobs)
 	if err != nil {
-		log.Fatalf("configure stored files: %v", err)
+		fatal("configure stored files", err)
 	}
 	h.objects = files.ObjectStorage()
 	h.glossaries.objects = h.objects
@@ -283,7 +293,7 @@ func main() {
 	}
 	guidelineIngestPublisher, guidelineIngestErr := newGuidelineIngestPublisher(context.Background())
 	if guidelineIngestErr != nil {
-		log.Printf("configure guideline ingest publisher: %v", guidelineIngestErr)
+		slog.Warn("configure guideline ingest publisher failed", "error", guidelineIngestErr)
 	}
 	if guidelineIngestPublisher != nil {
 		h.knowledgeMemories.guidelineIngest = guidelineIngestPublisher
@@ -292,7 +302,7 @@ func main() {
 
 	guidelineSearch, closeGuidelines, err := configureGuidelineSearch(guidelinePool)
 	if err != nil {
-		log.Fatalf("configure guideline search: %v", err)
+		fatal("configure guideline search", err)
 	}
 	defer closeGuidelines()
 	h.guidelines = guidelineSearch
@@ -305,11 +315,11 @@ func main() {
 	}
 	checkClassifier, err := newGuidelineCheckClassifier()
 	if err != nil {
-		log.Fatalf("configure guideline check classifier: %v", err)
+		fatal("configure guideline check classifier", err)
 	}
 	checkModel, err := newGuidelineCheckModel()
 	if err != nil {
-		log.Fatalf("configure guideline check model: %v", err)
+		fatal("configure guideline check model", err)
 	}
 	// Without a search index, checks still apply mandatory guidelines.
 	checkRetriever := guidelineSearch
@@ -324,7 +334,7 @@ func main() {
 	valkeyClient, err := configureValkey(valkeyCtx)
 	cancelValkey()
 	if err != nil {
-		log.Fatalf("configure valkey: %v", err)
+		fatal("configure valkey", err)
 	}
 	if valkeyClient != nil {
 		h.valkey = valkeyClient
@@ -376,7 +386,7 @@ func main() {
 	defer stopHarmonia()
 	harmoniaGateway, err := harmoniaGatewayFromEnv(harmoniaCtx, servicePool, valkeyClient, verifier, membershipLookup)
 	if err != nil {
-		log.Fatalf("configure harmonia gateway: %v", err)
+		fatal("configure harmonia gateway", err)
 	}
 	registerHarmoniaRoutes(mux, harmoniaGateway)
 
@@ -390,7 +400,7 @@ func main() {
 
 	serveErrCh := make(chan error, 1)
 	go func() {
-		log.Printf("go-svc listening on %s", addr)
+		slog.Info("go-svc listening", "addr", addr)
 		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			serveErrCh <- err
 			return
@@ -401,10 +411,10 @@ func main() {
 	select {
 	case err := <-serveErrCh:
 		if err != nil {
-			log.Fatalf("serve: %v", err)
+			fatal("serve", err)
 		}
 	case <-ctx.Done():
-		log.Print("received shutdown signal: no longer accepting new requests")
+		slog.Info("received shutdown signal: no longer accepting new requests")
 
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), serverShutdownTimeout)
 		defer cancel()
@@ -418,16 +428,16 @@ func main() {
 		// Sync sockets are hijacked, so server.Shutdown would not close them.
 		harmoniaShutdown(serverShutdownCtx, harmoniaGateway)
 		if err := server.Shutdown(serverShutdownCtx); err != nil {
-			log.Printf("graceful shutdown: %v", err)
+			slog.Warn("graceful shutdown failed", "error", err)
 		}
 		if err := <-serveErrCh; err != nil && !errors.Is(err, http.ErrServerClosed) {
-			log.Printf("serve after shutdown: %v", err)
+			slog.Warn("serve after shutdown failed", "error", err)
 		}
 
 		if shutdownTelemetry != nil {
 			// Use the overall shutdown context so telemetry gets the reserved flush window.
 			if err := shutdownTelemetry(shutdownCtx); err != nil {
-				log.Printf("shutdown telemetry: %v", err)
+				slog.Warn("shutdown telemetry failed", "error", err)
 			}
 		}
 	}

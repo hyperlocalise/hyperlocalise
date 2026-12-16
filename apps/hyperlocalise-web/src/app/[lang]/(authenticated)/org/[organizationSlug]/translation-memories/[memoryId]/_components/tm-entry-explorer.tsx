@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useMemo, useRef, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import { EraserIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -108,6 +108,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
   const { state, searchDraft, setSearchDraft, updateState, clearFilters } =
     useTmEntryListUrlState();
   const pageStore = useOptionalTranslationMemoryDetailStore();
+  const [entryToDelete, setEntryToDelete] = useState<string | null>(null);
   const localStore = useMemo(
     () => new TranslationMemoryDetailStore(organizationSlug, memoryId),
     [organizationSlug, memoryId],
@@ -440,12 +441,20 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
 
       {canSelectEntries && selectedVisibleIds.length > 0 ? (
         <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border px-3 py-2">
-          <TypographyP size="small" weight="medium">
+          <TypographyP size="small" weight="medium" aria-live="polite">
             <FormattedMessage
-              {...messages.selectedCount}
-              values={{ count: selectedVisibleIds.length }}
+              {...messages.selectedScope}
+              values={{ selected: selectedVisibleIds.length, total }}
             />
           </TypographyP>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={() => store.setVisibleSelection(visibleEntryIds, false)}
+          >
+            <FormattedMessage {...messages.clearSelection} />
+          </Button>
           {canReview ? (
             <>
               <Button
@@ -471,7 +480,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
             <Button
               type="button"
               size="sm"
-              variant="ghost"
+              variant="destructive"
               disabled={bulkReview.isPending || bulkDelete.isPending}
               onClick={() => store.setConfirmBulkDeleteOpen(true)}
             >
@@ -671,7 +680,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                       disabled={isDeleting}
                       onClick={(event) => {
                         event.stopPropagation();
-                        onDeleteEntry?.(entry.id);
+                        setEntryToDelete(entry.id);
                       }}
                     >
                       <FormattedMessage {...messages.deleteEntry} />
@@ -683,6 +692,41 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
           })}
         </div>
       ) : null}
+
+      <AlertDialog
+        open={entryToDelete !== null}
+        onOpenChange={(open) => {
+          if (!isDeleting && !open) setEntryToDelete(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              <FormattedMessage {...messages.confirmEntryDeleteTitle} />
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              <FormattedMessage {...messages.confirmEntryDeleteBody} />
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>
+              <FormattedMessage {...messages.cancelBulkDelete} />
+            </AlertDialogCancel>
+            <AlertDialogAction
+              type="button"
+              variant="destructive"
+              disabled={isDeleting || !entryToDelete}
+              onClick={() => {
+                if (entryToDelete) onDeleteEntry?.(entryToDelete);
+                setEntryToDelete(null);
+              }}
+            >
+              <TrashIcon data-icon="inline-start" />
+              <FormattedMessage {...messages.confirmEntryDeleteAction} />
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog
         open={confirmBulkDeleteOpen}

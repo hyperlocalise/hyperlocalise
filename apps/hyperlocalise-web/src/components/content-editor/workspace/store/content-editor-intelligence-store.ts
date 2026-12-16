@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { compareStructural, makeAutoObservable } from "mobx";
+import { compareStructural, makeAutoObservable, observableRef, observableShallow } from "mobx";
 
 import type {
   ContentEditorFormatCheck,
@@ -75,7 +75,19 @@ export class ContentEditorIntelligenceStore {
   );
 
   constructor() {
-    makeAutoObservable(this, {}, { autoBind: true });
+    // Server snapshots and check results are replaced whole, never changed in place, so
+    // only the records' keys are observable. That also lets `reconcileRecord` keep an
+    // unchanged entry: a deep record would hold a converted copy, never the same object.
+    makeAutoObservable(
+      this,
+      {
+        formatChecks: observableRef,
+        segmentFormatChecks: observableShallow,
+        fileIntelligence: observableRef,
+        bySegment: observableShallow,
+      },
+      { autoBind: true },
+    );
   }
 
   setFormatCheckLoading(segmentId: string, loading: boolean) {

@@ -63,7 +63,12 @@ export type TranslationQaSummary = {
   estimationIncomplete?: boolean;
   qualityDomain?: import("@/lib/qa/quality-domains").QaDomain;
   /** Part of the project the scan checks; see `TranslationQaScanScope` in `lib/qa/types.ts`. */
-  scope?: { repositorySourceFileId?: string; targetLocales?: string[] };
+  scope?: {
+    repositorySourceFileId?: string;
+    repositorySourceFileIds?: string[];
+    translationKeyIds?: string[];
+    targetLocales?: string[];
+  };
   /**
    * Segments the checks could not run on, even one at a time. The rest of the scan published;
    * these segments have no findings from this run.

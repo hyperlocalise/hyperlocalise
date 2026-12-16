@@ -68,6 +68,7 @@ type AutumnSubscription = {
   planId?: string | null;
   status?: string | null;
   canceledAt?: number | null;
+  currentPeriodStart?: number | null;
   currentPeriodEnd?: number | null;
   plan?: {
     name?: string | null;
@@ -246,4 +247,53 @@ export type ResolvedPlanUsageSummary = ReturnType<typeof resolvePlanUsageSummary
 
 export function hasPlanUsageMeter(summary: ResolvedPlanUsageSummary) {
   return summary.unlimited || summary.usageProgressPercent !== null;
+}
+
+/** Share of the AI credit allowance at which the meter turns to a warning accent. */
+export const AI_CREDIT_WARNING_PERCENT = 80;
+
+export type AiCreditMeterTone = "default" | "warning" | "critical";
+
+export type AiCreditMeter = {
+  usage: number;
+  granted: number;
+  remaining: number;
+  unlimited: boolean;
+  /** Share of the allowance used, 0–100, or null when there is no fixed allowance. */
+  percent: number | null;
+  tone: AiCreditMeterTone;
+  resetAt: number | null;
+};
+
+/** The AI credit meter shown in the app footer and on the billing page. */
+export function resolveAiCreditMeter(
+  balances: Record<string, AutumnUsageBalance | undefined> | undefined | null,
+): AiCreditMeter | null {
+  const balance = balances?.[planUsagePrimaryFeatureId];
+  if (!balance) {
+    return null;
+  }
+
+  const usage = balance.usage ?? 0;
+  const granted = balance.granted ?? 0;
+  const unlimited = balance.unlimited ?? false;
+  const percent = getUsageProgressPercent({ usage, granted, unlimited });
+  const tone: AiCreditMeterTone =
+    percent === null
+      ? "default"
+      : percent >= 100
+        ? "critical"
+        : percent >= AI_CREDIT_WARNING_PERCENT
+          ? "warning"
+          : "default";
+
+  return {
+    usage,
+    granted,
+    remaining: unlimited ? 0 : Math.max(0, balance.remaining ?? granted - usage),
+    unlimited,
+    percent,
+    tone,
+    resetAt: balance.nextResetAt ?? null,
+  };
 }

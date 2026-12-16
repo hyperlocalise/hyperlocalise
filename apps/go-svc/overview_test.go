@@ -118,7 +118,11 @@ func TestOverviewRoutes(t *testing.T) {
 
 	t.Run("returns native projects with extras", func(t *testing.T) {
 		api, scope := overviewTestAPI(t, "admin", false)
-		_, err := scope.Pool.Exec(t.Context(), `
+		const icon = `{"type":"icon","name":"globe","color":"mint"}`
+		const description = "Website translations"
+		_, err := scope.Pool.Exec(t.Context(), "update projects set icon = $1::jsonb, description = $2 where id = $3", icon, description, scope.ProjectID)
+		require.NoError(t, err)
+		_, err = scope.Pool.Exec(t.Context(), `
             insert into jobs (id, organization_id, project_id, kind, status, input_payload, created_at, updated_at)
             values ($1, $2, $3, 'translation', 'queued', '{"sourceText":"Hello"}'::jsonb, now(), now())`,
 			"job_"+scope.ProjectID+"_open", scope.OrganizationID, scope.ProjectID)
@@ -133,6 +137,9 @@ func TestOverviewRoutes(t *testing.T) {
 		require.Len(t, body.Projects, 1)
 		require.Equal(t, scope.ProjectID, body.Projects[0].ID)
 		require.Equal(t, "native", body.Projects[0].Source)
+		require.NotNil(t, body.Projects[0].Description)
+		require.Equal(t, description, *body.Projects[0].Description)
+		require.JSONEq(t, icon, string(body.Projects[0].Icon))
 		require.GreaterOrEqual(t, body.Projects[0].OpenCount, 1)
 	})
 

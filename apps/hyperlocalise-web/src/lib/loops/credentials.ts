@@ -14,14 +14,14 @@ import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 
 import { createLoopsClient, type LoopsClient } from "./client";
 import { loadLoopsPipesApiKey, resolveLoopsPipesWorkosUserId } from "./pipes";
-import type { LoopsSettingsError } from "./types";
+import type { LoopsPipesError } from "./types";
 
 export async function loadLoopsAutomationClient(input: {
   localOrganizationId: string;
   workosUserId?: string | null;
   localUserId?: string | null;
   fetchImpl?: typeof fetch;
-}): Promise<Result<{ client: LoopsClient; workosUserId: string }, LoopsSettingsError>> {
+}): Promise<Result<{ client: LoopsClient; workosUserId: string }, LoopsPipesError>> {
   const workosUserId = await resolveLoopsPipesWorkosUserId({
     workosUserId: input.workosUserId,
     localUserId: input.localUserId,

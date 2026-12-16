@@ -25,12 +25,17 @@ import {
 } from "@/lib/projects/access/project-grant-policy";
 import {
   loadProjectGrantEntries,
+  resolveProjectAccessLevel,
   type ProjectAccessLevel,
 } from "@/lib/projects/access/project-grant-scope";
 import {
   importBilingualFile,
   loadProjectImportStoredFile,
 } from "@/lib/projects/files/project-file-imports";
+import {
+  publicTranslationAsSourceFailure,
+  uploadPublicSourceFileToProvider,
+} from "@/lib/projects/files/public-file-actions";
 import { enqueueSourceFileIngestAfterUpload } from "@/lib/projects/files/source-file-ingest";
 import {
   defaultTranslationImportStatus,
@@ -122,7 +127,15 @@ async function loadAccessibleNativeProject(
     )
     .limit(1);
   if (team) {
-    return { project, role: membership.role, access: { kind: "full" } };
+    // The owning team may be limited to some languages: then it reaches the project in part.
+    const access = await resolveProjectAccessLevel({
+      organizationId,
+      userId,
+      projectId,
+      workspaceRole: membership.role,
+      organizationWide: false,
+    });
+    return { project, role: membership.role, access };
   }
 
   // Not through the team: through project access grants, if any name them.
@@ -134,7 +147,8 @@ async function loadAccessibleNativeProject(
 }
 
 /**
- * What a person reaching the project only through grants may run. Reads need read;
+ * What a person reaching the project in part (through grants, or an owning team limited to some
+ * languages) may run. Downloads need read and imports need edit on the file's language;
  * everything else changes the project and needs a manager grant on every language. The person's role is checked by each action too.
  */
 function grantAllowsProjectAction(
@@ -149,6 +163,11 @@ function grantAllowsProjectAction(
       return locale
         ? grantScopeAllowsLocales(scope, "read", [locale])
         : grantScopeAllowsAny(scope, "read");
+    }
+    case "import_bilingual": {
+      // Imported translations land in one language, which the access must let them edit.
+      const locale = asString(payload.locale).trim();
+      return locale ? grantScopeAllowsLocales(scope, "edit", [locale]) : false;
     }
     default:
       return grantScopeAllowsLocales(scope, "manage", []);
@@ -168,6 +187,11 @@ export async function runIrisProjectAction(
   const projectId = asString(payload.projectId);
   if (!organizationId || !userId || !projectId) {
     return fail(400, "invalid_request_body", "organization, user, and project are required");
+  }
+
+  // A project of another TMS: go-svc checked the credential and the project, and stored the file.
+  if (action === "tms_source_upload") {
+    return uploadPublicSourceFileToProvider({ organizationId, userId, projectId, payload });
   }
 
   switch (action) {
@@ -452,7 +476,24 @@ async function buildTranslation(
     replaceVersionId:
       typeof payload.replaceVersionId === "string" ? payload.replaceVersionId : undefined,
   });
-  if (isErr(built)) return fail(400, built.error.code, "Could not send the translation as source");
+  if (isErr(built)) {
+    // The public route answers each refusal with its own status and what the destination holds.
+    if (payload.publicErrors === true) {
+      return publicTranslationAsSourceFailure({
+        organizationId,
+        sourceProject: source,
+        destinationProjectId: destination.project.id,
+        locale: asString(payload.locale),
+        sourcePath: asString(payload.sourcePath),
+        error: built.error,
+        visibleProject: async (projectId) => {
+          const visible = await loadAccessibleNativeProject(organizationId, userId, projectId);
+          return visible ? { id: visible.project.id, name: visible.project.name } : null;
+        },
+      });
+    }
+    return fail(400, built.error.code, "Could not send the translation as source");
+  }
   const { file, destinationPath, importSettings, translationSource } = built.value;
   const storedFile = await createStoredFile({
     organizationId,
@@ -475,5 +516,6 @@ async function buildTranslation(
     repositorySourceFileId: built.value.repositorySourceFileId,
     destinationPath,
     importSettings: importSettings ?? null,
+    stringCount: built.value.stringCount,
   });
 }

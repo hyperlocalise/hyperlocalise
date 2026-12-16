@@ -85,11 +85,17 @@ export function useProjectPageQuery(
 export function ProjectPageShell({
   children,
   className,
+  "data-testid": testId,
 }: {
   children: ReactNode;
   className?: string;
+  "data-testid"?: string;
 }) {
-  return <WorkspacePageShell className={className}>{children}</WorkspacePageShell>;
+  return (
+    <WorkspacePageShell className={className} data-testid={testId}>
+      {children}
+    </WorkspacePageShell>
+  );
 }
 
 type ProjectSectionHeaderProps = {

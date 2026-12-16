@@ -204,7 +204,7 @@ export function selectIsConcordanceLoading(store: Workspace, segmentId: string) 
 export function selectIsCheckingFormat(store: Workspace, segmentId: string) {
   return selectPanelLocaleFocus(store, segmentId)
     ? (store.panelLocale.entry?.checking ?? false)
-    : store.isRunningFormatChecks || store.isValidating;
+    : store.intelligenceState.isRunningFormatChecks || store.intelligenceState.isValidating;
 }
 
 /** Fetches the string's TM and glossary again, for the language the tools show. */
@@ -285,7 +285,7 @@ export function selectViewBadge(store: Workspace, viewId: string): ContentEditor
         return count === undefined ? null : badge(count, "count");
       }
       return badge(
-        store.segmentComments.get(segment.id)?.length ?? segment.comments?.length ?? 0,
+        store.segments.comments.get(segment.id)?.length ?? segment.comments?.length ?? 0,
         "count",
       );
     }
@@ -353,8 +353,10 @@ export function selectDetailsPanelProps(
     projectId: inputs.projectId,
     isLookingUpContext,
     isConcordanceLoading: store.isLoadingConcordance,
-    isVisualContextLoading: store.isLoadingVisualContext,
-    showAgentContext: store.revealedAgentContextSegmentIds.has(store.selectedSegmentId),
+    isVisualContextLoading: store.intelligenceState.isLoadingVisualContext,
+    showAgentContext: store.intelligenceState.revealedAgentContextSegmentIds.has(
+      store.queue.selectedSegmentId,
+    ),
     showVisualContext: inputs.showVisualContext ?? false,
     canUploadVisualContext: permissions.canUploadVisualContext && !segment.isLocked,
     isUploadingVisualContext: store.viewInputs.uploadingVisualContextSegmentIds.has(segment.id),

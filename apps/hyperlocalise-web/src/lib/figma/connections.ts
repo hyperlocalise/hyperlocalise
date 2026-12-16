@@ -303,65 +303,6 @@ export async function updateFigmaConnection(input: {
   return connection ? serializeConnection(connection) : null;
 }
 
-export async function deleteFigmaConnection(input: {
-  organizationId: string;
-  connectionId: string;
-}): Promise<boolean> {
-  const [deleted] = await db
-    .delete(schema.figmaConnections)
-    .where(
-      and(
-        eq(schema.figmaConnections.organizationId, input.organizationId),
-        eq(schema.figmaConnections.id, input.connectionId),
-      ),
-    )
-    .returning({ id: schema.figmaConnections.id });
-
-  return Boolean(deleted);
-}
-
-export async function regenerateFigmaConnectionToken(input: {
-  organizationId: string;
-  userId: string;
-  connectionId: string;
-  database?: DatabaseClient;
-}): Promise<FigmaConnectionSecretResult | null> {
-  const database = input.database ?? db;
-  const existing = await getFigmaConnection({
-    organizationId: input.organizationId,
-    connectionId: input.connectionId,
-    database,
-  });
-  if (!existing) {
-    return null;
-  }
-
-  const connectionToken = generateFigmaConnectionToken();
-  const [connection] = await database
-    .update(schema.figmaConnections)
-    .set({
-      connectionTokenHash: hashFigmaConnectionToken(connectionToken),
-      connectionTokenPrefix: getFigmaConnectionTokenPrefix(connectionToken),
-      updatedByUserId: input.userId,
-    })
-    .where(
-      and(
-        eq(schema.figmaConnections.organizationId, input.organizationId),
-        eq(schema.figmaConnections.id, input.connectionId),
-      ),
-    )
-    .returning();
-
-  if (!connection) {
-    return null;
-  }
-
-  return {
-    connection: serializeConnection(connection),
-    connectionToken,
-  };
-}
-
 export async function getFigmaConnectionByToken(connectionToken: string) {
   const tokenHash = hashFigmaConnectionToken(connectionToken);
   const [connection] = await db

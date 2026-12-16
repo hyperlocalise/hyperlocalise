@@ -173,6 +173,23 @@ func TestJobCreateRoutes(t *testing.T) {
 		}
 	})
 
+	t.Run("names the target language limit", func(t *testing.T) {
+		locales := make([]string, maxJobTargetLocales+1)
+		for i := range locales {
+			locales[i] = fmt.Sprintf(`"x-%d"`, i)
+		}
+		list := strings.Join(locales, ",")
+		for _, body := range []string{
+			`{"type":"string","projectId":"p","stringInput":{"sourceText":"Hi","sourceLocale":"en","targetLocales":[` + list + `]}}`,
+			`{"type":"file","projectId":"p","fileInput":{"sourceFileId":"f","fileFormat":"json","sourceLocale":"en","targetLocales":[` + list + `]}}`,
+			`{"type":"keys","projectId":"p","keysInput":{"sourceLocale":"en","targetLocales":[` + list + `],"keys":["a"]}}`,
+		} {
+			w := sendResource(t, resourcePrincipal(jobWriteScopes...), &fakeResourceStore{}, http.MethodPost, "/v1/jobs", body)
+			require.Equal(t, http.StatusBadRequest, w.Code, body)
+			require.JSONEq(t, `{"error":"invalid_job_payload","message":"A job can have at most 40 target languages (got 41)"}`, w.Body.String())
+		}
+	})
+
 	t.Run("refuses unknown fields, naming them", func(t *testing.T) {
 		for body, field := range map[string]string{
 			`{"type":"keys","projectId":"p","customFields":{"market":"DE"},"keysInput":{"sourceLocale":"en","targetLocales":["fr"],"keys":["a"]}}`: "customFields",

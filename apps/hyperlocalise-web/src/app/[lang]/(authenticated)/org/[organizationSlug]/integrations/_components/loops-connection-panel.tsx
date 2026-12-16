@@ -21,7 +21,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { createApiClient } from "@/lib/api-client";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { resolveWorkspaceIntegrationSummary } from "@/lib/integrations/workspace-integrations";
 import { LOOPS_PIPES_SLUG } from "@/lib/loops/constants";
@@ -31,8 +31,6 @@ import { CollapsibleIntegrationRow } from "./integration-row";
 import { pipesConnectionPanelMessages } from "./pipes-connection-panel.messages";
 import { usePipesStatus } from "./pipes-connection-panel";
 import { loopsConnectionPanelMessages } from "./loops-connection-panel.messages";
-
-const api = createApiClient();
 
 export function LoopsConnectionPanel({
   organizationSlug,
@@ -45,7 +43,7 @@ export function LoopsConnectionPanel({
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
-  const { client: goSvcClient } = useGoSvcClient();
+  const { client: goSvcClient, loading: goSvcLoading } = useGoSvcClient();
   const apiKeyFieldId = useId();
   const [expanded, setExpanded] = useState(false);
   const [apiKey, setApiKey] = useState("");
@@ -85,19 +83,12 @@ export function LoopsConnectionPanel({
   });
 
   const saveConnection = useMutation({
-    mutationFn: async (payload: { apiKey?: string }) => {
-      const response = await api.api.orgs[":organizationSlug"].loops.$put({
-        param: { organizationSlug },
-        json: payload,
-      });
-      if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as {
-          message?: unknown;
-        } | null;
+    mutationFn: async (payload: { secret?: string }) => {
+      try {
+        await goSvcClient.marketing.saveSettings(organizationSlug, LOOPS_PIPES_SLUG, payload);
+      } catch (error) {
         throw new Error(
-          typeof body?.message === "string" && body.message.trim()
-            ? body.message
-            : intl.formatMessage(loopsConnectionPanelMessages.saveFailed),
+          goSvcErrorMessage(error, intl.formatMessage(loopsConnectionPanelMessages.saveFailed)),
         );
       }
     },
@@ -119,7 +110,8 @@ export function LoopsConnectionPanel({
   });
 
   const trimmedApiKey = apiKey.trim();
-  const canSave = userCanManage && !saveConnection.isPending && trimmedApiKey.length > 0;
+  const canSave =
+    userCanManage && !goSvcLoading && !saveConnection.isPending && trimmedApiKey.length > 0;
 
   return (
     <CollapsibleIntegrationRow
@@ -220,7 +212,7 @@ export function LoopsConnectionPanel({
                 if (!trimmedApiKey) {
                   return;
                 }
-                saveConnection.mutate({ apiKey: trimmedApiKey });
+                saveConnection.mutate({ secret: trimmedApiKey });
               }}
             >
               <FloppyDiskIcon />

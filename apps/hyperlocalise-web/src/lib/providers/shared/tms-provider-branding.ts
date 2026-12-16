@@ -47,6 +47,10 @@ const TMS_PROVIDER_BRANDING: Record<string, TmsProviderBranding> = {
 
 const NATIVE_BRANDING = TMS_PROVIDER_BRANDING.native;
 
+export function hasTmsProviderBranding(providerKind: string): boolean {
+  return Object.hasOwn(TMS_PROVIDER_BRANDING, providerKind);
+}
+
 export function getTmsProviderBranding(
   providerKind: string | null | undefined,
 ): TmsProviderBranding {

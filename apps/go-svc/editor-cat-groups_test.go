@@ -286,6 +286,56 @@ func TestEditorCatGroupedSaveUpdatesEveryOccurrenceInScope(t *testing.T) {
 	require.Zero(t, listed)
 }
 
+func TestEditorCatQueueLeavesOutStringsTheFileNoLongerHas(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	file := mustEditorCatSourceFile(t, scope, "workbook.xlsx")
+	kept := mustEditorCatKey(t, scope, file, "A1", "Member")
+	mustEditorCatKey(t, scope, file, "A2", "Member")
+	dropped := mustEditorCatKey(t, scope, file, "B1", "Member")
+	handHidden := mustEditorCatKey(t, scope, file, "C1", "Guest")
+	// B1 was a string under earlier import settings; the re-read with the new ones hid it.
+	_, err := scope.Pool.Exec(t.Context(), `update project_translation_keys set is_hidden=true, hidden_by_sync_at=now() where id=$1`, dropped)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(t.Context(), `update project_translation_keys set is_hidden=true where id=$1`, handHidden)
+	require.NoError(t, err)
+
+	queue := readGroupedCatQueue(t, api, scope, "sourcePath=workbook.xlsx")
+	require.Equal(t, 2, queue.Pagination.TotalCount)
+	counts := map[string]int{}
+	for _, segment := range queue.Segments {
+		counts[segment.Key] = *segment.OccurrenceCount
+	}
+	require.Equal(t, map[string]int{"A1": 2, "C1": 1}, counts,
+		"a string hidden by sync is not listed or counted as a copy; one hidden by hand still is")
+
+	rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/queue?targetLocale=fr&sourcePath=workbook.xlsx"), "")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var individual struct {
+		ContentEditorQueue editorCatQueueFile `json:"contentEditorQueue"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &individual))
+	require.Equal(t, 3, individual.ContentEditorQueue.Pagination.TotalCount, "the string count leaves it out too")
+
+	queue = readGroupedCatQueue(t, api, scope, "sourcePath=workbook.xlsx&queueFilter=hidden")
+	keys := []string{}
+	for _, segment := range queue.Segments {
+		keys = append(keys, segment.Key)
+	}
+	require.ElementsMatch(t, []string{"B1", "C1"}, keys, "the Hidden filter still shows it")
+
+	body := `{"sourcePath":"workbook.xlsx","targetLocale":"fr","externalStringId":"` + kept + `","text":"Membre","group":{"sourcePath":"workbook.xlsx"}}`
+	rec = editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"), body)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var response struct {
+		UpdatedCount int `json:"updatedCount"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &response))
+	require.Equal(t, 2, response.UpdatedCount)
+	var droppedTranslations int
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from project_translations where translation_key_id=$1`, dropped).Scan(&droppedTranslations))
+	require.Zero(t, droppedTranslations, "a grouped save does not write the hidden copy")
+}
+
 func TestEditorCatGroupVariantsListDivergentTranslationsAndSaveOneVariant(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "reviewer")
 	file := mustEditorCatSourceFile(t, scope, "a.json")

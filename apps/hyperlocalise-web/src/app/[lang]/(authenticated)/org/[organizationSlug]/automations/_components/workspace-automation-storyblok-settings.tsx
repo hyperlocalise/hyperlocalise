@@ -26,14 +26,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
-import { apiClient } from "@/lib/api-client-instance";
 import type {
   WorkspaceAutomationFieldErrors,
   WorkspaceAutomationFormState,
 } from "@/lib/agents/workspace-automation-view-model";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { resolveStoryblokLanguage } from "@/lib/storyblok/storyblok-locale";
-import type { StoryblokConnectionSummary, StoryblokDiscoveryResult } from "@/lib/storyblok/types";
+import type { StoryblokConnectionSummary } from "@/lib/storyblok/types";
 
 const STORYBLOK_EXISTING_TRANSLATION_POLICY_LABELS = {
   seed_empty: "Only empty locales",
@@ -61,10 +61,12 @@ export function WorkspaceAutomationStoryblokSettings({
   onChange: (next: WorkspaceAutomationFormState) => void;
 }) {
   const intl = useIntl();
+  const { client, loading: sessionLoading } = useGoSvcClient();
   const selectedConnection = connections.find(
     (connection) => connection.id === form.storyblokConnectionId,
   );
 
+  const canDiscover = form.storyblokEnabled && storyblokConnected && Boolean(selectedConnection);
   const discoverQuery = useQuery({
     queryKey: [
       "storyblok-discover",
@@ -72,25 +74,18 @@ export function WorkspaceAutomationStoryblokSettings({
       form.storyblokConnectionId,
       selectedConnection?.spaceId,
     ],
-    enabled: form.storyblokEnabled && storyblokConnected && Boolean(selectedConnection),
-    queryFn: async () => {
-      const response = await apiClient.api.orgs[":organizationSlug"][
-        "storyblok-connections"
-      ].discover.$post({
-        param: { organizationSlug },
-        json: {
-          connectionId: form.storyblokConnectionId,
-          spaceId: selectedConnection?.spaceId,
-        },
-      });
-      if (!response.ok) {
-        throw new Error("Failed to load the Storyblok space");
-      }
-      const body = await response.json();
-      return body.storyblokDiscovery as StoryblokDiscoveryResult;
+    enabled: canDiscover && !sessionLoading,
+    queryFn: async ({ signal }) => {
+      const body = await client.cms.discoverStoryblok(
+        organizationSlug,
+        { connectionId: form.storyblokConnectionId, spaceId: selectedConnection?.spaceId },
+        { signal },
+      );
+      return body.storyblokDiscovery;
     },
   });
 
+  const isDiscovering = canDiscover && discoverQuery.isPending;
   const discovery = discoverQuery.data ?? null;
   const folders = discovery?.folders ?? [];
   const languages = useMemo(() => discovery?.space?.languages ?? [], [discovery]);
@@ -179,7 +174,7 @@ export function WorkspaceAutomationStoryblokSettings({
         <Label>Folders</Label>
         {!selectedConnection ? (
           <p className="text-sm text-muted-foreground">Select a connection first.</p>
-        ) : discoverQuery.isLoading ? (
+        ) : isDiscovering ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Spinner />
             Loading folders…
@@ -218,7 +213,7 @@ export function WorkspaceAutomationStoryblokSettings({
         <Label>Languages</Label>
         {!selectedConnection ? (
           <p className="text-sm text-muted-foreground">Select a connection first.</p>
-        ) : discoverQuery.isLoading ? (
+        ) : isDiscovering ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Spinner />
             Loading languages…
