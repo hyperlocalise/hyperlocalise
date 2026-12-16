@@ -51,7 +51,7 @@ describe("workspace pages", () => {
     await page
       .getByRole("heading", { name: "General" })
       .waitFor({ state: "visible", timeout: 30_000 });
-    await page.getByLabel("Organization name").waitFor({ state: "visible" });
+    await page.getByRole("button", { name: "Edit Workspace name" }).waitFor({ state: "visible" });
 
     await page.goto(e2eUrl(orgPath("/settings/account")), {
       waitUntil: "domcontentloaded",
@@ -60,8 +60,11 @@ describe("workspace pages", () => {
     await page
       .getByRole("heading", { name: "Account" })
       .waitFor({ state: "visible", timeout: 30_000 });
-    await page.getByLabel("Email", { exact: true }).waitFor({ state: "visible" });
-    await page.locator(`input[value="${identity.email}"]`).waitFor({ state: "visible" });
+    await page
+      .getByRole("main")
+      .getByText(identity.email, { exact: true })
+      .first()
+      .waitFor({ state: "visible" });
 
     await page.goto(e2eUrl(orgPath("/teams")), {
       waitUntil: "domcontentloaded",

@@ -46,7 +46,7 @@ describe("billing", () => {
       "Billing",
     );
     const main = page.getByRole("main");
-    for (const text of ["Growth", "Active", "Plan usage", "Translation jobs"]) {
+    for (const text of ["Growth", "Current plan", "Workspace limits", "Translation jobs"]) {
       await main
         .getByText(text, { exact: true })
         .first()

@@ -77,7 +77,7 @@ describe("issue comment mentions", () => {
       .getByText(fixture.initialCommentBody, { exact: true })
       .waitFor({ state: "visible", timeout: 30_000 });
 
-    await page.getByRole("button", { name: "Edit" }).click();
+    await page.getByRole("button", { name: "Edit", exact: true }).click();
     const editEditor = page.locator(".ProseMirror").filter({ hasText: fixture.initialCommentBody });
     await editEditor.click();
     await page.keyboard.press("End");

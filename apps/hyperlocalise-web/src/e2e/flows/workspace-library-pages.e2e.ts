@@ -25,7 +25,7 @@ const LIBRARY_PAGES: WorkspacePage[] = [
   { path: "/glossaries", heading: "Glossaries", action: "Create glossary" },
   { path: "/translation-memories", heading: "Translation Memories", action: "Create memory" },
   { path: "/dictionaries", heading: "Dictionaries", action: "Create dictionary" },
-  { path: "/knowledge", heading: "Guideline" },
+  { path: "/knowledge", heading: "Guidelines" },
   { path: "/issues", heading: "Queries", action: "Issue" },
   { path: "/my-jobs", heading: "My Jobs" },
   { path: "/qa", heading: "Translation QA" },

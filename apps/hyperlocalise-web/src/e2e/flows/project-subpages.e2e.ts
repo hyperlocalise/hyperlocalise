@@ -28,7 +28,7 @@ const PROJECT_PAGES: ProjectPage[] = [
   { path: "/branches", heading: "Branches", action: "Create branch" },
   { path: "/qa", heading: "Translation QA", action: "Run QA check" },
   { path: "/reports", heading: "Reports" },
-  { path: "/knowledge", heading: "Guideline" },
+  { path: "/knowledge", heading: "Guidelines" },
   { path: "/automations", heading: "Automations" },
 ];
 
