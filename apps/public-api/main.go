@@ -122,6 +122,8 @@ func run(ctx context.Context) error {
 		WriteTimeout:      writeTimeout,
 		IdleTimeout:       idleTimeout,
 		MaxHeaderBytes:    maxHeaderBytes,
+		// TLS, header and connection errors from net/http go to the JSON log too.
+		ErrorLog: slog.NewLogLogger(slog.Default().Handler(), slog.LevelWarn),
 	}
 	finished := make(chan error, 1)
 	go func() { finished <- server.ListenAndServe() }()

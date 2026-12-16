@@ -13,6 +13,9 @@
 import type { Context } from "hono";
 
 import { env } from "@/lib/env";
+import { createLogger } from "@/lib/log";
+
+const logger = createLogger("go-svc-public-forward");
 
 /**
  * The request headers go-svc reads on a public route: the caller's credential (a personal access
@@ -45,14 +48,46 @@ const FORWARDED_RESPONSE_HEADERS = [
 ] as const;
 
 /**
+ * The fields of a forwarding log line. The query is left out: it carries file paths and other
+ * caller input.
+ */
+function forwardLogContext(c: Context, goSvcPath: string, startedAt: number) {
+  return {
+    method: c.req.method,
+    route: c.req.routePath,
+    goSvcPath,
+    durationMs: Math.round(performance.now() - startedAt),
+  };
+}
+
+/** The reason a fetch failed: undici hides the network error (ECONNREFUSED, a timeout) in `cause`. */
+function fetchFailureDetails(error: unknown) {
+  if (!(error instanceof Error)) {
+    return { error: String(error) };
+  }
+  const cause = error.cause as { code?: unknown; message?: unknown } | undefined;
+  return {
+    error: error.message,
+    errorName: error.name,
+    causeCode: typeof cause?.code === "string" ? cause.code : undefined,
+    causeMessage: typeof cause?.message === "string" ? cause.message : undefined,
+  };
+}
+
+/**
  * Hands a public `/api/v1` request to go-svc, which serves it (HL-920), and answers with go-svc's
  * response unchanged. The path, query, credential and body are the caller's, so released CLIs,
  * the WordPress plugin and scripts keep calling this host and get the same contract, without
  * relying on how each one follows a redirect. go-svc checks the credential itself.
  */
 export async function forwardPublicRequestToGoSvc(c: Context, goSvcPath: string) {
+  const startedAt = performance.now();
   const baseUrl = env.GO_SVC_URL;
   if (!baseUrl) {
+    logger.error(
+      { ...forwardLogContext(c, goSvcPath, startedAt), reason: "go_svc_url_missing" },
+      "public API request not forwarded: GO_SVC_URL is not set",
+    );
     return c.json({ error: "public_api_unavailable", message: "Public API is unavailable" }, 503);
   }
   const incoming = c.req.raw;
@@ -78,8 +113,30 @@ export async function forwardPublicRequestToGoSvc(c: Context, goSvcPath: string)
       redirect: "manual",
       ...(hasBody ? { duplex: "half" } : {}),
     } as RequestInit);
-  } catch {
+  } catch (error) {
+    logger.error(
+      {
+        ...forwardLogContext(c, goSvcPath, startedAt),
+        reason: "go_svc_unreachable",
+        goSvcHost: target.host,
+        ...fetchFailureDetails(error),
+      },
+      "public API request to go-svc failed",
+    );
     return c.json({ error: "public_api_unavailable", message: "Public API is unavailable" }, 503);
+  }
+
+  if (response.status >= 500 || (response.status >= 300 && response.status < 400)) {
+    logger.warn(
+      {
+        ...forwardLogContext(c, goSvcPath, startedAt),
+        reason: response.status >= 500 ? "go_svc_server_error" : "go_svc_redirect",
+        goSvcHost: target.host,
+        status: response.status,
+        contentType: response.headers.get("content-type") ?? undefined,
+      },
+      "go-svc answered a public API request with an error",
+    );
   }
 
   const answer = new Headers();
