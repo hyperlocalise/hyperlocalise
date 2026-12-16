@@ -63,6 +63,7 @@ import {
 import { tmsProviderLiveErrorResponse } from "@/lib/providers/jobs/tms-provider-live-error-response";
 import { getCurrentUserProviderAssigneeCandidates } from "@/lib/providers/jobs/tms-provider-assignee-candidates";
 import { projectIdSchema } from "@/lib/projects/identity/project-id";
+import { targetLocaleLimitMessage, targetLocalesSchema } from "@/api/routes/project/job.schema";
 import { memoryCapabilitiesForLiveProviderMemory } from "@/lib/memory/memory-capabilities";
 
 const mineQuerySchema = z.object({
@@ -121,7 +122,7 @@ const createTmsProviderJobAgentRunBodySchema = z.object({
 
 const createTmsProviderJobsBodySchema = z.object({
   title: z.string().trim().min(1).max(256),
-  targetLocales: z.array(z.string().trim().min(1).max(32)).min(1).max(20),
+  targetLocales: targetLocalesSchema,
   fileIds: z.array(z.string().trim().min(1).max(128)).min(1).max(100),
   assigneeExternalUserIds: z.array(z.string().trim().min(1).max(128)).max(50).optional(),
   kind: z.enum(["translation", "proofread", "review"]).optional().default("translation"),
@@ -226,7 +227,11 @@ const validateCreateTmsProviderJobAgentRunBody = validator("json", (value, c) =>
 const validateCreateTmsProviderJobsBody = validator("json", (value, c) => {
   const parsed = createTmsProviderJobsBodySchema.safeParse(value);
   if (!parsed.success) {
-    return badRequestResponse(c, "invalid_request_body", "Invalid create job payload");
+    return badRequestResponse(
+      c,
+      "invalid_request_body",
+      targetLocaleLimitMessage(parsed.error) ?? "Invalid create job payload",
+    );
   }
 
   return parsed.data;

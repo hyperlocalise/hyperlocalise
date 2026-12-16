@@ -96,6 +96,7 @@ import { resolveProviderSourceFilesForJob } from "@/lib/providers/jobs/job-provi
 import {
   createJobBodySchema,
   jobProjectParamsSchema,
+  targetLocaleLimitMessage,
   updateJobBodySchema,
   workspaceJobParamsSchema,
 } from "./job.schema";
@@ -267,7 +268,7 @@ const validateCreateJobBody = validator("json", (value, c) => {
     return validationErrorResponse(
       c,
       "invalid_job_payload",
-      "Invalid job payload",
+      targetLocaleLimitMessage(parsed.error) ?? "Invalid job payload",
       parsed.error.issues,
     );
   }

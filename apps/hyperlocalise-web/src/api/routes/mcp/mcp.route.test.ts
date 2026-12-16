@@ -8809,7 +8809,7 @@ describe("mcpRoutes", () => {
       targetLocales: {
         type: "array",
         minItems: 1,
-        maxItems: 20,
+        maxItems: 40,
         items: {
           type: "string",
           minLength: 1,
