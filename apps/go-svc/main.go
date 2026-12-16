@@ -145,7 +145,7 @@ func main() {
 	h.publicFiles = &publicFilesAPI{auth: publicAuth, projects: h.projects}
 	h.publicMemory = &publicMemoryAPI{auth: publicAuth, memories: h.memories}
 	if autumnKey := strings.TrimSpace(os.Getenv("AUTUMN_API_KEY")); autumnKey != "" {
-		if client, err := autumn.NewClient(autumn.Config{SecretKey: autumnKey}); err != nil {
+		if client, err := autumn.NewClient(autumn.Config{SecretKey: autumnKey, BaseURL: os.Getenv("AUTUMN_API_URL")}); err != nil {
 			log.Printf("configure autumn: %v", err)
 		} else {
 			h.autumn = client

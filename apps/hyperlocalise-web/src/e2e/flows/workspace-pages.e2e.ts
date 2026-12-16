@@ -60,7 +60,7 @@ describe("workspace pages", () => {
     await page
       .getByRole("heading", { name: "Account" })
       .waitFor({ state: "visible", timeout: 30_000 });
-    await page.getByLabel("Email").waitFor({ state: "visible" });
+    await page.getByLabel("Email", { exact: true }).waitFor({ state: "visible" });
     await page.locator(`input[value="${identity.email}"]`).waitFor({ state: "visible" });
 
     await page.goto(e2eUrl(orgPath("/teams")), {

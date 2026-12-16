@@ -1,0 +1,14 @@
+node_modules
+.next
+.cache
+.git
+.swc
+.vercel
+.vitest
+.workflow-data
+artifacts
+coverage
+storybook-static
+*.tsbuildinfo
+# Never copy local credentials into the image.
+.env*

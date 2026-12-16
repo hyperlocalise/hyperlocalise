@@ -159,6 +159,9 @@ export const env = createEnv({
     /** Autumn secret key for server-side usage tracking. */
     AUTUMN_API_KEY: z.string().min(1).optional(),
 
+    /** Optional Autumn API URL override, for a local stand-in. */
+    AUTUMN_API_URL: z.url().optional(),
+
     /** Autumn custom model ID used to price one generated image as one synthetic token. */
     AI_CREDIT_IMAGE_MODEL_ID: z.string().min(1).default("custom/hyperlocalise-gpt-image-2"),
 
@@ -411,6 +414,7 @@ export const env = createEnv({
     SLACK_CONNECT_HOST_USER_IDS: process.env.SLACK_CONNECT_HOST_USER_IDS,
     SLACK_CONNECT_CHANNEL_PREFIX: process.env.SLACK_CONNECT_CHANNEL_PREFIX,
     AUTUMN_API_KEY: process.env.AUTUMN_API_KEY,
+    AUTUMN_API_URL: process.env.AUTUMN_API_URL,
     AI_CREDIT_IMAGE_MODEL_ID:
       process.env.AI_CREDIT_IMAGE_MODEL_ID ?? "custom/hyperlocalise-gpt-image-2",
     AI_CREDIT_VIDEO_MODEL_ID:

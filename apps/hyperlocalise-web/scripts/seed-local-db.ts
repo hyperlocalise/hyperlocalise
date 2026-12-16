@@ -23,6 +23,7 @@
  */
 import "dotenv/config";
 
+import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 
 import * as schema from "../src/lib/database/schema";
@@ -61,6 +62,17 @@ async function main() {
   const db = drizzle(localDatabaseUrl(), { schema });
 
   try {
+    // docker-compose.e2e.yml runs this on every `up`, also when the database is already seeded.
+    const [existing] = await db
+      .select({ id: schema.organizations.id })
+      .from(schema.organizations)
+      .where(eq(schema.organizations.workosOrganizationId, seed.workosOrganizationId))
+      .limit(1);
+    if (existing) {
+      console.log(`Workspace "${seed.organizationSlug}" is already seeded`);
+      return;
+    }
+
     await db.transaction(async (tx) => {
       const [organization] = await tx
         .insert(schema.organizations)

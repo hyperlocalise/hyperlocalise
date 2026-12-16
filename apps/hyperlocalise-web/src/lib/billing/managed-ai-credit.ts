@@ -15,6 +15,7 @@ import "server-only";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { Autumn } from "autumn-js";
 
+import { getAutumnApiUrl } from "@/lib/billing/autumn-config";
 import { usageFeatureIds } from "@/lib/billing/autumn-ids";
 import type { DatabaseClient } from "@/lib/database/client";
 import { db, schema } from "@/lib/database/client";
@@ -89,6 +90,7 @@ export function billableAutumnTokenUsage(
 function createAutumnClient(apiKey: string) {
   return new Autumn({
     secretKey: apiKey,
+    serverURL: getAutumnApiUrl(),
     xApiVersion: AUTUMN_API_VERSION,
     failOpen: false,
   });

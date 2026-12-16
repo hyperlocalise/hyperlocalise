@@ -16,7 +16,10 @@ import { E2E_DEFAULT_LOCALE, E2E_HOMEPAGE_HEADING, e2eUrl } from "../constants";
 import { getE2ePage, useE2eBrowser } from "../fixtures/browser";
 
 const MARKETING_PAGES = [
-  { path: "/integrations", heading: "Integrations" },
+  {
+    path: "/integrations",
+    heading: "Localization integrations for your code, TMS, and content stack",
+  },
   {
     path: "/iris",
     heading:

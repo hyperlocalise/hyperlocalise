@@ -45,6 +45,12 @@ describe("workspace isolation", () => {
     ];
     for (const path of otherPaths) {
       await page.goto(e2eUrl(path), { waitUntil: "domcontentloaded", timeout: 60_000 });
+      if (path.includes(`/org/${other.organizationSlug}`)) {
+        await page.waitForURL(
+          (url) => url.pathname.endsWith(`/org/${identity.organizationSlug}/dashboard`),
+          { timeout: 30_000 },
+        );
+      }
       await waitForSettledPage(page);
       const body = await page.locator("body").innerText();
       expect(body).not.toContain(other.organizationName);

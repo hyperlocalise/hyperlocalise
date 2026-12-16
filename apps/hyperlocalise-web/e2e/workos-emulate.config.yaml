@@ -22,3 +22,19 @@ roles:
   - slug: vendor
     name: Vendor
     permissions: []
+
+# A workspace to sign in to by hand. The ids match the defaults in scripts/seed-local-db.ts, which
+# creates the same user and workspace in Postgres. E2e flows create their own identities.
+users:
+  - id: user_local_seed
+    email: dev@hyperlocalise.local
+    first_name: Local
+    last_name: Dev
+    email_verified: true
+
+organizations:
+  - id: org_local_seed
+    name: Local Workspace
+    memberships:
+      - email: dev@hyperlocalise.local
+        role: admin

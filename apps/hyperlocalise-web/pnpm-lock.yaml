@@ -757,6 +757,9 @@ importers:
       '@types/turndown':
         specifier: ^5.0.6
         version: 5.0.6
+      '@vercel/sandbox-mock':
+        specifier: 5.3.1
+        version: 5.3.1(@vercel/sandbox@5.3.1)(supports-color@8.1.1)
       '@vitest/browser-playwright':
         specifier: 'catalog:'
         version: 5.1.2(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(msw@3.0.10(@types/node@24.19.5)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(graphql@16.11.0)(supports-color@8.1.1)(typescript@7.0.2))(playwright@1.66.0)(vitest@5.1.2)
@@ -5179,6 +5182,11 @@ packages:
     peerDependenciesMeta:
       '@opentelemetry/api':
         optional: true
+
+  '@vercel/sandbox-mock@5.3.1':
+    resolution: {integrity: sha512-geBdKS4mWmHktcusjxiFJFxwwOWDo2spSYFkIL7fqUQoZ5wU0bE9JzUO45WvRiQklPLBEoOmABvyigzxh3CIzg==}
+    peerDependencies:
+      '@vercel/sandbox': ^5.3.1
 
   '@vercel/sandbox@5.3.1':
     resolution: {integrity: sha512-+j88j7bSqchmboA2wpphDPpkrGJ3pJvNQJBS5e/AIkLIKqo74Tb9Y6Fpi6Tq1FvoIdRudzCv3y2jkRJkAZP5YA==}
@@ -14290,6 +14298,16 @@ snapshots:
       picocolors: 1.1.1
     optionalDependencies:
       '@opentelemetry/api': 1.9.1
+
+  '@vercel/sandbox-mock@5.3.1(@vercel/sandbox@5.3.1)(supports-color@8.1.1)':
+    dependencies:
+      '@vercel/sandbox': 5.3.1
+      just-bash: 3.6.4(supports-color@8.1.1)
+      tar-stream: 3.1.7
+    transitivePeerDependencies:
+      - bare-abort-controller
+      - react-native-b4a
+      - supports-color
 
   '@vercel/sandbox@5.3.1':
     dependencies:
