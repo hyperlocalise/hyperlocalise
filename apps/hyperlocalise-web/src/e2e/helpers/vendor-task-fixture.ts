@@ -15,9 +15,9 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
-import { insertJobs } from "@/lib/job-change-events/job-writes";
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
 
+import { seedPostEditTask, seedSourceFile } from "./content-editor-fixture";
 import type { EmulatorIdentity } from "./emulator-identity";
 
 export type VendorTaskFixture = {
@@ -102,99 +102,27 @@ export async function provisionVendorTaskFixture(
     targetLocales: ["fr-FR", "de-DE"],
   });
 
-  async function addFile(sourcePath: string, strings: Array<[key: string, text: string]>) {
-    const storedFileId = `file_${randomUUID()}`;
-    const filename = sourcePath.split("/").at(-1) ?? sourcePath;
-    await db.insert(schema.storedFiles).values({
-      id: storedFileId,
-      organizationId: organization!.id,
-      projectId,
-      role: "source",
-      sourceKind: "repository_file",
-      storageProvider: "vercel_blob",
-      storageKey: `e2e/${storedFileId}/${filename}`,
-      storageUrl: `https://example.test/${storedFileId}/${filename}`,
-      filename,
-      contentType: "application/json",
-      byteSize: 2,
-      sha256: "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
-      metadata: { sourcePath },
-    });
-    const [sourceFile] = await db
-      .insert(schema.repositorySourceFiles)
-      .values({ organizationId: organization!.id, projectId, sourcePath })
-      .returning({ id: schema.repositorySourceFiles.id });
-    const [version] = await db
-      .insert(schema.repositorySourceFileVersions)
-      .values({
-        repositorySourceFileId: sourceFile!.id,
-        organizationId: organization!.id,
-        projectId,
-        sourcePath,
-        storedFileId,
-        ingestState: "ingested",
-      })
-      .returning({ id: schema.repositorySourceFileVersions.id });
-    for (const [key, text] of strings) {
-      const [translationKey] = await db
-        .insert(schema.projectTranslationKeys)
-        .values({
-          organizationId: organization!.id,
-          projectId,
-          repositorySourceFileId: sourceFile!.id,
-          key,
-          sourceText: text,
-          normalizedSourceText: text.toLowerCase(),
-        })
-        .returning({ id: schema.projectTranslationKeys.id });
-      // A machine translation waiting for a person, as a post-edit task has: the editor opens
-      // on the strings that need review.
-      await db.insert(schema.projectTranslations).values({
-        organizationId: organization!.id,
-        projectId,
-        translationKeyId: translationKey!.id,
-        targetLocale: "fr-FR",
-        text: `MT ${text}`,
-        status: "needs_review",
-      });
-    }
-    return { storedFileId, versionId: version!.id };
-  }
-
   const sourcePath = `locales/vendor-${suffix}.json`;
   const otherSourcePath = `locales/other-${suffix}.json`;
   const sourceTexts: [string, string] = [`Welcome back ${suffix}`, `Sign out ${suffix}`];
-  const { storedFileId, versionId } = await addFile(sourcePath, [
-    ["home.welcome", sourceTexts[0]],
-    ["home.signOut", sourceTexts[1]],
+  const project = { organizationId: organization.id, projectId };
+  // A machine translation waiting for a person, as a post-edit task has: the editor opens on the
+  // strings that need review.
+  const machineTranslated = (key: string, sourceText: string) => ({
+    key,
+    sourceText,
+    text: `MT ${sourceText}`,
+  });
+  const file = await seedSourceFile(project, sourcePath, [
+    machineTranslated("home.welcome", sourceTexts[0]),
+    machineTranslated("home.signOut", sourceTexts[1]),
   ]);
-  await addFile(otherSourcePath, [["secret.plan", `Not for the vendor ${suffix}`]]);
+  await seedSourceFile(project, otherSourcePath, [
+    machineTranslated("secret.plan", `Not for the vendor ${suffix}`),
+  ]);
 
-  const taskId = `job_${randomUUID()}`;
   const taskTitle = `Post-edit: vendor-${suffix}.json`;
-  await insertJobs(db, {
-    values: {
-      id: taskId,
-      organizationId: organization.id,
-      projectId,
-      ownerUserId: user.id,
-      assigneeType: "user",
-      kind: "proofread",
-      status: "waiting_for_review",
-      inputPayload: {
-        sourceFileId: storedFileId,
-        sourceLocale: "en-US",
-        targetLocales: ["fr-FR"],
-        metadata: { title: taskTitle, workflowTaskStep: "edit", sourcePath },
-      },
-    },
-  });
-  // The upload the task was made for: what gives its owner the file.
-  await db.insert(schema.translationJobDetails).values({
-    jobId: taskId,
-    type: "file",
-    sourceFileVersionId: versionId,
-  });
+  const taskId = await seedPostEditTask(project, { ownerUserId: user.id, file, title: taskTitle });
 
   return {
     organizationSlug: organization.slug,
