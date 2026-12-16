@@ -152,6 +152,8 @@ func (api *editorCatAPI) editorCatGroupOccurrenceIDs(r *http.Request, actor edit
         where k.organization_id=$1 and k.project_id=$2
             and ($3='*' or f.source_path=$3)
             and (cardinality($4::text[])=0 or f.source_path=any($4::text[]))
+            -- Strings the file no longer has are not copies, as in the queue.
+            and (k.hidden_by_sync_at is null or k.id=$5)
         order by k.id
         limit $6`, actor.organizationID, project.ID, trimEditorCat(scope.SourcePath), paths, keyID, editorCatMaxGroupSaveOccurrences+1)
 	if err != nil {
