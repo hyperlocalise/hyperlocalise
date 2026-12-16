@@ -148,7 +148,9 @@ export function NavUser({
               <FormattedMessage {...navUserMessages.account} />
             </DropdownMenuItem>
             {showMembersLink ? (
-              <DropdownMenuItem render={<Link href={`/org/${organizationSlug}/members`} />}>
+              <DropdownMenuItem
+                render={<Link href={`/org/${organizationSlug}/settings/members`} />}
+              >
                 <UsersThreeIcon className="size-4" />
                 <FormattedMessage {...navUserMessages.members} />
               </DropdownMenuItem>

@@ -396,16 +396,16 @@ describe("parseProjectRoute", () => {
 describe("parseTeamRoute", () => {
   it("returns null for empty and non-team routes", () => {
     expect(parseTeamRoute(null)).toBeNull();
-    expect(parseTeamRoute("/org/acme/teams")).toBeNull();
+    expect(parseTeamRoute("/org/acme/settings/teams")).toBeNull();
     expect(parseTeamRoute("/org/acme/projects/proj_1")).toBeNull();
   });
 
   it("parses team detail routes", () => {
-    expect(parseTeamRoute("/org/acme/teams/team_1")).toEqual({
+    expect(parseTeamRoute("/org/acme/settings/teams/team_1")).toEqual({
       organizationSlug: "acme",
       teamId: "team_1",
     });
-    expect(parseTeamRoute("/en/org/acme/teams/team_1")).toEqual({
+    expect(parseTeamRoute("/en/org/acme/settings/teams/team_1")).toEqual({
       organizationSlug: "acme",
       teamId: "team_1",
     });
@@ -477,7 +477,7 @@ describe("parseHyperlabRoute", () => {
 
 describe("buildTeamPath", () => {
   it("encodes team ids in the path", () => {
-    expect(buildTeamPath("acme", "team_1")).toBe("/org/acme/teams/team_1");
+    expect(buildTeamPath("acme", "team_1")).toBe("/org/acme/settings/teams/team_1");
   });
 });
 

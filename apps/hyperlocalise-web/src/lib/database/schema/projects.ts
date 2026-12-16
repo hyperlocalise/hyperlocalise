@@ -95,6 +95,12 @@ export const projects = pgTable(
       .$type<string[]>()
       .notNull()
       .default(sql`'[]'::jsonb`),
+    // Languages the owning team works on. Empty means every language of the project, including
+    // ones added later. Shares through project_access_grants are limited separately.
+    owningTeamLocales: text("owning_team_locales")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     // Export codes by project locale (`{ "pt-BR": "pt_BR" }`): downloads, builds, the CLI and
     // OTA name files and folders by the mapped code.
     localeCodeMapping: jsonb("locale_code_mapping")

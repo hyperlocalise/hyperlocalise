@@ -28,6 +28,7 @@ import { guidelineCheckNeedsExplain } from "@/components/content-editor/project-
 import { contentEditorFormatChecksMessages } from "@/components/content-editor/shared/content-editor.messages";
 import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
 
+import { ContentEditorAddToDictionary } from "./content-editor-add-to-dictionary";
 import { ContentEditorFormatCheckStatusIcon } from "./content-editor-format-check-status-icon";
 
 function formatCheckStatusLabel(
@@ -90,22 +91,7 @@ export function ContentEditorFormatChecks({
               check.status !== "pass" &&
               dictionary.canAddWords &&
               check.relatedTokens?.[0] ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="mt-2"
-                  disabled={dictionary.isAdding}
-                  onClick={() => {
-                    void dictionary.addWord(check.relatedTokens![0]);
-                  }}
-                >
-                  {dictionary.isAdding ? (
-                    <FormattedMessage {...contentEditorFormatChecksMessages.addingToDictionary} />
-                  ) : (
-                    <FormattedMessage {...contentEditorFormatChecksMessages.addToDictionary} />
-                  )}
-                </Button>
+                <ContentEditorAddToDictionary word={check.relatedTokens[0]} />
               ) : null}
               {onExplain && guidelineCheckNeedsExplain(check) ? (
                 <Button

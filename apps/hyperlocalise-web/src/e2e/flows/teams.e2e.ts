@@ -12,14 +12,12 @@
  */
 import { describe, it } from "vite-plus/test";
 
+import { teamDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/teams/_components/team-dialog.messages";
+import { teamsPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/teams/_components/teams-page-view.messages";
+
 import { organizationPath } from "../constants";
-import {
-  getE2ePage,
-  loginAsAdmin,
-  openDialog,
-  openPageWithHeading,
-  useE2eBrowser,
-} from "../fixtures/browser";
+import { getE2ePage, loginAsAdmin, openDialog, openPage, useE2eBrowser } from "../fixtures/browser";
+import { uiText } from "../helpers/ui-text";
 
 describe("teams", () => {
   useE2eBrowser();
@@ -29,18 +27,24 @@ describe("teams", () => {
     const identity = await loginAsAdmin(page);
     const teamName = `E2E Team ${Date.now()}`;
 
-    await openPageWithHeading(page, organizationPath(identity.organizationSlug, "/teams"), "Teams");
+    await openPage(
+      page,
+      organizationPath(identity.organizationSlug, "/settings/teams"),
+      "page-teams",
+    );
     const dialog = await openDialog(
       page,
-      page.getByRole("button", { name: "Create team" }),
-      "Create team",
+      page.getByRole("button", { name: uiText(teamsPageViewMessages.createTeam) }),
+      uiText(teamsPageViewMessages.createTeamTitle),
     );
-    await dialog.getByLabel("Name", { exact: true }).fill(teamName);
-    await dialog.getByRole("button", { name: "Create team" }).click();
+    await dialog.getByLabel(uiText(teamDialogMessages.nameLabel), { exact: true }).fill(teamName);
+    await dialog.getByRole("button", { name: uiText(teamDialogMessages.createTeam) }).click();
     await dialog.waitFor({ state: "hidden", timeout: 30_000 });
 
     await page.getByText(teamName).first().click();
-    await page.waitForURL((url) => /\/teams\/[^/]+$/.test(url.pathname), { timeout: 30_000 });
+    await page.waitForURL((url) => /\/settings\/teams\/[^/]+$/.test(url.pathname), {
+      timeout: 30_000,
+    });
     await page
       .getByRole("heading", { name: teamName })
       .waitFor({ state: "visible", timeout: 30_000 });

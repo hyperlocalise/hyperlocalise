@@ -34,7 +34,7 @@ export function KnowledgePageContent({
   const canUpdate = projectId ? false : canUpdateKnowledgeMemory;
 
   return (
-    <WorkspacePageShell>
+    <WorkspacePageShell data-testid="page-guidelines">
       <GuidelineDocumentsSection
         organizationSlug={organizationSlug}
         projectId={projectId}

@@ -11,9 +11,12 @@
  * Version 2.0 or later.
  */
 import type {
+  DictionaryBulkWordsResult,
+  DictionaryImportResult,
   DictionaryProject,
   DictionaryRecord,
   DictionaryWord,
+  DictionaryWordSort,
   GoSvcPageQuery,
   GoSvcRequestOptions,
 } from "./go-svc-client.types";
@@ -77,6 +80,19 @@ export class GoSvcDictionaryApi {
       ...options,
     });
   }
+
+  /** Copies the dictionary and its words as a new draft, without its projects. */
+  duplicate(
+    organizationSlug: string,
+    dictionaryId: string,
+    body: { name?: string } = {},
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ dictionary: DictionaryRecord }>(
+      orgPath(organizationSlug, "dictionaries", dictionaryId, "duplicate"),
+      { method: "POST", body, ...options },
+    );
+  }
 }
 
 export class GoSvcDictionaryWordsApi {
@@ -85,7 +101,7 @@ export class GoSvcDictionaryWordsApi {
   list(
     organizationSlug: string,
     dictionaryId: string,
-    query: GoSvcPageQuery & { locale?: string } = {},
+    query: GoSvcPageQuery & { locale?: string; q?: string; sort?: DictionaryWordSort } = {},
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<{ words: DictionaryWord[]; total: number }>(
@@ -121,24 +137,46 @@ export class GoSvcDictionaryWordsApi {
   import(
     organizationSlug: string,
     dictionaryId: string,
-    body: { locale: string; content: string },
+    body: {
+      locale: string;
+      content: string;
+      /** Report what would be added without adding it. */
+      dryRun?: boolean;
+      /** "paste" for words typed into the app; defaults to "file". */
+      origin?: "file" | "paste";
+      fileName?: string;
+    },
     options: GoSvcRequestOptions = {},
   ) {
-    return this.request.json<{ import: { imported: number; skipped: number } }>(
+    return this.request.json<{ import: DictionaryImportResult }>(
       orgPath(organizationSlug, "dictionaries", dictionaryId, "words", "import"),
       { method: "POST", body, ...options },
     );
   }
 
+  /** Deletes words, or moves them to another locale (words it already has stay put). */
+  bulk(
+    organizationSlug: string,
+    dictionaryId: string,
+    body: { action: "delete" | "move"; wordIds: string[]; locale?: string },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<DictionaryBulkWordsResult>(
+      orgPath(organizationSlug, "dictionaries", dictionaryId, "words", "bulk"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** One locale as .txt, or without a locale every locale as a locale,word CSV. */
   export(
     organizationSlug: string,
     dictionaryId: string,
-    locale: string,
+    locale?: string,
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.download(
       orgPath(organizationSlug, "dictionaries", dictionaryId, "words", "export"),
-      { query: { locale }, ...options },
+      { query: locale === undefined ? {} : { locale }, ...options },
     );
   }
 }

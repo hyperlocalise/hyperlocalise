@@ -929,7 +929,7 @@ export const JobsPageView = observer(function JobsPageView({
 
   if (projectId) {
     return (
-      <ProjectPageShell>
+      <ProjectPageShell data-testid="page-project-jobs">
         <ProjectSectionHeader
           section={intl.formatMessage(jobsPageViewMessages.projectSectionLabel)}
           actions={headerActions}
@@ -940,7 +940,7 @@ export const JobsPageView = observer(function JobsPageView({
   }
 
   return (
-    <WorkspacePageShell>
+    <WorkspacePageShell data-testid={isPersonalWork ? "page-my-jobs" : "page-jobs"}>
       <PageHeader
         title={
           isPersonalWork

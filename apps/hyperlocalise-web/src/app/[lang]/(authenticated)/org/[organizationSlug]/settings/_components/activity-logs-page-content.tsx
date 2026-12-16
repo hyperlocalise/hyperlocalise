@@ -146,7 +146,7 @@ export function ActivityLogsPageContent({ organizationSlug }: { organizationSlug
   };
 
   return (
-    <SettingsPageBody width="wide">
+    <SettingsPageBody width="wide" data-testid="page-activity-logs">
       <Rows spacing="4u">
         <div className="space-y-1">
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">

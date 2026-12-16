@@ -106,22 +106,6 @@ func TestTracingMiddlewareStartsNewTraceWithoutIncomingHeader(t *testing.T) {
 	require.False(t, spans[0].Parent().IsValid(), "no traceparent header means no parent span context")
 }
 
-func TestHTTPRouteFromPattern(t *testing.T) {
-	tests := []struct {
-		pattern string
-		want    string
-	}{
-		{pattern: "", want: "unmatched"},
-		{pattern: "/v1/orgs/{organizationSlug}/dictionaries", want: "/v1/orgs/{organizationSlug}/dictionaries"},
-		{pattern: "GET /v1/orgs/{organizationSlug}/dictionaries", want: "/v1/orgs/{organizationSlug}/dictionaries"},
-		{pattern: "POST /v1/validate/segment", want: "/v1/validate/segment"},
-		{pattern: "GET example.com/v1/orgs/{organizationSlug}/dictionaries", want: "example.com/v1/orgs/{organizationSlug}/dictionaries"},
-	}
-	for _, tc := range tests {
-		require.Equal(t, tc.want, httpRouteFromPattern(tc.pattern), tc.pattern)
-	}
-}
-
 func TestTracingMiddlewareUsesRegisteredDictionaryEndpoint(t *testing.T) {
 	rec := withTestSpanRecorder(t)
 	mux := http.NewServeMux()

@@ -92,14 +92,9 @@ export function WorkspaceSettingsFormView({
                     type="button"
                     variant="quiet"
                     size="icon-sm"
-                    aria-label={intl.formatMessage(
-                      {
-                        id: "vgeW4uf/pR",
-                        defaultMessage: "Edit {label}",
-                        description: "Edit workspace setting",
-                      },
-                      { label: field.label },
-                    )}
+                    aria-label={intl.formatMessage(workspaceSettingsFormMessages.editField, {
+                      label: field.label,
+                    })}
                     disabled={editing !== null}
                     onClick={() => onEdit(field.key)}
                   >

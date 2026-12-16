@@ -45,7 +45,7 @@ function resolveActiveSection(
     return "teams";
   }
 
-  const basePath = `/org/${organizationSlug}`;
+  const basePath = `/org/${organizationSlug}/settings`;
   const normalizedPath = stripAppLocalePrefix(pathname);
 
   if (normalizedPath.startsWith(`${basePath}/members`)) {
@@ -62,9 +62,9 @@ export function WorkspacePeopleNav({ organizationSlug }: { organizationSlug: str
 
   return (
     <nav aria-label={intl.formatMessage(messages.navAriaLabel)} className="border-b border-border">
-      <div className="flex flex-wrap gap-1">
+      <div className="flex flex-wrap gap-4">
         {peopleSections.map((section) => {
-          const href = `/org/${organizationSlug}/${section.id}`;
+          const href = `/org/${organizationSlug}/settings/${section.id}`;
           const isActive = activeSection === section.id;
 
           return (
@@ -73,10 +73,10 @@ export function WorkspacePeopleNav({ organizationSlug }: { organizationSlug: str
               href={href}
               aria-current={isActive ? "page" : undefined}
               className={cn(
-                "relative inline-flex items-center px-3 py-2.5 text-sm font-medium transition-colors",
+                "relative inline-flex items-center px-3 py-2.5 text-sm leading-[18px] transition-colors",
                 "after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:transition-opacity",
                 isActive
-                  ? "text-foreground after:bg-foreground after:opacity-100"
+                  ? "font-semibold text-foreground after:bg-foreground after:opacity-100"
                   : "text-muted-foreground hover:text-foreground after:opacity-0",
               )}
             >

@@ -556,6 +556,31 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "scjKnowuFr",
     description: "Activity log event type group for linked domains",
   },
+  dictionaryWordsAddedEventType: {
+    defaultMessage: "Dictionary Words Added",
+    id: "+wTJUkMgVe",
+    description: "Activity log event type label for dictionary_words_added",
+  },
+  dictionaryWordsRemovedEventType: {
+    defaultMessage: "Dictionary Words Removed",
+    id: "ahNdpHscf4",
+    description: "Activity log event type label for dictionary_words_removed",
+  },
+  dictionaryWordsMovedEventType: {
+    defaultMessage: "Dictionary Words Moved",
+    id: "doIhMVjk4x",
+    description: "Activity log event type label for dictionary_words_moved",
+  },
+  dictionaryUpdatedEventType: {
+    defaultMessage: "Dictionary Updated",
+    id: "cpbWCzBlgH",
+    description: "Activity log event type label for dictionary_updated",
+  },
+  dictionaryStatusChangedEventType: {
+    defaultMessage: "Dictionary Status Changed",
+    id: "as8PrMRMZ4",
+    description: "Activity log event type label for dictionary_status_changed",
+  },
   dictionaryCreatedEventType: {
     defaultMessage: "Dictionary Created",
     id: "vlJmij48Pk",
@@ -1187,6 +1212,31 @@ export const activityLogsPageContentMessages = defineMessages({
     defaultMessage: "reclassified a QA issue on a string",
     id: "IRMd8QiDhD",
     description: "Action for an activity of changing a QA issue's category or severity",
+  },
+  dictionaryWordsAddedAction: {
+    defaultMessage: "added words to a dictionary",
+    id: "dKS+gZzpGR",
+    description: "Action for a dictionary_words_added activity",
+  },
+  dictionaryWordsRemovedAction: {
+    defaultMessage: "removed words from a dictionary",
+    id: "z4rUx70ZGg",
+    description: "Action for a dictionary_words_removed activity",
+  },
+  dictionaryWordsMovedAction: {
+    defaultMessage: "moved words in a dictionary",
+    id: "+jrVrsKAA0",
+    description: "Action for a dictionary_words_moved activity",
+  },
+  dictionaryUpdatedAction: {
+    defaultMessage: "edited a dictionary",
+    id: "/bKEaLk+lI",
+    description: "Action for a dictionary_updated activity",
+  },
+  dictionaryStatusChangedAction: {
+    defaultMessage: "changed a dictionary's status",
+    id: "rKCj3l2D7p",
+    description: "Action for a dictionary_status_changed activity",
   },
   dictionaryCreatedAction: {
     defaultMessage: "created a dictionary",

@@ -35,7 +35,7 @@ export function CompanyPage({ locale }: CompanyPageProps) {
   const copy = getCompanyPageCopy(locale);
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen bg-background text-foreground" data-testid="page-company">
       <div className="mx-auto max-w-7xl">
         <section className="px-5 pt-16 pb-16 sm:px-8 sm:pt-20 sm:pb-20 lg:px-10">
           <div className="max-w-4xl space-y-6">

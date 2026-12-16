@@ -558,13 +558,39 @@ describe("key jobs and the project's pre-translation settings", () => {
     memoryFor({});
     echoModel();
     const match = { score: 85, normalizedText: "text fuzzy" };
+    const [fuzzyKey] = await db
+      .select({ sourceText: schema.projectTranslationKeys.sourceText })
+      .from(schema.projectTranslationKeys)
+      .where(eq(schema.projectTranslationKeys.id, ids.fuzzy!));
 
-    await runBatch(job, [ids.fuzzy!, ids.none!], { "fr-FR": { [ids.fuzzy!]: match } });
+    await runBatch(job, [ids.fuzzy!, ids.none!], {
+      "fr-FR": { [ids.fuzzy!]: { ...match, sourceText: fuzzyKey!.sourceText } },
+    });
 
     const call = mocks.reuseFileTranslationMemoryEntries.mock.calls.find(
       ([input]) => input.targetLocale === "fr-FR",
     )![0];
     expect(call.fuzzyMatches).toEqual(new Map([[call.sourceEntries[ids.fuzzy!], match]]));
+  });
+
+  it("drops a fuzzy match scored for a source text the string no longer has", async () => {
+    const job = await createJob([{ key: "changed" }], false, [], { memoryThreshold: 80 });
+    const { ids } = job;
+    memoryFor({});
+    echoModel();
+    const match = { score: 85, normalizedText: "save file", sourceText: "Save file" };
+    await db
+      .update(schema.projectTranslationKeys)
+      .set({ sourceText: "Delete file" })
+      .where(eq(schema.projectTranslationKeys.id, ids.changed!));
+
+    await runBatch(job, [ids.changed!], { "fr-FR": { [ids.changed!]: match } });
+
+    const call = mocks.reuseFileTranslationMemoryEntries.mock.calls.find(
+      ([input]) => input.targetLocale === "fr-FR",
+    )![0];
+    expect(call.sourceEntries[ids.changed!]).toBe("Delete file");
+    expect(call.fuzzyMatches).toEqual(new Map());
   });
 
   it("plans with the project's settings and the job's changes on top", async () => {
@@ -793,6 +819,72 @@ describe("translateKeyBatch when things change mid-run", () => {
     await expect(readTranslation(job.ids.a!, "fr-FR")).resolves.toMatchObject({
       text: "Edited by a reviewer",
     });
+  });
+
+  async function editSource(translationKeyId: string, sourceText: string) {
+    await db
+      .update(schema.projectTranslationKeys)
+      .set({ sourceText, normalizedSourceText: sourceText.toLowerCase() })
+      .where(eq(schema.projectTranslationKeys.id, translationKeyId));
+  }
+
+  it("drops a model answer for an empty target when the source changes mid-run", async () => {
+    const job = await createJob([{ key: "a", sourceText: "Save" }, { key: "b" }]);
+    const plan = await planKeyTranslationJob({ jobId: job.jobId, projectId: job.projectId });
+    mocks.translateStringJob.mockImplementation(
+      async (input: { jobInput: { translationKeyId: string } }) => {
+        if (input.jobInput.translationKeyId === job.ids.a) {
+          await editSource(job.ids.a!, "Save and close");
+        }
+        return { translations: [{ locale: "fr-FR", text: "Enregistrer" }] };
+      },
+    );
+
+    const result = await translateKeyBatch(
+      batchInput(job, plan!.plannedAt, [job.ids.a!, job.ids.b!]),
+    );
+
+    await expect(readTranslation(job.ids.a!, "fr-FR")).resolves.toBeUndefined();
+    await expect(readTranslation(job.ids.b!, "fr-FR")).resolves.toMatchObject({
+      text: "Enregistrer",
+    });
+    expect(result).toMatchObject({
+      translated: { "fr-FR": 1 },
+      stale: { "fr-FR": 1 },
+      failed: {},
+    });
+    expect(mocks.recordCompletions).toHaveBeenCalledOnce();
+  });
+
+  it("neither approves nor locks an exact memory match once the source changes mid-run", async () => {
+    const job = await createJob([{ key: "a", sourceText: "Save" }], false, [], {
+      confirmExactMatches: true,
+      lockExactMatches: true,
+      aiFill: false,
+    });
+    const plan = await planKeyTranslationJob({ jobId: job.jobId, projectId: job.projectId });
+    mocks.reuseFileTranslationMemoryEntries.mockImplementation(async () => {
+      await editSource(job.ids.a!, "Save draft");
+      return {
+        prefilled: { [job.ids.a!]: "Enregistrer" },
+        matchesByKey: {},
+        scoresByKey: { [job.ids.a!]: 100 },
+      };
+    });
+
+    const result = await translateKeyBatch({
+      ...batchInput(job, plan!.plannedAt, [job.ids.a!]),
+      pretranslation: plan!.pretranslation,
+    });
+
+    await expect(readTranslation(job.ids.a!, "fr-FR")).resolves.toBeUndefined();
+    const locks = await db
+      .select({ id: schema.projectContentEditorSegmentLocks.id })
+      .from(schema.projectContentEditorSegmentLocks)
+      .where(eq(schema.projectContentEditorSegmentLocks.externalStringId, job.ids.a!));
+    expect(locks).toEqual([]);
+    expect(result).toMatchObject({ translated: {}, stale: { "fr-FR": 1 }, failed: {} });
+    expect(result.memory).toBeUndefined();
   });
 
   it("stops without calling the model or writing once the job is cancelled", async () => {

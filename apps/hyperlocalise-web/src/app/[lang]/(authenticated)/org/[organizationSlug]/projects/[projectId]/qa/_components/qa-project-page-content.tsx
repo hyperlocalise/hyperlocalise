@@ -249,7 +249,7 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
     list.error instanceof GoSvcClientError && list.error.code === "qa_scan_not_supported";
   const viewingOlderScan = Boolean(report && reports[0] && report.id !== reports[0].id);
   return (
-    <ProjectPageShell>
+    <ProjectPageShell data-testid="page-project-qa">
       <ProjectSectionHeader
         section={intl.formatMessage(messages.title)}
         actions={

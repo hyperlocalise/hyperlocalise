@@ -130,8 +130,11 @@ Tests are in `apps/hyperlocalise-web/src/e2e/flows` and end in `.e2e.ts`. They d
 ```ts
 import { describe, it } from "vite-plus/test";
 
-import { e2eUrl, organizationPath } from "../constants";
-import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
+import { glossariesPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/_components/glossaries-page-view.messages";
+
+import { organizationPath } from "../constants";
+import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
+import { uiText } from "../helpers/ui-text";
 
 describe("glossaries page", () => {
   useE2eBrowser();
@@ -140,20 +143,48 @@ describe("glossaries page", () => {
     const page = getE2ePage();
     const identity = await loginAsAdmin(page);
 
-    await page.goto(e2eUrl(organizationPath(identity.organizationSlug, "/glossaries")));
-    await page.getByRole("heading", { name: "Glossaries" }).waitFor({ state: "visible" });
+    await openPage(
+      page,
+      organizationPath(identity.organizationSlug, "/glossaries"),
+      "page-glossaries",
+    );
+    await page
+      .getByRole("button", { name: uiText(glossariesPageViewMessages.createGlossary) })
+      .first()
+      .waitFor({ state: "visible" });
   });
 });
 ```
 
-`e2eUrl` adds the stack's address to a path. To test an app at another address, set `E2E_BASE_URL`.
+`openPage` adds the stack's address to a path. To test an app at another address, set `E2E_BASE_URL`. It must be built with `E2E_IMAGE_BUILD=true`, because other builds have no test IDs.
+
+### Find elements
+
+Do not type the app's labels in a test. A reworded label would break it.
+
+| To find | Use |
+| --- | --- |
+| A page that opened | `openPage` with the page's test ID, such as `page-glossaries` |
+| A button, field, tab or other control | Its role and the app's own message: `getByRole("button", { name: uiText(issueCommentMessages.edit), exact: true })` |
+| A control that appears many times | A test ID on its container, such as `issue-comment`, then the role inside it |
+| Text the test created, such as a project name | The text itself |
+
+- `uiText(message, values)` returns the text the app shows, and fills in values such as `{count}`. Use `uiPattern(message)` when the test does not know a value.
+- Put a page's test ID on its outer element in the loaded state only, not on its loading or error state. `WorkspacePageShell`, `ProjectPageShell` and `SettingsPageBody` take `data-testid`.
+- Only the e2e image keeps `data-testid`. `next.config.ts` removes it from every other build and from the dev server, so app code must not read it.
+- Do not use a message's `id`. It is a hash of the text, so it changes with the label.
+- Do not put a test ID on a button or field. The test would pass even if the control had no accessible name.
+- Type the text only when there is no message to import: text from go-svc or the API, and labels written inside a server component. Say so in a comment.
 
 Start from these helpers:
 
 | File | Use it to |
 | --- | --- |
 | `fixtures/browser.ts` | Open a browser, create a person with a workspace, and sign in. It removes both afterwards. |
+| `helpers/ui-text.ts` | Get the text the app shows for a message. |
 | `helpers/issue-sheet-fixture.ts` | Add a project, or issues, to a workspace. |
+| `helpers/content-editor-fixture.ts` | Add a file with draft, approved or locked strings, open it in the editor, and read what was saved. |
+| `helpers/project-files.ts` | Open a project's Files page, choose an action from a file's menu, and read where its files are. |
 | `helpers/vendor-task-fixture.ts` | Put a person in a vendor team, or give them a task. |
 | `helpers/billing.ts` | Put a workspace on another plan. |
 | `helpers/public-api.ts` | Create or revoke an API key in the UI, and call public-api. |

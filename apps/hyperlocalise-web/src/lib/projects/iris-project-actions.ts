@@ -25,6 +25,7 @@ import {
 } from "@/lib/projects/access/project-grant-policy";
 import {
   loadProjectGrantEntries,
+  resolveProjectAccessLevel,
   type ProjectAccessLevel,
 } from "@/lib/projects/access/project-grant-scope";
 import {
@@ -126,7 +127,15 @@ async function loadAccessibleNativeProject(
     )
     .limit(1);
   if (team) {
-    return { project, role: membership.role, access: { kind: "full" } };
+    // The owning team may be limited to some languages: then it reaches the project in part.
+    const access = await resolveProjectAccessLevel({
+      organizationId,
+      userId,
+      projectId,
+      workspaceRole: membership.role,
+      organizationWide: false,
+    });
+    return { project, role: membership.role, access };
   }
 
   // Not through the team: through project access grants, if any name them.
@@ -138,7 +147,8 @@ async function loadAccessibleNativeProject(
 }
 
 /**
- * What a person reaching the project only through grants may run. Reads need read;
+ * What a person reaching the project in part (through grants, or an owning team limited to some
+ * languages) may run. Downloads need read and imports need edit on the file's language;
  * everything else changes the project and needs a manager grant on every language. The person's role is checked by each action too.
  */
 function grantAllowsProjectAction(
@@ -153,6 +163,11 @@ function grantAllowsProjectAction(
       return locale
         ? grantScopeAllowsLocales(scope, "read", [locale])
         : grantScopeAllowsAny(scope, "read");
+    }
+    case "import_bilingual": {
+      // Imported translations land in one language, which the access must let them edit.
+      const locale = asString(payload.locale).trim();
+      return locale ? grantScopeAllowsLocales(scope, "edit", [locale]) : false;
     }
     default:
       return grantScopeAllowsLocales(scope, "manage", []);

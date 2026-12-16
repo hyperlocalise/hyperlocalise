@@ -93,7 +93,7 @@ export function IssuesPageView({
   const intl = useIntl();
 
   return (
-    <WorkspacePageShell>
+    <WorkspacePageShell data-testid="page-issues">
       <PageHeader title={intl.formatMessage(issuesPageViewMessages.pageTitle)} actions={actions}>
         {filterBar}
       </PageHeader>

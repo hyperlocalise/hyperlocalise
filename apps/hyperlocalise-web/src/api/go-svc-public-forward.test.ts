@@ -13,8 +13,12 @@
 import { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const envMock = vi.hoisted(() => ({ GO_SVC_URL: "https://go-svc.test" as string | undefined }));
+const envMock = vi.hoisted(() => ({
+  NEXT_PUBLIC_API_BASE_URL: "https://go-svc.test" as string | undefined,
+}));
 vi.mock("@/lib/env", () => ({ env: envMock }));
+const loggerMock = vi.hoisted(() => ({ error: vi.fn(), warn: vi.fn() }));
+vi.mock("@/lib/log", () => ({ createLogger: () => loggerMock }));
 
 import { forwardPublicRequestToGoSvc } from "./go-svc-public-forward";
 
@@ -30,12 +34,14 @@ describe("forwardPublicRequestToGoSvc", () => {
   const fetchMock = vi.fn<typeof fetch>();
 
   beforeEach(() => {
-    envMock.GO_SVC_URL = "https://go-svc.test";
+    envMock.NEXT_PUBLIC_API_BASE_URL = "https://go-svc.test";
     vi.stubGlobal("fetch", fetchMock);
   });
 
   afterEach(() => {
     fetchMock.mockReset();
+    loggerMock.error.mockReset();
+    loggerMock.warn.mockReset();
     vi.unstubAllGlobals();
   });
 
@@ -96,18 +102,61 @@ describe("forwardPublicRequestToGoSvc", () => {
     );
     expect(init?.body).toBeUndefined();
     expect(new Headers(init?.headers).get("authorization")).toBe("Bearer agent");
+    expect(loggerMock.warn).not.toHaveBeenCalled();
   });
 
-  it("answers 503 when go-svc is not configured or does not answer", async () => {
-    envMock.GO_SVC_URL = undefined;
-    let response = await app.request("/api/v1/jobs/job_1/claim", { method: "POST" });
+  it("calls the production go-svc when no base URL is set", async () => {
+    envMock.NEXT_PUBLIC_API_BASE_URL = undefined;
+    fetchMock.mockResolvedValue(new Response("{}", { status: 200 }));
+
+    const response = await app.request("/api/v1/jobs/job_1/claim", { method: "POST" });
+
+    expect(response.status).toBe(200);
+    expect((fetchMock.mock.calls[0]![0] as URL).href).toBe(
+      "https://api.hyperlocalise.com/v1/jobs/job_1/claim",
+    );
+  });
+
+  it("answers 503 and logs the cause when go-svc does not answer", async () => {
+    fetchMock.mockRejectedValue(
+      new TypeError("fetch failed", {
+        cause: Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" }),
+      }),
+    );
+
+    const response = await app.request(
+      "/api/v1/projects/proj_1/files/download?sourcePath=a.png&locale=fr",
+    );
+
     expect(response.status).toBe(503);
     expect(await response.json()).toMatchObject({ error: "public_api_unavailable" });
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(loggerMock.error).toHaveBeenCalledWith(
+      expect.objectContaining({
+        reason: "go_svc_unreachable",
+        method: "GET",
+        goSvcHost: "go-svc.test",
+        goSvcPath: "/v1/projects/proj_1/files/download",
+        error: "fetch failed",
+        causeCode: "ECONNREFUSED",
+        causeMessage: "connect ECONNREFUSED",
+      }),
+      expect.any(String),
+    );
+    expect(JSON.stringify(loggerMock.error.mock.calls)).not.toContain("a.png");
+  });
 
-    envMock.GO_SVC_URL = "https://go-svc.test";
-    fetchMock.mockRejectedValue(new TypeError("fetch failed"));
-    response = await app.request("/api/v1/jobs/job_1/claim", { method: "POST" });
-    expect(response.status).toBe(503);
+  it("logs a go-svc server error without the query", async () => {
+    fetchMock.mockResolvedValue(new Response("Bad Gateway", { status: 502 }));
+
+    const response = await app.request(
+      "/api/v1/projects/proj_1/files/download?sourcePath=secret.md&locale=fr",
+    );
+
+    expect(response.status).toBe(502);
+    expect(loggerMock.warn).toHaveBeenCalledWith(
+      expect.objectContaining({ reason: "go_svc_server_error", status: 502 }),
+      expect.any(String),
+    );
+    expect(JSON.stringify(loggerMock.warn.mock.calls)).not.toContain("secret.md");
   });
 });

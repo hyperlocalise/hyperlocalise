@@ -1,5 +1,5 @@
 {
-  "id": "3504f517-67c5-45ce-8162-5d8b3a2aaa77",
+  "id": "9db0f2ce-0b1e-4e74-9f3b-7483bdc9effb",
   "prevId": "d7e0f8a5-a3cc-4b40-ae8c-825d2e4226e5",
   "version": "7",
   "dialect": "postgresql",
@@ -9193,6 +9193,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'manual'"
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -9261,7 +9268,12 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "spellcheck_word_library_words_source_check": {
+          "name": "spellcheck_word_library_words_source_check",
+          "value": "\"spellcheck_word_library_words\".\"source\" IN ('manual', 'import')"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.brand_voices": {
@@ -44956,20 +44968,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "actor_kind": {
-          "name": "actor_kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "nullif(current_setting('sync.actor_kind', true), '')"
-        },
-        "actor_user_id": {
-          "name": "actor_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "nullif(current_setting('sync.actor_user_id', true), '')::uuid"
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -45062,10 +45060,6 @@
         "sync_changes_reset_shape_check": {
           "name": "sync_changes_reset_shape_check",
           "value": "(\"sync_changes\".\"entity_kind\" = 'reset') = (\"sync_changes\".\"entity_id\" IS NULL)"
-        },
-        "sync_changes_actor_kind_check": {
-          "name": "sync_changes_actor_kind_check",
-          "value": "\"sync_changes\".\"actor_kind\" IS NULL OR \"sync_changes\".\"actor_kind\" IN ('user', 'agent', 'system')"
         },
         "sync_changes_project_check": {
           "name": "sync_changes_project_check",

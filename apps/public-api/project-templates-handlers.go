@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/json"
 	"errors"
-	"log/slog"
 	"net/http"
 	"strings"
 
@@ -37,11 +36,12 @@ func writeProjectTemplateError(w http.ResponseWriter, err error, operation strin
 	case errors.Is(err, nativeproject.ErrJobTemplateNotFound):
 		writeError(w, http.StatusBadRequest, "job_template_not_found", "The job template does not exist or is archived")
 	case errors.Is(err, nativeproject.ErrIdentifierExhausted):
+		logRequestFailure(w, "store_request_failed", operation, err)
 		writeError(w, http.StatusServiceUnavailable, "project_identifier_exhausted", "Could not allocate a unique project identifier")
 	case errors.Is(err, errProjectLimitReached):
 		writeError(w, http.StatusForbidden, "workspace_resource_limit_reached", "The workspace has reached its project limit")
 	case errors.Is(err, errProjectLimitCheck):
-		slog.Error(operation+" failed", "error", err)
+		logRequestFailure(w, "store_request_failed", operation, err)
 		writeError(w, http.StatusServiceUnavailable, "workspace_resource_limit_check_failed", "Could not check the workspace's project limit")
 	default:
 		writeStoreError(w, err, operation)

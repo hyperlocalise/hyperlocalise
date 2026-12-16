@@ -103,7 +103,7 @@ export function buildHyperlabPath(organizationSlug: string, section?: string) {
 }
 
 export function buildTeamPath(organizationSlug: string, teamId: string) {
-  return `/org/${organizationSlug}/teams/${encodeURIComponent(teamId)}`;
+  return `/org/${organizationSlug}/settings/teams/${encodeURIComponent(teamId)}`;
 }
 
 export function buildDomainPath(
@@ -676,7 +676,7 @@ export function parseContentEditorRoute(pathname: string | null) {
 export function parseTeamRoute(pathname: string | null) {
   if (!pathname) return null;
 
-  const match = stripAppLocalePrefix(pathname).match(/^\/org\/([^/]+)\/teams\/([^/]+)$/);
+  const match = stripAppLocalePrefix(pathname).match(/^\/org\/([^/]+)\/settings\/teams\/([^/]+)$/);
   if (!match) return null;
 
   const [, organizationSlug, teamIdSegment] = match;

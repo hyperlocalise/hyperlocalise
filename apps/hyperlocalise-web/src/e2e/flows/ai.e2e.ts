@@ -19,6 +19,12 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { replyComposerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/reply-composer.messages";
+import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.messages";
+import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
+import { onboardingMessages } from "@/components/onboarding/onboarding.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationPath } from "../constants";
@@ -31,6 +37,7 @@ import {
   uploadSourceFile,
   waitForStrings,
 } from "../helpers/public-api";
+import { uiText } from "../helpers/ui-text";
 
 /** Signs in to a new workspace with an API key and a project that holds one source file. */
 async function provisionUploadedFile(source: Record<string, string>) {
@@ -146,15 +153,25 @@ describe("AI features", () => {
       { waitUntil: "domcontentloaded", timeout: 60_000 },
     );
     // The first visit asks for a layout, then starts a tour.
-    for (const name of ["Skip", "Skip tour"]) {
-      await page.getByRole("button", { name, exact: true }).click({ timeout: 30_000 });
+    for (const message of [
+      onboardingMessages.skip,
+      contentEditorLayoutOnboardingMessages.skipTour,
+    ]) {
+      await page
+        .getByRole("button", { name: uiText(message), exact: true })
+        .click({ timeout: 30_000 });
     }
     const row = page.locator("[data-segment-row]").filter({ hasText: source.welcome });
     await row.click({ timeout: 30_000 });
     // The compact grid has no room for the suggestion: the menu item changes once it is ready.
-    for (const name of ["Generate AI suggestion", "Use AI suggestion"]) {
-      await row.getByRole("button", { name: "String actions" }).click();
-      await page.getByRole("menuitem", { name }).click({ timeout: 30_000 });
+    for (const message of [
+      contentEditorEditorPanelMessages.generateAiSuggestion,
+      contentEditorEditorPanelMessages.useAiSuggestion,
+    ]) {
+      await row
+        .getByRole("button", { name: uiText(contentEditorSegmentActionsMessages.triggerAria) })
+        .click();
+      await page.getByRole("menuitem", { name: uiText(message) }).click({ timeout: 30_000 });
     }
     const translationBox = row.getByRole("textbox").first();
     await vi.waitFor(async () => {
@@ -175,8 +192,8 @@ describe("AI features", () => {
     });
 
     const message = `hello ${randomUUID().slice(0, 8)}`;
-    await page.getByPlaceholder("Ask Hyperlocalise…").fill(message);
-    await page.getByRole("button", { name: "Send reply" }).click();
+    await page.getByPlaceholder(uiText(chatDockMessages.emptyComposer)).fill(message);
+    await page.getByRole("button", { name: uiText(replyComposerMessages.sendReply) }).click();
     await page
       .getByText(`Mock reply to: ${message}`)
       .first()

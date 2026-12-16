@@ -772,6 +772,55 @@ func TestVisualWorkflowPublishTestAndRuns(t *testing.T) {
 	require.Equal(t, 1, outbox)
 }
 
+func TestVisualWorkflowWebhookURL(t *testing.T) {
+	testenv.Require(t)
+	f := newAutomationFixture(t, "admin")
+	path := f.scope.OrgPath("/visual-workflows")
+	create := f.request(http.MethodPost, path, `{"name":"Webhook flow"}`)
+	require.Equal(t, http.StatusCreated, create.Code, create.Body.String())
+	var created struct {
+		VisualWorkflow visualWorkflowRecord `json:"visualWorkflow"`
+	}
+	require.NoError(t, json.Unmarshal(create.Body.Bytes(), &created))
+	webhookURL := path + "/" + created.VisualWorkflow.ID + "/webhook-url"
+
+	signed := "https://app.example.test/api/webhooks/visual-workflows/" + created.VisualWorkflow.ID + "?token=abc"
+	web := newAutomationWebApp(t, map[string]automationWebAnswer{
+		"visual_workflow_webhook_url": {200, `{"result":{"webhookUrl":{"url":"` + signed + `"}}}`},
+	})
+
+	got := f.request(http.MethodGet, webhookURL+"?tokenVersion=3", "")
+	require.Equal(t, http.StatusOK, got.Code, got.Body.String())
+	var answer struct {
+		WebhookURL struct {
+			URL string `json:"url"`
+		} `json:"webhookUrl"`
+	}
+	require.NoError(t, json.Unmarshal(got.Body.Bytes(), &answer))
+	require.Equal(t, signed, answer.WebhookURL.URL)
+	require.Len(t, web.calls, 1)
+	payload := web.calls[0]["payload"].(map[string]any)
+	require.Equal(t, created.VisualWorkflow.ID, payload["visualWorkflowId"])
+	require.Equal(t, float64(3), payload["tokenVersion"])
+	require.Equal(t, f.scope.OrganizationID, payload["organizationId"])
+
+	for _, query := range []string{"", "?tokenVersion=0", "?tokenVersion=1000001", "?tokenVersion=x", "?tokenVersion=1&tokenVersion=2"} {
+		rec := f.request(http.MethodGet, webhookURL+query, "")
+		require.Equal(t, http.StatusBadRequest, rec.Code, query+" "+rec.Body.String())
+		require.Contains(t, rec.Body.String(), `"invalid_token_version"`)
+	}
+
+	missing := f.request(http.MethodGet, path+"/"+uuid.NewString()+"/webhook-url?tokenVersion=1", "")
+	require.Equal(t, http.StatusNotFound, missing.Code, missing.Body.String())
+
+	del := f.request(http.MethodDelete, path+"/"+created.VisualWorkflow.ID, "")
+	require.Equal(t, http.StatusNoContent, del.Code, del.Body.String())
+	archived := f.request(http.MethodGet, webhookURL+"?tokenVersion=1", "")
+	require.Equal(t, http.StatusNotFound, archived.Code, archived.Body.String())
+	require.Contains(t, archived.Body.String(), `"visual_workflow_not_found"`)
+	require.Len(t, web.calls, 1, "go-svc asks the web app only for a live workflow and a valid version")
+}
+
 func TestVisualWorkflowRunsRejectInvalidQueryAndArchived(t *testing.T) {
 	testenv.Require(t)
 	f := newAutomationFixture(t, "admin")

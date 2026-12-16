@@ -25,7 +25,7 @@ export function ContactPage({ locale }: ContactPageProps) {
   const copy = getContactPageCopy(locale);
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen bg-background text-foreground" data-testid="page-contact">
       <div className="mx-auto max-w-7xl">
         <section className="px-5 pt-16 pb-24 sm:px-8 sm:pt-20 sm:pb-28 lg:px-10">
           <div className="max-w-4xl space-y-6">

@@ -1,9 +1,12 @@
 package main
 
 import (
+	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 )
@@ -103,11 +106,13 @@ func (s apiServer) forwardToPlatform(w http.ResponseWriter, r *http.Request, f p
 		writeError(w, http.StatusServiceUnavailable, f.unavailableCode, f.unavailableMessage)
 	}
 	if s.platform == nil {
+		logRequestFailure(w, "platform_request_failed", "configure", errPlatformNotConfigured)
 		unavailable()
 		return
 	}
 	req, err := s.platform.newRequest(r, f.method, f.target, f.body)
 	if err != nil {
+		logRequestFailure(w, "platform_request_failed", "build", platformError(err))
 		unavailable()
 		return
 	}
@@ -126,15 +131,17 @@ func (s apiServer) forwardToPlatform(w http.ResponseWriter, r *http.Request, f p
 		if f.bodyErr != nil && f.bodyErr() {
 			return
 		}
-		slog.Warn("platform request failed", "error", err, "code", f.unavailableCode)
+		logRequestFailure(w, "platform_request_failed", "send", platformError(err))
 		unavailable()
 		return
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if !platformAnswered(resp) {
+		logPlatformNotAnswered(w, resp)
 		unavailable()
 		return
 	}
+	noteRequest(r, "platform_status", resp.StatusCode)
 	if f.attachment && resp.StatusCode == http.StatusOK {
 		header := w.Header()
 		header.Set("Content-Security-Policy", "default-src 'none'; sandbox;")
@@ -142,6 +149,25 @@ func (s apiServer) forwardToPlatform(w http.ResponseWriter, r *http.Request, f p
 		header.Set("X-Download-Options", "noopen")
 	}
 	relayPlatformResponse(w, resp, f.headers)
+}
+
+var errPlatformNotConfigured = errors.New("web app URL not configured")
+
+// platformError is a failed platform call's error without its URL, whose query carries the
+// caller's file paths and locales.
+func platformError(err error) error {
+	var urlErr *url.Error
+	if errors.As(err, &urlErr) {
+		return fmt.Errorf("%s: %w", urlErr.Op, urlErr.Err)
+	}
+	return err
+}
+
+// logPlatformNotAnswered records an answer that did not come from the platform, such as a
+// gateway's error page.
+func logPlatformNotAnswered(w http.ResponseWriter, resp *http.Response) {
+	logRequestFailure(w, "platform_request_failed", "answer", errors.New("not a platform answer"),
+		"platform_status", resp.StatusCode, "content_type", resp.Header.Get("Content-Type"))
 }
 
 // platformJSONHeaders are the response headers of a proxied JSON route.

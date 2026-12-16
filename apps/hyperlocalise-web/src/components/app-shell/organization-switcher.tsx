@@ -173,7 +173,7 @@ export function OrganizationSwitcher({
                   {showMembersLink || canInviteMembers ? (
                     <DropdownMenuItem
                       onClick={closeMobileSidebar}
-                      render={<Link href={buildOrganizationPath(activeSlug, "members")} />}
+                      render={<Link href={buildOrganizationPath(activeSlug, "settings/members")} />}
                     >
                       {canInviteMembers ? (
                         <>

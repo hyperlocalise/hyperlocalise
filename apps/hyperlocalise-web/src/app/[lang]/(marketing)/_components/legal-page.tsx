@@ -23,6 +23,7 @@ type LegalPageProps = {
   title: string;
   description: string;
   children: ReactNode;
+  "data-testid"?: string;
 };
 
 export function createLegalMetadata({
@@ -48,9 +49,16 @@ export function createLegalMetadata({
   };
 }
 
-export function LegalPage({ locale, eyebrow, title, description, children }: LegalPageProps) {
+export function LegalPage({
+  locale,
+  eyebrow,
+  title,
+  description,
+  children,
+  "data-testid": testId,
+}: LegalPageProps) {
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen bg-background text-foreground" data-testid={testId}>
       <div className="relative isolate overflow-hidden">
         <div className="absolute inset-x-0 top-0 -z-10 h-96 bg-[radial-gradient(circle_at_top,rgba(79,180,141,0.16),transparent_58%)]" />
         <div className="mx-auto flex w-full max-w-4xl flex-col px-6 py-14 sm:px-8 lg:px-12 lg:py-18">

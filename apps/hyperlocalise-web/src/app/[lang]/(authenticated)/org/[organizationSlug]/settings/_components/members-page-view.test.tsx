@@ -272,6 +272,42 @@ describe("MembersPageView", () => {
     expect(screen.getByText("No recent activity")).toBeInTheDocument();
   });
 
+  it("shows how many projects each member sees and opens one member's list", async () => {
+    const user = userEvent.setup();
+    const onOpen = vi.fn();
+    renderMembersPage({
+      members: [
+        createMember(),
+        createMember({
+          workosUserId: "user_002",
+          email: "ada@example.com",
+          displayName: "Ada",
+          role: "admin",
+        }),
+      ],
+      projectAccess: {
+        status: "loaded",
+        byWorkosUserId: {
+          user_001: { allProjects: false, projectCount: 3 },
+          user_002: { allProjects: true, projectCount: 8 },
+        },
+        onOpen,
+      },
+    });
+
+    expect(screen.getByRole("columnheader", { name: "Projects" })).toBeInTheDocument();
+    expect(screen.getByText("All projects")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Show the projects Mina Chen can see" }));
+
+    expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ workosUserId: "user_001" }));
+  });
+
+  it("leaves out Projects for people who do not manage members", () => {
+    renderMembersPage();
+
+    expect(screen.queryByRole("columnheader", { name: "Projects" })).not.toBeInTheDocument();
+  });
+
   it("links an active member to their contributions", async () => {
     const user = userEvent.setup();
     renderMembersPage({

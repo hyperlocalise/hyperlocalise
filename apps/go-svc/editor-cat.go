@@ -193,8 +193,9 @@ type editorCatProject struct {
 	TeamID       *string
 	TeamName     *string
 	TeamSlug     *string
-	// viaTeam is true when the caller reaches it org-wide or through its team, not through
-	// project access grants alone, so the editor need not look the grants up.
+	// viaTeam is true when the caller reaches all of it org-wide or through its team, not through
+	// project access grants alone or an owning team limited to some languages, so the editor
+	// need not look the grants up.
 	viaTeam bool
 }
 
@@ -364,7 +365,7 @@ func (api *editorCatAPI) ownedProject(ctx context.Context, actor editorCatActor,
 	var project editorCatProject
 	err := api.pool.QueryRow(ctx, `
         select p.id, p.source, coalesce(p.source_locale, ''), p.team_id, t.name, t.slug,
-               `+formatQaProjectTeamAccessSQL(3, 4, 2)+`
+               (`+formatQaProjectTeamAccessSQL(3, 4, 2)+` and ($3 or cardinality(p.owning_team_locales) = 0))
         from projects p
         left join teams t on t.id = p.team_id
         where p.id = $1 and p.organization_id = $2

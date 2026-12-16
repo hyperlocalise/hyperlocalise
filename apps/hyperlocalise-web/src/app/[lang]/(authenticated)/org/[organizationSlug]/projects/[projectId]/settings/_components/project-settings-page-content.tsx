@@ -556,7 +556,7 @@ export function ProjectSettingsPageContent({
   }
 
   return (
-    <ProjectPageShell>
+    <ProjectPageShell data-testid="page-project-settings">
       <ProjectSectionHeader section="Settings" />
 
       <div className="flex flex-col gap-6 md:flex-row md:items-start">

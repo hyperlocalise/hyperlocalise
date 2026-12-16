@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/url"
 	"sort"
@@ -55,13 +56,20 @@ func (p dictionaryAttachmentPayload) validate() error {
 type dictionaryProjectRecord struct {
 	ProjectID   string `json:"projectId"`
 	ProjectName string `json:"projectName"`
-	Priority    int    `json:"priority"`
+	// ProjectIcon is the project's stored icon, or null when it shows the one picked from its ID.
+	ProjectIcon json.RawMessage `json:"projectIcon"`
+	Priority    int             `json:"priority"`
+	// Rank is this dictionary's 1-based place in the project's dictionary order
+	// (the order spellcheck uses to pick the dictionary new words go to).
+	Rank int `json:"rank"`
+	// DictionaryCount is how many dictionaries the project uses.
+	DictionaryCount int `json:"dictionaryCount"`
 }
 
 func (api *dictionaryAPI) dictionaryProjects(ctx context.Context, actor dictionaryActor, dictionaryID string) ([]dictionaryProjectRecord, error) {
 	// Mirror ownedProject team ACL so non-managers cannot enumerate private team
 	// projects attached to an org-scoped dictionary (same pattern as glossary listProjects).
-	rows, err := api.pool.Query(ctx, `select a.project_id,p.name,a.priority from project_spellcheck_word_libraries a join projects p on p.id=a.project_id where a.library_id=$1 and a.organization_id=$2 and p.organization_id=$2 and ($3 or exists(select 1 from team_memberships m join teams t on t.id=m.team_id where m.user_id=$4 and t.organization_id=$2 and (t.id=p.team_id or (p.team_id is null and t.slug='default'))) or `+projectGrantAccessSQLParams("p.id", 4, 2)+`) order by a.priority,a.created_at,a.project_id`, dictionaryID, actor.organizationID, actor.canWrite(), actor.userID)
+	rows, err := api.pool.Query(ctx, `select a.project_id,p.name,p.icon,a.priority,(select count(*)+1 from project_spellcheck_word_libraries b where b.project_id=a.project_id and b.organization_id=$2 and (b.priority,b.created_at,b.library_id)<(a.priority,a.created_at,a.library_id)),(select count(*) from project_spellcheck_word_libraries b where b.project_id=a.project_id and b.organization_id=$2) from project_spellcheck_word_libraries a join projects p on p.id=a.project_id where a.library_id=$1 and a.organization_id=$2 and p.organization_id=$2 and ($3 or exists(select 1 from team_memberships m join teams t on t.id=m.team_id where m.user_id=$4 and t.organization_id=$2 and (t.id=p.team_id or (p.team_id is null and t.slug='default'))) or `+projectGrantAccessSQLParams("p.id", 4, 2)+`) order by a.priority,a.created_at,a.project_id`, dictionaryID, actor.organizationID, actor.canWrite(), actor.userID)
 	if err != nil {
 		return nil, err
 	}
@@ -69,7 +77,7 @@ func (api *dictionaryAPI) dictionaryProjects(ctx context.Context, actor dictiona
 	result := []dictionaryProjectRecord{}
 	for rows.Next() {
 		var record dictionaryProjectRecord
-		if err := rows.Scan(&record.ProjectID, &record.ProjectName, &record.Priority); err != nil {
+		if err := rows.Scan(&record.ProjectID, &record.ProjectName, &record.ProjectIcon, &record.Priority, &record.Rank, &record.DictionaryCount); err != nil {
 			return nil, err
 		}
 		result = append(result, record)
