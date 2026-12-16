@@ -44,6 +44,7 @@ export type ImageLightboxEditableMarker = MarkerBox & {
   id: string;
   label: string;
   tone: ImageLightboxMarkerTone;
+  number?: number;
 };
 
 export type ImageLightboxEditOptions = {
@@ -378,6 +379,20 @@ export function ImageLightboxEditLayer({
             style={boxStyle(box)}
             onPointerDown={(event) => handleMarkerPointerDown(event, marker, "move")}
           >
+            {marker.number !== undefined ? (
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "pointer-events-none absolute -top-2.5 start-full ms-1 grid min-w-5 place-items-center rounded-full px-1 text-[10px] leading-5 font-semibold text-white shadow-sm",
+                  marker.tone === "manual"
+                    ? "bg-success-solid"
+                    : "bg-warning-solid text-warning-foreground",
+                  isSelected && "bg-primary-solid text-primary-foreground",
+                )}
+              >
+                {marker.number}
+              </span>
+            ) : null}
             {isSelected && !edit.readOnly
               ? RESIZE_HANDLES.map((handle) => (
                   <span

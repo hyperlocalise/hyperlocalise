@@ -13,7 +13,12 @@
  * Version 2.0 or later.
  */
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import { XIcon, MagnifyingGlassPlusIcon, MagnifyingGlassMinusIcon } from "@phosphor-icons/react";
+import {
+  ArrowLeftIcon,
+  XIcon,
+  MagnifyingGlassPlusIcon,
+  MagnifyingGlassMinusIcon,
+} from "@phosphor-icons/react";
 import {
   useCallback,
   useEffect,
@@ -64,6 +69,7 @@ type ImageLightboxViewportProps = {
   markers?: ImageLightboxMarker[];
   /** Turns the viewer into tagging mode; `markers` is ignored. */
   edit?: ImageLightboxEditOptions;
+  workspace?: boolean;
 };
 
 type PinchState = {
@@ -79,8 +85,15 @@ type TapState = {
   y: number;
 };
 
-function ImageLightboxViewport({ alt, imageUrl, markers = [], edit }: ImageLightboxViewportProps) {
+function ImageLightboxViewport({
+  alt,
+  imageUrl,
+  markers = [],
+  edit,
+  workspace = false,
+}: ImageLightboxViewportProps) {
   const intl = useIntl();
+  const controlClass = workspace ? undefined : "text-white hover:bg-white/10 hover:text-white";
   const viewportRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
   const [scale, setScale] = useState(MIN_LIGHTBOX_SCALE);
@@ -398,7 +411,8 @@ function ImageLightboxViewport({ alt, imageUrl, markers = [], edit }: ImageLight
         ref={viewportRef}
         data-testid="image-lightbox-viewport"
         className={cn(
-          "relative min-h-0 flex-1 touch-none overflow-hidden bg-black/40",
+          "relative min-h-0 flex-1 touch-none overflow-hidden",
+          workspace ? "bg-secondary [container-type:size]" : "bg-black/40",
           scale > MIN_LIGHTBOX_SCALE
             ? "cursor-grab active:cursor-grabbing"
             : edit
@@ -411,7 +425,9 @@ function ImageLightboxViewport({ alt, imageUrl, markers = [], edit }: ImageLight
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
       >
-        <div className="flex size-full items-center justify-center">
+        <div
+          className={cn("flex size-full items-center justify-center", workspace && "p-3 sm:p-6")}
+        >
           <div
             className={cn(
               "relative max-h-full max-w-full will-change-transform",
@@ -429,6 +445,7 @@ function ImageLightboxViewport({ alt, imageUrl, markers = [], edit }: ImageLight
               className={cn(
                 "block max-h-[calc(100dvh-7rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] object-contain select-none",
                 edit ? "max-w-full" : "max-w-[calc(100vw-2rem)]",
+                workspace && "max-h-[calc(100cqh-1.5rem)] rounded-md sm:max-h-[calc(100cqh-3rem)]",
               )}
               draggable={false}
             />
@@ -452,7 +469,12 @@ function ImageLightboxViewport({ alt, imageUrl, markers = [], edit }: ImageLight
         </div>
       </div>
 
-      <div className="flex items-center justify-center gap-1 border-t border-white/10 bg-black/60 px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <div
+        className={cn(
+          "flex items-center gap-1 border-t px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]",
+          workspace ? "justify-start bg-background" : "justify-center border-white/10 bg-black/60",
+        )}
+      >
         <Tooltip>
           <TooltipTrigger
             render={
@@ -460,7 +482,7 @@ function ImageLightboxViewport({ alt, imageUrl, markers = [], edit }: ImageLight
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                className="text-white hover:bg-white/10 hover:text-white"
+                className={controlClass}
                 onClick={zoomOut}
                 disabled={scale <= MIN_LIGHTBOX_SCALE}
                 aria-label={intl.formatMessage(imageLightboxMessages.zoomOut)}
@@ -478,7 +500,7 @@ function ImageLightboxViewport({ alt, imageUrl, markers = [], edit }: ImageLight
           type="button"
           variant="ghost"
           size="sm"
-          className="min-w-16 text-white hover:bg-white/10 hover:text-white"
+          className={cn("min-w-16", controlClass)}
           onClick={resetView}
           disabled={scale === MIN_LIGHTBOX_SCALE && translate.x === 0 && translate.y === 0}
           aria-label={intl.formatMessage(imageLightboxMessages.resetZoom)}
@@ -496,7 +518,7 @@ function ImageLightboxViewport({ alt, imageUrl, markers = [], edit }: ImageLight
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                className="text-white hover:bg-white/10 hover:text-white"
+                className={controlClass}
                 onClick={zoomIn}
                 disabled={scale >= MAX_LIGHTBOX_SCALE}
                 aria-label={intl.formatMessage(imageLightboxMessages.zoomIn)}
@@ -530,6 +552,8 @@ export type ImageLightboxProps = {
   sidePanel?: ReactNode;
   /** Extra buttons in the header, before Close. */
   headerActions?: ReactNode;
+  /** Uses the app surface and a return button for an embedded editing workflow. */
+  workspaceBackLabel?: string;
 };
 
 export function ImageLightbox({
@@ -544,11 +568,13 @@ export function ImageLightbox({
   edit,
   sidePanel,
   headerActions,
+  workspaceBackLabel,
 }: ImageLightboxProps) {
   const intl = useIntl();
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const [viewportKey, setViewportKey] = useState(0);
   const open = controlledOpen ?? uncontrolledOpen;
+  const workspace = workspaceBackLabel !== undefined;
 
   const handleOpenChange = useCallback(
     (nextOpen: boolean, details?: DialogPrimitive.Root.ChangeEventDetails) => {
@@ -591,34 +617,47 @@ export function ImageLightbox({
           data-slot="dialog-content"
           className="fixed inset-0 z-dialog flex flex-col outline-none transition-opacity duration-enter data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-exit"
         >
-          <div className="flex items-center justify-between gap-3 border-b border-white/10 bg-black/60 px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-white">
-            <DialogPrimitive.Title className="min-w-0 flex-1 truncate text-sm font-medium">
-              {title ?? alt}
-            </DialogPrimitive.Title>
-            {headerActions}
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <DialogPrimitive.Close
-                    render={
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        className="text-white hover:bg-white/10 hover:text-white"
-                        aria-label={intl.formatMessage(imageLightboxMessages.close)}
-                      >
-                        <XIcon />
-                      </Button>
-                    }
-                  />
-                }
-              />
-              <TooltipContent side="bottom" align="end">
-                <FormattedMessage {...imageLightboxMessages.close} />
-              </TooltipContent>
-            </Tooltip>
-          </div>
+          {workspace ? (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b bg-background px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+              <DialogPrimitive.Close render={<Button type="button" variant="ghost" size="sm" />}>
+                <ArrowLeftIcon />
+                {workspaceBackLabel}
+              </DialogPrimitive.Close>
+              <DialogPrimitive.Title className="min-w-0 flex-1 truncate border-s ps-3 text-sm font-semibold sm:text-base">
+                {title ?? alt}
+              </DialogPrimitive.Title>
+              {headerActions}
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-3 border-b border-white/10 bg-black/60 px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-white">
+              <DialogPrimitive.Title className="min-w-0 flex-1 truncate text-sm font-medium">
+                {title ?? alt}
+              </DialogPrimitive.Title>
+              {headerActions}
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <DialogPrimitive.Close
+                      render={
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          className="text-white hover:bg-white/10 hover:text-white"
+                          aria-label={intl.formatMessage(imageLightboxMessages.close)}
+                        >
+                          <XIcon />
+                        </Button>
+                      }
+                    />
+                  }
+                />
+                <TooltipContent side="bottom" align="end">
+                  <FormattedMessage {...imageLightboxMessages.close} />
+                </TooltipContent>
+              </Tooltip>
+            </div>
+          )}
 
           {open ? (
             sidePanel ? (
@@ -630,9 +669,15 @@ export function ImageLightbox({
                     imageUrl={imageUrl}
                     markers={markers}
                     edit={edit}
+                    workspace={workspace}
                   />
                 </div>
-                <aside className="flex max-h-[45dvh] min-h-0 w-full flex-col border-t border-white/10 bg-background text-foreground md:max-h-none md:w-96 md:border-t-0 md:border-s">
+                <aside
+                  className={cn(
+                    "flex max-h-[52dvh] min-h-0 w-full flex-col border-t bg-background text-foreground md:max-h-none md:w-96 md:border-t-0 md:border-s",
+                    workspace ? "lg:w-[25rem]" : "border-white/10",
+                  )}
+                >
                   {sidePanel}
                 </aside>
               </div>

@@ -202,6 +202,7 @@ export const Tagging: Story = {
       "data-tone",
       "auto",
     );
+    await userEvent.click(body.getByRole("button", { name: "Add strings" }));
     await waitFor(() => expect(args.onSearchKeys).toHaveBeenCalled());
   },
 };
@@ -257,6 +258,7 @@ export const DragAndBind: Story = {
   play: async ({ args }) => {
     const body = within(document.body);
     const layer = await editLayer();
+    await userEvent.click(body.getByRole("button", { name: "Add strings" }));
     const row = await waitFor(() => {
       const element = document.querySelector<HTMLElement>('[data-string-id="key-pay"]');
       if (!element) throw new Error("search result not rendered yet");
@@ -302,6 +304,7 @@ export const MoveSelectAndRemove: Story = {
   play: async ({ args }) => {
     const body = within(document.body);
     await editLayer();
+    await userEvent.click(await body.findByRole("button", { name: "Tagged 1" }));
     await userEvent.click(await body.findByRole("button", { name: "Select checkout.title" }));
     const marker = body.getByRole("button", { name: "Box for checkout.title" });
     await expect(marker).toHaveAttribute("aria-pressed", "true");
@@ -324,10 +327,12 @@ export const MoveSelectAndRemove: Story = {
       ).not.toBeInTheDocument(),
     );
 
+    await userEvent.click(body.getByRole("button", { name: "To review 1" }));
     await userEvent.click(
       body.getByRole("button", { name: "Reject the match for checkout.total" }),
     );
     await waitFor(() => expect(args.onRemoveBinding).toHaveBeenCalledWith("binding-total"));
+    await userEvent.click(body.getByRole("button", { name: "Tagged 0" }));
     await expect(
       await body.findByText("No strings are tagged on this screenshot yet."),
     ).toBeVisible();
@@ -383,5 +388,38 @@ export const ReadOnly: Story = {
     await fireEvent.pointerUp(layer, pointer(clientPoint(layer, 60, 50)));
     await expect(body.queryByTestId("image-lightbox-draft-marker")).not.toBeInTheDocument();
     await expect(args.onCreateBinding).not.toHaveBeenCalled();
+  },
+};
+
+export const RepairUnplacedBinding: Story = {
+  args: { bindings: [{ ...INITIAL_BINDINGS[0]!, marker: null, missingFromImage: true }] },
+  play: async ({ args }) => {
+    const layer = await editLayer();
+    await fireEvent.pointerDown(layer, pointer(clientPoint(layer, 15, 25)));
+    await fireEvent.pointerMove(layer, pointer(clientPoint(layer, 45, 35)));
+    await fireEvent.pointerUp(layer, pointer(clientPoint(layer, 45, 35)));
+
+    const button = await screen.findByRole("button", { name: "Repair box" });
+    await userEvent.click(button);
+
+    await expect(args.onUpdateMarker).toHaveBeenCalledWith(
+      "binding-title",
+      expect.objectContaining({ left: expect.closeTo(15, 1) }),
+    );
+    await expect(args.onCreateBinding).not.toHaveBeenCalled();
+  },
+};
+
+export const ConfirmReplacement: Story = {
+  play: async ({ args }) => {
+    const file = new File(["example"], "new-checkout.png", { type: "image/png" });
+    const input = await screen.findByTestId("replace-image-input");
+    await userEvent.upload(input, file);
+
+    const dialog = await screen.findByRole("alertdialog", { name: "Replace image?" });
+    await waitFor(() => expect(within(dialog).getByText(file.name)).toBeVisible());
+    await expect(args.onReplaceImage).not.toHaveBeenCalled();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Replace image" }));
+    await expect(args.onReplaceImage).toHaveBeenCalledWith(file);
   },
 };
