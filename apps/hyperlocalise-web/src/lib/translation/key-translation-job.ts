@@ -330,11 +330,22 @@ export async function planKeyTranslationJob(input: {
 }
 
 /**
+ * What a key job's write of one string did: the languages it saved, nothing because the job no
+ * longer runs under this workflow run, or nothing because the string's source changed after the
+ * texts were made from it.
+ */
+export type KeyJobWriteResult =
+  | { status: "saved"; locales: string[] }
+  | { status: "stopped" }
+  | { status: "source_changed" };
+
+/**
  * Saves one string's machine translations as Needs review, or as approved (and locked) when the
  * project confirms the exact memory match they came from. The rules of `planKeyTranslationJob`
  * are checked again under the key lock, and a translation someone else changed after the plan is
- * kept, so work approved, typed or locked while the job ran survives. Returns the languages
- * written, or null when the job no longer runs under this workflow run.
+ * kept, so work approved, typed or locked while the job ran survives. Texts made from a source
+ * that has changed since are not saved: the key's row lock, held until the write commits, keeps
+ * the source from changing between the check and the write.
  */
 export async function persistKeyJobTranslations(input: {
   organizationId: string;
@@ -343,6 +354,8 @@ export async function persistKeyJobTranslations(input: {
   workflowRunId: string;
   plannedAt: string;
   translationKeyId: string;
+  /** The source text the translations were made from, by the model or the memory lookup. */
+  sourceText: string;
   sourceLocale: string;
   overwriteUnapproved: boolean;
   translations: Array<{
@@ -362,26 +375,27 @@ export async function persistKeyJobTranslations(input: {
    * (`memory`), so Reports and the editor tell machine translation from memory reuse.
    */
   origin?: "machine" | "memory";
-}): Promise<string[] | null> {
+}): Promise<KeyJobWriteResult> {
   const candidates = input.translations.filter((translation) => translation.text.trim() !== "");
   if (candidates.length === 0) {
-    return [];
+    return { status: "saved", locales: [] };
   }
   const targetLocales = candidates.map((translation) => translation.locale);
   const addedLocales = new Set<string>();
 
-  const written = await writeProjectTranslations(
+  const result = await writeProjectTranslations(
     db,
     {
       organizationId: input.organizationId,
       translationKeyIds: [input.translationKeyId],
       targetLocales,
     },
-    async (tx, before) => {
+    async (tx, before): Promise<KeyJobWriteResult> => {
       // Held until the write commits, so a cancel can't slip in between the check and the write.
       if (!(await ownsJob(tx, input, true))) {
-        return null;
+        return { status: "stopped" };
       }
+      // `writeProjectTranslations` holds the key's row lock, so this source stays until commit.
       const [key] = await tx
         .select({
           isHidden: schema.projectTranslationKeys.isHidden,
@@ -397,7 +411,10 @@ export async function persistKeyJobTranslations(input: {
         )
         .limit(1);
       if (!key || key.isHidden) {
-        return [];
+        return { status: "saved", locales: [] };
+      }
+      if (key.sourceText !== input.sourceText) {
+        return { status: "source_changed" };
       }
 
       const current = new Map([...before.values()].map((row) => [row.targetLocale, row] as const));
@@ -426,7 +443,7 @@ export async function persistKeyJobTranslations(input: {
         );
       });
       if (writable.length === 0) {
-        return [];
+        return { status: "saved", locales: [] };
       }
       for (const translation of writable) {
         if (!current.get(translation.locale)?.text.trim()) {
@@ -495,11 +512,15 @@ export async function persistKeyJobTranslations(input: {
           )
           .onConflictDoNothing();
       }
-      return writable.map((translation) => translation.locale);
+      return { status: "saved", locales: writable.map((translation) => translation.locale) };
     },
   );
 
-  if (written && written.length > 0 && input.activity?.sourcePath) {
+  if (result.status !== "saved") {
+    return result;
+  }
+  const written = result.locales;
+  if (written.length > 0 && input.activity?.sourcePath) {
     const approvedLocales = new Set(
       candidates.flatMap((translation) => (translation.approved ? [translation.locale] : [])),
     );
@@ -523,7 +544,7 @@ export async function persistKeyJobTranslations(input: {
       });
     }
   }
-  return written;
+  return result;
 }
 
 type KeyMemoryMatch = { text: string; score: number };
@@ -765,6 +786,16 @@ export async function translateKeyBatch(input: {
       result.failed[locale] = (result.failed[locale] ?? 0) + 1;
     }
   };
+  // The string's source changed while the job ran: its texts were made from the old one.
+  const countStale = (translationKeyId: string, locales: string[]) => {
+    console.warn("[key-translation-job] source changed mid-run; translations not saved", {
+      jobId: input.jobId,
+      translationKeyId,
+    });
+    for (const locale of locales) {
+      result.stale = { ...result.stale, [locale]: (result.stale?.[locale] ?? 0) + 1 };
+    }
+  };
   if (input.items.length === 0) {
     return result;
   }
@@ -827,13 +858,14 @@ export async function translateKeyBatch(input: {
     });
     if (matched.length === 0) return;
     try {
-      const written = await persistKeyJobTranslations({
+      const saved = await persistKeyJobTranslations({
         organizationId: input.organizationId,
         projectId: input.projectId,
         jobId: input.jobId,
         workflowRunId: input.workflowRunId,
         plannedAt: input.plannedAt,
         translationKeyId: key.id,
+        sourceText: key.sourceText,
         sourceLocale: input.sourceLocale,
         overwriteUnapproved: input.overwriteUnapproved,
         translations: matched.map((match) => {
@@ -848,10 +880,18 @@ export async function translateKeyBatch(input: {
         activity: { modelId: null, sourcePath: key.sourcePath },
         origin: "memory",
       });
-      if (written === null) {
+      if (saved.status === "stopped") {
         result.stopped = true;
         return;
       }
+      if (saved.status === "source_changed") {
+        countStale(
+          key.id,
+          matched.map((match) => match.locale),
+        );
+        return;
+      }
+      const written = saved.locales;
       for (const locale of written) {
         result.translated[locale] = (result.translated[locale] ?? 0) + 1;
         result.memory = { ...result.memory, [locale]: (result.memory?.[locale] ?? 0) + 1 };
@@ -1111,13 +1151,14 @@ export async function translateKeyBatch(input: {
         });
       }
 
-      const written = await persistKeyJobTranslations({
+      const saved = await persistKeyJobTranslations({
         organizationId: input.organizationId,
         projectId: input.projectId,
         jobId: input.jobId,
         workflowRunId: input.workflowRunId,
         plannedAt: input.plannedAt,
         translationKeyId: key.id,
+        sourceText: key.sourceText,
         sourceLocale: input.sourceLocale,
         overwriteUnapproved: input.overwriteUnapproved,
         translations: [...accepted].map(([locale, text]) => ({
@@ -1127,10 +1168,17 @@ export async function translateKeyBatch(input: {
         })),
         activity: { modelId: generator.modelId, sourcePath: key.sourcePath },
       });
-      if (written === null) {
+      if (saved.status === "stopped") {
         result.stopped = true;
         return;
       }
+      if (saved.status === "source_changed") {
+        // Answers made from the old source are dropped; what failed still counts as failed.
+        countStale(key.id, [...accepted.keys()]);
+        countFailed(item.targetLocales.filter((locale) => !accepted.has(locale)));
+        return;
+      }
+      const written = saved.locales;
       for (const locale of written) {
         result.translated[locale] = (result.translated[locale] ?? 0) + 1;
       }

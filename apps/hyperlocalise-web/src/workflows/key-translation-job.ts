@@ -193,13 +193,17 @@ export async function keyTranslationJobWorkflow(event: TranslationJobEventData) 
   // Succeeds with what was saved, charged once, or fails when nothing could be translated.
   const finish = async (current: KeyTranslationJobPlan) => {
     const { translated, failed, tokenUsage } = totals;
+    const stale = totals.stale ?? {};
     const neededPerLocale: Record<string, number> = {};
     for (const item of current.items) {
       for (const locale of item.targetLocales) {
         neededPerLocale[locale] = (neededPerLocale[locale] ?? 0) + 1;
       }
     }
-    const failedLocales = current.targetLocales.filter((locale) => (failed[locale] ?? 0) > 0);
+    // A language with a string whose source changed mid-run still needs it translated.
+    const failedLocales = current.targetLocales.filter(
+      (locale) => (failed[locale] ?? 0) > 0 || (stale[locale] ?? 0) > 0,
+    );
     await recordEvents(
       Object.entries(neededPerLocale).map(([locale, totalCount]) => ({
         type: "locale_progress" as const,
@@ -211,6 +215,14 @@ export async function keyTranslationJobWorkflow(event: TranslationJobEventData) 
     const translatedTotal = sumCounts(translated);
     // Strings filled from the memory alone made no model call, so they do not charge the job.
     const modelTranslatedTotal = translatedTotal - sumCounts(totals.memory ?? {});
+    if (translatedTotal === 0 && sumCounts(failed) === 0 && sumCounts(stale) > 0) {
+      if (tokenUsage) await chargeTokens(current);
+      return fail(
+        "key_translation_source_changed",
+        "The source text changed while the job ran, so its translations were not saved. Run the job again to translate the current text.",
+        failedLocales,
+      );
+    }
     if (translatedTotal === 0 && sumCounts(failed) > 0) {
       if (tokenUsage) {
         await chargeTokens(current);
@@ -237,6 +249,7 @@ export async function keyTranslationJobWorkflow(event: TranslationJobEventData) 
         stringCount: current.stringCount,
         translated,
         failed,
+        ...(sumCounts(stale) > 0 ? { stale } : {}),
       },
       tokenUsage,
       madeModelCalls: tokenUsage !== null || modelTranslatedTotal > 0,
