@@ -730,18 +730,21 @@ export function UseCasesSection() {
           </p>
         </div>
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {useCaseFooterLinks.map((link) => (
-            <li key={link.href}>
+          {useCaseFooterLinks.map(({ href, useCaseLabelKey }) => (
+            <li key={href}>
               <Link
-                href={rewriteAppLocalePath(link.href, locale)}
+                href={rewriteAppLocalePath(href, locale)}
                 className="flex items-center justify-between gap-4 rounded-xl border border-border px-5 py-4 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-4 motion-reduce:transition-none"
               >
-                <FormattedMessage {...useCasePageMessages[link.useCaseLabelKey]} />
+                <FormattedMessage {...useCasePageMessages[useCaseLabelKey]} />
                 <span aria-hidden>↗</span>
               </Link>
             </li>
           ))}
         </ul>
+        <div className="mt-8">
+          <SectionLink href="/use-cases" label={m.useCasesAll} />
+        </div>
       </div>
     </section>
   );

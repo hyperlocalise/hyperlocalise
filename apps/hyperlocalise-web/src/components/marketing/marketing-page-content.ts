@@ -44,6 +44,7 @@ export type MarketingFooterLink = {
 };
 
 export type MarketingFooterColumn = {
+  titleHref?: string;
   titleKey?: string;
   title?: string;
   links: MarketingFooterLink[];
@@ -115,6 +116,7 @@ export const footerColumns: MarketingFooterColumn[] = [
   },
   {
     titleKey: "footerUseCasesTitle",
+    titleHref: "/use-cases",
     links: useCaseFooterLinks,
   },
   {
