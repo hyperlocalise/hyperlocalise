@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
@@ -120,7 +121,7 @@ export async function fetchProjectFileContentEditorSegmentComments(input: {
   return body.comments;
 }
 
-export function useContentEditorSegmentComments(input: {
+export type ContentEditorSegmentCommentsQueryOptionsInput = {
   organizationSlug: string;
   projectId: string;
   sourcePath: string;
@@ -129,12 +130,17 @@ export function useContentEditorSegmentComments(input: {
   targetLocale: string;
   externalStringId: string | null;
   enabled?: boolean;
-}) {
-  const intl = useIntl();
-  const { client: goSvcClient } = useGoSvcClient();
+};
+
+function contentEditorSegmentCommentsQueryOptions(
+  input: ContentEditorSegmentCommentsQueryOptionsInput & {
+    intl: ContentEditorFormatMessageIntl;
+    goSvcClient?: GoSvcClient;
+  },
+) {
   const externalStringId = input.externalStringId ?? "";
 
-  return useQuery({
+  return {
     queryKey: projectFileCatSegmentCommentsQueryKey({
       organizationSlug: input.organizationSlug,
       projectId: input.projectId,
@@ -159,10 +165,38 @@ export function useContentEditorSegmentComments(input: {
         resourceType: input.resourceType,
         targetLocale: input.targetLocale,
         externalStringId,
-        intl,
-        goSvcClient,
+        intl: input.intl,
+        goSvcClient: input.goSvcClient,
       }),
-  });
+  };
+}
+
+export type ContentEditorSegmentCommentsQueryOptions = ReturnType<
+  typeof contentEditorSegmentCommentsQueryOptions
+>;
+
+/**
+ * Builds segment comments query options outside React, for adapters that observe the query
+ * cache directly. Same options as {@link useContentEditorSegmentComments}.
+ */
+export function useContentEditorSegmentCommentsQueryOptionsFactory() {
+  const intl = useIntl();
+  const { client: goSvcClient } = useGoSvcClient();
+
+  return useMemo(
+    () => (input: ContentEditorSegmentCommentsQueryOptionsInput) =>
+      contentEditorSegmentCommentsQueryOptions({ ...input, intl, goSvcClient }),
+    [goSvcClient, intl],
+  );
+}
+
+export function useContentEditorSegmentComments(
+  input: ContentEditorSegmentCommentsQueryOptionsInput,
+) {
+  const intl = useIntl();
+  const { client: goSvcClient } = useGoSvcClient();
+
+  return useQuery(contentEditorSegmentCommentsQueryOptions({ ...input, intl, goSvcClient }));
 }
 
 export function useInvalidateCatSegmentComments() {

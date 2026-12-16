@@ -259,6 +259,7 @@ const ContentEditorWorkspaceContainerObserver = observer(
         {lazySegment ? (
           <ContentEditorWorkspaceLazySegmentSync
             {...lazySegment}
+            fileScopeKey={fileScopeKey}
             enabled={lazySegment.enabled && isFileScopeSynced}
           />
         ) : null}

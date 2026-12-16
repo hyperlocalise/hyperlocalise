@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { makeAutoObservable } from "mobx";
+import { compareShallow, computed, makeAutoObservable, observableShallow, untracked } from "mobx";
 
 import type {
   ContentEditorQueueFilter,
@@ -31,7 +31,16 @@ export class ContentEditorQueueStore {
   checkedSegmentIds = new Set<string>();
   /** The last tick box clicked: where a Shift-click range starts. */
   checkAnchorId: string | null = null;
+  /**
+   * Server rows by id. Shallow: the map's entries are observable, each row object is not.
+   * Rows are only ever replaced whole (`upsert`, `setHidden`, `setLocked`), never changed in
+   * place, so deep observability would only add conversion cost to every page merge.
+   */
   segmentMeta = new Map<string, ContentEditorQueueSegment>();
+  /** Bumped when the set of ids or an index changes, so {@link segments} re-sorts. */
+  orderVersion = 0;
+  private orderedIds: string[] = [];
+  private isOrderStale = true;
   /**
    * Ids in the server's current queue page. With lazily loaded targets the store also
    * retains rows outside it (selected or dirty), which the queue must not list.
@@ -39,44 +48,98 @@ export class ContentEditorQueueStore {
   windowIds: ReadonlySet<string> | undefined = undefined;
 
   constructor() {
-    makeAutoObservable(this, {}, { autoBind: true });
+    makeAutoObservable<this, "orderedIds" | "isOrderStale">(
+      this,
+      {
+        segmentMeta: observableShallow,
+        orderedIds: false,
+        isOrderStale: false,
+        segments: computed({ equals: compareShallow }),
+      },
+      { autoBind: true },
+    );
   }
 
   /** Drops everything that belonged to the previous file or locale. */
   resetForFileScope() {
-    this.segmentMeta.clear();
+    this.clearSegments();
     this.clearChecked();
     this.selectedSegmentId = "";
     this.windowIds = undefined;
   }
 
+  clearSegments() {
+    this.segmentMeta.clear();
+    this.invalidateOrder();
+  }
+
+  /** Writes one row. Replacing a row whose index is unchanged keeps the current order. */
   upsert(segment: ContentEditorQueueSegment) {
+    const existing = this.segmentMeta.get(segment.id);
     this.segmentMeta.set(segment.id, segment);
+    if (existing?.index !== segment.index) {
+      this.invalidateOrder();
+    }
   }
 
   setWindow(segmentIds: ReadonlySet<string> | undefined) {
     this.windowIds = segmentIds;
   }
 
+  /**
+   * Row ids in file order. Sorted only after ids are added or removed or an index changes,
+   * not on every row update.
+   */
+  get orderedSegmentIds(): readonly string[] {
+    // Only `orderVersion` says when to re-sort. Reading each row here would subscribe
+    // the order to every field of every row.
+    this.orderVersion;
+    if (this.isOrderStale) {
+      this.orderedIds = untracked(() =>
+        [...this.segmentMeta.values()]
+          .sort((left, right) => left.index - right.index)
+          .map((segment) => segment.id),
+      );
+      this.isOrderStale = false;
+    }
+    return this.orderedIds;
+  }
+
+  /** Rows in file order. Equal (shallow) arrays keep the previous array for readers. */
   get segments(): ContentEditorQueueSegment[] {
-    return [...this.segmentMeta.values()].sort((left, right) => left.index - right.index);
+    const segments: ContentEditorQueueSegment[] = [];
+    for (const segmentId of this.orderedSegmentIds) {
+      const segment = this.segmentMeta.get(segmentId);
+      if (segment) {
+        segments.push(segment);
+      }
+    }
+    return segments;
   }
 
   replace(segments: ContentEditorQueueSegment[]) {
     this.segmentMeta = new Map(segments.map((segment) => [segment.id, segment]));
+    this.invalidateOrder();
     this.reconcileVisibleIds(new Set(segments.map((segment) => segment.id)));
   }
 
   merge(segments: ContentEditorQueueSegment[]) {
     for (const segment of segments) {
-      this.segmentMeta.set(segment.id, segment);
+      this.upsert(segment);
     }
     this.reconcileVisibleIds(new Set(this.segmentMeta.keys()));
   }
 
   remove(segmentId: string) {
-    this.segmentMeta.delete(segmentId);
+    if (this.segmentMeta.delete(segmentId)) {
+      this.invalidateOrder();
+    }
     this.checkedSegmentIds.delete(segmentId);
+  }
+
+  private invalidateOrder() {
+    this.isOrderStale = true;
+    this.orderVersion += 1;
   }
 
   select(segmentId: string) {

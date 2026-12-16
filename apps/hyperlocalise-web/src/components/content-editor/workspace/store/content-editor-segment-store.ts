@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { makeAutoObservable } from "mobx";
+import { makeAutoObservable, observableShallow } from "mobx";
 
 import type {
   ContentEditorSegmentComment,
@@ -24,6 +24,10 @@ import { ContentEditorSegmentDraft } from "./content-editor-segment-draft";
 export type ContentEditorSegmentWriteKind = "approve" | "draft";
 
 export class ContentEditorSegmentStore {
+  /**
+   * Each segment's comments from the server. Shallow: lists are replaced whole by
+   * `setComments`, never changed in place.
+   */
   comments = new Map<string, ContentEditorSegmentComment[]>();
   openIssueCounts = new Map<string, number>();
   drafts = new Map<string, ContentEditorSegmentDraft>();
@@ -41,7 +45,7 @@ export class ContentEditorSegmentStore {
   failedTargetSegmentIds = new Set<string>();
 
   constructor() {
-    makeAutoObservable(this, {}, { autoBind: true });
+    makeAutoObservable(this, { comments: observableShallow }, { autoBind: true });
   }
 
   setQueueTargetLoadingSegmentIds(segmentIds: readonly string[]) {

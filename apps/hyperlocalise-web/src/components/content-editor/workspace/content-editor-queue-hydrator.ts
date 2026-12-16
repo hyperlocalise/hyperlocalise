@@ -285,7 +285,7 @@ export class ContentEditorQueueHydrator {
     const { queue, segments, intelligence, targets } = this.deps;
     this.hydratedMeta.clear();
     this.hydratedIntelligence.clear();
-    queue.segmentMeta.clear();
+    queue.clearSegments();
     segments.clearSegmentData();
     targets.resetHydration();
     intelligence.replaceSegments({ ...segmentIntelligence });
