@@ -358,6 +358,7 @@ describe("TmEntryExplorer", () => {
       expect(screen.getByDisplayValue("checkout")).toBeInTheDocument();
     });
     expect(screen.getByText(/Search: checkout/)).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Display" }));
     expect(screen.getByLabelText("Sort by")).toHaveTextContent("Modified");
     expect(screen.getByLabelText("Order")).toHaveTextContent("Oldest first");
     expect(apiMocks.listEntries).toHaveBeenCalledWith(
@@ -399,7 +400,11 @@ describe("TmEntryExplorer", () => {
     renderExplorer();
     expect(screen.getByLabelText("Loading translation memory entries")).toBeInTheDocument();
 
-    await user.type(screen.getByLabelText("Search source and target text"), "invoice");
+    await user.click(screen.getByRole("button", { name: "Search source and target text" }));
+    await user.type(
+      screen.getByRole("textbox", { name: "Search source and target text" }),
+      "invoice",
+    );
 
     await waitFor(
       () => {
@@ -481,7 +486,7 @@ describe("TmEntryExplorer", () => {
     });
   });
 
-  it("shows a draft review queue and filters to drafts", async () => {
+  it("filters to drafts from the review views", async () => {
     const user = userEvent.setup();
     apiMocks.getReviewSummary.mockResolvedValue({
       reviewSummary: { pending: 3, rejected: 1, sameAsSource: 2 },
@@ -491,15 +496,49 @@ describe("TmEntryExplorer", () => {
     renderExplorer();
 
     await waitFor(() => {
-      expect(screen.getByText("3 draft entries need review")).toBeInTheDocument();
+      expect(screen.getByRole("radio", { name: "Drafts · 3" })).toBeInTheDocument();
     });
+    expect(screen.getByRole("radio", { name: "All" })).toHaveAttribute("aria-checked", "true");
 
-    await user.click(screen.getByRole("button", { name: "Review drafts" }));
+    await user.click(screen.getByRole("radio", { name: "Drafts · 3" }));
 
     expect(navigation.replace).toHaveBeenCalledWith(
       expect.stringContaining("reviewStatus=pending"),
       { scroll: false },
     );
+  });
+
+  it("filters to approved entries from the review views", async () => {
+    const user = userEvent.setup();
+    apiMocks.listEntries.mockResolvedValue(jsonResponse(createPage([createEntry()])));
+
+    renderExplorer();
+
+    await waitFor(() => {
+      expect(screen.getByRole("radio", { name: "Approved" })).toBeInTheDocument();
+    });
+    await user.click(screen.getByRole("radio", { name: "Approved" }));
+
+    expect(navigation.replace).toHaveBeenCalledWith(
+      expect.stringContaining("reviewStatus=approved"),
+      { scroll: false },
+    );
+  });
+
+  it("names the shared locale pair in the column headers", async () => {
+    apiMocks.listEntries.mockResolvedValue(
+      jsonResponse(
+        createPage([createEntry(), createEntry({ id: "44444444-4444-4444-8444-444444444444" })]),
+      ),
+    );
+
+    renderExplorer({ canReview: true });
+
+    await waitFor(() => {
+      expect(screen.getByText("Source · en-US")).toBeInTheDocument();
+    });
+    expect(screen.getByText("Translation · fr-FR")).toBeInTheDocument();
+    expect(screen.queryByText(/English \(United States\).*→/)).not.toBeInTheDocument();
   });
 
   it("approves selected draft entries in bulk", async () => {
@@ -548,17 +587,105 @@ describe("TmEntryExplorer", () => {
     });
 
     await user.click(screen.getByRole("checkbox", { name: "Select entry Save" }));
-    await user.click(screen.getAllByRole("button", { name: "Delete" })[0]!);
+    await user.click(screen.getByRole("button", { name: "Delete 1 entry" }));
 
     expect(apiMocks.bulkDelete).not.toHaveBeenCalled();
     const confirmDialog = screen.getByRole("alertdialog");
-    expect(within(confirmDialog).getByText("Delete selected entries?")).toBeInTheDocument();
+    expect(within(confirmDialog).getByText("Delete 1 entry?")).toBeInTheDocument();
+    expect(within(confirmDialog).getByText("Guardar", { exact: false })).toBeInTheDocument();
 
-    await user.click(within(confirmDialog).getByRole("button", { name: "Delete" }));
+    await user.click(within(confirmDialog).getByRole("button", { name: "Delete 1 entry" }));
 
     await waitFor(() => {
       expect(apiMocks.bulkDelete).toHaveBeenCalledWith("acme", "mem_1", {
         entryIds: [draft.id],
+      });
+    });
+  });
+
+  it("applies a bulk action to every matching entry after Select all matching", async () => {
+    const user = userEvent.setup();
+    navigation.search = "reviewStatus=pending&targetLocale=vi-VN";
+    const first = createEntry({ reviewStatus: "pending", targetLocale: "vi-VN" });
+    const second = createEntry({
+      id: "44444444-4444-4444-8444-444444444444",
+      reviewStatus: "pending",
+      targetLocale: "vi-VN",
+      sourceText: "Superseded",
+    });
+    apiMocks.listEntries.mockResolvedValue(
+      jsonResponse(
+        createPage([first, second], {
+          total: 1200,
+          nextCursor: "cursor-2",
+          pagination: { limit: 50, returned: 2, hasMore: true },
+        }),
+      ),
+    );
+    apiMocks.bulkReview.mockResolvedValue({ bulkReview: { updated: 1200 } });
+    apiMocks.bulkDelete
+      .mockResolvedValueOnce({ bulkDelete: { deleted: 1000, hasMore: true } })
+      .mockResolvedValueOnce({ bulkDelete: { deleted: 200, hasMore: false } });
+
+    renderExplorer({ canReview: true, canBulkDelete: true });
+
+    await waitFor(() => {
+      expect(screen.getByText("Superseded")).toBeInTheDocument();
+    });
+
+    await user.click(screen.getAllByRole("checkbox", { name: "Select all visible entries" })[0]!);
+    expect(screen.getByText("All 2 entries on this page are selected.")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Select all 1,200 matching entries" }));
+    expect(screen.getByText("All 1,200 matching entries are selected.")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Delete 1,200 entries" }));
+    const confirmDialog = screen.getByRole("alertdialog");
+    expect(within(confirmDialog).getByText("Delete 1,200 entries?")).toBeInTheDocument();
+    await user.click(within(confirmDialog).getByRole("button", { name: "Delete 1,200 entries" }));
+
+    await waitFor(() => {
+      expect(apiMocks.bulkDelete).toHaveBeenCalledTimes(2);
+    });
+    // Matching deletes run one batch per request until nothing more matches.
+    for (const call of apiMocks.bulkDelete.mock.calls) {
+      expect(call).toEqual([
+        "acme",
+        "mem_1",
+        { filters: { reviewStatus: "pending", targetLocale: "vi-VN" }, limit: 2000 },
+      ]);
+    }
+  });
+
+  it("rejects every matching entry with filters, not entry IDs", async () => {
+    const user = userEvent.setup();
+    navigation.search = "reviewStatus=pending";
+    const first = createEntry({ reviewStatus: "pending" });
+    apiMocks.listEntries.mockResolvedValue(
+      jsonResponse(
+        createPage([first], {
+          total: 90,
+          nextCursor: "cursor-2",
+          pagination: { limit: 50, returned: 1, hasMore: true },
+        }),
+      ),
+    );
+    apiMocks.bulkReview.mockResolvedValue({ bulkReview: { updated: 90 } });
+
+    renderExplorer({ canReview: true });
+
+    await waitFor(() => {
+      expect(screen.getByText("Checkout")).toBeInTheDocument();
+    });
+    await user.click(screen.getAllByRole("checkbox", { name: "Select all visible entries" })[0]!);
+    await user.click(screen.getByRole("button", { name: "Select all 90 matching entries" }));
+    await user.click(screen.getByRole("button", { name: "Reject" }));
+
+    await waitFor(() => {
+      expect(apiMocks.bulkReview).toHaveBeenCalledWith("acme", "mem_1", {
+        filters: { reviewStatus: "pending" },
+        limit: 2000,
+        reviewStatus: "rejected",
       });
     });
   });

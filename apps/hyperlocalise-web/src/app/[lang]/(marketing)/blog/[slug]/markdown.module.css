@@ -13,11 +13,10 @@
 @reference "../../../../globals.css";
 
 .markdown {
-  @apply w-full min-w-0 text-lg leading-relaxed break-words;
+  @apply w-full min-w-0 break-words;
 }
 
-.markdown p,
-.markdown blockquote {
+.markdown p {
   @apply my-6;
 }
 
@@ -28,11 +27,11 @@
 }
 
 .markdown ul {
-  @apply list-inside list-disc;
+  @apply list-outside list-disc ps-6 marker:text-primary;
 }
 
 .markdown ol {
-  @apply list-inside list-decimal;
+  @apply list-outside list-decimal ps-6;
 }
 
 .markdown li {
@@ -40,15 +39,15 @@
 }
 
 .markdown h2 {
-  @apply mt-12 mb-4 text-3xl leading-snug font-semibold;
+  @apply mt-14 mb-5 scroll-mt-28 text-3xl leading-tight font-medium tracking-[-0.05em] text-foreground sm:text-[2.5rem];
 }
 
 .markdown h3 {
-  @apply mt-8 mb-4 text-2xl leading-snug font-semibold;
+  @apply mt-9 mb-5 text-2xl leading-tight font-medium tracking-tight text-foreground sm:text-[1.8125rem];
 }
 
 .markdown a {
-  @apply font-semibold text-primary underline;
+  @apply text-primary hover:underline focus-visible:underline;
 }
 
 .markdown img {
@@ -68,21 +67,38 @@
 }
 
 .markdown table {
-  @apply my-6 w-full border-collapse overflow-hidden rounded-lg border;
+  @apply my-6 block w-full overflow-x-auto rounded-xl border text-start text-base leading-relaxed sm:text-[1.0625rem];
 }
 
 .markdown thead {
-  @apply bg-muted;
+  @apply bg-primary-muted;
 }
 
 .markdown th {
-  @apply border-b px-4 py-3 text-left font-semibold;
+  @apply border-b px-5 py-4 text-start font-medium text-foreground;
 }
 
 .markdown td {
-  @apply border-b px-4 py-3;
+  @apply min-w-36 border-b px-5 py-4 align-top;
 }
 
 .markdown tbody tr:last-child td {
   @apply border-b-0;
+}
+
+.markdown > :first-child,
+.markdown blockquote p {
+  @apply mt-0;
+}
+
+.markdown blockquote {
+  @apply my-10 border-s-[3px] border-primary ps-6 text-2xl leading-snug font-medium tracking-tight text-foreground sm:text-[1.9375rem];
+}
+
+.markdown blockquote strong {
+  @apply font-medium;
+}
+
+.markdown td:first-child {
+  @apply font-medium text-foreground;
 }

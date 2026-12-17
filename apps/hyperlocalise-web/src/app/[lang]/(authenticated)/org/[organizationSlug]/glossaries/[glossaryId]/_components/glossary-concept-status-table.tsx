@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import type { MouseEvent, ReactNode } from "react";
-import { CaretDownIcon, CaretRightIcon, DotsThreeIcon, WarningIcon } from "@phosphor-icons/react";
+import { CaretRightIcon, DotsThreeIcon, TranslateIcon, WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import type { GlossaryConceptPageResponse } from "@/api/routes/glossary/glossary.schema";
@@ -49,6 +49,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
 
+import { TOOLBAR_TOOL_CLASS, ToolbarTool } from "../../../_components/toolbar-tool";
 import { glossaryConceptStatusTableMessages as messages } from "./glossary-concept-status-table.messages";
 import { orderTerms } from "./glossary-term-lead";
 
@@ -116,10 +117,11 @@ export function GlossaryTermStatusChips({
 }) {
   const intl = useIntl();
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      <span className="pe-1 text-[13px] leading-5 text-muted-foreground">
-        <FormattedMessage {...messages.termStatusLabel} />
-      </span>
+    <div
+      role="group"
+      aria-label={intl.formatMessage(messages.termStatusLabel)}
+      className="flex flex-wrap items-center gap-1.5"
+    >
       <StatusChip pressed={active === ""} onClick={() => onSelect("")} count={total}>
         <FormattedMessage {...messages.allStatuses} />
       </StatusChip>
@@ -136,7 +138,13 @@ export function GlossaryTermStatusChips({
         </StatusChip>
       ))}
       {showClear ? (
-        <Button type="button" variant="link" size="sm" className="h-7 px-1.5" onClick={onClear}>
+        <Button
+          type="button"
+          variant="link"
+          size="xs"
+          className="text-muted-foreground hover:text-foreground"
+          onClick={onClear}
+        >
           <FormattedMessage {...messages.clearFilters} />
         </Button>
       ) : null}
@@ -161,20 +169,21 @@ function StatusChip({
   // terms, so people notice them before filtering.
   const flagged = Boolean(flaggedClassName) && count > 0;
   return (
-    <button
+    <Button
       type="button"
+      variant="pill"
+      size="compact"
       aria-pressed={pressed}
       onClick={onClick}
       className={cn(
-        "inline-flex h-7 items-center gap-1.5 rounded-full border border-border px-2.5 text-[13px] leading-4 font-medium text-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-        flagged && cn(flaggedClassName, "font-semibold"),
-        pressed && !flagged && "border-foreground/30 bg-accent",
+        "gap-1.5 text-sm",
+        flagged && cn(flaggedClassName, "hover:text-current"),
         pressed && flagged && "ring-1 ring-current",
       )}
     >
       {children}
       <span className={cn("tabular-nums", !flagged && "text-muted-foreground")}>{count}</span>
-    </button>
+    </Button>
   );
 }
 
@@ -188,18 +197,28 @@ export function GlossaryLanguagesMenu({
   onToggle: (locale: string) => void;
 }) {
   const intl = useIntl();
+  const label = intl.formatMessage(messages.languagesButton, {
+    shown: visibleLocales.length,
+    total: languages.length,
+  });
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        disabled={languages.length === 0}
-        className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-background px-3 text-sm font-medium text-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
-      >
-        {intl.formatMessage(messages.languagesButton, {
-          shown: visibleLocales.length,
-          total: languages.length,
-        })}
-        <CaretDownIcon className="size-3.5" />
-      </DropdownMenuTrigger>
+      <ToolbarTool label={label}>
+        <DropdownMenuTrigger
+          disabled={languages.length === 0}
+          render={
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              className={TOOLBAR_TOOL_CLASS}
+              aria-label={label}
+            />
+          }
+        >
+          <TranslateIcon />
+        </DropdownMenuTrigger>
+      </ToolbarTool>
       <DropdownMenuContent align="end" className="min-w-56">
         <DropdownMenuGroup>
           <DropdownMenuLabel>
@@ -233,7 +252,7 @@ function TermCell({ terms, emphasize }: { terms: ConceptTerm[]; emphasize?: bool
   }
   const ordered = orderTerms(terms);
   return (
-    <div className="flex min-w-0 flex-col gap-1">
+    <div className="flex min-w-0 flex-col gap-0.5">
       {ordered.map((term, index) => {
         const status = glossaryTermUsageStatus(term);
         const flagged = status ? flaggedTermClass[status] : undefined;
@@ -339,11 +358,16 @@ export function GlossaryConceptStatusTable({
   return (
     <div className="overflow-hidden rounded-xl border border-border">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[760px] text-left text-sm">
+        <table
+          className={cn(
+            "w-full table-fixed text-left text-sm",
+            targetLanguages.length > 1 && "min-w-[760px]",
+          )}
+        >
           <thead className="bg-muted text-xs font-medium text-muted-foreground">
-            <tr className="[&>th]:px-3 [&>th]:py-3 [&>th]:font-medium">
+            <tr className="[&>th]:px-3 [&>th]:py-2.5 [&>th]:font-medium">
               {selectable ? (
-                <th className="w-12 ps-4!">
+                <th className="w-11 ps-4!">
                   <Checkbox
                     className="flex"
                     aria-label={intl.formatMessage(messages.selectAllOnPage)}
@@ -353,16 +377,17 @@ export function GlossaryConceptStatusTable({
                   />
                 </th>
               ) : null}
-              <th className={cn("w-[17%]", !selectable && "ps-4!")}>
+              {/* With no target languages, the source column takes the free width. */}
+              <th className={cn(targetLanguages.length > 0 && "w-[30%]", !selectable && "ps-4!")}>
                 {intl.formatMessage(messages.sourceTermColumn, { locale: sourceLanguage.locale })}
               </th>
               {targetLanguages.map((language) => (
                 <th key={language.locale}>{language.name}</th>
               ))}
-              <th className="w-24">
+              <th className="w-28">
                 <FormattedMessage {...messages.reviewColumn} />
               </th>
-              <th className="w-12" />
+              <th className="w-11" />
             </tr>
           </thead>
           <tbody>
@@ -375,7 +400,7 @@ export function GlossaryConceptStatusTable({
                 <tr
                   key={concept.id}
                   className={cn(
-                    "cursor-pointer border-t border-border align-top hover:bg-muted/40 [&>td]:px-3 [&>td]:py-3",
+                    "cursor-pointer border-t border-border align-top hover:bg-muted/40 [&>td]:px-3 [&>td]:py-2",
                     selected && "bg-primary-muted/60 hover:bg-primary-muted",
                   )}
                   onClick={() => onOpen(concept.id)}
@@ -400,6 +425,14 @@ export function GlossaryConceptStatusTable({
                         {concept.primaryTerm}
                       </span>
                     )}
+                    {concept.definition ? (
+                      <p
+                        className="mt-0.5 truncate ps-3 text-xs text-muted-foreground"
+                        title={concept.definition}
+                      >
+                        {concept.definition}
+                      </p>
+                    ) : null}
                   </td>
                   {targetLanguages.map((language) => (
                     <td key={language.locale}>
@@ -415,7 +448,7 @@ export function GlossaryConceptStatusTable({
                         aria-label={intl.formatMessage(messages.rowActions, {
                           term: concept.primaryTerm,
                         })}
-                        className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                        className="-my-1 inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                       >
                         <DotsThreeIcon weight="bold" className="size-4" />
                       </DropdownMenuTrigger>

@@ -33,7 +33,7 @@ import { buildBreadcrumbJsonLd, stripBrandTitleSuffix } from "@/lib/seo/breadcru
 import { getBlogRouteMetadata } from "../blog-route-metadata";
 import { getBlogPostPath } from "@/lib/blog/blog-post-path";
 import { getBlogPostCoverAbsoluteUrl } from "@/lib/blog/get-blog-post-cover-url";
-import { markdownToHtml } from "@/lib/blog/markdown-to-html";
+import { renderBlogArticle } from "@/lib/blog/markdown-to-html";
 import { getLocalizedAlternates, localizedOpenGraph } from "@/lib/seo/localized-alternates";
 import { SITE_URL } from "@/lib/seo/site-url";
 
@@ -160,7 +160,8 @@ export default async function BlogPostRoute({ params }: BlogPostRouteProps) {
     notFound();
   }
 
-  const htmlContent = await markdownToHtml(post.content, { locale });
+  const { content, ...summary } = post;
+  const { html, headings } = await renderBlogArticle(content, { locale });
   const jsonLd = buildArticleJsonLd(post, locale);
   const blogTitle = stripBrandTitleSuffix(getBlogRouteMetadata(getIntlShape(locale)).title);
   const breadcrumbJsonLd = buildBreadcrumbJsonLd(locale, [
@@ -174,10 +175,11 @@ export default async function BlogPostRoute({ params }: BlogPostRouteProps) {
       <JsonLd data={jsonLd} />
       <JsonLd data={breadcrumbJsonLd} />
       <BlogPostPage
-        htmlContent={htmlContent}
+        htmlContent={html}
+        headings={headings}
         lang={locale}
-        post={post}
-        relatedPosts={relatedPosts}
+        post={summary}
+        relatedPosts={relatedPosts.map(({ content: _content, ...summary }) => summary)}
       />
     </>
   );

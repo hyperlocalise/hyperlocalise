@@ -211,7 +211,16 @@ function MegaMenuColumn({
   return (
     <div className="min-w-[11.5rem]">
       <div className={megaMenuHeadingClassName}>
-        <FormattedMessage {...navbarMessages[headingKey]} />
+        {headingKey === "navUseCasesHeading" ? (
+          <NavigationMenuLink
+            href={rewriteAppLocalePath("/use-cases", locale)}
+            className="p-0 text-[11px] text-inherit hover:underline"
+          >
+            <FormattedMessage {...navbarMessages[headingKey]} /> <span aria-hidden>→</span>
+          </NavigationMenuLink>
+        ) : (
+          <FormattedMessage {...navbarMessages[headingKey]} />
+        )}
       </div>
       <ul className="grid gap-0.5">
         {links.map((link) => (
@@ -248,18 +257,12 @@ function useHomeHeroNavTone() {
   const isMarketingHome = pathSegments.length === 1;
   const isStartupsPage = pathSegments.length === 2 && pathSegments[1] === "startups";
   const isIrisPage = pathSegments.length === 2 && pathSegments[1] === "iris";
-  const isUseCasePage = pathSegments.length === 3 && pathSegments[1] === "use-cases";
   const isComparePage =
     (pathSegments.length === 2 || pathSegments.length === 3) && pathSegments[1] === "compare";
   const isAlternativesPage =
     (pathSegments.length === 2 || pathSegments.length === 3) && pathSegments[1] === "alternatives";
   const usesFullBleedHero =
-    isMarketingHome ||
-    isStartupsPage ||
-    isIrisPage ||
-    isUseCasePage ||
-    isComparePage ||
-    isAlternativesPage;
+    isMarketingHome || isStartupsPage || isIrisPage || isComparePage || isAlternativesPage;
   const [onHero, setOnHero] = useState(usesFullBleedHero);
 
   useEffect(() => {
@@ -298,7 +301,16 @@ function MobileNavSection({
   return (
     <div className="space-y-1.5">
       <div className="px-4 pt-3 pb-1 text-[11px] font-medium tracking-[0.16em] text-muted-foreground uppercase">
-        <FormattedMessage {...navbarMessages[headingKey]} />
+        {headingKey === "navUseCasesHeading" ? (
+          <SheetClose
+            render={<a href={rewriteAppLocalePath("/use-cases", locale)} />}
+            className="inline-flex items-center gap-2 hover:underline"
+          >
+            <FormattedMessage {...navbarMessages[headingKey]} /> <span aria-hidden>→</span>
+          </SheetClose>
+        ) : (
+          <FormattedMessage {...navbarMessages[headingKey]} />
+        )}
       </div>
       {links.map((link) => {
         const content = (

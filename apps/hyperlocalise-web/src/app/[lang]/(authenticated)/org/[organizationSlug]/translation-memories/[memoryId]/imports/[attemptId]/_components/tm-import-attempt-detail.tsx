@@ -18,7 +18,6 @@ import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import type { MemoryRecord } from "@/api/routes/memory/memory.schema";
 import type {
   MemoryInterchangeAttemptResponse,
   MemoryInterchangeAttemptStatus,
@@ -33,6 +32,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyH1, TypographyP } from "@/components/ui/typography";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import {
+  fetchTranslationMemory,
+  translationMemoryQueryKey,
+} from "@/lib/memory/translation-memory-query";
 
 import { tmImportAttemptDetailMessages as messages } from "./tm-import-attempt-detail.messages";
 
@@ -279,15 +282,15 @@ export function TmImportAttemptDetail({
     },
   });
   const memoryQuery = useQuery({
-    queryKey: ["translation-memory", organizationSlug, memoryId],
-    queryFn: async ({ signal }) => {
-      try {
-        const body = await goSvcClient.memory.get(organizationSlug, memoryId, { signal });
-        return body.memory as MemoryRecord;
-      } catch {
-        return null;
-      }
-    },
+    queryKey: translationMemoryQueryKey(organizationSlug, memoryId),
+    queryFn: ({ signal }) =>
+      fetchTranslationMemory({
+        client: goSvcClient,
+        organizationSlug,
+        memoryId,
+        signal,
+        fallbackMessage: intl.formatMessage(messages.errorDescription),
+      }),
   });
   if (attemptQuery.isPending) {
     return (

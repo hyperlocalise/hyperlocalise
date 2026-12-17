@@ -21,10 +21,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
 import { Rows } from "@/components/ui/layout/rows";
-import {
-  contentEditorEditorPanelMessages,
-  contentEditorIntelligencePanelMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorIntelligencePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { isContentEditorAssetContentKind } from "@/components/content-editor/shared/content-editor-content-kind";
 import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/workspace/content-editor-section-error-boundary";
 import {

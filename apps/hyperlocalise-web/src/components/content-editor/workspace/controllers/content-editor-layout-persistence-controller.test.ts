@@ -47,14 +47,18 @@ function memoryStorage(initial: Record<string, string> = {}) {
 
 function fakeServer(remote: ContentEditorSavedLayout | null = null) {
   const saves: { model: ContentEditorLayoutModel; hiddenViews: readonly string[] }[] = [];
+  const loads: string[] = [];
   const server: ContentEditorLayoutServer = {
-    load: vi.fn(async () => remote),
+    load: vi.fn(async function (this: void, family: string) {
+      loads.push(family);
+      return remote;
+    }),
     save: vi.fn(async (_family, layout) => {
       saves.push(layout);
       return { model: layout.model, hiddenViews: [...layout.hiddenViews], updatedAt: SERVER_TIME };
     }),
   };
-  return { server, saves };
+  return { server, saves, loads };
 }
 
 const SERVER_TIME = "2026-12-10T05:00:00.000Z";
@@ -133,7 +137,7 @@ describe("ContentEditorLayoutPersistenceController with the account", () => {
       [LAYOUT_KEY]: JSON.stringify(createDefaultContentEditorLayout("strings")),
       [UPDATED_AT_KEY]: "2026-12-01T00:00:00.000Z",
     });
-    const { server, saves } = fakeServer({
+    const { server, saves, loads } = fakeServer({
       model: grid,
       hiddenViews: [],
       updatedAt: SERVER_TIME,
@@ -144,7 +148,7 @@ describe("ContentEditorLayoutPersistenceController with the account", () => {
     layout.openFamily("strings");
     await settle();
 
-    expect(server.load).toHaveBeenCalledWith("strings");
+    expect(loads).toEqual(["strings"]);
     expect(layout.model).toEqual(normalizeContentEditorLayout(grid, "strings"));
     expect(JSON.parse(storage.items.get(LAYOUT_KEY)!)).toEqual(grid);
     expect(storage.items.get(UPDATED_AT_KEY)).toBe(SERVER_TIME);

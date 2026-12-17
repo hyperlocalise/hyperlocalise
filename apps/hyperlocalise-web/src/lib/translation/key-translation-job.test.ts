@@ -960,7 +960,7 @@ describe("translateKeyBatch when things change mid-run", () => {
       [job.ids.save!, job.ids.home!].sort(),
     );
     const calls = mocks.translateStringJob.mock.calls.map(
-      ([call]) => call as { jobInput: { translationKeyId: string }; visualContext: unknown | null },
+      ([call]) => call as { jobInput: { translationKeyId: string }; visualContext: unknown },
     );
     const sent = (id: string) =>
       calls.filter((call) => call.jobInput.translationKeyId === id).map((c) => c.visualContext);

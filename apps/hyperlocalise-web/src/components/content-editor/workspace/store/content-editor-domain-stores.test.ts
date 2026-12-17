@@ -53,8 +53,9 @@ it("does not invalidate another segment's intelligence when checks arrive", () =
   store.setSegment("first", { glossaryTerms: [] });
   let runs = 0;
   const dispose = autorun(() => {
-    store.bySegment.first;
+    const first = store.bySegment.first;
     runs += 1;
+    return first;
   });
   store.setSegment("second", { glossaryTerms: [], aiSuggestion: "Bonjour" });
   expect(runs).toBe(1);
@@ -263,8 +264,9 @@ describe("ContentEditorQueueStore", () => {
     const order = queue.orderedSegmentIds;
     let orderRuns = 0;
     const dispose = autorun(() => {
-      queue.orderedSegmentIds;
+      const ids = queue.orderedSegmentIds;
       orderRuns += 1;
+      return ids;
     });
 
     queue.upsert({ ...queueSegments[1], sourceText: "Second, edited" });
@@ -343,10 +345,9 @@ describe("ContentEditorSegmentDraft", () => {
     const draft = new ContentEditorSegmentDraft("seg-01", "Saved", "reviewed");
     let notifications = 0;
     const dispose = autorun(() => {
-      draft.targetText;
-      draft.savedTargetText;
-      draft.status;
+      const values = [draft.targetText, draft.savedTargetText, draft.status];
       notifications += 1;
+      return values;
     });
 
     notifications = 0;

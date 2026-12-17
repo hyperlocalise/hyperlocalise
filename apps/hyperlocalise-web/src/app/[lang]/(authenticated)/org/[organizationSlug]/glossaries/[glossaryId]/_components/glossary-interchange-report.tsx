@@ -102,8 +102,7 @@ export function GlossaryInterchangeReport({
       anchor.download = file.filename ?? `glossary.${run.format}`;
       anchor.click();
       URL.revokeObjectURL(url);
-    } catch (error) {
-      error;
+    } catch {
       toast.error(intl.formatMessage(messages.downloadFailed));
     } finally {
       setDownloadPending(false);

@@ -611,6 +611,11 @@ export const homepageMessages = defineMessages({
     id: "K/6LHyFXoo",
     description: "Marketing homepage useCasesBody",
   },
+  useCasesAll: {
+    defaultMessage: "See all use cases",
+    id: "AYKeIqxuIo",
+    description: "Marketing homepage link to the use cases directory",
+  },
   integrationsAll: {
     defaultMessage: "See all integrations",
     id: "3sAAr6qmi3",

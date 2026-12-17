@@ -108,11 +108,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "eBdsauAtw2",
     description: "Accessible label for the glossary detail overflow menu",
   },
-  actionsLabel: {
-    defaultMessage: "Actions",
-    id: "770eHi74/U",
-    description: "Visible label for the glossary detail actions menu",
-  },
   usedInLabel: {
     defaultMessage: "Used in",
     id: "1vv2uOrXKR",
@@ -1041,5 +1036,11 @@ export const glossaryDetailPageContentMessages = defineMessages({
       "{count, plural, one {Deletes the # concept first, then imports the file.} other {Deletes all # concepts first, then imports the file.}} Can't be undone.",
     id: "Lb1ep5DP6N",
     description: "Explains the replace-all glossary import mode",
+  },
+  targetLanguageCount: {
+    defaultMessage:
+      "{count, plural, =0 {No target languages} one {# target language} other {# target languages}}",
+    id: "ml4qXSGEiE",
+    description: "How many target languages a glossary has, in the glossary header",
   },
 });

@@ -150,12 +150,16 @@ export function MarketingFooter({ columns }: MarketingFooterProps) {
         {columns.map((column) => (
           <div key={column.titleKey ?? column.title}>
             <p className="text-sm font-semibold text-foreground">
-              {column.titleKey ? (
-                <FormattedMessage
-                  {...marketingPageMessages[column.titleKey as MarketingPageMessageKey]}
-                />
+              {column.titleHref ? (
+                <Link
+                  href={rewriteAppLocalePath(column.titleHref, locale)}
+                  className={FOOTER_LINK_CLASS + " hover:underline"}
+                >
+                  <FooterLinkLabel labelKey={column.titleKey} label={column.title} />
+                  <span aria-hidden>↗</span>
+                </Link>
               ) : (
-                column.title
+                <FooterLinkLabel labelKey={column.titleKey} label={column.title} />
               )}
             </p>
             <FooterLinkList links={column.links} isExternalHref={isExternalHref} locale={locale} />

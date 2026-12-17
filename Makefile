@@ -146,6 +146,10 @@ test-go-svc: ## run go-svc tests against live Postgres and Valkey (DATABASE_URL 
 	@test -n "$(VALKEY_URL)" || (echo "VALKEY_URL is required for go-svc integration tests" >&2 && exit 1)
 	GO_SVC_INTEGRATION=1 go test -race ./apps/go-svc/...
 
+.PHONY: e2e
+e2e: ## build and start the e2e stack, run the browser e2e tests, then remove the stack (E2E_ARGS="--no-build src/e2e/...")
+	./scripts/e2e.sh $(E2E_ARGS)
+
 .PHONY: test-cli-race
 test-cli-race: ## run CLI tests with the race detector (the run executor is heavily concurrent)
 	go test -race ./apps/cli/...

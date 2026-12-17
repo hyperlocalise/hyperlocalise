@@ -31,6 +31,10 @@ import type { GlossaryResponse } from "@/api/routes/glossary/glossary.schema";
 import { apiClient } from "@/lib/api-client-instance";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { isLiveDomainResearchId } from "@/lib/domains/research-prototype";
+import {
+  fetchTranslationMemory,
+  translationMemoryQueryKey,
+} from "@/lib/memory/translation-memory-query";
 import { parseLiveProviderGlossaryId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import { cn } from "@/lib/primitives/cn";
 import { useProjectPageQuery } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-page-shell";
@@ -365,23 +369,20 @@ export const AppShellBreadcrumb = observer(function AppShellBreadcrumb({
   });
 
   const translationMemoryQuery = useQuery({
-    queryKey: ["translation-memory", resolvedOrganizationSlug, translationMemoryRoute?.memoryId],
+    // Shares the detail page's cache entry, so it must load the same record.
+    queryKey: translationMemoryQueryKey(
+      resolvedOrganizationSlug,
+      translationMemoryRoute?.memoryId ?? "",
+    ),
     enabled: Boolean(translationMemoryRoute?.memoryId),
-    queryFn: async () => {
-      const response = await apiClient.api.orgs[":organizationSlug"]["translation-memories"][
-        ":memoryId"
-      ].$get({
-        param: {
-          organizationSlug: resolvedOrganizationSlug,
-          memoryId: translationMemoryRoute!.memoryId,
-        },
-      });
-      if (!response.ok) {
-        throw new Error(`Failed to load translation memory (${response.status})`);
-      }
-      const body = (await response.json()) as { memory: { name: string } };
-      return body.memory;
-    },
+    queryFn: ({ signal }) =>
+      fetchTranslationMemory({
+        client: goSvcClient,
+        organizationSlug: resolvedOrganizationSlug,
+        memoryId: translationMemoryRoute!.memoryId,
+        signal,
+        fallbackMessage: "Failed to load translation memory",
+      }),
   });
 
   const breadcrumbs = store.breadcrumb.applyOverrides(
