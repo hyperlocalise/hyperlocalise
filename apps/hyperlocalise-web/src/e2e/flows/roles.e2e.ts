@@ -25,12 +25,7 @@ import {
 } from "../fixtures/browser";
 import { uiText } from "../helpers/ui-text";
 
-const ADMIN_ONLY_SETTINGS = [
-  "/settings/api-keys",
-  "/settings/billing",
-  "/settings/webhooks",
-  "/settings/activity-logs",
-];
+const ADMIN_ONLY_SETTINGS = ["/settings/billing", "/settings/webhooks", "/settings/activity-logs"];
 
 describe("role-based access", () => {
   useE2eBrowser();

@@ -16,8 +16,6 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { projectDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-dialog.messages";
 import { projectsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-page-content.messages";
-import { createTranslationJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/create-translation-job-dialog.messages";
-import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
 import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import {
   contentEditorLockedStringMessages,
@@ -38,6 +36,7 @@ import {
   useE2eBrowser,
 } from "../fixtures/browser";
 import {
+  approveAllTranslations,
   approveButton,
   approveTranslation,
   editorRow,
@@ -46,21 +45,20 @@ import {
   provisionEditorFixture,
   readTranslations,
   saveDraft,
+  SAVED,
   type SeededString,
 } from "../helpers/content-editor-fixture";
 import type { EmulatorIdentity } from "../helpers/emulator-identity";
 import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import {
-  chooseFileAction,
   downloadApprovedTranslations,
   openFilesPage,
+  translateFileInBrowser,
   uploadFileInBrowser,
 } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
 
-/** Time for a save to reach the database after the click. */
-const SAVED = { timeout: 15_000, interval: 250 };
 const TEST_TIMEOUT_MS = 180_000;
 /** Importing and translating a file each wait for background work. */
 const MAIN_FLOW_TIMEOUT_MS = 420_000;
@@ -204,19 +202,7 @@ describe("main flow", () => {
         expect(await readSourceStrings(projectId)).toEqual(SOURCE_STRINGS);
       }, BACKGROUND_WORK);
 
-      await openFilesPage(page, project, SOURCE_FILE_NAME);
-      await chooseFileAction(
-        page,
-        SOURCE_FILE_NAME,
-        projectFileTreeContextMenuMessages.translateWithAgent,
-      );
-      const translateDialog = page.getByRole("dialog", {
-        name: uiText(createTranslationJobDialogMessages.title),
-      });
-      await translateDialog
-        .getByRole("button", { name: uiText(createTranslationJobDialogMessages.submit) })
-        .click();
-      await translateDialog.waitFor({ state: "hidden", timeout: 30_000 });
+      await translateFileInBrowser(page, project, SOURCE_FILE_NAME);
       // The AI mock puts the target language in front of the source text.
       const translated = Object.fromEntries(
         Object.entries(SOURCE_STRINGS).map(([key, text]) => [
@@ -237,17 +223,7 @@ describe("main flow", () => {
         });
       }, SAVED);
 
-      // From top to bottom, because the editor opens the next row after it approves one.
-      const rows = page.locator("[data-segment-row]");
-      const stringCount = Object.keys(SOURCE_STRINGS).length;
-      expect(await rows.count()).toBe(stringCount);
-      for (let index = 0; index < stringCount; index += 1) {
-        await approveTranslation(rows.nth(index));
-        await vi.waitFor(async () => {
-          const saved = Object.values(await readTranslations(projectId));
-          expect(saved.filter(({ status }) => status === "approved")).toHaveLength(index + 1);
-        }, SAVED);
-      }
+      await approveAllTranslations(page, projectId, Object.keys(SOURCE_STRINGS).length);
 
       await openFilesPage(page, project, SOURCE_FILE_NAME);
       const download = await downloadApprovedTranslations(page, SOURCE_FILE_NAME, "fr-FR");

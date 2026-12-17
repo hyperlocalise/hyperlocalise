@@ -167,6 +167,26 @@ In public-api, these do not work:
 - Webhook deliveries to your machine. An endpoint must be a public HTTPS address.
 - The `manifestUrl` of an OTA distribution, which is always the production address. Links in the web app point to the local service.
 
+### The `hl` CLI
+
+The CLI tests run `hl` on your machine, not in Docker, on macOS or Linux. A test names the version it wants, and `installHl` in `helpers/hl-cli.ts` puts it in `apps/hyperlocalise-web/.cache/hl-e2e`:
+
+| Version | What runs |
+| --- | --- |
+| `CHECKOUT` | `hl` built from your checkout, with your changes. You need the Go version in `go.mod`. A change to the CLI needs no new image. |
+| A release, such as `"1.15.1"` | That release from GitHub. The first run downloads it. |
+
+Each test runs `hl` in a temporary folder, with an `i18n.yml` that points at the stack:
+
+```yaml
+hyperlocalise:
+  project_id: <project id>
+  api_base_url: http://localhost:3000/api
+  public_api_base_url: http://localhost:8081
+```
+
+`hl sync push` uploads to `public_api_base_url`. Other sync requests go to `api_base_url`. Releases before 1.16.0 do not know `public_api_base_url`, so the helper leaves it out and they upload to the web app's older `/api/v1` routes. The CLI sees only `PATH`, `HOME`, `NODE_ENV` and the API key, so it reads no `.env` file of yours.
+
 ## Settings
 
 The stack and the tests read two files in `apps/hyperlocalise-web`. Neither reads an app's `.env`.
@@ -242,13 +262,15 @@ Start from these helpers:
 | `fixtures/browser.ts` | Open a browser, create a person with or without a workspace, add another member to it, and sign in. It removes them afterwards. |
 | `helpers/ui-text.ts` | Get the text the app shows for a message. |
 | `helpers/issue-sheet-fixture.ts` | Add a project, or issues, to a workspace. |
-| `helpers/content-editor-fixture.ts` | Add a file with draft, approved or locked strings, open it in the editor on `main` or a version branch, save or approve a translation, and read what was saved. |
-| `helpers/project-files.ts` | Open a project's Files page, upload a file to `main` or a version branch, download its translations, choose an action from its menu, and read where the files are. |
+| `helpers/content-editor-fixture.ts` | Add a file with draft, approved or locked strings, open it in the editor on `main` or a version branch, save a translation, approve one or all of them, and read what was saved. |
+| `helpers/project-files.ts` | Open a project's Files page, upload a file to `main` or a version branch, have the agent translate it, download its translations, choose an action from its menu, and read where the files are. |
 | `helpers/vendor-task-fixture.ts` | Put a person in a vendor team, or give them a task. |
 | `helpers/library-fixture.ts` | Add a glossary or translation memory, attach a memory to a project, put a person in a team, wait for an import, and read what a glossary or memory holds. |
-| `helpers/members.ts` | Invite a person, change a role or revoke an invitation on the Members page, call go-svc's members routes as the signed-in person, and read a membership and its teams. |
+| `helpers/members.ts` | Invite a person, change a role, remove a member or revoke an invitation on the Members page, call go-svc's members routes as the signed-in person, and read a membership and its teams. |
 | `helpers/billing.ts` | Put a workspace on another plan. |
-| `helpers/public-api.ts` | Create or revoke an API key in the UI, and call public-api. |
+| `helpers/public-api.ts` | Create an API key in the UI, choose its scopes, edit or revoke it, and call public-api. |
+| `helpers/mcp-client.ts` | Sign an MCP client in through the browser, refresh its tokens, and list the projects it can open. |
+| `helpers/hl-cli.ts` | Build `hl` from this checkout or download a release, and run it in a folder with your files against a project on the stack. |
 | `helpers/workspace-flags.ts` | Turn a feature flag on for one workspace. |
 | `helpers/cron.ts` | Run a scheduled job now. |
 | `helpers/worker-lambdas.ts` | Pause a worker, send it a message, lose its messages, or invoke a function. |

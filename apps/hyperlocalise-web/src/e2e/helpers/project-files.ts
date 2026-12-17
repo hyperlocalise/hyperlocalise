@@ -16,6 +16,7 @@ import { eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 
+import { createTranslationJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/create-translation-job-dialog.messages";
 import { downloadTranslationsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/download-translations-dialog.messages";
 import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
 import { projectFilesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.messages";
@@ -92,6 +93,26 @@ export async function uploadFileInBrowser(
     .filter({ hasText: uiText(projectFilesPageContentMessages.uploadSuccess, { count: 1 }) })
     .waitFor({ state: "visible", timeout: FILES_PAGE_TIMEOUT_MS });
   await fileRow(page, file.name).waitFor({ state: "visible", timeout: FILES_PAGE_TIMEOUT_MS });
+}
+
+/**
+ * Opens a project's Files page and has the agent translate a file into the languages the dialog
+ * suggests. Returns before the job, which runs in the background.
+ */
+export async function translateFileInBrowser(
+  page: Page,
+  project: NativeProjectFixture,
+  sourcePath: string,
+) {
+  await openFilesPage(page, project, sourcePath);
+  await chooseFileAction(page, sourcePath, projectFileTreeContextMenuMessages.translateWithAgent);
+  const dialog = page.getByRole("dialog", {
+    name: uiText(createTranslationJobDialogMessages.title),
+  });
+  await dialog
+    .getByRole("button", { name: uiText(createTranslationJobDialogMessages.submit) })
+    .click();
+  await dialog.waitFor({ state: "hidden", timeout: 30_000 });
 }
 
 /** Downloads one language of a file from its menu, with only approved translations in it. */
