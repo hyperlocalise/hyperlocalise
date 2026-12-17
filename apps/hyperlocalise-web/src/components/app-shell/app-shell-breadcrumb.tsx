@@ -28,14 +28,12 @@ import {
 } from "@/components/ui/breadcrumb";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { GlossaryResponse } from "@/api/routes/glossary/glossary.schema";
-import { apiClient } from "@/lib/api-client-instance";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { isLiveDomainResearchId } from "@/lib/domains/research-prototype";
 import {
   fetchTranslationMemory,
   translationMemoryQueryKey,
 } from "@/lib/memory/translation-memory-query";
-import { parseLiveProviderGlossaryId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import { cn } from "@/lib/primitives/cn";
 import { useProjectPageQuery } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-page-shell";
 
@@ -332,18 +330,6 @@ export const AppShellBreadcrumb = observer(function AppShellBreadcrumb({
     enabled: Boolean(glossaryRoute?.glossaryId),
     queryFn: async () => {
       const glossaryId = glossaryRoute!.glossaryId;
-      if (parseLiveProviderGlossaryId(glossaryId)) {
-        const response = await apiClient.api.orgs[":organizationSlug"].glossaries[
-          ":glossaryId"
-        ].$get({
-          param: { organizationSlug: resolvedOrganizationSlug, glossaryId },
-        });
-        if (!response.ok) {
-          throw new Error(`Failed to load glossary (${response.status})`);
-        }
-        return (await response.json()) as GlossaryResponse;
-      }
-
       return (await goSvcClient.glossary.get(
         resolvedOrganizationSlug,
         glossaryId,

@@ -38,7 +38,6 @@ import { createContentfulConnectionRoutes } from "./routes/contentful-connection
 import { createMcpServerConnectionRoutes } from "./routes/mcp-server-connection/mcp-server-connection.route";
 import { createSemrushConnectionRoutes } from "./routes/semrush-connection/semrush-connection.route";
 import { createZernioConnectionRoutes } from "./routes/zernio-connection/zernio-connection.route";
-import { createGlossaryRoutes } from "./routes/glossary/glossary.route";
 import { createSampleWorkspaceRoutes } from "./routes/sample-workspace/sample-workspace.route";
 import { createEngineSetupRoutes } from "./routes/engine-setup/engine-setup.route";
 import { createMemoryRoutes } from "./routes/memory/memory.route";
@@ -127,7 +126,6 @@ export function createOrgKnowledgeRoutes(
         engineSetupQueue: options.engineSetupQueue ?? createEngineSetupQueue(),
       }),
     )
-    .route("/glossaries", createGlossaryRoutes())
     .route("/translation-memories", createMemoryRoutes());
 }
 

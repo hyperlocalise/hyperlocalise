@@ -303,11 +303,12 @@ export class GoSvcGlossaryConceptsApi {
     organizationSlug: string,
     glossaryId: string,
     conceptId: string,
+    query: { includeTerms?: boolean } = {},
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<{ concept: GlossaryConcept }>(
       orgPath(organizationSlug, "glossaries", glossaryId, "concepts", conceptId),
-      options,
+      { query, ...options },
     );
   }
 
@@ -358,7 +359,14 @@ export class GoSvcGlossaryConceptsApi {
   history(
     organizationSlug: string,
     glossaryId: string,
-    query: { cursor?: string; limit?: number; conceptId?: string; eventType?: string } = {},
+    query: {
+      cursor?: string;
+      limit?: number;
+      conceptId?: string;
+      termId?: string;
+      eventType?: string;
+      search?: string;
+    } = {},
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<GoSvcRecord>(

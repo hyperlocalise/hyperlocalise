@@ -10,50 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { AppType } from "@/api/typed-app";
-import type { WorkosAuthIdentity } from "@/api/auth/workos";
 import { createAuthTestFixture } from "@/api/test-auth.fixture";
 import { db, schema } from "@/lib/database/client";
-import { testClient } from "hono/testing";
 
-type CreateGlossaryInput = Partial<{
-  name: string;
-  description: string;
-  sourceLocale: string;
-  controlLevel: "org" | "team";
-  projectIds: string[];
-}>;
-
-type Client = ReturnType<typeof testClient<AppType>>;
-
-export function createGlossaryTestFixture(client?: Client) {
+export function createGlossaryTestFixture() {
   const authFixture = createAuthTestFixture();
-
-  async function createGlossaryViaApi(
-    identity: WorkosAuthIdentity,
-    input?: CreateGlossaryInput,
-    headers?: Awaited<ReturnType<typeof authFixture.authHeadersFor>>,
-  ) {
-    if (!client) {
-      throw new Error("createGlossaryViaApi requires a test client");
-    }
-
-    return client.api.orgs[":organizationSlug"].glossaries.$post(
-      {
-        param: { organizationSlug: identity.organization.slug ?? "missing-slug" },
-        json: {
-          name: input?.name ?? "Marketing Glossary",
-          description: input?.description ?? "Marketing terminology",
-          sourceLocale: input?.sourceLocale ?? "en",
-          ...(input?.controlLevel ? { controlLevel: input.controlLevel } : {}),
-          ...(input?.projectIds ? { projectIds: input.projectIds } : {}),
-        },
-      },
-      {
-        headers: headers ?? (await authFixture.authHeadersFor(identity)),
-      },
-    );
-  }
 
   async function createStoredGlossaryFixture() {
     const { identity, organization, user } = await authFixture.createLocalWorkosIdentity();
@@ -76,7 +37,6 @@ export function createGlossaryTestFixture(client?: Client) {
   return {
     authHeadersFor: authFixture.authHeadersFor,
     cleanup: authFixture.cleanup,
-    createGlossaryViaApi,
     createStoredGlossaryFixture,
     createLocalWorkosIdentity: authFixture.createLocalWorkosIdentity,
     createWorkosIdentity: authFixture.createWorkosIdentity,

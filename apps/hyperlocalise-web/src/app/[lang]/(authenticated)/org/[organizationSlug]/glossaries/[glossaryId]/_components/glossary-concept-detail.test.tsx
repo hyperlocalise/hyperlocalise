@@ -55,26 +55,20 @@ vi.mock("./use-glossary", () => ({
   }),
 }));
 
-vi.mock("@/lib/api-client-instance", () => ({
-  apiClient: {
-    api: {
-      orgs: {
-        ":organizationSlug": {
-          glossaries: {
-            ":glossaryId": {
-              concepts: {
-                $post: mocks.createConcept,
-                ":conceptId": {
-                  $get: mocks.getConcept,
-                  terms: { page: { $get: mocks.getTermsPage } },
-                },
-              },
-            },
-          },
+vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
+  useGoSvcClient: () => ({
+    client: {
+      glossary: {
+        concepts: {
+          create: mocks.createConcept,
+          get: mocks.getConcept,
+        },
+        terms: {
+          page: mocks.getTermsPage,
         },
       },
     },
-  },
+  }),
 }));
 
 const GLOSSARY_HREF = "/org/acme/glossaries/glo_1";
@@ -101,13 +95,6 @@ function renderConcept(conceptId: string) {
 
 function renderNewConcept() {
   return renderConcept("new");
-}
-
-function jsonResponse(body: unknown) {
-  return new Response(JSON.stringify(body), {
-    status: 200,
-    headers: { "Content-Type": "application/json" },
-  });
 }
 
 const savedTerm = {
@@ -199,14 +186,9 @@ describe("GlossaryConceptDetail leave guard", () => {
   });
 
   it("moves to the new concept after saving without asking", async () => {
-    mocks.createConcept.mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          concept: { id: "con_1", primaryTerm: "checkout", terms: [] },
-        }),
-        { status: 201, headers: { "Content-Type": "application/json" } },
-      ),
-    );
+    mocks.createConcept.mockResolvedValue({
+      concept: { id: "con_1", primaryTerm: "checkout", terms: [] },
+    });
     renderNewConcept();
     await typeSourceTerm("checkout");
 
@@ -221,15 +203,13 @@ describe("GlossaryConceptDetail leave guard", () => {
   });
 
   it("asks about a term being added to a saved concept once any of its fields is filled", async () => {
-    mocks.getConcept.mockImplementation(async () => jsonResponse({ concept: savedConcept }));
-    mocks.getTermsPage.mockImplementation(async () =>
-      jsonResponse({
-        terms: [savedTerm],
-        nextCursor: null,
-        total: 1,
-        pagination: { limit: 50, returned: 1, hasMore: false },
-      }),
-    );
+    mocks.getConcept.mockResolvedValue({ concept: savedConcept });
+    mocks.getTermsPage.mockResolvedValue({
+      terms: [savedTerm],
+      nextCursor: null,
+      total: 1,
+      pagination: { limit: 50, returned: 1, hasMore: false },
+    });
     window.history.replaceState(null, "", "/org/acme/glossaries/glo_1/concepts/con_1");
     renderConcept("con_1");
 

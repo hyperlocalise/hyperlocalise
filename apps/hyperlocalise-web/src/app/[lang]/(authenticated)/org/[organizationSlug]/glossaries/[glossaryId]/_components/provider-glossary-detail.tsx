@@ -23,8 +23,8 @@ import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { readApiError } from "@/lib/api-error";
-import { apiClient } from "@/lib/api-client-instance";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { TypographyH1, TypographyP } from "@/components/ui/typography";
 import { selectGlossaryPrimaryTerm, type GlossaryTermStatus } from "@/lib/glossary/glossary";
 
@@ -52,6 +52,7 @@ export function ProviderGlossaryDetail({
 }) {
   const intl = useIntl();
   const router = useRouter();
+  const { client: goSvcClient } = useGoSvcClient();
   const glossaryHref = `/org/${organizationSlug}/glossaries/${glossaryId}`;
   const conceptHref = (id: string) => `${glossaryHref}/concepts/${id}`;
   const { glossaryQuery, glossary, isLiveCrowdin, sourceLanguage } = useGlossary({
@@ -63,17 +64,14 @@ export function ProviderGlossaryDetail({
     queryKey: ["provider-glossary-concepts", organizationSlug, glossaryId],
     enabled: isLiveCrowdin,
     queryFn: async () => {
-      const response = await apiClient.api.orgs[":organizationSlug"].glossaries[
-        ":glossaryId"
-      ].concepts.$get({
-        param: { organizationSlug, glossaryId },
-      });
-      if (!response.ok) {
-        throw new Error(
-          await readApiError(response, intl.formatMessage(messages.loadConceptsFailed)),
-        );
+      try {
+        const body = await goSvcClient.glossary.concepts.list(organizationSlug, glossaryId);
+        return body.concepts as unknown as GlossaryConceptRecord[];
+      } catch (error) {
+        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.loadConceptsFailed)), {
+          cause: error,
+        });
       }
-      return (await response.json()).concepts as GlossaryConceptRecord[];
     },
   });
 

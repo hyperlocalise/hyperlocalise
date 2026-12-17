@@ -25,8 +25,8 @@ import {
 } from "@/components/glossary/glossary-term-property-pickers";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { ContentEditorIntelligenceStore } from "@/components/content-editor/workspace/store/content-editor-intelligence-store";
-import { readApiError } from "@/lib/api-error";
-import { apiClient } from "@/lib/api-client-instance";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { GlossaryPartOfSpeech } from "@/lib/glossary/glossary";
 import { cn } from "@/lib/primitives/cn";
 import { badgeVariants } from "@/components/ui/badge";
@@ -148,6 +148,7 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
 
   const selectedGlossary =
     glossaries.find((glossary) => glossary.id === selectedGlossaryId) ?? glossaries[0];
+  const { client: goSvcClient } = useGoSvcClient();
   const canSubmit = Boolean(
     canContribute && organizationSlug && selectedGlossary && primaryTerm.trim(),
   );
@@ -165,25 +166,23 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
           intl.formatMessage(contentEditorIntelligencePanelMessages.addToGlossaryCreateFailed),
         );
       }
-      const response = await apiClient.api.orgs[":organizationSlug"].glossaries.$post({
-        param: { organizationSlug },
-        json: {
+      try {
+        return await goSvcClient.glossary.create(organizationSlug, {
           name,
           sourceLocale,
           controlLevel: "team",
           teamId,
           projectIds: [projectId],
-        },
-      });
-      if (!response.ok) {
+        });
+      } catch (error) {
         throw new Error(
-          await readApiError(
-            response,
+          goSvcErrorMessage(
+            error,
             intl.formatMessage(contentEditorIntelligencePanelMessages.addToGlossaryCreateFailed),
           ),
+          { cause: error },
         );
       }
-      return response.json();
     },
     onSuccess: (body) => {
       const created: ContentEditorTeamGlossaryOption = {
@@ -234,26 +233,22 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
         ...(target ? [buildTerm(targetLocale, target, targetPayload)] : []),
       ];
       const trimmedDefinition = definition.trim();
-      const response = await apiClient.api.orgs[":organizationSlug"].glossaries[
-        ":glossaryId"
-      ].concepts.$post({
-        param: { organizationSlug, glossaryId: selectedGlossary.id },
-        json: {
+      try {
+        return await goSvcClient.glossary.concepts.create(organizationSlug, selectedGlossary.id, {
           primaryTerm: source,
           definition: trimmedDefinition || undefined,
           translatable,
           terms,
-        },
-      });
-      if (!response.ok) {
+        });
+      } catch (error) {
         throw new Error(
-          await readApiError(
-            response,
+          goSvcErrorMessage(
+            error,
             intl.formatMessage(contentEditorIntelligencePanelMessages.addToGlossaryFailed),
           ),
+          { cause: error },
         );
       }
-      return response.json();
     },
     onSuccess: () => {
       toast.success(

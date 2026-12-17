@@ -39,7 +39,7 @@ export function readStoryAddedGlossaryConcepts(sourceText: string) {
 
 /** Saves a concept to the story's team glossary, as the glossary API does. */
 export const contentEditorGlossaryConceptsMswHandlers = [
-  http.post("*/api/orgs/:organizationSlug/glossaries/:glossaryId/concepts", async ({ request }) => {
+  http.post("*/v1/orgs/:organizationSlug/glossaries/:glossaryId/concepts", async ({ request }) => {
     const body = (await request.json()) as StoryConceptBody;
     const [source, ...targets] = body.terms;
     const id = `story-concept-${addedConcepts.length + 1}`;
