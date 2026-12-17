@@ -16,6 +16,7 @@ import {
 } from "@/lib/file-storage/records";
 import { setHtmlDocumentLanguage } from "@/lib/projects/files/html-document-language";
 import { applyHtmlIngestTranslations } from "@/lib/projects/files/html-ingest-entries";
+import { foldEditedSegments } from "@/lib/projects/files/segment-edits";
 import { loadProjectTranslationsAsPrefilledEntries } from "@/lib/projects/translations/project-translation-service";
 import { err, fromThrowableAsync, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { inferSupportedTranslationFileFormat } from "@/lib/translation/file-formats";
@@ -116,7 +117,10 @@ export async function loadProjectHtmlTranslationDownload(input: {
       : translations.prefilled;
     // The page says it is in the target language, and reads right to left for one that does.
     const content = setHtmlDocumentLanguage(
-      applyHtmlIngestTranslations(template, prefilled),
+      applyHtmlIngestTranslations(
+        template,
+        foldEditedSegments(prefilled, translations.editedSegmentSources),
+      ),
       input.targetLocale,
     );
     return ok({

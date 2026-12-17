@@ -34,6 +34,8 @@ import { uiText } from "./ui-text";
 
 const TARGET_LOCALE = "fr-FR";
 const EDITOR_TIMEOUT_MS = 30_000;
+/** What a closed row shows without a translation. The app has no message to import for it. */
+const UNTRANSLATED_ROW_TEXT = "Click to translate";
 
 export type SeededString = {
   key: string;
@@ -282,15 +284,16 @@ export function editorRow(page: Page, text: string) {
 }
 
 /**
- * Opens a row that has a translation. Only a click on the translation opens a closed row, and the
- * middle of the row is its source text. The editor opens the first row by itself.
+ * Opens a row. Only a click on its translation opens a closed row, and the middle of the row is its
+ * source text. The editor opens the first row by itself.
  */
 export async function openRow(row: Locator) {
   const page = row.page();
   const openedRow = row.and(page.locator("[data-focused]"));
-  const closedTranslation = row
-    .getByRole("button")
-    .filter({ has: page.locator('[data-slot="segment-text"]') });
+  const buttons = row.getByRole("button");
+  const closedTranslation = buttons
+    .filter({ has: page.locator('[data-slot="segment-text"]') })
+    .or(buttons.filter({ hasText: UNTRANSLATED_ROW_TEXT }));
   await closedTranslation.or(openedRow).click({ timeout: EDITOR_TIMEOUT_MS });
   await openedRow.waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
 }

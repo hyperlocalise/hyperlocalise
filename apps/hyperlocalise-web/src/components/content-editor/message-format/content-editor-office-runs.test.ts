@@ -91,6 +91,34 @@ describe("splitOfficeTarget and joinOfficeTarget", () => {
     expect(splitOfficeTarget("", layout)).toEqual(["", ""]);
   });
 
+  it("keeps a line per run while some are still empty", () => {
+    const layout = officeRunLayout(source)!;
+
+    for (const lines of [
+      ["4人分", ""],
+      ["", "8人"],
+    ]) {
+      expect(splitOfficeTarget(joinOfficeTarget(lines, layout), layout)).toEqual(lines);
+    }
+    expect(splitOfficeTarget(`${open}${close}`, layout)).toEqual(["", ""]);
+  });
+
+  it("saves nothing when every line is empty", () => {
+    expect(joinOfficeTarget(["", " "], officeRunLayout(source)!)).toBe("");
+  });
+
+  it("adds the text of extra lines to the last run", () => {
+    expect(joinOfficeTarget(["4人分", "8人", "", "追加"], officeRunLayout(source)!)).toBe(
+      `${open}4人分${close}8人 追加`,
+    );
+  });
+
+  it("returns null when there is text outside the runs", () => {
+    const layout = officeRunLayout(source)!;
+
+    expect(splitOfficeTarget(`Avant ${open}4人分${close}8人`, layout)).toBeNull();
+  });
+
   it("keeps hard breaks inside a run", () => {
     const sourceWithBreak = `${open}Line one\nLine two${close}Tail`;
     const layout = officeRunLayout(sourceWithBreak)!;

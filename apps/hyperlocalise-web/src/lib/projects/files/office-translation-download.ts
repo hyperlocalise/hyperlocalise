@@ -15,6 +15,7 @@ import {
   getStoredFileContent,
 } from "@/lib/file-storage/records";
 import { getProjectSourceLocale } from "@/lib/projects/files/office-source-entries";
+import { foldEditedSegments } from "@/lib/projects/files/segment-edits";
 import { getRepositorySourceFileImportSettings } from "@/lib/projects/files/source-file-import-settings";
 import type { ExcelImportSettings } from "@/lib/projects/files/source-file-import-settings-schema";
 import { loadProjectTranslationsAsPrefilledEntries } from "@/lib/projects/translations/project-translation-service";
@@ -211,7 +212,7 @@ export async function loadProjectOfficeTranslationDownload(input: {
   const generated = await applyOfficeTranslations({
     format,
     template: stored.value.content,
-    values: translations.prefilled,
+    values: foldEditedSegments(translations.prefilled, translations.editedSegmentSources),
     sourceLocale: sourceLocale.value,
     targetLocale: input.targetLocale,
     excelImportSettings: importSettings?.importSettings.excel,

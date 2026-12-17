@@ -14,6 +14,7 @@
 
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
@@ -187,6 +188,37 @@ describe("ContentEditorTargetEditor markdown display", () => {
     });
     const lastValue = onChange.mock.calls.at(-1)?.[0] as string;
     expect(lastValue).toBe(`${open}!4人分${close}8人`);
+  });
+
+  it("opens an untranslated joined segment with a line per paragraph and no change", async () => {
+    const joinPoint = "\u001eHLJNPH_0_1\u001f";
+    const onChange = vi.fn();
+    function Editor() {
+      const [value, setValue] = useState("");
+      return (
+        <ContentEditorTargetEditor
+          sourceText={`The quick brown fox${joinPoint}jumps over the lazy dog.`}
+          value={value}
+          onChange={(next) => {
+            onChange(next);
+            setValue(next);
+          }}
+        />
+      );
+    }
+    renderWithContentEditorProviders(<Editor />);
+
+    await waitFor(() => {
+      expect(document.querySelectorAll(".tiptap p")).toHaveLength(2);
+    });
+    expect(onChange).not.toHaveBeenCalled();
+
+    typeIntoActiveContentEditorTarget("Le vif renard brun");
+
+    await waitFor(() => {
+      expect(onChange).toHaveBeenLastCalledWith(`Le vif renard brun${joinPoint}`);
+    });
+    expect(document.querySelectorAll(".tiptap p")).toHaveLength(2);
   });
 
   it("keeps ICU required tokens while hiding markdown link tokens", async () => {

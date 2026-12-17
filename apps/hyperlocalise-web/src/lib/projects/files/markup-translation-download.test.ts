@@ -61,6 +61,7 @@ function withStrings() {
     prefilled: { "md.h1": "Bienvenue" },
     loadedKeyCount: 1,
     translatedKeyCount: 1,
+    editedSegmentSources: {},
   });
   mocks.getLatestRepositorySourceFileVersion.mockResolvedValue({ storedFileId: "stored_1" });
   mocks.getStoredFileContent.mockResolvedValue({ content: SOURCE });
@@ -79,6 +80,7 @@ describe("loadProjectMarkupTranslationDownload", () => {
       prefilled: {},
       loadedKeyCount: 0,
       translatedKeyCount: 0,
+      editedSegmentSources: {},
     });
 
     await expect(loadProjectMarkupTranslationDownload(INPUT)).resolves.toEqual(ok(null));
@@ -112,6 +114,26 @@ describe("loadProjectMarkupTranslationDownload", () => {
     );
     expect(result.ok && new TextDecoder().decode(result.value!.content)).toBe("# Bienvenue\n");
     expect(result.ok && result.value!.contentType).toBe("text/markdown; charset=utf-8");
+  });
+
+  it("sends one value per paragraph for split segments", async () => {
+    withStrings();
+    mocks.loadProjectTranslationsAsPrefilledEntries.mockResolvedValue({
+      prefilled: { "md.p#srx.0": "Un. ", "md.p#srx.1": "Deux." },
+      loadedKeyCount: 2,
+      translatedKeyCount: 2,
+      editedSegmentSources: { "md.p#srx.0": "One. ", "md.p#srx.1": "Two." },
+    });
+    mocks.render.mockResolvedValue({ blob: new Blob(["Un. Deux.\n"]), warningCount: 0 });
+
+    await loadProjectMarkupTranslationDownload(INPUT);
+
+    expect(mocks.render).toHaveBeenCalledWith(
+      expect.objectContaining({
+        request: expect.objectContaining({ values: { "md.p": "Un. Deux." }, sourceSpans: {} }),
+      }),
+      expect.anything(),
+    );
   });
 
   it("names AsciiDoc as AsciiDoc", async () => {

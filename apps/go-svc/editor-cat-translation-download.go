@@ -286,7 +286,7 @@ func officeDownloadFilename(sourcePath, ext string) string {
 
 func (api *editorCatAPI) loadEditorCatReadyTranslationValues(ctx context.Context, organizationID, projectID, sourceFileID, targetLocale string) (map[string]string, int, error) {
 	rows, err := api.pool.Query(ctx, `
-        select k.key, k.source_text, k.is_hidden, t.text, t.status::text
+        select k.key, k.source_text, k.hidden_by_sync_at is not null, t.text, t.status::text
         from project_translation_keys k
         left join project_translations t
           on t.translation_key_id=k.id and t.organization_id=$1 and t.project_id=$2 and t.target_locale=$4
@@ -303,13 +303,19 @@ func (api *editorCatAPI) loadEditorCatReadyTranslationValues(ctx context.Context
 	loaded := 0
 	for rows.Next() {
 		var key, sourceText string
-		var hidden bool
+		// The file no longer has this segment.
+		var dropped bool
 		var text, status *string
-		if err := rows.Scan(&key, &sourceText, &hidden, &text, &status); err != nil {
+		if err := rows.Scan(&key, &sourceText, &dropped, &text, &status); err != nil {
 			return nil, 0, err
 		}
 		loaded++
-		if _, _, ok := srx.SplitSpanKey(key); ok {
+		_, _, isSpan := srx.SplitSpanKey(key)
+		if dropped && (isSpan || segmentedit.IsJoinKey(key)) {
+			// Folded back, it would replace its paragraph's current translation.
+			continue
+		}
+		if isSpan {
 			sourceSpans[key] = sourceText
 		}
 		if text == nil || strings.TrimSpace(*text) == "" {

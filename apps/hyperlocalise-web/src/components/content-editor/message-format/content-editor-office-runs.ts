@@ -110,28 +110,52 @@ export function officeRunLayout(sourceText: string): OfficeRunLayout | null {
   return parseClustersAndRuns(sourceText, spans);
 }
 
-function clustersMatch(left: readonly string[], right: readonly string[]): boolean {
-  return left.length === right.length && left.every((cluster, index) => cluster === right[index]);
+/**
+ * Cuts a target at the source's clusters, or returns null unless it has the same markers in the
+ * same order. A run may be empty: the translator has not reached that line yet.
+ */
+function cutAtClusters(
+  text: string,
+  spans: readonly ContentEditorInternalMarkupSpan[],
+  clusters: readonly string[],
+): string[] | null {
+  if (spans.map((span) => span.literal).join("") !== clusters.join("")) {
+    return null;
+  }
+  const runs: string[] = [];
+  let cursor = 0;
+  let nextSpan = 0;
+  for (const [index, cluster] of clusters.entries()) {
+    const first = nextSpan;
+    nextSpan += extractInternalMarkupSpans(cluster).length;
+    const clusterSpans = spans.slice(first, nextSpan);
+    const before = text.slice(cursor, clusterSpans[0]?.start ?? (index === 0 ? 0 : text.length));
+    if (index > 0) {
+      runs.push(before);
+    } else if (!WHITESPACE_ONLY_RUN.test(before)) {
+      return null;
+    }
+    // Text between two markers the source has side by side belongs to no run.
+    const hasStrayText = clusterSpans.some(
+      (span, at) =>
+        at > 0 && !WHITESPACE_ONLY_RUN.test(text.slice(clusterSpans[at - 1]!.end, span.start)),
+    );
+    if (hasStrayText) {
+      return null;
+    }
+    cursor = clusterSpans.at(-1)?.end ?? (index === 0 ? 0 : text.length);
+  }
+  return WHITESPACE_ONLY_RUN.test(text.slice(cursor)) ? runs : null;
 }
 
 /** Returns target run text when token order matches the source layout. */
 export function splitOfficeTarget(targetText: string, layout: OfficeRunLayout): string[] | null {
   const cleaned = stripLeakedInternalMarkupFromStoredMessage(targetText);
-  if (!cleaned.trim() && layout.runs.every((run) => WHITESPACE_ONLY_RUN.test(run))) {
+  if (!cleaned.trim()) {
     return layout.runs.map(() => "");
   }
   const spans = oxSpansOnly(cleaned);
-  if (!spans) {
-    return cleaned.trim().length === 0 ? layout.runs.map(() => "") : null;
-  }
-  const parsed = parseClustersAndRuns(cleaned, spans);
-  if (!clustersMatch(parsed.clusters, layout.clusters)) {
-    return null;
-  }
-  if (parsed.runs.length !== layout.runs.length) {
-    return null;
-  }
-  return parsed.runs;
+  return spans ? cutAtClusters(cleaned, spans, layout.clusters) : null;
 }
 
 function applyRunEdgeWhitespace(
@@ -150,23 +174,33 @@ function applyRunEdgeWhitespace(
   return text;
 }
 
-/** Rebuilds a stored Office target from one editor line per run. */
+/**
+ * Rebuilds a stored Office target from one editor line per run. Lines without any text are no
+ * translation, so they give an empty target rather than the markers alone.
+ */
 export function joinOfficeTarget(lines: readonly string[], layout: OfficeRunLayout): string {
   const sourceRuns = layout.runs;
+  if (sourceRuns.length > 0 && lines.every((line) => line.trim() === "")) {
+    return "";
+  }
   const normalizedLines = [...lines];
   while (normalizedLines.length < sourceRuns.length) {
     normalizedLines.push("");
   }
-  let extra = normalizedLines.slice(sourceRuns.length).filter(Boolean).join(" ");
-  const runTexts = sourceRuns.map((sourceRun, index) => {
-    const line = normalizedLines[index] ?? "";
-    const merged =
-      index === sourceRuns.length - 1 && extra
-        ? `${line}${line && extra ? " " : ""}${extra}`
-        : line;
-    extra = "";
-    return applyRunEdgeWhitespace(sourceRun, merged, index, sourceRuns.length);
-  });
+  // Enter on the last line, or a paste, adds lines that have no run. Their text goes to the last one.
+  const lastLine = normalizedLines
+    .slice(sourceRuns.length - 1)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .join(" ");
+  const runTexts = sourceRuns.map((sourceRun, index) =>
+    applyRunEdgeWhitespace(
+      sourceRun,
+      index === sourceRuns.length - 1 ? lastLine : normalizedLines[index]!,
+      index,
+      sourceRuns.length,
+    ),
+  );
 
   let out = "";
   for (let index = 0; index < runTexts.length; index += 1) {

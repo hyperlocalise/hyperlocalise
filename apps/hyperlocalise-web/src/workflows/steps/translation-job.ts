@@ -547,7 +547,10 @@ export async function loadProjectTranslationsAsPrefilledEntriesStep(input: {
   "use step";
   const { loadProjectTranslationsAsPrefilledEntries } =
     await import("@/lib/projects/translations/project-translation-service");
-  return loadProjectTranslationsAsPrefilledEntries(input);
+  // Only file writers read the segment sources, so they stay out of the step's saved result.
+  const { editedSegmentSources: _sources, ...prefill } =
+    await loadProjectTranslationsAsPrefilledEntries(input);
+  return prefill;
 }
 
 export async function persistFileTranslationMemoryEntriesStep(input: {
