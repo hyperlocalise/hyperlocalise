@@ -18,6 +18,8 @@ import {
   customType,
   index,
   pgTable,
+  primaryKey,
+  unique,
   text,
   timestamp,
   uuid,
@@ -130,3 +132,32 @@ export const syncChangesRetention = pgTable("sync_changes_retention", {
   prunedThroughTxid: xid8("pruned_through_txid"),
   prunedAt: timestamp("pruned_at", { withTimezone: true }),
 });
+
+// Serialize pushes from a user's device across connections and transports.
+export const syncClients = pgTable(
+  "sync_clients",
+  {
+    userId: uuid("user_id").notNull(),
+    clientId: text("client_id").notNull(),
+    lastCounter: bigint("last_counter", { mode: "bigint" })
+      .notNull()
+      .default(sql`0`),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.clientId] })],
+);
+
+// A high-water mark alone cannot reproduce earlier outcomes after a lost response.
+export const syncMutationResults = pgTable(
+  "sync_mutation_results",
+  {
+    userId: uuid("user_id").notNull(),
+    clientId: text("client_id").notNull(),
+    counter: bigint("counter", { mode: "bigint" }).notNull(),
+    mutationId: text("mutation_id").notNull(),
+    result: text("result").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.clientId, t.counter] }),
+    unique().on(t.userId, t.clientId, t.mutationId),
+  ],
+);

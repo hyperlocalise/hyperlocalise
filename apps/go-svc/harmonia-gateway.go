@@ -50,6 +50,7 @@ func harmoniaGatewayFromEnv(ctx context.Context, pool *pgxpool.Pool, valkey *gos
 	cfg := harmoniagateway.Config{
 		Authenticator: harmoniaAuthenticator{verifier: verifier, db: traced},
 		Authorizer:    harmoniaAuthorizer{pool: traced, membership: membership},
+		Mutator:       harmoniaMutator{pool: traced, membership: membership},
 		Store:         harmoniaStore{pool: traced},
 		Feed:          harmoniagateway.FromFeed(feed),
 		Epoch:         envOr("HARMONIA_EPOCH", defaultHarmoniaEpoch),
@@ -139,31 +140,43 @@ type harmoniaAuthorizer struct {
 }
 
 func (a harmoniaAuthorizer) Authorize(ctx context.Context, identity harmoniagateway.Identity, scope *harmoniav1.Scope) error {
+	_, err := a.access(ctx, identity, scope, false)
+	return err
+}
+
+type harmoniaAccess struct {
+	actor      editorCatActor
+	project    editorCatProject
+	sourcePath string
+}
+
+// taskEdit allows a task to supplement a read-only grant for saves and comments.
+func (a harmoniaAuthorizer) access(ctx context.Context, identity harmoniagateway.Identity, scope *harmoniav1.Scope, taskEdit bool) (harmoniaAccess, error) {
 	claims, ok := identity.Credential.(AuthClaims)
 	if !ok {
-		return harmoniagateway.ErrPermissionDenied
+		return harmoniaAccess{}, harmoniagateway.ErrPermissionDenied
 	}
 	if _, err := uuid.Parse(scope.GetOrganizationId()); err != nil {
-		return harmoniagateway.ErrNotFound
+		return harmoniaAccess{}, harmoniagateway.ErrNotFound
 	}
 	if _, err := uuid.Parse(scope.GetFileId()); err != nil {
-		return harmoniagateway.ErrNotFound
+		return harmoniaAccess{}, harmoniagateway.ErrNotFound
 	}
 	var slug string
 	err := a.pool.QueryRow(ctx, `select slug from organizations where id = $1::uuid`, scope.GetOrganizationId()).Scan(&slug)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return harmoniagateway.ErrNotFound
+		return harmoniaAccess{}, harmoniagateway.ErrNotFound
 	}
 	if err != nil {
-		return err
+		return harmoniaAccess{}, err
 	}
 	resolved, vendor, err := resolveOrganizationActorAllowingVendorIf(ctx, a.pool, a.membership, claims, slug, true)
 	if err != nil {
 		var access *publicauth.AccessError
 		if errors.As(err, &access) && access.Status < http.StatusInternalServerError {
-			return harmoniagateway.ErrPermissionDenied
+			return harmoniaAccess{}, harmoniagateway.ErrPermissionDenied
 		}
-		return err
+		return harmoniaAccess{}, err
 	}
 	actor := editorCatActor{
 		userID:           resolved.userID,
@@ -180,13 +193,13 @@ func (a harmoniaAuthorizer) Authorize(ctx context.Context, identity harmoniagate
         where id = $1::uuid and organization_id = $2 and project_id = $3`,
 		scope.GetFileId(), actor.organizationID, scope.GetProjectId()).Scan(&sourcePath, &branch)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return harmoniagateway.ErrNotFound
+		return harmoniaAccess{}, harmoniagateway.ErrNotFound
 	}
 	if err != nil {
-		return err
+		return harmoniaAccess{}, err
 	}
 	if branch != scope.GetBranch() {
-		return harmoniagateway.ErrNotFound
+		return harmoniaAccess{}, harmoniagateway.ErrNotFound
 	}
 
 	api := &editorCatAPI{pool: a.pool}
@@ -198,38 +211,41 @@ func (a harmoniaAuthorizer) Authorize(ctx context.Context, identity harmoniagate
 		switch {
 		case err == nil:
 			if project.Source != "native" {
-				return harmoniagateway.ErrNotFound
+				return harmoniaAccess{}, harmoniagateway.ErrNotFound
 			}
 			if project.viaTeam || actor.hasOrgWideProjectAccess() {
-				return nil
+				return harmoniaAccess{actor, project, sourcePath}, nil
 			}
 			grants, err := loadProjectGrantScope(ctx, a.pool, actor.organizationID, actor.userID, project.ID, actor.role)
 			if err != nil {
-				return err
+				return harmoniaAccess{}, err
 			}
-			if grants == nil || grants.allowsLocale(projectGrantRead, locale) {
-				return nil
+			actor.grantScope = grants
+			if grants == nil || (grants.allowsLocale(projectGrantRead, locale) && (!taskEdit || actor.canEditLocale(locale))) {
+				return harmoniaAccess{actor, project, sourcePath}, nil
 			}
 			// Grants on other languages must not lock the owner of a task out of it.
 		case errors.As(err, &missing) && missing.code == "project_not_found":
 		default:
-			return err
+			return harmoniaAccess{}, err
 		}
 	}
 
 	// Through an open task they own: its file and languages only.
 	project, tasks, err := api.taskScopedProject(ctx, actor, scope.GetProjectId())
 	if err != nil {
-		return err
+		return harmoniaAccess{}, err
 	}
 	if tasks == nil || !tasks.allows(sourcePath, branch, locale) {
-		return harmoniagateway.ErrPermissionDenied
+		return harmoniaAccess{}, harmoniagateway.ErrPermissionDenied
 	}
 	actor.taskScope = tasks
+	actor.branch = branch
+	actor.grantScope = nil
 	if !actor.canRead() || project.Source != "native" {
-		return harmoniagateway.ErrPermissionDenied
+		return harmoniaAccess{}, harmoniagateway.ErrPermissionDenied
 	}
-	return nil
+	return harmoniaAccess{actor, project, sourcePath}, nil
 }
 
 // harmoniaShutdown closes open sync connections before the HTTP server stops, so clients
