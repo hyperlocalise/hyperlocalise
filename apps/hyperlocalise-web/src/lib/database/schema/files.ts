@@ -42,6 +42,7 @@ import type { RepositorySourceFileSegmentationSettings } from "@/lib/projects/fi
 import type { RepositorySourceFileImportSettings } from "@/lib/projects/files/source-file-import-settings-schema";
 import type { SourceFileSyncReport } from "@/lib/projects/files/source-file-sync-report";
 import type { MessageFormat } from "@/lib/i18n/message-format";
+import type { SegmentEdit } from "@/lib/projects/files/segment-edits";
 
 export type { RepositorySourceFileSegmentationSettings } from "@/lib/projects/files/source-file-segmentation-schema";
 export { defaultRepositorySourceFileSegmentationSettings } from "@/lib/projects/files/source-file-segmentation-schema";
@@ -149,6 +150,14 @@ export const repositorySourceFiles = pgTable(
       .$type<RepositorySourceFileSegmentationSettings>()
       .notNull()
       .default(sql`'{"enabled":false,"template":"default"}'::jsonb`),
+    /**
+     * Segments translators split or joined in the content editor, applied again on each ingest
+     * so a new upload keeps them. See `lib/projects/files/segment-edits.ts`.
+     */
+    segmentEdits: jsonb("segment_edits")
+      .$type<SegmentEdit[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
     /** Placeholder syntax used by validation: auto, icu, or i18next. */
     messageFormat: text("message_format").$type<MessageFormat>().notNull().default("auto"),
     /**

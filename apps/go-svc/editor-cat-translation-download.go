@@ -8,6 +8,8 @@ import (
 	"path"
 	"strings"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentedit"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/srx"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/jackc/pgx/v5"
@@ -296,6 +298,8 @@ func (api *editorCatAPI) loadEditorCatReadyTranslationValues(ctx context.Context
 	}
 	defer rows.Close()
 	values := map[string]string{}
+	// Source text of each sentence of a split segment, so its sentences join back.
+	sourceSpans := map[string]string{}
 	loaded := 0
 	for rows.Next() {
 		var key, sourceText string
@@ -305,6 +309,9 @@ func (api *editorCatAPI) loadEditorCatReadyTranslationValues(ctx context.Context
 			return nil, 0, err
 		}
 		loaded++
+		if _, _, ok := srx.SplitSpanKey(key); ok {
+			sourceSpans[key] = sourceText
+		}
 		if text == nil || strings.TrimSpace(*text) == "" {
 			continue
 		}
@@ -313,7 +320,11 @@ func (api *editorCatAPI) loadEditorCatReadyTranslationValues(ctx context.Context
 		}
 		values[key] = *text
 	}
-	return values, loaded, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, 0, err
+	}
+	// Writers take one value per paragraph: split and joined segments fold back into theirs.
+	return segmentedit.ExpandValues(values, sourceSpans), loaded, nil
 }
 
 func (api *editorCatAPI) sourceFileIDFromQuery(ctx context.Context, actor editorCatActor, project editorCatProject, sourcePath, branch string) (string, error) {

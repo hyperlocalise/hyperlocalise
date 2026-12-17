@@ -45,6 +45,8 @@ go_test(
     srcs = ["pdf_parser_test.go"],
     embed = [":translationfileparser"],
     deps = [
+        "//internal/i18n/segmentedit",
+        "//internal/i18n/srx",
         "@com_github_klippa_app_go_pdfium//:go-pdfium",
         "@com_github_klippa_app_go_pdfium//requests",
         "@com_github_klippa_app_go_pdfium//structs",
@@ -130,6 +132,7 @@ go_test(
         "qt_linguist_benchmark_test.go",
         "qt_linguist_parser_test.go",
         "roundtrip_formats_test.go",
+        "segment_edit_roundtrip_test.go",
         "strategy_scout_test.go",
         "strategy_test.go",
         "strings_benchmark_test.go",
