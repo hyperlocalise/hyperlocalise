@@ -158,14 +158,22 @@ func TestHandlerLogsOneLinePerMessage(t *testing.T) {
 		receive int
 		want    map[string]any
 	}{
-		{"completed", &fakePreparer{outcome: prepareOutcome{Status: outcomePrepared, ChunkIDs: []string{"c1"}}}, 1,
-			map[string]any{"event": "file_translation.prepare.completed", "level": "INFO", "chunks_sent": 1.0, "retry": false}},
-		{"refused", &fakePreparer{outcome: prepareOutcome{Status: outcomeFailed, Reason: "plan_limit"}}, 1,
-			map[string]any{"event": "file_translation.prepare.failed", "level": "WARN", "error_code": "plan_limit", "retry": false}},
-		{"retried", &fakePreparer{err: boom}, 1,
-			map[string]any{"event": "file_translation.prepare.failed", "level": "WARN", "phase": "read_source", "retry": true}},
-		{"given up", &fakePreparer{err: boom}, 2,
-			map[string]any{"event": "file_translation.prepare.failed", "level": "ERROR", "job_failure_code": "source_file_unavailable", "retry": false}},
+		{
+			"completed", &fakePreparer{outcome: prepareOutcome{Status: outcomePrepared, ChunkIDs: []string{"c1"}}}, 1,
+			map[string]any{"event": "file_translation.prepare.completed", "level": "INFO", "chunks_sent": 1.0, "retry": false},
+		},
+		{
+			"refused", &fakePreparer{outcome: prepareOutcome{Status: outcomeFailed, Reason: "plan_limit"}}, 1,
+			map[string]any{"event": "file_translation.prepare.failed", "level": "WARN", "error_code": "plan_limit", "retry": false},
+		},
+		{
+			"retried", &fakePreparer{err: boom}, 1,
+			map[string]any{"event": "file_translation.prepare.failed", "level": "WARN", "phase": "read_source", "retry": true},
+		},
+		{
+			"given up", &fakePreparer{err: boom}, 2,
+			map[string]any{"event": "file_translation.prepare.failed", "level": "ERROR", "job_failure_code": "source_file_unavailable", "retry": false},
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var logs bytes.Buffer
