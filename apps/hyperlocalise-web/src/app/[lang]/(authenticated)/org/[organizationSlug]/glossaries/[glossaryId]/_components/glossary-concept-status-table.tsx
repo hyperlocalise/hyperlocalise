@@ -122,7 +122,13 @@ export function GlossaryTermStatusChips({
       aria-label={intl.formatMessage(messages.termStatusLabel)}
       className="flex flex-wrap items-center gap-1.5"
     >
-      <StatusChip pressed={active === ""} onClick={() => onSelect("")} count={total}>
+      {/* `total` counts the concepts the list shows, which a status narrows: it is the
+          count of all statuses only while none is picked. */}
+      <StatusChip
+        pressed={active === ""}
+        onClick={() => onSelect("")}
+        count={active === "" ? total : undefined}
+      >
         <FormattedMessage {...messages.allStatuses} />
       </StatusChip>
       {glossaryTermUsageStatusValues.map((status) => (
@@ -160,14 +166,15 @@ function StatusChip({
   children,
 }: {
   pressed: boolean;
-  count: number;
+  /** Left out when it is not known. */
+  count?: number;
   flaggedClassName?: string;
   onClick: () => void;
   children: ReactNode;
 }) {
   // Deprecated and forbidden chips keep their warning colour whenever they hold
   // terms, so people notice them before filtering.
-  const flagged = Boolean(flaggedClassName) && count > 0;
+  const flagged = Boolean(flaggedClassName) && (count ?? 0) > 0;
   return (
     <Button
       type="button"
@@ -182,7 +189,9 @@ function StatusChip({
       )}
     >
       {children}
-      <span className={cn("tabular-nums", !flagged && "text-muted-foreground")}>{count}</span>
+      {count === undefined ? null : (
+        <span className={cn("tabular-nums", !flagged && "text-muted-foreground")}>{count}</span>
+      )}
     </Button>
   );
 }

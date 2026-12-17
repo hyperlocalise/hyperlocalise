@@ -188,6 +188,11 @@ export function ProjectPeoplePanel({
     await Promise.all([
       queryClient.invalidateQueries({ queryKey }),
       queryClient.invalidateQueries({ queryKey: accessPeopleQueryKey }),
+      // Members settings counts each person's projects from the same grants
+      // (`members-page-content.tsx`).
+      queryClient.invalidateQueries({
+        queryKey: ["workspace-members", organizationSlug, "project-access"],
+      }),
     ]);
   }
 
@@ -566,6 +571,14 @@ export function ProjectAccessPeopleSection({
   );
 }
 
+/**
+ * The languages a dialog offers: the project's targets, then any saved language that is no
+ * longer one, so it can still be unchecked instead of being sent back on every save.
+ */
+export function languageChoices(targetLocales: string[], savedLocales: string[]): string[] {
+  return [...new Set([...targetLocales, ...savedLocales])];
+}
+
 function OwningTeamLanguagesDialog({
   teamName,
   targetLocales,
@@ -583,6 +596,7 @@ function OwningTeamLanguagesDialog({
 }) {
   const intl = useIntl();
   const [locales, setLocales] = useState<string[]>(initialLocales);
+  const [localeChoices] = useState(() => languageChoices(targetLocales, initialLocales));
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -615,7 +629,7 @@ function OwningTeamLanguagesDialog({
               <FormattedMessage {...messages.languagesLabel} />
             </FieldLabel>
             <div className="grid max-h-48 grid-cols-2 gap-2 overflow-y-auto">
-              {targetLocales.map((locale) => (
+              {localeChoices.map((locale) => (
                 <label key={locale} className="flex items-center gap-2 text-sm">
                   <Checkbox
                     checked={locales.includes(locale)}
@@ -701,6 +715,7 @@ function ProjectGrantDialog({
   const [selectedId, setSelectedId] = useState("");
   const [role, setRole] = useState<ProjectGrantRole>(grant?.role ?? "translator");
   const [locales, setLocales] = useState<string[]>(grant?.locales ?? []);
+  const [localeChoices] = useState(() => languageChoices(targetLocales, grant?.locales ?? []));
   const options = principalKind === "team" ? teams : people;
 
   useEffect(() => {
@@ -835,7 +850,7 @@ function ProjectGrantDialog({
               <FormattedMessage {...messages.languagesLabel} />
             </FieldLabel>
             <div className="grid max-h-48 grid-cols-2 gap-2 overflow-y-auto">
-              {targetLocales.map((locale) => (
+              {localeChoices.map((locale) => (
                 <label key={locale} className="flex items-center gap-2 text-sm">
                   <Checkbox
                     checked={locales.includes(locale)}

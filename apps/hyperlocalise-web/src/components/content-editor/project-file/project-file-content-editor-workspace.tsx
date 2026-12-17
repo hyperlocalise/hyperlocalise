@@ -28,7 +28,7 @@ import {
   ContentEditorKeyTagFilterContext,
   type ContentEditorKeyDetailsEditing,
 } from "@/components/content-editor/intelligence/content-editor-key-details";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { WarningCircleIcon } from "@phosphor-icons/react";
@@ -361,6 +361,23 @@ export function ProjectFileContentEditorWorkspace({
   }, [highlightLocale, targetLocaleProp, targetLocales]);
 
   const targetLocale = targetLocaleProp ?? targetLocaleState;
+  // Row translations are cached without going stale, but teammates and agents change them
+  // outside this page. Opening a file (or another locale of it) marks them stale, so rows read
+  // again as they mount instead of showing what was cached on a past visit. A layout effect
+  // runs before the rows' own effects subscribe them, so each row fetches once.
+  useLayoutEffect(() => {
+    void queryClient.invalidateQueries({
+      queryKey: ["project-file-content-editor-segment-target", organizationSlug, projectId],
+    });
+  }, [
+    queryClient,
+    organizationSlug,
+    projectId,
+    sourcePath,
+    externalResourceId,
+    targetLocale,
+    branch,
+  ]);
   const spellcheckDictionary = useProjectSpellcheckDictionary({
     organizationSlug,
     projectId,

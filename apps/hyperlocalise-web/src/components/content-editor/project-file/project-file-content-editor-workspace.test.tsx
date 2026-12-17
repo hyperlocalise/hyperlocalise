@@ -29,8 +29,9 @@ const SEGMENT_IDS: Record<string, string[]> = {
   "b.json": ["b-1", "b-2"],
 };
 
-const { commentRequests, goSvcClient } = vi.hoisted(() => {
+const { commentRequests, targetRequests, goSvcClient } = vi.hoisted(() => {
   const commentRequests: string[] = [];
+  const targetRequests: string[] = [];
   type Query = { sourcePath: string; targetLocale: string; limit: number };
   type TargetsBody = {
     segments: { sourcePath: string; externalStringId: string }[];
@@ -66,12 +67,15 @@ const { commentRequests, goSvcClient } = vi.hoisted(() => {
         },
       };
     },
-    "cat.targets": async (_organizationSlug: string, _projectId: string, body: TargetsBody) => ({
-      targets: body.segments.map((segment) => ({
-        ...segment,
-        targets: Object.fromEntries(body.targetLocales.map((locale) => [locale, null])),
-      })),
-    }),
+    "cat.targets": async (_organizationSlug: string, _projectId: string, body: TargetsBody) => {
+      targetRequests.push(...body.segments.map((segment) => segment.externalStringId));
+      return {
+        targets: body.segments.map((segment) => ({
+          ...segment,
+          targets: Object.fromEntries(body.targetLocales.map((locale) => [locale, null])),
+        })),
+      };
+    },
     "cat.segmentComments": async (
       _organizationSlug: string,
       _projectId: string,
@@ -101,7 +105,7 @@ const { commentRequests, goSvcClient } = vi.hoisted(() => {
           : Promise.reject(new Error(`not faked: ${path.join(".")}`));
       },
     });
-  return { commentRequests, goSvcClient: fake([]) };
+  return { commentRequests, targetRequests, goSvcClient: fake([]) };
 });
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -182,5 +186,22 @@ describe("ProjectFileContentEditorWorkspace file switching", () => {
       return !SEGMENT_IDS[sourcePath]?.includes(segmentId);
     });
     expect(mismatched).toEqual([]);
+  });
+
+  it("reads a file's translations again when it is opened again", async () => {
+    // Teammates and agents change translations while a file is closed, and rows are cached
+    // without going stale, so reopening a file must not show what an earlier visit cached.
+    const reads = () => targetRequests.filter((id) => id === "a-1").length;
+    const view = renderWithContentEditorProviders(page("a.json"));
+    await expectFileShown("a.json");
+    await waitFor(() => expect(reads()).toBeGreaterThan(0));
+
+    view.rerender(page("b.json"));
+    await expectFileShown("b.json");
+    const before = reads();
+
+    view.rerender(page("a.json"));
+    await expectFileShown("a.json");
+    await waitFor(() => expect(reads()).toBeGreaterThan(before));
   });
 });

@@ -292,6 +292,7 @@ describe("MembersPageView", () => {
           user_002: { allProjects: true, projectCount: 8 },
         },
         onOpen,
+        onRetry: vi.fn<() => void>(),
       },
     });
 
@@ -300,6 +301,24 @@ describe("MembersPageView", () => {
     await user.click(screen.getByRole("button", { name: "Show the projects Mina Chen can see" }));
 
     expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ workosUserId: "user_001" }));
+  });
+
+  it("shows a retry instead of no projects when project access fails to load", async () => {
+    const user = userEvent.setup();
+    const onRetry = vi.fn<() => void>();
+    renderMembersPage({
+      canInvite: true,
+      projectAccess: {
+        status: "error",
+        byWorkosUserId: {},
+        onOpen: vi.fn<(member: MembersListMember) => void>(),
+        onRetry,
+      },
+    });
+
+    expect(screen.queryByText("—")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Couldn't load · Retry" }));
+    expect(onRetry).toHaveBeenCalled();
   });
 
   it("leaves out Projects for people who do not manage members", () => {
