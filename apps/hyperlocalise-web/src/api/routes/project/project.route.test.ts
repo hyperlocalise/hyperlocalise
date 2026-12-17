@@ -610,18 +610,26 @@ describe("project source locale updates", () => {
     expect(projectResponse.status).toBe(201);
     const project = ((await projectResponse.json()) as ProjectResponse).project;
 
-    const glossaryResponse = await client.api.orgs[":organizationSlug"].glossaries.$post(
-      {
-        param: { organizationSlug },
-        json: {
-          name: "Locale Guard Glossary",
-          sourceLocale: "en-US",
-          projectIds: [project.id],
-        },
-      },
-      { headers },
-    );
-    expect(glossaryResponse.status).toBe(201);
+    const organizationId = globalThis.__testApiAuthContext!.organization.localOrganizationId;
+    const userId = globalThis.__testApiAuthContext!.user.localUserId;
+    const [glossary] = await db
+      .insert(schema.glossaries)
+      .values({
+        organizationId,
+        createdByUserId: userId,
+        name: "Locale Guard Glossary",
+        description: "",
+        sourceLocale: "en-US",
+        targetLocale: null,
+        controlLevel: "org",
+      })
+      .returning();
+    await db.insert(schema.projectGlossaries).values({
+      organizationId,
+      projectId: project.id,
+      glossaryId: glossary.id,
+      priority: 0,
+    });
 
     const patchResponse = await client.api.orgs[":organizationSlug"].projects[":projectId"].$patch(
       {

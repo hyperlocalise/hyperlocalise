@@ -2873,36 +2873,47 @@ describe("project file CAT routes", () => {
     expect(projectResponse.status).toBe(201);
     const project = ((await projectResponse.json()) as { project: { id: string } }).project;
     const organizationId = globalThis.__testApiAuthContext!.organization.localOrganizationId;
+    const userId = globalThis.__testApiAuthContext!.user.localUserId;
 
-    const glossaryResponse = await client.api.orgs[":organizationSlug"].glossaries.$post(
-      {
-        param: { organizationSlug },
-        json: {
-          name: "Product team terms",
-          sourceLocale: "en-US",
-          controlLevel: "team",
-          projectIds: [project.id],
-        },
-      },
-      { headers: adminHeaders },
-    );
-    expect(glossaryResponse.status).toBe(201);
-    const glossary = ((await glossaryResponse.json()) as { glossary: { id: string } }).glossary;
+    const [glossary] = await db
+      .insert(schema.glossaries)
+      .values({
+        organizationId,
+        createdByUserId: userId,
+        name: "Product team terms",
+        description: "",
+        sourceLocale: "en-US",
+        targetLocale: null,
+        controlLevel: "team",
+        teamId: team.id,
+      })
+      .returning();
+    await db.insert(schema.projectGlossaries).values({
+      organizationId,
+      projectId: project.id,
+      glossaryId: glossary.id,
+      priority: 0,
+    });
 
     // Org-controlled glossary must not appear in teamGlossaries.
-    const orgGlossaryResponse = await client.api.orgs[":organizationSlug"].glossaries.$post(
-      {
-        param: { organizationSlug },
-        json: {
-          name: "Org terms",
-          sourceLocale: "en-US",
-          controlLevel: "org",
-          projectIds: [project.id],
-        },
-      },
-      { headers: adminHeaders },
-    );
-    expect(orgGlossaryResponse.status).toBe(201);
+    const [orgGlossary] = await db
+      .insert(schema.glossaries)
+      .values({
+        organizationId,
+        createdByUserId: userId,
+        name: "Org terms",
+        description: "",
+        sourceLocale: "en-US",
+        targetLocale: null,
+        controlLevel: "org",
+      })
+      .returning();
+    await db.insert(schema.projectGlossaries).values({
+      organizationId,
+      projectId: project.id,
+      glossaryId: orgGlossary.id,
+      priority: 0,
+    });
 
     const sourcePath = "locales/en.json";
     const sourceFile = await ensureRepositorySourceFile({

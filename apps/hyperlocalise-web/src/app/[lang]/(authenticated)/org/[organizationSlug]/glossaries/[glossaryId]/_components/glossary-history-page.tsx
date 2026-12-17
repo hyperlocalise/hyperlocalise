@@ -32,8 +32,9 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyH1, TypographyP } from "@/components/ui/typography";
-import { readApiResponseError } from "@/lib/api-error";
-import { apiClient } from "@/lib/api-client-instance";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { glossaryHistoryPageMessages as messages } from "./glossary-history-page.messages";
 
@@ -188,6 +189,7 @@ export function GlossaryHistoryPage({
   glossaryId: string;
 }) {
   const intl = useIntl();
+  const { client: goSvcClient } = useGoSvcClient();
   const [search, setSearch] = useState("");
   const [eventType, setEventType] = useState("");
   const [paginationEpoch, setPaginationEpoch] = useState(0);
@@ -205,28 +207,28 @@ export function GlossaryHistoryPage({
     ],
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam, signal }) => {
-      const response = await apiClient.api.orgs[":organizationSlug"].glossaries[
-        ":glossaryId"
-      ].concepts.history.$get(
-        {
-          param: { organizationSlug, glossaryId },
-          query: {
-            limit: String(PAGE_SIZE),
+      try {
+        return (await goSvcClient.glossary.concepts.history(
+          organizationSlug,
+          glossaryId,
+          {
+            limit: PAGE_SIZE,
             ...(pageParam ? { cursor: pageParam } : {}),
             ...(search.trim() ? { search: search.trim() } : {}),
             ...(eventType ? { eventType } : {}),
           },
-        },
-        { init: { signal } },
-      );
-      if (!response.ok) {
-        const apiError = await readApiResponseError(
-          response,
-          intl.formatMessage(messages.errorTitle),
-        );
-        throw new GlossaryHistoryRequestError(apiError.status, apiError.code, apiError.message);
+          { signal },
+        )) as unknown as GlossaryHistoryPageResponse;
+      } catch (error) {
+        if (error instanceof GoSvcClientError) {
+          throw new GlossaryHistoryRequestError(
+            error.status ?? 0,
+            error.code,
+            goSvcErrorMessage(error, intl.formatMessage(messages.errorTitle)),
+          );
+        }
+        throw error;
       }
-      return (await response.json()) as GlossaryHistoryPageResponse;
     },
     getNextPageParam: (page) => page.nextCursor ?? undefined,
   });

@@ -128,7 +128,7 @@ func (api *glossaryAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("POST "+g+"/{glossaryId}/concepts", owned((*glossaryAPI).createConceptHandler))
 	route("GET "+g+"/{glossaryId}/concepts/page", owned((*glossaryAPI).pageGlossaryConceptsHandler))
 	route("GET "+g+"/{glossaryId}/concepts/authors", owned((*glossaryAPI).listGlossaryConceptAuthorsHandler))
-	route("GET "+g+"/{glossaryId}/concepts/history", owned((*glossaryAPI).pageGlossaryHistoryHandler))
+	route("GET "+g+"/{glossaryId}/concepts/history", bindActor(api, (*glossaryAPI).pageGlossaryHistoryRoute))
 	route("POST "+g+"/{glossaryId}/concepts/import", owned((*glossaryAPI).importGlossaryConceptsHandler))
 	route("POST "+g+"/{glossaryId}/concepts/import/uploads", owned((*glossaryAPI).createGlossaryImportUploadHandler))
 	route("POST "+g+"/{glossaryId}/concepts/import/from-tms", owned((*glossaryAPI).importGlossaryFromTMSHandler))
@@ -345,7 +345,7 @@ func readGlossaryBody(r *http.Request, allowed []string, target any) error {
 	selected := map[string]json.RawMessage{}
 	for _, key := range allowed {
 		if value, ok := fields[key]; ok {
-			if string(value) == "null" && key != "teamId" && key != "description" && key != "gender" && key != "termType" && key != "url" && key != "lemma" && key != "figure" {
+			if string(value) == "null" && key != "teamId" && key != "description" && key != "gender" && key != "termType" && key != "url" && key != "lemma" && key != "figure" && key != "pronunciation" {
 				return invalidGlossary()
 			}
 			selected[key] = value

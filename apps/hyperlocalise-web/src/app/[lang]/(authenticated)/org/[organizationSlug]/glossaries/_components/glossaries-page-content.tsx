@@ -19,7 +19,6 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import { readApiError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
 import { GoSvcClientError, type GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -332,27 +331,23 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
   });
   const createGlossary = useMutation({
     mutationFn: async (values: GlossaryCreateForm) => {
-      const response = await apiClient.api.orgs[":organizationSlug"].glossaries.$post({
-        param: { organizationSlug },
-        json: {
+      try {
+        return await goSvcClient.glossary.create(organizationSlug, {
           name: values.name.trim(),
           description: values.description.trim(),
           sourceLocale: values.sourceLocale,
           controlLevel: "org",
           projectIds: values.projectIds,
-        },
-      });
-
-      if (!response.ok) {
+        });
+      } catch (error) {
         throw new Error(
-          await readApiError(
-            response,
+          goSvcErrorMessage(
+            error,
             intl.formatMessage(glossariesPageContentMessages.createGlossaryFailed),
           ),
+          { cause: error },
         );
       }
-
-      return response.json();
     },
     onSuccess: async (body) => {
       void queryClient.invalidateQueries({ queryKey: ["glossaries", organizationSlug] });

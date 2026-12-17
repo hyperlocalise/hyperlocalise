@@ -54,7 +54,7 @@ function createOrgSlugClient(origin: string) {
 
   return {
     ...pickClientPaths(inbox, ["conversations", "workflow-approvals"]),
-    ...pickClientPaths(knowledge, ["glossaries", "translation-memories"]),
+    ...pickClientPaths(knowledge, ["translation-memories"]),
     ...pickClientPaths(projects, [
       "projects",
       "jobs",

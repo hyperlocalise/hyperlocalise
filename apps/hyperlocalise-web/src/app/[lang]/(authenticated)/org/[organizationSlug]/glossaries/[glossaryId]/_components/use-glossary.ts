@@ -16,14 +16,11 @@ import { useQuery } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
 import type { GlossaryResponse } from "@/api/routes/glossary/glossary.schema";
-import { readApiError } from "@/lib/api-error";
-import { apiClient } from "@/lib/api-client-instance";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { getLocaleLabel } from "@/lib/i18n/locales";
 
 import { glossaryUsesNativeDetailPage } from "@/lib/glossary/glossary-detail-id";
-import { parseLiveProviderGlossaryId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
 import { glossaryDetailPageContentMessages as messages } from "./glossary-detail-page-content.messages";
 
@@ -41,20 +38,6 @@ export function useGlossary({
   const glossaryQuery = useQuery({
     queryKey: ["glossary", organizationSlug, glossaryId],
     queryFn: async () => {
-      if (parseLiveProviderGlossaryId(glossaryId)) {
-        const response = await apiClient.api.orgs[":organizationSlug"].glossaries[
-          ":glossaryId"
-        ].$get({
-          param: { organizationSlug, glossaryId },
-        });
-        if (!response.ok) {
-          throw new Error(
-            await readApiError(response, intl.formatMessage(messages.loadGlossaryFailed)),
-          );
-        }
-        return (await response.json()) as GlossaryResponse;
-      }
-
       try {
         return (await goSvcClient.glossary.get(organizationSlug, glossaryId)) as GlossaryResponse;
       } catch (error) {

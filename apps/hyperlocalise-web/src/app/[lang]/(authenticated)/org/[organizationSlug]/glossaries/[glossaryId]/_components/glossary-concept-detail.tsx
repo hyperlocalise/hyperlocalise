@@ -77,8 +77,9 @@ import {
   statusPickerItemClass,
   statusPickerTriggerClass,
 } from "@/components/glossary/glossary-term-property-pickers";
-import { ApiResponseError, readApiError, readApiResponseError } from "@/lib/api-error";
-import { apiClient } from "@/lib/api-client-instance";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { getLocaleLabel } from "@/lib/i18n/locales";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
 import { cn } from "@/lib/primitives/cn";
@@ -221,6 +222,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
   const intl = useIntl();
   const router = useOrgRouter();
   const queryClient = useQueryClient();
+  const { client: goSvcClient } = useGoSvcClient();
   const store = useGlossaryConceptDetailStore();
   const glossaryHref = store.glossaryHref;
   const { glossaryQuery, glossary, canContribute, isConceptGlossary, sourceLanguage } = useGlossary(
@@ -236,17 +238,15 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
   const conceptQuery = useQuery({
     queryKey: ["glossary-concept", organizationSlug, glossaryId, conceptId],
     enabled: Boolean(isConceptGlossary) && !isCreatingConcept,
-    queryFn: async () => {
-      const response = await apiClient.api.orgs[":organizationSlug"].glossaries[
-        ":glossaryId"
-      ].concepts[":conceptId"].$get({
-        param: { organizationSlug, glossaryId, conceptId },
-        query: { includeTerms: "false" },
-      });
-      if (!response.ok) {
-        throw await readApiResponseError(response, intl.formatMessage(messages.loadConceptsFailed));
-      }
-      return (await response.json()).concept as GlossaryConceptRecord;
+    queryFn: async ({ signal }) => {
+      const body = await goSvcClient.glossary.concepts.get(
+        organizationSlug,
+        glossaryId,
+        conceptId,
+        { includeTerms: false },
+        { signal },
+      );
+      return body.concept as unknown as GlossaryConceptRecord;
     },
   });
   const conceptRecord = conceptQuery.data ?? null;
@@ -262,26 +262,20 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
     enabled: Boolean(conceptRecord) && !isCreatingConcept,
     queryFn: async ({ signal }) => {
       const locale = store.resolvedTermLocaleFilter(availableTermLocales);
-      const response = await apiClient.api.orgs[":organizationSlug"].glossaries[
-        ":glossaryId"
-      ].concepts[":conceptId"].terms.page.$get(
+      return (await goSvcClient.glossary.terms.page(
+        organizationSlug,
+        glossaryId,
+        conceptId,
         {
-          param: { organizationSlug, glossaryId, conceptId },
-          query: {
-            limit: "50",
-            sort: "locale",
-            sortDir: "asc",
-            includeArchived: "false",
-            ...(store.termCursor ? { cursor: store.termCursor } : {}),
-            ...(locale ? { locale } : {}),
-          },
+          limit: 50,
+          sort: "locale",
+          sortDir: "asc",
+          includeArchived: false,
+          ...(store.termCursor ? { cursor: store.termCursor } : {}),
+          ...(locale ? { locale } : {}),
         },
-        { init: { signal } },
-      );
-      if (!response.ok) {
-        throw await readApiResponseError(response, intl.formatMessage(messages.loadConceptsFailed));
-      }
-      return (await response.json()) as GlossaryTermPageResponse;
+        { signal },
+      )) as unknown as GlossaryTermPageResponse;
     },
     placeholderData: (previous) => previous,
   });
@@ -334,37 +328,34 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
       if (!store.sourceTermText.trim()) {
         throw new Error(intl.formatMessage(messages.saveConceptFailed));
       }
-      if (store.isCreatingConcept) {
-        const response = await apiClient.api.orgs[":organizationSlug"].glossaries[
-          ":glossaryId"
-        ].concepts.$post({
-          param: { organizationSlug, glossaryId },
-          json: store.buildCreateBody(),
-        });
-        if (!response.ok)
-          throw new Error(
-            await readApiError(response, intl.formatMessage(messages.saveConceptFailed)),
+      try {
+        if (store.isCreatingConcept) {
+          const body = await goSvcClient.glossary.concepts.create(
+            organizationSlug,
+            glossaryId,
+            store.buildCreateBody(),
           );
-        return {
-          concept: (await response.json()).concept as GlossaryConceptRecord,
-          created: true,
-        };
-      }
-      if (!conceptId) throw new Error(intl.formatMessage(messages.saveConceptFailed));
-      const response = await apiClient.api.orgs[":organizationSlug"].glossaries[
-        ":glossaryId"
-      ].concepts[":conceptId"].$patch({
-        param: { organizationSlug, glossaryId, conceptId },
-        json: store.buildUpdateBody(),
-      });
-      if (!response.ok)
-        throw new Error(
-          await readApiError(response, intl.formatMessage(messages.saveConceptFailed)),
+          return {
+            concept: body.concept as unknown as GlossaryConceptRecord,
+            created: true,
+          };
+        }
+        if (!conceptId) throw new Error(intl.formatMessage(messages.saveConceptFailed));
+        const body = await goSvcClient.glossary.concepts.update(
+          organizationSlug,
+          glossaryId,
+          conceptId,
+          store.buildUpdateBody(),
         );
-      return {
-        concept: (await response.json()).concept as GlossaryConceptRecord,
-        created: false,
-      };
+        return {
+          concept: body.concept as unknown as GlossaryConceptRecord,
+          created: false,
+        };
+      } catch (error) {
+        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.saveConceptFailed)), {
+          cause: error,
+        });
+      }
     },
     onSuccess: async ({ concept, created }) => {
       await Promise.all([invalidateConcepts(), invalidateConceptDetail()]);
@@ -377,15 +368,14 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
 
   const deleteConcept = useMutation({
     mutationFn: async (conceptId: string) => {
-      const response = await apiClient.api.orgs[":organizationSlug"].glossaries[
-        ":glossaryId"
-      ].concepts[":conceptId"].$delete({
-        param: { organizationSlug, glossaryId, conceptId },
-      });
-      if (!response.ok)
+      try {
+        await goSvcClient.glossary.concepts.delete(organizationSlug, glossaryId, conceptId);
+      } catch (error) {
         throw new Error(
-          await readApiError(response, intl.formatMessage(messages.deleteConceptFailed)),
+          goSvcErrorMessage(error, intl.formatMessage(messages.deleteConceptFailed)),
+          { cause: error },
         );
+      }
     },
     onSuccess: async () => {
       await Promise.all([invalidateConcepts(), invalidateConceptDetail()]);
@@ -410,7 +400,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
   if (glossaryQuery.isLoading || (!isCreatingConcept && conceptQuery.isLoading))
     return <ConceptDetailSkeleton />;
   const conceptNotFound =
-    conceptQuery.error instanceof ApiResponseError && conceptQuery.error.status === 404;
+    conceptQuery.error instanceof GoSvcClientError && conceptQuery.error.status === 404;
   if (
     !glossary ||
     (!isCreatingConcept && (conceptNotFound || (conceptQuery.isSuccess && !selectedConcept)))

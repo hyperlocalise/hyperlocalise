@@ -1304,7 +1304,7 @@ func (api *glossaryAPI) applyGlossaryImport(ctx context.Context, actor glossaryA
 	}
 	applied := []glossaryConceptRecord{}
 	for _, conceptID := range appliedIDs {
-		value, _, getErr := api.getConcept(ctx, g, conceptID)
+		value, _, getErr := api.getConcept(ctx, g, conceptID, true)
 		if getErr != nil {
 			continue
 		}

@@ -115,3 +115,116 @@ func TestGlossaryTermPronunciationPatch(t *testing.T) {
 	require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
 	require.Contains(t, rec.Body.String(), "invalid_glossary_payload")
 }
+
+func TestGlossaryConceptIncludeTermsDuplicateAndReconcile(t *testing.T) {
+	api, scope := glossaryTestAPI(t, "admin")
+	glossaryID := scope.MustGlossary(t, "", "Product terms", "en-US")
+	base := scope.OrgPath("/glossaries/" + glossaryID + "/concepts")
+
+	rec := glossaryRequest(api, scope, http.MethodPost, base, `{"primaryTerm":"Checkout","definition":"Payment step","terms":[{"locale":"en-US","term":"Checkout","status":"preferred"},{"locale":"fr-FR","term":"Paiement","status":"preferred","gender":"masculine"},{"locale":"de-DE","term":"Kasse","status":"admitted"}]}`)
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	var created struct {
+		Concept glossaryConceptRecord `json:"concept"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &created))
+	conceptID := created.Concept.ID
+	require.Len(t, created.Concept.Terms, 3)
+
+	// Duplicate term on create returns 409.
+	rec = glossaryRequest(api, scope, http.MethodPost, base, `{"primaryTerm":"checkout"}`)
+	require.Equal(t, http.StatusConflict, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), "duplicate_glossary_concept_term")
+
+	// includeTerms=false skips loading terms.
+	rec = glossaryRequest(api, scope, http.MethodGet, base+"/"+conceptID+"?includeTerms=false", "")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var withoutTerms struct {
+		Concept glossaryConceptRecord `json:"concept"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &withoutTerms))
+	require.Empty(t, withoutTerms.Concept.Terms)
+
+	var enID, frID, deID string
+	for _, term := range created.Concept.Terms {
+		switch term.Locale {
+		case "en-US":
+			enID = term.ID
+		case "fr-FR":
+			frID = term.ID
+		case "de-DE":
+			deID = term.ID
+		}
+	}
+	require.NotEmpty(t, enID)
+	require.NotEmpty(t, frID)
+	require.NotEmpty(t, deID)
+
+	// PATCH with preserveOmittedTerms=true updates fr-FR (clearing gender), deletes de-DE, adds vi-VN, keeps omitted en-US.
+	patchBody := `{"definition":"Final step","preserveOmittedTerms":true,"deletedTermIds":["` + deID + `"],"terms":[{"id":"` + frID + `","locale":"fr-FR","term":"Caisse","gender":null,"status":"preferred"},{"locale":"vi-VN","term":"Thanh toán","status":"admitted"}]}`
+	rec = glossaryRequest(api, scope, http.MethodPatch, base+"/"+conceptID, patchBody)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var patched struct {
+		Concept glossaryConceptRecord `json:"concept"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &patched))
+	require.Equal(t, "Final step", patched.Concept.Definition)
+	require.Len(t, patched.Concept.Terms, 3)
+	byLocale := map[string]glossaryConceptTermRecord{}
+	for _, term := range patched.Concept.Terms {
+		byLocale[term.Locale] = term
+	}
+	require.Contains(t, byLocale, "en-US")
+	require.Equal(t, "Caisse", byLocale["fr-FR"].Term)
+	require.Nil(t, byLocale["fr-FR"].Gender)
+	require.Equal(t, "Thanh toán", byLocale["vi-VN"].Term)
+	require.NotContains(t, byLocale, "de-DE")
+
+	// Term page sorting and cursor pagination.
+	rec = glossaryRequest(api, scope, http.MethodGet, base+"/"+conceptID+"/terms/page?limit=2&sort=locale&sortDir=asc&includeArchived=false", "")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var firstPage struct {
+		Terms      []glossaryConceptTermRecord `json:"terms"`
+		NextCursor *string                     `json:"nextCursor"`
+		Total      int                         `json:"total"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &firstPage))
+	require.Equal(t, 3, firstPage.Total)
+	require.Len(t, firstPage.Terms, 2)
+	require.Equal(t, "en-US", firstPage.Terms[0].Locale)
+	require.Equal(t, "fr-FR", firstPage.Terms[1].Locale)
+	require.NotNil(t, firstPage.NextCursor)
+
+	rec = glossaryRequest(api, scope, http.MethodGet, base+"/"+conceptID+"/terms/page?limit=2&sort=locale&sortDir=asc&includeArchived=false&cursor="+*firstPage.NextCursor, "")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var secondPage struct {
+		Terms      []glossaryConceptTermRecord `json:"terms"`
+		NextCursor *string                     `json:"nextCursor"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &secondPage))
+	require.Len(t, secondPage.Terms, 1)
+	require.Equal(t, "vi-VN", secondPage.Terms[0].Locale)
+	require.Nil(t, secondPage.NextCursor)
+
+	// Mismatched sort rejects cursor.
+	rec = glossaryRequest(api, scope, http.MethodGet, base+"/"+conceptID+"/terms/page?limit=2&sort=term&sortDir=desc&cursor="+*firstPage.NextCursor, "")
+	require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), "invalid_glossary_term_cursor")
+
+	// History records created/updated/deleted events and supports search + retained history after deletion.
+	rec = glossaryRequest(api, scope, http.MethodGet, base+"/history?search=Caisse", "")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var historyPage struct {
+		Events []map[string]any `json:"events"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &historyPage))
+	require.NotEmpty(t, historyPage.Events)
+
+	rec = glossaryRequest(api, scope, http.MethodDelete, scope.OrgPath("/glossaries/"+glossaryID), "")
+	require.Equal(t, http.StatusNoContent, rec.Code, rec.Body.String())
+
+	// Admin can still view retained history after glossary deletion.
+	rec = glossaryRequest(api, scope, http.MethodGet, base+"/history", "")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &historyPage))
+	require.NotEmpty(t, historyPage.Events)
+}

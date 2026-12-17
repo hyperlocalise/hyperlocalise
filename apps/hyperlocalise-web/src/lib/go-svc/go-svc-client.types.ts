@@ -312,6 +312,22 @@ export type GlossaryTermPageQuery = {
   limit?: number;
   cursor?: string;
   locale?: string;
+  search?: string;
+  termReviewStatus?: string;
+  linguisticStatus?: string;
+  provenance?: "manual" | "sync";
+  caseSensitive?: boolean;
+  forbidden?: boolean;
+  partOfSpeech?: string;
+  termType?: string;
+  createdByUserId?: string;
+  reviewedByUserId?: string;
+  importBatchId?: string;
+  modifiedFrom?: string;
+  modifiedTo?: string;
+  includeArchived?: boolean;
+  sort?: "created_at" | "updated_at" | "term" | "locale";
+  sortDir?: "asc" | "desc";
 };
 
 export type MemoryRecord = {

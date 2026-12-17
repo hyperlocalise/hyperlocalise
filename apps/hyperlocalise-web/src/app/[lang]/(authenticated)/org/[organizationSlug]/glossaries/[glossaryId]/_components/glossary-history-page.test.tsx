@@ -20,6 +20,7 @@ import { IntlProvider } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import type { GlossaryHistoryPageResponse } from "@/api/routes/glossary/glossary.schema";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 
 import {
   GlossaryHistoryPage,
@@ -38,32 +39,17 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-vi.mock("@/lib/api-client-instance", () => ({
-  apiClient: {
-    api: {
-      orgs: {
-        ":organizationSlug": {
-          glossaries: {
-            ":glossaryId": {
-              concepts: {
-                history: {
-                  $get: apiMocks.getHistory,
-                },
-              },
-            },
-          },
+vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
+  useGoSvcClient: () => ({
+    client: {
+      glossary: {
+        concepts: {
+          history: apiMocks.getHistory,
         },
       },
     },
-  },
+  }),
 }));
-
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json" },
-  });
-}
 
 function historyPage(
   events: GlossaryHistoryPageResponse["events"],
@@ -147,23 +133,21 @@ describe("GlossaryHistoryPage", () => {
 
   it("restarts from the first page when a cursor expires", async () => {
     const user = userEvent.setup();
-    apiMocks.getHistory.mockImplementation(async (args: { query?: { cursor?: string } }) => {
-      if (args.query?.cursor) {
-        return jsonResponse(
-          {
-            error: "invalid_glossary_history_cursor",
+    apiMocks.getHistory.mockImplementation(
+      async (_orgSlug: string, _glossaryId: string, query?: { cursor?: string }) => {
+        if (query?.cursor) {
+          throw new GoSvcClientError({
+            code: "invalid_glossary_history_cursor",
             message: "Glossary history cursor is invalid",
-          },
-          400,
-        );
-      }
-      return jsonResponse(
-        historyPage(
+            status: 400,
+          });
+        }
+        return historyPage(
           [historyEvent("11111111-1111-4111-8111-111111111111")],
-          args.query?.cursor ? null : "cursor-1",
-        ),
-      );
-    });
+          query?.cursor ? null : "cursor-1",
+        );
+      },
+    );
 
     renderHistoryPage();
 
@@ -181,18 +165,16 @@ describe("GlossaryHistoryPage", () => {
     expect(
       screen.queryByText("This glossary does not expose local history."),
     ).not.toBeInTheDocument();
-    expect(apiMocks.getHistory.mock.calls.some((call) => !call[0]?.query?.cursor)).toBe(true);
+    expect(apiMocks.getHistory.mock.calls.some((call) => !call[2]?.cursor)).toBe(true);
   });
 
   it("keeps provider-backed glossaries unavailable without a retry", async () => {
-    apiMocks.getHistory.mockResolvedValue(
-      jsonResponse(
-        {
-          error: "external_glossary_history_unsupported",
-          message: "Provider-backed glossaries do not expose local history",
-        },
-        400,
-      ),
+    apiMocks.getHistory.mockRejectedValue(
+      new GoSvcClientError({
+        code: "external_glossary_history_unsupported",
+        message: "Provider-backed glossaries do not expose local history",
+        status: 400,
+      }),
     );
 
     renderHistoryPage();
