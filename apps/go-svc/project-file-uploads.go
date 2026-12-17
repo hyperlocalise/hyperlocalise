@@ -97,6 +97,16 @@ func (api *projectAPI) bilingualImportHandler(r *http.Request, actor projectActo
 	if err := decodeProjectBody(r, &body); err != nil {
 		return nil, 0, err
 	}
+	if body["overwriteApproved"] == true {
+		// Reading grants costs a query, so it happens only when the request asks to replace approved text.
+		grants, err := api.projectGrants(r.Context(), actor, projectID)
+		if err != nil {
+			return nil, 0, err
+		}
+		if err := checkOverwriteApproved(body, actor, grants, bodyString(body, "locale")); err != nil {
+			return nil, 0, err
+		}
+	}
 	if err := api.assertProjectBranchWritable(r, actor, projectID, bodyString(body, "branch")); err != nil {
 		return nil, 0, err
 	}

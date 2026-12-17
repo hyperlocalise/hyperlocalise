@@ -42,6 +42,8 @@ import { getTranslationFileImport } from "@/lib/projects/files/translation-file-
 import {
   canApproveImportedTranslations,
   effectiveTranslationImportStatus,
+  OVERWRITE_APPROVED_FORBIDDEN,
+  overwriteApprovedForbiddenMessage,
 } from "@/lib/projects/files/translation-import-policy";
 import {
   createProjectTranslationBuild,
@@ -374,14 +376,19 @@ export function createPublicTranslationRoutes(
           return sourceFileNotFoundResponse(c);
         }
 
-        const importStatus = effectiveTranslationImportStatus(
-          parsed.data.status,
-          canApproveImportedTranslations({
-            role: access.membership.role,
-            access: await resolveCallerProjectAccessLevel(access, project.id),
-            locale,
-          }),
-        );
+        const canApprove = canApproveImportedTranslations({
+          role: access.membership.role,
+          access: await resolveCallerProjectAccessLevel(access, project.id),
+          locale,
+        });
+        if (parsed.data.overwriteApproved && !canApprove) {
+          return forbiddenResponse(
+            c,
+            OVERWRITE_APPROVED_FORBIDDEN,
+            overwriteApprovedForbiddenMessage,
+          );
+        }
+        const importStatus = effectiveTranslationImportStatus(parsed.data.status, canApprove);
         const storedFile = await createStoredFile({
           organizationId,
           projectId: project.id,

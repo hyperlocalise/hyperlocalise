@@ -365,3 +365,79 @@ func TestUseTranslationAsSourceRefusals(t *testing.T) {
 	down := errors.New("database down")
 	require.ErrorIs(t, call(body, access, dbStep{op: opQueryRow, err: down}), down)
 }
+
+func TestCheckOverwriteApproved(t *testing.T) {
+	approveIn := func(locales ...string) *projectGrantScope {
+		scope := projectGrantActionScope{locales: map[string]struct{}{}}
+		for _, locale := range locales {
+			scope.locales[locale] = struct{}{}
+		}
+		return &projectGrantScope{actions: map[projectGrantAction]projectGrantActionScope{projectGrantApprove: scope}}
+	}
+	editOnly := &projectGrantScope{actions: map[projectGrantAction]projectGrantActionScope{
+		projectGrantEdit: {allLocales: true},
+	}}
+	asked := map[string]any{"overwriteApproved": true}
+	for _, tc := range []struct {
+		name    string
+		body    map[string]any
+		role    string
+		grants  *projectGrantScope
+		refused bool
+	}{
+		{"an admin", asked, "admin", nil, false},
+		{"a localization manager", asked, "localization_manager", nil, false},
+		{"a reviewer", asked, "reviewer", nil, false},
+		{"a reviewer who may approve in the language", asked, "reviewer", approveIn("fr"), false},
+		{"a reviewer who may approve in another language only", asked, "reviewer", approveIn("de"), true},
+		{"a reviewer who may only edit", asked, "reviewer", editOnly, true},
+		{"a translator", asked, "translator", nil, true},
+		{"a developer", asked, "developer", nil, true},
+		{"a translator who did not ask", map[string]any{}, "translator", nil, false},
+		{"a translator who asked not to", map[string]any{"overwriteApproved": false}, "translator", nil, false},
+		// Only a JSON true asks; the dialogs and Iris send booleans.
+		{"a translator who sent a string", map[string]any{"overwriteApproved": "true"}, "translator", nil, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			err := checkOverwriteApproved(tc.body, projectActor{role: tc.role}, tc.grants, "fr")
+			if tc.refused {
+				requireProjectFailure(t, err, http.StatusForbidden, "overwrite_approved_forbidden")
+			} else {
+				require.NoError(t, err)
+			}
+		})
+	}
+}
+
+func TestImportsRefuseToReplaceApprovedTextForSomeoneWhoMayNotApprove(t *testing.T) {
+	calls := projectFileWorkflow(t, 200, `{"result":{"started":true}}`)
+	translator := projectActor{role: "translator", userID: "user_1", organizationID: "org_1"}
+	// The project is readable, and the translator is in its owning team for every language.
+	steps := func() []dbStep {
+		return []dbStep{{op: opQueryRow, scan: []any{true}}, {op: opQueryRow, scan: []any{true, []string(nil)}}}
+	}
+	for name, handler := range map[string]func(*projectAPI) func(*http.Request, projectActor) (any, int, error){
+		"translation file": func(api *projectAPI) func(*http.Request, projectActor) (any, int, error) {
+			return api.importTranslationsHandler
+		},
+		"bilingual file": func(api *projectAPI) func(*http.Request, projectActor) (any, int, error) {
+			return api.bilingualImportHandler
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			pool := &scriptPool{steps: steps()}
+			service, s3, _ := newStoredFileTestService(t, pool)
+			api := &projectAPI{pool: pool, storedFiles: service}
+			_, _, err := handler(api)(projectFileRequest(fileTestBody(t, map[string]any{
+				"overwriteApproved": true, "status": "approved",
+			})), translator)
+			requireProjectFailure(t, err, http.StatusForbidden, "overwrite_approved_forbidden")
+			require.NoError(t, pool.failed)
+			require.Equal(t, len(pool.steps), pool.n)
+			keys, err := s3.List(t.Context(), "organizations/")
+			require.NoError(t, err)
+			require.Empty(t, keys, "the refused file is not stored")
+		})
+	}
+	require.Empty(t, *calls)
+}
