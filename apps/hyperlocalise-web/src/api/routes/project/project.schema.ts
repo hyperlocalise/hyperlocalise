@@ -1126,6 +1126,34 @@ export const projectFileCatTranslationSchema = z.object({
    * approved. Cleared when the text changes or it is approved again.
    */
   sourceOutdated: z.boolean().optional(),
+  /**
+   * Batched QA checks returned alongside native string targets when `POST /targets` is called
+   * with `includeQa: true`.
+   */
+  qaChecks: z
+    .array(
+      z.object({
+        id: z.string(),
+        label: z.string(),
+        status: z.enum(["pass", "warn", "fail"]),
+        message: z.string(),
+        category: z
+          .enum([
+            "length",
+            "placeholder",
+            "icu",
+            "syntax",
+            "terminology",
+            "glossary",
+            "qa",
+            "spelling",
+          ])
+          .optional(),
+        relatedTokens: z.array(z.string()).optional(),
+      }),
+    )
+    .optional(),
+  qaSkippedModes: z.array(z.string()).optional(),
 });
 
 /** Bounds apply to the rectangle, including cells not explicitly requested by callers. */
@@ -1145,6 +1173,7 @@ export const projectFileCatTargetsBodySchema = z
       .array(z.string().trim().min(1).max(32))
       .min(1)
       .max(CAT_TARGET_BATCH_MAX_LOCALES),
+    includeQa: z.boolean().optional(),
   })
   .refine(
     (value) => value.segments.length * value.targetLocales.length <= CAT_TARGET_BATCH_MAX_CELLS,

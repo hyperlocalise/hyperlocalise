@@ -62,6 +62,8 @@ export class ContentEditorSegmentTargetSync {
   private source: ContentEditorServerTargetSource | undefined;
   /** Bumped when the source settles a segment, so `targetState` readers re-read the source. */
   private readonly sourceVersions = new Map<string, number>();
+  /** Last applied target per segment when no lazy source is attached (e.g. direct tests). */
+  private readonly appliedTargets = new Map<string, ServerTarget | null>();
   /** Target text last committed via save/approve; guards against stale in-flight fetches. */
   private readonly committedTexts = new Map<string, string>();
   /**
@@ -71,9 +73,18 @@ export class ContentEditorSegmentTargetSync {
   private readonly preSaveTexts = new Map<string, string>();
 
   constructor(private readonly stores: SegmentTargetStores) {
-    makeAutoObservable<this, "source" | "stores" | "committedTexts" | "preSaveTexts">(
+    makeAutoObservable<
       this,
-      { source: false, stores: false, committedTexts: false, preSaveTexts: false },
+      "source" | "stores" | "appliedTargets" | "committedTexts" | "preSaveTexts"
+    >(
+      this,
+      {
+        source: false,
+        stores: false,
+        appliedTargets: false,
+        committedTexts: false,
+        preSaveTexts: false,
+      },
       { autoBind: true },
     );
   }
@@ -105,6 +116,15 @@ export class ContentEditorSegmentTargetSync {
         this.source = undefined;
       }
     };
+  }
+
+  /** Reads the latest cached server target for `segmentId`, tracked reactively via `sourceVersions`. */
+  getServerTarget(segmentId: string): ServerTarget | null | undefined {
+    this.sourceVersions.get(segmentId);
+    if (this.source) {
+      return this.source.get(segmentId);
+    }
+    return this.appliedTargets.get(segmentId);
   }
 
   targetState(segmentId: string): ContentEditorSegmentTargetState | undefined {
@@ -177,6 +197,9 @@ export class ContentEditorSegmentTargetSync {
       this.markHydrated(segmentId);
       return;
     }
+
+    this.appliedTargets.set(segmentId, target);
+    this.sourceVersions.set(segmentId, (this.sourceVersions.get(segmentId) ?? 0) + 1);
 
     if (!existingDraft) {
       segments.setDraft(new ContentEditorSegmentDraft(segmentId, targetText, status));
@@ -264,6 +287,7 @@ export class ContentEditorSegmentTargetSync {
   forget(segmentId: string) {
     this.hydratedSegmentIds.delete(segmentId);
     this.sourceVersions.delete(segmentId);
+    this.appliedTargets.delete(segmentId);
     this.committedTexts.delete(segmentId);
     this.preSaveTexts.delete(segmentId);
     this.stores.segments.clearTargetLoadFailed(segmentId);
@@ -272,6 +296,7 @@ export class ContentEditorSegmentTargetSync {
   /** A full snapshot replaces every target, so prior hydration and save guards no longer apply. */
   resetHydration() {
     this.hydratedSegmentIds = new Set();
+    this.appliedTargets.clear();
     this.committedTexts.clear();
     this.preSaveTexts.clear();
     this.stores.segments.clearFailedTargetSegmentIds();

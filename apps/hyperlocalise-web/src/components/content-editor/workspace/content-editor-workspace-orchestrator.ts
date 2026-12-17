@@ -754,6 +754,10 @@ export class ContentEditorWorkspaceOrchestrator {
     this.targets.apply(segmentId, target);
   }
 
+  getServerTarget(segmentId: string) {
+    return this.targets.getServerTarget(segmentId);
+  }
+
   applySegmentComments(segmentId: string, comments: ProjectFileContentEditorComment[]) {
     if (!this.queue.segmentMeta.has(segmentId)) {
       return;

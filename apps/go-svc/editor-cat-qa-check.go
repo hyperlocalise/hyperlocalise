@@ -84,6 +84,23 @@ func editorCatQaModes(policy []byte, targetLocale string) []string {
 	return modes
 }
 
+// editorCatSpellingEnabled reports whether the project's QA policy enables spelling checks for
+// targetLocale. Defaults to true to match DEFAULT_QA_POLICY.
+func editorCatSpellingEnabled(policy []byte, targetLocale string) bool {
+	if len(policy) == 0 {
+		return true
+	}
+	checks := map[string]qaCheckSetting{}
+	if err := json.Unmarshal(policy, &checks); err != nil {
+		return true
+	}
+	setting, ok := checks[QA_MODE_SPELLING]
+	if !ok {
+		return true
+	}
+	return setting.forLocale(targetLocale).Enabled
+}
+
 func loadEditorCatQaPolicy(ctx context.Context, db dictionaryDB, organizationID, projectID string) ([]byte, error) {
 	var policy []byte
 	err := db.QueryRow(ctx, `select qa_check_policy from projects where id=$1 and organization_id=$2`, projectID, organizationID).Scan(&policy)

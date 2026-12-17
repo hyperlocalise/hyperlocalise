@@ -366,6 +366,62 @@ describe("ContentEditorReviewController", () => {
       expect(seg03Runs()).toBe(1);
       controller.dispose();
     });
+
+    it("hydrates server-batched QA checks synchronously for visible and overscan rows without calling validateFormat", async () => {
+      const validateFormat = vi.fn().mockResolvedValue([]);
+      const serverCheck: ContentEditorFormatCheck = {
+        id: "format-parity",
+        label: "Format",
+        status: "pass",
+        message: "Checks passed",
+        category: "placeholder",
+      };
+      const resolveServerTargetQaChecks = vi.fn(
+        (_segment, target: { qaChecks?: readonly ContentEditorFormatCheck[] }) =>
+          target.qaChecks ? [...target.qaChecks] : null,
+      );
+      const workspace = createTestWorkspace({ selectedSegmentId: "seg-02" });
+      workspace.layout.openFamily("strings");
+      workspace.applySegmentTarget("seg-01", {
+        text: "Première",
+        externalTranslationId: "translation-1",
+        isApproved: false,
+        qaChecks: [serverCheck],
+      });
+      workspace.applySegmentTarget("seg-02", {
+        text: "Deuxième",
+        externalTranslationId: "translation-2",
+        isApproved: false,
+        qaChecks: [serverCheck],
+      });
+      workspace.applySegmentTarget("seg-03", {
+        text: "Troisième",
+        externalTranslationId: "translation-3",
+        isApproved: false,
+        qaChecks: [serverCheck],
+      });
+      // seg-03 is in overscan (loadSegmentIds) but NOT yet in visibleSegmentIds.
+      workspace.ui.setSideBySideViewport({
+        visibleSegmentIds: ["seg-01", "seg-02"],
+        loadSegmentIds: ["seg-01", "seg-02", "seg-03"],
+      });
+
+      const { controller } = createController(workspace, {
+        services: { validateFormat, resolveServerTargetQaChecks },
+      });
+
+      expect(workspace.intelligenceState.segmentFormatChecks["seg-01"]).toEqual([serverCheck]);
+      expect(workspace.intelligenceState.segmentFormatChecks["seg-02"]).toEqual([serverCheck]);
+      expect(workspace.intelligenceState.segmentFormatChecks["seg-03"]).toEqual([serverCheck]);
+      expect(workspace.intelligenceState.formatCheckLoadingSegmentIds.size).toBe(0);
+      expect(validateFormat).not.toHaveBeenCalled();
+
+      // Local edit on the focused segment falls back to validateFormat.
+      const editedSegment = workspace.getSegmentView("seg-02")!;
+      await controller.runChecks(editedSegment, "Deuxième modifié");
+      expect(validateFormat).toHaveBeenCalledTimes(1);
+      controller.dispose();
+    });
   });
 
   describe("runChecks and scheduleChecks", () => {

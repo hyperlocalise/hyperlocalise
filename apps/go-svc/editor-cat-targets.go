@@ -1,10 +1,16 @@
 package main
 
 import (
+	"context"
+	"errors"
+	"log/slog"
 	"net/http"
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/spellcheck"
+	"golang.org/x/text/language"
 )
 
 const (
@@ -21,6 +27,7 @@ type editorCatTargetIdentity struct {
 type editorCatTargetsBody struct {
 	Segments      []editorCatTargetIdentity `json:"segments"`
 	TargetLocales []string                  `json:"targetLocales"`
+	IncludeQa     bool                      `json:"includeQa,omitempty"`
 }
 
 type editorCatTargetRow struct {
@@ -115,7 +122,9 @@ func (api *editorCatAPI) loadSegmentTargets(r *http.Request, actor editorCatActo
             select r.ordinal, l.locale, t.id::text, t.text, t.status::text,
                    coalesce(k.metadata->>'contentKind', 'text') as kind, null::text as stored_file_id,
                    t.updated_at::text as revision, t.origin::text as origin,
-                   coalesce(t.source_outdated, false) as source_outdated
+                   coalesce(t.source_outdated, false) as source_outdated,
+                   k.source_text, k.max_length, coalesce(f.source_path, r.path) as file_source_path,
+                   f.message_format, `+segmentvalidate.EffectivePlaceholderPatternsSQL("f.placeholder_patterns", "k.project_id")+` as placeholder_patterns
             from requested r
             join project_translation_keys k on k.id = case when r.kind='text' then r.id::uuid end
                 and k.organization_id=$1 and k.project_id=$2
@@ -126,7 +135,8 @@ func (api *editorCatAPI) loadSegmentTargets(r *http.Request, actor editorCatActo
             where r.kind='text' and (r.path='*' or f.source_path=r.path)
                 and ($7 = '' or f.branch_name = $7)
             union all
-            select r.ordinal, l.locale, v.id::text, ''::text, v.status::text, r.kind, v.stored_file_id::text, v.updated_at::text, null::text, false
+            select r.ordinal, l.locale, v.id::text, ''::text, v.status::text, r.kind, v.stored_file_id::text, v.updated_at::text, null::text, false,
+                   ''::text, null::int, r.path, null::text, null::text[]
             from requested r
             join repository_source_files f on f.organization_id=$1 and f.project_id=$2 and f.source_path=r.path
                 and ($7 = '' or f.branch_name = $7)
@@ -136,7 +146,8 @@ func (api *editorCatAPI) loadSegmentTargets(r *http.Request, actor editorCatActo
                 and v.source_path=r.path and v.target_locale=l.locale
             where r.kind not in ('text', 'video_file')
             union all
-            select r.ordinal, l.locale, v.id::text, ''::text, v.status::text, r.kind, v.stored_file_id::text, v.updated_at::text, null::text, false
+            select r.ordinal, l.locale, v.id::text, ''::text, v.status::text, r.kind, v.stored_file_id::text, v.updated_at::text, null::text, false,
+                   ''::text, null::int, r.path, null::text, null::text[]
             from requested r
             join repository_source_files f on f.organization_id=$1 and f.project_id=$2 and f.source_path=r.path
                 and ($7 = '' or f.branch_name = $7)
@@ -145,18 +156,24 @@ func (api *editorCatAPI) loadSegmentTargets(r *http.Request, actor editorCatActo
             left join project_video_variants v on v.organization_id=$1 and v.project_id=$2
                 and v.source_path=r.path and v.target_locale=l.locale
             where r.kind='video_file'
-        ) select ordinal, locale, id, text, status, kind, stored_file_id, revision, origin, source_outdated from cells`,
+        ) select ordinal, locale, id, text, status, kind, stored_file_id, revision, origin, source_outdated, source_text, max_length, file_source_path, message_format, placeholder_patterns from cells`,
 		actor.organizationID, project.ID, ids, paths, kinds, body.TargetLocales, scopedBranch)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
+	var qaCells []editorCatTargetQaCell
 	for rows.Next() {
 		var ordinal int
-		var locale, kind string
-		var id, text, status, storedFileID, revision, origin *string
+		var locale, kind, sourceText, fileSourcePath string
+		var id, text, status, storedFileID, revision, origin, messageFormat *string
+		var maxLength *int
+		var placeholderPatterns []string
 		var sourceOutdated bool
-		if err := rows.Scan(&ordinal, &locale, &id, &text, &status, &kind, &storedFileID, &revision, &origin, &sourceOutdated); err != nil {
+		if err := rows.Scan(
+			&ordinal, &locale, &id, &text, &status, &kind, &storedFileID, &revision, &origin, &sourceOutdated,
+			&sourceText, &maxLength, &fileSourcePath, &messageFormat, &placeholderPatterns,
+		); err != nil {
 			return nil, err
 		}
 		var target *editorCatTranslation
@@ -183,6 +200,20 @@ func (api *editorCatAPI) loadSegmentTargets(r *http.Request, actor editorCatActo
 						target.TargetAssetURL, target.Text = &asset, asset
 					}
 				}
+			} else if body.IncludeQa && strings.TrimSpace(target.Text) != "" {
+				var format string
+				if messageFormat != nil {
+					format = *messageFormat
+				}
+				qaCells = append(qaCells, editorCatTargetQaCell{
+					target:              target,
+					locale:              locale,
+					sourceText:          sourceText,
+					sourcePath:          fileSourcePath,
+					maxLength:           maxLength,
+					messageFormat:       format,
+					placeholderPatterns: placeholderPatterns,
+				})
 			}
 		}
 		result[ordinal-1].Targets[locale] = target
@@ -195,7 +226,153 @@ func (api *editorCatAPI) loadSegmentTargets(r *http.Request, actor editorCatActo
 			return nil, editorCatFailure(404, "cat_segment_not_found", "CAT segment not found")
 		}
 	}
+	if body.IncludeQa && len(qaCells) > 0 {
+		if err := api.attachSegmentTargetQa(r.Context(), actor, project, body.TargetLocales, qaCells); err != nil {
+			return nil, err
+		}
+	}
 	return result, nil
+}
+
+type editorCatTargetQaCell struct {
+	target              *editorCatTranslation
+	locale              string
+	sourceText          string
+	sourcePath          string
+	maxLength           *int
+	messageFormat       string
+	placeholderPatterns []string
+}
+
+// attachSegmentTargetQa runs deterministic format/QA checks and a single deduplicated spellcheck
+// pass per locale for every non-empty text target in the batch.
+func (api *editorCatAPI) attachSegmentTargetQa(
+	ctx context.Context,
+	actor editorCatActor,
+	project editorCatProject,
+	targetLocales []string,
+	cells []editorCatTargetQaCell,
+) error {
+	policy, err := loadEditorCatQaPolicy(ctx, api.pool, actor.organizationID, project.ID)
+	if err != nil {
+		return err
+	}
+
+	cellsByLocale := make(map[string][]editorCatTargetQaCell, len(targetLocales))
+	for _, cell := range cells {
+		cellsByLocale[cell.locale] = append(cellsByLocale[cell.locale], cell)
+	}
+
+	checker := api.spellChecker
+	if checker == nil {
+		checker = NoopSpellChecker{}
+	}
+
+	for _, locale := range targetLocales {
+		localeCells := cellsByLocale[locale]
+		if len(localeCells) == 0 {
+			continue
+		}
+
+		modes := editorCatQaModes(policy, locale)
+		var skippedModes []string
+		var cellWords [][]string
+		var issueByWord map[string]SpellingIssue
+
+		_, parseErr := language.Parse(locale)
+		if editorCatSpellingEnabled(policy, locale) && parseErr == nil {
+			acceptedWords, dictErr := loadProjectSpellcheckAcceptedWords(ctx, api.pool, actor.organizationID, project.ID, locale)
+			if dictErr != nil {
+				slog.WarnContext(ctx, "spellcheck: failed loading accepted words for target batch", "error", dictErr)
+			}
+			accepted := spellcheck.NewAcceptedWords(acceptedWords)
+			cellWords = make([][]string, len(localeCells))
+			seenBatchWords := make(map[string]struct{})
+			batchWords := make([]string, 0)
+			for i, cell := range localeCells {
+				words := dropOverlongWords(spellcheck.RejectedWords(uniqueWords(spellcheck.Tokenize(cell.target.Text)), accepted))
+				cellWords[i] = words
+				for _, word := range words {
+					if _, ok := seenBatchWords[word]; ok {
+						continue
+					}
+					seenBatchWords[word] = struct{}{}
+					batchWords = append(batchWords, word)
+				}
+			}
+			if len(batchWords) > 0 {
+				issues, spellErr := checker.Check(ctx, locale, batchWords)
+				switch {
+				case errors.Is(spellErr, context.Canceled), errors.Is(spellErr, context.DeadlineExceeded):
+					return spellErr
+				case errors.Is(spellErr, ErrSpellCheckUnavailable), errors.Is(spellErr, spellcheck.ErrUnsupportedLocale):
+					skippedModes = []string{QA_MODE_SPELLING}
+				case spellErr != nil:
+					slog.WarnContext(ctx, "spellcheck: skipping spelling checks for target batch after unexpected provider error", "error", spellErr)
+					skippedModes = []string{QA_MODE_SPELLING}
+				default:
+					issueByWord = make(map[string]SpellingIssue, len(issues))
+					for _, issue := range issues {
+						issueByWord[issue.Word] = issue
+					}
+				}
+			}
+		}
+
+		for i, cell := range localeCells {
+			limit := 0
+			if cell.maxLength != nil && *cell.maxLength > 0 {
+				limit = *cell.maxLength
+			}
+			checks := segmentvalidate.ValidateSegment(segmentvalidate.Request{
+				SourceText:          cell.sourceText,
+				TargetText:          cell.target.Text,
+				SourcePath:          cell.sourcePath,
+				MaxLength:           limit,
+				TargetLocale:        locale,
+				MessageFormat:       segmentvalidate.ParseMessageFormat(cell.messageFormat),
+				PlaceholderPatterns: cell.placeholderPatterns,
+				Modes:               modes,
+			})
+			if len(issueByWord) > 0 && len(cellWords) > i {
+				var cellIssues []SpellingIssue
+				for _, word := range cellWords[i] {
+					if issue, ok := issueByWord[word]; ok {
+						cellIssues = append(cellIssues, issue)
+					}
+				}
+				if len(cellIssues) > 0 {
+					checks = append(checks, spellingWarningChecks(cellIssues)...)
+				}
+			}
+			cell.target.QaChecks = checks
+			if len(skippedModes) > 0 {
+				cell.target.QaSkippedModes = skippedModes
+			}
+		}
+	}
+
+	return nil
+}
+
+func loadProjectSpellcheckAcceptedWords(ctx context.Context, db dictionaryDB, organizationID, projectID, locale string) ([]string, error) {
+	rows, err := db.Query(ctx, `select w.word,w.word_normalized,a.priority,a.created_at,a.library_id from project_spellcheck_word_libraries a join spellcheck_word_libraries d on d.id=a.library_id join spellcheck_word_library_words w on w.library_id=d.id where a.project_id=$1 and a.organization_id=$2 and d.organization_id=$2 and d.status='active' and w.locale=$3 order by a.priority,a.created_at,a.library_id`, projectID, organizationID, locale)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	wordRows := []dictionaryResolvedWord{}
+	for rows.Next() {
+		var row dictionaryResolvedWord
+		if err := rows.Scan(&row.word, &row.folded, &row.priority, &row.createdAt, &row.dictionaryID); err != nil {
+			return nil, err
+		}
+		wordRows = append(wordRows, row)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return mergeDictionaryWords(wordRows), nil
 }
 
 // Documents without ingested keys queue on the source-file UUID. Resolve that

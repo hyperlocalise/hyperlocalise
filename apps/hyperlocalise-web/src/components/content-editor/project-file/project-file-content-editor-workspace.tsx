@@ -84,6 +84,8 @@ import {
   qaPolicyForLocale,
   type QaCheckPolicy,
 } from "@/lib/qa/qa-policy";
+import { mergeLiveAndScanFormatChecks } from "@/lib/qa/merge-format-checks";
+import { normalizeSpellcheckWord } from "@/lib/spellcheck-dictionary/normalize-word";
 import {
   fetchEditorGuidelineChecks,
   fetchEditorGuidelineExplain,
@@ -166,7 +168,10 @@ import { projectFileCatWorkspaceMessages } from "./project-file-content-editor-w
 import { buildSaveQaReport } from "./content-editor-save-qa-report";
 import type { TranslationSaveQaReport } from "@/lib/qa/revision-qa-check";
 import { useContentEditorQaSaveOverride } from "./content-editor-qa-save-override-dialog";
-import { fetchCatSegmentValidation } from "./project-file-content-editor-validation";
+import {
+  CAT_SEGMENT_SPELLING_MODE,
+  fetchCatSegmentValidation,
+} from "./project-file-content-editor-validation";
 import {
   SpellcheckDictionaryProvider,
   useProjectSpellcheckDictionary,
@@ -950,13 +955,67 @@ export function ProjectFileContentEditorWorkspace({
     },
     [intl, isGrouped],
   );
-  const { runQaChecks } = useCatScanFindings({
+  const { getScanChecks, runQaChecks } = useCatScanFindings({
     organizationSlug,
     projectId,
     sourcePath,
     targetLocale,
     enabled: isNativeProject && !taskScoped,
   });
+
+  const acceptedWordsSet = useMemo(() => {
+    const normalized = new Set<string>();
+    for (const word of spellcheckDictionary.acceptedWords) {
+      const entry = normalizeSpellcheckWord(word);
+      if (entry) {
+        normalized.add(entry.wordNormalized);
+      }
+    }
+    return normalized;
+  }, [spellcheckDictionary.acceptedWords]);
+
+  const resolveServerTargetQaChecks = useCallback(
+    (
+      segment: ContentEditorSegment,
+      target: {
+        text: string;
+        qaChecks?: readonly ContentEditorFormatCheck[];
+        qaSkippedModes?: readonly string[];
+      },
+      glossaryTerms: ContentEditorGlossaryTerm[] = [],
+    ): ContentEditorFormatCheck[] | null => {
+      if (!target.qaChecks) {
+        return null;
+      }
+
+      const skippedModes = new Set(target.qaSkippedModes ?? []);
+      const filteredChecks = target.qaChecks.filter((check) => {
+        if (skippedModes.has(CAT_SEGMENT_SPELLING_MODE) && check.category === "spelling") {
+          return false;
+        }
+        if (check.category === "spelling" && acceptedWordsSet.size > 0) {
+          const token = check.relatedTokens?.[0];
+          const normalized = token ? normalizeSpellcheckWord(token)?.wordNormalized : undefined;
+          if (normalized && acceptedWordsSet.has(normalized)) {
+            return false;
+          }
+        }
+        return true;
+      });
+
+      const localePolicy = qaPolicyForLocale(qaPolicy, segment.targetLocale);
+      const liveChecks = [
+        ...applyEditorQaPolicy(filteredChecks, localePolicy),
+        ...applyEditorQaPolicy(
+          glossaryFormatChecksForSegment(segment.sourceText, target.text, glossaryTerms, intl),
+          localePolicy,
+        ),
+      ];
+      const scanChecks = !taskScoped && getScanChecks ? getScanChecks(segment, target.text) : [];
+      return mergeLiveAndScanFormatChecks(liveChecks, scanChecks);
+    },
+    [acceptedWordsSet, getScanChecks, intl, qaPolicy, taskScoped],
+  );
   const canHideNativeStrings =
     isNativeProject &&
     !taskScoped &&
@@ -2217,6 +2276,7 @@ export function ProjectFileContentEditorWorkspace({
                               }
                               services={{
                                 validateFormat,
+                                resolveServerTargetQaChecks,
                                 runQaChecks: taskScoped ? undefined : runQaChecks,
                                 runGuidelineCheck:
                                   isNativeProject &&

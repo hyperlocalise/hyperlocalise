@@ -36,6 +36,9 @@ type editorCatTranslation struct {
 	Origin string `json:"origin,omitempty"`
 	// SourceOutdated: the source text changed after Text was written or approved.
 	SourceOutdated bool `json:"sourceOutdated,omitempty"`
+	// QaChecks and QaSkippedModes are populated when POST /targets is called with includeQa: true.
+	QaChecks       []segmentvalidate.Check `json:"qaChecks,omitempty"`
+	QaSkippedModes []string                `json:"qaSkippedModes,omitempty"`
 }
 
 // setVersion sets the translation's sync version and the legacy revision string that mirrors it.

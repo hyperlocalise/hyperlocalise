@@ -1190,6 +1190,9 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
               </button>
             )}
           </div>
+          {isCompact && isFocused && canEdit && !isAssetSegment && !isLockedTextTarget
+            ? compactEditActions
+            : null}
           {showCollapsedQaStatus ? (
             // Compact centres the 24px mark on the first text line, like the row's other marks.
             <div
@@ -1208,9 +1211,6 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
               />
             </div>
           ) : null}
-          {isCompact && isFocused && canEdit && !isAssetSegment && !isLockedTextTarget
-            ? compactEditActions
-            : null}
         </div>
         {rowToolbar}
         {isDirty ? (

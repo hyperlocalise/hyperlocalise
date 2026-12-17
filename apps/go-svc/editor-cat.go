@@ -41,6 +41,8 @@ type editorCatAPI struct {
 	ai *irisGenerationAPI
 	// matchPublisher is nil when automatic visual-context matching is not configured.
 	matchPublisher visualContextMatchPublisher
+	// spellChecker powers optional batched spelling checks in POST /targets when includeQa is set.
+	spellChecker SpellChecker
 }
 
 type editorCatActor struct {

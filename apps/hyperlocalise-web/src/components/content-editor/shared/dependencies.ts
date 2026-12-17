@@ -133,6 +133,20 @@ export interface ContentEditorWorkspaceServices {
     glossaryTerms?: ContentEditorGlossaryTerm[],
     options?: { signal?: AbortSignal },
   ) => Promise<ContentEditorFormatCheck[]>;
+  /**
+   * Synchronously resolves server-batched QA checks (returned on `POST /targets` with
+   * `includeQa: true`) against the current locale policy, accepted dictionary words, glossary
+   * terms, and cached scan findings. Returns `null` when the target has no server QA checks.
+   */
+  resolveServerTargetQaChecks?: (
+    segment: ContentEditorSegment,
+    target: {
+      text: string;
+      qaChecks?: readonly ContentEditorFormatCheck[];
+      qaSkippedModes?: readonly string[];
+    },
+    glossaryTerms?: ContentEditorGlossaryTerm[],
+  ) => ContentEditorFormatCheck[] | null;
   runQaChecks?: (
     segment: ContentEditorSegment,
     value: string,

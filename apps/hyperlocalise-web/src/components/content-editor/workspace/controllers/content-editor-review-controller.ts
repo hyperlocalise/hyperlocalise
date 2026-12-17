@@ -100,10 +100,13 @@ export type ContentEditorReviewWorkspace = Pick<
   | "showsGrid"
   | "toggleSegmentChecked"
 > & {
+  getServerTarget?: ContentEditorWorkspaceOrchestrator["getServerTarget"];
   readonly ui: Pick<
     ContentEditorWorkspaceOrchestrator["ui"],
     "visibleSideBySideSegmentIds" | "explainingGuidelineCheckId" | "setExplainingGuidelineCheckId"
-  >;
+  > & {
+    readonly loadSideBySideSegmentIds?: string[];
+  };
 };
 
 export class ContentEditorReviewController {
@@ -130,11 +133,15 @@ export class ContentEditorReviewController {
 
   configure(ports: ContentEditorReviewControllerPorts) {
     const previousValidateFormat = this.ports.services?.validateFormat;
+    const previousResolveServerTargetQaChecks = this.ports.services?.resolveServerTargetQaChecks;
     const previousRunGuidelineCheck = this.ports.services?.runGuidelineCheck;
     const wasStarted = Boolean(this.selectedSegmentDisposer);
     this.ports = ports;
     if (!wasStarted) return;
-    if (previousValidateFormat !== ports.services?.validateFormat) {
+    if (
+      previousValidateFormat !== ports.services?.validateFormat ||
+      previousResolveServerTargetQaChecks !== ports.services?.resolveServerTargetQaChecks
+    ) {
       this.revalidateOpenChecks();
       return;
     }
@@ -165,14 +172,28 @@ export class ContentEditorReviewController {
       return;
     }
 
-    for (const segmentId of this.workspace.ui.visibleSideBySideSegmentIds) {
+    const visibleSet = new Set(this.workspace.ui.visibleSideBySideSegmentIds);
+    const candidateIds =
+      this.workspace.ui.loadSideBySideSegmentIds &&
+      this.workspace.ui.loadSideBySideSegmentIds.length > 0
+        ? this.workspace.ui.loadSideBySideSegmentIds
+        : this.workspace.ui.visibleSideBySideSegmentIds;
+    for (const segmentId of candidateIds) {
       if (segmentId === selectedId) {
         continue;
       }
       const segment = this.workspace.getSegmentView(segmentId);
-      if (segment && this.shouldRunVisibleSideBySideChecks(segment)) {
-        void this.runChecks(segment, segment.targetText, undefined, { quiet: true });
+      if (!segment || !this.shouldRunVisibleSideBySideChecks(segment)) {
+        continue;
       }
+      if (
+        !visibleSet.has(segmentId) &&
+        !this.hasServerTargetQaChecks(segment, segment.targetText)
+      ) {
+        continue;
+      }
+      this.lastVisibleCheckFingerprint.set(segmentId, `${segmentId}:${segment.targetText}`);
+      void this.runChecks(segment, segment.targetText, undefined, { quiet: true });
     }
   }
 
@@ -208,12 +229,23 @@ export class ContentEditorReviewController {
           return [] as Array<{ id: string; fingerprint: string; checksDropped: boolean }>;
         }
 
-        return this.workspace.ui.visibleSideBySideSegmentIds.flatMap((segmentId) => {
+        const visibleSet = new Set(this.workspace.ui.visibleSideBySideSegmentIds);
+        const candidateIds =
+          this.workspace.ui.loadSideBySideSegmentIds &&
+          this.workspace.ui.loadSideBySideSegmentIds.length > 0
+            ? this.workspace.ui.loadSideBySideSegmentIds
+            : this.workspace.ui.visibleSideBySideSegmentIds;
+
+        return candidateIds.flatMap((segmentId) => {
           if (segmentId === this.workspace.queue.selectedSegmentId) {
             return [];
           }
           const segment = this.workspace.getSegmentView(segmentId);
           if (!segment || !this.shouldRunVisibleSideBySideChecks(segment)) {
+            return [];
+          }
+          const hasServerQa = this.hasServerTargetQaChecks(segment, segment.targetText);
+          if (!hasServerQa && !visibleSet.has(segmentId)) {
             return [];
           }
           return [
@@ -283,7 +315,37 @@ export class ContentEditorReviewController {
   }
 
   get canRunChecks() {
-    return Boolean(this.ports.services?.validateFormat || this.ports.services?.runQaChecks);
+    return Boolean(
+      this.ports.services?.validateFormat ||
+      this.ports.services?.runQaChecks ||
+      this.ports.services?.resolveServerTargetQaChecks,
+    );
+  }
+
+  private hasServerTargetQaChecks(segment: ContentEditorSegment, value: string) {
+    if (!this.ports.services?.resolveServerTargetQaChecks) {
+      return false;
+    }
+    const serverTarget = this.workspace.getServerTarget?.(segment.id);
+    return Boolean(serverTarget?.qaChecks && serverTarget.text === value);
+  }
+
+  private tryResolveServerTargetChecks(
+    segment: ContentEditorSegment,
+    value: string,
+    glossaryTermsOverride?: ContentEditorGlossaryTerm[],
+  ): ContentEditorFormatCheck[] | null {
+    const resolver = this.ports.services?.resolveServerTargetQaChecks;
+    if (!resolver) {
+      return null;
+    }
+    const serverTarget = this.workspace.getServerTarget?.(segment.id);
+    if (!serverTarget?.qaChecks || serverTarget.text !== value) {
+      return null;
+    }
+    const glossaryTerms =
+      glossaryTermsOverride ?? glossaryTermsForSegment(this.workspace.shellState, segment.id);
+    return resolver(segment, serverTarget, glossaryTerms);
   }
 
   private canValidateSegmentTarget(segmentId: string) {
@@ -331,11 +393,28 @@ export class ContentEditorReviewController {
     }
 
     const { validateFormat, runQaChecks } = this.ports.services ?? {};
-    if (!validateFormat && !runQaChecks) {
+    if (!this.canRunChecks) {
       return;
     }
 
     const quiet = options?.quiet === true;
+    const serverChecks = this.tryResolveServerTargetChecks(segment, value, glossaryTermsOverride);
+    if (serverChecks !== null) {
+      if (!quiet) {
+        this.validationAbortController?.abort();
+        this.validationAbortController = null;
+      }
+      this.segmentValidationControllers.get(segment.id)?.abort();
+      this.segmentValidationControllers.delete(segment.id);
+      this.workspace.setFormatCheckLoading(segment.id, false);
+      this.commitFormatChecks(segment.id, serverChecks);
+      return;
+    }
+
+    if (!validateFormat && !runQaChecks) {
+      return;
+    }
+
     if (!quiet) {
       this.validationAbortController?.abort();
     }
