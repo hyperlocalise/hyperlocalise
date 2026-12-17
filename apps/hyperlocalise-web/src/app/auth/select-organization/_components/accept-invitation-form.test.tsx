@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({ acceptInvitationAction: vi.fn() }));
 
 vi.mock("../actions", () => ({ acceptInvitationAction: mocks.acceptInvitationAction }));
 
+import type { AcceptInvitationActionState } from "../actions";
 import { AcceptInvitationForm } from "./accept-invitation-form";
 
 function renderForm() {
@@ -51,7 +52,8 @@ describe("AcceptInvitationForm", () => {
   });
 
   it("tells screen readers while it is accepting", async () => {
-    mocks.acceptInvitationAction.mockReturnValue(new Promise(() => {}));
+    const accepting = Promise.withResolvers<AcceptInvitationActionState>();
+    mocks.acceptInvitationAction.mockReturnValue(accepting.promise);
     renderForm();
 
     await userEvent.click(screen.getByRole("button", { name: "Accept invitation to Gamma" }));
@@ -59,5 +61,10 @@ describe("AcceptInvitationForm", () => {
     expect(
       await screen.findByRole("button", { name: "Accepting invitation to Gamma…" }),
     ).toBeTruthy();
+
+    // React tracks pending actions globally and test files share one React, so an
+    // action that never settles would keep every later transition pending.
+    accepting.resolve({});
+    expect(await screen.findByRole("button", { name: "Accept invitation to Gamma" })).toBeTruthy();
   });
 });
