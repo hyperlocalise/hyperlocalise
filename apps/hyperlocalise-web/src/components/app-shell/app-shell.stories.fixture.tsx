@@ -80,6 +80,7 @@ export const ALL_WORKSPACE_FEATURE_FLAGS: WorkspaceFeatureFlagState = {
   queriesBoard: true,
   domains: true,
   glossarySearch: true,
+  externalTms: true,
   hyperlab: true,
 };
 

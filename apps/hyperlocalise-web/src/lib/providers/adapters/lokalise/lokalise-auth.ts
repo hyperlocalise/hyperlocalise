@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { requireExternalTms } from "@/lib/flags/external-tms-access";
 import { and, eq, sql } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
@@ -242,6 +243,7 @@ export class LokaliseAuth {
     connection: LokaliseUserConnection;
     fetchFn?: typeof fetch;
   }) {
+    await requireExternalTms(input.connection.organizationId);
     const tokenBundle = decryptLokaliseOAuthTokenBundle(input.connection);
     if (isLokaliseOAuthAccessTokenFresh(tokenBundle)) {
       return formatLokaliseOAuthAuthorizationSecret(tokenBundle);

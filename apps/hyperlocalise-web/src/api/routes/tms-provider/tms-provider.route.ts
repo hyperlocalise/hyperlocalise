@@ -22,6 +22,7 @@ import {
 } from "@/api/auth/capability-guards";
 import { hasCapability, isWorkspaceOperatorRole } from "@/api/auth/policy";
 import { canAccessProject } from "@/api/auth/team-access";
+import { externalTmsMiddleware } from "@/api/auth/external-tms";
 import { workosAuthMiddleware, type AuthVariables } from "@/api/auth/workos";
 import {
   badRequestResponse,
@@ -257,7 +258,7 @@ type CreateTmsProviderRoutesOptions = {
 
 export function createTmsProviderRoutes(options: CreateTmsProviderRoutesOptions = {}) {
   return new Hono<{ Variables: AuthVariables }>()
-    .use("*", workosAuthMiddleware)
+    .use("*", workosAuthMiddleware, externalTmsMiddleware)
     .get("/connection", async (c) => {
       if (!hasCapability(c.var.auth.membership.role, "provider_credentials:read")) {
         return c.json({ error: "forbidden" }, 403);

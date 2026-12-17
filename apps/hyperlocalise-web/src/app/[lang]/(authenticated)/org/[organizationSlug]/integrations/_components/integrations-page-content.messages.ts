@@ -25,6 +25,32 @@ export const integrationsPageContentMessages = defineMessages({
     id: "UdxBZORXpe",
     description: "Integration category filter tab showing every category",
   },
+  tmsRequestHint: {
+    id: "fyOVtj8daW",
+    defaultMessage: "Use the Request TMS support button below to email us.",
+    description: "Tooltip on locked external TMS connections",
+  },
+  tmsRequestDescription: {
+    id: "uiPBo90loD",
+    defaultMessage: "External TMS connections are available on request. Tell us which TMS you use.",
+    description: "Explanation below the external TMS integrations",
+  },
+  tmsRequestButton: {
+    id: "IPL1OivDUe",
+    defaultMessage: "Request TMS support",
+    description: "Opens an email requesting an external TMS connection",
+  },
+  tmsRequestSubject: {
+    id: "4ZMiSH7V/V",
+    defaultMessage: "External TMS support for {workspace}",
+    description: "Subject of the external TMS support request email",
+  },
+  tmsRequestBody: {
+    id: "4lcez2Swjw",
+    defaultMessage:
+      "Hi Hyperlocalise, please enable an external TMS connection for our workspace. We use [TMS name].",
+    description: "Draft email for the user to complete with their TMS name",
+  },
   tmsCategory: {
     defaultMessage: "Translation Management System",
     id: "AvXpNmaez+",

@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useMemo, type CSSProperties, type ReactNode } from "react";
-import { usePathname } from "next/navigation";
+import { redirect, usePathname } from "next/navigation";
 import { useIntl } from "react-intl";
 
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
@@ -27,6 +27,7 @@ import { TmsUserOAuthErrorToast } from "./tms-user-oauth-error-toast";
 import {
   buildGlobalNavigationGroups,
   isOrganizationSettingsPath,
+  isExternalTmsRoute,
   parseProjectRoute,
   parseContentEditorRoute,
   type NavigationGroup,
@@ -108,7 +109,7 @@ export function AppShellClient({
   const knowledgeEnabled = workspaceFeatureFlags.knowledge;
   const isOrgSettingsRoute = isOrganizationSettingsPath(pathname);
   const tmsUserConnectQuery = useTmsUserConnectCta(organizationSlug, {
-    enabled: Boolean(organizationSlug),
+    enabled: workspaceFeatureFlags.externalTms && Boolean(organizationSlug),
     initialData: tmsUserConnectCta,
   });
   const resolvedTmsUserConnectCta = tmsUserConnectQuery.data ?? tmsUserConnectCta;
@@ -121,6 +122,10 @@ export function AppShellClient({
     [user.avatarUrl, user.email, user.name],
   );
 
+  if (!workspaceFeatureFlags.externalTms && isExternalTmsRoute(pathname)) {
+    redirect(`/org/${organizationSlug}/integrations`);
+  }
+
   return (
     <AppShellSessionProvider
       canDeleteQueries={canDeleteQueries}
@@ -128,10 +133,11 @@ export function AppShellClient({
       currentUser={currentUser}
     >
       <AppShellStoreProvider
+        key={`${organizationSlug}:${workspaceFeatureFlags.externalTms}`}
         defaultNavigationGroups={resolvedNavigationGroups}
         workspaceFeatureFlags={workspaceFeatureFlags}
       >
-        <TmsUserOAuthErrorToast />
+        {workspaceFeatureFlags.externalTms ? <TmsUserOAuthErrorToast /> : null}
         <SidebarProvider
           defaultOpen={false}
           style={
@@ -173,7 +179,9 @@ export function AppShellClient({
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <AppShellHeaderActions />
-              {resolvedTmsUserConnectCta.showConnectCta && organizationSlug ? (
+              {workspaceFeatureFlags.externalTms &&
+              resolvedTmsUserConnectCta.showConnectCta &&
+              organizationSlug ? (
                 <TmsUserConnectButton
                   organizationSlug={organizationSlug}
                   providerKind={resolvedTmsUserConnectCta.providerKind}

@@ -14,6 +14,7 @@ import { Hono } from "hono";
 import { validator } from "hono/validator";
 
 import { isIntegrationsReadAllowed } from "@/api/auth/capability-guards";
+import { externalTmsMiddleware } from "@/api/auth/external-tms";
 import { workosAuthMiddleware, type AuthVariables } from "@/api/auth/workos";
 import { badRequestResponse, forbiddenResponse } from "@/api/response.schema";
 import type { ActivityPayloadByEventType } from "@/lib/activity-log/activity-log-contract";
@@ -110,7 +111,7 @@ async function logTmsAgentAutomationChange(
 
 export function createTmsAgentAutomationRoutes() {
   return new Hono<{ Variables: AuthVariables }>()
-    .use("*", workosAuthMiddleware)
+    .use("*", workosAuthMiddleware, externalTmsMiddleware)
     .get("/organization", async (c) => {
       if (!isIntegrationsReadAllowed(c.var.auth.membership.role)) {
         return forbiddenResponse(c);

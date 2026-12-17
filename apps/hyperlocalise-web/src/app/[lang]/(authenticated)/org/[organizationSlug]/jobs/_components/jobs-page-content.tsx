@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useExternalTmsEnabled } from "@/components/app-shell/store/app-shell-store-context";
 import { observer } from "mobx-react-lite";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -237,6 +238,7 @@ export const JobsPageContent = observer(function JobsPageContent({
   const statusFilter = pageStore.statusFilter;
   const parsedProviderProject = projectId ? parseProviderProjectId(projectId) : null;
   const isProviderProjectScope = Boolean(parsedProviderProject);
+  const externalTmsEnabled = useExternalTmsEnabled();
   const activeTmsProviderQuery = useActiveTmsProvider(organizationSlug);
   const hasActiveTmsConnection = Boolean(activeTmsProviderQuery.data);
   const projectQuery = useProjectPageQuery(organizationSlug, projectId ?? "", {
@@ -306,7 +308,7 @@ export const JobsPageContent = observer(function JobsPageContent({
   });
   const tmsJobsQuery = useQuery({
     queryKey: tmsJobsQueryKey,
-    enabled: !isVendor && (isProviderProjectScope || !projectId),
+    enabled: externalTmsEnabled && !isVendor && (isProviderProjectScope || !projectId),
     queryFn: async () => {
       if (parsedProviderProject) {
         return fetchTmsProjectJobs(
@@ -410,7 +412,10 @@ export const JobsPageContent = observer(function JobsPageContent({
           targetLocales={targetLocales}
           defaultJobTemplateId={projectQuery.data?.defaultJobTemplateId ?? null}
           onCreated={async () => {
-            await Promise.all([nativeJobsQuery.refetch(), tmsJobsQuery.refetch()]);
+            await Promise.all([
+              nativeJobsQuery.refetch(),
+              externalTmsEnabled && tmsJobsQuery.refetch(),
+            ]);
           }}
         />
       ) : null}

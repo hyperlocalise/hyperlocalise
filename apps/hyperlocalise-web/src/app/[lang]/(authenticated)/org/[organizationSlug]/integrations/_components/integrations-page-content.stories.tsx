@@ -12,6 +12,9 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
+import { AppShellStoreProvider } from "@/components/app-shell/store/app-shell-store-context";
+import { DISABLED_WORKSPACE_FEATURE_FLAGS } from "@/lib/flags/workos-flag-entities";
+import { SUPPORT_EMAIL } from "@/lib/support-contact";
 
 import {
   integrationsConnectedMswHandlers,
@@ -24,6 +27,19 @@ import { IntegrationsPageContent } from "./integrations-page-content";
 const meta = {
   title: "App/Integrations/Page",
   component: IntegrationsPageContent,
+  decorators: [
+    (Story, context) => (
+      <AppShellStoreProvider
+        defaultNavigationGroups={[]}
+        workspaceFeatureFlags={{
+          ...DISABLED_WORKSPACE_FEATURE_FLAGS,
+          externalTms: context.parameters.externalTms !== false,
+        }}
+      >
+        <Story />
+      </AppShellStoreProvider>
+    ),
+  ],
   parameters: {
     layout: "fullscreen",
     nextjs: {
@@ -97,6 +113,20 @@ export const Default: Story = {
     await expect(canvas.getByText("SendGrid")).toBeInTheDocument();
     await expect(canvas.getByText("Resend")).toBeInTheDocument();
     await expect(canvas.queryByText("Open AI")).not.toBeInTheDocument();
+  },
+};
+
+export const RequestTmsSupport: Story = {
+  parameters: { externalTms: false, msw: { handlers: integrationsConnectedMswHandlers } },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("tab", { name: "Translation Management System" }));
+    const link = canvas.getByRole("link", { name: "Request TMS support" });
+    await expect(link.getAttribute("href")).toContain(`mailto:${SUPPORT_EMAIL}?`);
+    await expect(link.getAttribute("href")).toContain(integrationsOrganizationSlug);
+    await expect(canvas.getByRole("link", { name: "View projects" })).toBeInTheDocument();
+    const buttons = canvas.getAllByRole("button", { name: "Connect" });
+    for (const button of buttons) await expect(button).toBeDisabled();
+    await expect(canvas.queryByRole("button", { name: "Manage" })).not.toBeInTheDocument();
   },
 };
 

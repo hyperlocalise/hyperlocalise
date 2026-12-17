@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useExternalTmsEnabled } from "@/components/app-shell/store/app-shell-store-context";
 import { useEffect, useMemo } from "react";
 import { observer } from "mobx-react-lite";
 import { useSearchParams } from "next/navigation";
@@ -138,13 +139,14 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
   const { client: goSvcClient } = useGoSvcClient();
   const pageStore = useTranslationMemoriesPageStore();
   const organizationSlug = pageStore.organizationSlug;
+  const externalTmsEnabled = useExternalTmsEnabled();
   const { data: activeTmsProvider } = useActiveTmsProvider(organizationSlug);
   const useLiveProviderMemories = Boolean(activeTmsProvider);
   const allowCreateMemories = canCreateMemories;
   const searchQuery = pageStore.searchQuery;
-  const sourceFilter = pageStore.sourceFilter;
-  const providerFilter = pageStore.providerFilter;
-  const syncFilter = pageStore.effectiveSyncFilter(useLiveProviderMemories);
+  const sourceFilter = externalTmsEnabled ? pageStore.sourceFilter : "native";
+  const providerFilter = externalTmsEnabled ? pageStore.providerFilter : "all";
+  const syncFilter = pageStore.effectiveSyncFilter(!externalTmsEnabled || useLiveProviderMemories);
   const projectFilter = pageStore.projectFilter;
   const selectedExternalProjectId = pageStore.selectedExternalProjectId;
   const createDialogOpen = pageStore.createDialogOpen;
@@ -172,7 +174,7 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
 
   const credentialsQuery = useQuery({
     queryKey: credentialsQueryKey(organizationSlug),
-    enabled: !useLiveProviderMemories,
+    enabled: externalTmsEnabled && !useLiveProviderMemories,
     queryFn: async () => {
       const response = await apiClient.api.orgs[":organizationSlug"][
         "external-tms-provider-credential"
@@ -215,7 +217,7 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
   const persistedExternalMemoriesQuery = useInfiniteQuery({
     queryKey: workspaceMemoriesQueryKey(organizationSlug, "external_tms", projectFilter),
     initialPageParam: 1,
-    enabled: !useLiveProviderMemories && sourceFilter !== "native",
+    enabled: externalTmsEnabled && !useLiveProviderMemories && sourceFilter !== "native",
     queryFn: ({ pageParam }) =>
       fetchWorkspaceMemories(
         goSvcClient,
@@ -457,8 +459,8 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
   );
 
   const listFilters = useMemo(
-    () => pageStore.listFilters(useLiveProviderMemories),
-    [pageStore, providerFilter, searchQuery, sourceFilter, syncFilter, useLiveProviderMemories],
+    () => ({ providerFilter, searchQuery, sourceFilter, syncFilter }),
+    [providerFilter, searchQuery, sourceFilter, syncFilter],
   );
 
   const nativeMemoryRows = useMemo(
@@ -476,8 +478,11 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
     [intl, persistedExternalMemoriesQuery.data?.pages, projectIdByExternalKey],
   );
   const loadedMemories = useMemo(
-    () => [...nativeMemoryRows, ...persistedExternalMemoryRows, ...(liveMemoriesQuery.data ?? [])],
-    [liveMemoriesQuery.data, nativeMemoryRows, persistedExternalMemoryRows],
+    () =>
+      externalTmsEnabled
+        ? [...nativeMemoryRows, ...persistedExternalMemoryRows, ...(liveMemoriesQuery.data ?? [])]
+        : nativeMemoryRows,
+    [externalTmsEnabled, liveMemoriesQuery.data, nativeMemoryRows, persistedExternalMemoryRows],
   );
   const providerKinds = useMemo(() => {
     const kinds = new Set<string>();
@@ -538,7 +543,7 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
     : {
         isLoading: persistedExternalMemoriesQuery.isLoading,
         isError: persistedExternalMemoriesQuery.isError,
-        isSuccess: persistedExternalMemoriesQuery.isSuccess,
+        isSuccess: !externalTmsEnabled || persistedExternalMemoriesQuery.isSuccess,
         error: persistedExternalMemoriesQuery.error,
         refetch: () => {
           void persistedExternalMemoriesQuery.refetch();
@@ -562,7 +567,9 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
   const listsReady =
     (sourceFilter === "external_tms" || nativeQueryState.isSuccess) &&
     (sourceFilter === "native" || externalQueryState.isSuccess);
-  const hasActiveFilters = pageStore.hasActiveFilters(useLiveProviderMemories);
+  const hasActiveFilters = externalTmsEnabled
+    ? pageStore.hasActiveFilters(useLiveProviderMemories)
+    : Boolean(searchQuery.trim()) || projectFilter !== "all";
   const showNoFilterMatches =
     listsReady && nativeMemories.length + externalMemories.length === 0 && hasActiveFilters;
 
@@ -607,6 +614,7 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
       nativeQuery={nativeQueryState}
       externalQuery={externalQueryState}
       allowCreateMemories={allowCreateMemories}
+      externalTmsEnabled={externalTmsEnabled}
       hasConnectedProvider={hasConnectedProvider}
       useLiveProviderMemories={useLiveProviderMemories}
       connectedProviderKinds={

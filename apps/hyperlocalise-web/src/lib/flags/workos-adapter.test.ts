@@ -118,6 +118,17 @@ describe("workosAdapter", () => {
       [Symbol.iterator]: () => [][Symbol.iterator](),
     } as unknown as ReadonlyRequestCookies;
   }
+  it("checks external TMS access for the organization alone", async () => {
+    isEnabled.mockResolvedValue(true);
+    const { externalTmsEnabled } = await import("./workspace-flags");
+    await expect(externalTmsEnabled("org_tms")).resolves.toBe(true);
+    expect(isEnabled).toHaveBeenCalledWith("workspace-external-tms", {
+      organizationId: "org_tms",
+      userId: undefined,
+    });
+    await expect(externalTmsEnabled("")).resolves.toBe(false);
+  });
+
   it("passes organization and user ids to the WorkOS runtime client", async () => {
     isEnabled.mockResolvedValue(true);
 
@@ -221,6 +232,7 @@ describe("annotateNavigationByWorkspaceFlags", () => {
       queriesBoard: false,
       domains: false,
       glossarySearch: false,
+      externalTms: false,
       hyperlab: false,
     });
 
@@ -253,6 +265,7 @@ describe("annotateNavigationByWorkspaceFlags", () => {
       queriesBoard: true,
       domains: true,
       glossarySearch: true,
+      externalTms: true,
       hyperlab: true,
     });
 
@@ -275,6 +288,7 @@ describe("filterNavigationByWorkspaceFlags", () => {
       queriesBoard: false,
       domains: false,
       glossarySearch: false,
+      externalTms: false,
       hyperlab: false,
     });
 
@@ -301,6 +315,7 @@ describe("filterNavigationByWorkspaceFlags", () => {
       queriesBoard: true,
       domains: true,
       glossarySearch: true,
+      externalTms: true,
       hyperlab: true,
     });
 
@@ -326,6 +341,7 @@ describe("groupPreviewNavigationGroups", () => {
       queriesBoard: false,
       domains: false,
       glossarySearch: false,
+      externalTms: false,
       hyperlab: false,
     });
     const grouped = groupPreviewNavigationGroups(groups, "Try");
@@ -357,6 +373,7 @@ describe("groupPreviewNavigationGroups", () => {
       queriesBoard: true,
       domains: true,
       glossarySearch: true,
+      externalTms: true,
       hyperlab: true,
     });
     const grouped = groupPreviewNavigationGroups(groups, "Try");

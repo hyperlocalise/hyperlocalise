@@ -28,6 +28,7 @@ import {
   WORKSPACE_DECIDE_MEDIA_FLAG,
   WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG,
   WORKSPACE_DOMAINS_FLAG,
+  WORKSPACE_EXTERNAL_TMS_FLAG,
   WORKSPACE_FEATURE_UNAVAILABLE_REASON,
   WORKSPACE_GLOSSARY_SEARCH_FLAG,
   WORKSPACE_HYPERLAB_FLAG,
@@ -52,6 +53,29 @@ export const workspaceVisualMockFlag = flag<boolean, WorkosFlagEntities>({
   description: "Visual mock skill for repository-backed Hyperlocalise agent previews.",
   adapter: workosAdapter(),
 });
+
+export const workspaceExternalTmsFlag = flag<boolean, WorkosFlagEntities>({
+  key: WORKSPACE_EXTERNAL_TMS_FLAG,
+  defaultValue: false,
+  description: "Connect and use external translation management systems.",
+  adapter: workosAdapter(),
+});
+
+// Use the same organization-only identity for members and background jobs.
+export async function externalTmsEnabled(workosOrganizationId: string) {
+  if (!workosOrganizationId) return false;
+  try {
+    // No browser cookies or flag overrides. Workers must reach the same decision.
+    return (
+      (await workspaceExternalTmsFlag.run({
+        request: new Request("https://localhost/"),
+        identify: { organization: { id: workosOrganizationId } },
+      })) === true
+    );
+  } catch {
+    return false;
+  }
+}
 
 export const workspaceDomainsFlag = flag<boolean, WorkosFlagEntities>({
   key: WORKSPACE_DOMAINS_FLAG,
@@ -115,6 +139,7 @@ export async function evaluateWorkspaceFeatureFlags(
     visualMock,
     domains,
     glossarySearch,
+    externalTms,
     hyperlab,
     visualWorkflows,
     queriesBoard,
@@ -130,6 +155,7 @@ export async function evaluateWorkspaceFeatureFlags(
     workspaceVisualMockFlag.run({ identify }),
     workspaceDomainsFlag.run({ identify }),
     workspaceGlossarySearchFlag.run({ identify }),
+    externalTmsEnabled(auth.activeOrganization.workosOrganizationId),
     workspaceHyperlabFlag.run({ identify }),
     isAutumnBooleanFeatureEnabled({
       organizationId,
@@ -149,6 +175,7 @@ export async function evaluateWorkspaceFeatureFlags(
     queriesBoard,
     domains,
     glossarySearch,
+    externalTms,
     hyperlab,
   };
 }
@@ -249,6 +276,15 @@ export async function resolveWorkspaceKnowledgeFlag(input: {
   }
 }
 
+export async function getWorkosOrganizationId(organizationId: string) {
+  const [organization] = await db
+    .select({ workosOrganizationId: schema.organizations.workosOrganizationId })
+    .from(schema.organizations)
+    .where(eq(schema.organizations.id, organizationId))
+    .limit(1);
+  return organization?.workosOrganizationId;
+}
+
 /**
  * Reads a WorkOS flag for an organization alone, for work with no signed-in user such as
  * workflow runs and QA scans. False when the flag or the organization cannot be read.
@@ -258,14 +294,10 @@ export async function resolveOrganizationWorkspaceFlag(
   input: { organizationId: string },
 ): Promise<boolean> {
   try {
-    const [organization] = await db
-      .select({ workosOrganizationId: schema.organizations.workosOrganizationId })
-      .from(schema.organizations)
-      .where(eq(schema.organizations.id, input.organizationId))
-      .limit(1);
-    if (!organization) return false;
+    const workosOrganizationId = await getWorkosOrganizationId(input.organizationId);
+    if (!workosOrganizationId) return false;
     const enabled = await workspaceFlag.run({
-      identify: { organization: { id: organization.workosOrganizationId } },
+      identify: { organization: { id: workosOrganizationId } },
     });
     return enabled === true;
   } catch {

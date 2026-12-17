@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useExternalTmsEnabled } from "@/components/app-shell/store/app-shell-store-context";
 import { useQuery } from "@tanstack/react-query";
 
 import { useOptionalAppShellSession } from "@/components/app-shell/store/app-shell-session-context";
@@ -56,11 +57,13 @@ export function useActiveTmsProvider(
 ) {
   // Provider connections are closed to a vendor, so nothing is asked for.
   const isVendor = useOptionalAppShellSession()?.isVendor ?? false;
+  const enabled = useExternalTmsEnabled() && !isVendor;
   return useQuery({
     queryKey: activeTmsProviderQueryKey(organizationSlug),
     queryFn: () => fetchActiveTmsProviderConnection(organizationSlug),
     initialData: options?.initialData,
     staleTime: TMS_PROVIDER_CONNECTION_STALE_TIME_MS,
-    enabled: !isVendor,
+    enabled,
+    select: (connection) => (enabled ? connection : null),
   });
 }

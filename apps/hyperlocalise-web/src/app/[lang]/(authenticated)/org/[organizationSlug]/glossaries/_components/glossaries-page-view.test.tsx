@@ -107,6 +107,13 @@ describe("GlossariesPageView", () => {
     expect(screen.getByRole("combobox", { name: "Sort" })).toHaveTextContent(valueLabel);
   });
 
+  it("hides the provider view and connection prompts without external TMS support", () => {
+    renderPage({ externalTmsEnabled: false });
+    expect(screen.queryByRole("group", { name: "View" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Connect a provider" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Connect a TMS provider")).not.toBeInTheDocument();
+  });
+
   it("explains glossaries with create and Integrations actions when the workspace has none", () => {
     const onCreateDialogOpenChange = vi.fn();
     renderPage({ onCreateDialogOpenChange });

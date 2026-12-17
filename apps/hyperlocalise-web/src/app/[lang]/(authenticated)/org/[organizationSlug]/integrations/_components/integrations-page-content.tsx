@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { SUPPORT_EMAIL } from "@/lib/support-contact";
+import { useExternalTmsEnabled } from "@/components/app-shell/store/app-shell-store-context";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -172,8 +174,9 @@ function canManageAgents(role: OrganizationMembershipRole) {
   return hasCapability(role, "provider_credentials:write");
 }
 
-function useExternalTmsCredentials(organizationSlug: string) {
+function useExternalTmsCredentials(organizationSlug: string, enabled: boolean) {
   return useQuery({
+    enabled,
     queryKey: ["external-tms-credentials", organizationSlug],
     queryFn: async () => {
       const res = await api.api.orgs[":organizationSlug"]["external-tms-provider-credential"].$get({
@@ -543,6 +546,7 @@ function TmsIntegrationRow({
   children?: ReactNode;
 }) {
   const intl = useIntl();
+  const enabled = useExternalTmsEnabled();
   const isIncluded = integration.providerKind === "native";
   const isConnected = isIncluded || !!credential;
   const isComingSoon = !isIncluded && Boolean(integration.comingSoon);
@@ -555,7 +559,7 @@ function TmsIntegrationRow({
     activeExternalProviderKind !== null &&
     activeExternalProviderKind !== integrationProviderKind &&
     !isConnected;
-  const showPanel = userIsAdmin && !isComingSoon && !isBlockedByActiveProvider;
+  const showPanel = enabled && userIsAdmin && !isComingSoon && !isBlockedByActiveProvider;
 
   return (
     <IntegrationRowFrame
@@ -593,6 +597,17 @@ function TmsIntegrationRow({
           >
             {intl.formatMessage(integrationsPageContentMessages.viewProjects)}
           </Button>
+        ) : !enabled ? (
+          <Tooltip>
+            <TooltipTrigger render={<span tabIndex={0} />}>
+              <Button type="button" variant="outline" size="sm" disabled>
+                <FormattedMessage {...integrationRowMessages.connect} />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              <FormattedMessage {...integrationsPageContentMessages.tmsRequestHint} />
+            </TooltipContent>
+          </Tooltip>
         ) : isComingSoon ? (
           <Button type="button" variant="outline" size="sm" disabled>
             <FormattedMessage {...integrationRowMessages.comingSoon} />
@@ -680,14 +695,20 @@ export function IntegrationsPageContent({
   errorCode,
 }: IntegrationsPageContentProps) {
   const intl = useIntl();
-  const integrationError = getTmsUserOAuthErrorCopy(errorCode ?? null);
+  const externalTmsEnabled = useExternalTmsEnabled();
+  const integrationError = externalTmsEnabled ? getTmsUserOAuthErrorCopy(errorCode ?? null) : null;
   const [categoryFilter, setCategoryFilter] = useState<IntegrationCategoryFilter>("all");
   const [categoryListRef] = useAutoAnimate<HTMLDivElement>();
   const [expandedContentful, setExpandedContentful] = useState(false);
 
   const { data: externalTmsCredentialState, isLoading: isLoadingExternalTms } =
-    useExternalTmsCredentials(organizationSlug);
-  const externalTmsCredentials = externalTmsCredentialState?.credentials;
+    useExternalTmsCredentials(
+      organizationSlug,
+      externalTmsEnabled && canManageProviderIntegrations,
+    );
+  const externalTmsCredentials = externalTmsEnabled
+    ? externalTmsCredentialState?.credentials
+    : undefined;
   const activeExternalTmsProviderCredential = externalTmsCredentialState?.activeCredential ?? null;
   const { data: contentfulConnections, isLoading: isLoadingContentful } =
     useContentfulConnections(organizationSlug);
@@ -887,7 +908,8 @@ export function IntegrationsPageContent({
                       handleTmsExpandedChange(integration.providerKind, tmsCredential, expanded);
                     }}
                   >
-                    {userIsAdmin &&
+                    {externalTmsEnabled &&
+                    userIsAdmin &&
                     integration.providerKind !== "native" &&
                     expandedTmsProvider === integration.providerKind ? (
                       <TmsProviderCredentialPanel
@@ -1000,6 +1022,24 @@ export function IntegrationsPageContent({
                   </TmsIntegrationRow>
                 );
               })}
+              {!externalTmsEnabled ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                  <TypographyMuted>
+                    <FormattedMessage {...integrationsPageContentMessages.tmsRequestDescription} />
+                  </TypographyMuted>
+                  <Button
+                    size="sm"
+                    nativeButton={false}
+                    render={
+                      <a
+                        href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(intl.formatMessage(integrationsPageContentMessages.tmsRequestSubject, { workspace: organizationSlug }))}&body=${encodeURIComponent(intl.formatMessage(integrationsPageContentMessages.tmsRequestBody))}`}
+                      />
+                    }
+                  >
+                    <FormattedMessage {...integrationsPageContentMessages.tmsRequestButton} />
+                  </Button>
+                </div>
+              ) : null}
             </IntegrationCategorySection>
           ) : null}
           {showCategory("cms") && canManageProviderIntegrations ? (
@@ -1146,7 +1186,7 @@ export function IntegrationsPageContent({
 
       {canManageProviderIntegrations ? (
         <AlertDialog
-          open={disconnectingTmsProvider !== null}
+          open={externalTmsEnabled && disconnectingTmsProvider !== null}
           onOpenChange={(open) => {
             if (!deleteExternalTms.isPending) {
               setDisconnectingTmsProvider(open ? disconnectingTmsProvider : null);

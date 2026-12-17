@@ -74,6 +74,7 @@ export function TranslationMemoriesPageView({
   nativeQuery,
   externalQuery,
   allowCreateMemories,
+  externalTmsEnabled = true,
   hasConnectedProvider,
   useLiveProviderMemories,
   connectedProviderKinds,
@@ -119,6 +120,7 @@ export function TranslationMemoriesPageView({
   nativeQuery: TranslationMemoriesTableQuery;
   externalQuery: TranslationMemoriesTableQuery;
   allowCreateMemories: boolean;
+  externalTmsEnabled?: boolean;
   hasConnectedProvider: boolean;
   useLiveProviderMemories: boolean;
   connectedProviderKinds?: readonly string[];
@@ -160,7 +162,8 @@ export function TranslationMemoriesPageView({
   const columns = useTranslationMemoriesTableColumns(organizationSlug);
   const liveProjectSelectionRequired = useLiveProviderMemories && !selectedExternalProjectId;
   const showNativeSection = sourceFilter === "all" || sourceFilter === "native";
-  const showExternalSection = sourceFilter === "all" || sourceFilter === "external_tms";
+  const showExternalSection =
+    externalTmsEnabled && (sourceFilter === "all" || sourceFilter === "external_tms");
   const nativeSectionTitle = intl.formatMessage(
     translationMemoriesPageViewMessages.nativeSectionTitle,
   );
@@ -199,9 +202,10 @@ export function TranslationMemoriesPageView({
   const nativeEmptyDescription = allowCreateMemories
     ? intl.formatMessage(translationMemoriesPageViewMessages.emptyDescriptionCreate)
     : intl.formatMessage(translationMemoriesPageViewMessages.nativeEmptyDescription);
-  const providerConnectAction = !hasConnectedProvider ? (
-    <TranslationMemoriesEmptyAction organizationSlug={organizationSlug} />
-  ) : undefined;
+  const providerConnectAction =
+    externalTmsEnabled && !hasConnectedProvider ? (
+      <TranslationMemoriesEmptyAction organizationSlug={organizationSlug} />
+    ) : undefined;
   return (
     <WorkspacePageShell className="gap-6" data-testid="page-translation-memories">
       <WorkspaceListHeader
@@ -233,11 +237,15 @@ export function TranslationMemoriesPageView({
             </div>
           ) : null
         }
-        views={[
-          { value: "all", label: sourceFilterLabels.all },
-          { value: "native", label: sourceFilterLabels.native },
-          { value: "external_tms", label: sourceFilterLabels.external_tms },
-        ]}
+        views={
+          externalTmsEnabled
+            ? [
+                { value: "all", label: sourceFilterLabels.all },
+                { value: "native", label: sourceFilterLabels.native },
+                { value: "external_tms", label: sourceFilterLabels.external_tms },
+              ]
+            : []
+        }
         selectedView={sourceFilter}
         onViewChange={(value) => {
           onSourceFilterChange(value);
@@ -428,7 +436,7 @@ export function TranslationMemoriesPageView({
                   </Button>
                 </>
               ) : null}
-              {!hasConnectedProvider && !showExternalSection ? (
+              {externalTmsEnabled && !hasConnectedProvider && !showExternalSection ? (
                 <TranslationMemoriesEmptyAction organizationSlug={organizationSlug} />
               ) : null}
             </div>
@@ -468,7 +476,7 @@ export function TranslationMemoriesPageView({
                           <FormattedMessage {...translationMemoriesPageViewMessages.importMemory} />
                         </Button>
                       </div>
-                    ) : !hasConnectedProvider ? (
+                    ) : externalTmsEnabled && !hasConnectedProvider ? (
                       <TranslationMemoriesEmptyAction organizationSlug={organizationSlug} />
                     ) : undefined,
                     hasMore: nativeHasMore,
