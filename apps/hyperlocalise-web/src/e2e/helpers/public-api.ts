@@ -12,7 +12,7 @@
  */
 import { randomUUID } from "node:crypto";
 
-import type { Page } from "playwright";
+import type { Locator, Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
 import { apiKeysPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/api-keys-page-content.messages";
@@ -24,23 +24,44 @@ import { uiText } from "./ui-text";
 
 export const PUBLIC_API_URL = process.env.E2E_PUBLIC_API_URL ?? "http://localhost:8081";
 
-/** Creates an API key on the settings page, as the signed-in person, and returns its secret. */
-export async function createApiKey(
-  page: Page,
-  identity: EmulatorIdentity,
-  keyName = `E2E key ${randomUUID().slice(0, 8)}`,
-) {
+/** Opens the API keys settings page, as the signed-in person, and its Create dialog. */
+export async function openCreateApiKeyDialog(page: Page, identity: EmulatorIdentity) {
   await openPage(
     page,
     organizationPath(identity.organizationSlug, "/settings/api-keys"),
     "page-api-keys",
   );
-  const createDialog = await openDialog(
+  return openDialog(
     page,
     page.getByRole("button", { name: uiText(apiKeysPageContentMessages.createButton) }),
     uiText(apiKeysPageContentMessages.createDialogTitle),
   );
+}
+
+/** Ticks these scopes, such as `files:read`, in an API key dialog and clears the others. */
+async function chooseScopes(dialog: Locator, scopes: readonly string[]) {
+  for (const checkbox of await dialog.getByRole("checkbox").all()) {
+    // A scope's checkbox is named after the scope, in every language.
+    const scope = await checkbox.getAttribute("aria-label");
+    await checkbox.setChecked(scopes.includes(scope ?? ""));
+  }
+}
+
+/**
+ * Creates an API key on the settings page, as the signed-in person, and returns its secret. It
+ * gets every scope the person's role allows, or only `scopes`.
+ */
+export async function createApiKey(
+  page: Page,
+  identity: EmulatorIdentity,
+  scopes?: readonly string[],
+) {
+  const keyName = `E2E key ${randomUUID().slice(0, 8)}`;
+  const createDialog = await openCreateApiKeyDialog(page, identity);
   await createDialog.getByLabel(uiText(apiKeysPageContentMessages.keyNameLabel)).fill(keyName);
+  if (scopes) {
+    await chooseScopes(createDialog, scopes);
+  }
   await createDialog
     .getByRole("button", { name: uiText(apiKeysPageContentMessages.createKey) })
     .click();
@@ -55,6 +76,20 @@ export async function createApiKey(
     .click();
   await createdDialog.waitFor({ state: "hidden" });
   return { keyName, secret };
+}
+
+/** Gives the key with this name these scopes only, on the settings page, which must be open. */
+export async function editApiKeyScopes(page: Page, keyName: string, scopes: readonly string[]) {
+  const row = page.getByRole("row").filter({ hasText: keyName });
+  const dialog = await openDialog(
+    page,
+    row.getByRole("button", { name: uiText(apiKeysPageContentMessages.edit) }),
+    uiText(apiKeysPageContentMessages.editTitle),
+  );
+  await chooseScopes(dialog, scopes);
+  await dialog.getByRole("button", { name: uiText(apiKeysPageContentMessages.save) }).click();
+  // The dialog closes once the new scopes are saved.
+  await dialog.waitFor({ state: "hidden", timeout: 30_000 });
 }
 
 /** Revokes the key with this name on the settings page, which must be open. */

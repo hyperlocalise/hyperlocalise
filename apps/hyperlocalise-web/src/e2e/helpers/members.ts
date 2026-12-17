@@ -173,6 +173,24 @@ export async function changeMemberRole(
   await dialog.waitFor({ state: "hidden", timeout: 30_000 });
 }
 
+/** Removes a member from the workspace on the Members page, which must be open. */
+export async function removeMember(page: Page, email: string) {
+  const menu = await openMemberMenu(page, email);
+  await menu
+    .getByRole("menuitem", { name: uiText(membersPageContentMessages.removeMemberMenu) })
+    .click();
+  const dialog = page.getByRole("dialog", {
+    name: uiText(membersPageContentMessages.removeMember),
+  });
+  await dialog.waitFor({ state: "visible" });
+  await dialog
+    .getByRole("button", { name: uiText(membersPageContentMessages.removeMember), exact: true })
+    .click();
+  // The dialog hides the page behind it from role lookups until it closes.
+  await dialog.waitFor({ state: "hidden", timeout: 30_000 });
+  await memberRow(page, email).waitFor({ state: "hidden", timeout: 30_000 });
+}
+
 /** Revokes a pending invitation from the Members page, which must be open. */
 export async function revokeInvitation(page: Page, email: string) {
   const menu = await openMemberMenu(page, email);

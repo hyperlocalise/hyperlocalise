@@ -240,9 +240,10 @@ Start from these helpers:
 | `helpers/project-files.ts` | Open a project's Files page, upload a file, have the agent translate it, download its translations, choose an action from its menu, and read where the files are. |
 | `helpers/vendor-task-fixture.ts` | Put a person in a vendor team, or give them a task. |
 | `helpers/library-fixture.ts` | Add a glossary or translation memory, attach a memory to a project, put a person in a team, wait for an import, and read what a glossary or memory holds. |
-| `helpers/members.ts` | Invite a person, change a role or revoke an invitation on the Members page, call go-svc's members routes as the signed-in person, and read a membership and its teams. |
+| `helpers/members.ts` | Invite a person, change a role, remove a member or revoke an invitation on the Members page, call go-svc's members routes as the signed-in person, and read a membership and its teams. |
 | `helpers/billing.ts` | Put a workspace on another plan. |
-| `helpers/public-api.ts` | Create or revoke an API key in the UI, and call public-api. |
+| `helpers/public-api.ts` | Create an API key in the UI, choose its scopes, edit or revoke it, and call public-api. |
+| `helpers/mcp-client.ts` | Sign an MCP client in through the browser, refresh its tokens, and list the projects it can open. |
 | `helpers/hl-cli.ts` | Build `hl` from this checkout or download a release, and run it in a folder with your files against a project on the stack. |
 | `helpers/workspace-flags.ts` | Turn a feature flag on for one workspace. |
 | `helpers/worker-lambdas.ts` | Pause a worker, send it a message, lose its messages, or invoke a function. |

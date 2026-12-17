@@ -11,13 +11,8 @@
  * Version 2.0 or later.
  */
 
-import { evlog, type EvlogVariables } from "evlog/hono";
-import { Hono } from "hono";
-
 import { createMcpRoutes } from "./mcp.route";
 
 export function createMcpTestApp() {
-  return new Hono<EvlogVariables>()
-    .use("*", evlog())
-    .route("/", createMcpRoutes({ apiBasePath: "" }));
+  return createMcpRoutes({ apiBasePath: "" });
 }

@@ -49,6 +49,7 @@ describe("settings nav config", () => {
       "personal",
       "workspace",
       "integrations-features",
+      "developer",
     ]);
     expect(visible.flatMap((group) => group.items.map((item) => item.id))).toEqual([
       "account",
@@ -57,6 +58,7 @@ describe("settings nav config", () => {
       "members",
       "ai-engine",
       "domains",
+      "api-keys",
     ]);
   });
 

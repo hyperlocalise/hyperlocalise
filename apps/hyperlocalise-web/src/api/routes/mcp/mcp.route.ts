@@ -14,6 +14,7 @@ import { mcpActivityActor } from "@/api/routes/mcp/mcp-activity-actor";
 import { createHash, randomUUID } from "node:crypto";
 
 import { and, desc, eq, gt, inArray, isNotNull, isNull } from "drizzle-orm";
+import { evlog } from "evlog/hono";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { createMiddleware } from "hono/factory";
@@ -2955,7 +2956,10 @@ export function createMcpRoutes(
   // `/mcp` is the canonical Streamable HTTP endpoint advertised by
   // protected-resource metadata. `/mcp/sse` and `/mcp/message` remain
   // compatibility aliases.
+  //
+  // These routes are served outside the API app, so they set up the request logger themselves.
   return new Hono<{ Variables: McpAuthVariables }>()
+    .use("*", evlog())
     .get("/.well-known/oauth-authorization-server", (c) =>
       c.json(getMcpAuthorizationServerMetadata(endpointOrigin(c), apiBasePath), 200),
     )
