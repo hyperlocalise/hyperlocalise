@@ -104,6 +104,19 @@ describe("GitHub pull request adapter", () => {
     );
   });
 
+  it("looks only for an open pull request, so a merged one does not stop a new one", async () => {
+    mocks.resolve.mockResolvedValue(ok({ installationId: "111", owner: "Acme", repo: "Web" }));
+    mocks.list.mockResolvedValue({ data: [] });
+    const adapter = createPullRequestAdapter("github");
+
+    const found = await adapter.findExisting(input);
+
+    expect(found).toEqual({ ok: true, value: null });
+    expect(mocks.list).toHaveBeenCalledWith(
+      expect.objectContaining({ head: "Acme:feature", base: "main", state: "open" }),
+    );
+  });
+
   it("reports a failed lookup as unavailable, not as a possibly created pull request", async () => {
     mocks.resolve.mockRejectedValue(new Error("database down"));
     const adapter = createPullRequestAdapter("github");
