@@ -2980,3 +2980,239 @@ export const TranslationQaNarrow: Story = {
     await expect(canvas.getByText(/inline_story_translation_qa/)).toBeInTheDocument();
   },
 };
+
+const createPullRequestNodes: VisualWorkflowRfNode[] = [
+  {
+    id: "trigger-create-pr",
+    type: "trigger.manual",
+    position: { x: 80, y: 210 },
+    data: {
+      catalogType: "trigger.manual",
+      config: { kind: "trigger.manual" },
+      outputFields: [
+        { path: "repositoryId", type: "string" },
+        { path: "repositoryFullName", type: "string" },
+        { path: "headRef", type: "string" },
+        { path: "changeReference", type: "string" },
+        { path: "reviewers", type: "array" },
+      ],
+      runStatus: "succeeded",
+      lastOutput: {
+        repositoryId: "repo_123",
+        repositoryFullName: "hyperlocalise/product",
+        headRef: "hyperlocalise/update-checkout-copy",
+        changeReference: "5f42db1",
+        reviewers: ["octocat", "hubot"],
+      },
+    },
+  },
+  {
+    id: "create-pull-request",
+    type: "action.create_pull_request",
+    position: { x: 500, y: 150 },
+    data: {
+      catalogType: "action.create_pull_request",
+      config: {
+        kind: "action.create_pull_request",
+        provider: "github",
+        connectionId: "installation_123",
+        repositoryId: "repo_123",
+        repositoryFullName: "hyperlocalise/product",
+        headRef: "hyperlocalise/update-checkout-copy",
+        baseRef: "main",
+        changeReference: "5f42db1",
+        title: "Update checkout translations",
+        description: "Prepared localisation changes for checkout.",
+        draft: true,
+        reviewers: "octocat, hubot",
+        labels: "localisation, automation",
+        onError: "branch",
+      },
+      runStatus: "succeeded",
+      lastOutput: {
+        provider: "github",
+        pullRequestId: "PR_kwDOStory42",
+        number: 42,
+        url: "https://github.com/hyperlocalise/product/pull/42",
+        state: "open",
+        draft: true,
+        headRef: "hyperlocalise/update-checkout-copy",
+        headRevision: "5f42db1",
+        baseRef: "main",
+        baseRevision: "7796aa0",
+        repositoryId: "repo_123",
+        createdAt: "2026-12-17T00:00:00.000Z",
+        updatedAt: "2026-12-17T00:00:00.000Z",
+        existing: false,
+      },
+    },
+  },
+];
+
+const createPullRequestEdges: VisualWorkflowRfEdge[] = [
+  {
+    id: "trigger-create-pr-execution",
+    source: "trigger-create-pr",
+    target: "create-pull-request",
+    sourceHandle: "success",
+    targetHandle: "input",
+    data: { kind: "execution" },
+  },
+  ...["repositoryId", "repositoryFullName", "headRef", "changeReference", "reviewers"].map(
+    (handle) => ({
+      id: `trigger-create-pr-${handle}`,
+      source: "trigger-create-pr",
+      target: "create-pull-request",
+      sourceHandle: handle,
+      targetHandle: handle,
+      data: { kind: "data" as const },
+    }),
+  ),
+];
+
+export const CreatePullRequestConfigured: Story = {
+  name: "Create Pull Request — configured and connected",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Creates a draft pull request from prepared repository changes, with typed inputs and redacted output metadata.",
+      },
+    },
+  },
+  args: {
+    initialName: "Open a localisation pull request",
+    initialNodes: createPullRequestNodes,
+    initialEdges: createPullRequestEdges,
+    previewMode: true,
+    playgroundMode: true,
+  },
+  play: async ({ canvas }) => {
+    const repositoryInput = await canvas.findByLabelText(
+      "Data input: repositoryFullName, string",
+      {},
+      { timeout: 10_000 },
+    );
+    await expect(repositoryInput).toBeInTheDocument();
+    await expect(canvas.getByLabelText("Data output: url, string")).toBeInTheDocument();
+    await expect(canvas.getByLabelText("Data output: existing, boolean")).toBeInTheDocument();
+    await userEvent.click(repositoryInput.closest(".react-flow__node")!);
+    await expect(canvas.getByRole("combobox", { name: "Provider" })).toHaveTextContent("GitHub");
+    await expect(canvas.getByRole("textbox", { name: "Repository" })).toHaveValue(
+      "hyperlocalise/product",
+    );
+    await expect(canvas.getByRole("checkbox", { name: "Create as draft" })).toBeChecked();
+  },
+};
+
+function createPullRequestState(
+  runStatus: "idle" | "running" | "succeeded" | "failed" | "blocked" | "needs_attention",
+  lastOutput?: Record<string, unknown>,
+  lastError?: { code: string; message: string },
+): VisualWorkflowRfNode[] {
+  return createPullRequestNodes.map((node) =>
+    node.id === "create-pull-request"
+      ? { ...node, data: { ...node.data, runStatus, lastOutput, lastError } }
+      : node,
+  );
+}
+
+export const CreatePullRequestUnconfigured: Story = {
+  name: "Create Pull Request — unconfigured",
+  args: {
+    ...CreatePullRequestConfigured.args,
+    initialNodes: createPullRequestNodes.map((node) =>
+      node.id === "create-pull-request" && node.data.config.kind === "action.create_pull_request"
+        ? {
+            ...node,
+            data: {
+              ...node.data,
+              config: {
+                ...node.data.config,
+                connectionId: "",
+                repositoryId: "",
+                repositoryFullName: "",
+                headRef: "",
+                changeReference: "",
+                title: "",
+              },
+              runStatus: "idle" as const,
+              lastOutput: undefined,
+            },
+          }
+        : node,
+    ),
+    initialEdges: [createPullRequestEdges[0]!],
+  },
+};
+
+export const CreatePullRequestDisconnected: Story = {
+  name: "Create Pull Request — disconnected",
+  args: {
+    ...CreatePullRequestConfigured.args,
+    initialNodes: createPullRequestState("blocked", undefined, {
+      code: "pull_request_provider_unavailable",
+      message: "Reconnect the repository provider before running this step.",
+    }),
+  },
+};
+
+export const CreatePullRequestRunning: Story = {
+  name: "Create Pull Request — running",
+  args: { ...CreatePullRequestConfigured.args, initialNodes: createPullRequestState("running") },
+};
+
+export const CreatePullRequestSucceeded: Story = {
+  name: "Create Pull Request — succeeded",
+  args: { ...CreatePullRequestConfigured.args },
+};
+
+export const CreatePullRequestFailed: Story = {
+  name: "Create Pull Request — failed",
+  args: {
+    ...CreatePullRequestConfigured.args,
+    initialNodes: createPullRequestState("failed", undefined, {
+      code: "pull_request_rejected",
+      message: "The provider rejected the pull request.",
+    }),
+  },
+};
+
+export const CreatePullRequestPermissionError: Story = {
+  name: "Create Pull Request — permission error",
+  args: {
+    ...CreatePullRequestConfigured.args,
+    initialNodes: createPullRequestState("failed", undefined, {
+      code: "pull_request_permission_denied",
+      message: "The connection cannot create pull requests in this repository.",
+    }),
+  },
+};
+
+export const CreatePullRequestNeedsAttention: Story = {
+  name: "Create Pull Request — needs attention",
+  args: {
+    ...CreatePullRequestConfigured.args,
+    initialNodes: createPullRequestState("needs_attention", undefined, {
+      code: "pull_request_needs_attention",
+      message: "Check the repository before retrying because the write outcome is unknown.",
+    }),
+  },
+};
+
+export const CreatePullRequestEmpty: Story = {
+  name: "Create Pull Request — empty",
+  args: { ...CreatePullRequestConfigured.args, initialNodes: createPullRequestState("idle") },
+};
+
+export const CreatePullRequestNarrow: Story = {
+  name: "Create Pull Request — narrow",
+  parameters: { viewport: { defaultViewport: "mobile1" } },
+  args: { ...CreatePullRequestConfigured.args },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).toHaveLength(2);
+    await expect(
+      canvas.getByText(/github.com\/hyperlocalise\/product\/pull\/42/),
+    ).toBeInTheDocument();
+  },
+};

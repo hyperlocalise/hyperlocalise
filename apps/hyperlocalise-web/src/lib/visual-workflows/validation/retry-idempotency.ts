@@ -19,6 +19,7 @@ const EXTERNAL_TYPES: ReadonlySet<VisualCatalogType> = new Set([
   "action.notify_email",
   "action.machine_translate",
   "action.create_translation_job",
+  "action.create_pull_request",
   "action.create_task",
   "action.apply_job_template",
   "action.file_read",
@@ -42,6 +43,7 @@ const EXTERNAL_TYPES: ReadonlySet<VisualCatalogType> = new Set([
 const REPEATABLE_ACTION_TYPES: ReadonlySet<VisualCatalogType> = new Set([
   "action.machine_translate",
   "action.create_translation_job",
+  "action.create_pull_request",
   "action.create_task",
   // Applies under the step's key, so a repeat returns the chains the first try made.
   "action.apply_job_template",

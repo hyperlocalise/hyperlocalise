@@ -249,6 +249,8 @@ export function describeVisualWorkflowNode(
       return { subtitle: config.method, rows: [] };
     case "action.content_sync":
       return { subtitle: config.resourceKey.trim() || config.provider, rows: [] };
+    case "action.create_pull_request":
+      return { subtitle: config.repositoryFullName.trim() || config.provider, rows: [] };
     case "action.notify_slack":
       return {
         // A step that gathers its messages says so, since it does not send when it runs.

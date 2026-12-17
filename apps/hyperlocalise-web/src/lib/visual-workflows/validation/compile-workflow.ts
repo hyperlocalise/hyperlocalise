@@ -64,6 +64,22 @@ function isValidSelectPath(value: unknown): boolean {
   );
 }
 
+function isValidPullRequestRef(value: string): boolean {
+  if (!value || value.includes("{{")) return Boolean(value);
+  for (let index = 0; index < value.length; index += 1) {
+    const character = value[index]!;
+    if (character.charCodeAt(0) <= 32 || "~^:?*[\\".includes(character)) return false;
+  }
+  return !(
+    value.startsWith("/") ||
+    value.endsWith("/") ||
+    value.endsWith(".") ||
+    value.includes("..") ||
+    value.includes("@{") ||
+    value.includes("//")
+  );
+}
+
 export function compileWorkflowIssues(
   definition: VisualWorkflowDefinition,
 ): VisualWorkflowValidationIssue[] {
@@ -362,6 +378,25 @@ export function compileWorkflowIssues(
             reason: "invalid",
           });
         }
+      }
+    }
+    if (node.config.kind === "action.create_pull_request") {
+      for (const field of ["headRef", "baseRef"] as const) {
+        const value = node.config[field].trim();
+        if (!node.inputs?.[field] && value && !isValidPullRequestRef(value)) {
+          add("invalid_node_config", node.id, undefined, { field, reason: "invalid" });
+        }
+      }
+      if (
+        !node.inputs?.headRef &&
+        !node.inputs?.baseRef &&
+        node.config.headRef.trim() &&
+        node.config.headRef.trim() === node.config.baseRef.trim()
+      ) {
+        add("invalid_node_config", node.id, undefined, {
+          field: "headRef",
+          reason: "invalid",
+        });
       }
     }
     if (node.config.kind === "action.run_qa") {

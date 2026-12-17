@@ -140,6 +140,16 @@ export function resolveWorkflowNodeInputs(
       value = parseWorkflowList(value);
     }
     if (
+      node.type === "action.create_pull_request" &&
+      (field.name === "reviewers" || field.name === "labels") &&
+      !bound[field.name] &&
+      (typeof value === "string" || Array.isArray(value))
+    ) {
+      // Settings accept comma/space separated text while the provider adapter receives a stable,
+      // de-duplicated string array. Wired arrays already satisfy the typed port contract unchanged.
+      value = parseWorkflowList(value);
+    }
+    if (
       node.type === "action.create_translation_job" &&
       field.name === "contextOverrides" &&
       typeof value === "string"

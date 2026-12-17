@@ -45,6 +45,11 @@ export const VISUAL_NODE_DESCRIPTIONS: Record<
     purpose:
       "Pull source files into a project and send translations back: ready ones to GitHub, approved ones to GitLab or Bitbucket.",
   },
+  "action.create_pull_request": {
+    title: "Create pull request",
+    purpose:
+      "Open a pull or merge request for prepared repository changes, or return the existing request when the same head and base are replayed.",
+  },
   "action.notify_slack": { title: "Notify Slack", purpose: "Send a Slack message to a channel." },
   "action.notify_email": {
     title: "Send email",
