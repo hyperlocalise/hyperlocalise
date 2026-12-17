@@ -3065,31 +3065,75 @@ export function VisualWorkflowConfigPanel({
                 }
               }}
             />
-            <TextField
-              id="vw-create-pull-request-connection"
-              label={intl.formatMessage(messages.createPullRequestConnection)}
-              value={config.connectionId}
-              {...connectedInputProps("connectionId")}
-              invalid={invalidFields.has("connectionId")}
-              onChange={(connectionId) => onChangeConfig({ ...config, connectionId })}
-            />
-            <TextField
-              id="vw-create-pull-request-repository-id"
-              label={intl.formatMessage(messages.createPullRequestRepositoryId)}
-              value={config.repositoryId}
-              {...connectedInputProps("repositoryId")}
-              invalid={invalidFields.has("repositoryId")}
-              onChange={(repositoryId) => onChangeConfig({ ...config, repositoryId })}
-            />
-            <TextField
-              id="vw-create-pull-request-repository"
-              label={intl.formatMessage(messages.createPullRequestRepository)}
-              value={config.repositoryFullName}
-              {...connectedInputProps("repositoryFullName")}
-              invalid={invalidFields.has("repositoryFullName")}
-              onChange={(repositoryFullName) => onChangeConfig({ ...config, repositoryFullName })}
-              placeholder="owner/repository"
-            />
+            {config.provider === "github" &&
+            !(["connectionId", "repositoryId", "repositoryFullName"] as const).some(
+              (portId) => portFor(portId).source,
+            ) ? (
+              // GitHub runs only as this workspace's own installation, so the step picks one of
+              // the repositories it shares; the picked row names the connection and repository.
+              <SelectField
+                id="vw-create-pull-request-github-repository"
+                label={intl.formatMessage(messages.githubRepository)}
+                value={
+                  resources.repositories.find(
+                    (repository) =>
+                      repository.id === config.connectionId ||
+                      repository.fullName.toLowerCase() ===
+                        config.repositoryFullName.trim().toLowerCase(),
+                  )?.id ?? ""
+                }
+                placeholder={intl.formatMessage(messages.selectRepository)}
+                invalid={
+                  invalidFields.has("connectionId") ||
+                  invalidFields.has("repositoryId") ||
+                  invalidFields.has("repositoryFullName")
+                }
+                items={resources.repositories.map((repository) => ({
+                  value: repository.id,
+                  label: repository.fullName,
+                }))}
+                onValueChange={(value) => {
+                  const repository = resources.repositories.find((entry) => entry.id === value);
+                  if (!repository) return;
+                  onChangeConfig({
+                    ...config,
+                    connectionId: repository.id,
+                    repositoryId: repository.id,
+                    repositoryFullName: repository.fullName,
+                  });
+                }}
+              />
+            ) : (
+              <>
+                <TextField
+                  id="vw-create-pull-request-connection"
+                  label={intl.formatMessage(messages.createPullRequestConnection)}
+                  value={config.connectionId}
+                  {...connectedInputProps("connectionId")}
+                  invalid={invalidFields.has("connectionId")}
+                  onChange={(connectionId) => onChangeConfig({ ...config, connectionId })}
+                />
+                <TextField
+                  id="vw-create-pull-request-repository-id"
+                  label={intl.formatMessage(messages.createPullRequestRepositoryId)}
+                  value={config.repositoryId}
+                  {...connectedInputProps("repositoryId")}
+                  invalid={invalidFields.has("repositoryId")}
+                  onChange={(repositoryId) => onChangeConfig({ ...config, repositoryId })}
+                />
+                <TextField
+                  id="vw-create-pull-request-repository"
+                  label={intl.formatMessage(messages.createPullRequestRepository)}
+                  value={config.repositoryFullName}
+                  {...connectedInputProps("repositoryFullName")}
+                  invalid={invalidFields.has("repositoryFullName")}
+                  onChange={(repositoryFullName) =>
+                    onChangeConfig({ ...config, repositoryFullName })
+                  }
+                  placeholder="owner/repository"
+                />
+              </>
+            )}
             <TextField
               id="vw-create-pull-request-head"
               label={intl.formatMessage(messages.createPullRequestHeadRef)}
