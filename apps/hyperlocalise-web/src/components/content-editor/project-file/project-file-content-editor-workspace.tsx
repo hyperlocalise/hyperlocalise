@@ -405,8 +405,7 @@ export function ProjectFileContentEditorWorkspace({
     pagination,
     loadNextPage,
     isFetchingPage,
-    invalidateQueue,
-    invalidateQueueAfterSave,
+    queueSync,
   } = useContentEditorSegmentQuery({
     organizationSlug,
     projectId,
@@ -527,8 +526,9 @@ export function ProjectFileContentEditorWorkspace({
           status,
           protections,
         });
+        // An import changes translations the editor cannot name; the list keeps its rows in place.
         await Promise.all([
-          invalidateQueue(),
+          queueSync.refreshAfterUnknownChanges(),
           queryClient.invalidateQueries({
             queryKey: ["project-file-content-editor-segment-target", organizationSlug, projectId],
           }),
@@ -547,11 +547,11 @@ export function ProjectFileContentEditorWorkspace({
     [
       branch,
       goSvcClient,
-      invalidateQueue,
       intl,
       organizationSlug,
       projectId,
       queryClient,
+      queueSync,
       sourcePath,
       targetLocale,
     ],
@@ -627,8 +627,7 @@ export function ProjectFileContentEditorWorkspace({
     targetLocale,
     contentEditorFile,
     retainedSegmentIdentityRef,
-    invalidateQueue,
-    invalidateQueueAfterSave,
+    queueSync,
     goSvcClient: catGoSvcClient,
     branch,
     groupScope: isGrouped
@@ -1077,13 +1076,13 @@ export function ProjectFileContentEditorWorkspace({
     ],
   );
 
+  // Each approve already updated its row in the queue, so only push targets need refreshing.
   const handleBulkApproveComplete = useCallback(() => {
-    void invalidateQueue();
     invalidateContentEditorIntercomPushQueries(queryClient, organizationSlug, projectId);
     invalidateContentEditorSanityPushQueries(queryClient, organizationSlug, projectId);
     invalidateContentEditorBrazePushQueries(queryClient, organizationSlug, projectId);
     invalidateContentEditorGoogleDrivePushQueries(queryClient, organizationSlug, projectId);
-  }, [invalidateQueue, organizationSlug, projectId, queryClient]);
+  }, [organizationSlug, projectId, queryClient]);
 
   const isKeyedDocumentFileView = (segmentId: string) =>
     isNativeProject &&
@@ -1740,7 +1739,6 @@ export function ProjectFileContentEditorWorkspace({
           targetLocale: locale,
           text,
           approve: isNativeProject ? false : undefined,
-          coalesceQueueRefresh: true,
           qa,
         });
       },
@@ -1873,8 +1871,9 @@ export function ProjectFileContentEditorWorkspace({
   const canEditTranslations = Boolean(contentEditorFile?.canEditTranslations);
   const refreshAfterReplace = useCallback(
     () =>
+      // Replace changes translations across the queue's scope; the list keeps its rows in place.
       Promise.all([
-        invalidateQueue(),
+        queueSync.refreshAfterUnknownChanges(),
         queryClient.invalidateQueries({
           queryKey: ["project-file-content-editor-segment-target", organizationSlug, projectId],
         }),
@@ -1882,7 +1881,7 @@ export function ProjectFileContentEditorWorkspace({
           queryKey: ["project-file-progress", organizationSlug, projectId],
         }),
       ]),
-    [invalidateQueue, organizationSlug, projectId, queryClient],
+    [organizationSlug, projectId, queryClient, queueSync],
   );
   // Find and replace runs in go-svc over the queue's scope, so it needs the native editor there.
   const findReplace = useMemo<ContentEditorFindReplaceHandlers | undefined>(() => {

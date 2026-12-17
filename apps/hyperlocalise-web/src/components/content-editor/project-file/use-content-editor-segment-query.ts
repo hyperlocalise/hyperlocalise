@@ -19,7 +19,8 @@ import { isCatDeferredToApp } from "@/lib/go-svc/go-svc-error";
 import { CAT_QUEUE_GC_TIME, installEditorCacheBudget } from "./content-editor-cache-budget";
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { reaction } from "mobx";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useIntl } from "react-intl";
 
 import type { ProjectFileContentEditorQueueFilter } from "@/api/routes/project/project.schema";
@@ -56,6 +57,10 @@ import {
   isSourceFileIngestInProgress,
   sourceFileIngestPollIntervalMs,
 } from "@/lib/projects/files/source-file-ingest-state";
+import {
+  ContentEditorQueueSync,
+  registerContentEditorQueueSync,
+} from "./queue-sync/content-editor-queue-sync";
 
 type ContentEditorFilePagination = NonNullable<
   ProjectFileContentEditorResponse["contentEditorFile"]["pagination"]
@@ -245,6 +250,123 @@ export function useContentEditorSegmentQuery(input: {
     ],
   );
 
+  const fetchQueuePage = useCallback(
+    async (
+      pageParam: ProjectFileContentEditorQueuePageParam,
+      signal?: AbortSignal,
+    ): Promise<ProjectFileContentEditorQueuePage> => {
+      const query = {
+        sourcePath: input.sourcePath,
+        targetLocale: input.targetLocale,
+        search: debouncedSearch,
+        queueFilter: serverQueueFilter,
+        queueSort,
+        ...(queueFilterQualifier ? { queueFilterQualifier } : {}),
+        ...(serializedQueueAdvanced ? { queueAdvanced: serializedQueueAdvanced } : {}),
+        limit,
+        offset: pageParam.offset,
+        ...(input.sourcePaths ? { sourcePaths: input.sourcePaths } : {}),
+        ...(input.grouped ? { grouped: "true" as const } : {}),
+        ...(input.branch ? { branch: input.branch } : {}),
+      };
+      if (input.goSvcClient && useGoSvcCat && !providerFallback.current.has(input.projectId)) {
+        try {
+          const { contentEditorQueue: page } = await input.goSvcClient.cat.queue(
+            input.organizationSlug,
+            input.projectId,
+            query,
+            { signal },
+          );
+          signal?.throwIfAborted();
+          return page;
+        } catch (error) {
+          if (!isCatDeferredToApp(error)) throw error;
+          providerFallback.current.add(input.projectId);
+        }
+      }
+      return fetchProjectFileContentEditorQueuePage({
+        organizationSlug: input.organizationSlug,
+        projectId: input.projectId,
+        sourcePath: input.sourcePath,
+        externalResourceId: resolveExternalResourceId(),
+        resourceType: input.resourceType,
+        targetLocale: input.targetLocale,
+        search: debouncedSearch,
+        queueFilter: serverQueueFilter,
+        queueSort,
+        queueFilterQualifier,
+        queueAdvanced: serializedQueueAdvanced,
+        limit,
+        signal,
+        offset: pageParam.offset,
+        phraseScanPage: pageParam.phraseScanPage,
+        phraseScanSkip: pageParam.phraseScanSkip,
+        sortBucket: pageParam.sortBucket,
+        sortBucketOffset: pageParam.sortBucketOffset,
+        sourcePaths: input.sourcePaths,
+        branch: input.branch,
+        intl,
+      });
+    },
+    [
+      debouncedSearch,
+      input.branch,
+      input.goSvcClient,
+      input.grouped,
+      input.organizationSlug,
+      input.projectId,
+      input.resourceType,
+      input.sourcePath,
+      input.sourcePaths,
+      input.targetLocale,
+      intl,
+      limit,
+      queueFilterQualifier,
+      queueSort,
+      resolveExternalResourceId,
+      serializedQueueAdvanced,
+      serverQueueFilter,
+      useGoSvcCat,
+    ],
+  );
+
+  // Edits never refetch the list: ContentEditorQueueSync writes them to the loaded pages and
+  // reads again only the pages whose rows the server must recompute.
+  const [queueSync] = useState(() => new ContentEditorQueueSync(queryClient));
+  useEffect(() => {
+    queueSync.start();
+    const unregister = registerContentEditorQueueSync(queryClient, queueSync);
+    return () => {
+      unregister();
+      queueSync.dispose();
+    };
+  }, [queryClient, queueSync]);
+  // A filtered, sorted or searched list decides which rows it holds, and where, from their
+  // content: a row that changes can leave it or move in it.
+  const rowsCanMove =
+    serverQueueFilter !== "all" ||
+    queueSort !== "file_order" ||
+    debouncedSearch.trim().length > 0 ||
+    Boolean(serializedQueueAdvanced);
+  const grouped = Boolean(input.grouped);
+  useEffect(() => {
+    queueSync.configure({
+      scope: { organizationSlug: input.organizationSlug, projectId: input.projectId },
+      queryKey: baseQueryKey,
+      fetchPage: fetchQueuePage,
+      rowsCanMove,
+      grouped,
+    });
+  }, [
+    baseQueryKey,
+    fetchQueuePage,
+    grouped,
+    input.organizationSlug,
+    input.projectId,
+    queueSync,
+    rowsCanMove,
+  ]);
+
   const contentEditorQuery = useInfiniteQuery<
     ProjectFileContentEditorQueuePage,
     Error,
@@ -292,66 +414,34 @@ export function useContentEditorSegmentQuery(input: {
         sortBucketOffset: pagePagination.nextSortBucketOffset,
       };
     },
-    queryFn: async ({ pageParam, signal }) => {
-      const query = {
-        sourcePath: input.sourcePath,
-        targetLocale: input.targetLocale,
-        search: debouncedSearch,
-        queueFilter: serverQueueFilter,
-        queueSort,
-        ...(queueFilterQualifier ? { queueFilterQualifier } : {}),
-        ...(serializedQueueAdvanced ? { queueAdvanced: serializedQueueAdvanced } : {}),
-        limit,
-        offset: pageParam.offset,
-        ...(input.sourcePaths ? { sourcePaths: input.sourcePaths } : {}),
-        ...(input.grouped ? { grouped: "true" as const } : {}),
-        ...(input.branch ? { branch: input.branch } : {}),
-      };
-      if (input.goSvcClient && useGoSvcCat && !providerFallback.current.has(input.projectId)) {
-        try {
-          const { contentEditorQueue: page } = await input.goSvcClient.cat.queue(
-            input.organizationSlug,
-            input.projectId,
-            query,
-            { signal },
-          );
-          signal.throwIfAborted();
-          return page;
-        } catch (error) {
-          if (!isCatDeferredToApp(error)) throw error;
-          providerFallback.current.add(input.projectId);
-        }
-      }
-      return fetchProjectFileContentEditorQueuePage({
-        organizationSlug: input.organizationSlug,
-        projectId: input.projectId,
-        sourcePath: input.sourcePath,
-        externalResourceId: resolveExternalResourceId(),
-        resourceType: input.resourceType,
-        targetLocale: input.targetLocale,
-        search: debouncedSearch,
-        queueFilter: serverQueueFilter,
-        queueSort,
-        queueFilterQualifier,
-        queueAdvanced: serializedQueueAdvanced,
-        limit,
-        signal,
-        offset: pageParam.offset,
-        phraseScanPage: pageParam.phraseScanPage,
-        phraseScanSkip: pageParam.phraseScanSkip,
-        sortBucket: pageParam.sortBucket,
-        sortBucketOffset: pageParam.sortBucketOffset,
-        sourcePaths: input.sourcePaths,
-        branch: input.branch,
-        intl,
-      });
+    queryFn: async ({ pageParam, signal, queryKey }) => {
+      // Rows that left a filtered list move every later row up: start the next page earlier.
+      const prepared = queueSync.prepareFetch(queryKey, pageParam);
+      const page = await fetchQueuePage(prepared.param, signal);
+      prepared.commit();
+      return page;
     },
   });
 
-  const contentEditorFile = useMemo(
-    () => mergeContentEditorQueuePages(contentEditorQuery.data?.pages ?? []),
-    [contentEditorQuery.data?.pages],
+  // Edits waiting on the server are shown on top of the rows the server last sent.
+  const subscribeToPendingRows = useCallback(
+    (onChange: () => void) => reaction(() => queueSync.pending.entries, onChange),
+    [queueSync],
   );
+  const readPendingRows = useCallback(() => queueSync.pending.entries, [queueSync]);
+  const pendingRowMutations = useSyncExternalStore(
+    subscribeToPendingRows,
+    readPendingRows,
+    readPendingRows,
+  );
+  const contentEditorFile = useMemo(() => {
+    const merged = mergeContentEditorQueuePages(contentEditorQuery.data?.pages ?? []);
+    if (!merged || pendingRowMutations.length === 0) {
+      return merged;
+    }
+    const segments = queueSync.pending.applyTo(merged.segments);
+    return segments === merged.segments ? merged : { ...merged, segments: [...segments] };
+  }, [contentEditorQuery.data?.pages, pendingRowMutations, queueSync]);
 
   useEffect(() => {
     const discoveredId = contentEditorFile?.provider?.externalResourceId;
@@ -362,10 +452,9 @@ export function useContentEditorSegmentQuery(input: {
 
   const pagination: ContentEditorFilePagination | null = contentEditorFile?.pagination ?? null;
 
-  // Paging waits only for another page fetch. A background refetch (ingest polling,
-  // invalidation) re-reads every loaded page one after another, so waiting on
-  // `isFetching` left the reader stuck at the end of the list. fetchNextPage
-  // cancels that refetch instead.
+  // Paging waits only for another page fetch. A background refetch (ingest polling)
+  // re-reads every loaded page one after another, so waiting on `isFetching` left the
+  // reader stuck at the end of the list. fetchNextPage cancels that refetch instead.
   const isFetchingPage = contentEditorQuery.isFetchingNextPage;
 
   /** Returns whether a fetch started, so callers can retry a request that was skipped. */
@@ -377,28 +466,6 @@ export function useContentEditorSegmentQuery(input: {
     void contentEditorQuery.fetchNextPage({ cancelRefetch: true });
     return true;
   }, [contentEditorQuery, isFetchingPage, isSearchPending]);
-
-  const invalidateQueue = useCallback(async () => {
-    await queryClient.invalidateQueries({ queryKey: baseQueryKey });
-  }, [baseQueryKey, queryClient]);
-
-  // Row text and status come from the per-string target cache, which a save
-  // updates itself. The queue only has to refetch when a save can move rows: a
-  // status filter or sort, a search, advanced filters, or grouped rows whose
-  // group status changes. Otherwise refetching re-reads every loaded page, so
-  // just mark the queue stale for the next time it is read.
-  const savesCanMoveRows =
-    serverQueueFilter !== "all" ||
-    queueSort !== "file_order" ||
-    debouncedSearch.trim().length > 0 ||
-    Boolean(serializedQueueAdvanced) ||
-    Boolean(input.grouped);
-  const invalidateQueueAfterSave = useCallback(async () => {
-    await queryClient.invalidateQueries({
-      queryKey: baseQueryKey,
-      refetchType: savesCanMoveRows ? "active" : "none",
-    });
-  }, [baseQueryKey, queryClient, savesCanMoveRows]);
 
   const queryKey = useMemo(
     () =>
@@ -457,8 +524,7 @@ export function useContentEditorSegmentQuery(input: {
     pagination,
     loadNextPage,
     isFetchingPage,
-    invalidateQueue,
-    invalidateQueueAfterSave,
+    queueSync,
     queryKey,
     baseQueryKey,
     isFetchingNextPage: contentEditorQuery.isFetchingNextPage,

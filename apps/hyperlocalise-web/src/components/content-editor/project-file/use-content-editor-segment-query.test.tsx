@@ -21,6 +21,7 @@ import type {
 } from "@/components/content-editor/queue/content-editor-queue-filter";
 import { ContentEditorTestProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 
+import { syncContentEditorQueuesAfterChange } from "./queue-sync/content-editor-queue-sync";
 import { useContentEditorSegmentQuery } from "./use-content-editor-segment-query";
 
 const fetchQueuePage = vi.hoisted(() => vi.fn());
@@ -44,6 +45,7 @@ const baseInput: {
   initialSearch: string;
   initialQueueFilterQualifier?: string;
   initialQueueAdvanced?: { stringType: "plain" | "asset" };
+  pageLimit?: number;
 } = {
   organizationSlug: "acme",
   projectId: "proj_1",
@@ -146,34 +148,6 @@ describe("useContentEditorSegmentQuery queue restore", () => {
   });
 });
 
-describe("useContentEditorSegmentQuery queue refresh after a save", () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it("only marks the queue stale when a save cannot move rows", async () => {
-    const invalidate = vi.spyOn(QueryClient.prototype, "invalidateQueries");
-    const { result } = renderQuery();
-
-    await act(() => result.current.invalidateQueueAfterSave());
-
-    expect(invalidate).toHaveBeenCalledWith(
-      expect.objectContaining({ queryKey: result.current.baseQueryKey, refetchType: "none" }),
-    );
-  });
-
-  it("refetches the queue when a status filter can move the saved row", async () => {
-    const invalidate = vi.spyOn(QueryClient.prototype, "invalidateQueries");
-    const { result } = renderQuery({ ...baseInput, initialQueueFilter: "untranslated" });
-
-    await act(() => result.current.invalidateQueueAfterSave());
-
-    expect(invalidate).toHaveBeenCalledWith(
-      expect.objectContaining({ queryKey: result.current.baseQueryKey, refetchType: "active" }),
-    );
-  });
-});
-
 describe("useContentEditorSegmentQuery paging", () => {
   const PAGE_SIZE = 2;
   function queuePage(offset: number) {
@@ -199,7 +173,7 @@ describe("useContentEditorSegmentQuery paging", () => {
     // The background refetch never finishes on its own.
     fetchQueuePage.mockImplementationOnce(() => new Promise(() => {}));
     act(() => {
-      void result.current.invalidateQueue();
+      void result.current.contentEditorQuery.refetch();
     });
     await waitFor(() => expect(result.current.contentEditorQuery.isFetching).toBe(true));
     fetchQueuePage.mockImplementation(async ({ offset }: { offset: number }) => queuePage(offset));
@@ -211,5 +185,258 @@ describe("useContentEditorSegmentQuery paging", () => {
     expect(started).toBe(true);
     await waitFor(() => expect(result.current.contentEditorFile?.segments).toHaveLength(4));
     expect(fetchQueuePage).toHaveBeenLastCalledWith(expect.objectContaining({ offset: 2 }));
+  });
+});
+
+describe("useContentEditorSegmentQuery queue rows", () => {
+  const PAGE_SIZE = 2;
+  type Row = { externalStringId: string; groupStatus?: string; isHidden?: boolean };
+
+  /** A server listing `rows()` in order, two at a time. */
+  function serveRows(rows: () => Row[]) {
+    fetchQueuePage.mockImplementation(async ({ offset }: { offset: number }) => {
+      const all = rows();
+      const segments = all.slice(offset, offset + PAGE_SIZE).map((row) => ({ ...row }));
+      return {
+        segments,
+        pagination: {
+          offset,
+          limit: PAGE_SIZE,
+          returnedCount: segments.length,
+          totalCount: all.length,
+          hasMore: offset + segments.length < all.length,
+        },
+      };
+    });
+  }
+
+  const rowsFrom = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({ externalStringId: `s-${index}` }));
+
+  function renderQueue(
+    input: Partial<typeof baseInput> & { grouped?: boolean } = {},
+    onRender?: (file: ReturnType<typeof useContentEditorSegmentQuery>["contentEditorFile"]) => void,
+  ) {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const view = renderHook(
+      (props: typeof baseInput & { grouped?: boolean }) => {
+        const query = useContentEditorSegmentQuery(props);
+        onRender?.(query.contentEditorFile);
+        return query;
+      },
+      {
+        wrapper: ({ children }) => (
+          <ContentEditorTestProviders queryClient={queryClient}>
+            {children}
+          </ContentEditorTestProviders>
+        ),
+        initialProps: { ...baseInput, enabled: true, pageLimit: PAGE_SIZE, ...input },
+      },
+    );
+    return { ...view, queryClient };
+  }
+
+  async function loadTwoPages(result: {
+    current: ReturnType<typeof useContentEditorSegmentQuery>;
+  }) {
+    await waitFor(() => expect(result.current.contentEditorFile?.segments).toHaveLength(2));
+    act(() => {
+      result.current.loadNextPage();
+    });
+    await waitFor(() => expect(result.current.contentEditorFile?.segments).toHaveLength(4));
+    fetchQueuePage.mockClear();
+  }
+
+  const ids = (result: { current: ReturnType<typeof useContentEditorSegmentQuery> }) =>
+    result.current.contentEditorFile?.segments.map((row) => row.externalStringId);
+  const shownRow = (
+    result: { current: ReturnType<typeof useContentEditorSegmentQuery> },
+    id: string,
+  ) => result.current.contentEditorFile?.segments.find((row) => row.externalStringId === id);
+
+  afterEach(() => {
+    fetchQueuePage.mockReset();
+  });
+
+  it("shows a change at once and takes it back when the server refuses it", async () => {
+    serveRows(() => rowsFrom(6));
+    const { result } = renderQueue();
+    await loadTwoPages(result);
+    const untouched = shownRow(result, "s-0");
+
+    let handle!: ReturnType<typeof result.current.queueSync.beginRowMutation>;
+    act(() => {
+      handle = result.current.queueSync.beginRowMutation({
+        kind: "set_hidden",
+        segmentIds: ["s-3"],
+        isHidden: true,
+      });
+    });
+    expect(shownRow(result, "s-3")?.isHidden).toBe(true);
+    // Rows the change does not touch keep their objects, so their cells do not render again.
+    expect(shownRow(result, "s-0")).toBe(untouched);
+
+    act(() => handle.reject());
+    expect(shownRow(result, "s-3")?.isHidden).toBeUndefined();
+    expect(fetchQueuePage).not.toHaveBeenCalled();
+  });
+
+  it("keeps a confirmed change without reading any page again", async () => {
+    serveRows(() => rowsFrom(6));
+    const { result } = renderQueue();
+    await loadTwoPages(result);
+
+    act(() => {
+      result.current.queueSync
+        .beginRowMutation({ kind: "set_locked", segmentIds: ["s-1", "s-2"], isLocked: true })
+        .confirm();
+    });
+
+    await waitFor(() => expect(result.current.queueSync.pending.size).toBe(0));
+    expect(shownRow(result, "s-1")?.isLocked).toBe(true);
+    expect(shownRow(result, "s-2")?.isLocked).toBe(true);
+    expect(ids(result)).toEqual(["s-0", "s-1", "s-2", "s-3"]);
+    expect(fetchQueuePage).not.toHaveBeenCalled();
+    expect(result.current.contentEditorQuery.isFetching).toBe(false);
+  });
+
+  it("never renders the old value between a confirm and the cache update", async () => {
+    serveRows(() => rowsFrom(6));
+    const rendered: Array<boolean | undefined> = [];
+    const { result } = renderQueue({}, (file) => {
+      rendered.push(file?.segments.find((row) => row.externalStringId === "s-1")?.isLocked);
+    });
+    await loadTwoPages(result);
+
+    let handle!: ReturnType<typeof result.current.queueSync.beginRowMutation>;
+    act(() => {
+      handle = result.current.queueSync.beginRowMutation({
+        kind: "set_locked",
+        segmentIds: ["s-1"],
+        isLocked: true,
+      });
+    });
+    const lockedAt = rendered.length - 1;
+    expect(rendered[lockedAt]).toBe(true);
+
+    act(() => handle.confirm());
+    await waitFor(() => expect(result.current.queueSync.pending.size).toBe(0));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+
+    // Every render from the moment the lock showed still shows it.
+    expect(rendered.slice(lockedAt)).not.toContain(undefined);
+    expect(rendered.at(-1)).toBe(true);
+  });
+
+  it("keeps a translated row in an untranslated list and loads the next page without a gap", async () => {
+    const translated = new Set<string>();
+    serveRows(() => rowsFrom(8).filter((row) => !translated.has(row.externalStringId)));
+    const { result } = renderQueue({ initialQueueFilter: "untranslated" });
+    await loadTwoPages(result);
+
+    // The reader translates s-1: the server drops it from the list, the editor keeps it in place.
+    translated.add("s-1");
+    act(() => result.current.queueSync.noteRowsChanged(["s-1"]));
+    expect(ids(result)).toEqual(["s-0", "s-1", "s-2", "s-3"]);
+
+    act(() => {
+      result.current.loadNextPage();
+    });
+    await waitFor(() => expect(ids(result)).toHaveLength(6));
+    // Asked for at 4, read from 3: the server's s-4 now sits at offset 3.
+    expect(fetchQueuePage).toHaveBeenCalledWith(expect.objectContaining({ offset: 3 }));
+    expect(ids(result)).toEqual(["s-0", "s-1", "s-2", "s-3", "s-4", "s-5"]);
+  });
+
+  it("never reads a page again for a save in a list whose rows cannot move", async () => {
+    serveRows(() => rowsFrom(6));
+    const { result } = renderQueue();
+    await loadTwoPages(result);
+    await act(async () => {
+      result.current.queueSync.noteRowsChanged(["s-1"]);
+      await result.current.queueSync.refreshAfterUnknownChanges();
+    });
+    expect(fetchQueuePage).not.toHaveBeenCalled();
+  });
+
+  describe("grouped", () => {
+    it("reads only the page holding a row whose group summary only the server knows", async () => {
+      const summaries: Record<string, string> = { "s-2": "pending" };
+      serveRows(() =>
+        rowsFrom(6).map((row) =>
+          summaries[row.externalStringId]
+            ? { ...row, groupStatus: summaries[row.externalStringId] }
+            : row,
+        ),
+      );
+      const { result } = renderQueue({ grouped: true });
+      await loadTwoPages(result);
+      const firstPageRow = shownRow(result, "s-0");
+
+      summaries["s-2"] = "needs_review";
+      await act(() => result.current.queueSync.refreshRows(["s-2"]));
+
+      await waitFor(() => expect(shownRow(result, "s-2")?.groupStatus).toBe("needs_review"));
+      expect(fetchQueuePage).toHaveBeenCalledTimes(1);
+      expect(fetchQueuePage).toHaveBeenCalledWith(expect.objectContaining({ offset: 2 }));
+      expect(shownRow(result, "s-0")).toBe(firstPageRow);
+    });
+
+    it("shows a settled group at once and keeps the server's answer", async () => {
+      serveRows(() => [
+        { externalStringId: "s-0", groupStatus: "pending" },
+        ...rowsFrom(4).slice(1),
+      ]);
+      const { result } = renderQueue({ grouped: true });
+      await loadTwoPages(result);
+
+      let handle!: ReturnType<typeof result.current.queueSync.beginRowMutation>;
+      act(() => {
+        handle = result.current.queueSync.beginRowMutation({
+          kind: "settle_group",
+          segmentIds: ["s-0"],
+          locale: "fr",
+          groupStatus: "reviewed",
+        });
+      });
+      expect(shownRow(result, "s-0")?.groupStatus).toBe("reviewed");
+
+      act(() =>
+        handle.confirm({
+          kind: "settle_group",
+          segmentIds: ["s-0"],
+          locale: "fr",
+          groupStatus: "needs_review",
+        }),
+      );
+      await waitFor(() => expect(shownRow(result, "s-0")?.groupStatus).toBe("needs_review"));
+      expect(result.current.queueSync.pending.size).toBe(0);
+      expect(fetchQueuePage).not.toHaveBeenCalled();
+    });
+
+    it("reads every loaded page after changes it cannot name, such as a replace", async () => {
+      serveRows(() => rowsFrom(6));
+      const { result } = renderQueue({ grouped: true });
+      await loadTwoPages(result);
+      await act(() => result.current.queueSync.refreshAfterUnknownChanges());
+      expect(
+        fetchQueuePage.mock.calls
+          .map(([args]) => args.offset)
+          .sort((a: number, b: number) => a - b),
+      ).toEqual([0, 2]);
+      expect(ids(result)).toEqual(["s-0", "s-1", "s-2", "s-3"]);
+    });
+  });
+
+  it("stops answering other editors' changes once unmounted", async () => {
+    serveRows(() => rowsFrom(6));
+    const { result, unmount, queryClient } = renderQueue({ grouped: true });
+    await loadTwoPages(result);
+    unmount();
+    await syncContentEditorQueuesAfterChange(queryClient, {
+      organizationSlug: baseInput.organizationSlug,
+      projectId: baseInput.projectId,
+    });
+    expect(fetchQueuePage).not.toHaveBeenCalled();
   });
 });

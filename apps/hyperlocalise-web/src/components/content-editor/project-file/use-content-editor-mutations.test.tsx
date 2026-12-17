@@ -12,7 +12,7 @@
  */
 // @vitest-environment happy-dom
 
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vite-plus/test";
 import { QueryClient } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 
@@ -122,9 +122,38 @@ vi.mock("./use-content-editor-segment-comments", async (importOriginal) => ({
 }));
 
 import { useContentEditorMutations } from "./use-content-editor-mutations";
+import type { ContentEditorQueueRowSync } from "./queue-sync/content-editor-queue-sync";
+import type { ContentEditorRowMutation } from "./queue-sync/content-editor-row-mutation";
 
-const invalidateQueue = vi.fn().mockResolvedValue(undefined);
+type FakeRowMutation = {
+  mutation: ContentEditorRowMutation;
+  confirm: Mock<(confirmed?: ContentEditorRowMutation) => void>;
+  reject: Mock<() => void>;
+};
+
+/** A stand-in for the open queue that records what the mutations ask of it. */
+function createQueueSyncFake() {
+  const rowMutations: FakeRowMutation[] = [];
+  const sync = {
+    beginRowMutation: vi.fn((mutation: ContentEditorRowMutation) => {
+      const entry: FakeRowMutation = { mutation, confirm: vi.fn(), reject: vi.fn() };
+      rowMutations.push(entry);
+      return { confirm: entry.confirm, reject: entry.reject };
+    }),
+    noteRowsChanged: vi.fn(),
+    refreshRows: vi.fn<(segmentIds: readonly string[]) => Promise<void>>(() => Promise.resolve()),
+    refreshAfterUnknownChanges: vi.fn(() => Promise.resolve()),
+    dropInactiveLists: vi.fn(),
+  } satisfies ContentEditorQueueRowSync;
+  return { sync, rowMutations };
+}
+
+let queueSyncFake = createQueueSyncFake();
 const onTranslationSaved = vi.fn();
+
+beforeEach(() => {
+  queueSyncFake = createQueueSyncFake();
+});
 
 syncSegmentTargetAfterSaveMock.mockResolvedValue(undefined);
 
@@ -149,7 +178,7 @@ function renderCatMutations(
       useContentEditorMutations({
         ...contentEditorApiTestContext,
         contentEditorFile,
-        invalidateQueue,
+        queueSync: queueSyncFake.sync,
         onTranslationSaved,
         goSvcClient,
         branch,
@@ -195,7 +224,7 @@ afterEach(() => {
 });
 
 describe("useContentEditorMutations", () => {
-  it("saves translations and invalidates the queue on success", async () => {
+  it("saves translations and notes the saved row without reading the queue again", async () => {
     const translation = createCatTranslation({ isApproved: true });
     contentEditorTranslationsPostMock.mockResolvedValue(jsonResponse({ translation }));
 
@@ -221,7 +250,11 @@ describe("useContentEditorMutations", () => {
       }),
     );
     expect(onTranslationSaved).toHaveBeenCalledWith("segment-1", "Bonjour", true);
-    expect(invalidateQueue).toHaveBeenCalled();
+    expect(queueSyncFake.sync.noteRowsChanged).toHaveBeenCalledWith(["segment-1"]);
+    expect(queueSyncFake.sync.refreshRows).not.toHaveBeenCalled();
+    expect(queueSyncFake.sync.refreshAfterUnknownChanges).not.toHaveBeenCalled();
+    // A row outside a grouped list has no summary to settle.
+    expect(queueSyncFake.sync.beginRowMutation).not.toHaveBeenCalled();
     expect(syncSegmentTargetAfterSaveMock).toHaveBeenCalledWith(
       expect.objectContaining({
         externalStringId: "segment-1",
@@ -279,7 +312,7 @@ describe("useContentEditorMutations", () => {
       expect.objectContaining({ targetLocale: "de" }),
       translation,
     );
-    expect(invalidateQueue).not.toHaveBeenCalled();
+    expect(queueSyncFake.sync.refreshRows).not.toHaveBeenCalled();
   });
 
   it("saves native translations through go-svc", async () => {
@@ -388,40 +421,24 @@ describe("useContentEditorMutations", () => {
     );
   });
 
-  it("coalesces rapid inline saves into one queue refresh", async () => {
-    vi.useFakeTimers();
-    try {
-      contentEditorTranslationsPostMock.mockImplementation(() =>
-        Promise.resolve(jsonResponse({ translation: createCatTranslation() })),
-      );
-      const { result } = renderCatMutations();
-      await act(async () => {
-        await result.current.saveTranslation({
-          externalStringId: "segment-1",
-          text: "first",
-          coalesceQueueRefresh: true,
-        });
-        await result.current.saveTranslation({
-          externalStringId: "segment-1",
-          text: "second",
-          coalesceQueueRefresh: true,
-        });
-      });
-      expect(invalidateQueue).not.toHaveBeenCalled();
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(750);
-      });
-      expect(invalidateQueue).toHaveBeenCalledTimes(1);
-    } finally {
-      vi.useRealTimers();
-    }
+  it("never reads the queue again for rapid inline saves", async () => {
+    contentEditorTranslationsPostMock.mockImplementation(() =>
+      Promise.resolve(jsonResponse({ translation: createCatTranslation() })),
+    );
+    const { result } = renderCatMutations();
+    await act(async () => {
+      await result.current.saveTranslation({ externalStringId: "segment-1", text: "first" });
+      await result.current.saveTranslation({ externalStringId: "segment-1", text: "second" });
+    });
+    expect(queueSyncFake.sync.noteRowsChanged).toHaveBeenCalledTimes(2);
+    expect(queueSyncFake.sync.refreshRows).not.toHaveBeenCalled();
   });
 
-  it("finishes a saved write even while queue reconciliation is pending", async () => {
+  it("finishes a saved write even while the saved target is reconciling", async () => {
     contentEditorTranslationsPostMock.mockResolvedValue(
       jsonResponse({ translation: createCatTranslation() }),
     );
-    invalidateQueue.mockImplementationOnce(() => new Promise<void>(() => undefined));
+    queueSyncFake.sync.refreshRows.mockImplementation(() => new Promise<void>(() => undefined));
     const { result } = renderCatMutations();
     await act(async () => {
       await result.current.saveTranslation({ externalStringId: "segment-1", text: "Bonjour" });
@@ -499,11 +516,11 @@ describe("useContentEditorMutations", () => {
     });
   });
 
-  it("waits for the queue refresh after a grouped variant save", async () => {
+  it("waits for the variant's row to be read again after a grouped variant save", async () => {
     const saveTranslation = vi.fn().mockResolvedValue({ translation: createCatTranslation() });
     const goSvcClient = { cat: { saveTranslation } } as unknown as GoSvcClient;
     let finishRefresh!: () => void;
-    invalidateQueue.mockImplementationOnce(
+    queueSyncFake.sync.refreshRows.mockImplementationOnce(
       () => new Promise<void>((resolve) => (finishRefresh = resolve)),
     );
     const { result } = renderCatMutations(
@@ -530,8 +547,10 @@ describe("useContentEditorMutations", () => {
           settled = true;
         });
     });
-    await waitFor(() => expect(invalidateQueue).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(queueSyncFake.sync.refreshRows).toHaveBeenCalledWith(["segment-1"]));
     expect(settled).toBe(false);
+    // Only the server knows the summary after a save to some of the occurrences.
+    expect(queueSyncFake.sync.beginRowMutation).not.toHaveBeenCalled();
 
     await act(async () => {
       finishRefresh();
@@ -540,7 +559,7 @@ describe("useContentEditorMutations", () => {
     expect(settled).toBe(true);
   });
 
-  it("does not refresh the queue for each write in a bulk operation", async () => {
+  it("does not read the queue again for a write in a bulk operation", async () => {
     contentEditorTranslationsPostMock.mockResolvedValue(
       jsonResponse({ translation: createCatTranslation() }),
     );
@@ -552,7 +571,8 @@ describe("useContentEditorMutations", () => {
         deferQueueRefresh: true,
       });
     });
-    expect(invalidateQueue).not.toHaveBeenCalled();
+    expect(queueSyncFake.sync.refreshRows).not.toHaveBeenCalled();
+    expect(queueSyncFake.sync.noteRowsChanged).toHaveBeenCalledWith(["segment-1"]);
   });
 
   it("surfaces API errors when saving translations fails", async () => {
@@ -569,7 +589,7 @@ describe("useContentEditorMutations", () => {
       }),
     ).rejects.toThrow("Provider rejected the update.");
     expect(onTranslationSaved).not.toHaveBeenCalled();
-    expect(invalidateQueue).not.toHaveBeenCalled();
+    expect(queueSyncFake.sync.noteRowsChanged).not.toHaveBeenCalled();
   });
 
   it("still saves hidden segments that are not locked", async () => {
@@ -633,7 +653,7 @@ describe("useContentEditorMutations", () => {
           sourcePath: CONTENT_EDITOR_ALL_FILES_SOURCE_PATH,
           contentEditorFile: allFilesQueue,
           retainedSegmentIdentityRef,
-          invalidateQueue,
+          queueSync: queueSyncFake.sync,
         }),
       { wrapper: ContentEditorTestProviders },
     );
@@ -698,7 +718,9 @@ describe("useContentEditorMutations", () => {
         }),
       }),
     );
-    expect(invalidateQueue).toHaveBeenCalled();
+    // A comment changes no row, but issue and comment filters depend on it.
+    expect(queueSyncFake.sync.noteRowsChanged).toHaveBeenCalledWith(["segment-1"]);
+    expect(queueSyncFake.sync.refreshRows).not.toHaveBeenCalled();
     expect(invalidateSegmentTargetMock).toHaveBeenCalledWith(
       expect.objectContaining({ externalStringId: "segment-1" }),
     );
@@ -744,9 +766,10 @@ describe("useContentEditorMutations", () => {
     );
     expect(invalidateSegmentTargetMock).toHaveBeenCalled();
     expect(invalidateSegmentCommentsMock).toHaveBeenCalled();
+    expect(queueSyncFake.sync.noteRowsChanged).toHaveBeenCalledWith(["segment-1"]);
   });
 
-  it("hides strings and invalidates the queue and file metadata on success", async () => {
+  it("hides strings at once, writes them to the queue and refreshes file metadata", async () => {
     contentEditorStringsHiddenPostMock.mockResolvedValue(
       jsonResponse({ updatedCount: 2, isHidden: true }),
     );
@@ -772,11 +795,18 @@ describe("useContentEditorMutations", () => {
         }),
       }),
     );
-    expect(invalidateQueue).toHaveBeenCalled();
+    expect(queueSyncFake.rowMutations).toHaveLength(1);
+    expect(queueSyncFake.rowMutations[0]!.mutation).toEqual({
+      kind: "set_hidden",
+      segmentIds: ["segment-1", "segment-2"],
+      isHidden: true,
+    });
+    expect(queueSyncFake.rowMutations[0]!.confirm).toHaveBeenCalledTimes(1);
+    expect(queueSyncFake.rowMutations[0]!.reject).not.toHaveBeenCalled();
     expectFileMetadataInvalidated(invalidateQueries);
   });
 
-  it("changes tags through go-svc and refreshes every queue and the project's tag list", async () => {
+  it("changes tags at once, drops lists cached for other filters and refreshes the tag list", async () => {
     const setTags = vi.fn().mockResolvedValue({ updatedCount: 1, segments: [] });
     const goSvcClient = { cat: { setTags } } as unknown as GoSvcClient;
     const queryClient = createMutationTestQueryClient();
@@ -807,7 +837,15 @@ describe("useContentEditorMutations", () => {
       expect.objectContaining({ externalStringIds: ["segment-1"], addTags: ["brand-new"] }),
       {},
     );
-    expect(queryClient.getQueryState(tagFilterQueueKey)?.isInvalidated).toBe(true);
+    expect(queueSyncFake.rowMutations[0]!.mutation).toEqual({
+      kind: "set_tags",
+      segmentIds: ["segment-1"],
+      addTags: ["brand-new"],
+      removeTags: [],
+    });
+    expect(queueSyncFake.rowMutations[0]!.confirm).toHaveBeenCalledTimes(1);
+    expect(queueSyncFake.sync.dropInactiveLists).toHaveBeenCalledTimes(1);
+    expect(queryClient.getQueryState(tagFilterQueueKey)).toBeDefined();
     expect(invalidateQueries).toHaveBeenCalledWith({
       queryKey: [
         "content-editor-cat-labels",
@@ -817,7 +855,7 @@ describe("useContentEditorMutations", () => {
     });
   });
 
-  it("locks strings and invalidates the queue on success", async () => {
+  it("locks strings at once and writes them to the queue on success", async () => {
     contentEditorStringsLockedPostMock.mockResolvedValue(
       jsonResponse({ contentEditorSegmentLock: { updatedCount: 2, isLocked: true } }),
     );
@@ -842,7 +880,12 @@ describe("useContentEditorMutations", () => {
         }),
       }),
     );
-    expect(invalidateQueue).toHaveBeenCalled();
+    expect(queueSyncFake.rowMutations[0]!.mutation).toEqual({
+      kind: "set_locked",
+      segmentIds: ["segment-1", "segment-2"],
+      isLocked: true,
+    });
+    expect(queueSyncFake.rowMutations[0]!.confirm).toHaveBeenCalledTimes(1);
   });
 
   it("surfaces API errors when hiding strings fails", async () => {
@@ -864,7 +907,10 @@ describe("useContentEditorMutations", () => {
         isHidden: true,
       }),
     ).rejects.toThrow("Crowdin did not allow updating hidden strings.");
-    expect(invalidateQueue).not.toHaveBeenCalled();
+    // The row goes back to how it was, and is read again in case an earlier chunk was saved.
+    expect(queueSyncFake.rowMutations[0]!.reject).toHaveBeenCalledTimes(1);
+    expect(queueSyncFake.rowMutations[0]!.confirm).not.toHaveBeenCalled();
+    expect(queueSyncFake.sync.refreshRows).toHaveBeenCalledWith(["segment-1"]);
     expect(invalidateQueries).not.toHaveBeenCalled();
   });
 
@@ -882,7 +928,7 @@ describe("useContentEditorMutations", () => {
         useContentEditorMutations({
           ...contentEditorApiTestContext,
           contentEditorFile: nativeFile,
-          invalidateQueue,
+          queueSync: queueSyncFake.sync,
         }),
       { wrapper: ContentEditorTestProviders },
     );
@@ -937,7 +983,7 @@ describe("useContentEditorMutations", () => {
     await waitFor(() => expect(result.current.isSaving).toBe(false));
   });
 
-  it("hides native source strings and invalidates the queue and file metadata", async () => {
+  it("hides native source strings at once and refreshes file metadata", async () => {
     contentEditorStringsHiddenPostMock.mockResolvedValue(
       jsonResponse({ updatedCount: 2, isHidden: true }),
     );
@@ -967,7 +1013,7 @@ describe("useContentEditorMutations", () => {
         }),
       }),
     );
-    expect(invalidateQueue).toHaveBeenCalled();
+    expect(queueSyncFake.rowMutations[0]!.confirm).toHaveBeenCalledTimes(1);
     expectFileMetadataInvalidated(invalidateQueries);
   });
 
@@ -1007,5 +1053,367 @@ describe("useContentEditorMutations", () => {
         }),
       }),
     );
+  });
+});
+
+describe("useContentEditorMutations optimistic queue rows", () => {
+  function nativeFileWith(segments: ReturnType<typeof createCatSegment>[]) {
+    return createCatFileResponse({ provider: undefined, segments }).contentEditorFile;
+  }
+
+  function deferred<T>() {
+    let resolve!: (value: T) => void;
+    let reject!: (error: unknown) => void;
+    const promise = new Promise<T>((done, fail) => {
+      resolve = done;
+      reject = fail;
+    });
+    return { promise, resolve, reject };
+  }
+
+  it("shows a hide before the server answers", async () => {
+    const answer = deferred<Response>();
+    contentEditorStringsHiddenPostMock.mockReturnValue(answer.promise);
+    const { result } = renderCatMutations();
+
+    let hide!: Promise<unknown>;
+    act(() => {
+      hide = result.current.setStringsHidden({ externalStringIds: ["segment-1"], isHidden: true });
+    });
+
+    await waitFor(() => expect(queueSyncFake.rowMutations).toHaveLength(1));
+    expect(queueSyncFake.rowMutations[0]!.confirm).not.toHaveBeenCalled();
+
+    await act(async () => {
+      answer.resolve(jsonResponse({ updatedCount: 1, isHidden: true }));
+      await hide;
+    });
+    expect(queueSyncFake.rowMutations[0]!.confirm).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows each string once when the same id is hidden twice in one request", async () => {
+    contentEditorStringsHiddenPostMock.mockResolvedValue(
+      jsonResponse({ updatedCount: 1, isHidden: false }),
+    );
+    const { result } = renderCatMutations();
+    await act(async () => {
+      await result.current.setStringsHidden({
+        externalStringIds: ["segment-1", "segment-1"],
+        isHidden: false,
+      });
+    });
+    expect(queueSyncFake.rowMutations[0]!.mutation).toEqual({
+      kind: "set_hidden",
+      segmentIds: ["segment-1"],
+      isHidden: false,
+    });
+  });
+
+  it("rejects a hide whose second chunk fails, then reads every row of the batch again", async () => {
+    contentEditorStringsHiddenPostMock
+      .mockImplementationOnce(() => jsonResponse({ updatedCount: 200, isHidden: true }))
+      .mockImplementationOnce(() => errorResponse("hidden_failed", "Hiding failed.", 500));
+    const { result } = renderCatMutations({
+      ...createCatFileResponse().contentEditorFile,
+      provider: null,
+    });
+    const externalStringIds = Array.from({ length: 201 }, (_, index) => `segment-${index + 1}`);
+
+    await expect(
+      result.current.setStringsHidden({ externalStringIds, isHidden: true }),
+    ).rejects.toThrow("Hiding failed.");
+    await waitFor(() => expect(queueSyncFake.rowMutations[0]!.reject).toHaveBeenCalledTimes(1));
+    expect(queueSyncFake.rowMutations[0]!.confirm).not.toHaveBeenCalled();
+    expect(queueSyncFake.sync.refreshRows).toHaveBeenCalledWith(externalStringIds);
+  });
+
+  it("rejects a lock the server refuses and reads the rows again", async () => {
+    contentEditorStringsLockedPostMock.mockResolvedValue(
+      errorResponse("lock_failed", "Locking failed.", 403),
+    );
+    const { result } = renderCatMutations();
+    await expect(
+      result.current.setStringsLocked({ externalStringIds: ["segment-2"], isLocked: true }),
+    ).rejects.toThrow("Locking failed.");
+    await waitFor(() => expect(queueSyncFake.rowMutations[0]!.reject).toHaveBeenCalledTimes(1));
+    expect(queueSyncFake.sync.refreshRows).toHaveBeenCalledWith(["segment-2"]);
+  });
+
+  it("sets and clears the max length at once", async () => {
+    const setMaxLength = vi.fn().mockResolvedValue({});
+    const goSvcClient = { cat: { setMaxLength } } as unknown as GoSvcClient;
+    const { result } = renderCatMutations(nativeFileWith([createCatSegment()]), goSvcClient);
+
+    await act(async () => {
+      await result.current.setMaxLength({ externalStringId: "segment-1", maxLength: 40 });
+      await result.current.setMaxLength({ externalStringId: "segment-1", maxLength: null });
+    });
+
+    expect(queueSyncFake.rowMutations.map((entry) => entry.mutation)).toEqual([
+      { kind: "set_max_length", segmentIds: ["segment-1"], maxLength: 40 },
+      { kind: "set_max_length", segmentIds: ["segment-1"], maxLength: null },
+    ]);
+    for (const entry of queueSyncFake.rowMutations) {
+      expect(entry.confirm).toHaveBeenCalledTimes(1);
+    }
+    expect(queueSyncFake.sync.refreshRows).not.toHaveBeenCalled();
+  });
+
+  it("drops a max length the server refuses", async () => {
+    const setMaxLength = vi.fn().mockRejectedValue(new Error("nope"));
+    const goSvcClient = { cat: { setMaxLength } } as unknown as GoSvcClient;
+    const { result } = renderCatMutations(nativeFileWith([createCatSegment()]), goSvcClient);
+    await expect(
+      result.current.setMaxLength({ externalStringId: "segment-1", maxLength: 40 }),
+    ).rejects.toThrow();
+    await waitFor(() => expect(queueSyncFake.rowMutations[0]!.reject).toHaveBeenCalledTimes(1));
+    expect(queueSyncFake.rowMutations[0]!.confirm).not.toHaveBeenCalled();
+  });
+
+  it("sets a design link at once and drops it when refused", async () => {
+    const setDesignUrl = vi
+      .fn()
+      .mockResolvedValueOnce({})
+      .mockRejectedValueOnce(new Error("bad link"));
+    const goSvcClient = { cat: { setDesignUrl } } as unknown as GoSvcClient;
+    const { result } = renderCatMutations(nativeFileWith([createCatSegment()]), goSvcClient);
+
+    await act(async () => {
+      await result.current.setDesignUrl({
+        externalStringId: "segment-1",
+        designUrl: "https://figma.com/file/1",
+      });
+    });
+    await expect(
+      result.current.setDesignUrl({ externalStringId: "segment-1", designUrl: null }),
+    ).rejects.toThrow();
+
+    expect(queueSyncFake.rowMutations.map((entry) => entry.mutation)).toEqual([
+      { kind: "set_design_url", segmentIds: ["segment-1"], designUrl: "https://figma.com/file/1" },
+      { kind: "set_design_url", segmentIds: ["segment-1"], designUrl: null },
+    ]);
+    expect(queueSyncFake.rowMutations[0]!.confirm).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(queueSyncFake.rowMutations[1]!.reject).toHaveBeenCalledTimes(1));
+  });
+
+  it("drops tags the server refuses without touching other cached lists", async () => {
+    const setTags = vi.fn().mockRejectedValue(new Error("tags failed"));
+    const goSvcClient = { cat: { setTags } } as unknown as GoSvcClient;
+    const { result } = renderCatMutations(undefined, goSvcClient);
+    await expect(
+      result.current.setTags({ externalStringIds: ["segment-1"], addTags: ["x"], removeTags: [] }),
+    ).rejects.toThrow();
+    await waitFor(() => expect(queueSyncFake.rowMutations[0]!.reject).toHaveBeenCalledTimes(1));
+    expect(queueSyncFake.sync.dropInactiveLists).not.toHaveBeenCalled();
+    expect(queueSyncFake.sync.refreshRows).toHaveBeenCalledWith(["segment-1"]);
+  });
+
+  it("shows a new source text at once, then reads its row and targets again", async () => {
+    const setSourceText = vi.fn().mockResolvedValue({});
+    const goSvcClient = { cat: { setSourceText } } as unknown as GoSvcClient;
+    const queryClient = createMutationTestQueryClient();
+    const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries");
+    const { result } = renderCatMutations(
+      nativeFileWith([createCatSegment()]),
+      goSvcClient,
+      queryClient,
+    );
+
+    await act(async () => {
+      await result.current.setSourceText({
+        externalStringId: "segment-1",
+        sourceText: "Checkout now",
+        keepApproved: false,
+      });
+    });
+
+    expect(queueSyncFake.rowMutations[0]!.mutation).toEqual({
+      kind: "set_source_text",
+      segmentIds: ["segment-1"],
+      sourceText: "Checkout now",
+    });
+    expect(queueSyncFake.rowMutations[0]!.confirm).toHaveBeenCalledTimes(1);
+    // The server decides how often the new text repeats and which group it joins.
+    expect(queueSyncFake.sync.refreshRows).toHaveBeenCalledWith(["segment-1"]);
+    expect(invalidateQueries).toHaveBeenCalledWith({
+      queryKey: [
+        "project-file-content-editor-segment-target",
+        contentEditorApiTestContext.organizationSlug,
+        contentEditorApiTestContext.projectId,
+      ],
+    });
+  });
+
+  it("drops a source text the server refuses and reads nothing", async () => {
+    const setSourceText = vi.fn().mockRejectedValue(new Error("refused"));
+    const goSvcClient = { cat: { setSourceText } } as unknown as GoSvcClient;
+    const { result } = renderCatMutations(nativeFileWith([createCatSegment()]), goSvcClient);
+    await expect(
+      result.current.setSourceText({
+        externalStringId: "segment-1",
+        sourceText: "x",
+        keepApproved: true,
+      }),
+    ).rejects.toThrow();
+    await waitFor(() => expect(queueSyncFake.rowMutations[0]!.reject).toHaveBeenCalledTimes(1));
+    expect(queueSyncFake.sync.refreshRows).not.toHaveBeenCalled();
+  });
+
+  it("reads only the image's row again after an image change", async () => {
+    contentEditorImagesRegeneratePostMock.mockImplementation(() =>
+      jsonResponse({ imageVariant: { id: "variant_1" } }),
+    );
+    const { result } = renderCatMutations(nativeFileWith([createCatSegment()]));
+    await act(async () => {
+      await result.current.regenerateImage({ externalStringId: "segment-1" });
+    });
+    expect(queueSyncFake.sync.refreshRows).toHaveBeenCalledWith(["segment-1"]);
+    expect(queueSyncFake.sync.refreshAfterUnknownChanges).not.toHaveBeenCalled();
+  });
+
+  describe("grouped rows", () => {
+    const groupScope = { sourcePath: contentEditorApiTestContext.sourcePath };
+
+    function renderGrouped(segment: Parameters<typeof createCatSegment>[0], saveTranslation: Mock) {
+      const goSvcClient = { cat: { saveTranslation } } as unknown as GoSvcClient;
+      return renderCatMutations(
+        nativeFileWith([createCatSegment(segment)]),
+        goSvcClient,
+        undefined,
+        undefined,
+        groupScope,
+      );
+    }
+
+    it("settles a grouped row at once when a save writes all of its occurrences", async () => {
+      const answer = deferred<{ translation: ReturnType<typeof createCatTranslation> }>();
+      const saveTranslation = vi.fn().mockReturnValue(answer.promise);
+      const { result } = renderGrouped(
+        {
+          occurrenceCount: 3,
+          groupStatus: "pending",
+          divergentLocales: ["fr", "de"],
+        },
+        saveTranslation,
+      );
+
+      let save!: Promise<unknown>;
+      act(() => {
+        save = result.current.saveTranslation({
+          externalStringId: "segment-1",
+          text: "Bonjour",
+          approve: true,
+        });
+      });
+
+      // Shown before the server answers: the copies agree and are approved.
+      await waitFor(() => expect(queueSyncFake.rowMutations).toHaveLength(1));
+      expect(queueSyncFake.rowMutations[0]!.mutation).toEqual({
+        kind: "settle_group",
+        segmentIds: ["segment-1"],
+        locale: "fr",
+        groupStatus: "reviewed",
+      });
+      expect(saveTranslation.mock.calls[0]![2]).toEqual(
+        expect.objectContaining({ group: groupScope }),
+      );
+
+      // The server did not approve: the row settles as translated, not reviewed.
+      await act(async () => {
+        answer.resolve({ translation: createCatTranslation({ isApproved: false }) });
+        await save;
+      });
+      expect(queueSyncFake.rowMutations[0]!.confirm).toHaveBeenCalledWith({
+        kind: "settle_group",
+        segmentIds: ["segment-1"],
+        locale: "fr",
+        groupStatus: "needs_review",
+      });
+      // A save to every occurrence leaves nothing for the server to work out.
+      expect(queueSyncFake.sync.refreshRows).not.toHaveBeenCalled();
+      expect(queueSyncFake.sync.noteRowsChanged).toHaveBeenCalledWith(["segment-1"]);
+    });
+
+    it("settles an empty group save as pending", async () => {
+      const saveTranslation = vi
+        .fn()
+        .mockResolvedValue({ translation: createCatTranslation({ text: "", isApproved: false }) });
+      const { result } = renderGrouped(
+        { occurrenceCount: 2, groupStatus: "needs_review" },
+        saveTranslation,
+      );
+      await act(async () => {
+        await result.current.saveTranslation({ externalStringId: "segment-1", text: "  " });
+      });
+      expect(queueSyncFake.rowMutations[0]!.mutation).toEqual(
+        expect.objectContaining({ groupStatus: "pending" }),
+      );
+      expect(queueSyncFake.rowMutations[0]!.confirm).toHaveBeenCalledWith(
+        expect.objectContaining({ groupStatus: "pending" }),
+      );
+    });
+
+    it("settles only the divergence of another language's group save", async () => {
+      const saveTranslation = vi
+        .fn()
+        .mockResolvedValue({ translation: createCatTranslation({ isApproved: true }) });
+      const { result } = renderGrouped(
+        { occurrenceCount: 2, groupStatus: "pending", divergentLocales: ["de"] },
+        saveTranslation,
+      );
+      await act(async () => {
+        await result.current.saveTranslation({
+          externalStringId: "segment-1",
+          text: "Hallo",
+          approve: true,
+          targetLocale: "de",
+        });
+      });
+      // The summary's status describes the queue's language (fr) only.
+      expect(queueSyncFake.rowMutations[0]!.mutation).toEqual({
+        kind: "settle_group",
+        segmentIds: ["segment-1"],
+        locale: "de",
+      });
+      expect(queueSyncFake.rowMutations[0]!.confirm).toHaveBeenCalledWith({
+        kind: "settle_group",
+        segmentIds: ["segment-1"],
+        locale: "de",
+      });
+    });
+
+    it("drops the settled summary when the group save fails", async () => {
+      const saveTranslation = vi.fn().mockRejectedValue(new Error("group save failed"));
+      const { result } = renderGrouped(
+        { occurrenceCount: 2, groupStatus: "pending" },
+        saveTranslation,
+      );
+      await expect(
+        result.current.saveTranslation({ externalStringId: "segment-1", text: "Bonjour" }),
+      ).rejects.toThrow();
+      await waitFor(() => expect(queueSyncFake.rowMutations[0]!.reject).toHaveBeenCalledTimes(1));
+      expect(queueSyncFake.rowMutations[0]!.confirm).not.toHaveBeenCalled();
+      expect(queueSyncFake.sync.noteRowsChanged).not.toHaveBeenCalled();
+    });
+
+    it("does not settle a grouped row with a single occurrence", async () => {
+      const saveTranslation = vi.fn().mockResolvedValue({ translation: createCatTranslation() });
+      const { result } = renderGrouped({ occurrenceCount: 1 }, saveTranslation);
+      await act(async () => {
+        await result.current.saveTranslation({ externalStringId: "segment-1", text: "Bonjour" });
+      });
+      expect(queueSyncFake.sync.beginRowMutation).not.toHaveBeenCalled();
+      expect(saveTranslation.mock.calls[0]![2]).not.toHaveProperty("group");
+      expect(queueSyncFake.sync.noteRowsChanged).toHaveBeenCalledWith(["segment-1"]);
+    });
+
+    it("does not settle a row of an individual list, even with a group scope", async () => {
+      const saveTranslation = vi.fn().mockResolvedValue({ translation: createCatTranslation() });
+      const { result } = renderGrouped({ repetitionCount: 4 }, saveTranslation);
+      await act(async () => {
+        await result.current.saveTranslation({ externalStringId: "segment-1", text: "Bonjour" });
+      });
+      expect(queueSyncFake.sync.beginRowMutation).not.toHaveBeenCalled();
+    });
   });
 });
