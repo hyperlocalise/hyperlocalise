@@ -125,8 +125,8 @@ func runAttrs(run pipeline.RunRef, attrs ...any) []any {
 }
 
 // sendChunks sends each claimed chunk to the chunk queue, grouped by workspace. A chunk whose
-// send fails was already stamped as sent: the next sweep after ResendChunkAfter tries again,
-// because it is never picked up.
+// send fails was already stamped as sent and is never picked up, so ChunksToResend claims it
+// again once ResendChunkAfter has passed since that stamp.
 func (h *sweepHandler) sendChunks(ctx context.Context, chunks []pipeline.ChunkRef) (int, error) {
 	byOrg := map[string][]string{}
 	var order []string
