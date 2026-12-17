@@ -216,6 +216,7 @@ function CreateJobPropertyPicker({
   emptyLabel,
   searchPlaceholder,
   isLoading,
+  loadError = null,
   disabled,
   multiple = true,
 }: {
@@ -230,6 +231,11 @@ function CreateJobPropertyPicker({
   emptyLabel: string;
   searchPlaceholder: string;
   isLoading?: boolean;
+  /**
+   * Why the items could not all be loaded. Shown even when some items are listed (a
+   * translation always offers the agent), so a failed load never looks like an empty one.
+   */
+  loadError?: string | null;
   disabled?: boolean;
   multiple?: boolean;
 }) {
@@ -254,11 +260,20 @@ function CreateJobPropertyPicker({
         <span className="min-w-0 truncate">{triggerLabel}</span>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-80 p-0" sideOffset={6}>
+        {loadError && items.length > 0 ? (
+          <p role="alert" className="border-b border-border px-3 py-2 text-xs text-destructive">
+            {loadError}
+          </p>
+        ) : null}
         <Command>
           <CommandInput placeholder={searchPlaceholder} />
           <CommandList label={ariaLabel} aria-multiselectable={multiple ? true : undefined}>
             <CommandEmpty>
-              {isLoading ? <FormattedMessage {...createJobDialogMessages.loading} /> : emptyLabel}
+              {isLoading ? (
+                <FormattedMessage {...createJobDialogMessages.loading} />
+              ) : (
+                (loadError ?? emptyLabel)
+              )}
             </CommandEmpty>
             {multiple && items.length > 0 ? (
               <>
@@ -606,6 +621,10 @@ export function CreateJobDialog({
   const assigneesLoading = isProviderProject
     ? providerAssigneesQuery.isLoading
     : nativeAssigneesQuery.isLoading;
+  // Both queries throw with a localized message.
+  const assigneesLoadError =
+    (isProviderProject ? providerAssigneesQuery.error : nativeAssigneesQuery.error)?.message ??
+    null;
 
   // Per-language file progress, for string counts and what is left to do in each file.
   const fileProgressQueries = useQueries({
@@ -1321,6 +1340,7 @@ export function CreateJobDialog({
                 )}
                 searchPlaceholder={intl.formatMessage(createJobDialogMessages.searchAssignees)}
                 isLoading={assigneesLoading}
+                loadError={assigneesLoadError}
                 disabled={createJob.isPending}
               />
 
@@ -1410,6 +1430,7 @@ export function CreateJobDialog({
                   emptyLabel={intl.formatMessage(createJobDialogMessages.noOrgMembers)}
                   searchPlaceholder={intl.formatMessage(createJobDialogMessages.searchAssignees)}
                   isLoading={assigneesLoading}
+                  loadError={assigneesLoadError}
                   disabled={createJob.isPending}
                   multiple={false}
                 />

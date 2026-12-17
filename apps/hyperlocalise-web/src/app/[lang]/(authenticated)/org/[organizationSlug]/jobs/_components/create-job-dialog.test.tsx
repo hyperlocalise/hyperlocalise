@@ -453,6 +453,17 @@ describe("CreateJobDialog", () => {
     );
   });
 
+  it("says members failed to load even though a translation still offers the agent", async () => {
+    const user = userEvent.setup();
+    apiMocks.nativeMembersList.mockRejectedValue(new Error("boom"));
+    renderDialog();
+
+    await user.click(screen.getByLabelText("Assignees"));
+    expect(await screen.findByRole("option", { name: /Hyperlocalise agent/ })).toBeInTheDocument();
+    // The load error's own message, as go-svc gave it.
+    expect(await screen.findByRole("alert")).toHaveTextContent("boom");
+  });
+
   it("exposes Crowdin assignee multi-select state when the picker is reopened", async () => {
     const user = userEvent.setup();
     renderDialog({
