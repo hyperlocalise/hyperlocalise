@@ -531,6 +531,10 @@
     "defaultMessage": "Connect GitLab to choose a project",
     "description": "Placeholder when GitLab is not connected so projects cannot be chosen"
   },
+  "+TZKDh2lcg": {
+    "defaultMessage": "Where to split",
+    "description": "Accessible label of the list of places a segment can be split"
+  },
   "+TnElwCqk4": {
     "defaultMessage": "Keep HubSpot copies that teammates edited after the last push.",
     "description": "Explains the selected automation keeps newer HubSpot copies"
@@ -1591,6 +1595,10 @@
     "defaultMessage": "Visual Workflow Deleted",
     "description": "Activity log event type label for deleting visual workflows"
   },
+  "/SGrzu5HsB": {
+    "defaultMessage": "{sourceText} → {targetText}",
+    "description": "One selected translation memory entry listed in the delete dialog, source then translation"
+  },
   "/SJnfuawRk": {
     "defaultMessage": "You want a second writer for longer text.",
     "description": "Situation for Claude Sonnet on the pricing page"
@@ -1986,6 +1994,10 @@
   "/sWML9CPu/": {
     "defaultMessage": "Unable to delete the guideline.",
     "description": "Toast when deleting a guideline document fails"
+  },
+  "/svLCkk3Mw": {
+    "defaultMessage": "Link copied",
+    "description": "Blog · copied"
   },
   "/t0AsVdAjV": {
     "defaultMessage": "Show details",
@@ -2875,6 +2887,10 @@
     "defaultMessage": "HeyGen offers regional dialects for many languages and is built around the speaker. Text burned into the video, image ads and layout checks per market aren't listed on its video translation pages.",
     "description": "Compare page discussion of how HeyGen handles culture"
   },
+  "0bF5e84anX": {
+    "defaultMessage": "{total, plural, one {# match} other {# matches}} of {entryCount, number} entries",
+    "description": "Number of entries matching the filters out of all entries in the translation memory"
+  },
   "0bI3GXCkXP": {
     "defaultMessage": "Repeat · charged once",
     "description": "QA review: badge on a finding that repeats the same error elsewhere, so the score charges it only once"
@@ -3411,6 +3427,10 @@
     "defaultMessage": "Heavily edited",
     "description": "Column heading: units whose given text the person changed so much it matched under 75%"
   },
+  "16glCqvt/9": {
+    "defaultMessage": "Languages in this memory",
+    "description": "Title of the popover listing every language a translation memory covers"
+  },
   "16jzdfV84U": {
     "defaultMessage": "Default",
     "description": "Badge on the GitLab connection that chat and automations use"
@@ -3475,6 +3495,10 @@
     "defaultMessage": "Mina assigned you · Payment button label too long",
     "description": "Inbox issue notification preview in content ops mock"
   },
+  "19kZtntRDX": {
+    "defaultMessage": "Description",
+    "description": "Pull request description field"
+  },
   "1A3oOwAeXf": {
     "defaultMessage": "{language} (source)",
     "description": "Multilingual table source label"
@@ -3482,6 +3506,10 @@
   "1B4aT4LjmI": {
     "defaultMessage": "Access",
     "description": "Activity log event type group for access credentials"
+  },
+  "1B9emZHDDc": {
+    "defaultMessage": "Split segment",
+    "description": "Title of the dialog for choosing where to split a segment"
   },
   "1BOxhADmQk": {
     "defaultMessage": "Failed to update hidden strings",
@@ -3910,6 +3938,10 @@
   "1aB1xRtprV": {
     "defaultMessage": "Push {count, plural, one {# email} other {# emails}}",
     "description": "Confirm pushing the selected Loops emails"
+  },
+  "1aPolC1+z5": {
+    "defaultMessage": "Source · {locale}",
+    "description": "Column header for source text, with the locale every listed entry shares"
   },
   "1aQmXb3e8l": {
     "defaultMessage": "{count} units have no rate and are not in the total.",
@@ -5443,10 +5475,6 @@
     "defaultMessage": "Uploading the file and starting the import...",
     "description": "Status while a translation memory import file uploads and queues processing"
   },
-  "3/uQHFvlcM": {
-    "defaultMessage": "Same as source",
-    "description": "Cleanup shortcut that shows entries whose target copies the source"
-  },
   "3/ugXgO19Q": {
     "defaultMessage": "Not offered",
     "description": "Smartling alternative page: comparison row 7, Hyperlocalise cell"
@@ -5574,10 +5602,6 @@
   "36xVSohq0P": {
     "defaultMessage": "Briefs on new or updated source copy, with context.",
     "description": "AI feature capability body: recent change briefs"
-  },
-  "36xZffJVIP": {
-    "defaultMessage": "Delete selected entries?",
-    "description": "Title for the bulk translation memory delete confirmation"
   },
   "37Ob7/VqyI": {
     "defaultMessage": "Saved the {locale} file",
@@ -6334,6 +6358,10 @@
   "3sAAr6qmi3": {
     "defaultMessage": "See all integrations",
     "description": "Marketing homepage link from the integrations summary to the integrations page"
+  },
+  "3sLfmIRDwi": {
+    "defaultMessage": "{count, plural, one {Delete # entry?} other {Delete # entries?}}",
+    "description": "Title of the dialog that confirms deleting translation memory entries"
   },
   "3sSVTCWzgg": {
     "defaultMessage": "Languages to look at (optional)",
@@ -7202,6 +7230,10 @@
   "4bKD/HqDOQ": {
     "defaultMessage": "Optimize localized meta descriptions",
     "description": "Ahrefs workflow example title"
+  },
+  "4bM86kEWgk": {
+    "defaultMessage": "{count, plural, one {Stopped after deleting # entry} other {Stopped after deleting # entries}}",
+    "description": "Toast after a bulk translation memory delete is stopped part way"
   },
   "4c4SNAf5Be": {
     "defaultMessage": "Reject the match for {key}",
@@ -8211,6 +8243,10 @@
     "defaultMessage": "Build your market experiment workflow.",
     "description": "Supporting note under the Hyperlab bottom CTA"
   },
+  "5TwoHBHunw": {
+    "defaultMessage": "Showing {shown, number} of {total, plural, one {# article} other {# articles}}",
+    "description": "Blog · count"
+  },
   "5U5mHNwgSF": {
     "defaultMessage": "No items",
     "description": "Empty state when an expanded Drive folder has no child folders or files"
@@ -8414,10 +8450,6 @@
   "5f2IT7b8Zj": {
     "defaultMessage": "Wednesday",
     "description": "marketing-localisation use case page: scenario › events › #3 › time"
-  },
-  "5f3K9erV3R": {
-    "defaultMessage": "Manage translation examples and assign this memory to projects.",
-    "description": "Fallback description when a translation memory has no description"
   },
   "5fD3E59DbW": {
     "defaultMessage": "Not now",
@@ -9379,6 +9411,10 @@
     "defaultMessage": "Failed to connect Crowdin",
     "description": "Toast error when Crowdin personal access token connection fails"
   },
+  "6fDvjAhTr8": {
+    "defaultMessage": "Entries are deleted in batches. If you stop, entries already deleted stay deleted.",
+    "description": "Shown in the delete dialog while a bulk translation memory delete is running"
+  },
   "6fJrfRBNdK": {
     "defaultMessage": "Review this German CTA",
     "description": "Suggestion chip that starts the brand chat mock"
@@ -9843,10 +9879,6 @@
     "defaultMessage": "true",
     "description": "Label on the if-node true output handle"
   },
-  "770eHi74/U": {
-    "defaultMessage": "Actions",
-    "description": "Visible label for the glossary detail actions menu"
-  },
   "77E4iyg5ow": {
     "defaultMessage": "Keep localization launch work visible beside the rest of your product delivery pipeline.",
     "description": "Linear integration marketing overview paragraph"
@@ -10190,6 +10222,10 @@
   "7OOuogoYcn": {
     "defaultMessage": "Show less",
     "description": "Button label to collapse secondary job properties"
+  },
+  "7OeiORHsPt": {
+    "defaultMessage": "Discard and continue",
+    "description": "Button that deletes the existing work and splits or joins the segments"
   },
   "7PBZ6NZm7K": {
     "defaultMessage": "Bring your content and your team into one studio.",
@@ -10855,6 +10891,10 @@
     "defaultMessage": "Name",
     "description": "Guideline document title column"
   },
+  "83a60iPT2B": {
+    "defaultMessage": "Head branch",
+    "description": "Source branch on the create pull request workflow step"
+  },
   "83cJ0Qff+x": {
     "defaultMessage": "{index} / Headline selected",
     "description": "Selected layer status in the image format mock"
@@ -11035,6 +11075,10 @@
     "defaultMessage": "Import translations",
     "description": "Context menu action to import translations for a project file"
   },
+  "8CTsK3umIp": {
+    "defaultMessage": "{count, plural, one {This permanently deletes the entry whose translation is the same as its source. This can't be undone.} other {This permanently deletes all # entries whose translation is the same as their source. This can't be undone.}}",
+    "description": "Body of the dialog that confirms deleting translation memory entries that copy their source text"
+  },
   "8CUaNB5YrW": {
     "defaultMessage": "Text",
     "description": "Issue column type label for text"
@@ -11166,6 +11210,10 @@
   "8JgsbTFb9B": {
     "defaultMessage": "Release on schedule, even as locale count grows",
     "description": "Feature teaser benefit for automations"
+  },
+  "8JnM/sOGo5": {
+    "defaultMessage": "{count, plural, one {Deleting # entry…} other {Deleting # entries…}}",
+    "description": "Label on the delete button while translation memory entries are being deleted"
   },
   "8KJ24cvaS2": {
     "defaultMessage": "Does Hyperlocalise write back to Smartling?",
@@ -12299,10 +12347,6 @@
     "defaultMessage": "Guidelines film playing in the announcement card",
     "description": "Accessible label for the autoplaying Guidelines film in the update announcer"
   },
-  "9JzK2De3c8": {
-    "defaultMessage": "segments",
-    "description": "Label for translation memory segment count"
-  },
   "9K6sjd+OUZ": {
     "defaultMessage": "Checkout headline",
     "description": "market-experimentation use case page: guide › steps › #1 › visual › items › #2 › meta"
@@ -12770,10 +12814,6 @@
   "9jbZKPChIf": {
     "defaultMessage": "Send signed events for job, file, string, and translation changes to your own systems. Failed deliveries are retried for about a day.",
     "description": "Description at the top of the webhooks settings page"
-  },
-  "9kIFFoZ5be": {
-    "defaultMessage": "{selected} selected from {total} matching entries",
-    "description": "Scope of selected entries within the filtered translation memory results"
   },
   "9kMg9gI45r": {
     "defaultMessage": "Language",
@@ -13703,6 +13743,10 @@
     "defaultMessage": "Tourfinder",
     "description": "Alt text for the Tourfinder logo in the case study section"
   },
+  "AYKeIqxuIo": {
+    "defaultMessage": "See all use cases",
+    "description": "Marketing homepage link to the use cases directory"
+  },
   "AYfVNcVbT6": {
     "defaultMessage": "When",
     "description": "Label for the activity filter on when a change was made"
@@ -14255,6 +14299,10 @@
     "defaultMessage": "Activity logs",
     "description": "App shell breadcrumb title for the activity logs settings page"
   },
+  "B6wKIGi8ZU": {
+    "defaultMessage": "{count, plural, one {and # more} other {and # more}}",
+    "description": "How many more selected entries the delete dialog does not list"
+  },
   "B7By52E26k": {
     "defaultMessage": "Assistant",
     "description": "Document editor: toggles the translation assistant panel"
@@ -14719,6 +14767,10 @@
     "defaultMessage": "Failed to update proposal review",
     "description": "Toast and error fallback when saving proposal review fails"
   },
+  "BaHe/ZpJD4": {
+    "defaultMessage": "Repository ID",
+    "description": "Provider repository identifier on the create pull request workflow step"
+  },
   "BarOq7MBcM": {
     "defaultMessage": "Use revision {revision}",
     "description": "Button that pins the Apply job template step to the template's current revision"
@@ -15079,6 +15131,10 @@
     "defaultMessage": "Reading text in images",
     "description": "AI feature: reading the text in an image or a video frame"
   },
+  "BuLiFVqPmZ": {
+    "defaultMessage": "The segments this replaces have translations in {localeCount, plural, one {# language} other {# languages}}. They are deleted, with their history, and the new segments start untranslated.",
+    "description": "Body of the dialog asking before a split or join deletes the replaced segments' translations"
+  },
   "Bucdx9Ly3x": {
     "defaultMessage": "Specific projects",
     "description": "Project scope option for selected projects"
@@ -15279,6 +15335,10 @@
     "defaultMessage": "Legal",
     "description": "Category heading above legal links in the marketing navbar mega-menu"
   },
+  "C4L9zo96d4": {
+    "defaultMessage": "Copy link",
+    "description": "Blog · copy"
+  },
   "C4Rv6cR7my": {
     "defaultMessage": "Target locale",
     "description": "Label for the target locale filter"
@@ -15439,10 +15499,6 @@
     "defaultMessage": "Invited members are added to this team so they can access projects.",
     "description": "Help text for the invite member team field"
   },
-  "CEaPOoMSXx": {
-    "defaultMessage": "Delete",
-    "description": "Bulk action that deletes selected translation memory entries"
-  },
   "CEvOadGE6K": {
     "defaultMessage": "Remove",
     "description": "Button that starts removing one GitLab connection"
@@ -15590,6 +15646,10 @@
   "CMosNw+1K2": {
     "defaultMessage": "Run side by side until you're sure",
     "description": "Bullet on the migration offer banner"
+  },
+  "CMvtHwPX2R": {
+    "defaultMessage": "All articles",
+    "description": "Blog · allArticles"
   },
   "CN1y9QWC/4": {
     "defaultMessage": "Cancel",
@@ -17055,6 +17115,10 @@
     "defaultMessage": "FR, DE, JA waiting on scope",
     "description": "Automation product visual mock card subtitle"
   },
+  "DnqfDb9lTE": {
+    "defaultMessage": "{count, plural, one {Select the # matching entry} other {Select all # matching entries}}",
+    "description": "Link that extends the selection from this page to every entry matching the filters"
+  },
   "DoGk1GPTBy": {
     "defaultMessage": "Download video",
     "description": "Video refinement workspace: download"
@@ -17195,6 +17259,10 @@
     "defaultMessage": "Lock layout",
     "description": "Layout menu checkbox that stops content editor panels from being dragged or closed"
   },
+  "Duyn8rtSfS": {
+    "defaultMessage": "{count, plural, one {# entry} other {# entries}}",
+    "description": "How many entries the translation memory holds, in the page header"
+  },
   "DvvgU2P+3/": {
     "defaultMessage": "Build text from literals and named typed inputs.",
     "description": "Catalog description for the text template node"
@@ -17230,6 +17298,10 @@
   "DxmswO0BaI": {
     "defaultMessage": "Save connection",
     "description": "Save button label when creating a new Contentful connection"
+  },
+  "DxoPA6inZN": {
+    "defaultMessage": "Show more articles",
+    "description": "Blog · showMore"
   },
   "DyWBONsPlm": {
     "defaultMessage": "Weighted",
@@ -17371,6 +17443,10 @@
     "defaultMessage": "In your Crowdin OAuth App, enable every scope below. Hyperlocalise requests the same list when you connect Crowdin.",
     "description": "Intro text for Crowdin OAuth scope requirements"
   },
+  "E673O+C2tY": {
+    "defaultMessage": "Labels",
+    "description": "Comma separated labels on the create pull request workflow step"
+  },
   "E67QfSoBAt": {
     "defaultMessage": "Pull glossary terms and market notes from Notion so agents apply consistent terminology.",
     "description": "Notion capability description"
@@ -17398,6 +17474,10 @@
   "E7wP6qIlhP": {
     "defaultMessage": "Failed to start agent run",
     "description": "Toast and error fallback when starting an agent run fails"
+  },
+  "E7y8jtjVUR": {
+    "defaultMessage": "Delete memory",
+    "description": "Menu item and confirm button that delete a translation memory"
   },
   "E8NdblNZqr": {
     "defaultMessage": "Job type {value}",
@@ -17766,10 +17846,6 @@
   "EReC/afPt5": {
     "defaultMessage": "Source files",
     "description": "Heading for the job source files panel"
-  },
-  "ERhdtCoB3w": {
-    "defaultMessage": "Delete",
-    "description": "Confirms permanent deletion of selected translation memory entries"
   },
   "ERiH8D9Q+l": {
     "defaultMessage": "What's the context of \"{source}\"?",
@@ -18238,10 +18314,6 @@
   "Erp8YPXBb/": {
     "defaultMessage": "{count} rows",
     "description": "Badge showing total CSV rows in the import preview"
-  },
-  "Es+ucDoi27": {
-    "defaultMessage": "Review drafts",
-    "description": "Button that filters the explorer to draft translation memory entries"
   },
   "Esko1i+4Ce": {
     "defaultMessage": "On a schedule",
@@ -19307,6 +19379,10 @@
     "defaultMessage": "translation",
     "description": "Job kind label for translation jobs"
   },
+  "FkpPw3KSyG": {
+    "defaultMessage": "Delete progress",
+    "description": "Accessible label of the bulk translation memory delete progress bar"
+  },
   "Fl6k6C/K/M": {
     "defaultMessage": "Automation Bitbucket steps",
     "description": "AI feature: an automation's Bitbucket step"
@@ -19350,6 +19426,10 @@
   "FmBlA1hHCL": {
     "defaultMessage": "Turn scattered knowledge into memory.",
     "description": "Knowledge hero signal card description"
+  },
+  "Fmk1xIlDfO": {
+    "defaultMessage": "Review state",
+    "description": "Accessible label for the All, Drafts and Rejected tabs above the translation memory entries"
   },
   "Fn/nrZx7P/": {
     "defaultMessage": "Permissions",
@@ -19411,6 +19491,10 @@
     "defaultMessage": "Loading members…",
     "description": "Loading state for assignee picker members"
   },
+  "FrGAa5G1mG": {
+    "defaultMessage": "Create as draft",
+    "description": "Draft state checkbox on the create pull request workflow step"
+  },
   "FrcioZslZ7": {
     "defaultMessage": "Adapted, not just translated",
     "description": "marketing-localisation use case page: capabilities › items › #2 › title"
@@ -19418,6 +19502,14 @@
   "FrlMkt20b4": {
     "defaultMessage": "Updated",
     "description": "Flags table column for updated date"
+  },
+  "FrsWFDcgdH": {
+    "defaultMessage": "The segments this replaces have translations in {localeCount, plural, one {# language} other {# languages}}, and comments. They are deleted, with their history, and the new segments start untranslated.",
+    "description": "Body of the dialog asking before a split or join deletes the replaced segments' translations and comments"
+  },
+  "Fs+5+VkN/9": {
+    "defaultMessage": "Segments joined",
+    "description": "Toast after a segment was joined with the next one"
   },
   "Fs09fzK15p": {
     "defaultMessage": "Hyperlocalise agents use the glossary whenever they translate or review content in the projects it is assigned to.",
@@ -19995,6 +20087,10 @@
     "defaultMessage": "Previous issue",
     "description": "Button that shows the previous validation issue of a visual workflow"
   },
+  "GSG28mm4gs": {
+    "defaultMessage": "Reviewers",
+    "description": "Comma separated reviewers on the create pull request workflow step"
+  },
   "GSS6cu1YtT": {
     "defaultMessage": "Write localized drafts back to Contentful so editors can review before publishing.",
     "description": "Contentful capability description"
@@ -20198,10 +20294,6 @@
   "Gfs5V3M5Qe": {
     "defaultMessage": "Reopened a QA issue",
     "description": "Activity action"
-  },
-  "GftyFc6QcS": {
-    "defaultMessage": "{count, plural, one {This permanently deletes # selected entry.} other {This permanently deletes # selected entries.}}",
-    "description": "Explains that bulk translation memory delete cannot be undone"
   },
   "GgAZPvlKF6": {
     "defaultMessage": "{current}/{count}",
@@ -20490,10 +20582,6 @@
   "GvcjcKm7Sc": {
     "defaultMessage": "Due {due}",
     "description": "Relative due date under job task details"
-  },
-  "GvmhHrQBlr": {
-    "defaultMessage": "Rejected",
-    "description": "Cleanup shortcut that shows rejected translation memory entries"
   },
   "GwJAxTSF4k": {
     "defaultMessage": "SOURCE",
@@ -22335,10 +22423,6 @@
     "defaultMessage": "People and teams",
     "description": "Label of the list of people and teams a task is for"
   },
-  "In7j8i2QDa": {
-    "defaultMessage": "Cleanup",
-    "description": "Button that opens translation memory cleanup shortcuts"
-  },
   "In9Z4CgwLT": {
     "defaultMessage": "{count, plural, one {# job} other {# jobs}} created before the error. Refresh the jobs list before retrying to avoid duplicates.",
     "description": "Warning toast when some jobs were created before an error"
@@ -22886,6 +22970,10 @@
   "JDUEGq5LXQ": {
     "defaultMessage": "Apply to all",
     "description": "Save the AI recommendation to every occurrence of the identical source string"
+  },
+  "JDkt9d7WYh": {
+    "defaultMessage": "{count, plural, one {# entry selected} other {# entries selected}}",
+    "description": "Selection bar text for translation memory entries selected on this page"
   },
   "JERGbk68rN": {
     "defaultMessage": "Copy source",
@@ -23611,6 +23699,10 @@
     "defaultMessage": "Ready",
     "description": "Status badge for a guideline document that is ready to use"
   },
+  "JxDIcADEGb": {
+    "defaultMessage": "Cancel",
+    "description": "Button that closes the delete translation memory dialog without deleting"
+  },
   "JxOTRn1rJN": {
     "defaultMessage": "No other connected repositories",
     "description": "Repository picker message when every connected repository is already linked"
@@ -23990,6 +24082,10 @@
   "KJXCeiUIPk": {
     "defaultMessage": "the same files as {step}",
     "description": "Files part of the What sentence: the files an earlier step worked on; step is that step's name"
+  },
+  "KJawijx5bo": {
+    "defaultMessage": "Review",
+    "description": "Column header for the review state of translation memory entries"
   },
   "KK2cDYuWaG": {
     "defaultMessage": "Week 1",
@@ -24375,6 +24471,10 @@
     "defaultMessage": "Manager",
     "description": "Team role label for managers"
   },
+  "KgozDAjrVV": {
+    "defaultMessage": "The segments this replaces have {commentCount, plural, one {# comment} other {# comments}}. They are deleted, with the segments' history.",
+    "description": "Body of the dialog asking before a split or join deletes the replaced segments' comments"
+  },
   "KhRVjtTnTz": {
     "defaultMessage": "Filters ({count})",
     "description": "Filter button label when translation memory entry filters are active"
@@ -24703,6 +24803,10 @@
     "defaultMessage": "• List",
     "description": "Visible label for the bullet list toolbar button"
   },
+  "L4M0S/VI/I": {
+    "defaultMessage": "Translates with AI",
+    "description": "Secondary text under the agent option in the assignee picker"
+  },
   "L4XIkXC3v1": {
     "defaultMessage": "Failing",
     "description": "Group heading for failing deep audit checks"
@@ -24798,6 +24902,10 @@
   "L9/oqyP9pk": {
     "defaultMessage": "Loading documents",
     "description": "Shown while mapped Sanity documents load"
+  },
+  "L92oegVhaZ": {
+    "defaultMessage": "All posts",
+    "description": "Blog · allPosts"
   },
   "L96rOHwlKK": {
     "defaultMessage": "Branch, tag or commit",
@@ -25122,6 +25230,10 @@
   "LPQQXFUwyR": {
     "defaultMessage": "Product · 14 locales · due Friday",
     "description": "localisation-operations use case page: hero › visual › primary › items › #1 › meta"
+  },
+  "LPgJ9EdbIk": {
+    "defaultMessage": "Actions",
+    "description": "Hidden column header for the actions menu of each translation memory entry"
   },
   "LPgS5mUnwV": {
     "defaultMessage": "Open Editor",
@@ -25871,6 +25983,10 @@
     "defaultMessage": "What the sync or upload brought in.",
     "description": "Hint under the choice of the files that started the run"
   },
+  "M4Yd1/Z8j1": {
+    "defaultMessage": "Display",
+    "description": "Icon button that opens the sort options for translation memory entries"
+  },
   "M4Yv0ZhXGX": {
     "defaultMessage": "Marketing site / Hero / CTA",
     "description": "Location breadcrumb for the CTA segment in the hero CAT mock"
@@ -26391,6 +26507,10 @@
     "defaultMessage": "Matching could not be started.",
     "description": "Error toast when starting automatic matching from screenshot edit mode fails"
   },
+  "MVWFNAWVDM": {
+    "defaultMessage": "Hyperlocalise agent",
+    "description": "Assignee picker option that gives a translation to the AI agent"
+  },
   "MVrchtGazs": {
     "defaultMessage": "Tone: friendly, direct · CTA: short verb, max 24 characters.",
     "description": "Guideline body in brand chat answer"
@@ -26418,10 +26538,6 @@
   "MXyOWGXSz8": {
     "defaultMessage": "Scheduled",
     "description": "Trigger label for a scheduled automation in the list"
-  },
-  "MYDqLAmTSX": {
-    "defaultMessage": "Back to results",
-    "description": "Button that returns from a selected translation memory entry to the list"
   },
   "MYndkwv0uy": {
     "defaultMessage": "None",
@@ -27115,6 +27231,10 @@
     "defaultMessage": "Target locales",
     "description": "Smartling alternative page: hero animation asset label"
   },
+  "NDH7xB9KCQ": {
+    "defaultMessage": "Translation · {locale}",
+    "description": "Column header for translated text, with the locale every listed entry shares"
+  },
   "NDUJKZx1Ez": {
     "defaultMessage": "Guideline Attached",
     "description": "Activity log event type label for guideline document project attached"
@@ -27206,6 +27326,10 @@
   "NHbYa+0ivQ": {
     "defaultMessage": "Any client that supports remote MCP servers over HTTP. Claude Code, Codex, and Cursor have setup snippets on your workspace overview.",
     "description": "localisation-for-ai-coding-agents use case FAQ answer 1"
+  },
+  "NHj2CAPHnf": {
+    "defaultMessage": "Create pull request",
+    "description": "Catalog title for the create pull request action node"
   },
   "NI3llQMoXS": {
     "defaultMessage": "Plan credit and allowance",
@@ -27670,6 +27794,10 @@
   "Ng/9pEe4bn": {
     "defaultMessage": "{count, plural, one {# selected} other {# selected}}",
     "description": "Number of selected screenshots"
+  },
+  "NgR2pR+0+a": {
+    "defaultMessage": "Unable to delete translation memory",
+    "description": "Fallback error when deleting a translation memory fails"
   },
   "NgUUkBOObr": {
     "defaultMessage": "Term review",
@@ -28867,6 +28995,10 @@
     "defaultMessage": "Repository connections",
     "description": "GitHub product name"
   },
+  "OoppXwOl0X": {
+    "defaultMessage": "{count, plural, one {The # matching entry is selected.} other {All # matching entries are selected.}}",
+    "description": "Selection bar text when every entry matching the filters is selected, across all pages"
+  },
   "OpB2i3IEeF": {
     "defaultMessage": "The translation changed since you opened it. Check the latest version and try again.",
     "description": "Toast when a restore is refused because someone saved a newer version"
@@ -29098,6 +29230,10 @@
   "P1sxklxMwY": {
     "defaultMessage": "Your company's GitLab server",
     "description": "Choice: a GitLab server the customer runs"
+  },
+  "P2QsVyYw1G": {
+    "defaultMessage": "Latest articles",
+    "description": "Blog · latest"
   },
   "P2TLmiPIxh": {
     "defaultMessage": "Generate new version",
@@ -30962,6 +31098,10 @@
   "QpVjJkSa/W": {
     "defaultMessage": "revoked a member invitation",
     "description": "Action for a revoked member invitation activity"
+  },
+  "QpgE1eIeIN": {
+    "defaultMessage": "Split segment…",
+    "description": "Segment menu item that opens the dialog for splitting a segment in two"
   },
   "QqEr64QiAA": {
     "defaultMessage": "Brand",
@@ -32839,6 +32979,10 @@
     "defaultMessage": "Ranking context",
     "description": "Ahrefs capability title"
   },
+  "ScdjbVa35l": {
+    "defaultMessage": "{total, plural, one {# entry} other {# entries}}",
+    "description": "Number of entries in the translation memory list when no filter is set"
+  },
   "ScpiJIZOJM": {
     "defaultMessage": "Give your key a name so you can identify it later.",
     "description": "Description in the create API key dialog before generation"
@@ -33319,6 +33463,10 @@
     "defaultMessage": "Unable to delete glossary",
     "description": "Fallback error when deleting a glossary fails"
   },
+  "T4irs19vqc": {
+    "defaultMessage": "Related articles",
+    "description": "Heading for related blog posts on a blog post page"
+  },
   "T4lytHZBeL": {
     "defaultMessage": "From guessing at markets to entering with evidence",
     "description": "market-entry use case page: shift › title"
@@ -33659,10 +33807,6 @@
     "defaultMessage": "Languages",
     "description": "Title of the list of choices for which languages a workflow step works on, and label of that part on the step's card"
   },
-  "TN1PxXk6zi": {
-    "defaultMessage": "Selected entry",
-    "description": "Heading for the currently selected translation memory entry"
-  },
   "TN89d+xEoI": {
     "defaultMessage": "Create site API access in Webflow under Site settings, Apps & integrations, with CMS read and write, then paste it in workspace Integrations.",
     "description": "Webflow setup step description"
@@ -33734,6 +33878,10 @@
   "TQPbZg8LsO": {
     "defaultMessage": "Timezone",
     "description": "Label for schedule timezone field"
+  },
+  "TQZbsN8hGh": {
+    "defaultMessage": "Title",
+    "description": "Pull request title field"
   },
   "TQazCG74CN": {
     "defaultMessage": "Unsaved changes",
@@ -34619,6 +34767,10 @@
     "defaultMessage": "Go back to Figma. The Hyperlocalise plugin picks up the connection on its own. You can close this tab.",
     "description": "Description after the Figma plugin was connected"
   },
+  "UFQ8BLL7n4": {
+    "defaultMessage": "{count, plural, one {This permanently deletes the entry that matches your filters, including on other pages. This can't be undone.} other {This permanently deletes all # entries that match your filters, including on other pages. This can't be undone.}}",
+    "description": "Body of the dialog that confirms deleting every translation memory entry matching the filters"
+  },
   "UFQaZpWPhY": {
     "defaultMessage": "Glossary term",
     "description": "ad-creative-localisation use case page: guide › steps › #2 › visual › rows › #3 › note"
@@ -34918,6 +35070,10 @@
   "UU6j1+KroM": {
     "defaultMessage": "Switch, or start on top",
     "description": "Compare page title of a decision consideration on TMS pages"
+  },
+  "UUVsiR1kfI": {
+    "defaultMessage": "Rejected · {count}",
+    "description": "Tab that shows rejected translation memory entries, with how many there are"
   },
   "UUxI2oIUnZ": {
     "defaultMessage": "Anyone who needs fast, high-quality translation of text and documents.",
@@ -35651,6 +35807,10 @@
     "defaultMessage": "Now: {sample}",
     "description": "Live preview of the current time in the selected timezone and clock"
   },
+  "V7GQwcFUi7": {
+    "defaultMessage": "Selected entries",
+    "description": "Accessible label for the bar of actions on selected translation memory entries"
+  },
   "V88J+lbuKL": {
     "defaultMessage": "CTR",
     "description": "Search Console click-through rate metric label"
@@ -35983,6 +36143,10 @@
     "defaultMessage": "Guidelines from the docs you already have",
     "description": "Compare table row label under Culture"
   },
+  "VQkHrkX7dY": {
+    "defaultMessage": "Drafts · {count}",
+    "description": "Tab that shows draft translation memory entries, with how many there are"
+  },
   "VQnDEkq3vd": {
     "defaultMessage": "Retry",
     "description": "Retry loading translation variants"
@@ -36118,6 +36282,10 @@
   "VZd26xaq1w": {
     "defaultMessage": "A video tool. No translation projects, memory or review workflow.",
     "description": "Compare table HeyGen cell for full translation management"
+  },
+  "VZwDTB9/+l": {
+    "defaultMessage": "Segment split",
+    "description": "Toast after a segment was split in two"
   },
   "VaBWbObFr8": {
     "defaultMessage": "Bearer token",
@@ -37230,6 +37398,10 @@
   "WeepzsmrE/": {
     "defaultMessage": "No searchable text extracted",
     "description": "Shown when a knowledge file has no extracted text"
+  },
+  "WeieLFtX99": {
+    "defaultMessage": "{count, plural, one {This permanently deletes the selected entry from this memory. This can't be undone.} other {This permanently deletes the # selected entries from this memory. This can't be undone.}}",
+    "description": "Body of the dialog that confirms deleting selected translation memory entries"
   },
   "Weqt7PXrnL": {
     "defaultMessage": "Automations",
@@ -38367,10 +38539,6 @@
     "defaultMessage": "Can I choose which AI model translates my content?",
     "description": "Transifex alternative page: FAQ question"
   },
-  "XiZ3CdNBSX": {
-    "defaultMessage": "Projects",
-    "description": "Toolbar button that opens assigned projects for a translation memory"
-  },
   "XitB5CV12a": {
     "defaultMessage": "{competitor} manages translation. Hyperlocalise is a complete TMS with AI that reads your code, plus market research, cultural checks and compliance built in. Switch to it, or run it on top of {competitor}.",
     "description": "Compare page subheading for a translation management system competitor. {competitor} is its name"
@@ -38819,6 +38987,10 @@
     "defaultMessage": "Stopped",
     "description": "Run card badge when the run ended without finishing, for example after cancellation"
   },
+  "Y72h19rOWZ": {
+    "defaultMessage": "Open a pull or merge request for prepared repository changes.",
+    "description": "Catalog description for the create pull request action node"
+  },
   "Y7D9192ImW": {
     "defaultMessage": "Account settings",
     "description": "Phrase alternative page: migration step 1 visual item label"
@@ -38906,6 +39078,10 @@
   "YCdeU2iTLF": {
     "defaultMessage": "Gap report generated",
     "description": "Semrush workflow step label"
+  },
+  "YDCJe/+V44": {
+    "defaultMessage": "{memoryName} and its {count, plural, one {# entry} other {# entries}} will be deleted, and projects will stop using it. This cannot be undone.",
+    "description": "Body of the dialog that confirms deleting a translation memory"
   },
   "YDQwelYneJ": {
     "defaultMessage": "Contentful entry ID",
@@ -39091,6 +39267,10 @@
     "defaultMessage": "Locale",
     "description": "Placeholder for the CAT header target locale select when empty"
   },
+  "YOh+BFQwr3": {
+    "defaultMessage": "Showing {shown} of {total, plural, one {# matching entry} other {# matching entries}}",
+    "description": "Footer of the translation memory entry list with how many entries this page shows"
+  },
   "YOkA/SNcpj": {
     "defaultMessage": "Create the automation",
     "description": "Braze setup step title"
@@ -39226,6 +39406,10 @@
   "YYD0d/Eree": {
     "defaultMessage": "Severity",
     "description": "QA review: severity"
+  },
+  "YYsrXWqXJs": {
+    "defaultMessage": "{count, plural, one {Delete # entry} other {Delete # entries}}",
+    "description": "Button that deletes the selected translation memory entries"
   },
   "YZ2plskMsH": {
     "defaultMessage": "Assign the created job to Translate with agent and start localisation.",
@@ -39918,6 +40102,10 @@
   "ZBWN3dK2pg": {
     "defaultMessage": "Replace",
     "description": "Document selection AI: apply"
+  },
+  "ZBZw48igrv": {
+    "defaultMessage": "In this article",
+    "description": "Blog · contents"
   },
   "ZBij4iUX44": {
     "defaultMessage": "For organizations that need custom limits and support.",
@@ -41123,6 +41311,10 @@
     "defaultMessage": "Select a GitLab project",
     "description": "Placeholder when no GitLab project is selected"
   },
+  "aDiwMZmUZm": {
+    "defaultMessage": "Unable to split the segment",
+    "description": "Fallback error when splitting a segment in the content editor fails"
+  },
   "aDqcdOHtcB": {
     "defaultMessage": "Couldn't reopen the thread. Try again.",
     "description": "Error when reopening a string comment thread fails"
@@ -41134,6 +41326,10 @@
   "aEUgpkP1mg": {
     "defaultMessage": "Term status",
     "description": "Label before the term status filter chips"
+  },
+  "aEteDGhcAp": {
+    "defaultMessage": "Unable to copy link",
+    "description": "Blog · copyError"
   },
   "aEy8L3zxvF": {
     "defaultMessage": "What does a finding look like?",
@@ -41394,6 +41590,10 @@
   "aWosi+RkPv": {
     "defaultMessage": "QA results may be out of date until the scan runs again.",
     "description": "Attention card detail when the latest QA scan failed"
+  },
+  "aXHtAAiYW+": {
+    "defaultMessage": "Approved",
+    "description": "View that shows approved translation memory entries"
   },
   "aXy7jDdqhj": {
     "defaultMessage": "Billing is not available for this workspace.",
@@ -41999,6 +42199,10 @@
     "defaultMessage": "How does Content Studio fit with the rest of Hyperlocalise?",
     "description": "Content Studio FAQ question about product fit"
   },
+  "b3/pZ9CaMf": {
+    "defaultMessage": "Source",
+    "description": "Column header for source text in the translation memory entry list"
+  },
   "b3IZauSeGB": {
     "defaultMessage": "Choose a task.",
     "description": "Error when no task is chosen"
@@ -42366,6 +42570,10 @@
   "bMexSb7j+V": {
     "defaultMessage": "Files matching patterns",
     "description": "Choice of files for a workflow step"
+  },
+  "bMfn0cSAQM": {
+    "defaultMessage": "{count, plural, one {Delete # entry} other {Delete # entries}}",
+    "description": "Button that confirms deleting translation memory entries"
   },
   "bMtHGhUuuC": {
     "defaultMessage": "You want a managed service where experts handle and check every dub for you.",
@@ -44203,10 +44411,6 @@
     "defaultMessage": "QA alert",
     "description": "Accessible label for the QA alert panel in the inbox"
   },
-  "d8SUTrtkQm": {
-    "defaultMessage": "{count, plural, one {# selected} other {# selected}}",
-    "description": "How many translation memory entries are selected for a bulk action"
-  },
   "d8Vs3k3UER": {
     "defaultMessage": "This conversation is no longer available.",
     "description": "Toast when a docked conversation returns 404"
@@ -44651,6 +44855,10 @@
     "defaultMessage": "breadcrumb",
     "description": "Accessible name for the breadcrumb navigation landmark"
   },
+  "dTpPiEXj9E": {
+    "defaultMessage": "Translation memory deleted",
+    "description": "Toast after a translation memory is deleted"
+  },
   "dTqGntxrW3": {
     "defaultMessage": "Use a default value",
     "description": "Select Path default missing value option"
@@ -44778,10 +44986,6 @@
   "dbIHLj/rDN": {
     "defaultMessage": "Merge identical strings?",
     "description": "Enable merging confirmation title"
-  },
-  "dbUlLM1Oqq": {
-    "defaultMessage": "Translation jobs save suggestions as drafts. Approve them before they can be reused.",
-    "description": "Explains why translation memory drafts are held out of matching"
   },
   "dbqhrJTDLX": {
     "defaultMessage": "Old secret valid until {date}",
@@ -47151,6 +47355,10 @@
     "defaultMessage": "When a rule has several people",
     "description": "Label of the Pick assignee setting for how one person is chosen from a rule's people"
   },
+  "fgVYYqL0jf": {
+    "defaultMessage": "Split",
+    "description": "Button that splits the segment at the chosen point"
+  },
   "fgo8+NGFAV": {
     "defaultMessage": "Context in. Confidence out.",
     "description": "Eyebrow for the Content Studio context section"
@@ -47390,6 +47598,10 @@
   "fw2eQs/lEU": {
     "defaultMessage": "Localize Sanity documents, datasets, and content models.",
     "description": "Sanity integration description on the integrations page"
+  },
+  "fw55feG6hJ": {
+    "defaultMessage": "Stop",
+    "description": "Button that stops a bulk translation memory delete after the current batch"
   },
   "fwJ3raum+E": {
     "defaultMessage": "Connect your GitLab group",
@@ -48067,6 +48279,10 @@
     "defaultMessage": "Campaign messages imported",
     "description": "Customer.io workflow step label"
   },
+  "gTC2Ff737D": {
+    "defaultMessage": "Translation",
+    "description": "Column header for translated text in the translation memory entry list"
+  },
   "gTGmuKlxmZ": {
     "defaultMessage": "Mailchimp campaign localisation | Hyperlocalise",
     "description": "Mailchimp integration marketing page meta title"
@@ -48442,6 +48658,10 @@
   "gqAXExJP8/": {
     "defaultMessage": "Reliable photoreal images",
     "description": "Card summary for the FLUX.2 Pro image model on the pricing page"
+  },
+  "gqX6kNMJvE": {
+    "defaultMessage": "{count, plural, one {# language} other {# languages}}",
+    "description": "Button in the translation memory header showing how many languages it covers; opens the list"
   },
   "gr/+9uTU/3": {
     "defaultMessage": "This workspace is archived and can no longer be opened.",
@@ -50307,6 +50527,10 @@
     "defaultMessage": "Locales",
     "description": "Chip placeholder when no target locales are selected"
   },
+  "iWAhPGRWir": {
+    "defaultMessage": "Read article",
+    "description": "Blog · read"
+  },
   "iWd2RkacWX": {
     "defaultMessage": "{count} selected",
     "description": "Bulk action bar: number of selected concepts"
@@ -50414,6 +50638,10 @@
   "ieOgNf/WnJ": {
     "defaultMessage": "QA passed · draft written to CMS · #content notified",
     "description": "SEO blog mock step 5"
+  },
+  "iegB0PoeA5": {
+    "defaultMessage": "Clean up",
+    "description": "Button that opens translation memory clean-up actions"
   },
   "ienF5sVVz0": {
     "defaultMessage": "Provider issue",
@@ -51095,6 +51323,10 @@
     "defaultMessage": "Clear selection",
     "description": "Bulk action to clear the current issue selection"
   },
+  "jMpcxY8WMu": {
+    "defaultMessage": "Review drafts ({count})",
+    "description": "Clean-up action that shows draft translation memory entries to approve or reject"
+  },
   "jNNp9OLKEA": {
     "defaultMessage": "TMS projects",
     "description": "Section title prompting the user to connect a TMS provider"
@@ -51118,6 +51350,10 @@
   "jO26J8UIQX": {
     "defaultMessage": "Draft writeback",
     "description": "Contentful capability title"
+  },
+  "jOJtyfykAP": {
+    "defaultMessage": "Unable to join the segments",
+    "description": "Fallback error when joining a segment with the next one in the content editor fails"
   },
   "jOLL7b+/90": {
     "defaultMessage": "Reject",
@@ -51518,10 +51754,6 @@
   "jhmOPQiMhq": {
     "defaultMessage": "No strings match.",
     "description": "Shown when the string search finds nothing in screenshot edit mode"
-  },
-  "jhwzOupLZL": {
-    "defaultMessage": "Related posts",
-    "description": "Heading for related blog posts on a blog post page"
   },
   "jjUFKM2COR": {
     "defaultMessage": "Automated traffic is not allowed on this chat.",
@@ -53103,6 +53335,10 @@
     "defaultMessage": "Use GitHub repo",
     "description": "Menu item and tool title for the GitHub agent repository tool"
   },
+  "lA+6Xwq9JE": {
+    "defaultMessage": "Change reference",
+    "description": "Prepared commit or change reference on the create pull request workflow step"
+  },
   "lAEa1BIzeL": {
     "defaultMessage": "Differs from reference",
     "description": "MQM style subcategory: inconsistent with an external reference"
@@ -53542,6 +53778,10 @@
   "lZgRwap7W4": {
     "defaultMessage": "Search {count, plural, one {# word} other {# words}}",
     "description": "Placeholder of the search field above a dictionary's word table"
+  },
+  "lZst8aPnNu": {
+    "defaultMessage": "Manage projects",
+    "description": "Menu item that opens the projects using a translation memory"
   },
   "labVcE5WnM": {
     "defaultMessage": "Saving…",
@@ -54587,6 +54827,10 @@
     "defaultMessage": "<actor></actor> added <b>{words}</b> and {more, plural, one {# more word} other {# more words}} to {locale}",
     "description": "Activity: someone added words to a locale; only some are named"
   },
+  "mTFS3bx9ZS": {
+    "defaultMessage": "Delete this translation memory?",
+    "description": "Title of the dialog that confirms deleting a translation memory"
+  },
   "mTTUgqB18+": {
     "defaultMessage": "Guideline retrieval failed.",
     "description": "Job activity step when guideline retrieval fails"
@@ -54863,6 +55107,10 @@
     "defaultMessage": "Import translation memory",
     "description": "Title for the translation memory file picker dialog"
   },
+  "ml4qXSGEiE": {
+    "defaultMessage": "{count, plural, =0 {No target languages} one {# target language} other {# target languages}}",
+    "description": "How many target languages a glossary has, in the glossary header"
+  },
   "mlKUWelgXh": {
     "defaultMessage": "Failed",
     "description": "Failed glossary interchange status"
@@ -55086,6 +55334,10 @@
   "mwJucyLsn3": {
     "defaultMessage": "Is Hyperlocalise a machine translation engine like DeepL?",
     "description": "Compare page FAQ question for Hyperlocalise vs DeepL"
+  },
+  "mwYAJZF+xu": {
+    "defaultMessage": "Choose where the second segment starts. Click a word, or use the arrow keys and press Enter. The split applies to every language.",
+    "description": "Instructions in the dialog for choosing where to split a segment"
   },
   "mx8+eH0CMn": {
     "defaultMessage": "Draft with the PR description, diff, and glossary, using the model you choose.",
@@ -56251,10 +56503,6 @@
     "defaultMessage": "Open issues",
     "description": "Heading for clickable audit issues on the Domains live preview"
   },
-  "o0BB3/QSVT": {
-    "defaultMessage": "Building in the open — localisation, AI agents, and lessons from the road.",
-    "description": "Tagline under the blog index page title"
-  },
   "o0HXRhjJ+T": {
     "defaultMessage": "Braze",
     "description": "Name of the Braze integration in the hint on a skill that needs it connected"
@@ -56546,6 +56794,10 @@
   "oIexcg9i4B": {
     "defaultMessage": "Monday",
     "description": "ad-creative-localisation use case page: scenario › events › #1 › time"
+  },
+  "oIp1sAFGf9": {
+    "defaultMessage": "Delete rejected entries ({count})",
+    "description": "Clean-up action that deletes every rejected translation memory entry after confirmation"
   },
   "oJ52cXcJDI": {
     "defaultMessage": "Choose a plan below to start a subscription for this workspace.",
@@ -57066,6 +57318,10 @@
   "ok/61Vauu6": {
     "defaultMessage": "AI usage details aren’t available right now.",
     "description": "AI credit by feature card when the usage report could not be loaded"
+  },
+  "okDPmI3qNo": {
+    "defaultMessage": "Provider",
+    "description": "Repository provider field on the create pull request workflow step"
   },
   "okGZlyV3+n": {
     "defaultMessage": "Moderate edit (85–94%)",
@@ -57887,6 +58143,10 @@
     "defaultMessage": "Same as all ({level})",
     "description": "Per-language option that follows the QA check's own level"
   },
+  "pSy6WUxje1": {
+    "defaultMessage": "Delete entries that copy the source ({count})",
+    "description": "Clean-up action that deletes every entry whose translation equals its source text, after confirmation"
+  },
   "pSyKKizgwi": {
     "defaultMessage": "Dates",
     "description": "Label of the dates filter on the Reports page"
@@ -58667,6 +58927,10 @@
     "defaultMessage": "Settings",
     "description": "Accessible label for the settings sub-navigation"
   },
+  "q787gzJK5+": {
+    "defaultMessage": "This segment has no place to split: each part needs text of its own.",
+    "description": "Shown in the split dialog when a segment cannot be split anywhere"
+  },
   "q7Osr9MF9k": {
     "defaultMessage": "Failed to update image mode",
     "description": "Fallback error when toggling treat-as-image mode fails"
@@ -58855,10 +59119,6 @@
     "defaultMessage": "When the path is missing",
     "description": "Select Path missing value behavior setting"
   },
-  "qGKp4CkdHO": {
-    "defaultMessage": "From translation jobs",
-    "description": "Cleanup shortcut that shows entries written by translation jobs"
-  },
   "qGSAjtA2ao": {
     "defaultMessage": "Your role cannot write translations back.",
     "description": "Error when the user tries to save or approve without write permission"
@@ -58866,6 +59126,10 @@
   "qGYTsk/C8o": {
     "defaultMessage": "General",
     "description": "Settings nav item for workspace general settings"
+  },
+  "qGuT2WUUfE": {
+    "defaultMessage": "Connection ID",
+    "description": "Connected provider account identifier on the create pull request workflow step"
   },
   "qGyBLDEXmx": {
     "defaultMessage": "Add target locales in project settings before importing translations.",
@@ -59714,6 +59978,10 @@
   "r3TGVfZPDe": {
     "defaultMessage": "Experiments",
     "description": "Hyperlab mock UI nav tab"
+  },
+  "r3Td5FMK6q": {
+    "defaultMessage": "Repository",
+    "description": "Repository owner and name on the create pull request workflow step"
   },
   "r3XB1uKkxA": {
     "defaultMessage": "Polling interval (ms)",
@@ -60590,6 +60858,10 @@
   "rsxu3wCmQL": {
     "defaultMessage": "From an earlier step",
     "description": "Row value when an earlier step fills the setting"
+  },
+  "rt+ZQimMkK": {
+    "defaultMessage": "Deleted {done, number} of {total, number}",
+    "description": "Progress of a bulk translation memory delete that runs in batches"
   },
   "rtJ09Cuqk2": {
     "defaultMessage": "What every comparison covers",
@@ -61519,6 +61791,10 @@
     "defaultMessage": "Translate tagged draft campaign and Canvas message variations and write approved locales into Braze multi-language variants.",
     "description": "Braze capability description"
   },
+  "smhKxvqPBa": {
+    "defaultMessage": "Join with next segment",
+    "description": "Segment menu item that joins a segment with the next one in the file"
+  },
   "smqTI7pIFq": {
     "defaultMessage": "Using Transifex Native on the web? Move to the Hyperlocalise OTA SDK for react-intl, next-intl, i18next, vue-i18n or svelte-i18n, or ship files from your repository as before.",
     "description": "Transifex alternative page: migration step 4 body"
@@ -61754,6 +62030,10 @@
   "t0B2qLAB6q": {
     "defaultMessage": "All files",
     "description": "Screenshot file filter option that shows every file"
+  },
+  "t0DpS7pcHq": {
+    "defaultMessage": "Split segment",
+    "description": "Keyboard shortcuts dialog row for splitting the current segment in two"
   },
   "t0XKEe4Dhs": {
     "defaultMessage": "This connection's token can read no repositories. A project or group token sees only that project or group, and needs at least the Reporter role to read files and Developer to send merge requests.",
@@ -62334,6 +62614,10 @@
   "tXZ8YklgV8": {
     "defaultMessage": "What you get",
     "description": "Heading for the integration capabilities section"
+  },
+  "tY++AbaUwd": {
+    "defaultMessage": "Translation entries",
+    "description": "Heading above the translation memory entry list"
   },
   "tY+o1TiVqP": {
     "defaultMessage": "Smartling keeps translation memory for 180 days on its Core plan. The work you paid for stops paying you back.",
@@ -62947,6 +63231,10 @@
     "defaultMessage": "Connects to the stack you already run",
     "description": "localisation-operations use case page: integrations › title"
   },
+  "u8gTkSF8qC": {
+    "defaultMessage": "Join with next segment",
+    "description": "Keyboard shortcuts dialog row for joining the current segment with the next one"
+  },
   "u9NLbk5cd6": {
     "defaultMessage": "Could not load Storyblok spaces for this token.",
     "description": "Fallback error when loading Storyblok spaces for a token fails"
@@ -63167,10 +63455,6 @@
     "defaultMessage": "Translate Sanity documents from Studio or in bulk with review in Hyperlocalise, then write locale drafts back to your dataset.",
     "description": "Sanity integration marketing page meta description"
   },
-  "uJcPfJRQmM": {
-    "defaultMessage": "{count, plural, one {# draft entry needs review} other {# draft entries need review}}",
-    "description": "Banner title showing how many translation memory drafts need review"
-  },
   "uJhgTrf87d": {
     "defaultMessage": "Answers refreshed for this market.",
     "description": "Toast after running a prompt"
@@ -63318,6 +63602,10 @@
   "uSB+K2IWlW": {
     "defaultMessage": "Use your own AI provider",
     "description": "Suggested next step: connect an AI provider"
+  },
+  "uSLnbzbcQ5": {
+    "defaultMessage": "Product news, engineering notes and practical guides for teams working across languages.",
+    "description": "Tagline under the blog index page title"
   },
   "uSMnjp+umu": {
     "defaultMessage": "Unpublished locale copies",
@@ -64739,6 +65027,10 @@
     "defaultMessage": "Repository context: {key} is part of the product UI and should keep tone, placeholders, and layout constraints intact.",
     "description": "Fallback looked-up context for other hero CAT mock segments"
   },
+  "vkACKrX6ns": {
+    "defaultMessage": "All {count} entries on this page are selected.",
+    "description": "Selection bar text when every entry on the current page is selected"
+  },
   "vkKPhM0fii": {
     "defaultMessage": "For international growth teams",
     "description": "Persona tag on use case pages for international growth teams"
@@ -64910,10 +65202,6 @@
   "vv8/iiR38E": {
     "defaultMessage": "Target locales",
     "description": "Label for the project target locales picker"
-  },
-  "vvIzxKmwpF": {
-    "defaultMessage": "Drafts",
-    "description": "Cleanup shortcut that shows draft translation memory entries"
   },
   "vvT35LUoRE": {
     "defaultMessage": "No organization members available.",
@@ -65246,6 +65534,10 @@
   "wBbpkSsdpW": {
     "defaultMessage": "Fix MR linked to issue",
     "description": "GitLab workflow step label"
+  },
+  "wBgMrwekrK": {
+    "defaultMessage": "Discard existing work?",
+    "description": "Title of the dialog asking before a split or join deletes translations"
   },
   "wBjdN5R8Yg": {
     "defaultMessage": "Hyperlocalise is software your own team runs. Iris dubs video in the speakers' own voices with lip sync, times subtitles, translates on-screen text and image ads, and checks each market's layout, all on your glossary. Your reviewers sign off each market before export, in a full TMS or on top of the one you already use.",
@@ -65590,6 +65882,10 @@
   "wVl/uQz8av": {
     "defaultMessage": "Keep customer experience work aligned with the same review and launch process used for product strings.",
     "description": "Intercom integration marketing overview paragraph"
+  },
+  "wW+58x1JTm": {
+    "defaultMessage": "This segment joins paragraphs, so it splits only where they meet (¶). Choose the paragraph where the second segment starts.",
+    "description": "Instructions in the split dialog for a segment made by joining paragraphs"
   },
   "wW270rE3pJ": {
     "defaultMessage": "Could not unlock this string. Try again.",
@@ -66271,6 +66567,10 @@
     "defaultMessage": "Select",
     "description": "Issue column type label for select"
   },
+  "x7b44JPtai": {
+    "defaultMessage": "Languages: {locales}",
+    "description": "List of the languages whose translations a split or join deletes"
+  },
   "x7gQneg1OY": {
     "defaultMessage": "How strings are laid out in the editor grid and panels.",
     "description": "Helper text under the editor section on preferences"
@@ -66338,6 +66638,10 @@
   "xA3NbKiPOV": {
     "defaultMessage": "The scan could not start.",
     "description": "QA scan could not be queued"
+  },
+  "xAEMUwNnxk": {
+    "defaultMessage": "{count, plural, one {This permanently deletes the rejected entry in this memory. This can't be undone.} other {This permanently deletes all # rejected entries in this memory. This can't be undone.}}",
+    "description": "Body of the dialog that confirms deleting every rejected translation memory entry"
   },
   "xAF/zzu4cl": {
     "defaultMessage": "Key",
@@ -66542,6 +66846,10 @@
   "xMon4OObQB": {
     "defaultMessage": "Cannot save translation because the provider file identifier is missing.",
     "description": "Error when a CAT save cannot resolve the TMS provider file identifier"
+  },
+  "xNKRIxpZNr": {
+    "defaultMessage": "Cancel",
+    "description": "Button that closes a split or join dialog without changing anything"
   },
   "xNyLesbCJO": {
     "defaultMessage": "Could not load segmentation settings.",
@@ -67727,6 +68035,10 @@
     "defaultMessage": "This project has no open tasks made of strings.",
     "description": "Empty state when the project has no open key job"
   },
+  "yUuioWk5fG": {
+    "defaultMessage": "All",
+    "description": "Tab that shows translation memory entries in every review state"
+  },
   "yV0xwXDW6y": {
     "defaultMessage": "Stop this scan?",
     "description": "QA stop scan confirmation title"
@@ -68487,6 +68799,10 @@
     "defaultMessage": "Choose a project",
     "description": "Placeholder of the project picker on a workflow trigger's Test tab"
   },
+  "zDyqnsk8OJ": {
+    "defaultMessage": "Stopping…",
+    "description": "Stop button label while a bulk translation memory delete finishes its current batch"
+  },
   "zEEmo95qSa": {
     "defaultMessage": "Use an address starting with https:// or http://.",
     "description": "Error when a design link is not an http or https address"
@@ -69143,6 +69459,10 @@
     "defaultMessage": "Match queued",
     "description": "Status of a screenshot whose string match is waiting to start"
   },
+  "zsAyTBrFQu": {
+    "defaultMessage": "Base branch",
+    "description": "Target branch on the create pull request workflow step"
+  },
   "zsIearzQCb": {
     "defaultMessage": "Edit guideline",
     "description": "Title for the edit guideline dialog"
@@ -69198,6 +69518,10 @@
   "zvLlcHy4sz": {
     "defaultMessage": "Order",
     "description": "Label for the issue list sort direction select"
+  },
+  "zvMYm7EtNW": {
+    "defaultMessage": "Actions for {sourceText}",
+    "description": "Accessible label for the actions menu of one translation memory entry"
   },
   "zvSexbzyTe": {
     "defaultMessage": "Add a skill that translates Contentful entries.",
