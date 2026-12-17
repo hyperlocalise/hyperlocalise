@@ -12,7 +12,7 @@
  */
 import { randomUUID } from "node:crypto";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 
@@ -231,9 +231,26 @@ export async function readTranslations(projectId: string, targetLocale = TARGET_
   return Object.fromEntries(rows.map(({ key, text, status }) => [key, { text, status }]));
 }
 
+/** Makes the accounts in a workspace forget the editor tips and tours they have seen. */
+async function forgetEditorTips(organizationId: string) {
+  await db
+    .update(schema.userPreferences)
+    .set({ editorTipsSeen: [] })
+    .where(
+      inArray(
+        schema.userPreferences.userId,
+        db
+          .select({ userId: schema.organizationMemberships.userId })
+          .from(schema.organizationMemberships)
+          .where(eq(schema.organizationMemberships.organizationId, organizationId)),
+      ),
+    );
+}
+
 /**
  * Opens a seeded file in the editor as a first visit, and closes its layout question and tour. The
- * browser remembers both, so its storage is cleared for the next person. Sign in first.
+ * browser and the person's account both remember them, so both are cleared first: the same person
+ * can open the editor again, and so can the next one. Sign in first.
  */
 export async function openContentEditor(
   page: Page,
@@ -241,6 +258,7 @@ export async function openContentEditor(
   sourcePath: string,
 ) {
   await page.evaluate(() => localStorage.clear());
+  await forgetEditorTips(project.organizationId);
   const query = new URLSearchParams({ sourcePath, locale: TARGET_LOCALE });
   await page.goto(
     e2eUrl(
