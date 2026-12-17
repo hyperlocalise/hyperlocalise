@@ -12,8 +12,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
-	"log/slog"
 	"net/http"
 	"os"
 	"strconv"
@@ -32,6 +30,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/s3compat"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/vercelblob"
 	secretstore "github.com/hyperlocalise/hyperlocalise/internal/secretsmanager"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog/lambdalog"
 	"github.com/hyperlocalise/hyperlocalise/internal/storedfile"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -50,19 +49,19 @@ const (
 )
 
 func main() {
-	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	logger := lambdalog.Setup("file-translation-prepare-lambda")
 	ctx, cancel := context.WithTimeout(context.Background(), databaseInitializationTimeout)
 	defer cancel()
 
 	awsConfig, err := config.LoadDefaultConfig(ctx)
 	if err != nil {
-		log.Fatal(err)
+		lambdalog.Fatal("load_aws_configuration", err)
 	}
 	secrets := awssecretsmanager.NewFromConfig(awsConfig)
 
 	pool, err := openDatabase(ctx, secrets)
 	if err != nil {
-		log.Fatalf("configure file translation prepare database: %v", err)
+		lambdalog.Fatal("connect_database", err)
 	}
 	defer pool.Close()
 
@@ -71,16 +70,16 @@ func main() {
 
 	autumnKey, err := loadSecret(ctx, secrets, autumnSecretName, true)
 	if err != nil {
-		log.Fatalf("configure Autumn: %v", err)
+		lambdalog.Fatal("configure_billing", err)
 	}
 	autumnClient, err := autumn.NewClient(autumn.Config{SecretKey: autumnKey, BaseURL: os.Getenv("AUTUMN_API_URL")})
 	if err != nil {
-		log.Fatalf("configure Autumn: %v", err)
+		lambdalog.Fatal("configure_billing", err)
 	}
 
 	cookiePassword, err := loadSecret(ctx, secrets, cookiePasswordSecretName, false)
 	if err != nil {
-		log.Fatalf("configure guidelines: %v", err)
+		lambdalog.Fatal("configure_guidelines", err)
 	}
 	guidelineBaseURL := strings.TrimSpace(os.Getenv("GO_SVC_BASE_URL"))
 	if guidelineBaseURL == "" || cookiePassword == "" {
@@ -94,7 +93,7 @@ func main() {
 
 	files, err := storedFiles(ctx, secrets)
 	if err != nil {
-		log.Fatalf("configure stored files: %v", err)
+		lambdalog.Fatal("configure_object_storage", err)
 	}
 
 	store := &postgresStore{pool: pool}
@@ -117,7 +116,6 @@ func main() {
 		chunks:      &pipeline.SQSQueue{Client: sqsClient, QueueURL: chunkQueueURL},
 		finish:      &pipeline.SQSQueue{Client: sqsClient, QueueURL: finishQueueURL},
 		maxReceives: intFromEnv("FILE_TRANSLATION_PREPARE_MAX_RECEIVES", defaultMaxReceives),
-		now:         time.Now,
 	}
 	lambda.Start(handler.Handle)
 }
@@ -216,7 +214,7 @@ func serviceToken(cookiePassword string) string {
 func requiredEnv(name string) string {
 	value := strings.TrimSpace(os.Getenv(name))
 	if value == "" {
-		log.Fatalf("%s is required", name)
+		lambdalog.FatalEnv(name)
 	}
 	return value
 }

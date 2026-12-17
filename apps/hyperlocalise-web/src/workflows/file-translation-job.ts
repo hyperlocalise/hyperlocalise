@@ -1616,6 +1616,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
                 for (const [chunk, texts] of chunks.entries()) {
                   await matchFileLocaleMemoryChunkStep({
                     jobId: claim.job.id,
+                    organizationId,
                     projectId: claim.job.projectId,
                     sourceLocale: parsedInput.sourceLocale,
                     targetLocale,

@@ -195,7 +195,7 @@ func seedFinish(t *testing.T, segments map[string][][3]string) *finishFixture {
 
 func (f *finishFixture) message(receives string) bool {
 	body := `{"version":1,"jobId":"` + f.jobID + `","runId":"` + f.runID + `"}`
-	return f.handler.handleRecord(context.Background(), finishRecord(body, receives))
+	return deliver(f.handler, finishRecord(body, receives))
 }
 
 func (f *finishFixture) state(t *testing.T) (jobStatus, runStatus string, outcome map[string]any) {
@@ -322,7 +322,7 @@ func TestFinishFailsTheJobWhenEveryLocaleFailed(t *testing.T) {
 func TestFinishDropsAnotherRunsMessage(t *testing.T) {
 	f := seedFinish(t, bothTranslated)
 	body := `{"version":1,"jobId":"` + f.jobID + `","runId":"ftp_other"}`
-	require.False(t, f.handler.handleRecord(context.Background(), finishRecord(body, "1")))
+	require.False(t, deliver(f.handler, finishRecord(body, "1")))
 	jobStatus, runStatus, _ := f.state(t)
 	require.Equal(t, []string{"running", "finishing"}, []string{jobStatus, runStatus})
 	require.Equal(t, 0, f.count(t, `select count(*) from stored_files where source_job_id = $1`, f.jobID))

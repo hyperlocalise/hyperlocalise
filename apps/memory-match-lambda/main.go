@@ -7,9 +7,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"log"
-	"log/slog"
-	"os"
 	"sync"
 	"time"
 
@@ -18,6 +15,7 @@ import (
 	awssecretsmanager "github.com/aws/aws-sdk-go-v2/service/secretsmanager"
 	"github.com/hyperlocalise/hyperlocalise/internal/memorymatch"
 	secretstore "github.com/hyperlocalise/hyperlocalise/internal/secretsmanager"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog/lambdalog"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -76,24 +74,24 @@ func (d *databaseConnection) currentPool(ctx context.Context) (*pgxpool.Pool, er
 }
 
 func main() {
-	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	logger := lambdalog.Setup("memory-match-lambda")
 	secretConfig, err := secretstore.ConfigFromEnv()
 	if err != nil {
-		log.Fatal(err)
+		lambdalog.Fatal("load_secret_configuration", err)
 	}
 	awsConfig, err := config.LoadDefaultConfig(context.Background())
 	if err != nil {
-		log.Fatal(err)
+		lambdalog.Fatal("load_aws_configuration", err)
 	}
 	loader, err := secretstore.NewLoader(awssecretsmanager.NewFromConfig(awsConfig), secretConfig)
 	if err != nil {
-		log.Fatal(err)
+		lambdalog.Fatal("configure_secret_loader", err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), databaseInitializationTimeout)
 	defer cancel()
 	database := &databaseConnection{provider: loader}
 	if _, err := database.currentPool(ctx); err != nil {
-		log.Fatalf("configure memory match database: %v", err)
+		lambdalog.Fatal("connect_database", err)
 	}
 	defer database.pool.Close()
 	// Entry text often holds markup: leave < > & unescaped so responses stay within 6 MB.

@@ -3,11 +3,12 @@ package main
 import (
 	"context"
 	"log/slog"
-	"strconv"
 	"time"
 
 	"github.com/aws/aws-lambda-go/events"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/pipeline"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog/lambdalog"
 )
 
 const (
@@ -43,59 +44,56 @@ type chunkHandler struct {
 func (h *chunkHandler) Handle(ctx context.Context, event events.SQSEvent) (batchResponse, error) {
 	failed := make([]batchItemFailure, 0)
 	for _, record := range event.Records {
-		if retry := h.handleRecord(ctx, record); retry {
+		retry := lambdalog.Message(ctx, h.logger, record, func(ctx context.Context) lambdalog.Result {
+			return h.handleRecord(ctx, record)
+		})
+		if retry {
 			failed = append(failed, batchItemFailure{ItemIdentifier: record.MessageId})
 		}
 	}
 	return batchResponse{BatchItemFailures: failed}, nil
 }
 
-// handleRecord translates one chunk and reports whether the message should be delivered again.
-func (h *chunkHandler) handleRecord(ctx context.Context, record events.SQSMessage) bool {
-	started := h.now()
+// handleRecord translates one chunk. The result says whether the message should be delivered again.
+func (h *chunkHandler) handleRecord(ctx context.Context, record events.SQSMessage) lambdalog.Result {
 	message, err := pipeline.DecodeChunk(record.Body)
 	if err != nil {
 		// A message this worker cannot read will never be readable: drop it.
-		h.logger.ErrorContext(ctx, "file_translation.chunk.rejected", "message_id", record.MessageId, "reason", "invalid_message")
-		return false
+		return lambdalog.Rejected("file_translation.chunk.rejected", "invalid_message")
 	}
-	receiveCount := receiveCountOf(record)
-	final := receiveCount >= h.maxReceives
-	log := h.logger.With(
-		"job_id", message.JobID,
-		"chunk_id", message.ChunkID,
-		"run_id", message.RunID,
-		"receive_count", receiveCount,
-	)
+	servicelog.Identify(ctx, "job_id", message.JobID, "run_id", message.RunID, "chunk_id", message.ChunkID)
+	final := lambdalog.ReceiveCount(record) >= h.maxReceives
 
 	work, found, err := h.store.LoadChunk(ctx, message.ChunkID)
 	if err != nil {
-		log.ErrorContext(ctx, "file_translation.chunk.failed", "phase", "load", "error_code", "database")
-		return !final
+		return chunkFailed("load", "database", err).AgainUnless(final)
 	}
 	if !found || work.JobID != message.JobID {
-		log.InfoContext(ctx, "file_translation.chunk.skipped", "reason", "not_found")
-		return false
+		return chunkSkipped("not_found")
 	}
-	log = log.With("locale", work.Locale)
+	servicelog.Identify(ctx,
+		"organization_id", work.OrganizationID,
+		"project_id", work.ProjectID,
+		"stored_file_id", work.StoredFileID,
+		"source_file_id", work.SourceFileID,
+	)
+	servicelog.NoteContext(ctx, "locale", work.Locale, "model", work.Model)
 	if work.Status == "done" || work.Status == "failed" {
-		log.InfoContext(ctx, "file_translation.chunk.skipped", "reason", "already_settled")
-		return false
+		return chunkSkipped("already_settled")
 	}
 	if !pipeline.HoldsLease(work.RunID, work.RunStatus, work.JobStatus, work.JobRunID, message.RunID, pipeline.RunTranslating) {
-		log.InfoContext(ctx, "file_translation.chunk.skipped", "reason", "stale_run", "job_status", work.JobStatus, "run_status", work.RunStatus)
-		return false
+		return chunkSkipped("stale_run", "job_status", work.JobStatus, "run_status", work.RunStatus)
 	}
 
 	if err := h.store.MarkReceived(ctx, work.ChunkID); err != nil {
 		// Only the sweeper reads it; translating goes on.
-		log.WarnContext(ctx, "file_translation.chunk.mark_received_failed", "error_code", "database")
+		h.logger.WarnContext(ctx, "file_translation.chunk.mark_received_failed",
+			append([]any{"error_code", "database"}, servicelog.ErrorAttrs(err)...)...)
 	}
 
 	items, err := h.store.PendingStrings(ctx, work)
 	if err != nil {
-		log.ErrorContext(ctx, "file_translation.chunk.failed", "phase", "load_strings", "error_code", "database")
-		return !final
+		return chunkFailed("load_strings", "database", err).AgainUnless(final)
 	}
 
 	translateCtx, cancel := context.WithTimeout(ctx, chunkTimeout)
@@ -103,6 +101,24 @@ func (h *chunkHandler) handleRecord(ctx context.Context, record events.SQSMessag
 	answers := translateAndReview(translateCtx, h.translate, work, items, h.concurrency)
 	cancel()
 	modelDuration := h.now().Sub(modelStarted)
+
+	counts := map[string]int{}
+	for _, decision := range answers.Decisions {
+		counts[decision.Status]++
+	}
+	// The model has been paid for: its use is logged whatever happens next.
+	servicelog.NoteContext(ctx,
+		"strings", len(items),
+		"accepted", counts["accepted"],
+		"review", counts["review"],
+		"held", counts["held"],
+		"failed", counts["failed"],
+		"unanswered", answers.Unanswered,
+		"model_calls", answers.Asked,
+		"input_tokens", answers.InputTokens,
+		"output_tokens", answers.OutputTokens,
+		"model_ms", modelDuration.Milliseconds(),
+	)
 
 	// The chunk settles once every string has a final answer, or on the last delivery.
 	settles := final || answers.Unanswered == 0
@@ -120,70 +136,47 @@ func (h *chunkHandler) handleRecord(ctx context.Context, record events.SQSMessag
 		OutputTokens:  answers.OutputTokens,
 	})
 	if err != nil {
-		log.ErrorContext(ctx, "file_translation.chunk.failed", "phase", "settle", "error_code", "database")
-		return !final
+		return chunkFailed("settle", "database", err).AgainUnless(final)
 	}
 	if !result.Lease {
-		log.InfoContext(ctx, "file_translation.chunk.skipped", "reason", "stale_run_at_settle")
-		return false
+		return chunkSkipped("stale_run_at_settle")
 	}
-
-	queueWaitMs := int64(0)
-	if work.SentAtUnixMilli > 0 {
-		queueWaitMs = started.UnixMilli() - work.SentAtUnixMilli
-	}
-	counts := map[string]int{}
-	for _, decision := range answers.Decisions {
-		counts[decision.Status]++
-	}
-	fields := []any{
-		"strings", len(items),
-		"accepted", counts["accepted"],
-		"review", counts["review"],
-		"held", counts["held"],
-		"failed", counts["failed"],
-		"unanswered", answers.Unanswered,
-		"model_calls", answers.Asked,
-		"input_tokens", answers.InputTokens,
-		"output_tokens", answers.OutputTokens,
-		"model_ms", modelDuration.Milliseconds(),
-		"queue_wait_ms", queueWaitMs,
-		"duration_ms", h.now().Sub(started).Milliseconds(),
+	servicelog.NoteContext(ctx,
 		"settled", result.Settled,
 		"chunks_settled", result.ChunksSettled,
 		"chunks_total", result.ChunksTotal,
 		"progress_events", result.ProgressEvents,
-	}
+		"finish_requested", result.FinishRequested,
+	)
 	if !settles {
 		// Answers so far are saved; the next delivery asks only for the rest.
-		log.WarnContext(ctx, "file_translation.chunk.failed", append(fields, "phase", "translate", "error_code", "unanswered")...)
-		return true
+		return chunkFailed("translate", "unanswered", nil).AgainUnless(false)
+	}
+	if result.FinishRequested {
+		h.sendFinish(ctx, work.JobID, message.RunID, result.OrganizationID)
 	}
 	if result.ChunkFailed {
-		log.WarnContext(ctx, "file_translation.chunk.failed", append(fields, "phase", "translate", "error_code", "no_answers")...)
-	} else {
-		log.InfoContext(ctx, "file_translation.chunk.completed", fields...)
+		return chunkFailed("translate", "no_answers", nil)
 	}
-
-	if result.FinishRequested {
-		body, err := pipeline.Encode(pipeline.FinishMessage{Version: pipeline.MessageVersion, JobID: work.JobID, RunID: message.RunID})
-		if err == nil {
-			err = h.finish.Send(context.WithoutCancel(ctx), result.OrganizationID, []string{body})
-		}
-		if err != nil {
-			// The finish request is saved: the sweeper sends it again.
-			log.WarnContext(ctx, "file_translation.run.finish_send_failed")
-		} else {
-			log.InfoContext(ctx, "file_translation.run.finish_requested")
-		}
-	}
-	return false
+	return lambdalog.Completed("file_translation.chunk.completed")
 }
 
-func receiveCountOf(record events.SQSMessage) int {
-	count, err := strconv.Atoi(record.Attributes["ApproximateReceiveCount"])
-	if err != nil || count < 1 {
-		return 1
+func (h *chunkHandler) sendFinish(ctx context.Context, jobID, runID, organizationID string) {
+	body, err := pipeline.Encode(pipeline.FinishMessage{Version: pipeline.MessageVersion, JobID: jobID, RunID: runID})
+	if err == nil {
+		err = h.finish.Send(context.WithoutCancel(ctx), organizationID, []string{body})
 	}
-	return count
+	if err != nil {
+		// The finish request is saved: the sweeper sends it again.
+		h.logger.WarnContext(ctx, "file_translation.run.finish_send_failed", "error_code", "sqs")
+	}
+}
+
+func chunkSkipped(reason string, attrs ...any) lambdalog.Result {
+	return lambdalog.Skipped("file_translation.chunk.skipped", reason, attrs...)
+}
+
+// chunkFailed logs a code: the error's text may quote customer content.
+func chunkFailed(phase, code string, err error) lambdalog.Result {
+	return lambdalog.FailedCode("file_translation.chunk.failed", phase, code, err)
 }

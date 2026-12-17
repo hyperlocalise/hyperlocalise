@@ -33,7 +33,9 @@ worker, or a new Lambda artifact under `apps/`.
    - returns `batchItemFailures` for retryable or invalid records according to
      the worker contract;
    - propagates context and bounds external calls with timeouts;
-   - logs IDs, counts, phases, and durations without payload secrets.
+   - ends each record in one log line through `internal/servicelog/lambdalog`,
+     with the organization, project, file and job IDs it knows. See
+     [references/worker-contract.md](references/worker-contract.md#logs).
 4. Wire Secrets Manager metadata (values stay in AWS; Lambda gets ARN, JSON key,
    and cache TTL only). Never mutate `os.Environ` with loaded secret values.
 

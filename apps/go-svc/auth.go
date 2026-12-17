@@ -17,6 +17,7 @@ import (
 
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/ironsession"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	"github.com/workos/workos-go/v10"
 )
 
@@ -427,6 +428,7 @@ func logAuthRejected(r *http.Request, reason string) {
 func logAuthOK(r *http.Request, userID string) {
 	route := requestRoute(r)
 	noteRequest(r, "user_id", userID)
+	servicelog.IdentifyPath(r)
 	attrs := []any{"user_id", userID, "method", r.Method, "route", route}
 	if id := requestID(r); id != "" {
 		attrs = append(attrs, "request_id", id)

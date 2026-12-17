@@ -42,6 +42,13 @@ export type MemoryMatchLambdaRequest = {
   afterId?: string;
   /** Only entries with an id up to this one: the last entry of the range's last slice. */
   throughId?: string;
+} & MemoryMatchLogContext;
+
+/** Who the match is for. The Lambda only logs it, so that a reported problem can be traced. */
+export type MemoryMatchLogContext = {
+  organizationId?: string;
+  projectId?: string;
+  jobId?: string;
 };
 
 export type MemoryMatchLambdaError =

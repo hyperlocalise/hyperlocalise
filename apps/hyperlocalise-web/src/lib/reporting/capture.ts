@@ -171,7 +171,13 @@ export function rememberMemoryScores(
  * groups of saves that follow do not each load a memory that has to be read in slices.
  */
 export async function prepareMemoryScores(
-  input: { projectId: string; sourceLocale: string; targetLocale: string; sourceTexts: string[] },
+  input: {
+    organizationId?: string;
+    projectId: string;
+    sourceLocale: string;
+    targetLocale: string;
+    sourceTexts: string[];
+  },
   cache: MemoryScoreCache,
   signal?: AbortSignal,
 ) {
@@ -315,6 +321,9 @@ async function writeReportingAnalysis(
           memoryIds,
           sourceLocale: input.sourceLocale,
           targetLocale: input.targetLocale,
+          organizationId: input.organizationId,
+          projectId: input.projectId,
+          jobId: input.jobId,
           sourceTexts: uniqueTexts,
         },
         { cache: options.memoryCache },

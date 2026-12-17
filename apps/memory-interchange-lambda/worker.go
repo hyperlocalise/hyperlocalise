@@ -9,11 +9,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"strings"
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -25,6 +27,8 @@ const MAX_MEMORY_INTERCHANGE_BYTES int64 = 100 * 1024 * 1024
 const memoryImportReportSampleLimit = 5
 
 type permanentMemoryInterchangeError struct {
+	// code names the failure in the logs, where the cause's text may not go.
+	code  string
 	cause error
 }
 
@@ -32,8 +36,8 @@ func (e permanentMemoryInterchangeError) Error() string { return e.cause.Error()
 
 func (e permanentMemoryInterchangeError) Unwrap() error { return e.cause }
 
-func permanentMemoryInterchangeFailure(err error) error {
-	return permanentMemoryInterchangeError{cause: err}
+func permanentMemoryInterchangeFailure(code string, err error) error {
+	return permanentMemoryInterchangeError{code: code, cause: err}
 }
 
 func isPermanentMemoryInterchangeFailure(err error) bool {
@@ -57,16 +61,28 @@ func memoryImportReportSamples(candidates []memoryinterchange.Candidate, limit i
 	return samples
 }
 
-func processMemoryInterchangeRun(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Registry, message memoryInterchangeMessage) error {
+// runOutcome is how a run that did not return an error ended.
+type runOutcome int
+
+const (
+	runDone runOutcome = iota
+	// runNotClaimed: the run had already ended, or another delivery holds it.
+	runNotClaimed
+)
+
+func processMemoryInterchangeRun(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Registry, message memoryInterchangeMessage) (runOutcome, error) {
 	var operation, mode, format, location, sourceKey string
+	var organizationID, memoryID, userID string
 	var options []byte
-	err := pool.QueryRow(ctx, `update memory_import_attempts set status='running', processing_started_at=now() where id=$1 and operation=$2 and (status='queued' or (status='running' and (processing_started_at is null or processing_started_at < now() - interval '15 minutes'))) returning operation, mode, format, coalesce(source_object_location,''), coalesce(source_object_key,''), options`, message.AttemptID, message.Operation).Scan(&operation, &mode, &format, &location, &sourceKey, &options)
+	err := pool.QueryRow(ctx, `update memory_import_attempts set status='running', processing_started_at=now() where id=$1 and operation=$2 and (status='queued' or (status='running' and (processing_started_at is null or processing_started_at < now() - interval '15 minutes'))) returning operation, mode, format, coalesce(source_object_location,''), coalesce(source_object_key,''), options, organization_id::text, memory_id::text, coalesce(created_by_user_id::text,'')`, message.AttemptID, message.Operation).Scan(&operation, &mode, &format, &location, &sourceKey, &options, &organizationID, &memoryID, &userID)
 	if err == pgx.ErrNoRows {
-		return nil
+		return runNotClaimed, nil
 	}
 	if err != nil {
-		return err
+		return runDone, err
 	}
+	servicelog.Identify(ctx, "organization_id", organizationID, "memory_id", memoryID, "user_id", userID)
+	servicelog.NoteContext(ctx, "mode", mode, "format", format)
 	var runErr error
 	if operation == "export" {
 		runErr = runMemoryExport(ctx, pool, objects, message.AttemptID, format, options)
@@ -74,10 +90,10 @@ func processMemoryInterchangeRun(ctx context.Context, pool *pgxpool.Pool, object
 		runErr = runMemoryImport(ctx, pool, objects, message.AttemptID, mode, format, location, sourceKey, options)
 	}
 	if runErr == nil {
-		return nil
+		return runDone, nil
 	}
 	if ctx.Err() != nil {
-		return runErr
+		return runDone, runErr
 	}
 	failureCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -87,8 +103,11 @@ func processMemoryInterchangeRun(ctx context.Context, pool *pgxpool.Pool, object
 		status = "failed"
 		failureCode = "memory_interchange_failed"
 	}
-	_, _ = pool.Exec(failureCtx, `update memory_import_attempts set status=$2, processing_started_at=null, failure_code=$3, failure_message=$4, completed_at=case when $2='failed' then now() else null end where id=$1 and status='running'`, message.AttemptID, status, failureCode, safeFailureMessage(runErr))
-	return runErr
+	_, err = pool.Exec(failureCtx, `update memory_import_attempts set status=$2, processing_started_at=null, failure_code=$3, failure_message=$4, completed_at=case when $2='failed' then now() else null end where id=$1 and status='running'`, message.AttemptID, status, failureCode, safeFailureMessage(runErr))
+	if err != nil {
+		slog.WarnContext(ctx, "memory_interchange_run_status_not_saved", append([]any{"run_status", status}, servicelog.ErrorAttrs(err)...)...)
+	}
+	return runDone, runErr
 }
 
 // memoryImportRunOptions is the options JSON go-svc stores on an import attempt.
@@ -102,7 +121,7 @@ type memoryImportRunOptions struct {
 
 func runMemoryImport(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Registry, attemptID, mode, format, location, key string, options []byte) error {
 	if mode != "apply" && mode != "preview" {
-		return permanentMemoryInterchangeFailure(fmt.Errorf("memory import mode %q is not supported", mode))
+		return permanentMemoryInterchangeFailure("unsupported_mode", fmt.Errorf("memory import mode %q is not supported", mode))
 	}
 	var userID *string
 	var memoryID, memoryStatus, organizationID string
@@ -110,7 +129,7 @@ func runMemoryImport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 		return err
 	}
 	if memoryStatus == "archived" {
-		return permanentMemoryInterchangeFailure(fmt.Errorf("translation memory is archived"))
+		return permanentMemoryInterchangeFailure("memory_archived", fmt.Errorf("translation memory is archived"))
 	}
 
 	store, err := objects.Resolve(location)
@@ -121,11 +140,12 @@ func runMemoryImport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 	if err != nil {
 		return err
 	}
+	servicelog.NoteContext(ctx, "file_bytes", info.Size)
 	if info.Size <= 0 {
-		return permanentMemoryInterchangeFailure(errors.New("memory import object is empty"))
+		return permanentMemoryInterchangeFailure("file_empty", errors.New("memory import object is empty"))
 	}
 	if info.Size > MAX_MEMORY_INTERCHANGE_BYTES {
-		return permanentMemoryInterchangeFailure(fmt.Errorf("memory import object exceeds the 100 MB limit"))
+		return permanentMemoryInterchangeFailure("file_too_large", fmt.Errorf("memory import object exceeds the 100 MB limit"))
 	}
 	body, _, err := store.Get(ctx, key)
 	if err != nil {
@@ -137,7 +157,7 @@ func runMemoryImport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 		return err
 	}
 	if int64(len(data)) > MAX_MEMORY_INTERCHANGE_BYTES {
-		return permanentMemoryInterchangeFailure(fmt.Errorf("memory import object exceeds the 100 MB limit"))
+		return permanentMemoryInterchangeFailure("file_too_large", fmt.Errorf("memory import object exceeds the 100 MB limit"))
 	}
 	maxUnits := 1_000_000
 	var parsedOptions memoryImportRunOptions
@@ -146,11 +166,11 @@ func runMemoryImport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 	}
 	importOptions, err := memoryinterchange.ParseImportOptions(parsedOptions.ReviewStatus, parsedOptions.ConflictMode)
 	if err != nil {
-		return permanentMemoryInterchangeFailure(err)
+		return permanentMemoryInterchangeFailure("invalid_options", err)
 	}
 	candidates, issues, header, err := memoryinterchange.Parse(format, string(data))
 	if err != nil {
-		return permanentMemoryInterchangeFailure(err)
+		return permanentMemoryInterchangeFailure("unreadable_file", err)
 	}
 	if len(candidates) > maxUnits {
 		candidates = candidates[:maxUnits]
@@ -162,11 +182,12 @@ func runMemoryImport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 			failed++
 		}
 	}
+	servicelog.NoteContext(ctx, "entries", len(candidates), "failed_entries", failed)
 	if len(candidates) == 0 && failed > 0 {
 		if err := persistMemoryDiagnostics(ctx, pool, attemptID, issues); err != nil {
 			return err
 		}
-		return permanentMemoryInterchangeFailure(errors.New("memory import contains no importable translation units"))
+		return permanentMemoryInterchangeFailure("no_importable_units", errors.New("memory import contains no importable translation units"))
 	}
 	hash := sha256.Sum256(data)
 	hashHex := hex.EncodeToString(hash[:])
@@ -213,6 +234,7 @@ func runMemoryImport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 		if _, err = tx.Exec(ctx, `update memory_import_attempts set status=$2, processing_started_at=null, source_sha256=$3, counts=$4::jsonb, header_srclang=$5, completed_at=now() where id=$1 and status='running'`, attemptID, "preview_completed", hashHex, countsJSON, headerValue); err != nil {
 			return err
 		}
+		servicelog.NoteContext(ctx, "created", created, "updated", updated, "variants_created", variantCreated, "skipped", skipped, "run_status", "preview_completed")
 		return tx.Commit(ctx)
 	}
 
@@ -242,6 +264,7 @@ func runMemoryImport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 	if _, err = tx.Exec(ctx, `update memory_import_attempts set status=$2, processing_started_at=null, source_sha256=$3, counts=$4::jsonb, header_srclang=$5, completed_at=now() where id=$1 and status='running'`, attemptID, status, hashHex, countsJSON, headerValue); err != nil {
 		return err
 	}
+	servicelog.NoteContext(ctx, "created", created, "updated", updated, "variants_created", variantCreated, "skipped", skipped, "run_status", status)
 	return tx.Commit(ctx)
 }
 
@@ -265,7 +288,7 @@ func runMemoryExport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 	rawStatus, _ := filters["reviewStatus"].(string)
 	reviewStatus, err := memoryinterchange.ParseExportReviewStatus(rawStatus)
 	if err != nil {
-		return permanentMemoryInterchangeFailure(err)
+		return permanentMemoryInterchangeFailure("invalid_options", err)
 	}
 	filter.ReviewStatus = reviewStatus
 	query, args := memoryinterchange.ExportQuery(memoryID, filter)
@@ -306,6 +329,7 @@ func runMemoryExport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 		return err
 	}
 	filename := fmt.Sprintf("%s.%s", exportSlug(memoryName), ext)
+	servicelog.NoteContext(ctx, "entries", len(entries), "file_bytes", len(body))
 	counts, _ := json.Marshal(map[string]int{"entries": len(entries)})
 	_, err = pool.Exec(ctx, `update memory_import_attempts set status='completed', processing_started_at=null, result_object_location=$2, result_object_key=$3, result_filename=$4, result_content_type=$5, counts=$6::jsonb, completed_at=now() where id=$1`, attemptID, location, key, filename, contentType, counts)
 	return err

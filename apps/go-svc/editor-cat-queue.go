@@ -16,6 +16,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	"github.com/hyperlocalise/hyperlocalise/internal/sourcetext"
 	"github.com/hyperlocalise/hyperlocalise/internal/translationorigin"
 	"github.com/jackc/pgx/v5"
@@ -592,6 +593,7 @@ func (api *editorCatAPI) sourceFileID(r *http.Request, actor editorCatActor, pro
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", editorCatFailure(400, "source_file_not_found", "Source file not found for the given path")
 	}
+	servicelog.Identify(r.Context(), "source_file_id", id)
 	return id, err
 }
 

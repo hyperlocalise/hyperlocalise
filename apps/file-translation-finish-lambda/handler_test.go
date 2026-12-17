@@ -1,7 +1,9 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"log/slog"
@@ -239,11 +241,17 @@ func finishRecord(body string, receives string) events.SQSMessage {
 	return events.SQSMessage{MessageId: "m1", Body: body, Attributes: map[string]string{"ApproximateReceiveCount": receives}}
 }
 
+// deliver handles one message and reports whether SQS should deliver it again.
+func deliver(handler *finishHandler, record events.SQSMessage) bool {
+	response, err := handler.Handle(context.Background(), events.SQSEvent{Records: []events.SQSMessage{record}})
+	return err != nil || len(response.BatchItemFailures) > 0
+}
+
 const finishBody = `{"version":1,"jobId":"job_1","runId":"ftp_1"}`
 
 func TestFinishCompletesWithRenderedOutputs(t *testing.T) {
 	h := newHarness()
-	if retry := h.handler.handleRecord(context.Background(), finishRecord(finishBody, "1")); retry {
+	if retry := deliver(h.handler, finishRecord(finishBody, "1")); retry {
 		t.Fatal("unexpected retry")
 	}
 	if len(h.files.stored) != 2 {
@@ -283,7 +291,7 @@ func TestFinishCompletesWithRenderedOutputs(t *testing.T) {
 func TestFinishSavesProjectFileAndKeepsReviewOutOfMemory(t *testing.T) {
 	h := newHarness()
 	h.store.run.Plan.RepositorySourcePath = "locales/en.json"
-	h.handler.handleRecord(context.Background(), finishRecord(finishBody, "1"))
+	deliver(h.handler, finishRecord(finishBody, "1"))
 	if len(h.results.project) != 2 || len(h.jobs.completed) != 1 {
 		t.Fatalf("project saves %d, completed %d", len(h.results.project), len(h.jobs.completed))
 	}
@@ -301,7 +309,7 @@ func TestFinishFailsWhenNoTranslationMatchesTheProjectFile(t *testing.T) {
 	h := newHarness()
 	h.store.run.Plan.RepositorySourcePath = "locales/en.json"
 	h.results.matched = 0
-	h.handler.handleRecord(context.Background(), finishRecord(finishBody, "1"))
+	deliver(h.handler, finishRecord(finishBody, "1"))
 	if len(h.jobs.failed) != 1 || h.jobs.failed[0].Code != joblifecycle.CodeProjectWriteBackFailed ||
 		h.jobs.failed[0].Message != projectWriteBackFailedMessage {
 		t.Fatalf("fail: %+v", h.jobs.failed)
@@ -319,7 +327,7 @@ func TestFinishSendsFailedLocalesToAFollowUp(t *testing.T) {
 	h.store.failures = map[string]int{"de-DE": 1}
 	h.store.run.JobInput = jobInput{SourceLocale: "en-US", Pretranslation: map[string]any{"memoryThreshold": 90.0}}
 	h.jobs.followUp = &joblifecycle.FollowUp{JobID: "job_follow", Send: true}
-	h.handler.handleRecord(context.Background(), finishRecord(finishBody, "1"))
+	deliver(h.handler, finishRecord(finishBody, "1"))
 
 	if len(h.files.stored) != 1 || h.files.stored[0].Locale != "fr-FR" {
 		t.Fatalf("stored: %+v", h.files.stored)
@@ -346,7 +354,7 @@ func TestFinishSendsFailedLocalesToAFollowUp(t *testing.T) {
 func TestFinishCountsPrepareFailedLocales(t *testing.T) {
 	h := newHarness()
 	h.store.run.Plan.FailedLocales = []string{"fr-FR"}
-	h.handler.handleRecord(context.Background(), finishRecord(finishBody, "1"))
+	deliver(h.handler, finishRecord(finishBody, "1"))
 	done := h.jobs.completed[0]
 	if len(done.OutputFiles) != 1 || done.OutputFiles[0].Locale != "de-DE" || !slices.Equal(done.FailedLocales, []string{"fr-FR"}) {
 		t.Fatalf("complete: %+v", done)
@@ -357,7 +365,7 @@ func TestFinishFailsTheJobWhenEveryLocaleFails(t *testing.T) {
 	h := newHarness()
 	h.store.failures = map[string]int{"fr-FR": 2, "de-DE": 1}
 	h.jobs.followUp = &joblifecycle.FollowUp{JobID: "job_follow", Send: false}
-	h.handler.handleRecord(context.Background(), finishRecord(finishBody, "1"))
+	deliver(h.handler, finishRecord(finishBody, "1"))
 	if len(h.jobs.completed) != 0 || len(h.jobs.failed) != 1 {
 		t.Fatalf("complete %d fail %d", len(h.jobs.completed), len(h.jobs.failed))
 	}
@@ -378,7 +386,7 @@ func TestFinishFailsTheJobWhenEveryLocaleFails(t *testing.T) {
 func TestFinishFailsALocaleWhoseFileCannotBeWritten(t *testing.T) {
 	h := newHarness()
 	h.files.source.Content = []byte(`{not json`)
-	h.handler.handleRecord(context.Background(), finishRecord(finishBody, "1"))
+	deliver(h.handler, finishRecord(finishBody, "1"))
 	if len(h.jobs.failed) != 1 || h.jobs.failed[0].Code != joblifecycle.CodeFileTranslationFailed ||
 		h.jobs.failed[0].Message != genericFailureReason {
 		t.Fatalf("fail: %+v", h.jobs.failed)
@@ -398,7 +406,7 @@ func TestFinishSkipsMessagesItMustNotAct(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			h := newHarness()
 			setup(h)
-			if retry := h.handler.handleRecord(context.Background(), finishRecord(finishBody, "1")); retry {
+			if retry := deliver(h.handler, finishRecord(finishBody, "1")); retry {
 				t.Fatal("unexpected retry")
 			}
 			if len(h.jobs.completed)+len(h.jobs.failed)+len(h.files.stored)+len(h.store.marked) != 0 {
@@ -407,7 +415,7 @@ func TestFinishSkipsMessagesItMustNotAct(t *testing.T) {
 		})
 	}
 	h := newHarness()
-	if retry := h.handler.handleRecord(context.Background(), finishRecord(`{"version":2}`, "1")); retry {
+	if retry := deliver(h.handler, finishRecord(`{"version":2}`, "1")); retry {
 		t.Fatal("an unreadable message is dropped")
 	}
 }
@@ -415,7 +423,7 @@ func TestFinishSkipsMessagesItMustNotAct(t *testing.T) {
 func TestFinishClosesTheRunOfACancelledJob(t *testing.T) {
 	h := newHarness()
 	h.jobs.cancelled = true
-	h.handler.handleRecord(context.Background(), finishRecord(finishBody, "1"))
+	deliver(h.handler, finishRecord(finishBody, "1"))
 	if !slices.Equal(h.store.marked, []string{pipeline.RunCancelled}) || len(h.jobs.completed) != 0 {
 		t.Fatalf("run marked %v", h.store.marked)
 	}
@@ -424,7 +432,7 @@ func TestFinishClosesTheRunOfACancelledJob(t *testing.T) {
 func TestFinishClosesARunWhoseJobAlreadySucceeded(t *testing.T) {
 	h := newHarness()
 	h.store.run.JobStatus = "succeeded"
-	h.handler.handleRecord(context.Background(), finishRecord(finishBody, "1"))
+	deliver(h.handler, finishRecord(finishBody, "1"))
 	if !slices.Equal(h.store.marked, []string{pipeline.RunDone}) || len(h.jobs.completed) != 0 || len(h.files.stored) != 0 {
 		t.Fatalf("rerun wrote: %v %d", h.store.marked, len(h.jobs.completed))
 	}
@@ -433,7 +441,7 @@ func TestFinishClosesARunWhoseJobAlreadySucceeded(t *testing.T) {
 func TestFinishLeavesOutEventsAlreadyRecorded(t *testing.T) {
 	h := newHarness()
 	h.store.events = []outcomeEvent{{Type: joblifecycle.EventLocaleCompleted, Locale: "fr-FR"}}
-	h.handler.handleRecord(context.Background(), finishRecord(finishBody, "1"))
+	deliver(h.handler, finishRecord(finishBody, "1"))
 	if len(h.jobs.events) != 1 || h.jobs.events[0].Locale != "de-DE" {
 		t.Fatalf("events: %+v", h.jobs.events)
 	}
@@ -442,14 +450,14 @@ func TestFinishLeavesOutEventsAlreadyRecorded(t *testing.T) {
 func TestFinishRetriesThenFailsTheJobOnTheLastDelivery(t *testing.T) {
 	h := newHarness()
 	h.files.storeErr = errors.New("storage down")
-	if retry := h.handler.handleRecord(context.Background(), finishRecord(finishBody, "1")); !retry {
+	if retry := deliver(h.handler, finishRecord(finishBody, "1")); !retry {
 		t.Fatal("a transient failure is retried")
 	}
 	if len(h.jobs.failed)+len(h.store.marked) != 0 {
 		t.Fatal("nothing is failed before the last delivery")
 	}
 	h.jobs.followUp = &joblifecycle.FollowUp{JobID: "job_follow", Send: true}
-	if retry := h.handler.handleRecord(context.Background(), finishRecord(finishBody, "3")); retry {
+	if retry := deliver(h.handler, finishRecord(finishBody, "3")); retry {
 		t.Fatal("the last delivery is not retried")
 	}
 	if len(h.jobs.failed) != 1 || h.jobs.failed[0].Code != codeFinishFailed || h.jobs.failed[0].FollowUpJobID != "job_follow" ||
@@ -466,7 +474,7 @@ func TestFinishDoesNotFailAJobItAlreadyCompleted(t *testing.T) {
 	h.store.loadErr = nil
 	failing := &failingMarkStore{fakeStore: h.store}
 	h.handler.store = failing
-	if retry := h.handler.handleRecord(context.Background(), finishRecord(finishBody, "3")); retry {
+	if retry := deliver(h.handler, finishRecord(finishBody, "3")); retry {
 		t.Fatal("the last delivery is not retried")
 	}
 	if len(h.jobs.completed) != 1 || len(h.jobs.failed) != 0 {
@@ -487,13 +495,13 @@ func TestFinishFollowUpSendFailure(t *testing.T) {
 	h.store.failures = map[string]int{"de-DE": 1}
 	h.jobs.followUp = &joblifecycle.FollowUp{JobID: "job_follow", Send: true}
 	h.queue.err = errors.New("queue down")
-	if retry := h.handler.handleRecord(context.Background(), finishRecord(finishBody, "1")); !retry {
+	if retry := deliver(h.handler, finishRecord(finishBody, "1")); !retry {
 		t.Fatal("a lost follow-up send is retried")
 	}
 	if len(h.jobs.completed) != 0 {
 		t.Fatal("the job waits for its follow-up")
 	}
-	if retry := h.handler.handleRecord(context.Background(), finishRecord(finishBody, "3")); retry {
+	if retry := deliver(h.handler, finishRecord(finishBody, "3")); retry {
 		t.Fatal("the last delivery is not retried")
 	}
 	if !slices.Equal(h.jobs.enqueueFail, []string{"job_follow"}) || len(h.jobs.completed) != 1 || h.jobs.completed[0].FollowUpJobID != "" {
@@ -504,7 +512,7 @@ func TestFinishFollowUpSendFailure(t *testing.T) {
 func TestFinishFailsAJobWhoseSourceIsGone(t *testing.T) {
 	h := newHarness()
 	h.files.loadErr = errSourceNotFound
-	h.handler.handleRecord(context.Background(), finishRecord(finishBody, "1"))
+	deliver(h.handler, finishRecord(finishBody, "1"))
 	if len(h.jobs.failed) != 1 || h.jobs.failed[0].Code != joblifecycle.CodeSourceFileNotFound ||
 		h.jobs.failed[0].Message != "source file file_src not found" {
 		t.Fatalf("fail: %+v", h.jobs.failed)
@@ -514,11 +522,53 @@ func TestFinishFailsAJobWhoseSourceIsGone(t *testing.T) {
 func TestFinishSkipsAJobAnotherRunTookOver(t *testing.T) {
 	h := newHarness()
 	h.jobs.completeErr = joblifecycle.ErrNotOwned
-	if retry := h.handler.handleRecord(context.Background(), finishRecord(finishBody, "1")); retry {
+	if retry := deliver(h.handler, finishRecord(finishBody, "1")); retry {
 		t.Fatal("not retried")
 	}
 	if len(h.store.marked) != 0 {
 		t.Fatalf("run marked %v", h.store.marked)
+	}
+}
+
+func TestFinishLogsOneLineWithCustomerIDs(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		receives string
+		err      error
+		want     map[string]any
+	}{
+		{"completed", "1", nil, map[string]any{"event": "file_translation.finish.completed", "level": "INFO", "job_outcome": "succeeded", "retry": false}},
+		{"retried", "1", errors.New("Secret text"), map[string]any{"event": "file_translation.finish.failed", "level": "WARN", "error_code": "internal", "retry": true}},
+		{"given up", "2", errors.New("Secret text"), map[string]any{"event": "file_translation.finish.failed", "level": "ERROR", "job_outcome": "failed", "code": codeFinishFailed, "retry": false}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h := newHarness()
+			var logs bytes.Buffer
+			h.handler.logger = slog.New(slog.NewJSONHandler(&logs, nil))
+			h.store.renderErr = tc.err
+			h.store.run.Plan.RepositorySourceFileID = "source-1"
+			deliver(h.handler, finishRecord(finishBody, tc.receives))
+
+			lines := strings.Split(strings.TrimSpace(logs.String()), "\n")
+			var entry map[string]any
+			if err := json.Unmarshal([]byte(lines[len(lines)-1]), &entry); err != nil {
+				t.Fatal(err)
+			}
+			tc.want["organization_id"] = h.store.run.OrganizationID
+			tc.want["project_id"] = projectIDOf(h.store.run)
+			tc.want["stored_file_id"] = h.store.run.Plan.SourceFileID
+			tc.want["source_file_id"] = "source-1"
+			tc.want["job_id"] = "job_1"
+			tc.want["run_id"] = "ftp_1"
+			for key, want := range tc.want {
+				if want == "" || entry[key] != want {
+					t.Errorf("%s = %v, want %v", key, entry[key], want)
+				}
+			}
+			if strings.Contains(logs.String(), "Secret") || strings.Contains(logs.String(), "Bonjour") {
+				t.Fatalf("logs must not carry text: %s", logs.String())
+			}
+		})
 	}
 }
 

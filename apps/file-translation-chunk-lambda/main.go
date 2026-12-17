@@ -11,8 +11,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
-	"log/slog"
 	"os"
 	"strconv"
 	"strings"
@@ -25,6 +23,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/pipeline"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translator"
 	secretstore "github.com/hyperlocalise/hyperlocalise/internal/secretsmanager"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog/lambdalog"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -37,30 +36,30 @@ const (
 )
 
 func main() {
-	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	logger := lambdalog.Setup("file-translation-chunk-lambda")
 	ctx, cancel := context.WithTimeout(context.Background(), databaseInitializationTimeout)
 	defer cancel()
 
 	awsConfig, err := config.LoadDefaultConfig(ctx)
 	if err != nil {
-		log.Fatal(err)
+		lambdalog.Fatal("load_aws_configuration", err)
 	}
 	secrets := awssecretsmanager.NewFromConfig(awsConfig)
 
 	pool, err := openDatabase(ctx, secrets)
 	if err != nil {
-		log.Fatalf("configure file translation chunk database: %v", err)
+		lambdalog.Fatal("connect_database", err)
 	}
 	defer pool.Close()
 
 	tool, err := newTranslator(ctx, secrets)
 	if err != nil {
-		log.Fatalf("configure file translation chunk translator: %v", err)
+		lambdalog.Fatal("configure_translator", err)
 	}
 
 	finishQueueURL := strings.TrimSpace(os.Getenv("FILE_TRANSLATION_FINISH_QUEUE_URL"))
 	if finishQueueURL == "" {
-		log.Fatal("FILE_TRANSLATION_FINISH_QUEUE_URL is required")
+		lambdalog.FatalEnv("FILE_TRANSLATION_FINISH_QUEUE_URL")
 	}
 
 	handler := &chunkHandler{

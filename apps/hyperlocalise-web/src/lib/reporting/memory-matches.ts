@@ -25,6 +25,7 @@ import {
   invokeMemoryMatchLambda,
   memoryMatchLambdaBatches,
   type MemoryMatchLambdaError,
+  type MemoryMatchLogContext,
 } from "@/lib/reporting/memory-match-lambda";
 import {
   isMemoryLookupSized,
@@ -84,8 +85,12 @@ export const MEMORY_MATCH_BUDGET_MS = 11 * 60_000;
 
 const logger = createLogger("memory-matches");
 
-/** The memories and locale pair matched against. */
-export type MemoryScope = { memoryIds: string[]; sourceLocale: string; targetLocale: string };
+/** The memories and locale pair matched against, and who for, which changes no score. */
+export type MemoryScope = {
+  memoryIds: string[];
+  sourceLocale: string;
+  targetLocale: string;
+} & MemoryMatchLogContext;
 
 /** Why the memory could not be matched; see `MemoryMatchLambdaError`. */
 export type MemoryMatchUnavailableCode = MemoryMatchLambdaError["code"];
@@ -393,6 +398,9 @@ async function scoreInLambda(
         sourceLocale: scope.sourceLocale,
         targetLocale: scope.targetLocale,
         sourceTexts: invocation.texts,
+        organizationId: scope.organizationId,
+        projectId: scope.projectId,
+        jobId: scope.jobId,
         ...(invocation.first > 0 ? { afterId: boundaries[invocation.first - 1] } : {}),
         ...(invocation.last < boundaries.length ? { throughId: boundaries[invocation.last] } : {}),
       },

@@ -735,6 +735,7 @@ export async function translateProviderJobFiles(input: {
             };
             if (prepared.sourceEntries) {
               tmReuse = await reuseFileTranslationMemoryEntries({
+                organizationId: input.organizationId,
                 projectId: input.projectId,
                 sourceLocale,
                 targetLocale,

@@ -8,6 +8,8 @@ go_binary(
     deps = [
         "//internal/activitylog",
         "//internal/secretsmanager",
+        "//internal/servicelog",
+        "//internal/servicelog/lambdalog",
         "@com_github_aws_aws_sdk_go_v2//config",
         "@com_github_aws_aws_sdk_go_v2//service/secretsmanager",
         "@com_github_aws_aws_lambda_go//events",

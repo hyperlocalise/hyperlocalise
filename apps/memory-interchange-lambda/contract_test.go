@@ -32,7 +32,7 @@ func TestDecodeMemoryInterchangeMessage(t *testing.T) {
 }
 
 func TestPermanentMemoryInterchangeFailure(t *testing.T) {
-	permanent := permanentMemoryInterchangeFailure(errors.New("invalid format"))
+	permanent := permanentMemoryInterchangeFailure("unreadable_file", errors.New("invalid format"))
 	if !isPermanentMemoryInterchangeFailure(permanent) {
 		t.Fatal("expected wrapped permanent failure to be classified as permanent")
 	}

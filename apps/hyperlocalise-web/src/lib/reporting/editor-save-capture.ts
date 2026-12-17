@@ -510,6 +510,7 @@ async function recordSaves(
     if (signal?.aborted) throw new TimeBudgetReached();
     await prepareMemoryScores(
       {
+        organizationId,
         projectId,
         sourceLocale: sourceLocaleByProject.get(projectId) ?? "en",
         targetLocale,

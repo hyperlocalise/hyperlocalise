@@ -386,7 +386,9 @@ func (s apiServer) authenticate(w http.ResponseWriter, r *http.Request, permissi
 // noteCaller adds the authenticated caller to the access line. It always reports true, so it
 // can sit in authenticate's switch ahead of the checks that refuse a known caller.
 func noteCaller(r *http.Request, p principal) bool {
-	noteRequest(r, "organization_id", p.OrganizationID, "user_id", p.UserID, "credential_id", p.TokenID)
+	noteRequest(r, "user_id", p.UserID)
+	servicelog.Identify(r.Context(), "organization_id", p.OrganizationID, "credential_id", p.TokenID)
+	servicelog.IdentifyPath(r)
 	return true
 }
 

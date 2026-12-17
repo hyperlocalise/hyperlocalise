@@ -11,6 +11,8 @@ go_binary(
         "//internal/i18n/segmentvalidate",
         "//internal/i18n/translator",
         "//internal/secretsmanager",
+        "//internal/servicelog",
+        "//internal/servicelog/lambdalog",
     ],
 )
 

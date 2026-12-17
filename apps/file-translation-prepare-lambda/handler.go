@@ -4,11 +4,11 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"strconv"
-	"time"
 
 	"github.com/aws/aws-lambda-go/events"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/pipeline"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog/lambdalog"
 )
 
 const (
@@ -41,32 +41,30 @@ type prepareHandler struct {
 	chunks      pipeline.Queue
 	finish      pipeline.Queue
 	maxReceives int
-	now         func() time.Time
 }
 
 func (h *prepareHandler) Handle(ctx context.Context, event events.SQSEvent) (batchResponse, error) {
 	failed := make([]batchItemFailure, 0)
 	for _, record := range event.Records {
-		if retry := h.handleRecord(ctx, record); retry {
+		retry := lambdalog.Message(ctx, h.logger, record, func(ctx context.Context) lambdalog.Result {
+			return h.handleRecord(ctx, record)
+		})
+		if retry {
 			failed = append(failed, batchItemFailure{ItemIdentifier: record.MessageId})
 		}
 	}
 	return batchResponse{BatchItemFailures: failed}, nil
 }
 
-// handleRecord prepares one job and reports whether the message should be delivered again.
-func (h *prepareHandler) handleRecord(ctx context.Context, record events.SQSMessage) bool {
-	started := h.now()
+// handleRecord prepares one job. The result says whether the message should be delivered again.
+func (h *prepareHandler) handleRecord(ctx context.Context, record events.SQSMessage) lambdalog.Result {
 	message, err := pipeline.DecodePrepare(record.Body)
 	if err != nil {
 		// A message this worker cannot read will never be readable: drop it.
-		h.logger.ErrorContext(ctx, "file_translation.prepare.rejected", "message_id", record.MessageId, "reason", "invalid_message")
-		return false
+		return lambdalog.Rejected("file_translation.prepare.rejected", "invalid_message")
 	}
-	receiveCount := receiveCountOf(record)
-	final := receiveCount >= h.maxReceives
-	log := h.logger.With("job_id", message.JobID, "run_id", message.RunID, "receive_count", receiveCount)
-	log.InfoContext(ctx, "file_translation.prepare.started")
+	servicelog.Identify(ctx, "job_id", message.JobID, "run_id", message.RunID)
+	final := lambdalog.ReceiveCount(record) >= h.maxReceives
 
 	outcome, err := h.prepare.Prepare(ctx, message, final)
 	if err != nil {
@@ -75,34 +73,32 @@ func (h *prepareHandler) handleRecord(ctx context.Context, record events.SQSMess
 		if errors.As(err, &staged) {
 			stage, code, text = staged.Stage, staged.Code, staged.Message
 		}
-		fields := []any{"phase", stage, "error_code", errorKind(err), "duration_ms", h.now().Sub(started).Milliseconds()}
+		// The error's text may quote the file, so only its kind is logged.
+		failed := lambdalog.FailedCode("file_translation.prepare.failed", stage, errorKind(err), err).AgainUnless(final)
 		if !final {
-			log.WarnContext(ctx, "file_translation.prepare.failed", append(fields, "retry", true)...)
-			return true
+			return failed
 		}
+		servicelog.NoteContext(ctx, "job_failure_code", code)
 		if failErr := h.prepare.FailRun(context.WithoutCancel(ctx), message, code, text); failErr != nil {
 			// The sweeper fails a run left preparing.
-			log.ErrorContext(ctx, "file_translation.prepare.fail_job_failed", "error_code", errorKind(failErr))
+			h.logger.ErrorContext(ctx, "file_translation.prepare.fail_job_failed",
+				append([]any{"error_code", errorKind(failErr)}, servicelog.ErrorAttrs(failErr)...)...)
 		}
-		log.ErrorContext(ctx, "file_translation.prepare.failed", append(fields, "retry", false, "job_failure_code", code)...)
-		return false
+		return failed
 	}
 
 	switch outcome.Status {
 	case outcomeSkipped, outcomeCancelled:
-		log.InfoContext(ctx, "file_translation.prepare.skipped", "reason", outcome.Reason)
-		return false
+		return lambdalog.Skipped("file_translation.prepare.skipped", outcome.Reason)
 	case outcomeFailed:
-		log.WarnContext(ctx, "file_translation.prepare.failed", "phase", "refused", "job_failure_code", outcome.Reason,
-			"retry", false, "duration_ms", h.now().Sub(started).Milliseconds())
-		return false
+		return lambdalog.Refused("file_translation.prepare.failed", "refused", outcome.Reason, "job_failure_code", outcome.Reason)
 	}
 
-	sent := h.sendChunks(ctx, log, message, outcome)
+	sent := h.sendChunks(ctx, message, outcome)
 	if outcome.FinishRequested {
-		h.sendFinish(ctx, log, message, outcome.OrganizationID)
+		h.sendFinish(ctx, message, outcome.OrganizationID)
 	}
-	log.InfoContext(ctx, "file_translation.prepare.completed",
+	return lambdalog.Completed("file_translation.prepare.completed",
 		"strings", outcome.StringCount,
 		"locales", outcome.LocaleCount,
 		"failed_locales", outcome.FailedLocaleCount,
@@ -114,14 +110,12 @@ func (h *prepareHandler) handleRecord(ctx context.Context, record events.SQSMess
 		"extract_ms", outcome.ExtractDuration.Milliseconds(),
 		"match_ms", outcome.MatchDuration.Milliseconds(),
 		"commit_ms", outcome.CommitDuration.Milliseconds(),
-		"duration_ms", h.now().Sub(started).Milliseconds(),
 	)
-	return false
 }
 
 // sendChunks sends every chunk's message, grouped by workspace, and marks them sent. The plan is
 // committed: a send that fails is left to the sweeper, which sends chunks never marked sent.
-func (h *prepareHandler) sendChunks(ctx context.Context, log *slog.Logger, message pipeline.PrepareMessage, outcome prepareOutcome) int {
+func (h *prepareHandler) sendChunks(ctx context.Context, message pipeline.PrepareMessage, outcome prepareOutcome) int {
 	ctx = context.WithoutCancel(ctx)
 	sent := 0
 	for offset := 0; offset < len(outcome.ChunkIDs); offset += sendBatchSize {
@@ -130,42 +124,32 @@ func (h *prepareHandler) sendChunks(ctx context.Context, log *slog.Logger, messa
 		for _, chunkID := range batch {
 			body, err := pipeline.Encode(pipeline.ChunkMessage{JobID: message.JobID, ChunkID: chunkID, RunID: message.RunID})
 			if err != nil {
-				log.WarnContext(ctx, "file_translation.prepare.send_failed", "queue", "chunk", "chunks_sent", sent, "error_code", "encode")
+				h.logger.WarnContext(ctx, "file_translation.prepare.send_failed", "queue", "chunk", "chunks_sent", sent, "error_code", "encode")
 				return sent
 			}
 			bodies = append(bodies, body)
 		}
 		if err := h.chunks.Send(ctx, outcome.OrganizationID, bodies); err != nil {
-			log.WarnContext(ctx, "file_translation.prepare.send_failed", "queue", "chunk", "chunks_sent", sent, "error_code", "sqs")
+			h.logger.WarnContext(ctx, "file_translation.prepare.send_failed", "queue", "chunk", "chunks_sent", sent, "error_code", "sqs")
 			return sent
 		}
 		sent += len(batch)
 		if err := h.prepare.MarkChunksSent(ctx, batch); err != nil {
 			// The chunks were sent; the sweeper may send them again, which the chunk Lambda
 			// tolerates.
-			log.WarnContext(ctx, "file_translation.prepare.mark_sent_failed", "error_code", errorKind(err))
+			h.logger.WarnContext(ctx, "file_translation.prepare.mark_sent_failed", "error_code", errorKind(err))
 		}
 	}
 	return sent
 }
 
-func (h *prepareHandler) sendFinish(ctx context.Context, log *slog.Logger, message pipeline.PrepareMessage, organizationID string) {
+func (h *prepareHandler) sendFinish(ctx context.Context, message pipeline.PrepareMessage, organizationID string) {
 	body, err := pipeline.Encode(pipeline.FinishMessage{JobID: message.JobID, RunID: message.RunID})
 	if err == nil {
 		err = h.finish.Send(context.WithoutCancel(ctx), organizationID, []string{body})
 	}
 	if err != nil {
 		// The finish request is saved: the sweeper sends it again.
-		log.WarnContext(ctx, "file_translation.prepare.send_failed", "queue", "finish")
-		return
+		h.logger.WarnContext(ctx, "file_translation.prepare.send_failed", "queue", "finish", "error_code", "sqs")
 	}
-	log.InfoContext(ctx, "file_translation.run.finish_requested")
-}
-
-func receiveCountOf(record events.SQSMessage) int {
-	count, err := strconv.Atoi(record.Attributes["ApproximateReceiveCount"])
-	if err != nil || count < 1 {
-		return 1
-	}
-	return count
 }

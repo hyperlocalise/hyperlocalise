@@ -35,8 +35,11 @@ func LoadResource(defaultName string) Resource {
 }
 
 // Setup makes JSON lines on stdout, with the Datadog correlation fields, the default logger.
-func Setup(defaultName string) {
-	slog.SetDefault(slog.New(NewHandler(slog.NewJSONHandler(os.Stdout, nil), LoadResource(defaultName))))
+func Setup(defaultName string) { SetupResource(LoadResource(defaultName)) }
+
+// SetupResource is Setup for a service that works out its own identity.
+func SetupResource(resource Resource) {
+	slog.SetDefault(slog.New(NewHandler(slog.NewJSONHandler(os.Stdout, nil), resource)))
 }
 
 // groupOrAttrs preserves caller grouping without grouping Datadog correlation fields.
@@ -53,7 +56,8 @@ type datadogLogHandler struct {
 }
 
 // NewHandler wraps next so every record carries dd.service, dd.env and dd.version, and
-// dd.trace_id and dd.span_id when the logging call's context has a span.
+// dd.trace_id and dd.span_id when the logging call's context has a span. Records also carry the
+// IDs given to Identify for that context.
 func NewHandler(next slog.Handler, resource Resource) slog.Handler {
 	attrs := []slog.Attr{slog.String("dd.service", resource.Name)}
 	if resource.Env != "" {
@@ -97,6 +101,11 @@ func (h *datadogLogHandler) Handle(ctx context.Context, record slog.Record) erro
 		attrs = slices.DeleteFunc(attrs, isTraceCorrelationAttr)
 	}
 	out.AddAttrs(attrs...)
+	for _, id := range identityAttrs(ctx) {
+		if !slices.ContainsFunc(attrs, func(attr slog.Attr) bool { return attr.Key == id.Key }) {
+			out.AddAttrs(id)
+		}
+	}
 	return h.next.Handle(ctx, out)
 }
 

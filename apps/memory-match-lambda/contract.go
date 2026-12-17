@@ -31,6 +31,11 @@ type memoryMatchRequest struct {
 	// ThroughID: a range of the scope's slices, which the caller cuts on slice boundaries.
 	AfterID   string `json:"afterId,omitempty"`
 	ThroughID string `json:"throughId,omitempty"`
+	// The workspace, project and task the match is for. They are only logged, so a request
+	// without them, from an older web app, is still valid.
+	OrganizationID string `json:"organizationId,omitempty"`
+	ProjectID      string `json:"projectId,omitempty"`
+	JobID          string `json:"jobId,omitempty"`
 }
 
 // memoryMatchResult is a text's best score, 0 to 100, and the normalized entry text that reached
