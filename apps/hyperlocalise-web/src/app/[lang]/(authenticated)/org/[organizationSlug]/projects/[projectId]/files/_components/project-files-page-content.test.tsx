@@ -139,8 +139,14 @@ vi.mock("./create-translation-job-dialog", () => ({
 }));
 
 vi.mock("./import-translations-dialog", () => ({
-  ImportTranslationsDialog: ({ open }: { open: boolean }) =>
-    open ? <div role="dialog" aria-label="Import translations" /> : null,
+  ImportTranslationsDialog: ({ open, canApprove }: { open: boolean; canApprove?: boolean }) =>
+    open ? (
+      <div
+        role="dialog"
+        aria-label="Import translations"
+        data-can-approve={String(canApprove ?? true)}
+      />
+    ) : null,
 }));
 
 vi.mock("./download-translations-dialog", () => ({
@@ -263,6 +269,26 @@ describe("ProjectFilesPageContent CAT entry UX", () => {
     await user.click(screen.getByRole("button", { name: "Import pricing from context menu" }));
     await waitFor(() => {
       expect(screen.getByRole("dialog", { name: "Import translations" })).toBeInTheDocument();
+    });
+  });
+
+  it("forwards canApproveImports=false to the context-menu import dialog", async () => {
+    const user = userEvent.setup();
+
+    renderWithIntl(
+      <ProjectFilesPageContent
+        organizationSlug="acme"
+        projectId="proj_1"
+        canApproveImports={false}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Import pricing from context menu" }));
+    await waitFor(() => {
+      expect(screen.getByRole("dialog", { name: "Import translations" })).toHaveAttribute(
+        "data-can-approve",
+        "false",
+      );
     });
   });
 

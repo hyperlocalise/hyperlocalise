@@ -104,6 +104,7 @@ export function ProjectFileDetailPanel({
   highlightLocale,
   encodedJobId,
   branch = null,
+  canApproveImports = true,
 }: {
   organizationSlug: string;
   projectId: string;
@@ -112,6 +113,7 @@ export function ProjectFileDetailPanel({
   highlightLocale: string | null;
   encodedJobId?: string | null;
   branch?: string | null;
+  canApproveImports?: boolean;
 }) {
   const intl = useIntl();
   const { client: goSvcClient } = useGoSvcClient();
@@ -196,6 +198,7 @@ export function ProjectFileDetailPanel({
         error={detailQuery.isError ? detailQuery.error : undefined}
         detail={detailQuery.data}
         branch={branch}
+        canApproveImports={canApproveImports}
       />
     </>
   );
@@ -213,6 +216,7 @@ export function ProjectFileDetailPanelView({
   error,
   detail,
   branch = null,
+  canApproveImports = true,
 }: {
   organizationSlug: string;
   projectId: string;
@@ -222,6 +226,7 @@ export function ProjectFileDetailPanelView({
   targetLocales?: string[];
   sourceLocale?: string;
   branch?: string | null;
+  canApproveImports?: boolean;
   isLoading: boolean;
   error?: unknown;
   detail?: ProjectFileDetail;
@@ -327,6 +332,7 @@ export function ProjectFileDetailPanelView({
           initialSourcePath={sourcePath}
           targetLocales={targetLocales}
           branch={branch}
+          canApprove={canApproveImports}
         />
       ) : null}
       <header className="space-y-2 border-b border-border pb-4">
