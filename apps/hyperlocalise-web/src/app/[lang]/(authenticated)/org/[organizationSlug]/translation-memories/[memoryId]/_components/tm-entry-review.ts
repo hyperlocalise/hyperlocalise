@@ -61,6 +61,40 @@ export type TmEntryBulkTarget =
   | { kind: "entries"; entries: { id: string; version: number }[] }
   | { kind: "matching"; filters: TmEntryBulkFilters };
 
+/**
+ * How many entries one request of a "select all matching" action touches. go-svc
+ * allows up to 2000; each batch must finish well inside its 30s request timeout.
+ */
+export const TM_ENTRY_BULK_BATCH_SIZE = 2000;
+
+type BulkBatchResult = { count: number; hasMore: boolean };
+
+/**
+ * Runs a "select all matching" action one batch per request until go-svc reports
+ * nothing more matches, or until the signal aborts between batches. Entries in
+ * batches that already finished stay changed.
+ */
+async function runTmEntryBatches(input: {
+  runBatch: () => Promise<BulkBatchResult>;
+  onProgress?: (done: number) => void;
+  signal?: AbortSignal;
+}): Promise<{ count: number; stopped: boolean }> {
+  let count = 0;
+  for (;;) {
+    if (input.signal?.aborted) {
+      return { count, stopped: true };
+    }
+    const batch = await input.runBatch();
+    count += batch.count;
+    input.onProgress?.(count);
+    // A short batch means nothing more matched. Guard against a batch that
+    // touched nothing but still reports more, so the loop cannot spin.
+    if (!batch.hasMore || batch.count === 0) {
+      return { count, stopped: false };
+    }
+  }
+}
+
 export async function bulkReviewTmEntries(input: {
   client: GoSvcClient;
   organizationSlug: string;
@@ -68,18 +102,36 @@ export async function bulkReviewTmEntries(input: {
   target: TmEntryBulkTarget;
   reviewStatus: "approved" | "rejected";
   fallbackMessage: string;
-}): Promise<{ updated: number }> {
-  const body = await withGoSvcErrorMessage(
-    input.client.memory.entries.bulkReview(
-      input.organizationSlug,
-      input.memoryId,
-      input.target.kind === "matching"
-        ? { filters: input.target.filters, reviewStatus: input.reviewStatus }
-        : { entries: input.target.entries, reviewStatus: input.reviewStatus },
-    ),
-    input.fallbackMessage,
-  );
-  return body.bulkReview;
+  onProgress?: (updated: number) => void;
+  signal?: AbortSignal;
+}): Promise<{ updated: number; stopped: boolean }> {
+  const { client, organizationSlug, memoryId, target, reviewStatus, fallbackMessage } = input;
+  if (target.kind === "entries") {
+    const body = await withGoSvcErrorMessage(
+      client.memory.entries.bulkReview(organizationSlug, memoryId, {
+        entries: target.entries,
+        reviewStatus,
+      }),
+      fallbackMessage,
+    );
+    return { updated: body.bulkReview.updated, stopped: false };
+  }
+  const result = await runTmEntryBatches({
+    runBatch: async () => {
+      const body = await withGoSvcErrorMessage(
+        client.memory.entries.bulkReview(organizationSlug, memoryId, {
+          filters: target.filters,
+          limit: TM_ENTRY_BULK_BATCH_SIZE,
+          reviewStatus,
+        }),
+        fallbackMessage,
+      );
+      return { count: body.bulkReview.updated, hasMore: body.bulkReview.hasMore ?? false };
+    },
+    onProgress: input.onProgress,
+    signal: input.signal,
+  });
+  return { updated: result.count, stopped: result.stopped };
 }
 
 export async function bulkDeleteTmEntries(input: {
@@ -88,16 +140,32 @@ export async function bulkDeleteTmEntries(input: {
   memoryId: string;
   target: TmEntryBulkTarget;
   fallbackMessage: string;
-}): Promise<{ deleted: number }> {
-  const body = await withGoSvcErrorMessage(
-    input.client.memory.entries.bulkDelete(
-      input.organizationSlug,
-      input.memoryId,
-      input.target.kind === "matching"
-        ? { filters: input.target.filters }
-        : { entryIds: input.target.entries.map((entry) => entry.id) },
-    ),
-    input.fallbackMessage,
-  );
-  return body.bulkDelete;
+  onProgress?: (deleted: number) => void;
+  signal?: AbortSignal;
+}): Promise<{ deleted: number; stopped: boolean }> {
+  const { client, organizationSlug, memoryId, target, fallbackMessage } = input;
+  if (target.kind === "entries") {
+    const body = await withGoSvcErrorMessage(
+      client.memory.entries.bulkDelete(organizationSlug, memoryId, {
+        entryIds: target.entries.map((entry) => entry.id),
+      }),
+      fallbackMessage,
+    );
+    return { deleted: body.bulkDelete.deleted, stopped: false };
+  }
+  const result = await runTmEntryBatches({
+    runBatch: async () => {
+      const body = await withGoSvcErrorMessage(
+        client.memory.entries.bulkDelete(organizationSlug, memoryId, {
+          filters: target.filters,
+          limit: TM_ENTRY_BULK_BATCH_SIZE,
+        }),
+        fallbackMessage,
+      );
+      return { count: body.bulkDelete.deleted, hasMore: body.bulkDelete.hasMore ?? false };
+    },
+    onProgress: input.onProgress,
+    signal: input.signal,
+  });
+  return { deleted: result.count, stopped: result.stopped };
 }

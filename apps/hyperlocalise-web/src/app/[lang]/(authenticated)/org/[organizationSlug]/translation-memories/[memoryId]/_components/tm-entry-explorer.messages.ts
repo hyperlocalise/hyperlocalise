@@ -273,6 +273,44 @@ export const tmEntryExplorerMessages = defineMessages({
     id: "7BNesLRShh",
     description: "Error shown when bulk translation memory review fails",
   },
+  bulkDeleting: {
+    defaultMessage: "{count, plural, one {Deleting # entry…} other {Deleting # entries…}}",
+    id: "8JnM/sOGo5",
+    description: "Label on the delete button while translation memory entries are being deleted",
+  },
+  bulkDeletingHint: {
+    defaultMessage:
+      "Entries are deleted in batches. If you stop, entries already deleted stay deleted.",
+    id: "6fDvjAhTr8",
+    description: "Shown in the delete dialog while a bulk translation memory delete is running",
+  },
+  bulkDeleteProgress: {
+    defaultMessage: "Deleted {done, number} of {total, number}",
+    id: "rt+ZQimMkK",
+    description: "Progress of a bulk translation memory delete that runs in batches",
+  },
+  bulkDeleteProgressLabel: {
+    defaultMessage: "Delete progress",
+    id: "FkpPw3KSyG",
+    description: "Accessible label of the bulk translation memory delete progress bar",
+  },
+  stopBulkDelete: {
+    defaultMessage: "Stop",
+    id: "fw55feG6hJ",
+    description: "Button that stops a bulk translation memory delete after the current batch",
+  },
+  bulkDeleteStopping: {
+    defaultMessage: "Stopping…",
+    id: "zDyqnsk8OJ",
+    description:
+      "Stop button label while a bulk translation memory delete finishes its current batch",
+  },
+  bulkDeleteStopped: {
+    defaultMessage:
+      "{count, plural, one {Stopped after deleting # entry} other {Stopped after deleting # entries}}",
+    id: "4bM86kEWgk",
+    description: "Toast after a bulk translation memory delete is stopped part way",
+  },
   bulkDeleteFailed: {
     defaultMessage: "Unable to delete the selected entries.",
     id: "XTuALgEqF+",

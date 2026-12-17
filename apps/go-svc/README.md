@@ -1404,8 +1404,8 @@ All paths below are relative to `/v1/orgs/{organizationSlug}`:
 | POST | `/translation-memories/{memoryId}/entries/import` | Import CSV/TMX inline (always applies) |
 | POST | `/translation-memories/{memoryId}/entries/promote-from-project` | Promote approved project translations |
 | GET | `/translation-memories/{memoryId}/entries/review-summary` | Pending, rejected and same-as-source counts |
-| POST | `/translation-memories/{memoryId}/entries/bulk-review` | Approve or reject up to 100 entries (`entries[].version` must match, else `409 stale_memory_entry`) |
-| POST | `/translation-memories/{memoryId}/entries/bulk-delete` | Delete up to 100 entries |
+| POST | `/translation-memories/{memoryId}/entries/bulk-review` | Approve or reject up to 100 `entries` (`entries[].version` must match, else `409 stale_memory_entry`), or every entry matching `filters`. With `filters`, an optional `limit` (1–2000) reviews one batch and returns `hasMore` |
+| POST | `/translation-memories/{memoryId}/entries/bulk-delete` | Delete up to 100 `entryIds`, or every entry matching `filters`. With `filters`, an optional `limit` (1–2000) deletes one batch and returns `hasMore`, so the client can loop under the 30s request timeout |
 | GET | `/translation-memories/{memoryId}/import-attempts` | List import attempts |
 | GET | `/translation-memories/{memoryId}/import-attempts/{attemptId}` | Attempt + diagnostics |
 | GET | `.../import-attempts/{attemptId}/report` | JSON report download |

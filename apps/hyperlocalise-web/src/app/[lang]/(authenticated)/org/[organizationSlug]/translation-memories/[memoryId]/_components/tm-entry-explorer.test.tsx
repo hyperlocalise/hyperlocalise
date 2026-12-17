@@ -601,7 +601,9 @@ describe("TmEntryExplorer", () => {
       ),
     );
     apiMocks.bulkReview.mockResolvedValue({ bulkReview: { updated: 1200 } });
-    apiMocks.bulkDelete.mockResolvedValue({ bulkDelete: { deleted: 1200 } });
+    apiMocks.bulkDelete
+      .mockResolvedValueOnce({ bulkDelete: { deleted: 1000, hasMore: true } })
+      .mockResolvedValueOnce({ bulkDelete: { deleted: 200, hasMore: false } });
 
     renderExplorer({ canReview: true, canBulkDelete: true });
 
@@ -621,10 +623,16 @@ describe("TmEntryExplorer", () => {
     await user.click(within(confirmDialog).getByRole("button", { name: "Delete 1,200 entries" }));
 
     await waitFor(() => {
-      expect(apiMocks.bulkDelete).toHaveBeenCalledWith("acme", "mem_1", {
-        filters: { reviewStatus: "pending", targetLocale: "vi-VN" },
-      });
+      expect(apiMocks.bulkDelete).toHaveBeenCalledTimes(2);
     });
+    // Matching deletes run one batch per request until nothing more matches.
+    for (const call of apiMocks.bulkDelete.mock.calls) {
+      expect(call).toEqual([
+        "acme",
+        "mem_1",
+        { filters: { reviewStatus: "pending", targetLocale: "vi-VN" }, limit: 2000 },
+      ]);
+    }
   });
 
   it("rejects every matching entry with filters, not entry IDs", async () => {
@@ -654,6 +662,7 @@ describe("TmEntryExplorer", () => {
     await waitFor(() => {
       expect(apiMocks.bulkReview).toHaveBeenCalledWith("acme", "mem_1", {
         filters: { reviewStatus: "pending" },
+        limit: 2000,
         reviewStatus: "rejected",
       });
     });

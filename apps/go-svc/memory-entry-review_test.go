@@ -115,7 +115,7 @@ func TestBulkReviewMemoryEntriesHandler(t *testing.T) {
 		value, status, err := review(pool, "reviewer", memoryUnitNative(), validBody)
 		require.NoError(t, err)
 		require.Equal(t, http.StatusOK, status)
-		require.Equal(t, map[string]int{"updated": 2}, value.(map[string]any)["bulkReview"])
+		require.Equal(t, map[string]any{"updated": 2, "hasMore": false}, value.(map[string]any)["bulkReview"])
 		requireScriptDone(t, pool)
 	})
 
@@ -166,7 +166,7 @@ func TestBulkDeleteMemoryEntriesHandler(t *testing.T) {
 	value, status, err := remove(pool, "admin", memoryUnitNative(), validBody)
 	require.NoError(t, err)
 	require.Equal(t, http.StatusOK, status)
-	require.Equal(t, map[string]int64{"deleted": 2}, value.(map[string]any)["bulkDelete"])
+	require.Equal(t, map[string]any{"deleted": int64(2), "hasMore": false}, value.(map[string]any)["bulkDelete"])
 	requireScriptDone(t, pool)
 
 	boom := errors.New("boom")
@@ -200,6 +200,10 @@ func TestBulkMemoryEntriesByFilters(t *testing.T) {
 		"ids and filters":  `{"entryIds":["` + memoryUnitEntryID + `"],"filters":{}}`,
 		"unknown filter":   `{"filters":{"cursor":"abc"}}`,
 		"bad import batch": `{"filters":{"importBatchId":"nope"}}`,
+		"limit with ids":   `{"entryIds":["` + memoryUnitEntryID + `"],"limit":10}`,
+		"zero limit":       `{"filters":{},"limit":0}`,
+		"limit too large":  `{"filters":{},"limit":` + itoa(memoryEntryFilterLimitMax+1) + `}`,
+		"null limit":       `{"filters":{},"limit":null}`,
 	} {
 		t.Run("delete "+name, func(t *testing.T) {
 			pool := &scriptPool{}
@@ -217,7 +221,7 @@ func TestBulkMemoryEntriesByFilters(t *testing.T) {
 		value, status, err := review(pool, `{"filters":{"reviewStatus":"pending","targetLocale":"vi-VN"},"reviewStatus":"approved"}`)
 		require.NoError(t, err)
 		require.Equal(t, http.StatusOK, status)
-		require.Equal(t, map[string]int{"updated": memoryEntryFilterBatchSize + 7}, value.(map[string]any)["bulkReview"])
+		require.Equal(t, map[string]any{"updated": memoryEntryFilterBatchSize + 7, "hasMore": false}, value.(map[string]any)["bulkReview"])
 		requireScriptDone(t, pool)
 	})
 
@@ -226,7 +230,28 @@ func TestBulkMemoryEntriesByFilters(t *testing.T) {
 		value, status, err := remove(pool, `{"filters":{}}`)
 		require.NoError(t, err)
 		require.Equal(t, http.StatusOK, status)
-		require.Equal(t, map[string]int64{"deleted": 3}, value.(map[string]any)["bulkDelete"])
+		require.Equal(t, map[string]any{"deleted": int64(3), "hasMore": false}, value.(map[string]any)["bulkDelete"])
+		requireScriptDone(t, pool)
+	})
+
+	t.Run("limit runs one batch and reports more", func(t *testing.T) {
+		pool := &scriptPool{steps: []dbStep{{op: opQueryRow, scan: []any{500}}}}
+		value, status, err := remove(pool, `{"filters":{"reviewStatus":"rejected"},"limit":500}`)
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, status)
+		require.Equal(t, map[string]any{"deleted": int64(500), "hasMore": true}, value.(map[string]any)["bulkDelete"])
+		requireScriptDone(t, pool)
+
+		pool = &scriptPool{steps: []dbStep{{op: opQueryRow, scan: []any{12}}}}
+		value, _, err = remove(pool, `{"filters":{},"limit":500}`)
+		require.NoError(t, err)
+		require.Equal(t, map[string]any{"deleted": int64(12), "hasMore": false}, value.(map[string]any)["bulkDelete"])
+		requireScriptDone(t, pool)
+
+		pool = &scriptPool{steps: []dbStep{{op: opQueryRow, scan: []any{memoryEntryFilterLimitMax}}}}
+		value, _, err = review(pool, `{"filters":{},"limit":`+itoa(memoryEntryFilterLimitMax)+`,"reviewStatus":"approved"}`)
+		require.NoError(t, err)
+		require.Equal(t, map[string]any{"updated": memoryEntryFilterLimitMax, "hasMore": true}, value.(map[string]any)["bulkReview"])
 		requireScriptDone(t, pool)
 	})
 
@@ -275,7 +300,7 @@ func TestMemoryEntryReviewRoutesIntegration(t *testing.T) {
 
 	reviewed := memoryRequest(api, scope, "POST", base+"/bulk-review", `{"entries":[{"id":"`+first+`","version":1},{"id":"`+second+`","version":1}],"reviewStatus":"rejected"}`)
 	require.Equal(t, 200, reviewed.Code, reviewed.Body.String())
-	require.JSONEq(t, `{"bulkReview":{"updated":2}}`, reviewed.Body.String())
+	require.JSONEq(t, `{"bulkReview":{"updated":2,"hasMore":false}}`, reviewed.Body.String())
 
 	var status string
 	var version int
@@ -294,7 +319,7 @@ func TestMemoryEntryReviewRoutesIntegration(t *testing.T) {
 
 	deleted := memoryRequest(api, scope, "POST", base+"/bulk-delete", `{"entryIds":["`+second+`","`+third+`","`+uuid.NewString()+`"]}`)
 	require.Equal(t, 200, deleted.Code, deleted.Body.String())
-	require.JSONEq(t, `{"bulkDelete":{"deleted":2}}`, deleted.Body.String())
+	require.JSONEq(t, `{"bulkDelete":{"deleted":2,"hasMore":false}}`, deleted.Body.String())
 
 	_, err = scope.Pool.Exec(t.Context(), `update memories set source='external_tms' where id=$1`, id)
 	require.NoError(t, err)
@@ -318,15 +343,19 @@ func TestMemoryEntryBulkByFiltersIntegration(t *testing.T) {
 
 	rejected := memoryRequest(api, scope, "POST", base+"/bulk-review", `{"filters":{"reviewStatus":"pending","targetLocale":"fr-FR"},"reviewStatus":"rejected"}`)
 	require.Equal(t, 200, rejected.Code, rejected.Body.String())
-	require.JSONEq(t, `{"bulkReview":{"updated":2}}`, rejected.Body.String())
+	require.JSONEq(t, `{"bulkReview":{"updated":2,"hasMore":false}}`, rejected.Body.String())
 
 	var events int
 	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from memory_entry_events where memory_id=$1 and event_type='reviewed'`, id).Scan(&events))
 	require.Equal(t, 2, events)
 
-	deleted := memoryRequest(api, scope, "POST", base+"/bulk-delete", `{"filters":{"reviewStatus":"rejected"}}`)
+	// A limited delete takes one batch at a time and says when more match.
+	deleted := memoryRequest(api, scope, "POST", base+"/bulk-delete", `{"filters":{"reviewStatus":"rejected"},"limit":1}`)
 	require.Equal(t, 200, deleted.Code, deleted.Body.String())
-	require.JSONEq(t, `{"bulkDelete":{"deleted":2}}`, deleted.Body.String())
+	require.JSONEq(t, `{"bulkDelete":{"deleted":1,"hasMore":true}}`, deleted.Body.String())
+	deleted = memoryRequest(api, scope, "POST", base+"/bulk-delete", `{"filters":{"reviewStatus":"rejected"},"limit":5}`)
+	require.Equal(t, 200, deleted.Code, deleted.Body.String())
+	require.JSONEq(t, `{"bulkDelete":{"deleted":1,"hasMore":false}}`, deleted.Body.String())
 
 	var remaining int
 	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from memory_entries where memory_id=$1`, id).Scan(&remaining))
