@@ -255,16 +255,22 @@ async function forgetEditorTips(organizationId: string) {
 /**
  * Opens a seeded file in the editor as a first visit, and closes its layout question and tour. The
  * browser and the person's account both remember them, so both are cleared first: the same person
- * can open the editor again, and so can the next one. Sign in first.
+ * can open the editor again, and so can the next one. Sign in first. The file is the one on
+ * `main`, or on the version branch named here.
  */
 export async function openContentEditor(
   page: Page,
   project: NativeProjectFixture,
   sourcePath: string,
+  branch?: string,
 ) {
   await page.evaluate(() => localStorage.clear());
   await forgetEditorTips(project.organizationId);
-  const query = new URLSearchParams({ sourcePath, locale: TARGET_LOCALE });
+  const query = new URLSearchParams({
+    sourcePath,
+    locale: TARGET_LOCALE,
+    ...(branch ? { branch } : {}),
+  });
   await page.goto(
     e2eUrl(
       organizationPath(

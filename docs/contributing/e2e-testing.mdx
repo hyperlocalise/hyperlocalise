@@ -99,6 +99,7 @@ vp run test:e2e src/e2e/flows/public-api.e2e.ts
 | Vercel Sandbox | [Official mock](https://github.com/vercel/sandbox/tree/main/packages/vercel-sandbox-mock) | `hl` is the real release. Other commands run in a simulated shell without network access. |
 | Vercel AI Gateway and OpenAI | [aimock](https://github.com/CopilotKit/aimock) with replies in `docker/ai-mock-e2e/server.mjs` | Replies are predictable, not real translations. Images, video, speech and decisions are refused. |
 | Autumn billing | Our mock, `docker/autumn-mock-e2e/server.mjs` | Plan limits are its own. There is no payment, invoice or billing portal. |
+| Vercel Cron | None. A test starts a job itself with `runCron`. | Nothing runs on a schedule. See [Scheduled jobs](#scheduled-jobs). |
 | Vercel Blob | [Payload's emulator](https://github.com/payloadcms/vercel-blob-emulator) with signed links added in `docker/blob-mock-e2e/server.mjs` | New files go to S3. Only a request that asks for `vercel_blob` uses it. |
 
 Postgres and Valkey are the real software. Turbopuffer has no stand-in: the flows that use it, such as guideline documents, need a real key. An AI provider key that you add to a workspace in the UI calls the real provider.
@@ -135,6 +136,31 @@ Here the pipeline differs from production in two ways:
 
 - A failed message comes back after 30 seconds, not after 12 to 90 minutes. The number of tries is the same.
 - Nothing runs the `file-translation-sweeper` on a schedule. A test invokes it.
+
+### Scheduled jobs
+
+Nothing in the stack runs the cron jobs in `vercel.json` on a schedule, so a job never starts in the middle of a test. A test starts one with `runCron`, and gets the job's answer back:
+
+```ts
+await runCron("job-change-events");
+```
+
+The name is the last part of the job's path in `vercel.json`. `runCron` requests that path on the web app with the headers Vercel sends, which is [Vercel's way to run a cron job locally](https://vercel.com/docs/cron-jobs/manage-cron-jobs). It fails when the job is not in `vercel.json` or answers with an error.
+
+To start one by hand, send the `CRON_SECRET` from `e2e/e2e.env`:
+
+```bash
+curl -H "Authorization: Bearer e2e-local-cron-secret" http://localhost:3000/api/cron/job-change-events
+```
+
+Limits:
+
+- A job covers every workspace in the stack. Check the rows your test created, not the totals in the answer.
+- `reporting-capture` leaves out editor saves from the last two minutes.
+- `localisation-audit-schedule` does nothing except between midnight and 1 am in Sydney.
+- `job-change-events` sends webhooks to public addresses only, so it cannot deliver one to your machine.
+
+### Public API limits
 
 In public-api, these do not work:
 
@@ -236,8 +262,8 @@ Start from these helpers:
 | `fixtures/browser.ts` | Open a browser, create a person with or without a workspace, add another member to it, and sign in. It removes them afterwards. |
 | `helpers/ui-text.ts` | Get the text the app shows for a message. |
 | `helpers/issue-sheet-fixture.ts` | Add a project, or issues, to a workspace. |
-| `helpers/content-editor-fixture.ts` | Add a file with draft, approved or locked strings, open it in the editor, save a translation, approve one or all of them, and read what was saved. |
-| `helpers/project-files.ts` | Open a project's Files page, upload a file, have the agent translate it, download its translations, choose an action from its menu, and read where the files are. |
+| `helpers/content-editor-fixture.ts` | Add a file with draft, approved or locked strings, open it in the editor on `main` or a version branch, save a translation, approve one or all of them, and read what was saved. |
+| `helpers/project-files.ts` | Open a project's Files page, upload a file to `main` or a version branch, have the agent translate it, download its translations, choose an action from its menu, and read where the files are. |
 | `helpers/vendor-task-fixture.ts` | Put a person in a vendor team, or give them a task. |
 | `helpers/library-fixture.ts` | Add a glossary or translation memory, attach a memory to a project, put a person in a team, wait for an import, and read what a glossary or memory holds. |
 | `helpers/members.ts` | Invite a person, change a role, remove a member or revoke an invitation on the Members page, call go-svc's members routes as the signed-in person, and read a membership and its teams. |
@@ -246,6 +272,7 @@ Start from these helpers:
 | `helpers/mcp-client.ts` | Sign an MCP client in through the browser, refresh its tokens, and list the projects it can open. |
 | `helpers/hl-cli.ts` | Build `hl` from this checkout or download a release, and run it in a folder with your files against a project on the stack. |
 | `helpers/workspace-flags.ts` | Turn a feature flag on for one workspace. |
+| `helpers/cron.ts` | Run a scheduled job now. |
 | `helpers/worker-lambdas.ts` | Pause a worker, send it a message, lose its messages, or invoke a function. |
 
 - Sign in before you add a project. The first sign-in creates the person's database row.

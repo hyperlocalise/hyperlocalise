@@ -185,6 +185,7 @@ export type MembersProjectAccess = {
   status: "loading" | "loaded" | "error";
   byWorkosUserId: Record<string, MemberProjectAccessSummary>;
   onOpen: (member: MembersListMember) => void;
+  onRetry: () => void;
 };
 
 function MemberProjects({
@@ -197,6 +198,20 @@ function MemberProjects({
   const intl = useIntl();
   if (projectAccess.status === "loading") {
     return <Spinner className="size-3" />;
+  }
+  // "—" means no projects for this member, so a failed load must not look like it.
+  if (projectAccess.status === "error") {
+    return (
+      <Button
+        type="button"
+        variant="link"
+        size="xs"
+        className="h-auto p-0 text-[13px] leading-4 font-normal text-destructive"
+        onClick={projectAccess.onRetry}
+      >
+        <FormattedMessage {...membersPageContentMessages.projectsFailed} />
+      </Button>
+    );
   }
   const summary = projectAccess.byWorkosUserId[member.workosUserId];
   if (!summary) {

@@ -76,7 +76,7 @@ Each change has a `kind`:
 
 - `added`: the string exists only on this branch.
 - `changed`: its translations differ.
-- `conflicted`: its source text differs from the target's.
+- `conflicted`: both branches changed its source text or the same translation in different ways, or the target removed a string this branch changed.
 
 Add `targetName` to preview a merge onto a branch other than the parent.
 

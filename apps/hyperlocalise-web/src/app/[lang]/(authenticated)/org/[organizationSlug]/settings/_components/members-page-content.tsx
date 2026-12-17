@@ -265,6 +265,7 @@ export function MembersPageContent({
                     : "loading",
                 byWorkosUserId: projectAccessQuery.data ?? {},
                 onOpen: setProjectAccessMember,
+                onRetry: () => void projectAccessQuery.refetch(),
               }
             : null
         }

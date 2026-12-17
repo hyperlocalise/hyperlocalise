@@ -23,6 +23,7 @@ import {
   cleanupEmulatorIdentity,
   provisionEmulatorIdentity,
   type EmulatorIdentity,
+  type PersonName,
 } from "../helpers/emulator-identity";
 import { uiText } from "../helpers/ui-text";
 
@@ -140,13 +141,15 @@ export async function provisionPerson() {
 
 /**
  * Provisions another member of this identity's workspace without signing in; cleaned up with the
- * suite. The member is in no team yet.
+ * suite. The member is in no team yet. Without a name, the app shows their email address until they
+ * sign in, and then the same name as every other member added this way.
  */
 export async function provisionWorkspaceMember(
   organization: EmulatorIdentity,
   role: OrganizationMembershipRole,
+  name?: PersonName,
 ) {
-  const member = await provisionEmulatorIdentity({ mode: "onboarding" });
+  const member = await provisionEmulatorIdentity({ mode: "onboarding", name });
   trackIdentity(member);
   member.workosMembershipId = await addEmulatorMembership({ user: member, organization, role });
   member.workosOrganizationId = organization.workosOrganizationId;

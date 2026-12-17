@@ -177,6 +177,7 @@ export const WithProjectAccess: Story = {
         user_003: { allProjects: true, projectCount: 8 },
       },
       onOpen: fn(),
+      onRetry: fn(),
     },
   },
   play: async ({ canvas, args }) => {

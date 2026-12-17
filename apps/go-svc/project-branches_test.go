@@ -562,6 +562,76 @@ func TestProjectBranchMergeKeepsNewerMainTranslations(t *testing.T) {
 	require.True(t, hidden)
 }
 
+// Both sides reword a string and one side also translates it. The translation was written for that
+// side's source text, so it follows the choice made for the source text.
+func TestProjectBranchTranslationFollowsItsConflictedSourceText(t *testing.T) {
+	testenv.Require(t)
+
+	for _, tc := range []struct {
+		name       string
+		translated string
+		action     string
+		strategy   string
+		receiver   string
+		wantSource string
+		wantText   string
+	}{
+		{"merge keeps the parent", "feature", "merge", "use_base", "main", "Order total", "Total général"},
+		{"merge keeps the branch", "feature", "merge", "use_branch", "main", "Amount due", "Montant dû"},
+		{"sync keeps the branch", "main", "sync", "use_base", "feature", "Amount due", "Total général"},
+		{"sync takes the parent", "main", "sync", "use_branch", "feature", "Order total", "Montant dû"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			scope := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
+			api := &projectAPI{pool: scope.Pool, membership: scope.Membership("admin")}
+			ctx := t.Context()
+			branchesPath := scope.OrgPath("/projects/" + scope.ProjectID + "/branches")
+
+			var keyID string
+			require.NoError(t, scope.Pool.QueryRow(ctx, `
+				insert into project_translation_keys (
+					organization_id, project_id, key, branch_name, source_text, normalized_source_text
+				) values ($1, $2, 'total', 'main', 'Grand total', 'grand total') returning id::text`,
+				scope.OrganizationID, scope.ProjectID).Scan(&keyID))
+			_, err := scope.Pool.Exec(ctx, `
+				insert into project_translations (organization_id, project_id, translation_key_id, target_locale, text, status)
+				values ($1, $2, $3, 'fr', 'Total général', 'needs_review')`,
+				scope.OrganizationID, scope.ProjectID, keyID)
+			require.NoError(t, err)
+			created := projectMutationRequest(api, scope, http.MethodPost, branchesPath, map[string]any{
+				"name": "feature", "baseBranchName": "main",
+			})
+			require.Equal(t, http.StatusCreated, created.Code, created.Body.String())
+
+			for branch, sourceText := range map[string]string{"main": "Order total", "feature": "Amount due"} {
+				_, err = scope.Pool.Exec(ctx, `
+					update project_translation_keys set source_text = $3, normalized_source_text = lower($3::text)
+					where project_id = $1 and branch_name = $2`, scope.ProjectID, branch, sourceText)
+				require.NoError(t, err)
+			}
+			_, err = scope.Pool.Exec(ctx, `
+				update project_translations t set text = 'Montant dû'
+				from project_translation_keys k
+				where k.id = t.translation_key_id and k.project_id = $1 and k.branch_name = $2`,
+				scope.ProjectID, tc.translated)
+			require.NoError(t, err)
+
+			done := projectMutationRequest(api, scope, http.MethodPost, branchesPath+"/feature/"+tc.action, map[string]any{
+				"strategy": tc.strategy,
+			})
+			require.Equal(t, http.StatusOK, done.Code, done.Body.String())
+
+			var source, text string
+			require.NoError(t, scope.Pool.QueryRow(ctx, `
+				select k.source_text, t.text from project_translation_keys k
+				join project_translations t on t.translation_key_id = k.id and t.target_locale = 'fr'
+				where k.project_id = $1 and k.branch_name = $2`, scope.ProjectID, tc.receiver).Scan(&source, &text))
+			require.Equal(t, tc.wantSource, source)
+			require.Equal(t, tc.wantText, text)
+		})
+	}
+}
+
 func TestProjectBranchMergeKeepsLockedSegmentsAndSendsApprovedToReview(t *testing.T) {
 	testenv.Require(t)
 	scope := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
