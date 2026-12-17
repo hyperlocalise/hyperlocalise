@@ -29,6 +29,11 @@ import { markContentEditorFirstRunSeen } from "./store/content-editor-guidance-s
 import type { ContentEditorLayoutPresetId } from "./views/content-editor-layout-presets";
 
 // The multilingual table loads each cell's translation through this hook.
+// The grid view builds a go-svc client for the Match % column; these tests render no AuthKit provider.
+vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
+  useGoSvcClient: () => ({ client: null, loading: false, accessToken: undefined }),
+}));
+
 vi.mock("@/components/content-editor/project-file/use-content-editor-segment-target", () => ({
   useContentEditorSegmentTarget: () => ({
     data: { text: "", isApproved: false },
