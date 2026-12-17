@@ -33,8 +33,11 @@ describe("workspace pages", () => {
     await page
       .getByRole("button", { name: uiText(membersPageContentMessages.inviteMember) })
       .waitFor({ state: "visible" });
+    // The current user's row shows "Name · You" in one line, so match the row, not a "You" element.
     await page
-      .getByText(uiText(membersPageContentMessages.youBadge), { exact: true })
+      .getByRole("row")
+      .filter({ hasText: identity.email })
+      .filter({ hasText: `· ${uiText(membersPageContentMessages.youBadge)}` })
       .waitFor({ state: "visible" });
 
     await openPage(page, orgPath("/jobs"), "page-jobs");

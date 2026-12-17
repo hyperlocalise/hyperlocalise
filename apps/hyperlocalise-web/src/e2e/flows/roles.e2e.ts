@@ -52,8 +52,11 @@ describe("role-based access", () => {
     }
 
     await openPage(page, orgPath("/settings/members"), "page-members");
+    // The current user's row shows "Name · You" in one line, so match the row, not a "You" element.
     await page
-      .getByText(uiText(membersPageContentMessages.youBadge), { exact: true })
+      .getByRole("row")
+      .filter({ hasText: identity.email })
+      .filter({ hasText: `· ${uiText(membersPageContentMessages.youBadge)}` })
       .waitFor({ state: "visible" });
     await waitForSettledPage(page);
     expect(
