@@ -13,6 +13,7 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { DEFAULT_GO_SVC_BASE_URL, GoSvcClient, GoSvcClientError } from "./go-svc-client";
+import { catSegmentEditDiscards } from "./go-svc-cat-segment-edit.types";
 import { GoSvcRequest, catPath, issueSheetPath, orgPath } from "./go-svc-request";
 
 function clientWith(fetchMock: ReturnType<typeof vi.fn>, getAccessToken = () => "access-token") {
@@ -578,6 +579,58 @@ describe("GoSvcClient", () => {
     expect(fetchMock.mock.calls[1][0]).toBe(
       `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme%20%2F%20eu/projects/project%2F1/files/detail/cat/queue?sourcePath=a.json&targetLocale=fr`,
     );
+  });
+
+  it("splits and joins segments, and reads what a refused edit would discard", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json({
+          segments: [
+            { externalStringId: "k1", key: "p#2#srx.0", sourceText: "One. " },
+            { externalStringId: "k2", key: "p#2#srx.1", sourceText: "Two." },
+          ],
+          removedExternalStringIds: ["k0"],
+        }),
+      )
+      .mockResolvedValueOnce(
+        Response.json(
+          {
+            error: "segment_edit_discards_work",
+            message: "Splitting or joining these segments deletes their translations",
+            details: { translatedLocales: ["de", "fr"], commentCount: 2 },
+          },
+          { status: 409 },
+        ),
+      );
+    const client = clientWith(fetchMock);
+
+    const split = await client.cat.splitSegment("acme", "project-1", "k0", {
+      sourcePath: "brochure.docx",
+      externalStringId: "k0",
+      offset: 5,
+      confirmDiscard: false,
+    });
+    expect(split.segments.map((segment) => segment.key)).toEqual(["p#2#srx.0", "p#2#srx.1"]);
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/projects/project-1/files/detail/cat/segments/k0/split`,
+    );
+
+    const refused = await client.cat
+      .joinSegmentWithNext("acme", "project-1", "k1", {
+        sourcePath: "brochure.docx",
+        externalStringId: "k1",
+        confirmDiscard: false,
+      })
+      .catch((cause: unknown) => cause);
+    expect(fetchMock.mock.calls[1][0]).toBe(
+      `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/projects/project-1/files/detail/cat/segments/k1/join-next`,
+    );
+    expect(catSegmentEditDiscards(refused)).toEqual({
+      translatedLocales: ["de", "fr"],
+      commentCount: 2,
+    });
+    expect(catSegmentEditDiscards(new Error("other"))).toBeNull();
   });
 
   it("downloads glossary import backups under the import-reports path", async () => {

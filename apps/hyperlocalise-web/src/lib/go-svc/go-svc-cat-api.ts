@@ -102,6 +102,11 @@ import type {
 } from "./go-svc-cat-document.types";
 import type { CatGroupVariant, CatGroupVariantsQuery } from "./go-svc-cat-groups.types";
 import type {
+  CatSegmentEditBody,
+  CatSegmentEditResponse,
+  CatSegmentSplitBody,
+} from "./go-svc-cat-segment-edit.types";
+import type {
   CatReplaceApplyBody,
   CatReplaceApplyResponse,
   CatReplaceBody,
@@ -803,6 +808,38 @@ export class GoSvcCatApi {
   ) {
     return this.request.json<{ segment: { externalStringId: string; sourceText: string } }>(
       catPath(organizationSlug, projectId, "segments", externalStringId, "source-text"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /**
+   * Splits a segment in two at a cursor offset of its source text, for every language. Refused
+   * with `segment_edit_discards_work` (see `catSegmentEditDiscards`) until `confirmDiscard` when
+   * it would delete translations or comments.
+   */
+  splitSegment(
+    organizationSlug: string,
+    projectId: string,
+    externalStringId: string,
+    body: CatSegmentSplitBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<CatSegmentEditResponse>(
+      catPath(organizationSlug, projectId, "segments", externalStringId, "split"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** Joins a segment with the file's next one, for every language; refused as `splitSegment`. */
+  joinSegmentWithNext(
+    organizationSlug: string,
+    projectId: string,
+    externalStringId: string,
+    body: CatSegmentEditBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<CatSegmentEditResponse>(
+      catPath(organizationSlug, projectId, "segments", externalStringId, "join-next"),
       { method: "POST", body, ...options },
     );
   }
