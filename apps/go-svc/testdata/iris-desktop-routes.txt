@@ -90,6 +90,7 @@ GET /v1/orgs/{}/guidelines/documents/{}/download
 GET /v1/orgs/{}/guidelines/documents/{}/projects
 POST /v1/orgs/{}/guidelines/documents/{}/projects
 DELETE /v1/orgs/{}/guidelines/documents/{}/projects/{}
+POST /v1/orgs/{}/guidelines/explain
 GET /v1/orgs/{}/iris/brand/voices
 POST /v1/orgs/{}/iris/brand/voices/clone
 POST /v1/orgs/{}/iris/brand/voices/designed
