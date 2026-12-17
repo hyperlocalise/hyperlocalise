@@ -273,7 +273,7 @@ describe("members", () => {
 
       // As a localization manager: API keys in settings, every permission a key can have, and
       // Approve in the editor.
-      const { secret } = await createApiKey(page, manager);
+      const { keyName, secret } = await createApiKey(page, manager);
       expect(await keyPermissions(secret)).toEqual(
         expect.arrayContaining([...MANAGER_ONLY_PERMISSIONS, "strings:write"]),
       );
@@ -309,10 +309,19 @@ describe("members", () => {
         }
       }, ROLE_CACHE);
 
-      // As a translator: no API keys in settings, and no Approve in the editor.
+      // As a translator: their own API key, but no webhooks in settings or Approve in the editor.
       await page.context().clearCookies();
       await loginAsIdentity(page, manager);
-      await page.goto(e2eUrl(organizationPath(manager.organizationSlug, "/settings/api-keys")), {
+      await openPage(
+        page,
+        organizationPath(manager.organizationSlug, "/settings/api-keys"),
+        "page-api-keys",
+      );
+      await page
+        .getByRole("row")
+        .filter({ hasText: keyName })
+        .waitFor({ state: "visible", timeout: 30_000 });
+      await page.goto(e2eUrl(organizationPath(manager.organizationSlug, "/settings/webhooks")), {
         waitUntil: "domcontentloaded",
         timeout: 60_000,
       });
