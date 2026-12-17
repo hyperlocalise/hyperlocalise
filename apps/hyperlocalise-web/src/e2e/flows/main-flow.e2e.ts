@@ -42,6 +42,7 @@ import {
   approveTranslation,
   editorRow,
   openContentEditor,
+  openRow,
   provisionEditorFixture,
   readTranslations,
   saveDraft,
@@ -311,7 +312,7 @@ describe("main flow", () => {
       await openEditorAs("translator");
 
       const lockedRow = editorRow(page, "Sales terms");
-      await lockedRow.click({ timeout: 30_000 });
+      await openRow(lockedRow);
       await lockedRow
         .getByText(uiText(contentEditorLockedStringMessages.lockedBanner))
         .waitFor({ state: "visible" });

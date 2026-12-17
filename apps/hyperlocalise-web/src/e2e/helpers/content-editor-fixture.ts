@@ -241,9 +241,23 @@ export function editorRow(page: Page, text: string) {
   return page.locator("[data-segment-row]").filter({ hasText: text });
 }
 
+/**
+ * Opens a row that has a translation. Only a click on the translation opens a closed row, and the
+ * middle of the row is its source text. The editor opens the first row by itself.
+ */
+export async function openRow(row: Locator) {
+  const page = row.page();
+  const openedRow = row.and(page.locator("[data-focused]"));
+  const closedTranslation = row
+    .getByRole("button")
+    .filter({ has: page.locator('[data-slot="segment-text"]') });
+  await closedTranslation.or(openedRow).click({ timeout: EDITOR_TIMEOUT_MS });
+  await openedRow.waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
+}
+
 /** Opens a row and replaces its translation, without saving. */
 export async function typeTranslation(page: Page, row: Locator, text: string) {
-  await row.click({ timeout: EDITOR_TIMEOUT_MS });
+  await openRow(row);
   await row
     .getByRole("textbox", { name: uiText(contentEditorTargetEditorMessages.targetTranslationAria) })
     .click();
@@ -259,7 +273,7 @@ export async function saveDraft(page: Page, row: Locator, text: string) {
 
 /** Opens a row and approves its translation. Only people who can approve have the button. */
 export async function approveTranslation(row: Locator) {
-  await row.click({ timeout: EDITOR_TIMEOUT_MS });
+  await openRow(row);
   await approveButton(row).click({ timeout: EDITOR_TIMEOUT_MS });
 }
 
