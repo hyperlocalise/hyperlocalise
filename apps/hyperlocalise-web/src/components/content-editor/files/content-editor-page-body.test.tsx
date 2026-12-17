@@ -14,11 +14,18 @@
 
 import { act, screen } from "@testing-library/react";
 import { useEffect, useRef, useState } from "react";
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { renderToString } from "react-dom/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
+import {
+  ContentEditorTestProviders,
+  renderWithContentEditorProviders,
+} from "@/components/content-editor/shared/content-editor-test-utils";
 
-import { ContentEditorPageBody } from "./content-editor-files-sidebar";
+import { CAT_FILES_LAYOUT_ID, ContentEditorPageBody } from "./content-editor-files-sidebar";
+
+/** Where the panel library keeps the width of the files panel. */
+const SAVED_LAYOUT_KEY = `react-resizable-panels:${CAT_FILES_LAYOUT_ID}:files:workspace`;
 
 function stubViewportWidth(initialWidth: number) {
   let width = initialWidth;
@@ -74,6 +81,12 @@ function MountCounter() {
 describe("ContentEditorPageBody", () => {
   beforeEach(() => {
     stubViewportWidth(1280);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    localStorage.removeItem(SAVED_LAYOUT_KEY);
   });
 
   it("exposes a resize handle for the files sidebar on wide viewports", () => {
@@ -171,5 +184,52 @@ describe("ContentEditorPageBody", () => {
     expect(Number(screen.getByTestId("files").style.flexGrow)).toBeGreaterThan(0);
     expect(screen.getByText("File tree").closest("[inert]")).toBeNull();
     expect(onSidebarCollapsedChange).not.toHaveBeenCalled();
+  });
+
+  it("renders on the server, where there is no localStorage", () => {
+    vi.stubGlobal("localStorage", undefined);
+
+    const html = renderToString(
+      <ContentEditorTestProviders>
+        <ContentEditorPageBody sidebar={<aside>File tree</aside>}>
+          <div>Workspace</div>
+        </ContentEditorPageBody>
+      </ContentEditorTestProviders>,
+    );
+
+    expect(html).toContain("File tree");
+    expect(html).toContain("Workspace");
+  });
+
+  it("hydrates without a mismatch, then opens the files sidebar at its saved width", () => {
+    // The page adds the sidebar in the browser, so the server renders only the workspace.
+    const withoutSidebar = (
+      <ContentEditorPageBody>
+        <div>Workspace</div>
+      </ContentEditorPageBody>
+    );
+    const container = document.createElement("div");
+    document.body.append(container);
+    container.innerHTML = renderToString(
+      <ContentEditorTestProviders>{withoutSidebar}</ContentEditorTestProviders>,
+    );
+    localStorage.setItem(SAVED_LAYOUT_KEY, JSON.stringify({ files: 40, workspace: 60 }));
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    const { rerender } = renderWithContentEditorProviders(withoutSidebar, {
+      container,
+      hydrate: true,
+    });
+    expect(consoleError.mock.calls.filter(([message]) => /hydrat/i.test(String(message)))).toEqual(
+      [],
+    );
+
+    rerender(
+      <ContentEditorPageBody sidebar={<aside>File tree</aside>}>
+        <div>Workspace</div>
+      </ContentEditorPageBody>,
+    );
+    // The library turns the saved 40% into its share of the row.
+    expect(Number(screen.getByTestId("files").style.flexGrow)).toBeCloseTo(0.4, 2);
   });
 });

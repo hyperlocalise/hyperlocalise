@@ -14,7 +14,7 @@
  */
 import { Fragment, useState, useSyncExternalStore, type ReactNode } from "react";
 import { EyeIcon, EyeSlashIcon, MagnifyingGlassIcon, StackIcon } from "@phosphor-icons/react";
-import { useDefaultLayout } from "react-resizable-panels";
+import { useDefaultLayout, type LayoutStorage } from "react-resizable-panels";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import type {
@@ -35,6 +35,10 @@ import {
 } from "@/components/content-editor/workspace/use-content-editor-collapsible-panel";
 import { contentEditorWorkspaceViewMessages } from "@/components/content-editor/workspace/content-editor-workspace.messages";
 import { CONTENT_EDITOR_ALL_FILES_SOURCE_PATH } from "@/lib/projects/content-editor-all-files";
+import {
+  readBrowserLocalStorageItem,
+  writeBrowserLocalStorageItem,
+} from "@/lib/primitives/browser-local-storage/browser-local-storage";
 import { cn } from "@/lib/primitives/cn";
 
 import { contentEditorFilesSidebarMessages } from "./content-editor-files-sidebar.messages";
@@ -253,6 +257,33 @@ function useFilesSidebarAvailable() {
   );
 }
 
+const BROWSER_LAYOUT_STORAGE: LayoutStorage = {
+  getItem: readBrowserLocalStorageItem,
+  setItem: writeBrowserLocalStorageItem,
+};
+
+const EMPTY_LAYOUT_STORAGE: LayoutStorage = {
+  getItem: () => null,
+  setItem: () => undefined,
+};
+
+function subscribeLayoutStorage() {
+  return () => undefined;
+}
+
+/**
+ * Where the files panel's width is kept. The server has no `localStorage`, and hydration has to
+ * match what the server rendered, so both start with nothing saved. The files panel only mounts
+ * after hydration, so it still opens at its saved width.
+ */
+function useFilesLayoutStorage() {
+  return useSyncExternalStore(
+    subscribeLayoutStorage,
+    () => BROWSER_LAYOUT_STORAGE,
+    () => EMPTY_LAYOUT_STORAGE,
+  );
+}
+
 export function ContentEditorPageBody({
   sidebar,
   sidebarCollapsed = false,
@@ -266,10 +297,12 @@ export function ContentEditorPageBody({
 }) {
   const intl = useIntl();
   const isSidebarAvailable = useFilesSidebarAvailable();
+  const layoutStorage = useFilesLayoutStorage();
   const { defaultLayout, onLayoutChanged } = useDefaultLayout({
     id: CAT_FILES_LAYOUT_ID,
     panelIds: [...FILES_PANEL_IDS],
     onlySaveAfterUserInteractions: true,
+    storage: layoutStorage,
   });
   const hasSidebar = Boolean(sidebar);
   // Narrow viewports pin the pane shut without overwriting the saved preference.
