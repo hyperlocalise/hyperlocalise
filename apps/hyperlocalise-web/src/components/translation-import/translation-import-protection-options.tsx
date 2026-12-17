@@ -21,31 +21,39 @@ import { cn } from "@/lib/primitives/cn";
 
 import { translationImportProtectionOptionsMessages as messages } from "./translation-import-protection-options.messages";
 
-/** Lets a person turn off an import's protections: approved translations and source-equal rows. */
+const OVERWRITE_APPROVED_OPTION = {
+  key: "overwriteApproved",
+  label: messages.overwriteApproved,
+  help: messages.overwriteApprovedHelp,
+} as const;
+
+const ALLOW_EQUAL_TO_SOURCE_OPTION = {
+  key: "allowEqualToSource",
+  label: messages.allowEqualToSource,
+  help: messages.allowEqualToSourceHelp,
+} as const;
+
+/**
+ * Lets a person turn off an import's protections: approved translations and source-equal rows.
+ * Only people who can approve may replace approved translations, so the others do not see it.
+ */
 export function TranslationImportProtectionOptions({
   value,
   onChange,
   disabled = false,
+  canApprove = true,
   className,
 }: {
   value: TranslationImportProtections;
   onChange: (value: TranslationImportProtections) => void;
   disabled?: boolean;
+  canApprove?: boolean;
   className?: string;
 }) {
   const id = useId();
-  const options = [
-    {
-      key: "overwriteApproved",
-      label: messages.overwriteApproved,
-      help: messages.overwriteApprovedHelp,
-    },
-    {
-      key: "allowEqualToSource",
-      label: messages.allowEqualToSource,
-      help: messages.allowEqualToSourceHelp,
-    },
-  ] as const;
+  const options = canApprove
+    ? [OVERWRITE_APPROVED_OPTION, ALLOW_EQUAL_TO_SOURCE_OPTION]
+    : [ALLOW_EQUAL_TO_SOURCE_OPTION];
 
   return (
     <div className={cn("space-y-2", className)}>
@@ -76,6 +84,14 @@ export function TranslationImportProtectionOptions({
 }
 
 /** Shown instead of the approval control to people who cannot approve on import. */
+/** What an import may replace: approved translations only for someone who may approve them. */
+export function allowedTranslationImportProtections(
+  protections: TranslationImportProtections,
+  canApprove: boolean,
+): TranslationImportProtections {
+  return canApprove ? protections : { ...protections, overwriteApproved: false };
+}
+
 export function TranslationImportReviewOnlyNote({ className }: { className?: string }) {
   return (
     <p className={cn("text-xs text-muted-foreground", className)}>

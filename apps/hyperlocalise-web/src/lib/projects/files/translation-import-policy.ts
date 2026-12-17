@@ -51,3 +51,9 @@ export function effectiveTranslationImportStatus(
   const status = requested ?? defaultTranslationImportStatus;
   return canApprove || !isApprovingTranslationImportStatus(status) ? status : "needs_review";
 }
+
+/** The error code when someone who may not approve asks an import to replace approved text. */
+export const OVERWRITE_APPROVED_FORBIDDEN = "overwrite_approved_forbidden";
+
+export const overwriteApprovedForbiddenMessage =
+  "Only people who can approve translations in this language can replace approved translations.";

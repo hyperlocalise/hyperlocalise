@@ -192,3 +192,27 @@ func TestProjectFileContentType(t *testing.T) {
 	require.Equal(t, "application/json", projectFileContentType("", "upload", "locales/en.json"))
 	require.Equal(t, "application/octet-stream", projectFileContentType("", "upload", "locales/en"))
 }
+
+func TestTranslationImportMetadataRecordsWhatItMayReplace(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		body map[string]any
+		want map[string]any
+	}{
+		{"nothing asked", map[string]any{}, map[string]any{"allowEqualToSource": false, "overwriteApproved": false}},
+		{
+			"both asked",
+			map[string]any{"allowEqualToSource": true, "overwriteApproved": true},
+			map[string]any{"allowEqualToSource": true, "overwriteApproved": true},
+		},
+		{
+			"not booleans",
+			map[string]any{"allowEqualToSource": "true", "overwriteApproved": 1},
+			map[string]any{"allowEqualToSource": false, "overwriteApproved": false},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			require.Equal(t, tc.want, translationImportUploadSpec.metadata(tc.body)["importProtections"])
+		})
+	}
+}

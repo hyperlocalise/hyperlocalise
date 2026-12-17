@@ -21,9 +21,11 @@ import { createApp } from "@/api/app";
 import type { AppType } from "@/api/typed-app";
 import { defaultApiKeyPermissions } from "@/api/routes/api-key/api-key.schema";
 import { db, schema } from "@/lib/database/client";
+import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { createRepositorySourceFileVersion, createStoredFile } from "@/lib/file-storage/records";
 import { runProjectTranslationBuild } from "@/lib/projects/translation-builds/project-translation-build-service";
 import { upsertProjectTranslationKeysFromEntries } from "@/lib/projects/translations/project-translation-service";
+import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
 import type {
   TranslationBuildEventData,
   TranslationFileImportEventData,
@@ -78,8 +80,8 @@ type Project = Awaited<ReturnType<typeof createPublicApiFixture>>["project"];
 
 const SOURCE = '{\n  "title": "Orders",\n  "about": "About"\n}\n';
 
-async function setup(targetLocales: string[] = ["fr"]) {
-  const fixture = await createPublicApiFixture();
+async function setup(targetLocales: string[] = ["fr"], role?: OrganizationMembershipRole) {
+  const fixture = await createPublicApiFixture(role ? { role } : undefined);
   await db
     .update(schema.organizationApiKeys)
     .set({ permissions: [...defaultApiKeyPermissions] })
@@ -444,6 +446,66 @@ describe("public translation imports", () => {
       { headers: { "x-api-key": apiKey } },
     );
     expect(status.status).toBe(200);
+  });
+
+  async function importWith(
+    apiKey: string,
+    project: Project,
+    fields: Record<string, string>,
+  ): Promise<Response> {
+    const form = new FormData();
+    form.set("sourcePath", "lang/en.json");
+    form.set("locale", "fr");
+    form.set("file", new File(['{"title":"Commandes"}'], "fr.json", { type: "application/json" }));
+    for (const [name, value] of Object.entries(fields)) form.set(name, value);
+    return createApp().request(
+      `/api/v1/projects/${encodeURIComponent(project.id)}/translations/imports`,
+      { method: "POST", body: form, headers: { "x-api-key": apiKey } },
+    );
+  }
+
+  it("lets an approver replace approved translations", async () => {
+    const { apiKey, project } = await setup();
+    await seedSource(project, "lang/en.json");
+
+    const response = await importWith(apiKey, project, {
+      status: "approve_changed",
+      overwriteApproved: "true",
+    });
+
+    expect(response.status).toBe(202);
+    expect(enqueuedImports).toEqual([
+      expect.objectContaining({
+        importStatus: "approve_changed",
+        protections: { allowEqualToSource: false, overwriteApproved: true },
+      }),
+    ]);
+  });
+
+  it("refuses to replace approved translations for someone who may not approve", async () => {
+    const { apiKey, project, user } = await setup(["fr"], "developer");
+    // A developer reaches the project through its team, as in a real workspace.
+    await ensureDefaultWorkspaceTeamMembership({
+      organizationId: project.organizationId,
+      userId: user.id,
+    });
+    await seedSource(project, "lang/en.json");
+
+    const refused = await importWith(apiKey, project, { overwriteApproved: "true" });
+
+    expect(refused.status).toBe(403);
+    await expect(refused.json()).resolves.toMatchObject({ error: "overwrite_approved_forbidden" });
+    expect(enqueuedImports).toHaveLength(0);
+
+    // Without the option the same person still imports, for review only.
+    const allowed = await importWith(apiKey, project, { status: "approved" });
+    expect(allowed.status).toBe(202);
+    expect(enqueuedImports).toEqual([
+      expect.objectContaining({
+        importStatus: "needs_review",
+        protections: { allowEqualToSource: false, overwriteApproved: false },
+      }),
+    ]);
   });
 
   it("answers source_file_not_found for a file the project does not have", async () => {

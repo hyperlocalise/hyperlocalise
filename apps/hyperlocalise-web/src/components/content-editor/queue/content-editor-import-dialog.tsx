@@ -26,7 +26,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { TranslationImportProtectionOptions } from "@/components/translation-import/translation-import-protection-options";
+import {
+  allowedTranslationImportProtections,
+  TranslationImportProtectionOptions,
+} from "@/components/translation-import/translation-import-protection-options";
 import { TranslationImportStatusToggle } from "@/components/translation-import/translation-import-status-toggle";
 import { Spinner } from "@/components/ui/spinner";
 import type { CatBilingualImportHandler } from "@/lib/projects/content-editor/content-editor-bilingual-import";
@@ -123,6 +126,7 @@ export function ContentEditorImportDialog({
           value={protections}
           onChange={setProtections}
           disabled={isImporting}
+          canApprove={canApprove}
         />
 
         <DialogFooter>
@@ -139,7 +143,7 @@ export function ContentEditorImportDialog({
               void onImport(
                 selectedFile,
                 canApprove ? status : defaultTranslationImportStatus,
-                protections,
+                allowedTranslationImportProtections(protections, canApprove),
               )
                 .then((result) => {
                   const summary: string[] = [];

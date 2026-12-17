@@ -138,12 +138,33 @@ func translationImportStatusOf(body map[string]any, actor projectActor, grants *
 			return "", projectFailure(http.StatusBadRequest, "invalid_request_body", "status must be approve_changed, approved or needs_review")
 		}
 	}
-	mayApprove := authz.HasCapability(actor.role, "reviews:approve") &&
-		(grants == nil || grants.allowsLocale(projectGrantApprove, locale))
-	if !mayApprove {
+	if !mayApproveImport(actor, grants, locale) {
 		return defaultTranslationImportStatus, nil
 	}
 	return status, nil
+}
+
+// mayApproveImport reports whether the actor may approve the translations an import writes in
+// locale: their role approves, and their grants, if any, let them approve in that language.
+func mayApproveImport(actor projectActor, grants *projectGrantScope, locale string) bool {
+	return authz.HasCapability(actor.role, "reviews:approve") &&
+		(grants == nil || grants.allowsLocale(projectGrantApprove, locale))
+}
+
+// overwriteApprovedForbidden refuses an import that asks to replace approved translations from
+// someone who may not approve in its language. Approved text is theirs to keep, as in the editor.
+func overwriteApprovedForbidden() error {
+	return projectFailure(http.StatusForbidden, "overwrite_approved_forbidden",
+		"Only people who can approve translations in this language can replace approved translations.")
+}
+
+// checkOverwriteApproved refuses the request when it asks to replace approved translations and
+// the actor may not approve in locale.
+func checkOverwriteApproved(body map[string]any, actor projectActor, grants *projectGrantScope, locale string) error {
+	if body["overwriteApproved"] == true && !mayApproveImport(actor, grants, locale) {
+		return overwriteApprovedForbidden()
+	}
+	return nil
 }
 
 // translationFileFamily names the formats a translated file can stand in for, as extensionFamily
@@ -191,6 +212,9 @@ func (api *projectAPI) importTranslationsHandler(r *http.Request, actor projectA
 	}
 	status, err := translationImportStatusOf(body, actor, grants, locale)
 	if err != nil {
+		return nil, 0, err
+	}
+	if err := checkOverwriteApproved(body, actor, grants, locale); err != nil {
 		return nil, 0, err
 	}
 	if _, ok := nativejob.FileFormatOf(sourcePath); !ok {
