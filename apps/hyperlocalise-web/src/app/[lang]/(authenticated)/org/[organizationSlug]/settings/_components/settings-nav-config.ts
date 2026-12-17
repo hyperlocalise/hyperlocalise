@@ -93,7 +93,7 @@ export const settingsNavGroups: readonly SettingsNavGroupConfig[] = [
   {
     id: "developer",
     items: [
-      { id: "api-keys", href: "api-keys", requiredCapability: "api_keys:read" },
+      { id: "api-keys", href: "api-keys" },
       { id: "webhooks", href: "webhooks", requiredCapability: "api_keys:read" },
       { id: "cdn", href: "cdn", requiredCapability: "projects:read" },
     ],

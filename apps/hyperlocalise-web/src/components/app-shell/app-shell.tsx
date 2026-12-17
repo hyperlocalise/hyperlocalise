@@ -105,7 +105,7 @@ export async function AppShell({
       autumnConfigured={autumnConfigured}
       organizations={auth.organizations}
       tmsUserConnectCta={tmsUserConnectCta}
-      showApiKeysLink={hasCapability(auth.membership.role, "api_keys:read")}
+      showApiKeysLink
       showBillingLink={hasCapability(auth.membership.role, "billing:read")}
       showMembersLink={hasCapability(auth.membership.role, "workspace:read")}
       canInviteMembers={hasCapability(auth.membership.role, "members:invite")}

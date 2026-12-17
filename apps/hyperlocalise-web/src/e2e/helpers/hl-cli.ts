@@ -12,7 +12,7 @@
  */
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { access, mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
+import { access, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -101,6 +101,8 @@ export type HlResult = { exitCode: number; stdout: string; stderr: string };
 export type HlWorkspace = {
   /** Runs `hl` in the workspace folder and returns its result, whether or not it succeeds. */
   run: (apiKey: string, args: string[]) => Promise<HlResult>;
+  /** The bytes of a file in the workspace folder. */
+  read: (path: string) => Promise<Buffer>;
   remove: () => Promise<void>;
 };
 
@@ -164,6 +166,7 @@ export async function createHlWorkspace(
           },
         );
       }),
+    read: (path) => readFile(join(root, path)),
     remove: () => rm(root, { recursive: true, force: true }),
   };
 }
