@@ -288,12 +288,16 @@ const ContentEditorWorkspaceContainerObserver = observer(
               }
               store.selectAllVisible(controller.queueSegments.map((segment) => segment.id));
             }}
-            onBulkApprove={() => {
-              if (isQueueBulkBlocked) {
-                return;
-              }
-              void controller.handleBulkApprove();
-            }}
+            onBulkApprove={
+              store.fileContext.canApproveTranslations !== false
+                ? () => {
+                    if (isQueueBulkBlocked) {
+                      return;
+                    }
+                    void controller.handleBulkApprove();
+                  }
+                : undefined
+            }
             onBulkSkip={() => {
               if (isQueueBulkBlocked) {
                 return;

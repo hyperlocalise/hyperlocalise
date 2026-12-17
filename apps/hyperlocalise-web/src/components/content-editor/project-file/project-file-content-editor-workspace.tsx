@@ -1871,6 +1871,7 @@ export function ProjectFileContentEditorWorkspace({
     ],
   );
   const canEditTranslations = Boolean(contentEditorFile?.canEditTranslations);
+  const canApproveTranslations = contentEditorFile?.canApproveTranslations !== false;
   const refreshAfterReplace = useCallback(
     () =>
       Promise.all([
@@ -1961,11 +1962,13 @@ export function ProjectFileContentEditorWorkspace({
             ...(sourcePathsFilter ? { sourcePaths: sourcePathsFilter } : {}),
             branch,
             canEdit: canEditTranslations,
+            canApprove: canApproveTranslations,
             saveVariant: saveGroupVariant,
           }
         : null,
     [
       branch,
+      canApproveTranslations,
       canEditTranslations,
       goSvcClient,
       groupingMode.changeView,

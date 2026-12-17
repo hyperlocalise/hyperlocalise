@@ -110,13 +110,17 @@ const ContentEditorGridView = observer(function ContentEditorGridView() {
         onNextSegment={navigation.onNextSegment}
         onFocusSegment={navigation.onSelectSegment}
         onTargetChange={(segmentId, value) => editing.onTargetChange(segmentId, value)}
-        onApprove={(segmentId) => {
-          const targetText = store.getSegmentView(segmentId)?.targetText;
-          if (targetText === undefined) {
-            return;
-          }
-          void review.onApprove(segmentId, targetText);
-        }}
+        onApprove={
+          permissions.canApprove
+            ? (segmentId) => {
+                const targetText = store.getSegmentView(segmentId)?.targetText;
+                if (targetText === undefined) {
+                  return;
+                }
+                void review.onApprove(segmentId, targetText);
+              }
+            : undefined
+        }
         onSaveDraft={
           review.onSaveDraft
             ? (segmentId) => {
