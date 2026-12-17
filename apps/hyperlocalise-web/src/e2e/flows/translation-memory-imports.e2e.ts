@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { Locator, Page } from "playwright";
+import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { tmImportAttemptDetailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/imports/[attemptId]/_components/tm-import-attempt-detail.messages";
@@ -19,8 +19,8 @@ import { tmImportExportPanelMessages } from "@/app/[lang]/(authenticated)/org/[o
 import { translationMemoryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
 import { contentEditorTmNeedsReviewBadgeMessages } from "@/components/content-editor/intelligence/content-editor-tm-needs-review-badge.messages";
 import {
-  contentEditorEditorPanelMessages,
   contentEditorIntelligencePanelMessages,
+  contentEditorSideBySidePanelMessages,
   contentEditorTargetEditorMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
 
@@ -142,11 +142,18 @@ async function reviewEntry(page: Page, sourceText: string, action: "approve" | "
     .waitFor({ state: "visible", timeout: 30_000 });
 }
 
-/** The best memory match the editor offers in an open row. */
-function bestMatch(row: Locator) {
-  return row.getByRole("group", {
-    name: uiText(contentEditorIntelligencePanelMessages.bestTmMatchLabel),
-  });
+/**
+ * A memory match in the Memory panel, which follows the open row. The panel is open on a first
+ * visit and shows matches at every row size; Compact rows, the default, don't show them.
+ */
+function memoryMatch(page: Page, target: string) {
+  return page
+    .getByRole("region", {
+      name: uiText(contentEditorIntelligencePanelMessages.translationMemory),
+      exact: true,
+    })
+    .getByRole("listitem")
+    .filter({ hasText: target });
 }
 
 describe("translation memory imports", () => {
@@ -171,8 +178,8 @@ describe("translation memory imports", () => {
       await openContentEditor(page, project, file.sourcePath);
       const welcomeRow = editorRow(page, WELCOME.sourceText);
       await openRow(welcomeRow);
-      const draftMatch = bestMatch(welcomeRow);
-      await draftMatch.getByText(WELCOME.target).waitFor({ state: "visible", timeout: 30_000 });
+      const draftMatch = memoryMatch(page, WELCOME.target);
+      await draftMatch.waitFor({ state: "visible", timeout: 30_000 });
       await draftMatch
         .getByText(uiText(contentEditorTmNeedsReviewBadgeMessages.needsReview), { exact: true })
         .waitFor({ state: "visible" });
@@ -188,15 +195,18 @@ describe("translation memory imports", () => {
       // The approved entry is offered without the mark, and its translation can be used.
       await openContentEditor(page, project, file.sourcePath);
       await openRow(welcomeRow);
-      const approvedMatch = bestMatch(welcomeRow);
-      await approvedMatch.getByText(WELCOME.target).waitFor({ state: "visible", timeout: 30_000 });
+      const approvedMatch = memoryMatch(page, WELCOME.target);
+      await approvedMatch.waitFor({ state: "visible", timeout: 30_000 });
       expect(
         await approvedMatch
           .getByText(uiText(contentEditorTmNeedsReviewBadgeMessages.needsReview), { exact: true })
           .count(),
       ).toBe(0);
       await approvedMatch
-        .getByRole("button", { name: uiText(contentEditorEditorPanelMessages.use) })
+        .getByRole("button", {
+          name: uiText(contentEditorIntelligencePanelMessages.useTmMatch),
+          exact: true,
+        })
         .click();
       await vi.waitFor(async () => {
         expect(
@@ -215,11 +225,14 @@ describe("translation memory imports", () => {
         });
       }, SAVED);
 
-      // A rejected entry is never offered.
+      // A rejected entry is never offered. The panel says so once its lookup has finished.
       const saveRow = editorRow(page, SAVE.sourceText);
       await openRow(saveRow);
+      await page
+        .getByText(uiText(contentEditorSideBySidePanelMessages.noTmMatches), { exact: true })
+        .waitFor({ state: "visible", timeout: 30_000 });
       await waitForSettledPage(page);
-      expect(await bestMatch(saveRow).count()).toBe(0);
+      expect(await memoryMatch(page, SAVE.target).count()).toBe(0);
       expect(await saveRow.getByText(SAVE.target).count()).toBe(0);
     },
     TEST_TIMEOUT_MS,

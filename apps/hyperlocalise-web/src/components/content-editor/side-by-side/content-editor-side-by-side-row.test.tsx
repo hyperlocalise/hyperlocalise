@@ -1115,6 +1115,21 @@ describe("ContentEditorSideBySideRow in Compact density", () => {
     expect(screen.getByRole("img", { name: /Needs review/i })).toBeInTheDocument();
   });
 
+  it("says in the status dot's tooltip that the source changed after the translation", async () => {
+    const user = userEvent.setup();
+    const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
+    const segment = {
+      ...state.segments!.find((item) => item.id === "seg-02")!,
+      sourceOutdated: true,
+    };
+    renderRow({ density: "compact", segment, isDirty: false, isFocused: false });
+
+    expect(screen.queryByText(/Source changed/)).not.toBeInTheDocument();
+    await user.hover(screen.getByRole("img", { name: /Needs review/i }));
+
+    expect(await screen.findByText("Needs review · Source changed")).toBeInTheDocument();
+  });
+
   it("keeps the focused row's source to its text", () => {
     renderRow({ density: "compact", isDirty: false });
 

@@ -52,7 +52,10 @@ export async function chooseFileAction(page: Page, sourcePath: string, label: Me
   await page.getByRole("menuitem", { name: uiText(label), exact: true }).click();
 }
 
-/** Opens a project's Files page and uploads a file there, as a person does. */
+/**
+ * Opens a project's Files page and uploads a file there, as a person does. A file at the same path
+ * becomes a new version of it. Returns before the import, which runs in the background.
+ */
 export async function uploadFileInBrowser(
   page: Page,
   project: NativeProjectFixture,
@@ -78,6 +81,11 @@ export async function uploadFileInBrowser(
   await page
     .getByRole("button", { name: uiText(projectFilesPageContentMessages.upload), exact: true })
     .click();
+  // The row of a file that was there before shows at once, so it does not prove the upload.
+  await page
+    .locator("[data-sonner-toast]")
+    .filter({ hasText: uiText(projectFilesPageContentMessages.uploadSuccess, { count: 1 }) })
+    .waitFor({ state: "visible", timeout: FILES_PAGE_TIMEOUT_MS });
   await fileRow(page, file.name).waitFor({ state: "visible", timeout: FILES_PAGE_TIMEOUT_MS });
 }
 
