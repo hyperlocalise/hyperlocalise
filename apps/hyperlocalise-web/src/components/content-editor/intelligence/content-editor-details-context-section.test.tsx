@@ -21,7 +21,11 @@ import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import type { CatGroupVariant } from "@/lib/go-svc/go-svc-cat-groups.types";
 
 import { ContentEditorDetailsSectionsProvider } from "./content-editor-details-sections";
-import { ContentEditorDetailsContextSection } from "./content-editor-details-section-views";
+import {
+  ContentEditorDetailsContextSection,
+  ContentEditorDetailsKeySection,
+} from "./content-editor-details-section-views";
+import { ContentEditorKeyDetailsEditingContext } from "./content-editor-key-details";
 
 afterEach(cleanup);
 
@@ -107,5 +111,42 @@ describe("ContentEditorDetailsContextSection", () => {
     renderSection({ occurrenceCount: 2, grouped: false });
     expect(screen.getByText("Header button")).toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Copies of this string" })).toBeNull();
+  });
+});
+
+describe("ContentEditorDetailsKeySection", () => {
+  it("combines tags, design link, file context, and code context in one section", () => {
+    renderWithContentEditorProviders(
+      <ContentEditorKeyDetailsEditingContext.Provider
+        value={{
+          isSaving: false,
+          canEditSegment: () => true,
+          onSetTags: vi.fn().mockResolvedValue(undefined),
+          onSetDesignUrl: vi.fn().mockResolvedValue(undefined),
+        }}
+      >
+        <ContentEditorDetailsSectionsProvider resetKey="k1" standalone>
+          <ContentEditorDetailsKeySection
+            segmentId="k1"
+            intelligence={{
+              ...contentEditorIntelligenceFixture,
+              productMeaning: "Primary checkout CTA",
+              agentContext: "Rendered inside CheckoutFooter",
+            }}
+            showAgentContext
+            showFindContextButton
+            canTriggerFindContext
+            onFindContext={vi.fn()}
+            onRefreshContext={vi.fn()}
+          />
+        </ContentEditorDetailsSectionsProvider>
+      </ContentEditorKeyDetailsEditingContext.Provider>,
+    );
+
+    expect(screen.getByRole("button", { name: "Add tag" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add design link" })).toBeInTheDocument();
+    expect(screen.getByText("Primary checkout CTA")).toBeInTheDocument();
+    expect(screen.getByText("Rendered inside CheckoutFooter")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Refresh context" })).toBeInTheDocument();
   });
 });

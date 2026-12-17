@@ -31,8 +31,6 @@ import {
 import { cn } from "@/lib/primitives/cn";
 
 import {
-  ContentEditorDetailsAgentSection,
-  ContentEditorDetailsContextSection,
   ContentEditorDetailsKeySection,
   ContentEditorDetailsSourceSection,
   ContentEditorDetailsTmSection,
@@ -71,8 +69,6 @@ const DETAILS_SECTION_COMPONENTS: Record<
   ComponentType<ContentEditorDetailsSectionProps>
 > = {
   tm: ContentEditorDetailsTmSection,
-  context: ContentEditorDetailsContextSection,
-  agent: ContentEditorDetailsAgentSection,
   key: ContentEditorDetailsKeySection,
   visual: ContentEditorDetailsVisualSection,
   source: ContentEditorDetailsSourceSection,
@@ -111,8 +107,6 @@ export function ContentEditorIntelligencePanel(props: ContentEditorIntelligenceP
 
   const chipLabels: Record<ContentEditorDetailsSectionId, string> = {
     tm: intl.formatMessage(detailsSectionsMessages.chipTm),
-    context: intl.formatMessage(detailsSectionsMessages.chipContext),
-    agent: intl.formatMessage(detailsSectionsMessages.chipAgent),
     key: intl.formatMessage(detailsSectionsMessages.chipKey),
     visual: intl.formatMessage(detailsSectionsMessages.chipVisual),
     source: intl.formatMessage(detailsSectionsMessages.chipSource),
