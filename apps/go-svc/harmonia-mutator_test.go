@@ -1,0 +1,138 @@
+package main
+
+import (
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/harmoniagateway"
+	pb "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1"
+	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
+)
+
+func (f taskFixture) pushMutations(t *testing.T, role string, mutations ...*pb.Mutation) *pb.PushResult {
+	t.Helper()
+	m := harmoniaMutator{pool: f.scope.Pool, membership: f.scope.Membership(role)}
+	identity := harmoniagateway.Identity{UserID: f.scope.UserID, Credential: AuthClaims{UserID: f.scope.WorkOSUserID}}
+	result, err := m.Push(t.Context(), identity, &pb.ClientInfo{ClientId: "desktop"}, &pb.Push{Mutations: mutations})
+	require.NoError(t, err)
+	return result
+}
+
+func syncSave(key, text string, counter uint64, base int64) *pb.Mutation {
+	return &pb.Mutation{MutationId: uuid.NewString(), Counter: counter, BaseVersion: base, Intent: &pb.Mutation_SaveTranslation{SaveTranslation: &pb.SaveTranslation{KeyId: key, Locale: "fr", Text: text}}}
+}
+
+func TestHarmoniaReplay(t *testing.T) {
+	f := newTaskFixture(t, "admin")
+	root := uuid.NewString()
+	batch := []*pb.Mutation{
+		syncSave(f.keyID, "Bonjour", 1, 0),
+		syncSave(f.keyID, "Salut", 2, 0),
+		syncSave(f.keyID, "Bonjour", 3, 0),
+		{MutationId: uuid.NewString(), Counter: 4, Intent: &pb.Mutation_SetTranslationStatus{SetTranslationStatus: &pb.SetTranslationStatus{KeyId: f.keyID, Locale: "fr", Status: pb.TranslationStatus_TRANSLATION_STATUS_NEEDS_REVIEW}}},
+		{MutationId: uuid.NewString(), Counter: 5, Intent: &pb.Mutation_AddComment{AddComment: &pb.AddComment{KeyId: f.keyID, Locale: "fr", Text: "Question", CommentId: root}}},
+		{MutationId: uuid.NewString(), Counter: 6, Intent: &pb.Mutation_AddComment{AddComment: &pb.AddComment{KeyId: f.keyID, Locale: "fr", Text: "Reply", CommentId: uuid.NewString(), ParentId: root}}},
+		{MutationId: uuid.NewString(), Counter: 7, Intent: &pb.Mutation_ResolveComment{ResolveComment: &pb.ResolveComment{CommentId: root, Resolved: true}}},
+	}
+	first := f.pushMutations(t, "admin", batch...)
+	for i, version := range []int64{1, 0, 1, 2, 1, 1, 2} {
+		require.Equal(t, version, first.Results[i].GetApplied().GetVersion(), first.Results[i].String())
+	}
+	conflict := first.Results[1].GetRejected()
+	require.Equal(t, pb.RejectReason_REJECT_REASON_CONFLICT, conflict.GetReason())
+	require.Equal(t, "Bonjour", conflict.GetCurrent().GetTranslation().GetText())
+	mark := lastSyncSeq(t, f.scope.Pool)
+	require.True(t, proto.Equal(first, f.pushMutations(t, "admin", batch...)))
+	require.Empty(t, syncLogAfter(t, f.scope.Pool, f.scope.ProjectID, mark))
+	var revisions, events, comments int
+	require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `select
+ (select count(*) from project_translation_revisions where translation_key_id=$1),
+ (select count(*) from organization_activity_events where target_id=$1::uuid::text),
+ (select count(*) from project_translation_comments where translation_key_id=$1)`, f.keyID).Scan(&revisions, &events, &comments))
+	require.Equal(t, 2, revisions)
+	require.Equal(t, 4, events)
+	require.Equal(t, 2, comments)
+}
+
+func TestHarmoniaSaveMatchesREST(t *testing.T) {
+	f := newTaskFixture(t, "admin")
+	ctx := t.Context()
+	snapshot := func(db dictionaryDB) string {
+		t.Helper()
+		var data string
+		require.NoError(t, db.QueryRow(ctx, `select jsonb_build_array(
+   to_jsonb(t)-'{id,created_at,updated_at}'::text[],
+   to_jsonb(r)-'{id,translation_id,created_at,txid}'::text[],
+   e.event_type,e.actor_kind,e.actor_user_id,e.target_kind,e.target_id,e.payload-'revisionId'
+  )::text from project_translations t join project_translation_revisions r on r.translation_id=t.id
+  join organization_activity_events e on e.target_id=t.translation_key_id::text
+  where t.translation_key_id=$1`, f.keyID).Scan(&data))
+		return data
+	}
+	tx, err := f.scope.Pool.Begin(ctx)
+	require.NoError(t, err)
+	defer func() { _ = tx.Rollback(ctx) }()
+	api := editorCatAPI{pool: tx}
+	actor := editorCatActor{userID: f.scope.UserID, organizationID: f.scope.OrganizationID, role: "admin"}
+	project := editorCatProject{ID: f.scope.ProjectID, Source: "native"}
+	body := `{"sourcePath":"` + f.path + `","externalStringId":"` + f.keyID + `","targetLocale":"fr","text":"Bonjour"}`
+	_, _, err = api.saveTranslation(httptest.NewRequest("POST", "/", strings.NewReader(body)), actor, project)
+	require.NoError(t, err)
+	rest := snapshot(tx)
+	require.NoError(t, tx.Rollback(ctx))
+	require.NotNil(t, f.pushMutations(t, "admin", syncSave(f.keyID, "Bonjour", 1, 0)).Results[0].GetApplied())
+	require.JSONEq(t, rest, snapshot(f.scope.Pool))
+}
+
+func TestHarmoniaRejections(t *testing.T) {
+	f := newTaskFixture(t, "admin")
+	_, err := f.scope.Pool.Exec(t.Context(), `insert into project_cat_segment_locks(organization_id,project_id,target_locale,external_string_id,locked_by_user_id) values($1,$2,'fr',$3,$4)`, f.scope.OrganizationID, f.scope.ProjectID, f.keyID, f.scope.UserID)
+	require.NoError(t, err)
+	batch := []*pb.Mutation{syncSave(f.keyID, "Hello", 1, 0), syncSave(uuid.NewString(), "Hello", 2, 0), syncSave(f.otherKey, strings.Repeat("a", 100001), 3, 0), syncSave(f.otherKey, "Gap", 5, 0)}
+	result := f.pushMutations(t, "admin", batch...)
+	for i, want := range []pb.RejectReason{pb.RejectReason_REJECT_REASON_LOCKED, pb.RejectReason_REJECT_REASON_NOT_FOUND, pb.RejectReason_REJECT_REASON_INVALID_ARGUMENT, pb.RejectReason_REJECT_REASON_INVALID_ARGUMENT} {
+		require.Equal(t, want, result.Results[i].GetRejected().GetReason())
+	}
+	require.Equal(t, pb.RejectReason_REJECT_REASON_PERMISSION_DENIED, f.pushMutations(t, "translator", syncSave(f.otherKey, "Denied", 4, 0)).Results[0].GetRejected().GetReason())
+}
+
+func TestHarmoniaConcurrentRetry(t *testing.T) {
+	f := newTaskFixture(t, "admin")
+	m := harmoniaMutator{pool: f.scope.Pool, membership: f.scope.Membership("admin")}
+	identity := harmoniagateway.Identity{UserID: f.scope.UserID, Credential: AuthClaims{UserID: f.scope.WorkOSUserID}}
+	batch := &pb.Push{Mutations: []*pb.Mutation{syncSave(f.keyID, "Bonjour", 1, 0)}}
+	type reply struct {
+		result *pb.PushResult
+		err    error
+	}
+	replies := make(chan reply, 2)
+	for range 2 {
+		go func() {
+			result, err := m.Push(t.Context(), identity, &pb.ClientInfo{ClientId: "desktop"}, batch)
+			replies <- reply{result, err}
+		}()
+	}
+	first, second := <-replies, <-replies
+	require.NoError(t, first.err)
+	require.NoError(t, second.err)
+	require.True(t, proto.Equal(first.result, second.result))
+	require.Equal(t, int64(1), first.result.Results[0].GetApplied().GetVersion())
+	// A different id cannot take over a committed counter.
+	require.Equal(t, pb.RejectReason_REJECT_REASON_INVALID_ARGUMENT, f.pushMutations(t, "admin", syncSave(f.keyID, "Salut", 1, 1)).Results[0].GetRejected().GetReason())
+}
+
+func TestHarmoniaReplayAfterAccessRevoked(t *testing.T) {
+	f := newTaskFixture(t, "admin")
+	stale := syncSave(f.keyID, "Another draft", 2, 0)
+	batch := f.pushMutations(t, "admin", syncSave(f.keyID, "Bonjour", 1, 0), stale)
+	require.NotNil(t, batch.Results[1].GetRejected().GetCurrent())
+	_, err := f.scope.Pool.Exec(t.Context(), `delete from organization_memberships where user_id=$1 and organization_id=$2`, f.scope.UserID, f.scope.OrganizationID)
+	require.NoError(t, err)
+	replay := f.pushMutations(t, "admin", stale, syncSave(f.keyID, "Denied", 3, 1))
+	require.Equal(t, pb.RejectReason_REJECT_REASON_CONFLICT, replay.Results[0].GetRejected().GetReason())
+	require.Nil(t, replay.Results[0].GetRejected().GetCurrent())
+	require.Equal(t, pb.RejectReason_REJECT_REASON_PERMISSION_DENIED, replay.Results[1].GetRejected().GetReason())
+}

@@ -106,7 +106,7 @@ func (api *editorCatAPI) setCommentThreadResolved(r *http.Request, actor editorC
 	var authorUserID *string
 	var resolvedAt *time.Time
 	var mentionedRaw []byte
-	err := synctag.InTx(r.Context(), api.pool, synctag.UserOrSystem(actor.userID), func(tx pgx.Tx) error {
+	err := synctag.InTx(r.Context(), api.pool, actor.syncTags(), func(tx pgx.Tx) error {
 		return tx.QueryRow(r.Context(), `
             update project_translation_comments
             set resolved_at = case when $4 then now() else null end,

@@ -44,6 +44,7 @@ type editorCatAPI struct {
 }
 
 type editorCatActor struct {
+	mutationID                                     string // Harmonia operation for sync_changes only.
 	userID, organizationID, organizationSlug, role string
 	// vendor is set for a person in a vendor team, who reaches the editor only through open tasks
 	// they own (vendor-access.go). Their role decides what they may do there.
