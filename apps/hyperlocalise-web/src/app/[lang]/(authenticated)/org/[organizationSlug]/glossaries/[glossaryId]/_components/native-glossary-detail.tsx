@@ -35,7 +35,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import type { GlossaryProjectRecord, GlossaryRecord } from "@/api/routes/glossary/glossary.schema";
+import type {
+  GlossaryConceptPageResponse,
+  GlossaryProjectRecord,
+  GlossaryRecord,
+} from "@/api/routes/glossary/glossary.schema";
 import {
   glossaryGenderValues,
   glossaryPartOfSpeechValues,
@@ -312,17 +316,12 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
     ],
     enabled: true,
     queryFn: async () => {
-      // Stays on Hono: go-svc's concepts/page only honours limit/cursor/search,
-      // so moving this over would silently drop every filter below.
-      const response = await apiClient.api.orgs[":organizationSlug"].glossaries[
-        ":glossaryId"
-      ].concepts.page.$get({
-        param: { organizationSlug, glossaryId },
-        query: {
-          limit: String(CONCEPT_PAGE_SIZE),
+      try {
+        return (await goSvcClient.glossary.concepts.page(organizationSlug, glossaryId, {
+          limit: CONCEPT_PAGE_SIZE,
           sort: "primary_term",
           sortDir: store.conceptSort,
-          includeArchived: "false" as const,
+          includeArchived: false,
           ...(store.conceptSearch.trim() ? { search: store.conceptSearch.trim() } : {}),
           ...(store.conceptLocale ? { locale: store.conceptLocale } : {}),
           ...(store.conceptModifiedFrom ? { modifiedFrom: store.conceptModifiedFrom } : {}),
@@ -335,13 +334,12 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
           ...(store.conceptGender ? { gender: store.conceptGender } : {}),
           ...(store.conceptAuthor ? { createdByUserId: store.conceptAuthor } : {}),
           ...(store.conceptCursor ? { cursor: store.conceptCursor } : {}),
-        },
-      });
-      if (!response.ok)
-        throw new Error(
-          await readApiError(response, intl.formatMessage(messages.loadConceptsFailed)),
-        );
-      return await response.json();
+        })) as GlossaryConceptPageResponse;
+      } catch (error) {
+        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.loadConceptsFailed)), {
+          cause: error,
+        });
+      }
     },
     placeholderData: (previous) => previous,
   });

@@ -71,31 +71,6 @@ export const glossaryReviewStatusSchema = z.enum([
   "superseded",
 ]);
 
-export const glossaryConceptPageQuerySchema = z.object({
-  limit: z.coerce.number().int().min(1).max(100).default(50),
-  cursor: z.string().trim().max(2_000).optional(),
-  search: z.string().trim().max(200).optional(),
-  locale: localeInputSchema.optional(),
-  reviewStatus: glossaryReviewStatusSchema.optional(),
-  termReviewStatus: z.string().trim().min(1).max(50).optional(),
-  linguisticStatus: glossaryTermStatusSchema.optional(),
-  usageStatus: glossaryTermUsageStatusSchema.optional(),
-  provenance: z.enum(["manual", "sync"]).optional(),
-  caseSensitive: queryBooleanSchema.optional(),
-  forbidden: queryBooleanSchema.optional(),
-  createdByUserId: z.string().uuid().optional(),
-  reviewedByUserId: z.string().uuid().optional(),
-  importBatchId: z.string().uuid().optional(),
-  partOfSpeech: glossaryPartOfSpeechSchema.optional(),
-  termType: glossaryTermTypeSchema.optional(),
-  gender: glossaryGenderSchema.optional(),
-  modifiedFrom: z.string().datetime().optional(),
-  modifiedTo: z.string().datetime().optional(),
-  includeArchived: queryBooleanSchema.default(false),
-  sort: z.enum(["created_at", "updated_at", "primary_term"]).default("updated_at"),
-  sortDir: z.enum(["asc", "desc"]).default("desc"),
-});
-
 export const glossaryTermPageQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
   cursor: z.string().trim().max(2_000).optional(),
@@ -516,7 +491,6 @@ export type GlossaryConceptTermIdParams = z.infer<typeof glossaryConceptTermIdPa
 export type GlossaryConceptGetQuery = z.infer<typeof glossaryConceptGetQuerySchema>;
 export type GlossaryProjectParams = z.infer<typeof glossaryProjectParamsSchema>;
 export type ListGlossaryQuery = z.infer<typeof listGlossaryQuerySchema>;
-export type GlossaryConceptPageQuery = z.infer<typeof glossaryConceptPageQuerySchema>;
 export type GlossaryTermPageQuery = z.infer<typeof glossaryTermPageQuerySchema>;
 export type GlossaryHistoryQuery = z.infer<typeof glossaryHistoryQuerySchema>;
 export type CreateGlossaryBody = z.infer<typeof createGlossaryBodySchema>;

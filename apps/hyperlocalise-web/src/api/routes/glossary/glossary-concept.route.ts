@@ -26,7 +26,6 @@ import {
 import { glossaryUsesPersistedConceptStore } from "@/lib/glossary/glossary-persisted-id";
 import { db, schema } from "@/lib/database/client";
 import { NativeGlossary as NativeGlossaryProduct } from "@/lib/glossary/native-glossary";
-import { listGlossaryConceptsPage } from "./glossary-concept-page";
 import { listGlossaryTermsPage } from "./glossary-term-page";
 import { listGlossaryHistoryPage } from "./glossary-history-page";
 import {
@@ -39,7 +38,6 @@ import {
 
 import {
   createGlossaryConceptBodySchema,
-  glossaryConceptPageQuerySchema,
   glossaryConceptGetQuerySchema,
   glossaryTermPageQuerySchema,
   glossaryHistoryQuerySchema,
@@ -269,30 +267,6 @@ function validateJson<T>(
 export function createGlossaryConceptRoutes() {
   return new Hono<{ Variables: AuthVariables }>()
     .use("*", workosAuthMiddleware)
-    .get(
-      "/page",
-      validator("param", validateGlossaryParams),
-      validator("query", (value, c) => {
-        const parsed = glossaryConceptPageQuerySchema.safeParse(value);
-        return parsed.success ? parsed.data : invalidGlossaryPayloadResponse(c);
-      }),
-      async (c) => {
-        const { glossaryId } = c.req.valid("param");
-        const query = c.req.valid("query");
-        const glossary = await getOwnedGlossary(c.var.auth, glossaryId);
-        if (!glossary) return glossaryNotFoundResponse(c);
-        if (glossary && !glossaryUsesPersistedConceptStore(glossary)) {
-          return badRequestResponse(
-            c,
-            "external_glossary_page_unsupported",
-            "Provider-backed glossaries do not expose the native management index",
-          );
-        }
-        const page = await listGlossaryConceptsPage(glossaryId, query);
-        if ("code" in page) return badRequestResponse(c, page.code, page.message);
-        return c.json(page, 200);
-      },
-    )
     .get(
       "/history",
       validator("param", validateGlossaryParams),

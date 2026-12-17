@@ -93,7 +93,7 @@ export function createGlossaryDetailMswHandlers({
       "*/v1/orgs/:organizationSlug/glossaries/:glossaryId",
       () => new HttpResponse(null, { status: 204 }),
     ),
-    http.get("/api/orgs/:organizationSlug/glossaries/:glossaryId/concepts/page", () =>
+    http.get("*/v1/orgs/:organizationSlug/glossaries/:glossaryId/concepts/page", () =>
       HttpResponse.json({
         concepts: currentConcepts.map((concept) => ({
           id: concept.id,

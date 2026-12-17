@@ -287,6 +287,25 @@ export type GlossaryConceptPageQuery = {
   limit?: number;
   cursor?: string;
   search?: string;
+  locale?: string;
+  reviewStatus?: "proposed" | "approved" | "rejected" | "superseded";
+  termReviewStatus?: string;
+  linguisticStatus?: string;
+  usageStatus?: "preferred" | "admitted" | "deprecated" | "forbidden";
+  provenance?: "manual" | "sync";
+  caseSensitive?: boolean;
+  forbidden?: boolean;
+  createdByUserId?: string;
+  reviewedByUserId?: string;
+  importBatchId?: string;
+  partOfSpeech?: string;
+  termType?: string;
+  gender?: string;
+  modifiedFrom?: string;
+  modifiedTo?: string;
+  includeArchived?: boolean;
+  sort?: "created_at" | "updated_at" | "primary_term";
+  sortDir?: "asc" | "desc";
 };
 
 export type GlossaryTermPageQuery = {
