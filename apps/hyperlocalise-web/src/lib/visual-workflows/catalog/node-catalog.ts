@@ -26,6 +26,7 @@ import {
   UploadSimpleIcon,
   BracketsCurlyIcon,
   GitMergeIcon,
+  GitPullRequestIcon,
   TranslateIcon,
   UserCheckIcon,
   ChartBarIcon,
@@ -112,6 +113,12 @@ export const VISUAL_NODE_CATALOG: readonly VisualNodeCatalogItem[] = [
     category: "action",
     enabled: true,
     icon: FolderIcon,
+  },
+  {
+    type: "action.create_pull_request",
+    category: "action",
+    enabled: true,
+    icon: GitPullRequestIcon,
   },
   {
     type: "action.notify_slack",
@@ -452,6 +459,23 @@ export function createDefaultConfig(type: VisualCatalogType): VisualNodeConfig {
         resourceKey: "",
         providerFolder: "locales",
         projectFolder: "",
+        onError: "stop",
+      };
+    case "action.create_pull_request":
+      return {
+        kind: "action.create_pull_request",
+        provider: "github",
+        connectionId: "",
+        repositoryId: "",
+        repositoryFullName: "",
+        headRef: "",
+        baseRef: "main",
+        changeReference: "",
+        title: "",
+        description: "",
+        draft: false,
+        reviewers: "",
+        labels: "",
         onError: "stop",
       };
     case "action.notify_slack":
@@ -905,6 +929,8 @@ export function resolveNodeSubtitle(config: VisualNodeConfig): string {
       return config.method;
     case "action.content_sync":
       return config.resourceKey.trim() || config.provider;
+    case "action.create_pull_request":
+      return config.repositoryFullName.trim() || config.provider;
     case "action.notify_slack":
       return config.channelId ? "Slack" : "Slack channel";
     case "action.notify_email":

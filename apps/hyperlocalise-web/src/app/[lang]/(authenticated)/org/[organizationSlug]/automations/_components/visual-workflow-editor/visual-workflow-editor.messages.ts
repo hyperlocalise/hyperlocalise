@@ -15,6 +15,66 @@
 import { defineMessages } from "react-intl";
 
 export const visualWorkflowEditorMessages = defineMessages({
+  createPullRequestProvider: {
+    defaultMessage: "Provider",
+    id: "okDPmI3qNo",
+    description: "Repository provider field on the create pull request workflow step",
+  },
+  createPullRequestConnection: {
+    defaultMessage: "Connection ID",
+    id: "qGuT2WUUfE",
+    description: "Connected provider account identifier on the create pull request workflow step",
+  },
+  createPullRequestRepositoryId: {
+    defaultMessage: "Repository ID",
+    id: "BaHe/ZpJD4",
+    description: "Provider repository identifier on the create pull request workflow step",
+  },
+  createPullRequestRepository: {
+    defaultMessage: "Repository",
+    id: "r3Td5FMK6q",
+    description: "Repository owner and name on the create pull request workflow step",
+  },
+  createPullRequestHeadRef: {
+    defaultMessage: "Head branch",
+    id: "83a60iPT2B",
+    description: "Source branch on the create pull request workflow step",
+  },
+  createPullRequestBaseRef: {
+    defaultMessage: "Base branch",
+    id: "zsAyTBrFQu",
+    description: "Target branch on the create pull request workflow step",
+  },
+  createPullRequestChangeReference: {
+    defaultMessage: "Change reference",
+    id: "lA+6Xwq9JE",
+    description: "Prepared commit or change reference on the create pull request workflow step",
+  },
+  createPullRequestTitle: {
+    defaultMessage: "Title",
+    id: "TQZbsN8hGh",
+    description: "Pull request title field",
+  },
+  createPullRequestDescription: {
+    defaultMessage: "Description",
+    id: "19kZtntRDX",
+    description: "Pull request description field",
+  },
+  createPullRequestDraft: {
+    defaultMessage: "Create as draft",
+    id: "FrGAa5G1mG",
+    description: "Draft state checkbox on the create pull request workflow step",
+  },
+  createPullRequestReviewers: {
+    defaultMessage: "Reviewers",
+    id: "GSG28mm4gs",
+    description: "Comma separated reviewers on the create pull request workflow step",
+  },
+  createPullRequestLabels: {
+    defaultMessage: "Labels",
+    id: "E673O+C2tY",
+    description: "Comma separated labels on the create pull request workflow step",
+  },
   executionChildRuns: {
     defaultMessage: "Child workflow executions",
     id: "TIDKg7QM0N",
@@ -219,6 +279,16 @@ export const visualWorkflowEditorMessages = defineMessages({
     defaultMessage: "Pull source files into a project and push ready translations back.",
     id: "CBccpuuEIS",
     description: "Catalog description for the content sync action node",
+  },
+  nodeCreatePullRequest: {
+    defaultMessage: "Create pull request",
+    id: "NHj2CAPHnf",
+    description: "Catalog title for the create pull request action node",
+  },
+  nodeCreatePullRequestHint: {
+    defaultMessage: "Open a pull or merge request for prepared repository changes.",
+    id: "Y72h19rOWZ",
+    description: "Catalog description for the create pull request action node",
   },
   nodeMachineTranslate: {
     defaultMessage: "AI translate",

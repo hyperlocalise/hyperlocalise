@@ -3048,6 +3048,114 @@ export function VisualWorkflowConfigPanel({
             />
           </>
         ) : null}
+        {config.kind === "action.create_pull_request" ? (
+          <>
+            <SelectField
+              id="vw-create-pull-request-provider"
+              label={intl.formatMessage(messages.createPullRequestProvider)}
+              value={config.provider}
+              items={[
+                { value: "github", label: "GitHub" },
+                { value: "gitlab", label: "GitLab" },
+                { value: "bitbucket", label: "Bitbucket" },
+              ]}
+              onValueChange={(provider) => {
+                if (provider === "github" || provider === "gitlab" || provider === "bitbucket") {
+                  onChangeConfig({ ...config, provider });
+                }
+              }}
+            />
+            <TextField
+              id="vw-create-pull-request-connection"
+              label={intl.formatMessage(messages.createPullRequestConnection)}
+              value={config.connectionId}
+              {...connectedInputProps("connectionId")}
+              invalid={invalidFields.has("connectionId")}
+              onChange={(connectionId) => onChangeConfig({ ...config, connectionId })}
+            />
+            <TextField
+              id="vw-create-pull-request-repository-id"
+              label={intl.formatMessage(messages.createPullRequestRepositoryId)}
+              value={config.repositoryId}
+              {...connectedInputProps("repositoryId")}
+              invalid={invalidFields.has("repositoryId")}
+              onChange={(repositoryId) => onChangeConfig({ ...config, repositoryId })}
+            />
+            <TextField
+              id="vw-create-pull-request-repository"
+              label={intl.formatMessage(messages.createPullRequestRepository)}
+              value={config.repositoryFullName}
+              {...connectedInputProps("repositoryFullName")}
+              invalid={invalidFields.has("repositoryFullName")}
+              onChange={(repositoryFullName) => onChangeConfig({ ...config, repositoryFullName })}
+              placeholder="owner/repository"
+            />
+            <TextField
+              id="vw-create-pull-request-head"
+              label={intl.formatMessage(messages.createPullRequestHeadRef)}
+              value={config.headRef}
+              {...connectedInputProps("headRef")}
+              invalid={invalidFields.has("headRef")}
+              onChange={(headRef) => onChangeConfig({ ...config, headRef })}
+              placeholder="feature/localisation"
+            />
+            <TextField
+              id="vw-create-pull-request-base"
+              label={intl.formatMessage(messages.createPullRequestBaseRef)}
+              value={config.baseRef}
+              {...connectedInputProps("baseRef")}
+              invalid={invalidFields.has("baseRef")}
+              onChange={(baseRef) => onChangeConfig({ ...config, baseRef })}
+              placeholder="main"
+            />
+            <TextField
+              id="vw-create-pull-request-change-reference"
+              label={intl.formatMessage(messages.createPullRequestChangeReference)}
+              value={config.changeReference}
+              {...connectedInputProps("changeReference")}
+              invalid={invalidFields.has("changeReference")}
+              onChange={(changeReference) => onChangeConfig({ ...config, changeReference })}
+              placeholder="Commit SHA or prepared change ID"
+            />
+            <TextField
+              id="vw-create-pull-request-title"
+              label={intl.formatMessage(messages.createPullRequestTitle)}
+              value={config.title}
+              {...connectedInputProps("title")}
+              invalid={invalidFields.has("title")}
+              onChange={(title) => onChangeConfig({ ...config, title })}
+            />
+            <TextAreaField
+              id="vw-create-pull-request-description"
+              label={intl.formatMessage(messages.createPullRequestDescription)}
+              value={config.description}
+              {...connectedInputProps("description")}
+              onChange={(description) => onChangeConfig({ ...config, description })}
+            />
+            <CheckboxField
+              id="vw-create-pull-request-draft"
+              label={intl.formatMessage(messages.createPullRequestDraft)}
+              checked={config.draft}
+              onCheckedChange={(draft) => onChangeConfig({ ...config, draft })}
+            />
+            <TextField
+              id="vw-create-pull-request-reviewers"
+              label={intl.formatMessage(messages.createPullRequestReviewers)}
+              value={config.reviewers}
+              {...connectedInputProps("reviewers")}
+              onChange={(reviewers) => onChangeConfig({ ...config, reviewers })}
+              placeholder="octocat, hubot"
+            />
+            <TextField
+              id="vw-create-pull-request-labels"
+              label={intl.formatMessage(messages.createPullRequestLabels)}
+              value={config.labels}
+              {...connectedInputProps("labels")}
+              onChange={(labels) => onChangeConfig({ ...config, labels })}
+              placeholder="localisation, automation"
+            />
+          </>
+        ) : null}
         {config.kind === "action.run_qa" ? (
           <>
             <SelectField

@@ -86,6 +86,7 @@ const MOCKABLE: Record<VisualCatalogType, boolean> = {
   "trigger.job_changed": true,
   "action.http": true,
   "action.content_sync": true,
+  "action.create_pull_request": true,
   "action.notify_slack": true,
   "action.notify_email": true,
   "action.machine_translate": true,

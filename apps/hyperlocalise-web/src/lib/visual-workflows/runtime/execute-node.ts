@@ -23,6 +23,10 @@ import { runPickAssigneeAction } from "./assignment-actions";
 import { executeLogicVisualWorkflowNode } from "./execute-logic-node";
 import { executeFileConvertNode, executeFileReadNode, executeFileWriteNode } from "./file-nodes";
 import type { VisualWorkflowNodeExecutionResult } from "./execution-result";
+import {
+  runCreatePullRequestAction,
+  type CreatePullRequestProviderAdapter,
+} from "./create-pull-request-action";
 import { resolveVisualWorkflowTemplate } from "./expressions";
 import {
   appendQueryParams,
@@ -59,7 +63,6 @@ import {
 export type { VisualWorkflowNodeExecutionResult } from "./execution-result";
 
 import { and, eq } from "drizzle-orm";
-import { z } from "zod";
 import { WORKFLOW_LIMITS } from "./limits";
 const MAX_HTTP_BODY_CHARS = 8_000;
 
@@ -72,6 +75,7 @@ export async function executeVisualWorkflowNode(input: {
   signal?: AbortSignal;
   inputsResolved?: boolean;
   idempotencyKey?: string;
+  createPullRequestAdapter?: CreatePullRequestProviderAdapter;
 }): Promise<VisualWorkflowNodeExecutionResult> {
   const { node, context } = input;
   const text = (value: string) =>
@@ -276,6 +280,25 @@ export async function executeVisualWorkflowNode(input: {
         targetLocales: list(node.config.targetLocales),
         instructions: text(node.config.instructions),
         contextOverrides: node.config.contextOverrides,
+        signal: input.signal,
+      });
+    case "action.create_pull_request":
+      return runCreatePullRequestAction({
+        adapter: input.createPullRequestAdapter,
+        provider: node.config.provider,
+        organizationId: input.organizationId,
+        idempotencyKey: input.idempotencyKey,
+        connectionId: text(node.config.connectionId).trim(),
+        repositoryId: text(node.config.repositoryId).trim(),
+        repositoryFullName: text(node.config.repositoryFullName).trim(),
+        headRef: text(node.config.headRef).trim(),
+        baseRef: text(node.config.baseRef).trim(),
+        changeReference: text(node.config.changeReference).trim(),
+        title: text(node.config.title),
+        description: text(node.config.description),
+        draft: node.config.draft,
+        reviewers: list(node.config.reviewers),
+        labels: list(node.config.labels),
         signal: input.signal,
       });
     case "action.create_task": {

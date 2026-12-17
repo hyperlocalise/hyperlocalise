@@ -39,6 +39,7 @@ export type VisualCatalogType =
   | "trigger.job_changed"
   | "action.http"
   | "action.content_sync"
+  | "action.create_pull_request"
   | "action.notify_slack"
   | "action.notify_email"
   | "action.machine_translate"
@@ -395,6 +396,28 @@ export type VisualNodeConfig =
       branch?: string;
       /** Git providers: where each language's files sit, with `{{locale}}` for the code. */
       pathTemplate?: string;
+      onError?: VisualNodeErrorBehavior;
+    }
+  | {
+      kind: "action.create_pull_request";
+      provider: "github" | "gitlab" | "bitbucket";
+      /** Workspace-owned connection or installation selected for the provider. */
+      connectionId: string;
+      /** Stable provider or internal repository identifier. */
+      repositoryId: string;
+      /** Provider-qualified repository path used for display and API routing. */
+      repositoryFullName: string;
+      headRef: string;
+      baseRef: string;
+      /** Commit, prepared change, or branch revision that the head ref must contain. */
+      changeReference: string;
+      title: string;
+      description: string;
+      draft: boolean;
+      /** Comma-separated provider usernames or stable reviewer identifiers. */
+      reviewers: string;
+      /** Comma-separated provider label names. */
+      labels: string;
       onError?: VisualNodeErrorBehavior;
     }
   | {
