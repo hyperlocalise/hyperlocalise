@@ -757,7 +757,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
   const bulkBusy = bulkDeleteConcepts.isPending || bulkChangeStatus.isPending;
 
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-5">
+    <main className="mx-auto flex w-full max-w-7xl flex-col gap-5" data-testid="page-glossary">
       <section className="flex flex-col gap-3">
         <OrgNavLink
           href={`/org/${organizationSlug}/glossaries`}

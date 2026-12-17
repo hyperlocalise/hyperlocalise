@@ -385,7 +385,10 @@ export function TmImportAttemptDetail({
     (attempt.operation === "export" ? attempt.resultFilename : attempt.sourceFilename) ||
     intl.formatMessage(messages.unknown);
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <main
+      className="mx-auto flex w-full max-w-5xl flex-col gap-6"
+      data-testid="page-translation-memory-import"
+    >
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
           <OrgNavLink
