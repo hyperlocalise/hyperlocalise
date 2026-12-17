@@ -207,6 +207,12 @@ export const taskAssignmentSchema = z.object({
 
 const createJobSharedFields = {
   ownerWorkosUserId: z.string().trim().min(1).max(256).optional(),
+  /**
+   * Gives a translation to the agent, which translates with AI. Without it a translation is a
+   * translate task for people: for the owner, or for nobody yet. A proofread task is always for
+   * people.
+   */
+  assignToAgent: z.boolean().optional(),
   title: z.string().trim().min(1).max(256).optional(),
   description: z.string().trim().max(2_048).optional(),
   kind: z.enum(["translation", "proofread"]).optional(),

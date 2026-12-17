@@ -50,7 +50,7 @@ func (api *projectAPI) projectJobAddKeysHandler(r *http.Request, actor projectAc
 		_ = json.Unmarshal(payload, &input)
 		locales := jobPayloadLocales(input.TargetLocales)
 		if source, ok := input.SourceLocale.(string); ok && len(locales) > 0 {
-			api.startTaskAnalysis(context.WithoutCancel(r.Context()), actor, projectID, jobID, nil, source, locales)
+			api.startTaskAnalysis(context.WithoutCancel(r.Context()), actor, projectID, jobID, "review", nil, source, locales)
 		}
 	}
 	return map[string]any{"added": added}, http.StatusOK, nil

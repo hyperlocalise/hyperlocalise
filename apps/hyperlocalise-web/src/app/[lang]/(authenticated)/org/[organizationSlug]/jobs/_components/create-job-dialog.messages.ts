@@ -160,6 +160,16 @@ export const createJobDialogMessages = defineMessages({
     id: "vuk3bDm+PN",
     description: "Chip and picker label when no assignee is selected",
   },
+  agentAssignee: {
+    defaultMessage: "Hyperlocalise agent",
+    id: "MVWFNAWVDM",
+    description: "Assignee picker option that gives a translation to the AI agent",
+  },
+  agentAssigneeHint: {
+    defaultMessage: "Translates with AI",
+    id: "L4M0S/VI/I",
+    description: "Secondary text under the agent option in the assignee picker",
+  },
   assigneeCount: {
     defaultMessage: "{count, plural, one {# assignee} other {# assignees}}",
     id: "hTvi2pxcky",

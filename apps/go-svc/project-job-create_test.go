@@ -19,7 +19,7 @@ func TestJobCreateBodyCheck(t *testing.T) {
 	person := uuid.NewString()
 	people := []jobCreateAssignee{{UserID: person}}
 	base := func(change func(*jobCreateBody)) jobCreateBody {
-		body := jobCreateBody{FileIDs: []string{"a.json"}, TargetLocales: []string{"fr"}}
+		body := jobCreateBody{FileIDs: []string{"a.json"}, TargetLocales: []string{"fr"}, AssignToAgent: true}
 		change(&body)
 		return body
 	}
@@ -39,12 +39,21 @@ func TestJobCreateBodyCheck(t *testing.T) {
 			b.Kind, b.Scope, b.Assignees = "proofread", "unapproved", people
 		}), 400, "invalid_job_assignees"},
 		{"an owner and an audience", admin, base(func(b *jobCreateBody) {
-			b.Kind, b.Assignees, b.AssigneeUserIDs = "proofread", people, []string{person}
+			b.Kind, b.Assignees, b.AssigneeUserIDs, b.AssignToAgent = "proofread", people, []string{person}, false
 		}), 400, "invalid_job_assignees"},
 		{"an assignment for nobody", admin, base(func(b *jobCreateBody) { b.Assignment = &jobCreateAssignment{Mode: "auto"} }), 400, "invalid_job_assignees"},
 		{"a threshold out of range", admin, base(func(b *jobCreateBody) { b.Pretranslation = json.RawMessage(`{"memoryThreshold":10}`) }), 400, "invalid_pretranslation"},
 		{"pre-translation on a proofread task", admin, base(func(b *jobCreateBody) {
-			b.Kind, b.Pretranslation = "proofread", json.RawMessage(`{"aiFill":true}`)
+			b.Kind, b.Pretranslation, b.AssignToAgent = "proofread", json.RawMessage(`{"aiFill":true}`), false
+		}), 400, "invalid_pretranslation"},
+		{"a proofread task for the agent", admin, base(func(b *jobCreateBody) {
+			b.Kind, b.AssignToAgent = "proofread", true
+		}), 400, "invalid_job_assignees"},
+		{"a translation for the agent and people", admin, base(func(b *jobCreateBody) {
+			b.AssignToAgent, b.AssigneeUserIDs = true, []string{person}
+		}), 400, "invalid_job_assignees"},
+		{"pre-translation on a translate task for people", admin, base(func(b *jobCreateBody) {
+			b.AssignToAgent, b.Pretranslation = false, json.RawMessage(`{"aiFill":true}`)
 		}), 400, "invalid_pretranslation"},
 		{"a translator confirming exact matches", translator, base(func(b *jobCreateBody) {
 			b.Pretranslation = json.RawMessage(`{"confirmExactMatches":true}`)
@@ -106,6 +115,24 @@ func TestJobCreatePlan(t *testing.T) {
 		require.NotContains(t, jobs[0].payload, "branch")
 	})
 
+	t.Run("a translate task for people on each file and on chosen strings", func(t *testing.T) {
+		request := jobCreateRequest{metadata: map[string]string{}, locales: []string{"fr"}, translateTask: true, reviewStep: true}
+		jobs := request.plan("en", files[:1], now)
+		require.Len(t, jobs, 2)
+		translate := jobs[0]
+		require.Equal(t, []any{"translation", "waiting_for_review", true, "translate"}, []any{translate.kind, translate.status, translate.person, translate.step})
+		require.Equal(t, "Translate: app.json · 2026-12-14 09:30", translate.title)
+		require.Equal(t, "translate", translate.payload["metadata"].(map[string]string)["workflowTaskStep"])
+		require.Equal(t, translate.id, *jobs[1].after)
+
+		request.needing, request.reviewStep = "translation", false
+		jobs = request.plan("en", files, now)
+		require.Len(t, jobs, 1)
+		require.Equal(t, []any{"waiting_for_review", true, "translate"}, []any{jobs[0].status, jobs[0].person, jobs[0].step})
+		require.Equal(t, "translate", jobs[0].payload["metadata"].(map[string]string)["workflowTaskStep"])
+		require.Empty(t, request.metadata, "the request's metadata is not changed")
+	})
+
 	t.Run("an open task for people", func(t *testing.T) {
 		jobs := jobCreateRequest{metadata: map[string]string{}, locales: []string{"fr"}, proofread: true}.plan("en", files[:1], now)
 		require.Len(t, jobs, 1)
@@ -141,7 +168,7 @@ func TestNativeJobCreate(t *testing.T) {
 	t.Run("writes a translation and its waiting review, and starts only the translation", func(t *testing.T) {
 		f, api := setUp(t)
 		calls := captureJobActions(t, nil)
-		jobs, err := createJobs(t, api, f.scope, `{"fileIds":["`+f.path+`"],"targetLocales":["fr"],"reviewStep":true}`)
+		jobs, err := createJobs(t, api, f.scope, `{"fileIds":["`+f.path+`"],"targetLocales":["fr"],"reviewStep":true,"assignToAgent":true}`)
 		require.NoError(t, err)
 		require.Len(t, jobs, 2)
 		started := map[string]any{}
@@ -173,7 +200,7 @@ func TestNativeJobCreate(t *testing.T) {
 	t.Run("fails the job when its workflow did not start", func(t *testing.T) {
 		f, api := setUp(t)
 		answerJobActions(t, http.StatusServiceUnavailable, workflowQueueUnavailable)
-		_, err := createJobs(t, api, f.scope, `{"fileIds":["`+f.path+`"],"targetLocales":["fr"]}`)
+		_, err := createJobs(t, api, f.scope, `{"fileIds":["`+f.path+`"],"targetLocales":["fr"],"assignToAgent":true}`)
 		requireWorkflowFailure(t, err, http.StatusServiceUnavailable, "job_queue_unavailable")
 		var status, lastError string
 		require.NoError(t, f.scope.Pool.QueryRow(t.Context(),
@@ -186,7 +213,7 @@ func TestNativeJobCreate(t *testing.T) {
 		f, api := setUp(t)
 		captureJobActions(t, nil)
 		mustEditorCatTranslation(t, f.scope, f.keyID, "fr", "Bonjour", "draft")
-		body := `{"scope":"untranslated","fileIds":["` + f.path + `","` + f.otherPath + `"],"targetLocales":["fr"]}`
+		body := `{"scope":"untranslated","fileIds":["` + f.path + `","` + f.otherPath + `"],"targetLocales":["fr"],"assignToAgent":true}`
 		jobs, err := createJobs(t, api, f.scope, body)
 		require.NoError(t, err)
 		var keys []string
@@ -210,7 +237,7 @@ func TestNativeJobCreate(t *testing.T) {
 		}
 		setSettings(`{"excel":{"firstLineContainsHeader":false,"columns":{"source":0,"context":1}}}`)
 		before := count(t, f)
-		_, err := createJobs(t, api, f.scope, `{"fileIds":["`+book+`"],"targetLocales":["fr"]}`)
+		_, err := createJobs(t, api, f.scope, `{"fileIds":["`+book+`"],"targetLocales":["fr"],"assignToAgent":true}`)
 		requireWorkflowFailure(t, err, http.StatusBadRequest, "excel_target_column_missing")
 		require.Equal(t, before, count(t, f))
 		require.Empty(t, calls.all())
@@ -220,17 +247,65 @@ func TestNativeJobCreate(t *testing.T) {
 		require.NoError(t, err)
 
 		setSettings(`{"excel":{"firstLineContainsHeader":false,"columns":{"source":0,"targets":{"fr":2}}}}`)
-		_, err = createJobs(t, api, f.scope, `{"fileIds":["`+book+`"],"targetLocales":["fr"]}`)
+		_, err = createJobs(t, api, f.scope, `{"fileIds":["`+book+`"],"targetLocales":["fr"],"assignToAgent":true}`)
 		require.NoError(t, err)
 	})
 
 	t.Run("refuses a file of no project and an owner outside the workspace", func(t *testing.T) {
 		f, api := setUp(t)
 		captureJobActions(t, nil)
-		_, err := createJobs(t, api, f.scope, `{"fileIds":["missing.json"],"targetLocales":["fr"]}`)
+		_, err := createJobs(t, api, f.scope, `{"fileIds":["missing.json"],"targetLocales":["fr"],"assignToAgent":true}`)
 		requireWorkflowFailure(t, err, http.StatusNotFound, "source_file_not_found")
 		_, err = createJobs(t, api, f.scope, `{"kind":"proofread","fileIds":["`+f.path+`"],"targetLocales":["fr"],"assigneeUserIds":["`+uuid.NewString()+`"]}`)
 		requireWorkflowFailure(t, err, http.StatusBadRequest, "owner_not_found")
 		require.Zero(t, count(t, f))
+	})
+	assigneeOf := func(t *testing.T, f taskFixture, jobID string) (assignee *string, owner *string, status string) {
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(),
+			`select assignee_type::text, owner_user_id::text, status::text from jobs where id = $1`, jobID).Scan(&assignee, &owner, &status))
+		return assignee, owner, status
+	}
+
+	t.Run("gives a translation to the agent only when asked", func(t *testing.T) {
+		f, api := setUp(t)
+		calls := captureJobActions(t, nil)
+		jobs, err := createJobs(t, api, f.scope, `{"fileIds":["`+f.path+`"],"targetLocales":["fr"],"assignToAgent":true}`)
+		require.NoError(t, err)
+		assignee, owner, status := assigneeOf(t, f, jobs[0]["id"])
+		require.Equal(t, "agent", *assignee)
+		require.Nil(t, owner)
+		require.Equal(t, "queued", status)
+		require.Equal(t, "translation_job_start", calls.all()[0]["action"])
+
+		// Without the agent nobody is assigned: the translation waits for people.
+		jobs, err = createJobs(t, api, f.scope, `{"fileIds":["`+f.otherPath+`"],"targetLocales":["fr"]}`)
+		require.NoError(t, err)
+		assignee, _, status = assigneeOf(t, f, jobs[0]["id"])
+		require.Nil(t, assignee)
+		require.Equal(t, "waiting_for_review", status)
+	})
+
+	t.Run("makes a translation not given to the agent a translate task for people", func(t *testing.T) {
+		f, api := setUp(t)
+		calls := captureJobActions(t, nil)
+		jobs, err := createJobs(t, api, f.scope, `{"fileIds":["`+f.path+`"],"targetLocales":["fr"],"assignToAgent":false}`)
+		require.NoError(t, err)
+		assignee, owner, status := assigneeOf(t, f, jobs[0]["id"])
+		require.Nil(t, assignee)
+		require.Nil(t, owner)
+		require.Equal(t, "waiting_for_review", status)
+		require.Len(t, calls.all(), 1)
+		require.Equal(t, "task_analysis_start", calls.all()[0]["action"])
+		require.Equal(t, "translation", jobActionPayload(t, calls.all()[0])["step"])
+		var step string
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(),
+			`select input_payload->'metadata'->>'workflowTaskStep' from jobs where id = $1`, jobs[0]["id"]).Scan(&step))
+		require.Equal(t, "translate", step)
+
+		jobs, err = createJobs(t, api, f.scope, `{"fileIds":["`+f.otherPath+`"],"targetLocales":["fr"],"assignToAgent":false,"assigneeUserIds":["`+f.scope.UserID+`"]}`)
+		require.NoError(t, err)
+		assignee, owner, _ = assigneeOf(t, f, jobs[0]["id"])
+		require.Equal(t, "user", *assignee)
+		require.Equal(t, f.scope.UserID, *owner)
 	})
 }

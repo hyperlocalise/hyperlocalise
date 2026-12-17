@@ -209,6 +209,7 @@ describe("project job create", () => {
         },
         json: {
           type: "file",
+          assignToAgent: true,
           fileInput: {
             sourceFileId: sourceFile.id,
             fileFormat: "json",
@@ -709,7 +710,7 @@ describe("project job create", () => {
         { headers },
       );
 
-    const translation = await create({ kind: "translation" });
+    const translation = await create({ kind: "translation", assignToAgent: true });
     expect(translation.status).toBe(201);
     const translationJob = ((await translation.json()) as { job: { id: string } }).job;
 
@@ -722,7 +723,11 @@ describe("project job create", () => {
       .where(eq(schema.jobs.id, reviewJob.id));
     expect(stored).toEqual({ status: "queued", afterJobId: translationJob.id });
 
-    const translateAfter = await create({ kind: "translation", afterJobId: translationJob.id });
+    const translateAfter = await create({
+      kind: "translation",
+      assignToAgent: false,
+      afterJobId: translationJob.id,
+    });
     expect(translateAfter.status).toBe(400);
     await expect(translateAfter.json()).resolves.toMatchObject({
       error: "translate_task_cannot_wait",
@@ -872,6 +877,7 @@ describe("project job create", () => {
         json: {
           type: "keys",
           kind: "translation",
+          assignToAgent: true,
           title: "Checkout",
           keysInput: {
             sourceLocale: "en-US",
@@ -925,6 +931,7 @@ describe("project job create", () => {
         },
         json: {
           type: "file",
+          assignToAgent: true,
           fileInput: {
             sourceFileId: sourceFile.id,
             fileFormat: "json",
@@ -948,7 +955,7 @@ describe("project job create", () => {
       };
     };
     const [job] = await db
-      .select({ inputPayload: schema.jobs.inputPayload })
+      .select({ inputPayload: schema.jobs.inputPayload, assigneeType: schema.jobs.assigneeType })
       .from(schema.jobs)
       .where(eq(schema.jobs.id, body.job.id))
       .limit(1);
@@ -956,6 +963,8 @@ describe("project job create", () => {
     expect(job?.inputPayload).toMatchObject({
       sourceFileId: sourceFile.id,
     });
+    // A translation given to the agent is the agent's.
+    expect(job?.assigneeType).toBe("agent");
     expect(
       (job?.inputPayload as { metadata?: { title?: string } } | undefined)?.metadata?.title,
     ).toMatch(/^messages\.json · \d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
@@ -980,6 +989,74 @@ describe("project job create", () => {
     );
   });
 
+  it("makes a translation not given to the agent a translate task for people", async () => {
+    const { identity, organization, project } = await createFixture.createStoredProjectFixture();
+    const headers = await createFixture.authHeadersFor(identity);
+    const sourceFile = await insertStoredSourceFile({
+      organizationId: organization.id,
+      projectId: project.id,
+      filename: "messages.json",
+      contentType: "application/json",
+    });
+    const create = (json: Record<string, unknown>) =>
+      createClient.api.orgs[":organizationSlug"].projects[":projectId"].jobs.$post(
+        {
+          param: {
+            organizationSlug: identity.organization.slug ?? "missing-slug",
+            projectId: project.id,
+          },
+          json: {
+            type: "file",
+            fileInput: {
+              sourceFileId: sourceFile.id,
+              fileFormat: "json",
+              sourceLocale: "en-US",
+              targetLocales: ["fr-FR"],
+            },
+            ...json,
+          } as never,
+        },
+        { headers },
+      );
+
+    const agentAndPerson = await create({
+      assignToAgent: true,
+      ownerWorkosUserId: identity.user.workosUserId,
+    });
+    expect(agentAndPerson.status).toBe(400);
+    await expect(agentAndPerson.json()).resolves.toMatchObject({ error: "invalid_job_assignees" });
+
+    const proofreadForAgent = await create({ kind: "proofread", assignToAgent: true });
+    expect(proofreadForAgent.status).toBe(400);
+    await expect(proofreadForAgent.json()).resolves.toMatchObject({
+      error: "invalid_job_assignees",
+    });
+
+    // Without the agent nobody is assigned: the translation waits for people.
+    const open = await create({});
+    expect(open.status).toBe(201);
+    const openJob = ((await open.json()) as { job: { id: string } }).job;
+    const [stored] = await db
+      .select({
+        kind: schema.jobs.kind,
+        status: schema.jobs.status,
+        assigneeType: schema.jobs.assigneeType,
+        ownerUserId: schema.jobs.ownerUserId,
+        inputPayload: schema.jobs.inputPayload,
+      })
+      .from(schema.jobs)
+      .where(eq(schema.jobs.id, openJob.id));
+    expect(stored).toMatchObject({
+      kind: "translation",
+      status: "waiting_for_review",
+      assigneeType: null,
+      ownerUserId: null,
+      inputPayload: { metadata: { workflowTaskStep: "translate" } },
+    });
+    expect(enqueueJob).not.toHaveBeenCalled();
+    expect(ensureAiFeaturesAllowedMock).not.toHaveBeenCalled();
+  });
+
   it("refuses a job that confirms or locks exact matches from a translator", async () => {
     const { identity: owner, project } = await createFixture.createStoredProjectFixture();
     const translator = createFixture.createWorkosIdentityForOrganization(
@@ -999,6 +1076,7 @@ describe("project job create", () => {
           },
           json: {
             type: "file",
+            assignToAgent: true,
             fileInput: {
               sourceFileId: "file_1",
               fileFormat: "xliff",
@@ -1054,6 +1132,7 @@ describe("project job create", () => {
         },
         json: {
           type: "file",
+          assignToAgent: true,
           fileInput: {
             sourceFileId: workspaceFile.id,
             fileFormat: "png",
@@ -1106,6 +1185,7 @@ describe("project job create", () => {
         },
         json: {
           type: "file",
+          assignToAgent: true,
           fileInput: {
             sourceFileId: workspaceFile.id,
             fileFormat: "png",
@@ -1143,6 +1223,7 @@ describe("project job create", () => {
         },
         json: {
           type: "file",
+          assignToAgent: true,
           fileInput: {
             sourceFileId: sourceFile.id,
             fileFormat: "json",
@@ -1215,6 +1296,7 @@ describe("project job create", () => {
         },
         json: {
           type: "file",
+          assignToAgent: true,
           title: "Release notes · JP + KO",
           fileInput: {
             sourceFileId: sourceFile.id,
@@ -1262,6 +1344,7 @@ describe("project job create", () => {
         },
         json: {
           type: "file",
+          assignToAgent: true,
           fileInput: {
             sourceFileId: sourceFile.id,
             fileFormat: "json",
@@ -1426,6 +1509,7 @@ describe("project job create", () => {
           type: "file",
           title: "Translate homepage",
           kind: "translation",
+          assignToAgent: true,
           fileInput: {
             sourceFileId: sourceFile.id,
             fileFormat: "json",
@@ -1582,6 +1666,7 @@ describe("project job create", () => {
           json: {
             type: "keys",
             kind,
+            ...(kind === "translation" ? { assignToAgent: true } : {}),
             title: "Checkout",
             keysInput: { sourceLocale: "en-US", targetLocales: ["fr-FR"], stringIds: [key!.id] },
           },
