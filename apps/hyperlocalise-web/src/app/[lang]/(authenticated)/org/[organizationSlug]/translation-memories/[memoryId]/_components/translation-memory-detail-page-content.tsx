@@ -345,7 +345,10 @@ const TranslationMemoryDetailPageContentView = observer(
     }
 
     return (
-      <main className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+      <main
+        className="mx-auto flex w-full max-w-6xl flex-col gap-6"
+        data-testid="page-translation-memory"
+      >
         <section className="grid gap-3">
           <OrgNavLink
             href={`/org/${organizationSlug}/translation-memories`}
