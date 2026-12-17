@@ -5,6 +5,9 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
+  semver@5: 5.7.3
+  semver@6: 6.3.2
+  semver@7: 7.8.6
   fast-uri: 3.1.9
   undici@^7.0.0: 7.30.5
   js-yaml@3: 3.15.3
@@ -5093,17 +5096,12 @@ packages:
   scrollmirror@1.2.4:
     resolution: {integrity: sha512-UkEHHOV6j5cE3IsObQRK6vO4twSuhE4vtLD4UmX+doHgrtg2jRwXkz4O6cz0jcoxK5NGU7rFjyvLcWHzw7eQ5A==}
 
-  semver@5.7.2:
-    resolution: {integrity: sha512-cBznnQ9KjJqU67B52RMC65CMarK2600WFnbkcaiwWq3xy/5haFJlshgnpjovMVJ+Hff49d8GEn0b87C5pDQ10g==}
+  semver@5.7.3:
+    resolution: {integrity: sha512-kM18BPOqTi0+TB68703/GJRpAML5Me+IDQsR1J26YB3EFKKNEyHIVZuWDX7+WKQB3tHwDwgk24BfhdpWUbytvQ==}
     hasBin: true
 
-  semver@6.3.1:
-    resolution: {integrity: sha512-BR7VvDCVHO+q2xBEWskxS6DJE1qRnb7DxzUrogb71CWoSficBxYsiAGd+Kl0mmq/MprG9yArRkyrQxTO6XjMzA==}
-    hasBin: true
-
-  semver@7.7.4:
-    resolution: {integrity: sha512-vFKC2IEtQnVhpT78h1Yp8wzwrf8CM+MzKMHGJZfBtzhZNycRFnXsHk6E5TxIkkMsgNS7mdX3AGB7x2QM2di4lA==}
-    engines: {node: '>=10'}
+  semver@6.3.2:
+    resolution: {integrity: sha512-GYrCADwpu6yV5OAvchkQ27Z5wwMxWAEMg5NNWjyHh/5DboFFqbdbvYNIvZouQpxXyeMPoTOh0vdPYKlf0ZswdQ==}
     hasBin: true
 
   semver@7.8.6:
@@ -6104,7 +6102,7 @@ snapshots:
       debug: 4.4.3(supports-color@5.5.0)
       gensync: 1.0.0-beta.2
       json5: 2.2.3
-      semver: 6.3.1
+      semver: 6.3.2
     transitivePeerDependencies:
       - supports-color
 
@@ -6126,7 +6124,7 @@ snapshots:
       '@babel/helper-validator-option': 7.29.17
       browserslist: 4.29.6
       lru-cache: 5.1.1
-      semver: 6.3.1
+      semver: 6.3.2
 
   '@babel/helper-create-class-features-plugin@7.29.7(@babel/core@7.29.17(supports-color@5.5.0))(supports-color@5.5.0)':
     dependencies:
@@ -6137,7 +6135,7 @@ snapshots:
       '@babel/helper-replace-supers': 7.29.7(@babel/core@7.29.17(supports-color@5.5.0))(supports-color@5.5.0)
       '@babel/helper-skip-transparent-expression-wrappers': 7.29.7(supports-color@5.5.0)
       '@babel/traverse': 7.29.17(supports-color@5.5.0)
-      semver: 6.3.1
+      semver: 6.3.2
     transitivePeerDependencies:
       - supports-color
 
@@ -6146,7 +6144,7 @@ snapshots:
       '@babel/core': 7.29.17(supports-color@5.5.0)
       '@babel/helper-annotate-as-pure': 7.29.7
       regexpu-core: 6.5.3
-      semver: 6.3.1
+      semver: 6.3.2
 
   '@babel/helper-define-polyfill-provider@0.6.8(@babel/core@7.29.17(supports-color@5.5.0))(supports-color@5.5.0)':
     dependencies:
@@ -6757,7 +6755,7 @@ snapshots:
       babel-plugin-polyfill-corejs3: 0.14.2(@babel/core@7.29.17(supports-color@5.5.0))(supports-color@5.5.0)
       babel-plugin-polyfill-regenerator: 0.6.8(@babel/core@7.29.17(supports-color@5.5.0))(supports-color@5.5.0)
       core-js-compat: 3.50.0
-      semver: 6.3.1
+      semver: 6.3.2
     transitivePeerDependencies:
       - supports-color
 
@@ -7263,7 +7261,7 @@ snapshots:
       diff: 8.0.4
       minimatch: 10.2.3
       resolve: 1.22.13
-      semver: 7.7.4
+      semver: 7.8.6
       source-map: 0.6.1
       typescript: 6.0.3
     transitivePeerDependencies:
@@ -7881,7 +7879,7 @@ snapshots:
       import-lazy: 4.0.0
       jju: 1.4.0
       resolve: 1.22.13
-      semver: 7.7.4
+      semver: 7.8.6
 
   '@rushstack/problem-matcher@0.2.1': {}
 
@@ -9130,7 +9128,7 @@ snapshots:
       '@babel/compat-data': 7.29.17
       '@babel/core': 7.29.17(supports-color@5.5.0)
       '@babel/helper-define-polyfill-provider': 0.6.8(@babel/core@7.29.17(supports-color@5.5.0))(supports-color@5.5.0)
-      semver: 6.3.1
+      semver: 6.3.2
     transitivePeerDependencies:
       - supports-color
 
@@ -10370,7 +10368,7 @@ snapshots:
   make-dir@2.1.0:
     dependencies:
       pify: 4.0.1
-      semver: 5.7.2
+      semver: 5.7.3
 
   math-intrinsics@1.1.0: {}
 
@@ -11259,11 +11257,9 @@ snapshots:
 
   scrollmirror@1.2.4: {}
 
-  semver@5.7.2: {}
+  semver@5.7.3: {}
 
-  semver@6.3.1: {}
-
-  semver@7.7.4: {}
+  semver@6.3.2: {}
 
   semver@7.8.6: {}
 
