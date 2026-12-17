@@ -43,8 +43,10 @@ When the parent branch changes, open **Branches**, choose the child branch, and 
 1. Open **Branches** and select **Merge** on the branch you are finishing.
 2. Review the counts for added, changed, and conflicted keys.
 3. Pick a conflict strategy:
-   - **Keep this branch on conflicts** — prefer the branch translation when the same key's source text disagrees.
-   - **Keep the parent on conflicts** — prefer the parent.
+   - **Keep this branch on conflicts** — use the branch's text.
+   - **Keep the parent on conflicts** — keep the parent's text.
+
+   A key is conflicted when both sides changed its source text, or the same translation, in different ways. When the source text is conflicted, translations changed on the branch follow the same choice as the source text.
 4. Select **Merge branch**.
 
 Merge copies added and changed keys into the parent. Deleted keys are not removed from the parent in the current release. After a successful merge, the branch is marked **Merged**.

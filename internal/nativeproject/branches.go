@@ -101,9 +101,11 @@ type MergeChange struct {
 	SourceChanged bool `json:"sourceChanged"`
 	// SourceConflicted: both sides changed the source text; written only with use_branch.
 	SourceConflicted bool `json:"sourceConflicted"`
-	// Translations are written: they changed on the source side alone.
+	// Translations are written: they changed on the source side alone, and the source text is
+	// not in conflict.
 	Translations []MergeTranslation `json:"translations"`
-	// ConflictedTranslations changed on both sides; written only with use_branch.
+	// ConflictedTranslations changed on both sides, or on the source side of a key whose source
+	// text is in conflict; written only with use_branch.
 	ConflictedTranslations []MergeTranslation `json:"conflictedTranslations"`
 }
 
@@ -1003,7 +1005,13 @@ func diffBranchKeys(ctx context.Context, db DB, projectID, fromBranch, toBranch 
 				BranchSide{Value: translationValue(target), UpdatedAfterCut: targetUpdated},
 			) {
 			case BranchValueApply:
-				change.Translations = append(change.Translations, t.mergeTranslation())
+				// A translation belongs to the source text it was written for, so while that is
+				// in conflict it follows the same choice.
+				if change.SourceConflicted {
+					change.ConflictedTranslations = append(change.ConflictedTranslations, t.mergeTranslation())
+				} else {
+					change.Translations = append(change.Translations, t.mergeTranslation())
+				}
 			case BranchValueConflict:
 				change.ConflictedTranslations = append(change.ConflictedTranslations, t.mergeTranslation())
 			}
