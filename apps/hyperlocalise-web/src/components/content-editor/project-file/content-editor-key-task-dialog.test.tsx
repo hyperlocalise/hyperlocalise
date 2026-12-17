@@ -127,6 +127,7 @@ describe("ContentEditorKeyTaskDialog", () => {
     expect(createJob.mock.calls[0][0].json).toEqual({
       type: "keys",
       kind: "translation",
+      assignToAgent: true,
       title: "AI translation of 2 strings",
       keysInput: {
         sourceLocale: "en",

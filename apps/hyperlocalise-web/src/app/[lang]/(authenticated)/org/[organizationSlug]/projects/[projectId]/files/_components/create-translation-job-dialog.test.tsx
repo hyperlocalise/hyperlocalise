@@ -115,6 +115,7 @@ describe("CreateTranslationJobDialog", () => {
       expect.objectContaining({
         json: {
           type: "file",
+          assignToAgent: true,
           fileInput: expect.objectContaining({
             ignoreTranslationMemory: false,
             targetLocales: ["fr-FR", "de-DE"],
@@ -207,6 +208,7 @@ describe("CreateTranslationJobDialog", () => {
       expect.objectContaining({
         json: {
           type: "file",
+          assignToAgent: true,
           fileInput: expect.objectContaining({
             branch: "feature-checkout",
           }),
@@ -252,6 +254,7 @@ describe("CreateTranslationJobDialog", () => {
       expect.objectContaining({
         json: {
           type: "file",
+          assignToAgent: true,
           fileInput: expect.objectContaining({
             ignoreTranslationMemory: true,
           }),
@@ -289,6 +292,7 @@ describe("CreateTranslationJobDialog", () => {
       expect.objectContaining({
         json: {
           type: "file",
+          assignToAgent: true,
           fileInput: expect.objectContaining({
             targetLocales: ["fr-FR"],
           }),
@@ -316,6 +320,7 @@ describe("CreateTranslationJobDialog", () => {
       expect.objectContaining({
         json: {
           type: "file",
+          assignToAgent: true,
           fileInput: expect.objectContaining({
             targetLocales: ["fr-FR"],
           }),
@@ -344,6 +349,7 @@ describe("CreateTranslationJobDialog", () => {
       expect.objectContaining({
         json: {
           type: "file",
+          assignToAgent: true,
           fileInput: expect.objectContaining({
             targetLocales: ["de-DE"],
           }),

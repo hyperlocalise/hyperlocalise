@@ -57,6 +57,10 @@ type jobCreateBody struct {
 	Branch                  string               `json:"branch"`
 	IgnoreTranslationMemory bool                 `json:"ignoreTranslationMemory"`
 	Pretranslation          json.RawMessage      `json:"pretranslation"`
+	// AssignToAgent gives a translation to the agent, which translates with AI. Without it a
+	// translation is a translate task for the people in assigneeUserIds, or for nobody yet. A
+	// proofread task is always for people.
+	AssignToAgent bool `json:"assignToAgent"`
 }
 
 type jobCreateAssignee struct {
@@ -81,9 +85,11 @@ type jobAudience struct {
 
 // jobCreateRequest is a checked body.
 type jobCreateRequest struct {
-	title          string
-	metadata       map[string]string
-	proofread      bool
+	title     string
+	metadata  map[string]string
+	proofread bool
+	// translateTask is a translation done by people, not the agent: a task for people.
+	translateTask  bool
 	needing        string
 	locales        []string
 	ownerID        *string
@@ -101,7 +107,9 @@ type newJob struct {
 	id, title, kind string
 	// person marks a task for people: it calls no model, and waits for review from the start, or
 	// as queued while the job it comes after is open.
-	person   bool
+	person bool
+	// step is a task for people's step: translate or proofread.
+	step     string
 	status   string
 	ownerID  *string
 	after    *string
@@ -123,9 +131,9 @@ func invalidJobAssignees(message string) error {
 	return projectFailure(http.StatusBadRequest, "invalid_job_assignees", message)
 }
 
-// nativeJobCreate makes the jobs of the New job dialog: an AI translation or a proofread task for
-// each file, or for the files' strings still missing a translation or approval. A review step adds
-// a proofread task after each translation.
+// nativeJobCreate makes the jobs of the New job dialog: a translation, by the agent or by people,
+// or a proofread task for each file, or for the files' strings still missing a translation or
+// approval. A review step adds a proofread task after each translation.
 func (api *projectAPI) nativeJobCreate(r *http.Request, actor projectActor) (any, int, error) {
 	if !actor.canCreateJobs() {
 		return nil, 0, projectForbidden()
@@ -162,8 +170,10 @@ func (api *projectAPI) nativeJobCreate(r *http.Request, actor projectActor) (any
 		return nil, 0, err
 	}
 	if !request.proofread {
-		if err := api.ensureJobAIAllowed(ctx, actor.organizationID); err != nil {
-			return nil, 0, err
+		if !request.translateTask {
+			if err := api.ensureJobAIAllowed(ctx, actor.organizationID); err != nil {
+				return nil, 0, err
+			}
 		}
 		if request.needing == "" {
 			if err := api.checkExcelTargetColumns(ctx, actor, projectID, request.branch, *project.SourceLocale, request.locales, files); err != nil {
@@ -216,6 +226,16 @@ func (b jobCreateBody) check(actor projectActor) (jobCreateRequest, error) {
 		}
 		request.dueAt = &due
 	}
+	if b.AssignToAgent {
+		if request.proofread {
+			return request, invalidJobAssignees("A proofread task is for people, not the agent")
+		}
+		if len(b.AssigneeUserIDs) > 0 {
+			return request, invalidJobAssignees("Give the translation to the agent or to people, not both")
+		}
+	} else {
+		request.translateTask = !request.proofread
+	}
 	request.reviewStep = b.ReviewStep && !request.proofread
 	if request.title != "" {
 		request.metadata["title"] = request.title
@@ -224,7 +244,7 @@ func (b jobCreateBody) check(actor projectActor) (jobCreateRequest, error) {
 		request.metadata["description"] = b.Description
 	}
 
-	pretranslation, err := b.checkPretranslation(actor, request.proofread)
+	pretranslation, err := b.checkPretranslation(actor, request.proofread || request.translateTask)
 	if err != nil {
 		return request, err
 	}
@@ -253,7 +273,7 @@ func (b jobCreateBody) check(actor projectActor) (jobCreateRequest, error) {
 
 // checkPretranslation returns the job's changes to the project's pre-translation settings, with
 // only the fields that were sent.
-func (b jobCreateBody) checkPretranslation(actor projectActor, proofread bool) (map[string]any, error) {
+func (b jobCreateBody) checkPretranslation(actor projectActor, forPeople bool) (map[string]any, error) {
 	if len(b.Pretranslation) == 0 || string(b.Pretranslation) == "null" {
 		return nil, nil
 	}
@@ -266,8 +286,8 @@ func (b jobCreateBody) checkPretranslation(actor projectActor, proofread bool) (
 		return nil, projectFailure(http.StatusBadRequest, "invalid_pretranslation",
 			"pretranslation takes memoryThreshold (50 to 100), confirmExactMatches, lockExactMatches, aiFill and strictTerminology")
 	}
-	if proofread {
-		return nil, projectFailure(http.StatusBadRequest, "invalid_pretranslation", "A proofread job has no pre-translation")
+	if forPeople {
+		return nil, projectFailure(http.StatusBadRequest, "invalid_pretranslation", "A task for people has no pre-translation")
 	}
 	approves := patch.ConfirmExactMatches != nil && *patch.ConfirmExactMatches || patch.LockExactMatches != nil && *patch.LockExactMatches
 	if approves && actor.role != "admin" && actor.role != "localization_manager" {
@@ -391,7 +411,14 @@ func (q jobCreateRequest) keyJob(sourceLocale string, fileIDs []string, kind, ne
 		job.payload["branch"] = branch
 	}
 	if kind == "proofread" {
-		job.person, job.status = true, "waiting_for_review"
+		job.person, job.step, job.status = true, "proofread", "waiting_for_review"
+		return job
+	}
+	if q.translateTask {
+		job.person, job.step, job.status = true, "translate", "waiting_for_review"
+		metadata := maps.Clone(q.metadata)
+		metadata["workflowTaskStep"] = "translate"
+		job.payload["metadata"] = metadata
 		return job
 	}
 	if needing == "approval" {
@@ -421,6 +448,15 @@ func (q jobCreateRequest) fileTranslation(sourceLocale string, file *nativejob.S
 		id: "job_" + uuid.NewString(), title: metadata["title"], kind: "translation", status: "queued", ownerID: q.ownerID,
 		payload: q.filePayload(sourceLocale, file, metadata), file: file,
 	}
+	if q.translateTask {
+		// A translate task for people, as the web app makes one (create-workflow-task-job.ts).
+		metadata["workflowTaskStep"] = "translate"
+		if q.title == "" {
+			metadata["title"] = "Translate: " + metadata["title"]
+		}
+		job.title, job.person, job.step, job.status = metadata["title"], true, "translate", "waiting_for_review"
+		return job
+	}
 	if q.ignoreMemory {
 		job.payload["ignoreTranslationMemory"] = true
 	}
@@ -437,7 +473,7 @@ func (q jobCreateRequest) fileTask(sourceLocale string, file *nativejob.SourceSt
 		metadata["title"] = "Proofread: " + metadata["title"]
 	}
 	return &newJob{
-		id: "job_" + uuid.NewString(), title: metadata["title"], kind: "proofread", person: true, status: "waiting_for_review",
+		id: "job_" + uuid.NewString(), title: metadata["title"], kind: "proofread", person: true, step: "proofread", status: "waiting_for_review",
 		ownerID: ownerID, audience: q.audience, payload: q.filePayload(sourceLocale, file, metadata), file: file,
 	}
 }
@@ -637,9 +673,10 @@ func insertNewJob(ctx context.Context, tx pgx.Tx, actor projectActor, projectID 
 	if !job.person || job.file == nil {
 		createdBy = &actor.userID
 	}
+	// A job is the agent's when it runs on the agent: a translation given to the agent.
 	if job.ownerID != nil {
 		assigneeType = nonBlank("user")
-	} else if !job.person && job.file != nil {
+	} else if !job.person {
 		assigneeType = nonBlank("agent")
 	}
 	if job.audience != nil {
@@ -786,7 +823,7 @@ func (api *projectAPI) startNewJobs(ctx context.Context, actor projectActor, pro
 				api.autoAssignTask(ctx, actor, job.id, false)
 			}
 			if job.file == nil || job.repositorySourceFileID != nil {
-				api.startTaskAnalysis(ctx, actor, projectID, job.id, job.repositorySourceFileID, sourceLocale, locales)
+				api.startTaskAnalysis(ctx, actor, projectID, job.id, taskAnalysisStep(job.kind), job.repositorySourceFileID, sourceLocale, locales)
 			}
 			return nil
 		})
@@ -797,7 +834,7 @@ func (api *projectAPI) startNewJobs(ctx context.Context, actor projectActor, pro
 func (api *projectAPI) publishNewJob(ctx context.Context, actor projectActor, projectID string, job *newJob) {
 	extra := map[string]any{"status": job.status}
 	if job.person {
-		extra["taskStep"] = "proofread"
+		extra["taskStep"] = job.step
 	}
 	if job.audience != nil {
 		extra["assignment"] = taskAssignmentSummary(job.audience.mode, job.audience.entries)
@@ -807,13 +844,22 @@ func (api *projectAPI) publishNewJob(ctx context.Context, actor projectActor, pr
 
 // startTaskAnalysis has the web app record the strings a task was given for Reports, since no
 // agent run does. A task is made whether or not Reports can analyse it.
-func (api *projectAPI) startTaskAnalysis(ctx context.Context, actor projectActor, projectID, jobID string, sourceFileID *string, sourceLocale string, locales []string) {
+func (api *projectAPI) startTaskAnalysis(ctx context.Context, actor projectActor, projectID, jobID, step string, sourceFileID *string, sourceLocale string, locales []string) {
 	if _, _, err := callJobWorkflow(ctx, actor, "task_analysis_start", map[string]any{
-		"projectId": projectID, "jobId": jobID, "step": "review", "sourceLocale": sourceLocale, "targetLocales": locales,
+		"projectId": projectID, "jobId": jobID, "step": step, "sourceLocale": sourceLocale, "targetLocales": locales,
 		"repositorySourceFileId": sourceFileID,
 	}); err != nil {
 		slog.WarnContext(ctx, "task_analysis_start_failed", "organization_id", actor.organizationID, "job_id", jobID, "error", err)
 	}
+}
+
+// taskAnalysisStep is the Reports step of a task for people: a translate task is translation
+// work, a proofread task review work.
+func taskAnalysisStep(kind string) string {
+	if kind == "translation" {
+		return "translation"
+	}
+	return "review"
 }
 
 // fileJobMetadata is a file job's metadata: the file's name and path as people know them, and a

@@ -240,6 +240,7 @@ export function ContentEditorKeyTaskDialog({
       json: {
         type: "keys",
         kind: "translation",
+        assignToAgent: true,
         title: intl.formatMessage(messages.aiTaskTitle, { count: stringIds.length }),
         keysInput: {
           sourceLocale,

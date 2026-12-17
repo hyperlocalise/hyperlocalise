@@ -319,7 +319,12 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
           ? payload.stringInput
           : payload.type === "file"
             ? payload.fileInput
-            : keyJobInputPayload(payload.keysInput);
+            : keyJobInputPayload(payload.keysInput, {
+                taskStep:
+                  payload.kind === "translation" && payload.assignToAgent !== true
+                    ? "translate"
+                    : undefined,
+              });
       const title = payload.title?.trim();
       const description = payload.description?.trim();
       // A key job is a task for people unless AI translation is asked for.
@@ -327,6 +332,39 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
         payload.kind === "proofread" || (payload.type === "keys" && payload.kind !== "translation")
           ? "proofread"
           : "translation";
+
+      // A translation is the agent's only when it is given to the agent; otherwise people do it,
+      // as a translate task (`create-workflow-task-job.ts`), for its owner or for nobody yet.
+      if (payload.assignToAgent === true && jobKind !== "translation") {
+        return badRequestResponse(
+          c,
+          "invalid_job_assignees",
+          "A proofread task is for people, not the agent",
+        );
+      }
+      const forAgent = jobKind === "translation" && payload.assignToAgent === true;
+      const isTranslateTask = jobKind === "translation" && !forAgent;
+      if (forAgent && (payload.ownerWorkosUserId || payload.assignees)) {
+        return badRequestResponse(
+          c,
+          "invalid_job_assignees",
+          "Give the translation to the agent or to people, not both",
+        );
+      }
+      if (isTranslateTask && payload.type === "string") {
+        return badRequestResponse(
+          c,
+          "invalid_job_payload",
+          "A translate task for people is on a file or on chosen strings",
+        );
+      }
+      if (isTranslateTask && pretranslation && Object.keys(pretranslation).length > 0) {
+        return badRequestResponse(
+          c,
+          "invalid_pretranslation",
+          "A task for people has no pre-translation",
+        );
+      }
 
       // Only a task for people can wait: Retry would start the AI on a queued translation job.
       if (payload.afterJobId && jobKind !== "proofread") {
@@ -338,13 +376,17 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
       }
 
       let enrichedInputPayload = inputPayload;
-      if (title || description) {
+      if (title || description || (isTranslateTask && payload.type === "file")) {
         enrichedInputPayload = {
           ...inputPayload,
           metadata: {
             ...inputPayload.metadata,
             ...(title ? { title } : {}),
             ...(description ? { description } : {}),
+            // A key job's step is set by keyJobInputPayload.
+            ...(isTranslateTask && payload.type === "file"
+              ? { workflowTaskStep: "translate" }
+              : {}),
           },
         };
       }
@@ -357,7 +399,7 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
         return badRequestResponse(c, localeValidation.error.code, localeValidation.error.message);
       }
 
-      if (jobKind !== "proofread") {
+      if (forAgent) {
         const aiFeaturesDenied = await rejectIfAiFeaturesUnavailable(
           c,
           c.var.auth.organization.localOrganizationId,
@@ -430,7 +472,7 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
         const vendorAllowed = await refuseVendorOwnerUnlessFileTask({
           organizationId: c.var.auth.organization.localOrganizationId,
           ownerUserId: owner.id,
-          fileTask: jobKind === "proofread" && payload.type === "file",
+          fileTask: (jobKind === "proofread" || isTranslateTask) && payload.type === "file",
         });
         if (isErr(vendorAllowed)) {
           return badRequestResponse(c, vendorAllowed.error.code, vendorAllowed.error.message);
@@ -511,6 +553,8 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
 
       const jobId = `job_${randomUUID()}`;
       const isProofreadJob = jobKind === "proofread";
+      // A task for people runs no agent: a proofread task, or a translation people do.
+      const isPersonTask = isProofreadJob || isTranslateTask;
       let job;
       try {
         [job] = await db.transaction(async (tx) => {
@@ -519,7 +563,7 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
           const jobBudget = await assertOrganizationCanEnqueueTranslationJobInTransaction(
             tx,
             c.var.auth.organization.localOrganizationId,
-            { isPersonTask: isProofreadJob },
+            { isPersonTask },
           );
           if (isErr(jobBudget)) {
             throw new OrganizationJobBudgetExceededError(jobBudget.error);
@@ -554,9 +598,9 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
               projectId: params.projectId,
               createdByUserId: c.var.auth.user.localUserId,
               ownerUserId,
-              assigneeType: ownerUserId ? "user" : null,
+              assigneeType: ownerUserId ? "user" : forAgent ? "agent" : null,
               kind: jobKind,
-              status: afterStatus ?? (isProofreadJob ? "waiting_for_review" : "queued"),
+              status: afterStatus ?? (isPersonTask ? "waiting_for_review" : "queued"),
               inputPayload: enrichedInputPayload,
               dueAt: payload.dueAt ? new Date(payload.dueAt) : null,
               afterJobId: payload.afterJobId ?? null,
@@ -604,7 +648,7 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
           }
 
           // One unfinished task per string, step and language (`task-overlap.ts`).
-          if (isProofreadJob) {
+          if (isPersonTask) {
             await refuseTaskSharingStrings(tx, {
               organizationId: c.var.auth.organization.localOrganizationId,
               projectId: params.projectId,
@@ -612,7 +656,7 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
             });
           }
 
-          if (!isProofreadJob) {
+          if (!isPersonTask) {
             const usageEventResult = await reserveUsageEvent({
               db: tx,
               organizationId: c.var.auth.organization.localOrganizationId,
@@ -677,21 +721,22 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
         await autoAssignTask({ organizationId: job.organizationId, jobId: job.id });
       }
 
-      // A proofread task runs no agent, so Reports records its strings now, in the background:
+      // A task for people runs no agent, so Reports records its strings now, in the background:
       // a file's strings, or the strings a task made of chosen strings was given.
-      if (isProofreadJob && (job.repositorySourceFileId || job.type === "keys")) {
+      if (isPersonTask && (job.repositorySourceFileId || job.type === "keys")) {
         await startTaskAnalysis({
           organizationId: job.organizationId,
           projectId: params.projectId,
           jobId: job.id,
-          step: "review",
+          // Translate tasks are translation work; proofread tasks are review work.
+          step: isTranslateTask ? "translation" : "review",
           sourceLocale: enrichedInputPayload.sourceLocale,
           targetLocales: enrichedInputPayload.targetLocales,
           repositorySourceFileId: job.repositorySourceFileId,
         });
       }
 
-      if (!isProofreadJob) {
+      if (!isPersonTask) {
         try {
           await options.jobQueue.enqueue({
             kind: "translation",

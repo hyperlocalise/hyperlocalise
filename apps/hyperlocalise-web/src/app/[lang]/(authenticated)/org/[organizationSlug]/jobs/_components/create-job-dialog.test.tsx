@@ -308,7 +308,8 @@ describe("CreateJobDialog", () => {
     expect(screen.getByLabelText("Title")).toBeInTheDocument();
     expect(screen.queryByLabelText("Source locale")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Target locales")).toHaveTextContent("All locales");
-    expect(screen.getByLabelText("Assignees")).toHaveTextContent("Unassigned");
+    // A translation goes to the agent unless people are picked.
+    expect(screen.getByLabelText("Assignees")).toHaveTextContent("Hyperlocalise agent");
     expect(screen.getByLabelText("Task type")).toHaveTextContent("Translation");
     expect(screen.getByLabelText("Description")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Create job" })).toBeDisabled();
@@ -624,6 +625,7 @@ describe("CreateJobDialog", () => {
     expect(apiMocks.nativeJobsPost.mock.calls[0]?.[0].json).toMatchObject({
       type: "keys",
       kind: "translation",
+      assignToAgent: true,
       keysInput: {
         sourceFileIds: ["file_pricing_json"],
         needing: "translation",
@@ -670,6 +672,10 @@ describe("CreateJobDialog", () => {
       file_home_json: "user_omar",
       file_spring_json: "user_omar",
     });
+    // Picking people takes the translation from the agent: they translate it themselves.
+    for (const call of apiMocks.nativeJobsPost.mock.calls) {
+      expect(call[0].json.assignToAgent).toBe(false);
+    }
   });
 
   it("applies an AI-first job template instead of making the dialog's own job", async () => {

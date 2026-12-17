@@ -265,6 +265,7 @@ export function CreateTranslationJobDialog({
         param: { organizationSlug, projectId },
         json: {
           type: "file",
+          assignToAgent: true,
           fileInput: {
             sourceFileId: file.storedFileId,
             fileFormat,

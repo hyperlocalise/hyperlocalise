@@ -195,6 +195,8 @@ function isPlanFile(file: FileOption): file is FileOption & CreateJobPlanFile {
 
 /** Marks a team among the review step's choices, which are otherwise WorkOS user ids. */
 const REVIEW_TEAM_PREFIX = "team:";
+/** The assignee picker's id for the agent. WorkOS user ids never take this form. */
+const AGENT_ASSIGNEE_ID = "agent";
 
 function toggleValue(values: string[], value: string) {
   return values.includes(value)
@@ -359,6 +361,8 @@ export function CreateJobDialog({
   const [selectedLocales, setSelectedLocales] = useState<string[]>(targetLocales);
   const [selectedFileIds, setSelectedFileIds] = useState<string[]>([]);
   const [selectedAssignees, setSelectedAssignees] = useState<string[]>([]);
+  // A translation is the agent's only when the agent is its assignee; otherwise people do it.
+  const [agentAssigned, setAgentAssigned] = useState(true);
   const [kind, setKind] = useState<"translation" | "proofread">("translation");
   const [dueDate, setDueDate] = useState<Date | undefined>();
   const [dueDateOpen, setDueDateOpen] = useState(false);
@@ -383,6 +387,7 @@ export function CreateJobDialog({
     setSelectedLocales(targetLocales);
     setSelectedFileIds([]);
     setSelectedAssignees([]);
+    setAgentAssigned(true);
     setKind("translation");
     setDueDate(undefined);
     setScope("all");
@@ -726,7 +731,32 @@ export function CreateJobDialog({
     });
   }, [intl, selectedLocales, targetLocales.length]);
 
+  const agentAvailable = !isProviderProject && kind === "translation";
+  const agentOnJob = agentAvailable && agentAssigned;
+  const assigneePickerItems = useMemo(
+    () => [
+      ...(agentAvailable
+        ? [
+            {
+              id: AGENT_ASSIGNEE_ID,
+              label: intl.formatMessage(createJobDialogMessages.agentAssignee),
+              secondary: intl.formatMessage(createJobDialogMessages.agentAssigneeHint),
+            },
+          ]
+        : []),
+      ...assigneeOptions.map((assignee) => ({
+        id: assignee.id,
+        label: assignee.label,
+        secondary: assignee.secondary,
+      })),
+    ],
+    [agentAvailable, assigneeOptions, intl],
+  );
+
   const assigneeTriggerLabel = useMemo(() => {
+    if (agentOnJob) {
+      return intl.formatMessage(createJobDialogMessages.agentAssignee);
+    }
     if (selectedAssignees.length === 0) {
       return intl.formatMessage(createJobDialogMessages.unassigned);
     }
@@ -739,7 +769,7 @@ export function CreateJobDialog({
     return intl.formatMessage(createJobDialogMessages.assigneeCount, {
       count: selectedAssignees.length,
     });
-  }, [assigneeOptions, intl, selectedAssignees]);
+  }, [agentOnJob, assigneeOptions, intl, selectedAssignees]);
 
   const createJob = useMutation({
     mutationFn: async () => {
@@ -942,6 +972,7 @@ export function CreateJobDialog({
               type: "file",
               ...sharedFields,
               kind,
+              ...(kind === "translation" ? { assignToAgent: agentOnJob } : {}),
               ...owner,
               fileInput,
             });
@@ -979,6 +1010,7 @@ export function CreateJobDialog({
           type: "keys",
           ...sharedFields,
           kind,
+          ...(kind === "translation" ? { assignToAgent: agentOnJob } : {}),
           ...owner,
           keysInput: {
             ...keysInput,
@@ -1262,19 +1294,26 @@ export function CreateJobDialog({
                 icon={UserIcon}
                 ariaLabel={intl.formatMessage(createJobDialogMessages.assigneesLabel)}
                 triggerLabel={assigneeTriggerLabel}
-                items={assigneeOptions.map((assignee) => ({
-                  id: assignee.id,
-                  label: assignee.label,
-                  secondary: assignee.secondary,
-                }))}
-                selectedIds={selectedAssignees}
-                onToggle={(assigneeId) =>
-                  setSelectedAssignees((current) => toggleValue(current, assigneeId))
-                }
-                onSelectAll={() =>
-                  setSelectedAssignees(assigneeOptions.map((assignee) => assignee.id))
-                }
-                onClear={() => setSelectedAssignees([])}
+                items={assigneePickerItems}
+                selectedIds={agentOnJob ? [AGENT_ASSIGNEE_ID] : selectedAssignees}
+                onToggle={(assigneeId) => {
+                  // The agent or people do a translation, never both.
+                  if (assigneeId === AGENT_ASSIGNEE_ID) {
+                    setAgentAssigned(!agentOnJob);
+                    setSelectedAssignees([]);
+                    return;
+                  }
+                  setAgentAssigned(false);
+                  setSelectedAssignees((current) => toggleValue(current, assigneeId));
+                }}
+                onSelectAll={() => {
+                  setAgentAssigned(false);
+                  setSelectedAssignees(assigneeOptions.map((assignee) => assignee.id));
+                }}
+                onClear={() => {
+                  setAgentAssigned(false);
+                  setSelectedAssignees([]);
+                }}
                 emptyLabel={intl.formatMessage(
                   isProviderProject
                     ? createJobDialogMessages.noCrowdinMembers

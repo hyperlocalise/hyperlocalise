@@ -482,10 +482,10 @@ describe("the task's file", () => {
 });
 
 describe("creating a job with an owner", () => {
-  it("gives a vendor a proofread task on a file, and no other job", async () => {
+  it("gives a vendor a translate or proofread task on a file, never the agent's job", async () => {
     const s = await setUp("vendor");
     const headers = await fixture.authHeadersFor(s.admin);
-    const create = (kind: "proofread" | "translation") =>
+    const create = (kind: "proofread" | "translation", extra: Record<string, unknown> = {}) =>
       app.request(
         `http://localhost/api/orgs/${s.admin.organization.slug}/projects/${s.project.id}/jobs`,
         {
@@ -502,22 +502,47 @@ describe("creating a job with an owner", () => {
               sourceLocale: "en-US",
               targetLocales: ["fr-FR"],
             },
+            ...extra,
           }),
         },
       );
+    const stored = async (response: Response) => {
+      const { job } = (await response.json()) as { job: { id: string } };
+      const [row] = await db
+        .select({
+          ownerUserId: schema.jobs.ownerUserId,
+          assigneeType: schema.jobs.assigneeType,
+          status: schema.jobs.status,
+        })
+        .from(schema.jobs)
+        .where(eq(schema.jobs.id, job.id));
+      return row;
+    };
 
-    const refused = await create("translation");
+    // A translation given to the agent has no owner, so a vendor never holds it.
+    const refused = await create("translation", { assignToAgent: true });
     expect(refused.status).toBe(400);
-    expect(await s.errorCode(refused)).toBe("vendor_owner_not_allowed");
+    expect(await s.errorCode(refused)).toBe("invalid_job_assignees");
 
-    const made = await create("proofread");
-    expect(made.status).toBe(201);
-    const { job } = (await made.json()) as { job: { id: string } };
-    const [stored] = await db
-      .select({ ownerUserId: schema.jobs.ownerUserId })
-      .from(schema.jobs)
-      .where(eq(schema.jobs.id, job.id));
-    expect(stored?.ownerUserId).toBe(s.personId);
+    // Without the agent, a translation with an owner is a translate task for that person.
+    const translate = await create("translation");
+    expect(translate.status).toBe(201);
+    expect(await stored(translate)).toEqual({
+      ownerUserId: s.personId,
+      assigneeType: "user",
+      status: "waiting_for_review",
+    });
+
+    const proofread = await create("proofread", {
+      fileInput: {
+        sourceFileId: s.otherFile.storedFileId,
+        fileFormat: "json",
+        sourceLocale: "en-US",
+        targetLocales: ["fr-FR"],
+      },
+    });
+    expect(proofread.status).toBe(201);
+    expect((await stored(proofread))?.ownerUserId).toBe(s.personId);
   });
 });
 
