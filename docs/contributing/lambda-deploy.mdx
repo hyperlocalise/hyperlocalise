@@ -95,7 +95,7 @@ To trace a customer report, search for the organization or project ID with `stat
 
 A failure the customer can act on, or one that will be tried again, is `WARN`. Other failures are `ERROR`.
 
-The infra repository sets `DD_SERVICE`, `DD_ENV` and `DD_VERSION` on each function. `DD_ENV` must be `production`, the name the web app uses, so one search covers every service. Without them, `dd.service` is the worker's name, `dd.env` is missing, and `dd.version` is the commit the binary was built from.
+The infra repository sets `DD_ENV` to `production` on each function, the name the web app uses, so one search covers every service. `dd.service` is the worker's name and `dd.version` is the commit the binary was built from. Set `DD_SERVICE` or `DD_VERSION` on a function only to override them.
 
 ## Operations
 
