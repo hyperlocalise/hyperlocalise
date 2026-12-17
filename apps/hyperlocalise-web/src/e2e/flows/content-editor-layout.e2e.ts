@@ -17,7 +17,10 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { contentEditorTmSearchMessages } from "@/components/content-editor/intelligence/content-editor-tm-search.messages";
 import { contentEditorViewMenuMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import { contentEditorTargetEditorMessages } from "@/components/content-editor/shared/content-editor.messages";
+import {
+  contentEditorTargetEditorMessages,
+  contentEditorWorkspaceMessages,
+} from "@/components/content-editor/shared/content-editor.messages";
 import { CONTENT_EDITOR_LAYOUT_PRESET_LABELS } from "@/components/content-editor/workspace/content-editor-layout-labels";
 import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
 import { contentEditorLayoutMessages } from "@/components/content-editor/workspace/content-editor-layout.messages";
@@ -84,6 +87,12 @@ function viewId(view: ViewId) {
 
 function panelName(view: ViewId) {
   return uiText(contentEditorViewTitleMessages[view]);
+}
+
+const compassText = contentEditorWorkspaceCompassMessages;
+
+function gridName() {
+  return panelName("grid");
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -203,7 +212,12 @@ async function expectToast(page: Page, message: MessageDescriptor, panel?: ViewI
 
 /** The live region the panels library reads its keyboard moves out from. */
 function announcement(page: Page, text: string | RegExp) {
-  return page.locator("[aria-live]").filter({ hasText: text });
+  return page.locator(`${WORKSPACE} [data-workspace-announcer]`).filter({ hasText: text });
+}
+
+/** The caption the compass shows over the editor: where a dragged panel would go. */
+function compassCaption(page: Page) {
+  return page.locator("[data-content-editor-compass] [data-compass-caption]");
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -331,36 +345,60 @@ async function startDrag(page: Page, view: ViewId) {
   await page.mouse.move(from.x + 24, from.y + 24, { steps: 6 });
 }
 
-/**
- * Where a drag ends: on one of the compass's targets shown over an element, or on the element
- * itself (a rail's tabs) once the compass caption names the place.
- */
-type DropTarget = { over: Locator; compass: string } | { over: Locator; caption: string };
+/** The area under a tabset's tabs, where the compass draws its targets for that tabset. */
+function tabPanels(page: Page, tabsetId: string) {
+  return tabset(page, tabsetId).locator("[data-tab-panels]").first();
+}
 
-/** Drags a panel to a target and drops it there, once the compass shows the target. */
+/**
+ * Where a drag ends, with the compass caption that names the place:
+ * - `compass`: one of the targets the compass draws once the pointer is over `over`, such as
+ *   `bottom` (a region of that tabset) or `edge-top` (an edge of the editor);
+ * - no `compass`: `over` itself, such as a rail's icons, which take the panel as a tab.
+ */
+type DropTarget = { over: Locator; compass?: string; caption: string };
+
+/** The compass target below the grid. */
+function belowGrid(page: Page): DropTarget {
+  return {
+    over: tabPanels(page, "center"),
+    compass: "bottom",
+    caption: uiText(compassText.below, { panel: gridName() }),
+  };
+}
+
+/**
+ * Drags a panel to a target and drops it there, as the editor's docking stories do: over the
+ * grid first, so the compass opens, then onto the target once it is highlighted and the caption
+ * names the place.
+ */
 async function dragPanel(page: Page, view: ViewId, target: DropTarget) {
   await startDrag(page, view);
-  const over = await center(target.over);
-  await page.mouse.move(over.x, over.y, { steps: 12 });
-  if ("caption" in target) {
-    await page
-      .locator("[data-content-editor-compass] [data-compass-caption]")
-      .filter({ hasText: target.caption })
-      .waitFor({ state: "visible", timeout: SETTLED.timeout });
-    await page.mouse.up();
-    return;
-  }
-  const pad = page.locator(
-    `[data-content-editor-compass] [data-compass-target="${target.compass}"]`,
-  );
-  await pad.first().waitFor({ state: "visible", timeout: SETTLED.timeout });
-  const drop = await center(pad.first());
-  await page.mouse.move(drop.x, drop.y, { steps: 8 });
+  const grid = await center(tabPanels(page, "center"));
+  await page.mouse.move(grid.x, grid.y, { steps: 10 });
   await page
-    .locator(`[data-content-editor-compass] [data-compass-target="${target.compass}"][data-active]`)
-    .first()
+    .locator("[data-content-editor-compass]")
     .waitFor({ state: "attached", timeout: SETTLED.timeout });
+  const over = await center(target.over);
+  await page.mouse.move(over.x, over.y, { steps: 10 });
+  if (target.compass) {
+    const pad = page
+      .locator(`[data-content-editor-compass] [data-compass-target="${target.compass}"]`)
+      .first();
+    await pad.waitFor({ state: "attached", timeout: SETTLED.timeout });
+    const drop = await center(pad);
+    await page.mouse.move(drop.x, drop.y, { steps: 6 });
+    await vi.waitFor(async () => {
+      expect(await pad.getAttribute("data-active"), target.compass).not.toBeNull();
+    }, SETTLED);
+  }
+  await compassCaption(page)
+    .filter({ hasText: target.caption })
+    .waitFor({ state: "visible", timeout: SETTLED.timeout });
   await page.mouse.up();
+  await page
+    .locator("[data-content-editor-compass]")
+    .waitFor({ state: "detached", timeout: SETTLED.timeout });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -822,7 +860,11 @@ describe("content editor layout", () => {
   });
 
   describe("dragging and keyboard moves", () => {
-    /** Each kind of drop target, from TM's place in the right sidebar. */
+    /**
+     * Each kind of drop target, from TM's place in the right sidebar. The sidebars' rails line
+     * the left and right edges, so those edges have no target of their own: a drop there goes
+     * into the rail.
+     */
     const DROPS: {
       name: string;
       target: (page: Page) => DropTarget;
@@ -832,47 +874,66 @@ describe("content editor layout", () => {
     }[] = [
       {
         name: "below the grid",
-        target: (page) => ({ over: tabset(page, "center"), compass: "bottom" }),
+        target: (page) => ({
+          over: tabPanels(page, "center"),
+          compass: "bottom",
+          caption: uiText(compassText.below, { panel: gridName() }),
+        }),
         slot: "bottom",
       },
       {
         name: "above the grid",
-        target: (page) => ({ over: tabset(page, "center"), compass: "top" }),
+        target: (page) => ({
+          over: tabPanels(page, "center"),
+          compass: "top",
+          caption: uiText(compassText.above, { panel: gridName() }),
+        }),
         slot: "top",
       },
       {
         name: "left of the grid",
-        target: (page) => ({ over: tabset(page, "center"), compass: "left" }),
+        target: (page) => ({
+          over: tabPanels(page, "center"),
+          compass: "left",
+          caption: uiText(compassText.leftOf, { panel: gridName() }),
+        }),
         slot: "left",
       },
       {
         name: "as a tab next to the files",
-        target: (page) => ({ over: tabset(page, "left"), compass: "center" }),
+        target: (page) => ({
+          over: tabPanels(page, "left"),
+          compass: "center",
+          caption: uiText(compassText.addAsTab, { panel: panelName("files") }),
+        }),
         slot: "left",
         joins: "files",
       },
       {
         name: "into the left rail",
         target: (page) => ({
-          over: tabset(page, "left").locator("[data-tab]").first(),
-          caption: uiText(contentEditorWorkspaceCompassMessages.intoLeftRail),
+          over: tabset(page, "left").locator("[data-tab-list]").first(),
+          caption: uiText(compassText.intoLeftRail),
         }),
         slot: "left",
         joins: "files",
       },
       {
-        name: "along the left edge",
-        target: (page) => ({ over: page.locator(WORKSPACE), compass: "edge-left" }),
-        slot: "left",
-      },
-      {
         name: "along the top edge",
-        target: (page) => ({ over: page.locator(WORKSPACE), compass: "edge-top" }),
+        target: (page) => ({
+          over: tabPanels(page, "center"),
+          compass: "edge-top",
+          caption: uiText(compassText.alongTop),
+        }),
         slot: "top",
       },
       {
         name: "along the bottom edge",
-        target: (page) => ({ over: page.locator(WORKSPACE), compass: "edge-bottom" }),
+        target: (page) => ({
+          over: tabPanels(page, "center"),
+          compass: "edge-bottom",
+          caption: uiText(compassText.alongBottom),
+        }),
         slot: "bottom",
       },
     ];
@@ -915,6 +976,8 @@ describe("content editor layout", () => {
         const before = await panelState(page, "tm");
 
         await startDrag(page, "tm");
+        const grid = await center(tabPanels(page, "center"));
+        await page.mouse.move(grid.x, grid.y, { steps: 10 });
         await page
           .locator("[data-content-editor-compass]")
           .waitFor({ state: "attached", timeout: SETTLED.timeout });
@@ -947,24 +1010,15 @@ describe("content editor layout", () => {
         // Esc: the panel stays.
         await workspaceTab(page, "tm").focus();
         await page.keyboard.press("Control+KeyM");
-        await announcement(
-          page,
-          uiText(contentEditorWorkspaceCompassMessages.keyboardMoveStart, { panel: tm }),
-        )
+        await announcement(page, uiText(compassText.keyboardMoveStart, { panel: tm }))
           .first()
           .waitFor({ state: "attached", timeout: SETTLED.timeout });
-        await page.keyboard.press("ArrowLeft");
-        await announcement(
-          page,
-          uiPattern(contentEditorWorkspaceCompassMessages.keyboardMoveTarget),
-        )
+        await page.keyboard.press("ArrowDown");
+        await announcement(page, uiPattern(compassText.keyboardMoveTarget))
           .first()
           .waitFor({ state: "attached", timeout: SETTLED.timeout });
         await page.keyboard.press("Escape");
-        await announcement(
-          page,
-          uiText(contentEditorWorkspaceCompassMessages.keyboardMoveCancel, { panel: tm }),
-        )
+        await announcement(page, uiText(compassText.keyboardMoveCancel, { panel: tm }))
           .first()
           .waitFor({ state: "attached", timeout: SETTLED.timeout });
         expect(await panelState(page, "tm")).toMatchObject({
@@ -972,26 +1026,27 @@ describe("content editor layout", () => {
           tabsetId: before.tabsetId,
         });
 
-        // Enter: the panel goes to the target the announcement named.
+        // Enter: step through the places until "Below Grid", which the caption shows too.
+        const below = uiText(compassText.below, { panel: gridName() });
         await workspaceTab(page, "tm").focus();
         await page.keyboard.press("Control+KeyM");
-        await page.keyboard.press("ArrowLeft");
-        await announcement(
-          page,
-          uiPattern(contentEditorWorkspaceCompassMessages.keyboardMoveTarget, { position: 1 }),
-        )
+        let found = false;
+        for (let step = 0; step < 40 && !found; step += 1) {
+          await page.keyboard.press("ArrowDown");
+          await compassCaption(page)
+            .first()
+            .waitFor({ state: "visible", timeout: SETTLED.timeout });
+          found = (await compassCaption(page).first().innerText()).includes(below);
+        }
+        expect(found, "the keyboard reaches Below Grid").toBe(true);
+        await announcement(page, uiPattern(compassText.keyboardMoveTarget, { place: below }))
           .first()
           .waitFor({ state: "attached", timeout: SETTLED.timeout });
         await page.keyboard.press("Enter");
-        await announcement(
-          page,
-          uiPattern(contentEditorWorkspaceCompassMessages.keyboardMoveDrop, { panel: tm }),
-        )
+        await announcement(page, uiText(compassText.keyboardMoveDrop, { panel: tm, place: below }))
           .first()
           .waitFor({ state: "attached", timeout: SETTLED.timeout });
-        await vi.waitFor(async () => {
-          expect((await panelState(page, "tm"))?.tabsetId).not.toBe(before.tabsetId);
-        }, SETTLED);
+        await expectState(page, "tm", { slot: "bottom" });
         await expectTranslationBoxUncovered(page);
       },
       TEST_TIMEOUT_MS,
@@ -1006,20 +1061,27 @@ describe("content editor layout", () => {
 
   describe("lock, undo and reset", () => {
     it(
-      "refuses drags while the layout is locked, and Unlock allows them again",
+      "refuses drags and Move to while the layout is locked, and Unlock allows them again",
       async () => {
         const { page } = await openEditorAsNewPerson();
         await showPanelTab(page, "tm");
         await setLayoutLocked(page, true);
 
-        await dragPanel(page, "tm", { over: tabset(page, "center"), compass: "bottom" });
+        await dragPanel(page, "tm", belowGrid(page));
         await expectToast(page, contentEditorLayoutMessages.lockedToast);
+        await expectState(page, "tm", { slot: "right" });
+
+        // Move to from the panel's menu is refused too. The toast closes first, so it shows again.
+        const locked = toast(page, uiText(contentEditorLayoutMessages.lockedToast));
+        await locked.first().waitFor({ state: "hidden", timeout: 15_000 });
+        await movePanelWithMenu(page, "tm", "bottom");
+        await locked.first().waitFor({ state: "visible", timeout: SETTLED.timeout });
         await expectState(page, "tm", { slot: "right" });
 
         await toast(page, uiText(contentEditorLayoutMessages.lockedToast))
           .getByRole("button", { name: uiText(contentEditorLayoutMessages.unlock) })
           .click();
-        await dragPanel(page, "tm", { over: tabset(page, "center"), compass: "bottom" });
+        await dragPanel(page, "tm", belowGrid(page));
         await expectState(page, "tm", { slot: "bottom" });
 
         // The lock is off in the menu too.
@@ -1239,15 +1301,27 @@ describe("content editor layout", () => {
         await applyPreset(page, "review");
         await showPanelTab(page, "tm");
         try {
-          for (const size of [
-            { width: 1024, height: 700 },
-            { width: 375, height: 812 },
-          ]) {
-            await page.setViewportSize(size);
-            await expectTranslationBoxUncovered(page);
-            await reloadEditor(page).catch(() => {
-              // A phone may lay the editor out without the panels.
+          // A small laptop: the panels stay docked, beside the translation box.
+          await page.setViewportSize({ width: 1024, height: 700 });
+          await page.locator(WORKSPACE).waitFor({ state: "visible", timeout: SETTLED.timeout });
+          await expectTranslationBoxUncovered(page);
+          await reloadEditor(page);
+          await expectPlaces(page, { grid: "center", qa: "bottom", tm: "right" });
+          await expectTranslationBoxUncovered(page);
+
+          // A phone: no docked panels. The editor shows tabs, and opens on Edit.
+          await page.setViewportSize({ width: 375, height: 812 });
+          await page.locator(WORKSPACE).waitFor({ state: "detached", timeout: SETTLED.timeout });
+          for (const reload of [false, true]) {
+            if (reload) {
+              await page.reload({ waitUntil: "domcontentloaded", timeout: 60_000 });
+            }
+            const edit = page.getByRole("tab", {
+              name: uiText(contentEditorWorkspaceMessages.tabEdit),
+              exact: true,
             });
+            await edit.waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
+            expect(await edit.getAttribute("aria-selected")).toBe("true");
             await expectTranslationBoxUncovered(page);
           }
         } finally {

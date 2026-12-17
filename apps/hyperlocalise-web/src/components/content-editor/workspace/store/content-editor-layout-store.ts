@@ -551,9 +551,12 @@ export class ContentEditorLayoutStore {
     });
   }
 
-  /** Moves a panel to the left or right sidebar, or the top or bottom panel. */
+  /**
+   * Moves a panel to the left or right sidebar, or the top or bottom panel. Refused while the
+   * layout is locked, like a drag.
+   */
   moveViewToSlot(id: ContentEditorViewId, slot: ContentEditorLayoutEdgeSlot) {
-    if (this.isInPopout(id)) {
+    if (this.isInPopout(id) || this.refuseWhileLocked()) {
       return;
     }
     this.requestChange((model) => moveContentEditorLayoutViewToSlot(model, id, slot), {
@@ -563,9 +566,12 @@ export class ContentEditorLayoutStore {
     });
   }
 
-  /** Shows two panels at once: `view` in a new panel beside `neighbor`'s, with a toast. */
+  /**
+   * Shows two panels at once: `view` in a new panel beside `neighbor`'s, with a toast. Refused
+   * while the layout is locked, like a drag.
+   */
   placeViewBeside(view: ContentEditorViewId, neighbor: ContentEditorViewId) {
-    if (this.isInPopout(view) || this.isInPopout(neighbor)) {
+    if (this.isInPopout(view) || this.isInPopout(neighbor) || this.refuseWhileLocked()) {
       return;
     }
     this.requestChange((model) => placeContentEditorLayoutViewBeside(model, view, neighbor), {
@@ -602,6 +608,14 @@ export class ContentEditorLayoutStore {
   /** The lock blocked a drag or close; the host shows a toast with Unlock. */
   notifyChangeBlockedByLock() {
     this.blockedChangeCount += 1;
+  }
+
+  /** While locked, a move from a menu or a toast is refused with the same toast as a drag. */
+  private refuseWhileLocked() {
+    if (this.locked) {
+      this.notifyChangeBlockedByLock();
+    }
+    return this.locked;
   }
 
   /** Maximizes the centre over the other panels, or restores them. */
