@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -116,21 +117,21 @@ func TestEditorCatTargetsValidation(t *testing.T) {
 		body editorCatTargetsBody
 	}{
 		{"empty", editorCatTargetsBody{}},
-		{"duplicate locale", editorCatTargetsBody{[]editorCatTargetIdentity{validSegment}, []string{"fr", "fr"}}},
+		{"duplicate locale", editorCatTargetsBody{Segments: []editorCatTargetIdentity{validSegment}, TargetLocales: []string{"fr", "fr"}}},
 		{"duplicate segment", editorCatTargetsBody{
-			[]editorCatTargetIdentity{validSegment, {testEditorCatKeyID, "a.json"}},
-			[]string{"fr"},
+			Segments:      []editorCatTargetIdentity{validSegment, {testEditorCatKeyID, "a.json"}},
+			TargetLocales: []string{"fr"},
 		}},
-		{"invalid key", editorCatTargetsBody{[]editorCatTargetIdentity{{"not-uuid", "a.json"}}, []string{"fr"}}},
-		{"blank key", editorCatTargetsBody{[]editorCatTargetIdentity{{"  ", "a.json"}}, []string{"fr"}}},
-		{"blank path", editorCatTargetsBody{[]editorCatTargetIdentity{{testEditorCatKeyID, "  "}}, []string{"fr"}}},
-		{"long locale", editorCatTargetsBody{[]editorCatTargetIdentity{validSegment}, []string{strings.Repeat("x", 33)}}},
+		{"invalid key", editorCatTargetsBody{Segments: []editorCatTargetIdentity{{"not-uuid", "a.json"}}, TargetLocales: []string{"fr"}}},
+		{"blank key", editorCatTargetsBody{Segments: []editorCatTargetIdentity{{"  ", "a.json"}}, TargetLocales: []string{"fr"}}},
+		{"blank path", editorCatTargetsBody{Segments: []editorCatTargetIdentity{{testEditorCatKeyID, "  "}}, TargetLocales: []string{"fr"}}},
+		{"long locale", editorCatTargetsBody{Segments: []editorCatTargetIdentity{validSegment}, TargetLocales: []string{strings.Repeat("x", 33)}}},
 		{"too many locales", editorCatTargetsBody{
-			[]editorCatTargetIdentity{validSegment},
-			[]string{"a", "b", "c", "d", "e", "f", "g", "h", "i"},
+			Segments:      []editorCatTargetIdentity{validSegment},
+			TargetLocales: []string{"a", "b", "c", "d", "e", "f", "g", "h", "i"},
 		}},
-		{"too many segments", editorCatTargetsBody{make([]editorCatTargetIdentity, 51), []string{"fr"}}},
-		{"too many cells", editorCatTargetsBody{make([]editorCatTargetIdentity, 50), []string{"a", "b", "c", "d", "e"}}},
+		{"too many segments", editorCatTargetsBody{Segments: make([]editorCatTargetIdentity, 51), TargetLocales: []string{"fr"}}},
+		{"too many cells", editorCatTargetsBody{Segments: make([]editorCatTargetIdentity, 50), TargetLocales: []string{"a", "b", "c", "d", "e"}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) { require.Error(t, tc.body.validate()) })
 	}
@@ -146,20 +147,98 @@ func TestEditorCatTargetsValidation(t *testing.T) {
 		name string
 		body editorCatTargetsBody
 	}{
-		{"text uuid", editorCatTargetsBody{[]editorCatTargetIdentity{validSegment}, []string{"fr"}}},
+		{"text uuid", editorCatTargetsBody{Segments: []editorCatTargetIdentity{validSegment}, TargetLocales: []string{"fr"}}},
 		{"trims padded identity", editorCatTargetsBody{
-			[]editorCatTargetIdentity{{" " + testEditorCatKeyID + " ", " a.json "}},
-			[]string{" fr "},
+			Segments:      []editorCatTargetIdentity{{" " + testEditorCatKeyID + " ", " a.json "}},
+			TargetLocales: []string{" fr "},
 		}},
 		{"whole-file binary id", editorCatTargetsBody{
-			[]editorCatTargetIdentity{{"binary:hero.png", "hero.png"}},
-			[]string{"fr"},
+			Segments:      []editorCatTargetIdentity{{"binary:hero.png", "hero.png"}},
+			TargetLocales: []string{"fr"},
 		}},
-		{"exact cell budget", editorCatTargetsBody{segments, []string{"a", "b", "c", "d"}}},
+		{"exact cell budget", editorCatTargetsBody{Segments: segments, TargetLocales: []string{"a", "b", "c", "d"}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			require.NoError(t, tc.body.validate())
 			require.Equal(t, strings.TrimSpace(tc.body.TargetLocales[0]), tc.body.TargetLocales[0])
 		})
 	}
+}
+
+type batchRecordingSpellChecker struct {
+	calls int
+	words []string
+	issue map[string]SpellingIssue
+}
+
+func (b *batchRecordingSpellChecker) Check(_ context.Context, _ string, words []string) ([]SpellingIssue, error) {
+	b.calls++
+	b.words = append([]string(nil), words...)
+	var out []SpellingIssue
+	for _, w := range words {
+		if issue, ok := b.issue[w]; ok {
+			out = append(out, issue)
+		}
+	}
+	return out, nil
+}
+
+func TestEditorCatTargetsIncludeQa(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	spell := &batchRecordingSpellChecker{
+		issue: map[string]SpellingIssue{
+			"Bonjor": {Word: "Bonjor", Suggestions: []string{"Bonjour"}},
+		},
+	}
+	api.spellChecker = spell
+
+	fileID := mustEditorCatSourceFile(t, scope, "a.json")
+	k1 := mustEditorCatKey(t, scope, fileID, "greet", "Hello {name}")
+	k2 := mustEditorCatKey(t, scope, fileID, "bye", "Goodbye")
+	mustEditorCatTranslation(t, scope, k1, "fr", "Bonjor", "needs_review")
+	mustEditorCatTranslation(t, scope, k2, "fr", "Au revoir Bonjor", "approved")
+
+	// Without includeQa, qaChecks is omitted.
+	recNoQa := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/targets"),
+		`{"segments":[{"externalStringId":"`+k1+`","sourcePath":"a.json"}],"targetLocales":["fr"]}`)
+	require.Equal(t, http.StatusOK, recNoQa.Code, recNoQa.Body.String())
+	var bodyNoQa struct {
+		Targets []editorCatTargetRow `json:"targets"`
+	}
+	require.NoError(t, json.Unmarshal(recNoQa.Body.Bytes(), &bodyNoQa))
+	require.Empty(t, bodyNoQa.Targets[0].Targets["fr"].QaChecks)
+	require.Equal(t, 0, spell.calls)
+
+	// With includeQa, both rows get format + spelling checks in a single batched spellcheck call.
+	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/targets"),
+		`{"segments":[{"externalStringId":"`+k1+`","sourcePath":"a.json"},{"externalStringId":"`+k2+`","sourcePath":"a.json"}],"targetLocales":["fr"],"includeQa":true}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var body struct {
+		Targets []editorCatTargetRow `json:"targets"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	require.Equal(t, 1, spell.calls, "spellcheck should run once per locale for the entire batch")
+
+	t1 := body.Targets[0].Targets["fr"]
+	require.NotEmpty(t, t1.QaChecks)
+	var hasMissingPlaceholder, hasSpelling1 bool
+	for _, c := range t1.QaChecks {
+		if c.Category == "placeholder" && c.Status == "fail" {
+			hasMissingPlaceholder = true
+		}
+		if c.Category == QA_MODE_SPELLING && c.Status == "warn" {
+			hasSpelling1 = true
+		}
+	}
+	require.True(t, hasMissingPlaceholder, "expected placeholder failure for missing {name}")
+	require.True(t, hasSpelling1, "expected spelling warning for Bonjor")
+
+	t2 := body.Targets[1].Targets["fr"]
+	var hasSpelling2 bool
+	for _, c := range t2.QaChecks {
+		if c.Category == QA_MODE_SPELLING && c.Status == "warn" {
+			hasSpelling2 = true
+		}
+	}
+	require.True(t, hasSpelling2, "expected spelling warning for Bonjor on second row")
 }

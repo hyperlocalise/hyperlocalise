@@ -45,15 +45,13 @@ export function ContentEditorSideBySideQaStatus({
 
   if (isLoading) {
     return (
-      <Box
-        display="inline-flex"
-        alignItems="center"
-        justifyContent="center"
+      <span
+        className="inline-flex size-6 items-center justify-center"
         role="status"
         aria-label={intl.formatMessage(contentEditorSideBySidePanelMessages.formatCheckLoading)}
       >
         <Spinner className="size-3" />
-      </Box>
+      </span>
     );
   }
 
@@ -74,7 +72,8 @@ export function ContentEditorSideBySideQaStatus({
     <Button
       type="button"
       variant="ghost"
-      size="xs"
+      size={status ? "xs" : "icon-xs"}
+      className={status ? "min-w-6 px-1.5" : undefined}
       aria-label={label}
       title={label}
       data-status={status ?? "pass"}

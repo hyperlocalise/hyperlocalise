@@ -37,7 +37,14 @@ export function NativeTargetProvider({
       enabled
         ? createTargetBatcher(
             async (body, signal) =>
-              (await client.cat.targets(organizationSlug, projectId, body, { signal })).targets,
+              (
+                await client.cat.targets(
+                  organizationSlug,
+                  projectId,
+                  { ...body, includeQa: true },
+                  { signal },
+                )
+              ).targets,
           )
         : null,
     [client, organizationSlug, projectId, enabled],

@@ -113,8 +113,8 @@ export function useCatScanFindings(input: {
     return index;
   }, [query.data]);
 
-  const runQaChecks = useCallback(
-    async (segment: ContentEditorSegment, value: string): Promise<ContentEditorFormatCheck[]> => {
+  const getScanChecks = useCallback(
+    (segment: ContentEditorSegment, value: string): ContentEditorFormatCheck[] => {
       const findings =
         findingsBySegment.get(segment.id) ?? findingsBySegment.get(segment.key) ?? [];
       return formatChecksFromScanFindings(findings, segment, value);
@@ -122,7 +122,14 @@ export function useCatScanFindings(input: {
     [findingsBySegment],
   );
 
+  const runQaChecks = useCallback(
+    async (segment: ContentEditorSegment, value: string): Promise<ContentEditorFormatCheck[]> =>
+      getScanChecks(segment, value),
+    [getScanChecks],
+  );
+
   return {
+    getScanChecks: input.enabled ? getScanChecks : undefined,
     runQaChecks: input.enabled ? runQaChecks : undefined,
     isLoading: query.isLoading,
   };
