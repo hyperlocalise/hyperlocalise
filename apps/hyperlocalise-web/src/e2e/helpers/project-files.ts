@@ -54,15 +54,20 @@ export async function chooseFileAction(page: Page, sourcePath: string, label: Me
 
 /**
  * Opens a project's Files page and uploads a file there, as a person does. A file at the same path
- * becomes a new version of it. Returns before the import, which runs in the background.
+ * becomes a new version of it. Returns before the import, which runs in the background. The file
+ * goes to `main`, or to the version branch named here.
  */
 export async function uploadFileInBrowser(
   page: Page,
   project: NativeProjectFixture,
   file: { name: string; mimeType: string; content: string },
+  branch?: string,
 ) {
+  const query = branch ? `?${new URLSearchParams({ branch })}` : "";
   await page.goto(
-    e2eUrl(organizationPath(project.organizationSlug, `/projects/${project.projectId}/files`)),
+    e2eUrl(
+      organizationPath(project.organizationSlug, `/projects/${project.projectId}/files${query}`),
+    ),
     { waitUntil: "domcontentloaded", timeout: FILES_PAGE_TIMEOUT_MS },
   );
   const addFiles = page.getByRole("button", {
