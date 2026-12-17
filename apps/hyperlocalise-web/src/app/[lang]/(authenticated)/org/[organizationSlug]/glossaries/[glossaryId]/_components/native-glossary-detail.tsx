@@ -12,21 +12,20 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useMemo, useRef, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { observer } from "mobx-react-lite";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeftIcon,
-  CaretDownIcon,
   CaretRightIcon,
   CheckIcon,
   ClockCounterClockwiseIcon,
+  DotsThreeIcon,
   DownloadSimpleIcon,
   FunnelSimpleIcon,
   LockSimpleIcon,
   MagnifyingGlassIcon,
-  PlusCircleIcon,
   PlusIcon,
   TrashIcon,
   UploadSimpleIcon,
@@ -49,6 +48,7 @@ import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-wi
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -111,6 +111,7 @@ import {
   GlossaryTermStatusChips,
   type GlossaryConceptSummary,
 } from "./glossary-concept-status-table";
+import { TOOLBAR_TOOL_CLASS, ToolbarTool } from "../../../_components/toolbar-tool";
 import { leadTermsForBulkStatus } from "./glossary-term-lead";
 import { useGlossary } from "./use-glossary";
 import {
@@ -280,6 +281,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
   const { client: goSvcClient } = useGoSvcClient();
   const glossaryHref = store.glossaryHref;
   const glossaryFileInputRef = useRef<HTMLInputElement>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
 
   const { glossaryQuery, glossary, canManage, canContribute, sourceLanguage } = useGlossary({
     organizationSlug,
@@ -732,15 +734,21 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
   };
 
   const sourceLanguageLabel = glossary.languages.find((language) => language.isSource)?.name;
-  const subtitle = [
-    glossary.description || intl.formatMessage(messages.descriptionFallback),
-    glossary.controlLevel === "team" ? teamControlLevelDisplayLabel(glossary, intl) : null,
+  const metaLine = [
     sourceLanguageLabel
       ? intl.formatMessage(tableMessages.subtitleSourceLocale, { language: sourceLanguageLabel })
       : null,
+    intl.formatMessage(messages.targetLanguageCount, { count: targetLanguages.length }),
+    glossary.controlLevel === "team" ? teamControlLevelDisplayLabel(glossary, intl) : null,
   ]
     .filter(Boolean)
     .join(" · ");
+  const searchLabel = intl.formatMessage(messages.searchConceptsLabel);
+  const filterLabel =
+    activeDropdownFilterCount > 0
+      ? `${intl.formatMessage(messages.filtersButton)} (${activeDropdownFilterCount})`
+      : intl.formatMessage(messages.filtersButton);
+  const searchVisible = searchOpen || store.conceptSearch !== "";
   const conceptIdsOnPage = concepts.map((concept) => concept.id);
   const selectedOnPage = conceptIdsOnPage.filter((id) => store.isConceptSelected(id));
   const selectedConcepts = concepts.filter((concept) => store.isConceptSelected(concept.id));
@@ -799,21 +807,31 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                 {glossary.name}
               </TypographyH1>
             )}
-            <TypographyP className="max-w-3xl" size="small" tone="subtle">
-              {subtitle}
+            {glossary.description ? (
+              <TypographyP className="max-w-3xl" size="small" tone="subtle">
+                {glossary.description}
+              </TypographyP>
+            ) : null}
+            <TypographyP size="small" tone="subtle">
+              {metaLine}
             </TypographyP>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             {canManage ? (
               <DropdownMenu>
                 <DropdownMenuTrigger
-                  aria-label={intl.formatMessage(messages.moreActions)}
-                  className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-input bg-background px-3 text-sm font-medium text-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  render={
+                    <Button
+                      type="button"
+                      variant="pill"
+                      size="icon-sm"
+                      aria-label={intl.formatMessage(messages.moreActions)}
+                    />
+                  }
                 >
-                  <FormattedMessage {...messages.actionsLabel} />
-                  <CaretDownIcon className="size-3.5" />
+                  <DotsThreeIcon className="size-4" weight="bold" />
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
+                <DropdownMenuContent align="end" className="min-w-52">
                   {glossary.source === "native" ? (
                     <DropdownMenuItem
                       onClick={() => store.setImportDialogOpen(true)}
@@ -847,8 +865,12 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
               </DropdownMenu>
             ) : null}
             {canContribute ? (
-              <Button type="button" onClick={() => router.push(`${glossaryHref}/concepts/new`)}>
-                <PlusCircleIcon data-icon="inline-start" />
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => router.push(`${glossaryHref}/concepts/new`)}
+              >
+                <PlusIcon data-icon="inline-start" />
                 <FormattedMessage {...messages.addTermAction} />
               </Button>
             ) : null}
@@ -909,38 +931,58 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
         ) : null}
       </section>
 
-      <section className="grid gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-baseline gap-2">
-            <h2 className="font-heading text-xl leading-7 font-[650] tracking-tight text-foreground">
-              <FormattedMessage {...tableMessages.termsTitle} />
-            </h2>
-            <span className="text-[13px] text-muted-foreground" aria-live="polite">
-              {intl.formatMessage(tableMessages.conceptCount, {
-                count: conceptsQuery.data?.total ?? 0,
-              })}
+      <section className="grid gap-3" aria-labelledby="glossary-terms-heading">
+        <h2 id="glossary-terms-heading" className="sr-only">
+          <FormattedMessage {...tableMessages.termsTitle} />
+        </h2>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <GlossaryTermStatusChips
+            active={store.conceptUsageStatus}
+            total={conceptsQuery.data?.total ?? 0}
+            counts={conceptsQuery.data?.usageStatusCounts ?? {}}
+            showClear={activeFilterCount > 0}
+            onSelect={(status) => store.setConceptUsageStatus(status)}
+            onClear={() => store.clearAllConceptFilters()}
+          />
+          {conceptsRefreshing ? (
+            <span role="status" aria-label={intl.formatMessage(messages.refreshingConcepts)}>
+              <Spinner className="size-3.5 text-muted-foreground" />
             </span>
-            {conceptsRefreshing ? (
-              <span role="status" aria-label={intl.formatMessage(messages.refreshingConcepts)}>
-                <Spinner className="size-3.5 text-muted-foreground" />
-              </span>
-            ) : null}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative w-full sm:w-60">
-              <label htmlFor="glossary-concept-search" className="sr-only">
-                {intl.formatMessage(messages.searchConceptsLabel)}
-              </label>
-              <MagnifyingGlassIcon className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground" />
-              <input
-                id="glossary-concept-search"
+          ) : null}
+          <div className="ms-auto flex items-center gap-1.5">
+            {searchVisible ? (
+              <Input
                 type="search"
+                autoFocus={searchOpen && store.conceptSearch === ""}
                 value={store.conceptSearch}
                 onChange={(event) => store.setConceptSearch(event.currentTarget.value)}
+                onBlur={() => {
+                  if (store.conceptSearch === "") setSearchOpen(false);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") {
+                    store.setConceptSearch("");
+                    setSearchOpen(false);
+                  }
+                }}
                 placeholder={intl.formatMessage(messages.searchConceptsPlaceholder)}
-                className="h-9 w-full rounded-xl border border-border bg-background ps-9 pe-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label={searchLabel}
+                className="h-7 w-56 rounded-full text-sm md:w-72"
               />
-            </div>
+            ) : (
+              <ToolbarTool label={searchLabel}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  className={TOOLBAR_TOOL_CLASS}
+                  aria-label={searchLabel}
+                  onClick={() => setSearchOpen(true)}
+                >
+                  <MagnifyingGlassIcon />
+                </Button>
+              </ToolbarTool>
+            )}
             <GlossaryLanguagesMenu
               languages={targetLanguages}
               visibleLocales={visibleTargetLocales}
@@ -951,25 +993,30 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                 )
               }
             />
-            <Button
-              type="button"
-              variant={activeDropdownFilterCount > 0 ? "default" : "outline"}
-              onClick={() => store.openFilterDialog()}
-            >
-              <FunnelSimpleIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.filtersButton} />
-              {activeDropdownFilterCount > 0 ? ` (${activeDropdownFilterCount})` : ""}
-            </Button>
+            <ToolbarTool label={filterLabel}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className={cn(
+                  TOOLBAR_TOOL_CLASS,
+                  "relative",
+                  activeDropdownFilterCount > 0 && "text-foreground",
+                )}
+                aria-label={filterLabel}
+                onClick={() => store.openFilterDialog()}
+              >
+                <FunnelSimpleIcon />
+                {activeDropdownFilterCount > 0 ? (
+                  <span
+                    aria-hidden
+                    className="absolute end-0.5 top-0.5 size-1.5 rounded-full bg-primary-solid"
+                  />
+                ) : null}
+              </Button>
+            </ToolbarTool>
           </div>
         </div>
-        <GlossaryTermStatusChips
-          active={store.conceptUsageStatus}
-          total={conceptsQuery.data?.total ?? 0}
-          counts={conceptsQuery.data?.usageStatusCounts ?? {}}
-          showClear={activeFilterCount > 0}
-          onSelect={(status) => store.setConceptUsageStatus(status)}
-          onClear={() => store.clearAllConceptFilters()}
-        />
         <Dialog
           open={store.filterDialogOpen}
           onOpenChange={(open) => store.setFilterDialogOpen(open)}
