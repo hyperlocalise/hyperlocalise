@@ -187,16 +187,20 @@ export function joinOfficeTarget(lines: readonly string[], layout: OfficeRunLayo
   while (normalizedLines.length < sourceRuns.length) {
     normalizedLines.push("");
   }
-  let extra = normalizedLines.slice(sourceRuns.length).filter(Boolean).join(" ");
-  const runTexts = sourceRuns.map((sourceRun, index) => {
-    const line = normalizedLines[index] ?? "";
-    const merged =
-      index === sourceRuns.length - 1 && extra
-        ? `${line}${line && extra ? " " : ""}${extra}`
-        : line;
-    extra = "";
-    return applyRunEdgeWhitespace(sourceRun, merged, index, sourceRuns.length);
-  });
+  // Enter on the last line, or a paste, adds lines that have no run. Their text goes to the last one.
+  const lastLine = normalizedLines
+    .slice(sourceRuns.length - 1)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .join(" ");
+  const runTexts = sourceRuns.map((sourceRun, index) =>
+    applyRunEdgeWhitespace(
+      sourceRun,
+      index === sourceRuns.length - 1 ? lastLine : normalizedLines[index]!,
+      index,
+      sourceRuns.length,
+    ),
+  );
 
   let out = "";
   for (let index = 0; index < runTexts.length; index += 1) {

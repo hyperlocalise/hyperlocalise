@@ -107,6 +107,12 @@ describe("splitOfficeTarget and joinOfficeTarget", () => {
     expect(joinOfficeTarget(["", " "], officeRunLayout(source)!)).toBe("");
   });
 
+  it("adds the text of extra lines to the last run", () => {
+    expect(joinOfficeTarget(["4人分", "8人", "", "追加"], officeRunLayout(source)!)).toBe(
+      `${open}4人分${close}8人 追加`,
+    );
+  });
+
   it("returns null when there is text outside the runs", () => {
     const layout = officeRunLayout(source)!;
 
