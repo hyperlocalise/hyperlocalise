@@ -100,6 +100,7 @@ export function ContentEditorEditorHeader({
           />
         ) : null}
         <ContentEditorSegmentActionsMenu
+          segment={segment}
           segmentShareUrl={segmentShareUrl}
           onAddToIssueSheet={onAddToIssueSheet}
           isAddToIssueSheetDisabled={isNavigationBlocked}

@@ -59,13 +59,25 @@ func ValidateSegment(req Request) []Check {
 
 	kind := KindForSourcePath(req.SourcePath)
 	format := ParseMessageFormat(string(req.MessageFormat))
-	hasICUTokens, formatErr := validateForKindWithTokens(kind, format, req.SourceText, req.TargetText)
-	var hasProfileTokens bool
-	var profileErr error
-	// Office restores layout from the source file. A trailing space on a Word
-	// paragraph is not a translation invariant — CJK targets drop it.
-	if formatErr == nil && kind != FormatOffice {
-		hasProfileTokens, profileErr = validateProfileParityWithTokens(format, req.SourceText, req.TargetText)
+	var hasICUTokens, hasProfileTokens bool
+	var formatErr, profileErr error
+	// A joined segment's paragraphs are written apart, so each is checked against its own part.
+	for _, pair := range joinedParts(req.SourceText, req.TargetText) {
+		partICU, partFormatErr := validateForKindWithTokens(kind, format, pair[0], pair[1])
+		hasICUTokens = hasICUTokens || partICU
+		if partFormatErr != nil {
+			formatErr = partFormatErr
+			break
+		}
+		// Office restores layout from the source file. A trailing space on a Word
+		// paragraph is not a translation invariant — CJK targets drop it.
+		if kind != FormatOffice {
+			partProfile, partProfileErr := validateProfileParityWithTokens(format, pair[0], pair[1])
+			hasProfileTokens = hasProfileTokens || partProfile
+			if partProfileErr != nil && profileErr == nil {
+				profileErr = partProfileErr
+			}
+		}
 	}
 
 	switch {
@@ -103,6 +115,10 @@ func ValidateSegment(req Request) []Check {
 	}
 
 	if check := customPlaceholderCheck(req.PlaceholderPatterns, req.SourceText, req.TargetText); check != nil {
+		checks = append(checks, *check)
+	}
+
+	if check := joinMarkerCheck(req.SourceText, req.TargetText); check != nil {
 		checks = append(checks, *check)
 	}
 

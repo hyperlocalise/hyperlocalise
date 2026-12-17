@@ -38,7 +38,7 @@ function hasPatterns(patterns: readonly string[] | null | undefined): boolean {
 // Ingest sentinels for markup the file writer restores (\x1eHL<family>PH_<hex>_<n>\x1f). They are
 // removed first, as QA does, so a broad pattern cannot match inside one.
 const INTERNAL_MARKUP_PATTERN = new RegExp(
-  `${String.fromCharCode(0x1e)}HL(?:MD|HT|LQ|UE|OX)PH_[A-Za-z0-9]+_\\d+${String.fromCharCode(0x1f)}`,
+  `${String.fromCharCode(0x1e)}HL(?:MD|HT|LQ|UE|OX|JN)PH_[A-Za-z0-9]+_\\d+${String.fromCharCode(0x1f)}`,
   "gu",
 );
 

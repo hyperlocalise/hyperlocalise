@@ -217,6 +217,25 @@ describe("validateTranslationSegment", () => {
     ).toEqual([]);
   });
 
+  it("fails when the target drops a join point of a joined segment", () => {
+    const joinPoint = "\x1eHLJNPH_0_1\x1f";
+    const checks = validateTranslationSegment({
+      sourceText: `First paragraph.${joinPoint}Second paragraph.`,
+      targetText: "Premier paragraphe. Deuxième paragraphe.",
+      targetLocale: "fr-FR",
+    });
+    expect(checks).toEqual([
+      expect.objectContaining({ checkType: "placeholder_mismatch", relatedTokens: ["JN#1"] }),
+    ]);
+    expect(
+      validateTranslationSegment({
+        sourceText: `First paragraph.${joinPoint}Second paragraph.`,
+        targetText: `Premier paragraphe. ${joinPoint} Deuxième paragraphe.`,
+        targetLocale: "fr-FR",
+      }).filter((check) => check.checkType === "placeholder_mismatch"),
+    ).toEqual([]);
+  });
+
   it("fails missing placeholders", () => {
     const checks = validateTranslationSegment({
       sourceText: "Hello {name}",

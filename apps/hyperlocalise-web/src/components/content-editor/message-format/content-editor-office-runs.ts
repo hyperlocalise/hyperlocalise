@@ -31,12 +31,16 @@ const RUN_EDGE_WHITESPACE = /^[ \t\r\n\u00a0]*/;
 const RUN_TRAIL_WHITESPACE = /[ \t\r\n\u00a0]*$/;
 const WHITESPACE_ONLY_RUN = /^[ \t\r\n\u00a0]*$/;
 
+/**
+ * Office run formatting and join points: the editor keeps both in place and shows the text
+ * between them as runs, so a joined segment's paragraphs each get a line.
+ */
 function oxSpansOnly(message: string): ContentEditorInternalMarkupSpan[] | null {
   const spans = extractInternalMarkupSpans(message);
   if (spans.length === 0) {
     return null;
   }
-  if (spans.some((span) => span.family !== "OX")) {
+  if (spans.some((span) => span.family !== "OX" && span.family !== "JN")) {
     return null;
   }
   return spans;

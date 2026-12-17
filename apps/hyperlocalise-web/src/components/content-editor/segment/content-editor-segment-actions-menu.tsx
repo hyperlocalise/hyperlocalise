@@ -17,6 +17,8 @@ import {
   LinkIcon,
   ChatTextIcon,
   DotsThreeIcon,
+  ScissorsIcon,
+  ArrowsInLineVerticalIcon,
 } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -38,6 +40,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/primitives/cn";
+import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+
+import {
+  useContentEditorSegmentEditing,
+  useContentEditorSegmentEditSelection,
+} from "./content-editor-segment-edits";
+import { contentEditorSegmentEditsMessages } from "./content-editor-segment-edits.messages";
 
 export function ContentEditorSegmentActionsMenu({
   segmentShareUrl = null,
@@ -45,6 +54,7 @@ export function ContentEditorSegmentActionsMenu({
   isAddToIssueSheetDisabled = false,
   activity,
   leadingItems,
+  segment,
   className,
 }: {
   segmentShareUrl?: string | null;
@@ -53,14 +63,19 @@ export function ContentEditorSegmentActionsMenu({
   activity?: SegmentActivitySelection;
   /** Menu items for the string's own edits, listed first (Compact rows move them here). */
   leadingItems?: ReactNode;
+  /** The string the menu is for, so it can offer split and join where they apply. */
+  segment?: ContentEditorSegment;
   className?: string;
 }) {
   const intl = useIntl();
+  const segmentEditing = useContentEditorSegmentEditing();
+  const selectSegment = useContentEditorSegmentEditSelection();
+  const canEditSegment = Boolean(segment && segmentEditing?.canEdit(segment));
   const openActivity = useSegmentActivityOpener();
   const canOpenActivity = Boolean(openActivity && activity);
   const hasShareOrIssue = Boolean(segmentShareUrl || onAddToIssueSheet);
 
-  if (!leadingItems && !hasShareOrIssue && !canOpenActivity) {
+  if (!leadingItems && !hasShareOrIssue && !canOpenActivity && !canEditSegment) {
     return null;
   }
 
@@ -94,7 +109,28 @@ export function ContentEditorSegmentActionsMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         {leadingItems ? <DropdownMenuGroup>{leadingItems}</DropdownMenuGroup> : null}
-        {leadingItems && (hasShareOrIssue || canOpenActivity) ? <DropdownMenuSeparator /> : null}
+        {leadingItems && (canEditSegment || hasShareOrIssue || canOpenActivity) ? (
+          <DropdownMenuSeparator />
+        ) : null}
+        {canEditSegment && segment && segmentEditing ? (
+          <DropdownMenuGroup>
+            <DropdownMenuItem
+              onClick={() => segmentEditing.requestSplit(segment, selectSegment)}
+              disabled={segmentEditing.isPending}
+            >
+              <ScissorsIcon className="size-4" aria-hidden />
+              <FormattedMessage {...contentEditorSegmentEditsMessages.splitAction} />
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => segmentEditing.requestJoinNext(segment, selectSegment)}
+              disabled={segmentEditing.isPending}
+            >
+              <ArrowsInLineVerticalIcon className="size-4" aria-hidden />
+              <FormattedMessage {...contentEditorSegmentEditsMessages.joinAction} />
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
+        ) : null}
+        {canEditSegment && (hasShareOrIssue || canOpenActivity) ? <DropdownMenuSeparator /> : null}
         {hasShareOrIssue ? (
           <DropdownMenuGroup>
             {segmentShareUrl ? (

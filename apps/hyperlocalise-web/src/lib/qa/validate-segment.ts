@@ -38,7 +38,7 @@ const PLACEHOLDER_PATTERN = /\{[^{}\s]+\}|%\d*\$?[sd]|%\w+/gu;
 const PRINTF_PLACEHOLDER_PATTERN = /%\d*\$?[sd]|%\w+/gu;
 // Ingest sentinels for markup the file writer restores (\x1eHL<family>PH_<hex>_<n>\x1f).
 const INTERNAL_MARKUP_PATTERN = new RegExp(
-  `${String.fromCharCode(0x1e)}HL(MD|HT|LQ|UE|OX)PH_[A-Za-z0-9]+_(\\d+)${String.fromCharCode(0x1f)}`,
+  `${String.fromCharCode(0x1e)}HL(MD|HT|LQ|UE|OX|JN)PH_[A-Za-z0-9]+_(\\d+)${String.fromCharCode(0x1f)}`,
   "gu",
 );
 

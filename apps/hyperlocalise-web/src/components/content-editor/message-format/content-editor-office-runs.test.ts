@@ -42,6 +42,16 @@ describe("officeRunLayout", () => {
     expect(layout?.clusters[2]).toBe(close);
   });
 
+  it("gives each paragraph of a joined segment its own line, keeping the join points", () => {
+    const joinPoint = "\u001eHLJNPH_0_1\u001f";
+    const layout = officeRunLayout(`${open}Bold${close}first.${joinPoint}Second.`)!;
+
+    expect(layout.runs).toEqual(["Bold", "first.", "Second."]);
+    expect(joinOfficeTarget(["Gras", "premier.", "Deuxième."], layout)).toBe(
+      `${open}Gras${close}premier.${joinPoint}Deuxième.`,
+    );
+  });
+
   it("returns null when markup is not Office-only", () => {
     const md = "\u001eHLMDPH_8E6DFE8F53EA_0\u001f";
     expect(officeRunLayout(`${md}Title`)).toBeNull();

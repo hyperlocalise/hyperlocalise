@@ -52,14 +52,20 @@ import {
   qaHistoryQueryKey,
   qaHistoryQueryKeyRoot,
 } from "../qa-history/content-editor-qa-history-model";
-import type {
-  ContentEditorPendingRowMutationHandle,
-  ContentEditorQueueRowSync,
+import {
+  CONTENT_EDITOR_QUEUE_QUERY_ROOT,
+  type ContentEditorPendingRowMutationHandle,
+  type ContentEditorQueueRowSync,
 } from "./queue-sync/content-editor-queue-sync";
 import {
   groupStatusAfterGroupSave,
   type ContentEditorRowMutation,
 } from "./queue-sync/content-editor-row-mutation";
+
+/** A split of one segment at a source offset, or a join of it with the file's next segment. */
+export type ContentEditorSegmentEditInput =
+  | { kind: "split"; externalStringId: string; offset: number; confirmDiscard: boolean }
+  | { kind: "join"; externalStringId: string; confirmDiscard: boolean };
 
 type RowMutationContext = { handle: ContentEditorPendingRowMutationHandle } | undefined;
 
@@ -1394,6 +1400,60 @@ export function useContentEditorMutations(input: {
     },
   });
 
+  // Splitting and joining go to go-svc for every language: native projects only. The error keeps
+  // go-svc's as its cause, so the caller can ask before work is discarded and try again.
+  const segmentEditMutation = useMutation({
+    mutationFn: async (mutationInput: ContentEditorSegmentEditInput) => {
+      const { sourcePath } = resolveCatMutationFileIdentity(
+        input,
+        mutationInput.externalStringId,
+        intl,
+      );
+      const fallback = intl.formatMessage(
+        mutationInput.kind === "split"
+          ? useContentEditorMutationsMessages.failedToSplitSegment
+          : useContentEditorMutationsMessages.failedToJoinSegments,
+      );
+      if (!input.goSvcClient) {
+        throw new Error(fallback);
+      }
+      const body = {
+        sourcePath,
+        externalStringId: mutationInput.externalStringId,
+        confirmDiscard: mutationInput.confirmDiscard,
+      };
+      try {
+        return mutationInput.kind === "split"
+          ? await input.goSvcClient.cat.splitSegment(
+              input.organizationSlug,
+              input.projectId,
+              mutationInput.externalStringId,
+              { ...body, offset: mutationInput.offset },
+              catOptions,
+            )
+          : await input.goSvcClient.cat.joinSegmentWithNext(
+              input.organizationSlug,
+              input.projectId,
+              mutationInput.externalStringId,
+              body,
+              catOptions,
+            );
+      } catch (error) {
+        throw new Error(goSvcErrorMessage(error, fallback), { cause: error });
+      }
+    },
+    // The file now has other strings, so every list of it reads again, as do its counts.
+    onSuccess: async () => {
+      queueSync.dropInactiveLists();
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: [CONTENT_EDITOR_QUEUE_QUERY_ROOT, input.organizationSlug, input.projectId],
+        }),
+        invalidateContentEditorFileMetadata(queryClient, input.organizationSlug, input.projectId),
+      ]);
+    },
+  });
+
   return {
     saveMutation,
     saveTranslation: saveMutation.mutateAsync,
@@ -1420,6 +1480,8 @@ export function useContentEditorMutations(input: {
     setDesignUrl: designUrlMutation.mutateAsync,
     isSavingKeyDetails: tagsMutation.isPending || designUrlMutation.isPending,
     isSavingSourceText: sourceTextMutation.isPending,
+    editSegments: segmentEditMutation.mutateAsync,
+    isEditingSegments: segmentEditMutation.isPending,
     isSaving: saveMutation.isPending,
     isPostingComment: commentMutation.isPending,
     isResolvingComment: resolveCommentMutation.isPending,

@@ -30,7 +30,10 @@ import { ContentEditorEditorCommentsSection } from "./content-editor-editor-comm
 import { ContentEditorEditorFormatChecksSection } from "./content-editor-editor-format-checks-section";
 import { ContentEditorEditorHeader } from "./content-editor-editor-header";
 import { ContentEditorEditorMqmErrorSection } from "./content-editor-editor-mqm-error-section";
-import { useContentEditorEditorHotkeys } from "./content-editor-editor-hotkeys";
+import {
+  useContentEditorEditorHotkeys,
+  useContentEditorSegmentEditHotkeys,
+} from "./content-editor-editor-hotkeys";
 import { ContentEditorEditorShortcutHintBar } from "./content-editor-editor-shortcut-hint-bar";
 import {
   ContentEditorEditorImageSourceSection,
@@ -165,6 +168,7 @@ export function ContentEditorEditorPanel({
   const canEditSingleTarget =
     actionState.canEditTarget && !isAssetSegment && !hasTranslationVariants;
 
+  useContentEditorSegmentEditHotkeys(segment);
   useContentEditorEditorHotkeys({
     hasPreviousSegment,
     hasNextSegment,

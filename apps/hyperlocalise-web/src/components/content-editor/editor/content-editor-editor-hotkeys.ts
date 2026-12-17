@@ -18,6 +18,12 @@ import { useContentEditorTmSearch } from "@/components/content-editor/intelligen
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { readSelectedText } from "@/components/content-editor/workspace/use-content-editor-chrome-hotkeys";
 
+import {
+  useContentEditorSegmentEditing,
+  useContentEditorSegmentEditSelection,
+} from "@/components/content-editor/segment/content-editor-segment-edits";
+import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+
 import { getCatShortcutHotkey } from "./content-editor-keyboard-shortcuts";
 
 function isCommentInputFocused() {
@@ -165,5 +171,32 @@ export function useContentEditorEditorHotkeys({
     },
     { ...OUTSIDE_TEXT_OPTIONS, enabled: canTriggerFindContext || canSearchSelection },
     [canTriggerFindContext, canSearchSelection, onAskQuestion, ui],
+  );
+}
+
+/** Split and join the open segment, outside its text so typing is untouched. */
+export function useContentEditorSegmentEditHotkeys(segment: ContentEditorSegment | null) {
+  const segmentEditing = useContentEditorSegmentEditing();
+  const selectSegment = useContentEditorSegmentEditSelection();
+  const enabled = Boolean(segment && segmentEditing?.canEdit(segment) && !segmentEditing.isPending);
+  useHotkeys(
+    getCatShortcutHotkey("splitSegment"),
+    () => {
+      if (segment) {
+        segmentEditing?.requestSplit(segment, selectSegment);
+      }
+    },
+    { ...OUTSIDE_TEXT_OPTIONS, enabled },
+    [segment, segmentEditing, selectSegment],
+  );
+  useHotkeys(
+    getCatShortcutHotkey("joinSegmentWithNext"),
+    () => {
+      if (segment) {
+        segmentEditing?.requestJoinNext(segment, selectSegment);
+      }
+    },
+    { ...OUTSIDE_TEXT_OPTIONS, enabled },
+    [segment, segmentEditing, selectSegment],
   );
 }

@@ -87,7 +87,7 @@ func PlanPretranslation(in PlanInput) Plan {
 // internalMarkupPattern matches the ingest sentinels for markup the file writer restores. They are
 // removed before custom placeholders are matched, as QA does, so a broad pattern cannot match
 // inside one.
-var internalMarkupPattern = regexp.MustCompile("\x1eHL(?:MD|HT|LQ|UE|OX)PH_[A-Za-z0-9]+_[0-9]+\x1f")
+var internalMarkupPattern = regexp.MustCompile("\x1eHL(?:MD|HT|LQ|UE|OX|JN)PH_[A-Za-z0-9]+_[0-9]+\x1f")
 
 // KeepCustomPlaceholders drops the prefills that do not keep their source's custom placeholders,
 // so broken reuse goes back to the model instead of into the file

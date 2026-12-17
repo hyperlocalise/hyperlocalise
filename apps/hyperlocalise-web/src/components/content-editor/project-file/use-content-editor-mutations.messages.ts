@@ -102,4 +102,15 @@ export const useContentEditorMutationsMessages = defineMessages({
     id: "ZOxMtkQ8RM",
     description: "Fallback error when saving a string's source text in the content editor fails",
   },
+  failedToSplitSegment: {
+    defaultMessage: "Unable to split the segment",
+    id: "aDiwMZmUZm",
+    description: "Fallback error when splitting a segment in the content editor fails",
+  },
+  failedToJoinSegments: {
+    defaultMessage: "Unable to join the segments",
+    id: "jOJtyfykAP",
+    description:
+      "Fallback error when joining a segment with the next one in the content editor fails",
+  },
 });
