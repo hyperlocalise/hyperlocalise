@@ -10,10 +10,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { readFile } from "node:fs/promises";
+
 import { eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 
+import { downloadTranslationsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/download-translations-dialog.messages";
+import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
+import { projectFilesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationPath } from "../constants";
@@ -45,6 +50,57 @@ export async function chooseFileAction(page: Page, sourcePath: string, label: Me
   // The file tree library names this button.
   await page.getByRole("button", { name: "Options", exact: true }).click();
   await page.getByRole("menuitem", { name: uiText(label), exact: true }).click();
+}
+
+/** Opens a project's Files page and uploads a file there, as a person does. */
+export async function uploadFileInBrowser(
+  page: Page,
+  project: NativeProjectFixture,
+  file: { name: string; mimeType: string; content: string },
+) {
+  await page.goto(
+    e2eUrl(organizationPath(project.organizationSlug, `/projects/${project.projectId}/files`)),
+    { waitUntil: "domcontentloaded", timeout: FILES_PAGE_TIMEOUT_MS },
+  );
+  const addFiles = page.getByRole("button", {
+    name: uiText(projectFilesPageContentMessages.addFiles),
+    exact: true,
+  });
+  await addFiles.waitFor({ state: "visible", timeout: FILES_PAGE_TIMEOUT_MS });
+  // The button does not open the file picker before the page hydrates.
+  await waitForSettledPage(page);
+  const [picker] = await Promise.all([page.waitForEvent("filechooser"), addFiles.click()]);
+  await picker.setFiles({
+    name: file.name,
+    mimeType: file.mimeType,
+    buffer: Buffer.from(file.content),
+  });
+  await page
+    .getByRole("button", { name: uiText(projectFilesPageContentMessages.upload), exact: true })
+    .click();
+  await fileRow(page, file.name).waitFor({ state: "visible", timeout: FILES_PAGE_TIMEOUT_MS });
+}
+
+/** Downloads one language of a file from its menu, with only approved translations in it. */
+export async function downloadApprovedTranslations(page: Page, sourcePath: string, locale: string) {
+  await chooseFileAction(page, sourcePath, projectFileTreeContextMenuMessages.download);
+  const dialog = page.getByRole("dialog", {
+    name: uiText(downloadTranslationsDialogMessages.title),
+  });
+  await dialog.getByRole("radio", { name: locale, exact: true }).check();
+  await dialog
+    .getByRole("checkbox", { name: uiText(downloadTranslationsDialogMessages.approvedOnly) })
+    .check();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    dialog
+      .getByRole("button", {
+        name: uiText(downloadTranslationsDialogMessages.download),
+        exact: true,
+      })
+      .click(),
+  ]);
+  return { filename: download.suggestedFilename(), content: await readFile(await download.path()) };
 }
 
 /** The id and path of every source file in a project, with the path its version is found at. */
