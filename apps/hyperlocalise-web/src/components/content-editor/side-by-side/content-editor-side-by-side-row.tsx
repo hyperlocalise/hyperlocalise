@@ -93,6 +93,7 @@ import {
   contentEditorHiddenStringMessages,
   contentEditorLockedStringMessages,
   contentEditorSideBySidePanelMessages,
+  contentEditorSourceChangedMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
 import type {
   ContentEditorFormatCheck,
@@ -394,6 +395,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             hasTranslationVariants ? groupMessages.differentTranslations : null,
             segment.isHidden ? contentEditorHiddenStringMessages.hidden : null,
             segment.isLocked ? contentEditorLockedStringMessages.locked : null,
+            segment.sourceOutdated ? contentEditorSourceChangedMessages.badge : null,
           ]
             .filter((message) => message !== null)
             .map((message) => intl.formatMessage(message))

@@ -123,6 +123,28 @@ export async function seedSourceFile(
   return { sourcePath, storedFileId, versionId: version!.id, keyIds };
 }
 
+/** Adds translations, by string key, to the strings of an uploaded file. */
+export async function seedTranslations(
+  { organizationId, projectId }: ProjectRef,
+  targetLocale: string,
+  translations: Record<string, { text: string; status: NonNullable<SeededString["status"]> }>,
+) {
+  const keys = await db
+    .select({ id: schema.projectTranslationKeys.id, key: schema.projectTranslationKeys.key })
+    .from(schema.projectTranslationKeys)
+    .where(eq(schema.projectTranslationKeys.projectId, projectId));
+  const keyIds = new Map(keys.map(({ id, key }) => [key, id]));
+  await db.insert(schema.projectTranslations).values(
+    Object.entries(translations).map(([key, { text, status }]) => {
+      const translationKeyId = keyIds.get(key);
+      if (!translationKeyId) {
+        throw new Error(`The project has no string ${key}`);
+      }
+      return { organizationId, projectId, translationKeyId, targetLocale, text, status };
+    }),
+  );
+}
+
 /** Locks a string in French, as a manager does in the editor. */
 export async function lockString({ organizationId, projectId }: ProjectRef, keyId: string) {
   await db.insert(schema.projectContentEditorSegmentLocks).values({
@@ -187,8 +209,8 @@ export async function provisionEditorFixture(
   return { project, file };
 }
 
-/** The text and status of every French translation in a project, by string key. */
-export async function readTranslations(projectId: string) {
+/** The text and status of every translation in a project, by string key. French by default. */
+export async function readTranslations(projectId: string, targetLocale = TARGET_LOCALE) {
   const rows = await db
     .select({
       key: schema.projectTranslationKeys.key,
@@ -203,7 +225,7 @@ export async function readTranslations(projectId: string) {
     .where(
       and(
         eq(schema.projectTranslations.projectId, projectId),
-        eq(schema.projectTranslations.targetLocale, TARGET_LOCALE),
+        eq(schema.projectTranslations.targetLocale, targetLocale),
       ),
     );
   return Object.fromEntries(rows.map(({ key, text, status }) => [key, { text, status }]));
