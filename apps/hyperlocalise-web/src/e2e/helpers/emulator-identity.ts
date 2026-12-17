@@ -25,8 +25,12 @@ import { assertEmulatorReady, createEmulatorWorkosClient, roleSlugForE2e } from 
 const POSTGRES_DEADLOCK_CODE = "40P01";
 const CLEANUP_ATTEMPTS = 3;
 
+export type PersonName = { firstName: string; lastName: string };
+
 export type EmulatorIdentity = {
   email: string;
+  /** Set only when the test chose it, so the app shows it before the person signs in too. */
+  name?: PersonName;
   organizationName: string;
   organizationSlug: string;
   password: string;
@@ -63,6 +67,7 @@ async function createUniqueOrganizationSlug(baseName: string) {
 export async function provisionEmulatorIdentity(input: {
   mode: "admin" | "onboarding";
   role?: OrganizationMembershipRole;
+  name?: PersonName;
 }): Promise<EmulatorIdentity> {
   await assertEmulatorReady();
 
@@ -70,8 +75,10 @@ export async function provisionEmulatorIdentity(input: {
   const suffix = randomUUID().slice(0, 8);
   const email = `e2e-${suffix}@example.test`;
   const password = `e2e-password-${suffix}`;
-  const firstName = "E2E";
-  const lastName = input.mode === "onboarding" ? "Onboarding" : "Admin";
+  const { firstName, lastName } = input.name ?? {
+    firstName: "E2E",
+    lastName: input.mode === "onboarding" ? "Onboarding" : "Admin",
+  };
 
   const user = await workos.userManagement.createUser({
     email,
@@ -84,6 +91,7 @@ export async function provisionEmulatorIdentity(input: {
   if (input.mode === "onboarding") {
     return {
       email,
+      name: input.name,
       organizationName: "",
       organizationSlug: "",
       password,
@@ -113,6 +121,7 @@ export async function provisionEmulatorIdentity(input: {
 
   return {
     email,
+    name: input.name,
     organizationName,
     organizationSlug,
     password,
@@ -141,7 +150,11 @@ export async function addEmulatorMembership(input: {
   });
 
   await syncWorkosIdentity(db, {
-    user: { workosUserId: input.user.workosUserId, email: input.user.email },
+    user: {
+      workosUserId: input.user.workosUserId,
+      email: input.user.email,
+      ...input.user.name,
+    },
     organization: {
       workosOrganizationId: input.organization.workosOrganizationId,
       name: input.organization.organizationName,
