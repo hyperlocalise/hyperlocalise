@@ -15,24 +15,36 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 
+import { syncContentEditorQueuesAfterChange } from "./queue-sync/content-editor-queue-sync";
+
 /** As often as the job page polls a running job. */
 const KEY_TRANSLATION_JOB_POLL_INTERVAL_MS = 3000;
+/**
+ * How often a running job may make an open list read its loaded pages again. Text and status
+ * reload on every poll through the strings' own queries; only a filtered or grouped list needs
+ * its pages, and once more when the job ends.
+ */
+export const KEY_TRANSLATION_JOB_QUEUE_REFRESH_MS = 15_000;
 
 const activeJobStatuses = new Set(["queued", "running"]);
 
 /**
- * Marks every cached queue and translation of the project as out of date, so the strings on screen
- * reload and lists cached for other filters or tasks reload when opened again.
+ * Brings the project's strings up to date after a change the editor did not make itself: the
+ * strings on screen reload, open lists update their rows in place, and lists cached for other
+ * filters or tasks load fresh when opened again.
  */
 export function invalidateProjectContentEditorData(
   queryClient: ReturnType<typeof useQueryClient>,
   organizationSlug: string,
   projectId: string,
+  options?: { throttleMs?: number },
 ) {
   return Promise.all([
-    queryClient.invalidateQueries({
-      queryKey: ["project-file-content-editor-queue", organizationSlug, projectId],
-    }),
+    syncContentEditorQueuesAfterChange(
+      queryClient,
+      { organizationSlug, projectId },
+      { throttleMs: options?.throttleMs },
+    ),
     queryClient.invalidateQueries({
       queryKey: ["project-file-content-editor-segment-target", organizationSlug, projectId],
     }),
@@ -76,10 +88,13 @@ export function useKeyTranslationJobRefresh(input: {
   const anyAnswered = jobs.some((job) => job.dataUpdatedAt > 0);
   useEffect(() => {
     if (!anyAnswered) return;
-    void invalidateProjectContentEditorData(queryClient, organizationSlug, projectId);
     const finished = [...statusesRef.current]
       .filter(([, status]) => !activeJobStatuses.has(status))
       .map(([jobId]) => jobId);
+    // A job that just ended reads every open list once; a running one at most every so often.
+    void invalidateProjectContentEditorData(queryClient, organizationSlug, projectId, {
+      throttleMs: finished.length > 0 ? 0 : KEY_TRANSLATION_JOB_QUEUE_REFRESH_MS,
+    });
     if (finished.length > 0) {
       setJobIds((current) => current.filter((jobId) => !finished.includes(jobId)));
     }

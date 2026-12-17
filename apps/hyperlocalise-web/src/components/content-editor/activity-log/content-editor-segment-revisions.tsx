@@ -27,6 +27,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { syncContentEditorQueuesAfterChange } from "@/components/content-editor/project-file/queue-sync/content-editor-queue-sync";
 import { translationOriginMessages } from "@/components/content-editor/shared/translation-origin.messages";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -118,14 +119,20 @@ export function SegmentRevisions({
     getNextPageParam: (page) => page.nextCursor ?? undefined,
   });
 
-  const refreshEditor = async () => {
+  /**
+   * A restore changes this string; an undo can change any string its operation wrote. Open lists
+   * update those rows in place instead of reading every loaded page again.
+   */
+  const refreshEditor = async (changed: { segmentIds?: string[] }) => {
     const project = [scope.organizationSlug, scope.projectId];
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["content-editor-segment-revisions", ...project] }),
       queryClient.invalidateQueries({ queryKey: ["content-editor-activity-logs", ...project] }),
-      queryClient.invalidateQueries({
-        queryKey: ["project-file-content-editor-queue", ...project],
-      }),
+      syncContentEditorQueuesAfterChange(
+        queryClient,
+        { organizationSlug: scope.organizationSlug, projectId: scope.projectId },
+        changed,
+      ),
       queryClient.invalidateQueries({
         queryKey: ["project-file-content-editor-segment-target", ...project],
       }),
@@ -159,7 +166,7 @@ export function SegmentRevisions({
       ),
     onSuccess: () => toast.success(intl.formatMessage(messages.restored)),
     onError: (error) => showError(messages.restoreFailed, error),
-    onSettled: refreshEditor,
+    onSettled: () => refreshEditor({ segmentIds: [segmentId] }),
   });
 
   const undo = useMutation({
@@ -173,7 +180,7 @@ export function SegmentRevisions({
       });
     },
     onError: (error) => showError(messages.undoFailed, error),
-    onSettled: refreshEditor,
+    onSettled: () => refreshEditor({}),
   });
 
   const busy = restore.isPending || undo.isPending;

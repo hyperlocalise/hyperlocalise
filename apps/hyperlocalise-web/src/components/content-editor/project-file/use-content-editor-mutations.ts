@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import type { ImageEditRequest } from "@/lib/projects/files/image-edit";
-import { useEffect, useRef, type MutableRefObject } from "react";
+import type { MutableRefObject } from "react";
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useIntl, type IntlShape } from "react-intl";
 
@@ -52,8 +52,16 @@ import {
   qaHistoryQueryKey,
   qaHistoryQueryKeyRoot,
 } from "../qa-history/content-editor-qa-history-model";
+import type {
+  ContentEditorPendingRowMutationHandle,
+  ContentEditorQueueRowSync,
+} from "./queue-sync/content-editor-queue-sync";
+import {
+  groupStatusAfterGroupSave,
+  type ContentEditorRowMutation,
+} from "./queue-sync/content-editor-row-mutation";
 
-const INLINE_QUEUE_REFRESH_DELAY_MS = 750;
+type RowMutationContext = { handle: ContentEditorPendingRowMutationHandle } | undefined;
 
 export type ContentEditorSegmentFileIdentity = Pick<
   ContentEditorQueueSegment,
@@ -243,12 +251,11 @@ export function useContentEditorMutations(input: {
   targetLocale: string;
   contentEditorFile: ProjectFileContentEditorQueueFile | null | undefined;
   retainedSegmentIdentityRef?: ContentEditorSegmentFileIdentityLookupRef;
-  invalidateQueue: () => Promise<void>;
   /**
-   * Queue refresh after a single save. Defaults to `invalidateQueue`; the queue
-   * hook skips the refetch when a save cannot move rows.
+   * The open queue. Edits show in it at once and are written to its loaded pages when the server
+   * accepts them; it reads again only the rows whose server-made fields can change.
    */
-  invalidateQueueAfterSave?: () => Promise<void>;
+  queueSync: ContentEditorQueueRowSync;
   onTranslationSaved?: (segmentId: string, targetText: string, isApproved: boolean) => void;
   goSvcClient?: GoSvcClient;
   /** Native version branch of the open queue; omitted on `main`. */
@@ -263,30 +270,54 @@ export function useContentEditorMutations(input: {
   const syncSegmentTargetAfterSave = useSyncCatSegmentTargetAfterSave();
   const invalidateSegmentComments = useInvalidateCatSegmentComments();
 
-  const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pendingRefreshes = useRef(new Set<() => Promise<void>>());
-  const flushQueueRefreshes = () => {
-    refreshTimer.current = null;
-    for (const refresh of pendingRefreshes.current) void refresh().catch(() => undefined);
-    pendingRefreshes.current.clear();
+  const { queueSync } = input;
+  /** Shows a row change at once; the mutation's callbacks confirm or drop it. */
+  const beginRowMutation = (mutation: ContentEditorRowMutation): RowMutationContext => ({
+    handle: queueSync.beginRowMutation(mutation),
+  });
+  /**
+   * A batch that failed part way may have saved its first chunks. Stop showing the change and
+   * read the rows again, so they show what the server kept.
+   */
+  const settleFailedBatch = (context: RowMutationContext, segmentIds: readonly string[]) => {
+    context?.handle.reject();
+    void queueSync.refreshRows([...new Set(segmentIds)]).catch(() => undefined);
   };
-  useEffect(
-    () => () => {
-      if (refreshTimer.current) clearTimeout(refreshTimer.current);
-      for (const refresh of pendingRefreshes.current) void refresh().catch(() => undefined);
-      pendingRefreshes.current.clear();
+  /** The settled summary of a grouped row after a save that wrote all of its occurrences. */
+  const groupSettleMutation = (
+    variables: {
+      externalStringId: string;
+      targetLocale?: string;
+      variant?: unknown;
     },
-    [],
-  );
+    saved: { text: string; isApproved: boolean },
+  ): ContentEditorRowMutation | null => {
+    if (variables.variant) {
+      return null;
+    }
+    const segment = input.contentEditorFile?.segments.find(
+      (entry) => entry.externalStringId === variables.externalStringId,
+    );
+    if (!resolveGroupSave(input.groupScope, segment, undefined)) {
+      return null;
+    }
+    const locale = variables.targetLocale ?? input.targetLocale;
+    return {
+      kind: "settle_group",
+      segmentIds: [variables.externalStringId],
+      locale,
+      ...(locale === input.targetLocale ? { groupStatus: groupStatusAfterGroupSave(saved) } : {}),
+    };
+  };
 
   const saveMutation = useMutation({
     mutationFn: async (mutationInput: {
       externalStringId: string;
       text: string;
       approve?: boolean;
+      /** Part of a bulk action: its QA gate may not be overridden one row at a time. */
       deferQueueRefresh?: boolean;
       targetLocale?: string;
-      coalesceQueueRefresh?: boolean;
       /** Saves one translation variant: only these occurrences, identified by one of them. */
       variant?: { sourcePath: string; occurrenceIds: string[] };
       /** The save gate's outcome, recorded by go-svc on the new revision. */
@@ -368,7 +399,27 @@ export function useContentEditorMutations(input: {
         fallback,
       );
     },
-    onSuccess: async (translation, variables) => {
+    // A save that writes every occurrence of a grouped row settles the row's summary: show that
+    // at once, so Approve is not held back by a divergence the save just resolved.
+    onMutate: (variables): RowMutationContext => {
+      const mutation = groupSettleMutation(variables, {
+        text: variables.text,
+        isApproved: Boolean(variables.approve),
+      });
+      return mutation ? beginRowMutation(mutation) : undefined;
+    },
+    onError: (_error, _variables, context) => {
+      context?.handle.reject();
+    },
+    onSuccess: async (translation, variables, context) => {
+      // The server decides whether the save approved: show what it says.
+      const settled = groupSettleMutation(variables, {
+        text: variables.text,
+        isApproved: translation.isApproved,
+      });
+      if (context) {
+        context.handle.confirm(settled ?? undefined);
+      }
       input.onTranslationSaved?.(
         variables.externalStringId,
         variables.text,
@@ -393,11 +444,15 @@ export function useContentEditorMutations(input: {
         })
         .catch(() => undefined);
       if (groupSave) {
+        queueSync.noteRowsChanged([variables.externalStringId]);
         // Other occurrences may be open in any layout; refresh every cached target and variant list.
-        // Wait for the queue too: its `divergentLocales` gates single-target saves, so a stale row
-        // would block Approve right after Apply to all made the copies agree.
+        // A variant save writes only some occurrences, so only the server knows the row's summary
+        // now: wait for its page, because `divergentLocales` gates single-target saves and a stale
+        // row would block Approve right after the copies were made to agree.
         await Promise.all([
-          input.invalidateQueue().catch(() => undefined),
+          variables.variant
+            ? queueSync.refreshRows([variables.externalStringId]).catch(() => undefined)
+            : undefined,
           queryClient.invalidateQueries({
             queryKey: [
               "project-file-content-editor-segment-target",
@@ -428,16 +483,10 @@ export function useContentEditorMutations(input: {
       };
 
       // Reconcile the saved target before releasing the mutation, but never wait for
-      // unrelated reads. Bulk operations refresh the queue once when complete.
+      // unrelated reads. The row's text and status come from that target; the queue only
+      // records that the row changed, which a filtered list needs to page correctly.
       await syncSegmentTargetAfterSave(segmentTargetInput, translation);
-      const refreshQueue = input.invalidateQueueAfterSave ?? input.invalidateQueue;
-      if (variables.coalesceQueueRefresh) {
-        pendingRefreshes.current.add(refreshQueue);
-        if (refreshTimer.current) clearTimeout(refreshTimer.current);
-        refreshTimer.current = setTimeout(flushQueueRefreshes, INLINE_QUEUE_REFRESH_DELAY_MS);
-      } else if (!variables.deferQueueRefresh) {
-        void refreshQueue().catch(() => undefined);
-      }
+      queueSync.noteRowsChanged([variables.externalStringId]);
     },
   });
 
@@ -548,8 +597,9 @@ export function useContentEditorMutations(input: {
             : [...previous, comment]
           : previous,
       );
+      // A comment changes no queue row, but issue and comment filters depend on it.
+      queueSync.noteRowsChanged([variables.externalStringId]);
       void Promise.allSettled([
-        input.invalidateQueue(),
         invalidateSegmentTarget({
           organizationSlug: input.organizationSlug,
           projectId: input.projectId,
@@ -659,8 +709,9 @@ export function useContentEditorMutations(input: {
             : [...previous, comment]
           : previous,
       );
+      // A comment changes no queue row, but issue and comment filters depend on it.
+      queueSync.noteRowsChanged([variables.externalStringId]);
       void Promise.allSettled([
-        input.invalidateQueue(),
         invalidateSegmentTarget({
           organizationSlug: input.organizationSlug,
           projectId: input.projectId,
@@ -693,8 +744,9 @@ export function useContentEditorMutations(input: {
       intl,
     );
 
+    // The server makes the row's image fields: read only the page that holds it.
     await Promise.all([
-      input.invalidateQueue(),
+      queueSync.refreshRows([externalStringId]),
       invalidateSegmentTarget({
         organizationSlug: input.organizationSlug,
         projectId: input.projectId,
@@ -1034,11 +1086,22 @@ export function useContentEditorMutations(input: {
 
       return { updatedCount, isHidden: mutationInput.isHidden };
     },
-    onSuccess: async () => {
-      await Promise.all([
-        input.invalidateQueue(),
-        invalidateContentEditorFileMetadata(queryClient, input.organizationSlug, input.projectId),
-      ]);
+    onMutate: (variables): RowMutationContext =>
+      beginRowMutation({
+        kind: "set_hidden",
+        segmentIds: [...new Set(variables.externalStringIds)],
+        isHidden: variables.isHidden,
+      }),
+    onError: (_error, variables, context) => {
+      settleFailedBatch(context, variables.externalStringIds);
+    },
+    onSuccess: async (_result, _variables, context) => {
+      context?.handle.confirm();
+      await invalidateContentEditorFileMetadata(
+        queryClient,
+        input.organizationSlug,
+        input.projectId,
+      );
     },
   });
 
@@ -1091,8 +1154,17 @@ export function useContentEditorMutations(input: {
 
       return { updatedCount, isLocked: mutationInput.isLocked };
     },
-    onSuccess: async () => {
-      await input.invalidateQueue();
+    onMutate: (variables): RowMutationContext =>
+      beginRowMutation({
+        kind: "set_locked",
+        segmentIds: [...new Set(variables.externalStringIds)],
+        isLocked: variables.isLocked,
+      }),
+    onError: (_error, variables, context) => {
+      settleFailedBatch(context, variables.externalStringIds);
+    },
+    onSuccess: (_result, _variables, context) => {
+      context?.handle.confirm();
     },
   });
 
@@ -1146,8 +1218,17 @@ export function useContentEditorMutations(input: {
         fallback,
       );
     },
-    onSuccess: async () => {
-      await input.invalidateQueue();
+    onMutate: (variables): RowMutationContext =>
+      beginRowMutation({
+        kind: "set_max_length",
+        segmentIds: [variables.externalStringId],
+        maxLength: variables.maxLength,
+      }),
+    onError: (_error, _variables, context) => {
+      context?.handle.reject();
+    },
+    onSuccess: (_result, _variables, context) => {
+      context?.handle.confirm();
     },
   });
 
@@ -1187,18 +1268,25 @@ export function useContentEditorMutations(input: {
       }
       return { updatedCount };
     },
+    onMutate: (variables): RowMutationContext =>
+      beginRowMutation({
+        kind: "set_tags",
+        segmentIds: [...new Set(variables.externalStringIds)],
+        addTags: variables.addTags,
+        removeTags: variables.removeTags,
+      }),
+    onError: (_error, variables, context) => {
+      settleFailedBatch(context, variables.externalStringIds);
+    },
     // A new tag must show in the tag suggestions and the advanced filter's list straight away.
-    // Every cached queue of the project is refreshed, not just the one on screen: a list already
-    // loaded for a tag filter would otherwise come back without the strings just tagged.
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: ["project-file-content-editor-queue", input.organizationSlug, input.projectId],
-        }),
-        queryClient.invalidateQueries({
-          queryKey: ["content-editor-cat-labels", input.organizationSlug, input.projectId],
-        }),
-      ]);
+    // Lists cached for other filters are dropped, not just patched: a list already loaded for a
+    // tag filter would otherwise come back without the strings just tagged.
+    onSuccess: async (_result, _variables, context) => {
+      context?.handle.confirm();
+      queueSync.dropInactiveLists();
+      await queryClient.invalidateQueries({
+        queryKey: ["content-editor-cat-labels", input.organizationSlug, input.projectId],
+      });
     },
   });
 
@@ -1231,8 +1319,17 @@ export function useContentEditorMutations(input: {
         throw new Error(goSvcErrorMessage(error, fallback), { cause: error });
       }
     },
-    onSuccess: async () => {
-      await input.invalidateQueue();
+    onMutate: (variables): RowMutationContext =>
+      beginRowMutation({
+        kind: "set_design_url",
+        segmentIds: [variables.externalStringId],
+        designUrl: variables.designUrl,
+      }),
+    onError: (_error, _variables, context) => {
+      context?.handle.reject();
+    },
+    onSuccess: (_result, _variables, context) => {
+      context?.handle.confirm();
     },
   });
 
@@ -1271,10 +1368,21 @@ export function useContentEditorMutations(input: {
         throw new Error(goSvcErrorMessage(error, fallback), { cause: error });
       }
     },
-    // A source change can send the open string's approved translations to review.
-    onSuccess: async () => {
+    onMutate: (variables): RowMutationContext =>
+      beginRowMutation({
+        kind: "set_source_text",
+        segmentIds: [variables.externalStringId],
+        sourceText: variables.sourceText,
+      }),
+    onError: (_error, _variables, context) => {
+      context?.handle.reject();
+    },
+    // A source change can send the open string's approved translations to review, and the server
+    // decides what else follows from the new text (how often it repeats, which group it is in).
+    onSuccess: async (_result, variables, context) => {
+      context?.handle.confirm();
       await Promise.all([
-        input.invalidateQueue(),
+        queueSync.refreshRows([variables.externalStringId]),
         queryClient.invalidateQueries({
           queryKey: [
             "project-file-content-editor-segment-target",
