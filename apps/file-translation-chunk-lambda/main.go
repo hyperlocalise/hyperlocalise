@@ -1,8 +1,10 @@
 // Command file-translation-chunk-lambda translates one chunk of a file translation job per SQS
-// message. The web app's workflow parses the file, prepares each locale and builds each chunk's
-// prompt; this worker calls the model for each string through the AI Gateway, checks the answer
-// as `hl run` does, writes it to Postgres, keeps the job's window of chunks full and wakes the
-// workflow when a round's last chunk settles. It never waits on other chunks.
+// message. The prepare Lambda plans the chunks and stores what each prompt is built from; this
+// worker calls the model for each string through the AI Gateway, checks the answer as `hl run`
+// does and against the chunk's glossary terms and custom placeholders, sends a failing string
+// back once with feedback, and writes the outcome to Postgres. The chunk that settles a job's
+// last chunk asks for the job to finish and sends the finish message. It never waits on other
+// chunks.
 package main
 
 import (
@@ -11,17 +13,16 @@ import (
 	"fmt"
 	"log"
 	"log/slog"
-	"net/http"
 	"os"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/aws/aws-lambda-go/lambda"
-	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
 	awssecretsmanager "github.com/aws/aws-sdk-go-v2/service/secretsmanager"
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/pipeline"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translator"
 	secretstore "github.com/hyperlocalise/hyperlocalise/internal/secretsmanager"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -34,23 +35,6 @@ const (
 	// Each invocation holds one chunk; two connections cover the settle transaction and a read.
 	databaseMaxConns = 2
 )
-
-type sqsSender struct {
-	client   *sqs.Client
-	queueURL string
-}
-
-func (s *sqsSender) Send(ctx context.Context, message chunkMessage) error {
-	body, err := encodeChunkMessage(message)
-	if err != nil {
-		return err
-	}
-	_, err = s.client.SendMessage(ctx, &sqs.SendMessageInput{
-		QueueUrl:    aws.String(s.queueURL),
-		MessageBody: aws.String(body),
-	})
-	return err
-}
 
 func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
@@ -74,17 +58,16 @@ func main() {
 		log.Fatalf("configure file translation chunk translator: %v", err)
 	}
 
-	queueURL := strings.TrimSpace(os.Getenv("FILE_TRANSLATION_CHUNK_QUEUE_URL"))
-	if queueURL == "" {
-		log.Fatal("FILE_TRANSLATION_CHUNK_QUEUE_URL is required")
+	finishQueueURL := strings.TrimSpace(os.Getenv("FILE_TRANSLATION_FINISH_QUEUE_URL"))
+	if finishQueueURL == "" {
+		log.Fatal("FILE_TRANSLATION_FINISH_QUEUE_URL is required")
 	}
 
 	handler := &chunkHandler{
 		logger:      logger,
 		store:       &postgresStore{pool: pool},
-		sender:      &sqsSender{client: sqs.NewFromConfig(awsConfig), queueURL: queueURL},
+		finish:      &pipeline.SQSQueue{Client: sqs.NewFromConfig(awsConfig), QueueURL: finishQueueURL},
 		translate:   tool.Translate,
-		httpClient:  &http.Client{Timeout: resumeTimeout},
 		concurrency: intFromEnv("FILE_TRANSLATION_CHUNK_CONCURRENCY", defaultConcurrency),
 		maxReceives: intFromEnv("FILE_TRANSLATION_CHUNK_MAX_RECEIVES", defaultMaxReceives),
 		now:         time.Now,

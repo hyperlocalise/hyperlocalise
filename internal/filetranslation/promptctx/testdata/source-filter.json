@@ -1,0 +1,89 @@
+[
+  {
+    "term": {
+      "sourceTerm": "checkout",
+      "targetTerm": "Kasse",
+      "targetLocale": "de-DE",
+      "forbidden": false,
+      "caseSensitive": false,
+      "description": "Shop page"
+    },
+    "source": "Your Cart and the booking, art.",
+    "expected": false
+  },
+  {
+    "term": {
+      "sourceTerm": "cart",
+      "targetTerm": "Einkaufswagen",
+      "targetLocale": "de-DE",
+      "forbidden": true,
+      "caseSensitive": false,
+      "description": ""
+    },
+    "source": "Your Cart and the booking, art.",
+    "expected": true
+  },
+  {
+    "term": {
+      "sourceTerm": "cart",
+      "targetTerm": "Warenkorb",
+      "targetLocale": "de-DE",
+      "forbidden": false,
+      "caseSensitive": false,
+      "description": "",
+      "acceptedTargetTerms": [
+        "Korb"
+      ]
+    },
+    "source": "Your Cart and the booking, art.",
+    "expected": true
+  },
+  {
+    "term": {
+      "sourceTerm": "Booking",
+      "targetTerm": "Buchung",
+      "targetLocale": "de",
+      "forbidden": false,
+      "caseSensitive": true,
+      "description": ""
+    },
+    "source": "Your Cart and the booking, art.",
+    "expected": false
+  },
+  {
+    "term": {
+      "sourceTerm": "refund",
+      "targetTerm": "remboursement",
+      "targetLocale": "fr",
+      "forbidden": false,
+      "caseSensitive": false,
+      "description": ""
+    },
+    "source": "Your Cart and the booking, art.",
+    "expected": false
+  },
+  {
+    "term": {
+      "sourceTerm": "account",
+      "targetTerm": "compte",
+      "targetLocale": "fr-FR",
+      "forbidden": null,
+      "caseSensitive": false,
+      "description": ""
+    },
+    "source": "Your Cart and the booking, art.",
+    "expected": false
+  },
+  {
+    "term": {
+      "sourceTerm": "art",
+      "targetTerm": "Kunst",
+      "targetLocale": "de-DE",
+      "forbidden": false,
+      "caseSensitive": false,
+      "description": ""
+    },
+    "source": "Your Cart and the booking, art.",
+    "expected": true
+  }
+]

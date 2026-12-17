@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 )
 
 const (

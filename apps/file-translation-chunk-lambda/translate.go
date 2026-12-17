@@ -50,7 +50,7 @@ var sleepWithContext = func(ctx context.Context, delay time.Duration) error {
 	}
 }
 
-func translateChunk(ctx context.Context, translate translateFunc, work chunkWork, items []pendingString, concurrency int) chunkAnswers {
+func translateChunk(ctx context.Context, translate translateFunc, work chunkWork, systemPrompt string, items []pendingString, concurrency int) chunkAnswers {
 	answers := chunkAnswers{Translated: map[string]string{}}
 	if concurrency < 1 {
 		concurrency = 1
@@ -79,7 +79,7 @@ func translateChunk(ctx context.Context, translate translateFunc, work chunkWork
 				TargetLanguage: work.Locale,
 				ModelProvider:  translator.ProviderAIGateway,
 				Model:          work.Model,
-				SystemPrompt:   work.SystemPrompt,
+				SystemPrompt:   systemPrompt,
 				UserPrompt:     renderUserPrompt(work.SourceLocale, work.Locale, item.SourceText),
 				RuntimeContext: entryKeyContext(item.Key),
 			}, sourcePath)

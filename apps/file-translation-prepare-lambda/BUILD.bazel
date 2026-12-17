@@ -1,0 +1,44 @@
+load("@rules_go//go:def.bzl", "go_binary", "go_test")
+
+go_binary(
+    name = "file-translation-prepare",
+    srcs = glob(["*.go"], exclude = ["*_test.go"]),
+    importpath = "github.com/hyperlocalise/hyperlocalise/apps/file-translation-prepare-lambda",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//internal/autumn",
+        "//internal/filetranslation/joblifecycle",
+        "//internal/filetranslation/pipeline",
+        "//internal/filetranslation/projecttm",
+        "//internal/filetranslation/promptctx",
+        "//internal/filetranslation/reportcapture",
+        "//internal/i18n/entrysplit",
+        "//internal/i18n/translationfileparser",
+        "//internal/nativejob",
+        "//internal/nativeproject",
+        "//internal/objectstore",
+        "//internal/objectstore/s3compat",
+        "//internal/objectstore/vercelblob",
+        "//internal/secretsmanager",
+        "//internal/storedfile",
+    ],
+)
+
+go_test(
+    name = "file-translation-prepare-test",
+    srcs = glob(["*_test.go"]),
+    embed = [":file-translation-prepare"],
+    deps = [
+        "//internal/autumn",
+        "//internal/filetranslation/joblifecycle",
+        "//internal/filetranslation/pipeline",
+        "//internal/filetranslation/projecttm",
+        "//internal/filetranslation/promptctx",
+        "//internal/i18n/memoryinterchange",
+        "//internal/i18n/translationfileparser",
+        "//internal/objectstore",
+        "//internal/objectstore/memory",
+        "//internal/storedfile",
+    ],
+    visibility = ["//visibility:public"],
+)

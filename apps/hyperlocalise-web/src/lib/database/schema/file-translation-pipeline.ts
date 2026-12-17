@@ -27,10 +27,10 @@ import { sql } from "drizzle-orm";
 import { jobs } from "./jobs";
 
 /**
- * The state of a file translation job that runs on the queued chunk pipeline: the workflow
- * starts it and finishes it, and the file-translation-chunk Lambda translates its chunks. The
- * workflow keeps only this row's ID; every count it decides on is read here. See
- * the "Architecture: file translation at scale" document in Linear.
+ * The state of a file translation job on the queued pipeline. Go Lambdas do the work: prepare
+ * fills this row and plans the chunks, translate settles each chunk, and finish saves the
+ * results and completes the job. See the "Architecture: file translation at scale" document in
+ * Linear.
  */
 export const fileTranslationRuns = pgTable(
   "file_translation_runs",
@@ -39,26 +39,28 @@ export const fileTranslationRuns = pgTable(
       .primaryKey()
       .references(() => jobs.id, { onDelete: "cascade" }),
     organizationId: uuid("organization_id").notNull(),
-    // The workflow run that owns the job. Every write checks it, so a retried or cancelled
-    // job's late messages change nothing.
+    // The run that owns the job, the same ID as jobs.workflow_run_id. Every write checks it,
+    // so a retried or cancelled job's late messages change nothing.
     workflowRunId: text("workflow_run_id").notNull(),
-    // translating → reviewing → finalizing → done | failed | cancelled
+    // preparing → translating → finishing → done | failed | cancelled
     status: text("status")
-      .$type<"translating" | "reviewing" | "finalizing" | "done" | "failed" | "cancelled">()
+      .$type<"preparing" | "translating" | "finishing" | "done" | "failed" | "cancelled">()
       .notNull()
-      .default("translating"),
-    // 1 for the first answers; 2 for the answers sent back once with glossary or placeholder
-    // feedback. Round 2 is final.
-    round: integer("round").notNull().default(1),
+      .default("preparing"),
     // The model every chunk uses, as the AI Gateway names it.
     model: text("model").notNull(),
     sourceLocale: text("source_locale").notNull(),
     // The source file's extension (`.json`), so answers are checked like the format's strings.
     sourceExtension: text("source_extension").notNull(),
-    // Chunks sent to the queue at once for this job.
-    window: integer("window").notNull(),
-    // The workflow's webhook: the chunk that settles the last chunk of a round calls it.
-    resumeUrl: text("resume_url"),
+    // A string that still breaks a glossary term after one retry is held for people instead of
+    // sent for review.
+    strictTerminology: boolean("strict_terminology").notNull().default(false),
+    // What prepare worked out from the job and the project, for finish to save and build the
+    // files with (pipeline.RunPlan in Go).
+    plan: jsonb("plan")
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
     stringCount: integer("string_count").notNull().default(0),
     localeCount: integer("locale_count").notNull().default(0),
     chunksTotal: integer("chunks_total").notNull().default(0),
@@ -73,14 +75,21 @@ export const fileTranslationRuns = pgTable(
       .notNull()
       .default(sql`'{}'::jsonb`),
     lastProgressAt: timestamp("last_progress_at", { withTimezone: true }).notNull().defaultNow(),
+    // Set in the same transaction as the job's last settled chunk, then the finish message is
+    // sent. The sweeper sends it again for a run still waiting a few minutes later.
+    finishRequestedAt: timestamp("finish_requested_at", { withTimezone: true }),
+    // When the run first moved to finishing. A run still finishing hours later is failed.
+    finishStartedAt: timestamp("finish_started_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     check(
       "file_translation_runs_status_check",
-      sql`${table.status} in ('translating', 'reviewing', 'finalizing', 'done', 'failed', 'cancelled')`,
+      sql`${table.status} in ('preparing', 'translating', 'finishing', 'done', 'failed', 'cancelled')`,
     ),
+    // The sweeper looks for runs that are still working.
+    index("idx_file_translation_runs_status").on(table.status, table.lastProgressAt),
   ],
 );
 
@@ -102,11 +111,9 @@ export const fileTranslationStrings = pgTable(
 export type FileTranslationSegmentStatus =
   | "pending"
   | "prefilled"
-  | "translated"
   | "accepted"
   | "review"
   | "held"
-  | "invalid"
   | "failed";
 
 /**
@@ -131,9 +138,9 @@ export const fileTranslationSegments = pgTable(
     locked: boolean("locked").notNull().default(false),
     // A project translation the job keeps even if it breaks a custom placeholder.
     projectApproved: boolean("project_approved").notNull().default(false),
-    // Rounds this string was sent to the model in.
+    // Times this string was sent to the model.
     attempts: integer("attempts").notNull().default(0),
-    // The answer broke a glossary term in round 1.
+    // The first answer broke a glossary term, so it was sent back once with feedback.
     glossaryRetried: boolean("glossary_retried").notNull().default(false),
     chunkId: uuid("chunk_id"),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -148,14 +155,14 @@ export const fileTranslationSegments = pgTable(
     index("idx_file_translation_segments_chunk").on(table.chunkId),
     check(
       "file_translation_segments_status_check",
-      sql`${table.status} in ('pending', 'prefilled', 'translated', 'accepted', 'review', 'held', 'invalid', 'failed')`,
+      sql`${table.status} in ('pending', 'prefilled', 'accepted', 'review', 'held', 'failed')`,
     ),
   ],
 );
 
 /**
- * Up to 40 strings of one locale, translated by one Lambda invocation. The system prompt holds
- * only the chunk's own glossary terms and memory matches.
+ * Up to 40 strings of one locale, translated by one Lambda invocation. The prompt holds only the
+ * chunk's own glossary terms.
  */
 export const fileTranslationChunks = pgTable(
   "file_translation_chunks",
@@ -165,18 +172,29 @@ export const fileTranslationChunks = pgTable(
       .notNull()
       .references(() => jobs.id, { onDelete: "cascade" }),
     locale: text("locale").notNull(),
-    round: integer("round").notNull(),
-    // queued → sent → done | failed
-    status: text("status").$type<"queued" | "sent" | "done" | "failed">().notNull(),
-    // The chunk's position in its round, so chunks are sent in file order.
+    // queued → done | failed
+    status: text("status").$type<"queued" | "done" | "failed">().notNull(),
+    // The chunk's position in the job, so chunks are sent in file order.
     ordinal: integer("ordinal").notNull(),
     segmentCount: integer("segment_count").notNull(),
-    systemPrompt: text("system_prompt").notNull(),
+    // What the chunk's system prompt is built from (promptctx.ChunkPrompt in Go): its context
+    // and glossary terms, the job's instructions and the custom placeholder patterns. Answers
+    // are checked against the same terms and patterns.
+    promptInput: jsonb("prompt_input").$type<Record<string, unknown>>().notNull(),
+    // Feedback for the strings sent back to the model once, added to their prompt.
+    retryFeedback: jsonb("retry_feedback")
+      .$type<string[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
     translatedCount: integer("translated_count").notNull().default(0),
     failedCount: integer("failed_count").notNull().default(0),
     inputTokens: integer("input_tokens").notNull().default(0),
     outputTokens: integer("output_tokens").notNull().default(0),
+    // When the chunk's message was sent. A queued chunk never sent is sent by the sweeper.
     sentAt: timestamp("sent_at", { withTimezone: true }),
+    // When a Lambda last picked the chunk up. A queued chunk last picked up longer ago than the
+    // queue's retries take has lost its message, and the sweeper sends it again.
+    receivedAt: timestamp("received_at", { withTimezone: true }),
     completedAt: timestamp("completed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -184,7 +202,7 @@ export const fileTranslationChunks = pgTable(
     index("idx_file_translation_chunks_job_status").on(table.jobId, table.status, table.ordinal),
     check(
       "file_translation_chunks_status_check",
-      sql`${table.status} in ('queued', 'sent', 'done', 'failed')`,
+      sql`${table.status} in ('queued', 'done', 'failed')`,
     ),
   ],
 );

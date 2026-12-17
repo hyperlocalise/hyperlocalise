@@ -1,0 +1,23 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "pipeline",
+    srcs = glob(["*.go"], exclude = ["*_test.go"]),
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/filetranslation/pipeline",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//internal/nativeproject",
+        "@com_github_aws_aws_sdk_go_v2//aws",
+        "@com_github_aws_aws_sdk_go_v2_service_sqs//:sqs",
+        "@com_github_aws_aws_sdk_go_v2_service_sqs//types",
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@com_github_jackc_pgx_v5//pgconn",
+    ],
+)
+
+go_test(
+    name = "pipeline_test",
+    srcs = glob(["*_test.go"]),
+    embed = [":pipeline"],
+    deps = ["@com_github_jackc_pgx_v5//pgxpool"],
+)

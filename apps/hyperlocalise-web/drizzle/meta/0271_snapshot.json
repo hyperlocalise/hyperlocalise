@@ -1,5 +1,5 @@
 {
-  "id": "6341eeaf-ae5c-47eb-9e35-eb39dcd91b55",
+  "id": "aba123f4-477f-42d6-bf4f-731df79646a2",
   "prevId": "4d6cb3db-3023-4fd9-9a46-be5808c9cd6f",
   "version": "7",
   "dialect": "postgresql",
@@ -44209,12 +44209,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "round": {
-          "name": "round",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
         "status": {
           "name": "status",
           "type": "text",
@@ -44233,11 +44227,18 @@
           "primaryKey": false,
           "notNull": true
         },
-        "system_prompt": {
-          "name": "system_prompt",
-          "type": "text",
+        "prompt_input": {
+          "name": "prompt_input",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": true
+        },
+        "retry_feedback": {
+          "name": "retry_feedback",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
         },
         "translated_count": {
           "name": "translated_count",
@@ -44269,6 +44270,12 @@
         },
         "sent_at": {
           "name": "sent_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "received_at": {
+          "name": "received_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
@@ -44337,7 +44344,7 @@
       "checkConstraints": {
         "file_translation_chunks_status_check": {
           "name": "file_translation_chunks_status_check",
-          "value": "\"file_translation_chunks\".\"status\" in ('queued', 'sent', 'done', 'failed')"
+          "value": "\"file_translation_chunks\".\"status\" in ('queued', 'done', 'failed')"
         }
       },
       "isRLSEnabled": false
@@ -44369,14 +44376,7 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "default": "'translating'"
-        },
-        "round": {
-          "name": "round",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
+          "default": "'preparing'"
         },
         "model": {
           "name": "model",
@@ -44396,17 +44396,19 @@
           "primaryKey": false,
           "notNull": true
         },
-        "window": {
-          "name": "window",
-          "type": "integer",
+        "strict_terminology": {
+          "name": "strict_terminology",
+          "type": "boolean",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "default": false
         },
-        "resume_url": {
-          "name": "resume_url",
-          "type": "text",
+        "plan": {
+          "name": "plan",
+          "type": "jsonb",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true,
+          "default": "'{}'::jsonb"
         },
         "string_count": {
           "name": "string_count",
@@ -44464,6 +44466,18 @@
           "notNull": true,
           "default": "now()"
         },
+        "finish_requested_at": {
+          "name": "finish_requested_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finish_started_at": {
+          "name": "finish_started_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -44479,7 +44493,29 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "idx_file_translation_runs_status": {
+          "name": "idx_file_translation_runs_status",
+          "columns": [
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "last_progress_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "file_translation_runs_job_id_jobs_id_fk": {
           "name": "file_translation_runs_job_id_jobs_id_fk",
@@ -44501,7 +44537,7 @@
       "checkConstraints": {
         "file_translation_runs_status_check": {
           "name": "file_translation_runs_status_check",
-          "value": "\"file_translation_runs\".\"status\" in ('translating', 'reviewing', 'finalizing', 'done', 'failed', 'cancelled')"
+          "value": "\"file_translation_runs\".\"status\" in ('preparing', 'translating', 'finishing', 'done', 'failed', 'cancelled')"
         }
       },
       "isRLSEnabled": false
@@ -44675,7 +44711,7 @@
       "checkConstraints": {
         "file_translation_segments_status_check": {
           "name": "file_translation_segments_status_check",
-          "value": "\"file_translation_segments\".\"status\" in ('pending', 'prefilled', 'translated', 'accepted', 'review', 'held', 'invalid', 'failed')"
+          "value": "\"file_translation_segments\".\"status\" in ('pending', 'prefilled', 'accepted', 'review', 'held', 'failed')"
         }
       },
       "isRLSEnabled": false

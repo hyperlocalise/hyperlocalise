@@ -5,8 +5,6 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"net/http"
-	"net/http/httptest"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -14,6 +12,7 @@ import (
 	"time"
 
 	"github.com/aws/aws-lambda-go/events"
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translator"
 )
 
@@ -23,11 +22,17 @@ type fakeStore struct {
 	found    bool
 	items    []pendingString
 	result   settleResult
+	received int
 	outcomes []chunkOutcome
 }
 
 func (s *fakeStore) LoadChunk(context.Context, string) (chunkWork, bool, error) {
 	return s.work, s.found, nil
+}
+
+func (s *fakeStore) MarkReceived(context.Context, string) error {
+	s.received++
+	return nil
 }
 
 func (s *fakeStore) PendingStrings(context.Context, chunkWork) ([]pendingString, error) {
@@ -41,15 +46,17 @@ func (s *fakeStore) Settle(_ context.Context, outcome chunkOutcome) (settleResul
 	return s.result, nil
 }
 
-type fakeSender struct {
-	mu   sync.Mutex
-	sent []chunkMessage
+type fakeQueue struct {
+	mu     sync.Mutex
+	groups []string
+	bodies []string
 }
 
-func (s *fakeSender) Send(_ context.Context, message chunkMessage) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.sent = append(s.sent, message)
+func (q *fakeQueue) Send(_ context.Context, groupID string, bodies []string) error {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	q.groups = append(q.groups, groupID)
+	q.bodies = append(q.bodies, bodies...)
 	return nil
 }
 
@@ -59,29 +66,32 @@ func init() {
 
 func testWork() chunkWork {
 	return chunkWork{
-		JobID:           "job-1",
-		ChunkID:         "11111111-1111-1111-1111-111111111111",
-		Locale:          "fr-FR",
-		Round:           1,
-		Status:          "sent",
-		SystemPrompt:    "system",
-		WorkflowRunID:   "wrun-1",
+		JobID:   "job-1",
+		ChunkID: "11111111-1111-1111-1111-111111111111",
+		Locale:  "fr-FR",
+		Status:  "queued",
+		Prompt: promptctx.ChunkPrompt{
+			Context:     promptctx.SandboxContext{ProjectName: "Shop"},
+			Locale:      "fr-FR",
+			SourceTexts: []string{"Hello", "Goodbye"},
+		},
+		RunID:           "ftp-1",
 		RunStatus:       "translating",
 		JobStatus:       "running",
-		JobWorkflowRun:  "wrun-1",
+		JobRunID:        "ftp-1",
+		OrganizationID:  "org-1",
 		Model:           "openai/gpt-test",
 		SourceLocale:    "en-US",
 		SourceExtension: ".json",
 	}
 }
 
-func testHandler(store chunkStore, sender chunkSender, translate translateFunc, logs *bytes.Buffer) *chunkHandler {
+func testHandler(store chunkStore, finish *fakeQueue, translate translateFunc, logs *bytes.Buffer) *chunkHandler {
 	return &chunkHandler{
 		logger:      slog.New(slog.NewJSONHandler(logs, nil)),
 		store:       store,
-		sender:      sender,
+		finish:      finish,
 		translate:   translate,
-		httpClient:  http.DefaultClient,
 		concurrency: 4,
 		maxReceives: 3,
 		now:         time.Now,
@@ -96,29 +106,27 @@ func record(body string, receiveCount string) events.SQSMessage {
 	}
 }
 
-const validBody = `{"version":1,"jobId":"job-1","chunkId":"11111111-1111-1111-1111-111111111111","workflowRunId":"wrun-1"}`
+const validBody = `{"version":1,"jobId":"job-1","chunkId":"11111111-1111-1111-1111-111111111111","workflowRunId":"ftp-1"}`
 
-func TestHandleTranslatesSettlesSendsNextAndResumes(t *testing.T) {
-	var resumed atomic.Int32
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		resumed.Add(1)
-		w.WriteHeader(http.StatusAccepted)
-	}))
-	defer server.Close()
-
-	store := &fakeStore{
-		work:  testWork(),
-		found: true,
-		items: []pendingString{{Key: "a", SourceText: "Hello"}, {Key: "b", SourceText: "Goodbye"}},
-		result: settleResult{
-			Lease: true, Settled: true, ChunksSettled: 4, ChunksTotal: 4,
-			NextChunkID: "22222222-2222-2222-2222-222222222222", ResumeURL: server.URL,
-		},
+func decisionsByKey(outcome chunkOutcome) map[string]segmentDecision {
+	out := map[string]segmentDecision{}
+	for _, decision := range outcome.Decisions {
+		out[decision.Key] = decision
 	}
-	sender := &fakeSender{}
+	return out
+}
+
+func TestHandleTranslatesSettlesAndRequestsFinish(t *testing.T) {
+	store := &fakeStore{
+		work:   testWork(),
+		found:  true,
+		items:  []pendingString{{Key: "a", SourceText: "Hello"}, {Key: "b", SourceText: "Goodbye"}},
+		result: settleResult{Lease: true, Settled: true, ChunksSettled: 4, ChunksTotal: 4, FinishRequested: true, OrganizationID: "org-1"},
+	}
+	finish := &fakeQueue{}
 	var logs bytes.Buffer
 	var prompts sync.Map
-	handler := testHandler(store, sender, func(_ context.Context, req translator.Request) (string, error) {
+	handler := testHandler(store, finish, func(_ context.Context, req translator.Request) (string, error) {
 		prompts.Store(req.Source, req)
 		return "fr:" + req.Source, nil
 	}, &logs)
@@ -130,28 +138,98 @@ func TestHandleTranslatesSettlesSendsNextAndResumes(t *testing.T) {
 	if len(response.BatchItemFailures) != 0 {
 		t.Fatalf("expected no retries, got %v", response.BatchItemFailures)
 	}
+	if store.received != 1 {
+		t.Fatalf("expected the chunk to be marked received, got %d", store.received)
+	}
 	if len(store.outcomes) != 1 || !store.outcomes[0].Final {
 		t.Fatalf("expected one final settle, got %+v", store.outcomes)
 	}
-	if got := store.outcomes[0].Translated; got["a"] != "fr:Hello" || got["b"] != "fr:Goodbye" {
-		t.Fatalf("unexpected answers %v", got)
+	got := decisionsByKey(store.outcomes[0])
+	if got["a"].Text != "fr:Hello" || got["a"].Status != "accepted" || got["b"].Text != "fr:Goodbye" || got["a"].Asked != 1 {
+		t.Fatalf("unexpected decisions %+v", got)
 	}
-	if len(sender.sent) != 1 || sender.sent[0].ChunkID != "22222222-2222-2222-2222-222222222222" || sender.sent[0].WorkflowRunID != "wrun-1" {
-		t.Fatalf("expected the next chunk to be sent, got %+v", sender.sent)
-	}
-	if resumed.Load() != 1 {
-		t.Fatalf("expected the workflow to be resumed once, got %d", resumed.Load())
+	if len(finish.bodies) != 1 || finish.groups[0] != "org-1" ||
+		finish.bodies[0] != `{"version":1,"jobId":"job-1","runId":"ftp-1"}` {
+		t.Fatalf("expected one finish message, got %v %v", finish.groups, finish.bodies)
 	}
 	value, _ := prompts.Load("Hello")
 	req := value.(translator.Request)
-	if req.SystemPrompt != "system" || req.UserPrompt != "Translate from en-US to fr-FR.\n\nHello" || req.RuntimeContext != "Entry key: a" {
+	if req.SystemPrompt != promptctx.BuildChunkPrompt(testWork().Prompt) || req.UserPrompt != "Translate from en-US to fr-FR.\n\nHello" || req.RuntimeContext != "Entry key: a" {
 		t.Fatalf("unexpected request %+v", req)
 	}
-	if !strings.Contains(logs.String(), `"msg":"file_translation.chunk.completed"`) {
-		t.Fatalf("expected a completed log line, got %s", logs.String())
+	if !strings.Contains(logs.String(), `"msg":"file_translation.chunk.completed"`) || !strings.Contains(logs.String(), "file_translation.run.finish_requested") {
+		t.Fatalf("expected completed and finish log lines, got %s", logs.String())
 	}
 	if strings.Contains(logs.String(), "Hello") || strings.Contains(logs.String(), "fr:") {
 		t.Fatalf("logs must not carry text: %s", logs.String())
+	}
+}
+
+func TestHandleSendsGlossaryMissesBackOnceWithFeedback(t *testing.T) {
+	work := testWork()
+	forbidden := false
+	work.Prompt.Context.GlossaryTerms = []promptctx.GlossaryTerm{{SourceTerm: "cart", TargetTerm: "panier", TargetLocale: "fr-FR", Forbidden: &forbidden}}
+	// The feedback names the term; the first prompt's own context does not (its sources don't use it).
+	work.Prompt.SourceTexts = []string{"Hello"}
+	store := &fakeStore{
+		work:   work,
+		found:  true,
+		items:  []pendingString{{Key: "a", SourceText: "Your cart"}, {Key: "b", SourceText: "Your basket cart"}},
+		result: settleResult{Lease: true, Settled: true, ChunksSettled: 1, ChunksTotal: 2},
+	}
+	var calls atomic.Int32
+	var retryPrompt atomic.Value
+	var logs bytes.Buffer
+	handler := testHandler(store, &fakeQueue{}, func(_ context.Context, req translator.Request) (string, error) {
+		calls.Add(1)
+		if req.Source == "Your cart" && strings.Contains(req.SystemPrompt, "panier") {
+			retryPrompt.Store(req.SystemPrompt)
+			return "Votre panier", nil
+		}
+		if req.Source == "Your basket cart" {
+			return "Votre panier", nil
+		}
+		return "Votre chariot", nil
+	}, &logs)
+
+	_, _ = handler.Handle(context.Background(), events.SQSEvent{Records: []events.SQSMessage{record(validBody, "1")}})
+	got := decisionsByKey(store.outcomes[0])
+	if got["a"].Status != "accepted" || got["a"].Text != "Votre panier" || !got["a"].GlossaryRetried || got["a"].Asked != 2 {
+		t.Fatalf("expected the miss to be fixed on the retry, got %+v", got["a"])
+	}
+	if got["b"].Status != "accepted" || got["b"].Asked != 1 {
+		t.Fatalf("expected the clean answer accepted first time, got %+v", got["b"])
+	}
+	if len(store.outcomes[0].RetryFeedback) == 0 || retryPrompt.Load() == nil {
+		t.Fatalf("expected retry feedback in the prompt, got %+v", store.outcomes[0].RetryFeedback)
+	}
+	if calls.Load() != 3 {
+		t.Fatalf("expected three model calls, got %d", calls.Load())
+	}
+}
+
+func TestHandleSendsAGlossaryMissForReviewAfterTheRetry(t *testing.T) {
+	work := testWork()
+	forbidden := false
+	work.Prompt.Context.GlossaryTerms = []promptctx.GlossaryTerm{{SourceTerm: "cart", TargetTerm: "panier", TargetLocale: "fr-FR", Forbidden: &forbidden}}
+	store := &fakeStore{work: work, found: true, items: []pendingString{{Key: "a", SourceText: "Your cart"}}, result: settleResult{Lease: true, Settled: true}}
+	var logs bytes.Buffer
+	handler := testHandler(store, &fakeQueue{}, func(context.Context, translator.Request) (string, error) {
+		return "Votre chariot", nil
+	}, &logs)
+	_, _ = handler.Handle(context.Background(), events.SQSEvent{Records: []events.SQSMessage{record(validBody, "1")}})
+	if got := decisionsByKey(store.outcomes[0])["a"]; got.Status != "review" || got.Text != "Votre chariot" || got.Asked != 2 {
+		t.Fatalf("expected review after one retry, got %+v", got)
+	}
+
+	work.StrictTerminology = true
+	store = &fakeStore{work: work, found: true, items: []pendingString{{Key: "a", SourceText: "Your cart"}}, result: settleResult{Lease: true, Settled: true}}
+	handler = testHandler(store, &fakeQueue{}, func(context.Context, translator.Request) (string, error) {
+		return "Votre chariot", nil
+	}, &logs)
+	_, _ = handler.Handle(context.Background(), events.SQSEvent{Records: []events.SQSMessage{record(validBody, "1")}})
+	if got := decisionsByKey(store.outcomes[0])["a"]; got.Status != "held" || got.Text != "Your cart" || !got.FromSource {
+		t.Fatalf("expected strict terminology to hold the string with its source, got %+v", got)
 	}
 }
 
@@ -163,7 +241,7 @@ func TestHandleRetriesUnansweredStringsBeforeTheLastDelivery(t *testing.T) {
 		result: settleResult{Lease: true},
 	}
 	var logs bytes.Buffer
-	handler := testHandler(store, &fakeSender{}, func(_ context.Context, req translator.Request) (string, error) {
+	handler := testHandler(store, &fakeQueue{}, func(_ context.Context, req translator.Request) (string, error) {
 		if req.Source == "Goodbye" {
 			return "", errors.New("status code 503")
 		}
@@ -175,7 +253,8 @@ func TestHandleRetriesUnansweredStringsBeforeTheLastDelivery(t *testing.T) {
 		t.Fatalf("expected the message to be retried, got %v", response.BatchItemFailures)
 	}
 	outcome := store.outcomes[0]
-	if outcome.Final || outcome.Translated["a"] != "Bonjour" || len(outcome.Translated) != 1 {
+	got := decisionsByKey(outcome)
+	if outcome.Final || got["a"].Text != "Bonjour" || len(outcome.Decisions) != 1 {
 		t.Fatalf("expected the answer saved without settling, got %+v", outcome)
 	}
 }
@@ -188,7 +267,7 @@ func TestHandleSettlesOnTheLastDeliveryWhateverHappens(t *testing.T) {
 		result: settleResult{Lease: true, Settled: true, ChunkFailed: true, ChunksSettled: 1, ChunksTotal: 3},
 	}
 	var logs bytes.Buffer
-	handler := testHandler(store, &fakeSender{}, func(context.Context, translator.Request) (string, error) {
+	handler := testHandler(store, &fakeQueue{}, func(context.Context, translator.Request) (string, error) {
 		return "", errors.New("status code 503")
 	}, &logs)
 
@@ -213,14 +292,14 @@ func TestHandleRejectsAnswersThatKeepBreakingPlaceholders(t *testing.T) {
 	}
 	var calls atomic.Int32
 	var logs bytes.Buffer
-	handler := testHandler(store, &fakeSender{}, func(context.Context, translator.Request) (string, error) {
+	handler := testHandler(store, &fakeQueue{}, func(context.Context, translator.Request) (string, error) {
 		calls.Add(1)
 		return "Bonjour", nil
 	}, &logs)
 
 	_, _ = handler.Handle(context.Background(), events.SQSEvent{Records: []events.SQSMessage{record(validBody, "1")}})
 	outcome := store.outcomes[0]
-	if len(outcome.Failed) != 1 || outcome.Failed[0] != "a" || !outcome.Final {
+	if got := decisionsByKey(outcome)["a"]; got.Status != "failed" || !outcome.Final {
 		t.Fatalf("expected the string to fail and the chunk to settle, got %+v", outcome)
 	}
 	if calls.Load() != translationValidationMaxAttempts {
@@ -230,10 +309,10 @@ func TestHandleRejectsAnswersThatKeepBreakingPlaceholders(t *testing.T) {
 
 func TestHandleSkipsMessagesFromAnotherRun(t *testing.T) {
 	work := testWork()
-	work.WorkflowRunID = "wrun-2"
+	work.RunID = "ftp-2"
 	store := &fakeStore{work: work, found: true}
 	var logs bytes.Buffer
-	handler := testHandler(store, &fakeSender{}, func(context.Context, translator.Request) (string, error) {
+	handler := testHandler(store, &fakeQueue{}, func(context.Context, translator.Request) (string, error) {
 		t.Fatal("a stale message must not call the model")
 		return "", nil
 	}, &logs)
@@ -249,7 +328,7 @@ func TestHandleSkipsCancelledJobs(t *testing.T) {
 	work.JobStatus = "cancelled"
 	store := &fakeStore{work: work, found: true}
 	var logs bytes.Buffer
-	handler := testHandler(store, &fakeSender{}, nil, &logs)
+	handler := testHandler(store, &fakeQueue{}, nil, &logs)
 	_, _ = handler.Handle(context.Background(), events.SQSEvent{Records: []events.SQSMessage{record(validBody, "1")}})
 	if len(store.outcomes) != 0 || !strings.Contains(logs.String(), "stale_run") {
 		t.Fatalf("expected a cancelled job to be skipped, got %s", logs.String())
@@ -258,7 +337,7 @@ func TestHandleSkipsCancelledJobs(t *testing.T) {
 
 func TestHandleDropsUnreadableMessages(t *testing.T) {
 	var logs bytes.Buffer
-	handler := testHandler(&fakeStore{}, &fakeSender{}, nil, &logs)
+	handler := testHandler(&fakeStore{}, &fakeQueue{}, nil, &logs)
 	for _, body := range []string{"not json", `{"version":2,"jobId":"j","chunkId":"c","workflowRunId":"w"}`, `{"version":1,"jobId":"j"}`} {
 		response, _ := handler.Handle(context.Background(), events.SQSEvent{Records: []events.SQSMessage{record(body, "1")}})
 		if len(response.BatchItemFailures) != 0 {
@@ -284,18 +363,6 @@ func TestShouldReportProgress(t *testing.T) {
 		if got := shouldReportProgress(tc.settled, tc.last, tc.step, tc.total); got != tc.want {
 			t.Errorf("%s: got %v, want %v", tc.name, got, tc.want)
 		}
-	}
-}
-
-func TestHoldsLease(t *testing.T) {
-	if !holdsLease("w", "translating", "running", "w", "w") {
-		t.Fatal("the owning run holds the lease")
-	}
-	if holdsLease("w", "reviewing", "running", "w", "w") {
-		t.Fatal("a run that is not translating does not")
-	}
-	if holdsLease("w", "translating", "running", "other", "w") {
-		t.Fatal("a job claimed by another run does not")
 	}
 }
 

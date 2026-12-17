@@ -2,16 +2,12 @@ load("@rules_go//go:def.bzl", "go_binary", "go_test")
 
 go_binary(
     name = "file-translation-chunk",
-    srcs = [
-        "contract.go",
-        "handler.go",
-        "main.go",
-        "store.go",
-        "translate.go",
-    ],
+    srcs = glob(["*.go"], exclude = ["*_test.go"]),
     importpath = "github.com/hyperlocalise/hyperlocalise/apps/file-translation-chunk-lambda",
     visibility = ["//visibility:public"],
     deps = [
+        "//internal/filetranslation/pipeline",
+        "//internal/filetranslation/promptctx",
         "//internal/i18n/segmentvalidate",
         "//internal/i18n/translator",
         "//internal/secretsmanager",
@@ -20,11 +16,11 @@ go_binary(
 
 go_test(
     name = "file-translation-chunk-test",
-    srcs = [
-        "handler_test.go",
-        "integration_test.go",
-    ],
+    srcs = glob(["*_test.go"]),
     embed = [":file-translation-chunk"],
-    deps = ["//internal/i18n/translator"],
+    deps = [
+        "//internal/filetranslation/promptctx",
+        "//internal/i18n/translator",
+    ],
     visibility = ["//visibility:public"],
 )

@@ -1023,7 +1023,7 @@ Cross-origin browser mutations are rejected with `403 forbidden`.
 
 ```bash
 go test ./apps/go-svc -run 'BillingResourceUsage|WorkspaceResourceSync'
-go test ./apps/go-svc/internal/autumn -run HTTPStatus
+go test ./internal/autumn -run HTTPStatus
 ```
 
 ## Integrations
