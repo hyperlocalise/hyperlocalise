@@ -252,15 +252,19 @@ async function forgetEditorTips(organizationId: string) {
     );
 }
 
-/** The editor's address for a file, in French, on `main` or on the version branch named here. */
+/**
+ * The editor's address for a file, on `main` or on the version branch named here, in French unless
+ * another of the project's languages is named.
+ */
 export function contentEditorUrl(
   project: NativeProjectFixture,
   sourcePath: string,
   branch?: string,
+  locale = TARGET_LOCALE,
 ) {
   const query = new URLSearchParams({
     sourcePath,
-    locale: TARGET_LOCALE,
+    locale,
     ...(branch ? { branch } : {}),
   });
   return e2eUrl(
@@ -281,10 +285,11 @@ export async function openContentEditorFirstVisit(
   project: NativeProjectFixture,
   sourcePath: string,
   branch?: string,
+  locale?: string,
 ) {
   await page.evaluate(() => localStorage.clear());
   await forgetEditorTips(project.organizationId);
-  await page.goto(contentEditorUrl(project, sourcePath, branch), {
+  await page.goto(contentEditorUrl(project, sourcePath, branch, locale), {
     waitUntil: "domcontentloaded",
     timeout: 60_000,
   });
@@ -294,15 +299,16 @@ export async function openContentEditorFirstVisit(
  * Opens a seeded file in the editor as a first visit, and closes its layout question and tour. The
  * browser and the person's account both remember them, so both are cleared first: the same person
  * can open the editor again, and so can the next one. Sign in first. The file is the one on
- * `main`, or on the version branch named here.
+ * `main`, or on the version branch named here, in French unless another language is named.
  */
 export async function openContentEditor(
   page: Page,
   project: NativeProjectFixture,
   sourcePath: string,
   branch?: string,
+  locale?: string,
 ) {
-  await openContentEditorFirstVisit(page, project, sourcePath, branch);
+  await openContentEditorFirstVisit(page, project, sourcePath, branch, locale);
   for (const message of [onboardingMessages.skip, contentEditorLayoutOnboardingMessages.skipTour]) {
     await page
       .getByRole("button", { name: uiText(message), exact: true })
