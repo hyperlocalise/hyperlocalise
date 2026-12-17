@@ -18,6 +18,7 @@ import type { OrganizationMembershipRole } from "@/lib/database/types";
 
 import { E2E_BASE_URL, organizationDashboardPath } from "../constants";
 import {
+  addEmulatorMembership,
   captureOnboardingWorkspace,
   cleanupEmulatorIdentity,
   provisionEmulatorIdentity,
@@ -124,6 +125,23 @@ export async function provisionWorkspaceIdentity(role: OrganizationMembershipRol
   const identity = await provisionEmulatorIdentity({ mode: "admin", role });
   trackIdentity(identity);
   return identity;
+}
+
+/**
+ * Provisions another member of this identity's workspace without signing in; cleaned up with the
+ * suite. The member is in no team yet.
+ */
+export async function provisionWorkspaceMember(
+  organization: EmulatorIdentity,
+  role: OrganizationMembershipRole,
+) {
+  const member = await provisionEmulatorIdentity({ mode: "onboarding" });
+  trackIdentity(member);
+  member.workosMembershipId = await addEmulatorMembership({ user: member, organization, role });
+  member.workosOrganizationId = organization.workosOrganizationId;
+  member.organizationName = organization.organizationName;
+  member.organizationSlug = organization.organizationSlug;
+  return member;
 }
 
 /** Signs in as an already provisioned identity and opens its workspace dashboard. */

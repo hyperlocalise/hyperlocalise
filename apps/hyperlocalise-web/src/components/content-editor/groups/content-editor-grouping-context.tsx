@@ -48,6 +48,8 @@ export type ContentEditorGroupingController = {
   /** Native version branch of the open queue; omitted on `main`. */
   branch?: string | null;
   canEdit: boolean;
+  /** False when the person may edit but not approve. Missing means approving follows editing. */
+  canApprove?: boolean;
   saveVariant: (input: ContentEditorGroupVariantSaveInput) => Promise<void>;
 };
 

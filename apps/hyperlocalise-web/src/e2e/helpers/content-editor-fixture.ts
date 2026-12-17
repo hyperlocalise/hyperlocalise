@@ -12,7 +12,7 @@
  */
 import { randomUUID } from "node:crypto";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 
@@ -200,7 +200,12 @@ export async function readTranslations(projectId: string) {
       schema.projectTranslationKeys,
       eq(schema.projectTranslationKeys.id, schema.projectTranslations.translationKeyId),
     )
-    .where(eq(schema.projectTranslations.projectId, projectId));
+    .where(
+      and(
+        eq(schema.projectTranslations.projectId, projectId),
+        eq(schema.projectTranslations.targetLocale, TARGET_LOCALE),
+      ),
+    );
   return Object.fromEntries(rows.map(({ key, text, status }) => [key, { text, status }]));
 }
 
@@ -236,9 +241,23 @@ export function editorRow(page: Page, text: string) {
   return page.locator("[data-segment-row]").filter({ hasText: text });
 }
 
+/**
+ * Opens a row that has a translation. Only a click on the translation opens a closed row, and the
+ * middle of the row is its source text. The editor opens the first row by itself.
+ */
+export async function openRow(row: Locator) {
+  const page = row.page();
+  const openedRow = row.and(page.locator("[data-focused]"));
+  const closedTranslation = row
+    .getByRole("button")
+    .filter({ has: page.locator('[data-slot="segment-text"]') });
+  await closedTranslation.or(openedRow).click({ timeout: EDITOR_TIMEOUT_MS });
+  await openedRow.waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
+}
+
 /** Opens a row and replaces its translation, without saving. */
 export async function typeTranslation(page: Page, row: Locator, text: string) {
-  await row.click({ timeout: EDITOR_TIMEOUT_MS });
+  await openRow(row);
   await row
     .getByRole("textbox", { name: uiText(contentEditorTargetEditorMessages.targetTranslationAria) })
     .click();
@@ -250,6 +269,20 @@ export async function typeTranslation(page: Page, row: Locator, text: string) {
 export async function saveDraft(page: Page, row: Locator, text: string) {
   await typeTranslation(page, row, text);
   await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
+}
+
+/** Opens a row and approves its translation. Only people who can approve have the button. */
+export async function approveTranslation(row: Locator) {
+  await openRow(row);
+  await approveButton(row).click({ timeout: EDITOR_TIMEOUT_MS });
+}
+
+/** The Approve button of an open row. */
+export function approveButton(row: Locator) {
+  return row.getByRole("button", {
+    name: uiText(contentEditorEditorPanelMessages.approve),
+    exact: true,
+  });
 }
 
 /** Chooses the action with this label from a row's menu. */

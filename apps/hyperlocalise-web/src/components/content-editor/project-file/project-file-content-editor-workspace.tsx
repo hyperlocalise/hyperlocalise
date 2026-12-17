@@ -1869,6 +1869,7 @@ export function ProjectFileContentEditorWorkspace({
     ],
   );
   const canEditTranslations = Boolean(contentEditorFile?.canEditTranslations);
+  const canApproveTranslations = contentEditorFile?.canApproveTranslations !== false;
   const refreshAfterReplace = useCallback(
     () =>
       // Replace changes translations across the queue's scope; the list keeps its rows in place.
@@ -1960,11 +1961,13 @@ export function ProjectFileContentEditorWorkspace({
             ...(sourcePathsFilter ? { sourcePaths: sourcePathsFilter } : {}),
             branch,
             canEdit: canEditTranslations,
+            canApprove: canApproveTranslations,
             saveVariant: saveGroupVariant,
           }
         : null,
     [
       branch,
+      canApproveTranslations,
       canEditTranslations,
       goSvcClient,
       groupingMode.changeView,

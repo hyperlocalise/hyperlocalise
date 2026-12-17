@@ -299,6 +299,7 @@ export const ContentEditorGroupVariantList = observer(function ContentEditorGrou
   const grouping = useContentEditorGrouping();
   const ports: ContentEditorGroupVariantsPorts = {
     canEdit: Boolean(grouping?.canEdit),
+    canApprove: grouping?.canApprove,
     saveVariant: grouping?.saveVariant,
     services: workspace?.groupVariants.services,
     saveFailedMessage: intl.formatMessage(m.saveFailed),
@@ -653,24 +654,26 @@ const VariantEditor = observer(function VariantEditor({
       ) : null}
       {variant.canEdit ? (
         <div className={cn("flex flex-wrap items-center", compact ? "gap-1" : "gap-1.5")}>
-          <Button
-            type="button"
-            size={compact ? "xs" : "sm"}
-            disabled={!variant.canApprove}
-            onClick={() => void variant.approve()}
-          >
-            {variant.pendingAction === "approve" ? (
-              <Spinner className="size-3.5 text-primary-foreground" />
-            ) : null}
-            <FormattedMessage {...m.approve} />
-            {compact ? null : (
-              <ContentEditorEditorShortcutKbd
-                shortcut="approve"
-                isMac={isMac}
-                className="bg-primary-foreground/15 text-primary-foreground"
-              />
-            )}
-          </Button>
+          {variant.group.canApprove ? (
+            <Button
+              type="button"
+              size={compact ? "xs" : "sm"}
+              disabled={!variant.canApprove}
+              onClick={() => void variant.approve()}
+            >
+              {variant.pendingAction === "approve" ? (
+                <Spinner className="size-3.5 text-primary-foreground" />
+              ) : null}
+              <FormattedMessage {...m.approve} />
+              {compact ? null : (
+                <ContentEditorEditorShortcutKbd
+                  shortcut="approve"
+                  isMac={isMac}
+                  className="bg-primary-foreground/15 text-primary-foreground"
+                />
+              )}
+            </Button>
+          ) : null}
           <Button
             type="button"
             variant="outline"

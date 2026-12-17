@@ -213,11 +213,11 @@ Start from these helpers:
 
 | File | Use it to |
 | --- | --- |
-| `fixtures/browser.ts` | Open a browser, create a person with a workspace, and sign in. It removes both afterwards. |
+| `fixtures/browser.ts` | Open a browser, create a person with a workspace, add another member to it, and sign in. It removes them afterwards. |
 | `helpers/ui-text.ts` | Get the text the app shows for a message. |
 | `helpers/issue-sheet-fixture.ts` | Add a project, or issues, to a workspace. |
-| `helpers/content-editor-fixture.ts` | Add a file with draft, approved or locked strings, open it in the editor, and read what was saved. |
-| `helpers/project-files.ts` | Open a project's Files page, choose an action from a file's menu, and read where its files are. |
+| `helpers/content-editor-fixture.ts` | Add a file with draft, approved or locked strings, open it in the editor, save or approve a translation, and read what was saved. |
+| `helpers/project-files.ts` | Open a project's Files page, upload a file, download its translations, choose an action from its menu, and read where the files are. |
 | `helpers/vendor-task-fixture.ts` | Put a person in a vendor team, or give them a task. |
 | `helpers/billing.ts` | Put a workspace on another plan. |
 | `helpers/public-api.ts` | Create or revoke an API key in the UI, and call public-api. |
@@ -225,6 +225,7 @@ Start from these helpers:
 | `helpers/worker-lambdas.ts` | Pause a worker, send it a message, lose its messages, or invoke a function. |
 
 - Sign in before you add a project. The first sign-in creates the person's database row.
+- Add a new member to the default team, or they cannot open its projects. `ensureDefaultWorkspaceTeamMembership` does this.
 - Retry checks on imports and workers with `vi.waitFor`. The first run of a worker takes longer, because its container has to start.
 - Wait for a dialog to close before you check the page behind it. An open dialog hides that page from `getByRole`, so a row can look gone when it is not.
 

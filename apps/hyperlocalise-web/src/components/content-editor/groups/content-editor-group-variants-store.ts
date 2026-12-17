@@ -45,6 +45,8 @@ export type ContentEditorGroupVariantsServices = {
 
 export type ContentEditorGroupVariantsPorts = {
   canEdit: boolean;
+  /** False when the person may edit but not approve. Missing means approving follows editing. */
+  canApprove?: boolean;
   saveVariant?: (input: ContentEditorGroupVariantSaveInput) => Promise<void>;
   services?: ContentEditorGroupVariantsServices;
   saveFailedMessage: string;
@@ -185,6 +187,7 @@ export class ContentEditorGroupVariant {
   }
   get canApprove() {
     return (
+      this.group.canApprove &&
       this.canEdit &&
       !this.pending &&
       this.hasText &&
@@ -453,6 +456,7 @@ export class ContentEditorGroupVariants {
   variants: ContentEditorGroupVariant[] = [];
   focusedVariantId: string | null = null;
   canEdit: boolean;
+  canApprove: boolean;
   isApplyingToAll = false;
   applyError: string | null = null;
   private heldText: { occurrenceIds: string[]; text: string }[] = [];
@@ -472,6 +476,7 @@ export class ContentEditorGroupVariants {
     this.drafts = input.drafts;
     this.ports = input.ports;
     this.canEdit = input.ports.canEdit;
+    this.canApprove = input.ports.canApprove !== false;
     this.variants = input.variants.map((variant) => new ContentEditorGroupVariant(this, variant));
     makeAutoObservable<this, "projectId" | "heldText">(
       this,
@@ -522,6 +527,7 @@ export class ContentEditorGroupVariants {
   setPorts(ports: ContentEditorGroupVariantsPorts) {
     this.ports = ports;
     this.canEdit = ports.canEdit;
+    this.canApprove = ports.canApprove !== false;
   }
 
   /** Reconciles with the server's variants, keeping drafts and checks of unchanged ones. */
