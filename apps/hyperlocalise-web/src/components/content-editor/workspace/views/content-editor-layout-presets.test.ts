@@ -61,7 +61,7 @@ describe("content editor layout presets", () => {
       selectVisibleLayoutViews(createContentEditorLayoutPreset(preset, "strings"));
     expect(visible("sidebars")).toEqual(["files", "grid", "tm"]);
     expect(visible("focus")).toEqual(["segment", "tm"]);
-    expect(visible("grid-context")).toEqual(["context", "grid", "tm", "qa"]);
+    expect(visible("grid-context")).toEqual(["key", "grid", "tm", "qa"]);
     expect(visible("review")).toEqual(["grid", "qa", "comments"]);
     expect(visible("visual")).toEqual(["file-preview", "segment"]);
     expect(visible("all-languages")).toEqual(["multilingual", "tm"]);

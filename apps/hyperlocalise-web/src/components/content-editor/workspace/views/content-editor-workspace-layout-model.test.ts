@@ -122,12 +122,10 @@ describe("content editor layout model", () => {
   it("puts back tools a saved layout is missing", () => {
     const saved = createDefaultContentEditorLayout("strings");
     const right = tabsets(saved).find((tabset) => tabset.id === "right")!;
-    right.tabs = right.tabs.filter((tab) => tab.id !== "context" && tab.id !== "comments");
+    right.tabs = right.tabs.filter((tab) => tab.id !== "key" && tab.id !== "comments");
     const model = normalizeContentEditorLayout(JSON.parse(JSON.stringify(saved)), "strings");
     const restored = tabsets(model).find((tabset) => tabset.id === "right")!;
-    expect(restored.tabs.map((tab) => tab.id)).toEqual(
-      expect.arrayContaining(["context", "comments"]),
-    );
+    expect(restored.tabs.map((tab) => tab.id)).toEqual(expect.arrayContaining(["key", "comments"]));
     expect(restored.tabs.some((tab) => tab.disableClose)).toBe(false);
   });
 
@@ -290,14 +288,15 @@ describe("content editor layout model", () => {
 
   it("opens a new panel at the edge when the default slot has none", () => {
     const model = createDefaultContentEditorLayout("strings");
-    const right = tabsets(model).find((tabset) => tabset.id === "right")!;
-    right.tabs = right.tabs.filter((tab) => tab.id !== "context");
-    // Context's default slot is the top.
-    const opened = openContentEditorLayoutView(model, "context");
-    const top = tabsets(opened).find((tabset) => tabset.tabs.some((tab) => tab.id === "context"));
-    expect(top && selectLayoutSlotOf(opened, top.id)).toBe("top");
-    expect(top?.collapsible).toBe(true);
-    expect(selectVisibleLayoutViews(opened)).toContain("context");
+    if (model.root.type === "split") {
+      model.root.children = model.root.children.filter((child) => child.id !== "right");
+    }
+    // Key details' default slot is the right sidebar, which was removed above.
+    const opened = openContentEditorLayoutView(model, "key");
+    const right = tabsets(opened).find((tabset) => tabset.tabs.some((tab) => tab.id === "key"));
+    expect(right && selectLayoutSlotOf(opened, right.id)).toBe("right");
+    expect(right?.collapsible).toBe(true);
+    expect(selectVisibleLayoutViews(opened)).toContain("key");
   });
 
   it("tucks a view's sidebar into its rail", () => {

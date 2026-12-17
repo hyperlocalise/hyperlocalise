@@ -163,14 +163,14 @@ function createFocusLayout(): ContentEditorLayoutModel {
   );
 }
 
-/** Grid + context: context above the grid, resources and checks stacked on the right. */
+/** Grid + context: key details & context above the grid, resources and checks stacked on the right. */
 function createGridContextLayout(family: ContentEditorLayoutFamily): ContentEditorLayoutModel {
   const checks: ContentEditorViewId[] = ["qa", "comments"];
-  const placed: ContentEditorViewId[] = ["context", ...checks];
+  const placed: ContentEditorViewId[] = ["key", ...checks];
   return model(
     split("root", "horizontal", [
       leftSidebar(["files"], { collapsed: true }),
-      split("main", "vertical", [panel("top", ["context"], "14rem"), center(gridSurfaces(family))]),
+      split("main", "vertical", [panel("top", ["key"], "14rem"), center(gridSurfaces(family))]),
       {
         ...split("right-column", "vertical", [
           panel("right-resources", remainingTools(placed), 60),

@@ -52,6 +52,7 @@ import {
   ContentEditorDetailsCompactRow,
   ContentEditorDetailsSection,
 } from "./content-editor-details-sections";
+import { ContentEditorFindContextButton } from "./content-editor-find-context-button";
 import { ContentEditorTmMatchList } from "./content-editor-tm-match-list";
 import { useContentEditorTmMatchUse } from "./content-editor-tm-match-shortcuts";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
@@ -115,16 +116,9 @@ export function useContentEditorDetailsSectionVisibility(
   props: ContentEditorDetailsSectionProps,
 ): Record<ContentEditorDetailsSectionId, boolean> {
   const sourceTextEditing = useContentEditorSourceTextEditing();
-  const showKeyDetails = useContentEditorKeyDetailsVisible({
-    segmentId: props.segmentId,
-    tags: props.intelligence.keyTags ?? [],
-    designUrl: props.intelligence.designUrl,
-  });
   return {
     tm: Boolean(props.isConcordanceLoading) || tmMatchesForDisplay(props).length > 0,
-    context: true,
-    agent: Boolean(props.showAgentContext),
-    key: showKeyDetails || Boolean(props.showMaxLengthEditor),
+    key: true,
     visual: Boolean(props.showVisualContext),
     source:
       Boolean(sourceTextEditing?.canEdit) &&
@@ -240,50 +234,51 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
   );
 }
 
-/** The file context written for the project. */
-export function ContentEditorDetailsContextSection(props: ContentEditorDetailsSectionProps) {
+function ContentEditorDetailsContextBody(props: ContentEditorDetailsSectionProps) {
   const intl = useIntl();
   const hasFileContext = Boolean(props.intelligence.productMeaning?.trim());
 
   return (
+    <ContentEditorExpandableContent key={sectionKey(props)}>
+      <ContentEditorMergedRowContext
+        segmentId={props.segmentId}
+        occurrenceCount={props.occurrenceCount}
+        locale={props.targetLocale}
+        note={
+          hasFileContext ? (
+            <MarkdownContent
+              value={props.intelligence.productMeaning ?? ""}
+              contentClassName="px-0 py-0 text-sm leading-relaxed text-foreground"
+              ariaLabel={intl.formatMessage(contentEditorIntelligencePanelMessages.fileContextAria)}
+            />
+          ) : (
+            <p className="text-sm leading-relaxed text-subtle-foreground">
+              <FormattedMessage {...contentEditorIntelligencePanelMessages.noFileContext} />
+            </p>
+          )
+        }
+      />
+    </ContentEditorExpandableContent>
+  );
+}
+
+/** The file context written for the project. */
+export function ContentEditorDetailsContextSection(props: ContentEditorDetailsSectionProps) {
+  const intl = useIntl();
+
+  return (
     <ContentEditorDetailsSection
-      sectionId="context"
       title={intl.formatMessage(contentEditorIntelligencePanelMessages.fileContextTitle)}
       icon={FileIcon}
     >
-      <ContentEditorExpandableContent key={sectionKey(props)}>
-        <ContentEditorMergedRowContext
-          segmentId={props.segmentId}
-          occurrenceCount={props.occurrenceCount}
-          locale={props.targetLocale}
-          note={
-            hasFileContext ? (
-              <MarkdownContent
-                value={props.intelligence.productMeaning ?? ""}
-                contentClassName="px-0 py-0 text-sm leading-relaxed text-foreground"
-                ariaLabel={intl.formatMessage(
-                  contentEditorIntelligencePanelMessages.fileContextAria,
-                )}
-              />
-            ) : (
-              <p className="text-sm leading-relaxed text-subtle-foreground">
-                <FormattedMessage {...contentEditorIntelligencePanelMessages.noFileContext} />
-              </p>
-            )
-          }
-        />
-      </ContentEditorExpandableContent>
+      <ContentEditorDetailsContextBody {...props} />
     </ContentEditorDetailsSection>
   );
 }
 
-/** What the repository lookup found about where the string is used. */
-export function ContentEditorDetailsAgentSection(props: ContentEditorDetailsSectionProps) {
+function ContentEditorDetailsAgentBody(props: ContentEditorDetailsSectionProps) {
   const intl = useIntl();
   const { intelligence, isLookingUpContext = false } = props;
-  if (!props.showAgentContext) {
-    return null;
-  }
   const agentBadges = [
     intelligence.locationBreadcrumb,
     intelligence.componentName,
@@ -292,69 +287,91 @@ export function ContentEditorDetailsAgentSection(props: ContentEditorDetailsSect
   const hasAgentInsight = Boolean(intelligence.agentContext?.trim());
   const hasAgentContext = hasAgentInsight || agentBadges.length > 0;
 
+  if (isLookingUpContext) {
+    return <AgentContextSkeleton />;
+  }
+  if (!hasAgentContext) {
+    return (
+      <p className="text-sm leading-relaxed text-subtle-foreground">
+        <FormattedMessage {...contentEditorIntelligencePanelMessages.noRepositoryContext} />
+      </p>
+    );
+  }
+  return (
+    <ContentEditorExpandableContent key={sectionKey(props)}>
+      <div className="space-y-3">
+        {hasAgentInsight ? (
+          <div className="min-h-[1.25rem] space-y-2">
+            <MarkdownContent
+              value={intelligence.agentContext ?? ""}
+              contentClassName="min-h-[1.25rem] px-0 py-0 text-sm leading-relaxed text-foreground"
+              ariaLabel={intl.formatMessage(
+                contentEditorIntelligencePanelMessages.agentContextAria,
+              )}
+            />
+            {intelligence.intent ? (
+              <MarkdownContent
+                value={intelligence.intent}
+                contentClassName="min-h-[1rem] px-0 py-0 text-xs leading-relaxed text-muted-foreground"
+                ariaLabel={intl.formatMessage(
+                  contentEditorIntelligencePanelMessages.translationIntentAria,
+                )}
+              />
+            ) : null}
+          </div>
+        ) : null}
+        {agentBadges.length > 0 ? (
+          <div className="flex flex-wrap gap-1.5">
+            {intelligence.locationBreadcrumb ? (
+              <Badge variant="outline" className="max-w-full font-normal">
+                <span className="truncate">{intelligence.locationBreadcrumb}</span>
+              </Badge>
+            ) : null}
+            {intelligence.componentName ? (
+              <Badge variant="outline" className="max-w-full font-normal">
+                <span className="truncate">{intelligence.componentName}</span>
+              </Badge>
+            ) : null}
+            {intelligence.filePath ? (
+              <Badge variant="outline" className="max-w-full font-mono font-normal">
+                <span className="truncate">{intelligence.filePath}</span>
+              </Badge>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+    </ContentEditorExpandableContent>
+  );
+}
+
+/** What the repository lookup found about where the string is used. */
+export function ContentEditorDetailsAgentSection(props: ContentEditorDetailsSectionProps) {
+  const intl = useIntl();
+  if (!props.showAgentContext) {
+    return null;
+  }
+
   return (
     <ContentEditorDetailsSection
-      sectionId="agent"
       title={intl.formatMessage(contentEditorIntelligencePanelMessages.agentContextTitle)}
       icon={ListMagnifyingGlassIcon}
     >
-      {isLookingUpContext ? (
-        <AgentContextSkeleton />
-      ) : hasAgentContext ? (
-        <ContentEditorExpandableContent key={sectionKey(props)}>
-          <div className="space-y-3">
-            {hasAgentInsight ? (
-              <div className="min-h-[1.25rem] space-y-2">
-                <MarkdownContent
-                  value={intelligence.agentContext ?? ""}
-                  contentClassName="min-h-[1.25rem] px-0 py-0 text-sm leading-relaxed text-foreground"
-                  ariaLabel={intl.formatMessage(
-                    contentEditorIntelligencePanelMessages.agentContextAria,
-                  )}
-                />
-                {intelligence.intent ? (
-                  <MarkdownContent
-                    value={intelligence.intent}
-                    contentClassName="min-h-[1rem] px-0 py-0 text-xs leading-relaxed text-muted-foreground"
-                    ariaLabel={intl.formatMessage(
-                      contentEditorIntelligencePanelMessages.translationIntentAria,
-                    )}
-                  />
-                ) : null}
-              </div>
-            ) : null}
-            {agentBadges.length > 0 ? (
-              <div className="flex flex-wrap gap-1.5">
-                {intelligence.locationBreadcrumb ? (
-                  <Badge variant="outline" className="max-w-full font-normal">
-                    <span className="truncate">{intelligence.locationBreadcrumb}</span>
-                  </Badge>
-                ) : null}
-                {intelligence.componentName ? (
-                  <Badge variant="outline" className="max-w-full font-normal">
-                    <span className="truncate">{intelligence.componentName}</span>
-                  </Badge>
-                ) : null}
-                {intelligence.filePath ? (
-                  <Badge variant="outline" className="max-w-full font-mono font-normal">
-                    <span className="truncate">{intelligence.filePath}</span>
-                  </Badge>
-                ) : null}
-              </div>
-            ) : null}
-          </div>
-        </ContentEditorExpandableContent>
-      ) : (
-        <p className="text-sm leading-relaxed text-subtle-foreground">
-          <FormattedMessage {...contentEditorIntelligencePanelMessages.noRepositoryContext} />
-        </p>
-      )}
+      <ContentEditorDetailsAgentBody {...props} />
     </ContentEditorDetailsSection>
   );
 }
 
-/** The key's tags and design link. */
-export function ContentEditorDetailsKeySection(props: ContentEditorDetailsSectionProps) {
+export type ContentEditorDetailsKeySectionProps = ContentEditorDetailsSectionProps & {
+  canLookupFreshContext?: boolean;
+  canTriggerFindContext?: boolean;
+  onFindContext?: () => void;
+  onRefreshContext?: () => void;
+  /** Renders the Find context button inside the Code context area (used by the Key details panel). */
+  showFindContextButton?: boolean;
+};
+
+/** The key's tags, design link, character limit, file context, and code context. */
+export function ContentEditorDetailsKeySection(props: ContentEditorDetailsKeySectionProps) {
   const intl = useIntl();
   const {
     intelligence,
@@ -363,6 +380,11 @@ export function ContentEditorDetailsKeySection(props: ContentEditorDetailsSectio
     isTranslationLocked = false,
     isMaxLengthSaving = false,
     onSetMaxLength,
+    showFindContextButton = false,
+    onFindContext,
+    onRefreshContext,
+    canLookupFreshContext,
+    canTriggerFindContext,
   } = props;
   const keyTags = intelligence.keyTags ?? [];
   const showKeyDetails = useContentEditorKeyDetailsVisible({
@@ -371,9 +393,7 @@ export function ContentEditorDetailsKeySection(props: ContentEditorDetailsSectio
     designUrl: intelligence.designUrl,
   });
   const showLimit = Boolean(props.showMaxLengthEditor);
-  if (!showKeyDetails && !showLimit) {
-    return null;
-  }
+  const showProperties = showKeyDetails || showLimit;
   const canEditMaxLength = canEditTranslations && !isTranslationLocked && Boolean(onSetMaxLength);
   const hasLimit = intelligence.maxLength != null && intelligence.maxLength > 0;
   const limit = showLimit ? (
@@ -389,6 +409,8 @@ export function ContentEditorDetailsKeySection(props: ContentEditorDetailsSectio
       }}
     />
   ) : undefined;
+  const showCodeContext =
+    Boolean(props.showAgentContext) || Boolean(showFindContextButton && onFindContext);
 
   return (
     <ContentEditorDetailsSection
@@ -396,12 +418,49 @@ export function ContentEditorDetailsKeySection(props: ContentEditorDetailsSectio
       title={intl.formatMessage(contentEditorKeyDetailsMessages.sectionTitle)}
       icon={TagIcon}
     >
-      <ContentEditorKeyDetails
-        segmentId={props.segmentId}
-        tags={keyTags}
-        designUrl={intelligence.designUrl}
-        limit={limit}
-      />
+      <div className="space-y-3">
+        {showProperties ? (
+          <ContentEditorKeyDetails
+            segmentId={props.segmentId}
+            tags={keyTags}
+            designUrl={intelligence.designUrl}
+            limit={limit}
+          />
+        ) : null}
+
+        <div className={showProperties ? "space-y-2 border-t border-border pt-3" : "space-y-2"}>
+          <div className="flex items-center gap-1.5">
+            <FileIcon className="size-3.5 shrink-0 text-muted-foreground" />
+            <h4 className="text-xs font-medium text-muted-foreground">
+              <FormattedMessage {...contentEditorIntelligencePanelMessages.fileContextTitle} />
+            </h4>
+          </div>
+          <ContentEditorDetailsContextBody {...props} />
+        </div>
+
+        {showCodeContext ? (
+          <div className="space-y-2 border-t border-border pt-3">
+            <div className="flex items-center gap-1.5">
+              <ListMagnifyingGlassIcon className="size-3.5 shrink-0 text-muted-foreground" />
+              <h4 className="text-xs font-medium text-muted-foreground">
+                <FormattedMessage {...contentEditorIntelligencePanelMessages.agentContextTitle} />
+              </h4>
+            </div>
+            {showFindContextButton && onFindContext ? (
+              <ContentEditorFindContextButton
+                isLookingUpContext={props.isLookingUpContext}
+                isRefreshMode={intelligence.agentContext !== undefined && Boolean(onRefreshContext)}
+                canLookupFreshContext={canLookupFreshContext}
+                canTriggerFindContext={canTriggerFindContext}
+                onFindContext={onFindContext}
+                onRefreshContext={onRefreshContext}
+                className="w-full justify-center"
+              />
+            ) : null}
+            {props.showAgentContext ? <ContentEditorDetailsAgentBody {...props} /> : null}
+          </div>
+        ) : null}
+      </div>
     </ContentEditorDetailsSection>
   );
 }

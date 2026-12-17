@@ -37,7 +37,7 @@ export const CONTENT_EDITOR_INTELLIGENCE_FETCH_VIEWS: Record<
   readonly ContentEditorViewId[]
 > = {
   concordance: ["tm", "segment", "grid", "file-preview"],
-  agentContext: ["context", "agent"],
+  agentContext: ["key"],
   visualContext: ["visual"],
 };
 

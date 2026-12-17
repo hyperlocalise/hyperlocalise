@@ -13,19 +13,11 @@
 import { makeAutoObservable } from "mobx";
 
 /** Sections of the Details tab that can be collapsed and jumped to. */
-export type ContentEditorDetailsSectionId =
-  | "tm"
-  | "context"
-  | "key"
-  | "visual"
-  | "source"
-  | "agent";
+export type ContentEditorDetailsSectionId = "tm" | "key" | "visual" | "source";
 
 /** The order the Details panel stacks its sections in. */
 export const CONTENT_EDITOR_DETAILS_SECTION_ORDER = [
   "tm",
-  "context",
-  "agent",
   "key",
   "visual",
   "source",

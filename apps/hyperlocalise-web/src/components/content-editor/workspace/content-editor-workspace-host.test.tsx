@@ -58,7 +58,7 @@ function collapseRight(model: ContentEditorLayoutModel): ContentEditorLayoutMode
   return copy;
 }
 
-function popoutOf(view: "context" | "tm"): ContentEditorLayoutModel {
+function popoutOf(view: "key" | "tm"): ContentEditorLayoutModel {
   return {
     version: 1,
     root: {
@@ -97,8 +97,8 @@ describe("ContentEditorWorkspaceHost", () => {
       isUserInteraction: true,
     });
 
-    workspace.layout.handlePopoutModelChanged("popout-1", popoutOf("context"));
-    expect([...workspace.visibleViews].sort()).toEqual(["context", "files", "grid"]);
+    workspace.layout.handlePopoutModelChanged("popout-1", popoutOf("key"));
+    expect([...workspace.visibleViews].sort()).toEqual(["files", "grid", "key"]);
 
     workspace.layout.handlePopoutClosed("popout-1");
     expect([...workspace.visibleViews]).toEqual(["files", "grid"]);

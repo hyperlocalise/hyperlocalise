@@ -742,9 +742,9 @@ describe("ContentEditorIntelligenceController", () => {
       const workspace = createTestWorkspace();
       workspace.viewInputs.setCompact(false);
       workspace.viewInputs.showCompactPanel("edit");
-      // The grid, with the repository context open in the right sidebar.
+      // The grid, with Key details (context + code context) open in the right sidebar.
       workspace.layout.openFamily("strings");
-      showView(workspace, "context");
+      showView(workspace, "key");
       layout(workspace);
       const { controller } = createController(workspace, { intl, services });
       return { controller, workspace, services };
@@ -830,11 +830,11 @@ describe("ContentEditorIntelligenceController", () => {
       // The grid still highlights glossary terms, so concordance follows the selection.
       expect(services.lookupSegmentConcordance).toHaveBeenCalledTimes(2);
 
-      showView(workspace, "context");
+      showView(workspace, "key");
       expect(detailsLookupCounts(services)).toEqual([1, 0]);
 
       showView(workspace, "comments");
-      showView(workspace, "context");
+      showView(workspace, "key");
       expect(detailsLookupCounts(services)).toEqual([1, 0]);
     });
 

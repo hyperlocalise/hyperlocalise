@@ -1411,13 +1411,19 @@ export function ProjectFileContentEditorWorkspace({
   );
   const keyDetailsEditing = useMemo<ContentEditorKeyDetailsEditing | null>(
     () =>
-      canEditKeyDetails && !isGrouped
+      canEditKeyDetails
         ? {
             isSaving: isSavingKeyDetails,
-            canEditSegment: (segmentId) =>
-              Boolean(
-                contentEditorFile?.segments.some((item) => item.externalStringId === segmentId),
-              ),
+            canEditSegment: (segmentId) => {
+              const segment = contentEditorFile?.segments.find(
+                (item) => item.externalStringId === segmentId,
+              );
+              if (!segment) {
+                return false;
+              }
+              // A merged row stands for several strings, and an edit would change only one of them.
+              return !isGrouped || (segment.occurrenceCount ?? 1) <= 1;
+            },
             onSetTags: async ({ segmentIds, addTags, removeTags }) => {
               await setTags({ externalStringIds: segmentIds, addTags, removeTags });
             },
