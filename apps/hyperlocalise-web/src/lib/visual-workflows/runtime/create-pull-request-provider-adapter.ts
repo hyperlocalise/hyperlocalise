@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { getInstallationOctokit } from "@/lib/agents/github/app";
+import { isErr } from "@/lib/primitives/result/results";
 
 import type {
   CreatePullRequestProviderAdapter,
@@ -19,6 +20,10 @@ import type {
   PullRequestProviderResult,
   PullRequestRecord,
 } from "./create-pull-request-action";
+import {
+  resolveGitHubPullRequestTarget,
+  type GitHubPullRequestTarget,
+} from "./create-pull-request-github-target";
 
 function failure(error: unknown): PullRequestProviderResult<never> {
   const status =
@@ -36,11 +41,22 @@ function failure(error: unknown): PullRequestProviderResult<never> {
   return { ok: false, error: { kind, code: status ? `github_http_${status}` : "github_unknown" } };
 }
 
-function ownerAndRepo(fullName: string): { owner: string; repo: string } {
-  const [owner, repo, ...extra] = fullName.split("/");
-  if (!owner || !repo || extra.length > 0)
-    throw Object.assign(new Error("invalid repository"), { status: 400 });
-  return { owner, repo };
+/**
+ * The step's installation and repository, checked against the running workspace. A lookup that
+ * fails before GitHub is called cannot have created anything, so it is reported as unavailable.
+ */
+async function workspaceTarget(input: {
+  organizationId: string;
+  connectionId: string;
+  repositoryFullName: string;
+}): Promise<PullRequestProviderResult<GitHubPullRequestTarget>> {
+  try {
+    const target = await resolveGitHubPullRequestTarget(input);
+    if (isErr(target)) return { ok: false, error: target.error };
+    return { ok: true, value: target.value };
+  } catch {
+    return { ok: false, error: { kind: "unavailable", code: "github_installation_lookup_failed" } };
+  }
 }
 
 type GitHubPull = {
@@ -78,8 +94,10 @@ function githubAdapter(): CreatePullRequestProviderAdapter {
     async findExisting(input) {
       try {
         if (input.signal?.aborted) throw new DOMException("Aborted", "AbortError");
-        const octokit = await getInstallationOctokit(input.connectionId);
-        const repository = ownerAndRepo(input.repositoryFullName);
+        const target = await workspaceTarget(input);
+        if (!target.ok) return target;
+        const { installationId, ...repository } = target.value;
+        const octokit = await getInstallationOctokit(installationId);
         const response = await octokit.rest.pulls.list({
           ...repository,
           head: `${repository.owner}:${input.headRef}`,
@@ -105,8 +123,10 @@ function githubAdapter(): CreatePullRequestProviderAdapter {
     async create(input) {
       try {
         if (input.signal?.aborted) throw new DOMException("Aborted", "AbortError");
-        const octokit = await getInstallationOctokit(input.connectionId);
-        const repository = ownerAndRepo(input.repositoryFullName);
+        const target = await workspaceTarget(input);
+        if (!target.ok) return target;
+        const { installationId, ...repository } = target.value;
+        const octokit = await getInstallationOctokit(installationId);
         const created = await octokit.rest.pulls.create({
           ...repository,
           head: input.headRef,
@@ -115,20 +135,6 @@ function githubAdapter(): CreatePullRequestProviderAdapter {
           body: input.description,
           draft: input.draft,
         });
-        if (input.reviewers.length > 0) {
-          await octokit.rest.pulls.requestReviewers({
-            ...repository,
-            pull_number: created.data.number,
-            reviewers: input.reviewers,
-          });
-        }
-        if (input.labels.length > 0) {
-          await octokit.rest.issues.addLabels({
-            ...repository,
-            issue_number: created.data.number,
-            labels: input.labels,
-          });
-        }
         return {
           ok: true,
           value: githubRecord(created.data as unknown as GitHubPull, input.repositoryId),
@@ -138,6 +144,40 @@ function githubAdapter(): CreatePullRequestProviderAdapter {
           return { ok: false, error: { kind: "rejected", code: "execution_cancelled" } };
         }
         return failure(error);
+      }
+    },
+    async applyReviewersAndLabels(input) {
+      try {
+        if (input.signal?.aborted) throw new DOMException("Aborted", "AbortError");
+        const target = await workspaceTarget(input);
+        if (!target.ok) return target;
+        const { installationId, ...repository } = target.value;
+        const octokit = await getInstallationOctokit(installationId);
+        if (input.reviewers.length > 0) {
+          await octokit.rest.pulls.requestReviewers({
+            ...repository,
+            pull_number: input.number,
+            reviewers: input.reviewers,
+          });
+        }
+        if (input.labels.length > 0) {
+          await octokit.rest.issues.addLabels({
+            ...repository,
+            issue_number: input.number,
+            labels: input.labels,
+          });
+        }
+        return { ok: true, value: undefined };
+      } catch (error) {
+        if (input.signal?.aborted) {
+          return { ok: false, error: { kind: "rejected", code: "execution_cancelled" } };
+        }
+        // Nothing here can create a pull request, so an unclear outcome is safe to retry.
+        const result = failure(error);
+        if (!result.ok && result.error.kind === "unknown_outcome") {
+          return { ok: false, error: { ...result.error, kind: "unavailable" } };
+        }
+        return result;
       }
     },
   };
@@ -150,7 +190,11 @@ function unsupportedAdapter(
     ok: false as const,
     error: { kind: "rejected" as const, code: `${provider}_pull_request_unsupported` },
   });
-  return { findExisting: unsupported, create: unsupported };
+  return {
+    findExisting: unsupported,
+    create: unsupported,
+    applyReviewersAndLabels: unsupported,
+  };
 }
 
 export function createPullRequestAdapter(

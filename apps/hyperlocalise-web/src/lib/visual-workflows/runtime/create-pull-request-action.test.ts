@@ -54,37 +54,81 @@ const baseInput = {
 function adapter(existing: PullRequestRecord | null = null) {
   const findExisting = vi.fn(async () => ({ ok: true as const, value: existing }));
   const create = vi.fn(async () => ({ ok: true as const, value: record }));
-  const provider: CreatePullRequestProviderAdapter = { findExisting, create };
+  const applyReviewersAndLabels = vi.fn(async () => ({ ok: true as const, value: undefined }));
+  const provider: CreatePullRequestProviderAdapter = {
+    findExisting,
+    create,
+    applyReviewersAndLabels,
+  };
   return {
     provider,
     findExisting,
     create,
+    applyReviewersAndLabels,
   };
 }
 
 describe("create pull request action", () => {
   it("creates with provider-neutral inputs and emits only safe metadata", async () => {
-    const { provider, create } = adapter();
+    const { provider, create, applyReviewersAndLabels } = adapter();
     const result = await runCreatePullRequestAction({ ...baseInput, adapter: provider });
 
-    expect(create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        reviewers: ["octocat"],
-        labels: ["localisation"],
-        idempotencyKey: "run/node/-1",
-      }),
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ idempotencyKey: "run/node/-1" }));
+    expect(applyReviewersAndLabels).toHaveBeenCalledWith(
+      expect.objectContaining({ number: 42, reviewers: ["octocat"], labels: ["localisation"] }),
     );
     expect(result).toEqual({ ok: true, output: { ...record, existing: false } });
     expect(JSON.stringify(result)).not.toContain(baseInput.description);
   });
 
-  it("returns an existing pull request on replay without another write", async () => {
-    const { provider, create } = adapter(record);
+  it("returns an existing pull request on replay without creating another", async () => {
+    const { provider, create, applyReviewersAndLabels } = adapter(record);
     expect(await runCreatePullRequestAction({ ...baseInput, adapter: provider })).toEqual({
       ok: true,
       output: { ...record, existing: true },
     });
     expect(create).not.toHaveBeenCalled();
+    // A replay after a partial failure still adds the reviewers and labels.
+    expect(applyReviewersAndLabels).toHaveBeenCalledWith(
+      expect.objectContaining({ number: 42, reviewers: ["octocat"], labels: ["localisation"] }),
+    );
+  });
+
+  it("leaves a closed pull request found on replay as it is", async () => {
+    const { provider, applyReviewersAndLabels } = adapter({ ...record, state: "closed" });
+    expect(await runCreatePullRequestAction({ ...baseInput, adapter: provider })).toMatchObject({
+      ok: true,
+      output: { state: "closed", existing: true },
+    });
+    expect(applyReviewersAndLabels).not.toHaveBeenCalled();
+  });
+
+  it("makes no extra request when there are no reviewers or labels", async () => {
+    const { provider, applyReviewersAndLabels } = adapter();
+    await runCreatePullRequestAction({
+      ...baseInput,
+      reviewers: [],
+      labels: [],
+      adapter: provider,
+    });
+    expect(applyReviewersAndLabels).not.toHaveBeenCalled();
+  });
+
+  it("fails retryably when reviewers or labels cannot be added to the new pull request", async () => {
+    const { provider, applyReviewersAndLabels } = adapter();
+    applyReviewersAndLabels.mockResolvedValueOnce({
+      ok: false,
+      error: { kind: "invalid", code: "github_http_422" },
+    } as never);
+    expect(await runCreatePullRequestAction({ ...baseInput, adapter: provider })).toEqual({
+      ok: false,
+      error: {
+        code: "pull_request_invalid",
+        providerCode: "github_http_422",
+        terminal: false,
+        message: "The pull request was created, but its reviewers or labels could not be added.",
+      },
+    });
   });
 
   it("maps permissions and unknown outcomes to stable redacted errors", async () => {
