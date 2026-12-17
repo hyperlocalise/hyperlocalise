@@ -257,3 +257,57 @@ func TestEditorCatDownloadSkipsSegmentsTheFileDropped(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "Nouvelle phrase.", load())
 }
+
+// mustHiddenBySync is a key an earlier upload had and the latest one dropped.
+func mustHiddenBySync(t *testing.T, scope *testenv.Scope, fileID, key, text string) {
+	t.Helper()
+	id := mustEditorCatKey(t, scope, fileID, key, text)
+	_, err := scope.Pool.Exec(t.Context(), `update project_translation_keys set is_hidden=true, hidden_by_sync_at=now() where id=$1`, id)
+	require.NoError(t, err)
+}
+
+func TestEditorCatSplitParagraphAnUploadHadSplit(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	fileID, ids := mustSegmentEditParagraphs(t, scope, segmentEditTestPath, "First sentence. Second sentence.")
+	// An upload with sentence segmentation, then one without it, left the old sentences hidden.
+	mustHiddenBySync(t, scope, fileID, "word/document.xml#1#srx.0", "First sentence. ")
+	mustHiddenBySync(t, scope, fileID, "word/document.xml#1#srx.1", "Second sentence.")
+
+	status, body := postSegmentEdit(api, scope, "split", ids[0], intPtr(len("First sentence. ")), false)
+	require.Equal(t, http.StatusOK, status, body)
+	require.Equal(t, []segmentEditTestKey{
+		{"word/document.xml#1#srx.0", "First sentence. ", 1},
+		{"word/document.xml#1#srx.1", "Second sentence.", 2},
+	}, segmentEditKeys(t, scope, fileID))
+
+	// Joining them back finds the paragraph's key free as well.
+	status, body = postSegmentEdit(api, scope, "join-next", segmentEditKeyID(t, scope, fileID, "word/document.xml#1#srx.0"), nil, false)
+	require.Equal(t, http.StatusOK, status, body)
+	require.Equal(t, []segmentEditTestKey{{"word/document.xml#1", "First sentence. Second sentence.", 1}}, segmentEditKeys(t, scope, fileID))
+}
+
+func TestEditorCatSegmentEditIgnoresSentencesAnUploadDropped(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	fileID := mustEditorCatSourceFile(t, scope, segmentEditTestPath)
+	for index, text := range []string{"One. ", "Two three."} {
+		id := mustEditorCatKey(t, scope, fileID, "word/document.xml#1#srx."+strconv.Itoa(index), text)
+		_, err := scope.Pool.Exec(t.Context(), `update project_translation_keys set position=$2 where id=$1`, id, index+1)
+		require.NoError(t, err)
+	}
+	// The paragraph had three sentences before the latest upload.
+	mustHiddenBySync(t, scope, fileID, "word/document.xml#1#srx.2", "Four.")
+
+	second := segmentEditKeyID(t, scope, fileID, "word/document.xml#1#srx.1")
+	status, body := postSegmentEdit(api, scope, "split", second, intPtr(len("Two ")), false)
+	require.Equal(t, http.StatusOK, status, body)
+	require.Equal(t, []segmentEditTestKey{
+		{"word/document.xml#1#srx.0", "One. ", 1},
+		{"word/document.xml#1#srx.1", "Two ", 2},
+		{"word/document.xml#1#srx.2", "three.", 3},
+	}, segmentEditKeys(t, scope, fileID))
+	require.Equal(t, []string{"One. ", "Two ", "three."}, segmentEditSaved(t, scope, fileID)[0].Parts)
+
+	status, body = postSegmentEdit(api, scope, "join-next", segmentEditKeyID(t, scope, fileID, "word/document.xml#1#srx.0"), nil, false)
+	require.Equal(t, http.StatusOK, status, body)
+	require.Equal(t, []string{"One. Two ", "three."}, segmentEditSaved(t, scope, fileID)[0].Parts)
+}

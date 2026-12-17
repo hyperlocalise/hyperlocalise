@@ -236,6 +236,10 @@ func (api *editorCatAPI) editSegments(r *http.Request, actor editorCatActor, pro
 	}
 
 	segments, err := applySegmentEditPlan(ctx, tx, actor, project, file, plan)
+	if isUniqueViolation(err) {
+		// Another key of the file already has a key the edit needs.
+		return nil, 0, segmentEditConflict()
+	}
 	if err != nil {
 		return nil, 0, err
 	}
@@ -272,12 +276,14 @@ func segmentEditDiscards(ctx context.Context, tx pgx.Tx, keyIDs []string) (segme
 }
 
 // paragraphSpans reads the sentences a paragraph is split into, in order. ok is false when
-// they are not a whole run #srx.0…#srx.n-1 of visible strings.
+// they are not a whole run #srx.0…#srx.n-1 of visible strings. Sentences an upload dropped
+// (hidden by sync) are not part of the paragraph any more.
 func paragraphSpans(ctx context.Context, tx pgx.Tx, fileID, fileKey string) ([]segmentEditRow, bool, error) {
 	rows, err := tx.Query(ctx, `
         select `+segmentEditRowColumns+`
         from project_translation_keys k
         where k.repository_source_file_id=$1 and left(k.key, length($2) + 5) = $2 || '#srx.'
+            and k.hidden_by_sync_at is null
         for no key update of k`, fileID, fileKey)
 	if err != nil {
 		return nil, false, err
@@ -567,6 +573,23 @@ func applySegmentEditPlan(ctx context.Context, tx pgx.Tx, actor editorCatActor, 
 		ids[index] = row.id
 	}
 	if _, err := tx.Exec(ctx, `delete from project_translation_keys where id = any($1::uuid[])`, ids); err != nil {
+		return nil, err
+	}
+	// An upload hides the keys it no longer has instead of deleting them, and they keep their
+	// key, so a split or join can need the key of one: such as the #srx.n of an old split, or
+	// a paragraph whose sentences an upload brought back together. Their strings are gone
+	// from the file, so they make way.
+	targets := make([]string, 0, len(plan.renamed)+len(plan.added))
+	for _, rename := range plan.renamed {
+		targets = append(targets, rename.to)
+	}
+	for _, added := range plan.added {
+		targets = append(targets, added.key)
+	}
+	if _, err := tx.Exec(ctx, `
+        delete from project_translation_keys
+        where repository_source_file_id=$1 and hidden_by_sync_at is not null and key = any($2::text[])`,
+		file.id, targets); err != nil {
 		return nil, err
 	}
 	for _, rename := range plan.renamed {
