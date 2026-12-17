@@ -18,11 +18,13 @@ import {
   CONTENT_EDITOR_DENSITY_PROMPT_SEEN_STORAGE_KEY,
   CONTENT_EDITOR_DENSITY_STORAGE_KEY,
   CONTENT_EDITOR_SEGMENT_NUMBERS_STORAGE_KEY,
+  CONTENT_EDITOR_TM_MATCH_COLUMN_STORAGE_KEY,
   QUEUE_ROW_HEIGHT,
   SIDE_BY_SIDE_ROW_HEIGHT,
   readContentEditorDensity,
   readContentEditorOneLine,
   readContentEditorSegmentNumbers,
+  readContentEditorTmMatchColumn,
   sideBySideRowEstimate,
   writeContentEditorDensity,
 } from "./content-editor-density";
@@ -63,6 +65,21 @@ describe("content editor density", () => {
     window.localStorage.setItem(CONTENT_EDITOR_SEGMENT_NUMBERS_STORAGE_KEY, "yes");
 
     expect(readContentEditorSegmentNumbers()).toBeNull();
+  });
+
+  it("shows the Match % column by default and remembers turning it off", () => {
+    const ui = new ContentEditorWorkspaceUiStore();
+    expect(ui.showTmMatchColumn).toBe(true);
+    expect(readContentEditorTmMatchColumn()).toBe(true);
+
+    ui.setShowTmMatchColumn(false);
+    expect(ui.showTmMatchColumn).toBe(false);
+    expect(window.localStorage.getItem(CONTENT_EDITOR_TM_MATCH_COLUMN_STORAGE_KEY)).toBe("false");
+    expect(new ContentEditorWorkspaceUiStore().showTmMatchColumn).toBe(false);
+
+    ui.setShowTmMatchColumn(true);
+    expect(ui.showTmMatchColumn).toBe(true);
+    expect(window.localStorage.getItem(CONTENT_EDITOR_TM_MATCH_COLUMN_STORAGE_KEY)).toBe("true");
   });
 
   it("defaults to Comfortable", () => {

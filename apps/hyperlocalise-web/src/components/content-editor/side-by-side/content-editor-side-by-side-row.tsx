@@ -107,6 +107,7 @@ import type { ContentEditorDensity } from "@/components/content-editor/workspace
 
 import { ContentEditorSideBySideAiSuggestion } from "./content-editor-side-by-side-ai-suggestion";
 import { ContentEditorSideBySideTmSuggestion } from "./content-editor-side-by-side-tm-suggestion";
+import { ContentEditorTmMatchPercent } from "@/components/content-editor/intelligence/content-editor-tm-match-list";
 import { bestInlineTmMatch } from "@/components/content-editor/intelligence/tm-match-quality";
 import {
   SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME,
@@ -115,6 +116,7 @@ import {
   SIDE_BY_SIDE_STATUS_AREA_CLASS_NAME,
   SIDE_BY_SIDE_TARGET_AREA_CLASS_NAME,
   sideBySideGridClassName,
+  sideBySideMatchAreaClassName,
 } from "./content-editor-side-by-side-grid";
 import {
   ContentEditorSideBySideInlineQa,
@@ -223,6 +225,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   onCheckedChange,
   density = "comfortable",
   showSegmentNumber = false,
+  showTmMatch = false,
+  tmMatchPercent,
 }: {
   segment: ContentEditorSegment;
   isFocused: boolean;
@@ -268,6 +272,10 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   density?: ContentEditorDensity;
   /** Shows the # column with the segment's number (wide panes only). */
   showSegmentNumber?: boolean;
+  /** Shows the match % column after Status; the header must agree. */
+  showTmMatch?: boolean;
+  /** This string's best translation memory match %, when it has one. */
+  tmMatchPercent?: number;
 }) {
   const intl = useIntl();
   const isMac = useIsMac();
@@ -807,6 +815,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           compact: isCompact,
           selection: Boolean(onCheckedChange),
           index: showSegmentNumber,
+          match: showTmMatch,
         }),
         "group/row relative gap-y-(--editor-row-gap) border-b border-border px-(--editor-cell-px) py-(--editor-row-py) transition-colors",
         isFocused ? "bg-primary-muted" : isActive && "bg-muted/40",
@@ -844,6 +853,24 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         </div>
       ) : null}
       <div className={SIDE_BY_SIDE_STATUS_AREA_CLASS_NAME}>{statusCell}</div>
+      {showTmMatch ? (
+        <div
+          className={cn(
+            sideBySideMatchAreaClassName(isCompact),
+            "h-(--editor-line-height) items-center justify-center",
+            !isCompact && "h-6",
+          )}
+          data-slot="tm-match"
+        >
+          {tmMatchPercent === undefined ? null : (
+            // Fits the compact line box, so the one-line row keeps its height.
+            <ContentEditorTmMatchPercent
+              matchPercent={tmMatchPercent}
+              className="inline-flex h-4 items-center px-1.5 py-0 text-[10px] leading-none"
+            />
+          )}
+        </div>
+      ) : null}
 
       <div className={SIDE_BY_SIDE_SOURCE_AREA_CLASS_NAME}>
         <Rows spacing="1u">
