@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import {
   CaretDownIcon,
   FunnelSimpleIcon,
@@ -39,7 +39,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { cn } from "@/lib/primitives/cn";
 
@@ -48,6 +47,7 @@ import {
   WorkspaceFilterField,
   workspaceFilterTriggerClassName,
 } from "../../../_components/workspace-resource-shared";
+import { TOOLBAR_TOOL_CLASS, ToolbarTool } from "../../../_components/toolbar-tool";
 import { tmEntryExplorerMessages as messages } from "./tm-entry-explorer.messages";
 import {
   getActiveTmEntryFilterChips,
@@ -133,9 +133,6 @@ function formatChipLabel(intl: ReturnType<typeof useIntl>, chip: TmEntryFilterCh
       return intl.formatMessage(messages.chipImportBatch, { value: chip.value });
   }
 }
-
-const TOOL_CLASS =
-  "size-7 rounded-full border border-border text-muted-foreground hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground";
 
 type ReviewView = "all" | TmEntryReviewStatus;
 
@@ -275,29 +272,33 @@ export function TmEntryListToolbar({
               className="h-7 w-56 rounded-full text-sm md:w-72"
             />
           ) : (
-            <Tool label={searchLabel}>
+            <ToolbarTool label={searchLabel}>
               <Button
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                className={TOOL_CLASS}
+                className={TOOLBAR_TOOL_CLASS}
                 aria-label={searchLabel}
                 onClick={() => setSearchOpen(true)}
               >
                 <MagnifyingGlassIcon />
               </Button>
-            </Tool>
+            </ToolbarTool>
           )}
 
           <Popover>
-            <Tool label={filterLabel}>
+            <ToolbarTool label={filterLabel}>
               <PopoverTrigger
                 render={
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon-sm"
-                    className={cn(TOOL_CLASS, "relative", filterChipCount > 0 && "text-foreground")}
+                    className={cn(
+                      TOOLBAR_TOOL_CLASS,
+                      "relative",
+                      filterChipCount > 0 && "text-foreground",
+                    )}
                     aria-label={filterLabel}
                   />
                 }
@@ -310,7 +311,7 @@ export function TmEntryListToolbar({
                   />
                 ) : null}
               </PopoverTrigger>
-            </Tool>
+            </ToolbarTool>
             <PopoverContent align="end" className="w-[22rem] gap-3 p-3 sm:w-[28rem]">
               <PopoverHeader className="px-1">
                 <PopoverTitle className="text-sm font-medium">
@@ -469,21 +470,21 @@ export function TmEntryListToolbar({
           </Popover>
 
           <Popover>
-            <Tool label={displayLabel}>
+            <ToolbarTool label={displayLabel}>
               <PopoverTrigger
                 render={
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon-sm"
-                    className={TOOL_CLASS}
+                    className={TOOLBAR_TOOL_CLASS}
                     aria-label={displayLabel}
                   />
                 }
               >
                 <SlidersHorizontalIcon />
               </PopoverTrigger>
-            </Tool>
+            </ToolbarTool>
             <PopoverContent align="end" className="w-84 gap-3">
               <div className="flex items-center gap-2 text-sm">
                 <span className="flex-1 text-muted-foreground">
@@ -581,15 +582,5 @@ export function TmEntryListToolbar({
         </div>
       ) : null}
     </div>
-  );
-}
-
-/** An icon tool with a tooltip; the wrapper span lets popover triggers keep their own render. */
-function Tool({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <Tooltip>
-      <TooltipTrigger render={<span className="inline-flex" />}>{children}</TooltipTrigger>
-      <TooltipContent side="bottom">{label}</TooltipContent>
-    </Tooltip>
   );
 }

@@ -400,6 +400,8 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
     .filter((group) => group.locale !== glossary?.sourceLocale)
     .flatMap((group) => group.terms)[0];
   const reviewDraft = reviewTerm ? store.termDraftFor(reviewTerm) : null;
+  // The review panel only takes a column when it has a term to review.
+  const showReviewPanel = Boolean(!isCreatingConcept && canContribute && reviewTerm && reviewDraft);
   const creatingTermGroups = store.creatingTermGroups;
   const newTermIsDirty = store.newTermIsDirty;
   const isDirty = store.isDirty;
@@ -429,18 +431,20 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
 
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <TypographyH1 className="text-2xl" weight="medium">
-            <FormattedMessage
-              {...(isCreatingConcept ? messages.addTermPageTitle : messages.editTermPageTitle)}
-            />
-          </TypographyH1>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-0.5">
           {!isCreatingConcept ? (
             <TypographyP size="small" tone="subtle">
-              {sourceTermText}
+              <FormattedMessage {...messages.editTermPageTitle} />
             </TypographyP>
           ) : null}
+          <TypographyH1 size="small" className="break-words">
+            {isCreatingConcept ? (
+              <FormattedMessage {...messages.addTermPageTitle} />
+            ) : (
+              sourceTermText
+            )}
+          </TypographyH1>
         </div>
         {canContribute ? (
           <div className="flex items-center gap-2">
@@ -462,18 +466,8 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
         ) : null}
       </div>
       <section className="grid gap-5 rounded-lg border border-border p-4">
-        <div className="grid gap-1">
-          <TypographyP size="small" tone="subtle">
-            {sourceLanguage.name} · {sourceLanguage.locale}
-          </TypographyP>
-        </div>
-        <div
-          className={cn(
-            "grid gap-5",
-            !isCreatingConcept && canContribute && "lg:grid-cols-[minmax(0,1fr)_17rem]",
-          )}
-        >
-          <div className="grid min-h-0 gap-5 lg:grid-cols-[minmax(13rem,0.6fr)_minmax(0,1.8fr)]">
+        <div className={cn("grid gap-5", showReviewPanel && "xl:grid-cols-[minmax(0,1fr)_16rem]")}>
+          <div className="grid min-h-0 gap-5 lg:grid-cols-[15rem_minmax(0,1fr)]">
             <div className="flex min-w-0 flex-col gap-4 border-b border-border pb-5 lg:border-r lg:border-b-0 lg:pr-5 lg:pb-0">
               <Field className="gap-1.5">
                 <FieldLabel>
@@ -624,7 +618,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                   </div>
                 </DialogContent>
               </Dialog>
-              <div className="max-h-[calc(100dvh-18rem)] overflow-y-auto pr-1">
+              <div>
                 <div className="grid gap-4">
                   {isCreatingConcept && creatingTermGroups.length > 0
                     ? creatingTermGroups.map((group) => {
@@ -669,7 +663,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                               ) : null}
                             </div>
                             <div className="overflow-x-auto">
-                              <table className="min-w-[680px] w-full text-left text-xs">
+                              <table className="w-full min-w-[36rem] text-left text-xs">
                                 <thead className="text-muted-foreground">
                                   <tr>
                                     <th className="px-3 py-2">
@@ -702,7 +696,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                               autoFocus={
                                                 store.creatingTermDrafts.at(-1)?.id === term.id
                                               }
-                                              className="w-48 max-w-full min-h-8 resize-y px-2 py-1.5 text-sm leading-5"
+                                              className="w-full min-w-32 min-h-8 resize-y px-2 py-1.5 text-sm leading-5"
                                               placeholder={intl.formatMessage(messages.termLabel)}
                                               value={term.term}
                                               required={isSourceTerm}
@@ -955,7 +949,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                           ) : null}
                         </div>
                         <div className="overflow-x-auto">
-                          <table className="min-w-[680px] w-full text-left text-xs">
+                          <table className="w-full min-w-[36rem] text-left text-xs">
                             <thead className="text-muted-foreground">
                               <tr>
                                 <th className="px-3 py-2">
@@ -988,7 +982,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                         <div className="flex items-center gap-2">
                                           {canContribute ? (
                                             <Textarea
-                                              className="w-48 max-w-full min-h-8 resize-y px-2 py-1.5 text-sm leading-5"
+                                              className="w-full min-w-32 min-h-8 resize-y px-2 py-1.5 text-sm leading-5"
                                               value={draft.term}
                                               onChange={(event) =>
                                                 store.updateTermDraft(term.id, {
@@ -1240,7 +1234,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                       <div className="flex items-center gap-2">
                                         <Textarea
                                           autoFocus
-                                          className="w-48 max-w-full min-h-8 resize-y px-2 py-1.5 text-sm leading-5"
+                                          className="w-full min-w-32 min-h-8 resize-y px-2 py-1.5 text-sm leading-5"
                                           placeholder={intl.formatMessage(messages.termLabel)}
                                           value={store.newTermDraft.term}
                                           onChange={(event) =>
@@ -1428,7 +1422,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
               </div>
             </div>
           </div>
-          {!isCreatingConcept && canContribute && reviewTerm && reviewDraft ? (
+          {showReviewPanel && reviewTerm && reviewDraft ? (
             <aside className="flex h-fit flex-col gap-3 rounded-lg border border-border p-4">
               <div className="flex items-center justify-between gap-2">
                 <TypographyP size="small" weight="medium" tone="content">

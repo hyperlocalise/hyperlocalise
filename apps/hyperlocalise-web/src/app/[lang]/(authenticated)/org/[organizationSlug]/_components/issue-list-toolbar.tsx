@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import {
   FunnelSimpleIcon,
   MagnifyingGlassIcon,
@@ -41,7 +41,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { cn } from "@/lib/primitives/cn";
 import {
@@ -60,6 +59,7 @@ import {
   getIssueTypeFilterMessage,
   issueListFiltersBarMessages as messages,
 } from "./issue-list-filters-bar.messages";
+import { TOOLBAR_TOOL_CLASS, ToolbarTool } from "./toolbar-tool";
 import {
   getActiveIssueFilterChips,
   ISSUE_ASSIGNEE_FILTERS,
@@ -74,8 +74,6 @@ type Option = { value: string; label: string };
 type FilterKey = "status" | "issueType" | "priority" | "locale" | "assignee" | "projectId";
 
 const ALL = "all";
-const TOOL_CLASS =
-  "size-7 rounded-full border border-border text-muted-foreground hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground";
 
 function formatIssueFilterChipLabel(
   intl: ReturnType<typeof useIntl>,
@@ -285,29 +283,33 @@ export function IssueListToolbar({
               className="h-7 w-56 rounded-full text-sm md:w-72"
             />
           ) : (
-            <Tool label={searchLabel}>
+            <ToolbarTool label={searchLabel}>
               <Button
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                className={TOOL_CLASS}
+                className={TOOLBAR_TOOL_CLASS}
                 aria-label={searchLabel}
                 onClick={() => setSearchOpen(true)}
               >
                 <MagnifyingGlassIcon />
               </Button>
-            </Tool>
+            </ToolbarTool>
           )}
 
           <DropdownMenu>
-            <Tool label={filterLabel}>
+            <ToolbarTool label={filterLabel}>
               <DropdownMenuTrigger
                 render={
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon-sm"
-                    className={cn(TOOL_CLASS, "relative", filterChipCount > 0 && "text-foreground")}
+                    className={cn(
+                      TOOLBAR_TOOL_CLASS,
+                      "relative",
+                      filterChipCount > 0 && "text-foreground",
+                    )}
                     aria-label={filterLabel}
                   />
                 }
@@ -320,7 +322,7 @@ export function IssueListToolbar({
                   />
                 ) : null}
               </DropdownMenuTrigger>
-            </Tool>
+            </ToolbarTool>
             <DropdownMenuContent align="end" className="w-52">
               {fields.map((field) => (
                 <DropdownMenuSub key={field.key}>
@@ -346,21 +348,21 @@ export function IssueListToolbar({
           </DropdownMenu>
 
           <Popover>
-            <Tool label={displayLabel}>
+            <ToolbarTool label={displayLabel}>
               <PopoverTrigger
                 render={
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon-sm"
-                    className={TOOL_CLASS}
+                    className={TOOLBAR_TOOL_CLASS}
                     aria-label={displayLabel}
                   />
                 }
               >
                 <SlidersHorizontalIcon />
               </PopoverTrigger>
-            </Tool>
+            </ToolbarTool>
             <PopoverContent align="end" className="w-84 gap-3">
               <div className="flex items-center gap-2 text-sm">
                 <span className="flex-1 text-muted-foreground">
@@ -456,15 +458,5 @@ export function IssueListToolbar({
         </div>
       ) : null}
     </div>
-  );
-}
-
-/** An icon tool with a tooltip; the wrapper span lets menu and popover triggers keep their own render. */
-function Tool({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <Tooltip>
-      <TooltipTrigger render={<span className="inline-flex" />}>{children}</TooltipTrigger>
-      <TooltipContent side="bottom">{label}</TooltipContent>
-    </Tooltip>
   );
 }
