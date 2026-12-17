@@ -104,17 +104,19 @@ export const BACKGROUND_WORK = { timeout: 90_000, interval: 1_000 };
 type UploadedFile = { id: string; filename: string; byteSize: number };
 type ApiString = { id: string; key: string; sourceText: string; filePath: string | null };
 
-/** Uploads a JSON source file to a native project. */
+/** Uploads a source file to a native project, as JSON unless `filename` says otherwise. */
 export async function uploadSourceFile(
   apiKey: string,
   projectId: string,
   sourcePath: string,
   content: string,
+  filename = "messages.json",
 ) {
   const form = new FormData();
   form.set("projectId", projectId);
   form.set("sourcePath", sourcePath);
-  form.set("file", new Blob([content], { type: "application/json" }), "messages.json");
+  const type = filename.endsWith(".json") ? "application/json" : "text/plain";
+  form.set("file", new Blob([content], { type }), filename);
   const { file } = await publicApiJson<{ file: UploadedFile }>(apiKey, "/v1/files", 201, {
     method: "POST",
     body: form,
