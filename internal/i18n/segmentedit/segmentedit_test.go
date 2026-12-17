@@ -85,3 +85,14 @@ func TestJoinMarkerTags(t *testing.T) {
 		t.Errorf("JoinMarkerName(1) = %q", JoinMarkerName(1))
 	}
 }
+
+func TestSplitJoinedSourceKeepsEdgeSpace(t *testing.T) {
+	texts := []string{"Ends with a space ", " starts with one"}
+	got, ok := SplitJoinedSource(JoinText(texts), 2)
+	if !ok || !slices.Equal(got, texts) {
+		t.Fatalf("SplitJoinedSource = %q, %v; want %q", got, ok, texts)
+	}
+	if spans := JoinMarkerSpans(JoinText(texts)); len(spans) != 1 || spans[0][0] != len(texts[0]) {
+		t.Fatalf("JoinMarkerSpans = %v", spans)
+	}
+}

@@ -67,6 +67,11 @@ func JoinMarkerName(n int) string {
 	return strings.TrimSuffix(strings.TrimPrefix(JoinMarker(n), "\x1e"), joinMarkerSuffix)
 }
 
+// IsJoinMarkerName reports whether name, from an inline tag map, names a join marker.
+func IsJoinMarkerName(name string) bool {
+	return strings.HasPrefix(name, strings.TrimPrefix(joinMarkerPrefix, "\x1e"))
+}
+
 // JoinText is the source text of a segment that joins texts: theirs, with a join marker
 // between each two.
 func JoinText(texts []string) string {
@@ -90,13 +95,31 @@ func JoinMarkerTags(count int) map[string]string {
 	return tags
 }
 
-// SplitJoinedText cuts the text of a segment joining count parser keys at its join markers.
-// ok is false unless it has each marker 1..count-1 once, in order. Spaces and tabs next to a
-// marker are dropped: a translator often types one around it, and each part becomes the
-// whole text of its own paragraph.
+// SplitJoinedText cuts the translation of a segment joining count parser keys at its join
+// markers. ok is false unless it has each marker 1..count-1 once, in order. Spaces and tabs
+// next to a marker are dropped: a translator often types one around it, and each part becomes
+// the whole text of its own paragraph.
 func SplitJoinedText(text string, count int) (parts []string, ok bool) {
+	parts, ok = SplitJoinedSource(text, count)
+	if !ok {
+		return nil, false
+	}
+	for index := range parts {
+		if index > 0 {
+			parts[index] = strings.TrimLeft(parts[index], markerSpace)
+		}
+		if index < len(parts)-1 {
+			parts[index] = strings.TrimRight(parts[index], markerSpace)
+		}
+	}
+	return parts, true
+}
+
+// SplitJoinedSource cuts a joined segment's source text back into its paragraphs' texts,
+// exactly as JoinText put them together. ok is as for SplitJoinedText.
+func SplitJoinedSource(text string, count int) (parts []string, ok bool) {
 	matches := joinMarkerPattern.FindAllStringSubmatchIndex(text, -1)
-	if len(matches) != count-1 {
+	if count < 2 || len(matches) != count-1 {
 		return nil, false
 	}
 	parts = make([]string, 0, count)
@@ -109,16 +132,17 @@ func SplitJoinedText(text string, count int) (parts []string, ok bool) {
 		parts = append(parts, text[cursor:match[0]])
 		cursor = match[1]
 	}
-	parts = append(parts, text[cursor:])
-	for index := range parts {
-		if index > 0 {
-			parts[index] = strings.TrimLeft(parts[index], markerSpace)
-		}
-		if index < len(parts)-1 {
-			parts[index] = strings.TrimRight(parts[index], markerSpace)
-		}
+	return append(parts, text[cursor:]), true
+}
+
+// JoinMarkerSpans returns the [start, end) byte range of each join marker in text, in order.
+func JoinMarkerSpans(text string) [][2]int {
+	matches := joinMarkerPattern.FindAllStringIndex(text, -1)
+	spans := make([][2]int, len(matches))
+	for index, match := range matches {
+		spans[index] = [2]int{match[0], match[1]}
 	}
-	return parts, true
+	return spans
 }
 
 // HasJoinMarker reports whether text has a join marker.

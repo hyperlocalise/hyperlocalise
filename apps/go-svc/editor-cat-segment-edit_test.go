@@ -1,0 +1,233 @@
+package main
+
+import (
+	"encoding/json"
+	"net/http"
+	"strconv"
+	"testing"
+
+	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentedit"
+	"github.com/stretchr/testify/require"
+)
+
+const segmentEditTestPath = "brochure.docx"
+
+// mustSegmentEditParagraphs is a Word file with one key per paragraph, in order.
+func mustSegmentEditParagraphs(t *testing.T, scope *testenv.Scope, sourcePath string, texts ...string) (string, []string) {
+	t.Helper()
+	fileID := mustEditorCatSourceFile(t, scope, sourcePath)
+	ids := make([]string, len(texts))
+	for index, text := range texts {
+		ids[index] = mustEditorCatKey(t, scope, fileID, "word/document.xml#"+strconv.Itoa(index+1), text)
+		_, err := scope.Pool.Exec(t.Context(), `update project_translation_keys set position=$2 where id=$1`, ids[index], index+1)
+		require.NoError(t, err)
+	}
+	return fileID, ids
+}
+
+func segmentEditBody(keyID string, offset *int, confirm bool) string {
+	body := map[string]any{"sourcePath": segmentEditTestPath, "externalStringId": keyID, "confirmDiscard": confirm}
+	if offset != nil {
+		body["offset"] = *offset
+	}
+	out, _ := json.Marshal(body)
+	return string(out)
+}
+
+func postSegmentEdit(api *editorCatAPI, scope *testenv.Scope, action, keyID string, offset *int, confirm bool) (int, map[string]any) {
+	path := editorCatPathFor(scope, "/files/detail/cat/segments/"+keyID+"/"+action)
+	rec := editorCatRequestScope(api, scope, http.MethodPost, path, segmentEditBody(keyID, offset, confirm))
+	var body map[string]any
+	_ = json.Unmarshal(rec.Body.Bytes(), &body)
+	return rec.Code, body
+}
+
+type segmentEditTestKey struct {
+	Key, SourceText string
+	Position        int
+}
+
+func segmentEditKeys(t *testing.T, scope *testenv.Scope, fileID string) []segmentEditTestKey {
+	t.Helper()
+	rows, err := scope.Pool.Query(t.Context(), `
+        select key, source_text, coalesce(position, 0) from project_translation_keys
+        where repository_source_file_id=$1 order by position, key`, fileID)
+	require.NoError(t, err)
+	defer rows.Close()
+	var out []segmentEditTestKey
+	for rows.Next() {
+		var row segmentEditTestKey
+		require.NoError(t, rows.Scan(&row.Key, &row.SourceText, &row.Position))
+		out = append(out, row)
+	}
+	require.NoError(t, rows.Err())
+	return out
+}
+
+func segmentEditSaved(t *testing.T, scope *testenv.Scope, fileID string) []savedSegmentEdit {
+	t.Helper()
+	var raw []byte
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select segment_edits from repository_source_files where id=$1`, fileID).Scan(&raw))
+	var edits []savedSegmentEdit
+	require.NoError(t, json.Unmarshal(raw, &edits))
+	return edits
+}
+
+func segmentEditKeyID(t *testing.T, scope *testenv.Scope, fileID, key string) string {
+	t.Helper()
+	var id string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select id from project_translation_keys where repository_source_file_id=$1 and key=$2`, fileID, key).Scan(&id))
+	return id
+}
+
+func intPtr(value int) *int { return &value }
+
+func TestEditorCatSplitSegmentThenJoinItBack(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	fileID, ids := mustSegmentEditParagraphs(t, scope, segmentEditTestPath, "Title", "First sentence. Second sentence.", "Last")
+
+	status, body := postSegmentEdit(api, scope, "split", ids[1], intPtr(len("First sentence. ")), false)
+	require.Equal(t, http.StatusOK, status, body)
+	require.Len(t, body["segments"], 2)
+	require.Equal(t, []segmentEditTestKey{
+		{"word/document.xml#1", "Title", 1},
+		{"word/document.xml#2#srx.0", "First sentence. ", 2},
+		{"word/document.xml#2#srx.1", "Second sentence.", 3},
+		{"word/document.xml#3", "Last", 4},
+	}, segmentEditKeys(t, scope, fileID))
+	require.Equal(t, []savedSegmentEdit{{Kind: "split", Key: "word/document.xml#2", Parts: []string{"First sentence. ", "Second sentence."}}},
+		segmentEditSaved(t, scope, fileID))
+
+	// Splitting a sentence again moves the sentences after it up one.
+	first := segmentEditKeyID(t, scope, fileID, "word/document.xml#2#srx.0")
+	status, body = postSegmentEdit(api, scope, "split", first, intPtr(len("First ")), false)
+	require.Equal(t, http.StatusOK, status, body)
+	require.Equal(t, []string{"First ", "sentence. ", "Second sentence."}, segmentEditSaved(t, scope, fileID)[0].Parts)
+	require.Equal(t, "word/document.xml#2#srx.2", segmentEditKeys(t, scope, fileID)[3].Key)
+
+	// Joining the sentences back leaves the paragraph whole.
+	for range 2 {
+		status, body = postSegmentEdit(api, scope, "join-next", segmentEditKeyID(t, scope, fileID, "word/document.xml#2#srx.0"), nil, false)
+		require.Equal(t, http.StatusOK, status, body)
+	}
+	require.Equal(t, []segmentEditTestKey{
+		{"word/document.xml#1", "Title", 1},
+		{"word/document.xml#2", "First sentence. Second sentence.", 2},
+		{"word/document.xml#3", "Last", 3},
+	}, segmentEditKeys(t, scope, fileID))
+	require.Equal(t, []savedSegmentEdit{{Kind: "split", Key: "word/document.xml#2", Parts: []string{"First sentence. Second sentence."}}},
+		segmentEditSaved(t, scope, fileID))
+}
+
+func TestEditorCatJoinParagraphsThenSplitAtTheJoinPoint(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	fileID, ids := mustSegmentEditParagraphs(t, scope, segmentEditTestPath, "The quick brown fox", "jumps over", "the lazy dog.")
+
+	for range 2 {
+		status, body := postSegmentEdit(api, scope, "join-next", segmentEditKeyID(t, scope, fileID, segmentEditKeys(t, scope, fileID)[0].Key), nil, false)
+		require.Equal(t, http.StatusOK, status, body)
+	}
+	keys := []string{"word/document.xml#1", "word/document.xml#2", "word/document.xml#3"}
+	texts := []string{"The quick brown fox", "jumps over", "the lazy dog."}
+	require.Equal(t, []segmentEditTestKey{{segmentedit.JoinKey(keys), segmentedit.JoinText(texts), 1}}, segmentEditKeys(t, scope, fileID))
+	require.Equal(t, []savedSegmentEdit{{Kind: "join", Keys: keys, Texts: texts}}, segmentEditSaved(t, scope, fileID))
+	joinedID := segmentEditKeyID(t, scope, fileID, segmentedit.JoinKey(keys))
+	var tags []byte
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select inline_tags from project_translation_keys where id=$1`, joinedID).Scan(&tags))
+	require.JSONEq(t, `{"HLJNPH_0_1":"¶","HLJNPH_0_2":"¶"}`, string(tags))
+
+	// A joined segment splits only at a join point.
+	status, body := postSegmentEdit(api, scope, "split", joinedID, intPtr(4), false)
+	require.Equal(t, http.StatusConflict, status, body)
+	require.Equal(t, "split_inside_joined_segment", body["error"])
+
+	// Right after the second marker: the last paragraph comes apart, the first two stay joined.
+	joined := segmentedit.JoinText(texts)
+	afterSecond := segmentedit.JoinMarkerSpans(joined)[1][1]
+	status, body = postSegmentEdit(api, scope, "split", joinedID, intPtr(afterSecond), false)
+	require.Equal(t, http.StatusOK, status, body)
+	require.Equal(t, []segmentEditTestKey{
+		{segmentedit.JoinKey(keys[:2]), segmentedit.JoinText(texts[:2]), 1},
+		{"word/document.xml#3", "the lazy dog.", 2},
+	}, segmentEditKeys(t, scope, fileID))
+	require.Equal(t, []savedSegmentEdit{{Kind: "join", Keys: keys[:2], Texts: texts[:2]}}, segmentEditSaved(t, scope, fileID))
+	_ = ids
+}
+
+func TestEditorCatSegmentEditAsksBeforeDiscardingWork(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "admin")
+	fileID, ids := mustSegmentEditParagraphs(t, scope, segmentEditTestPath, "The quick brown fox", "jumps over the lazy dog.")
+	mustEditorCatTranslation(t, scope, ids[1], "fr", "saute par-dessus le chien.", "approved")
+	mustEditorCatTranslation(t, scope, ids[0], "de", "Der schnelle braune Fuchs", "draft")
+	mustEditorCatComment(t, scope, ids[0], "fr", "comment", "open", "Check the fox")
+
+	status, body := postSegmentEdit(api, scope, "join-next", ids[0], nil, false)
+	require.Equal(t, http.StatusConflict, status, body)
+	require.Equal(t, "segment_edit_discards_work", body["error"])
+	require.Equal(t, map[string]any{"translatedLocales": []any{"de", "fr"}, "commentCount": float64(1)}, body["details"])
+	require.Len(t, segmentEditKeys(t, scope, fileID), 2, "nothing changes until the caller confirms")
+
+	status, body = postSegmentEdit(api, scope, "join-next", ids[0], nil, true)
+	require.Equal(t, http.StatusOK, status, body)
+	var translations int
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+        select count(*) from project_translations t
+        join project_translation_keys k on k.id=t.translation_key_id
+        where k.repository_source_file_id=$1`, fileID).Scan(&translations))
+	require.Zero(t, translations)
+	require.Equal(t, []any{ids[0], ids[1]}, body["removedExternalStringIds"])
+}
+
+func TestEditorCatSegmentEditRefusals(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "admin")
+
+	jsonFile := mustEditorCatSourceFile(t, scope, "a.json")
+	jsonKey := mustEditorCatKey(t, scope, jsonFile, "hello", "Hello there")
+	path := editorCatPathFor(scope, "/files/detail/cat/segments/"+jsonKey+"/split")
+	rec := editorCatRequestScope(api, scope, http.MethodPost, path, `{"sourcePath":"a.json","externalStringId":"`+jsonKey+`","offset":5}`)
+	require.Equal(t, http.StatusConflict, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), `"segment_edit_unsupported"`)
+
+	fileID, ids := mustSegmentEditParagraphs(t, scope, segmentEditTestPath, "One \x1eHLOXPH_6F30_1\x1fbold\x1eHLOXPH_6330_2\x1f", "Two")
+	for name, offset := range map[string]int{
+		"inside a placeholder": len("One \x1eHLOX"),
+		"at the start":         0,
+		"past the end":         100,
+	} {
+		status, body := postSegmentEdit(api, scope, "split", ids[0], intPtr(offset), false)
+		require.Equal(t, http.StatusBadRequest, status, name)
+		require.Equal(t, "invalid_split_offset", body["error"], name)
+	}
+
+	status, body := postSegmentEdit(api, scope, "join-next", ids[1], nil, false)
+	require.Equal(t, http.StatusConflict, status, body)
+	require.Equal(t, "segment_edit_no_next", body["error"])
+
+	_, err := scope.Pool.Exec(t.Context(), `update project_translation_keys set imported_source_text='Zwei' where id=$1`, ids[1])
+	require.NoError(t, err)
+	status, body = postSegmentEdit(api, scope, "join-next", ids[0], nil, false)
+	require.Equal(t, http.StatusConflict, status, body)
+	require.Equal(t, "segment_source_edited", body["error"])
+	require.Len(t, segmentEditKeys(t, scope, fileID), 2)
+}
+
+func TestEditorCatSegmentEditNeedsEditOnEveryLocale(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "member")
+	_, ids := mustSegmentEditParagraphs(t, scope, segmentEditTestPath, "One two", "Three")
+	status, body := postSegmentEdit(api, scope, "join-next", ids[0], nil, false)
+	require.Equal(t, http.StatusForbidden, status, body)
+}
+
+func TestUTF16OffsetToByte(t *testing.T) {
+	text := "a🎉b" // the emoji is two UTF-16 units and four bytes
+	for offset, want := range map[int]int{0: 0, 1: 1, 3: 5, 4: 6} {
+		got, ok := utf16OffsetToByte(text, offset)
+		require.True(t, ok, offset)
+		require.Equal(t, want, got, offset)
+	}
+	for _, offset := range []int{2, 5, -1} {
+		_, ok := utf16OffsetToByte(text, offset)
+		require.False(t, ok, offset)
+	}
+}
