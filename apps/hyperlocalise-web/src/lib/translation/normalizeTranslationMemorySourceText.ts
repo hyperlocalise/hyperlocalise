@@ -30,3 +30,14 @@ export function normalizeTranslationMemorySourceText(sourceText: string): string
 export function foldTranslationSourceText(sourceText: string): string {
   return normalizeTranslationMemorySourceText(sourceText).toLocaleLowerCase("en-US");
 }
+
+/**
+ * Normalized text longer than this is not looked up by its index: a btree entry holds at most
+ * about 2.7 KB. Longer text is matched another way.
+ */
+export const MEMORY_LOOKUP_MAX_NORMALIZED_BYTES = 2712;
+
+/** Whether normalized source text is short enough to look up through its index. */
+export function isMemoryLookupSized(normalizedSourceText: string): boolean {
+  return Buffer.byteLength(normalizedSourceText, "utf8") <= MEMORY_LOOKUP_MAX_NORMALIZED_BYTES;
+}

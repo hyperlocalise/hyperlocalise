@@ -18,6 +18,7 @@ import { assertWorkosApiHostnameSafe } from "@/lib/workos/api-hostname";
 const isTestEnv = process.env.VITEST === "true" || process.env.NODE_ENV === "test";
 const isCI = process.env.CI === "true";
 const isDevelopmentEnv = process.env.NODE_ENV === "development";
+const isProductionDeployment = process.env.VERCEL_ENV === "production";
 
 /** Local dev: reflect any integration `Origin`; production requires an explicit allowlist. */
 const defaultIntegrationCorsOriginsInDevelopment = isDevelopmentEnv ? "*" : undefined;
@@ -299,6 +300,21 @@ export const env = createEnv({
     /** Base URL for browser e2e tests. Defaults to http://localhost:3000. */
     E2E_BASE_URL: z.url().optional(),
 
+    /**
+     * Name or ARN of the memory-match Lambda. When set, translation memory matching for file
+     * jobs and Reports runs there (it reads the entries itself) instead of loading and indexing
+     * them in this process, which stays the fallback when the Lambda fails. Defaults to the
+     * production Lambda on the production deployment only, as it reads the production database.
+     * Set it to an empty string there to match in this process.
+     */
+    MEMORY_MATCH_LAMBDA_FUNCTION: z.string().optional(),
+    /**
+     * SQS queue of the file-translation-prepare Lambda. When set, key-value file jobs on the
+     * managed model in workspaces with `workspace-file-translation-pipeline` on run on the
+     * queued Go pipeline. Unset, every file job uses the sandbox workflow.
+     */
+    FILE_TRANSLATION_PREPARE_QUEUE_URL: z.string().optional(),
+
     /** Private S3 bucket that stores hosted OTA objects. */
     OTA_S3_BUCKET: z.string().min(1).optional(),
 
@@ -464,6 +480,10 @@ export const env = createEnv({
         ? "https://www.figma.com/apps/oauth/authorized,http://localhost:3000/connect/figma/oauth/callback,figma://oauth/callback"
         : undefined),
     E2E_BASE_URL: process.env.E2E_BASE_URL,
+    MEMORY_MATCH_LAMBDA_FUNCTION:
+      process.env.MEMORY_MATCH_LAMBDA_FUNCTION ??
+      (isProductionDeployment ? "hyperlocalise-prod-memory-match" : undefined),
+    FILE_TRANSLATION_PREPARE_QUEUE_URL: process.env.FILE_TRANSLATION_PREPARE_QUEUE_URL,
     OTA_S3_BUCKET: process.env.OTA_S3_BUCKET,
     OTA_S3_REGION: process.env.OTA_S3_REGION,
     OTA_S3_ENDPOINT: process.env.OTA_S3_ENDPOINT,

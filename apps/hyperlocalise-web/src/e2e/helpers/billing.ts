@@ -27,3 +27,17 @@ export async function setWorkspacePlan(organizationId: string, planId: "free" | 
     throw new Error(`The Autumn mock answered ${response.status}: ${await response.text()}`);
   }
 }
+
+/** How much of a feature, such as `translation_jobs`, the Autumn mock has charged a workspace. */
+export async function readBilledUsage(organizationId: string, featureId: string) {
+  const response = await fetch(`${AUTUMN_MOCK_URL}/v1/customers.get`, {
+    method: "POST",
+    headers: { authorization: "Bearer e2e-mock", "content-type": "application/json" },
+    body: JSON.stringify({ customer_id: organizationId }),
+  });
+  if (!response.ok) {
+    throw new Error(`The Autumn mock answered ${response.status}: ${await response.text()}`);
+  }
+  const customer = (await response.json()) as { balances: Record<string, { usage: number }> };
+  return customer.balances[featureId]?.usage ?? 0;
+}

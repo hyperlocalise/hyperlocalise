@@ -4,11 +4,12 @@
 // - a translation is the source text after its target language: "[fr-FR] Welcome back"
 // - a chat message "hello" is answered "Mock reply to: hello"
 // - a source text or chat message that contains MOCK_AI_FAIL gets an error, as a refused call would
+// - MOCK_AI_FAIL_de-DE in a file's string fails its translation to de-DE only
 // - a request that matches nothing here gets an error, so a new kind of call does not pass unnoticed
 import { LLMock } from "./dist/index.js";
 
 const PORT = 4010;
-const FAIL_MARKER = "MOCK_AI_FAIL";
+const FAIL_MARKER = /MOCK_AI_FAIL(?:_([A-Za-z]{2,3}(?:-[A-Za-z0-9]+)*))?/;
 
 function textOf(message) {
   const content = message?.content ?? "";
@@ -34,7 +35,8 @@ function reply(request) {
   // A string job (`stringTranslationPrompt`) and an editor suggestion (`editorCatRecommendationUser`
   // in go-svc) both end with the source text.
   const source = fileString?.[2] ?? /\n\nSource text:\n\n([\s\S]+)$/.exec(prompt)?.[1];
-  if ((source ?? prompt).includes(FAIL_MARKER)) {
+  const failure = FAIL_MARKER.exec(source ?? prompt);
+  if (failure && (!failure[1] || failure[1] === fileString?.[1])) {
     return refuse("The AI mock was asked to fail");
   }
   if (fileString) {

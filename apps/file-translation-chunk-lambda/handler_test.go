@@ -1,0 +1,376 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"log/slog"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/aws/aws-lambda-go/events"
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translator"
+)
+
+type fakeStore struct {
+	mu       sync.Mutex
+	work     chunkWork
+	found    bool
+	items    []pendingString
+	result   settleResult
+	received int
+	outcomes []chunkOutcome
+}
+
+func (s *fakeStore) LoadChunk(context.Context, string) (chunkWork, bool, error) {
+	return s.work, s.found, nil
+}
+
+func (s *fakeStore) MarkReceived(context.Context, string) error {
+	s.received++
+	return nil
+}
+
+func (s *fakeStore) PendingStrings(context.Context, chunkWork) ([]pendingString, error) {
+	return s.items, nil
+}
+
+func (s *fakeStore) Settle(_ context.Context, outcome chunkOutcome) (settleResult, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.outcomes = append(s.outcomes, outcome)
+	return s.result, nil
+}
+
+type fakeQueue struct {
+	mu     sync.Mutex
+	groups []string
+	bodies []string
+}
+
+func (q *fakeQueue) Send(_ context.Context, groupID string, bodies []string) error {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	q.groups = append(q.groups, groupID)
+	q.bodies = append(q.bodies, bodies...)
+	return nil
+}
+
+func init() {
+	sleepWithContext = func(context.Context, time.Duration) error { return nil }
+}
+
+func testWork() chunkWork {
+	return chunkWork{
+		JobID:   "job-1",
+		ChunkID: "11111111-1111-1111-1111-111111111111",
+		Locale:  "fr-FR",
+		Status:  "queued",
+		Prompt: promptctx.ChunkPrompt{
+			Context:     promptctx.SandboxContext{ProjectName: "Shop"},
+			Locale:      "fr-FR",
+			SourceTexts: []string{"Hello", "Goodbye"},
+		},
+		RunID:           "ftp-1",
+		RunStatus:       "translating",
+		JobStatus:       "running",
+		JobRunID:        "ftp-1",
+		OrganizationID:  "org-1",
+		Model:           "openai/gpt-test",
+		SourceLocale:    "en-US",
+		SourceExtension: ".json",
+	}
+}
+
+func testHandler(store chunkStore, finish *fakeQueue, translate translateFunc, logs *bytes.Buffer) *chunkHandler {
+	return &chunkHandler{
+		logger:      slog.New(slog.NewJSONHandler(logs, nil)),
+		store:       store,
+		finish:      finish,
+		translate:   translate,
+		concurrency: 4,
+		maxReceives: 3,
+		now:         time.Now,
+	}
+}
+
+func record(body string, receiveCount string) events.SQSMessage {
+	return events.SQSMessage{
+		MessageId:  "msg-1",
+		Body:       body,
+		Attributes: map[string]string{"ApproximateReceiveCount": receiveCount},
+	}
+}
+
+const validBody = `{"version":1,"jobId":"job-1","chunkId":"11111111-1111-1111-1111-111111111111","workflowRunId":"ftp-1"}`
+
+func decisionsByKey(outcome chunkOutcome) map[string]segmentDecision {
+	out := map[string]segmentDecision{}
+	for _, decision := range outcome.Decisions {
+		out[decision.Key] = decision
+	}
+	return out
+}
+
+func TestHandleTranslatesSettlesAndRequestsFinish(t *testing.T) {
+	store := &fakeStore{
+		work:   testWork(),
+		found:  true,
+		items:  []pendingString{{Key: "a", SourceText: "Hello"}, {Key: "b", SourceText: "Goodbye"}},
+		result: settleResult{Lease: true, Settled: true, ChunksSettled: 4, ChunksTotal: 4, FinishRequested: true, OrganizationID: "org-1"},
+	}
+	finish := &fakeQueue{}
+	var logs bytes.Buffer
+	var prompts sync.Map
+	handler := testHandler(store, finish, func(_ context.Context, req translator.Request) (string, error) {
+		prompts.Store(req.Source, req)
+		return "fr:" + req.Source, nil
+	}, &logs)
+
+	response, err := handler.Handle(context.Background(), events.SQSEvent{Records: []events.SQSMessage{record(validBody, "1")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(response.BatchItemFailures) != 0 {
+		t.Fatalf("expected no retries, got %v", response.BatchItemFailures)
+	}
+	if store.received != 1 {
+		t.Fatalf("expected the chunk to be marked received, got %d", store.received)
+	}
+	if len(store.outcomes) != 1 || !store.outcomes[0].Final {
+		t.Fatalf("expected one final settle, got %+v", store.outcomes)
+	}
+	got := decisionsByKey(store.outcomes[0])
+	if got["a"].Text != "fr:Hello" || got["a"].Status != "accepted" || got["b"].Text != "fr:Goodbye" || got["a"].Asked != 1 {
+		t.Fatalf("unexpected decisions %+v", got)
+	}
+	if len(finish.bodies) != 1 || finish.groups[0] != "org-1" ||
+		finish.bodies[0] != `{"version":1,"jobId":"job-1","runId":"ftp-1"}` {
+		t.Fatalf("expected one finish message, got %v %v", finish.groups, finish.bodies)
+	}
+	value, _ := prompts.Load("Hello")
+	req := value.(translator.Request)
+	if req.SystemPrompt != promptctx.BuildChunkPrompt(testWork().Prompt) || req.UserPrompt != "Translate from en-US to fr-FR.\n\nHello" || req.RuntimeContext != "Entry key: a" {
+		t.Fatalf("unexpected request %+v", req)
+	}
+	if !strings.Contains(logs.String(), `"msg":"file_translation.chunk.completed"`) || !strings.Contains(logs.String(), "file_translation.run.finish_requested") {
+		t.Fatalf("expected completed and finish log lines, got %s", logs.String())
+	}
+	if strings.Contains(logs.String(), "Hello") || strings.Contains(logs.String(), "fr:") {
+		t.Fatalf("logs must not carry text: %s", logs.String())
+	}
+}
+
+func TestHandleSendsGlossaryMissesBackOnceWithFeedback(t *testing.T) {
+	work := testWork()
+	forbidden := false
+	work.Prompt.Context.GlossaryTerms = []promptctx.GlossaryTerm{{SourceTerm: "cart", TargetTerm: "panier", TargetLocale: "fr-FR", Forbidden: &forbidden}}
+	// The feedback names the term; the first prompt's own context does not (its sources don't use it).
+	work.Prompt.SourceTexts = []string{"Hello"}
+	store := &fakeStore{
+		work:   work,
+		found:  true,
+		items:  []pendingString{{Key: "a", SourceText: "Your cart"}, {Key: "b", SourceText: "Your basket cart"}},
+		result: settleResult{Lease: true, Settled: true, ChunksSettled: 1, ChunksTotal: 2},
+	}
+	var calls atomic.Int32
+	var retryPrompt atomic.Value
+	var logs bytes.Buffer
+	handler := testHandler(store, &fakeQueue{}, func(_ context.Context, req translator.Request) (string, error) {
+		calls.Add(1)
+		if req.Source == "Your cart" && strings.Contains(req.SystemPrompt, "panier") {
+			retryPrompt.Store(req.SystemPrompt)
+			return "Votre panier", nil
+		}
+		if req.Source == "Your basket cart" {
+			return "Votre panier", nil
+		}
+		return "Votre chariot", nil
+	}, &logs)
+
+	_, _ = handler.Handle(context.Background(), events.SQSEvent{Records: []events.SQSMessage{record(validBody, "1")}})
+	got := decisionsByKey(store.outcomes[0])
+	if got["a"].Status != "accepted" || got["a"].Text != "Votre panier" || !got["a"].GlossaryRetried || got["a"].Asked != 2 {
+		t.Fatalf("expected the miss to be fixed on the retry, got %+v", got["a"])
+	}
+	if got["b"].Status != "accepted" || got["b"].Asked != 1 {
+		t.Fatalf("expected the clean answer accepted first time, got %+v", got["b"])
+	}
+	if len(store.outcomes[0].RetryFeedback) == 0 || retryPrompt.Load() == nil {
+		t.Fatalf("expected retry feedback in the prompt, got %+v", store.outcomes[0].RetryFeedback)
+	}
+	if calls.Load() != 3 {
+		t.Fatalf("expected three model calls, got %d", calls.Load())
+	}
+}
+
+func TestHandleSendsAGlossaryMissForReviewAfterTheRetry(t *testing.T) {
+	work := testWork()
+	forbidden := false
+	work.Prompt.Context.GlossaryTerms = []promptctx.GlossaryTerm{{SourceTerm: "cart", TargetTerm: "panier", TargetLocale: "fr-FR", Forbidden: &forbidden}}
+	store := &fakeStore{work: work, found: true, items: []pendingString{{Key: "a", SourceText: "Your cart"}}, result: settleResult{Lease: true, Settled: true}}
+	var logs bytes.Buffer
+	handler := testHandler(store, &fakeQueue{}, func(context.Context, translator.Request) (string, error) {
+		return "Votre chariot", nil
+	}, &logs)
+	_, _ = handler.Handle(context.Background(), events.SQSEvent{Records: []events.SQSMessage{record(validBody, "1")}})
+	if got := decisionsByKey(store.outcomes[0])["a"]; got.Status != "review" || got.Text != "Votre chariot" || got.Asked != 2 {
+		t.Fatalf("expected review after one retry, got %+v", got)
+	}
+
+	work.StrictTerminology = true
+	store = &fakeStore{work: work, found: true, items: []pendingString{{Key: "a", SourceText: "Your cart"}}, result: settleResult{Lease: true, Settled: true}}
+	handler = testHandler(store, &fakeQueue{}, func(context.Context, translator.Request) (string, error) {
+		return "Votre chariot", nil
+	}, &logs)
+	_, _ = handler.Handle(context.Background(), events.SQSEvent{Records: []events.SQSMessage{record(validBody, "1")}})
+	if got := decisionsByKey(store.outcomes[0])["a"]; got.Status != "held" || got.Text != "Your cart" || !got.FromSource {
+		t.Fatalf("expected strict terminology to hold the string with its source, got %+v", got)
+	}
+}
+
+func TestHandleRetriesUnansweredStringsBeforeTheLastDelivery(t *testing.T) {
+	store := &fakeStore{
+		work:   testWork(),
+		found:  true,
+		items:  []pendingString{{Key: "a", SourceText: "Hello"}, {Key: "b", SourceText: "Goodbye"}},
+		result: settleResult{Lease: true},
+	}
+	var logs bytes.Buffer
+	handler := testHandler(store, &fakeQueue{}, func(_ context.Context, req translator.Request) (string, error) {
+		if req.Source == "Goodbye" {
+			return "", errors.New("status code 503")
+		}
+		return "Bonjour", nil
+	}, &logs)
+
+	response, _ := handler.Handle(context.Background(), events.SQSEvent{Records: []events.SQSMessage{record(validBody, "1")}})
+	if len(response.BatchItemFailures) != 1 {
+		t.Fatalf("expected the message to be retried, got %v", response.BatchItemFailures)
+	}
+	outcome := store.outcomes[0]
+	got := decisionsByKey(outcome)
+	if outcome.Final || got["a"].Text != "Bonjour" || len(outcome.Decisions) != 1 {
+		t.Fatalf("expected the answer saved without settling, got %+v", outcome)
+	}
+}
+
+func TestHandleSettlesOnTheLastDeliveryWhateverHappens(t *testing.T) {
+	store := &fakeStore{
+		work:   testWork(),
+		found:  true,
+		items:  []pendingString{{Key: "a", SourceText: "Hello"}},
+		result: settleResult{Lease: true, Settled: true, ChunkFailed: true, ChunksSettled: 1, ChunksTotal: 3},
+	}
+	var logs bytes.Buffer
+	handler := testHandler(store, &fakeQueue{}, func(context.Context, translator.Request) (string, error) {
+		return "", errors.New("status code 503")
+	}, &logs)
+
+	response, _ := handler.Handle(context.Background(), events.SQSEvent{Records: []events.SQSMessage{record(validBody, "3")}})
+	if len(response.BatchItemFailures) != 0 {
+		t.Fatalf("the last delivery must not be retried, got %v", response.BatchItemFailures)
+	}
+	if !store.outcomes[0].Final {
+		t.Fatalf("expected the chunk to settle, got %+v", store.outcomes[0])
+	}
+	if !strings.Contains(logs.String(), `"error_code":"no_answers"`) {
+		t.Fatalf("expected a failed chunk log line, got %s", logs.String())
+	}
+}
+
+func TestHandleRejectsAnswersThatKeepBreakingPlaceholders(t *testing.T) {
+	store := &fakeStore{
+		work:   testWork(),
+		found:  true,
+		items:  []pendingString{{Key: "a", SourceText: "Hello {name}"}},
+		result: settleResult{Lease: true, Settled: true, ChunksSettled: 1, ChunksTotal: 2},
+	}
+	var calls atomic.Int32
+	var logs bytes.Buffer
+	handler := testHandler(store, &fakeQueue{}, func(context.Context, translator.Request) (string, error) {
+		calls.Add(1)
+		return "Bonjour", nil
+	}, &logs)
+
+	_, _ = handler.Handle(context.Background(), events.SQSEvent{Records: []events.SQSMessage{record(validBody, "1")}})
+	outcome := store.outcomes[0]
+	if got := decisionsByKey(outcome)["a"]; got.Status != "failed" || !outcome.Final {
+		t.Fatalf("expected the string to fail and the chunk to settle, got %+v", outcome)
+	}
+	if calls.Load() != translationValidationMaxAttempts {
+		t.Fatalf("expected %d attempts, got %d", translationValidationMaxAttempts, calls.Load())
+	}
+}
+
+func TestHandleSkipsMessagesFromAnotherRun(t *testing.T) {
+	work := testWork()
+	work.RunID = "ftp-2"
+	store := &fakeStore{work: work, found: true}
+	var logs bytes.Buffer
+	handler := testHandler(store, &fakeQueue{}, func(context.Context, translator.Request) (string, error) {
+		t.Fatal("a stale message must not call the model")
+		return "", nil
+	}, &logs)
+
+	response, _ := handler.Handle(context.Background(), events.SQSEvent{Records: []events.SQSMessage{record(validBody, "1")}})
+	if len(response.BatchItemFailures) != 0 || len(store.outcomes) != 0 {
+		t.Fatalf("expected the message to be dropped, got %v %v", response.BatchItemFailures, store.outcomes)
+	}
+}
+
+func TestHandleSkipsCancelledJobs(t *testing.T) {
+	work := testWork()
+	work.JobStatus = "cancelled"
+	store := &fakeStore{work: work, found: true}
+	var logs bytes.Buffer
+	handler := testHandler(store, &fakeQueue{}, nil, &logs)
+	_, _ = handler.Handle(context.Background(), events.SQSEvent{Records: []events.SQSMessage{record(validBody, "1")}})
+	if len(store.outcomes) != 0 || !strings.Contains(logs.String(), "stale_run") {
+		t.Fatalf("expected a cancelled job to be skipped, got %s", logs.String())
+	}
+}
+
+func TestHandleDropsUnreadableMessages(t *testing.T) {
+	var logs bytes.Buffer
+	handler := testHandler(&fakeStore{}, &fakeQueue{}, nil, &logs)
+	for _, body := range []string{"not json", `{"version":2,"jobId":"j","chunkId":"c","workflowRunId":"w"}`, `{"version":1,"jobId":"j"}`} {
+		response, _ := handler.Handle(context.Background(), events.SQSEvent{Records: []events.SQSMessage{record(body, "1")}})
+		if len(response.BatchItemFailures) != 0 {
+			t.Fatalf("expected %q to be dropped", body)
+		}
+	}
+}
+
+func TestShouldReportProgress(t *testing.T) {
+	cases := []struct {
+		name                       string
+		settled, last, step, total int
+		want                       bool
+	}{
+		{"no movement", 10, 10, 5, 100, false},
+		{"below step", 14, 10, 5, 100, false},
+		{"one step", 15, 10, 5, 100, true},
+		{"reached total", 100, 98, 5, 100, true},
+		{"never backwards", 9, 10, 1, 100, false},
+		{"zero step reports every change", 11, 10, 0, 100, true},
+	}
+	for _, tc := range cases {
+		if got := shouldReportProgress(tc.settled, tc.last, tc.step, tc.total); got != tc.want {
+			t.Errorf("%s: got %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
+func TestEntryKeyContextStripsControlCharacters(t *testing.T) {
+	if got := entryKeyContext("  menu.\x00title "); got != "Entry key: menu.title" {
+		t.Fatalf("got %q", got)
+	}
+	if got := entryKeyContext(" "); got != "" {
+		t.Fatalf("got %q", got)
+	}
+}

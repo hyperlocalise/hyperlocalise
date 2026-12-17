@@ -1,0 +1,25 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "promptctx",
+    srcs = glob(["*.go"], exclude = ["*_test.go"]),
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//internal/glossarymatch",
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@org_golang_x_text//collate",
+        "@org_golang_x_text//language",
+    ],
+)
+
+go_test(
+    name = "promptctx_test",
+    srcs = glob(["*_test.go"]),
+    data = glob(["testdata/**"]),
+    embed = [":promptctx"],
+    deps = [
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@com_github_stretchr_testify//require",
+    ],
+)

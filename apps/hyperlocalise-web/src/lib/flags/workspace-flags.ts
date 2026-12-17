@@ -26,6 +26,7 @@ import { createWorkosIdentify } from "./identify-workos-context";
 import { workosAdapter } from "./workos-adapter";
 import {
   WORKSPACE_DECIDE_MEDIA_FLAG,
+  WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG,
   WORKSPACE_DOMAINS_FLAG,
   WORKSPACE_FEATURE_UNAVAILABLE_REASON,
   WORKSPACE_GLOSSARY_SEARCH_FLAG,
@@ -78,6 +79,13 @@ export const workspaceDecideMediaFlag = flag<boolean, WorkosFlagEntities>({
   key: WORKSPACE_DECIDE_MEDIA_FLAG,
   defaultValue: false,
   description: "Image and video inputs on the visual workflow Decide step (Gemini Decision 1).",
+  adapter: workosAdapter(),
+});
+
+export const workspaceFileTranslationPipelineFlag = flag<boolean, WorkosFlagEntities>({
+  key: WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG,
+  defaultValue: false,
+  description: "File translation jobs run on the queued Go pipeline instead of the sandbox.",
   adapter: workosAdapter(),
 });
 
@@ -263,6 +271,13 @@ export async function resolveOrganizationWorkspaceFlag(
   } catch {
     return false;
   }
+}
+
+/** Whether a workspace's file translation jobs run on the queued Go pipeline. */
+export async function resolveWorkspaceFileTranslationPipelineFlag(input: {
+  organizationId: string;
+}): Promise<boolean> {
+  return resolveOrganizationWorkspaceFlag(workspaceFileTranslationPipelineFlag, input);
 }
 
 /** Whether a workflow run may send image and video inputs to a decision model. */

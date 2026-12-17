@@ -1,0 +1,779 @@
+[
+  {
+    "name": "mandatory and passages",
+    "result": {
+      "documents": [
+        {
+          "id": "m1",
+          "revisionId": "m1-r",
+          "version": 1,
+          "title": "Style guide",
+          "locales": [],
+          "mandatory": true,
+          "content": "  Always use sentence case.  "
+        },
+        {
+          "id": "m2",
+          "revisionId": "m2-r",
+          "version": 1,
+          "title": "",
+          "locales": [
+            "de-DE"
+          ],
+          "locale": "de-DE",
+          "mandatory": true,
+          "content": "Never translate brand names."
+        },
+        {
+          "id": "m3",
+          "revisionId": "m3-r",
+          "version": 1,
+          "title": "Empty",
+          "locales": [],
+          "mandatory": true,
+          "content": "   "
+        },
+        {
+          "id": "p1",
+          "revisionId": "p1-r",
+          "version": 1,
+          "title": "Glossary notes",
+          "locales": [],
+          "mandatory": false
+        },
+        {
+          "id": "p2",
+          "revisionId": "p2-r",
+          "version": 1,
+          "title": "Legal",
+          "locales": [
+            "fr-FR"
+          ],
+          "locale": "fr-FR",
+          "mandatory": false
+        },
+        {
+          "id": "p3",
+          "revisionId": "p3-r",
+          "version": 1,
+          "title": "No passages",
+          "locales": [],
+          "mandatory": false
+        }
+      ],
+      "passages": [
+        {
+          "id": "x1",
+          "documentId": "p1",
+          "text": "  First passage.  "
+        },
+        {
+          "id": "x2",
+          "documentId": "p1",
+          "text": "   "
+        },
+        {
+          "id": "x3",
+          "documentId": "p2",
+          "text": "Legal passage."
+        },
+        {
+          "id": "x4",
+          "documentId": "p1",
+          "text": "Second passage."
+        },
+        {
+          "id": "x5",
+          "documentId": "m1",
+          "text": "ignored for mandatory"
+        }
+      ],
+      "searchAvailable": true
+    },
+    "expected": {
+      "text": "### Style guide\nAlways use sentence case.\n\n### Untitled guideline (de-DE only)\nNever translate brand names.\n\n### Glossary notes\nFirst passage.\n\nSecond passage.\n\n### Legal (fr-FR only)\nLegal passage.",
+      "includedDocumentIds": [
+        "m1",
+        "m2",
+        "p1",
+        "p2"
+      ],
+      "omittedMandatoryDocumentIds": []
+    }
+  },
+  {
+    "name": "mandatory over budget",
+    "maxChars": 1000,
+    "result": {
+      "documents": [
+        {
+          "id": "m1",
+          "revisionId": "m1-r",
+          "version": 1,
+          "title": "Big 😀",
+          "locales": [],
+          "mandatory": true,
+          "content": "a0 😀 a1 😀 a2 😀 a3 😀 a4 😀 a5 😀 a6 😀 a7 😀 a8 😀 a9 😀 a10 😀 a11 😀 a12 😀 a13 😀 a14 😀 a15 😀 a16 😀 a17 😀 a18 😀 a19 😀 a20 😀 a21 😀 a22 😀 a23 😀 a24 😀 a25 😀 a26 😀 a27 😀 a28 😀 a29 😀 a30 😀 a31 😀 a32 😀 a33 😀 a34 😀 a35 😀 a36 😀 a37 😀 a38 😀 a39 😀 a40 😀 a41 😀 a42 😀 a43 😀 a44 😀 a45 😀 a46 😀 a47 😀 a48 😀 a49 😀 a50 😀 a51 😀 a52 😀 a53 😀 a54 😀 a55 😀 a56 😀 a57 😀 a58 😀 a59 😀 a60 😀 a61 😀 a62 😀 a63 😀 a64 😀 a65 😀 a66 😀 a67 😀 a68 😀 a69 😀 a70 😀 a71 😀 a72 😀 a73 😀 a74 😀 a75 😀 a76 😀 a77 😀 a78 😀 a79 😀 a80 😀 a81 😀 a82 😀 a83 😀 a84 😀 a85 😀 a86 😀 a87 😀 a88 😀 a89 😀 a90 😀 a91 😀 a92 😀 a93 😀 a94 😀 a95 😀 a96 😀 a97 😀 a98 😀 a99 😀 a100 😀 a101 😀 a102 😀 a103 😀 a104 😀 a105 😀 a106 😀 a107 😀 a108 😀 a109 😀 a110 😀 a111 😀 a112 😀 a113 😀 a114 😀 a115 😀 a116 😀 a117 😀 a118 😀 a119 😀 a120 😀 a121 😀 a122 😀 a123 😀 a124 😀 a125 😀 a126 😀 a127 😀 a128 😀 a129 😀 a130 😀 a131 😀 a132 😀 a133 😀 a134 😀 a135 😀 a136 😀 a137 😀 a138 😀 a139 😀 a140 😀 a141 😀 a142 😀 a143 😀 a144 😀 a145 😀 a146 😀 a147 😀 a148 😀 a149 😀 a150 😀 a151 😀 a152 😀 a153 😀 a154 😀 a155 😀 a156 😀 a157 😀 a158 😀 a159 😀 a160 😀 a161 😀 a162 😀 a163 😀 a164 😀 a165 😀 a166 😀 a167 😀 a168 😀 a169 😀 a170 😀 a171 😀 a172 😀 a173 😀 a174 😀 a175 😀 a176 😀 a177 😀 a178 😀 a179 😀 a180 😀 a181 😀 a182 😀 a183 😀 a184 😀 a185 😀 a186 😀 a187 😀 a188 😀 a189 😀 a190 😀 a191 😀 a192 😀 a193 😀 a194 😀 a195 😀 a196 😀 a197 😀 a198 😀 a199 😀 "
+        },
+        {
+          "id": "m2",
+          "revisionId": "m2-r",
+          "version": 1,
+          "title": "Small",
+          "locales": [],
+          "mandatory": true,
+          "content": "short rule"
+        },
+        {
+          "id": "p1",
+          "revisionId": "p1-r",
+          "version": 1,
+          "title": "Passage doc",
+          "locales": [],
+          "mandatory": false
+        }
+      ],
+      "passages": [
+        {
+          "id": "x1",
+          "documentId": "p1",
+          "text": "p0 😀 p1 😀 p2 😀 p3 😀 p4 😀 p5 😀 p6 😀 p7 😀 p8 😀 p9 😀 p10 😀 p11 😀 p12 😀 p13 😀 p14 😀 p15 😀 p16 😀 p17 😀 p18 😀 p19 😀 p20 😀 p21 😀 p22 😀 p23 😀 p24 😀 p25 😀 p26 😀 p27 😀 p28 😀 p29 😀 p30 😀 p31 😀 p32 😀 p33 😀 p34 😀 p35 😀 p36 😀 p37 😀 p38 😀 p39 😀 p40 😀 p41 😀 p42 😀 p43 😀 p44 😀 p45 😀 p46 😀 p47 😀 p48 😀 p49 😀 p50 😀 p51 😀 p52 😀 p53 😀 p54 😀 p55 😀 p56 😀 p57 😀 p58 😀 p59 😀 p60 😀 p61 😀 p62 😀 p63 😀 p64 😀 p65 😀 p66 😀 p67 😀 p68 😀 p69 😀 p70 😀 p71 😀 p72 😀 p73 😀 p74 😀 p75 😀 p76 😀 p77 😀 p78 😀 p79 😀 p80 😀 p81 😀 p82 😀 p83 😀 p84 😀 p85 😀 p86 😀 p87 😀 p88 😀 p89 😀 p90 😀 p91 😀 p92 😀 p93 😀 p94 😀 p95 😀 p96 😀 p97 😀 p98 😀 p99 😀 p100 😀 p101 😀 p102 😀 p103 😀 p104 😀 p105 😀 p106 😀 p107 😀 p108 😀 p109 😀 p110 😀 p111 😀 p112 😀 p113 😀 p114 😀 p115 😀 p116 😀 p117 😀 p118 😀 p119 😀 p120 😀 p121 😀 p122 😀 p123 😀 p124 😀 p125 😀 p126 😀 p127 😀 p128 😀 p129 😀 p130 😀 p131 😀 p132 😀 p133 😀 p134 😀 p135 😀 p136 😀 p137 😀 p138 😀 p139 😀 p140 😀 p141 😀 p142 😀 p143 😀 p144 😀 p145 😀 p146 😀 p147 😀 p148 😀 p149 😀 p150 😀 p151 😀 p152 😀 p153 😀 p154 😀 p155 😀 p156 😀 p157 😀 p158 😀 p159 😀 p160 😀 p161 😀 p162 😀 p163 😀 p164 😀 p165 😀 p166 😀 p167 😀 p168 😀 p169 😀 p170 😀 p171 😀 p172 😀 p173 😀 p174 😀 p175 😀 p176 😀 p177 😀 p178 😀 p179 😀 p180 😀 p181 😀 p182 😀 p183 😀 p184 😀 p185 😀 p186 😀 p187 😀 p188 😀 p189 😀 p190 😀 p191 😀 p192 😀 p193 😀 p194 😀 p195 😀 p196 😀 p197 😀 p198 😀 p199 😀 "
+        }
+      ],
+      "searchAvailable": true
+    },
+    "expected": {
+      "text": "### Small\nshort rule\n\n### Mandatory guidelines omitted\n1 mandatory guideline document(s) did not fit the context budget and are not included. The mandatory guidelines above are incomplete.\n\n### Passage doc\np0 😀 p1 😀 p2 😀 p3 😀 p4 😀 p5 😀 p6 😀 p7 😀 p8 😀 p9 😀 p10 😀 p11 😀 p12 😀 p13 😀 p14 😀 p15 😀 p16 😀 p17 😀 p18 😀 p19 😀 p20 😀 p21 😀 p22 😀 p23 😀 p24 😀 p25 😀 p26 😀 p27 😀 p28 😀 p29 😀 p30 😀 p31 😀 p32 😀 p33 😀 p34 😀 p35 😀 p36 😀 p37 😀 p38 😀 p39 😀 p40 😀 p41 😀 p42 😀 p43 😀 p44 😀 p45 😀 p46 😀 p47 😀 p48 😀 p49 😀 p50 😀 p51 😀 p52 😀 p53 😀 p54 😀 p55 😀 p56 😀 p57 😀 p58 😀 p59 😀 p60 😀 p61 😀 p62 😀 p63 😀 p64 😀 p65 😀 p66 😀 p67 😀 p68 😀 p69 😀 p70 😀 p71 😀 p72 😀 p73 😀 p74 😀 p75 😀 p76 😀 p77 😀 p78 😀 p79 😀 p80 😀 p81 😀 p82 😀 p83 😀 p84 😀 p85 😀 p86 😀 p87 😀 p88 😀 p89 😀 p90 😀 p91 😀 p92 😀 p93 😀 p94 😀 p95 😀 p96 😀 p97 😀 p98 😀 p99 😀 p100 😀 p101 😀 p102 😀 p103 😀 p104 😀 p105 😀 p106 😀 p107 😀 p108 😀 p109 😀 p110 😀 p111 😀 p112...",
+      "includedDocumentIds": [
+        "m2",
+        "p1"
+      ],
+      "omittedMandatoryDocumentIds": [
+        "m1"
+      ]
+    }
+  },
+  {
+    "name": "passages truncated 600",
+    "maxChars": 600,
+    "result": {
+      "documents": [
+        {
+          "id": "m1",
+          "revisionId": "m1-r",
+          "version": 1,
+          "title": "Rule 😀",
+          "locales": [],
+          "mandatory": true,
+          "content": "Short 😀 rule"
+        },
+        {
+          "id": "p1",
+          "revisionId": "p1-r",
+          "version": 1,
+          "title": "One",
+          "locales": [],
+          "mandatory": false
+        },
+        {
+          "id": "p2",
+          "revisionId": "p2-r",
+          "version": 1,
+          "title": "Two",
+          "locales": [],
+          "mandatory": false
+        },
+        {
+          "id": "p3",
+          "revisionId": "p3-r",
+          "version": 1,
+          "title": "Three",
+          "locales": [],
+          "mandatory": false
+        }
+      ],
+      "passages": [
+        {
+          "id": "x1",
+          "documentId": "p1",
+          "text": "wé0  中 wé1  中 wé2  中 wé3  中 wé4  中 wé5  中 wé6  中 wé7  中 wé8  中 wé9  中 wé10  中 wé11  中 wé12  中 wé13  中 wé14  中 wé15  中 wé16  中 wé17  中 wé18  中 wé19  中 "
+        },
+        {
+          "id": "x2",
+          "documentId": "p2",
+          "text": "vé0  中 vé1  中 vé2  中 vé3  中 vé4  中 vé5  中 vé6  中 vé7  中 vé8  中 vé9  中 vé10  中 vé11  中 vé12  中 vé13  中 vé14  中 vé15  中 vé16  中 vé17  中 vé18  中 vé19  中 vé20  中 vé21  中 vé22  中 vé23  中 vé24  中 vé25  中 vé26  中 vé27  中 vé28  中 vé29  中 vé30  中 vé31  中 vé32  中 vé33  中 vé34  中 vé35  中 vé36  中 vé37  中 vé38  中 vé39  中 vé40  中 vé41  中 vé42  中 vé43  中 vé44  中 vé45  中 vé46  中 vé47  中 vé48  中 vé49  中 vé50  中 vé51  中 vé52  中 vé53  中 vé54  中 vé55  中 vé56  中 vé57  中 vé58  中 vé59  中      tail"
+        },
+        {
+          "id": "x3",
+          "documentId": "p3",
+          "text": "never fits"
+        }
+      ],
+      "searchAvailable": false
+    },
+    "expected": {
+      "text": "### Rule 😀\nShort 😀 rule\n\n### One\nwé0  中 wé1  中 wé2  中 wé3  中 wé4  中 wé5  中 wé6  中 wé7  中 wé8  中 wé9  中 wé10  中 wé11  中 wé12  中 wé13  中 wé14  中 wé15  中 wé16  中 wé17  中 wé18  中 wé19  中\n\n### Two\nvé0  中 vé1  中 vé2  中 vé3  中 vé4  中 vé5  中 vé6  中 vé7  中 vé8  中 vé9  中 vé10  中 vé11  中 vé12  中 vé13  中 vé14  中 vé15  中 vé16  中 vé17  中 vé18  中 vé19  中 vé20  中 vé21  中 vé22  中 vé23  中 vé24  中 vé25  中 vé26  中 vé27  中 vé28  中 vé29  中 vé30  中 vé31  中 vé32  中 vé33  中 vé34  中 vé35  中 vé36  中 vé37  中 vé38  中 vé39  中 vé40  中 vé41  中 vé42  中 vé43  中 vé44  中 vé45  中 vé46  中 vé47  中 vé48  中 vé49  中 vé50  中 vé51...",
+      "includedDocumentIds": [
+        "m1",
+        "p1",
+        "p2"
+      ],
+      "omittedMandatoryDocumentIds": []
+    }
+  },
+  {
+    "name": "passages truncated 601",
+    "maxChars": 601,
+    "result": {
+      "documents": [
+        {
+          "id": "m1",
+          "revisionId": "m1-r",
+          "version": 1,
+          "title": "Rule 😀",
+          "locales": [],
+          "mandatory": true,
+          "content": "Short 😀 rule"
+        },
+        {
+          "id": "p1",
+          "revisionId": "p1-r",
+          "version": 1,
+          "title": "One",
+          "locales": [],
+          "mandatory": false
+        },
+        {
+          "id": "p2",
+          "revisionId": "p2-r",
+          "version": 1,
+          "title": "Two",
+          "locales": [],
+          "mandatory": false
+        },
+        {
+          "id": "p3",
+          "revisionId": "p3-r",
+          "version": 1,
+          "title": "Three",
+          "locales": [],
+          "mandatory": false
+        }
+      ],
+      "passages": [
+        {
+          "id": "x1",
+          "documentId": "p1",
+          "text": "wé0  中 wé1  中 wé2  中 wé3  中 wé4  中 wé5  中 wé6  中 wé7  中 wé8  中 wé9  中 wé10  中 wé11  中 wé12  中 wé13  中 wé14  中 wé15  中 wé16  中 wé17  中 wé18  中 wé19  中 "
+        },
+        {
+          "id": "x2",
+          "documentId": "p2",
+          "text": "vé0  中 vé1  中 vé2  中 vé3  中 vé4  中 vé5  中 vé6  中 vé7  中 vé8  中 vé9  中 vé10  中 vé11  中 vé12  中 vé13  中 vé14  中 vé15  中 vé16  中 vé17  中 vé18  中 vé19  中 vé20  中 vé21  中 vé22  中 vé23  中 vé24  中 vé25  中 vé26  中 vé27  中 vé28  中 vé29  中 vé30  中 vé31  中 vé32  中 vé33  中 vé34  中 vé35  中 vé36  中 vé37  中 vé38  中 vé39  中 vé40  中 vé41  中 vé42  中 vé43  中 vé44  中 vé45  中 vé46  中 vé47  中 vé48  中 vé49  中 vé50  中 vé51  中 vé52  中 vé53  中 vé54  中 vé55  中 vé56  中 vé57  中 vé58  中 vé59  中      tail"
+        },
+        {
+          "id": "x3",
+          "documentId": "p3",
+          "text": "never fits"
+        }
+      ],
+      "searchAvailable": false
+    },
+    "expected": {
+      "text": "### Rule 😀\nShort 😀 rule\n\n### One\nwé0  中 wé1  中 wé2  中 wé3  中 wé4  中 wé5  中 wé6  中 wé7  中 wé8  中 wé9  中 wé10  中 wé11  中 wé12  中 wé13  中 wé14  中 wé15  中 wé16  中 wé17  中 wé18  中 wé19  中\n\n### Two\nvé0  中 vé1  中 vé2  中 vé3  中 vé4  中 vé5  中 vé6  中 vé7  中 vé8  中 vé9  中 vé10  中 vé11  中 vé12  中 vé13  中 vé14  中 vé15  中 vé16  中 vé17  中 vé18  中 vé19  中 vé20  中 vé21  中 vé22  中 vé23  中 vé24  中 vé25  中 vé26  中 vé27  中 vé28  中 vé29  中 vé30  中 vé31  中 vé32  中 vé33  中 vé34  中 vé35  中 vé36  中 vé37  中 vé38  中 vé39  中 vé40  中 vé41  中 vé42  中 vé43  中 vé44  中 vé45  中 vé46  中 vé47  中 vé48  中 vé49  中 vé50  中 vé51...",
+      "includedDocumentIds": [
+        "m1",
+        "p1",
+        "p2"
+      ],
+      "omittedMandatoryDocumentIds": []
+    }
+  },
+  {
+    "name": "passages truncated 602",
+    "maxChars": 602,
+    "result": {
+      "documents": [
+        {
+          "id": "m1",
+          "revisionId": "m1-r",
+          "version": 1,
+          "title": "Rule 😀",
+          "locales": [],
+          "mandatory": true,
+          "content": "Short 😀 rule"
+        },
+        {
+          "id": "p1",
+          "revisionId": "p1-r",
+          "version": 1,
+          "title": "One",
+          "locales": [],
+          "mandatory": false
+        },
+        {
+          "id": "p2",
+          "revisionId": "p2-r",
+          "version": 1,
+          "title": "Two",
+          "locales": [],
+          "mandatory": false
+        },
+        {
+          "id": "p3",
+          "revisionId": "p3-r",
+          "version": 1,
+          "title": "Three",
+          "locales": [],
+          "mandatory": false
+        }
+      ],
+      "passages": [
+        {
+          "id": "x1",
+          "documentId": "p1",
+          "text": "wé0  中 wé1  中 wé2  中 wé3  中 wé4  中 wé5  中 wé6  中 wé7  中 wé8  中 wé9  中 wé10  中 wé11  中 wé12  中 wé13  中 wé14  中 wé15  中 wé16  中 wé17  中 wé18  中 wé19  中 "
+        },
+        {
+          "id": "x2",
+          "documentId": "p2",
+          "text": "vé0  中 vé1  中 vé2  中 vé3  中 vé4  中 vé5  中 vé6  中 vé7  中 vé8  中 vé9  中 vé10  中 vé11  中 vé12  中 vé13  中 vé14  中 vé15  中 vé16  中 vé17  中 vé18  中 vé19  中 vé20  中 vé21  中 vé22  中 vé23  中 vé24  中 vé25  中 vé26  中 vé27  中 vé28  中 vé29  中 vé30  中 vé31  中 vé32  中 vé33  中 vé34  中 vé35  中 vé36  中 vé37  中 vé38  中 vé39  中 vé40  中 vé41  中 vé42  中 vé43  中 vé44  中 vé45  中 vé46  中 vé47  中 vé48  中 vé49  中 vé50  中 vé51  中 vé52  中 vé53  中 vé54  中 vé55  中 vé56  中 vé57  中 vé58  中 vé59  中      tail"
+        },
+        {
+          "id": "x3",
+          "documentId": "p3",
+          "text": "never fits"
+        }
+      ],
+      "searchAvailable": false
+    },
+    "expected": {
+      "text": "### Rule 😀\nShort 😀 rule\n\n### One\nwé0  中 wé1  中 wé2  中 wé3  中 wé4  中 wé5  中 wé6  中 wé7  中 wé8  中 wé9  中 wé10  中 wé11  中 wé12  中 wé13  中 wé14  中 wé15  中 wé16  中 wé17  中 wé18  中 wé19  中\n\n### Two\nvé0  中 vé1  中 vé2  中 vé3  中 vé4  中 vé5  中 vé6  中 vé7  中 vé8  中 vé9  中 vé10  中 vé11  中 vé12  中 vé13  中 vé14  中 vé15  中 vé16  中 vé17  中 vé18  中 vé19  中 vé20  中 vé21  中 vé22  中 vé23  中 vé24  中 vé25  中 vé26  中 vé27  中 vé28  中 vé29  中 vé30  中 vé31  中 vé32  中 vé33  中 vé34  中 vé35  中 vé36  中 vé37  中 vé38  中 vé39  中 vé40  中 vé41  中 vé42  中 vé43  中 vé44  中 vé45  中 vé46  中 vé47  中 vé48  中 vé49  中 vé50  中 vé51  中...",
+      "includedDocumentIds": [
+        "m1",
+        "p1",
+        "p2"
+      ],
+      "omittedMandatoryDocumentIds": []
+    }
+  },
+  {
+    "name": "passages truncated 603",
+    "maxChars": 603,
+    "result": {
+      "documents": [
+        {
+          "id": "m1",
+          "revisionId": "m1-r",
+          "version": 1,
+          "title": "Rule 😀",
+          "locales": [],
+          "mandatory": true,
+          "content": "Short 😀 rule"
+        },
+        {
+          "id": "p1",
+          "revisionId": "p1-r",
+          "version": 1,
+          "title": "One",
+          "locales": [],
+          "mandatory": false
+        },
+        {
+          "id": "p2",
+          "revisionId": "p2-r",
+          "version": 1,
+          "title": "Two",
+          "locales": [],
+          "mandatory": false
+        },
+        {
+          "id": "p3",
+          "revisionId": "p3-r",
+          "version": 1,
+          "title": "Three",
+          "locales": [],
+          "mandatory": false
+        }
+      ],
+      "passages": [
+        {
+          "id": "x1",
+          "documentId": "p1",
+          "text": "wé0  中 wé1  中 wé2  中 wé3  中 wé4  中 wé5  中 wé6  中 wé7  中 wé8  中 wé9  中 wé10  中 wé11  中 wé12  中 wé13  中 wé14  中 wé15  中 wé16  中 wé17  中 wé18  中 wé19  中 "
+        },
+        {
+          "id": "x2",
+          "documentId": "p2",
+          "text": "vé0  中 vé1  中 vé2  中 vé3  中 vé4  中 vé5  中 vé6  中 vé7  中 vé8  中 vé9  中 vé10  中 vé11  中 vé12  中 vé13  中 vé14  中 vé15  中 vé16  中 vé17  中 vé18  中 vé19  中 vé20  中 vé21  中 vé22  中 vé23  中 vé24  中 vé25  中 vé26  中 vé27  中 vé28  中 vé29  中 vé30  中 vé31  中 vé32  中 vé33  中 vé34  中 vé35  中 vé36  中 vé37  中 vé38  中 vé39  中 vé40  中 vé41  中 vé42  中 vé43  中 vé44  中 vé45  中 vé46  中 vé47  中 vé48  中 vé49  中 vé50  中 vé51  中 vé52  中 vé53  中 vé54  中 vé55  中 vé56  中 vé57  中 vé58  中 vé59  中      tail"
+        },
+        {
+          "id": "x3",
+          "documentId": "p3",
+          "text": "never fits"
+        }
+      ],
+      "searchAvailable": false
+    },
+    "expected": {
+      "text": "### Rule 😀\nShort 😀 rule\n\n### One\nwé0  中 wé1  中 wé2  中 wé3  中 wé4  中 wé5  中 wé6  中 wé7  中 wé8  中 wé9  中 wé10  中 wé11  中 wé12  中 wé13  中 wé14  中 wé15  中 wé16  中 wé17  中 wé18  中 wé19  中\n\n### Two\nvé0  中 vé1  中 vé2  中 vé3  中 vé4  中 vé5  中 vé6  中 vé7  中 vé8  中 vé9  中 vé10  中 vé11  中 vé12  中 vé13  中 vé14  中 vé15  中 vé16  中 vé17  中 vé18  中 vé19  中 vé20  中 vé21  中 vé22  中 vé23  中 vé24  中 vé25  中 vé26  中 vé27  中 vé28  中 vé29  中 vé30  中 vé31  中 vé32  中 vé33  中 vé34  中 vé35  中 vé36  中 vé37  中 vé38  中 vé39  中 vé40  中 vé41  中 vé42  中 vé43  中 vé44  中 vé45  中 vé46  中 vé47  中 vé48  中 vé49  中 vé50  中 vé51  中...",
+      "includedDocumentIds": [
+        "m1",
+        "p1",
+        "p2"
+      ],
+      "omittedMandatoryDocumentIds": []
+    }
+  },
+  {
+    "name": "passages truncated 604",
+    "maxChars": 604,
+    "result": {
+      "documents": [
+        {
+          "id": "m1",
+          "revisionId": "m1-r",
+          "version": 1,
+          "title": "Rule 😀",
+          "locales": [],
+          "mandatory": true,
+          "content": "Short 😀 rule"
+        },
+        {
+          "id": "p1",
+          "revisionId": "p1-r",
+          "version": 1,
+          "title": "One",
+          "locales": [],
+          "mandatory": false
+        },
+        {
+          "id": "p2",
+          "revisionId": "p2-r",
+          "version": 1,
+          "title": "Two",
+          "locales": [],
+          "mandatory": false
+        },
+        {
+          "id": "p3",
+          "revisionId": "p3-r",
+          "version": 1,
+          "title": "Three",
+          "locales": [],
+          "mandatory": false
+        }
+      ],
+      "passages": [
+        {
+          "id": "x1",
+          "documentId": "p1",
+          "text": "wé0  中 wé1  中 wé2  中 wé3  中 wé4  中 wé5  中 wé6  中 wé7  中 wé8  中 wé9  中 wé10  中 wé11  中 wé12  中 wé13  中 wé14  中 wé15  中 wé16  中 wé17  中 wé18  中 wé19  中 "
+        },
+        {
+          "id": "x2",
+          "documentId": "p2",
+          "text": "vé0  中 vé1  中 vé2  中 vé3  中 vé4  中 vé5  中 vé6  中 vé7  中 vé8  中 vé9  中 vé10  中 vé11  中 vé12  中 vé13  中 vé14  中 vé15  中 vé16  中 vé17  中 vé18  中 vé19  中 vé20  中 vé21  中 vé22  中 vé23  中 vé24  中 vé25  中 vé26  中 vé27  中 vé28  中 vé29  中 vé30  中 vé31  中 vé32  中 vé33  中 vé34  中 vé35  中 vé36  中 vé37  中 vé38  中 vé39  中 vé40  中 vé41  中 vé42  中 vé43  中 vé44  中 vé45  中 vé46  中 vé47  中 vé48  中 vé49  中 vé50  中 vé51  中 vé52  中 vé53  中 vé54  中 vé55  中 vé56  中 vé57  中 vé58  中 vé59  中      tail"
+        },
+        {
+          "id": "x3",
+          "documentId": "p3",
+          "text": "never fits"
+        }
+      ],
+      "searchAvailable": false
+    },
+    "expected": {
+      "text": "### Rule 😀\nShort 😀 rule\n\n### One\nwé0  中 wé1  中 wé2  中 wé3  中 wé4  中 wé5  中 wé6  中 wé7  中 wé8  中 wé9  中 wé10  中 wé11  中 wé12  中 wé13  中 wé14  中 wé15  中 wé16  中 wé17  中 wé18  中 wé19  中\n\n### Two\nvé0  中 vé1  中 vé2  中 vé3  中 vé4  中 vé5  中 vé6  中 vé7  中 vé8  中 vé9  中 vé10  中 vé11  中 vé12  中 vé13  中 vé14  中 vé15  中 vé16  中 vé17  中 vé18  中 vé19  中 vé20  中 vé21  中 vé22  中 vé23  中 vé24  中 vé25  中 vé26  中 vé27  中 vé28  中 vé29  中 vé30  中 vé31  中 vé32  中 vé33  中 vé34  中 vé35  中 vé36  中 vé37  中 vé38  中 vé39  中 vé40  中 vé41  中 vé42  中 vé43  中 vé44  中 vé45  中 vé46  中 vé47  中 vé48  中 vé49  中 vé50  中 vé51  中 v...",
+      "includedDocumentIds": [
+        "m1",
+        "p1",
+        "p2"
+      ],
+      "omittedMandatoryDocumentIds": []
+    }
+  },
+  {
+    "name": "passages truncated 650",
+    "maxChars": 650,
+    "result": {
+      "documents": [
+        {
+          "id": "m1",
+          "revisionId": "m1-r",
+          "version": 1,
+          "title": "Rule 😀",
+          "locales": [],
+          "mandatory": true,
+          "content": "Short 😀 rule"
+        },
+        {
+          "id": "p1",
+          "revisionId": "p1-r",
+          "version": 1,
+          "title": "One",
+          "locales": [],
+          "mandatory": false
+        },
+        {
+          "id": "p2",
+          "revisionId": "p2-r",
+          "version": 1,
+          "title": "Two",
+          "locales": [],
+          "mandatory": false
+        },
+        {
+          "id": "p3",
+          "revisionId": "p3-r",
+          "version": 1,
+          "title": "Three",
+          "locales": [],
+          "mandatory": false
+        }
+      ],
+      "passages": [
+        {
+          "id": "x1",
+          "documentId": "p1",
+          "text": "wé0  中 wé1  中 wé2  中 wé3  中 wé4  中 wé5  中 wé6  中 wé7  中 wé8  中 wé9  中 wé10  中 wé11  中 wé12  中 wé13  中 wé14  中 wé15  中 wé16  中 wé17  中 wé18  中 wé19  中 "
+        },
+        {
+          "id": "x2",
+          "documentId": "p2",
+          "text": "vé0  中 vé1  中 vé2  中 vé3  中 vé4  中 vé5  中 vé6  中 vé7  中 vé8  中 vé9  中 vé10  中 vé11  中 vé12  中 vé13  中 vé14  中 vé15  中 vé16  中 vé17  中 vé18  中 vé19  中 vé20  中 vé21  中 vé22  中 vé23  中 vé24  中 vé25  中 vé26  中 vé27  中 vé28  中 vé29  中 vé30  中 vé31  中 vé32  中 vé33  中 vé34  中 vé35  中 vé36  中 vé37  中 vé38  中 vé39  中 vé40  中 vé41  中 vé42  中 vé43  中 vé44  中 vé45  中 vé46  中 vé47  中 vé48  中 vé49  中 vé50  中 vé51  中 vé52  中 vé53  中 vé54  中 vé55  中 vé56  中 vé57  中 vé58  中 vé59  中      tail"
+        },
+        {
+          "id": "x3",
+          "documentId": "p3",
+          "text": "never fits"
+        }
+      ],
+      "searchAvailable": false
+    },
+    "expected": {
+      "text": "### Rule 😀\nShort 😀 rule\n\n### One\nwé0  中 wé1  中 wé2  中 wé3  中 wé4  中 wé5  中 wé6  中 wé7  中 wé8  中 wé9  中 wé10  中 wé11  中 wé12  中 wé13  中 wé14  中 wé15  中 wé16  中 wé17  中 wé18  中 wé19  中\n\n### Two\nvé0  中 vé1  中 vé2  中 vé3  中 vé4  中 vé5  中 vé6  中 vé7  中 vé8  中 vé9  中 vé10  中 vé11  中 vé12  中 vé13  中 vé14  中 vé15  中 vé16  中 vé17  中 vé18  中 vé19  中 vé20  中 vé21  中 vé22  中 vé23  中 vé24  中 vé25  中 vé26  中 vé27  中 vé28  中 vé29  中 vé30  中 vé31  中 vé32  中 vé33  中 vé34  中 vé35  中 vé36  中 vé37  中 vé38  中 vé39  中 vé40  中 vé41  中 vé42  中 vé43  中 vé44  中 vé45  中 vé46  中 vé47  中 vé48  中 vé49  中 vé50  中 vé51  中 vé52  中 vé53  中 vé54  中 vé55  中 vé56  中 vé57  中...",
+      "includedDocumentIds": [
+        "m1",
+        "p1",
+        "p2"
+      ],
+      "omittedMandatoryDocumentIds": []
+    }
+  },
+  {
+    "name": "passages truncated 700",
+    "maxChars": 700,
+    "result": {
+      "documents": [
+        {
+          "id": "m1",
+          "revisionId": "m1-r",
+          "version": 1,
+          "title": "Rule 😀",
+          "locales": [],
+          "mandatory": true,
+          "content": "Short 😀 rule"
+        },
+        {
+          "id": "p1",
+          "revisionId": "p1-r",
+          "version": 1,
+          "title": "One",
+          "locales": [],
+          "mandatory": false
+        },
+        {
+          "id": "p2",
+          "revisionId": "p2-r",
+          "version": 1,
+          "title": "Two",
+          "locales": [],
+          "mandatory": false
+        },
+        {
+          "id": "p3",
+          "revisionId": "p3-r",
+          "version": 1,
+          "title": "Three",
+          "locales": [],
+          "mandatory": false
+        }
+      ],
+      "passages": [
+        {
+          "id": "x1",
+          "documentId": "p1",
+          "text": "wé0  中 wé1  中 wé2  中 wé3  中 wé4  中 wé5  中 wé6  中 wé7  中 wé8  中 wé9  中 wé10  中 wé11  中 wé12  中 wé13  中 wé14  中 wé15  中 wé16  中 wé17  中 wé18  中 wé19  中 "
+        },
+        {
+          "id": "x2",
+          "documentId": "p2",
+          "text": "vé0  中 vé1  中 vé2  中 vé3  中 vé4  中 vé5  中 vé6  中 vé7  中 vé8  中 vé9  中 vé10  中 vé11  中 vé12  中 vé13  中 vé14  中 vé15  中 vé16  中 vé17  中 vé18  中 vé19  中 vé20  中 vé21  中 vé22  中 vé23  中 vé24  中 vé25  中 vé26  中 vé27  中 vé28  中 vé29  中 vé30  中 vé31  中 vé32  中 vé33  中 vé34  中 vé35  中 vé36  中 vé37  中 vé38  中 vé39  中 vé40  中 vé41  中 vé42  中 vé43  中 vé44  中 vé45  中 vé46  中 vé47  中 vé48  中 vé49  中 vé50  中 vé51  中 vé52  中 vé53  中 vé54  中 vé55  中 vé56  中 vé57  中 vé58  中 vé59  中      tail"
+        },
+        {
+          "id": "x3",
+          "documentId": "p3",
+          "text": "never fits"
+        }
+      ],
+      "searchAvailable": false
+    },
+    "expected": {
+      "text": "### Rule 😀\nShort 😀 rule\n\n### One\nwé0  中 wé1  中 wé2  中 wé3  中 wé4  中 wé5  中 wé6  中 wé7  中 wé8  中 wé9  中 wé10  中 wé11  中 wé12  中 wé13  中 wé14  中 wé15  中 wé16  中 wé17  中 wé18  中 wé19  中\n\n### Two\nvé0  中 vé1  中 vé2  中 vé3  中 vé4  中 vé5  中 vé6  中 vé7  中 vé8  中 vé9  中 vé10  中 vé11  中 vé12  中 vé13  中 vé14  中 vé15  中 vé16  中 vé17  中 vé18  中 vé19  中 vé20  中 vé21  中 vé22  中 vé23  中 vé24  中 vé25  中 vé26  中 vé27  中 vé28  中 vé29  中 vé30  中 vé31  中 vé32  中 vé33  中 vé34  中 vé35  中 vé36  中 vé37  中 vé38  中 vé39  中 vé40  中 vé41  中 vé42  中 vé43  中 vé44  中 vé45  中 vé46  中 vé47  中 vé48  中 vé49  中 vé50  中 vé51  中 vé52  中 vé53  中 vé54  中 vé55  中 vé56  中 vé57  中 vé58  中 vé59  中      tail",
+      "includedDocumentIds": [
+        "m1",
+        "p1",
+        "p2"
+      ],
+      "omittedMandatoryDocumentIds": []
+    }
+  },
+  {
+    "name": "passages truncated",
+    "maxChars": 900,
+    "result": {
+      "documents": [
+        {
+          "id": "p1",
+          "revisionId": "p1-r",
+          "version": 1,
+          "title": "One",
+          "locales": [],
+          "mandatory": false
+        },
+        {
+          "id": "p2",
+          "revisionId": "p2-r",
+          "version": 1,
+          "title": "Two",
+          "locales": [],
+          "mandatory": false
+        },
+        {
+          "id": "p3",
+          "revisionId": "p3-r",
+          "version": 1,
+          "title": "Three",
+          "locales": [],
+          "mandatory": false
+        }
+      ],
+      "passages": [
+        {
+          "id": "x1",
+          "documentId": "p1",
+          "text": "w0 😀 w1 😀 w2 😀 w3 😀 w4 😀 w5 😀 w6 😀 w7 😀 w8 😀 w9 😀 w10 😀 w11 😀 w12 😀 w13 😀 w14 😀 w15 😀 w16 😀 w17 😀 w18 😀 w19 😀 w20 😀 w21 😀 w22 😀 w23 😀 w24 😀 w25 😀 w26 😀 w27 😀 w28 😀 w29 😀 "
+        },
+        {
+          "id": "x2",
+          "documentId": "p2",
+          "text": "v0 😀 v1 😀 v2 😀 v3 😀 v4 😀 v5 😀 v6 😀 v7 😀 v8 😀 v9 😀 v10 😀 v11 😀 v12 😀 v13 😀 v14 😀 v15 😀 v16 😀 v17 😀 v18 😀 v19 😀 v20 😀 v21 😀 v22 😀 v23 😀 v24 😀 v25 😀 v26 😀 v27 😀 v28 😀 v29 😀 v30 😀 v31 😀 v32 😀 v33 😀 v34 😀 v35 😀 v36 😀 v37 😀 v38 😀 v39 😀 v40 😀 v41 😀 v42 😀 v43 😀 v44 😀 v45 😀 v46 😀 v47 😀 v48 😀 v49 😀 v50 😀 v51 😀 v52 😀 v53 😀 v54 😀 v55 😀 v56 😀 v57 😀 v58 😀 v59 😀      tail"
+        },
+        {
+          "id": "x3",
+          "documentId": "p3",
+          "text": "never fits"
+        }
+      ],
+      "searchAvailable": false
+    },
+    "expected": {
+      "text": "### One\nw0 😀 w1 😀 w2 😀 w3 😀 w4 😀 w5 😀 w6 😀 w7 😀 w8 😀 w9 😀 w10 😀 w11 😀 w12 😀 w13 😀 w14 😀 w15 😀 w16 😀 w17 😀 w18 😀 w19 😀 w20 😀 w21 😀 w22 😀 w23 😀 w24 😀 w25 😀 w26 😀 w27 😀 w28 😀 w29 😀\n\n### Two\nv0 😀 v1 😀 v2 😀 v3 😀 v4 😀 v5 😀 v6 😀 v7 😀 v8 😀 v9 😀 v10 😀 v11 😀 v12 😀 v13 😀 v14 😀 v15 😀 v16 😀 v17 😀 v18 😀 v19 😀 v20 😀 v21 😀 v22 😀 v23 😀 v24 😀 v25 😀 v26 😀 v27 😀 v28 😀 v29 😀 v30 😀 v31 😀 v32 😀 v33 😀 v34 😀 v35 😀 v36 😀 v37 😀 v38 😀 v39 😀 v40 😀 v41 😀 v42 😀 v43 😀 v44 😀 v45 😀 v46 😀 v47 😀 v48 😀 v49 😀 v50 😀 v51 😀 v52 😀 v53 😀 v54 😀 v55 😀 v56 😀 v57 😀 v58 😀 v59 😀      tail\n\n### Three\nnever fits",
+      "includedDocumentIds": [
+        "p1",
+        "p2",
+        "p3"
+      ],
+      "omittedMandatoryDocumentIds": []
+    }
+  },
+  {
+    "name": "default budget large",
+    "result": {
+      "documents": [
+        {
+          "id": "m1",
+          "revisionId": "m1-r",
+          "version": 1,
+          "title": "Rules 😀",
+          "locales": [],
+          "mandatory": true,
+          "content": "r0 😀 r1 😀 r2 😀 r3 😀 r4 😀 r5 😀 r6 😀 r7 😀 r8 😀 r9 😀 r10 😀 r11 😀 r12 😀 r13 😀 r14 😀 r15 😀 r16 😀 r17 😀 r18 😀 r19 😀 r20 😀 r21 😀 r22 😀 r23 😀 r24 😀 r25 😀 r26 😀 r27 😀 r28 😀 r29 😀 r30 😀 r31 😀 r32 😀 r33 😀 r34 😀 r35 😀 r36 😀 r37 😀 r38 😀 r39 😀 r40 😀 r41 😀 r42 😀 r43 😀 r44 😀 r45 😀 r46 😀 r47 😀 r48 😀 r49 😀 r50 😀 r51 😀 r52 😀 r53 😀 r54 😀 r55 😀 r56 😀 r57 😀 r58 😀 r59 😀 r60 😀 r61 😀 r62 😀 r63 😀 r64 😀 r65 😀 r66 😀 r67 😀 r68 😀 r69 😀 r70 😀 r71 😀 r72 😀 r73 😀 r74 😀 r75 😀 r76 😀 r77 😀 r78 😀 r79 😀 r80 😀 r81 😀 r82 😀 r83 😀 r84 😀 r85 😀 r86 😀 r87 😀 r88 😀 r89 😀 r90 😀 r91 😀 r92 😀 r93 😀 r94 😀 r95 😀 r96 😀 r97 😀 r98 😀 r99 😀 r100 😀 r101 😀 r102 😀 r103 😀 r104 😀 r105 😀 r106 😀 r107 😀 r108 😀 r109 😀 r110 😀 r111 😀 r112 😀 r113 😀 r114 😀 r115 😀 r116 😀 r117 😀 r118 😀 r119 😀 r120 😀 r121 😀 r122 😀 r123 😀 r124 😀 r125 😀 r126 😀 r127 😀 r128 😀 r129 😀 r130 😀 r131 😀 r132 😀 r133 😀 r134 😀 r135 😀 r136 😀 r137 😀 r138 😀 r139 😀 r140 😀 r141 😀 r142 😀 r143 😀 r144 😀 r145 😀 r146 😀 r147 😀 r148 😀 r149 😀 r150 😀 r151 😀 r152 😀 r153 😀 r154 😀 r155 😀 r156 😀 r157 😀 r158 😀 r159 😀 r160 😀 r161 😀 r162 😀 r163 😀 r164 😀 r165 😀 r166 😀 r167 😀 r168 😀 r169 😀 r170 😀 r171 😀 r172 😀 r173 😀 r174 😀 r175 😀 r176 😀 r177 😀 r178 😀 r179 😀 r180 😀 r181 😀 r182 😀 r183 😀 r184 😀 r185 😀 r186 😀 r187 😀 r188 😀 r189 😀 r190 😀 r191 😀 r192 😀 r193 😀 r194 😀 r195 😀 r196 😀 r197 😀 r198 😀 r199 😀 r200 😀 r201 😀 r202 😀 r203 😀 r204 😀 r205 😀 r206 😀 r207 😀 r208 😀 r209 😀 r210 😀 r211 😀 r212 😀 r213 😀 r214 😀 r215 😀 r216 😀 r217 😀 r218 😀 r219 😀 r220 😀 r221 😀 r222 😀 r223 😀 r224 😀 r225 😀 r226 😀 r227 😀 r228 😀 r229 😀 r230 😀 r231 😀 r232 😀 r233 😀 r234 😀 r235 😀 r236 😀 r237 😀 r238 😀 r239 😀 r240 😀 r241 😀 r242 😀 r243 😀 r244 😀 r245 😀 r246 😀 r247 😀 r248 😀 r249 😀 r250 😀 r251 😀 r252 😀 r253 😀 r254 😀 r255 😀 r256 😀 r257 😀 r258 😀 r259 😀 r260 😀 r261 😀 r262 😀 r263 😀 r264 😀 r265 😀 r266 😀 r267 😀 r268 😀 r269 😀 r270 😀 r271 😀 r272 😀 r273 😀 r274 😀 r275 😀 r276 😀 r277 😀 r278 😀 r279 😀 r280 😀 r281 😀 r282 😀 r283 😀 r284 😀 r285 😀 r286 😀 r287 😀 r288 😀 r289 😀 r290 😀 r291 😀 r292 😀 r293 😀 r294 😀 r295 😀 r296 😀 r297 😀 r298 😀 r299 😀 "
+        },
+        {
+          "id": "p1",
+          "revisionId": "p1-r",
+          "version": 1,
+          "title": "Tips",
+          "locales": [],
+          "mandatory": false
+        }
+      ],
+      "passages": [
+        {
+          "id": "x0",
+          "documentId": "p1",
+          "text": "t0-0 😀 t0-1 😀 t0-2 😀 t0-3 😀 t0-4 😀 t0-5 😀 t0-6 😀 t0-7 😀 t0-8 😀 t0-9 😀 t0-10 😀 t0-11 😀 t0-12 😀 t0-13 😀 t0-14 😀 t0-15 😀 t0-16 😀 t0-17 😀 t0-18 😀 t0-19 😀 t0-20 😀 t0-21 😀 t0-22 😀 t0-23 😀 t0-24 😀 t0-25 😀 t0-26 😀 t0-27 😀 t0-28 😀 t0-29 😀 t0-30 😀 t0-31 😀 t0-32 😀 t0-33 😀 t0-34 😀 t0-35 😀 t0-36 😀 t0-37 😀 t0-38 😀 t0-39 😀 "
+        },
+        {
+          "id": "x1",
+          "documentId": "p1",
+          "text": "t1-0 😀 t1-1 😀 t1-2 😀 t1-3 😀 t1-4 😀 t1-5 😀 t1-6 😀 t1-7 😀 t1-8 😀 t1-9 😀 t1-10 😀 t1-11 😀 t1-12 😀 t1-13 😀 t1-14 😀 t1-15 😀 t1-16 😀 t1-17 😀 t1-18 😀 t1-19 😀 t1-20 😀 t1-21 😀 t1-22 😀 t1-23 😀 t1-24 😀 t1-25 😀 t1-26 😀 t1-27 😀 t1-28 😀 t1-29 😀 t1-30 😀 t1-31 😀 t1-32 😀 t1-33 😀 t1-34 😀 t1-35 😀 t1-36 😀 t1-37 😀 t1-38 😀 t1-39 😀 "
+        },
+        {
+          "id": "x2",
+          "documentId": "p1",
+          "text": "t2-0 😀 t2-1 😀 t2-2 😀 t2-3 😀 t2-4 😀 t2-5 😀 t2-6 😀 t2-7 😀 t2-8 😀 t2-9 😀 t2-10 😀 t2-11 😀 t2-12 😀 t2-13 😀 t2-14 😀 t2-15 😀 t2-16 😀 t2-17 😀 t2-18 😀 t2-19 😀 t2-20 😀 t2-21 😀 t2-22 😀 t2-23 😀 t2-24 😀 t2-25 😀 t2-26 😀 t2-27 😀 t2-28 😀 t2-29 😀 t2-30 😀 t2-31 😀 t2-32 😀 t2-33 😀 t2-34 😀 t2-35 😀 t2-36 😀 t2-37 😀 t2-38 😀 t2-39 😀 "
+        },
+        {
+          "id": "x3",
+          "documentId": "p1",
+          "text": "t3-0 😀 t3-1 😀 t3-2 😀 t3-3 😀 t3-4 😀 t3-5 😀 t3-6 😀 t3-7 😀 t3-8 😀 t3-9 😀 t3-10 😀 t3-11 😀 t3-12 😀 t3-13 😀 t3-14 😀 t3-15 😀 t3-16 😀 t3-17 😀 t3-18 😀 t3-19 😀 t3-20 😀 t3-21 😀 t3-22 😀 t3-23 😀 t3-24 😀 t3-25 😀 t3-26 😀 t3-27 😀 t3-28 😀 t3-29 😀 t3-30 😀 t3-31 😀 t3-32 😀 t3-33 😀 t3-34 😀 t3-35 😀 t3-36 😀 t3-37 😀 t3-38 😀 t3-39 😀 "
+        },
+        {
+          "id": "x4",
+          "documentId": "p1",
+          "text": "t4-0 😀 t4-1 😀 t4-2 😀 t4-3 😀 t4-4 😀 t4-5 😀 t4-6 😀 t4-7 😀 t4-8 😀 t4-9 😀 t4-10 😀 t4-11 😀 t4-12 😀 t4-13 😀 t4-14 😀 t4-15 😀 t4-16 😀 t4-17 😀 t4-18 😀 t4-19 😀 t4-20 😀 t4-21 😀 t4-22 😀 t4-23 😀 t4-24 😀 t4-25 😀 t4-26 😀 t4-27 😀 t4-28 😀 t4-29 😀 t4-30 😀 t4-31 😀 t4-32 😀 t4-33 😀 t4-34 😀 t4-35 😀 t4-36 😀 t4-37 😀 t4-38 😀 t4-39 😀 "
+        },
+        {
+          "id": "x5",
+          "documentId": "p1",
+          "text": "t5-0 😀 t5-1 😀 t5-2 😀 t5-3 😀 t5-4 😀 t5-5 😀 t5-6 😀 t5-7 😀 t5-8 😀 t5-9 😀 t5-10 😀 t5-11 😀 t5-12 😀 t5-13 😀 t5-14 😀 t5-15 😀 t5-16 😀 t5-17 😀 t5-18 😀 t5-19 😀 t5-20 😀 t5-21 😀 t5-22 😀 t5-23 😀 t5-24 😀 t5-25 😀 t5-26 😀 t5-27 😀 t5-28 😀 t5-29 😀 t5-30 😀 t5-31 😀 t5-32 😀 t5-33 😀 t5-34 😀 t5-35 😀 t5-36 😀 t5-37 😀 t5-38 😀 t5-39 😀 "
+        },
+        {
+          "id": "x6",
+          "documentId": "p1",
+          "text": "t6-0 😀 t6-1 😀 t6-2 😀 t6-3 😀 t6-4 😀 t6-5 😀 t6-6 😀 t6-7 😀 t6-8 😀 t6-9 😀 t6-10 😀 t6-11 😀 t6-12 😀 t6-13 😀 t6-14 😀 t6-15 😀 t6-16 😀 t6-17 😀 t6-18 😀 t6-19 😀 t6-20 😀 t6-21 😀 t6-22 😀 t6-23 😀 t6-24 😀 t6-25 😀 t6-26 😀 t6-27 😀 t6-28 😀 t6-29 😀 t6-30 😀 t6-31 😀 t6-32 😀 t6-33 😀 t6-34 😀 t6-35 😀 t6-36 😀 t6-37 😀 t6-38 😀 t6-39 😀 "
+        },
+        {
+          "id": "x7",
+          "documentId": "p1",
+          "text": "t7-0 😀 t7-1 😀 t7-2 😀 t7-3 😀 t7-4 😀 t7-5 😀 t7-6 😀 t7-7 😀 t7-8 😀 t7-9 😀 t7-10 😀 t7-11 😀 t7-12 😀 t7-13 😀 t7-14 😀 t7-15 😀 t7-16 😀 t7-17 😀 t7-18 😀 t7-19 😀 t7-20 😀 t7-21 😀 t7-22 😀 t7-23 😀 t7-24 😀 t7-25 😀 t7-26 😀 t7-27 😀 t7-28 😀 t7-29 😀 t7-30 😀 t7-31 😀 t7-32 😀 t7-33 😀 t7-34 😀 t7-35 😀 t7-36 😀 t7-37 😀 t7-38 😀 t7-39 😀 "
+        }
+      ],
+      "searchAvailable": true
+    },
+    "expected": {
+      "text": "### Rules 😀\nr0 😀 r1 😀 r2 😀 r3 😀 r4 😀 r5 😀 r6 😀 r7 😀 r8 😀 r9 😀 r10 😀 r11 😀 r12 😀 r13 😀 r14 😀 r15 😀 r16 😀 r17 😀 r18 😀 r19 😀 r20 😀 r21 😀 r22 😀 r23 😀 r24 😀 r25 😀 r26 😀 r27 😀 r28 😀 r29 😀 r30 😀 r31 😀 r32 😀 r33 😀 r34 😀 r35 😀 r36 😀 r37 😀 r38 😀 r39 😀 r40 😀 r41 😀 r42 😀 r43 😀 r44 😀 r45 😀 r46 😀 r47 😀 r48 😀 r49 😀 r50 😀 r51 😀 r52 😀 r53 😀 r54 😀 r55 😀 r56 😀 r57 😀 r58 😀 r59 😀 r60 😀 r61 😀 r62 😀 r63 😀 r64 😀 r65 😀 r66 😀 r67 😀 r68 😀 r69 😀 r70 😀 r71 😀 r72 😀 r73 😀 r74 😀 r75 😀 r76 😀 r77 😀 r78 😀 r79 😀 r80 😀 r81 😀 r82 😀 r83 😀 r84 😀 r85 😀 r86 😀 r87 😀 r88 😀 r89 😀 r90 😀 r91 😀 r92 😀 r93 😀 r94 😀 r95 😀 r96 😀 r97 😀 r98 😀 r99 😀 r100 😀 r101 😀 r102 😀 r103 😀 r104 😀 r105 😀 r106 😀 r107 😀 r108 😀 r109 😀 r110 😀 r111 😀 r112 😀 r113 😀 r114 😀 r115 😀 r116 😀 r117 😀 r118 😀 r119 😀 r120 😀 r121 😀 r122 😀 r123 😀 r124 😀 r125 😀 r126 😀 r127 😀 r128 😀 r129 😀 r130 😀 r131 😀 r132 😀 r133 😀 r134 😀 r135 😀 r136 😀 r137 😀 r138 😀 r139 😀 r140 😀 r141 😀 r142 😀 r143 😀 r144 😀 r145 😀 r146 😀 r147 😀 r148 😀 r149 😀 r150 😀 r151 😀 r152 😀 r153 😀 r154 😀 r155 😀 r156 😀 r157 😀 r158 😀 r159 😀 r160 😀 r161 😀 r162 😀 r163 😀 r164 😀 r165 😀 r166 😀 r167 😀 r168 😀 r169 😀 r170 😀 r171 😀 r172 😀 r173 😀 r174 😀 r175 😀 r176 😀 r177 😀 r178 😀 r179 😀 r180 😀 r181 😀 r182 😀 r183 😀 r184 😀 r185 😀 r186 😀 r187 😀 r188 😀 r189 😀 r190 😀 r191 😀 r192 😀 r193 😀 r194 😀 r195 😀 r196 😀 r197 😀 r198 😀 r199 😀 r200 😀 r201 😀 r202 😀 r203 😀 r204 😀 r205 😀 r206 😀 r207 😀 r208 😀 r209 😀 r210 😀 r211 😀 r212 😀 r213 😀 r214 😀 r215 😀 r216 😀 r217 😀 r218 😀 r219 😀 r220 😀 r221 😀 r222 😀 r223 😀 r224 😀 r225 😀 r226 😀 r227 😀 r228 😀 r229 😀 r230 😀 r231 😀 r232 😀 r233 😀 r234 😀 r235 😀 r236 😀 r237 😀 r238 😀 r239 😀 r240 😀 r241 😀 r242 😀 r243 😀 r244 😀 r245 😀 r246 😀 r247 😀 r248 😀 r249 😀 r250 😀 r251 😀 r252 😀 r253 😀 r254 😀 r255 😀 r256 😀 r257 😀 r258 😀 r259 😀 r260 😀 r261 😀 r262 😀 r263 😀 r264 😀 r265 😀 r266 😀 r267 😀 r268 😀 r269 😀 r270 😀 r271 😀 r272 😀 r273 😀 r274 😀 r275 😀 r276 😀 r277 😀 r278 😀 r279 😀 r280 😀 r281 😀 r282 😀 r283 😀 r284 😀 r285 😀 r286 😀 r287 😀 r288 😀 r289 😀 r290 😀 r291 😀 r292 😀 r293 😀 r294 😀 r295 😀 r296 😀 r297 😀 r298 😀 r299 😀\n\n### Tips\nt0-0 😀 t0-1 😀 t0-2 😀 t0-3 😀 t0-4 😀 t0-5 😀 t0-6 😀 t0-7 😀 t0-8 😀 t0-9 😀 t0-10 😀 t0-11 😀 t0-12 😀 t0-13 😀 t0-14 😀 t0-15 😀 t0-16 😀 t0-17 😀 t0-18 😀 t0-19 😀 t0-20 😀 t0-21 😀 t0-22 😀 t0-23 😀 t0-24 😀 t0-25 😀 t0-26 😀 t0-27 😀 t0-28 😀 t0-29 😀 t0-30 😀 t0-31 😀 t0-32 😀 t0-33 😀 t0-34 😀 t0-35 😀 t0-36 😀 t0-37 😀 t0-38 😀 t0-39 😀\n\nt1-0 😀 t1-1 😀 t1-2 😀 t1-3 😀 t1-4 😀 t1-5 😀 t1-6 😀 t1-7 😀 t1-8 😀 t1-9 😀 t1-10 😀 t1-11 😀 t1-12 😀 t1-13 😀 t1-14 😀 t1-15 😀 t1-16 😀 t1-17 😀 t1-18 😀 t1-19 😀 t1-20 😀 t1-21 😀 t1-22 😀 t1-23 😀 t1-24 😀 t1-25 😀 t1-26 😀 t1-27 😀 t1-28 😀 t1-29 😀 t1-30 😀 t1-31 😀 t1-32 😀 t1-33 😀 t1-34 😀 t1-35 😀 t1-36 😀 t1-37 😀 t1-38 😀 t1-39 😀\n\nt2-0 😀 t2-1 😀 t2-2 😀 t2-3 😀 t2-4 😀 t2-5 😀 t2-6 😀 t2-7 😀 t2-8 😀 t2-9 😀 t2-10 😀 t2-11 😀 t2-12 😀 t2-13 😀 t2-14 😀 t2-15 😀 t2-16 😀 t2-17 😀 t2-18 😀 t2-19 😀 t2-20 😀 t2-21 😀 t2-22 😀 t2-23 😀 t2-24 😀 t2-25 😀 t2-26 😀 t2-27 😀 t2-28 😀 t2-29 😀 t2-30 😀 t2-31 😀 t2-32 😀 t2-33 😀 t2-34 😀 t2-35 😀 t2-36 😀 t2-37 😀 t2-38 😀 t2-39 😀\n\nt3-0 😀 t3-1 😀 t3-2 😀 t3-3 😀 t3-4 😀 t3-5 😀 t3-6 😀 t3-7 😀 t3-8 😀 t3-9 😀 t3-10 😀 t3-11 😀 t3-12 😀 t3-13 😀 t3-14 😀 t3-15 😀 t3-16 😀 t3-17 😀 t3-18 😀 t3-19 😀 t3-20 😀 t3-21 😀 t3-22 😀 t3-23 😀 t3-24 😀 t3-25 😀 t3-26 😀 t3-27 😀 t3-28 😀 t3-29 😀 t3-30 😀 t3-31 😀 t3-32 😀 t3-33 😀 t3-34 😀 t3-35 😀 t3-36 😀 t3-37 😀 t3-38 😀 t3-39 😀\n\nt4-0 😀 t4-1 😀 t4-2 😀 t4-3 😀 t4-4 😀 t4-5 😀 t4-6 😀 t4-7 😀 t4-8 😀 t4-9 😀 t4-10 😀 t4-11 😀 t4-12 😀 t4-13 😀 t4-14 😀 t4-15 😀 t4-16 😀 t4-17 😀 t4-18 😀 t4-19 😀 t4-20 😀 t4-21 😀 t4-22 😀 t4-23 😀 t4-24 😀 t4-25 😀 t4-26 😀 t4-27 😀 t4-28 😀 t4-29 😀 t4-30 😀 t4-31 😀 t4-32 😀 t4-33 😀 t4-34 😀 t4-35 😀 t4-36 😀 t4-37 😀 t4-38 😀 t4-39 😀\n\nt5-0 😀 t5-1 😀 t5-2 😀 t5-3 😀 t5-4 😀 t5-5 😀 t5-6 😀 t5-7 😀 t5-8 😀 t5-9 😀 t5-10 😀 t5-11 😀 t5-12 😀 t5-13 😀 t5-14 😀 t5-15 😀 t5-16 😀 t5-17 😀 t5-18 😀 t5-19 😀 t5-20 😀 t5-21 😀 t5-22 😀 t5-23 😀 t5-24 😀 t5-25 😀 t5-26 😀 t5-27 😀 t5-28 😀 t5-29 😀 t5-30 😀 t5-31 😀 t5-32 😀 t5-33 😀 t5-34 😀 t5-35 😀 t5-36 😀 t5-37 😀 t5-38 😀 t5-39 😀\n\nt6-0 😀 t6-1 😀 t6-2 😀 t6-3 😀 t6-4 😀 t6-5 😀 t6-6 😀 t6-7 😀 t6-8 😀 t6-9 😀 t6-10 😀 t6-11 😀 t6-12 😀 t6-13 😀 t6-14 😀 t6-15 😀 t6-16 😀 t6-17 😀 t6-18 😀 t6-19 😀 t6-20 😀 t6-21 😀 t6-22 😀 t6-23 😀 t6-24 😀 t6-25 😀 t6-26 😀 t6-27 😀 t6-28 😀 t6-29 😀 t6-30 😀 t6-31 😀 t6-32 😀 t6-33 😀 t6-34 😀 t6-35 😀 t6-36 😀 t6-37 😀 t6-38 😀 t6-39 😀\n\nt7-0 😀 t7-1 😀 t7-2 😀 t7-3 😀 t7-4 😀 t7-5 😀 t7-6 😀 t7-7 😀 t7-8 😀 t7-9 😀 t7-10 😀 t7-11 😀 t7-12 😀 t7-13 😀 t7-14 😀 t7-15 😀 t7-16 😀 t7-17 😀 t7-18 😀 t7-19 😀 t7-20 😀 t7-21 😀 t7-22 😀 t7-23 😀 t7-24 😀 t7-25 😀 t7-26 😀 t7-27 😀 t7-28 😀 t7-29 😀 t7-30 😀 t7-31 😀 t7-32 😀 t7-33 😀 t7-34 😀 t7-35 😀 t7-36 😀 t7-37 😀 t7-38 😀 t7-39 😀",
+      "includedDocumentIds": [
+        "m1",
+        "p1"
+      ],
+      "omittedMandatoryDocumentIds": []
+    }
+  },
+  {
+    "name": "empty",
+    "result": {
+      "documents": [],
+      "passages": [],
+      "searchAvailable": false
+    },
+    "expected": {
+      "text": "",
+      "includedDocumentIds": [],
+      "omittedMandatoryDocumentIds": []
+    }
+  }
+]

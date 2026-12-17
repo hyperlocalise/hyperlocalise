@@ -258,6 +258,9 @@ importers:
       '@aws-sdk/client-cloudfront':
         specifier: ^3.1169.0
         version: 3.1189.0
+      '@aws-sdk/client-lambda':
+        specifier: ^3.1188.0
+        version: 3.1189.0
       '@aws-sdk/client-s3':
         specifier: ^3.1169.0
         version: 3.1189.0
@@ -878,6 +881,10 @@ packages:
 
   '@aws-sdk/client-cloudfront@3.1189.0':
     resolution: {integrity: sha512-Qmu3pArd9jmPrcfaNW/dhxE9Ot4zekZKnnHFjn542Lbv2fE7afJuDQmKQuBHmaGPj3KuBCbTLnn3vt3PtX2JYw==}
+    engines: {node: '>=20.0.0'}
+
+  '@aws-sdk/client-lambda@3.1189.0':
+    resolution: {integrity: sha512-3Gi8oDNXEn71Z95zl6SzXZgq4q54shTvtznX6s/FY4U52XCrGxp/DwQKrjb2rGmhfN4GVmY7qScCKg2u1vCleg==}
     engines: {node: '>=20.0.0'}
 
   '@aws-sdk/client-s3@3.1189.0':
@@ -10173,6 +10180,17 @@ snapshots:
       tslib: 2.8.1
 
   '@aws-sdk/client-cloudfront@3.1189.0':
+    dependencies:
+      '@aws-sdk/core': 3.981.4
+      '@aws-sdk/credential-provider-node': 3.972.102
+      '@aws-sdk/types': 3.975.2
+      '@smithy/core': 3.42.0
+      '@smithy/fetch-http-handler': 5.8.1
+      '@smithy/node-http-handler': 4.14.2
+      '@smithy/types': 4.21.0
+      tslib: 2.8.1
+
+  '@aws-sdk/client-lambda@3.1189.0':
     dependencies:
       '@aws-sdk/core': 3.981.4
       '@aws-sdk/credential-provider-node': 3.972.102

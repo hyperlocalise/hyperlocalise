@@ -53,7 +53,7 @@ const nextConfig: NextConfig = {
           },
         },
         // Limits the memory the image build uses.
-        experimental: { cpus: 2 },
+        experimental: { cpus: 4 },
       }
     : {}),
   typescript: {

@@ -3,7 +3,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-VERSION="${WORKOS_EMULATE_VERSION:-0.5.0}"
+VERSION="${WORKOS_EMULATE_VERSION:-0.19.1}"
 PORT="${WORKOS_EMULATE_PORT:-4100}"
 HOST="${WORKOS_EMULATE_HOST:-127.0.0.1}"
 CACHE_DIR="${ROOT}/.cache/workos-emulate"

@@ -41,6 +41,7 @@ import {
   sandboxEntriesLocaleOptions,
 } from "@/lib/translation/sandbox-cli-release";
 import { addCliTokenUsage, type CliTokenUsage } from "@/lib/translation/cli-token-usage";
+import { fileLocaleMemoryChunks } from "@/lib/translation/file-locale-memory-chunks";
 import {
   customPlaceholderFeedback,
   customPlaceholderInstructions,
@@ -76,6 +77,8 @@ import {
   persistDocumentVariantBytesStep,
   recordJobEventsStep,
   resolveFilePretranslationPolicyStep,
+  matchFileLocaleMemoryChunkStep,
+  planFileLocaleMemoryStep,
   prepareFileLocaleMemoryStep,
   storeOutputFileStep,
 } from "./steps/translation-job";
@@ -1339,6 +1342,172 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
           branchName: parsedInput.branch,
         })
       : null;
+    // Stores each finished language's file and completes the job; both translation paths end here.
+    const finishFileTranslation = async (finish: {
+      failedLocales: string[];
+      leftoverFailure: unknown;
+      hlOutputBaseFilename: string;
+      projectAcceptedCount: number;
+      projectMatchedKeyCount: number;
+    }) => {
+      const { failedLocales, hlOutputBaseFilename, projectAcceptedCount, projectMatchedKeyCount } =
+        finish;
+      let { leftoverFailure } = finish;
+      // Results that reach none of the file's project strings leave the editor at 0%, so
+      // the job fails instead of reporting success.
+      if (projectAcceptedCount > 0 && projectMatchedKeyCount === 0) {
+        console.error("[file-translation-workflow] translations matched no project strings", {
+          jobId: claim.job.id,
+          projectId: claim.job.projectId,
+          storedFileId: parsedInput.sourceFileId,
+          fileFormat: parsedInput.fileFormat,
+          acceptedCount: projectAcceptedCount,
+          usedImportSettings: Boolean(importSettings),
+        });
+        await failTranslationJobStep({
+          jobId: claim.job.id,
+          projectId: claim.job.projectId,
+          workflowRunId: claim.job.workflowRunId,
+          code: "project_write_back_failed",
+          message:
+            "None of the translations matched a string in this file, so nothing was saved to the project. Check the file's Import filters, then run the job again.",
+        });
+        return { status: "failed" as const, reason: "project_write_back_failed" };
+      }
+
+      for (const targetLocale of parsedInput.targetLocales) {
+        if (failedLocales.includes(targetLocale)) continue;
+        try {
+          const outputFilename = getSandboxOutputFilename(sandboxSourceFilename, targetLocale);
+          let translatedContent: Buffer;
+          if (sourceIsPdf) {
+            const rendered = await renderPdfTranslationStep({
+              sandboxId,
+              valuesFilename: getSandboxOutputFilename(hlOutputBaseFilename, targetLocale),
+              template: sourceContent,
+              targetLocale,
+            });
+            if (!rendered.ok) {
+              throw new FileTranslationWorkflowError(
+                rendered.code,
+                rendered.code === "pdf_script_unsupported"
+                  ? PDF_SCRIPT_UNSUPPORTED_MESSAGE
+                  : PDF_RENDER_FAILED_MESSAGE,
+              );
+            }
+            if (rendered.overflowKeyCount > 0) {
+              console.warn("[file-translation-workflow] pdf text overflow", {
+                jobId: claim.job.id,
+                projectId: claim.job.projectId,
+                targetLocale,
+                overflowKeyCount: rendered.overflowKeyCount,
+              });
+            }
+            translatedContent = rendered.content;
+          } else {
+            translatedContent = await readOutputStep(sandboxId, outputFilename, 2);
+          }
+          await logDiagnosticsStep(
+            claim.job.id,
+            sourceFile.filename,
+            targetLocale,
+            translatedContent,
+            outputFilename,
+          );
+          const storedOutput = await storeOutputFileStep({
+            organizationId,
+            projectId: claim.job.projectId,
+            jobId: claim.job.id,
+            filename: outputFilename,
+            contentType: sandboxContentType,
+            content: translatedContent,
+          });
+          if (
+            isDocumentTranslationFileFormat(
+              parsedInput.fileFormat as SupportedTranslationFileFormat,
+            ) &&
+            repositorySourcePath
+          ) {
+            await persistDocumentVariantBytesStep({
+              organizationId,
+              projectId: claim.job.projectId,
+              sourcePath: repositorySourcePath,
+              targetLocale,
+              content: translatedContent,
+              contentType: sourceFile.contentType,
+              filename: outputFilename,
+              sourceJobId: claim.job.id,
+            });
+          }
+          outputFiles.push({
+            fileId: storedOutput.id,
+            locale: targetLocale,
+            filename: outputFilename,
+          });
+        } catch (error) {
+          leftoverFailure = error;
+          console.warn("[file-translation-workflow] locale output store interrupted", {
+            jobId: claim.job.id,
+            projectId: claim.job.projectId,
+            targetLocale,
+            sandboxId,
+            errorKind: fileTranslationWorkflowErrorKind(error),
+          });
+          failedLocales.push(targetLocale);
+        }
+      }
+
+      const leftoverLocales = uniqueFileTranslationLocales(failedLocales);
+      await recordEvents(localeOutcomeEvents(outputFiles, leftoverLocales));
+      await enqueueFollowUpForLocales(leftoverLocales);
+      const leftoverDetection = {
+        fileFormat: parsedInput.fileFormat,
+        sourceExtension: fileExtension(sourceFile.filename),
+        sandboxInputExtension: fileExtension(inputFilename),
+      };
+
+      if (outputFiles.length === 0) {
+        throw (
+          leftoverFailure ??
+          new FileTranslationWorkflowError(
+            "locale_translation_failed",
+            leftoverLocales.length > 0
+              ? `translation failed for locales: ${leftoverLocales.join(",")}`
+              : "translation failed for locales",
+          )
+        );
+      }
+
+      const leftoverDetails =
+        leftoverLocales.length > 0
+          ? leftoverFileTranslationDetails(leftoverFailure, leftoverDetection)
+          : null;
+
+      if (leftoverDetails) {
+        console.warn("[file-translation-workflow] completed with leftover locales", {
+          jobId: claim.job.id,
+          projectId: claim.job.projectId,
+          failedLocales: leftoverLocales,
+          followUpJobId,
+          completedLocaleCount: outputFiles.length,
+          errorKind: leftoverDetails.code,
+        });
+      }
+
+      await completeFileTranslationJobStep({
+        jobId: claim.job.id,
+        projectId: claim.job.projectId,
+        workflowRunId: claim.job.workflowRunId,
+        outputFiles,
+        tokenUsage: cliTokenUsage,
+        failedLocales: leftoverLocales,
+        followUpJobId,
+        ...leftoverDetails,
+      });
+
+      return outputFiles;
+    };
+
     const sourceEntries = await extractEntriesStep(
       sandboxId,
       inputFilename,
@@ -1433,6 +1602,30 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
             let tmPrefilled: Record<string, string> = {};
             let tmScores: Record<string, number> = {};
             if (sourceEntries) {
+              // A memory too large to match in one step is matched in parts first, a step each,
+              // so a long match is not cut off and a retry redoes only its own part.
+              const memoryPlan = await planFileLocaleMemoryStep({
+                projectId: claim.job.projectId,
+                sourceLocale: parsedInput.sourceLocale,
+                targetLocale,
+                textCount: new Set(Object.values(sourceEntries)).size,
+              });
+              let matchedChunks: number | undefined;
+              if (memoryPlan.chunks > 1) {
+                const chunks = fileLocaleMemoryChunks(sourceEntries, memoryPlan.chunks);
+                for (const [chunk, texts] of chunks.entries()) {
+                  await matchFileLocaleMemoryChunkStep({
+                    jobId: claim.job.id,
+                    projectId: claim.job.projectId,
+                    sourceLocale: parsedInput.sourceLocale,
+                    targetLocale,
+                    chunk,
+                    chunkCount: chunks.length,
+                    texts,
+                  });
+                }
+                matchedChunks = chunks.length;
+              }
               const tmReuse = await prepareFileLocaleMemoryStep({
                 organizationId,
                 projectId: claim.job.projectId,
@@ -1442,6 +1635,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
                 sourceEntries,
                 reuseMemory: !parsedInput.ignoreTranslationMemory,
                 memoryThreshold: pretranslation.memoryThreshold,
+                matchedChunks,
               });
               if (!parsedInput.ignoreTranslationMemory) {
                 const tmChecked = partitionPrefillsByCustomPlaceholders({
@@ -1802,6 +1996,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
 
     const runPages = async (locales: string[], attempt: 1 | 2) => {
       for (let page = 0; page < translationMaxPages; page += 1) {
+        const pageStarted = Date.now();
         const result = await runHlForLocales(locales, attempt, {
           force: page === 0,
           retryFeedback: locales.length === 1 ? retryFeedbackByLocale[locales[0]!] : undefined,
@@ -1977,6 +2172,20 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
           });
         }
         await recordEvents(progressEvents);
+        console.info("file_translation.page.completed", {
+          jobId: claim.job.id,
+          workflowRunId: claim.job.workflowRunId,
+          page,
+          attempt,
+          localeCount: locales.length,
+          acceptedCount,
+          invalidCount,
+          failedCount: result.failed,
+          deferredByLimit: result.deferredByLimit,
+          inputTokens: result.tokenUsage?.inputTokens ?? 0,
+          outputTokens: result.tokenUsage?.outputTokens ?? 0,
+          durationMs: Date.now() - pageStarted,
+        });
         const pageDecision = nextFileTranslationPageDecision({
           cliHardFailure: !result.ok,
           invalidCount,
@@ -2099,159 +2308,23 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
       }
     }
 
-    // Results that reach none of the file's project strings leave the editor at 0%, so
-    // the job fails instead of reporting success.
-    if (projectAcceptedCount > 0 && projectMatchedKeyCount === 0) {
-      console.error("[file-translation-workflow] translations matched no project strings", {
-        jobId: claim.job.id,
-        projectId: claim.job.projectId,
-        storedFileId: parsedInput.sourceFileId,
-        fileFormat: parsedInput.fileFormat,
-        acceptedCount: projectAcceptedCount,
-        usedImportSettings: Boolean(importSettings),
-      });
-      await failTranslationJobStep({
-        jobId: claim.job.id,
-        projectId: claim.job.projectId,
-        workflowRunId: claim.job.workflowRunId,
-        code: "project_write_back_failed",
-        message:
-          "None of the translations matched a string in this file, so nothing was saved to the project. Check the file's Import filters, then run the job again.",
-      });
-      return { status: "failed" as const, reason: "project_write_back_failed" };
-    }
-
-    for (const targetLocale of parsedInput.targetLocales) {
-      if (failedLocales.includes(targetLocale)) continue;
-      try {
-        const outputFilename = getSandboxOutputFilename(sandboxSourceFilename, targetLocale);
-        let translatedContent: Buffer;
-        if (sourceIsPdf) {
-          const rendered = await renderPdfTranslationStep({
-            sandboxId,
-            valuesFilename: getSandboxOutputFilename(hlOutputBaseFilename, targetLocale),
-            template: sourceContent,
-            targetLocale,
-          });
-          if (!rendered.ok) {
-            throw new FileTranslationWorkflowError(
-              rendered.code,
-              rendered.code === "pdf_script_unsupported"
-                ? PDF_SCRIPT_UNSUPPORTED_MESSAGE
-                : PDF_RENDER_FAILED_MESSAGE,
-            );
-          }
-          if (rendered.overflowKeyCount > 0) {
-            console.warn("[file-translation-workflow] pdf text overflow", {
-              jobId: claim.job.id,
-              projectId: claim.job.projectId,
-              targetLocale,
-              overflowKeyCount: rendered.overflowKeyCount,
-            });
-          }
-          translatedContent = rendered.content;
-        } else {
-          translatedContent = await readOutputStep(sandboxId, outputFilename, 2);
-        }
-        await logDiagnosticsStep(
-          claim.job.id,
-          sourceFile.filename,
-          targetLocale,
-          translatedContent,
-          outputFilename,
-        );
-        const storedOutput = await storeOutputFileStep({
-          organizationId,
-          projectId: claim.job.projectId,
-          jobId: claim.job.id,
-          filename: outputFilename,
-          contentType: sandboxContentType,
-          content: translatedContent,
-        });
-        if (
-          isDocumentTranslationFileFormat(
-            parsedInput.fileFormat as SupportedTranslationFileFormat,
-          ) &&
-          repositorySourcePath
-        ) {
-          await persistDocumentVariantBytesStep({
-            organizationId,
-            projectId: claim.job.projectId,
-            sourcePath: repositorySourcePath,
-            targetLocale,
-            content: translatedContent,
-            contentType: sourceFile.contentType,
-            filename: outputFilename,
-            sourceJobId: claim.job.id,
-          });
-        }
-        outputFiles.push({
-          fileId: storedOutput.id,
-          locale: targetLocale,
-          filename: outputFilename,
-        });
-      } catch (error) {
-        leftoverFailure = error;
-        console.warn("[file-translation-workflow] locale output store interrupted", {
-          jobId: claim.job.id,
-          projectId: claim.job.projectId,
-          targetLocale,
-          sandboxId,
-          errorKind: fileTranslationWorkflowErrorKind(error),
-        });
-        failedLocales.push(targetLocale);
-      }
-    }
-
-    const leftoverLocales = uniqueFileTranslationLocales(failedLocales);
-    await recordEvents(localeOutcomeEvents(outputFiles, leftoverLocales));
-    await enqueueFollowUpForLocales(leftoverLocales);
-    const leftoverDetection = {
-      fileFormat: parsedInput.fileFormat,
-      sourceExtension: fileExtension(sourceFile.filename),
-      sandboxInputExtension: fileExtension(inputFilename),
-    };
-
-    if (outputFiles.length === 0) {
-      throw (
-        leftoverFailure ??
-        new FileTranslationWorkflowError(
-          "locale_translation_failed",
-          leftoverLocales.length > 0
-            ? `translation failed for locales: ${leftoverLocales.join(",")}`
-            : "translation failed for locales",
-        )
-      );
-    }
-
-    const leftoverDetails =
-      leftoverLocales.length > 0
-        ? leftoverFileTranslationDetails(leftoverFailure, leftoverDetection)
-        : null;
-
-    if (leftoverDetails) {
-      console.warn("[file-translation-workflow] completed with leftover locales", {
-        jobId: claim.job.id,
-        projectId: claim.job.projectId,
-        failedLocales: leftoverLocales,
-        followUpJobId,
-        completedLocaleCount: outputFiles.length,
-        errorKind: leftoverDetails.code,
-      });
-    }
-
-    await completeFileTranslationJobStep({
+    console.info("file_translation.run.finalized", {
       jobId: claim.job.id,
-      projectId: claim.job.projectId,
       workflowRunId: claim.job.workflowRunId,
-      outputFiles,
-      tokenUsage: cliTokenUsage,
-      failedLocales: leftoverLocales,
-      followUpJobId,
-      ...leftoverDetails,
+      path: "sandbox",
+      localeCount: parsedInput.targetLocales.length,
+      failedLocaleCount: uniqueFileTranslationLocales(failedLocales).length,
+      stringCount: sourceEntryCount,
+      inputTokens: cliTokenUsage?.inputTokens ?? 0,
+      outputTokens: cliTokenUsage?.outputTokens ?? 0,
     });
-
-    return outputFiles;
+    return await finishFileTranslation({
+      failedLocales,
+      leftoverFailure,
+      hlOutputBaseFilename,
+      projectAcceptedCount,
+      projectMatchedKeyCount,
+    });
   } catch (error) {
     if (outputFiles.length > 0) {
       const leftoverLocales = remainingFileTranslationLocales({

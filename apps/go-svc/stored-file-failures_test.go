@@ -103,8 +103,8 @@ func TestStoredFileServiceCreateKeepsTheProviderURLs(t *testing.T) {
 		OrganizationID: "org_1", Role: "output", SourceKind: "job_output", Filename: "a", Body: strings.NewReader("ab"), Size: 2,
 	})
 	require.NoError(t, err)
-	require.Equal(t, "https://blob.example/"+record.StorageKey, record.StorageURL)
-	require.Equal(t, record.StorageURL+"?download=1", *record.DownloadURL)
+	require.Equal(t, "https://blob.example/"+record.StorageKey, record.StorageURL) //nolint:staticcheck // checks the deprecated Blob URL fields
+	require.Equal(t, record.StorageURL+"?download=1", *record.DownloadURL)         //nolint:staticcheck // checks the deprecated Blob URL fields
 }
 
 func TestStoredFileServiceCreateRefusesBadContent(t *testing.T) {
