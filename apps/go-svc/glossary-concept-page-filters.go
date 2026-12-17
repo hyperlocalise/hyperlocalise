@@ -16,6 +16,7 @@ type glossaryConceptPageFilters struct {
 	ReviewStatus     string
 	TermReviewStatus string
 	LinguisticStatus string
+	UsageStatus      string
 	Provenance       string
 	CaseSensitive    *bool
 	Forbidden        *bool
@@ -46,6 +47,8 @@ type glossaryConceptPageFilterHash struct {
 	ReviewStatus     string `json:"reviewStatus"`
 	TermReviewStatus string `json:"termReviewStatus"`
 	LinguisticStatus string `json:"linguisticStatus"`
+	// omitempty keeps the hash, and so cursors issued before this filter existed, unchanged when it is unset.
+	UsageStatus      string `json:"usageStatus,omitempty"`
 	Provenance       string `json:"provenance"`
 	CaseSensitive    string `json:"caseSensitive"`
 	Forbidden        string `json:"forbidden"`
@@ -65,8 +68,11 @@ type glossaryConceptPageFilterHash struct {
 var (
 	glossaryConceptReviewStatuses     = []string{"proposed", "approved", "rejected", "superseded"}
 	glossaryConceptLinguisticStatuses = []string{"preferred", "admitted", "draft", "not_recommended", "obsolete"}
-	glossaryConceptProvenances        = []string{"manual", "sync"}
-	glossaryConceptPartsOfSpeech      = []string{
+	// Usage statuses fold the stored status and the forbidden flag into what glossary screens show:
+	// not_recommended and obsolete are both deprecated, and a forbidden term is forbidden whatever its status.
+	glossaryTermUsageStatuses    = []string{"preferred", "admitted", "deprecated", "forbidden"}
+	glossaryConceptProvenances   = []string{"manual", "sync"}
+	glossaryConceptPartsOfSpeech = []string{
 		"adjective", "adposition", "adverb", "auxiliary", "coordinating conjunction",
 		"determiner", "interjection", "noun", "numeral", "particle", "pronoun",
 		"proper noun", "subordinating conjunction", "verb", "other",
@@ -83,6 +89,7 @@ func parseGlossaryConceptPageFilters(query url.Values) (glossaryConceptPageFilte
 		ReviewStatus:     trimGlossaryInput(query.Get("reviewStatus")),
 		TermReviewStatus: trimGlossaryInput(query.Get("termReviewStatus")),
 		LinguisticStatus: trimGlossaryInput(query.Get("linguisticStatus")),
+		UsageStatus:      trimGlossaryInput(query.Get("usageStatus")),
 		Provenance:       trimGlossaryInput(query.Get("provenance")),
 		CreatedByUserID:  strings.ToLower(trimGlossaryInput(query.Get("createdByUserId"))),
 		ReviewedByUserID: strings.ToLower(trimGlossaryInput(query.Get("reviewedByUserId"))),
@@ -132,6 +139,9 @@ func parseGlossaryConceptPageFilters(query url.Values) (glossaryConceptPageFilte
 		return filters, err
 	}
 	if err := glossaryQueryOneOf(filters.LinguisticStatus, glossaryConceptLinguisticStatuses); err != nil {
+		return filters, err
+	}
+	if err := glossaryQueryOneOf(filters.UsageStatus, glossaryTermUsageStatuses); err != nil {
 		return filters, err
 	}
 	if err := glossaryQueryOneOf(filters.Provenance, glossaryConceptProvenances); err != nil {
@@ -210,6 +220,7 @@ func (filters glossaryConceptPageFilters) hasTermPredicate() bool {
 	return filters.Locale != "" ||
 		filters.TermReviewStatus != "" ||
 		filters.LinguisticStatus != "" ||
+		filters.UsageStatus != "" ||
 		filters.Provenance != "" ||
 		filters.CaseSensitive != nil ||
 		filters.Forbidden != nil ||
@@ -271,6 +282,14 @@ func glossaryConceptTermExists(filters glossaryConceptPageFilters, argOffset int
 	if filters.LinguisticStatus != "" {
 		add(`t.status=?`, filters.LinguisticStatus)
 	}
+	if filters.UsageStatus != "" {
+		clause, value := glossaryTermUsageStatusClause(filters.UsageStatus)
+		if value == nil {
+			where += ` and ` + clause
+		} else {
+			add(clause, value)
+		}
+	}
 	if filters.Provenance != "" {
 		add(`t.provenance=?`, filters.Provenance)
 	}
@@ -299,6 +318,19 @@ func glossaryConceptTermExists(filters glossaryConceptPageFilters, argOffset int
 		add(`t.import_batch_id=?::uuid`, filters.ImportBatchID)
 	}
 	return where, args
+}
+
+// glossaryTermUsageStatusClause returns the term predicate for a usage status, with a `?`
+// placeholder when it takes a value (nil value means the clause is complete as is).
+func glossaryTermUsageStatusClause(status string) (string, any) {
+	switch status {
+	case "forbidden":
+		return `t.forbidden`, nil
+	case "deprecated":
+		return `not t.forbidden and t.status in ('not_recommended','obsolete')`, nil
+	default:
+		return `not t.forbidden and t.status=?`, status
+	}
 }
 
 func glossaryConceptSearchWhere(search string, argOffset int) (string, []any) {
@@ -373,6 +405,7 @@ func hashGlossaryConceptPageFilters(filters glossaryConceptPageFilters) string {
 		ReviewStatus:     filters.ReviewStatus,
 		TermReviewStatus: filters.TermReviewStatus,
 		LinguisticStatus: filters.LinguisticStatus,
+		UsageStatus:      filters.UsageStatus,
 		Provenance:       filters.Provenance,
 		CaseSensitive:    optionalBoolString(filters.CaseSensitive),
 		Forbidden:        optionalBoolString(filters.Forbidden),

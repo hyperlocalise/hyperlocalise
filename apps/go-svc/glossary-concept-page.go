@@ -16,21 +16,34 @@ import (
 // Clients must treat nextCursor as opaque and not forge values.
 
 type glossaryConceptPageRow struct {
-	ID           string  `json:"id"`
-	GlossaryID   string  `json:"glossaryId"`
-	PrimaryTerm  string  `json:"primaryTerm"`
-	Subject      string  `json:"subject"`
-	Definition   string  `json:"definition"`
-	ReviewStatus string  `json:"reviewStatus"`
-	TermCount    int     `json:"termCount"`
-	LocaleCount  int     `json:"localeCount"`
-	ArchivedAt   *string `json:"archivedAt"`
-	CreatedAt    string  `json:"createdAt"`
-	UpdatedAt    string  `json:"updatedAt"`
+	ID           string `json:"id"`
+	GlossaryID   string `json:"glossaryId"`
+	PrimaryTerm  string `json:"primaryTerm"`
+	Subject      string `json:"subject"`
+	Definition   string `json:"definition"`
+	ReviewStatus string `json:"reviewStatus"`
+	TermCount    int    `json:"termCount"`
+	LocaleCount  int    `json:"localeCount"`
+	// Terms are the concept's live terms that have a locale and text, oldest first.
+	Terms      []glossaryConceptPageTerm `json:"terms"`
+	ArchivedAt *string                   `json:"archivedAt"`
+	CreatedAt  string                    `json:"createdAt"`
+	UpdatedAt  string                    `json:"updatedAt"`
+}
+
+type glossaryConceptPageTerm struct {
+	ID           string `json:"id"`
+	Locale       string `json:"locale"`
+	Term         string `json:"term"`
+	Status       string `json:"status"`
+	Forbidden    bool   `json:"forbidden"`
+	ReviewStatus string `json:"reviewStatus"`
 }
 
 func (api *glossaryAPI) pageGlossaryConcepts(r *http.Request, g glossaryRecord) (any, int, error) {
-	if g.Source != "native" {
+	// Every glossary row keeps its concepts in glossary_concepts, a synced external_tms
+	// glossary included, so the index serves both. The web shows this page for synced ones too.
+	if g.Source != "native" && g.Source != "external_tms" {
 		return nil, 0, glossaryFailure(400, "external_glossary_page_unsupported", "Provider-backed glossaries do not expose the native management index")
 	}
 	limit, _, err := glossaryPage(r, 50, 100)
@@ -81,6 +94,7 @@ func (api *glossaryAPI) pageGlossaryConcepts(r *http.Request, g glossaryRecord) 
 		row.ArchivedAt = formatGlossaryTimePtr(archived)
 		row.CreatedAt = formatGlossaryTime(created)
 		row.UpdatedAt = formatGlossaryTime(updated)
+		row.Terms = []glossaryConceptPageTerm{}
 		concepts = append(concepts, row)
 		ids = append(ids, row.ID)
 		sortValues = append(sortValues, sortValue)
@@ -116,6 +130,19 @@ func (api *glossaryAPI) pageGlossaryConcepts(r *http.Request, g glossaryRecord) 
 				concepts[i].LocaleCount = c[1]
 			}
 		}
+		termsByConcept, termsErr := api.glossaryConceptPageTerms(r.Context(), ids)
+		if termsErr != nil {
+			return nil, 0, termsErr
+		}
+		for i := range concepts {
+			if terms, ok := termsByConcept[concepts[i].ID]; ok {
+				concepts[i].Terms = terms
+			}
+		}
+	}
+	usageStatusCounts, err := api.countGlossaryConceptsByUsageStatus(r.Context(), g.ID)
+	if err != nil {
+		return nil, 0, err
 	}
 	var total int
 	if err := api.pool.QueryRow(r.Context(), `select count(*) from glossary_concepts c where `+filterWhere, countArgs...).Scan(&total); err != nil {
@@ -129,8 +156,55 @@ func (api *glossaryAPI) pageGlossaryConcepts(r *http.Request, g glossaryRecord) 
 		"concepts":   concepts,
 		"nextCursor": nextCursor,
 		"total":      total,
-		"pagination": map[string]any{"limit": limit, "returned": len(concepts), "hasMore": hasMore},
+		// Concepts with at least one live term in each usage status, ignoring the page's filters.
+		"usageStatusCounts": usageStatusCounts,
+		"pagination":        map[string]any{"limit": limit, "returned": len(concepts), "hasMore": hasMore},
 	}, 200, nil
+}
+
+func (api *glossaryAPI) glossaryConceptPageTerms(ctx context.Context, conceptIDs []string) (map[string][]glossaryConceptPageTerm, error) {
+	rows, err := api.pool.Query(ctx, `select id, concept_id, locale, term, status, forbidden, coalesce(review_status,'') from glossary_terms where concept_id = any($1) and archived_at is null and locale is not null and term is not null order by created_at, id`, conceptIDs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	byConcept := map[string][]glossaryConceptPageTerm{}
+	for rows.Next() {
+		var term glossaryConceptPageTerm
+		var conceptID string
+		if err := rows.Scan(&term.ID, &conceptID, &term.Locale, &term.Term, &term.Status, &term.Forbidden, &term.ReviewStatus); err != nil {
+			return nil, err
+		}
+		byConcept[conceptID] = append(byConcept[conceptID], term)
+	}
+	return byConcept, rows.Err()
+}
+
+func (api *glossaryAPI) countGlossaryConceptsByUsageStatus(ctx context.Context, glossaryID string) (map[string]int, error) {
+	selects := make([]string, 0, len(glossaryTermUsageStatuses))
+	args := []any{glossaryID}
+	for _, status := range glossaryTermUsageStatuses {
+		clause, value := glossaryTermUsageStatusClause(status)
+		if value != nil {
+			args = append(args, value)
+			clause = strings.ReplaceAll(clause, "?", "$"+itoa(len(args)))
+		}
+		selects = append(selects, `count(distinct t.concept_id) filter (where `+clause+`)`)
+	}
+	values := make([]int, len(glossaryTermUsageStatuses))
+	dest := make([]any, len(values))
+	for i := range values {
+		dest[i] = &values[i]
+	}
+	err := api.pool.QueryRow(ctx, `select `+strings.Join(selects, ", ")+` from glossary_terms t join glossary_concepts c on c.id=t.concept_id where c.glossary_id=$1 and c.archived_at is null and t.archived_at is null`, args...).Scan(dest...)
+	if err != nil {
+		return nil, err
+	}
+	counts := make(map[string]int, len(values))
+	for i, status := range glossaryTermUsageStatuses {
+		counts[status] = values[i]
+	}
+	return counts, nil
 }
 
 func encodeGlossaryPageCursor(updatedAt, id string) string {
