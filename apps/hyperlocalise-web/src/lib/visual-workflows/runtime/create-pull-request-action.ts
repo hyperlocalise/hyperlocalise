@@ -60,11 +60,22 @@ export type CreatePullRequestProviderAdapter = {
     title: string;
     description: string;
     draft: boolean;
-    reviewers: string[];
-    labels: string[];
     idempotencyKey?: string;
     signal?: AbortSignal;
   }): Promise<PullRequestProviderResult<PullRequestRecord>>;
+  /**
+   * Requests reviewers and adds labels on an open pull request. Both are safe to repeat, so a
+   * retry after a partial failure finishes what the first attempt left out.
+   */
+  applyReviewersAndLabels(input: {
+    organizationId: string;
+    connectionId: string;
+    repositoryFullName: string;
+    number: number;
+    reviewers: string[];
+    labels: string[];
+    signal?: AbortSignal;
+  }): Promise<PullRequestProviderResult<void>>;
 };
 
 function providerFailure(error: PullRequestProviderError): VisualWorkflowNodeExecutionResult {
@@ -90,6 +101,28 @@ function providerFailure(error: PullRequestProviderError): VisualWorkflowNodeExe
           : "The pull request provider could not complete this request.",
     },
   };
+}
+
+function reviewersAndLabelsFailure(
+  error: PullRequestProviderError,
+): VisualWorkflowNodeExecutionResult {
+  const failure = providerFailure(error);
+  if (failure.ok || error.kind === "rejected") return failure;
+  return {
+    ok: false,
+    error: {
+      ...failure.error,
+      // The pull request exists; only its reviewers or labels are missing, and a retry adds them.
+      terminal: false,
+      message: "The pull request was created, but its reviewers or labels could not be added.",
+    },
+  };
+}
+
+function stringList(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string")
+    : [];
 }
 
 function success(record: PullRequestRecord, existing: boolean): VisualWorkflowNodeExecutionResult {
@@ -134,9 +167,30 @@ export async function runCreatePullRequestAction(input: {
     baseRef: input.baseRef,
     signal: input.signal,
   };
+  const reviewers = stringList(input.reviewers);
+  const labels = stringList(input.labels);
+  const finish = async (
+    record: PullRequestRecord,
+    existing: boolean,
+  ): Promise<VisualWorkflowNodeExecutionResult> => {
+    // A closed or merged pull request found on replay is reported as it is, without new requests.
+    if ((reviewers.length === 0 && labels.length === 0) || record.state !== "open") {
+      return success(record, existing);
+    }
+    const applied = await adapter.applyReviewersAndLabels({
+      organizationId: input.organizationId,
+      connectionId: input.connectionId,
+      repositoryFullName: input.repositoryFullName,
+      number: record.number,
+      reviewers,
+      labels,
+      signal: input.signal,
+    });
+    return applied.ok ? success(record, existing) : reviewersAndLabelsFailure(applied.error);
+  };
   const existing = await adapter.findExisting(common);
   if (!existing.ok) return providerFailure(existing.error);
-  if (existing.value) return success(existing.value, true);
+  if (existing.value) return finish(existing.value, true);
   if (input.signal?.aborted) {
     return {
       ok: false,
@@ -149,13 +203,7 @@ export async function runCreatePullRequestAction(input: {
     title: input.title,
     description: input.description,
     draft: input.draft,
-    reviewers: Array.isArray(input.reviewers)
-      ? input.reviewers.filter((item): item is string => typeof item === "string")
-      : [],
-    labels: Array.isArray(input.labels)
-      ? input.labels.filter((item): item is string => typeof item === "string")
-      : [],
     idempotencyKey: input.idempotencyKey,
   });
-  return created.ok ? success(created.value, false) : providerFailure(created.error);
+  return created.ok ? finish(created.value, false) : providerFailure(created.error);
 }

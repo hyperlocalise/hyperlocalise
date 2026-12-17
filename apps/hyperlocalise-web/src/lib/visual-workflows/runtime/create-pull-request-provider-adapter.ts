@@ -135,20 +135,6 @@ function githubAdapter(): CreatePullRequestProviderAdapter {
           body: input.description,
           draft: input.draft,
         });
-        if (input.reviewers.length > 0) {
-          await octokit.rest.pulls.requestReviewers({
-            ...repository,
-            pull_number: created.data.number,
-            reviewers: input.reviewers,
-          });
-        }
-        if (input.labels.length > 0) {
-          await octokit.rest.issues.addLabels({
-            ...repository,
-            issue_number: created.data.number,
-            labels: input.labels,
-          });
-        }
         return {
           ok: true,
           value: githubRecord(created.data as unknown as GitHubPull, input.repositoryId),
@@ -158,6 +144,40 @@ function githubAdapter(): CreatePullRequestProviderAdapter {
           return { ok: false, error: { kind: "rejected", code: "execution_cancelled" } };
         }
         return failure(error);
+      }
+    },
+    async applyReviewersAndLabels(input) {
+      try {
+        if (input.signal?.aborted) throw new DOMException("Aborted", "AbortError");
+        const target = await workspaceTarget(input);
+        if (!target.ok) return target;
+        const { installationId, ...repository } = target.value;
+        const octokit = await getInstallationOctokit(installationId);
+        if (input.reviewers.length > 0) {
+          await octokit.rest.pulls.requestReviewers({
+            ...repository,
+            pull_number: input.number,
+            reviewers: input.reviewers,
+          });
+        }
+        if (input.labels.length > 0) {
+          await octokit.rest.issues.addLabels({
+            ...repository,
+            issue_number: input.number,
+            labels: input.labels,
+          });
+        }
+        return { ok: true, value: undefined };
+      } catch (error) {
+        if (input.signal?.aborted) {
+          return { ok: false, error: { kind: "rejected", code: "execution_cancelled" } };
+        }
+        // Nothing here can create a pull request, so an unclear outcome is safe to retry.
+        const result = failure(error);
+        if (!result.ok && result.error.kind === "unknown_outcome") {
+          return { ok: false, error: { ...result.error, kind: "unavailable" } };
+        }
+        return result;
       }
     },
   };
@@ -170,7 +190,11 @@ function unsupportedAdapter(
     ok: false as const,
     error: { kind: "rejected" as const, code: `${provider}_pull_request_unsupported` },
   });
-  return { findExisting: unsupported, create: unsupported };
+  return {
+    findExisting: unsupported,
+    create: unsupported,
+    applyReviewersAndLabels: unsupported,
+  };
 }
 
 export function createPullRequestAdapter(

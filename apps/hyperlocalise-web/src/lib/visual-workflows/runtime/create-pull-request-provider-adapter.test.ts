@@ -19,6 +19,8 @@ const mocks = vi.hoisted(() => ({
   getInstallationOctokit: vi.fn(),
   list: vi.fn(),
   create: vi.fn(),
+  requestReviewers: vi.fn(),
+  addLabels: vi.fn(),
 }));
 
 vi.mock("@/lib/agents/github/app", () => ({
@@ -44,7 +46,14 @@ describe("GitHub pull request adapter", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.getInstallationOctokit.mockResolvedValue({
-      rest: { pulls: { list: mocks.list, create: mocks.create } },
+      rest: {
+        pulls: {
+          list: mocks.list,
+          create: mocks.create,
+          requestReviewers: mocks.requestReviewers,
+        },
+        issues: { addLabels: mocks.addLabels },
+      },
     });
   });
 
@@ -61,8 +70,12 @@ describe("GitHub pull request adapter", () => {
       title: "t",
       description: "d",
       draft: false,
-      reviewers: [],
-      labels: [],
+    });
+    const applied = await adapter.applyReviewersAndLabels({
+      ...input,
+      number: 1,
+      reviewers: ["octocat"],
+      labels: ["l10n"],
     });
 
     expect(found).toEqual({
@@ -70,6 +83,7 @@ describe("GitHub pull request adapter", () => {
       error: { kind: "permission", code: "github_connection_not_in_workspace" },
     });
     expect(created).toEqual(found);
+    expect(applied).toEqual(found);
     expect(mocks.getInstallationOctokit).not.toHaveBeenCalled();
   });
 
@@ -99,6 +113,50 @@ describe("GitHub pull request adapter", () => {
     expect(found).toEqual({
       ok: false,
       error: { kind: "unavailable", code: "github_installation_lookup_failed" },
+    });
+  });
+
+  it("adds reviewers and labels to the given pull request", async () => {
+    mocks.resolve.mockResolvedValue(ok({ installationId: "111", owner: "Acme", repo: "Web" }));
+    const adapter = createPullRequestAdapter("github");
+
+    const applied = await adapter.applyReviewersAndLabels({
+      ...input,
+      number: 7,
+      reviewers: ["octocat"],
+      labels: ["l10n"],
+    });
+
+    expect(applied).toEqual({ ok: true, value: undefined });
+    expect(mocks.requestReviewers).toHaveBeenCalledWith({
+      owner: "Acme",
+      repo: "Web",
+      pull_number: 7,
+      reviewers: ["octocat"],
+    });
+    expect(mocks.addLabels).toHaveBeenCalledWith({
+      owner: "Acme",
+      repo: "Web",
+      issue_number: 7,
+      labels: ["l10n"],
+    });
+  });
+
+  it("treats an unclear reviewer or label failure as retryable", async () => {
+    mocks.resolve.mockResolvedValue(ok({ installationId: "111", owner: "Acme", repo: "Web" }));
+    mocks.requestReviewers.mockRejectedValue(new Error("socket hang up"));
+    const adapter = createPullRequestAdapter("github");
+
+    const applied = await adapter.applyReviewersAndLabels({
+      ...input,
+      number: 7,
+      reviewers: ["octocat"],
+      labels: [],
+    });
+
+    expect(applied).toEqual({
+      ok: false,
+      error: { kind: "unavailable", code: "github_unknown" },
     });
   });
 });
