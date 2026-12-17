@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/joblifecycle"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentedit"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/srx"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
@@ -39,7 +40,7 @@ func fileExtension(filename string) string {
 
 // renderLocale writes a locale's file from the source file and every string's final text, as
 // `hl run` did with each string prefilled from the pipeline. A key segmented into SRX spans is
-// joined back first. It returns how many values matched no key of the file.
+// joined back first, and a segment joining paragraphs is cut back into them. It returns how many values matched no key of the file.
 func renderLocale(sourceFilename string, source []byte, sourceLocale, targetLocale string, rows []renderRow) ([]byte, int, error) {
 	values := make(map[string]string, len(rows))
 	spans := map[string]string{}
@@ -49,7 +50,7 @@ func renderLocale(sourceFilename string, source []byte, sourceLocale, targetLoca
 			spans[row.Key] = row.SourceText
 		}
 	}
-	values = srx.JoinSpanValues(values, spans)
+	values = segmentedit.ExpandValues(values, spans)
 	return translationfileparser.MarshalTargetFromSourceWithOptions(
 		sanitizeFilename(sourceFilename), source, values, sourceLocale, targetLocale,
 		translationfileparser.TargetFromSourceOptions{},
