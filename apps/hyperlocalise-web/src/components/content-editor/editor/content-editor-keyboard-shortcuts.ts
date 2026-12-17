@@ -112,6 +112,19 @@ export const CONTENT_EDITOR_SHORTCUTS = {
     label: messages.addComment,
     group: "editing",
   },
+  // Alt+Shift: ⌘J opens the bottom panel, and the browser keeps ⌘⇧J and ⌘⌥J.
+  splitSegment: {
+    hotkey: "alt+shift+s",
+    keys: ["alt", "shift", "S"],
+    label: messages.splitSegment,
+    group: "editing",
+  },
+  joinSegmentWithNext: {
+    hotkey: "alt+shift+j",
+    keys: ["alt", "shift", "J"],
+    label: messages.joinSegmentWithNext,
+    group: "editing",
+  },
   previous: {
     hotkey: "mod+arrowleft, mod+arrowup",
     keys: ["mod", "left"],

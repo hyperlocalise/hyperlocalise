@@ -87,6 +87,8 @@ import {
 import { ContentEditorSegmentKeyMeta } from "@/components/content-editor/segment/content-editor-segment-key-meta";
 import { ContentEditorSegmentTags } from "@/components/content-editor/segment/content-editor-segment-tags";
 import { ContentEditorSegmentActionsMenu } from "@/components/content-editor/segment/content-editor-segment-actions-menu";
+import { useContentEditorSegmentEditing } from "@/components/content-editor/segment/content-editor-segment-edits";
+import { useContentEditorSegmentEditHotkeys } from "@/components/content-editor/editor/content-editor-editor-hotkeys";
 import { ContentEditorSegmentLockToggle } from "@/components/content-editor/segment/content-editor-segment-lock-toggle";
 import {
   contentEditorEditorPanelMessages,
@@ -359,8 +361,14 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   const showInlineQa = isFocused && !isCompact && !isAssetSegment && qaIssues.length > 0;
   const showFloatingQaChecking =
     isFocused && !isCompact && !isAssetSegment && isFormatChecksLoading && !showInlineQa;
+  const segmentEditing = useContentEditorSegmentEditing();
+  useContentEditorSegmentEditHotkeys(isFocused ? segment : null);
   const showStringMenu =
-    isFocused && (Boolean(segmentShareUrl) || showIssueSheetAction || Boolean(openActivity));
+    isFocused &&
+    (Boolean(segmentShareUrl) ||
+      showIssueSheetAction ||
+      Boolean(openActivity) ||
+      Boolean(segmentEditing?.canEdit(segment)));
   const showLockToggle = isFocused && canEdit && Boolean(onToggleLocked);
   const isLockedTextTarget = Boolean(segment.isLocked) && !isAssetSegment;
   const showToolbarLockToggle = showLockToggle && !isLockedTextTarget;
@@ -562,6 +570,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   ) : null;
   const secondaryActions = showStringMenu ? (
     <ContentEditorSegmentActionsMenu
+      segment={segment}
       segmentShareUrl={segmentShareUrl}
       onAddToIssueSheet={showIssueSheetAction ? onAddToIssueSheet : undefined}
       isAddToIssueSheetDisabled={isActionBlocked}
@@ -739,6 +748,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         ) : null}
         <ContentEditorSegmentActionsMenu
           className="size-5"
+          segment={segment}
           segmentShareUrl={segmentShareUrl}
           onAddToIssueSheet={showIssueSheetAction ? onAddToIssueSheet : undefined}
           isAddToIssueSheetDisabled={isActionBlocked}

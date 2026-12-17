@@ -145,6 +145,11 @@ func JoinMarkerSpans(text string) [][2]int {
 	return spans
 }
 
+// StripJoinMarkers removes every join marker from text.
+func StripJoinMarkers(text string) string {
+	return joinMarkerPattern.ReplaceAllString(text, "")
+}
+
 // HasJoinMarker reports whether text has a join marker.
 func HasJoinMarker(text string) bool {
 	return strings.Contains(text, joinMarkerPrefix)

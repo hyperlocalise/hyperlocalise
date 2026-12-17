@@ -13,9 +13,9 @@
 
 /**
  * Families match Go sentinels: HLMDPH (markdown), HLHTPH (HTML), HLLQPH (Liquid), HLUEPH (Unreal PO),
- * HLOXPH (Word and PowerPoint run formatting).
+ * HLOXPH (Word and PowerPoint run formatting), HLJNPH (where a joined segment's paragraphs meet).
  */
-export type ContentEditorInternalMarkupFamily = "MD" | "HT" | "LQ" | "UE" | "OX";
+export type ContentEditorInternalMarkupFamily = "MD" | "HT" | "LQ" | "UE" | "OX" | "JN";
 
 export interface ContentEditorInternalMarkupSpan {
   family: ContentEditorInternalMarkupFamily;
@@ -26,13 +26,13 @@ export interface ContentEditorInternalMarkupSpan {
   label: string;
 }
 
-// RS/US delimiters match Go HLMDPH / HLHTPH / HLLQPH / HLUEPH / HLOXPH sentinels (\x1e...\x1f).
+// RS/US delimiters match Go HLMDPH / HLHTPH / HLLQPH / HLUEPH / HLOXPH / HLJNPH sentinels (\x1e...\x1f).
 const INTERNAL_MARKUP_PATTERN = new RegExp(
-  `${String.fromCharCode(0x1e)}HL(MD|HT|LQ|UE|OX)PH_[A-Z0-9]+_(\\d+)${String.fromCharCode(0x1f)}`,
+  `${String.fromCharCode(0x1e)}HL(MD|HT|LQ|UE|OX|JN)PH_[A-Z0-9]+_(\\d+)${String.fromCharCode(0x1f)}`,
   "g",
 );
 
-const LEAKED_INTERNAL_TOKEN_NAME = /[^\S\n]*HL(?:MD|HT|LQ|UE|OX)PH_[A-Z0-9]+_[0-9]+[^\S\n]*/g;
+const LEAKED_INTERNAL_TOKEN_NAME = /[^\S\n]*HL(?:MD|HT|LQ|UE|OX|JN)PH_[A-Z0-9]+_[0-9]+[^\S\n]*/g;
 const EXTRA_HORIZONTAL_SPACE = /[^\S\n]{2,}/g;
 
 function familyFromMatch(raw: string): ContentEditorInternalMarkupFamily {
@@ -47,12 +47,18 @@ function familyFromMatch(raw: string): ContentEditorInternalMarkupFamily {
       return "UE";
     case "OX":
       return "OX";
+    case "JN":
+      return "JN";
     default:
       return "MD";
   }
 }
 
 export function internalMarkupLabel(family: ContentEditorInternalMarkupFamily, index: number) {
+  // A join point marks where one of a joined segment's paragraphs ends.
+  if (family === "JN") {
+    return `¶${index}`;
+  }
   return `${family}#${index}`;
 }
 

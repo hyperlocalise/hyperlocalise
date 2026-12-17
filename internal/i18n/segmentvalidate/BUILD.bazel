@@ -7,6 +7,7 @@ go_library(
         "debug.go",
         "extra_placeholders.go",
         "invariant.go",
+        "join_markers.go",
         "kinds.go",
         "message_format.go",
         "placeholder_patterns_validate.go",
@@ -23,6 +24,7 @@ go_library(
         "//internal/i18n/htmltagparity",
         "//internal/i18n/icuparser",
         "//internal/i18n/pluralrules",
+        "//internal/i18n/segmentedit",
         "//internal/i18n/translationfileparser",
     ],
 )
@@ -32,6 +34,7 @@ go_test(
     srcs = [
         "custom_placeholders_test.go",
         "first_validation_error_test.go",
+        "join_markers_test.go",
         "message_format_test.go",
         "plural_test.go",
         "profile_test.go",
@@ -41,4 +44,5 @@ go_test(
         "webvtt_markup_test.go",
     ],
     embed = [":segmentvalidate"],
+    deps = ["//internal/i18n/segmentedit"],
 )
