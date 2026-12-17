@@ -689,15 +689,15 @@ describe("file translation pipeline", () => {
     );
 
     it(
-      "leaves a Japanese source file to the sandbox",
+      "translates a Japanese source file on the pipeline",
       async () => {
         const strings = { signOut: "ログアウト" };
         const file = await addSourceFile(workspace, { strings, sourceLocale: "ja-JP" });
         const jobId = await startJob(file);
         const job = await waitForJob(jobId);
         expect(job).toMatchObject({ status: "succeeded", lastError: null });
-        expect(job.runId).not.toMatch(PIPELINE_RUN);
-        expect(await readRun(jobId)).toBeUndefined();
+        expect(job.runId).toMatch(PIPELINE_RUN);
+        await waitForRun(jobId, "done");
         expect(await readTranslations(file.projectId, "fr-FR")).toEqual(
           mockTranslations(strings, "fr-FR"),
         );

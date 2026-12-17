@@ -333,11 +333,11 @@ describe("importing a translation file", () => {
       .click();
   }
 
-  /** Waits for the dialog to say how the import ended. */
-  async function waitForResult(dialog: Locator, title: MessageDescriptor) {
-    await dialog
-      .getByText(uiText(title))
-      .waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
+  /** Waits for the dialog to say how the import ended and returns it. */
+  async function waitForResult(page: Page, title: MessageDescriptor) {
+    const resultsDialog = page.getByRole("dialog", { name: uiText(title) });
+    await resultsDialog.waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
+    return resultsDialog;
   }
 
   async function chooseApproval(dialog: Locator, choice: MessageDescriptor) {
@@ -351,10 +351,13 @@ describe("importing a translation file", () => {
   it(
     "keeps approved text and sends changed rows to review by default, and says so",
     async () => {
-      const { project, dialog } = await openImportDialog("admin");
+      const { page, project, dialog } = await openImportDialog("admin");
 
       await startImport(dialog);
-      await waitForResult(dialog, importTranslationsDialogMessages.resultsTitleDone);
+      const resultsDialog = await waitForResult(
+        page,
+        importTranslationsDialogMessages.resultsTitleDone,
+      );
 
       expect(await readTranslations(project.projectId)).toEqual({
         title: { text: "Bienvenue", status: "approved" },
@@ -366,7 +369,7 @@ describe("importing a translation file", () => {
         [importTranslationsDialogMessages.unchangedCount, 1],
         [importTranslationsDialogMessages.protectedCount, 1],
       ] as const) {
-        await dialog.getByText(uiText(message, { count })).waitFor({ state: "visible" });
+        await resultsDialog.getByText(uiText(message, { count })).waitFor({ state: "visible" });
       }
     },
     TEST_TIMEOUT_MS,
@@ -375,11 +378,11 @@ describe("importing a translation file", () => {
   it(
     "approves changed rows only, keeping approved text, when asked to approve changed rows",
     async () => {
-      const { project, dialog } = await openImportDialog("admin");
+      const { page, project, dialog } = await openImportDialog("admin");
       await chooseApproval(dialog, translationImportStatusToggleMessages.approveChanged);
 
       await startImport(dialog);
-      await waitForResult(dialog, importTranslationsDialogMessages.resultsTitleDone);
+      await waitForResult(page, importTranslationsDialogMessages.resultsTitleDone);
 
       expect(await readTranslations(project.projectId)).toEqual({
         title: { text: "Bienvenue", status: "approved" },
@@ -393,11 +396,11 @@ describe("importing a translation file", () => {
   it(
     "approves unchanged rows too when asked to approve all rows",
     async () => {
-      const { project, dialog } = await openImportDialog("admin");
+      const { page, project, dialog } = await openImportDialog("admin");
       await chooseApproval(dialog, translationImportStatusToggleMessages.approveAll);
 
       await startImport(dialog);
-      await waitForResult(dialog, importTranslationsDialogMessages.resultsTitleDone);
+      await waitForResult(page, importTranslationsDialogMessages.resultsTitleDone);
 
       expect(await readTranslations(project.projectId)).toEqual({
         title: { text: "Bienvenue", status: "approved" },
@@ -411,12 +414,12 @@ describe("importing a translation file", () => {
   it(
     "replaces approved text when an approver asks",
     async () => {
-      const { project, dialog } = await openImportDialog("admin");
+      const { page, project, dialog } = await openImportDialog("admin");
       await chooseApproval(dialog, translationImportStatusToggleMessages.approveChanged);
       await tick(dialog, translationImportProtectionOptionsMessages.overwriteApproved);
 
       await startImport(dialog);
-      await waitForResult(dialog, importTranslationsDialogMessages.resultsTitleDone);
+      await waitForResult(page, importTranslationsDialogMessages.resultsTitleDone);
 
       expect(await readTranslations(project.projectId)).toEqual({
         title: { text: "Bienvenue à vous", status: "approved" },
@@ -431,7 +434,7 @@ describe("importing a translation file", () => {
   it(
     "offers someone who cannot approve only review, and never replacing approved text",
     async () => {
-      const { project, dialog } = await openImportDialog("developer");
+      const { page, project, dialog } = await openImportDialog("developer");
       await dialog
         .getByText(uiText(translationImportProtectionOptionsMessages.reviewOnly))
         .waitFor({ state: "visible" });
@@ -450,7 +453,7 @@ describe("importing a translation file", () => {
       ).toBe(0);
 
       await startImport(dialog);
-      await waitForResult(dialog, importTranslationsDialogMessages.resultsTitleDone);
+      await waitForResult(page, importTranslationsDialogMessages.resultsTitleDone);
 
       expect(await readTranslations(project.projectId)).toEqual({
         title: { text: "Bienvenue", status: "approved" },
@@ -490,7 +493,7 @@ describe("importing a translation file", () => {
   it(
     "leaves locked, hidden, untranslated, empty and unknown rows alone",
     async () => {
-      const { project, file, dialog } = await openImportDialog(
+      const { page, project, file, dialog } = await openImportDialog(
         "admin",
         GUARDED_STRINGS,
         GUARDED_FILE,
@@ -498,7 +501,7 @@ describe("importing a translation file", () => {
       await hideStrings([file.keyIds.beta!]);
 
       await startImport(dialog);
-      await waitForResult(dialog, importTranslationsDialogMessages.resultsTitleDone);
+      await waitForResult(page, importTranslationsDialogMessages.resultsTitleDone);
 
       expect(await readTranslations(project.projectId)).toEqual({
         ...GUARDED_BEFORE,
@@ -514,7 +517,7 @@ describe("importing a translation file", () => {
   it(
     "imports rows equal to the source only when asked, still leaving locked and hidden rows",
     async () => {
-      const { project, file, dialog } = await openImportDialog(
+      const { page, project, file, dialog } = await openImportDialog(
         "admin",
         GUARDED_STRINGS,
         GUARDED_FILE,
@@ -523,7 +526,7 @@ describe("importing a translation file", () => {
       await tick(dialog, translationImportProtectionOptionsMessages.allowEqualToSource);
 
       await startImport(dialog);
-      await waitForResult(dialog, importTranslationsDialogMessages.resultsTitleDone);
+      await waitForResult(page, importTranslationsDialogMessages.resultsTitleDone);
 
       expect(await readTranslations(project.projectId)).toEqual({
         ...GUARDED_BEFORE,
@@ -560,7 +563,7 @@ describe("importing a translation file", () => {
   it(
     "reports a broken file and changes nothing",
     async () => {
-      const { project, dialog } = await openImportDialog("admin", IMPORT_STRINGS, {
+      const { page, project, dialog } = await openImportDialog("admin", IMPORT_STRINGS, {
         name: `${TARGET_LOCALE}.json`,
         mimeType: "application/json",
         content: '{"cta": "Démarrer",',
@@ -568,7 +571,7 @@ describe("importing a translation file", () => {
       const before = await readTranslations(project.projectId);
 
       await startImport(dialog);
-      await waitForResult(dialog, importTranslationsDialogMessages.resultsTitleFailed);
+      await waitForResult(page, importTranslationsDialogMessages.resultsTitleFailed);
 
       expect(await readTranslations(project.projectId)).toEqual(before);
     },

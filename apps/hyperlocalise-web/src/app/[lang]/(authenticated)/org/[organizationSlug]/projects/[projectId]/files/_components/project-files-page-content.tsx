@@ -47,7 +47,10 @@ import {
   matchProjectLocale,
   type BilingualFileSummary,
 } from "@/lib/projects/files/bilingual-file-inspection";
-import { TranslationImportProtectionOptions } from "@/components/translation-import/translation-import-protection-options";
+import {
+  allowedTranslationImportProtections,
+  TranslationImportProtectionOptions,
+} from "@/components/translation-import/translation-import-protection-options";
 import { TranslationImportStatusToggle } from "@/components/translation-import/translation-import-status-toggle";
 import {
   defaultTranslationImportProtections,
@@ -145,6 +148,7 @@ function ProjectFileDialogHost({
   sourceLocale,
   nativeSourcePaths,
   branch,
+  canApproveImports,
   onClose,
 }: {
   file: ProjectFileRecord;
@@ -156,6 +160,7 @@ function ProjectFileDialogHost({
   sourceLocale: string;
   nativeSourcePaths: readonly string[];
   branch: string | null;
+  canApproveImports: boolean;
   onClose: () => void;
 }) {
   const actions = useProjectFileActions({
@@ -235,7 +240,9 @@ function ProjectFileDialogHost({
     translateDialogOpen,
   ]);
 
-  return <ProjectFileActionDialogs file={file} actions={actions} />;
+  return (
+    <ProjectFileActionDialogs file={file} actions={actions} canApproveImports={canApproveImports} />
+  );
 }
 
 export type ProjectFilesTreeRenderer = (props: {
@@ -737,6 +744,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
           sourceLocale={projectSourceLocale}
           nativeSourcePaths={nativeSourcePaths}
           branch={selectedBranch}
+          canApproveImports={canApproveImports}
           onClose={closeFileDialog}
         />
       ) : null}
@@ -858,7 +866,10 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
                 file,
                 locale,
                 status: canApproveImports ? bilingualImportStatus : defaultTranslationImportStatus,
-                protections: bilingualImportProtections,
+                protections: allowedTranslationImportProtections(
+                  bilingualImportProtections,
+                  canApproveImports,
+                ),
               }));
             }),
           })
@@ -1179,6 +1190,7 @@ export function ProjectFilesPageContentView({
                 value={bilingualImportProtections}
                 onChange={(protections) => onBilingualImportProtectionsChange?.(protections)}
                 disabled={isUploading}
+                canApprove={canApproveBilingualImports}
               />
             </>
           ) : null}

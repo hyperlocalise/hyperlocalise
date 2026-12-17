@@ -25,9 +25,11 @@ import type { useProjectFileActions } from "./use-project-file-actions";
 export function ProjectFileActionDialogs({
   file,
   actions,
+  canApproveImports = true,
 }: {
   file: ProjectFileRecord;
   actions: ReturnType<typeof useProjectFileActions>;
+  canApproveImports?: boolean;
 }) {
   if (!actions.isNativeFile) {
     return null;
@@ -58,6 +60,7 @@ export function ProjectFileActionDialogs({
         initialSourcePath={file.sourcePath}
         targetLocales={actions.targetLocales}
         branch={actions.branch}
+        canApprove={canApproveImports}
       />
       <DownloadTranslationsDialog
         open={actions.downloadDialogOpen}
