@@ -20,6 +20,8 @@ type fixture struct {
 
 func newFixture(t *testing.T) fixture {
 	t.Helper()
+	// The feed tests keep cursors; another package's retention test must not prune past them.
+	testenv.HoldSyncCursors(t)
 	scope := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
 	f := fixture{Scope: scope}
 	ctx := t.Context()
