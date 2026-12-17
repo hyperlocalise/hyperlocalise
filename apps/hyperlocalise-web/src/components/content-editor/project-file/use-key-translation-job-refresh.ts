@@ -37,13 +37,13 @@ export function invalidateProjectContentEditorData(
   queryClient: ReturnType<typeof useQueryClient>,
   organizationSlug: string,
   projectId: string,
-  options?: { throttleMs?: number },
+  options?: { throttleMs?: number; maybeChangedSegmentIds?: readonly string[] },
 ) {
   return Promise.all([
     syncContentEditorQueuesAfterChange(
       queryClient,
       { organizationSlug, projectId },
-      { throttleMs: options?.throttleMs },
+      { throttleMs: options?.throttleMs, maybeChangedSegmentIds: options?.maybeChangedSegmentIds },
     ),
     queryClient.invalidateQueries({
       queryKey: ["project-file-content-editor-segment-target", organizationSlug, projectId],
@@ -63,6 +63,8 @@ export function useKeyTranslationJobRefresh(input: {
   const { organizationSlug, projectId, goSvcClient } = input;
   const queryClient = useQueryClient();
   const [jobIds, setJobIds] = useState<string[]>([]);
+  // The strings each job translates, as the editor names them.
+  const jobSegmentIdsRef = useRef(new Map<string, readonly string[]>());
 
   const jobs = useQueries({
     queries: jobIds.map((jobId) => ({
@@ -91,16 +93,26 @@ export function useKeyTranslationJobRefresh(input: {
     const finished = [...statusesRef.current]
       .filter(([, status]) => !activeJobStatuses.has(status))
       .map(([jobId]) => jobId);
+    // A job's strings may have left a filtered list since its last page, between the list's full
+    // reads: its next page starts earlier by those, so the rows after them are not skipped.
+    const maybeChangedSegmentIds = [...statusesRef.current.keys()].flatMap(
+      (jobId) => jobSegmentIdsRef.current.get(jobId) ?? [],
+    );
     // A job that just ended reads every open list once; a running one at most every so often.
     void invalidateProjectContentEditorData(queryClient, organizationSlug, projectId, {
       throttleMs: finished.length > 0 ? 0 : KEY_TRANSLATION_JOB_QUEUE_REFRESH_MS,
+      maybeChangedSegmentIds,
     });
     if (finished.length > 0) {
+      for (const jobId of finished) {
+        jobSegmentIdsRef.current.delete(jobId);
+      }
       setJobIds((current) => current.filter((jobId) => !finished.includes(jobId)));
     }
   }, [anyAnswered, organizationSlug, pollSignature, projectId, queryClient]);
 
-  return useCallback((jobId: string) => {
+  return useCallback((jobId: string, segmentIds: readonly string[] = []) => {
+    jobSegmentIdsRef.current.set(jobId, segmentIds);
     setJobIds((current) => (current.includes(jobId) ? current : [...current, jobId]));
   }, []);
 }

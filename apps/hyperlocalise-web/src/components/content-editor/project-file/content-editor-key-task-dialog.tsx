@@ -95,7 +95,8 @@ export function ContentEditorKeyTaskDialog({
   /** Called after the strings are saved into a task, for example to clear the selection. */
   onSaved?: () => void;
   /** Called with the job of a started AI translation, so the editor can follow it. */
-  onAiTranslationStarted?: (jobId: string) => void;
+  /** The job and the strings it translates. */
+  onAiTranslationStarted?: (jobId: string, stringIds: readonly string[]) => void;
   /** Opens a task's page, through the editor's leave guard. */
   onOpenTask: (href: string) => void;
 }) {
@@ -195,7 +196,7 @@ export function ContentEditorKeyTaskDialog({
           : []),
       ]);
       if (isAi) {
-        onAiTranslationStarted?.(job.id);
+        onAiTranslationStarted?.(job.id, stringIds);
       }
       onOpenChange(false);
       onSaved?.();

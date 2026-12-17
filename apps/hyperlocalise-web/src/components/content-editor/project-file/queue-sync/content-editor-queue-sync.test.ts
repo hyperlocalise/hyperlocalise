@@ -656,23 +656,34 @@ describe("ContentEditorQueueSync.refreshAfterUnknownChanges", () => {
     expect(maxInFlight).toBe(QUEUE_REFRESH_CONCURRENCY);
   });
 
-  it("shares a read already running and skips one within the throttle", async () => {
+  it("reads once more after a read already running, and skips one within the throttle", async () => {
     let now = 1_000;
     const { sync, fetchPage } = setup({ grouped: true, now: () => now });
-    await Promise.all([sync.refreshAfterUnknownChanges(), sync.refreshAfterUnknownChanges()]);
-    expect(fetchPage).toHaveBeenCalledTimes(2);
+    // The running read may predate the change the later calls are for; those share one read.
+    await Promise.all([
+      sync.refreshAfterUnknownChanges(),
+      sync.refreshAfterUnknownChanges(),
+      sync.refreshAfterUnknownChanges(),
+    ]);
+    expect(fetchPage).toHaveBeenCalledTimes(4);
+
+    // A throttled call shares the running read.
+    now += 15_000;
+    const running = sync.refreshAfterUnknownChanges();
+    await Promise.all([running, sync.refreshAfterUnknownChanges({ throttleMs: 15_000 })]);
+    expect(fetchPage).toHaveBeenCalledTimes(6);
 
     now += 5_000;
     await sync.refreshAfterUnknownChanges({ throttleMs: 15_000 });
-    expect(fetchPage).toHaveBeenCalledTimes(2);
+    expect(fetchPage).toHaveBeenCalledTimes(6);
 
     now += 15_000;
     await sync.refreshAfterUnknownChanges({ throttleMs: 15_000 });
-    expect(fetchPage).toHaveBeenCalledTimes(4);
+    expect(fetchPage).toHaveBeenCalledTimes(8);
 
     // Without a throttle, it always reads.
     await sync.refreshAfterUnknownChanges();
-    expect(fetchPage).toHaveBeenCalledTimes(6);
+    expect(fetchPage).toHaveBeenCalledTimes(10);
   });
 
   it("works out exactly which rows left a filtered list", async () => {
