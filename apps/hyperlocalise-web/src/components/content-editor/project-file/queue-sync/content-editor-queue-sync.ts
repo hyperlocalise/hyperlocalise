@@ -190,6 +190,8 @@ export class ContentEditorQueueSync implements ContentEditorQueueRowSync {
   private batchedRefreshIds = new Set<string>();
   private batchedRefresh: Promise<void> | null = null;
   private unknownRefresh: Promise<void> | null = null;
+  /** A read asked for while {@link unknownRefresh} ran, which may predate the change. */
+  private followingUnknownRefresh: Promise<void> | null = null;
   private lastUnknownRefreshAt = Number.NEGATIVE_INFINITY;
   private disposed = false;
   /** Writes to apply again when the reads in flight at the time they were made end. */
@@ -337,10 +339,19 @@ export class ContentEditorQueueSync implements ContentEditorQueueRowSync {
     if (!ports || !(ports.rowsCanMove || ports.grouped)) {
       return;
     }
-    if (this.unknownRefresh) {
-      return this.unknownRefresh;
-    }
     const throttleMs = options?.throttleMs ?? 0;
+    if (this.unknownRefresh) {
+      if (throttleMs > 0) {
+        return this.unknownRefresh;
+      }
+      // The read running may have started before the change it is asked for (a job's last
+      // writes): read once more when it ends. Calls made meanwhile share that read.
+      this.followingUnknownRefresh ??= this.unknownRefresh.then(() => {
+        this.followingUnknownRefresh = null;
+        return this.refreshAfterUnknownChanges();
+      });
+      return this.followingUnknownRefresh;
+    }
     if (throttleMs > 0 && this.now() - this.lastUnknownRefreshAt < throttleMs) {
       return;
     }
@@ -556,6 +567,12 @@ export async function syncContentEditorQueuesAfterChange(
   options?: {
     /** The rows that changed, when known. */
     segmentIds?: readonly string[];
+    /**
+     * Rows that may have changed, or may change while the list is read, such as the strings a
+     * running job translates. A filtered list starts its next page earlier by those it has
+     * loaded, so the rows that move up when they leave are not skipped.
+     */
+    maybeChangedSegmentIds?: readonly string[];
     /** Skip the read when the last one was this recent; for changes that keep coming. */
     throttleMs?: number;
   },
@@ -569,6 +586,9 @@ export async function syncContentEditorQueuesAfterChange(
   await Promise.all(
     syncs.map(async (sync) => {
       const segmentIds = options?.segmentIds;
+      if (options?.maybeChangedSegmentIds) {
+        sync.noteRowsChanged(options.maybeChangedSegmentIds);
+      }
       if (segmentIds) {
         await sync.afterRowsChangedElsewhere(segmentIds);
         return;

@@ -33,7 +33,7 @@ import { useKeyTranslationJobRefresh } from "./use-key-translation-job-refresh";
 
 const scope = { organizationSlug: "acme", projectId: "project-1" };
 
-function setup(statuses: string[]) {
+function setup(statuses: string[], options?: { rowsCanMove?: boolean }) {
   const get = vi.fn(async () => ({ job: { status: statuses.shift() ?? "succeeded" } }));
   const goSvcClient = { job: { get } } as unknown as GoSvcClient;
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -52,7 +52,13 @@ function setup(statuses: string[]) {
     queueTestServer(() => queueTestRows(0, 3))(param),
   );
   const sync = new ContentEditorQueueSync(queryClient, () => Date.now());
-  sync.configure({ scope, queryKey: openKey, fetchPage, rowsCanMove: false, grouped: true });
+  sync.configure({
+    scope,
+    queryKey: openKey,
+    fetchPage,
+    rowsCanMove: options?.rowsCanMove ?? false,
+    grouped: true,
+  });
   const unregister = registerContentEditorQueueSync(queryClient, sync);
   cleanups.push(unobserve, unregister);
 
@@ -68,7 +74,16 @@ function setup(statuses: string[]) {
       }),
     { wrapper },
   );
-  return { follow: result.current, get, queryClient, cachedKey, openKey, targetKey, fetchPage };
+  return {
+    follow: result.current,
+    get,
+    queryClient,
+    cachedKey,
+    openKey,
+    targetKey,
+    fetchPage,
+    sync,
+  };
 }
 
 const cleanups: Array<() => void> = [];
@@ -127,5 +142,25 @@ describe("useKeyTranslationJobRefresh", () => {
 
     await advance(30_000);
     expect(fetchPage).toHaveBeenCalledTimes(2);
+  });
+
+  it("starts a filtered list's next page earlier by the job's strings between full reads", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { follow, get, fetchPage, openKey, sync } = setup(["running", "running"], {
+      rowsCanMove: true,
+    });
+
+    act(() => follow("job-1", ["s-1", "s-2", "not-loaded"]));
+    await waitFor(() => expect(fetchPage).toHaveBeenCalledTimes(1));
+
+    // The job writes s-1 and s-2 after that read; the list is not read again within the
+    // throttle, so without the job's strings the next page would skip the rows moving up.
+    await advance(3000);
+    await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+    expect(fetchPage).toHaveBeenCalledTimes(1);
+    // Only the strings the list has loaded count.
+    await waitFor(() =>
+      expect(sync.prepareFetch(openKey, { offset: 3 }).param).toEqual({ offset: 1 }),
+    );
   });
 });

@@ -123,7 +123,7 @@ describe("ContentEditorKeyTaskDialog", () => {
     await user.click(screen.getByRole("button", { name: "Translate" }));
 
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
-    expect(onAiTranslationStarted).toHaveBeenCalledWith("job-1");
+    expect(onAiTranslationStarted).toHaveBeenCalledWith("job-1", ["ticked-1", "ticked-2"]);
     expect(createJob.mock.calls[0][0].json).toEqual({
       type: "keys",
       kind: "translation",
