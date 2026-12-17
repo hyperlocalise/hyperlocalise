@@ -3,11 +3,10 @@ package reportcapture
 import (
 	"regexp"
 	"strings"
-	"unicode"
 
 	"github.com/clipperhouse/uax29/v2/graphemes"
-	"github.com/clipperhouse/uax29/v2/words"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/icuparser"
+	"github.com/hyperlocalise/hyperlocalise/internal/wordbreak"
 )
 
 // Match bands, as MATCH_BUCKETS in the web app's src/lib/reporting/word-analysis.ts.
@@ -124,33 +123,12 @@ func literals(elements []icuparser.Element) string {
 	return strings.Join(parts, " ")
 }
 
-// CountSourceWords ports countSourceWords: the word-like segments of the translatable text.
-//
-// The web app segments with Intl.Segmenter (ICU), this with Unicode word boundaries (UAX #29).
-// They agree for languages written with spaces. ICU splits Chinese, Japanese, Thai, Lao, Khmer
-// and Burmese runs into words with a dictionary, which UAX #29 does not have: here each Han or
-// Hiragana character is a word and a Thai run is one. The locale is kept for parity; ICU tailors
+// CountSourceWords ports countSourceWords: the word-like segments of the translatable text, as
+// Intl.Segmenter splits it in Node, dictionary segmentation of Chinese, Japanese, Thai, Lao,
+// Khmer and Burmese included (see internal/wordbreak). The locale is kept for parity; ICU tailors
 // word breaks for no locale a file job uses.
 func CountSourceWords(source, _ string) int {
-	count := 0
-	iter := words.FromString(translatableText(source))
-	for iter.Next() {
-		if isWordLike(iter.Value()) {
-			count++
-		}
-	}
-	return count
-}
-
-// isWordLike is Intl.Segmenter's isWordLike: a segment holding a letter, kana, ideograph or
-// number, rather than only spaces, punctuation or symbols.
-func isWordLike(segment string) bool {
-	for _, r := range segment {
-		if unicode.IsLetter(r) || unicode.Is(unicode.Nd, r) {
-			return true
-		}
-	}
-	return false
+	return wordbreak.CountWords(translatableText(source))
 }
 
 // CountSourceCharacters ports countSourceCharacters: user-perceived characters (grapheme clusters)
