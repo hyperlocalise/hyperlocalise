@@ -252,6 +252,44 @@ async function forgetEditorTips(organizationId: string) {
     );
 }
 
+/** The editor's address for a file, in French, on `main` or on the version branch named here. */
+export function contentEditorUrl(
+  project: NativeProjectFixture,
+  sourcePath: string,
+  branch?: string,
+) {
+  const query = new URLSearchParams({
+    sourcePath,
+    locale: TARGET_LOCALE,
+    ...(branch ? { branch } : {}),
+  });
+  return e2eUrl(
+    organizationPath(
+      project.organizationSlug,
+      `/projects/${project.projectId}/files/content-editor?${query}`,
+    ),
+  );
+}
+
+/**
+ * Opens a seeded file in the editor as a first visit, and leaves its layout question open. The
+ * browser and the person's account both remember the questions and tours they saw, and the browser
+ * keeps their layout, so both are cleared first. Sign in first.
+ */
+export async function openContentEditorFirstVisit(
+  page: Page,
+  project: NativeProjectFixture,
+  sourcePath: string,
+  branch?: string,
+) {
+  await page.evaluate(() => localStorage.clear());
+  await forgetEditorTips(project.organizationId);
+  await page.goto(contentEditorUrl(project, sourcePath, branch), {
+    waitUntil: "domcontentloaded",
+    timeout: 60_000,
+  });
+}
+
 /**
  * Opens a seeded file in the editor as a first visit, and closes its layout question and tour. The
  * browser and the person's account both remember them, so both are cleared first: the same person
@@ -264,22 +302,7 @@ export async function openContentEditor(
   sourcePath: string,
   branch?: string,
 ) {
-  await page.evaluate(() => localStorage.clear());
-  await forgetEditorTips(project.organizationId);
-  const query = new URLSearchParams({
-    sourcePath,
-    locale: TARGET_LOCALE,
-    ...(branch ? { branch } : {}),
-  });
-  await page.goto(
-    e2eUrl(
-      organizationPath(
-        project.organizationSlug,
-        `/projects/${project.projectId}/files/content-editor?${query}`,
-      ),
-    ),
-    { waitUntil: "domcontentloaded", timeout: 60_000 },
-  );
+  await openContentEditorFirstVisit(page, project, sourcePath, branch);
   for (const message of [onboardingMessages.skip, contentEditorLayoutOnboardingMessages.skipTour]) {
     await page
       .getByRole("button", { name: uiText(message), exact: true })

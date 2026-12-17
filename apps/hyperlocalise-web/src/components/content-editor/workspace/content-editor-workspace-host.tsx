@@ -339,7 +339,7 @@ const ContentEditorWorkspaceTabContent = observer(function ContentEditorWorkspac
   return (
     <>
       {isRail ? <ContentEditorWorkspaceSidebarHeader view={view} /> : null}
-      <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex min-h-0 flex-1 flex-col" data-testid={`content-editor-panel-${view.id}`}>
         <ContentEditorViewOutlet id={tab.data.view} />
       </div>
     </>

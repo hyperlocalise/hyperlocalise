@@ -172,6 +172,22 @@ describe("ContentEditorLayoutStore", () => {
     expect(layout.blockedChangeCount).toBe(1);
   });
 
+  it("refuses Move to and Show side by side while locked, with the Unlock toast", () => {
+    const layout = new ContentEditorLayoutStore({ readSavedLayout: () => null });
+    layout.openFamily("strings");
+    layout.setLocked(true);
+
+    layout.moveViewToSlot("tm", "bottom");
+    layout.placeViewBeside("qa", "tm");
+    expect(layout.pendingModel).toBeNull();
+    expect(layout.blockedChangeCount).toBe(2);
+
+    layout.setLocked(false);
+    layout.moveViewToSlot("tm", "bottom");
+    expect(layout.pendingModel).not.toBeNull();
+    expect(layout.blockedChangeCount).toBe(2);
+  });
+
   it("opens a family from its saved layout, or the default", () => {
     const saved = withRightCollapsed(createDefaultContentEditorLayout("strings"), true);
     const readSavedLayout = vi.fn((family: string) => (family === "strings" ? saved : "corrupt"));
