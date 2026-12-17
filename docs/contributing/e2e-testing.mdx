@@ -93,7 +93,7 @@ vp run test:e2e src/e2e/flows/public-api.e2e.ts
 
 | Service | Stand-in | Limits |
 | --- | --- | --- |
-| WorkOS | [Official emulator](https://workos.com/docs/cli/emulate) | It accepts only the API key in `e2e.env`. |
+| WorkOS | [Official emulator](https://workos.com/docs/cli/emulate) | It accepts only the API key in `e2e.env`. Feature flags come from `e2e/workos-emulate.config.yaml` and are off for every workspace. |
 | S3, SQS, Lambda, Secrets Manager, IAM | [Floci](https://floci.io) | State is in memory. The Lambda functions are the real workers. |
 | Textract | Floci | It returns placeholder text, so screenshot matching finds nothing useful. |
 | Vercel Sandbox | [Official mock](https://github.com/vercel/sandbox/tree/main/packages/vercel-sandbox-mock) | `hl` is the real release. Other commands run in a simulated shell without network access. |
@@ -110,6 +110,7 @@ The AI mock works out each reply from the request:
 | Translate "Sign out" to `fr-FR`, in a job or as an editor suggestion | `[fr-FR] Sign out` |
 | Chat message "hello" | `Mock reply to: hello` |
 | A source text or message that contains `MOCK_AI_FAIL` | An error, so you can test a failure |
+| A string in a file that contains `MOCK_AI_FAIL_de-DE` | An error for `de-DE` only, so you can test one failed language |
 | Anything else | An error. The text is in `docker logs hyperlocalise-e2e-ai-mock-1`. |
 
 A new workspace is on the Growth plan, with every feature open. To try the Free plan, take the workspace's id from the `organizations` table and change its plan:
@@ -119,6 +120,21 @@ curl -H "Authorization: Bearer e2e-mock" -d '{"customer_id":"<organization id>",
 ```
 
 public-api remembers for a minute whether a workspace has Queries.
+
+### File translation pipeline
+
+A file job runs in the sandbox unless its workspace has the `workspace-file-translation-pipeline` flag. With the flag, the `file-translation-prepare`, `file-translation-chunk` and `file-translation-finish` Lambdas run it, and the job's `workflow_run_id` starts with `ftp_`. To turn the flag on, take the workspace's `workos_organization_id` from the `organizations` table:
+
+```bash
+curl -X POST -H "Authorization: Bearer sk_test_default" http://localhost:4100/feature-flags/workspace-file-translation-pipeline/targets/<workos organization id>
+```
+
+The web app notices within about 35 seconds.
+
+Here the pipeline differs from production in two ways:
+
+- A failed message comes back after 30 seconds, not after 12 to 90 minutes. The number of tries is the same.
+- Nothing runs the `file-translation-sweeper` on a schedule. A test invokes it.
 
 In public-api, these do not work:
 
@@ -205,6 +221,8 @@ Start from these helpers:
 | `helpers/vendor-task-fixture.ts` | Put a person in a vendor team, or give them a task. |
 | `helpers/billing.ts` | Put a workspace on another plan. |
 | `helpers/public-api.ts` | Create or revoke an API key in the UI, and call public-api. |
+| `helpers/workspace-flags.ts` | Turn a feature flag on for one workspace. |
+| `helpers/worker-lambdas.ts` | Pause a worker, send it a message, lose its messages, or invoke a function. |
 
 - Sign in before you add a project. The first sign-in creates the person's database row.
 - Retry checks on imports and workers with `vi.waitFor`. The first run of a worker takes longer, because its container has to start.
@@ -213,7 +231,8 @@ Start from these helpers:
 ## Add a service
 
 - **A Go service:** add it to `docker-compose.e2e.yml` next to `public-api`, and add its health address to the health check of `web`. The Go images cannot check themselves.
-- **A worker Lambda:** add it to `docker/floci-e2e/setup-aws.sh` and `docker/floci-e2e/Dockerfile`, then pass its queue URL to the service that sends to it.
+- **A worker Lambda:** add it to `docker/floci-e2e/setup-aws.sh` and `docker/floci-e2e/Dockerfile`, then pass its queue URL to the service that sends to it. A Lambda that calls the AI mock starts through `docker/floci-e2e/forward`, as `file-translation-chunk` does, because the OpenAI client sends a key over plain HTTP only to its own machine.
+- **A feature flag:** add it to `apps/hyperlocalise-web/e2e/workos-emulate.config.yaml`, then run `down` and `up`.
 - **A new kind of AI request:** add its reply to `docker/ai-mock-e2e/server.mjs`, then rebuild `ai-mock`. The web app does not need a rebuild.
 - **A new Autumn call:** add it to `docker/autumn-mock-e2e/server.mjs`, then rebuild `autumn-mock`. Until then the mock answers 404 and logs the call.
 - **A sandbox command:** add a hook in `apps/hyperlocalise-web/src/e2e/sandbox/vercel-sandbox.ts`.
