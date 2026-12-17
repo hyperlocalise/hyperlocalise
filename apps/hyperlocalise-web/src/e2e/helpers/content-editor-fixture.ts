@@ -15,6 +15,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq, inArray } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
+import { expect, vi } from "vite-plus/test";
 
 import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import {
@@ -34,6 +35,8 @@ import { uiText } from "./ui-text";
 
 const TARGET_LOCALE = "fr-FR";
 const EDITOR_TIMEOUT_MS = 30_000;
+/** Time for a save in the editor to reach the database after the click. */
+export const SAVED = { timeout: 15_000, interval: 250 };
 /** What a closed row shows without a translation. The app has no message to import for it. */
 const UNTRANSLATED_ROW_TEXT = "Click to translate";
 
@@ -318,6 +321,20 @@ export async function saveDraft(page: Page, row: Locator, text: string) {
 export async function approveTranslation(row: Locator) {
   await openRow(row);
   await approveButton(row).click({ timeout: EDITOR_TIMEOUT_MS });
+}
+
+/** Approves every string of the file open in the editor, which must be the project's only file. */
+export async function approveAllTranslations(page: Page, projectId: string, stringCount: number) {
+  // From top to bottom, because the editor opens the next row after it approves one.
+  const rows = page.locator("[data-segment-row]");
+  expect(await rows.count()).toBe(stringCount);
+  for (let index = 0; index < stringCount; index += 1) {
+    await approveTranslation(rows.nth(index));
+    await vi.waitFor(async () => {
+      const saved = Object.values(await readTranslations(projectId));
+      expect(saved.filter(({ status }) => status === "approved")).toHaveLength(index + 1);
+    }, SAVED);
+  }
 }
 
 /** The Approve button of an open row. */
