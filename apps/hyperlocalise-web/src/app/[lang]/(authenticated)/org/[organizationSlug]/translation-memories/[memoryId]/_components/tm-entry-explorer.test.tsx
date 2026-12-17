@@ -358,6 +358,7 @@ describe("TmEntryExplorer", () => {
       expect(screen.getByDisplayValue("checkout")).toBeInTheDocument();
     });
     expect(screen.getByText(/Search: checkout/)).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Display" }));
     expect(screen.getByLabelText("Sort by")).toHaveTextContent("Modified");
     expect(screen.getByLabelText("Order")).toHaveTextContent("Oldest first");
     expect(apiMocks.listEntries).toHaveBeenCalledWith(
@@ -399,7 +400,11 @@ describe("TmEntryExplorer", () => {
     renderExplorer();
     expect(screen.getByLabelText("Loading translation memory entries")).toBeInTheDocument();
 
-    await user.type(screen.getByLabelText("Search source and target text"), "invoice");
+    await user.click(screen.getByRole("button", { name: "Search source and target text" }));
+    await user.type(
+      screen.getByRole("textbox", { name: "Search source and target text" }),
+      "invoice",
+    );
 
     await waitFor(
       () => {
@@ -481,7 +486,7 @@ describe("TmEntryExplorer", () => {
     });
   });
 
-  it("filters to drafts from the review tabs", async () => {
+  it("filters to drafts from the review views", async () => {
     const user = userEvent.setup();
     apiMocks.getReviewSummary.mockResolvedValue({
       reviewSummary: { pending: 3, rejected: 1, sameAsSource: 2 },
@@ -491,14 +496,31 @@ describe("TmEntryExplorer", () => {
     renderExplorer();
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Drafts · 3" })).toBeInTheDocument();
+      expect(screen.getByRole("radio", { name: "Drafts · 3" })).toBeInTheDocument();
     });
-    expect(screen.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("radio", { name: "All" })).toHaveAttribute("aria-checked", "true");
 
-    await user.click(screen.getByRole("button", { name: "Drafts · 3" }));
+    await user.click(screen.getByRole("radio", { name: "Drafts · 3" }));
 
     expect(navigation.replace).toHaveBeenCalledWith(
       expect.stringContaining("reviewStatus=pending"),
+      { scroll: false },
+    );
+  });
+
+  it("filters to approved entries from the review views", async () => {
+    const user = userEvent.setup();
+    apiMocks.listEntries.mockResolvedValue(jsonResponse(createPage([createEntry()])));
+
+    renderExplorer();
+
+    await waitFor(() => {
+      expect(screen.getByRole("radio", { name: "Approved" })).toBeInTheDocument();
+    });
+    await user.click(screen.getByRole("radio", { name: "Approved" }));
+
+    expect(navigation.replace).toHaveBeenCalledWith(
+      expect.stringContaining("reviewStatus=approved"),
       { scroll: false },
     );
   });
