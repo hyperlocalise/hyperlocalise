@@ -213,12 +213,17 @@ export class GoSvcMemoryEntriesApi {
     organizationSlug: string,
     memoryId: string,
     // Send entries to review those rows, or filters to review every entry that matches them.
+    // With filters, limit reviews one batch and hasMore says whether more match.
     body:
       | { entries: { id: string; version: number }[]; reviewStatus: "approved" | "rejected" }
-      | { filters: Record<string, string>; reviewStatus: "approved" | "rejected" },
+      | {
+          filters: Record<string, string>;
+          limit?: number;
+          reviewStatus: "approved" | "rejected";
+        },
     options: GoSvcRequestOptions = {},
   ) {
-    return this.request.json<{ bulkReview: { updated: number } }>(
+    return this.request.json<{ bulkReview: { updated: number; hasMore?: boolean } }>(
       orgPath(organizationSlug, "translation-memories", memoryId, "entries", "bulk-review"),
       { method: "POST", body, ...options },
     );
@@ -228,10 +233,11 @@ export class GoSvcMemoryEntriesApi {
     organizationSlug: string,
     memoryId: string,
     // Send entryIds to delete those rows, or filters to delete every entry that matches them.
-    body: { entryIds: string[] } | { filters: Record<string, string> },
+    // With filters, limit deletes one batch and hasMore says whether more match.
+    body: { entryIds: string[] } | { filters: Record<string, string>; limit?: number },
     options: GoSvcRequestOptions = {},
   ) {
-    return this.request.json<{ bulkDelete: { deleted: number } }>(
+    return this.request.json<{ bulkDelete: { deleted: number; hasMore?: boolean } }>(
       orgPath(organizationSlug, "translation-memories", memoryId, "entries", "bulk-delete"),
       { method: "POST", body, ...options },
     );
