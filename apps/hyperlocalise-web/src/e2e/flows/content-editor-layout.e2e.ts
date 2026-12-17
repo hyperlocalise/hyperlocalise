@@ -1,0 +1,1364 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { and, eq } from "drizzle-orm";
+import type { Locator, Page } from "playwright";
+import type { MessageDescriptor } from "react-intl";
+import { describe, expect, it, vi } from "vite-plus/test";
+
+import { contentEditorTmSearchMessages } from "@/components/content-editor/intelligence/content-editor-tm-search.messages";
+import { contentEditorViewMenuMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { contentEditorTargetEditorMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { CONTENT_EDITOR_LAYOUT_PRESET_LABELS } from "@/components/content-editor/workspace/content-editor-layout-labels";
+import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
+import { contentEditorLayoutMessages } from "@/components/content-editor/workspace/content-editor-layout.messages";
+import { contentEditorRowSizeMessages } from "@/components/content-editor/workspace/content-editor-row-size.messages";
+import { contentEditorWorkspaceCompassMessages } from "@/components/content-editor/workspace/content-editor-workspace-compass.messages";
+import { CONTENT_EDITOR_WORKSPACE_ID } from "@/components/content-editor/workspace/content-editor-workspace-dom";
+import type { ContentEditorLayoutPresetId } from "@/components/content-editor/workspace/views/content-editor-layout-presets";
+import {
+  contentEditorViewTitleMessages,
+  contentEditorViewUnavailableMessages,
+} from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
+import { onboardingMessages } from "@/components/onboarding/onboarding.messages";
+import { db, schema } from "@/lib/database/client";
+import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
+
+import {
+  getE2ePage,
+  loginAsIdentity,
+  loginWithRole,
+  provisionWorkspaceMember,
+  useE2eBrowser,
+} from "../fixtures/browser";
+import {
+  editorRow,
+  openContentEditor,
+  openContentEditorFirstVisit,
+  provisionEditorFixture,
+  readTranslations,
+  SAVED,
+  saveDraft,
+  seedSourceFile,
+  type SeededString,
+} from "../helpers/content-editor-fixture";
+import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
+import { uiPattern, uiText } from "../helpers/ui-text";
+
+const TEST_TIMEOUT_MS = 240_000;
+const EDITOR_TIMEOUT_MS = 30_000;
+/** Time for the layout to follow a click, a key or a drop. */
+const SETTLED = { timeout: 10_000, interval: 200 };
+/** Time for a layout or a preference to reach the person's account. */
+const ACCOUNT_SAVED = { timeout: 30_000, interval: 500 };
+const WORKSPACE = `#${CONTENT_EDITOR_WORKSPACE_ID}`;
+/** The browser's size in every test that does not change it: Playwright's default. */
+const DEFAULT_VIEWPORT = { width: 1280, height: 720 };
+
+/** Enough strings to fill the grid, so row size changes how many fit. */
+const STRINGS: SeededString[] = Array.from({ length: 40 }, (_, index) => ({
+  key: `layout.row${index + 1}`,
+  sourceText: `Layout source ${index + 1}`,
+  text: `Mise en page ${index + 1}`,
+}));
+
+type ViewId = keyof typeof contentEditorViewTitleMessages;
+type Slot = "left" | "right" | "top" | "bottom" | "center";
+type PanelState = { slot: Slot; tabsetId: string; collapsed: boolean; selected: boolean };
+
+/** The view id the editor gives a panel: its registry id. File preview's differs from its key. */
+const VIEW_IDS: Partial<Record<ViewId, string>> = { filePreview: "file-preview" };
+
+function viewId(view: ViewId) {
+  return VIEW_IDS[view] ?? view;
+}
+
+function panelName(view: ViewId) {
+  return uiText(contentEditorViewTitleMessages[view]);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Reading the layout from the DOM
+// ---------------------------------------------------------------------------------------------
+
+/** A panel's tab in the main window's workspace. Rails and hidden strips keep their tabs. */
+function workspaceTab(page: Page, view: ViewId) {
+  return page.locator(`${WORKSPACE} [data-tab][data-tab-id="${viewId(view)}"]`);
+}
+
+function tabset(page: Page, tabsetId: string) {
+  return page.locator(`${WORKSPACE} [data-tabset-id="${tabsetId}"]`);
+}
+
+/**
+ * Where a panel is: the place its tabset has around the centre (which holds the translation box),
+ * whether that tabset is tucked away, and whether the panel is its open tab. Null when the panel
+ * is hidden. Read from the DOM, not from the saved layout.
+ */
+async function panelState(page: Page, view: ViewId): Promise<PanelState | null> {
+  return page.evaluate(
+    ({ workspaceId, id }) => {
+      const workspace = document.getElementById(workspaceId);
+      const tab = Array.from(workspace?.querySelectorAll<HTMLElement>("[data-tab]") ?? []).find(
+        (element) => element.dataset.tabId === id,
+      );
+      const owner = tab?.closest<HTMLElement>("[data-tabset-id]");
+      const center = workspace?.querySelector<HTMLElement>('[data-tabset-id="center"]');
+      if (!tab || !owner || !center) {
+        return null;
+      }
+      const state = {
+        tabsetId: owner.dataset.tabsetId ?? "",
+        collapsed: owner.hasAttribute("data-tabset-collapsed"),
+        selected: tab.hasAttribute("data-tab-selected"),
+      };
+      if (owner === center) {
+        return { ...state, slot: "center" as const };
+      }
+      const box = owner.getBoundingClientRect();
+      const middle = center.getBoundingClientRect();
+      const slack = 2;
+      const slot =
+        box.right <= middle.left + slack
+          ? ("left" as const)
+          : box.left >= middle.right - slack
+            ? ("right" as const)
+            : box.bottom <= middle.top + slack
+              ? ("top" as const)
+              : ("bottom" as const);
+      return { ...state, slot };
+    },
+    { workspaceId: CONTENT_EDITOR_WORKSPACE_ID, id: viewId(view) },
+  );
+}
+
+/** Waits until every panel named is in the place given; `null` means hidden. */
+async function expectPlaces(page: Page, places: Partial<Record<ViewId, Slot | null>>) {
+  await vi.waitFor(async () => {
+    const actual: Record<string, Slot | null> = {};
+    for (const view of Object.keys(places) as ViewId[]) {
+      actual[view] = (await panelState(page, view))?.slot ?? null;
+    }
+    expect(actual).toEqual(places);
+  }, SETTLED);
+}
+
+async function expectState(page: Page, view: ViewId, state: Partial<PanelState>) {
+  await vi.waitFor(async () => {
+    expect(await panelState(page, view)).toMatchObject(state);
+  }, SETTLED);
+}
+
+/** The translation box of the open row: what no layout may hide. */
+function translationBox(page: Page) {
+  return page
+    .getByRole("textbox", { name: uiText(contentEditorTargetEditorMessages.targetTranslationAria) })
+    .first();
+}
+
+/** The translation box is on screen and nothing is drawn over its middle. */
+async function expectTranslationBoxUncovered(page: Page) {
+  const box = translationBox(page);
+  await box.waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
+  await box.scrollIntoViewIfNeeded();
+  await vi.waitFor(async () => {
+    expect(
+      await box.evaluate((element) => {
+        const rect = element.getBoundingClientRect();
+        const inView =
+          rect.width > 0 &&
+          rect.height > 0 &&
+          rect.left >= 0 &&
+          rect.top >= 0 &&
+          rect.right <= window.innerWidth &&
+          rect.bottom <= window.innerHeight;
+        const hit = document.elementFromPoint(
+          rect.left + rect.width / 2,
+          rect.top + rect.height / 2,
+        );
+        return inView && !!hit && (element === hit || element.contains(hit));
+      }),
+    ).toBe(true);
+  }, SETTLED);
+}
+
+function toast(page: Page, text: string | RegExp) {
+  return page.locator("[data-sonner-toast]").filter({ hasText: text });
+}
+
+async function expectToast(page: Page, message: MessageDescriptor, panel?: ViewId) {
+  await toast(page, uiText(message, panel ? { panel: panelName(panel) } : undefined))
+    .first()
+    .waitFor({ state: "visible", timeout: SETTLED.timeout });
+}
+
+/** The live region the panels library reads its keyboard moves out from. */
+function announcement(page: Page, text: string | RegExp) {
+  return page.locator("[aria-live]").filter({ hasText: text });
+}
+
+// ---------------------------------------------------------------------------------------------
+// Menus
+// ---------------------------------------------------------------------------------------------
+
+async function openViewMenu(page: Page) {
+  await page
+    .getByRole("button", { name: uiText(contentEditorViewMenuMessages.triggerAria) })
+    .click({ timeout: EDITOR_TIMEOUT_MS });
+}
+
+/** Opens View, then Arrange panels. */
+async function openArrangePanels(page: Page) {
+  await openViewMenu(page);
+  await page
+    .getByRole("menuitem", { name: uiText(contentEditorLayoutMessages.layoutButton) })
+    .click();
+}
+
+async function closeMenus(page: Page) {
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await page.getByRole("menu").first().waitFor({ state: "hidden", timeout: SETTLED.timeout });
+}
+
+/** Chooses an item of View, then Arrange panels: a starting layout, Undo or Reset. */
+async function chooseArrangeItem(page: Page, item: MessageDescriptor | string) {
+  await openArrangePanels(page);
+  await page
+    .getByRole("menuitem", { name: typeof item === "string" ? item : uiText(item), exact: true })
+    .click();
+}
+
+function presetName(preset: ContentEditorLayoutPresetId) {
+  return uiText(CONTENT_EDITOR_LAYOUT_PRESET_LABELS[preset].name);
+}
+
+async function applyPreset(page: Page, preset: ContentEditorLayoutPresetId) {
+  await chooseArrangeItem(page, presetName(preset));
+}
+
+async function resetLayout(page: Page) {
+  await chooseArrangeItem(page, contentEditorLayoutMessages.resetLayout);
+}
+
+/** The Panels checklist under View, then Arrange panels. */
+async function openPanelsChecklist(page: Page) {
+  await openArrangePanels(page);
+  await page.getByRole("menuitem", { name: uiText(contentEditorLayoutMessages.panels) }).click();
+}
+
+function panelCheckbox(page: Page, view: ViewId) {
+  return page.getByRole("menuitemcheckbox", { name: panelName(view), exact: true });
+}
+
+async function setLayoutLocked(page: Page, locked: boolean) {
+  await openArrangePanels(page);
+  const lock = page.getByRole("menuitemcheckbox", {
+    name: uiText(contentEditorLayoutMessages.lockLayout),
+  });
+  expect(await lock.getAttribute("aria-checked")).toBe(String(!locked));
+  await lock.click();
+  await closeMenus(page);
+}
+
+async function chooseHelpItem(page: Page, item: MessageDescriptor) {
+  await openViewMenu(page);
+  await page.getByRole("menuitem", { name: uiText(contentEditorLayoutMessages.help) }).click();
+  await page.getByRole("menuitem", { name: uiText(item) }).click();
+}
+
+/** Opens a panel's ⋯ menu. The panel must be the open tab of its place. */
+async function openPanelMenu(page: Page, view: ViewId) {
+  await page
+    .getByRole("button", {
+      name: uiText(contentEditorLayoutMessages.panelMenu, { panel: panelName(view) }),
+    })
+    .click({ timeout: EDITOR_TIMEOUT_MS });
+}
+
+const SLOT_LABELS = {
+  left: contentEditorLayoutMessages.slotLeft,
+  right: contentEditorLayoutMessages.slotRight,
+  top: contentEditorLayoutMessages.slotTop,
+  bottom: contentEditorLayoutMessages.slotBottom,
+} as const;
+
+const MOVED_TOASTS = {
+  left: contentEditorLayoutMessages.changeMovedLeft,
+  right: contentEditorLayoutMessages.changeMovedRight,
+  top: contentEditorLayoutMessages.changeMovedTop,
+  bottom: contentEditorLayoutMessages.changeMovedBottom,
+} as const;
+
+async function movePanelWithMenu(page: Page, view: ViewId, slot: keyof typeof SLOT_LABELS) {
+  await openPanelMenu(page, view);
+  await page.getByRole("menuitem", { name: uiText(contentEditorLayoutMessages.moveTo) }).click();
+  await page.getByRole("menuitem", { name: uiText(SLOT_LABELS[slot]) }).click();
+}
+
+/** Opens a panel by its tab, which also brings a tucked-away sidebar out. */
+async function showPanelTab(page: Page, view: ViewId) {
+  await workspaceTab(page, view).click();
+  await expectState(page, view, { selected: true, collapsed: false });
+}
+
+// ---------------------------------------------------------------------------------------------
+// Dragging
+// ---------------------------------------------------------------------------------------------
+
+async function center(locator: Locator) {
+  const box = await locator.boundingBox();
+  if (!box) {
+    throw new Error("The element has no box on screen");
+  }
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+/** Picks a panel up by its tab and pulls it past the drag threshold. */
+async function startDrag(page: Page, view: ViewId) {
+  const from = await center(workspaceTab(page, view));
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 24, from.y + 24, { steps: 6 });
+}
+
+/**
+ * Where a drag ends: on one of the compass's targets shown over an element, or on the element
+ * itself (a rail's tabs) once the compass caption names the place.
+ */
+type DropTarget = { over: Locator; compass: string } | { over: Locator; caption: string };
+
+/** Drags a panel to a target and drops it there, once the compass shows the target. */
+async function dragPanel(page: Page, view: ViewId, target: DropTarget) {
+  await startDrag(page, view);
+  const over = await center(target.over);
+  await page.mouse.move(over.x, over.y, { steps: 12 });
+  if ("caption" in target) {
+    await page
+      .locator("[data-content-editor-compass] [data-compass-caption]")
+      .filter({ hasText: target.caption })
+      .waitFor({ state: "visible", timeout: SETTLED.timeout });
+    await page.mouse.up();
+    return;
+  }
+  const pad = page.locator(
+    `[data-content-editor-compass] [data-compass-target="${target.compass}"]`,
+  );
+  await pad.first().waitFor({ state: "visible", timeout: SETTLED.timeout });
+  const drop = await center(pad.first());
+  await page.mouse.move(drop.x, drop.y, { steps: 8 });
+  await page
+    .locator(`[data-content-editor-compass] [data-compass-target="${target.compass}"][data-active]`)
+    .first()
+    .waitFor({ state: "attached", timeout: SETTLED.timeout });
+  await page.mouse.up();
+}
+
+// ---------------------------------------------------------------------------------------------
+// Fixtures
+// ---------------------------------------------------------------------------------------------
+
+type EditorSession = {
+  page: Page;
+  project: NativeProjectFixture;
+  sourcePath: string;
+};
+
+/** Signs a new admin in and opens a new file in the editor, past its layout question and tour. */
+async function openEditorAsNewPerson({
+  firstVisit = false,
+}: { firstVisit?: boolean } = {}): Promise<EditorSession> {
+  const page = getE2ePage();
+  await page.setViewportSize(DEFAULT_VIEWPORT);
+  await page.context().clearCookies();
+  const identity = await loginWithRole(page, "admin");
+  const { project, file } = await provisionEditorFixture(identity, STRINGS);
+  if (firstVisit) {
+    await openContentEditorFirstVisit(page, project, file.sourcePath);
+  } else {
+    await openContentEditor(page, project, file.sourcePath);
+  }
+  return { page, project, sourcePath: file.sourcePath };
+}
+
+async function reloadEditor(page: Page) {
+  await page.reload({ waitUntil: "domcontentloaded", timeout: 60_000 });
+  await page.locator(WORKSPACE).waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
+}
+
+/** Sets the row size saved to a person's account, as the Settings page does. */
+async function setAccountDensity(userId: string, editorDensity: "comfortable" | "compact") {
+  await db
+    .insert(schema.userPreferences)
+    .values({
+      userId,
+      theme: "system",
+      locale: "en-US",
+      timezone: "UTC",
+      hourCycle: "h23",
+      editorDensity,
+      editorTipsSeen: [],
+    })
+    .onConflictDoUpdate({
+      target: schema.userPreferences.userId,
+      set: { editorDensity, editorTipsSeen: [] },
+    });
+}
+
+async function readAccountDensity(userId: string) {
+  const [row] = await db
+    .select({ editorDensity: schema.userPreferences.editorDensity })
+    .from(schema.userPreferences)
+    .where(eq(schema.userPreferences.userId, userId));
+  return row?.editorDensity ?? null;
+}
+
+/** Makes one person's account and browser forget the editor tips they have seen. */
+async function forgetTips(page: Page, userId: string) {
+  await db
+    .update(schema.userPreferences)
+    .set({ editorTipsSeen: [] })
+    .where(eq(schema.userPreferences.userId, userId));
+  await page.evaluate(() => localStorage.clear());
+}
+
+/** How many rows fit whole inside the centre, the grid's place. */
+async function rowsInView(page: Page) {
+  return page.evaluate((workspaceId) => {
+    const center = document
+      .getElementById(workspaceId)
+      ?.querySelector('[data-tabset-id="center"]')
+      ?.getBoundingClientRect();
+    if (!center) {
+      return 0;
+    }
+    return Array.from(document.querySelectorAll("[data-segment-row]")).filter((row) => {
+      const rect = row.getBoundingClientRect();
+      return rect.height > 0 && rect.top >= center.top && rect.bottom <= center.bottom;
+    }).length;
+  }, CONTENT_EDITOR_WORKSPACE_ID);
+}
+
+async function chooseRowSize(page: Page, size: MessageDescriptor) {
+  await openViewMenu(page);
+  await page.getByRole("menuitemradio", { name: uiText(size) }).click();
+  await closeMenus(page);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Tests
+// ---------------------------------------------------------------------------------------------
+
+/** Where each starting layout puts its panels, for the strings of a JSON file. */
+const STARTING_LAYOUTS: {
+  preset: ContentEditorLayoutPresetId;
+  places: Partial<Record<ViewId, Slot>>;
+}[] = [
+  { preset: "sidebars", places: { files: "left", grid: "center", tm: "right", qa: "right" } },
+  { preset: "focus", places: { strings: "left", segment: "center", tm: "right", key: "right" } },
+  {
+    preset: "grid-context",
+    places: { key: "top", grid: "center", tm: "right", qa: "right", comments: "right" },
+  },
+  { preset: "review", places: { grid: "center", qa: "bottom", comments: "bottom", tm: "right" } },
+  { preset: "visual", places: { filePreview: "center", grid: "center", segment: "right" } },
+  {
+    preset: "all-languages",
+    places: { multilingual: "center", tm: "bottom", comments: "bottom", qa: "right" },
+  },
+];
+
+describe("content editor layout", () => {
+  useE2eBrowser();
+
+  describe("first visit", () => {
+    it.each(STARTING_LAYOUTS)(
+      "opens the $preset starting layout with its panels in place",
+      async ({ preset, places }) => {
+        const { page } = await openEditorAsNewPerson({ firstVisit: true });
+
+        await page
+          .getByText(uiText(contentEditorLayoutOnboardingMessages.pickerTitle))
+          .waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
+        const labels = CONTENT_EDITOR_LAYOUT_PRESET_LABELS[preset];
+        await page
+          .getByRole("button", {
+            name: uiText(contentEditorLayoutOnboardingMessages.pickerChoice, {
+              name: uiText(labels.name),
+              hint: uiText(labels.hint),
+            }),
+          })
+          .click();
+        // The tour follows the choice.
+        await page
+          .getByRole("button", {
+            name: uiText(contentEditorLayoutOnboardingMessages.skipTour),
+            exact: true,
+          })
+          .click({ timeout: EDITOR_TIMEOUT_MS });
+
+        await expectPlaces(page, places);
+        await expectTranslationBoxUncovered(page);
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    it(
+      "steps through the tour, and a skipped tour does not come back",
+      async () => {
+        const { page } = await openEditorAsNewPerson({ firstVisit: true });
+        await page
+          .getByRole("button", { name: uiText(onboardingMessages.skip), exact: true })
+          .click({ timeout: EDITOR_TIMEOUT_MS });
+
+        // Skipping the layout question starts the tour.
+        const steps = [
+          contentEditorLayoutOnboardingMessages.tourCenterTitle,
+          contentEditorLayoutOnboardingMessages.tourPanelsTitle,
+          contentEditorLayoutOnboardingMessages.tourLayoutTitle,
+        ];
+        for (const [index, title] of steps.entries()) {
+          await page
+            .getByText(uiText(title))
+            .waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
+          const last = index === steps.length - 1;
+          await page
+            .getByRole("button", {
+              name: uiText(last ? onboardingMessages.done : onboardingMessages.next),
+              exact: true,
+            })
+            .click();
+        }
+        await page
+          .getByText(uiText(steps.at(-1)!))
+          .waitFor({ state: "hidden", timeout: SETTLED.timeout });
+
+        await chooseHelpItem(page, contentEditorLayoutMessages.takeTour);
+        await page
+          .getByText(uiText(steps[0]!))
+          .waitFor({ state: "visible", timeout: SETTLED.timeout });
+        await page
+          .getByRole("button", {
+            name: uiText(contentEditorLayoutOnboardingMessages.skipTour),
+            exact: true,
+          })
+          .click();
+        await page.getByText(uiText(steps[0]!)).waitFor({ state: "hidden" });
+
+        await reloadEditor(page);
+        await translationBox(page).waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
+        // Give the guidance time to open, if it were going to.
+        await page.waitForTimeout(2_000);
+        expect(
+          await page.getByText(uiText(contentEditorLayoutOnboardingMessages.pickerTitle)).count(),
+        ).toBe(0);
+        expect(await page.getByText(uiText(steps[0]!)).count()).toBe(0);
+      },
+      TEST_TIMEOUT_MS,
+    );
+  });
+
+  describe("panels", () => {
+    it(
+      "hides a panel from its menu and from View, and shows it again",
+      async () => {
+        const { page } = await openEditorAsNewPerson();
+        await expectPlaces(page, { tm: "right", key: "right" });
+
+        await openPanelMenu(page, "tm");
+        await page
+          .getByRole("menuitem", { name: uiText(contentEditorLayoutMessages.hide) })
+          .click();
+        await expectToast(page, contentEditorLayoutMessages.changeHidden, "tm");
+        await expectPlaces(page, { tm: null });
+
+        await openPanelsChecklist(page);
+        await expect(panelCheckbox(page, "tm").getAttribute("aria-checked")).resolves.toBe("false");
+        await panelCheckbox(page, "tm").click();
+        await closeMenus(page);
+        await expectToast(page, contentEditorLayoutMessages.changeShown, "tm");
+        await expectPlaces(page, { tm: "right" });
+
+        await openPanelsChecklist(page);
+        await panelCheckbox(page, "key").click();
+        await closeMenus(page);
+        await expectToast(page, contentEditorLayoutMessages.changeHidden, "key");
+        await expectPlaces(page, { key: null, tm: "right" });
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    it(
+      "collapses a panel into its rail and expands it from its tab",
+      async () => {
+        const { page } = await openEditorAsNewPerson();
+        await showPanelTab(page, "tm");
+
+        await openPanelMenu(page, "tm");
+        await page
+          .getByRole("menuitem", { name: uiText(contentEditorLayoutMessages.collapse) })
+          .click();
+        await expectState(page, "tm", { slot: "right", collapsed: true });
+        await expectTranslationBoxUncovered(page);
+
+        await workspaceTab(page, "tm").click();
+        await expectState(page, "tm", { slot: "right", collapsed: false, selected: true });
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    it(
+      "moves a panel to each place with Move to, and the toast names the place",
+      async () => {
+        const { page } = await openEditorAsNewPerson();
+        await showPanelTab(page, "tm");
+
+        for (const slot of ["bottom", "top", "left", "right"] as const) {
+          await movePanelWithMenu(page, "tm", slot);
+          await expectToast(page, MOVED_TOASTS[slot], "tm");
+          await expectState(page, "tm", { slot });
+          await showPanelTab(page, "tm");
+        }
+        await expectTranslationBoxUncovered(page);
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    it(
+      "keeps each panel's state when two panels share a place as tabs",
+      async () => {
+        const { page } = await openEditorAsNewPerson();
+        await showPanelTab(page, "tm");
+        const tm = await panelState(page, "tm");
+        const key = await panelState(page, "key");
+        // The right sidebar holds them both, one tab each.
+        expect(key?.tabsetId).toBe(tm?.tabsetId);
+
+        const search = page
+          .getByTestId("content-editor-panel-tm")
+          .getByRole("searchbox", { name: uiText(contentEditorTmSearchMessages.inputLabel) });
+        await search.fill("Layout source");
+
+        await showPanelTab(page, "key");
+        await expectState(page, "tm", { selected: false });
+        await showPanelTab(page, "tm");
+        await expect(search.inputValue()).resolves.toBe("Layout source");
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    it(
+      "shows, hides and resizes the files panel",
+      async () => {
+        const { page } = await openEditorAsNewPerson();
+        await showPanelTab(page, "files");
+        const files = await panelState(page, "files");
+        expect(files?.slot).toBe("left");
+
+        // Resize by dragging the line between the files and the strings.
+        const sidebar = tabset(page, files!.tabsetId);
+        const before = (await sidebar.boundingBox())!.width;
+        const separator = page.locator(`${WORKSPACE} [role="separator"]`).first();
+        const grip = await center(separator);
+        await page.mouse.move(grip.x, grip.y);
+        await page.mouse.down();
+        await page.mouse.move(grip.x + 120, grip.y, { steps: 10 });
+        await page.mouse.up();
+        await vi.waitFor(async () => {
+          expect((await sidebar.boundingBox())!.width).toBeGreaterThan(before + 60);
+        }, SETTLED);
+
+        for (const collapsed of [true, false]) {
+          await openViewMenu(page);
+          await page
+            .getByRole("menuitemcheckbox", {
+              name: uiText(contentEditorViewMenuMessages.filesPanel),
+            })
+            .click();
+          await closeMenus(page);
+          await expectState(page, "files", { slot: "left", collapsed });
+        }
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    // The View menu offers Show hidden files only for files a TMS marks hidden. A native
+    // project's files are never hidden, so there is nothing to show on this stack.
+    it.todo("shows hidden files from View once a connected TMS hides one");
+
+    it(
+      "moves focus and the panels with the panel shortcuts",
+      async () => {
+        const { page } = await openEditorAsNewPerson();
+        await showPanelTab(page, "tm");
+        // Panel shortcuts don't fire from a text field.
+        await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+
+        const focusedTab = () =>
+          page.evaluate(
+            (workspaceId) =>
+              document.activeElement?.closest("[data-tab]") &&
+              document.getElementById(workspaceId)?.contains(document.activeElement)
+                ? (document.activeElement.closest<HTMLElement>("[data-tab]")?.dataset.tabId ?? null)
+                : null,
+            CONTENT_EDITOR_WORKSPACE_ID,
+          );
+        await page.keyboard.press("ControlOrMeta+Alt+Digit1");
+        await vi.waitFor(async () => expect(await focusedTab()).not.toBeNull(), SETTLED);
+        const first = await focusedTab();
+        await page.keyboard.press("ControlOrMeta+Alt+Digit2");
+        await vi.waitFor(async () => {
+          const second = await focusedTab();
+          expect(second).not.toBeNull();
+          expect(second).not.toBe(first);
+        }, SETTLED);
+
+        const workspace = page.locator(WORKSPACE);
+        await page.keyboard.press("ControlOrMeta+Alt+Enter");
+        await vi.waitFor(async () => {
+          expect(await workspace.getAttribute("data-workspace-maximized")).not.toBeNull();
+        }, SETTLED);
+        await expectTranslationBoxUncovered(page);
+        await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+        await page.keyboard.press("ControlOrMeta+Alt+Enter");
+        await vi.waitFor(async () => {
+          expect(await workspace.getAttribute("data-workspace-maximized")).toBeNull();
+        }, SETTLED);
+
+        // Details: the right sidebar.
+        await page.keyboard.press("ControlOrMeta+Alt+KeyB");
+        await expectState(page, "tm", { slot: "right", collapsed: true });
+        await page.keyboard.press("ControlOrMeta+Alt+KeyB");
+        await expectState(page, "tm", { slot: "right", collapsed: false });
+
+        // Files: the left sidebar.
+        const filesCollapsed = (await panelState(page, "files"))!.collapsed;
+        await page.keyboard.press("ControlOrMeta+KeyB");
+        await expectState(page, "files", { slot: "left", collapsed: !filesCollapsed });
+        await page.keyboard.press("ControlOrMeta+KeyB");
+        await expectState(page, "files", { slot: "left", collapsed: filesCollapsed });
+
+        // Bottom: once a panel is there.
+        await movePanelWithMenu(page, "tm", "bottom");
+        await expectState(page, "tm", { slot: "bottom", collapsed: false });
+        await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+        await page.keyboard.press("ControlOrMeta+KeyJ");
+        await expectState(page, "tm", { slot: "bottom", collapsed: true });
+        await page.keyboard.press("ControlOrMeta+KeyJ");
+        await expectState(page, "tm", { slot: "bottom", collapsed: false });
+      },
+      TEST_TIMEOUT_MS,
+    );
+  });
+
+  describe("row size", () => {
+    it(
+      "fits more rows in Compact, and the row size prompt stops after Keep current or Try it",
+      async () => {
+        const page = getE2ePage();
+        await page.setViewportSize(DEFAULT_VIEWPORT);
+        await page.context().clearCookies();
+        const identity = await loginWithRole(page, "admin");
+        const { project, file } = await provisionEditorFixture(identity, STRINGS);
+        // New accounts start Compact; the prompt is for people still on Comfortable.
+        await setAccountDensity(project.userId, "comfortable");
+        await openContentEditor(page, project, file.sourcePath);
+
+        const prompt = page.getByRole("region", {
+          name: uiText(contentEditorRowSizeMessages.promptTitle),
+        });
+        await prompt.waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
+        await prompt
+          .getByRole("button", { name: uiText(contentEditorRowSizeMessages.promptKeep) })
+          .click();
+        await prompt.waitFor({ state: "hidden" });
+        await reloadEditor(page);
+        await translationBox(page).waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
+        expect(await prompt.count()).toBe(0);
+
+        // Comfortable against Compact, in the same window.
+        await editorRow(page, "Layout source 1").first().waitFor({ state: "visible" });
+        await chooseRowSize(page, contentEditorRowSizeMessages.comfortable);
+        const comfortable = await rowsInView(page);
+        await chooseRowSize(page, contentEditorRowSizeMessages.compact);
+        await vi.waitFor(async () => {
+          expect(await rowsInView(page)).toBeGreaterThan(comfortable);
+        }, SETTLED);
+
+        // Asked again, Try it changes the row size and stops the prompt too.
+        await setAccountDensity(project.userId, "comfortable");
+        await forgetTips(page, project.userId);
+        await reloadEditor(page);
+        await prompt.waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
+        await prompt
+          .getByRole("button", { name: uiText(contentEditorRowSizeMessages.promptTry) })
+          .click();
+        await prompt.waitFor({ state: "hidden" });
+        await vi.waitFor(async () => {
+          expect(await readAccountDensity(project.userId)).toBe("compact");
+        }, ACCOUNT_SAVED);
+        await openViewMenu(page);
+        await expect(
+          page
+            .getByRole("menuitemradio", { name: uiText(contentEditorRowSizeMessages.compact) })
+            .getAttribute("aria-checked"),
+        ).resolves.toBe("true");
+        await closeMenus(page);
+        await reloadEditor(page);
+        await translationBox(page).waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
+        expect(await prompt.count()).toBe(0);
+      },
+      TEST_TIMEOUT_MS,
+    );
+  });
+
+  describe("dragging and keyboard moves", () => {
+    /** Each kind of drop target, from TM's place in the right sidebar. */
+    const DROPS: {
+      name: string;
+      target: (page: Page) => DropTarget;
+      slot: Slot;
+      /** The panel it joins as a tab, when it joins one. */
+      joins?: ViewId;
+    }[] = [
+      {
+        name: "below the grid",
+        target: (page) => ({ over: tabset(page, "center"), compass: "bottom" }),
+        slot: "bottom",
+      },
+      {
+        name: "above the grid",
+        target: (page) => ({ over: tabset(page, "center"), compass: "top" }),
+        slot: "top",
+      },
+      {
+        name: "left of the grid",
+        target: (page) => ({ over: tabset(page, "center"), compass: "left" }),
+        slot: "left",
+      },
+      {
+        name: "as a tab next to the files",
+        target: (page) => ({ over: tabset(page, "left"), compass: "center" }),
+        slot: "left",
+        joins: "files",
+      },
+      {
+        name: "into the left rail",
+        target: (page) => ({
+          over: tabset(page, "left").locator("[data-tab]").first(),
+          caption: uiText(contentEditorWorkspaceCompassMessages.intoLeftRail),
+        }),
+        slot: "left",
+        joins: "files",
+      },
+      {
+        name: "along the left edge",
+        target: (page) => ({ over: page.locator(WORKSPACE), compass: "edge-left" }),
+        slot: "left",
+      },
+      {
+        name: "along the top edge",
+        target: (page) => ({ over: page.locator(WORKSPACE), compass: "edge-top" }),
+        slot: "top",
+      },
+      {
+        name: "along the bottom edge",
+        target: (page) => ({ over: page.locator(WORKSPACE), compass: "edge-bottom" }),
+        slot: "bottom",
+      },
+    ];
+
+    it(
+      "drops a panel on each kind of target, where the compass shows it",
+      async () => {
+        const { page } = await openEditorAsNewPerson();
+        await showPanelTab(page, "files");
+
+        for (const drop of DROPS) {
+          await resetLayout(page);
+          await expectPlaces(page, { tm: "right", files: "left" });
+          await showPanelTab(page, "files");
+
+          await dragPanel(page, "tm", drop.target(page));
+
+          const moved = await vi.waitFor(async () => {
+            const state = await panelState(page, "tm");
+            expect(state?.slot, drop.name).toBe(drop.slot);
+            return state!;
+          }, SETTLED);
+          const files = await panelState(page, "files");
+          if (drop.joins) {
+            expect(moved.tabsetId, drop.name).toBe(files?.tabsetId);
+          } else {
+            expect(moved.tabsetId, drop.name).not.toBe(files?.tabsetId);
+          }
+          await expectTranslationBoxUncovered(page);
+        }
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    it(
+      "leaves a panel where it was when it is dropped outside any target",
+      async () => {
+        const { page } = await openEditorAsNewPerson();
+        await showPanelTab(page, "tm");
+        const before = await panelState(page, "tm");
+
+        await startDrag(page, "tm");
+        await page
+          .locator("[data-content-editor-compass]")
+          .waitFor({ state: "attached", timeout: SETTLED.timeout });
+        // Above the editor: the page header, outside the workspace.
+        const workspace = (await page.locator(WORKSPACE).boundingBox())!;
+        await page.mouse.move(workspace.x + workspace.width / 2, Math.max(workspace.y - 20, 2), {
+          steps: 10,
+        });
+        await page.mouse.up();
+
+        await page
+          .locator("[data-content-editor-compass]")
+          .waitFor({ state: "detached", timeout: SETTLED.timeout });
+        expect(await panelState(page, "tm")).toMatchObject({
+          slot: before!.slot,
+          tabsetId: before!.tabsetId,
+        });
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    it(
+      "moves a panel with the keyboard, and Esc leaves it where it was",
+      async () => {
+        const { page } = await openEditorAsNewPerson();
+        await showPanelTab(page, "tm");
+        const before = (await panelState(page, "tm"))!;
+        const tm = panelName("tm");
+
+        // Esc: the panel stays.
+        await workspaceTab(page, "tm").focus();
+        await page.keyboard.press("Control+KeyM");
+        await announcement(
+          page,
+          uiText(contentEditorWorkspaceCompassMessages.keyboardMoveStart, { panel: tm }),
+        )
+          .first()
+          .waitFor({ state: "attached", timeout: SETTLED.timeout });
+        await page.keyboard.press("ArrowLeft");
+        await announcement(
+          page,
+          uiPattern(contentEditorWorkspaceCompassMessages.keyboardMoveTarget),
+        )
+          .first()
+          .waitFor({ state: "attached", timeout: SETTLED.timeout });
+        await page.keyboard.press("Escape");
+        await announcement(
+          page,
+          uiText(contentEditorWorkspaceCompassMessages.keyboardMoveCancel, { panel: tm }),
+        )
+          .first()
+          .waitFor({ state: "attached", timeout: SETTLED.timeout });
+        expect(await panelState(page, "tm")).toMatchObject({
+          slot: before.slot,
+          tabsetId: before.tabsetId,
+        });
+
+        // Enter: the panel goes to the target the announcement named.
+        await workspaceTab(page, "tm").focus();
+        await page.keyboard.press("Control+KeyM");
+        await page.keyboard.press("ArrowLeft");
+        await announcement(
+          page,
+          uiPattern(contentEditorWorkspaceCompassMessages.keyboardMoveTarget, { position: 1 }),
+        )
+          .first()
+          .waitFor({ state: "attached", timeout: SETTLED.timeout });
+        await page.keyboard.press("Enter");
+        await announcement(
+          page,
+          uiPattern(contentEditorWorkspaceCompassMessages.keyboardMoveDrop, { panel: tm }),
+        )
+          .first()
+          .waitFor({ state: "attached", timeout: SETTLED.timeout });
+        await vi.waitFor(async () => {
+          expect((await panelState(page, "tm"))?.tabsetId).not.toBe(before.tabsetId);
+        }, SETTLED);
+        await expectTranslationBoxUncovered(page);
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    // The panels library can float a panel or open it in a new window, but the editor has no
+    // control for either yet (HL-1047), so a person cannot get there.
+    it.todo(
+      "floats a panel, opens one in a new window that follows the focused row, and docks it back",
+    );
+  });
+
+  describe("lock, undo and reset", () => {
+    it(
+      "refuses drags while the layout is locked, and Unlock allows them again",
+      async () => {
+        const { page } = await openEditorAsNewPerson();
+        await showPanelTab(page, "tm");
+        await setLayoutLocked(page, true);
+
+        await dragPanel(page, "tm", { over: tabset(page, "center"), compass: "bottom" });
+        await expectToast(page, contentEditorLayoutMessages.lockedToast);
+        await expectState(page, "tm", { slot: "right" });
+
+        await toast(page, uiText(contentEditorLayoutMessages.lockedToast))
+          .getByRole("button", { name: uiText(contentEditorLayoutMessages.unlock) })
+          .click();
+        await dragPanel(page, "tm", { over: tabset(page, "center"), compass: "bottom" });
+        await expectState(page, "tm", { slot: "bottom" });
+
+        // The lock is off in the menu too.
+        await openArrangePanels(page);
+        await expect(
+          page
+            .getByRole("menuitemcheckbox", { name: uiText(contentEditorLayoutMessages.lockLayout) })
+            .getAttribute("aria-checked"),
+        ).resolves.toBe("false");
+        await closeMenus(page);
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    it(
+      "undoes three changes one at a time",
+      async () => {
+        const { page } = await openEditorAsNewPerson();
+        await showPanelTab(page, "tm");
+        const start = { tm: "right", qa: "right", key: "right" } as const;
+        await expectPlaces(page, start);
+
+        await movePanelWithMenu(page, "tm", "bottom");
+        await expectPlaces(page, { ...start, tm: "bottom" });
+        await showPanelTab(page, "qa");
+        await movePanelWithMenu(page, "qa", "top");
+        await expectPlaces(page, { ...start, tm: "bottom", qa: "top" });
+        await showPanelTab(page, "key");
+        await openPanelMenu(page, "key");
+        await page
+          .getByRole("menuitem", { name: uiText(contentEditorLayoutMessages.hide) })
+          .click();
+        await expectPlaces(page, { tm: "bottom", qa: "top", key: null });
+
+        await chooseArrangeItem(page, contentEditorLayoutMessages.undoLayoutChange);
+        await expectPlaces(page, { tm: "bottom", qa: "top", key: "right" });
+        await chooseArrangeItem(page, contentEditorLayoutMessages.undoLayoutChange);
+        await expectPlaces(page, { tm: "bottom", qa: "right", key: "right" });
+        await chooseArrangeItem(page, contentEditorLayoutMessages.undoLayoutChange);
+        await expectPlaces(page, start);
+
+        // Nothing left to undo.
+        await openArrangePanels(page);
+        expect(
+          await page
+            .getByRole("menuitem", { name: uiText(contentEditorLayoutMessages.undoLayoutChange) })
+            .count(),
+        ).toBe(0);
+        await closeMenus(page);
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    it(
+      "resets to the starting layout, and a new starting layout keeps nothing from the old one",
+      async () => {
+        const { page } = await openEditorAsNewPerson();
+        const review = { grid: "center", qa: "bottom", comments: "bottom", tm: "right" } as const;
+
+        await applyPreset(page, "review");
+        await expectToast(page, contentEditorLayoutMessages.changePreset);
+        await expectPlaces(page, review);
+        await showPanelTab(page, "tm");
+        await movePanelWithMenu(page, "tm", "top");
+        await expectPlaces(page, { ...review, tm: "top" });
+
+        await resetLayout(page);
+        await expectToast(page, contentEditorLayoutMessages.changeReset);
+        await expectPlaces(page, review);
+
+        await showPanelTab(page, "tm");
+        await movePanelWithMenu(page, "tm", "top");
+        await chooseHelpItem(page, contentEditorLayoutMessages.changeStartingLayout);
+        const focus = CONTENT_EDITOR_LAYOUT_PRESET_LABELS.focus;
+        await page
+          .getByRole("button", {
+            name: uiText(contentEditorLayoutOnboardingMessages.pickerChoice, {
+              name: uiText(focus.name),
+              hint: uiText(focus.hint),
+            }),
+          })
+          .click({ timeout: EDITOR_TIMEOUT_MS });
+        await page
+          .getByRole("button", {
+            name: uiText(contentEditorLayoutOnboardingMessages.skipTour),
+            exact: true,
+          })
+          .click({ timeout: SETTLED.timeout })
+          .catch(() => {
+            // The tour runs once; a replayed layout question may not start it again.
+          });
+        await expectPlaces(page, {
+          segment: "center",
+          tm: "right",
+          qa: "right",
+          comments: "right",
+        });
+      },
+      TEST_TIMEOUT_MS,
+    );
+  });
+
+  describe("kept per person", () => {
+    it(
+      "keeps a person's layout after a reload, and another person has their own",
+      async () => {
+        const page = getE2ePage();
+        await page.setViewportSize(DEFAULT_VIEWPORT);
+        await page.context().clearCookies();
+        const owner = await loginWithRole(page, "admin");
+        const { project, file } = await provisionEditorFixture(owner, STRINGS);
+        await openContentEditor(page, project, file.sourcePath);
+        await showPanelTab(page, "tm");
+        await movePanelWithMenu(page, "tm", "bottom");
+        await expectState(page, "tm", { slot: "bottom" });
+
+        await reloadEditor(page);
+        await expectState(page, "tm", { slot: "bottom" });
+        // It follows them to other browsers.
+        await vi.waitFor(async () => {
+          const [saved] = await db
+            .select({ family: schema.userEditorLayouts.family })
+            .from(schema.userEditorLayouts)
+            .where(
+              and(
+                eq(schema.userEditorLayouts.userId, project.userId),
+                eq(schema.userEditorLayouts.family, "strings"),
+              ),
+            );
+          expect(saved?.family).toBe("strings");
+        }, ACCOUNT_SAVED);
+
+        const teammate = await provisionWorkspaceMember(owner, "admin");
+        const [teammateUser] = await db
+          .select({ id: schema.users.id })
+          .from(schema.users)
+          .where(eq(schema.users.workosUserId, teammate.workosUserId));
+        await ensureDefaultWorkspaceTeamMembership({
+          organizationId: project.organizationId,
+          userId: teammateUser!.id,
+        });
+        await page.context().clearCookies();
+        await loginAsIdentity(page, teammate);
+        await openContentEditor(page, project, file.sourcePath);
+        await expectPlaces(page, { tm: "right", files: "left", grid: "center" });
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    it(
+      "shows Not available for this file in a panel that does not apply to the file",
+      async () => {
+        const { page, project } = await openEditorAsNewPerson();
+        // An image is a file of its own kind: there is no text for the glossary to check.
+        const image = await seedSourceFile(project, "screens/home-hero.png", [
+          { key: "hero.title", sourceText: "Welcome home", text: "Bienvenue" },
+        ]);
+        await openContentEditor(page, project, image.sourcePath);
+
+        await showPanelTab(page, "glossary");
+        const glossary = page.getByTestId("content-editor-panel-glossary");
+        await glossary
+          .getByText(uiText(contentEditorViewUnavailableMessages.title))
+          .waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
+        await glossary
+          .getByText(
+            uiText(contentEditorViewUnavailableMessages.description, {
+              panel: panelName("glossary"),
+            }),
+          )
+          .waitFor({ state: "visible" });
+      },
+      TEST_TIMEOUT_MS,
+    );
+  });
+
+  describe("bad paths", () => {
+    it(
+      "never lets the translation box be hidden or moved out of the centre",
+      async () => {
+        const { page } = await openEditorAsNewPerson();
+
+        // The centre has no ⋯ menu, and its last surface can't be unchecked.
+        expect(
+          await page
+            .getByRole("button", {
+              name: uiText(contentEditorLayoutMessages.panelMenu, { panel: panelName("grid") }),
+            })
+            .count(),
+        ).toBe(0);
+        await openPanelsChecklist(page);
+        await expect(panelCheckbox(page, "grid").getAttribute("aria-checked")).resolves.toBe(
+          "true",
+        );
+        await expect(panelCheckbox(page, "grid").getAttribute("aria-disabled")).resolves.toBe(
+          "true",
+        );
+        await closeMenus(page);
+
+        // Nor in Focus, where the centre is the string editor.
+        await applyPreset(page, "focus");
+        await expectPlaces(page, { segment: "center" });
+        await openPanelsChecklist(page);
+        await expect(panelCheckbox(page, "segment").getAttribute("aria-disabled")).resolves.toBe(
+          "true",
+        );
+        await closeMenus(page);
+        await expectTranslationBoxUncovered(page);
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    it(
+      "keeps panels off the translation box in a small window",
+      async () => {
+        const { page } = await openEditorAsNewPerson();
+        await applyPreset(page, "review");
+        await showPanelTab(page, "tm");
+        try {
+          for (const size of [
+            { width: 1024, height: 700 },
+            { width: 375, height: 812 },
+          ]) {
+            await page.setViewportSize(size);
+            await expectTranslationBoxUncovered(page);
+            await reloadEditor(page).catch(() => {
+              // A phone may lay the editor out without the panels.
+            });
+            await expectTranslationBoxUncovered(page);
+          }
+        } finally {
+          await page.setViewportSize(DEFAULT_VIEWPORT);
+        }
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    it(
+      "opens the default layout when the saved layout is broken or from another version",
+      async () => {
+        const { page, project } = await openEditorAsNewPerson();
+        const defaults = { files: "left", grid: "center", tm: "right" } as const;
+        const later = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+
+        for (const saved of [
+          "{not json",
+          JSON.stringify({ version: 99, root: { type: "tabset", id: "center", tabs: [] } }),
+          JSON.stringify({ version: 1, root: "nothing" }),
+        ]) {
+          await page.evaluate(
+            ({ layout, updatedAt }) => {
+              localStorage.setItem("content-editor-layout:v1:strings", layout);
+              localStorage.setItem("content-editor-layout-updated-at:v1:strings", updatedAt);
+            },
+            { layout: saved, updatedAt: later },
+          );
+          await reloadEditor(page);
+          await expectPlaces(page, defaults);
+          await expectTranslationBoxUncovered(page);
+        }
+
+        // The account's copy is read the same way.
+        await db
+          .insert(schema.userEditorLayouts)
+          .values({
+            userId: project.userId,
+            family: "strings",
+            model: { version: 99, root: { type: "split", children: "nothing" } },
+            hiddenViews: ["grid", "not-a-panel"],
+            updatedAt: new Date(Date.now() + 2 * 60 * 60 * 1000),
+          })
+          .onConflictDoUpdate({
+            target: [schema.userEditorLayouts.userId, schema.userEditorLayouts.family],
+            set: {
+              model: { version: 99, root: { type: "split", children: "nothing" } },
+              hiddenViews: ["grid", "not-a-panel"],
+              updatedAt: new Date(Date.now() + 2 * 60 * 60 * 1000),
+            },
+          });
+        // Only the layout: the browser still remembers the tips, so no question covers the editor.
+        await page.evaluate(() => {
+          for (const key of Object.keys(localStorage)) {
+            if (key.startsWith("content-editor-layout")) {
+              localStorage.removeItem(key);
+            }
+          }
+        });
+        await reloadEditor(page);
+        await expectPlaces(page, defaults);
+        await expectTranslationBoxUncovered(page);
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    it(
+      "shows a panel's error in that panel only, and editing and saving still work",
+      async () => {
+        const { page, project } = await openEditorAsNewPerson();
+        // TM searches fail; nothing else does.
+        await page.route("**/concordance-search", (route) =>
+          route.fulfill({
+            status: 500,
+            contentType: "application/json",
+            body: JSON.stringify({ error: "internal_error" }),
+          }),
+        );
+        try {
+          await showPanelTab(page, "tm");
+          const tm = page.getByTestId("content-editor-panel-tm");
+          const search = tm.getByRole("searchbox", {
+            name: uiText(contentEditorTmSearchMessages.inputLabel),
+          });
+          await search.fill("Layout source");
+          await search.press("Enter");
+          await tm
+            .getByRole("alert")
+            .filter({ hasText: uiText(contentEditorTmSearchMessages.failed) })
+            .waitFor({ state: "visible", timeout: SETTLED.timeout });
+          // The error stays in the TM panel.
+          expect(
+            await page
+              .getByRole("alert")
+              .filter({ hasText: uiText(contentEditorTmSearchMessages.failed) })
+              .count(),
+          ).toBe(1);
+
+          await saveDraft(page, editorRow(page, "Layout source 2"), "Mise en page modifiée");
+          await vi.waitFor(async () => {
+            const saved = await readTranslations(project.projectId);
+            expect(saved["layout.row2"]).toEqual({
+              text: "Mise en page modifiée",
+              status: "draft",
+            });
+          }, SAVED);
+        } finally {
+          await page.unroute("**/concordance-search");
+        }
+      },
+      TEST_TIMEOUT_MS,
+    );
+  });
+});
