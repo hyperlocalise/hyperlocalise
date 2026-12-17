@@ -7,6 +7,23 @@ The e2e stack runs Hyperlocalise on your machine in production mode, with local 
 
 CI does not run these tests. Run them yourself when you change a flow they cover.
 
+## One command
+
+From the repository root, this builds the images, starts the stack, installs the browser, runs every test and removes the stack and its data, even when a test fails:
+
+```bash
+make e2e
+```
+
+Pass options and test files through `E2E_ARGS`, or call the script directly:
+
+```bash
+make e2e E2E_ARGS="--no-build src/e2e/flows/public-api.e2e.ts"
+./scripts/e2e.sh --keep
+```
+
+`--no-build` reuses the last images. `--keep` leaves the stack running so you can look around. Test paths are relative to `apps/hyperlocalise-web`. The rest of this page does the same steps by hand.
+
 ## Start the stack
 
 You need Docker, and ports 3000, 4020, 4030, 4100, 4566, 8080, 8081 and 55432 free.
