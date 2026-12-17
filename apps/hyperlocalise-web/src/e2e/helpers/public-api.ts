@@ -22,7 +22,7 @@ import { openDialog, openPage } from "../fixtures/browser";
 import type { EmulatorIdentity } from "./emulator-identity";
 import { uiText } from "./ui-text";
 
-const PUBLIC_API_URL = process.env.E2E_PUBLIC_API_URL ?? "http://localhost:8081";
+export const PUBLIC_API_URL = process.env.E2E_PUBLIC_API_URL ?? "http://localhost:8081";
 
 /** Creates an API key on the settings page, as the signed-in person, and returns its secret. */
 export async function createApiKey(

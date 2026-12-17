@@ -1,0 +1,169 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
+import { access, mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+
+import { isReleaseVersionAtLeast } from "@/lib/translation/sandbox-cli-version";
+
+import { e2eUrl } from "../constants";
+import type { NativeProjectFixture } from "./issue-sheet-fixture";
+import { PUBLIC_API_URL } from "./public-api";
+
+const execFileAsync = promisify(execFile);
+
+const WEB_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+const REPO_ROOT = resolve(WEB_DIR, "../..");
+const CACHE_DIR = join(WEB_DIR, ".cache/hl-e2e");
+const RELEASES_URL = "https://github.com/hyperlocalise/hyperlocalise/releases/download";
+/** The first release that knows `public_api_base_url`. Earlier ones refuse a config that has it. */
+const PUBLIC_API_BASE_URL_RELEASE = "1.16.0";
+const CLI_TIMEOUT_MS = 60_000;
+
+/** Stands for the CLI built from this checkout, where a released version such as "1.15.1" can go. */
+export const CHECKOUT = "checkout";
+export type HlVersion = typeof CHECKOUT | `${number}.${number}.${number}`;
+
+/** Time for the first build or download of a CLI on a machine. Later ones use a cache. */
+export const CLI_INSTALL_TIMEOUT_MS = 5 * 60_000;
+
+/** Each version has its own folder, because the CLI prints the name it was started with. */
+function cliPath(version: HlVersion) {
+  return join(CACHE_DIR, version, "hl");
+}
+
+/** Builds `hl` from this checkout, or downloads a released version that is not there yet. */
+export async function installHl(version: HlVersion) {
+  if (version === CHECKOUT) {
+    await execFileAsync("go", ["build", "-o", cliPath(version), "./apps/cli"], {
+      cwd: REPO_ROOT,
+      // As .goreleaser.yml builds the released CLI.
+      env: { ...process.env, CGO_ENABLED: "0" },
+    });
+    return;
+  }
+  const isInstalled = await access(cliPath(version)).then(
+    () => true,
+    () => false,
+  );
+  if (!isInstalled) {
+    await downloadRelease(version);
+  }
+}
+
+async function fetchReleaseFile(version: string, name: string) {
+  const url = `${RELEASES_URL}/v${version}/${name}`;
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`GET ${url} answered ${response.status}`);
+  }
+  return Buffer.from(await response.arrayBuffer());
+}
+
+async function downloadRelease(version: Exclude<HlVersion, typeof CHECKOUT>) {
+  const arch = process.arch === "x64" ? "amd64" : process.arch;
+  const archive = `hyperlocalise_${version}_${process.platform}_${arch}.tar.gz`;
+  const [content, checksums] = await Promise.all([
+    fetchReleaseFile(version, archive),
+    fetchReleaseFile(version, "checksums.txt"),
+  ]);
+  const checksum = createHash("sha256").update(content).digest("hex");
+  if (!checksums.toString().split("\n").includes(`${checksum}  ${archive}`)) {
+    throw new Error(`${archive} does not match the checksums.txt of its release`);
+  }
+
+  const directory = dirname(cliPath(version));
+  await mkdir(directory, { recursive: true });
+  const archivePath = join(directory, archive);
+  await writeFile(archivePath, content);
+  await execFileAsync("tar", ["-xzf", archivePath, "-C", directory, "hyperlocalise"]);
+  await rm(archivePath);
+  // Last, so an interrupted download does not count as installed.
+  await rename(join(directory, "hyperlocalise"), cliPath(version));
+}
+
+export type HlResult = { exitCode: number; stdout: string; stderr: string };
+
+export type HlWorkspace = {
+  /** Runs `hl` in the workspace folder and returns its result, whether or not it succeeds. */
+  run: (apiKey: string, args: string[]) => Promise<HlResult>;
+  remove: () => Promise<void>;
+};
+
+/**
+ * Makes a temporary folder with these files and an `i18n.yml` that syncs `locales/en-US.json` with
+ * the project on the e2e stack, for this version of `hl`. Call `installHl` first, and `remove` when
+ * done.
+ */
+export async function createHlWorkspace(
+  version: HlVersion,
+  project: NativeProjectFixture,
+  files: Record<string, string>,
+): Promise<HlWorkspace> {
+  const root = await mkdtemp(join(tmpdir(), "hl-cli-e2e-"));
+  const hasPublicApiBaseUrl =
+    version === CHECKOUT || isReleaseVersionAtLeast(version, PUBLIC_API_BASE_URL_RELEASE);
+  const config = {
+    locales: { source: "en-US", targets: ["fr-FR"] },
+    buckets: {
+      app: { files: [{ from: "locales/en-US.json", to: "locales/{{target}}.json" }] },
+    },
+    // The CLI requires a profile. Sync commands do not call it.
+    llm: { profiles: { default: { provider: "openai", model: "unused", prompt: "unused" } } },
+    hyperlocalise: {
+      project_id: project.projectId,
+      api_base_url: e2eUrl("/api"),
+      ...(hasPublicApiBaseUrl ? { public_api_base_url: PUBLIC_API_URL } : {}),
+    },
+  };
+  // JSON is valid YAML.
+  const contents = { "i18n.yml": JSON.stringify(config, null, 2), ...files };
+  for (const [path, content] of Object.entries(contents)) {
+    await mkdir(dirname(join(root, path)), { recursive: true });
+    await writeFile(join(root, path), content);
+  }
+
+  return {
+    run: (apiKey, args) =>
+      new Promise((resolveResult, reject) => {
+        execFile(
+          cliPath(version),
+          args,
+          {
+            cwd: root,
+            // Nothing else from this machine, such as GITHUB_SHA, which `sync push` would send.
+            env: {
+              PATH: process.env.PATH,
+              HOME: root,
+              HYPERLOCALISE_API_KEY: apiKey,
+              NODE_ENV: "production",
+            },
+            timeout: CLI_TIMEOUT_MS,
+          },
+          (error, stdout, stderr) => {
+            // Without an exit code, the CLI did not start or was stopped by the timeout.
+            if (error && typeof error.code !== "number") {
+              reject(error);
+              return;
+            }
+            resolveResult({ exitCode: Number(error?.code ?? 0), stdout, stderr });
+          },
+        );
+      }),
+    remove: () => rm(root, { recursive: true, force: true }),
+  };
+}
