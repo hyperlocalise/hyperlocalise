@@ -41,40 +41,45 @@ describe("hl CLI", () => {
     }
   }, CLI_INSTALL_TIMEOUT_MS);
 
-  it.each(VERSIONS)("%s pushes a source file, and its strings are imported", async (version) => {
-    const page = getE2ePage();
-    await page.context().clearCookies();
-    const identity = await loginAsAdmin(page);
-    const project = await provisionNativeProjectFixture(identity, "CLI push E2E");
-    const { secret } = await createApiKey(page, identity);
+  it.each(VERSIONS)(
+    "%s pushes a source file, and its strings are imported",
+    async (version) => {
+      const page = getE2ePage();
+      await page.context().clearCookies();
+      const identity = await loginAsAdmin(page);
+      const project = await provisionNativeProjectFixture(identity, "CLI push E2E");
+      const { secret } = await createApiKey(page, identity);
 
-    const suffix = randomUUID().slice(0, 8);
-    const source = { welcome: `Welcome back ${suffix}`, signOut: `Sign out ${suffix}` };
-    const workspace = await createHlWorkspace(version, project, {
-      [SOURCE_PATH]: JSON.stringify(source),
-    });
-    try {
-      if (version !== CHECKOUT) {
-        expect((await workspace.run(secret, ["version"])).stdout).toBe(`hl: ${version}\n`);
-      }
-      const push = await workspace.run(secret, PUSH);
-      // Compared with stderr, so a failed push shows its reason.
-      expect(push).toMatchObject({ exitCode: 0, stderr: "" });
-      expect(JSON.parse(push.stdout)).toMatchObject({
-        action: "push",
-        complete: true,
-        plannedFiles: 1,
-        uploadedFiles: 1,
-        failedItems: 0,
-        dryRun: false,
+      const suffix = randomUUID().slice(0, 8);
+      const source = { welcome: `Welcome back ${suffix}`, signOut: `Sign out ${suffix}` };
+      const workspace = await createHlWorkspace(version, project, {
+        [SOURCE_PATH]: JSON.stringify(source),
       });
-    } finally {
-      await workspace.remove();
-    }
+      try {
+        if (version !== CHECKOUT) {
+          expect((await workspace.run(secret, ["version"])).stdout).toBe(`hl: ${version}\n`);
+        }
+        const push = await workspace.run(secret, PUSH);
+        // Compared with stderr, so a failed push shows its reason.
+        expect(push).toMatchObject({ exitCode: 0, stderr: "" });
+        expect(JSON.parse(push.stdout)).toMatchObject({
+          action: "push",
+          complete: true,
+          plannedFiles: 1,
+          uploadedFiles: 1,
+          failedItems: 0,
+          dryRun: false,
+        });
+      } finally {
+        await workspace.remove();
+      }
 
-    const strings = await waitForStrings(secret, project.projectId, SOURCE_PATH, 2);
-    expect(Object.fromEntries(strings.map((item) => [item.key, item.sourceText]))).toEqual(source);
-  }, 240_000);
+      const strings = await waitForStrings(secret, project.projectId, SOURCE_PATH, 2);
+      const imported = Object.fromEntries(strings.map((item) => [item.key, item.sourceText]));
+      expect(imported).toEqual(source);
+    },
+    240_000,
+  );
 
   it("fails with an unknown key and uploads nothing", async () => {
     const page = getE2ePage();
