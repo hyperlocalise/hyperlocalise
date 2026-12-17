@@ -136,7 +136,7 @@ func (api *editorCatAPI) loadSegmentTargets(r *http.Request, actor editorCatActo
                 and ($7 = '' or f.branch_name = $7)
             union all
             select r.ordinal, l.locale, v.id::text, ''::text, v.status::text, r.kind, v.stored_file_id::text, v.updated_at::text, null::text, false,
-                   ''::text, null::int, r.path, null::text, null::text[]
+                   ''::text, null::int, r.path, null::text, '[]'::jsonb
             from requested r
             join repository_source_files f on f.organization_id=$1 and f.project_id=$2 and f.source_path=r.path
                 and ($7 = '' or f.branch_name = $7)
@@ -147,7 +147,7 @@ func (api *editorCatAPI) loadSegmentTargets(r *http.Request, actor editorCatActo
             where r.kind not in ('text', 'video_file')
             union all
             select r.ordinal, l.locale, v.id::text, ''::text, v.status::text, r.kind, v.stored_file_id::text, v.updated_at::text, null::text, false,
-                   ''::text, null::int, r.path, null::text, null::text[]
+                   ''::text, null::int, r.path, null::text, '[]'::jsonb
             from requested r
             join repository_source_files f on f.organization_id=$1 and f.project_id=$2 and f.source_path=r.path
                 and ($7 = '' or f.branch_name = $7)
