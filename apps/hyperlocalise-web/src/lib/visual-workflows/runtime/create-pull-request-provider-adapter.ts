@@ -98,11 +98,13 @@ function githubAdapter(): CreatePullRequestProviderAdapter {
         if (!target.ok) return target;
         const { installationId, ...repository } = target.value;
         const octokit = await getInstallationOctokit(installationId);
+        // Only an open pull request is reused. A merged or closed one for the same branches
+        // belongs to an earlier run, and new commits on the branch need a new pull request.
         const response = await octokit.rest.pulls.list({
           ...repository,
           head: `${repository.owner}:${input.headRef}`,
           base: input.baseRef,
-          state: "all",
+          state: "open",
           per_page: 100,
         });
         const pull = response.data.find(
