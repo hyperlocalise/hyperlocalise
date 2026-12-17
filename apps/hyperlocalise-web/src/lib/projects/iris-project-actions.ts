@@ -50,6 +50,8 @@ import { TRANSLATION_AS_SOURCE_UPLOAD_SURFACE } from "@/lib/projects/files/trans
 import {
   canApproveImportedTranslations,
   effectiveTranslationImportStatus,
+  OVERWRITE_APPROVED_FORBIDDEN,
+  overwriteApprovedForbiddenMessage,
 } from "@/lib/projects/files/translation-import-policy";
 import { loadProjectTranslationsAsPrefilledEntries } from "@/lib/projects/translations/project-translation-service";
 import { isErr } from "@/lib/primitives/result/results";
@@ -412,19 +414,25 @@ function importRequestOf(payload: Record<string, unknown>, caller: ImportCaller)
       ),
     };
   }
+  const canApprove = canApproveImportedTranslations({ ...caller, locale });
+  const overwriteApproved = payload.overwriteApproved === true;
+  // go-svc refuses this first; checked again so no caller can skip it.
+  if (overwriteApproved && !canApprove) {
+    return {
+      ok: false as const,
+      error: fail(403, OVERWRITE_APPROVED_FORBIDDEN, overwriteApprovedForbiddenMessage),
+    };
+  }
   return {
     ok: true as const,
     value: {
       sourcePath,
       locale,
       branch,
-      status: effectiveTranslationImportStatus(
-        status.data,
-        canApproveImportedTranslations({ ...caller, locale }),
-      ),
+      status: effectiveTranslationImportStatus(status.data, canApprove),
       protections: {
         allowEqualToSource: payload.allowEqualToSource === true,
-        overwriteApproved: payload.overwriteApproved === true,
+        overwriteApproved,
       },
     },
   };

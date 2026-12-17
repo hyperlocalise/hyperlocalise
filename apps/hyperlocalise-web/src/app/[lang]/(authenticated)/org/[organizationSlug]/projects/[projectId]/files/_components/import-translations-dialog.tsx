@@ -41,7 +41,10 @@ import {
   matchSourcePathForTranslationFile,
   type BilingualFileFormat,
 } from "@/lib/projects/files/bilingual-file-inspection";
-import { TranslationImportProtectionOptions } from "@/components/translation-import/translation-import-protection-options";
+import {
+  allowedTranslationImportProtections,
+  TranslationImportProtectionOptions,
+} from "@/components/translation-import/translation-import-protection-options";
 import { TranslationImportStatusToggle } from "@/components/translation-import/translation-import-status-toggle";
 import {
   defaultTranslationImportProtections,
@@ -322,7 +325,7 @@ export function ImportTranslationsDialog({
           sourcePath,
           locale,
           status: canApprove ? status : defaultTranslationImportStatus,
-          protections,
+          protections: allowedTranslationImportProtections(protections, canApprove),
           branch,
           fallbackMessage: intl.formatMessage(messages.importFailed),
         });
@@ -483,6 +486,7 @@ export function ImportTranslationsDialog({
                   value={protections}
                   onChange={setProtections}
                   disabled={isStarting}
+                  canApprove={canApprove}
                 />
 
                 {formError ? (

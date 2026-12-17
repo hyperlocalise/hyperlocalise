@@ -12,9 +12,9 @@ Use **Import translations** when you already have a translated file for content 
 - Prepare a supported translation file with the same keys and compatible structure as the source.
 - Confirm your role and project access allow translation writes.
 
-<Warning>
-Imported translations replace existing text for matching keys in the selected locale, including previously approved text. By default only rows whose text changed are approved; rows that match the current translation keep their status. Verify the translated file before importing and download any existing target content you need to retain.
-</Warning>
+<Note>
+An import keeps approved translations unless you tick **Replace approved translations**. By default, rows whose text changed go to review and rows that match the current translation keep their status. If your role cannot approve, every changed row goes to review whatever you choose.
+</Note>
 
 A translation-file import is different from [importing a translation memory](/platform/translation-memory-import-export). A memory supplies reusable suggestions; this import writes translations for a particular source file and locale.
 
@@ -34,11 +34,12 @@ For each row, the dialog shows how many strings or units already carry a transla
 2. Open a source file's context menu and select **Import translations**, or use the action in the file detail panel. You can also start from **Import translations** on the files toolbar when you have several files to load at once.
 3. Drop one or more translated files, or choose them with the file picker.
 4. For each file, confirm **Source file** and **Target locale**. The dialog suggests a source path when the file name matches a project file.
-5. Under **Approve**, choose which rows are approved:
-   - **Changed rows** (default) approves rows whose text differs from the current translation. Rows the file did not change keep their status and whether they were machine or human translated.
+5. Under **Approve**, choose which rows are approved. Only reviewers, managers and admins see this choice.
+   - **Changed rows** approves rows whose text differs from the current translation. Rows the file did not change keep their status and whether they were machine or human translated.
    - **All rows** approves every imported row, including unchanged machine translations.
-   - **None** puts changed rows in review in the [Content Editor](/platform/cat) and approves nothing.
-6. Select **Import**.
+   - **None** (default) puts changed rows in review in the [Content Editor](/platform/cat) and approves nothing.
+6. To change approved translations too, tick **Replace approved translations**. Leave it off to keep their text. Only people who can approve see this option; for everyone else approved translations always keep their text.
+7. Select **Import**.
 
 The confirmation says the import has started. Translations appear after processing completes; you can close the dialog and a notice appears when a background import finishes. The confirmation alone does not prove the target content is ready.
 

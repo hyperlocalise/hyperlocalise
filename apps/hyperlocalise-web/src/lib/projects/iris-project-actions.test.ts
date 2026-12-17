@@ -495,11 +495,51 @@ describe("runIrisProjectAction import_bilingual", () => {
     const allowed = await runIrisProjectAction("import_bilingual", {
       ...payload,
       status: "approved",
+      overwriteApproved: false,
     });
     expect(allowed.status).toBe(200);
     // A translator may not approve, so the import runs for review.
     expect(mocks.importBilingualFile).toHaveBeenCalledWith(
-      expect.objectContaining({ locale: "fr-FR", status: "needs_review" }),
+      expect.objectContaining({
+        locale: "fr-FR",
+        status: "needs_review",
+        protections: { allowEqualToSource: false, overwriteApproved: false },
+      }),
+    );
+  });
+
+  it("refuses to replace approved text for someone who may not approve", async () => {
+    const { seeded, payload } = await seedImport();
+    await limitOwningTeam(seeded, ["fr-FR"]);
+
+    const refused = await runIrisProjectAction("import_bilingual", {
+      ...payload,
+      overwriteApproved: true,
+    });
+
+    expect(refused).toMatchObject({
+      status: 403,
+      body: { error: "overwrite_approved_forbidden" },
+    });
+    expect(mocks.importBilingualFile).not.toHaveBeenCalled();
+  });
+
+  it("lets an approver replace approved text", async () => {
+    const { payload } = await seedImport();
+    mocks.importBilingualFile.mockResolvedValue(ok({ imported: 1 }));
+
+    const result = await runIrisProjectAction("import_bilingual", {
+      ...payload,
+      status: "approve_changed",
+      overwriteApproved: true,
+    });
+
+    expect(result.status).toBe(200);
+    expect(mocks.importBilingualFile).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: "approve_changed",
+        protections: { allowEqualToSource: false, overwriteApproved: true },
+      }),
     );
   });
 

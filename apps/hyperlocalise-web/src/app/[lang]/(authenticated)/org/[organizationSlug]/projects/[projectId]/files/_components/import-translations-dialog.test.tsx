@@ -64,11 +64,13 @@ function dialogTree(
     sourcePaths = ["locales/en.json"],
     initialSourcePath = "locales/en.json",
     targetLocales = ["fr"],
+    canApprove,
   }: {
     branch?: string;
     sourcePaths?: string[];
     initialSourcePath?: string | null;
     targetLocales?: string[];
+    canApprove?: boolean;
   } = {},
 ) {
   return (
@@ -83,6 +85,7 @@ function dialogTree(
           initialSourcePath={initialSourcePath}
           targetLocales={targetLocales}
           branch={branch}
+          canApprove={canApprove}
         />
       </IntlProvider>
     </QueryClientProvider>
@@ -191,6 +194,53 @@ describe("ImportTranslationsDialog", () => {
     await userEvent.click(screen.getByRole("button", { name: "Import file" }));
 
     expect(postedForms()[0]?.get("status")).toBe("approved");
+  });
+
+  it("keeps approved translations unless asked to replace them", async () => {
+    render(dialogTree(createQueryClient()));
+    await chooseFiles([jsonFile()]);
+    expect(
+      screen
+        .getByRole("checkbox", { name: "Replace approved translations" })
+        .getAttribute("aria-checked"),
+    ).toBe("false");
+    await userEvent.click(screen.getByRole("button", { name: "Import file" }));
+
+    expect(postedForms()[0]?.get("overwriteApproved")).toBe(false);
+    expect(postedForms()[0]?.get("allowEqualToSource")).toBe(false);
+  });
+
+  it("replaces approved translations when an approver asks", async () => {
+    render(dialogTree(createQueryClient()));
+    await chooseFiles([jsonFile()]);
+    await userEvent.click(screen.getByRole("button", { name: "Changed rows" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "Replace approved translations" }));
+    await userEvent.click(screen.getByRole("button", { name: "Import file" }));
+
+    expect(postedForms()[0]?.get("status")).toBe("approve_changed");
+    expect(postedForms()[0]?.get("overwriteApproved")).toBe(true);
+  });
+
+  it("only offers review, and never replacing approved text, to someone who cannot approve", async () => {
+    render(dialogTree(createQueryClient(), { canApprove: false }));
+    await chooseFiles([jsonFile()]);
+
+    expect(
+      screen.getByText(
+        "Imported translations wait for review. Only reviewers and managers can approve on import.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Changed rows" })).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: "Replace approved translations" })).toBeNull();
+    // Rows equal to the source are not approved text, so this stays theirs to choose.
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: "Import rows that match the source text" }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Import file" }));
+
+    expect(postedForms()[0]?.get("status")).toBe("needs_review");
+    expect(postedForms()[0]?.get("overwriteApproved")).toBe(false);
+    expect(postedForms()[0]?.get("allowEqualToSource")).toBe(true);
   });
 
   it("reads the target locale and source file from a bilingual XLIFF file", async () => {
