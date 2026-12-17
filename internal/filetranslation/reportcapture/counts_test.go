@@ -6,10 +6,6 @@ import (
 	"testing"
 )
 
-// cjkSegmentation are texts the web app splits with ICU's dictionary, which this port does not
-// have, so their word counts differ (see CountSourceWords).
-var cjkSegmentation = map[string]bool{"你好世界": true, "こんにちはカタカナ": true, "สวัสดีครับ": true}
-
 // testdata/word-counts.json is the web app's countSourceWords and countSourceCharacters
 // (src/lib/reporting/word-analysis.ts) run on each text in en-US.
 func TestCountsMatchTheWebApp(t *testing.T) {
@@ -30,9 +26,6 @@ func TestCountsMatchTheWebApp(t *testing.T) {
 		without, with := CountSourceCharacters(c.Text, "en-US")
 		if without != c.Without || with != c.With {
 			t.Errorf("characters of %q = %d, %d; want %d, %d", c.Text, without, with, c.Without, c.With)
-		}
-		if cjkSegmentation[c.Text] {
-			continue
 		}
 		if words := CountSourceWords(c.Text, "en-US"); words != c.Words {
 			t.Errorf("words of %q = %d; want %d", c.Text, words, c.Words)

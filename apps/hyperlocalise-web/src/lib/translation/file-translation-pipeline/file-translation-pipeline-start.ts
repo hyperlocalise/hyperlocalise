@@ -49,22 +49,14 @@ function sqsClient(): SQSClient {
   return client;
 }
 
-/**
- * Source languages whose words the Go word count splits differently from the web app's
- * dictionary-based count (no spaces between words). Their jobs stay in the sandbox workflow
- * until Reports counts them the same way on both paths.
- */
-const SANDBOX_ONLY_SOURCE_LANGUAGES = new Set(["ja", "km", "lo", "my", "th", "zh"]);
-
 function prepareQueueUrl(): string | null {
   return env.FILE_TRANSLATION_PREPARE_QUEUE_URL?.trim() || null;
 }
 
 /**
  * Whether a file job runs on the queued Go pipeline: the queue is set up, the workspace has the
- * rollout flag, the file is a key-value format, its source language is written with spaces
- * between words, and the job uses the managed model. Every other file job runs in the sandbox
- * workflow.
+ * rollout flag, the file is a key-value format, and the job uses the managed model. Every other
+ * file job runs in the sandbox workflow.
  */
 async function runsOnPipeline(jobId: string): Promise<{ organizationId: string } | null> {
   if (!prepareQueueUrl()) return null;
@@ -81,12 +73,9 @@ async function runsOnPipeline(jobId: string): Promise<{ organizationId: string }
   if (!job || job.type !== "file") return null;
   const input = job.inputPayload as {
     fileFormat?: string;
-    sourceLocale?: string;
     metadata?: Record<string, string>;
   } | null;
   if (!input?.fileFormat || !isFileTranslationPipelineFormat(input.fileFormat)) return null;
-  const sourceLanguage = (input.sourceLocale ?? "").split(/[-_]/)[0]?.toLowerCase() ?? "";
-  if (SANDBOX_ONLY_SOURCE_LANGUAGES.has(sourceLanguage)) return null;
   if (
     !(await resolveWorkspaceFileTranslationPipelineFlag({ organizationId: job.organizationId }))
   ) {
