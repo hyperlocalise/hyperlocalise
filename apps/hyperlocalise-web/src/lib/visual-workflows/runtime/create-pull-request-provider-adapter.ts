@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { getInstallationOctokit } from "@/lib/agents/github/app";
+import { isErr } from "@/lib/primitives/result/results";
 
 import type {
   CreatePullRequestProviderAdapter,
@@ -19,6 +20,10 @@ import type {
   PullRequestProviderResult,
   PullRequestRecord,
 } from "./create-pull-request-action";
+import {
+  resolveGitHubPullRequestTarget,
+  type GitHubPullRequestTarget,
+} from "./create-pull-request-github-target";
 
 function failure(error: unknown): PullRequestProviderResult<never> {
   const status =
@@ -36,11 +41,22 @@ function failure(error: unknown): PullRequestProviderResult<never> {
   return { ok: false, error: { kind, code: status ? `github_http_${status}` : "github_unknown" } };
 }
 
-function ownerAndRepo(fullName: string): { owner: string; repo: string } {
-  const [owner, repo, ...extra] = fullName.split("/");
-  if (!owner || !repo || extra.length > 0)
-    throw Object.assign(new Error("invalid repository"), { status: 400 });
-  return { owner, repo };
+/**
+ * The step's installation and repository, checked against the running workspace. A lookup that
+ * fails before GitHub is called cannot have created anything, so it is reported as unavailable.
+ */
+async function workspaceTarget(input: {
+  organizationId: string;
+  connectionId: string;
+  repositoryFullName: string;
+}): Promise<PullRequestProviderResult<GitHubPullRequestTarget>> {
+  try {
+    const target = await resolveGitHubPullRequestTarget(input);
+    if (isErr(target)) return { ok: false, error: target.error };
+    return { ok: true, value: target.value };
+  } catch {
+    return { ok: false, error: { kind: "unavailable", code: "github_installation_lookup_failed" } };
+  }
 }
 
 type GitHubPull = {
@@ -78,8 +94,10 @@ function githubAdapter(): CreatePullRequestProviderAdapter {
     async findExisting(input) {
       try {
         if (input.signal?.aborted) throw new DOMException("Aborted", "AbortError");
-        const octokit = await getInstallationOctokit(input.connectionId);
-        const repository = ownerAndRepo(input.repositoryFullName);
+        const target = await workspaceTarget(input);
+        if (!target.ok) return target;
+        const { installationId, ...repository } = target.value;
+        const octokit = await getInstallationOctokit(installationId);
         const response = await octokit.rest.pulls.list({
           ...repository,
           head: `${repository.owner}:${input.headRef}`,
@@ -105,8 +123,10 @@ function githubAdapter(): CreatePullRequestProviderAdapter {
     async create(input) {
       try {
         if (input.signal?.aborted) throw new DOMException("Aborted", "AbortError");
-        const octokit = await getInstallationOctokit(input.connectionId);
-        const repository = ownerAndRepo(input.repositoryFullName);
+        const target = await workspaceTarget(input);
+        if (!target.ok) return target;
+        const { installationId, ...repository } = target.value;
+        const octokit = await getInstallationOctokit(installationId);
         const created = await octokit.rest.pulls.create({
           ...repository,
           head: input.headRef,
