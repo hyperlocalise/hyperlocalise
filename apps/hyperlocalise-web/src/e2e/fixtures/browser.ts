@@ -127,6 +127,13 @@ export async function provisionWorkspaceIdentity(role: OrganizationMembershipRol
   return identity;
 }
 
+/** Provisions a person with no workspace, without signing in; cleaned up with the suite. */
+export async function provisionPerson() {
+  const identity = await provisionEmulatorIdentity({ mode: "onboarding" });
+  trackIdentity(identity);
+  return identity;
+}
+
 /**
  * Provisions another member of this identity's workspace without signing in; cleaned up with the
  * suite. The member is in no team yet.
