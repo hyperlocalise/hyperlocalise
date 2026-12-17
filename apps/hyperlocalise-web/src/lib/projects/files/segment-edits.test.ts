@@ -16,6 +16,7 @@ import type { ProjectSourceStringEntry } from "@/api/routes/project/project.sche
 
 import {
   applySegmentEdits,
+  foldEditedSegments,
   isSegmentJoinKey,
   normalizeSegmentEdits,
   SEGMENT_JOIN_MARKER_TAG,
@@ -167,5 +168,65 @@ describe("segment join helpers", () => {
     expect(normalizeSegmentEdits([{ kind: "split", key: "a", parts: ["x"] }])).toEqual([
       { kind: "split", key: "a", parts: ["x"] },
     ]);
+  });
+});
+
+describe("foldEditedSegments", () => {
+  const joinKey = segmentJoinKey(["md.p", "md.p.2"]);
+  const sources = {
+    [joinKey]: segmentJoinText(["The quick brown fox", "jumps."]),
+    "md.p.3#srx.0": "First sentence. ",
+    "md.p.3#srx.1": "Second sentence.",
+  };
+
+  it("gives each paragraph of a joined or split segment its own value", () => {
+    expect(
+      foldEditedSegments(
+        {
+          "md.h1": "Titre",
+          [joinKey]: `Le vif renard ${segmentJoinMarker(1)} saute.`,
+          "md.p.3#srx.0": "Première phrase. ",
+          "md.p.3#srx.1": "Deuxième phrase.",
+        },
+        sources,
+      ),
+    ).toEqual({
+      "md.h1": "Titre",
+      "md.p": "Le vif renard",
+      "md.p.2": "saute.",
+      "md.p.3": "Première phrase. Deuxième phrase.",
+    });
+  });
+
+  it("leaves out a join that lost its marker and a split with a part untranslated", () => {
+    expect(
+      foldEditedSegments(
+        { [joinKey]: "Le vif renard saute.", "md.p.3#srx.0": "Première phrase. " },
+        sources,
+      ),
+    ).toEqual({});
+  });
+
+  it("ignores segments the file no longer has", () => {
+    expect(
+      foldEditedSegments(
+        {
+          "md.p.3": "Nouveau texte.",
+          "md.p.3#srx.0": "Ancienne phrase. ",
+          "md.p.3#srx.1": "Autre phrase.",
+          [joinKey]: segmentJoinText(["Vieux", "texte"]),
+        },
+        {},
+      ),
+    ).toEqual({ "md.p.3": "Nouveau texte." });
+  });
+
+  it("restores the space a part starts with, and keeps a part that is only space", () => {
+    expect(
+      foldEditedSegments(
+        { "md.p#srx.0": "Un.", "md.p#srx.1": "Deux." },
+        { "md.p#srx.0": "One.", "md.p#srx.1": " Two.", "md.p#srx.2": "\n" },
+      ),
+    ).toEqual({ "md.p": "Un. Deux.\n" });
   });
 });

@@ -51,6 +51,7 @@ import { enqueueFileJobAgentTranslationActivities } from "@/lib/activity-log/fil
 import { shouldRetrySameAsSourcePrefill } from "@/lib/projects/translations/should-retry-same-as-source-prefill";
 import { shouldPrefillTranslation } from "@/lib/projects/translations/translation-prefill";
 import { inlineTagsMatch } from "@/lib/projects/translations/inline-tag-match";
+import { isEditedSegmentKey } from "@/lib/projects/files/segment-edits";
 import { effectivePlaceholderPatternsSql } from "@/lib/projects/files/effective-placeholder-patterns";
 import { findMustFixViolations, serverMustFixCheckTypes } from "@/lib/qa/qa-must-fix-check";
 import { foldTranslationSourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
@@ -886,6 +887,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
         maxLength: schema.projectTranslationKeys.maxLength,
         metadata: schema.projectTranslationKeys.metadata,
         isHidden: schema.projectTranslationKeys.isHidden,
+        hiddenBySyncAt: schema.projectTranslationKeys.hiddenBySyncAt,
       })
       .from(schema.projectTranslationKeys)
       .where(
@@ -1178,9 +1180,12 @@ export class ProjectTranslationService extends ProjectServiceBase {
     loadedKeyCount: number;
     maxKeyCount: number;
     translatedKeyCount: number;
+    /** Source text of each split or joined segment the file has now, for `foldEditedSegments`. */
+    editedSegmentSources: Record<string, string>;
   }> {
     const emptyPrefill = {
       prefilled: {},
+      editedSegmentSources: {},
       retryKeys: [],
       approvedKeys: [],
       truncated: false,
@@ -1215,6 +1220,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
     const prefilled: Record<string, string> = {};
     const retryKeys: string[] = [];
     const approvedKeys: string[] = [];
+    const editedSegmentSources: Record<string, string> = {};
     let loadedKeyCount = 0;
     let translatedKeyCount = 0;
     let offset = 0;
@@ -1243,6 +1249,9 @@ export class ProjectTranslationService extends ProjectServiceBase {
       );
 
       for (const key of keys) {
+        if (key.hiddenBySyncAt === null && isEditedSegmentKey(key.key)) {
+          editedSegmentSources[key.key] = key.sourceText;
+        }
         const translation = translationByKeyId.get(key.id);
         const canPrefill =
           shouldPrefillTranslation({
@@ -1302,6 +1311,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       loadedKeyCount,
       maxKeyCount: maxKeysPerImport,
       translatedKeyCount,
+      editedSegmentSources,
     };
   }
 

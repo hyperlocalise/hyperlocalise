@@ -15,6 +15,7 @@ import { err, ok, type Result } from "@/lib/primitives/result/results";
 import { applyHtmlIngestTranslations } from "./html-ingest-entries";
 import { readIngestSourceTexts, type IngestSourceTextsError } from "./ingest-source-texts";
 import { writeJsonSourceText } from "./json-source-text-writer";
+import { isEditedSegmentKey } from "./segment-edits";
 import type { RepositorySourceFileImportSettings } from "./source-file-import-settings-schema";
 import {
   resolveSandboxSrxCliSpec,
@@ -22,15 +23,12 @@ import {
 } from "./source-file-segmentation-schema";
 import { textTranslationAsSourceFormat } from "./translation-as-source-support";
 
-/** Key suffix of one sentence of a string that SRX segmentation split at ingest. */
-const SRX_SPAN_KEY_PATTERN = /#srx\.\d+$/;
-
 export type TextTranslationAsSourceFile = { content: Buffer; contentType: string };
 
 /**
  * Writes `translations` (by key, as the project stores them) into `template`, the file's own
- * upload. Refused when a key is a sentence of a string split by segmentation, since the file has
- * only whole strings, and when the file cannot be read as its format.
+ * upload. Refused when a key is part of a split string or joins several, since the file has only
+ * whole strings, and when the file cannot be read as its format.
  */
 export function buildTextTranslationAsSource(input: {
   sourcePath: string;
@@ -39,7 +37,7 @@ export function buildTextTranslationAsSource(input: {
 }): Result<TextTranslationAsSourceFile, { code: "file_cannot_be_written" }> {
   const cannotWrite = { code: "file_cannot_be_written" } as const;
   const format = textTranslationAsSourceFormat(input.sourcePath);
-  if (!format || Object.keys(input.translations).some((key) => SRX_SPAN_KEY_PATTERN.test(key))) {
+  if (!format || Object.keys(input.translations).some(isEditedSegmentKey)) {
     return err(cannotWrite);
   }
 

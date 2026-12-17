@@ -62,9 +62,19 @@ export function segmentJoinKey(keys: readonly string[]): string {
   return keys.join(SEGMENT_JOIN_KEY_INFIX);
 }
 
-export function isSegmentJoinKey(key: string): boolean {
+/** The paragraph keys a joined segment's key lists, or null when `key` is not one. */
+function splitSegmentJoinKey(key: string): string[] | null {
   const keys = key.split(SEGMENT_JOIN_KEY_INFIX);
-  return keys.length >= 2 && keys.every((part) => part !== "");
+  return keys.length >= 2 && keys.every((part) => part !== "") ? keys : null;
+}
+
+export function isSegmentJoinKey(key: string): boolean {
+  return splitSegmentJoinKey(key) !== null;
+}
+
+/** Whether `key` is a part of a paragraph or joins several, so the file itself lacks it. */
+export function isEditedSegmentKey(key: string): boolean {
+  return SRX_SPAN_KEY.test(key) || isSegmentJoinKey(key);
 }
 
 /** The n-th join point's marker, from 1. */
@@ -240,4 +250,95 @@ export function applySegmentEdits(
     entries: ordered.map(({ entry }, index) => ({ ...entry, position: index + 1 })),
     staleCount,
   };
+}
+
+const JOIN_MARKER = new RegExp(
+  `${String.fromCharCode(0x1e)}HLJNPH_0_(\\d+)${String.fromCharCode(0x1f)}`,
+  "g",
+);
+
+/**
+ * Cuts a joined segment's translation at its join markers, or returns null unless it has each
+ * marker once, in order. Spaces and tabs beside a marker are dropped, since each part becomes
+ * the whole text of its own paragraph.
+ */
+function splitJoinedText(text: string, count: number): string[] | null {
+  const markers = [...text.matchAll(JOIN_MARKER)];
+  if (
+    markers.length !== count - 1 ||
+    markers.some((marker, index) => Number(marker[1]) !== index + 1)
+  ) {
+    return null;
+  }
+  let cursor = 0;
+  const parts = markers.map((marker) => {
+    const part = text.slice(cursor, marker.index);
+    cursor = marker.index + marker[0].length;
+    return part;
+  });
+  parts.push(text.slice(cursor));
+  return parts.map((part, index) => {
+    const start = index > 0 ? part.replace(/^[ \t]+/, "") : part;
+    return index < count - 1 ? start.replace(/[ \t]+$/, "") : start;
+  });
+}
+
+/** A part's translation with the space its source starts with, which translators often drop. */
+function withLeadingSpaceOf(source: string, translated: string): string {
+  const lead = /^\s*/.exec(source)![0];
+  return translated.startsWith(lead) ? translated : lead + translated.trimStart();
+}
+
+/**
+ * Folds split and joined segments back into one value per paragraph, which is what a file writer
+ * takes. Mirrors `segmentedit.ExpandValues` in Go. `sources` has the source text of every split
+ * or joined segment the file has now; a value of any other one is left over from an earlier
+ * upload and is dropped, so it never replaces the translation of the paragraph as it reads now.
+ *
+ * - A joined segment is cut at its markers. One that lost or reordered them is dropped.
+ * - The parts of a split paragraph are joined once each has a translation. Until then they are
+ *   dropped, so a paragraph never mixes source and target text.
+ */
+export function foldEditedSegments(
+  values: Readonly<Record<string, string>>,
+  sources: Readonly<Record<string, string>>,
+): Record<string, string> {
+  const folded: Record<string, string> = {};
+  for (const [key, value] of Object.entries(values)) {
+    if (!isEditedSegmentKey(key)) {
+      folded[key] = value;
+    }
+  }
+
+  const partsByKey = new Map<string, string[]>();
+  for (const [key, source] of Object.entries(sources)) {
+    const span = SRX_SPAN_KEY.exec(key);
+    if (span) {
+      const parts = partsByKey.get(span[1]!) ?? [];
+      parts[Number(span[2])] = source;
+      partsByKey.set(span[1]!, parts);
+      continue;
+    }
+    const keys = splitSegmentJoinKey(key);
+    const texts = keys && values[key] !== undefined && splitJoinedText(values[key], keys.length);
+    if (keys && texts) {
+      keys.forEach((paragraphKey, index) => {
+        folded[paragraphKey] = texts[index]!;
+      });
+    }
+  }
+
+  for (const [key, parts] of partsByKey) {
+    // Array.from fills a missing part with undefined, which leaves the paragraph incomplete.
+    const texts = Array.from(parts, (source: string | undefined, index) => {
+      if (source === undefined) return "";
+      // A part that is only space has nothing to translate.
+      const text = values[`${key}${SRX_SPAN_KEY_INFIX}${index}`] || (source.trim() ? "" : source);
+      return text && withLeadingSpaceOf(source, text);
+    });
+    if (texts.every((text) => text !== "")) {
+      folded[key] = texts.join("");
+    }
+  }
+  return folded;
 }

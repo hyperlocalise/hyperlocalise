@@ -231,3 +231,29 @@ func TestUTF16OffsetToByte(t *testing.T) {
 		require.False(t, ok, offset)
 	}
 }
+
+func TestEditorCatDownloadSkipsSegmentsTheFileDropped(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	fileID, ids := mustSegmentEditParagraphs(t, scope, segmentEditTestPath, "New sentence.")
+	mustEditorCatTranslation(t, scope, ids[0], "fr-FR", "Nouvelle phrase.", "approved")
+	var parts []string
+	for key, text := range map[string][2]string{
+		"word/document.xml#1#srx.0": {"Old ", "Vieille "},
+		"word/document.xml#1#srx.1": {"sentence.", "phrase."},
+	} {
+		id := mustEditorCatKey(t, scope, fileID, key, text[0])
+		mustEditorCatTranslation(t, scope, id, "fr-FR", text[1], "approved")
+		parts = append(parts, id)
+	}
+	load := func() string {
+		values, _, err := api.loadEditorCatReadyTranslationValues(t.Context(), scope.OrganizationID, scope.ProjectID, fileID, "fr-FR")
+		require.NoError(t, err)
+		return values["word/document.xml#1"]
+	}
+	require.Equal(t, "Vieille phrase.", load())
+
+	// An upload whose paragraph changed hides the parts of its old split.
+	_, err := scope.Pool.Exec(t.Context(), `update project_translation_keys set is_hidden=true, hidden_by_sync_at=now() where id = any($1::uuid[])`, parts)
+	require.NoError(t, err)
+	require.Equal(t, "Nouvelle phrase.", load())
+}
